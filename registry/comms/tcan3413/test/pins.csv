@@ -1,0 +1,9 @@
+part,pad,name,kind
+Tcan3413,1,TXD,input
+Tcan3413,2,GND,ground
+Tcan3413,3,VCC,power-in
+Tcan3413,4,RXD,output
+Tcan3413,5,VIO,power-in
+Tcan3413,6,CANL,analog
+Tcan3413,7,CANH,analog
+Tcan3413,8,STB,input

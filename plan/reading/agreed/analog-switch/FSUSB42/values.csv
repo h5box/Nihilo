@@ -13,7 +13,7 @@ all,break_time,2.0ns,-,10ns,-,4
 all,charge,-,-,-,-,-
 all,bandwidth,-,720MHz,-,-,4
 all,signal_low,-0.5V,-,-,-,3
-all,signal_high,-,-,?,-,3
+all,signal_high,-,-,-,-,-
 all,supply_current,-,-,1uA,-,3
 all,input_high,1.3V,-,-,pin=SEL vcc=2.4V..3.6V,3
 all,input_high,1.3V,-,-,pin=nOE vcc=2.4V..3.6V,3

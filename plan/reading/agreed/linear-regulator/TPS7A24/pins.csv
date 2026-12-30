@@ -1,0 +1,7 @@
+part,pad,name,kind
+all,1,IN,power-in
+all,2,GND,ground
+all,3,EN,input
+TPS7A2433DBVR,4,NC,no-connect
+all,5,OUT,power-out
+TPS7A2401DBVR,4,FB,analog

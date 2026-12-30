@@ -1,0 +1,23 @@
+// C004
+// A tenth more than its supply bears.
+use passive
+use isolator/hcpl-3120
+use world/bench-supply
+
+device Wrong {
+    net MAIN 38.5V
+    net GND ground
+    net OUT
+    u: Hcpl3120
+    u.VCC -- MAIN
+    u.GND -- GND
+    u.A -- GND
+    u.K -- GND
+    u.VO -- OUT -- r: Res(100k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

@@ -1,0 +1,70 @@
+package "1.0.0"
+brief "Step-down, 24 V, 3 A, SOT-23-6"
+
+use model/converter
+use model/step-down
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSEI2A, revision A,
+// NOVEMBER 2018-REVISED MAY 2019.
+part Tps56339 {
+    class regulator
+    brief "TPS56339DDCR, step-down, 24 V, 3 A, SOT-23-6"
+    pin 1 GND ground
+    pin 2 SW power-out absolute ..26V required
+    pin 3 VIN power-in operating 4.5V..24V absolute -0.3V..26V
+    pin 4 FB analog absolute -0.3V..6V required
+    pin 5 EN input vih 1.28V vil 1.08V absolute -0.3V..6V
+    pin 6 BOOT analog supply SW absolute -0.3V.. over-supply 6V required
+    param feedback voltage 802mV
+    param hertz frequency 500kHz
+    param gain number 37.9
+    param lag time 71.6us
+    param coil inductance 4.7uH
+    param most current 4.7A
+    param most_after current 3.6A
+    param least current 300mA
+    param rise time 5ms
+    param patience time 50us
+    param rest time 38ms
+    param shortest time 55ns
+    param widest number 0.97
+    param good_fall number 0.9
+    param good_rise number 0.93
+    param quiet current 98uA
+    param rest_amps current 3uA
+    param edge time 10ns
+    param charge number 1.2e-08
+    param high resistance 70mohm
+    param low resistance 35mohm
+    need decoupling VIN 22uF within 5mm
+    need decoupling BOOT to SW 100nF within 5mm
+    assumes "The lowest voltage of SW is left out: the lower switch carries the current of the coil below ground between two pulses."
+    assumes "The document has 20 uF, several side by side or a size that `passive` lacks: here it is one of 22 uF."
+    assumes "Left out: that it switches off at 160 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 37.9 A, which makes the loop cross at a fifteenth of its frequency with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times input voltage and current, and 12 nC)."
+    assumes "What an open EN rises to is an estimate."
+    model {
+        bridge stage VIN HALF GND hertz 500kHz ron_high 65mohm ron_low 30mohm vf 0.8V on 0
+        resistor sense HALF SW ohms 5mohm
+        capacitor node SW GND farads 100pF esr 200ohm
+        load self VIN GND amps 3uA volts_min 1V
+        resistor boot BOOT SW ohms 1Mohm
+        supply en_high EN GND volts 1.92V ohms 1Mohm
+    }
+    behavior "model/step-down/buck.c" { symbol step_down_model; supply VIN on 4.2V off 3.7V }
+    rating { watts 0.83W; amps 3A; theta-ja 119.1C/W; theta-jb 36.7C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS56339DDCR"; lcsc "C2071106"
+        cpl 180deg guessed
+        price 0.3154USD; price 0.2449USD from 10; price 0.2146USD from 30
+        price 0.1769USD from 100; price 0.16USD from 500; price 0.15USD from 1000
+        as-of "2026-11-08"; datasheet "https://www.ti.com/lit/ds/symlink/tps56339.pdf"
+    }
+    footprint "SOT-23-6" {
+        dual 6 pitch 0.95mm span 2.7mm pad 1.1mm x 0.6mm rect
+        pin1 -2.4mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.1mm color "#202020"
+}

@@ -1,0 +1,44 @@
+package "1.0.0"
+brief "50 V/V, 1.3 MHz, one way, common mode -4 V to 110 V, SOT-23-5"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SBOSA29A, revision A,
+// NOVEMBER 2023.
+part Ina281 {
+    class sensor
+    brief "INA281B2IDBVR, 50 V/V, 1.3 MHz, one way, common mode -4 V to 110 V, SOT-23-5"
+    param gain number 50
+    pin 1 OUT analog supply Vs absolute -0.3V.. over-supply 0.3V required
+    pin 2 GND ground
+    pin 3 Vs power-in draws 2.25mA operating 2.7V..20V absolute -0.3V..22V
+    pin 4 INP analog operating -4V..110V absolute -20V..120V required
+    pin 5 INN analog operating -4V..110V absolute -20V..120V required
+    stimulus error 0V -300uV..300uV "offset at the input; above 0 it reads too much current from IN+ to IN-"
+    need decoupling Vs 100nF within 4mm
+    assumes "At its output it bears no more than 500 pF."
+    assumes "Left out: noise; that its gain is off by up to 0.5 %; what an edge at both inputs leaves at the output, 140 dB less."
+    assumes "Where a short circuit of the load draws a large current, some ohms in series with each input save it from the edge."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That its output carries up to 5 mA is an estimate."
+    assumes "That its inputs take their current from 1 V on is an estimate."
+    model {
+        sense amplifier INP INN OUT GND Vs GND gain 50 gbw 65MHz slew 2500000 vos error low 5mV high 70mV amps 5mA iq 1.5mA
+        load bias_p INP GND amps 20uA volts_min 1V
+        load bias_n INN GND amps 20uA volts_min 1V
+    }
+    rating { watts 0.67W; theta-ja 184.7C/W; theta-jb 47.2C/W; junction ..150C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "INA281B2IDBVR"; lcsc "C1517409"
+        cpl 180deg guessed
+        price 1.7162USD; price 1.5293USD from 10; price 1.3982USD from 30
+        price 1.2769USD from 100; price 1.2212USD from 500; price 1.1982USD from 1000
+        as-of "2026-10-31"; datasheet "https://www.ti.com/lit/ds/symlink/ina281.pdf"
+    }
+    // No opening: it measures voltages at its pins.
+    footprint "SOT-23-5" {
+        sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

@@ -1,0 +1,46 @@
+package "1.0.0"
+brief "25 MHz, CMOS output, 1.8 V to 3.3 V, 2520-4"
+
+use model/oscillator
+
+// Written by tools/parts from the tables that were read from its datasheet: Abracon, revision I, 1/8/2025.
+part Asdmb {
+    class other
+    brief "ASDMB-25.000MHZ-LC-T, 25 MHz, CMOS output, 1.8 V to 3.3 V, 2520-4"
+    pin 1 OE input supply VCC vih 0.75 vil 0.25 absolute -0.3V.. over-supply 0.3V optional
+    pin 2 GND ground
+    pin 3 OUT output supply VCC drive 90.9ohm
+    pin 4 VCC power-in draws 15mA operating 1.8V..3.3V absolute -0.3V..4.0V
+    param hertz frequency 25MHz
+    param duty number 0.5
+    param starts time 3ms
+    param quiet current 5mA
+    param idle current 15uA
+    param enable number 1
+    stimulus off 0 -55..55 bench -55..55 "how far its frequency is off, in millionths"
+    need decoupling VCC 100nF within 3mm
+    assumes "OUT is what the document calls Output."
+    assumes "VCC is what the document calls Vdd."
+    assumes "OE is what the document calls Standby."
+    assumes "The resistance of its output is what makes an edge of 3.0 ns with 15 pF, 2.2 R C."
+    assumes "A piece may be off by 55 millionths, its first year included; `off` turns that. Left out: its jitter."
+    assumes "How strongly an open OE is held is an estimate, 100 kohm."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    model {
+        resistor hold VCC OE ohms 100kohm
+    }
+    behavior "model/oscillator/oscillator.c" { symbol oscillator_model; supply VCC on 1.71V off 1.62V }
+    rating { junction ..150C; ambient -40C..85C; esd-hbm 4000V }
+    source {
+        maker "Abracon"; mpn "ASDMB-25.000MHZ-LC-T"; lcsc "C2650748"
+        cpl 0deg guessed
+        price 4.4141USD; price 3.7765USD from 10; price 3.3979USD from 30
+        price 3.0144USD from 100; price 2.8373USD from 500; price 2.7587USD from 1000
+        as-of "2026-11-16"; datasheet "https://abracon.com/Oscillators/ASDMB.pdf"
+    }
+    footprint "2520-4" {
+        dual 4 pitch 1.65mm span 1.55mm pad 0.85mm x 0.65mm rect
+        pin1 -1.7mm 0.825mm
+    }
+    body 2mm x 2.5mm x 0.9mm color "#c8c8cc"
+}

@@ -1,16 +1,23 @@
 //! What many commands begin with: a device without errors.
 
+mod judged;
+mod laid;
+
 use crate::check::{checked, save_lock};
 use crate::package::{Source, sha256, source_state};
 use crate::solids::{self, Made};
 use crate::{Context, Outcome, pieces};
-use nihilo_fab::{LayoutOptions, Shown};
+pub use judged::{checked_board, felt};
+pub use laid::{laid_before, laid_out};
+use nihilo_fab::Shown;
 use nihilo_ir::assembly::AssemblySpec;
 use nihilo_ir::*;
 use nihilo_lab::faults::{self, FaultsOptions, FaultsReport};
 use nihilo_lab::kept::{self, Keep, Kept};
-use nihilo_lab::{RedteamOptions, Watch, coverage_kept, play, redteam_kept, test_plan_kept};
+use nihilo_lab::plan::good::Starts;
+use nihilo_lab::{RedteamOptions, Watch, coverage_kept, play, redteam_kept, shelf, test_plan_kept, text_of_jig};
 use nihilo_lang::{Project, closest};
+use nihilo_native::session::{Tally, tally};
 use nihilo_native::{Firmware, Image, Overload, RunOptions, Window, build_firmware, build_with, cc, final_word, name_places, windows};
 use serde_json::json;
 use std::collections::BTreeMap;
@@ -33,8 +40,13 @@ impl Taken {
     /// `taken over from earlier runs: 3 of 8 scenarios, 12 of 40 attacks`, a line, or nothing.
     pub fn told(&self) -> String {
         let all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        let some: Vec<String> =
+        let mut some: Vec<String> =
             all.iter().filter(|(_, (known, _))| *known > 0).map(|(what, (known, of))| format!("{known} of {of} {what}")).collect();
+        // Of a whole number of commands in one program, such as those of an agent, the sum.
+        let Tally { asked, known, started } = tally();
+        if known > 0 {
+            some.push(format!("{known} of {asked} answers of simulations ({started} had to start)"));
+        }
         if some.is_empty() { String::new() } else { format!("taken over from earlier runs: {}\n", some.join(", ")) }
     }
 }
@@ -82,6 +94,7 @@ pub fn running(ctx: &Context) -> Result<Result<Sound, Outcome>, Diags> {
 
 fn looked_at(ctx: &Context, circuit_only: bool) -> Result<Result<Sound, Outcome>, Diags> {
     kept::room()?;
+    nihilo_native::session::keeping(PathBuf::new())?;
     let mut project = ctx.project()?;
     let (compiled, found) = checked(&project);
     let (mut diags, sources) = (compiled.diags, compiled.sources);
@@ -116,7 +129,7 @@ impl Sound {
     /// regulator. Once every scenario has passed it is known what does, and with a board how
     /// warm that makes it.
     pub fn answered(&mut self, runs: &[SimReport], on_board: bool) {
-        if runs.is_empty() || runs.len() < self.design.scenarios.len() || runs.iter().any(|r| !r.passed) {
+        if runs.is_empty() || runs.len() < self.design.stories().count() || runs.iter().any(|r| !r.passed) {
             return;
         }
         let answered = |x: &Diag| x.code == "C024" || (on_board && x.code == "C025");
@@ -142,6 +155,11 @@ impl Sound {
             }
         }
         Outcome { diags, sources, ..Outcome::default() }
+    }
+
+    /// The text of every file it was compiled from.
+    pub fn sources(&self) -> &BTreeMap<String, String> {
+        &self.sources
     }
 
     /// Files that say something else by now than what this device was compiled from.
@@ -194,8 +212,42 @@ pub fn played(
     found: &mut Diags,
     w: &mut Watch,
 ) -> Played {
+    if scenarios.iter().all(|sc| sc.cuts.is_empty()) {
+        return played_on(s, &s.design, image, scenarios, fidelity, o, found, w);
+    }
+    let (whole, torn): (Vec<&Scenario>, Vec<&Scenario>) = scenarios.iter().partition(|sc| sc.cuts.is_empty());
+    let mut all = played_on(s, &s.design, image, &whole, fidelity, o, found, w);
+    let d = s.design.torn_apart().expect("a scenario cuts a pin");
+    let made = building("building the simulator with pins that come off", w, || {
+        build_with(&s.project, &d, &build_firmware(&s.project, &s.design)?)
+    });
+    match made {
+        Ok(image) => {
+            let torn: Vec<&Scenario> = torn.iter().filter_map(|sc| d.scenarios.iter().find(|x| x.name == sc.name)).collect();
+            let mut more = played_on(s, &d, &image, &torn, fidelity, o, found, w);
+            more.runs.iter_mut().for_each(|r| r.without_what_was_added(s.design.parts.len(), s.design.nets.len()));
+            all.runs.extend(more.runs);
+            all.kept.extend(more.kept);
+        }
+        Err(why) => found.extend(why),
+    }
+    all
+}
+
+/// `d`: the device, or [`Design::torn_apart`] of it.
+#[expect(clippy::too_many_arguments)]
+fn played_on(
+    s: &Sound,
+    d: &Design,
+    image: &Image,
+    scenarios: &[&Scenario],
+    fidelity: Fidelity,
+    o: &RunOptions,
+    found: &mut Diags,
+    w: &mut Watch,
+) -> Played {
     let store = Kept::new(&s.project, "runs");
-    let name = |sc: &&Scenario| kept::name(&[&image.hash, &kept::device(&circuit(&s.design, sc)), &format!("{fidelity:?} {o:?}")]);
+    let name = |sc: &&Scenario| kept::name(&[&image.hash, &kept::device(&circuit(d, sc)), &format!("{fidelity:?} {o:?}")]);
     let names: Vec<String> = scenarios.iter().map(name).collect();
     let mut all: Vec<Option<SimReport>> = names.iter().map(|n| store.get_run(n)).collect();
     let mut kept = Vec::new();
@@ -213,7 +265,7 @@ pub fn played(
     let fresh = if new.is_empty() {
         Vec::new()
     } else {
-        match play(image, &s.design, &new.iter().map(|&i| scenarios[i]).collect::<Vec<_>>(), fidelity, o, keep, w) {
+        match play(image, d, &new.iter().map(|&i| scenarios[i]).collect::<Vec<_>>(), fidelity, o, keep, w) {
             Ok(fresh) => fresh,
             Err(diags) => {
                 found.extend(diags);
@@ -229,8 +281,16 @@ pub fn played(
     }
     let mut runs: Vec<SimReport> = all.into_iter().flatten().collect();
     // Not kept with them: the same program may come from sources whose lines stand elsewhere.
-    name_places(&s.project, &s.design, "", &mut runs);
+    name_places(&s.project, d, "", &mut runs);
     Played { runs, kept }
+}
+
+/// What to tell of the scenarios in which a pin comes off, wherever somebody goes by all scenarios and leaves these out.
+pub fn torn_left_out(d: &Design) -> Option<Diag> {
+    let all: Vec<String> = d.torn.iter().map(|sc| format!("`{}`", sc.name)).collect();
+    let (first, are) = (all.first()?, if all.len() == 1 { "comes" } else { "come" });
+    let text = format!("a pin {are} off in {}: not played here", all.join(", ")).replace("a pin come off", "pins come off");
+    Some(Diag::note("S052", text).about(first).help("`nihilo sim` and `nihilo fab` play them and judge them"))
 }
 
 /// By how much of its nominal voltage a supply may differ between pulses and their mean without a warning.
@@ -240,7 +300,9 @@ const ALIKE: f64 = 0.10;
 /// looked at pulse by pulse where it matters.
 pub fn means(s: &Sound, image: &Image, runs: &[SimReport], w: &mut Watch) -> Result<Diags, Diags> {
     let taken = |r: &SimReport| r.nodes.iter().map(|n| n.supply.second_amps.max(n.supply.avg_amps)).sum::<f64>();
-    let busiest = runs.iter().max_by(|a, b| taken(a).total_cmp(&taken(b)));
+    // The program with switches at its pins is another one.
+    let whole = |r: &&SimReport| s.design.torn.iter().all(|sc| sc.name != r.scenario);
+    let busiest = runs.iter().filter(whole).max_by(|a, b| taken(a).total_cmp(&taken(b)));
     let of = |r: &SimReport| s.design.scenarios.iter().find(|sc| sc.name == r.scenario);
     let Some((run, sc)) = busiest.and_then(|r| Some((r, of(r)?))) else { return Ok(Diags::default()) };
     let store = Kept::new(&s.project, "means");
@@ -339,7 +401,7 @@ fn circuit(d: &Design, sc: &Scenario) -> Design {
 /// What the attacks did, unless they were made before.
 pub fn attacked(s: &Sound, image: &Image, o: &RedteamOptions, w: &mut Watch) -> Result<RedteamReport, Diags> {
     let (store, d) = (Kept::new(&s.project, "redteam"), &s.design);
-    let name = kept::name(&[&image.hash, &kept::device(&kept::circuit(d)), &format!("{o:?}")]);
+    let name = kept::name(&[&image.hash, &kept::device(&kept::circuit(d)), &format!("{o:?}"), &shelf(&s.project, d)]);
     if let Some((mut r, whose)) = store.get::<(RedteamReport, Vec<Vec<Option<PartId>>>)>(&name) {
         r.attacks.iter_mut().zip(whose).for_each(|(a, whose)| kept::put_back(d, &mut a.findings, &whose));
         s.taken.add("attacks", (r.attacks.len(), r.attacks.len()));
@@ -377,15 +439,37 @@ fn of_source(p: &Project) -> Option<String> {
 /// For whoever lays out the same source without playing its scenarios. Only what `fab` itself would find: all scenarios,
 /// with the tolerances that it plays them with. Anything else would give another board.
 pub fn keep_currents(s: &Sound, fidelity: Fidelity, runs: &[SimReport]) {
-    let as_fab = fidelity == final_word(&s.design) && runs.len() == s.design.scenarios.len();
+    let as_fab = fidelity == final_word(&s.design) && runs.len() == s.design.stories().count();
     if let Some(name) = of_source(&s.project).filter(|_| as_fab && !runs.is_empty()) {
-        Kept::new(&s.project, "currents").put(&name, &Shown::by(&s.design, runs));
+        Kept::of_this_program(&s.project, "currents").put(&name, &Shown::by(&s.design, runs));
     }
+}
+
+/// How much of a device somebody has looked at, the most first.
+#[derive(Clone, Copy, Debug)]
+pub enum Seen {
+    /// By `fab`, with everything it takes to order it.
+    Whole,
+    /// With its scenarios played fast, for a page.
+    Draft,
+}
+
+/// For a page of the same source that does not compute all of it again, such as that of a machine with several boards.
+pub fn keep_report(p: &Project, seen: Seen, report: &serde_json::Value) {
+    if let Some(source) = of_source(p) {
+        Kept::of_this_program(p, "report").put(&kept::name(&[&source, &format!("{seen:?}")]), report);
+    }
+}
+
+/// What has been found out about this very source, by whoever looked at most of it.
+pub fn report_of(p: &Project) -> Option<serde_json::Value> {
+    let (source, store) = (of_source(p)?, Kept::of_this_program(p, "report"));
+    [Seen::Whole, Seen::Draft].iter().find_map(|seen| store.get(&kept::name(&[&source, &format!("{seen:?}")])))
 }
 
 /// What to do about currents that are not known. None if there are none to be found, or they are.
 pub fn unplayed(p: &Project, d: &Design) -> Option<String> {
-    if d.scenarios.is_empty() || currents_of(p).is_some() {
+    if d.stories().next().is_none() || currents_of(p).is_some() {
         return None;
     }
     let how = if final_word(d) == Fidelity::Fine { "--fine" } else { "--exact" };
@@ -393,80 +477,7 @@ pub fn unplayed(p: &Project, d: &Design) -> Option<String> {
 }
 
 pub fn currents_of(p: &Project) -> Option<Shown> {
-    Kept::new(p, "currents").get(&of_source(p)?)
-}
-
-/// The layout of the device with room for what the runs have shown, unless it was made before.
-pub fn laid_out(p: &Project, design: &Design, shown: &Shown, o: &LayoutOptions, taken: &Taken, w: &mut Watch) -> Result<Layout, Diags> {
-    let store = Kept::new(p, "layout");
-    let d = Design {
-        scenarios: Vec::new(),
-        notes: Vec::new(),
-        search: SearchSpace::default(),
-        firmware: Vec::new(),
-        libraries: Vec::new(),
-        limits: Limits::default(),
-        safety: None,
-        ..design.clone()
-    };
-    let device = kept::device(&d);
-    let name = kept::name(&[&device, &format!("{o:?} {shown:?}")]);
-    if let Some(l) = store.get(&name) {
-        taken.add("boards laid out", (1, 1));
-        return Ok(l);
-    }
-    // Words come last: whoever moves one keeps the board. Only where one finds no room is the board laid out around them. What
-    // comes out depends on the source alone, and not on what was laid out before.
-    if let Some(bare) = nihilo_fab::unlettered(design) {
-        let l = laid_out(p, &bare, shown, o, taken, w)?;
-        if let Some(l) = nihilo_fab::lettered(design, l) {
-            store.put(&name, &l);
-            return Ok(l);
-        }
-        w.say("not every `text` of the source finds room on this board: it is laid out anew, around them");
-    } else {
-        taken.add("boards laid out", (0, 1));
-    }
-    // What comes out never depends on the last board. It only says why there is another one.
-    let last = kept::name(&["last", &device, &format!("{o:?}")]);
-    if let Some(changed) = store.get(&last).and_then(|before| other_currents(design, &before, shown)) {
-        w.say(format!("the scenarios show other currents than for the last board, so it is laid out anew: {changed}"));
-    }
-    w.say("placing and routing the board");
-    let l = nihilo_fab::layout_for(design, shown, o, &mut |what| w.say(what))?;
-    store.put(&name, &l);
-    store.put(&last, shown);
-    Ok(l)
-}
-
-/// `HEAVY 4.2 A instead of 3.2 A`: what one board has to carry and the other had not, the largest first.
-fn other_currents(d: &Design, before: &Shown, now: &Shown) -> Option<String> {
-    let of = |all: &[(NetId, f64)], net: NetId| all.iter().find(|x| x.0 == net).map(|x| x.1);
-    let amps_told = |v: Option<f64>| v.map_or("no more than any track carries".into(), |v| format_si(v, Unit::Ampere));
-    let volts_told = |v: Option<f64>| v.map_or("no high voltage".into(), |v| format_si(v, Unit::Volt));
-    let mut out: Vec<(f64, String)> = Vec::new();
-    for (net, n) in d.nets.iter().enumerate() {
-        let amps = (of(&before.nets, net), of(&now.nets, net));
-        if amps.0 != amps.1 {
-            let text = format!("{} {} instead of {}", n.name, amps_told(amps.1), amps_told(amps.0));
-            out.push((amps.0.unwrap_or(0.0).max(amps.1.unwrap_or(0.0)), text));
-        }
-        let volts = (of(&before.volts, net), of(&now.volts, net));
-        if volts.0 != volts.1 {
-            out.push((0.0, format!("{} {} instead of {}", n.name, volts_told(volts.1), volts_told(volts.0))));
-        }
-    }
-    if out.is_empty() && before.most != now.most {
-        out.push((0.0, "the parts of a net share its current in another way".into()));
-    }
-    out.sort_by(|a, b| b.0.total_cmp(&a.0));
-    const TOLD: usize = 4;
-    let more = out.len().saturating_sub(TOLD);
-    let mut text = out.into_iter().take(TOLD).map(|x| x.1).collect::<Vec<_>>().join(", ");
-    if more > 0 {
-        text += &format!(" and {more} more");
-    }
-    (!text.is_empty()).then_some(text)
+    Kept::of_this_program(p, "currents").get(&of_source(p)?)
 }
 
 /// The test of finished boards, unless it was planned before for this circuit on this board.
@@ -512,7 +523,20 @@ fn tested(s: &Sound, image: &Image, l: &Layout, f: &[Firmware], plan: &TestPlan)
     let text = |x: serde_json::Result<String>| x.expect("plain data");
     let plan = text(serde_json::to_string(&TestPlan { notes: Vec::new(), ..plan.clone() }));
     let firmware: Vec<&str> = f.iter().map(|f| &f.sha256[..]).collect();
-    kept::name(&[&image.hash, &kept::device(&s.design), &text(serde_json::to_string(l)), &firmware.join(" "), &plan])
+    let boards = match Starts::asked() {
+        Starts::Every => "",
+        Starts::Few => "few boards",
+        Starts::Compared => "every board",
+    };
+    kept::name(&[
+        &image.hash,
+        &kept::device(&s.design),
+        &text(serde_json::to_string(l)),
+        &firmware.join(" "),
+        &plan,
+        &text_of_jig(&s.project),
+        boards,
+    ])
 }
 
 pub fn hex(bytes: &[u8]) -> String {

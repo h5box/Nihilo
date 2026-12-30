@@ -1,0 +1,15 @@
+part,pad,name,kind
+Tlv9064,1,OUT1,analog
+Tlv9064,2,IN1N,analog
+Tlv9064,3,IN1P,analog
+Tlv9064,4,VCC,power-in
+Tlv9064,5,IN2P,analog
+Tlv9064,6,IN2N,analog
+Tlv9064,7,OUT2,analog
+Tlv9064,8,OUT3,analog
+Tlv9064,9,IN3N,analog
+Tlv9064,10,IN3P,analog
+Tlv9064,11,VEE,power-in
+Tlv9064,12,IN4P,analog
+Tlv9064,13,IN4N,analog
+Tlv9064,14,OUT4,analog

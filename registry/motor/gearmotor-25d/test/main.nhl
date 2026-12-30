@@ -1,0 +1,105 @@
+// Each motor at 12 V without a load, and at its point of best efficiency: what the maker's table on page 3 has there for the
+// speed and the current. Nothing of that was used for the numbers of the package. Within 5 %, for the table has two digits.
+use motor/gearmotor-25d
+use world/tachometer
+use world/bench-edges
+use world/bench-supply
+
+device Motors {
+    net GND ground
+    net V5 5V
+    net RPM4843
+    net A4843
+    m4843: Pololu4843
+    net VM4843
+    m4843.M1 -- VM4843
+    m4843.M2 -- GND
+    m4843.VCC -- V5
+    m4843.GND -- GND
+    m4843.A -- A4843
+    net B4843
+    m4843.B -- B4843
+    net RPM4845
+    net A4845
+    m4845: Pololu4845
+    net VM4845
+    m4845.M1 -- VM4845
+    m4845.M2 -- GND
+    m4845.VCC -- V5
+    m4845.GND -- GND
+    m4845.A -- A4845
+    net B4845
+    m4845.B -- B4845
+    net RPM4847
+    net A4847
+    m4847: Pololu4847
+    net VM4847
+    m4847.M1 -- VM4847
+    m4847.M2 -- GND
+    m4847.VCC -- V5
+    m4847.GND -- GND
+    m4847.A -- A4847
+    net B4847
+    m4847.B -- B4847
+    harness {
+        v: BenchSupply
+        v.P -- V5
+        v.N -- GND
+        e4843: BenchEdge
+        e4843.FROM -- A4843
+        e4843.TO -- B4843
+        e4843.GND -- GND
+        s4843: BenchSupply
+        s4843.P -- VM4843
+        s4843.N -- GND
+        t4843: Tachometer
+        t4843.SHAFT -- m4843.SHAFT
+        t4843.RPM -- RPM4843
+        t4843.GND -- GND
+        e4845: BenchEdge
+        e4845.FROM -- A4845
+        e4845.TO -- B4845
+        e4845.GND -- GND
+        s4845: BenchSupply
+        s4845.P -- VM4845
+        s4845.N -- GND
+        t4845: Tachometer
+        t4845.SHAFT -- m4845.SHAFT
+        t4845.RPM -- RPM4845
+        t4845.GND -- GND
+        e4847: BenchEdge
+        e4847.FROM -- A4847
+        e4847.TO -- B4847
+        e4847.GND -- GND
+        s4847: BenchSupply
+        s4847.P -- VM4847
+        s4847.N -- GND
+        t4847: Tachometer
+        t4847.SHAFT -- m4847.SHAFT
+        t4847.RPM -- RPM4847
+        t4847.GND -- GND
+    }
+    board { test-points none }
+}
+
+scenario lines for 2s {
+    set s4843.volts 12V
+    set s4845.volts 12V
+    set s4847.volts 12V
+    set v.volts 5V
+    expect volts RPM4843 4.85V..5.15V from 700ms to 990ms
+    at 1s set t4843.load 0.1079
+    expect volts RPM4843 3.99V..4.41V from 1700ms
+    expect current s4843 0.836A..0.924A from 1700ms
+    expect pulses m4843.A 489..531 from 700ms to 950ms
+    expect volts RPM4845 2.134V..2.266V from 700ms to 990ms
+    at 1s set t4845.load 0.2256
+    expect volts RPM4845 1.71V..1.89V from 1700ms
+    expect current s4845 0.827A..0.913A from 1700ms
+    expect pulses m4845.A 494..536 from 700ms to 950ms
+    expect volts RPM4847 0.97V..1.03V from 700ms to 990ms
+    at 1s set t4847.load 0.4413
+    expect volts RPM4847 0.8265V..0.9135V from 1700ms
+    expect current s4847 0.893A..0.987A from 1700ms
+    expect pulses m4847.A 474..514 from 700ms to 950ms
+}

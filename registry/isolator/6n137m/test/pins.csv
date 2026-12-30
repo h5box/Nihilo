@@ -1,0 +1,9 @@
+part,pad,name,kind
+N6n137m,1,NC1,no-connect
+N6n137m,2,A,passive
+N6n137m,3,K,passive
+N6n137m,4,NC2,no-connect
+N6n137m,5,GND,ground
+N6n137m,6,VO,open-drain
+N6n137m,7,VE,input
+N6n137m,8,VCC,power-in

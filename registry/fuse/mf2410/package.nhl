@@ -1,0 +1,31 @@
+package "1.0.0"
+brief "Slow, 2.00 A, 250 V, 2410"
+
+// Written by tools/parts from the tables that were read from its datasheet: AEM Components, December. 2025.
+part Mf2410 {
+    class fuse
+    brief "MF2410F2.000TM, slow, 2.00 A, 250 V, 2410"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "Cold. The simulated one does not blow: whatever is more than its rating is told."
+    assumes "At 125 % of its rating it opens after 3600 s at least."
+    assumes "At 200 % of its rating it opens after 120 s at most."
+    assumes "At 1000 % of its rating it opens after 0.001 s at least and 0.01 s at most."
+    assumes "MF2410F2.000TM melts with 3.00 A2s."
+    assumes "It breaks 100 A at 250Vac: a source that gives more needs another."
+    assumes "Read by one person only so far, where all else was read by two: speed (page 1)."
+    model {
+        resistor r A B ohms 38mohm
+    }
+    rating { volts 250V; amps 2.00A; ambient -55C..125C }
+    source {
+        maker "AEM Components"; mpn "MF2410F2.000TM"
+        datasheet "https://aemcomponents.media.zestyio.com/AEM-MF2410.pdf"
+    }
+    footprint "2410" {
+        dual 2 pitch 1mm span 5.8mm pad 2.8mm x 2.8mm rect
+        pin1 -4.8mm 0mm
+    }
+    body 6.1mm x 2.49mm x 2.36mm color "#e8e4d8"
+}

@@ -2,8 +2,10 @@
 
 use crate::beds::{self, Bed};
 use crate::check::checked;
+use crate::made_by::SOLIDS;
 use crate::stages::{currents_of, laid_out, unplayed};
 use crate::steps::{self, Drawn};
+use crate::weighed::compile_machine;
 use crate::words::{Table, Words};
 use crate::{Context, Done, Outcome, bones, frame, labels, openings, pieces, prints, record, wiring};
 use nihilo_fab::{LayoutOptions, OwnSolid};
@@ -12,7 +14,7 @@ use nihilo_ir::gear::{Cycloid, GearPart};
 use nihilo_ir::solid::{Load, Made as Way, Material, Push, SolidSpec, Work};
 use nihilo_ir::{Design, Diag, Diags};
 use nihilo_lab::kept::{self, Kept};
-use nihilo_lang::{Found, MachineProject, Project, compile_machine};
+use nihilo_lang::{Found, MachineProject, Project};
 use nihilo_solid::{Assembled, Holds, Mass, Mesh, Solid, gear};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -80,7 +82,7 @@ fn strength(spec: &SolidSpec, solid: &Solid, kept: &Kept) -> (Vec<Holds>, Diags)
 
 /// All solids that there can be, and what is wrong with the others or keeps somebody from making them.
 pub fn made(specs: &[SolidSpec], project: &Project) -> (Vec<Made>, Diags) {
-    let kept = Kept::new(project, "strength");
+    let kept = Kept::made_by(project.build_dir(), "strength", SOLIDS);
     let one = |spec: &SolidSpec| {
         let solid = nihilo_solid::build(spec)?;
         let mut found = nihilo_solid::judge(spec, &solid)?;
@@ -406,11 +408,15 @@ fn blank(m: &Made) -> Option<nihilo_solid::Blank> {
 
 /// What is bought is taken as equally heavy throughout.
 pub fn mass(m: &Made) -> Option<Mass> {
-    let density = match &m.spec.stock {
-        Some(stock) => Some(stock.kg / (m.solid.volume() * 1e-6)),
-        None => Material::named(&m.spec.material).map(|of| of.density),
+    mass_of(&m.spec, &m.solid)
+}
+
+pub fn mass_of(spec: &SolidSpec, solid: &Solid) -> Option<Mass> {
+    let density = match &spec.stock {
+        Some(stock) => Some(stock.kg / (solid.volume() * 1e-6)),
+        None => Material::named(&spec.material).map(|of| of.density),
     };
-    density.map(|d| m.solid.mass(d))
+    density.map(|d| solid.mass(d))
 }
 
 pub fn numbers(all: &[Made]) -> Value {
@@ -587,7 +593,8 @@ fn of_machine(project: &MachineProject, bed: Bed, words: Option<&Words>) -> Done
         files(m)?.into_iter().try_for_each(|(name, bytes)| out.put(&name, bytes))?;
     }
     let order = c.machine.as_ref().map_or_else(|| frame.together.iter().collect(), |m| frame.order(m));
-    let drawn = Drawn::new(&order);
+    let beside = c.machine.as_ref().map(|m| frame.beside(m)).unwrap_or_default();
+    let drawn = Drawn::new(&[&order[..], &beside].concat());
     for a in &frame.together {
         out.put(&format!("{}.md", a.name), sheet(a, &drawn).into_bytes())?;
     }
@@ -610,12 +617,14 @@ fn of_machine(project: &MachineProject, bed: Bed, words: Option<&Words>) -> Done
         }
         if m.links.iter().any(|l| l.body.is_some()) {
             out.put("machine.md", frame.sheet(m, &drawn).into_bytes())?;
-            let pages = steps::pages(&drawn, &m.name, &frame.order(m), &english, words);
+        }
+        if !order.is_empty() || !beside.is_empty() {
+            let pages = steps::pages(&drawn, &m.name, &order, &beside, &english, words);
             pages.into_iter().try_for_each(|(name, bytes)| out.put(&name, bytes))?;
         }
         let told = !labels.is_empty();
         labels.into_iter().try_for_each(|(name, bytes)| out.put(&name, bytes))?;
-        if told || !order.is_empty() && m.links.iter().any(|l| l.body.is_some()) {
+        if told || !order.is_empty() || !beside.is_empty() {
             let (name, bytes) = list();
             out.put(&name, bytes)?;
             diags.extend(words.map(Words::missing).unwrap_or_default());

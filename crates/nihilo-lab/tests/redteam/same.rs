@@ -34,11 +34,13 @@ fn text(mut r: RedteamReport) -> String {
 }
 
 const BEGIN: &str = "the report begins";
+const STARTED: &str = "simulations that were started:";
 
 #[test]
 #[ignore = "one_processor_or_all starts it in a process of its own"]
 fn print_the_report() {
     println!("{BEGIN}\n{}", text(WEAK.attacked(&SOME)));
+    println!("{STARTED} {}", nihilo_native::session::tally().started);
 }
 
 #[test]
@@ -55,6 +57,35 @@ fn one_processor_or_all() {
     let one = one.split_once(BEGIN).unwrap_or_else(|| panic!("{one}")).1;
     assert!(one.trim_start().starts_with(all.as_str()), "the reports differ");
     assert!(all.contains("\"damaged\"") && all.contains("\"stuck\"") && all.contains("\"unharmed\""));
+}
+
+/// The report of a program of its own that finds answers in `cache` or leaves them there, and how many simulations it started.
+fn with_answers(cache: &std::path::Path, answers: &str) -> (String, usize) {
+    let mut other = Command::new(std::env::current_exe().unwrap());
+    other.args(["--exact", "same::print_the_report", "--ignored", "--nocapture"]);
+    let out = other.env("NIHILO_CACHE", cache).env("NIHILO_ANSWERS", answers).output().unwrap();
+    let text = String::from_utf8(out.stdout).unwrap();
+    let (_, report) = text.split_once(BEGIN).unwrap_or_else(|| panic!("{text}\n{}", String::from_utf8_lossy(&out.stderr)));
+    let (report, started) = report.split_once(STARTED).unwrap();
+    (report.to_string(), started.split_whitespace().next().unwrap().parse().unwrap())
+}
+
+/// Nothing here keeps a report or an attack: what is taken over are the answers of the devices alone, as for a program that judges
+/// in another way.
+#[test]
+fn with_the_answers_of_before() {
+    let cache = std::env::temp_dir().join(format!("nihilo-answers-{}", std::process::id()));
+    let (truth, all) = with_answers(&cache, "off");
+    assert!(!cache.join("answers").exists() && all > 3, "{all}");
+    let (first, some) = with_answers(&cache, "keep");
+    let (again, none) = with_answers(&cache, "keep");
+    let (checked, checks) = with_answers(&cache, "check=1");
+    std::fs::remove_dir_all(&cache).unwrap();
+    assert!(first == truth, "while they are kept");
+    assert!(again == truth, "with all of them");
+    assert!(checked == truth, "with all of them, and each asked again");
+    assert_eq!(none, 0, "{all} simulations without answers, {some} while they were kept");
+    assert!(checks > 0);
 }
 
 #[test]

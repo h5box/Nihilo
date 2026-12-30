@@ -100,7 +100,7 @@ fn a_run_cut_into_pieces() {
     };
     let end = |s: &mut Session| {
         s.run_until(sc.duration).unwrap();
-        (heard(&s.report().unwrap()[0]), s.snapshot().unwrap().bytes().to_vec())
+        (heard(&s.report().unwrap()[0]), s.snapshot().unwrap().bytes().unwrap().to_vec())
     };
     let whole = end(&mut begun());
     for at in [1.00005e-3, 1.07e-3, 3.15e-3, 4.99e-3] {

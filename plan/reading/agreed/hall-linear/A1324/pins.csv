@@ -1,0 +1,6 @@
+part,pad,name,kind
+all,1,VCC,power-in
+A1324LUA-T,2,GND,ground
+A1324LUA-T,3,VOUT,analog
+A1324LLHLX-T,2,VOUT,analog
+A1324LLHLX-T,3,GND,ground

@@ -1,0 +1,16 @@
+# onsemi, BC846BDW1T1/D, revision 16, September, 2026
+part,what,pin,low,high,page
+Bc847bdw1t1g,volts,,,45V,1
+Bc847bdw1t1g,amps,,,100mA,1
+Bc847bdw1t1g,gate,,,6.0V,1
+Bc847bdw1t1g,junction,,-55C,150C,1
+Bc847bdw1t1g,ambient,,,,-
+Bc847bdw1t1g,theta-ja,,,328C/W,1
+Bc847bdw1t1g,watts,,,380mW,1
+Bc847cdw1t1g,volts,,,45V,1
+Bc847cdw1t1g,amps,,,100mA,1
+Bc847cdw1t1g,gate,,,6.0V,1
+Bc847cdw1t1g,junction,,-55C,150C,1
+Bc847cdw1t1g,ambient,,,,-
+Bc847cdw1t1g,theta-ja,,,328C/W,1
+Bc847cdw1t1g,watts,,,380mW,1

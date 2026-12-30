@@ -172,6 +172,7 @@ typedef struct {
     foc_tracker rotor;
     uint32_t reading; /* the last one that was in order, as it came */
     bool seen;        /* the encoder has said something */
+    bool fresh;       /* but only once, so nobody knows the speed */
     uint16_t blind;
     int64_t home; /* rotor where the joint is at 0 */
 

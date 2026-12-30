@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Everlight,-,-,-,-,1
+all,title,19-337C/RSBHGHC-M03/2T,-,-,-,-,1
+all,document,DSE-0019438,-,-,-,-,1
+all,revision,3,-,-,-,-,1
+all,date,17-Jul-2018,-,-,-,-,1
+all,address,https://static.chipdip.ru/lib/230/DOC013230267.pdf,-,-,-,-,-
+all,sha256,4b55ebf11d82e82ea7a4ea6193c98811c71e59ed585a8690f7bc1db41a325781,-,-,-,-,-
+all,pages,14,-,-,-,-,-
+all,number,19-337C/RSBHGHC-M03/2T,SMD-1616-6,-40C..85C,reel 2000,-,1

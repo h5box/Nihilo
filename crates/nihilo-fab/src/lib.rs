@@ -23,9 +23,12 @@ pub use bodies::{Bodies, OwnSolid};
 pub use cost::{FEEDER_USD, OWNED, cost, feeders, needs_feeder};
 pub use drc::drc;
 pub use kicad::kicad_project;
-pub use layout::{LayoutOptions, Shown, add_spots, layout, layout_for, lettered, remarks, route, route_cool, unlettered};
+pub use layout::{
+    LayoutOptions, Most, Shown, add_spots, arranged, layout, layout_for, lettered, named_already, pierced, reads, remarks, route,
+    route_cool, said_of_ground, silent_ground, unlettered, unpierced,
+};
 pub use several::{BoardOrder, Bought, Job, MachineCost, SharedPart, machine_cost};
-pub use sheet::{Beside, order_sheet, order_sheet_with};
+pub use sheet::{Beside, NOTES, order_sheet, order_sheet_with};
 
 use nihilo_ir::{Design, Layout};
 

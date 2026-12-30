@@ -151,6 +151,33 @@ fn package(text: &str, file: (&str, &str)) -> Vec<Diag> {
     compile(&project).diags.0.into_iter().filter(Diag::is_error).collect()
 }
 
+/// Of its own package, and of another one that keeps its model beside the driver.
+#[test]
+fn a_driver_is_no_model() {
+    let of = |path: &str, uses: &str, file: &str| {
+        let mut project = Project::detached();
+        let part = format!(
+            "package \"1.0.0\"\n{uses}\npart Chip {{ class other; brief \"x\"; pin 1 P passive; behavior \"{file}\" {{ symbol chip }}; footprint \"X\" {{ pad 1 rect 1mm x 1mm at 0mm 0mm }} }}\n"
+        );
+        let own = [
+            ("package.nhl", part.as_str()),
+            ("fw.c", "#include \"fw.h\"\n"),
+            ("fw.h", "#include \"hal.h\"\n"),
+            ("chip.c", "#include \"nh_model.h\"\nconst nh_model chip = {0};\n"),
+        ];
+        let own = own.into_iter().map(|(name, text)| (name.to_string(), text.as_bytes().to_vec().into())).collect();
+        project.registry.insert(Package { path: path.into(), files: own });
+        project.overlay.insert("hw/main.nhl".into(), format!("use {path}\ndevice T {{ net GND ground }}"));
+        let all = compile(&project).diags.0.into_iter().filter(Diag::is_error);
+        all.map(|d| format!("{} {} [{}]", d.code, d.message, d.help.unwrap_or_default())).collect::<Vec<_>>()
+    };
+    assert_eq!(of("a/chip", "", "chip.c"), Vec::<String>::new());
+    let why = "is a driver for firmware and no model of a part: it includes `hal.h` [what firmware calls belongs behind `driver`; beside it lies the model";
+    assert_eq!(of("a/chip", "", "fw.c"), [format!("E023 `fw.c` {why} `chip.c`]")]);
+    let lent = "led/ws2812b/ws2812b.c";
+    assert_eq!(of("a/chip", "use led/ws2812b", lent), [format!("E023 `{lent}` {why} `led/ws2812b/pixel.c`]")]);
+}
+
 #[test]
 fn a_library_that_cannot_be_meant() {
     let said = |line: &str| {
@@ -375,28 +402,44 @@ fn explicit_parts_suppress_inference() {
     assert!(d.parts.iter().all(|p| p.inferred.is_none()), "{:?}", d.notes);
 }
 
+/// The test points that are added to a plug whose leads, `pitch` mm apart, are on these nets.
+fn points_beside_a_plug(pitch: f64, nets: &[&str], more: &str) -> Vec<Part> {
+    let (mut pins, mut pads, mut wires) = (String::new(), String::new(), String::new());
+    for (i, net) in nets.iter().enumerate() {
+        let n = i + 1;
+        pins += &format!("pin {n} P{n} passive\n");
+        pads += &format!("pad {n} tht circle 1.4mm x 1.4mm at {}mm 0mm drill 0.8mm\n", i as f64 * pitch);
+        wires += &format!("in.P{n} -- {net}\n");
+    }
+    let plug = format!(
+        "package \"1.0.0\"\npart Plug {{\nclass connector\n{pins}footprint \"p\" {{\n{pads}}}\nbody 9mm x 4mm x 4mm leads 3mm\n}}\n"
+    );
+    let source = format!(
+        "use my/plug\nuse passive\ndevice T {{\nnet V 5V\nnet GND ground\nnet A\nin: Plug\n{wires}V -- r: Res(1k) -- A -- r2: Res(1k) -- GND\n{more}\n}}"
+    );
+    let c = run_with(&[("my/plug", plug)], &source);
+    let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+    d.parts.into_iter().filter(|p| p.inferred.as_deref() == Some("I005")).collect()
+}
+
+/// From above a plug covers its own leads, unless it sits below.
+#[test]
+fn test_points_go_to_the_side_that_the_source_says() {
+    let of = |board: &str| {
+        let points = points_beside_a_plug(2.5, &["V", "GND"], &format!("board {{ {board} }}"));
+        points.iter().map(|p| p.hints.contains(&PlacementHint::Bottom)).collect::<Vec<bool>>()
+    };
+    assert_eq!(of("test-points auto"), [false; 0]);
+    assert_eq!(of("test-points top"), [false, false], "two points, and none of them below");
+    assert_eq!(of("test-points top; place in bottom"), [false; 0]);
+    assert_eq!(of("test-points none"), [false; 0]);
+}
+
 /// Of two leads 2 mm apart the contacts of a jig touch one, and with 2.5 mm between them both. With a
 /// net that nobody asks for in the middle, or the same one twice, 2 mm are enough.
 #[test]
 fn leads_too_close_for_two_contacts_leave_a_test_point() {
-    let points = |pitch: f64, nets: &[&str]| {
-        let (mut pins, mut pads, mut wires) = (String::new(), String::new(), String::new());
-        for (i, net) in nets.iter().enumerate() {
-            let n = i + 1;
-            pins += &format!("pin {n} P{n} passive\n");
-            pads += &format!("pad {n} tht circle 1.4mm x 1.4mm at {}mm 0mm drill 0.8mm\n", i as f64 * pitch);
-            wires += &format!("in.P{n} -- {net}\n");
-        }
-        let plug = format!(
-            "package \"1.0.0\"\npart Plug {{\nclass connector\n{pins}footprint \"p\" {{\n{pads}}}\nbody 9mm x 4mm x 4mm leads 3mm\n}}\n"
-        );
-        let source = format!(
-            "use my/plug\nuse passive\ndevice T {{\nnet V 5V\nnet GND ground\nnet A\nin: Plug\n{wires}V -- r: Res(1k) -- A -- r2: Res(1k) -- GND\n}}"
-        );
-        let c = run_with(&[("my/plug", plug)], &source);
-        let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
-        d.parts.iter().filter(|p| p.inferred.as_deref() == Some("I005")).count()
-    };
+    let points = |pitch: f64, nets: &[&str]| points_beside_a_plug(pitch, nets, "").len();
     assert_eq!(points(2.0, &["V", "GND"]), 1);
     assert_eq!(points(2.5, &["V", "GND"]), 0);
     assert_eq!(points(2.0, &["V", "A", "GND"]), 0);
@@ -1277,6 +1320,35 @@ fn a_usb_source_offers_what_the_standard_knows() {
     assert!(wrong.help.as_ref().is_some_and(|h| h.contains("1.5A") && h.contains("3A")), "{wrong:?}");
 }
 
+/// Two cables for one socket: the one that the source names first is in, whatever it is called, and one that has a socket of its own is in too.
+#[test]
+fn a_socket_takes_one_cable() {
+    let source = "use connector/usb-c, world/usb-host
+device D {
+    net G ground
+    j: UsbC
+    k: UsbC
+    harness {
+        host: UsbHost
+        host.cable.vbus -- j.VBUS
+        host.cable.gnd -- G
+        fair: UsbHost
+        fair.cable.vbus -- j.VBUS
+        fair.cable.gnd -- G
+        other: UsbHost
+        other.cable.vbus -- k.VBUS
+        other.cable.gnd -- G
+    }
+}
+";
+    let mut p = Project::detached();
+    p.overlay.insert("hw/main.nhl".into(), source.into());
+    let c = compile(&p);
+    let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+    let is_in = |part: &str| d.def(d.part_by_path(part).unwrap()).stimuli.iter().find(|s| s.name == "connected").unwrap().default.value;
+    assert_eq!(["host", "fair", "other"].map(is_in), [1.0, 0.0, 1.0]);
+}
+
 /// Start-up code is written before anybody has named the chip.
 #[test]
 fn a_chip_finds_its_own_parameters() {
@@ -1694,6 +1766,11 @@ fn ears_are_left_and_right_unless_said() {
     assert_eq!((ears("4.5mm").hole_mm, ears("4.5mm").sides), (4.5, vec![Side::Left, Side::Right]));
     assert_eq!(ears("4.5mm top").sides, [Side::Top]);
     assert!(error(&device("enclosure { ears 4.5mm front }"), "E021").contains("bottom"));
+    let case = |text: &str| design(&device(&format!("enclosure {{ {text} }}"))).enclosure.unwrap();
+    assert_eq!(case("stands on left").stands_on, Some(Side::Left));
+    assert_eq!(case("feet 8mm x 2mm").feet, Some(Feet { across_mm: 8.0, thick_mm: 2.0 }));
+    assert!(error(&device("enclosure { stands on lid }"), "E021").contains("bottom"));
+    error(&device("enclosure { text \"ON\" beside nobody }"), "E040");
 }
 
 /// Its price, and the heat it stands, have to be known.
@@ -1804,6 +1881,24 @@ fn scenarios_stay_within_their_limits() {
     }
 }
 
+#[test]
+fn air_along_the_board() {
+    let source = |line: &str, more: &str| format!("{}scenario s for 2s {{\n{line}\n}}\n", device(more));
+    let of = |line: &str| design(&source(line, "")).scenarios[0].airs();
+    assert_eq!(of(""), []);
+    assert_eq!(of("air 5m/s"), [(0.0, 2.0, 5.0)]);
+    assert_eq!(of("at 1s { ambient 30C; air 0m/s }\nair 500mm/s"), [(0.0, 1.0, 0.5), (1.0, 2.0, 0.0)]);
+    assert_eq!(design(&source("at 1s air 5m/s", "")).scenarios[0].air, [nihilo_ir::Air { at: 1.0, speed: 5.0 }]);
+    for (line, code) in
+        [("air 5V", "E021"), ("air", "E021"), ("air 1m/s over 1s", "E021"), ("air 101m/s", "E070"), ("at 3s air 1m/s", "E070")]
+    {
+        error(&source(line, ""), code);
+    }
+    let closed = "enclosure { gap 2mm; wall 2mm; above 10mm; below 3mm; material \"PETG\" }";
+    assert!(error(&source("air 5m/s", closed), "E070").starts_with("this board lies in an enclosure"));
+    assert_eq!(design(&source("air 0m/s", closed)).scenarios[0].airs(), []);
+}
+
 /// `once in` says how seldom a scenario happens, and why.
 #[test]
 fn a_scenario_that_happens_once_in_a_while() {
@@ -1910,6 +2005,84 @@ fn windows_of_texts() {
     ] {
         assert_eq!(check(line), ("x".to_string(), wanted.0, wanted.1, wanted.2), "{line}");
     }
+}
+
+#[test]
+fn a_text_that_stays() {
+    let term = "harness { term: Terminal }";
+    let source = format!("{}scenario s for 2s {{\nexpect term always \"x\"\n}}\n", device(term));
+    assert!(error(&source, "E070").starts_with("what comes to a terminal comes once and does not stay; "));
+}
+
+/// `opens` changes the opening of one part, not that of others of its kind.
+#[test]
+fn a_larger_opening() {
+    let source = |line: &str| {
+        let lamp = "part Shiner {\nclass led\npin 1 A passive\npin 2 K passive\nthrough A K\nmodel { resistor r A K ohms 1000 }\n\
+                    footprint \"L\" {\npad 1 rect 0.7mm x 0.7mm at -0.7mm 0mm\npad 2 rect 0.7mm x 0.7mm at 0.7mm 0mm\n}\n\
+                    body 1.6mm x 0.8mm x 0.6mm\nopening light 2mm x 2mm at 0mm 0mm 0.6mm\nsource { maker \"x\"; mpn \"L\" }\n}\n";
+        let parts = "V3 -- r: Res(1k) -- a: Shiner -- GND\nV3 -- s: Res(1k) -- b: Shiner -- GND";
+        device(&format!("{parts}\nenclosure {{ {line} }}")).replacen("device ", &format!("{lamp}device "), 1)
+    };
+    let size = |d: &Design, name: &str| d.body(d.part_by_path(name).unwrap()).openings[0].size_mm;
+    let d = design(&source("opens a 8mm"));
+    assert_eq!((size(&d, "a"), size(&d, "b")), ((8.0, 8.0), (2.0, 2.0)));
+    let says = |line: &str| error(&source(line), "M022");
+    assert!(says("opens a 1mm").starts_with("a needs an opening of 2mm; "));
+    assert!(says("opens a 4mm x 3mm").starts_with("the opening for a is round; "));
+    assert!(says("opens r 4mm").starts_with("nothing opens the case for r; "));
+    assert!(says("opens a 4mm; opens a 5mm").starts_with("the opening for a has a size already"));
+}
+
+/// `lasts` asks for the charge of a day on which no joint breaks.
+#[test]
+fn a_day_without_accidents() {
+    let source = |act: &str| {
+        let wires = format!("{MCU} limits {{ lasts 10h in day }}\nmcu.out(led) -- r: Res(1k) -- GND");
+        format!("{}scenario day for 2s {{\n{act}\n}}\n", device(&wires))
+    };
+    assert_eq!(design(&source("at 1s hang mcu")).scenarios.len(), 1);
+    assert!(error(&source("at 1s cut mcu.VDD for 5ms"), "E040").starts_with("`day` is no ordinary day: a pin comes off in it; "));
+}
+
+/// Times in the block of a moment count from there.
+#[test]
+fn promises_after_something() {
+    let source = |line: &str| {
+        let wires = format!("{MCU} oled: Panel\nV3 -- oled.VDD\nGND -- oled.VSS\nmcu.out(led) -- r: Res(1k) -- GND");
+        format!("{}scenario s for 5s {{\n{line}\n}}\n", device(&wires))
+    };
+    let check = |line: &str| {
+        let d = design(&source(&format!("at 3s {{ hang mcu; {line} }}")));
+        assert_eq!((d.scenarios[0].steps.len(), d.scenarios[0].steps[0].at), (1, 3.0));
+        d.scenarios[0].expects[0].clone()
+    };
+    let e = check("expect lit oled 5.. by 1.5s");
+    assert!(matches!(e.check, Expectation::Lit { from: 3.0, by: Some(4.5), .. }), "{e:?}");
+    assert_eq!(e.text, "expect lit oled 5.. by 1.5s after 3s");
+    // It was lit before: that it goes out until then says something.
+    assert!(matches!(check("expect lit oled 0 by 1s").check, Expectation::Lit { from: 3.0, by: Some(4.0), .. }));
+    assert!(matches!(check("expect color oled \"#ffffff\" by 1s").check, Expectation::Color { from: 3.0, by: Some(4.0), .. }));
+    for (line, window) in [
+        ("expect volts V3 3V..4V", (3.0, 5.0)),
+        ("expect volts V3 3V..4V to 1s", (3.0, 4.0)),
+        ("expect pulses led 2 from 500ms to 1s", (3.5, 4.0)),
+        ("expect lit oled 5.. from 1s", (4.0, 5.0)),
+        ("expect current mcu ..1mA from 1s to 2s", (4.0, 5.0)),
+    ] {
+        assert_eq!(check(line).check.window(), Some(window), "{line}");
+    }
+    // Whether it blinks is asked of the light, where a pin that listens is on the net, of that.
+    assert!(matches!(check("expect pulses oled 3..5 to 1s").check, Expectation::Blinks { from: 3.0, to: 4.0, .. }));
+    assert!(matches!(check("expect pulses led 3..5 to 1s").check, Expectation::Pulses { .. }));
+    // The same words at two moments are two promises.
+    let d = design(&source("at 1s { hang mcu; expect volts V3 3V..4V to 1s }\nat 3s { hang mcu; expect volts V3 3V..4V to 1s }"));
+    let texts: Vec<&str> = d.scenarios[0].expects.iter().map(|e| e.text.as_str()).collect();
+    assert_eq!(texts, ["expect volts V3 3V..4V to 1s after 1s", "expect volts V3 3V..4V to 1s after 3s"]);
+
+    assert!(error(&source("at 3s { hang mcu; expect volts V3 3V..4V to 3s }"), "E070").starts_with("the scenario ends 2s after this; "));
+    assert!(error(&source("at 3s { hang mcu; expect lit oled 5.. }"), "E070").starts_with("without a time this means the end"));
+    assert!(error(&source("at 3s expect lit oled 5.. by 4s"), "E070").starts_with("`expect` has times of its own; "));
 }
 
 #[test]

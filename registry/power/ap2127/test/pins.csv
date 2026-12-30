@@ -1,0 +1,6 @@
+part,pad,name,kind
+Ap2127,1,VIN,power-in
+Ap2127,2,GND,ground
+Ap2127,3,nShutdown,input
+Ap2127,4,NC,no-connect
+Ap2127,5,VOUT,power-out

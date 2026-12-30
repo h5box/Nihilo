@@ -38,7 +38,12 @@ enum { CRM_PICLKS = 0x68, CRM_PLLRESVD = 0x7c, CRM_MISC1 = 0xa0, CRM_MISC2 = 0xa
     (BIT(15) | BIT(16)) /* the flash and the RAM in CRM_AHBLPEN1, which have no enable (RM 4.3.11)                     \
                          */
 
+/* Where PPRE1 and PPRE2 stand in RCC_CFGR */
+enum { PPRE1_AT = 10, PPRE2_AT = 13 };
+#define CFGR_BITS 0xfffffcf3u
+
 #include "mcu/stm32f4/soc/rcc.c"
+#include "mcu/stm32f4/soc/rcc_map.c"
 
 /* RM 4.1.1, "PLL formula". From HICK it gets the 8 MHz behind the divider by 6 (figure 4-1), and so counts Artery's own
  * library. */

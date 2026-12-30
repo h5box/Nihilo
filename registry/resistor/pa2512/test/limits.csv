@@ -1,0 +1,4 @@
+# Yageo, revision 10, January 31, 2018
+part,what,pin,low,high,page
+Pa2512,watts,,,3W,2
+Pa2512,ambient,,-55C,170C,4

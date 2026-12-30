@@ -2,6 +2,8 @@ part,item,least,typical,most,condition,page
 all,channels,-,1x,-,-,1
 all,output,-,triac,-,-,1
 all,transfer,-,-,-,-,-
+all,transfer_over_current,-,-,-,-,-
+all,transfer_over_temperature,-,-,-,-,-
 all,light_voltage,-,1.3V,1.5V,if=30mA,3
 all,light_curve,-,1.08V,-,if=1mA,4
 all,light_curve,-,1.16V,-,if=5mA,4
@@ -12,6 +14,7 @@ all,saturation,-,-,-,-,-
 all,dark_current,-,-,-,-,-
 all,rise_time,-,-,-,-,-
 all,fall_time,-,-,-,-,-
+all,fall_time_weak,-,-,-,-,-
 all,delay_on,-,-,-,-,-
 all,delay_off,-,-,-,-,-
 all,peak_current,-,-,-,-,-

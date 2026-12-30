@@ -1,0 +1,6 @@
+part,pad,name,kind
+Opa388,1,OUT1,analog
+Opa388,2,VEE,power-in
+Opa388,3,IN1P,analog
+Opa388,4,IN1N,analog
+Opa388,5,VCC,power-in

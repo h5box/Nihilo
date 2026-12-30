@@ -1,7 +1,7 @@
 //! `nihilo faults`
 
 use crate::check::checked;
-use crate::stages::write_all;
+use crate::stages::{torn_left_out, write_all};
 use crate::{Context, Done, Outcome};
 use nihilo_ir::*;
 use nihilo_lab::faults::list::{self, Case, Fault};
@@ -104,6 +104,7 @@ impl Faults {
         let files = [("faults.md".to_string(), report.page().into_bytes()), ("faults.json".to_string(), json_bytes(&report))];
         write_all(&project.build_dir(), "faults", &files)?;
         diags.extend(report.diags.clone());
+        diags.0.extend(torn_left_out(d));
         let text = format!("{}build/faults/faults.md has every row\n", report.summary());
         Ok(Outcome { diags, sources, text, result: json!(report), ..Outcome::default() })
     }

@@ -1,0 +1,4 @@
+# Bourns, 06/20
+part,what,pin,low,high,page
+Css2h3920,watts,,,9W,1
+Css2h3920,ambient,,-55C,170C,1

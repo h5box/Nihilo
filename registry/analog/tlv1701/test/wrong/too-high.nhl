@@ -1,0 +1,21 @@
+// C004
+// A tenth more than its supply pin bears.
+use passive
+use analog/tlv1701
+use world/bench-supply
+
+device Wrong {
+    net MAIN 44V
+    net GND ground
+    u: Tlv1701aidbvr
+    u.VCC -- MAIN
+    u.GND -- GND
+    u.IN1P -- GND
+    u.IN1N -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

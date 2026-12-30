@@ -182,6 +182,7 @@ fn known() -> Watched {
         hot: 80.0,
         fast: 3.4,
         low: 15.0,
+        drops: 0.01,
         patience: 0.1,
         damping: 2.0,
         rest: 0.4,
@@ -230,7 +231,7 @@ int main(void) {{
 }}
 "
     );
-    let cc = Cc::new(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache")).unwrap();
+    let cc = Cc::shared(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache")).unwrap();
     let mut files: Vec<(&str, String)> = ENGINE.iter().chain(WATCHED).map(|(n, t)| (*n, t.to_string())).collect();
     files.push(("nh_math.h", include_str!("../rt/nh_math.h").into()));
     files.push(("nh_math.c", include_str!("../rt/nh_math.c").into()));
@@ -332,8 +333,10 @@ struct Kept {
     tried: Tried,
     /// Of the runs of which the fit knew nothing. Degrees at the worst moment; torque and current as shares of what they were, root of the mean square.
     apart: BTreeMap<String, [f64; 3]>,
-    /// How `nihilo watch --judge` plays the full joint; nothing here makes it.
+    /// How `nihilo sim` plays the full joint for a machine that is too large; nothing here makes it.
     alone: serde_json::Value,
+    /// The device that stands for it where somebody else is played; its part has these numbers once more, and `nihilo sim` refuses others.
+    stand_in: serde_json::Value,
 }
 
 /// Four runs tell the numbers. In the next ones, with another supply, stiffness and hands that push, and with play in its gear, the joint moves by itself.
@@ -409,6 +412,7 @@ fn a_joint_in_a_few_numbers() {
         tried,
         apart: far.into_iter().filter(|(n, _)| ["other", "play", "warm"].contains(&n.as_str())).collect(),
         alone: old.alone.clone(),
+        stand_in: old.stand_in.clone(),
     };
     if std::env::var_os("NIHILO_KEEP").is_some() {
         std::fs::write(&file, serde_json::to_string_pretty(&kept).unwrap() + "\n").unwrap();

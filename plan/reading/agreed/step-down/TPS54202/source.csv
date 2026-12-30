@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TPS54202 4.5V to 28V Input, 2A Output, EMI Friendly Synchronous Step-Down Converter",-,-,-,-,1
+all,document,SLVSD26C,-,-,-,-,1
+all,revision,C,-,-,-,-,1
+all,date,FEBRUARY 2026,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps54202.pdf,-,-,-,-,-
+all,sha256,297fae8754121e09dd3290b748865282a7f594800d742e86f92dfcfc54b4deea,-,-,-,-,-
+all,pages,31,-,-,-,-,-
+all,number,TPS54202DDCR,SOT-23-6,-40C..125C,reel 3000,-,24
+all,number,TPS54202DDCT,SOT-23-6,-40C..125C,reel 250,-,24

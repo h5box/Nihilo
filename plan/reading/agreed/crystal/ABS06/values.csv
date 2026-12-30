@@ -1,0 +1,12 @@
+part,item,least,typical,most,condition,page
+all,frequency,-,32.768kHz,-,-,1
+all,load,-,9pF,-,-,1
+all,tolerance,-10ppm,-,10ppm,-,1
+all,stability,-,-,-,-,-
+all,aging,-3ppm,-,3ppm,-,1
+all,esr,-,-,90kohm,-,1
+all,shunt,-,-,-,-,-
+all,drive,-,0.1uW,0.5uW,-,1
+all,turnover,20C,25C,30C,-,1
+all,parabola,-0.04ppm,-0.03ppm,-0.02ppm,-,1
+all,capacitors,-,-,-,-,-

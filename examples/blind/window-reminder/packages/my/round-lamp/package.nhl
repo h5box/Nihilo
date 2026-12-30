@@ -1,0 +1,33 @@
+package "1.0.0"
+brief "The WS2812B-V6 of led/ws2812b behind a round window of 9 mm, which a disc of translucent plastic closes"
+use led/ws2812b
+
+part RoundLamp {
+    class led
+    brief "WS2812B-V6, 24 bit colour, behind a window of 9 mm"
+
+    pin 1 VDD power-in operating 3.3V..5.3V absolute -0.3V..5.3V draws 36mA
+    pin 2 DOUT output supply VDD
+    pin 3 VSS ground
+    pin 4 DIN input supply VDD vih 0.55 vil 0.7V over-supply 0.7V
+    port data PWM { out DIN }
+    need decoupling VDD 100nF within 5mm
+    rating { ambient -40C..85C }
+    behavior "led/ws2812b/pixel.c" { symbol ws2812b; supply VDD on 3V off 2.9V }
+    driver "led/ws2812b/ws2812b.c" "led/ws2812b/ws2812b.h"
+    source {
+        maker "Worldsemi"; mpn "WS2812B-V6"; lcsc "C52917433"; cpl 0deg
+        standard-only
+        price 0.086USD; price 0.068USD from 100
+        as-of "2026-12-23"; datasheet "https://www.world-semi.com/downloads/datasheets/en/ws2812b-v6-1.0.pdf"
+    }
+    footprint "WS2812B" {                // the pads its maker recommends, page 2
+        pad 1 rect 1.5mm x 1mm at -2.45mm 1.65mm
+        pad 2 rect 1.5mm x 1mm at -2.45mm -1.65mm
+        pad 3 rect 1.5mm x 1mm at 2.45mm -1.65mm
+        pad 4 rect 1.5mm x 1mm at 2.45mm 1.65mm
+        pin1 -3.6mm 2.3mm
+    }
+    body 5mm x 5mm x 1.62mm color "#f0f0f0"
+    opening light 9mm x 9mm at 0mm 0mm 1.62mm
+}

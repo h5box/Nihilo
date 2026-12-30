@@ -1,0 +1,13 @@
+package "1.0.0"
+brief "The small horn on the shaft of a servo, and somebody who reads its angle"
+
+part Horn {
+    class harness
+    brief "Tells as a voltage how far the shaft has turned since the start"
+    pin 1 OUT passive
+    pin 2 GND ground
+    pin 3 ANGLE passive   // 1 V for 10 degrees
+    port out SHAFT { shaft OUT }
+    model { supply angle ANGLE GND volts 0V ohms 1ohm }
+    behavior "horn.c" { symbol horn }
+}

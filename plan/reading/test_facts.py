@@ -246,6 +246,73 @@ class Facts(unittest.TestCase):
         agreed = {row["item"]: row for row in rows(self.out, "agreed", REGULATOR, "values.csv")}
         self.assertEqual([agreed["quiescent_current"]["typical"], agreed["shutdown_current"]["typical"], agreed["shutdown_current"]["most"]], ["12uA", "0.2uA", "1mA"])
 
+    def test_the_third_reading(self):
+        """What two leave open goes with the one whom a third reader bears out."""
+        three = os.path.join(self.home, "03")
+        shutil.copytree(self.one, three)
+        for _, part, file, old, new, _ in MISTAKES:
+            change(old, new, self.two, part, file)
+        # The third has a digit that nobody else has, a mistake of the second, and a line at a voltage of their own.
+        change("quiescent_current,-,12,25,uA", "quiescent_current,-,13,25,uA", three, REGULATOR, "values.csv")
+        change("1.45,V,id=250uA", "1.45,V,id=250mA", three, TRANSISTOR, "values.csv")
+        change("on_ohms,-,24,48,mohm,vgs=2.5V", "on_ohms,-,24,48,mohm,vgs=1.8V", three, TRANSISTOR, "values.csv")
+        left = self.compare(self.one, self.two, three)[1]
+        heard = {row["item"]: (row["C"], row["third"]) for row in left}
+        self.assertEqual(heard.pop("quiescent_current typical"), ("13uA", ""))
+        self.assertEqual(heard.pop("gate_threshold id"), ("250mA", "B"))
+        # A line that one has and two have not would go. Here the third read another one, which nobody bears out: that says nothing.
+        self.assertEqual({heard.pop("on_ohms vgs=2.5V " + end) for end in ("typical", "most")}, {("-", "")})
+        self.assertEqual({word for _, word in heard.values()}, {"A"})
+        self.assertEqual(heard["shutdown_current most"][0], "1uA")
+        agreed = {row["item"]: row for row in rows(self.out, "agreed", REGULATOR, "values.csv")}
+        self.assertEqual([agreed["quiescent_current"]["typical"], agreed["shutdown_current"]["most"]], ["?", "1uA"])
+        self.assertIn("id=250mA", {row["item"]: row for row in rows(self.out, "agreed", TRANSISTOR, "values.csv")}["gate_threshold"]["condition"])
+        # Only what is still open goes back to the two, and a word under `decided` counts before the third reader.
+        self.assertEqual({row["item"] for row in rows(self.out, "again", "01.csv")}, {"quiescent_current", "on_ohms"})
+        self.assertEqual(rows(self.out, "again", "03.csv"), [])
+        words = [list(row.values())[:-1] + ["B" if row["item"] == "shutdown_current most" else ""] for row in left]
+        facts.write(os.path.join(self.out, "differ.csv"), [facts.DIFFER] + words)
+        self.compare(self.one, self.two, three)
+        agreed = {row["item"]: row for row in rows(self.out, "agreed", REGULATOR, "values.csv")}
+        self.assertEqual(agreed["shutdown_current"]["most"], "1mA")
+
+    def test_a_line_that_two_of_three_do_not_have_is_gone(self):
+        three = os.path.join(self.home, "03")
+        line = "on_ohms,-,24,48,mohm,vgs=2.5V id=3A,2\n"
+        change(line, "", self.two, TRANSISTOR, "values.csv")
+        shutil.copytree(self.two, three)
+        left = self.compare(self.one, self.two, three)[1]
+        self.assertEqual({(row["item"], row["A"], row["C"], row["third"]) for row in left}, {("on_ohms vgs=2.5V typical", "24mohm", "-", "B"), ("on_ohms vgs=2.5V most", "48mohm", "-", "B")})
+        told = [row["condition"] for row in rows(self.out, "agreed", TRANSISTOR, "values.csv") if row["item"] == "on_ohms"]
+        self.assertTrue(told and not [text for text in told if "vgs=2.5V" in text], told)
+
+    def test_a_third_reading_is_handed_out(self):
+        """After the blocks, with the edition to read in the form, and to one who has not read the part."""
+        name = next(name for name, row in facts.LIST.items() if row["block"] == "2")
+        self.addCleanup(setattr, facts, "THIRD", facts.THIRD)
+        facts.THIRD = {name: {"part": name, "reader": "1", "address": "https://example.com/part.pdf", "edition": "DS1, C, May 2024", "look": "case.csv height"}}
+        told = {}
+        for reader in (1, 2):
+            text = io.StringIO()
+            with contextlib.redirect_stdout(text):
+                facts.next_part(reader, os.path.join(self.home, "facts%d" % reader), len(facts.LIST))
+            told[reader] = text.getvalue()
+        self.assertNotIn(name + ",", told[2])
+        last = told[1][told[1].index("Third reading, part 1 of your 1: " + name) :]
+        self.assertNotIn("Block", last)
+        for text in ("DS1, C, May 2024", "https://example.com/part.pdf", "case.csv height"):
+            self.assertIn(text, last)
+        laid = {row["item"]: row["value"] for row in rows(self.home, "facts1", name, "source.csv")}
+        self.assertEqual((laid["address"], laid["document"]), ("https://example.com/part.pdf", ""))
+
+    def test_the_third_list(self):
+        for name, row in facts.THIRD.items():
+            self.assertIn(name, facts.LIST)
+            self.assertNotIn(int(row["reader"]), facts.who_reads(int(facts.LIST[name]["block"])), name)
+            self.assertIn(int(row["reader"]), facts.READERS)
+            self.assertRegex(row["address"], r"^https://\S+$")
+            self.assertTrue(row["look"], name)
+
     def test_a_line_that_was_decided_away_is_gone(self):
         self.drawing(self.one, lambda *pad: pad)
         self.drawing(self.two, lambda name, *rest: (name.replace("M", "S"),) + rest)

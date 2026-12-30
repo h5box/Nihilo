@@ -7,7 +7,7 @@ mod solver;
 mod tables;
 
 pub(crate) use follow::followers;
-pub(crate) use plan::{DIODE_VOLTS, ends_itself, is_clamped};
+pub(crate) use plan::{DIODE_VOLTS, ends_itself, has_cell, is_clamped};
 pub(crate) use tables::{DRIVE_OHMS, PULL_OHMS};
 
 use nihilo_ir::{Design, Diags, Element, ElementKind, Fidelity, NetId, NetKind, Node, Part, PartClass, PartId, PinKind};
@@ -72,6 +72,14 @@ pub fn fed_at(d: &Design, part: PartId) -> Option<usize> {
         let mut fed = (0..def.pins.len()).filter(|&i| def.pins[i].kind == PinKind::PowerIn);
         fed.next().filter(|_| fed.next().is_none())
     })
+}
+
+/// Whether what a part takes at this pin counts as its current: at the pin above, and at every other supply pin that hangs on the same net. A
+/// sensor may have one for its lamp and one for the rest.
+pub fn takes_at(d: &Design, part: PartId, pin: usize) -> bool {
+    let pins = &d.parts[part].pins;
+    let beside = |fed: usize| d.def(part).pins[pin].kind == PinKind::PowerIn && pins[pin].is_some() && pins[pin] == pins[fed];
+    fed_at(d, part).is_some_and(|fed| fed == pin || beside(fed))
 }
 
 /// Of a step-down converter whose sheet says how much it gives: the element between its switches and its coil, through which

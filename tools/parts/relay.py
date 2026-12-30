@@ -94,6 +94,10 @@ def build(sheet, row):
         if None not in off:
             one = next((float(row["x"]), float(row["y"])) for row in p.of("lands") if row["pad"] == "1")
             middle = [(max(q[i] for q in pads) + min(q[i] for q in pads)) / 2 for i in (0, 1)]
+            # Pins below a case lie within it. Those bent outwards may stand beside it, but not the middle of all.
+            within = pads if p.of("lands")[0]["drill"] != "-" else [middle]
+            if any(abs(q[i] - one[i] - off[i]) > part.body[i] / 2 + 0.5 for q in within for i in (0, 1)):
+                raise Missing("case_x and case_y along the axes of lands.csv: the case would stand beside its pads")
             part.at = " at %s %s 0mm" % tuple(mm(one[i] + off[i] - middle[i]) for i in (0, 1))
         else:
             part.estimate("Where its case lies over its pads is taken for the middle, an estimate: the drawing may have it some millimetres to one side.")

@@ -1,0 +1,44 @@
+package "1.0.0"
+brief "N-channel, 30 V, 7.6 A, 24 mohm at 4.5 V, WSON-6"
+
+use model/gate
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLPS393A, revision A, JANUARY
+// 2015.
+part Csd17571q2 {
+    class transistor
+    brief "CSD17571Q2, N-channel, 30 V, 7.6 A, 24 mohm at 4.5 V, WSON-6"
+    pin 1 2 5 6 EP D passive required
+    pin 3 G passive required
+    pin 4 EP2 S passive required
+    param least voltage 1.3V
+    param most voltage 2V
+    assumes "The capacitances of the gate take the charge that the document tells, which is what switching costs."
+    assumes "The slope of the current with the voltage (`lambda`) and that of the body diode (`body_n`, `body_rs`) are estimates; the diode goes through the voltage of the table."
+    assumes "That its resistance is 1.7 times as high at 125 C is an estimate: no table of the document tells it, and a curve, if there is one, was not read."
+    assumes "Read by one person only so far, where all else was read by two: the pads on the board (page 9)."
+    model {
+        nmos n1 D G S vto 2.528V kp 97.1 lambda 0.01 rds 18.6mohm cgs 360pF cgd 40pF cds 92pF body_is 1.58e-10A body_n 1.2 body_rs 10mohm
+    }
+    behavior "model/gate/gate.c" { symbol gate_model }
+    rating { watts 2.5W; volts 30V; amps 7.6A; peak-amps 39A; gate 20V; hot 1.7; theta-ja 65C/W; theta-jb 6.2C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "Texas Instruments"; mpn "CSD17571Q2"; lcsc "C962382"
+        cpl 270deg guessed
+        price 0.2251USD; price 0.1781USD from 50; price 0.1553USD from 150
+        price 0.1348USD from 500; price 0.1292USD from 3000; price 0.1258USD from 6000
+        as-of "2026-10-23"; datasheet "https://www.ti.com/lit/ds/symlink/csd17571q2.pdf"
+    }
+    footprint "WSON-6" {
+        pad 1 rect 0.455mm x 0.4mm at -0.9225mm 0.65mm
+        pad 2 rect 0.455mm x 0.4mm at -0.9225mm 0mm
+        pad 3 rect 0.455mm x 0.4mm at -0.9225mm -0.65mm
+        pad 4 rect 0.455mm x 0.4mm at 0.9225mm -0.65mm
+        pad 5 rect 0.455mm x 0.4mm at 0.9225mm 0mm
+        pad 6 rect 0.455mm x 0.4mm at 0.9225mm 0.65mm
+        pad EP rect 1.1mm x 1.05mm at 0mm 0.325mm
+        pad EP2 rect 0.85mm x 0.4mm at 0.096mm -0.65mm
+        pin1 -1.85mm 0.65mm
+    }
+    body 2mm x 2mm x 0.8mm color "#202020"
+}

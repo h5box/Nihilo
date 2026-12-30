@@ -18,8 +18,6 @@ enum { PWR_CR = 0x00, PWR_CSR = 0x04 };
  * Nothing at hand has numbers for them; estimates. The one for the backup SRAM is taken to be as quick. */
 #define RESET_DELAY (10 * NH_US)
 #define VOLTAGE_DELAY (20 * NH_US)
-#define SAY_BOOT0                                                                                                      \
-    "BOOT0 is high at the end of a reset: the chip starts its boot loader instead of the firmware (RM 2.4)"
 
 static uint32_t rubbish(uint32_t n);
 
@@ -41,6 +39,12 @@ static void pwr_reset(chip *c, bool supply) {
     c->pwr.cr = VOS;
     if (supply)
         c->regulates = false;
+}
+
+static void boots_otherwise(nh_part *p, chip *c) {
+    (void)c;
+    nh_fault(p,
+             "BOOT0 is high at the end of a reset: the chip starts its boot loader instead of the firmware (RM 2.4)");
 }
 
 #include "reset.c"

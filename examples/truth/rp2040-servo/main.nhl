@@ -1,0 +1,88 @@
+// An RP2040 as it stands on small boards from a shop, for example the RP2040-Zero of Waveshare: 2 MiB of flash, a
+// crystal of 12 MHz, a light at GPIO16. Its program is loaded into the RAM, see README.md.
+use diode/m7
+use firmware/live
+use horn
+use led/ws2812-ring
+use led/ws2812b
+use mcu/rp2040
+use passive
+use power/usb-c-3v3
+use servo/sg90
+use world/computer
+use world/usb-host
+
+device Rp2040Servo {
+    brief "An RP2040 with a ring of eight lights and a small servo at its 5 V, which obey while somebody holds a button"
+
+    net VBUS 5V
+    net V3V3 3.3V
+    net DP
+    net DM
+    net GND ground
+    // 4.3 V with the ring dark or dim, and less at a weak port. Its datasheets measure from 4.5 V on, and say no more than that it bears 3.5 V.
+    net VRING 4.5V
+    net HORN
+
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3V3
+    usb.gnd -- GND
+
+    brain: Rp2040Core
+    brain.v3v3 -- V3V3
+    brain.gnd -- GND
+    lamp: Ws2812b
+    brain.mcu.pwm(light, out: GPIO16) -- lamp.DIN
+    lamp.VDD -- V3V3
+    lamp.VSS -- GND
+    // Behind a diode, so that 0.7 of its supply are 3.0 V: the chip has 3.3 V for a high level, and at 5 V that would be too little for the
+    // older kinds. Which kind it is nobody can see.
+    VBUS -- drop: M7 -- VRING
+    ring: Ws2812Ring8
+    ring.V5 -- VRING
+    ring.GND -- GND
+    brain.mcu.pwm(ring, out: GPIO29) -- ring.DI
+    // At the 5 V of the socket, as on the RP2040-Zero, whose pad 23 is the contact of the socket itself, without a diode
+    // or a fuse (its schematic, U1 and P1).
+    servo: Sg90Tiankongrc
+    servo.VCC -- VBUS
+    servo.GND -- GND
+    brain.mcu.out(servo, pin: GPIO0) -- servo.SIG
+    // DS 5.5.3.4 wants 27 ohm in each wire: the next that the registry has.
+    brain.mcu.usbfs(host).dp -- rdp: Res(22ohm) -- DP
+    brain.mcu.usbfs(host).dm -- rdm: Res(22ohm) -- DM
+    DP -- usb.j.DP1 -- usb.j.DP2
+    DM -- usb.j.DN1 -- usb.j.DN2
+
+    board {
+        size 45mm x 50mm
+        rules { track 0.15mm; clearance 0.15mm; edge 0.3mm; via 0.5mm drill 0.3mm }
+        place brain.mcu at 22mm 25mm
+        place usb.j edge bottom at 22mm
+    }
+
+    harness {
+        // A port of USB 2.
+        source: UsbHost(offers: 500mA)
+        source.cable -- usb.cable
+        pc: Computer
+        pc.GND -- GND
+        pc.DP -- usb.j.DP1
+        pc.DM -- usb.j.DN1
+        horn: Horn
+        horn.out -- servo.out
+        horn.ANGLE -- HORN
+        horn.GND -- GND
+    }
+}
+
+// What is typed here are no frames, so nobody holds a button: the servo hears nothing, not when the supply comes, nor later, and the ring is dark.
+scenario alone for 1s {
+    expect pc "target" by 500ms
+    at 600ms send pc "1500"
+    expect pulses servo.SIG 0
+    expect volts HORN -10mV..10mV
+    expect color lamp "#000000" from 100ms to 1s
+    expect color ring "#000000" from 100ms to 1s
+}

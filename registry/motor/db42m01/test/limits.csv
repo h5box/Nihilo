@@ -1,0 +1,7 @@
+# Nanotec, DB42M01, revision 5, 16.06.15
+part,what,pin,low,high,page
+Db42m01,operating,VHALL,,,-
+Db42m01,volts,,,48V,1
+Db42m01,amps,,,2.12A,1
+Db42m01,peak-amps,,,5.77A,1
+Db42m01,ambient,,-10C,50C,1

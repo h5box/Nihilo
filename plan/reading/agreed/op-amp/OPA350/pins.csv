@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,NC,no-connect
+all,2,In-,analog
+all,3,In+,analog
+all,4,V-,power-in
+all,5,NC,no-connect
+all,6,Output,analog
+all,7,V+,power-in
+all,8,NC,no-connect

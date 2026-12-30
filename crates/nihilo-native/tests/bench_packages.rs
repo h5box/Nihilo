@@ -4,7 +4,7 @@
 //! numbers of its catalog.
 //!
 //! This is the place for what a scenario cannot expect: a fault, or a time of a few nanoseconds.
-//! `NIHILO_PACKAGES=logic/` takes only the packages whose name begins so.
+//! `NIHILO_PACKAGES=logic/,power/ap2112k` takes only this package and those whose path begins with `logic/`.
 
 use nihilo_ir::{Design, PartId};
 use nihilo_lang::Project;
@@ -107,14 +107,33 @@ fn succeed(exe: &Path) -> Result<(), String> {
     if out.status.success() { Ok(()) } else { Err(format!("{}: {}", out.status, String::from_utf8_lossy(&said))) }
 }
 
+/// Whether a list with commas means a package: by its whole path, or by how the path begins. All are meant if the list is empty.
+fn is_meant(list: &str, package: &str, exists: impl Fn(&str) -> bool) -> bool {
+    let mut words = list.split(',').map(str::trim).filter(|w| !w.is_empty()).peekable();
+    words.peek().is_none() || words.any(|w| if exists(w) { package == w } else { package.starts_with(w) })
+}
+
+#[test]
+fn a_list_means_each_of_its_packages() {
+    let exists = |w: &str| ["power/a1", "power/a12", "logic/b"].contains(&w);
+    let meant = |list: &str| ["power/a1", "power/a12", "logic/b"].map(|p| is_meant(list, p, exists));
+    assert_eq!(meant(""), [true, true, true]);
+    assert_eq!(meant("power/"), [true, true, false]);
+    assert_eq!(meant("logic/,power/a1"), [true, false, true]);
+    assert_eq!(meant("power/a12, logic/"), [false, true, true]);
+}
+
 #[test]
 fn every_model_does_what_its_bench_expects() {
     let registry = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry");
     let only = std::env::var("NIHILO_PACKAGES").unwrap_or_default();
+    let exists = |w: &str| registry.join(w).join("package.nhl").is_file();
     let mut all = Vec::new();
     programs(&registry, &mut all);
-    all.retain(|(device, _)| device.strip_prefix(&registry).unwrap().to_str().unwrap().starts_with(&only));
-    let cc = Cc::new(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("bench-packages")).unwrap();
+    all.retain(|(device, _)| is_meant(&only, device.strip_prefix(&registry).unwrap().to_str().unwrap(), exists));
+    // A list that means nothing would be green without having tried anything.
+    assert!(!all.is_empty(), "no package that NIHILO_PACKAGES={only} names has a program in test/bench");
+    let cc = Cc::shared(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("bench-packages")).unwrap();
     let next = std::sync::atomic::AtomicUsize::new(0);
     let failed = std::sync::Mutex::new(Vec::new());
     std::thread::scope(|s| {

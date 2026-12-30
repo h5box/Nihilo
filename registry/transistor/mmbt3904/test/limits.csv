@@ -1,0 +1,9 @@
+# JSCJ, a document without number or date
+part,what,pin,low,high,page
+Mmbt3904,volts,,,40V,1
+Mmbt3904,amps,,,200mA,1
+Mmbt3904,gate,,,6V,1
+Mmbt3904,junction,,-55C,150C,1
+Mmbt3904,ambient,,,,-
+Mmbt3904,theta-ja,,,625C/W,1
+Mmbt3904,watts,,,200mW,1

@@ -1,0 +1,192 @@
+package "1.0.0"
+brief "80 contacts, 0.4 mm, from above, 0.3 A"
+
+// Written by tools/parts from the tables that were read from its datasheet: Hirose, Dec.1.2021. The case is drawn in
+// DF40C-*DP-0.4V(51).
+part Df40c80 {
+    class connector
+    brief "DF40C-80DP-0.4V(51), 80 contacts, 0.4 mm, from above, 0.3 A"
+    pin 1 P1 passive max 0.3A
+    pin 2 P2 passive max 0.3A
+    pin 3 P3 passive max 0.3A
+    pin 4 P4 passive max 0.3A
+    pin 5 P5 passive max 0.3A
+    pin 6 P6 passive max 0.3A
+    pin 7 P7 passive max 0.3A
+    pin 8 P8 passive max 0.3A
+    pin 9 P9 passive max 0.3A
+    pin 10 P10 passive max 0.3A
+    pin 11 P11 passive max 0.3A
+    pin 12 P12 passive max 0.3A
+    pin 13 P13 passive max 0.3A
+    pin 14 P14 passive max 0.3A
+    pin 15 P15 passive max 0.3A
+    pin 16 P16 passive max 0.3A
+    pin 17 P17 passive max 0.3A
+    pin 18 P18 passive max 0.3A
+    pin 19 P19 passive max 0.3A
+    pin 20 P20 passive max 0.3A
+    pin 21 P21 passive max 0.3A
+    pin 22 P22 passive max 0.3A
+    pin 23 P23 passive max 0.3A
+    pin 24 P24 passive max 0.3A
+    pin 25 P25 passive max 0.3A
+    pin 26 P26 passive max 0.3A
+    pin 27 P27 passive max 0.3A
+    pin 28 P28 passive max 0.3A
+    pin 29 P29 passive max 0.3A
+    pin 30 P30 passive max 0.3A
+    pin 31 P31 passive max 0.3A
+    pin 32 P32 passive max 0.3A
+    pin 33 P33 passive max 0.3A
+    pin 34 P34 passive max 0.3A
+    pin 35 P35 passive max 0.3A
+    pin 36 P36 passive max 0.3A
+    pin 37 P37 passive max 0.3A
+    pin 38 P38 passive max 0.3A
+    pin 39 P39 passive max 0.3A
+    pin 40 P40 passive max 0.3A
+    pin 41 P41 passive max 0.3A
+    pin 42 P42 passive max 0.3A
+    pin 43 P43 passive max 0.3A
+    pin 44 P44 passive max 0.3A
+    pin 45 P45 passive max 0.3A
+    pin 46 P46 passive max 0.3A
+    pin 47 P47 passive max 0.3A
+    pin 48 P48 passive max 0.3A
+    pin 49 P49 passive max 0.3A
+    pin 50 P50 passive max 0.3A
+    pin 51 P51 passive max 0.3A
+    pin 52 P52 passive max 0.3A
+    pin 53 P53 passive max 0.3A
+    pin 54 P54 passive max 0.3A
+    pin 55 P55 passive max 0.3A
+    pin 56 P56 passive max 0.3A
+    pin 57 P57 passive max 0.3A
+    pin 58 P58 passive max 0.3A
+    pin 59 P59 passive max 0.3A
+    pin 60 P60 passive max 0.3A
+    pin 61 P61 passive max 0.3A
+    pin 62 P62 passive max 0.3A
+    pin 63 P63 passive max 0.3A
+    pin 64 P64 passive max 0.3A
+    pin 65 P65 passive max 0.3A
+    pin 66 P66 passive max 0.3A
+    pin 67 P67 passive max 0.3A
+    pin 68 P68 passive max 0.3A
+    pin 69 P69 passive max 0.3A
+    pin 70 P70 passive max 0.3A
+    pin 71 P71 passive max 0.3A
+    pin 72 P72 passive max 0.3A
+    pin 73 P73 passive max 0.3A
+    pin 74 P74 passive max 0.3A
+    pin 75 P75 passive max 0.3A
+    pin 76 P76 passive max 0.3A
+    pin 77 P77 passive max 0.3A
+    pin 78 P78 passive max 0.3A
+    pin 79 P79 passive max 0.3A
+    pin 80 P80 passive max 0.3A
+    pin M1 TAB1 no-connect
+    pin M2 TAB2 no-connect
+    pin M3 TAB3 no-connect
+    pin M4 TAB4 no-connect
+    plug "DF40B-80DS-0.4V(51)"
+    assumes "Takes DF40B-80DS-0.4V(51)."
+    rating { volts 30V; amps 0.3A; ambient -35C..85C }
+    source {
+        maker "Hirose"; mpn "DF40C-80DP-0.4V(51)"; lcsc "C294544"
+        cpl 0deg guessed
+        price 0.7606USD; price 0.6065USD from 10; price 0.5295USD from 30
+        price 0.4524USD from 100; price 0.4065USD from 500; price 0.3836USD from 1000
+        as-of "2026-10-17"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/4cc3fc7a63e964d961241c921310f514.pdf?productCode=C5342614"
+    }
+    footprint "DF40C-80DP" {
+        pad 1 rect 0.66mm x 0.23mm at -1.355mm 7.8mm
+        pad 2 rect 0.66mm x 0.23mm at -1.355mm 7.4mm
+        pad 3 rect 0.66mm x 0.23mm at -1.355mm 7mm
+        pad 4 rect 0.66mm x 0.23mm at -1.355mm 6.6mm
+        pad 5 rect 0.66mm x 0.23mm at -1.355mm 6.2mm
+        pad 6 rect 0.66mm x 0.23mm at -1.355mm 5.8mm
+        pad 7 rect 0.66mm x 0.23mm at -1.355mm 5.4mm
+        pad 8 rect 0.66mm x 0.23mm at -1.355mm 5mm
+        pad 9 rect 0.66mm x 0.23mm at -1.355mm 4.6mm
+        pad 10 rect 0.66mm x 0.23mm at -1.355mm 4.2mm
+        pad 11 rect 0.66mm x 0.23mm at -1.355mm 3.8mm
+        pad 12 rect 0.66mm x 0.23mm at -1.355mm 3.4mm
+        pad 13 rect 0.66mm x 0.23mm at -1.355mm 3mm
+        pad 14 rect 0.66mm x 0.23mm at -1.355mm 2.6mm
+        pad 15 rect 0.66mm x 0.23mm at -1.355mm 2.2mm
+        pad 16 rect 0.66mm x 0.23mm at -1.355mm 1.8mm
+        pad 17 rect 0.66mm x 0.23mm at -1.355mm 1.4mm
+        pad 18 rect 0.66mm x 0.23mm at -1.355mm 1mm
+        pad 19 rect 0.66mm x 0.23mm at -1.355mm 0.6mm
+        pad 20 rect 0.66mm x 0.23mm at -1.355mm 0.2mm
+        pad 21 rect 0.66mm x 0.23mm at -1.355mm -0.2mm
+        pad 22 rect 0.66mm x 0.23mm at -1.355mm -0.6mm
+        pad 23 rect 0.66mm x 0.23mm at -1.355mm -1mm
+        pad 24 rect 0.66mm x 0.23mm at -1.355mm -1.4mm
+        pad 25 rect 0.66mm x 0.23mm at -1.355mm -1.8mm
+        pad 26 rect 0.66mm x 0.23mm at -1.355mm -2.2mm
+        pad 27 rect 0.66mm x 0.23mm at -1.355mm -2.6mm
+        pad 28 rect 0.66mm x 0.23mm at -1.355mm -3mm
+        pad 29 rect 0.66mm x 0.23mm at -1.355mm -3.4mm
+        pad 30 rect 0.66mm x 0.23mm at -1.355mm -3.8mm
+        pad 31 rect 0.66mm x 0.23mm at -1.355mm -4.2mm
+        pad 32 rect 0.66mm x 0.23mm at -1.355mm -4.6mm
+        pad 33 rect 0.66mm x 0.23mm at -1.355mm -5mm
+        pad 34 rect 0.66mm x 0.23mm at -1.355mm -5.4mm
+        pad 35 rect 0.66mm x 0.23mm at -1.355mm -5.8mm
+        pad 36 rect 0.66mm x 0.23mm at -1.355mm -6.2mm
+        pad 37 rect 0.66mm x 0.23mm at -1.355mm -6.6mm
+        pad 38 rect 0.66mm x 0.23mm at -1.355mm -7mm
+        pad 39 rect 0.66mm x 0.23mm at -1.355mm -7.4mm
+        pad 40 rect 0.66mm x 0.23mm at -1.355mm -7.8mm
+        pad 41 rect 0.66mm x 0.23mm at 1.355mm -7.8mm
+        pad 42 rect 0.66mm x 0.23mm at 1.355mm -7.4mm
+        pad 43 rect 0.66mm x 0.23mm at 1.355mm -7mm
+        pad 44 rect 0.66mm x 0.23mm at 1.355mm -6.6mm
+        pad 45 rect 0.66mm x 0.23mm at 1.355mm -6.2mm
+        pad 46 rect 0.66mm x 0.23mm at 1.355mm -5.8mm
+        pad 47 rect 0.66mm x 0.23mm at 1.355mm -5.4mm
+        pad 48 rect 0.66mm x 0.23mm at 1.355mm -5mm
+        pad 49 rect 0.66mm x 0.23mm at 1.355mm -4.6mm
+        pad 50 rect 0.66mm x 0.23mm at 1.355mm -4.2mm
+        pad 51 rect 0.66mm x 0.23mm at 1.355mm -3.8mm
+        pad 52 rect 0.66mm x 0.23mm at 1.355mm -3.4mm
+        pad 53 rect 0.66mm x 0.23mm at 1.355mm -3mm
+        pad 54 rect 0.66mm x 0.23mm at 1.355mm -2.6mm
+        pad 55 rect 0.66mm x 0.23mm at 1.355mm -2.2mm
+        pad 56 rect 0.66mm x 0.23mm at 1.355mm -1.8mm
+        pad 57 rect 0.66mm x 0.23mm at 1.355mm -1.4mm
+        pad 58 rect 0.66mm x 0.23mm at 1.355mm -1mm
+        pad 59 rect 0.66mm x 0.23mm at 1.355mm -0.6mm
+        pad 60 rect 0.66mm x 0.23mm at 1.355mm -0.2mm
+        pad 61 rect 0.66mm x 0.23mm at 1.355mm 0.2mm
+        pad 62 rect 0.66mm x 0.23mm at 1.355mm 0.6mm
+        pad 63 rect 0.66mm x 0.23mm at 1.355mm 1mm
+        pad 64 rect 0.66mm x 0.23mm at 1.355mm 1.4mm
+        pad 65 rect 0.66mm x 0.23mm at 1.355mm 1.8mm
+        pad 66 rect 0.66mm x 0.23mm at 1.355mm 2.2mm
+        pad 67 rect 0.66mm x 0.23mm at 1.355mm 2.6mm
+        pad 68 rect 0.66mm x 0.23mm at 1.355mm 3mm
+        pad 69 rect 0.66mm x 0.23mm at 1.355mm 3.4mm
+        pad 70 rect 0.66mm x 0.23mm at 1.355mm 3.8mm
+        pad 71 rect 0.66mm x 0.23mm at 1.355mm 4.2mm
+        pad 72 rect 0.66mm x 0.23mm at 1.355mm 4.6mm
+        pad 73 rect 0.66mm x 0.23mm at 1.355mm 5mm
+        pad 74 rect 0.66mm x 0.23mm at 1.355mm 5.4mm
+        pad 75 rect 0.66mm x 0.23mm at 1.355mm 5.8mm
+        pad 76 rect 0.66mm x 0.23mm at 1.355mm 6.2mm
+        pad 77 rect 0.66mm x 0.23mm at 1.355mm 6.6mm
+        pad 78 rect 0.66mm x 0.23mm at 1.355mm 7mm
+        pad 79 rect 0.66mm x 0.23mm at 1.355mm 7.4mm
+        pad 80 rect 0.66mm x 0.23mm at 1.355mm 7.8mm
+        pad M1 rect 0.66mm x 0.35mm at -1.355mm 8.275mm
+        pad M2 rect 0.66mm x 0.35mm at -1.355mm -8.275mm
+        pad M3 rect 0.66mm x 0.35mm at 1.355mm -8.275mm
+        pad M4 rect 0.66mm x 0.35mm at 1.355mm 8.275mm
+        pin1 -2.385mm 7.8mm
+    }
+    body 17.52mm x 1.85mm x 1.29mm color "#e8e4d4"
+    // No opening: it joins two boards.
+}

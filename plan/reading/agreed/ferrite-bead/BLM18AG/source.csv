@@ -1,0 +1,125 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Murata,-,-,-,-,1
+all,title,CHIP FERRITE BEAD BLM18□□□□□□N1□ REFERENCE SPECIFICATION,-,-,-,-,1
+all,document,?,-,-,-,-,1
+all,revision,?,-,-,-,-,1
+all,date,-,-,-,-,-,-
+all,address,https://www.electrokit.com/upload/product/41021/41021207/41021207.pdf,-,-,-,-,-
+all,sha256,c64f16f8687fd711e0e89cc7df7505ca7d3bff6bc060a89a58ca14f52b6aeaf2,-,-,-,-,-
+all,pages,12,-,-,-,-,-
+all,number,BLM18AG601SN1D,0603,-55C..125C,reel 4000,-,2
+all,number,BLM18AG102SN1D,0603,-55C..125C,reel 4000,?,2
+all,number,BLM18AG121SN1D,0603,-55C..125C,reel 4000,?,1
+all,number,BLM18AG151SN1D,0603,-55C..125C,reel 4000,?,1
+all,number,BLM18AG221SN1D,0603,-55C..125C,reel 4000,?,1
+all,number,BLM18AG331SN1D,0603,-55C..125C,reel 4000,?,1
+all,number,BLM18AG471SN1D,0603,-55C..125C,reel 4000,?,2
+all,number,BLM18RK121SN1D,0603,-55C..125C,reel 4000,impedance=120ohm amps=200mA,1
+all,number,BLM18RK121SN1B,0603,-55C..125C,-,impedance=120ohm amps=200mA,1
+all,number,BLM18RK221SN1D,0603,-55C..125C,reel 4000,impedance=220ohm amps=200mA,1
+all,number,BLM18RK221SN1B,0603,-55C..125C,-,impedance=220ohm amps=200mA,1
+all,number,BLM18RK471SN1D,0603,-55C..125C,reel 4000,impedance=470ohm amps=200mA,1
+all,number,BLM18RK471SN1B,0603,-55C..125C,-,impedance=470ohm amps=200mA,1
+all,number,BLM18RK601SN1D,0603,-55C..125C,reel 4000,amps=200mA,1
+all,number,BLM18RK601SN1B,0603,-55C..125C,-,amps=200mA,1
+all,number,BLM18RK102SN1D,0603,-55C..125C,reel 4000,impedance=1000ohm amps=200mA,1
+all,number,BLM18RK102SN1B,0603,-55C..125C,-,impedance=1000ohm amps=200mA,1
+all,number,BLM18PG300SN1D,0603,-55C..125C,reel 4000,impedance=30ohm amps=1000mA,1
+all,number,BLM18PG300SN1B,0603,-55C..125C,-,impedance=30ohm amps=1000mA,1
+all,number,BLM18PG330SN1D,0603,-55C..125C,reel 4000,impedance=33ohm amps=3000mA,1
+all,number,BLM18PG330SN1B,0603,-55C..125C,-,impedance=33ohm amps=3000mA,1
+all,number,BLM18PG600SN1D,0603,-55C..125C,reel 4000,impedance=60ohm amps=1000mA,1
+all,number,BLM18PG600SN1B,0603,-55C..125C,-,impedance=60ohm amps=1000mA,1
+all,number,BLM18PG121SN1D,0603,-55C..125C,reel 4000,impedance=120ohm amps=2000mA,1
+all,number,BLM18PG121SN1B,0603,-55C..125C,-,impedance=120ohm amps=2000mA,1
+all,number,BLM18PG181SN1D,0603,-55C..125C,reel 4000,impedance=180ohm amps=1500mA,1
+all,number,BLM18PG181SN1B,0603,-55C..125C,-,impedance=180ohm amps=1500mA,1
+all,number,BLM18PG221SN1D,0603,-55C..125C,reel 4000,impedance=220ohm amps=1400mA,1
+all,number,BLM18PG221SN1B,0603,-55C..125C,-,impedance=220ohm amps=1400mA,1
+all,number,BLM18PG331SN1D,0603,-55C..125C,reel 4000,impedance=330ohm amps=1200mA,1
+all,number,BLM18PG331SN1B,0603,-55C..125C,-,impedance=330ohm amps=1200mA,1
+all,number,BLM18PG471SN1D,0603,-55C..125C,reel 4000,impedance=470ohm amps=1000mA,1
+all,number,BLM18PG471SN1B,0603,-55C..125C,-,impedance=470ohm amps=1000mA,1
+all,number,BLM18KG221SN1D,0603,-55C..125C,reel 4000,impedance=220ohm amps=2200mA,1
+all,number,BLM18KG221SN1B,0603,-55C..125C,-,impedance=220ohm amps=2200mA,1
+all,number,BLM18KG331SN1D,0603,-55C..125C,reel 4000,impedance=330ohm amps=1700mA,1
+all,number,BLM18KG331SN1B,0603,-55C..125C,-,impedance=330ohm amps=1700mA,1
+all,number,BLM18KG471SN1D,0603,-55C..125C,reel 4000,impedance=470ohm amps=1500mA,1
+all,number,BLM18KG471SN1B,0603,-55C..125C,-,impedance=470ohm amps=1500mA,1
+all,number,BLM18KG601SN1D,0603,-55C..125C,reel 4000,amps=1300mA,1
+all,number,BLM18KG601SN1B,0603,-55C..125C,-,amps=1300mA,1
+all,number,BLM18KG102SN1D,0603,-55C..125C,reel 4000,impedance=1000ohm amps=1000mA,1
+all,number,BLM18KG102SN1B,0603,-55C..125C,-,impedance=1000ohm amps=1000mA,1
+all,number,BLM18SD220SN1D,0603,-55C..125C,reel 4000,impedance=22ohm amps=6000mA,1
+all,number,BLM18SD220SN1B,0603,-55C..125C,-,impedance=22ohm amps=6000mA,1
+all,number,BLM18SG330SN1D,0603,-55C..125C,reel 4000,impedance=33ohm amps=6000mA,1
+all,number,BLM18SG330SN1B,0603,-55C..125C,-,impedance=33ohm amps=6000mA,1
+all,number,BLM18AG121SN1B,0603,-55C..125C,-,impedance=120ohm amps=800mA,2
+all,number,BLM18AG151SN1B,0603,-55C..125C,-,impedance=150ohm amps=700mA,2
+all,number,BLM18AG221SN1B,0603,-55C..125C,-,impedance=220ohm amps=700mA,2
+all,number,BLM18AG331SN1B,0603,-55C..125C,-,impedance=330ohm amps=600mA,2
+all,number,BLM18AG471SN1B,0603,-55C..125C,-,impedance=470ohm amps=550mA,2
+all,number,BLM18AG601SN1B,0603,-55C..125C,-,-,2
+all,number,BLM18AG102SN1B,0603,-55C..125C,-,impedance=1000ohm amps=450mA,2
+all,number,BLM18BB050SN1D,0603,-55C..125C,reel 4000,impedance=5ohm amps=800mA,2
+all,number,BLM18BB050SN1B,0603,-55C..125C,-,impedance=5ohm amps=800mA,2
+all,number,BLM18BA050SN1D,0603,-55C..125C,reel 4000,impedance=5ohm,2
+all,number,BLM18BA050SN1B,0603,-55C..125C,-,impedance=5ohm,2
+all,number,BLM18BB100SN1D,0603,-55C..125C,reel 4000,impedance=10ohm amps=700mA,2
+all,number,BLM18BB100SN1B,0603,-55C..125C,-,impedance=10ohm amps=700mA,2
+all,number,BLM18BA100SN1D,0603,-55C..125C,reel 4000,impedance=10ohm,2
+all,number,BLM18BA100SN1B,0603,-55C..125C,-,impedance=10ohm,2
+all,number,BLM18BB220SN1D,0603,-55C..125C,reel 4000,impedance=22ohm amps=700mA,2
+all,number,BLM18BB220SN1B,0603,-55C..125C,-,impedance=22ohm amps=700mA,2
+all,number,BLM18BA220SN1D,0603,-55C..125C,reel 4000,impedance=22ohm,2
+all,number,BLM18BA220SN1B,0603,-55C..125C,-,impedance=22ohm,2
+all,number,BLM18BB470SN1D,0603,-55C..125C,reel 4000,impedance=47ohm amps=600mA,2
+all,number,BLM18BB470SN1B,0603,-55C..125C,-,impedance=47ohm amps=600mA,2
+all,number,BLM18BD470SN1D,0603,-55C..125C,reel 4000,impedance=47ohm,2
+all,number,BLM18BD470SN1B,0603,-55C..125C,-,impedance=47ohm,2
+all,number,BLM18BA470SN1D,0603,-55C..125C,reel 4000,impedance=47ohm amps=300mA,2
+all,number,BLM18BA470SN1B,0603,-55C..125C,-,impedance=47ohm amps=300mA,2
+all,number,BLM18BB600SN1D,0603,-55C..125C,reel 4000,impedance=60ohm amps=600mA,2
+all,number,BLM18BB600SN1B,0603,-55C..125C,-,impedance=60ohm amps=600mA,2
+all,number,BLM18BA750SN1D,0603,-55C..125C,reel 4000,impedance=75ohm amps=300mA,2
+all,number,BLM18BA750SN1B,0603,-55C..125C,-,impedance=75ohm amps=300mA,2
+all,number,BLM18BB750SN1D,0603,-55C..125C,reel 4000,impedance=75ohm amps=600mA,2
+all,number,BLM18BB750SN1B,0603,-55C..125C,-,impedance=75ohm amps=600mA,2
+all,number,BLM18BB121SN1D,0603,-55C..125C,reel 4000,impedance=120ohm amps=550mA,2
+all,number,BLM18BB121SN1B,0603,-55C..125C,-,impedance=120ohm amps=550mA,2
+all,number,BLM18BD121SN1D,0603,-55C..125C,reel 4000,impedance=120ohm amps=300mA,2
+all,number,BLM18BD121SN1B,0603,-55C..125C,-,impedance=120ohm amps=300mA,2
+all,number,BLM18BA121SN1D,0603,-55C..125C,reel 4000,impedance=120ohm amps=200mA,2
+all,number,BLM18BA121SN1B,0603,-55C..125C,-,impedance=120ohm amps=200mA,2
+all,number,BLM18BB141SN1D,0603,-55C..125C,reel 4000,impedance=140ohm,2
+all,number,BLM18BB141SN1B,0603,-55C..125C,-,impedance=140ohm,2
+all,number,BLM18BB151SN1D,0603,-55C..125C,reel 4000,impedance=150ohm amps=450mA,2
+all,number,BLM18BB151SN1B,0603,-55C..125C,-,impedance=150ohm amps=450mA,2
+all,number,BLM18BD151SN1D,0603,-55C..125C,reel 4000,impedance=150ohm amps=300mA,2
+all,number,BLM18BD151SN1B,0603,-55C..125C,-,impedance=150ohm amps=300mA,2
+all,number,BLM18BB221SN1D,0603,-55C..125C,reel 4000,impedance=220ohm amps=450mA,2
+all,number,BLM18BB221SN1B,0603,-55C..125C,-,impedance=220ohm amps=450mA,2
+all,number,BLM18BD221SN1D,0603,-55C..125C,reel 4000,impedance=220ohm amps=250mA,2
+all,number,BLM18BD221SN1B,0603,-55C..125C,-,impedance=220ohm amps=250mA,2
+all,number,BLM18BB331SN1D,0603,-55C..125C,reel 4000,impedance=330ohm amps=400mA,3
+all,number,BLM18BB331SN1B,0603,-55C..125C,-,impedance=330ohm amps=400mA,3
+all,number,BLM18BD331SN1D,0603,-55C..125C,reel 4000,impedance=330ohm amps=250mA,3
+all,number,BLM18BD331SN1B,0603,-55C..125C,-,impedance=330ohm amps=250mA,3
+all,number,BLM18BD421SN1D,0603,-55C..125C,reel 4000,impedance=420ohm amps=250mA,3
+all,number,BLM18BD421SN1B,0603,-55C..125C,-,impedance=420ohm amps=250mA,3
+all,number,BLM18BB471SN1D,0603,-55C..125C,reel 4000,impedance=470ohm amps=300mA,3
+all,number,BLM18BB471SN1B,0603,-55C..125C,-,impedance=470ohm amps=300mA,3
+all,number,BLM18BD471SN1D,0603,-55C..125C,reel 4000,impedance=470ohm amps=250mA,3
+all,number,BLM18BD471SN1B,0603,-55C..125C,-,impedance=470ohm amps=250mA,3
+all,number,BLM18BD601SN1D,0603,-55C..125C,reel 4000,amps=200mA,3
+all,number,BLM18BD601SN1B,0603,-55C..125C,-,amps=200mA,3
+all,number,BLM18BD102SN1D,0603,-55C..125C,reel 4000,impedance=1000ohm amps=200mA,3
+all,number,BLM18BD102SN1B,0603,-55C..125C,-,impedance=1000ohm amps=200mA,3
+all,number,BLM18BD152SN1D,0603,-55C..125C,reel 4000,impedance=1500ohm amps=150mA,3
+all,number,BLM18BD152SN1B,0603,-55C..125C,-,impedance=1500ohm amps=150mA,3
+all,number,BLM18BD182SN1D,0603,-55C..125C,reel 4000,impedance=1800ohm amps=150mA,3
+all,number,BLM18BD182SN1B,0603,-55C..125C,-,impedance=1800ohm amps=150mA,3
+all,number,BLM18BD222SN1D,0603,-55C..125C,reel 4000,impedance=2200ohm amps=150mA,3
+all,number,BLM18BD222SN1B,0603,-55C..125C,-,impedance=2200ohm amps=150mA,3
+all,number,BLM18BD252SN1D,0603,-55C..125C,reel 4000,impedance=2500ohm amps=150mA,3
+all,number,BLM18BD252SN1B,0603,-55C..125C,-,impedance=2500ohm amps=150mA,3

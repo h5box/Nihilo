@@ -1,0 +1,16 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,AEM Components,-,-,-,-,1
+all,title,"AirMatrix Surface Mount Fuses MF2410 Series (Slow Blow, 2410 Size)",-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,?,-,-,-,-,1
+all,date,December. 2025,-,-,-,-,1
+all,address,https://aemcomponents.media.zestyio.com/AEM-MF2410.pdf,-,-,-,-,-
+all,sha256,e06e006e5adf1bff6c0f3c76225781a289f0007793b7b9910db23074f324a84c,-,-,-,-,-
+all,pages,6,-,-,-,-,-
+all,number,MF2410F2.000TM,2410,-55C..125C,reel 2000,-,1
+all,number,MF2410F0.500TM,2410,-55C..125C,reel 2000,amps=0.50A,1
+all,number,MF2410F0.630TM,2410,-55C..125C,reel 2000,amps=0.63A,1
+all,number,MF2410F0.800TM,2410,-55C..125C,reel 2000,amps=0.80A,1
+all,number,MF2410F1.000TM,2410,-55C..125C,reel 2000,amps=1.00A,1
+all,number,MF2410F1.250TM,2410,-55C..125C,reel 2000,amps=1.25A,1
+all,number,MF2410F1.600TM,2410,-55C..125C,reel 2000,amps=1.60A,1

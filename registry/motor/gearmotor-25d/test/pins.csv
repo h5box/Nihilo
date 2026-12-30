@@ -1,0 +1,23 @@
+# Page 5, "Lead Color" and "Function". The numbers of the wires are ours.
+part,pad,name,kind
+Pololu4843,1,M1,passive
+Pololu4843,2,M2,passive
+Pololu4843,3,GND,ground
+Pololu4843,4,VCC,power-in
+Pololu4843,5,A,output
+Pololu4843,6,B,output
+Pololu4843,7,SHAFT,passive
+Pololu4845,1,M1,passive
+Pololu4845,2,M2,passive
+Pololu4845,3,GND,ground
+Pololu4845,4,VCC,power-in
+Pololu4845,5,A,output
+Pololu4845,6,B,output
+Pololu4845,7,SHAFT,passive
+Pololu4847,1,M1,passive
+Pololu4847,2,M2,passive
+Pololu4847,3,GND,ground
+Pololu4847,4,VCC,power-in
+Pololu4847,5,A,output
+Pololu4847,6,B,output
+Pololu4847,7,SHAFT,passive

@@ -3,10 +3,11 @@
 mod common;
 
 use common::run;
-use nihilo_motion::reduced::Reduced;
+use nihilo_motion::servo::Servo;
 use nihilo_motion::watch::*;
 use nihilo_motion::watched::Watched;
 use nihilo_motion::*;
+use nihilo_native::Host;
 use nihilo_native::cc::{Cc, HOST_FLAGS, Key};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -28,6 +29,7 @@ fn drive() -> Watched {
         hot: 120.0,
         fast: 100.0,
         low: 5.0,
+        drops: 0.0,
         patience: 0.1,
         damping: 2.0,
         rest: 1.0,
@@ -45,7 +47,7 @@ fn drive() -> Watched {
 
 fn numbers(sort: Sort) -> Numbers {
     let within = Within { torque: 5.0, speed: 100.0, volts: [23.0, 25.0] };
-    Numbers { about: "a joint of this test".into(), ratio: 10.0, sort, within, apart: Some(0.01), alone: None }
+    Numbers { about: "a joint of this test".into(), ratio: 10.0, sort, within, apart: Some(0.01), alone: None, stand_in: None }
 }
 
 fn joint(name: &str, link: usize, board: Option<usize>) -> Member {
@@ -105,7 +107,7 @@ fn show() -> Show {
 fn built(show: &Show, main: (&'static str, &str), sanitized: bool) -> Option<PathBuf> {
     let said = show.check();
     assert!(said.0.is_empty(), "{said:?}");
-    let cc = Cc::new(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache")).unwrap();
+    let cc = Cc::shared(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache")).unwrap();
     let files = show.files(main);
     let at = cc.directory(files.iter().map(|(name, text)| (name, text))).unwrap();
     let units: Vec<&str> = files.iter().map(|f| f.0).filter(|f| f.ends_with(".c")).collect();
@@ -127,6 +129,25 @@ fn built(show: &Show, main: (&'static str, &str), sanitized: bool) -> Option<Pat
     assert!(warnings.is_empty(), "{warnings:#?}");
     let objects: Vec<PathBuf> = objects.into_iter().map(|b| b.path).collect();
     Some(cc.link(&objects, &["-O2", "-fuse-ld=lld", "-lm"], "exe").unwrap())
+}
+
+/// Its C takes nothing from the system that Windows does not have. Clang and lld say so on any system.
+#[test]
+fn there_is_a_program_for_windows() {
+    let clang = std::env::var("NIHILO_CLANG").unwrap_or("clang".into());
+    let linker = Command::new(&clang).arg("-print-prog-name=lld-link").output().unwrap();
+    if !Command::new(String::from_utf8_lossy(&linker.stdout).trim()).arg("--version").output().is_ok_and(|o| o.status.success()) {
+        eprintln!("skipped: lld-link is not installed");
+        return;
+    }
+    let cc = Cc::shared(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache")).unwrap();
+    let files = show().files(WATCHER);
+    let at = cc.directory(files.iter().map(|(name, text)| (name, text))).unwrap();
+    let mut flags = Host::Windows.flags(&cc).unwrap();
+    flags.push(format!("-I{}", at.join("motion").display()));
+    let units: Vec<_> = files.iter().filter(|f| f.0.ends_with(".c")).map(|f| (at.join(f.0), flags.clone())).collect();
+    let objects: Vec<PathBuf> = cc.objects(&units, Key::Path).unwrap().into_iter().map(|b| b.path).collect();
+    assert_eq!(&std::fs::read(Host::Windows.link(&cc, &objects).unwrap()).unwrap()[..2], b"MZ");
 }
 
 const ROWS: (&str, &str) = ("rows.c", include_str!("common/rows.c"));
@@ -234,6 +255,21 @@ fn an_emergency_stop_lets_it_down_slowly() {
     assert!((c.angle[400] - c.angle[250]).abs() < 0.03 && c.speed[400].abs() < 1e-4, "{} {}", c.angle[250], c.angle[400]);
 }
 
+/// Until the contacts have fallen back nothing holds it: a weight falls as weights do.
+#[test]
+fn a_brake_that_comes_late_lets_it_fall_so_long() {
+    let mut show = show();
+    show.joints[1].stiffness = Stiffness { kp: 5000.0, kd: 100.0, most: 40.0 };
+    let Sort::Drive(d) = &mut show.joints[1].numbers.sort else { panic!() };
+    d.drops = 0.1;
+    let plan = Plan { seconds: 2.0, stops: vec![(0.5, true)], ..Plan::default() };
+    let c = &watch(&show, &plan, ALL).joints[1];
+    near("falls", c.speed[58] - c.speed[52], -G * 0.06, 0.01);
+    // Then 4 N s/m act on 2 kg: at 1 m/s a fifth of what pulls.
+    let slower = c.speed[68] - c.speed[62];
+    near("held back", slower, -(G + 4.0 / KG * c.speed[65]) * 0.06, 0.01);
+}
+
 /// The row that a page gets, by a program that asks for nothing but memory once; twice the same.
 #[test]
 fn a_page_gets_one_row() {
@@ -264,26 +300,73 @@ fn a_page_gets_one_row() {
     }
 }
 
-/// A servo hears a place alone: its spring is bent by what it holds, and it takes what its duty lets through.
+const SERVO: &str = include_str!("../../../examples/arm6/hub/servo.json");
+
+/// The servo of the arm behind a gear of `k`, at an arm of `kg`, whose centre is `ARM` from the axis.
+fn with_a_servo(k: f64, kg: f64) -> (Show, Servo) {
+    let mut show = show();
+    show.bodies.links.truncate(2);
+    show.joints.truncate(1);
+    show.bodies.links[1].mass.kg = kg;
+    let axis = show.bodies.links[1].joint.axis_mut().unwrap();
+    axis.motor = Some(Motor { ratio: k, rotor: 0.023423, efficiency: 1.0, efficiency_back: 1.0, ..Motor::default() });
+    let j = &mut show.joints[0];
+    j.numbers = Numbers::read("servo.json", SERVO).unwrap().behind(k);
+    (j.board, j.volts, j.every, j.late, j.limits) = (None, 12.0, 20, 0.0005, [1.0 / k, 5.0 / k, 100.0 / k]);
+    let Sort::Servo(servo) = j.numbers.sort else { panic!("a servo") };
+    (show, servo)
+}
+
+/// A servo hears a place alone. What it gives lies as far from the load as its gears rub, no further, and its winding takes that current.
 #[test]
 fn a_servo_gives_way_to_its_load() {
-    let mut show = show();
-    let joint = Reduced { kp: 200.0, kd: 8.0, open: true, ..Reduced::default() };
-    let volts = 24.0;
-    show.joints.truncate(1);
-    show.joints[0].numbers = numbers(Sort::Servo(nihilo_motion::watch::Servo { joint, volts, copper: 0.05, idle: 2.0 }));
-    show.joints[0].board = None;
-    let plan = Plan { seconds: 3.0, stops: vec![(2.0, true)], ..Plan::default() };
+    let (show, servo) = with_a_servo(1.0, 0.3);
+    let plan = Plan { seconds: 4.0, stops: vec![(3.0, true)], ..Plan::default() };
     let seen = watch(&show, &plan, ALL);
     let c = &seen.joints[0];
-    let mut sinks = 0.0f64;
-    for _ in 0..100 {
-        sinks = KG * G * ARM * sinks.cos() / 200.0;
+    let load = 0.3 * G * ARM * c.angle[290].cos();
+    let amps = |share: f64| share * share * 12.0 / servo.ohms;
+    let motor = servo.kt * ((c.amps[290] - servo.idle) * servo.ohms / 12.0).sqrt() * 12.0 / servo.ohms;
+    let rubs =
+        servo.friction + load * (servo.by_load + servo.still_by_load) + servo.gear * motor.powf(1.5) + servo.still_by_load2 * load * load;
+    assert!(motor > 0.05 && motor < load && load - motor <= rubs, "{motor} against {load}, {rubs}");
+    // The spring is bent by what the motor gives: its share of the supply for each radian.
+    let bent = motor * servo.ohms / (servo.kt * 12.0) / servo.gain;
+    near("sinks by", c.angle[290], bent, 2.0 * std::f64::consts::PI / servo.steps);
+    near("amperes", c.amps[290], servo.idle + amps(servo.gain * bent), 1e-9);
+    near("carries", c.torque[290], -load, 1e-3);
+    // Without its supply its gears let the arm down, slower than it would fall.
+    let angle = c.angle[330] - c.angle[299];
+    let falls = 0.5 * load / (0.3 * ARM * ARM + 0.023423 + 1e-3) * (0.31f64).powi(2);
+    assert!(c.amps[330] == 0.0 && angle > 0.05 && angle < 0.9 * falls, "{angle} {falls}");
+    // A tenth of that weight does not turn them at all.
+    let light = watch(&with_a_servo(1.0, 0.03).0, &plan, ALL);
+    assert_eq!(light.joints[0].speed[399], 0.0);
+}
+
+/// Behind a gear of 4 everything is four times as slow and as strong: an arm with sixteen times the inertia goes a fourth as far. By a power of
+/// two, so that rounding is the same and both look at the same steps of the encoder.
+#[test]
+fn a_servo_behind_a_gear_is_the_same_servo() {
+    let way = |k: f64| {
+        let (mut show, _) = with_a_servo(k, 0.0);
+        show.bodies.gravity = [0.0; 3];
+        show.bodies.links[1].mass = Mass {
+            kg: 1.0,
+            centre: [0.0; 3],
+            inertia: [0.02 * k * k; 3].into_iter().chain([0.0; 3]).collect::<Vec<_>>().try_into().unwrap(),
+        };
+        let plan = Plan { seconds: 2.0, goals: vec![(0.1, vec![Some(0.8 / k)])], ..Plan::default() };
+        let c = watch(&show, &plan, ALL).joints.remove(0);
+        (c.angle, c.torque, c.amps)
+    };
+    let (one, two) = (way(1.0), way(4.0));
+    assert!((one.0[199] - 0.8).abs() < 0.01 && one.1.iter().any(|x| x.abs() > 0.1), "{}", one.0[199]);
+    for i in 0..one.0.len() {
+        near("angle", 4.0 * two.0[i], one.0[i], 1e-6);
+        near("torque", 0.25 * two.1[i], one.1[i], 1e-3);
+        near("amperes", two.2[i], one.2[i], 1e-3);
     }
-    near("sinks by", c.angle[190], sinks, 1e-5);
-    let torque = 200.0 * sinks;
-    near("amperes", c.amps[190], (0.05 * torque * torque + 2.0) / volts, 1e-4);
-    assert!(c.torque[250] == 0.0 && c.speed[215] > 1.0, "without its supply it falls freely");
 }
 
 /// A drive that its cable starves gives up, and that is told as a state and not as a number.
@@ -311,13 +394,12 @@ fn a_file_of_numbers_says_what_is_wrong_with_it() {
         assert!(d.code == "B011" && d.message.contains("kind.json"), "{field}: {d:?}");
     };
     let drive = include_str!("../../../examples/joint24/watched.json");
-    let servo = include_str!("../../../examples/arm6/hub/watched.json");
     assert!(matches!(Numbers::read("a", drive).unwrap().sort, Sort::Drive(_)));
-    assert!(matches!(Numbers::read("a", servo).unwrap().sort, Sort::Servo(_)));
+    assert!(matches!(Numbers::read("a", SERVO).unwrap().sort, Sort::Servo(_)));
     for (field, value) in [("ratio", 0.0), ("numbers.most", 0.0), ("numbers.idle", -1.0), ("tried.speed", 0.0), ("more", 1.0)] {
         refused(drive, field, value.into());
     }
-    for (field, value) in [("servo.volts", 0.0), ("servo.copper", -1.0), ("ratio", 0.0), ("more", 1.0), ("tried.torque", 0.0)] {
-        refused(servo, field, value.into());
+    for (field, value) in [("numbers.kt", 0.0), ("numbers.idle", -1.0), ("ratio", 1.0), ("more", 1.0), ("tried.torque", 0.0)] {
+        refused(SERVO, field, value.into());
     }
 }

@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,TCAN1044A-Q1 Automotive Fault-Protected CAN FD Transceiver with Standby mode,-,-,-,-,1
+all,document,SLLSFJ3D,-,-,-,-,1
+all,revision,D,-,-,-,-,1
+all,date,OCTOBER 2024,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tcan1044a-q1.pdf,-,-,-,-,-
+all,sha256,772463ba2db13b7d56722516300abe846c982aeb315b8e3726e60df13de306e1,-,-,-,-,-
+all,pages,42,-,-,-,-,-
+all,number,TCAN1044AVDRBRQ1,VSON-8,-40C..150C,reel 3000,-,28
+all,number,TCAN1044ADRBRQ1,VSON-8,-40C..150C,reel 3000,; no VIO (pin 5 NC),28

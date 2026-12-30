@@ -29,9 +29,10 @@
  * Watchdog: 30 s at the most, and up to 16 % later than asked for. It counts on while hal_idle() sleeps.
  *
  * USB (hal_usb.h): a serial port (CDC-ACM), for which computers have a driver already. PA11 and PA12 go
- * straight to the socket, the pull-up is inside; no crystal is needed. It says that it is ST's (0x0483,
- * 0x5740), with the number of the chip as its serial number: a device that is sold needs an identifier of
- * its own, VENDOR and PRODUCT in hal_usb.c. One packet of 64 bytes waits in each direction, so a write
+ * straight to the socket, the pull-up is inside; no crystal is needed. The computer knows the
+ * device by the number that each chip has, and by `usb-vendor` and `usb-product` of the part: the numbers that
+ * stand there already are for trials only, whoever sells a device needs their own (https://pid.codes, or
+ * usb.org). One packet of 64 bytes waits in each direction, so a write
  * returns when its last packet waits. `connected` is false while the computer sleeps.
  *
  * Deep sleep (hal_sleep.h): 60 uA for the STM32G431 and 81 for the STM32G474 (DS12589 table 29, DS12288 table 30),
@@ -71,6 +72,12 @@
  * that takes longer than a millisecond makes `missed` too small. hal_supply_mv() needs 9 us between
  * the conversions of two periods: up to 65 kHz it has them with any inputs. Where it does not find
  * them it returns 0 after a millisecond; call it before hal_motor_init() then.
+ *   `over`: comparators hear the pins themselves, before any gain: one PA1 or PB1, one PA3 or PA7, one PA0 or PC1 and
+ * one PB0, on the STM32G474 PB11, PB13 and PB14 as well. Two pins of the same one cannot both be watched. The threshold
+ * has steps of 0.8 mV and is rounded up. PA0, PA1, PB1 and PC1 share one, and so do PA3, PA7 and PB0, PB13 and PB14:
+ * they trip at the higher of the two, which differ by as much as the pins do at rest. A comparator is 9 mV off at the
+ * most (DS12589 table 73). It takes 0.2 us. DAC3 and on the STM32G474 DAC4 belong to it. hal_motor_init() measures the
+ * rest: the motor has to stand still.
  *
  * Encoder (hal_encoder.h): two pins on channels 1 and 2 of a timer. Edges closer together than 47 ns
  * are taken for noise. 65536 counts in a turn at the most, 4294967295 with TIM2 and TIM5.

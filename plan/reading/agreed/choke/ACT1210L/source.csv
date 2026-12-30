@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,TDK,-,-,-,-,1
+all,title,Common Mode Filters For automobile signal line ACT series ACT1210L-201 type,-,-,-,-,1
+all,document,?,-,-,-,-,2
+all,revision,-,-,-,-,-,-
+all,date,October 2017,-,-,-,-,1
+all,address,https://www.rxelectronics.com/datasheet/f8/ACT1210L-201-2P-TL00.pdf,-,-,-,-,-
+all,sha256,c41efebd66cf1f2106a714da377c7e20d69f01dba7115a92b8c65655c4e16bfb,-,-,-,-,-
+all,pages,8,-,-,-,-,-
+all,number,ACT1210L-201-2P-TL00,1210,-40C..125C,reel 6000,-,6

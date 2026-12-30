@@ -1,0 +1,9 @@
+part,pad,name,kind
+Lmv393,1,OUTA,open-drain
+Lmv393,2,INAN,analog
+Lmv393,3,INAP,analog
+Lmv393,4,GND,ground
+Lmv393,5,INBP,analog
+Lmv393,6,INBN,analog
+Lmv393,7,OUTB,open-drain
+Lmv393,8,VCC,power-in

@@ -15,3 +15,4 @@ L78m05,operating,OUTPUT,4.75V,5.25V,7
 # L78M05C, 5..350 mA, VI 7..20 V, table at TJ 25 C; L78M05AB/AC: 4.8..5.2 V over temperature (p. 8)
 L78m05,watts,,,,-
 # "Internally limited" (p. 5)
+# The model, held against the document again on 28 December 2026: L78M05AB, Table 4: 2 V of dropout, 700 mA into a short, 6 mA, page 8.

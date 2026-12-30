@@ -1,6 +1,7 @@
 //! `nihilo sim --live`: the device keeps pace with the clock on the wall, and every serial cable
 //! that ends at a computer ends at a pseudo terminal of this one, which programs of others open like
-//! the port of a USB adapter. One more takes what a scenario would do. Windows has none, so there it ends at a port of TCP.
+//! the port of a USB adapter. One more takes what a scenario would do. Windows has none, so there it ends at a port of TCP. So does everywhere a computer of
+//! the simulated network that calls the device, `WlanDoor` of world/wlan.
 
 use nihilo_ir::machine::MachineScenario;
 use nihilo_ir::*;
@@ -13,15 +14,13 @@ use std::time::{Duration, Instant};
 
 #[path = "live/control.rs"]
 mod control;
+#[path = "live/tcp.rs"]
+mod tcp;
 #[cfg(unix)]
 #[path = "live/terminal.rs"]
-mod end;
-#[cfg(windows)]
-#[path = "live/tcp.rs"]
-mod end;
+mod terminal;
 use control::Control;
 pub use control::Runs;
-use end::End;
 
 /// The device is never further behind without an answer to what has been typed, s. Also how much
 /// is typed ahead into a terminal.
@@ -51,6 +50,64 @@ pub fn length(text: &str) -> Result<f64, String> {
     seconds.ok_or_else(|| format!("it takes seconds, more than 0 and at most {LONGEST}"))
 }
 
+/// The stimulus of a part that somebody calls: 1 as long as a program is connected to its port.
+const CALLED: &str = "called";
+
+/// Where a cable ends.
+enum End {
+    #[cfg(unix)]
+    Terminal(terminal::End),
+    Tcp(tcp::End),
+}
+
+/// The same of either.
+macro_rules! each {
+    ($end:expr, $e:ident => $what:expr) => {
+        match $end {
+            #[cfg(unix)]
+            End::Terminal($e) => $what,
+            End::Tcp($e) => $what,
+        }
+    };
+}
+
+impl End {
+    /// As a serial port, where this computer has something like it.
+    fn open(baud: Option<u32>) -> Result<End, Diag> {
+        #[cfg(unix)]
+        return Ok(End::Terminal(terminal::End::open(baud)?));
+        #[cfg(windows)]
+        {
+            let _ = baud;
+            Ok(End::Tcp(tcp::End::open()?))
+        }
+    }
+
+    fn name(&self) -> String {
+        each!(self, e => e.name())
+    }
+
+    fn leave(&self, at: &Path) -> std::io::Result<()> {
+        each!(self, e => e.leave(at))
+    }
+
+    fn baud(&self) -> Option<u32> {
+        match self {
+            #[cfg(unix)]
+            End::Terminal(e) => e.baud(),
+            End::Tcp(_) => None,
+        }
+    }
+
+    fn read(&mut self, to: &mut [u8]) -> Result<usize, Diag> {
+        each!(self, e => e.read(to))
+    }
+
+    fn write(&mut self, bytes: &[u8]) -> Result<(), Diag> {
+        each!(self, e => e.write(bytes))
+    }
+}
+
 /// How it went.
 pub struct Lived {
     /// Of the device, and by the clock.
@@ -69,37 +126,116 @@ impl Lived {
 }
 
 /// One end of a cable.
-struct Port {
-    part: PartId,
+pub struct Port {
+    pub part: PartId,
     /// Of the part in the device.
     path: String,
     end: End,
+    /// Its name that is the same the next time.
+    at: PathBuf,
     /// Bytes per second on the wire, and since when it is idle.
     rate: f64,
     free: f64,
     /// Bits per second as others have set them, where they can.
     baud: Option<u32>,
     own_baud: Option<u32>,
+    /// Of one that is called: whether the device has been told that a program is connected.
+    called: Option<bool>,
+}
+
+/// Whether that part calls the device for a program that comes from outside, and no cable is between them.
+pub fn is_called(d: &Design, part: PartId) -> bool {
+    d.def(part).stimuli.iter().any(|s| s.name == CALLED)
+}
+
+/// Somebody is connected at such a part now, or not any more.
+pub fn call(s: &mut Session, part: PartId, yes: bool) -> Result<(), Diag> {
+    s.stimulus(None, part, CALLED, f64::from(u8::from(yes)), 0.0)
 }
 
 impl Port {
-    fn open(d: &Design, part: PartId) -> Result<Port, Diag> {
-        let own_baud = d.parts[part].params.get("baud").map(|q| q.value.round() as u32);
-        let end = End::open(own_baud)?;
+    /// `folder` gets a link to it.
+    pub fn open(d: &Design, part: PartId, folder: &Path) -> Result<Port, Diag> {
+        let own_baud = baud(d, part);
+        let called = is_called(d, part).then_some(false);
+        let end = if called.is_some() { End::Tcp(tcp::End::open()?) } else { End::open(own_baud)? };
+        let at = link(folder, &d.parts[part].path, &end)?;
         Ok(Port {
             part,
             path: d.parts[part].path.clone(),
             baud: end.baud(),
             end,
+            at,
             rate: own_baud.map_or(USB, |b| f64::from(b) / 10.0),
             free: 0.0,
             own_baud,
+            called,
         })
+    }
+
+    pub fn path(&self) -> &str {
+        &self.path
+    }
+
+    /// What a program opens.
+    pub fn place(&self) -> String {
+        if self.called.is_some() { self.end.name() } else { self.at.display().to_string() }
+    }
+
+    /// What people are to know of it.
+    fn says(&self) -> String {
+        let (path, name, at) = (&self.path, self.end.name(), self.at.display());
+        match self.called {
+            Some(_) => format!(
+                "`{path}` is a computer in the network of the device, for one program at a time: `nihilo dev --device {name}`; {at} has the address"
+            ),
+            None => format!("`{path}` is {name}, also {at}"),
+        }
+    }
+
+    /// Tells the device if a program has come or gone.
+    pub fn calls(&mut self, s: &mut Session) -> Result<(), Diag> {
+        let (Some(told), End::Tcp(end)) = (&mut self.called, &mut self.end) else { return Ok(()) };
+        end.turns_away();
+        if *told != end.is_connected() {
+            *told = !*told;
+            call(s, self.part, *told)?;
+        }
+        Ok(())
+    }
+
+    /// Whether that part of another device can be at the end of the same cable.
+    pub fn fits(&self, d: &Design, part: PartId) -> bool {
+        d.parts[part].path == self.path && baud(d, part) == self.own_baud
+    }
+
+    /// It is at the end of it now. What was on its way got lost.
+    pub fn joins(&mut self, part: PartId) -> Result<(), Diag> {
+        self.part = part;
+        self.begins_anew();
+        let mut lost = [0; 4096];
+        while self.end.read(&mut lost)? > 0 {}
+        Ok(())
+    }
+
+    /// No byte is on the wire, and the device knows of nobody.
+    pub fn begins_anew(&mut self) {
+        self.free = 0.0;
+        self.called = self.called.map(|_| false);
+    }
+
+    pub fn hears(&mut self, bytes: &[u8]) -> Result<(), Diag> {
+        self.end.write(bytes)
+    }
+
+    /// Its name is gone. If that cannot be, another one will replace it.
+    pub fn leaves(&self) {
+        let _ = std::fs::remove_file(&self.at);
     }
 
     /// What others have written, as much of it as the wire takes until `now` and a little more;
     /// the rest waits in the port, and so does whoever writes too much.
-    fn typed(&mut self, now: f64) -> Result<Vec<u8>, Diag> {
+    pub fn typed(&mut self, now: f64) -> Result<Vec<u8>, Diag> {
         self.free = self.free.max(now);
         let room = ((now + 2.0 * STRIDE - self.free) * self.rate).ceil().clamp(0.0, 4096.0) as usize;
         let mut bytes = vec![0; room];
@@ -110,7 +246,7 @@ impl Port {
     }
 
     /// Somebody has set another rate than the one that the source gives the terminal.
-    fn complaint(&mut self) -> Option<String> {
+    pub fn complaint(&mut self) -> Option<String> {
         let baud = self.end.baud();
         let own = self.own_baud?;
         if std::mem::replace(&mut self.baud, baud) == baud || baud == Some(own) {
@@ -119,6 +255,10 @@ impl Port {
         let baud = baud?;
         Some(format!("a program has set {} to {baud} baud, but `{}` runs at {own}, as the source has it", self.end.name(), self.path))
     }
+}
+
+fn baud(d: &Design, part: PartId) -> Option<u32> {
+    d.parts[part].params.get("baud").map(|q| q.value.round() as u32)
 }
 
 /// A name that is the same the next time: `build/live/term` for the terminal `term`, and `build/live/hub/term`
@@ -144,7 +284,9 @@ pub fn device(image: &Image, d: &Design, sc: Option<&Scenario>, fidelity: Fideli
         chain: None,
         judge: false,
         seldom: None,
+        air: Vec::new(),
         steps: Vec::new(),
+        cuts: Vec::new(),
         expects: Vec::new(),
         origin: None,
     };
@@ -154,6 +296,7 @@ pub fn device(image: &Image, d: &Design, sc: Option<&Scenario>, fidelity: Fideli
         return Err(Diag::error("T002", text).at_opt(sc.origin.as_ref()).help("choose a scenario with one device, or none"));
     }
     let mut s = Session::start(image, d, &SessionOptions { fidelity, nodes: 1, chain: None })?;
+    s.keep_nothing()?;
     s.begin(d, &sc, &RunOptions::default())?;
     Ok(s)
 }
@@ -171,6 +314,7 @@ pub fn machine(stand: &Stand, sc: Option<&MachineScenario>, fidelity: Fidelity) 
     };
     let sc = MachineScenario { duration: LONGEST, expects: Vec::new(), ..sc.unwrap_or(&still).clone() };
     let mut s = stand.start(fidelity)?;
+    s.keep_nothing()?;
     s.begin_moving(&stand.whole.design, &stand.whole.scenario(&sc)?, &RunOptions::default(), &stand.moves(&sc))?;
     Ok(s)
 }
@@ -186,12 +330,11 @@ pub fn live(
     look: &mut dyn FnMut(&mut Session) -> Result<(), Diag>,
     w: &mut Watch,
 ) -> Result<Lived, Diag> {
-    let mut ports = s.terminals().into_iter().map(|p| Port::open(d, p)).collect::<Result<Vec<_>, _>>()?;
+    let mut ports = s.terminals().into_iter().map(|p| Port::open(d, p, folder)).collect::<Result<Vec<_>, _>>()?;
     let mut lived = Lived { seconds: 0.0, on_the_wall: 0.0, ports: Vec::new(), control: PathBuf::new() };
     for p in &ports {
-        let at = link(folder, &p.path, &p.end)?;
-        w.say(format!("`{}` is {}, also {}", p.path, p.end.name(), at.display()));
-        lived.ports.push((p.path.clone(), at));
+        w.say(p.says());
+        lived.ports.push((p.path.clone(), p.at.clone()));
     }
     if ports.is_empty() {
         w.say("there is no serial cable to a computer; notes come here");
@@ -224,6 +367,7 @@ pub fn live(
         lost += (due - s.now() - PATIENCE).max(0.0);
         for p in &mut ports {
             let bytes = p.typed(s.now())?;
+            p.calls(s)?;
             if !bytes.is_empty() {
                 s.send(None, p.part, &bytes)?;
             }
@@ -238,7 +382,7 @@ pub fn live(
             }
             for (part, bytes) in heard.text {
                 match ports.iter_mut().find(|p| p.part == part) {
-                    Some(p) => p.end.write(&bytes)?,
+                    Some(p) => p.hears(&bytes)?,
                     None => control.hears(part, &bytes)?.iter().for_each(|text| w.say(text)),
                 }
             }

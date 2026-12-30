@@ -21,17 +21,19 @@ mod taps;
 pub(crate) mod trial;
 mod zone;
 
-use super::crew::news;
-use super::demands::Most;
+use super::back::Flows;
+use super::crew::{heard_by, news};
 use super::pairs;
 use super::pour::fill;
 pub(super) use double::drawn_once;
 use missing::{missing, short_cuts};
 use negotiate::Router;
-use nihilo_geom::Point;
+use nihilo_geom::{Point, share};
 use nihilo_ir::{Copper, Design, Layout, NetId, Placement, Pour};
 use scene::{Role, Scene};
 use search::{MOST_LAYERS, Prices};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use taps::Split;
 
 /// A place on the board where the copper of a net gets hot, or a via, where no layer is told.
@@ -52,8 +54,8 @@ pub struct Care {
     pub spots: Vec<Spot>,
     /// A narrow piece of an area here is taken out.
     pub cuts: Vec<Spot>,
-    /// What runs have shown to go through parts.
-    pub most: Vec<Most>,
+    /// What goes through parts, and through ground.
+    pub flows: Flows,
 }
 
 /// A layout without letters: tracks, vias, areas, and the connections that
@@ -77,15 +79,19 @@ pub fn route(d: &Design, placements: Vec<Placement>, seed: u64) -> Layout {
 
 /// Only the ways that usually do: enough to tell which of several arrangements is the better one.
 pub fn route_quick(d: &Design, placements: Vec<Placement>, care: &Care) -> Layout {
-    let mut best = once(d, placements, care, QUICK_TO_LEARN, false);
-    // No way is the best on every board.
-    if is_worth_it(d, &best) {
-        let other = once(d, best.placements.clone(), care, SLOW_TO_LEARN, false);
-        if other.unrouted.len() < best.unrouted.len() {
-            best = other;
-        }
+    let quick = || once(d, placements.clone(), care, QUICK_TO_LEARN, false, &Arc::default());
+    // No way is the best on every board. The other one takes as long again, so it begins as soon as a processor has nothing to do.
+    let (best, other) = heard_by(|hear| {
+        let slow = |given_up: &Arc<AtomicBool>| {
+            hear();
+            once(d, placements.clone(), care, SLOW_TO_LEARN, false, given_up)
+        };
+        share::ahead(quick, |l| is_worth_it(d, l), slow)
+    });
+    match other {
+        Some(other) if other.unrouted.len() < best.unrouted.len() => other,
+        _ => best,
     }
-    best
 }
 
 /// So many times it is worth to begin anew where few connections are missing after the quick ways. A board that
@@ -96,7 +102,7 @@ pub const FURTHER: usize = 8;
 pub fn insist(d: &Design, quick: &Layout, care: &Care, k: usize) -> Option<Layout> {
     let care = Care { seed: lot(care.seed, FIRST_FURTHER + k as u64), ..care.clone() };
     let slowness = if k.is_multiple_of(2) { QUICK_TO_LEARN } else { SLOW_TO_LEARN };
-    is_worth_it(d, quick).then(|| once(d, quick.placements.clone(), &care, slowness, true))
+    is_worth_it(d, quick).then(|| once(d, quick.placements.clone(), &care, slowness, true, &Arc::default()))
 }
 
 /// Whether something is missing, but only little: where there is no room every other time takes as long.
@@ -114,7 +120,7 @@ const FIRST_FURTHER: u64 = 1 << 32;
 /// One of so many pads without its connection is few enough to try again.
 const FEW: usize = 25;
 
-fn once(d: &Design, placements: Vec<Placement>, care: &Care, slowness: u32, thorough: bool) -> Layout {
+fn once(d: &Design, placements: Vec<Placement>, care: &Care, slowness: u32, thorough: bool, given_up: &Arc<AtomicBool>) -> Layout {
     let seed = care.seed;
     let mut l = Layout { placements, ..Layout::default() };
     let split = Split::new(d);
@@ -127,7 +133,11 @@ fn once(d: &Design, placements: Vec<Placement>, care: &Care, slowness: u32, thor
     let mut order: Vec<usize> = (0..router.nets.len()).collect();
     order.sort_by_key(|n| lot(seed, *n as u64));
     (router.slowness, router.thorough) = (slowness, thorough);
+    router.search.given_up = given_up.clone();
     router.run(&order);
+    if given_up.load(Ordering::Relaxed) {
+        return l;
+    }
     draw::draw(&router, &mut l);
     l.tracks.extend(laid.tracks);
     // One that nothing leads to would hang loose.
@@ -176,4 +186,27 @@ fn lot(seed: u64, i: u64) -> u64 {
     z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
     z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
     z ^ (z >> 31)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::trial::{Random, device, scattered};
+    use super::*;
+
+    /// Whether a second way was begun beforehand, or none had a processor for that, is not to be seen on the board.
+    #[test]
+    fn idle_processors_change_nothing() {
+        let d = device();
+        let care = Care::default();
+        // The first needs no second way, and what was begun for it is thrown away. The others get one.
+        for (seed, again) in [(0, false), (19, true), (54, true)] {
+            let placements = scattered(&d, &mut Random(seed));
+            let first = once(&d, placements.clone(), &care, QUICK_TO_LEARN, false, &Arc::default());
+            assert_eq!(is_worth_it(&d, &first), again, "{seed}");
+            let all: Vec<_> = (0..64).map(|_| share::busy()).collect();
+            let alone = route_quick(&d, placements.clone(), &care);
+            drop(all);
+            assert_eq!(route_quick(&d, placements, &care), alone, "{seed}");
+        }
+    }
 }

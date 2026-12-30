@@ -97,6 +97,7 @@ static void configured(void) {
 static void descriptors(void) {
     plugged();
     CHECK(control(0x80, 6, 0x100, 0, 64, NULL) == 18 && got[0] == 18 && got[1] == 1 && got[7] == 64);
+    CHECK((got[8] | got[9] << 8) == 0x1209 && (got[10] | got[11] << 8) == 1);
     CHECK(control(0x80, 6, 0x100, 0, 8, NULL) == 8);
     CHECK(control(0x00, 5, 5, 0, 0, NULL) == 0);
     CHECK(fetches(0) == 0);

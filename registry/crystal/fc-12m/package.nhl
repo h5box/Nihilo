@@ -1,0 +1,36 @@
+package "1.0.0"
+brief "32.768 kHz, 7 pF, FC-12M"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Seiko Epson Corporation, 2025. The case is drawn
+// in kHz RANGE CRYSTAL UNIT FC-12M / FC-12M TYPE.
+part Fc12m {
+    class crystal
+    brief "X1A0000610006, 32.768 kHz, 7 pF, FC-12M"
+    param hertz frequency 32.768kHz
+    pin 1 X1 passive
+    pin 2 X2 passive
+    through X1 X2
+    need load X1 X2 7pF
+    assumes "It does not swing here, but is the capacitance between its ends. Whether a chip starts it depends on its resistance: it has 90 kohm and bears 500 nW."
+    assumes "It may be off by 20 ppm at 25 C, 3 ppm more in the first year."
+    assumes "Away from 25 C it is slower by 0.04 ppm for each degree squared."
+    assumes "Read by one person only so far, where all else was read by two: body along (page 1)."
+    model {
+        capacitor c0 X1 X2 farads 1.3pF
+    }
+    rating { ambient -40C..85C }
+    source {
+        maker "Seiko Epson Corporation"; mpn "X1A0000610006"; lcsc "C99009"
+        cpl 0deg guessed
+        price 0.212USD; price 0.1653USD from 50; price 0.1425USD from 150
+        price 0.1223USD from 500; price 0.1087USD from 3000; price 0.1054USD from 6000
+        as-of "2026-10-15"; datasheet "https://download.epsondevice.com/td/pdf/td_xtal_32khz/FC-12M_X1A0000610006_en.pdf"
+    }
+    footprint "FC-12M" {
+        dual 2 pitch 1mm span 1.5mm pad 0.7mm x 1.4mm rect
+        pin1 -1.6mm 0mm
+    }
+    body 2.05mm x 1.2mm x 0.6mm color "#c8c8cc"
+}

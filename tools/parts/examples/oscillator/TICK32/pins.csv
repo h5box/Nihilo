@@ -1,0 +1,4 @@
+part,pad,name,kind
+all,1,CLK_Out,output
+all,2,GND,ground
+all,3,Vdd,power-in

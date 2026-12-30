@@ -30,6 +30,7 @@ const BOARD_WORDS: &[&str] = &[
     "magnet",
     "body",
     "test-points",
+    "vias",
 ];
 
 const FINISHES: &Words<Finish> = &[("hasl", Finish::Hasl), ("leaded-hasl", Finish::LeadedHasl), ("enig", Finish::Enig)];
@@ -50,17 +51,27 @@ fn sold(n: &Syntax, value: f64, all: &[f64], unit: &str) -> Result<f64, Diag> {
 /// `on base`, and otherwise what is usual.
 const HALVES: &Words<Face> = &[("base", Face::Bottom), ("lid", Face::Top)];
 
-/// `text "plus" at 10mm 20mm rot 90deg size 6mm on base`
-fn case_text(a: &mut Args) -> Result<CaseText, Diag> {
+/// `text "plus" at 10mm 20mm rot 90deg size 6mm on base` or `text "RESET" beside sw`
+fn case_text(d: &Design, a: &mut Args) -> Result<CaseText, Diag> {
     let arg = a.next("a text in quotes")?;
     let text = arg.str().filter(|t| !t.trim().is_empty()).ok_or_else(|| wrong(arg, "a text in quotes"))?;
-    a.expect("at")?;
-    let mut t = CaseText { text: text.into(), face: Face::Top, x_mm: a.mm()?, y_mm: a.mm()?, rot_deg: 0.0, size_mm: 5.0 };
+    let mut t = CaseText { text: text.into(), face: Face::Top, x_mm: 0.0, y_mm: 0.0, rot_deg: 0.0, size_mm: 5.0, beside: None };
+    if a.eat("beside") {
+        t.beside = Some(BesidePart { part: find_part(d, a.next("a part")?)?, face: None });
+    } else {
+        a.expect("at")?;
+        (t.x_mm, t.y_mm) = (a.mm()?, a.mm()?);
+    }
     while let Some(at) = a.peek() {
         match at.word() {
             _ if a.eat("rot") => t.rot_deg = a.quantity(Unit::Degree)?,
             _ if a.eat("size") => t.size_mm = a.size()?,
-            _ if a.eat("on") => t.face = a.one_of("a half of the case", HALVES)?,
+            _ if a.eat("on") => {
+                t.face = a.one_of("a half of the case", HALVES)?;
+                if let Some(b) = &mut t.beside {
+                    b.face = Some(t.face);
+                }
+            }
             _ => return Err(wrong(at, "what belongs to a text").help("known are `rot 90deg`, `size 6mm` and `on base`")),
         }
     }
@@ -521,8 +532,24 @@ pub fn deferred(e: &mut Elab, d: &mut Design) {
         match n.head.text.as_str() {
             "enclosure" => {
                 let mut s = d.enclosure.take().unwrap_or_default();
-                const WORDS: &[&str] =
-                    &["wall", "gap", "below", "above", "corner", "material", "color", "ears", "stands-out", "text", "magnet", "door"];
+                const WORDS: &[&str] = &[
+                    "wall",
+                    "gap",
+                    "below",
+                    "above",
+                    "corner",
+                    "material",
+                    "color",
+                    "ears",
+                    "stands-out",
+                    "stands",
+                    "feet",
+                    "opens",
+                    "text",
+                    "magnet",
+                    "door",
+                ];
+                let mut opened = std::collections::BTreeSet::new();
                 each_node(&block, "`enclosure`", WORDS, &mut diags, |n, _, _| {
                     let mut a = Args::new(n);
                     match n.head.text.as_str() {
@@ -554,9 +581,29 @@ pub fn deferred(e: &mut Elab, d: &mut Design) {
                             }
                             s.ears = Some(Ears { hole_mm, sides });
                         }
-                        "text" => s.texts.push(case_text(&mut a)?),
+                        "text" => s.texts.push(case_text(d, &mut a)?),
                         "magnet" => s.magnets.extend(magnets(&mut a)?),
                         "door" => s.doors.push(door(&mut a)?),
+                        "feet" => {
+                            let (across_mm, thick_mm) = a.size2()?;
+                            s.feet = Some(Feet { across_mm, thick_mm });
+                        }
+                        "stands" => {
+                            a.expect("on")?;
+                            s.stands_on = Some(a.one_of("a side of the case", SIDES)?);
+                        }
+                        // opens rgb 8mm; opens screen 24mm x 13mm
+                        "opens" => {
+                            let arg = a.next("a part")?;
+                            let part = find_part(d, arg)?;
+                            let wide = a.size()?;
+                            let size = if a.eat("x") { (wide, a.size()?) } else { (wide, wide) };
+                            if !opened.insert(part) {
+                                let text = format!("the opening for {} has a size already", d.parts[part].path);
+                                return Err(Diag::error("M022", text).at(&arg.span));
+                            }
+                            opens(d, part, size).map_err(|e| e.at(&arg.span))?;
+                        }
                         "stands-out" => {
                             s.stands_out.push(find_part(d, a.next("a part")?)?);
                             while a.peek().is_some() {
@@ -661,6 +708,43 @@ pub fn deferred(e: &mut Elab, d: &mut Design) {
     }
 }
 
+/// Gives the opening above a part another size than its package says. The part has a definition of its own then: others of its kind keep theirs.
+fn opens(d: &mut Design, part: PartId, (w, h): (f64, f64)) -> Result<(), Diag> {
+    let name = d.parts[part].path.clone();
+    let wrong = |text: String, help: String| Err(Diag::error("M022", text).help(help));
+    let above: Vec<Opening> = d.body(part).openings.iter().filter(|o| o.kind != OpeningKind::Plug).copied().collect();
+    let [old] = above[..] else {
+        return match (above.len(), d.body(part).openings.is_empty()) {
+            (0, true) => wrong(format!("nothing opens the case for {name}"), "its package has no `opening`".into()),
+            (0, false) => {
+                wrong(format!("the opening for {name} is that of its plug"), "`gap` and `wall` say how it lies in the wall".into())
+            }
+            (n, _) => wrong(format!("{name} has {n} openings"), "their sizes stand in its package".into()),
+        };
+    };
+    let new = Opening { size_mm: (w, h), ..old };
+    let (has, needs) = (new.clear_mm(), old.clear_mm());
+    let is_round = matches!(old.kind, OpeningKind::Button | OpeningKind::Light | OpeningKind::Sound);
+    if is_round && w != h {
+        return wrong(format!("the opening for {name} is round"), format!("one number is its diameter: `opens {name} {w}mm`"));
+    }
+    if has.0 < needs.0 || has.1 < needs.1 {
+        let size = if is_round { format!("{}mm", needs.0) } else { format!("{}mm x {}mm", needs.0, needs.1) };
+        return wrong(
+            format!("{name} needs an opening of {size}"),
+            format!("its package says so; a larger one is possible, and without `opens {name}` it has this one"),
+        );
+    }
+    let mut own = d.def(part).clone();
+    let bodies = own.footprints.iter_mut().filter_map(|f| f.body.as_mut());
+    for o in bodies.chain([&mut own.body]).flat_map(|b| &mut b.openings).filter(|o| **o == old) {
+        *o = new;
+    }
+    d.defs.push(own);
+    d.parts[part].def = d.defs.len() - 1;
+    Ok(())
+}
+
 /// `vary rled in 220ohm..4.7k` or `vary rled in [330, 470]`
 fn vary(n: &Syntax, span: &Span, d: &Design, builds: &[PartBuild]) -> Result<SearchVar, Diag> {
     let mut a = Args::new(n);
@@ -745,6 +829,11 @@ fn metric(a: &mut Args, d: &Design) -> Result<Metric, Diag> {
 pub fn lasting(d: &Design, diags: &mut Diags) {
     let there = || d.scenarios.iter().map(|s| s.name.as_str());
     for (_, name) in d.limits.lasts.iter().filter(|(_, name)| !there().any(|s| s == name)) {
+        if d.torn.iter().any(|s| s.name == *name) {
+            let e = Diag::error("E040", format!("`{name}` is no ordinary day: a pin comes off in it")).at_opt(d.stated.get("lasts"));
+            diags.push(e.help("name a scenario without `cut`"));
+            continue;
+        }
         let e = Diag::error("E040", format!("there is no scenario `{name}`")).at_opt(d.stated.get("lasts"));
         diags.push(match crate::closest(name, there()) {
             Some(near) => e.help(format!("did you mean `{near}`?")),

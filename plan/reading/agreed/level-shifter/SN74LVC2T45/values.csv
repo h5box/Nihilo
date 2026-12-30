@@ -25,10 +25,6 @@ all,output_low,-,-,0.55V,pin=A1 vcc=4.5V isink=32mA,6
 all,output_low,-,-,0.55V,pin=A2 vcc=4.5V isink=32mA,6
 all,output_low,-,-,0.55V,pin=B1 vcc=4.5V isink=32mA,6
 all,output_low,-,-,0.55V,pin=B2 vcc=4.5V isink=32mA,6
-all,output_high,?,-,-,pin=A1 vcc=1.65V..4.5V isource=100uA,6
-all,output_high,?,-,-,pin=A2 vcc=1.65V..4.5V isource=100uA,6
-all,output_high,?,-,-,pin=B1 vcc=1.65V..4.5V isource=100uA,6
-all,output_high,?,-,-,pin=B2 vcc=1.65V..4.5V isource=100uA,6
 all,output_high,1.2V,-,-,pin=A1 vcc=1.65V isource=4mA,6
 all,output_high,1.2V,-,-,pin=A2 vcc=1.65V isource=4mA,6
 all,output_high,1.2V,-,-,pin=B1 vcc=1.65V isource=4mA,6

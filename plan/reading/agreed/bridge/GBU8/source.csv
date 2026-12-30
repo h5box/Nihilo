@@ -1,0 +1,16 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Diodes Incorporated,-,-,-,-,1
+all,title,GBU8005-GBU810 8A Standard Recovery Bridge Rectifier,-,-,-,-,1
+all,document,DS21227,-,-,-,-,1
+all,revision,?,-,-,-,-,1
+all,date,October 2025,-,-,-,-,1
+all,address,https://chipcart.com/catalog/ds/6886942.pdf?lang=en,-,-,-,-,-
+all,sha256,fc3f1db1008b10771ba300d2ff4b5f1d3ce6d860cfc2c91efc9fade362788c82,-,-,-,-,-
+all,pages,5,-,-,-,-,-
+all,number,GBU810,GBU,?,tube 20,-,1
+all,number,GBU8005,GBU,?,tube 20,volts=50V,1
+all,number,GBU801,GBU,?,tube 20,volts=100V,1
+all,number,GBU802,GBU,?,tube 20,volts=200V,1
+all,number,GBU804,GBU,?,tube 20,volts=400V,1
+all,number,GBU806,GBU,?,tube 20,volts=600V,1
+all,number,GBU808,GBU,?,tube 20,volts=800V,1

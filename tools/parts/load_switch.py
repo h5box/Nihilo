@@ -55,6 +55,9 @@ def build(sheet, row):
     p = Product(sheet, row)
     pins = p.pins()
     of = {kind: [name for name, k, _ in pins if k == kind] for kind in ("power-in", "power-out", "ground", "input", "analog", "open-drain", "passive")}
+    # Some have a supply of their own for the gate, beside the input that they switch.
+    bias = next((name for name in of["power-in"] if name in ("VBIAS", "BIAS")), None)
+    of["power-in"] = [name for name in of["power-in"] if name != bias]
     if int(p.value("switches", default=1)) != 1 or len(of["power-in"]) != 1 or len(of["power-out"]) != 1 or not of["ground"] or len(of["input"]) > 1:
         raise Missing("a model for these pins: one input, one output, ground and at most one enable")
     if p.lines("limit_constant"):
@@ -66,6 +69,10 @@ def build(sheet, row):
     turned = bool(enable) and p.text("enable_active", default="high") == "low"
     if turned and not asked and enable not in KNOWN:
         raise Missing("a model for an enable pin with the name " + enable)
+    if bias and (asked or enable not in KNOWN):
+        raise Missing("a model for a switch with the supply %s and these other pins" % bias)
+    # A gate that a model turns on: the circuit alone cannot judge the pin, or whether there is a voltage for the gate.
+    driven = turned or bool(bias)
     amps = p.limit("amps")
     if not amps[1]:
         raise Missing("limits amps")
@@ -75,7 +82,7 @@ def build(sheet, row):
     # The simulated switch has one resistance: that at 5 V, or at the voltage of the table that is next to it.
     at, line = min(table, key=lambda one: abs(one[0] - 5))
     ohms = number(line.typical or line.most)
-    part = Part(p, "other", "%s, %s, %s, %s, %s" % (p.number, words(ends_text(p, vin)[1]), words(amps[1]), words(si(ohms, "ohm")), case_name(p)))
+    part = Part(p, "other", "%s, %s, %s, %s, %s" % (p.number, words(ends_text(p, vin, bias)[1]), words(amps[1]), words(si(ohms, "ohm")), case_name(p)))
     part.uses = ["passive"]
     others = [(v, one) for v, one in table if one.typical and abs(number(one.typical) / ohms - 1) > NEAR]
     if others:
@@ -88,7 +95,7 @@ def build(sheet, row):
     # The slope of its output: the table has it from a tenth to nine tenths, mostly.
     rises = p.lines("rise_time")
     bare = [one for one in rises if one.condition.get("ct", "-") in ("-", "0F")] or rises
-    low, top, page = ends_text(p, vin)
+    low, top, page = ends_text(p, vin, bias)
     highest = number(top) * 1.2
     ramp = None
     if bare:
@@ -111,9 +118,17 @@ def build(sheet, row):
 
     for name, kind, pads in pins:
         text = part.absolute(name).strip()
+        if "over-supply" in text and name != enable and bias:
+            text = "supply %s " % bias + text
         if name == vin:
             text = "operating %s..%s %s" % (low or "", top, text)
             part.limits.append(("operating", vin, low or "", top, page))
+        elif name == bias:
+            low_, top_, page_ = p.limit("operating", bias)
+            if not low_ or not top_:
+                raise Missing("limits operating " + bias)
+            text = "draws %s operating %s..%s %s" % (si(p.value("quiescent_current", ("most", "typical")), "A"), low_, top_, text)
+            part.limits.append(("operating", bias, low_, top_, page_))
         elif name == vout:
             text = "operating 0V..%s %s" % (top, text)
             part.limits.append(("operating", vout, "", "", "-"))
@@ -140,12 +155,12 @@ def build(sheet, row):
     if enable:
         part.extra.append('param open-while-%s text "%s %s: %s"' % ("high" if turned else "low", vin, vout, enable))
     row_of = "ldo pass %s %s %s %s volts %s dropout_ohms %s limit %s%s iq %s" % (
-        vin, vout, gnd, "RUN" if sets else "GO" if turned else enable or vin, si(highest, "V"), part.atom("ron", si(ohms, "ohm")), part.atom("limit", si(limit, "A")),
-        " short " + part.atom("short", si(foot, "A")) if foot and foot < limit else "", "0A" if sets else part.atom("iq", si(iq - rest, "A", 4)))
+        vin, vout, gnd, "RUN" if sets or bias else "GO" if driven else enable or vin, si(highest, "V"), part.atom("ron", si(ohms, "ohm")), part.atom("limit", si(limit, "A")),
+        " short " + part.atom("short", si(foot, "A")) if foot and foot < limit else "", "0A" if sets or bias else part.atom("iq", si(iq - rest, "A", 4)))
     if sets:
         row_of += " en_volts 1V"
     elif enable:
-        row_of += " en_volts " + ("0.5V" if turned else si(sum(levels(p, enable)) / 2, "V"))
+        row_of += " en_volts " + (si(0.95 * number(p.limit("operating", bias)[0]), "V") if bias else "0.5V" if driven else si(sum(levels(p, enable)) / 2, "V"))
     part.model.append(row_of + " out_ohms 0.1mohm line 0" + (" soft_start " + si(ramp, "s") if ramp else ""))
     if p.text("reverse") != "blocked":
         part.model.append("diode back %s %s is 1e-9A rs %s" % (vout, vin, part.atom("back", si(ohms / 2, "ohm", 2))))
@@ -165,17 +180,29 @@ def build(sheet, row):
         part.model += ["supply on RUN %s volts 0V ohms 1kohm" % gnd, "load probe %s %s amps 0A volts_min 0.5V" % (vin, sets["pin"])]
         part.behavior = ['behavior "model/limited/limited.c" { symbol limited_model; supply %s on %s off %s }' % (vin, si(begins, "V"), si(begins - (p.value("lockout_hysteresis") or 0.05 * begins), "V"))]
         part.uses.append("model/limited")
-    elif turned:
+    elif driven:
         part.model.append("supply go GO %s volts 0V ohms 1kohm" % gnd)
     if sets:
         pass
+    elif bias:
+        begins = number(p.limit("operating", bias)[0])
+        part.extra.append("param on_level number %d" % (not turned))
+        # RUN has the lowest voltage of the bias, or what there is of it: a little below that the switch is open. The current of the part
+        # is judged where its model has its supply, so that is the input.
+        part.model += ["ldo own %s RUN %s GO volts %s dropout_ohms 100ohm limit 1mA iq %s en_volts 0.5V out_ohms 1ohm line 0" % (bias, gnd, si(begins, "V"), part.atom("iq", si(iq - rest, "A", 4))), "capacitor run RUN %s farads 1pF esr 1kohm" % gnd, "resistor empties RUN %s ohms 1Gohm" % gnd]
+        if p.value("leakage"):
+            part.model.append("load through %s %s amps %s volts_min 0.5V" % (vin, gnd, si(p.value("leakage"), "A")))
+        part.behavior = ['behavior "model/ldo/low.c" { symbol ldo_low; supply %s on 0.5V off 0.4V }' % vin]
+        part.uses.append("model/ldo")
+        part.notes.append("Without %s it is open. Left out: that its input may not be above %s for good." % (bias, bias))
+        part.estimate("The voltage at %s from which on it conducts, a twentieth below the lowest, is an estimate, and so is that it does nothing with less than 0.5 V at its input." % bias)
     elif turned or (drain and enable in KNOWN):
         part.behavior = ['behavior "model/ldo/%s" { symbol %s; supply %s on 0.9V off 0.8V }' % ((("low.c", "ldo_low") if turned else ("discharge.c", "ldo_discharge")) + (vin,))]
         part.uses.append("model/ldo")
     if rest:
-        part.model.append("load self %s %s amps %s volts_min 0.8V" % (vin, gnd, si(rest, "A")))
+        part.model.append("load self %s %s amps %s volts_min 0.8V" % (bias or vin, gnd, si(rest, "A")))
     idle = [name for name in of["analog"] + of["open-drain"] + of["passive"] if name != "QOD" and not (sets and name in (sets["pin"], sets["tells"]))]
-    if not sets:
+    if not sets and not bias:
         no_lockout(part)
     if idle:
         part.notes.append("Left out: what happens at %s." % ", ".join(idle))
@@ -187,15 +214,18 @@ def build(sheet, row):
     part.to_board("theta_jc_bottom", "theta_jb")
     derived_watts(part)
     part.draw([one[0] for one in part.table])
-    part.told = dict(vin=vin, vout=vout, grounds=of["ground"], enable=enable, amps=number(amps[1]), at=at, line=line, ohms=ohms, iq=iq, rest=rest, top=number(top),
+    part.told = dict(vin=vin, vout=vout, bias=bias, grounds=of["ground"], enable=enable, amps=number(amps[1]), at=at, line=line, ohms=ohms, iq=iq, rest=rest, top=number(top),
                      ramp=(ramp or 0.0) * at / highest, iq_line=p.lines("quiescent_current")[0], rest_line=(p.lines("shutdown_current") or [None])[0],
                      absolute=p.limit("absolute", vin)[1], limited=bool(p.lines("limit_current")), sets=sets, high=levels(p, enable)[0] if enable else 0.0, turned=turned,
                      theta=p.high("theta-ja"))
     return part
 
 
-def ends_text(p, vin):
+def ends_text(p, vin, bias=None):
     low, top, page = p.limit("operating", vin)
+    if not top and bias:
+        # It may be as high as the supply of the gate, whose own highest it has then.
+        top = p.limit("operating", bias)[1]
     if not top:
         raise Missing("limits operating " + vin)
     return low, top, page
@@ -207,10 +237,17 @@ def bench(names):
     for g, (name, group) in enumerate(names):
         for i, part in enumerate(group[:3]):
             t, n = part.told, "%d%d" % (g + 1, i + 1)
-            up = min(t["at"], t["top"])
+            # Without a slope a capacitor of a microfarad would get more than the peak that a small one bears.
+            up, ramped = min(t["at"], t["top"]), t["ramp"] > 0
             device += ["net V%s %s" % (n, si(up, "V", 4)), "net O%s" % n, "u%s: %s" % (n, call(name, group, part)), "u%s.%s -- V%s" % (n, t["vin"], n), "u%s.%s -- O%s" % (n, t["vout"], n),
-                       "O%s -- c%s: Cap(1uF, volts: 50V) -- GND" % (n, n)] + ["u%s.%s -- GND" % (n, one) for one in t["grounds"]]
+                       "O%s -- c%s: Cap(%s, volts: 50V) -- GND" % (n, n, "1nF" if t["bias"] and not ramped else "1uF")] + ["u%s.%s -- GND" % (n, one) for one in t["grounds"]]
             harness += ["s%s: BenchSupply" % n, "s%s.P -- V%s" % (n, n), "s%s.N -- GND" % n, "a%s: BenchLoad" % n, "a%s.P -- O%s" % (n, n), "a%s.N -- GND" % n]
+            own = "s" + n
+            if t["bias"]:
+                own = "q" + n
+                device += ["net B%s %s" % (n, si(up, "V", 4)), "u%s.%s -- B%s" % (n, t["bias"], n)]
+                harness += ["q%s: BenchSupply" % n, "q%s.P -- B%s" % (n, n), "q%s.N -- GND" % n]
+                steps.append("set q%s.volts %s" % (n, si(up, "V", 4)))
             if t["sets"]:
                 # The largest limit of the table, so that it carries its rated current.
                 device += ["net L%s" % n, "u%s.%s -- L%s -- l%s: Res(%s) -- GND" % (n, t["sets"]["pin"], n, n, si(stocked(t["sets"]["lines"][0][0]), "ohm", 4))]
@@ -231,7 +268,7 @@ def bench(names):
                 steps.append("set s%s.volts %s" % (n, si(up, "V", 4)))
             now = start + 1.2 * ramp + 0.005
             a, b = near(t["iq_line"], t["iq"])
-            steps.append("expect current s%s %s..%s from %sms to %sms" % (n, si(a, "A", 4), si(b + 1e-7, "A", 4), ms(now - 0.001), ms(now)))
+            steps.append("expect current %s %s..%s from %sms to %sms" % (own, si(a, "A", 4), si(b + 1e-7, "A", 4), ms(now - 0.001), ms(now)))
             low = number(t["line"].typical) * (1 - NEAR) if t["line"].typical else 0.3 * t["ohms"]
             high = number(t["line"].typical) * (1 + NEAR) if t["line"].typical else t["ohms"] * 1.01
             flow = t["amps"]
@@ -244,7 +281,13 @@ def bench(names):
                 now += 0.02
                 if t["rest"]:
                     a, b = near(t["rest_line"], t["rest"])
-                    steps.append("expect current s%s %s..%s from %sms to %sms" % (n, si(a, "A", 4), si(b * 1.001, "A", 4), ms(now - 0.002), ms(now)))
+                    steps.append("expect current %s %s..%s from %sms to %sms" % (own, si(a, "A", 4), si(b * 1.001, "A", 4), ms(now - 0.002), ms(now)))
+                if t["bias"]:
+                    steps += ["at %sms set e%s.volts %s" % (ms(now), n, opened), volts("%s.." % si(0.98 * up, "V", 4), now + 1.3 * ramp + 0.002, now + 1.3 * ramp + 0.003),
+                              "at %sms set q%s.volts 0V" % (ms(now + 1.3 * ramp + 0.003), n), "at %sms set a%s.amps 10mA" % (ms(now + 1.3 * ramp + 0.003), n)]
+                    now += 1.3 * ramp + 0.003
+                    steps.append(volts("..0.1V", now + 0.002, now + 0.003))
+                    now += 0.003
             last = max(last, now)
     text = "// It comes on with its slope, carries its rated current, and is switched off.\n"
     held = holds(names)
@@ -314,4 +357,4 @@ device Wrong {
 %s""" % ("C004" if high else 'S003 "average current"', "A tenth more than its input bears." if high else "A tenth more than its rating, for longer than a moment.", part.path,
          "" if high else "use world/bench-load\n", si(volts, "V", 4), "    net ON\n" if t["enable"] and not t["turned"] else "", call(name, group, part), t["vin"], "    u.%s -- GND\n" % t["enable"] if t["turned"] else "    u.%s -- ON -- top: Res(10k) -- MAIN\n    ON -- foot: Res(%s) -- GND\n" % (
              t["enable"], si(stocked(10e3 * 1.5 * t["high"] / max(volts - 1.5 * t["high"], 0.5)), "ohm", 2)) if t["enable"] else "",
-         "".join("    u.%s -- GND\n" % one for one in t["grounds"]) + ("    u.%s -- limit: Res(%s) -- GND\n" % (t["sets"]["pin"], si(stocked(t["sets"]["lines"][0][0]), "ohm", 4)) if t["sets"] else ""), t["vout"], "    OUT -- r: Res(100k) -- GND\n" if high else "", "" if high else load, "" if high else scenario)
+         "".join("    u.%s -- GND\n" % one for one in t["grounds"]) + ("    u.%s -- MAIN\n" % t["bias"] if t["bias"] else "") + ("    u.%s -- limit: Res(%s) -- GND\n" % (t["sets"]["pin"], si(stocked(t["sets"]["lines"][0][0]), "ohm", 4)) if t["sets"] else ""), t["vout"], "    OUT -- r: Res(100k) -- GND\n" if high else "", "" if high else load, "" if high else scenario)

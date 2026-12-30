@@ -2,7 +2,7 @@
 //! place. The page only turns, lights and opens it.
 
 use super::pack::Numbers;
-use super::shapes::{Glass, Palette, Shape, Stuff, glass, light_colour, shape};
+use super::shapes::{Palette, Shape, Stuff, rgb, shape};
 use crate::board_picture;
 use nihilo_geom::exact::{Area, circle, polygon, rounded_rect};
 use nihilo_geom::{contains, copper};
@@ -26,8 +26,19 @@ pub struct Model {
     pub stuffs: Vec<Stuff>,
     pub meshes: Vec<MeshText>,
     pub items: Vec<Item>,
-    pub screens: Vec<Screen>,
-    pub lights: Vec<Light>,
+    pub copper: Copper,
+}
+
+/// The copper by nets, for whoever wants to see one of them. Millimetres, to a hundredth.
+#[derive(Clone, Debug, Serialize)]
+pub struct Copper {
+    pub nets: Vec<String>,
+    /// Net, layer from the component side, width, from, to.
+    pub tracks: Vec<(NetId, usize, f64, f64, f64, f64, f64)>,
+    /// Net, place, diameter.
+    pub vias: Vec<(NetId, f64, f64, f64)>,
+    /// Net, side (0 above, 1 below, 2 both), place, size, degrees.
+    pub pads: Vec<(NetId, u8, f64, f64, f64, f64, f64)>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -35,6 +46,7 @@ pub struct Board {
     pub width: f64,
     pub height: f64,
     pub thickness: f64,
+    pub layers: u8,
     pub corner: f64,
     /// Pictures of both sides as `data:` addresses, the lower one as if the board
     /// were turned over. Both show a white margin around the board.
@@ -75,8 +87,21 @@ pub enum Kind {
 pub struct Around {
     pub mesh: Mesh,
     pub metal: bool,
+    /// `#rrggbb`, if its source says one.
+    pub colour: Option<String>,
     /// Its name, if it has more triangles than these.
     pub coarse: Option<String>,
+    /// How far it goes when a picture takes the device apart, see src/apart.rs. None: nobody knows.
+    pub out: Option<Vec<[f64; 3]>>,
+}
+
+/// What an assembly with the device in it says for the page.
+#[derive(Clone, Debug, Default)]
+pub struct Beside {
+    pub solids: Vec<Around>,
+    /// How far `base`, `lid`, `buttons` and `screws` of the device go away from its board, as [`Around::out`]. One that is not there goes as the page
+    /// has it.
+    pub pieces: BTreeMap<String, Vec<[f64; 3]>>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -91,39 +116,11 @@ pub struct Item {
     pub x: [f64; 2],
     pub y: [f64; 2],
     pub up: f64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub out: Option<Vec<[f64; 3]>>,
 }
 
-/// Where a display shows its picture, in the frame of its part.
-#[derive(Clone, Debug, Serialize)]
-pub struct Screen {
-    pub part: PartId,
-    #[serde(flatten)]
-    pub glass: GlassText,
-}
-
-#[derive(Clone, Copy, Debug, Serialize)]
-pub struct GlassText {
-    pub corner: [f64; 3],
-    pub size: [f64; 2],
-}
-
-/// Where a light shines, in the frame of its part.
-#[derive(Clone, Debug, Serialize)]
-pub struct Light {
-    pub part: PartId,
-    pub at: [f64; 3],
-    pub size: f64,
-    /// `#rrggbb`: in what colour it shines, as far as the source tells.
-    pub colour: String,
-}
-
-impl From<Glass> for GlassText {
-    fn from(g: Glass) -> GlassText {
-        GlassText { corner: g.corner, size: [g.size.0, g.size.1] }
-    }
-}
-
-pub fn model(d: &Design, l: &Layout, e: Option<&Enclosure>, around: &[Around], pixels: &BTreeMap<PartId, (u32, u32)>) -> Model {
+pub fn model(d: &Design, l: &Layout, e: Option<&Enclosure>, beside: &Beside) -> Model {
     let mut stuffs = Palette::default();
     let mut meshes = Vec::new();
     let mut items = Vec::new();
@@ -131,7 +128,8 @@ pub fn model(d: &Design, l: &Layout, e: Option<&Enclosure>, around: &[Around], p
         meshes.push(text(s));
         meshes.len() - 1
     };
-    let still = |kind, mesh| Item { kind, mesh, part: None, at: [0.0; 3], x: [1.0, 0.0], y: [0.0, 1.0], up: 1.0 };
+    let way = |piece: &str| beside.pieces.get(piece).cloned();
+    let still = |kind, mesh| Item { kind, mesh, part: None, at: [0.0; 3], x: [1.0, 0.0], y: [0.0, 1.0], up: 1.0, out: None };
 
     // Stuff 0 is the board: its faces take their colour from the pictures.
     let side = stuffs.add(Stuff { rgb: [176, 160, 104], metal: 0.0, rough: 0.7, glows: false });
@@ -159,17 +157,26 @@ pub fn model(d: &Design, l: &Layout, e: Option<&Enclosure>, around: &[Around], p
             let stuff = stuffs.plastic(&solid.color);
             let mut s = Shape::default();
             s.mesh(&solid.mesh(), stuff);
-            items.push(still(kind, add(&s)));
+            let own = match kind {
+                Kind::Base => way("base"),
+                // Where nobody puts the buttons, they hang in the lid.
+                Kind::Plunger => way("buttons").or_else(|| way("lid")),
+                _ => way("lid"),
+            };
+            let own = if solid.name == "stand" { way("stand") } else { own };
+            items.push(Item { out: own, ..still(kind, add(&s)) });
         };
         printed(&e.base, Kind::Base);
         printed(&e.lid, Kind::Lid);
         for p in &e.plungers {
             // A button on the solder side is pressed through the floor.
-            let low = p.bounds().is_some_and(|(_, high)| high[2] <= 0.0);
-            printed(p, if low { Kind::Base } else { Kind::Plunger });
+            printed(p, if below(p) { Kind::Base } else { Kind::Plunger });
         }
         for p in &e.doors {
-            printed(p, if p.name.starts_with("lid") { Kind::Lid } else { Kind::Base });
+            printed(p, if in_lid(p) { Kind::Lid } else { Kind::Base });
+        }
+        if let Some(s) = &e.stand {
+            printed(s, Kind::Base);
         }
         let steel = stuffs.add(Stuff { rgb: [120, 122, 128], metal: 1.0, rough: 0.35, glows: false });
         let screws: Vec<Item> = screws(&d.board.holes, e)
@@ -177,20 +184,18 @@ pub fn model(d: &Design, l: &Layout, e: Option<&Enclosure>, around: &[Around], p
             .map(|s| {
                 let mut shape = Shape::default();
                 shape.mesh(&s.mesh(), steel);
-                still(Kind::Screw, add(&shape))
+                Item { out: way("screws"), ..still(Kind::Screw, add(&shape)) }
             })
             .collect();
         items.extend(screws);
     }
 
-    for a in around {
-        let stuff = stuffs.add(match a.metal {
-            true => Stuff { rgb: [168, 171, 176], metal: 1.0, rough: 0.45, glows: false },
-            false => Stuff { rgb: [122, 132, 146], metal: 0.0, rough: 0.6, glows: false },
-        });
+    for a in &beside.solids {
+        let (bare, metal, rough) = if a.metal { ([168, 171, 176], 1.0, 0.45) } else { ([122, 132, 146], 0.0, 0.6) };
+        let stuff = stuffs.add(Stuff { rgb: a.colour.as_deref().and_then(rgb).unwrap_or(bare), metal, rough, glows: false });
         let mut s = Shape::default();
         s.mesh(&a.mesh, stuff);
-        items.push(still(Kind::Solid, add(&s)));
+        items.push(Item { out: a.out.clone(), ..still(Kind::Solid, add(&s)) });
     }
 
     let wrapped = stuffs.add(Stuff { rgb: [92, 104, 122], metal: 0.0, rough: 0.5, glows: false });
@@ -206,6 +211,7 @@ pub fn model(d: &Design, l: &Layout, e: Option<&Enclosure>, around: &[Around], p
         width: d.board.width_mm,
         height: d.board.height_mm,
         thickness: d.board.thickness_mm,
+        layers: d.board.layers,
         corner: d.board.corner_mm,
         top: picture(Face::Top),
         bottom: picture(Face::Bottom),
@@ -213,17 +219,34 @@ pub fn model(d: &Design, l: &Layout, e: Option<&Enclosure>, around: &[Around], p
         pixels_per_mm: scale,
         metal: board_picture::metal(&d.board).map(|v| (v * 255.0).round() as u8),
     };
-    let of = |class: PartClass| l.placements.iter().map(|p| p.part).filter(move |p| d.def(*p).class == class);
-    let screens =
-        of(PartClass::Display).filter_map(|part| Some(Screen { part, glass: glass(d, part, *pixels.get(&part)?).into() })).collect();
-    let lights = of(PartClass::Led).map(|part| light(d, part)).collect();
-    Model { board, stuffs: stuffs.0, meshes, items, screens, lights }
+    Model { board, stuffs: stuffs.0, meshes, items, copper: by_net(d, l) }
+}
+
+fn by_net(d: &Design, l: &Layout) -> Copper {
+    let mm = |x: f64| (x * 100.0).round() / 100.0;
+    let pads = l.placements.iter().flat_map(|p| {
+        let below = p.face == Face::Bottom;
+        p.pads(d.footprint(p.part)).filter_map(move |(pad, (x, y), turn)| {
+            let net = d.pad_net(p.part, pad)?;
+            let side = if pad.drill.is_some() { 2 } else { u8::from(below) };
+            Some((net, side, mm(x), mm(y), mm(pad.w), mm(pad.h), turn))
+        })
+    });
+    Copper {
+        nets: d.nets.iter().map(|n| n.name.clone()).collect(),
+        tracks: (l.tracks.iter())
+            .map(|t| (t.net, t.layer.index(), mm(t.width_mm), mm(t.from.0), mm(t.from.1), mm(t.to.0), mm(t.to.1)))
+            .collect(),
+        vias: l.vias.iter().map(|v| (v.net, mm(v.x_mm), mm(v.y_mm), mm(v.diameter_mm))).collect(),
+        pads: pads.collect(),
+    }
 }
 
 fn placed(d: &Design, p: &Placement, mesh: usize) -> Item {
     let (o, x, y) = (p.apply((0.0, 0.0)), p.apply((1.0, 0.0)), p.apply((0.0, 1.0)));
     let below = p.face == Face::Bottom;
     Item {
+        out: None,
         kind: Kind::Part,
         mesh,
         part: Some(p.part),
@@ -231,16 +254,6 @@ fn placed(d: &Design, p: &Placement, mesh: usize) -> Item {
         x: [x.0 - o.0, x.1 - o.1],
         y: [y.0 - o.0, y.1 - o.1],
         up: if below { -1.0 } else { 1.0 },
-    }
-}
-
-fn light(d: &Design, part: PartId) -> Light {
-    let b = d.body(part);
-    Light {
-        part,
-        at: [b.offset_mm.0, b.offset_mm.1, b.top_mm()],
-        size: b.size_mm.0.min(b.size_mm.1),
-        colour: light_colour(&d.parts[part]).to_string(),
     }
 }
 
@@ -280,7 +293,17 @@ pub fn board(d: &Design, l: &Layout) -> Solid {
 
 /// Screws at the holes of the board, their heads where the base lets them sink
 /// in.
-fn screws(holes: &[BoardHole], e: &Enclosure) -> Vec<Solid> {
+/// Whether a button is on the solder side: it is pressed through the floor.
+pub fn below(plunger: &Solid) -> bool {
+    plunger.bounds().is_some_and(|(_, high)| high[2] <= 0.0)
+}
+
+/// Whether a door is one of the lid, else of the base.
+pub fn in_lid(door: &Solid) -> bool {
+    door.name.starts_with("lid")
+}
+
+pub fn screws(holes: &[BoardHole], e: &Enclosure) -> Vec<Solid> {
     let radius = e.screws.thread_mm / 2.0;
     let Some((low, _)) = e.base.bounds() else { return Vec::new() };
     let head = 0.9 * e.screws.thread_mm;
@@ -367,6 +390,7 @@ mod tests {
             plungers: Vec::new(),
             doors: Vec::new(),
             door_screws: None,
+            stand: None,
             screws: screws_of,
             notes: Diags::default(),
         };

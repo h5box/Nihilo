@@ -492,6 +492,9 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
             *part = new_id[*part];
         }
     }
+    for v in &mut board.vias {
+        v.pin.part = new_id[v.pin.part];
+    }
     for m in &mut board.shaft_magnets {
         m.over = new_id[m.over];
     }
@@ -501,16 +504,43 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
         _ => None,
     };
     let harness = |r: &PinRef| defs[parts[r.part].def].is_virtual();
+    let beside = |r: &PinRef| !defs[parts[r.part].def].on_board();
     let mut plugs: Vec<(PinRef, PinRef)> = Vec::new();
+    let mut leads = Vec::new();
     for (a, b) in e.edges.iter().filter_map(|(a, b, _)| Some((pin(*a)?, pin(*b)?))) {
         match (harness(&a), harness(&b)) {
             (true, false) => plugs.push((a, b)),
             (false, true) => plugs.push((b, a)),
+            (false, false) => match (beside(&a), beside(&b)) {
+                (true, false) => leads.push((a, b)),
+                (false, true) => leads.push((b, a)),
+                _ => {}
+            },
             _ => {}
         }
     }
-    plugs.sort();
-    plugs.dedup();
+    for all in [&mut plugs, &mut leads] {
+        all.sort();
+        all.dedup();
+    }
+    // A socket takes one cable: the first that the source names is in at the start, and of the others each hangs beside it.
+    let mut taken: BTreeSet<PartId> = BTreeSet::new();
+    for part in new_id.iter().copied() {
+        let def = &defs[parts[part].def];
+        let Some(cable) = def.ports.iter().find(|x| x.interface == Interface::Usb && def.is_virtual()) else { continue };
+        let is_of_it = |r: &PinRef| r.part == part && cable.roles.iter().any(|(_, pin)| *pin == r.pin);
+        let goes_into: BTreeSet<PartId> = plugs.iter().filter(|(h, _)| is_of_it(h)).map(|(_, real)| real.part).collect();
+        if goes_into.is_disjoint(&taken) {
+            taken.extend(goes_into);
+            continue;
+        }
+        let mut own = def.clone();
+        own.stimuli.iter_mut().filter(|s| s.name == "connected").for_each(|s| s.default.value = 0.0);
+        parts[part].def = defs.iter().position(|x| *x == own).unwrap_or_else(|| {
+            defs.push(own);
+            defs.len() - 1
+        });
+    }
 
     let m = &e.project.manifest.device;
     if board.rules.part_gap_mm != DesignRules::PART_GAP_MM {
@@ -520,11 +550,13 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
         name: m.name.clone(),
         version: m.version.clone(),
         brief: e.brief.clone(),
+        says: e.says.clone(),
         used: e.used(),
         defs,
         parts,
         nets,
         plugs,
+        leads,
         pairs,
         taps,
         ground,
@@ -538,6 +570,7 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
         firmware: Vec::new(),
         libraries: e.libraries.iter().map(|(package, drivers)| Library { package: package.clone(), drivers: drivers.clone() }).collect(),
         scenarios: Vec::new(),
+        torn: Vec::new(),
         search: SearchSpace::default(),
         safety: None,
         notes: Vec::new(),

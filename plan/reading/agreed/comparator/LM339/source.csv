@@ -1,0 +1,27 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"LM339B, LM2901B, LM339, LM239, LM139, LM2901 Quad Differential Comparators",-,-,-,-,1
+all,document,SLCS006Z,-,-,-,-,1
+all,revision,Z,-,-,-,-,1
+all,date,MAY 2025,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/lm339.pdf,-,-,-,-,1
+all,sha256,9c6967aee4ef5bfa29a296f3213269931a7883a18d0b1d73f9b1d0510059a644,-,-,-,-,1
+all,pages,52,-,-,-,-,1
+all,number,LM339DR,SOIC-14,0C..70C,reel 2500,-,30
+all,number,LM139AD,SOIC-14,-55C..125C,-,offset=2mV,27
+all,number,LM139ADR,SOIC-14,-55C..125C,reel 2500,offset=2mV,27
+all,number,LM139D,SOIC-14,-55C..125C,-,bias_current=100nA,27
+all,number,LM139DR,SOIC-14,-55C..125C,reel 2500,bias_current=100nA,27
+all,number,LM239AD,SOIC-14,-25C..85C,-,offset=3mV,27
+all,number,LM239ADR,SOIC-14,-25C..85C,reel 2500,offset=3mV,27
+all,number,LM239D,SOIC-14,-25C..85C,-,-,27
+all,number,LM239DR,SOIC-14,-25C..85C,reel 2500,-,27
+all,number,LM2901AVQDR,SOIC-14,-40C..125C,reel 2500,offset=2mV,28
+all,number,LM2901BIDR,SOIC-14,-40C..125C,reel 3000,offset=3.5mV amps=25mA,28
+all,number,LM2901D,SOIC-14,-40C..125C,-,offset=7mV,28
+all,number,LM2901DR,SOIC-14,-40C..125C,reel 2500,?,28
+all,number,LM2901VQDR,SOIC-14,-40C..125C,reel 2500,?,29
+all,number,LM339AD,SOIC-14,0C..70C,-,offset=3mV,29
+all,number,LM339ADR,SOIC-14,0C..70C,reel 2500,offset=3mV,29
+all,number,LM339BIDR,SOIC-14,-40C..85C,reel 3000,offset=3.5mV amps=25mA,29
+all,number,LM339D,SOIC-14,0C..70C,-,-,29

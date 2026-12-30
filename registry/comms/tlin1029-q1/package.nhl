@@ -1,0 +1,62 @@
+package "1.0.0"
+brief "LIN up to 20 kbit/s, 4 V to 36 V, SOIC-8"
+
+use model/lin
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLLSEY5F, revision F, May
+// 2022.
+part Tlin1029Q1 {
+    class logic
+    brief "TLIN1029DRQ1, LIN up to 20 kbit/s, 4 V to 36 V, SOIC-8"
+    pin 1 RXD open-drain vih 2V vil 0.8V drive 267ohm max 1.5mA absolute -0.3V..6V
+    pin 2 EN input vih 2V vil 800mV pull 350kohm absolute -0.3V..6V
+    pin 3 NC1 no-connect
+    pin 4 TXD input vih 2V vil 800mV pull 350kohm absolute -0.3V..6V
+    pin 5 GND ground
+    pin 6 LIN open-drain supply VSUP vih 0.6 vil 0.4 drive 51.7ohm max 40mA capacitance 30pF absolute -45V..45V
+    pin 7 VSUP power-in draws 5mA operating 4V..36V absolute -0.3V..45V
+    pin 8 NC2 no-connect
+    param send time 4us
+    param receive time 4us
+    param timeout time 45ms
+    param normal_after time 26us
+    param sleep_after time 8.5us
+    param remote time 65us
+    param slave_awake resistance 45kohm
+    param slave_asleep resistance 1Mohm
+    param waits number 1
+    param amps_recessive current 300uA
+    param amps_dominant current 1mA
+    param amps_standby current 1mA
+    param amps_sleep current 8uA
+    port line uart { tx TXD; rx RXD }
+    port bus half { data LIN }
+    port tells half { data RXD }
+    need decoupling VSUP 100nF within 10mm
+    assumes "With a supply it is in standby until EN is high, with RXD low, and a wire that was low for 65 us and rises wakes it to standby, where RXD is low."
+    assumes "One node of a wire, the master, has 1 kohm in series with a diode from LIN to the battery and 1 nF to ground. RXD needs a resistor to the supply of the controller. `comms/lin` has the frames in C."
+    assumes "Left out: the slopes on the wire, and that it switches off when it gets too hot."
+    assumes "The document has the longest delay of the receiver only: two thirds of it, both ways, are an estimate."
+    assumes "Its transistor at LIN, 51.7 ohm, is an estimate: half of what the highest voltage of the table asks for with 500 ohm at 7 V."
+    assumes "The 30 pF of LIN, the 0.4 V that RXD keeps with its highest current, and the 1 Mohm at LIN while it sleeps are estimates."
+    assumes "Read by one person only so far, where all else was read by two: start mode (page 25), normal delay (page 9), sleep delay (page 9), wake dominant (page 9), lockout (page 6)."
+    model {
+        diode serial VSUP pulled is 1pA
+        resistor slave pulled LIN ohms 45kohm
+    }
+    behavior "model/lin/lin.c" { symbol lin_model; supply VSUP on 3.54V off 3.38V }
+    rating { theta-ja 115.5C/W; theta-jb 58.9C/W; junction -55C..150C; ambient -40C..125C; esd-hbm 4000V }
+    source {
+        maker "Texas Instruments"; mpn "TLIN1029DRQ1"; lcsc "C190544"
+        cpl 270deg guessed
+        price 1.2917USD; price 1.0687USD from 10; price 0.9458USD from 30
+        price 0.8065USD from 100; price 0.7442USD from 500; price 0.7163USD from 1000
+        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/tlin1029-q1.pdf"
+    }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 1.905mm
+    }
+    body 3.895mm x 4.905mm x 1.75mm color "#202020"
+}

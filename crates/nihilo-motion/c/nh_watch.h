@@ -11,23 +11,17 @@
 
 #include "motion.h"
 #include "nh_bodies.h"
-#include "nh_reduced.h"
+#include "nh_servo.h"
 #include "nh_watched.h"
 
 #define NH_WATCHED 64 /* joints, and boards */
 
 /* A joint is either a drive that hears place, speed, torque and stiffness in each order, or a servo that hears a place
  * alone. */
-typedef struct nh_watch_servo {
-    nh_reduced numbers; /* torque of the motor as seen at the joint; what the gear takes of it stands with the bodies */
-    double volts;       /* at which its numbers were found */
-    double copper, idle; /* W for one (N m)^2; W */
-} nh_watch_servo;
-
 typedef struct nh_watch_joint {
     bool drive;
     nh_watched as_drive;
-    nh_watch_servo as_servo;
+    nh_servo as_servo; /* what rubs in it stands here and not with the bodies */
     int link;
     int board; /* that feeds it, or -1: then it has `volts` */
     double volts;
@@ -37,9 +31,9 @@ typedef struct nh_watch_joint {
     bool weight;          /* and the torque that holds up what hangs on it */
     double kp, kd, most;  /* what the orders to a drive say besides */
     int every;            /* steps from one order to the next */
+    int late;             /* steps until an order reaches a servo, fewer than `every`; a drive has its own delay */
     bool stops;           /* the emergency stop takes its power away */
-    /* Within these its numbers were found; torque is that of the gear of a drive, and that of the motor of a servo. 0:
-     * nobody has said it. */
+    /* Within these its numbers were found; torque is that of the gear. 0: nobody has said it. */
     double torque, speed, low, high;
 } nh_watch_joint;
 
@@ -60,7 +54,7 @@ typedef struct nh_watch {
 } nh_watch;
 
 /* What a joint can be beyond. */
-/* The last one: a drive that has given up for lack of volts, or is so warm that it gives less. */
+/* The last one: one that has given up for lack of volts, or is so warm that it gives less. */
 typedef enum { NH_BEYOND_TORQUE, NH_BEYOND_SPEED, NH_BEYOND_VOLTS, NH_BEYOND_TRUST, NH_BEYONDS } nh_beyond;
 
 typedef struct nh_watch_beyond {
@@ -70,13 +64,15 @@ typedef struct nh_watch_beyond {
 
 typedef struct nh_watch_joint_state {
     nh_watched_state drive;
-    nh_reduced_state servo;
+    nh_servo_state servo;
+    double sent; /* the place under way to a servo */
+    int comes;   /* steps until it is there, below 0: nothing is under way */
     motion_way way;
     double begun; /* s, of the way */
     float target;
     double place, speed, ahead; /* the last order: rad, rad/s, N m */
     bool led;                   /* its orders come from nh_watch_lead() */
-    double torque, volts, amps; /* torque of the motor */
+    double torque, volts, amps; /* torque of the motor, of a servo that of its gears */
     double warm;                /* K of the winding above the air */
     nh_watch_beyond beyond[NH_BEYONDS];
 } nh_watch_joint_state;
@@ -102,8 +98,8 @@ double nh_watch_time(const nh_watch *w, const nh_watch_state *s);
 void nh_watch_go(const nh_watch *w, nh_watch_state *s, const double *goals);
 /* One joint gets a place and a speed as its next order, as from a gait that something else has worked out. */
 void nh_watch_lead(const nh_watch *w, nh_watch_state *s, int joint, double place, double speed);
-/* The emergency stop: a drive brakes by its shorted windings, a servo turns freely. Once it is let go they wake as
- * after a loss of their supply, and hold where they are then. At the start all are awake. */
+/* The emergency stop: a drive brakes by its shorted windings, in a servo only its gears rub. Once it is let go they
+ * wake as after a loss of their supply, and hold where they are then. At the start all are awake. */
 void nh_watch_stop(const nh_watch *w, nh_watch_state *s, bool pressed);
 /* N along the world on a point of a link, m, until it is said otherwise. */
 void nh_watch_push(nh_watch_state *s, int link, const double force[3], const double point[3]);

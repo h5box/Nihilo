@@ -1,0 +1,69 @@
+package "1.0.0"
+brief "1 of 8, 2.5 ohm, 1.08 V to 5.5 V, TSSOP-16"
+
+use model/analog-switch
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SCDS388B, revision B,
+// NOVEMBER 2018 - REVISED FEBRUARY 2024.
+part Tmux1108 {
+    class logic
+    brief "TMUX1108PWR, 1 of 8, 2.5 ohm, 1.08 V to 5.5 V, TSSOP-16"
+    pin 1 A0 input supply VCC vih 0.206 739mV vil 0.122 198mV absolute -0.5V..6V leakage 50nA required
+    pin 2 EN input supply VCC vih 0.206 739mV vil 0.122 198mV absolute -0.5V..6V leakage 50nA required
+    pin 3 VSS ground
+    pin 4 S1 analog supply VCC absolute -0.5V.. over-supply 0.5V capacitance 7pF leakage 900pA
+    pin 5 S2 analog supply VCC absolute -0.5V.. over-supply 0.5V capacitance 7pF leakage 900pA
+    pin 6 S3 analog supply VCC absolute -0.5V.. over-supply 0.5V capacitance 7pF leakage 900pA
+    pin 7 S4 analog supply VCC absolute -0.5V.. over-supply 0.5V capacitance 7pF leakage 900pA
+    pin 8 D analog supply VCC absolute -0.5V.. over-supply 0.5V capacitance 58pF leakage 900pA
+    pin 9 S8 analog supply VCC absolute -0.5V.. over-supply 0.5V capacitance 7pF leakage 900pA
+    pin 10 S7 analog supply VCC absolute -0.5V.. over-supply 0.5V capacitance 7pF leakage 900pA
+    pin 11 S6 analog supply VCC absolute -0.5V.. over-supply 0.5V capacitance 7pF leakage 900pA
+    pin 12 S5 analog supply VCC absolute -0.5V.. over-supply 0.5V capacitance 7pF leakage 900pA
+    pin 13 VCC power-in draws 1uA operating 1.08V..5.5V absolute -0.5V..6V
+    pin 14 GND ground
+    pin 15 A2 input supply VCC vih 0.206 739mV vil 0.122 198mV absolute -0.5V..6V leakage 50nA required
+    pin 16 A1 input supply VCC vih 0.206 739mV vil 0.122 198mV absolute -0.5V..6V leakage 50nA required
+    param volts_1 voltage 1.2V
+    param ron_1 resistance 70ohm
+    param volts_2 voltage 2.5V
+    param ron_2 resistance 2.5ohm
+    param volts_3 voltage 5V
+    param ron_3 resistance 2.5ohm
+    param on time 20ns
+    param off time 9ns
+    param quiet current 1uA
+    param enable number 1
+    need decoupling VCC 100nF within 5mm
+    assumes "What it chooses at address 0, 1 and so on, D: S1, S2, S3, S4, S5, S6, S7, S8."
+    assumes "Its resistance is the typical one of the document over the whole range of the signal; between the supplies of the table it goes with 1 / V. Left out: that it goes with the signal, and the charge that it injects."
+    assumes "The levels of its inputs are straight lines over the supply that lie inside what the document guarantees. Its times are the longest at the highest supply; at a lower one it is slower, here it is not."
+    assumes "Its lower supply is at ground here, where the document allows it to be below."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: common (page 23), chooses (page 23), enable active (page 23)."
+    model {
+        switch x0 S1 D ron 2.5ohm roff 1Gohm
+        switch x1 S2 D ron 2.5ohm roff 1Gohm
+        switch x2 S3 D ron 2.5ohm roff 1Gohm
+        switch x3 S4 D ron 2.5ohm roff 1Gohm
+        switch x4 S5 D ron 2.5ohm roff 1Gohm
+        switch x5 S6 D ron 2.5ohm roff 1Gohm
+        switch x6 S7 D ron 2.5ohm roff 1Gohm
+        switch x7 S8 D ron 2.5ohm roff 1Gohm
+    }
+    behavior "model/analog-switch/switch.c" { symbol analog_switch_model; supply VCC on 1.03V off 972mV }
+    rating { watts 500mW; theta-ja 118.9C/W; theta-jb 65.2C/W; junction ..150C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TMUX1108PWR"; lcsc "C1021800"
+        cpl 270deg guessed
+        price 3.3176USD; price 2.9193USD from 10; price 2.7177USD from 30
+        price 2.4456USD from 100; price 2.3489USD from 500; price 2.3079USD from 1000
+        as-of "2026-10-25"; datasheet "https://www.ti.com/lit/ds/symlink/tmux1108.pdf"
+    }
+    footprint "TSSOP-16" {
+        dual 16 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm rect
+        pin1 -4.15mm 2.275mm
+    }
+    body 4.4mm x 5mm x 1.2mm color "#202020"
+}

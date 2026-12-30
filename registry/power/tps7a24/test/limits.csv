@@ -1,0 +1,14 @@
+# Texas Instruments, SBVS386E, revision E, SEPTEMBER 2022
+part,what,pin,low,high,page
+Tps7a24,absolute,EN,-0.3V,20V,4
+Tps7a24,absolute,IN,-0.3V,20V,4
+Tps7a24,operating,IN,2.4V,18V,5
+Tps7a24,absolute,OUT,-0.3V,20V,4
+Tps7a24,over-supply,OUT,,0.3V,4
+Tps7a24,operating,OUT,,,-
+Tps7a24,amps,,,200mA,5
+Tps7a24,theta-ja,,,167.8C/W,5
+Tps7a24,junction,,-40C,125C,5
+Tps7a24,ambient,,-40C,125C,22
+Tps7a24,esd-hbm,,,2000V,4
+Tps7a24,watts,,,,-

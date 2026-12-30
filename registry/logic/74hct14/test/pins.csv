@@ -1,0 +1,15 @@
+part,pad,name,kind
+N74hct14,1,1A,input
+N74hct14,2,1Y,output
+N74hct14,3,2A,input
+N74hct14,4,2Y,output
+N74hct14,5,3A,input
+N74hct14,6,3Y,output
+N74hct14,7,GND,ground
+N74hct14,8,4Y,output
+N74hct14,9,4A,input
+N74hct14,10,5Y,output
+N74hct14,11,5A,input
+N74hct14,12,6Y,output
+N74hct14,13,6A,input
+N74hct14,14,VCC,power-in

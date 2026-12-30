@@ -1,0 +1,13 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Yageo,-,-,-,-,1
+all,title,CURRENT SENSOR - LOW TCR AUTOMOTIVE GRADE PA_E series sizes 2512,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,10,-,-,-,-,1
+all,date,"January 31, 2018",-,-,-,-,1
+all,address,https://yageogroup.com/content/datasheet/asset/file/PYU-PA_E_51_ROHS,-,-,-,-,-
+all,sha256,141cabd71261b4d9b0b27541d160b9fa17e8894c2a7e0615c494e480985bdbfd,-,-,-,-,-
+all,pages,10,-,-,-,-,-
+all,number,PA2512FKF7T0R001E,2512,-55C..170C,reel 4000,-,2
+all,number,PA2512FKF7T0R003E,2512,-55C..170C,reel 4000,resistance=3mohm,2
+all,number,PA2512FKE7T0R002E,2512,-55C..170C,reel 4000,resistance=2mohm drift=50ppm/C,2
+all,number,PA2512FKF070R003E,2512,-55C..170C,reel 4000,resistance=3mohm watts=1W,2

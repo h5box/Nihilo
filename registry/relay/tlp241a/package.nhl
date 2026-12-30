@@ -1,0 +1,56 @@
+package "1.0.0"
+brief "Photorelay, open without light, 40 V, 2.0 A, DIP4-LF1"
+
+use model/photorelay
+
+// Written by tools/parts from the tables that were read from its datasheet: Toshiba, revision 7.0, 2020-02-17.
+part Tlp241a {
+    class switch
+    brief "TLP241A(TP1,F, photorelay, open without light, 40 V, 2.0 A, DIP4-LF1"
+    param light-on current 3mA
+    param light-off current 100uA
+    param light-reverse voltage 5V
+    param on-time time 5ms
+    param off-time time 1ms
+    param rests-closed number 0
+    param bears voltage 40V
+    param carries current 2.0A
+    param carries-less number 0.02
+    param carries-once current 6.0A
+    pin 1 A passive max 30mA
+    pin 2 K passive
+    pin 3 S1 passive
+    pin 4 S2 passive
+    param contacts text "S1 S2: A K"
+    param releases voltage 500mV
+    assumes "It is the worst relay of its kind: it wants the most light, takes the longest and has the most resistance. The light is looked at every 20 us. Between the two currents of its light it stays as it was."
+    assumes "Its document advises 7.5 mA through the light."
+    assumes "Left out: that its switch gives way at some voltage above the rated one, that its resistance grows with the warmth, and what goes from one side to the other through the capacitance between them."
+    assumes "It was tested with 5000 V between both sides for a minute. That is no voltage to work at, and nothing here checks the distance between them."
+    assumes "That no light shines at 500 mV is an estimate."
+    assumes "How steep its light is, and that this has 30 pF, are estimates; it goes through 1.27 V at 10 mA."
+    model {
+        resistor light A lamp ohms 5ohm
+        diode glows lamp K is 4.1e-14A n 1.8 cj 30pF
+        resistor lead mid S2 ohms 75mohm
+        switch contact S1 mid ron 75mohm roff 40Mohm
+        capacitor across S1 S2 farads 300pF
+    }
+    behavior "model/photorelay/photorelay.c" { symbol photorelay_model }
+    rating { volts 40V; amps 2.0A; peak-amps 6.0A; junction ..125C; ambient -20C..85C }
+    source {
+        maker "Toshiba"; mpn "TLP241A(TP1,F"; lcsc "C2152214"
+        cpl 0deg guessed
+        price 1.567USD; price 1.3015USD from 10; price 1.1556USD from 30
+        price 0.9917USD from 100; price 0.8344USD from 500; price 0.8016USD from 1500
+        as-of "2026-11-09"; datasheet "https://xonstorage.z8.web.core.windows.net/pdf/toshiba_tlp241ad4tp1f_apr22_xonlink.pdf"
+    }
+    // No opening: its light shines inside a closed case.
+    // Nothing of either side belongs between the rows of pads.
+    footprint "DIP4-LF1" {
+        dual 4 pitch 2.54mm span 8.7mm pad 1.6mm x 1.5mm rect
+        pin1 -5.65mm 1.27mm
+        keepout 6.6mm x 4.58mm
+    }
+    body 6.4mm x 4.58mm x 4.25mm color "#202020"
+}

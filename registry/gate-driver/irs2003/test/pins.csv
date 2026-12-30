@@ -1,0 +1,9 @@
+part,pad,name,kind
+Irs2003,1,VCC,power-in
+Irs2003,2,HIN,input
+Irs2003,3,LIN,input
+Irs2003,4,COM,ground
+Irs2003,5,LO,passive
+Irs2003,6,VS,passive
+Irs2003,7,HO,passive
+Irs2003,8,VB,passive

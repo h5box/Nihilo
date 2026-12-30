@@ -89,6 +89,10 @@ def build_zener(sheet, row):
 def build_tvs(sheet, row):
     p, pins, ends = common(sheet, row)
     way = p.text("direction")
+    if way == "both" and len(ends) == 1 and len(pins[0][2]) == 2:
+        # Both ends have one name in the document, for it is all the same which is which.
+        pins = [line for i, pad in enumerate(pins[0][2]) for line in [("%s%d" % (ends[0], i + 1), pins[0][1], [pad])]] + pins[1:]
+        ends = [name for name, kind, _ in pins if kind != "no-connect"]
     if way not in ("one", "both"):
         raise Missing("direction")
     standoff = p.limit("standoff")
@@ -115,11 +119,14 @@ def build_tvs(sheet, row):
     single = len(ends) == 2 and not ground
     many = int(p.value("lines", default=1))
     if single:
-        if set(ends) not in ({"A", "K"}, {"P", "N"}):
+        if set(ends) not in ({"A", "K"}, {"P", "N"}) and way != "both":
             raise Missing("a model for a clamp with the pins " + " ".join(ends))
-        plus, minus = ("K", "A") if "K" in ends else ("P", "N")
+        plus, minus = ("K", "A") if set(ends) == {"A", "K"} else ("P", "N") if set(ends) == {"P", "N"} else ends
         lines = [plus]
     else:
+        if not ground and way == "both" and sorted(ends) == ["K", "K1", "K2"]:
+            # What the clamps of both lines have in common.
+            ground = ["K"]
         if len(ground) != 1:
             raise Missing("a model for an array without one ground")
         minus = ground[0]
@@ -167,6 +174,7 @@ def build_tvs(sheet, row):
                     tag, i + 1 if len(lines) > 1 else "", i + 1, end, first, plain(n), part.atom("rs", si(rs, "ohm")), " cj " + part.atom("cj", si(2 * cj, "F")) if cj else "",
                     part.atom("bv", si(begins - 0.7, "V", 4)), part.atom("rbv", si(rbv, "ohm"))))
     part.rate_as_read("standoff", "peak-amps", "theta-ja", "junction", "esd-contact", "esd-hbm")
+    part.to_board("theta_jc_bottom", "theta_jb")
     if "theta-ja" in part.ratings or p.limit("watts")[1]:
         derived_watts(part)
     if "junction" in part.ratings:
@@ -183,7 +191,7 @@ def source(n, ohms):
 
 def bench_zener(names):
     """The test current of the table through each, then as much forwards as the table has there."""
-    device, harness, steps = [], [], []
+    device, harness, steps, rests, lasts = [], [], [], [], 4
     for g, (name, group) in enumerate(names):
         for i, part in enumerate(group[:4]):
             t, n = part.told, "%d%d" % (g + 1, i + 1)
@@ -195,11 +203,15 @@ def bench_zener(names):
             volts, amps, typical = t["front"]
             steps += ["set s%s.volts %s" % (n, si(t["volts"] + ohms * t["amps"], "V", 5)), "expect volts K%s %s..%s from 1ms to 2ms" % (n, si(low, "V", 4), si(high, "V", 4))]
             back = min(ohms * amps + volts, 1000)
-            steps += ["at 2ms set s%s.volts -%s over 100us" % (n, si(back, "V", 5)), "expect volts K%s -%s..-%s from 3ms" % (n, si(1.02 * volts, "V", 4), si((0.95 if typical else 0.5) * volts, "V", 4))]
+            steps += ["at 2ms set s%s.volts -%s over 100us" % (n, si(back, "V", 5)), "expect volts K%s -%s..-%s from 3ms@" % (n, si(1.02 * volts, "V", 4), si((0.95 if typical else 0.5) * volts, "V", 4))]
+            # What flows forwards for 2 ms and what it bears on average.
+            rests.append("at 4ms set s%s.volts 0V over 100us" % n)
+            lasts = max(lasts, math.ceil(2.5 * (amps + t["amps"]) / number(part.atoms["amps"])) if "amps" in part.atoms else 4)
     text = "// The test current of the table through each of them, and then the other way.\n"
     text += "use world/bench-source\nuse %s\n\ndevice Test {\n    net GND ground\n" % names[0][1][0].path
     text += "".join("    %s\n" % line for line in device) + "    harness {\n" + "".join("        %s\n" % line for line in harness)
-    text += "    }\n    board { test-points none }\n}\n\nscenario clamps for 4ms {\n" + "".join("    %s\n" % line for line in steps) + "}\n"
+    text += "    }\n    board { test-points none }\n}\n\nscenario clamps for %dms {\n" % lasts
+    text += "".join("    %s\n" % line.replace("@", " to 4ms" if lasts > 4 else "") for line in steps + (rests if lasts > 4 else [])) + "}\n"
     part = names[0][1][0]
     return {"main.nhl": text, "wrong/no-resistor.nhl": no_resistor(part, "d: %s" % call(names[0][0], names[0][1], part), "K", "A", part.told["burns"])}
 

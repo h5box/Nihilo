@@ -150,6 +150,60 @@ fn bears_surge(d: &Design, part: PartId, s: &PartStress) -> bool {
     s.burst_joules > 0.0 && s.peak_amps <= highest && s.peak_amps.powi_(2) * s.burst_joules / ohms <= rated * rated * rated_squares
 }
 
+/// What a transistor gets rid of for good on the hottest day, W, as its package has it. `None` for everything else: a chip with a transistor in it
+/// switches off by itself, or says so.
+pub(crate) fn lasting_watts(d: &Design, part: PartId) -> Option<f64> {
+    use ElementKind::{Nmos, Npn, Pmos, Pnp};
+    let (def, r) = (d.def(part), &d.def(part).ratings);
+    let conducts = d.parts[part].elements.iter().any(|e| matches!(e.kind, Nmos | Pmos | Npn | Pnp));
+    if def.is_virtual() || def.class != PartClass::Transistor || !conducts {
+        return None;
+    }
+    let by_chip = r.theta_ja.zip(r.junction_c).map(|(theta, junction)| (junction.max - d.limits.ambient_c.max).max(0.0) / theta);
+    r.watts.into_iter().chain(by_chip).reduce(f64::min).filter(|w| *w > 0.0)
+}
+
+/// Transistors that turned so much into heat at once that only the diagram "safe operating area" of their datasheet says whether they bear
+/// it. No package has it, and what nobody has judged must not look as if it had been.
+fn hot_at_once(d: &Design, runs: &[SimReport], out: &mut Diags) {
+    /// The worst heat is that of so long at most, s.
+    const WINDOW: f64 = 20e-3;
+    /// So many times what goes away in that time for good.
+    const FAR_MORE: f64 = 10.0;
+    let mut worst: BTreeMap<PartId, (f64, f64, &SimReport)> = BTreeMap::new();
+    for (r, n) in runs.iter().flat_map(|r| r.nodes.iter().map(move |n| (r, n))) {
+        for (part, s) in n.parts.iter().enumerate().filter(|(_, s)| s.burst_joules > 0.0) {
+            if worst.get(&part).is_none_or(|(most, ..)| s.burst_joules > *most) {
+                worst.insert(part, (s.burst_joules, s.peak_volts, r));
+            }
+        }
+    }
+    for (part, (joules, volts, r)) in worst {
+        let Some(watts) = lasting_watts(d, part).filter(|w| joules > FAR_MORE * w * WINDOW) else { continue };
+        let [heat, across, lasts] = [(joules, Unit::Joule), (volts, Unit::Volt), (watts, Unit::Watt)].map(|(v, u)| format_si(v, u));
+        let path = &d.parts[part].path;
+        out.push(
+            Diag::note(
+                "S051",
+                format!(
+                    "{path} turns {heat} into heat within 20 ms in `{}`, with up to {across} across it, and gets rid of {lasts} for good; \
+                     nobody has judged whether it bears so much at once",
+                    r.scenario
+                ),
+            )
+            .at_opt(d.parts[part].origin.as_ref())
+            .about(path.clone())
+            .help(format!(
+                "look for these volts and for the time that it takes in the diagram \"safe operating area\" of its datasheet; `nihilo sim {} \
+                 --wave` with the nets at both its ends shows how long. A faster gate, a smaller capacitor behind it, a limit of the \
+                 current or a larger transistor helps",
+                r.scenario
+            ))
+            .data(serde_json::json!({ "joules": joules, "volts": volts, "watts": watts, "scenario": r.scenario })),
+        );
+    }
+}
+
 /// How many volts `minus` was above `plus` at some moment for certain. That is all there was where one of them stood still,
 /// as ground does; where both moved it can have been more.
 fn turned_volts(n: &NodeReport, plus: Option<NetId>, minus: Option<NetId>) -> f64 {
@@ -163,6 +217,15 @@ fn coolest(d: &Design, r: &Ratings, theta: f64, watts: f64) -> f64 {
     let below = r.theta_jb.unwrap_or(0.0);
     let away: f64 = d.board.heatsinks.iter().map(|s| 1.0 / (below + s.least_through(&d.board.holes) + s.to_air)).sum();
     d.limits.ambient_c.max + watts / (1.0 / theta + away)
+}
+
+/// The most heat of a part, `watts`, by whether it made it in still air or while the air went along the board. Still air that
+/// comes to an end lasts for some seconds, and only the board knows what these do to it: of the last stretch counts what goes on.
+fn in_airs(n: &NodeReport, id: PartId, watts: f64) -> (f64, f64) {
+    let Some(last) = n.airs.last() else { return (watts, 0.0) };
+    let still = if last.speed > 0.0 { 0.0 } else { last.end.watts[id] };
+    let windy = n.airs.iter().filter(|a| a.speed > 0.0).map(|a| a.parts[id].avg_watts.max(a.parts[id].second_watts));
+    (still, windy.fold(0.0, f64::max))
 }
 
 /// Everything beyond a rating in one device, protection of pins included. What
@@ -227,10 +290,14 @@ pub fn overloads(d: &Design, n: &NodeReport) -> Vec<Overload> {
         let beside_peak = if way.is_some() { 0.0 } else { beside.peak_amps };
         above("peak current", s.peak_amps.max(beside_peak), r.peak_amps.filter(|_| !bears_surge(d, id, s)), Unit::Ampere);
         // What a chip may turn into heat without a heat sink is another way to say how warm it gets.
-        let cooled = !d.board.heatsinks.is_empty() && d.def(id).on_board() && r.theta_ja.is_some() && r.junction_c.is_some();
-        above("heat", watts, r.watts.filter(|_| !cooled), Unit::Watt);
+        let on_a_board = d.def(id).on_board() && r.theta_ja.is_some() && r.junction_c.is_some();
+        let cooled = !d.board.heatsinks.is_empty() && on_a_board;
+        // Nor is that what its sheet allows it in still air, while the air goes along the board.
+        let (still, windy) = if on_a_board { in_airs(n, id, watts) } else { (watts, 0.0) };
+        above("heat", still, r.watts.filter(|_| !cooled), Unit::Watt);
         if let (Some(theta), Some(junction)) = (r.theta_ja, r.junction_c) {
-            let hot = if cooled { coolest(d, r, theta, watts) } else { d.limits.ambient_c.max + watts * theta };
+            let hot = if cooled { coolest(d, r, theta, still) } else { d.limits.ambient_c.max + still * theta };
+            let hot = hot.max(d.limits.ambient_c.max + windy * r.theta_jb.unwrap_or(0.0));
             above("chip temperature on the hottest day", hot, Some(junction.max), Unit::Celsius);
         }
         for need in &d.def(id).needs {
@@ -279,10 +346,14 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
             }
             out.push(broken);
         }
-        let expects = d.scenarios.iter().filter(|s| s.name == r.scenario).flat_map(|s| &s.expects);
+        let expects = d.stories().filter(|s| s.name == r.scenario).flat_map(|s| &s.expects);
         let by = |e: &&Expect| matches!(e.check, Expectation::Lit { by: Some(_), .. } | Expectation::Color { by: Some(_), .. });
-        let texts: BTreeSet<&str> = expects.filter(by).map(|e| e.text.as_str()).collect();
-        out.0.extend(r.checks.iter().filter(|c| texts.contains(c.text.as_str())).filter_map(|c| from_the_start(r, c)));
+        let since = |e: &Expect| match e.check {
+            Expectation::Lit { from, .. } | Expectation::Color { from, .. } => from,
+            _ => 0.0,
+        };
+        let begins: BTreeMap<&str, f64> = expects.filter(by).map(|e| (e.text.as_str(), since(e))).collect();
+        out.0.extend(r.checks.iter().filter_map(|c| from_the_start(r, c, *begins.get(c.text.as_str())?)));
         for (i, n) in r.nodes.iter().enumerate() {
             faults(d, r, i, n, &mut out);
             for o in overloads(d, n) {
@@ -318,6 +389,7 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
     untold(d, runs, &mut out);
     crossed(d, runs, &mut out);
     fights(d, runs, &mut out);
+    hot_at_once(d, runs, &mut out);
     loose(d, runs, &mut out);
     other_rates(d, runs, &mut out);
     held_pairs(d, runs, &mut out);
@@ -459,9 +531,9 @@ fn missed(d: &Design, r: &SimReport, c: &CheckResult) -> Diag {
         Fidelity::Fine => " --fine",
     };
     let sim = format!("nihilo sim {}{finer}", r.scenario);
-    let checks = d.scenarios.iter().filter(|s| s.name == r.scenario).flat_map(|s| &s.expects);
+    let checks = d.stories().filter(|s| s.name == r.scenario).flat_map(|s| &s.expects);
     let help = match checks.filter(|e| e.text == c.text).map(|e| &e.check).next() {
-        Some(Expectation::Received { part, .. } | Expectation::NotReceived { part, .. }) => {
+        Some(Expectation::Received { part, .. } | Expectation::NotReceived { part, .. } | Expectation::Stays { part, .. }) => {
             let path = &d.parts[*part].path;
             let display = d.def(*part).class == PartClass::Display;
             let said = r.nodes.get(c.node).and_then(|n| n.consoles.get(path)).map_or("", String::as_str);
@@ -475,7 +547,8 @@ fn missed(d: &Design, r: &SimReport, c: &CheckResult) -> Diag {
             }
         }
         Some(
-            Expectation::Lit { part, .. }
+            Expectation::Blinks { part, .. }
+            | Expectation::Lit { part, .. }
             | Expectation::LitThroughout { part, .. }
             | Expectation::Color { part, .. }
             | Expectation::ColorThroughout { part, .. },
@@ -507,12 +580,13 @@ fn missed(d: &Design, r: &SimReport, c: &CheckResult) -> Diag {
         .data(serde_json::json!({ "scenario": r.scenario, "node": c.node, "at": c.at }))
 }
 
-/// What shall come by some moment and was there when the scenario began would hold of a device that does nothing.
-pub fn from_the_start(r: &SimReport, c: &CheckResult) -> Option<Diag> {
-    let idle = c.passed && c.at == Some(0.0);
+/// What shall come by some moment after `since` and was there already would hold of a device that does nothing.
+pub fn from_the_start(r: &SimReport, c: &CheckResult, since: f64) -> Option<Diag> {
+    let idle = c.passed && c.at.is_some_and(|at| (at - since).abs() < 1e-9);
     let wanted = c.text.strip_prefix("expect ").unwrap_or(&c.text);
     idle.then(|| {
-        Diag::warning("S033", format!("{}: `{wanted}` was true from the beginning, so nothing has been shown", place(r, c.node)))
+        let when = if since > 0.0 { "already at that moment" } else { "from the beginning" };
+        Diag::warning("S033", format!("{}: `{wanted}` was true {when}, so nothing has been shown", place(r, c.node)))
             .at_opt(c.span.as_ref())
             .help("take a range that the start lies outside of, or say `from .. to ..` if it shall stay as it is")
             .data(serde_json::json!({ "scenario": r.scenario, "node": c.node }))
@@ -521,12 +595,14 @@ pub fn from_the_start(r: &SimReport, c: &CheckResult) -> Option<Diag> {
 
 /// The nets from which what a promise is about could be reached up to the next controller, supplies left aside.
 fn reached(d: &Design, r: &SimReport, c: &CheckResult) -> BTreeSet<NetId> {
-    let checks = d.scenarios.iter().filter(|s| s.name == r.scenario).flat_map(|s| &s.expects);
+    let checks = d.stories().filter(|s| s.name == r.scenario).flat_map(|s| &s.expects);
     let Some(check) = checks.filter(|e| e.text == c.text).map(|e| &e.check).next() else { return BTreeSet::new() };
     let mut open: Vec<NetId> = match check {
         Expectation::Volts { net, .. } | Expectation::Frequency { net, .. } | Expectation::Pulses { net, .. } => vec![*net],
         Expectation::Received { part, .. }
         | Expectation::NotReceived { part, .. }
+        | Expectation::Stays { part, .. }
+        | Expectation::Blinks { part, .. }
         | Expectation::Fault { part, .. }
         | Expectation::Amps { part, .. }
         | Expectation::Temperature { part, .. }
@@ -621,7 +697,7 @@ fn faults(d: &Design, r: &SimReport, node: usize, n: &NodeReport, out: &mut Diag
 /// The contact of a part around the device that the scenario has opened by this moment, if one of its ends leads to this part
 /// through nothing but signals: what the part then complains about is what the scenario wants to see.
 fn opened_before(d: &Design, r: &SimReport, node: usize, part: PartId, at: f64) -> Option<String> {
-    let scenario = d.scenarios.iter().find(|s| s.name == r.scenario)?;
+    let scenario = d.stories().find(|s| s.name == r.scenario)?;
     let signal = |net: &NetId| d.nets[*net].kind == NetKind::Signal;
     let own: BTreeSet<NetId> = d.parts[part].pins.iter().flatten().copied().collect();
     let ways = steady_ways(d);
@@ -805,7 +881,7 @@ fn take_nothing(d: &Design, runs: &[SimReport], out: &mut Diags) {
                 let silent = through(*part, &seen.parts);
                 (seen.amps.abs() + silent.len() as f64 * OFF_AMPS > range.max && !silent.is_empty()).then(|| (e.text.clone(), silent))
             };
-            let promises = d.scenarios.iter().filter(|s| s.name == r.scenario).flat_map(|s| &s.expects).filter(kept);
+            let promises = d.stories().filter(|s| s.name == r.scenario).flat_map(|s| &s.expects).filter(kept);
             let battery = || {
                 let (wanted, _) = d.limits.lasts.iter().find(|(_, name)| *name == r.scenario)?;
                 let dead = |net: NetId| volts(net) < DEAD_VOLTS;
@@ -851,10 +927,7 @@ fn misnamed(d: &Design, runs: &[SimReport], out: &mut Diags) {
     /// What a battery does between full and empty is no other voltage.
     const APART: f64 = 0.2;
     let feeders = crate::circuit::feeders(d);
-    let own_ground = |r: &PinRef| {
-        let mut grounds = d.def(r.part).pins.iter().zip(&d.parts[r.part].pins).filter(|(p, _)| p.kind == PinKind::Ground);
-        grounds.find_map(|(_, net)| *net).is_some_and(|net| net != d.ground)
-    };
+    let own_ground = |r: &PinRef| d.ground_pin(*r).and_then(|pin| d.parts[r.part].pins[pin]).is_some_and(|net| net != d.ground);
     // How far a voltage lies outside of what a net is said to have, as a share of that.
     let off = |id: NetId, volts: f64| {
         let net = &d.nets[id];
@@ -1214,7 +1287,7 @@ fn restless(d: &Design, runs: &[SimReport], out: &mut Diags) {
     const MANY: f64 = 10.0;
     for (chip, part) in d.parts.iter().enumerate() {
         let hangs = |s: &str| {
-            let all = d.scenarios.iter().filter(|x| x.name == s).flat_map(|x| &x.steps);
+            let all = d.stories().filter(|x| x.name == s).flat_map(|x| &x.steps);
             all.into_iter().any(|x| matches!(x.action, Action::Hang { part } if part == chip))
         };
         let late = runs.iter().filter(|r| !hangs(&r.scenario)).flat_map(|r| {
@@ -1553,7 +1626,7 @@ fn rhythm(d: &Design, r: &SimReport, node: usize, w: &Wear) -> Option<f64> {
         Action::Pulse { hold, .. } => s.at + hold,
         _ => s.at,
     };
-    let steps = d.scenarios.iter().filter(|s| s.name == r.scenario).flat_map(|s| &s.steps);
+    let steps = d.stories().filter(|s| s.name == r.scenario).flat_map(|s| &s.steps);
     let touched = steps.filter(|s| s.node.is_none_or(|n| n == node)).any(|s| ends(s) > w.last[0]);
     (even && !touched).then_some((w.last[3] - w.last[0]) / 3.0)
 }

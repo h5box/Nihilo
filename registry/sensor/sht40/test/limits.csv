@@ -1,4 +1,5 @@
 # Sensirion, SHT4x datasheet, version 7.3, June 2026
+# The model, held against the document again on 28 December 2026: what it draws in each state and with each heater, the times of the three measurements and the start, version 7.3, tables 4 and 5.
 part,what,pin,low,high,page
 # The only statement is "Max. voltage on any pin: VSS-0.3 V ... VDD+0.3 V": no absolute maximum in volts for VDD itself.
 Sht40,absolute,VDD,-0.3V,-,10

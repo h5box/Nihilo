@@ -1,6 +1,6 @@
 /* TI INA226, after the datasheet SBOS547A. The registers stand in registers.csv.
  *
- * A conversion is the mean of its duration; here it is that of four moments in it.
+ * A conversion is the mean of its duration.
  * Left out: the answer to the SMBus alert call, since the runtime calls a part by its own
  * address only; the high-speed mode; noise, which is below one step. */
 #include "nh_model.h"
@@ -33,14 +33,12 @@ enum {
 #define GAIN_ERROR 1e-3
 #define RUN_AMPS 330e-6
 #define DOWN_AMPS 0.5e-6
-#define MOMENTS 4
 
 typedef struct chip {
     regmap map;
-    nh_time next;    /* moment at which it looks, or NH_NEVER */
-    double sum;      /* of the moments of this conversion */
-    uint8_t moments; /* of this conversion so far */
-    bool bus;        /* what is converted now */
+    nh_time next, began; /* of this conversion the end, or NH_NEVER, and the beginning, */
+    double from;         /* and what `gathered` was there */
+    bool bus;            /* what is converted now */
     uint16_t samples;
     int64_t shunts, buses, currents, powers; /* sums over the samples so far */
     int32_t current;                         /* of this sample */
@@ -65,12 +63,12 @@ static int32_t between(double steps, int32_t low, int32_t high) {
 }
 
 /* Tables 7 and 8, and the longest times of section 6.5. */
-static nh_time moment(nh_part *p, const chip *c) {
+static nh_time duration(nh_part *p, const chip *c) {
     static const double TYPICAL[] = {140, 204, 332, 588, 1100, 2116, 4156, 8244};
     static const double LONGEST[] = {154, 224, 365, 646, 1210, 2328, 4572, 9068};
     unsigned code = get(p, c, CONFIG) >> (c->bus ? 6 : 3) & 7;
     double us = TYPICAL[code] + knob(p, STIM_SLOWNESS, 0, 1) * (LONGEST[code] - TYPICAL[code]);
-    return (nh_time)(us / MOMENTS * NH_US);
+    return (nh_time)(us * NH_US);
 }
 
 static void show(nh_part *p, chip *c) {
@@ -81,11 +79,16 @@ static void show(nh_part *p, chip *c) {
     nh_wake_at(p, c->next);
 }
 
+/* V s since the run began. */
+static double gathered(nh_part *p, const chip *c) {
+    return c->bus ? nh_volt_seconds(p, PIN_VBUS) : nh_volt_seconds(p, PIN_IN_P) - nh_volt_seconds(p, PIN_IN_N);
+}
+
 static void begin_conversion(nh_part *p, chip *c, bool bus) {
     c->bus = bus;
-    c->moments = 0;
-    c->sum = 0;
-    c->next = nh_now(p) + moment(p, c);
+    c->from = gathered(p, c);
+    c->began = nh_now(p);
+    c->next = c->began + duration(p, c);
 }
 
 static void begin(nh_part *p, chip *c) {
@@ -119,7 +122,8 @@ static int32_t scaled(nh_part *p, chip *c, int64_t value, int32_t low, int32_t h
 }
 
 static void finish_conversion(nh_part *p, chip *c) {
-    double volts = c->sum / MOMENTS, off = knob(p, STIM_DEVIATION, -10, 10);
+    double volts = (gathered(p, c) - c->from) * (double)NH_S / (double)(nh_now(p) - c->began),
+           off = knob(p, STIM_DEVIATION, -10, 10);
     if (c->bus) {
         int32_t bus = between((volts * (1 + off * GAIN_ERROR) + off * BUS_OFFSET) / BUS_STEP, 0, 0x7fff);
         bus = nh_converted_from(p, PIN_VBUS, bus, 0, 0x7fff);
@@ -159,11 +163,6 @@ static void finish_all(nh_part *p, chip *c, unsigned mode) {
 static void look(nh_part *p, chip *c) {
     static const uint16_t AVERAGES[] = {1, 4, 16, 64, 128, 256, 512, 1024};
     unsigned config = get(p, c, CONFIG), mode = config & MODE;
-    c->sum += c->bus ? nh_volts(p, PIN_VBUS) : nh_volts(p, PIN_IN_P) - nh_volts(p, PIN_IN_N);
-    if (++c->moments < MOMENTS) {
-        c->next = nh_now(p) + moment(p, c);
-        return;
-    }
     if (c->samples == 0 && c->bus == !(mode & WITH_SHUNT))
         change(p, c, MASK, OVERFLOW, false);
     finish_conversion(p, c);

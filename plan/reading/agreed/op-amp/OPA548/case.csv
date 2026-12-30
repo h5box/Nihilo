@@ -33,7 +33,7 @@ OPA548T,height,14.22mm,-,14.99mm,36
 OPA548T,leads_down,12.78mm,-,14.50mm,36
 OPA548T,below_across,-,-,-,-
 OPA548T,below_along,-,-,-,-
-OPA548T,tab_width,?,-,?,36
+OPA548T,tab_width,9.91mm,-,10.41mm,36
 OPA548T,tab_length,-,-,-,-
 OPA548T,land_pitch,-,-,-,-
 OPA548T,land_length,-,-,-,-

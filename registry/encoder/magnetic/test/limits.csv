@@ -126,3 +126,4 @@ As5600,absolute,DIR PGO SCL SDA,-0.3V,,4
 Mt6835,over-supply,TEST,,0V,5
 Mt6835,absolute,A B CAL_EN CSN MISO MOSI OUT SCK TEST_EN U V W Z,-0.5V,,5
 Mt6816,absolute,A/U B/V OUT Z/W,-0.5V,,6
+# The model, held against the document again on 28 December 2026: the AS5600 alone: noise and settling of the slow and the fast filter, polling times, 30 mT to 90 mT, page 8.

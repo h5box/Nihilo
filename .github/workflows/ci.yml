@@ -4,14 +4,19 @@ on:
     branches: [main, "claude/**"]
   pull_request:
   workflow_dispatch:
+  # Once a day `main` with nothing that an earlier run had made, so that nobody has to believe in what is kept.
+  schedule:
+    - cron: "41 18 * * *"
 
 permissions:
   contents: read
   actions: read
 
+# What runs on the main line is seen through: a push that comes meanwhile waits, and of several only the last is tested. When each
+# stopped the one before, 21 of 50 hours of runs had been for nothing after three days.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.ref }}-${{ github.event_name == 'schedule' && 'daily' || 'push' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/claude/trusting-ride-beymu0' }}
 
 env:
   CARGO_TERM_COLOR: always
@@ -32,6 +37,7 @@ jobs:
       - run: git ls-files '*.c' '*.h' | grep -v font8x8.h | xargs clang-format-18 --dry-run -Werror
       - run: python3 plan/reading/test_facts.py
       - run: python3 tools/test_tests.py
+      - run: python3 .github/test_kept.py
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
       # The oldest Rust that Cargo.toml promises.
@@ -54,8 +60,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ github.event_name == 'pull_request' && 'main' || github.ref_name }}
+          DAILY: ${{ github.event_name == 'schedule' }}
         run: |
           matrix=$(python3 .github/parts.py "$BRANCH" origin/claude/trusting-ride-beymu0)
+          if $DAILY; then
+            daily="repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?event=schedule&status=success&head_sha=$(git rev-parse HEAD)"
+            if [ "$(gh api "$daily" --jq .total_count)" -gt 0 ]; then
+              echo "Yesterday's run has tested this very commit from nothing."
+              matrix='{"include": []}'
+            fi
+            echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+            exit
+          fi
           runs="repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=claude/trusting-ride-beymu0&status=success"
           for commit in $(git rev-list --no-walk HEAD HEAD^@); do
             if git diff --quiet "$commit" HEAD -- . ':!plan' && [ "$(gh api "$runs&head_sha=$commit" --jq .total_count)" -gt 0 ]; then
@@ -79,6 +95,8 @@ jobs:
     env:
       NIHILO_CLANG: clang-18
       NIHILO_PYTHON: ${{ github.workspace }}/.venv/bin/python
+      # One for all tests of a machine: with one each they compile the same simulator hundreds of times.
+      NIHILO_COMPILED: /home/runner/kept
     steps:
       - uses: actions/checkout@v6
       # The mirrors are slow at times, so what has come once is kept for a month.
@@ -114,12 +132,12 @@ jobs:
       # Large, and only some parts ask them. Branches go without: there it is one part that has
       # another name.
       - uses: actions/cache@v5
-        if: ${{ startsWith(matrix.part, 'simulator') || startsWith(matrix.part, 'program') || matrix.part == 'whole arm' }}
+        if: ${{ startsWith(matrix.part, 'simulator') || startsWith(matrix.part, 'program') || endsWith(matrix.part, 'whole arm') }}
         with:
           path: ~/lerobot
           key: lerobot-${{ hashFiles('tools/lerobot.txt') }}
       - name: LeRobot for the bus servo and the arm
-        if: ${{ startsWith(matrix.part, 'simulator') || startsWith(matrix.part, 'program') || matrix.part == 'whole arm' }}
+        if: ${{ startsWith(matrix.part, 'simulator') || startsWith(matrix.part, 'program') || endsWith(matrix.part, 'whole arm') }}
         run: |
           python3 -m venv .venv-lerobot
           .venv-lerobot/bin/pip install --cache-dir ~/lerobot -r tools/lerobot.txt
@@ -197,15 +215,30 @@ jobs:
         with:
           path: ~/.cargo/registry
           key: cargo-${{ hashFiles('Cargo.lock') }}
+      # By the newest run that this part had, also one that failed; see .github/kept.py.
+      - uses: actions/cache/restore@v5
+        if: ${{ github.event_name != 'schedule' }}
+        with:
+          path: /home/runner/kept
+          key: kept-${{ matrix.kept }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: kept-${{ matrix.kept }}-
+      - run: python3 .github/kept.py begin "$NIHILO_COMPILED"
       # The log keeps everything, the page what is worth reading: not what passing tests say.
       - name: Tests
         shell: bash
         run: |
           (${{ matrix.run }}) 2>&1 | tee tests.log |
             awk '/^successes:$/ { quiet = 1 } /^(failures:$|test result:)/ { quiet = 0 } !quiet { print; fflush() }'
+      - if: ${{ !cancelled() }}
+        run: python3 .github/kept.py end "$NIHILO_COMPILED"
+      - uses: actions/cache/save@v5
+        if: ${{ !cancelled() }}
+        with:
+          path: /home/runner/kept
+          key: kept-${{ matrix.kept }}-${{ github.run_id }}-${{ github.run_attempt }}
       # The tests have checked every example where it lies, and `check` writes a lock file that is old anew.
       - name: The lock files of the examples fit the packages
-        if: ${{ !cancelled() && matrix.part == 'hard boards, examples' }}
+        if: ${{ !cancelled() && startsWith(matrix.part, 'hard boards, examples') }}
         run: |
           git diff --exit-code --stat -- examples || {
             echo "::error::a package has changed below these examples: run nihilo check in each and commit nihilo.lock"

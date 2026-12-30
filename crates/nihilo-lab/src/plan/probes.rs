@@ -21,7 +21,11 @@ struct Place {
 
 /// All places of a board.
 #[derive(Default)]
-pub struct Places(Vec<Place>);
+pub struct Places {
+    all: Vec<Place>,
+    /// The source wants the contacts on the component side.
+    rather_above: bool,
+}
 
 impl Places {
     /// Test points, bare copper, and round plated holes from the side the part does not cover.
@@ -49,7 +53,7 @@ impl Places {
             let blocked = obstacle(d, l, &Probe { name: "the contact".into(), net, at_mm, from_below: below });
             all.push(Place { net, at_mm, below, test_point: true, lead_mm: 0.0, blocked });
         }
-        Places(all)
+        Places { all, rather_above: touches_top(d) }
     }
 
     /// Closes those with which no jig can be made, although nothing stands beside them: two walls meet there, or a plug passes. The
@@ -61,7 +65,7 @@ impl Places {
         let mut why = refused(probes.clone());
         while !why.is_empty() {
             let spared = |p: &Probe| {
-                let mut open = self.0.iter().filter(|o| o.net == p.net && o.blocked.is_none());
+                let mut open = self.all.iter().filter(|o| o.net == p.net && o.blocked.is_none());
                 !first.contains(&p.net) || open.nth(1).is_some()
             };
             // The one without which least is wrong.
@@ -69,7 +73,9 @@ impl Places {
             let trials = (0..probes.len()).filter(|k| spared(&probes[*k])).map(|k| (refused(without(k)).len(), k));
             let Some((_, k)) = trials.min().filter(|(left, _)| *left < why.len()) else { return };
             let (bad, text) = (&probes[k], why[0].message.clone());
-            let Some(place) = self.0.iter_mut().find(|o| (o.net, o.at_mm, o.below) == (bad.net, bad.at_mm, bad.from_below)) else { return };
+            let Some(place) = self.all.iter_mut().find(|o| (o.net, o.at_mm, o.below) == (bad.net, bad.at_mm, bad.from_below)) else {
+                return;
+            };
             place.blocked = Some((format!("with it no jig can be made: {text}"), "move its test point".into()));
             probes = self::probes(self, nets, first);
             why = refused(probes.clone());
@@ -83,10 +89,10 @@ fn refused(d: &Design, l: &Layout, probes: Vec<Probe>) -> Vec<Diag> {
 }
 
 /// One contact for each net that has a place for it, in the order of `nets`. All
-/// stand on one side if they can: below, unless only the upper side reaches
-/// them all. Where two are in each other's way the one named earlier in `first` wins.
+/// stand on one side if they can: on the one that the source says, unless only the other
+/// reaches them all. Where two are in each other's way the one named earlier in `first` wins.
 pub fn probes(all: &Places, nets: &[NetId], first: &[NetId]) -> Vec<Probe> {
-    let places: Vec<&Place> = all.0.iter().filter(|p| p.blocked.is_none()).collect();
+    let places: Vec<&Place> = all.all.iter().filter(|p| p.blocked.is_none()).collect();
     let from = |sides: &[bool]| {
         let mut chosen: Vec<Place> = Vec::new();
         let mut order: Vec<NetId> = nets.to_vec();
@@ -103,7 +109,8 @@ pub fn probes(all: &Places, nets: &[NetId], first: &[NetId]) -> Vec<Probe> {
         }
         chosen
     };
-    let plans = [from(&[true]), from(&[false]), from(&[true, false])];
+    let side = !all.rather_above;
+    let plans = [from(&[side]), from(&[!side]), from(&[side, !side])];
     let most = plans.iter().map(Vec::len).max().unwrap_or(0);
     let Some(chosen) = plans.into_iter().find(|c| c.len() == most) else { return Vec::new() };
     let of = |net: &NetId| chosen.iter().find(|p| p.net == *net);
@@ -114,7 +121,7 @@ pub fn probes(all: &Places, nets: &[NetId], first: &[NetId]) -> Vec<Probe> {
 /// Nets that have a place for a contact, ground first, then supplies. For those where
 /// something is in the way everywhere, the others are what that is and what would help.
 pub fn reachable(d: &Design, all: &Places) -> (Vec<NetId>, Vec<(NetId, String, String)>) {
-    let of = |net: NetId| all.0.iter().filter(move |p| p.net == net);
+    let of = |net: NetId| all.all.iter().filter(move |p| p.net == net);
     let mut nets: Vec<NetId> = (0..d.nets.len()).filter(|n| of(*n).next().is_some()).collect();
     nets.sort_by_key(|n| (d.nets[*n].kind as usize, *n));
     let (open, closed): (Vec<NetId>, Vec<NetId>) = nets.into_iter().partition(|n| of(*n).any(|p| p.blocked.is_none()));
@@ -138,19 +145,37 @@ pub fn some(d: &Design, l: &Layout, all: &Places, nets: &[NetId], used: &[NetId]
 /// A jig that touches the board from above and from below is dearer and slower to
 /// load. Often one test point is the only reason.
 pub fn both_sides(d: &Design, l: &Layout, probes: &[Probe]) -> Option<Diag> {
-    let above: Vec<&Probe> = probes.iter().filter(|p| !p.from_below).collect();
-    if above.is_empty() || above.len() == probes.len() {
+    let wrong = touches_top(d);
+    let others: Vec<&Probe> = probes.iter().filter(|p| p.from_below == wrong).collect();
+    if others.is_empty() || others.len() == probes.len() {
         return None;
     }
-    let names: Vec<&str> = above.iter().map(|p| d.nets[p.net].name.as_str()).collect();
-    let on_top = |r: &PinRef| d.def(r.part).class == PartClass::TestPoint && l.placement(r.part).is_some_and(|p| p.face == Face::Top);
-    let point = above.iter().find_map(|p| d.pins_on(p.net).map(|(r, _)| r).find(on_top)).map(|r| &d.parts[r.part].path);
+    let names: Vec<&str> = others.iter().map(|p| d.nets[p.net].name.as_str()).collect();
+    let face = if wrong { Face::Bottom } else { Face::Top };
+    let is_there = |r: &PinRef| d.def(r.part).class == PartClass::TestPoint && l.placement(r.part).is_some_and(|p| p.face == face);
+    let point = others.iter().find_map(|p| d.pins_on(p.net).map(|(r, _)| r).find(is_there)).map(|r| &d.parts[r.part].path);
     let help = match point {
+        Some(path) if wrong => format!("without `bottom` {path} stands on the component side, where the others are"),
         Some(path) => format!("`place {path} bottom` puts the test point on the solder side, where the others are"),
-        None => "a test point for it on the solder side (`tp: TestPoint` and `place tp bottom`) brings all contacts to one side".into(),
+        None => format!("a test point for it on the {} brings all contacts to one side", own_point(d, "tp.P -- NET")),
     };
-    let text = format!("the jig has to touch the board from both sides: only the component side offers a contact on {}", names.join(", "));
+    let only = if wrong { "solder" } else { "component" };
+    let text = format!("the jig has to touch the board from both sides: only the {only} side offers a contact on {}", names.join(", "));
     Some(Diag::note("Q009", text).help(help))
+}
+
+/// Whether the source wants the contacts on the component side.
+fn touches_top(d: &Design) -> bool {
+    d.board.spots == Some(Face::Top)
+}
+
+/// The side that the jig touches, and in brackets what puts a test point there.
+pub fn own_point(d: &Design, wired: &str) -> String {
+    if touches_top(d) {
+        format!("component side (`tp: TestPoint` and `{wired}`)")
+    } else {
+        format!("solder side (`tp: TestPoint`, `{wired}` and `place tp bottom`)")
+    }
 }
 
 fn distance(a: (f64, f64), b: (f64, f64)) -> f64 {
@@ -289,6 +314,27 @@ mod tests {
         let note = of(Face::Top, Face::Top).unwrap();
         assert!(note.code == "Q009" && note.message.ends_with("a contact on B"), "{note:?}");
         assert!(note.help.unwrap().starts_with("`place tpb bottom`"));
+    }
+
+    /// The header shows its pins below, and only a test point above gets to B.
+    #[test]
+    fn contacts_stand_on_the_side_that_the_source_says() {
+        let of = |spots: Option<Face>, plug: Face| {
+            let (mut d, l) = board(plug, (20.0, 5.0), (30.0, 5.0), Face::Top);
+            d.board.spots = spots;
+            let all = Places::of(&d, &l);
+            let probes = probes(&all, &reachable(&d, &all).0, &[]);
+            let above: Vec<&str> = probes.iter().filter(|p| !p.from_below).map(|p| d.nets[p.net].name.as_str()).collect();
+            (above.join(" "), both_sides(&d, &l, &probes).map(|n| (n.message, n.help.unwrap())))
+        };
+        // A has a contact on either side, and is touched where the source wants it.
+        assert_eq!(of(None, Face::Top).0, "B");
+        let (above, note) = of(Some(Face::Top), Face::Top);
+        assert_eq!(above, "A B");
+        let (what, help) = note.unwrap();
+        assert!(what.ends_with("only the solder side offers a contact on GND, V"), "{what}");
+        assert_eq!(help, "a test point for it on the component side (`tp: TestPoint` and `tp.P -- NET`) brings all contacts to one side");
+        assert_eq!(of(Some(Face::Top), Face::Bottom), ("GND V A B".into(), None));
     }
 
     #[test]

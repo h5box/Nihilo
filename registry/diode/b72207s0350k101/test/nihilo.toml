@@ -1,0 +1,4 @@
+[device]
+name = "b72207s0350k101-test"
+version = "0.1.0"
+hardware = "main.nhl"

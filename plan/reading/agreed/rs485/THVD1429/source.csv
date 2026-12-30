@@ -1,7 +1,7 @@
 part,item,value,case,ambient,packing,differs,page
 all,maker,Texas Instruments,-,-,-,-,1
 all,title,THVD14x9 3.3-V to 5-V RS-485 transceivers with surge protection,-,-,-,-,1
-all,document,?,-,-,-,-,1
+all,document,SLLSF32C,-,-,-,-,1
 all,revision,C,-,-,-,-,1
 all,date,MARCH 2019,-,-,-,-,1
 all,address,https://www.ti.com/lit/ds/symlink/thvd1429.pdf,-,-,-,-,-

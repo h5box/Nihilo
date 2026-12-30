@@ -9,8 +9,9 @@ part Lm386 {
     // between 1 and 8 it amplifies 20 times, with 10 uF there 200 times, with a resistor in
     // series something between. The input without a signal goes to ground.
     pin 1 GAIN1 analog
-    pin 2 INN analog absolute -0.4V..0.4V
-    pin 3 INP analog absolute -0.4V..0.4V
+    // 200 times 5 uV are the least that anybody hears of a loudspeaker: an estimate.
+    pin 2 INN analog resolution 5uV absolute -0.4V..0.4V
+    pin 3 INP analog resolution 5uV absolute -0.4V..0.4V
     pin 4 GND ground
     // Rests at half the supply: the loudspeaker needs a capacitor in front, 250 uF for low tones,
     // and the pin 47 nF with 10 ohm in series to ground.

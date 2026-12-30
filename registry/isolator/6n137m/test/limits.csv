@@ -1,0 +1,20 @@
+# onsemi, HCPL2631M/D, revision 3, October, 2024
+part,what,pin,low,high,page
+6N137SM,max,A,,50mA,4
+6N137SM,max,VO,,25mA,4
+6N137SM,absolute,VO,,7.0V,4
+6N137SM,absolute,VE,,5.5V,4
+6N137SM,over-supply,VE,,0.5V,4
+6N137SM,absolute,VCC,,7.0V,4
+6N137SM,operating,VCC,4.5V,5.5V,4
+6N137SM,junction,,-40C,125C,4
+6N137SM,ambient,,-40C,85C,4
+6N137SDM,max,A,,50mA,4
+6N137SDM,max,VO,,25mA,4
+6N137SDM,absolute,VO,,7.0V,4
+6N137SDM,absolute,VE,,5.5V,4
+6N137SDM,over-supply,VE,,0.5V,4
+6N137SDM,absolute,VCC,,7.0V,4
+6N137SDM,operating,VCC,4.5V,5.5V,4
+6N137SDM,junction,,-40C,125C,4
+6N137SDM,ambient,,-40C,85C,4

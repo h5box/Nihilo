@@ -1,0 +1,4 @@
+# Vishay, 30100, 20-Nov-2026
+part,what,pin,low,high,page
+Wsl2512,watts,,,1.0W,1
+Wsl2512,ambient,,-65C,170C,2

@@ -1,0 +1,18 @@
+# Texas Instruments, SBVS121E, revision E, MAY 2015
+part,what,pin,low,high,page
+Tps7a49,absolute,EN,-0.3V,36V,5
+Tps7a49,over-supply,EN,,0.3V,5
+Tps7a49,absolute,OUT,-0.3V,33V,5
+Tps7a49,over-supply,OUT,,0.3V,5
+Tps7a49,absolute,FB,-0.3V,2V,5
+Tps7a49,over-supply,FB,,0.3V,5
+Tps7a49,absolute,NR_SS,-0.3V,2V,5
+Tps7a49,over-supply,NR_SS,,0.3V,5
+Tps7a49,absolute,IN,-0.3V,36V,5
+Tps7a49,operating,IN,3V,35V,5
+Tps7a49,amps,,,150mA,5
+Tps7a49,theta-ja,,,63.4C/W,6
+Tps7a49,junction,,-40C,125C,5
+Tps7a49,ambient,,-40C,125C,24
+Tps7a49,esd-hbm,,,1500V,5
+Tps7a49,watts,,,,-

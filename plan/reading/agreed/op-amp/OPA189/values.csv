@@ -27,10 +27,8 @@ all,junction_most,-,-,150C,-,7
 all,shutdown_temperature,-,-,-,-,-
 all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,-,-,-,-
-OPA189IDBVR,counts_from,-,?,-,pin=+IN,7
-OPA189IDBVR,counts_from,-,?,-,pin=-IN,7
-OPA189IDBVR,counts_from,-,?,-,pin=IN+,7
-OPA189IDBVR,counts_from,-,?,-,pin=IN-,7
+OPA189IDBVR,counts_from,-,V+,-,pin=IN+,7
+OPA189IDBVR,counts_from,-,V+,-,pin=IN-,7
 all,counts_from,-,?,-,pin=IN- A,7
 all,counts_from,-,?,-,pin=IN+ A,7
 all,counts_from,-,?,-,pin=IN+ B,7

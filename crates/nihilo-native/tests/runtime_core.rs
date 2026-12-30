@@ -226,7 +226,7 @@ fn a_chip_that_talks() {
         s.begin(&d, &sc, &RunOptions::default()).unwrap();
         stops.iter().for_each(|t| s.run_until(*t as f64 * 1e-12).unwrap());
         s.run_until(sc.duration).unwrap();
-        (s.finish().unwrap().checks, s.snapshot().unwrap().bytes().to_vec(), s.seen().unwrap(), s.report().unwrap())
+        (s.finish().unwrap().checks, s.snapshot().unwrap().bytes().unwrap().to_vec(), s.seen().unwrap(), s.report().unwrap())
     };
     let whole = run(&[]);
     assert!((whole.0[0].at.unwrap() - spoken(2) as f64 * 1e-12).abs() < 1e-13, "{:?}", whole.0);

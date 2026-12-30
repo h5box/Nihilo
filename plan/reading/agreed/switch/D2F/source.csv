@@ -11,4 +11,4 @@ all,number,D2F-01L,D2F-L-PCB,-40C..85C,-,-,2
 all,number,D2F-L,D2F-L-PCB,-40C..85C,-,amps=2A,2
 all,number,D2F-FL,D2F-L-PCB,-40C..85C,-,amps=0.5A force=0.25N,2
 all,number,D2F-01FL,D2F-L-PCB,-40C..85C,-,force=0.25N,2
-all,number,D2F-5L,D2F-L-PCB,-40C..85C,-,?,2
+all,number,D2F-5L,D2F-L-PCB,-40C..85C,-,amps=5A,2

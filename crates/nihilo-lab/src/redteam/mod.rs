@@ -29,7 +29,7 @@ mod whole;
 mod wrap;
 
 use crate::Watch;
-use crate::crew::Clock;
+use crate::crew::{Clock, UnderWay};
 use crate::kept::{self, Keep, Kept};
 use acts::there_and_back;
 pub(crate) use attack::TURNED;
@@ -91,6 +91,9 @@ pub fn redteam_kept(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w:
     if o.only.is_empty() {
         report.attacks.last_mut().into_iter().for_each(|a| a.findings.extend(mad::untried(d)));
     }
+    if names.is_empty() && o.only.iter().any(|x| x == mad::CATEGORY) {
+        report.nothing_of.push(mad::CATEGORY.into());
+    }
     report.host_seconds = started.elapsed().as_secs_f64();
     Ok(report)
 }
@@ -104,6 +107,7 @@ fn nothing() -> RedteamReport {
         judged_seconds: 0.0,
         passed_over: Vec::new(),
         at_work: Vec::new(),
+        nothing_of: Vec::new(),
     }
 }
 
@@ -116,7 +120,7 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch
     let wired = with_plugs(d, surface.feeds.iter().map(|f| f.pin));
     let image = build_with(p, &wired, &firmware)?;
     let bench = |nodes, chain| Bench::new(wired.clone(), image.clone(), nodes, chain, cancel);
-    let device = format!("{} {} {}", image.hash, kept::device(&kept::circuit(d)), o.seed);
+    let device = format!("{} {} {} {}", image.hash, kept::device(&kept::circuit(d)), o.seed, shelf(p, d));
     let wanted = Wanted { only: Some(&o.only), store: keep.store, device };
     let mut crew = Crew::gather(p, &wired, surface, &bench, &firmware, o.seed, w)?;
     // Whoever was interrupted goes on there, and one attack is one attack in every list.
@@ -142,7 +146,7 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch
     if early.len() > RECORDED || o.only.is_empty() && !early.is_empty() {
         crew = crew.ready(&bench, &early, w)?;
         w.say(crew.begins(&format!("{} attacks that are cheap and often deadly", early.len())));
-        let results = w.each(&early, |a| judged(&crew, None, a, false), news(early.len()))?;
+        let results = w.each_named("attacks", &early, |a| a.name.clone(), |a| judged(&crew, None, a, false), news(early.len()))?;
         for (a, r) in early.iter().zip(results) {
             done.insert(format!("{a:?}"), r?);
         }
@@ -150,7 +154,7 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch
     // A name that is wrong is told before anything long is played. Loads of other scenarios are not known yet.
     let names: Vec<String> = o.only.iter().filter(|o| !o.contains(" while ")).cloned().collect();
     let mut known = crew.facts.attacks();
-    known.push(wrap::attack());
+    known.push(wrap::attack(crew.scenario.duration));
     select(known, &names)?;
     if crew.is_asked_for_more(&o.only) {
         let whole = makes_devices(&o.only);
@@ -163,7 +167,7 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch
     }
     let mut attacks = crew.facts.attacks();
     let late = if crew.mute.is_none() { wrapped(p, d, &firmware, &crew.scenario)? } else { None };
-    attacks.extend(late.iter().map(|_| wrap::attack()));
+    attacks.extend(late.iter().map(|_| wrap::attack(crew.scenario.duration)));
     let attacks = select(attacks, &o.only)?;
     let late = late.filter(|_| attacks.iter().any(|a| a.cause == Cause::Clock));
     let judges = |name: &Option<String>| crew.plugged.iter().map(|(_, s)| &s.proof.scenario).find(|sc| name.as_ref() == Some(&sc.name));
@@ -174,7 +178,7 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch
     let mut crew = thread::scope(|s| {
         // That is another device, and neither has to wait for the other.
         let other = other.map(|(surface, scenarios)| {
-            let (firmware, wired) = (&firmware, rewired(&wired, surface.feeds.iter().map(|f| f.pin)));
+            let (firmware, wired) = (&firmware, rewired(&wired, &surface.feeds));
             s.spawn(move || {
                 let image = build_with(p, &wired, firmware)?;
                 let bench = |nodes, chain| Bench::new(wired.clone(), image.clone(), nodes, chain, cancel);
@@ -196,7 +200,13 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch
         let what = if left.len() < total { format!("{} more attacks", left.len()) } else { format!("{total} attacks") };
         w.say(crew.begins(&what));
     }
-    let results = w.each(&left, |i| judged(&crew, late.as_ref(), &attacks[*i], recorded), news(left.len()))?;
+    let results = w.each_named(
+        "attacks",
+        &left,
+        |i| attacks[*i].name.clone(),
+        |i| judged(&crew, late.as_ref(), &attacks[*i], recorded),
+        news(left.len()),
+    )?;
     let mut results: Vec<_> = left.into_iter().zip(results).collect();
     let known = attacks.iter().enumerate().filter_map(|(i, a)| Some((i, Ok(done.remove(&format!("{a:?}"))?))));
     results.extend(known);
@@ -209,6 +219,7 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch
         judged_seconds: if crew.mute.is_none() { crew.scenario.duration } else { 0.0 },
         passed_over: std::mem::take(&mut crew.passed_over),
         at_work: std::mem::take(&mut crew.facts.elsewhere),
+        nothing_of: nothing_of(&attacks, &o.only),
     };
     for (_, r) in results {
         let (result, seconds) = r?;
@@ -256,16 +267,16 @@ pub struct Listed {
 }
 
 /// What is told while so many attacks are made.
-fn news(total: usize) -> impl FnMut(usize, &Result<(AttackResult, f64), Diag>) -> Option<String> {
+fn news(total: usize) -> impl FnMut(usize, &Result<(AttackResult, f64), Diag>, &UnderWay) -> Option<String> {
     let mut clock = Clock::new(total);
-    move |done, r| {
+    move |done, r, under| {
         let (r, _) = r.as_ref().ok()?;
         // Whoever has to repair it need not wait for the end.
         if r.verdict > r.tolerated {
             let why = r.findings.iter().find(|f| f.is_error()).map_or(String::new(), |f| format!(": {} {}", f.code, f.message));
-            return Some(format!("{done}/{total} attacks{}, {} has failed{why}", clock.left(done), r.name));
+            return Some(format!("{done}/{total} attacks{}, {} has failed{why}", clock.left(done, under), r.name));
         }
-        clock.strikes(done, 20).then(|| format!("{done}/{total} attacks{}, last {}", clock.left(done), r.name))
+        clock.strikes(done, 20).then(|| format!("{done}/{total} attacks{}, last {}", clock.left(done, under), r.name))
     }
 }
 
@@ -310,6 +321,13 @@ fn turns(only: &[String], k: &Knob) -> bool {
 /// Whether whole devices of other pieces are among what is asked for.
 fn makes_devices(only: &[String]) -> bool {
     only.is_empty() || only.iter().any(|o| o.starts_with("tolerance"))
+}
+
+/// The kinds among what is asked for of which these attacks have none.
+fn nothing_of(all: &[Attack], only: &[String]) -> Vec<String> {
+    let is_kind = |o: &&String| *o == FIRST || CATEGORIES.contains(&o.as_str());
+    let has = |o: &str| all.iter().any(|a| a.category == o || o == FIRST && a.first);
+    only.iter().filter(is_kind).filter(|o| !has(o)).cloned().collect()
 }
 
 fn picked(mut all: Vec<Attack>, only: &[String]) -> Vec<Attack> {
@@ -711,7 +729,12 @@ impl<'a> Crew<'a> {
             return Ok(());
         }
         w.say("looking for the pieces that are to blame");
-        let found = w.each_of_few("the pieces to blame", &jobs, |(i, k)| self.enough(&attacks[*i], &results[*i].findings[*k]))?;
+        let found = w.each_of_few(
+            "the pieces to blame",
+            &jobs,
+            |(i, _)| attacks[*i].name.clone(),
+            |(i, k)| self.enough(&attacks[*i], &results[*i].findings[*k]),
+        )?;
         for ((i, k), moves) in jobs.into_iter().zip(found) {
             match moves {
                 Ok(Some(moves)) => explain::blamed(self.facts.d, &moves, &mut results[i].findings[k]),
@@ -938,10 +961,17 @@ fn silent(d: &Design) -> Scenario {
         chain: None,
         judge: false,
         seldom: None,
+        air: Vec::new(),
         steps: Vec::new(),
+        cuts: Vec::new(),
         expects: Vec::new(),
         origin: None,
     }
+}
+
+/// What of the registry a report reads that is not in the device: which parts there are to repair it with.
+pub fn shelf(p: &Project, d: &Design) -> String {
+    format!("{:?} {:?}", resistors(p, d), clamps(p))
 }
 
 /// Values of the resistors on stock, of the types the device already uses.

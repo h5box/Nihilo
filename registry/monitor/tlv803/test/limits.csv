@@ -1,5 +1,6 @@
 # TLV803, ZHCS187C (SBVS157), September 2015
 # The absolute limits are those of SBVS157E; until then they were 7 V, for no more than 1000 h. Junction is the operating range printed in the absolute maximum table; no ambient range is tabulated.
+# The model, held against the document again on 28 December 2026: 2.93 V and 40 mV, 200 ms, 9 to 20 uA, SBVS157E, page 6.
 part,what,pin,low,high,page
 Tlv803s,absolute,VDD,0V,6.5V,5
 Tlv803s,absolute,RESET,-0.3V,6.5V,5

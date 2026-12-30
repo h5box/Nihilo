@@ -1,0 +1,116 @@
+// Two transceivers on one bus, with controllers at 3.3 V.
+use passive
+use comms/tcan1051-q1
+use world/bench-supply
+use world/bench-touch
+use world/can-node
+
+device Tcan1051Test {
+    net V5 5V
+    net V3V3 3.3V
+    net GND ground
+    net CANH
+    net CANL
+    net TX1
+    net TX2
+    net QUIET
+    CANH -- end1: Res(120) -- CANL
+    CANH -- end2: Res(120) -- CANL
+    one: Tcan1051gvQ1
+    one.VCC -- V5
+    one.VIO -- V3V3
+    one.GND -- GND
+    one.S -- GND
+    one.CANH -- CANH
+    one.CANL -- CANL
+    one.TXD -- TX1
+    two: Tcan1051gvQ1
+    two.VCC -- V5
+    two.VIO -- V3V3
+    two.GND -- GND
+    two.S -- QUIET
+    two.CANH -- CANH
+    two.CANL -- CANL
+    two.TXD -- TX2
+    // Another one, with its wires apart from the bus.
+    alone: Tcan1051gvQ1
+    alone.VCC -- V5
+    alone.VIO -- V3V3
+    alone.GND -- GND
+    alone.S -- GND
+    alone.TXD -- V3V3
+    alone.RXD -- read: TestPoint
+    net HIGH
+    net LOW
+    alone.CANH -- HIGH
+    alone.CANL -- LOW
+    LOW -- held: Res(1k) -- GND
+    harness {
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+        s3: BenchSupply
+        s3.P -- V3V3
+        s3.N -- GND
+        quiet: BenchSupply
+        quiet.P -- QUIET
+        quiet.N -- GND
+        n1: CanController(1MHz, fast: 5MHz)
+        n1.GND -- GND
+        n1.TX -- TX1
+        n1.RX -- one.RXD
+        n2: CanController(1MHz, fast: 5MHz)
+        n2.GND -- GND
+        n2.TX -- TX2
+        n2.RX -- two.RXD
+        crash: Touch
+        crash.P -- TX1
+        crash.N -- GND
+        battery: Touch
+        battery.P -- HIGH
+        battery.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario both-ways for 6ms {
+    at 0s { set s5.volts 5V; set s3.volts 3.3V; set quiet.volts 0V }
+    at 1ms send n1 "101##1DEADBEEF\n"
+    at 3ms send n2 "102#42\n"
+    expect n2 "101##1DEADBEEF" by 1.2ms
+    expect n1 "102#42" by 3.2ms
+    expect n1 never "error"
+    expect n2 never "error"
+    // A bus at rest stands at half of its 5 V.
+    expect volts CANH 2.4V..2.6V from 0.3ms to 1ms
+    expect current one ..2mA from 0.3ms to 1ms
+}
+
+// S high: it hears, and says nothing.
+scenario silent for 6ms {
+    at 0s { set s5.volts 5V; set s3.volts 3.3V; set quiet.volts 3.3V }
+    at 1ms send n1 "101#41\n"
+    at 3ms send n2 "102#42\n"
+    expect n2 "101#41" by 1.2ms
+    expect n1 never "102#42"
+}
+
+// A program crashes with TXD low: after 2.5 ms the chip lets go of the bus.
+scenario stuck for 10ms {
+    at 0s { set s5.volts 5V; set s3.volts 3.3V; set quiet.volts 0V; set crash.volts 0V }
+    at 1ms set crash.touching 1
+    // Page 10: 2.75 V to 4.5 V and 0.5 V to 2.25 V. Page 9: 40 mA.
+    expect volts CANH 3.4V..3.9V from 1.1ms to 3ms
+    expect volts CANL 1.1V..1.6V from 1.1ms to 3ms
+    expect current one 38mA..42mA from 1.1ms to 3ms
+    expect fault one "TXD has been low"
+    expect volts CANH 2.4V..2.6V from 4ms
+}
+
+// 50 V on one wire while the other is held at ground: a TJA1051T/3 would be gone.
+scenario battery for 30ms {
+    at 0s { set s5.volts 5V; set s3.volts 3.3V; set quiet.volts 0V; set battery.volts 50V }
+    at 10ms set battery.touching 1
+    at 20ms set battery.touching 0
+    expect volts HIGH 49V..51V from 12ms to 19ms
+}

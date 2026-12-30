@@ -9,7 +9,7 @@ all,dominant_timeout,20ms,45ms,80ms,-,9
 all,receiver_delay,-,-,6us,-,9
 all,current_recessive,-,300uA,650uA,-,6
 all,current_dominant,-,1mA,5mA,-,6
-all,current_standby,-,?,?,-,6
+all,current_standby,-,1mA,2.1mA,-,6
 all,current_sleep,-,8uA,12uA,-,6
 all,input_high,2V,-,-,pin=TXD vcc=-,6
 all,input_high,2V,-,-,pin=EN vcc=-,7

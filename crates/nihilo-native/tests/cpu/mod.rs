@@ -145,18 +145,20 @@ fn memories(isa: &str, flash: (u32, u32), ram: (u32, u32)) -> McuInfo {
         startup: Vec::new(),
         linker_script: String::new(),
         ram_script: None,
+        rom_loader: None,
         native: false,
         uf2: None,
         include: String::new(),
         cflags: Vec::new(),
         program: None,
         programmer: None,
+        ram_program: None,
     }
 }
 
 /// What clang made in earlier runs of the tests is used again.
 pub fn cc() -> Cc {
-    Cc::new(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("cpu-cache")).unwrap()
+    Cc::shared(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("cpu-cache")).unwrap()
 }
 
 pub fn is_arm(isa: &str) -> bool {

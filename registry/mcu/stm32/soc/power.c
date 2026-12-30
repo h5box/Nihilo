@@ -109,6 +109,7 @@ static bool flash_empty(nh_part *p) {
 static void power_up(nh_part *p, chip *c) {
     for (uint32_t i = 0; i < RAM_BYTES; i++)
         c->ram[i] = (uint8_t)rubbish(i);
+    c->loaded = false;
     pads_find(p, c);
 #ifdef CHIP_IS_G0
     c->empty = flash_empty(p);
@@ -151,11 +152,26 @@ static void start_due(nh_part *p, chip *c, int n) {
                     "firmware until the supply comes anew (RM 2.5.4)");
         return;
     }
+    const nh_firmware *f = nh_firmware_of(p);
+    nh_cortex_chip from = arm;
+    if (f->loaded_size) {
+        if (c->loaded) {
+            nh_note(p, "the program that was loaded into the RAM is over with this reset: the chip starts what is in "
+                       "its flash, which nobody has told");
+            return;
+        }
+        /* A debugger has stopped the core at the end of the reset, put the program there and let it go, with the
+         * stack, the first address and VTOR as the vectors of the program say: `ram-program` of the package. The
+         * milliseconds that it takes for that are left out. */
+        memcpy(c->ram + (f->loaded_base - RAM_BASE), f->loaded, f->loaded_size);
+        from.vectors = f->loaded_base;
+        c->loaded = true;
+    }
     c->held = false;
     if (c->powered)
-        nh_cortex_reset(p, &arm, c, 0);
+        nh_cortex_reset(p, &from, c, 0);
     else
-        nh_cortex_power(p, &arm, c, 0);
+        nh_cortex_power(p, &from, c, 0);
     c->powered = true;
     supply_current(p, c);
 }

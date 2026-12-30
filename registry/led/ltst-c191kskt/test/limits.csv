@@ -1,0 +1,7 @@
+# Lite-On, DS22-2000-224, revision H, 09/05/2019
+part,what,pin,low,high,page
+LtstC191kskt,amps,,,30mA,3
+LtstC191kskt,volts,,,5V,3
+LtstC191kskt,peak-amps,,,80mA,3
+LtstC191kskt,ambient,,-55C,85C,3
+LtstC191kskt,watts,,,75mW,3

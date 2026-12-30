@@ -2,3 +2,4 @@
 pad,name,kind
 1,K,passive
 2,A,passive
+# The model, held against the document again on 28 December 2026: page 2: 0.31 V, 0.48 V and 0.75 V at 0.1, 1 and 3 A at 25 C, 180 pF at 0 V; the curve has 0.82 V at 3 A.

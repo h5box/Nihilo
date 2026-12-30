@@ -1,0 +1,4 @@
+# Murata, JENF243A-0006Z-01, 2021-02-18
+part,what,pin,low,high,page
+Blm31pg,amps,,,3500mA,1
+Blm31pg,ambient,,-55C,125C,1

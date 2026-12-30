@@ -52,6 +52,7 @@
 
 typedef enum {
     NH_CORTEX_M0PLUS, /* Armv6-M */
+    NH_CORTEX_M3,     /* Armv7-M, release r1p1 */
     NH_CORTEX_M4F,    /* Armv7E-M with single precision floating point */
     NH_CORTEX_M33,    /* Armv8-M Mainline with the same and DSP */
 } nh_cortex_kind;

@@ -4,15 +4,15 @@ import csv
 import math
 import os
 import re
-from case import behind, body, case_name, footprint, mm, narrowest
-from sheet import Missing, number, plain, si, split
+from case import CUT, STANDS, behind, body, case_name, footprint, mm, narrowest, wired
+from sheet import Missing, number, plain, si, split, standing
 
 COLOR = "#202020"
 # What the rules of a board ask for where nobody says otherwise, mm.
 CLEARANCE = 0.2
 # What a rating is called in the language and in limits.csv.
-RATINGS = "watts volts amps peak-amps surge gate base hot theta-ja theta-jb junction ambient esd-hbm esd-contact esd-bus standoff leaks wires".split()
-IN_LIMITS = [name for name in RATINGS if name not in ("theta-jb", "hot", "surge", "leaks", "wires")]
+RATINGS = "watts volts amps peak-amps surge gate base hot theta-ja theta-jb junction ambient charge-ambient esd-hbm esd-contact esd-bus standoff leaks wires".split()
+IN_LIMITS = [name for name in RATINGS if name not in ("theta-jb", "charge-ambient", "hot", "surge", "leaks", "wires")]
 
 
 def camel(name):
@@ -115,6 +115,9 @@ class Part:
 
     def to_board(self, *items):
         """`theta-jb` from the first of these items that the document has."""
+        if standing(self.product):
+            # What it has there leads to the tab, which is in the air.
+            return
         for item in items:
             line = (self.product.lines(item) or [None])[0]
             if line and (line.typical or line.most):
@@ -130,6 +133,11 @@ class Part:
         marked = next((pad for pad, name in ends if name == "K"), pads[0]) if self.cls in ("diode", "led") and len(ends) == 2 else pads[0]
         self.lands, self.land_notes = footprint(self.product, pads, marked)
         self.body = body(self.product)
+        if wired(self.product):
+            self.leads = min(self.product.size("leads_down"), CUT)
+        if standing(self.product):
+            self.at, self.leads = " at 0mm 0mm %s" % mm(STANDS), CUT
+            self.notes.append("It stands on its leads, and its tab has no heat sink: what theta-ja says is what it bears. That it stands %s mm above the board and its leads are cut %s mm below that are estimates." % (plain(STANDS), plain(CUT)))
         back = behind(self.product, pads)
         if back is not None:
             self.at = " at %s 0mm 0mm" % mm(back)
@@ -167,6 +175,10 @@ def source(part, shop):
     p, about = part.product, part.product.sheet.about
     row = shopping(shop, about["maker"], p.number)
     out = ['maker "%s"; mpn "%s"%s' % (about["maker"], p.number, '; lcsc "%s"' % row["lcsc"] if row.get("lcsc") else "")]
+    if "off-board" in part.extra:
+        if not row.get("supplier"):
+            raise Missing("in shop.csv who sells %s: it is ordered beside the board" % p.number)
+        out[0] += '; supplier "%s"' % row["supplier"]
     by_hand = part.leads and not row.get("cpl")
     if row.get("lcsc"):
         out.append("by-hand" if by_hand else "cpl " + (row.get("cpl") or usual(p)) + ("; basic" if row.get("basic") == "1" else ""))
@@ -194,7 +206,8 @@ def merge(parts, name, shop):
     """The lines of one part of the package, and its catalog if it has one."""
     first = parts[0]
     atoms = {key: [part.atoms[key] for part in parts] for key in first.atoms}
-    columns = {key: texts for key, texts in atoms.items() if len(set(texts)) > 1}
+    # In a part with a catalog each parameter is a column of it.
+    columns = {key: texts for key, texts in atoms.items() if len(set(texts)) > 1 or (len(parts) > 1 and key in first.always)}
     if len(parts) > 1 and not any(key in columns for key, _ in first.params) and any(line.startswith("param") for line in first.extra):
         # What a catalog is searched by comes first; here nothing but the order number tells its rows apart.
         first.params = [("version", "text")] + first.params
@@ -246,10 +259,17 @@ def merge(parts, name, shop):
         shapes.append(shape)
         for note in part.land_notes:
             lines += wrap(note)
-        lines += block('footprint "%s"' % case, part.lands + ([shape] if len(cases) > 1 else []))
+        # A cell lies in a holder, and has no copper of its own.
+        if part.lands:
+            lines += block('footprint "%s"' % case, part.lands + ([shape] if len(cases) > 1 else []))
     lines.append(shapes[0])
     lines += first.top
     return block("part " + name, lines), rows
+
+
+def cell(text):
+    """One of a CSV: some order numbers have a comma."""
+    return '"%s"' % text if "," in text else text
 
 
 def number_table(names, parts):
@@ -257,7 +277,7 @@ def number_table(names, parts):
     for name, group in names:
         for part in group:
             who = name if len(group) == 1 else part.product.number
-            out += ["%s,%s,%s,%s,%s,%s" % ((who,) + line) for line in part.limits]
+            out += ["%s,%s,%s,%s,%s,%s" % ((cell(who),) + line) for line in part.limits]
     return out
 
 
@@ -289,7 +309,7 @@ def write(parts, shop, title, bench):
         lines, rows = merge(group, name, shop)
         out += lines + [""]
         if rows:
-            files[name.lower() + ".csv"] = "\n".join(",".join('"%s"' % c if "," in c else c for c in row) for row in rows) + "\n"
+            files[name.lower() + ".csv"] = "\n".join(",".join(cell(c) for c in row) for row in rows) + "\n"
     for part in parts:
         files.update(part.files)
     files["package.nhl"] = "\n".join(out).rstrip() + "\n"

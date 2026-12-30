@@ -5,6 +5,7 @@
 # Lm74502 operating EN_UVLO: -60V to 60V, page 4
 # Lm74502 operating OV: -60V to 60V, page 4
 # Lm74502 operating SRC: -60V to 60V, page 4
+# The model, held against the document again on 28 December 2026: 300 uA into the capacitor of the pump, 60 uA into the gate, 0.4 ohm that shuts it, 6.5 V and 5.4 V of the pump, 75 us, 2 us, 0.6 us and 5 us, 45 uA and 0.9 uA, SNOSDE5A, pages 5 and 6.
 part,what,pin,low,high,page
 Lm74502,absolute,VS,-65V,65V,4
 Lm74502,absolute,EN_UVLO,-65V,65V,4

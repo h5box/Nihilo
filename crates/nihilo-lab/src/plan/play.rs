@@ -469,7 +469,7 @@ fn operator(
 fn watch(d: &Design, part: PartId, (from, to): (f64, f64)) -> Expectation {
     match d.def(part).class {
         // It counts what is there in the end; before, it may be drawing.
-        PartClass::Display => Expectation::Lit { part, range: ANY, by: None },
+        PartClass::Display => Expectation::Lit { part, range: ANY, from: 0.0, by: None },
         _ => Expectation::Amps { part, range: ANY, from, to },
     }
 }
@@ -638,6 +638,24 @@ mod tests {
         assert_eq!(b.step(&on), Reading::Done);
         let net = d.net_called("mcu.PD1").unwrap();
         assert_eq!(b.step(&TestAction::Flash { net, clock: None, image: String::new(), sha256: String::new() }), Reading::Done);
+    }
+
+    /// A supervisor keeps the supply from the chip until long after the board has its voltage, 0.12 s to 0.3 s by its datasheet. Nobody
+    /// who sees the chip come up sooner waits for that.
+    #[test]
+    fn the_tool_waits_for_a_supervisor() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/blind/busbar-thermometer");
+        let p = Project::load(&dir).unwrap();
+        let d = compile(&p).design.unwrap();
+        let f = nihilo_native::build_firmware(&p, &d).unwrap();
+        let good = Stand::new(&p, &d, None, &f).unwrap();
+        let mut b = Bench::new(&good, &good.design, Room::USUAL).unwrap();
+        let on = TestAction::Power { net: d.net_by_name("P24").unwrap(), volts: 24.0, limit_amps: 1.0 };
+        assert_eq!(b.step(&on), Reading::Done);
+        let began = b.now();
+        let net = d.net_called("mcu.PD1").unwrap();
+        assert_eq!(b.step(&TestAction::Flash { net, clock: None, image: String::new(), sha256: String::new() }), Reading::Done);
+        assert!((0.12..0.35).contains(&(b.now() - began)), "{}", b.now() - began);
     }
 
     /// The button switches the light on and off again. Every question is about what is

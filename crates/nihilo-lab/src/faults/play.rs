@@ -25,6 +25,99 @@ const BROKEN: f64 = 4.0;
 /// It rests when it moves by less than this share of its way to the limit in 10 s, or of the limit.
 const RESTS: f64 = 0.01;
 const RESTS_OF_ALL: f64 = 0.002;
+/// Seconds in which somebody waits for what is promised to come to rest.
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Stretch {
+    /// Lowest and highest of every promised quantity.
+    span: Vec<(Subject, (f64, f64))>,
+    /// Lowest, highest and mean of every net, in volts, and of every part that tells how warm it is.
+    nets: Vec<[f64; 3]>,
+    warm: Vec<[f64; 3]>,
+}
+
+impl Stretch {
+    fn add(&mut self, share: f64, n: &NodeReport) {
+        fn one(all: &mut Vec<[f64; 3]>, share: f64, now: impl Iterator<Item = [f64; 3]>) {
+            for (i, [low, high, mean]) in now.enumerate() {
+                match all.get_mut(i) {
+                    Some(x) => *x = [x[0].min(low), x[1].max(high), x[2] + share * mean],
+                    None => all.push([low, high, share * mean]),
+                }
+            }
+        }
+        one(&mut self.nets, share, n.nets.iter().map(|n| [n.min_volts, n.max_volts, n.avg_volts]));
+        one(&mut self.warm, share, n.warmth.iter().map(|w| [w.min_c, w.max_c, w.now_c]));
+    }
+
+    fn of(&self, s: &Subject) -> Option<(f64, f64)> {
+        self.span.iter().find(|x| x.0 == *s).map(|x| x.1)
+    }
+}
+
+/// How something comes to rest, one stretch after the other.
+pub type Creep = Vec<Stretch>;
+
+/// Whether nothing on the board goes another way than in the sound device: a capacitor that nobody fills any more, a part that grows too
+/// hot. What is promised may look the same until one of them is there. `ours` and `theirs` are the same two stretches. `ends`: the nets of
+/// which the loose ends in this image are a part as long as nobody cuts them.
+fn all_as_ever(ours: [&Stretch; 2], theirs: [&Stretch; 2], ends: &[NetId], window: f64) -> bool {
+    // By how much all three went the same way: what only blinks at another beat goes nowhere.
+    let went = |a: &[f64; 3], b: &[f64; 3], c: &[f64; 3], d: &[f64; 3]| {
+        let by = [0, 1, 2].map(|k| (b[k] - a[k]) - (d[k] - c[k]));
+        let one_way = by.iter().all(|x| *x > 0.0) || by.iter().all(|x| *x < 0.0);
+        if one_way { by.into_iter().map(f64::abs).fold(f64::INFINITY, f64::min) } else { 0.0 }
+    };
+    let still = |of: fn(&Stretch) -> &Vec<[f64; 3]>, ends: &[NetId], least: f64| {
+        let [a, b, c, d] = [ours[0], ours[1], theirs[0], theirs[1]].map(of);
+        let like = |i: usize, c: &[f64; 3], d: &[f64; 3]| {
+            let size = [&a[i], &b[i], c, d].into_iter().flatten().fold(least, |m, v| m.max(v.abs()));
+            went(&a[i], &b[i], c, d) * (10.0 / window) <= CREEPS * size
+        };
+        (0..b.len()).all(|i| match c.get(i).zip(d.get(i)) {
+            Some((c, d)) => like(i, c, d),
+            // The loose end of what may be cut is a net of its own, behind those of the sound device. It goes as the rest of its net does there, or
+            // stands still.
+            None => {
+                let whole = ends.get(i - c.len()).and_then(|net| c.get(*net).zip(d.get(*net)));
+                like(i, &b[i], &b[i]) || whole.is_some_and(|(c, d)| like(i, c, d))
+            }
+        })
+    };
+    still(|s| &s.nets, ends, 1.0) && still(|s| &s.warm, &[], 25.0)
+}
+
+/// That of a story, and of what follows when somebody does the act of a `when` behind it.
+pub type Creeps = Vec<(Phase, Creep)>;
+
+/// Of a quantity that has come nearer to its limit from one stretch to the next.
+#[derive(Clone, Copy, Debug)]
+struct Pace {
+    /// By how much.
+    change: f64,
+    /// How far it still has to go.
+    way: f64,
+    /// Seconds from the one to the other.
+    window: f64,
+    /// Of its limits, see [`scale`].
+    scale: f64,
+}
+
+impl Pace {
+    /// `sound`: by how much the sound device came nearer between the same two stretches, and by how much more until it came to rest.
+    fn rests(&self, sound: Option<(f64, f64)>) -> bool {
+        let slow = |change: f64, way: f64| change * (10.0 / self.window) <= RESTS * way.max(RESTS_OF_ALL / RESTS * self.scale);
+        if slow(self.change, self.way) {
+            return true;
+        }
+        // It creeps as it does when all is well. That alone proves nothing: a heater whose sensor is broken begins like one that is about to
+        // switch itself off. So it counts only where the limit is too far away to be reached before nobody waits any longer.
+        let far = self.change * (PATIENCE / self.window) < self.way;
+        far && sound.is_some_and(|(change, more)| more.max(0.0) < self.way && slow(self.change - change.max(0.0), self.way - more.max(0.0)))
+    }
+}
+
+/// A net or a part goes another way than in the sound device when it does so by more than this share of its voltage or temperature in 10 s.
+const CREEPS: f64 = 0.01;
 /// Behind the act of a `when`, and behind the end of a story, seconds at least.
 const TAIL: f64 = 2.0;
 /// A controller that restarts: held for so long, so often, seconds.
@@ -50,10 +143,10 @@ impl Story {
         for e in &mut sc.expects {
             let look = (end - 0.01).max(0.0);
             let same = match &e.check {
-                Expectation::Lit { part, range, by: None } => {
+                Expectation::Lit { part, range, by: None, .. } => {
                     Expectation::LitThroughout { part: *part, range: *range, from: look, to: end }
                 }
-                Expectation::Color { part, range, by: None } => {
+                Expectation::Color { part, range, by: None, .. } => {
                     Expectation::ColorThroughout { part: *part, range: *range, from: look, to: end }
                 }
                 _ => continue,
@@ -128,7 +221,7 @@ fn acts(sc: &Scenario, act: &Action) -> Vec<(f64, f64)> {
 
 /// Stretches of a run that are compared with the sound device each by itself: the story, and what
 /// follows after it when somebody does the act of a `when`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
 pub enum Phase {
     Story,
     Demand(usize),
@@ -171,6 +264,10 @@ pub struct Sound {
     pub nearest: BTreeMap<Subject, (f64, f64)>,
     /// Lines of a `when` that were not true while nobody had asked for them.
     pub before: BTreeSet<usize>,
+    /// How it came to rest behind each stretch, if somebody had the patience to see it.
+    pub creeps: BTreeMap<Phase, Creep>,
+    /// Of which nets the loose ends in this image are a part.
+    pub ends: Vec<NetId>,
 }
 
 /// What happens to the device.
@@ -237,6 +334,8 @@ struct Stage<'a, 'r, 's> {
     overload: Option<Beyond>,
     trace: Trace,
     records: bool,
+    /// While nothing is recorded.
+    stretch: Stretch,
 }
 
 /// A part that has to bear more than it can, which the sound device never asks of it.
@@ -307,6 +406,8 @@ impl Stage<'_, '_, '_> {
                 self.trace.ends.push(next);
                 self.trace.nets.push(n.nets.iter().map(|n| [n.min_volts, n.max_volts, n.avg_volts]).collect());
                 self.trace.lamps.push(self.p.senses.lamps.iter().map(|l| n.parts[*l].avg_amps.abs()).collect());
+            } else {
+                self.stretch.add(next - now, &n);
             }
             for (part, stimulus, value) in self.held.clone() {
                 if self.story.sc.steps.iter().any(|s| (s.at - next).abs() <= INSTANT) {
@@ -385,55 +486,59 @@ impl Stage<'_, '_, '_> {
         Ok(())
     }
 
-    /// Goes on until every promise is broken or its quantity rests.
-    fn patience(&mut self, asked: Option<(usize, f64)>, most: f64) -> Result<Option<Breach>, Diag> {
+    /// Goes on until every promise is broken or its quantity rests. What is still on its way then, and what was seen.
+    fn patience(&mut self, phase: Phase, asked: Option<(usize, f64)>, most: f64) -> Result<(Option<Breach>, Creep), Diag> {
         let start = self.now();
-        let mut before: Option<BTreeMap<Subject, (f64, f64)>> = None;
+        let mut seen: Creep = Vec::new();
         let mut window = 0.5;
         self.records = false;
         let begun = self.run.s.worked()?.0;
         let end = loop {
             self.watcher.span.clear();
             self.until(self.now() + window, asked)?;
-            let span = std::mem::take(&mut self.watcher.span);
-            let moving = before.as_ref().and_then(|b| self.moving(b, &span, window, asked));
-            let rests = before.is_some() && moving.is_none();
+            let mut stretch = std::mem::take(&mut self.stretch);
+            stretch.nets.iter_mut().chain(&mut stretch.warm).for_each(|x| x[2] /= window);
+            stretch.span = std::mem::take(&mut self.watcher.span).into_iter().collect();
+            seen.push(stretch);
+            let twice = seen.len() > 1;
+            let moving = twice.then(|| self.moving(&seen, window, phase, asked)).flatten();
+            let rests = twice && moving.is_none();
             let broken = !self.watcher.broken.is_empty();
             if rests || broken && self.now() - start >= WORSE.min(most) {
                 break None;
             }
-            let tired = before.is_some() && self.run.s.worked()?.0 - begun >= PATIENT_WORK;
+            let tired = twice && self.run.s.worked()?.0 - begun >= PATIENT_WORK;
             if tired || self.now() - start >= most - INSTANT {
                 break moving;
             }
             // Twice as long only once there was one to compare with.
-            window = if before.is_some() { f64::min(window * 2.0, 10.0) } else { window };
-            before = Some(span);
+            window = if twice { f64::min(window * 2.0, 10.0) } else { window };
         };
         self.records = true;
-        Ok(end)
+        Ok((end, seen))
     }
 
     /// The first promise whose quantity still comes nearer to its limit.
-    fn moving(
-        &self,
-        before: &BTreeMap<Subject, (f64, f64)>,
-        now: &BTreeMap<Subject, (f64, f64)>,
-        window: f64,
-        asked: Option<(usize, f64)>,
-    ) -> Option<Breach> {
-        for (s, (low, high)) in now {
+    fn moving(&self, seen: &Creep, window: f64, phase: Phase, asked: Option<(usize, f64)>) -> Option<Breach> {
+        let [.., before, now] = seen.as_slice() else { return None };
+        // The sound device in the same two stretches, and in its last.
+        let ends = self.sound.map_or(&[][..], |x| &x.ends);
+        let sound = self.sound.and_then(|x| x.creeps.get(&phase)).and_then(|c| {
+            let k = seen.len() - 1;
+            Some([c.get(k - 1)?, c.get(k)?, c.last()?])
+        });
+        let sound = sound.filter(|[a, b, _]| all_as_ever([before, now], [a, b], ends, window));
+        for (s, (low, high)) in &now.span {
             let line = &self.p.lines[s.0];
             if !self.holds(line, self.now(), asked) {
                 continue;
             }
-            let (Some((low0, high0)), range) = (before.get(s), line.promise.range) else { continue };
-            for (limit, seen, change) in [(range.max, *high, high - high0), (range.min, *low, low0 - low)] {
-                if !limit.is_finite() {
-                    continue;
-                }
-                let way = (limit - seen).abs().max(RESTS_OF_ALL / RESTS * scale(range));
-                if change * (10.0 / window) > RESTS * way {
+            let (Some((low0, high0)), range) = (before.of(s), line.promise.range) else { continue };
+            let theirs = sound.and_then(|[a, b, last]| Some([a.of(s)?, b.of(s)?, last.of(s)?]));
+            let up = theirs.map(|[a, b, last]| (b.1 - a.1, last.1 - b.1));
+            let down = theirs.map(|[a, b, last]| (a.0 - b.0, b.0 - last.0));
+            for (limit, seen, change, sound) in [(range.max, *high, high - high0, up), (range.min, *low, low0 - low, down)] {
+                if limit.is_finite() && !(Pace { change, way: (limit - seen).abs(), window, scale: scale(range) }).rests(sound) {
                     return Some(Breach { line: s.0, part: s.1, at: self.now(), seen, limit });
                 }
             }
@@ -471,6 +576,7 @@ impl<'a> Player<'a> {
             overload: None,
             trace: Trace::default(),
             records: true,
+            stretch: Stretch::default(),
         }
     }
 
@@ -525,7 +631,37 @@ impl<'a> Player<'a> {
                 None => bench.was_busy(if seconds > 0.0 { work / seconds } else { 0.0 }),
             }
             let broken = stage.watcher.broken.values().cloned().collect();
-            Ok((Sound { phases, overloads: stage.beyond, broken, nearest: stage.watcher.nearest, before: stage.watcher.before }, kept))
+            Ok((
+                Sound {
+                    phases,
+                    overloads: stage.beyond,
+                    broken,
+                    nearest: stage.watcher.nearest,
+                    before: stage.watcher.before,
+                    creeps: BTreeMap::new(),
+                    ends: Vec::new(),
+                },
+                kept,
+            ))
+        })
+    }
+
+    /// How the sound device comes to rest behind the end of a story, and behind each act that is done there. What does not is left out.
+    pub fn creeps(&'a self, bench: &Bench, story: &'a Story) -> Result<Creeps, Diag> {
+        bench.fresh(Fidelity::Fast, |run| {
+            run.s.begin(&bench.d, &story.sc, &self.options())?;
+            let mut stage = self.stage(run, story, 0.0, None);
+            stage.until(story.end, None)?;
+            let end = stage.run.s.snapshot()?;
+            let most = if self.lines.is_empty() { 0.0 } else { PATIENCE };
+            let mut out = vec![(Phase::Story, stage.patience(Phase::Story, None, most)?)];
+            for i in self.asked_after(story) {
+                stage.run.s.restore(&end)?;
+                stage.watcher.afresh();
+                let asked = self.asked(&mut stage, i)?;
+                out.push((Phase::Demand(i), stage.patience(Phase::Demand(i), Some(asked), PATIENCE)?));
+            }
+            Ok(out.into_iter().filter(|(_, (open, _))| open.is_none()).map(|(phase, (_, creep))| (phase, creep)).collect())
         })
     }
 
@@ -563,7 +699,7 @@ impl<'a> Player<'a> {
         let end = stage.run.s.snapshot()?;
         self.compare(stage, Phase::Story, sound, seen)?;
         let most = if self.lines.is_empty() { 0.0 } else { PATIENCE };
-        seen.open = stage.patience(None, most)?;
+        seen.open = stage.patience(Phase::Story, None, most)?.0;
         for i in self.asked_after(story) {
             if !stage.watcher.broken.is_empty() {
                 break;
@@ -573,7 +709,7 @@ impl<'a> Player<'a> {
             stage.trace = Trace::default();
             let asked = self.asked(stage, i)?;
             self.compare(stage, Phase::Demand(i), sound, seen)?;
-            let open = stage.patience(Some(asked), PATIENCE)?;
+            let open = stage.patience(Phase::Demand(i), Some(asked), PATIENCE)?.0;
             seen.open = seen.open.take().or(open);
         }
         seen.breach = stage.worst();
@@ -639,5 +775,27 @@ impl<'a> Player<'a> {
         });
         seen.failed = done.err();
         seen
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Pace;
+
+    #[test]
+    fn what_creeps_like_the_sound_one_rests() {
+        // A hundredth of the way in 10 s, and a little more.
+        let pace = |change| Pace { change, way: 2.0, window: 10.0, scale: 3.0 };
+        assert!(pace(0.0199).rests(None));
+        assert!(!pace(0.0201).rests(None));
+        // The sound one does the same, comes to rest somewhere before the limit, and the limit is more than 600 s away.
+        assert!(pace(0.028).rests(Some((0.028, 0.1))));
+        // It creeps away from what the sound one does, or that one stands still or goes back.
+        assert!(!pace(0.028).rests(Some((0.005, 0.1))));
+        assert!(!pace(0.028).rests(Some((-0.028, -0.1))));
+        // Where the sound one still went it would be beyond the limit.
+        assert!(!pace(0.028).rests(Some((0.028, 2.5))));
+        // A heater that does not know how warm it is: the first minutes are like those of the sound one, and it is there within 200 s.
+        assert!(!pace(0.1).rests(Some((0.1, 0.5))));
     }
 }

@@ -19,7 +19,7 @@ all,land_outer,-,-,-,-
 all,land_inner,-,-,-,-
 all,land_length,-,0.6mm,-,33
 all,land_width,-,0.24mm,-,33
-all,land_below_across,-,?,-,33
-all,land_below_along,-,?,-,33
+all,land_below_across,-,-,-,-
+all,land_below_along,-,-,-,-
 all,land_tab_width,-,-,-,-
 all,land_tab_length,-,-,-,-

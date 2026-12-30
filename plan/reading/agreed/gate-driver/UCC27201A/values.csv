@@ -46,9 +46,5 @@ all,shutdown_hysteresis,-,-,-,-,-
 all,counts_from,-,HB,-,pin=HO,5
 all,counts_from,-,HS,-,pin=HB,5
 all,counts_from,-,VDD,-,pin=LO,5
-all,input_rise,-,-,-,pin=HI vcc=12V,6
-all,input_rise,-,-,-,pin=LI vcc=12V,6
-all,input_fall,-,-,-,pin=HI vcc=12V,6
-all,input_fall,-,-,-,pin=LI vcc=12V,6
 UCC27201ADR,theta_jb,-,59.6C/W,-,-,5
 UCC27201ADR,theta_jc_bottom,-,-,-,-,-

@@ -258,6 +258,7 @@ bool turns(uint32_t address, uint32_t mask, uint32_t value, uint32_t us);
 #define TIM_MOE BIT(15)
 #define TIM_BK2E BIT(24)
 #define TIM_BK2P BIT(25)
+#define TIM_AF1(tim) ((tim) + 0x60)
 
 /* Switches the clock of a timer on and returns its address. */
 uint32_t timer_on(uint8_t timer);

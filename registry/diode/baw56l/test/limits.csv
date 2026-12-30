@@ -1,0 +1,16 @@
+# onsemi, BAW56LT1/D, revision 13, September, 2026
+part,what,pin,low,high,page
+BAW56LT1G,volts,,,70V,1
+BAW56LT1G,amps,,,200mA,1
+BAW56LT1G,theta-ja,,,556C/W,1
+BAW56LT1G,junction,,-55C,150C,1
+BAW56LT1G,ambient,,,,-
+BAW56LT1G,peak-amps,,,2.0A,1
+BAW56LT1G,watts,,,225mW,1
+BAW56LT3G,volts,,,70V,1
+BAW56LT3G,amps,,,200mA,1
+BAW56LT3G,theta-ja,,,556C/W,1
+BAW56LT3G,junction,,-55C,150C,1
+BAW56LT3G,ambient,,,,-
+BAW56LT3G,peak-amps,,,2.0A,1
+BAW56LT3G,watts,,,225mW,1

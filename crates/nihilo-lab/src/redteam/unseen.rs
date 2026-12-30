@@ -168,7 +168,7 @@ pub fn look(
             not_played,
         }))
     };
-    let found = w.each_of_few("what the world does", knobs, one)?.into_iter().collect::<Result<Vec<_>, _>>()?;
+    let found = w.each_of_few("what the world does", knobs, |k| k.name.clone(), one)?.into_iter().collect::<Result<Vec<_>, _>>()?;
     Ok(found.into_iter().flatten().collect())
 }
 

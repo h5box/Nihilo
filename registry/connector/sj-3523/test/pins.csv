@@ -1,0 +1,5 @@
+part,pad,name,kind
+Sj3523,1,sleeve,passive
+Sj3523,2,tip,passive
+Sj3523,3,ring,passive
+Sj3523,4,NC,no-connect

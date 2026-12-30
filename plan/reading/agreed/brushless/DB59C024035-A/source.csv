@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Nanotec,-,-,-,-,1
+all,title,BRUSHLESS DC MOTOR,-,-,-,-,1
+all,document,DB59C024035-A,-,-,-,-,1
+all,revision,3,-,-,-,-,1
+all,date,30.05.17,-,-,-,-,1
+all,address,https://www.nanotec.com/fileadmin/files/Datenblaetter/BLDC/DB59/DB59C/DB59C024035-A.pdf,-,-,-,-,-
+all,sha256,48cdfe546482553d0410293d6c405b40e866bb8270e65e502c22e7cb96520bf2,-,-,-,-,-
+all,pages,1,-,-,-,-,-
+all,number,DB59C024035-A,DB59C,-10C..50C,-,-,1

@@ -1,0 +1,12 @@
+part,pad,name,kind
+Sm02bGhsTbLfSn,1,P1,passive
+Sm02bGhsTbLfSn,2,P2,passive
+Sm02bGhsTbLfSn,M1,TAB1,no-connect
+Sm02bGhsTbLfSn,M2,TAB2,no-connect
+Sm05bGhsTbLfSn,1,P1,passive
+Sm05bGhsTbLfSn,2,P2,passive
+Sm05bGhsTbLfSn,M1,TAB1,no-connect
+Sm05bGhsTbLfSn,M2,TAB2,no-connect
+Sm05bGhsTbLfSn,3,P3,passive
+Sm05bGhsTbLfSn,4,P4,passive
+Sm05bGhsTbLfSn,5,P5,passive

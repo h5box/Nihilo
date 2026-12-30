@@ -1,0 +1,7 @@
+part,pad,name,kind
+Ts5a3157,1,NO,analog
+Ts5a3157,2,GND,ground
+Ts5a3157,3,NC,analog
+Ts5a3157,4,COM,analog
+Ts5a3157,5,VCC,power-in
+Ts5a3157,6,IN,input

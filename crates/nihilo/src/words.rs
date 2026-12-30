@@ -35,6 +35,9 @@ impl TryFrom<String> for Table {
     }
 }
 
+/// Of what has no translation so many are named.
+const NAMED: usize = 8;
+
 /// What is said, and in which words. It remembers what it was asked for.
 pub struct Words {
     pub lang: String,
@@ -84,6 +87,11 @@ impl Words {
         self.fill(&key, &names.iter().zip(&numbers).map(|(a, b)| (&**a, &**b)).collect::<Vec<_>>())
     }
 
+    /// Whether the table has this text; asking for it here is not asking for a translation.
+    pub fn knows(&self, english: &str) -> bool {
+        self.table.contains_key(english)
+    }
+
     /// This text as it stands, for a page.
     pub fn say(&self, english: &str) -> String {
         self.fill(english, &[])
@@ -115,19 +123,24 @@ impl Words {
     /// What stays English, or loses a number or a name on its way.
     pub fn missing(&self) -> Diags {
         let mut out = Diags::default();
-        let asked: Vec<String> = self.asked.borrow().iter().map(|a| a.0.clone()).collect();
+        let asked = self.asked.borrow();
         if self.file.is_empty() {
             return out;
         }
-        let some = |list: &[&String]| list.iter().take(3).map(|s| format!("\"{}\"", short(s))).collect::<Vec<_>>().join(", ");
-        let none: Vec<&String> = asked.iter().filter(|a| !self.table.contains_key(*a)).collect();
+        let some = |list: &[&(String, String)]| {
+            let one =
+                |(s, at): &&(String, String)| if at.is_empty() { format!("\"{}\"", short(s)) } else { format!("\"{}\" ({at})", short(s)) };
+            let told = list.iter().take(NAMED).map(one).collect::<Vec<_>>().join(", ");
+            if list.len() > NAMED { format!("{told} and {} more", list.len() - NAMED) } else { told }
+        };
+        let none: Vec<&(String, String)> = asked.iter().filter(|a| !self.table.contains_key(&a.0)).collect();
         if !none.is_empty() {
             let text =
                 format!("{} of the {} sentences and names have no translation in {}: {}", none.len(), asked.len(), self.file, some(&none));
             out.push(Diag::warning("M020", text).help("words.csv beside that page has all of them, with what is translated already"));
         }
-        let loses = |a: &&String| self.table.get(*a).is_some_and(|t| holes(a).iter().any(|h| !t.contains(h)));
-        let lost: Vec<&String> = asked.iter().filter(loses).collect();
+        let loses = |a: &&(String, String)| self.table.get(&a.0).is_some_and(|t| holes(&a.0).iter().any(|h| !t.contains(h)));
+        let lost: Vec<&(String, String)> = asked.iter().filter(loses).collect();
         if !lost.is_empty() {
             let text = format!("{} translations in {} leave out what stands in braces: {}", lost.len(), self.file, some(&lost));
             out.push(Diag::error("M020", text).help("numbers and names are put there: keep `{n}` and the like as they are"));
@@ -232,6 +245,12 @@ mod tests {
         assert!(said.0.len() == 1 && said.0[0].message.starts_with("1 of the 3 sentences and names have no translation"), "{said:#?}");
         assert!(!said.has_errors() && said.0[0].message.ends_with("\"Orange\""));
         assert_eq!(read(&w.csv()).unwrap().table, w.table);
+
+        // Each with where it is said, and none is dropped in silence.
+        w.at("link upper");
+        (1..=9).for_each(|n| drop(w.say(&format!("Part {}", ["a", "b", "c", "d", "e", "f", "g", "h", "i"][n - 1]))));
+        let text = &w.missing().0[0].message;
+        assert!(text.contains("\"Orange\", \"Part a\" (link upper)") && text.ends_with("\"Part g\" (link upper) and 2 more"), "{text}");
 
         let w = read("english,translation\n\"Turn in {n} screws, \"\"{size}\"\".\",拧入螺丝\nleft leg,左腿\nOrange,橙\n").unwrap();
         ask(&w);

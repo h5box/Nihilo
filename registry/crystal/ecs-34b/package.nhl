@@ -1,0 +1,35 @@
+package "1.0.0"
+brief "32.768 kHz, 12.5 pF, 3215-2"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: ECS Inc. International, revision Rev.2022.
+part Ecs34b {
+    class crystal
+    brief "ECS-.327-12.5-34B-TR, 32.768 kHz, 12.5 pF, 3215-2"
+    param hertz frequency 32.768kHz
+    pin 1 X1 passive
+    pin 2 X2 passive
+    through X1 X2
+    need load X1 X2 12.5pF
+    assumes "It does not swing here, but is the capacitance between its ends. Whether a chip starts it depends on its resistance: it has 70 kohm and bears 1 uW."
+    assumes "It may be off by 20 ppm at 25 C, 3 ppm more in the first year."
+    assumes "Away from 25 C it is slower by 0.034 ppm for each degree squared."
+    assumes "Read by one person only so far, where all else was read by two: parabola (page 1)."
+    model {
+        capacitor c0 X1 X2 farads 1.05pF
+    }
+    rating { ambient -40C..85C }
+    source {
+        maker "ECS Inc. International"; mpn "ECS-.327-12.5-34B-TR"; lcsc "C387600"
+        cpl 0deg guessed
+        price 0.477USD; price 0.3754USD from 10; price 0.3328USD from 30
+        price 0.2803USD from 100; price 0.2508USD from 500; price 0.2377USD from 1000
+        as-of "2026-10-18"; datasheet "https://www.ecsxtal.com/store/pdf/ecx-31b.pdf"
+    }
+    footprint "3215-2" {
+        dual 2 pitch 1mm span 2.5mm pad 1.1mm x 1.9mm rect
+        pin1 -2.3mm 0mm
+    }
+    body 3.2mm x 1.5mm x 0.9mm color "#c8c8cc"
+}

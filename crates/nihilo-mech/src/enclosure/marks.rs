@@ -2,12 +2,13 @@
 
 use super::{AIR_MM, Case, Reason, Trouble};
 use crate::Solid;
-use crate::device::{Block, meets, show, tenth};
+use crate::device::{Block, Item, meets, show, tenth};
 use crate::half::Half;
 use crate::print::{DISC_MM, STEP_MM, WALL_MM, thin};
 use nihilo_geom::exact::{self, Area, circle, polygon};
 use nihilo_geom::{Point, Rect, Shape, font, grow};
-use nihilo_ir::{CaseText, EnclosureSpec, Face, Magnet, Placement, Polygon};
+use nihilo_ir::math::Exact as _;
+use nihilo_ir::{BesidePart, CaseText, EnclosureSpec, Face, Magnet, Placement, Polygon};
 
 /// How deep words are cut: two layers, which the eye sees and the finger feels.
 const DEEP_MM: f64 = 2.0 * STEP_MM;
@@ -54,8 +55,64 @@ impl Case<'_> {
             self.magnet(&m);
         }
         for t in self.spec.texts.clone() {
-            self.text(&t);
+            if t.beside.is_none() {
+                self.text(&t);
+            }
         }
+        // Whoever says where something goes comes first.
+        for t in self.spec.texts.clone() {
+            if let Some(b) = t.beside
+                && let Some(t) = self.placed_beside(&t, b)
+            {
+                self.text(&t);
+            }
+        }
+    }
+
+    /// The words where they are closest to what the part shows, and every letter of them closer to it than to what another one does.
+    fn placed_beside(&mut self, t: &CaseText, b: BesidePart) -> Option<CaseText> {
+        const STEP_MM: f64 = 0.5;
+        /// Farther away nobody sees what they belong to. An estimate.
+        const FAR_MM: f64 = 12.0;
+        let path = &self.d.parts[b.part].path;
+        let Some(item) = self.items.iter().find(|i| i.part == b.part) else {
+            let message = format!("{} belongs to {path}, which is not on the board", called(t));
+            self.refuse(Some(b.part), message, "write `at` and a place instead of `beside`".into());
+            return None;
+        };
+        let shows = |i: &Item| {
+            let all = i.body.openings.iter().map(|o| i.opening_centre(o)).collect::<Vec<_>>();
+            if all.is_empty() { vec![(i.at.x_mm, i.at.y_mm)] } else { all }
+        };
+        let face = b.face.unwrap_or(item.at.face);
+        let centre = shows(item)[0];
+        let others: Vec<Point> =
+            self.items.iter().filter(|i| i.part != b.part && !i.body.openings.is_empty() && i.at.face == face).flat_map(shows).collect();
+        let r = Rect::around(font::strokes(&t.text).into_iter().flatten())?;
+        let side = STROKE_MM / 2.0 + WALL_MM;
+        let half = ((r.max.0 - r.min.0) * t.size_mm / 2.0 + side, (r.max.1 - r.min.1) * t.size_mm / 2.0 + side);
+        let middle = ((r.min.0 + r.max.0) / 2.0 * t.size_mm, (r.min.1 + r.max.1) / 2.0 * t.size_mm);
+        let frame = |x_mm: f64, y_mm: f64| Placement { part: b.part, x_mm, y_mm, rot_deg: t.rot_deg, face };
+        let whole = self.whole(face);
+        let gap = |a: Point, b: Point| (a.0 - b.0).hypot_(a.1 - b.1);
+        let steps = (0..=(FAR_MM / STEP_MM) as u32).map(|k| f64::from(k) * STEP_MM);
+        let ways = |by: f64| [(half.0 + by, 0.0), (-half.0 - by, 0.0), (0.0, half.1 + by), (0.0, -half.1 - by)];
+        let place = steps.flat_map(ways).find_map(|q| {
+            let c = frame(centre.0, centre.1).apply(q);
+            let corners = [(-half.0, -half.1), (half.0, -half.1), (half.0, half.1), (-half.0, half.1)].map(|p| frame(c.0, c.1).apply(p));
+            // The middles of the first and the last letter.
+            let ends = [-1.0, 1.0].map(|s| frame(c.0, c.1).apply((s * (half.0 - half.1).max(0.0), 0.0)));
+            let nearer = others.iter().all(|o| ends.iter().all(|p| gap(*o, *p) > gap(centre, *p)));
+            (nearer && exact::subtract(&[ring(&corners)], &whole).is_empty()).then_some(c)
+        });
+        let Some(c) = place else {
+            let message = format!("beside {path} there is no room for {} on the {}", called(t), self.half(face).solid.name);
+            let help = "make it smaller with `size`, turn it with `rot`, write `on` and the other half of the case, or `at` and a place";
+            self.refuse(Some(b.part), message, help.into());
+            return None;
+        };
+        let origin = frame(c.0, c.1).apply((-middle.0, -middle.1));
+        Some(CaseText { x_mm: origin.0, y_mm: origin.1, face, beside: None, ..t.clone() })
     }
 
     pub(super) fn half(&mut self, face: Face) -> &mut Half {
@@ -63,7 +120,7 @@ impl Case<'_> {
     }
 
     /// Where the plate is whole from its inside to its outside.
-    fn whole(&mut self, face: Face) -> Vec<Area> {
+    pub(super) fn whole(&mut self, face: Face) -> Vec<Area> {
         let half = self.half(face);
         let (low, high) = half.span(half.inside, half.outside);
         let layers = half.solid.layers().iter().filter(|l| l.from < high - 1e-6 && l.to > low + 1e-6);

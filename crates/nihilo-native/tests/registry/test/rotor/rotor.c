@@ -8,7 +8,7 @@
 static void power(nh_part *p, void *state, bool on) {
     (void)state, (void)on;
     nh_inertia(p, PIN_SHAFT, 1e-4);
-    nh_friction(p, PIN_SHAFT, 0.002, 0.002);
+    nh_friction(p, PIN_SHAFT, nh_param(p, PARAM_DRY), nh_param(p, PARAM_DRAG));
 }
 const nh_model rotor = {.name = "rotor", .power = power};
 #else

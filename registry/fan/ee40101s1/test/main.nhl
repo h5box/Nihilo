@@ -1,0 +1,36 @@
+// What it takes while it starts, at speed, at its lowest voltage, and while something holds it; how fast it says that it turns.
+use passive
+use world/bench-supply
+use fan/ee40101s1
+
+device Test {
+    net GND ground
+    net P1 12V
+    u1: Ee40101s1
+    u1.PLUS -- P1
+    u1.MINUS -- GND
+    harness {
+        p1: BenchSupply
+        p1.P -- P1
+        p1.N -- GND
+    }
+    board { test-points none }
+}
+
+// The nominal voltage, and then the lowest.
+scenario runs for 8s {
+    at 0s set p1.volts 12V
+    expect current p1 92.1mA..97.9mA from 0.1s to 0.2s
+    expect current p1 79.5mA..84.5mA from 3.5s to 4s
+    at 4s set p1.volts 4.5V
+    expect current p1 11.2mA..11.9mA from 7.5s to 8s
+}
+
+// Something holds the blades for a second.
+scenario held for 8s {
+    at 0s set p1.volts 12V
+    at 3s set u1.held 1
+    expect current p1 92.1mA..97.9mA from 3.1s to 4s
+    at 4s set u1.held 0
+    expect current p1 79.5mA..84.5mA from 7.5s to 8s
+}

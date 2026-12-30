@@ -79,7 +79,7 @@ fn error(c: &Compiled, code: &str) -> String {
 fn a_whole_block() {
     let text = r#"safety {
         volts VBUS -1V..16V
-        volts VBUS 4.8V.. within 50ms
+        volts VBUS 4.8V.. mean of 20ms within 50ms
         current pad ..2A
         temperature any ..150C
         temperature pad ..55C
@@ -91,10 +91,16 @@ fn a_whole_block() {
     }"#;
     let s = said(text);
     let texts: Vec<&str> = s.always.iter().map(|p| p.text.as_str()).collect();
-    let lines =
-        ["volts VBUS -1V..16V", "volts VBUS 4.8V.. within 50ms", "current pad ..2A", "temperature any ..150C", "temperature pad ..55C"];
+    let lines = [
+        "volts VBUS -1V..16V",
+        "volts VBUS 4.8V.. mean of 20ms within 50ms",
+        "current pad ..2A",
+        "temperature any ..150C",
+        "temperature pad ..55C",
+    ];
     assert_eq!(texts, lines);
     assert_eq!((s.always[1].within, s.always[1].range.min, s.always[3].what), (0.05, 4.8, Promised::AnyTemperature));
+    assert_eq!((s.always[0].mean_of, s.always[1].mean_of), (None, Some(0.02)));
     let [demand] = &s.demands[..] else { panic!("one demand") };
     assert_eq!(demand.text, "set supply.volts 0V");
     assert!(matches!(&demand.act, Action::Set { stimulus, value: 0.0, .. } if stimulus == "volts"));
@@ -113,6 +119,9 @@ fn what_makes_no_sense() {
         ("safety { when set supply.volts 0V { } }", "H001", "after this act"),
         ("safety { temperature rstop ..55C }", "H007", "nobody knows the temperature of `rstop`; give its package"),
         ("safety { volts VBUS 4V.. }", "E021", "within 50ms"),
+        ("safety { volts VBUS ..4V mean 20ms }", "E022", "`mean of 20ms`"),
+        ("safety { volts VBUS ..4V mean of 2s }", "E021", "a time from 1 ms to 1 s"),
+        ("safety { current rstop ..1A mean of 20ms }", "E021", ""),
         ("safety { volts VBUZ ..4V }", "E040", "did you mean `VBUS`?"),
         ("safety { volts VBUS ..4V from 1s }", "E021", ""),
         ("safety { volts VBUS ..6V; told by rstop }", "E021", "`rstop` tells nobody anything"),

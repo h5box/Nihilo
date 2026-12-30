@@ -1,0 +1,47 @@
+package "1.0.0"
+brief "Brushless with Hall sensors, 24 V, 0.265 A, 8 mNm, 22 mm across"
+
+use model/brushless
+
+// Written by tools/parts from the tables that were read from its datasheet: Nanotec, DB22M01, revision 4, 08.09.17.
+part Db22m01 {
+    class motor
+    brief "DB22M01, brushless with Hall sensors, 24 V, 0.265 A, 8 mNm, 22 mm across"
+    pin 6 U passive
+    pin 7 V passive
+    pin 8 W passive
+    pin 1 VHALL power-in draws 15mA operating 4.5V..5.5V
+    pin 2 H1 open-drain
+    pin 3 H2 open-drain
+    pin 4 H3 open-drain
+    pin 5 GND ground
+    pin 9 SHAFT passive
+    off-board
+    mass 70g
+    port phases PHASES { u U; v V; w W }
+    port shaft SHAFT { shaft SHAFT }
+    param pairs number 4
+    param inertia number 6.6e-08
+    param drag number 0.0004
+    param at-1 number -60
+    param at-2 number 60
+    param at-3 number 180
+    param works voltage 3.6V
+    assumes "The torque constant of the document, 0.0302 Nm/A, is taken for that of a direct current switched from wire to wire by the sensors."
+    assumes "Left out: heat, iron that saturates, teeth that hold the rotor, and which way round is positive seen from the shaft."
+    assumes "Its sensors want 5 V within a tenth: the document has no number."
+    assumes "How its sensors stand to the windings the document does not say: as in other motors of this maker is an estimate."
+    assumes "What it takes to turn it without a load, 5 % of its rated torque, is an estimate."
+    assumes "That its sensors are switches to ground, which need a resistor to a supply each, and together draw 15 mA, is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: free speed (page 1)."
+    model {
+        pmsm windings U V W ohms 11.5ohm henries 3.1mH kt 0.02739 poles 8
+    }
+    behavior "model/brushless/halls.c" { symbol brushless_model }
+    rating { volts 24V; amps 0.265A; peak-amps 0.795A; ambient -10C..50C }
+    source {
+        maker "Nanotec"; mpn "DB22M01"; supplier "Nanotec"
+        datasheet "https://www.nanotec.com/fileadmin/files/Datenblaetter/BLDC/DB22/DB22M01.pdf"
+    }
+    body 22mm x 22mm x 45mm color "#404040"
+}

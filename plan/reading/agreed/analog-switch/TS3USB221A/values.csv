@@ -1,0 +1,40 @@
+part,item,least,typical,most,condition,page
+all,switches,-,2x,-,-,12
+all,ways,-,2x,-,-,13
+all,common,-,D+/D-,-,-,3
+all,chooses,-,1D+ 1D-/2D+ 2D-,-,-,13
+all,enable_active,-,low,-,-,13
+all,on_ohms,-,3ohm,6ohm,vcc=2.3V..3V,5
+all,on_ohms_flat,-,1ohm,-,vcc=3V,5
+all,off_leakage,-,-,1uA,-,5
+all,off_capacitance,-,3.5pF,5pF,-,5
+all,on_capacitance,-,6pF,7.5pF,-,5
+all,on_time,-,-,30ns,vcc=2.97V..3.63V,6
+all,off_time,-,-,12ns,vcc=2.97V..3.63V,6
+all,break_time,-,-,-,-,-
+all,charge,-,-,-,-,-
+all,bandwidth,-,0.9GHz,-,-,6
+all,signal_low,?,?,-,-,4
+all,signal_high,-,-,-,-,-
+all,supply_current,-,-,30uA,-,5
+all,input_high,0.46xVCC,-,-,pin=S vcc=2.3V..2.7V,4
+all,input_high,0.46xVCC,-,-,pin=nOE vcc=2.3V..2.7V,4
+all,input_high,0.46xVCC,-,-,pin=S vcc=2.7V..3.6V,4
+all,input_high,0.46xVCC,-,-,pin=nOE vcc=2.7V..3.6V,4
+all,input_low,-,-,0.25xVCC,pin=S vcc=2.3V..2.7V,4
+all,input_low,-,-,0.25xVCC,pin=nOE vcc=2.3V..2.7V,4
+all,input_low,-,-,0.25xVCC,pin=S vcc=2.7V..3.6V,4
+all,input_low,-,-,0.25xVCC,pin=nOE vcc=2.7V..3.6V,4
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,-,-,-,-
+all,input_pull,-,-,-,-,-
+all,input_current,-,-,1uA,pin=S,5
+all,input_current,-,-,1uA,pin=nOE,5
+all,theta_jb,-,121.5C/W,-,-,5
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,-,-,-
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,-,-,-,-

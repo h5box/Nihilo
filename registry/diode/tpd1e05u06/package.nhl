@@ -1,0 +1,32 @@
+package "1.0.0"
+brief "5.5 V stand-off, clamps 1 A at 10 V, DPY"
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSBO7O, revision O, AUGUST
+// 2024.
+part Tpd1e05u06 {
+    class diode
+    brief "TPD1E05U06DPYR, 5.5 V stand-off, clamps 1 A at 10 V, DPY"
+    pin 1 K passive
+    pin 2 A passive
+    through K A
+    assumes "It begins at the highest breakdown voltage of the table, and goes through 10 V at 1 A."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The document has no forward voltage: 0.8 V at 10 mA are an estimate."
+    assumes "How steep it is forwards is an estimate; it goes through the voltage of the table."
+    model {
+        diode d A K is 8.7e-14A n 1.2 rs 1ohm cj 0.42pF bv 8.5V rbv 1.5ohm
+    }
+    rating { watts 0.17W; peak-amps 2.5A; theta-ja 697.3C/W; esd-hbm 4000V; esd-contact 12000V; standoff 5.5V }
+    source {
+        maker "Texas Instruments"; mpn "TPD1E05U06DPYR"; lcsc "C436349"
+        cpl 0deg guessed
+        price 0.0525USD; price 0.0415USD from 100; price 0.0359USD from 300
+        price 0.0318USD from 1000; price 0.0284USD from 5000; price 0.0268USD from 10000
+        as-of "2026-10-18"; datasheet "https://www.ti.com/lit/ds/symlink/tpd4e05u06.pdf"
+    }
+    footprint "DPY" {
+        dual 2 pitch 1mm span 0.7mm pad 0.3mm x 0.5mm rect
+        pin1 -1mm 0mm
+    }
+    body 1mm x 0.6mm x 0.45mm color "#202020"
+}

@@ -10,5 +10,8 @@ license = "Apache-2.0"
 requires-python = ">=3.10"
 dependencies = ["gymnasium>=1.0"]
 
+[project.optional-dependencies]
+live = ["websockets>=13"]
+
 [tool.setuptools]
 packages = ["nihilo_gym"]

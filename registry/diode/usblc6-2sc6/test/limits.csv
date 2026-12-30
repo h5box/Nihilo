@@ -10,3 +10,4 @@ Usblc6,ambient,,,,-
 Usblc6,esd-contact,,,15kV,2
 Usblc6,esd-hbm,,,25kV,2
 Usblc6,standoff,,,5.25V,2
+# The model, held against the document again on 28 December 2026: page 2: 17 V from a line to ground at 5 A, 6 V at least at 1 mA, 2.5 pF, below 1.1 V at 10 mA forwards.

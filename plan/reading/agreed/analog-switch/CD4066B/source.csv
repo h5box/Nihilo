@@ -1,0 +1,14 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,CD4066B CMOS Quad Bilateral Switch,-,-,-,-,1
+all,document,SCHS051,-,-,-,-,1
+all,revision,J,-,-,-,-,1
+all,date,NOVEMBER 1998 – REVISED AUGUST 2024,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/cd4066b.pdf,-,-,-,-,-
+all,sha256,fa9d767c96a509b8d2a25086fcc93d5ddae3b4e90e6a3f889089c788776520bd,-,-,-,-,-
+all,pages,35,-,-,-,-,-
+all,number,CD4066BM96,SOIC-14,-55C..125C,reel 2500,-,19
+all,number,CD4066BPWR,TSSOP-14,-55C..125C,reel 2000,-,19
+all,number,CD4066BM,SOIC-14,-55C..125C,-,-,19
+all,number,CD4066BMT,SOIC-14,-55C..125C,-,-,19
+all,number,CD4066BPW,TSSOP-14,-55C..125C,-,-,19

@@ -1,0 +1,4 @@
+# Omron, K132-E1-10, revision 10, 1216(0307)(O)
+part,what,pin,low,high,page
+G5rl,amps,,,16A,2
+G5rl,ambient,,-40C,85C,3

@@ -53,6 +53,8 @@ part Mj5208 {
     param ntc-ohms resistance 10k
     param ntc-beta number 3988
 
+    stimulus iron 0 0..200 instrument aside "how many K its iron and its windings are above the air at this moment, as after minutes of work; from there it goes on by itself"
+
     model {
         inductor lu U a henries henries
         resistor fu U a ohms iron-ohms

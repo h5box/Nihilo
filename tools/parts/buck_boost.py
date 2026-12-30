@@ -4,7 +4,7 @@ import math
 from case import case_name
 from package import Part, lockout, words
 from sheet import Missing, Product, plain, number, si
-from step_up import behind, bench, finish, ground, named, outputs, place, soft, steady, supplies, typical_of
+from step_up import ENABLES, behind, bench, finish, ground, named, outputs, place, soft, steady, supplies, typical_of
 
 GROUP = "power"
 TITLE = "Buck-boost converter"
@@ -12,7 +12,7 @@ TITLE = "Buck-boost converter"
 
 def build(sheet, row):
     p = Product(sheet, row)
-    pins = p.pins()
+    pins, called = p.called(p.pins(), EN=ENABLES, L1=("LX1",), L2=("LX2",))
     has = named(pins)
     for what in ("vin", "l1", "l2", "vout", "en"):
         if not has[what]:
@@ -33,6 +33,7 @@ def build(sheet, row):
         raise Missing("limits amps")
     part = Part(p, "regulator", "%s, buck-boost, %s%s, %s" % (p.number, words(amps), ", " + words(si(aim, "V")) if fixed else "", case_name(p)))
     part.uses = ["passive", "model/four-switch", "model/step-down", "model/buckboost"]
+    part.notes += called
     least_in, top_in, on = place(part, pins, has, (has["l1"], has["l2"]), fixed)
     supply = min(max(1.15 * least_in, 0.8 * aim), 0.95 * top_in)
     ripple = supply * (1 - supply / aim) / (henries * hertz) if supply < aim else 0

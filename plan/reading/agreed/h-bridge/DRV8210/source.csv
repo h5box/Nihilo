@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"DRV8210 11-V H-Bridge Motor Driver with PWM, PH/EN, and Half-Bridge Control Interfaces and Low-Power Sleep Mode",-,-,-,-,1
+all,document,SLVSFY8B,-,-,-,-,1
+all,revision,B,-,-,-,-,1
+all,date,AUGUST 2021,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/drv8210.pdf,-,-,-,-,-
+all,sha256,7901f2d74a41ae5d7f0c377f91cac7b368154cdd7c871d10ccbfdd24949fcd0d,-,-,-,-,-
+all,pages,51,-,-,-,-,-
+all,number,DRV8210DRLR,SOT-563,-40C..125C,reel 4000,-,40

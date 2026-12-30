@@ -1,0 +1,10 @@
+part,pad,name,kind
+Db22m01,6,U,passive
+Db22m01,7,V,passive
+Db22m01,8,W,passive
+Db22m01,1,VHALL,power-in
+Db22m01,2,H1,open-drain
+Db22m01,3,H2,open-drain
+Db22m01,4,H3,open-drain
+Db22m01,5,GND,ground
+Db22m01,9,SHAFT,passive

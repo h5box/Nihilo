@@ -306,8 +306,13 @@ fn switch(f: &Facts, id: PartId, e: &Element, a: NetId, b: NetId, out: &mut Diag
 /// nobody does.
 fn transistor(f: &Facts, id: PartId, e: &Element, [drain, gate, source]: [NetId; 3], out: &mut Diags) {
     floating_gate(f, id, gate, source, out);
-    // With a gate that is wired to a rail it is on by intention.
-    if !sources(f, gate, false, id, 1).iter().any(|p| p.pin.is_some()) {
+    // With a gate that is wired to a rail it is on by intention, and also behind the shunt in the minus of a battery: an output
+    // that is held there by a larger resistor does not lift it.
+    let ways = sources(f, gate, false, id, 1);
+    let ohms = |ways: &mut dyn Iterator<Item = &Path>| ways.map(|p| p.ohms).fold(f64::INFINITY, f64::min);
+    let driven = ohms(&mut ways.iter().filter(|p| p.pin.is_some()));
+    let held = ohms(&mut ways.iter().filter(|p| p.pin.is_none() && p.switch.is_none() && p.transistors == 0));
+    if driven.is_infinite() || driven > held {
         return;
     }
     let (d, s) = (&f.d.nets[drain], &f.d.nets[source]);
@@ -605,6 +610,29 @@ pub struct Behind {
     takers: Vec<(String, f64)>,
 }
 
+/// Whether nothing takes a steady current from a net that is reached from another one: it leads to capacitors, straight or through
+/// more resistors, as what damps an input does.
+fn ends_at_capacitors(f: &Facts, net: NetId, from: NetId) -> bool {
+    let (mut nets, mut at) = (vec![from, net], 1);
+    while let Some(&net) = nets.get(at) {
+        at += 1;
+        for part in BTreeSet::from_iter(f.d.pins_on(net).map(|(r, _)| r.part)) {
+            let p = &f.d.parts[part];
+            let all = |kind| !p.elements.is_empty() && p.elements.iter().all(|e| e.kind == kind);
+            if all(ElementKind::Resistor) {
+                for to in p.pins.iter().flatten() {
+                    if !nets.contains(to) {
+                        nets.push(*to);
+                    }
+                }
+            } else if !all(ElementKind::Capacitor) {
+                return false;
+            }
+        }
+    }
+    true
+}
+
 pub fn behind(f: &Facts, id: PartId, input: NetId, output: NetId) -> Behind {
     if let Some(amps) = f.d.nets[output].class.amps {
         return Behind { amps, silent: Vec::new(), takers: Vec::new() };
@@ -660,8 +688,8 @@ pub fn behind(f: &Facts, id: PartId, input: NetId, output: NetId) -> Behind {
             if n == input || f.d.nets[n].kind == NetKind::Ground || nets.contains(&n) || !said.insert(n) {
                 continue;
             }
-            // What is said of a net holds for all that is behind it.
-            match f.d.nets[n].class.amps {
+            // What is said of a net holds for all that is behind it, but where only capacitors are it is said for the copper.
+            match f.d.nets[n].class.amps.filter(|_| !ends_at_capacitors(f, n, net)) {
                 Some(i) => takers.push((f.d.nets[n].name.clone(), i)),
                 None => nets.push(n),
             }

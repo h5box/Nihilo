@@ -260,8 +260,7 @@ fn c_and_rust_agree_to_the_bit() {
             ours.push([joint.step(&mut state, command, angle, speed, supply, 1e-3), state.warm]);
         }
         let main = "#include <stdio.h>\n#include \"nh_reduced.h\"\nextern const nh_reduced joint;\nint main(void) {\n    static nh_reduced_state s;\n    double c, a, v, u;\n    while (scanf(\"%lf %lf %lf %lf\", &c, &a, &v, &u) == 4) {\n        double t = nh_reduced_step(&joint, &s, c, a, v, u, 1e-3);\n        printf(\"%.17g %.17g\\n\", t, s.warm);\n    }\n    return 0;\n}\n";
-        let cache = std::env::var_os("NIHILO_CACHE").map_or(Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache"), PathBuf::from);
-        let cc = Cc::new(&cache).unwrap();
+        let cc = Cc::shared(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache")).unwrap();
         let mut files: Vec<(&str, String)> = REDUCED.iter().map(|(n, t)| (*n, t.to_string())).collect();
         files.extend([("main.c", main.to_string()), ("joint.c", joint.table("joint"))]);
         let at = cc.directory(files).unwrap();

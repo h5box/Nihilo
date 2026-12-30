@@ -46,9 +46,8 @@ def build(sheet, row):
     if light and light.typical or light and light.least:
         part.notes.append("It gives %s at %s; how bright it looks is not computed." % (words(light.typical or light.least), words(light.condition.get("if", "its rated current"))))
     part.draw([line[0] for line in part.table])
-    if not part.leads:
-        across, along, high = part.body
-        part.top = ["opening light %s x %s at 0mm 0mm %s" % (mm(max(across, along) + 0.4), mm(max(across, along) + 0.4), mm(high))]
+    across, along, high = part.body
+    part.top = ["opening light %s x %s at 0mm 0mm %s" % (mm(max(across, along) + 0.4), mm(max(across, along) + 0.4), mm(high))]
     part.told = dict(ends=[("A", "K")], amps=number(amps), volts=number(volts) if volts else None, lines=p.lines("forward"), names=names)
     return part
 

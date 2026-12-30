@@ -1,0 +1,86 @@
+package "1.0.0"
+brief "Step-down, 36 V, 1 A, 5 V, VQFN-HR-9"
+
+use model/converter
+use model/step-down
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SNVSBE0H, revision H, OCTOBER
+// 2020 - REVISED MARCH 2026.
+part Lmr43610Q1 {
+    class regulator
+    brief "LMR43610MSC5RPERQ1, step-down, 36 V, 1 A, 5 V, VQFN-HR-9"
+    pin 1 MODE_SYNC input vih 1.3V vil 928mV absolute -0.3V..5.5V required
+    pin 2 PGOOD open-drain absolute -0.3V..20V optional
+    pin 3 EN_UVLO input vih 1.3V vil 928mV absolute -0.3V..42V required
+    pin 4 VIN power-in operating 3.0V..36V absolute -0.3V..42V
+    pin 5 SW power-out required
+    pin 6 BOOT analog supply SW absolute -0.3V.. over-supply 5.5V required
+    pin 7 VCC power-out operating 4.5V..5.5V absolute -0.3V..5.5V
+    pin 8 FB analog absolute -0.3V..16V required
+    pin 9 GND ground
+    param feedback voltage 5V
+    param hertz frequency 2.2MHz
+    param gain number 40.5
+    param lag time 16.3us
+    param coil inductance 3.3uH
+    param most current 1.8A
+    param most_after current 1.1A
+    param least current 100mA
+    param rise time 3.5ms
+    param patience time 50us
+    param rest time 50ms
+    param shortest time 65ns
+    param widest number 0.98
+    param good_fall number 0.91
+    param good_rise number 0.93
+    param quiet current 1.6uA
+    param rest_amps current 250nA
+    param edge time 10ns
+    param charge number 4e-09
+    param high resistance 132mohm
+    param low resistance 75mohm
+    need decoupling VIN 4.7uF within 5mm
+    need decoupling BOOT to SW 100nF within 5mm
+    need decoupling VCC 1uF within 4mm
+    assumes "FB is what the document calls VOUT/FB."
+    assumes "The lowest voltage of SW is left out: the lower switch carries the current of the coil below ground between two pulses."
+    assumes "Left out: what MODE_SYNC changes; the levels named for it are those of EN_UVLO."
+    assumes "Nor is its highest here, 0.3 V above VIN."
+    assumes "Left out: that PGOOD also tells an output that is too high."
+    assumes "One piece or another starts only at 3.5 V, more than the 3 V at which it goes on working: a battery that is nearly empty may not start it."
+    assumes "Left out: that it switches off at 168 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "What surely switches it off is an estimate, four fifths of the least that switches it on."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 40.5 A, which makes the loop cross at a fifteenth of its frequency with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times input voltage and current, and 4 nC)."
+    assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    assumes "That its inner supply has 5 V is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: inductor (page 40), output capacitor (page 40), input capacitor (page 31)."
+    model {
+        bridge stage VIN HALF GND hertz 2.2MHz ron_high 127mohm ron_low 70mohm vf 0.8V on 0
+        resistor sense HALF SW ohms 5mohm
+        capacitor node SW GND farads 100pF esr 200ohm
+        load self VIN GND amps 250nA volts_min 1V
+        ldo inner VIN VCC GND VIN volts 5V dropout_ohms 20ohm limit 40mA iq 0A en_volts 1V out_ohms 1ohm
+        resistor boot BOOT SW ohms 1Mohm
+    }
+    behavior "model/step-down/buck.c" { symbol step_down_model; supply VIN on 3.35V off 2.7V }
+    rating { watts 1.4W; amps 1A; theta-ja 84.4C/W; theta-jb 26.1C/W; junction -40C..150C; ambient -40C..150C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "LMR43610MSC5RPERQ1"
+        datasheet "https://www.ti.com/lit/ds/symlink/lmr43610-q1.pdf"
+    }
+    footprint "VQFN-HR-9" {
+        pad 1 rect 0.575mm x 0.75mm at -0.913mm -0.825mm
+        pad 2 rect 0.25mm x 0.6mm at -0.25mm -0.9mm
+        pad 3 rect 0.25mm x 0.6mm at 0.25mm -0.9mm
+        pad 4 rect 0.575mm x 0.7mm at 0.913mm -0.85mm
+        pad 5 rect 0.575mm x 0.7mm at 0.913mm 0.85mm
+        pad 6 rect 0.25mm x 0.6mm at 0.25mm 0.9mm
+        pad 7 rect 0.25mm x 0.6mm at -0.25mm 0.9mm
+        pad 8 rect 0.575mm x 0.75mm at -0.913mm 0.825mm
+        pad 9 rect 1.3mm x 0.35mm at -0.55mm 0mm
+        pin1 -1.9005mm -0.825mm
+    }
+    body 2mm x 2mm x 1mm color "#202020"
+}

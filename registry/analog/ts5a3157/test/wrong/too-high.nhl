@@ -1,0 +1,20 @@
+// C004
+// A tenth more than its supply pin bears.
+use passive
+use analog/ts5a3157
+use world/bench-supply
+
+device Wrong {
+    net MAIN 6.6V
+    net GND ground
+    u: Ts5a3157(mpn: "TS5A3157DBVR")
+    u.VCC -- MAIN
+    u.GND -- GND
+    u.IN -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

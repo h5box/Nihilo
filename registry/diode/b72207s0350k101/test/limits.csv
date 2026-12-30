@@ -1,0 +1,6 @@
+# TDK, B722*, March 2018
+part,what,pin,low,high,page
+B72207s0350k101,standoff,,,45V,5
+B72207s0350k101,peak-amps,,,250A,5
+B72207s0350k101,watts,,,0.02W,5
+B72207s0350k101,ambient,,-40C,105C,2

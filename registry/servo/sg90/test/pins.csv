@@ -1,0 +1,12 @@
+# The three wires by their colours: Tiankongrc, seller's page of this servo, read on 28 December 2026: red supply, brown ground, orange
+# signal; Tower Pro, the pictures of its page "SG90 Analog", the same colours. The order in the plug, JR, has the supply in the middle.
+# Pad 4 is the shaft, which no plug has.
+part,pad,name,kind
+Sg90,1,SIG,input
+Sg90,2,VCC,power-in
+Sg90,3,GND,ground
+Sg90,4,OUT,passive
+Sg90Tiankongrc,1,SIG,input
+Sg90Tiankongrc,2,VCC,power-in
+Sg90Tiankongrc,3,GND,ground
+Sg90Tiankongrc,4,OUT,passive

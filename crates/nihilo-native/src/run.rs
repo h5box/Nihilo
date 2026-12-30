@@ -2,7 +2,7 @@
 
 use crate::body::Moves;
 use crate::session::{RunOptions, Session};
-use nihilo_ir::{BatteryUse, Design, Diag, End, NodeReport, PartId, Scenario, SimReport};
+use nihilo_ir::{AirLoad, Aired, BatteryUse, Design, Diag, End, NodeReport, PartId, Scenario, SimReport};
 
 /// A battery: its part, what a full one holds, A s, and how full it is.
 type Cell = (PartId, f64, f64);
@@ -17,13 +17,14 @@ pub struct Seconds {
     busy: Vec<Busy>,
     /// By device: ampere-seconds of its supply until then, and the most within a second.
     supply: Vec<[f64; 2]>,
-    /// Whether some part bears a surge: only then the heat of short times is of interest.
-    surges: bool,
+    /// Parts that bear a surge or may die of one: only of these the heat of short times is of interest.
+    surges: Vec<PartId>,
     bursts: u64,
-    /// By device and part: joules until the last look, those since the one before, and the most in two times
+    /// By device and each of these: joules until the last look, those since the one before, and the most in two times
     /// that follow each other, for a pulse may lie in both.
     joules: Vec<Vec<[f64; 3]>>,
     windows: Windows,
+    airs: Vec<InAir>,
     /// When the end begins, and the averages until then.
     end: Option<f64>,
     before: Vec<NodeReport>,
@@ -71,6 +72,100 @@ impl Windows {
                 *most = most.max(one.min(*two).min(more));
                 [*joules, *one, *two] = [until_now, *two, more];
             }
+        }
+    }
+}
+
+/// By device and part: ampere-seconds and joules since the scenario began.
+type Taken = Vec<Vec<[f64; 2]>>;
+
+fn taken(nodes: &[NodeReport], now: f64) -> Taken {
+    nodes.iter().map(|n| n.parts.iter().map(|p| [p.avg_amps * now, p.avg_watts * now]).collect()).collect()
+}
+
+/// The load while the air goes with one speed. Its seconds count from where it begins.
+struct InAir {
+    from: f64,
+    to: f64,
+    speed: f64,
+    /// When its [`END`] begins.
+    end: f64,
+    /// Looks until now: one at `from`, one after every second, one at `end`, one at `to`.
+    looks: Vec<f64>,
+    done: usize,
+    /// Whole seconds that are over.
+    seconds: u32,
+    first: Taken,
+    before_end: Taken,
+    last: Taken,
+    second: Taken,
+    /// The most within a second.
+    most: Taken,
+    busy: Vec<Busy>,
+}
+
+impl InAir {
+    fn of((from, to, speed): (f64, f64, f64)) -> InAir {
+        let end = (to - END).max((from + to) / 2.0);
+        let seconds = (0..).map(|n| from + f64::from(n)).take_while(|at| *at <= to);
+        let mut looks: Vec<f64> = seconds.chain([end, to]).collect();
+        looks.sort_by(f64::total_cmp);
+        looks.dedup();
+        let none = Taken::default;
+        let (first, before_end, last, second, most) = (none(), none(), none(), none(), none());
+        InAir { from, to, speed, end, looks, done: 0, seconds: 0, first, before_end, last, second, most, busy: Vec::new() }
+    }
+
+    fn next(&self) -> f64 {
+        self.looks.get(self.done).copied().unwrap_or(f64::INFINITY)
+    }
+
+    /// `nodes` count from the start until `now`, which is the next look.
+    fn count(&mut self, nodes: &[NodeReport], now: f64) {
+        self.done += 1;
+        // Averages over no time say nothing.
+        let here = if now > 0.0 { taken(nodes, now) } else { nodes.iter().map(|n| vec![[0.0; 2]; n.parts.len()]).collect() };
+        if now == self.from {
+            self.first = here.clone();
+            self.second = here.clone();
+            self.most = nodes.iter().map(|n| vec![[0.0; 2]; n.parts.len()]).collect();
+            self.busy.resize_with(nodes.len(), Busy::default);
+        } else if now == self.from + f64::from(self.seconds + 1) {
+            self.seconds += 1;
+            for (((all, then), most), busy) in here.iter().zip(&self.second).zip(&mut self.most).zip(&mut self.busy) {
+                for ((x, y), m) in all.iter().zip(then).zip(most) {
+                    [0, 1].into_iter().for_each(|i| m[i] = m[i].max(x[i] - y[i]));
+                }
+                busy.count(all.iter().zip(then).map(|(x, y)| x[0] - y[0]).collect());
+            }
+            self.second = here.clone();
+        }
+        if now == self.end {
+            self.before_end = here.clone();
+        }
+        self.last = here;
+    }
+
+    fn told(&self, node: usize) -> Aired {
+        let since = |then: &Taken, seconds: f64, i: usize| -> Vec<f64> {
+            self.last[node].iter().zip(&then[node]).map(|(x, y)| (x[i] - y[i]) / seconds).collect()
+        };
+        let seconds = self.to - self.from;
+        let average = [0, 1].map(|i| since(&self.first, seconds, i));
+        let load = |((amps, watts), most): ((&f64, &f64), &[f64; 2])| AirLoad {
+            avg_amps: *amps,
+            avg_watts: *watts,
+            second_amps: most[0],
+            second_watts: most[1],
+        };
+        let end = self.to - self.end;
+        Aired {
+            at: self.from,
+            seconds,
+            speed: self.speed,
+            parts: average[0].iter().zip(&average[1]).zip(&self.most[node]).map(load).collect(),
+            busy: self.busy[node].beyond(&average[0]),
+            end: End { seconds: end, amps: since(&self.before_end, end, 0), watts: since(&self.before_end, end, 1), volts: Vec::new() },
         }
     }
 }
@@ -133,9 +228,15 @@ impl Busy {
 }
 
 impl Seconds {
+    /// For a whole scenario.
+    pub fn of_scenario(d: &Design, sc: &Scenario) -> Self {
+        Self { airs: sc.airs().into_iter().map(InAir::of).collect(), ..Self::of(d, Some(sc.duration)) }
+    }
+
     /// For a scenario of this length, if its end is to be told by itself.
     pub fn of(d: &Design, ends: Option<f64>) -> Self {
-        let surges = d.real_parts().any(|(part, _)| d.def(part).ratings.surge_seconds.is_some());
+        let dies = |part: PartId| d.def(part).ratings.surge_seconds.is_some() || crate::judge::lasting_watts(d, part).is_some();
+        let surges = d.real_parts().map(|(part, _)| part).filter(|&part| dies(part)).collect();
         let windows = ends.map_or(Windows::default(), |seconds| Windows::of(d, seconds));
         Self { end: ends.map(|at| (at - END).max(at / 2.0)), surges, windows, ..Self::default() }
     }
@@ -144,9 +245,10 @@ impl Seconds {
     pub fn run_until(&mut self, s: &mut Session, start: f64, to: f64) -> Result<(), Diag> {
         loop {
             let second = (self.counted + 1) as f64;
-            let burst = if self.surges { (self.bursts + 1) as f64 / BURSTS as f64 } else { second };
+            let burst = if !self.surges.is_empty() { (self.bursts + 1) as f64 / BURSTS as f64 } else { second };
             let window = self.windows.next();
-            let next = burst.min(second).min(window);
+            let air = self.airs.iter().map(InAir::next).fold(f64::INFINITY, f64::min);
+            let next = burst.min(second).min(window).min(air);
             if let Some(end) = self.end.filter(|end| *end <= next.min(to) && self.before.is_empty()) {
                 s.run_until(start + end)?;
                 self.before = s.counts()?;
@@ -156,14 +258,19 @@ impl Seconds {
                 break;
             }
             s.run_until(start + next)?;
-            let nodes = s.counts()?;
-            if self.surges && next >= burst {
+            if next >= burst {
                 self.bursts += 1;
-                self.burst(&nodes, next);
+                let heat = s.heat(&self.surges)?;
+                self.burst(&heat);
             }
+            if next < second.min(window).min(air) {
+                continue;
+            }
+            let nodes = s.counts()?;
             if next >= window {
                 self.windows.count(&nodes, next);
             }
+            self.airs.iter_mut().filter(|a| a.next() <= next).for_each(|a| a.count(&nodes, next));
             if next >= second {
                 self.counted += 1;
                 self.count(&nodes);
@@ -172,17 +279,13 @@ impl Seconds {
         s.run_until(start + to)
     }
 
-    /// `nodes` count from the start until `now`.
-    fn burst(&mut self, nodes: &[NodeReport], now: f64) {
-        self.joules.resize(nodes.len(), Vec::new());
-        for (n, parts) in nodes.iter().zip(&mut self.joules) {
-            parts.resize(n.parts.len(), [0.0; 3]);
-            for (p, [joules, before, most]) in n.parts.iter().zip(parts) {
-                let until_now = p.avg_watts * now;
-                let more = until_now - *joules;
-                *most = most.max(*before + more);
-                [*joules, *before] = [until_now, more];
-            }
+    /// The heat of each of `surges` since the start, by device.
+    fn burst(&mut self, heat: &[Vec<f64>]) {
+        self.joules.resize(heat.len(), vec![[0.0; 3]; self.surges.len()]);
+        for (now, [joules, before, most]) in heat.iter().zip(&mut self.joules).flat_map(|(h, parts)| h.iter().zip(parts)) {
+            let more = now - *joules;
+            *most = most.max(*before + more);
+            [*joules, *before] = [*now, more];
         }
     }
 
@@ -220,12 +323,12 @@ impl Seconds {
 
     /// Notes the worst seconds in what `finish` returned.
     pub fn note(&mut self, r: &mut SimReport) {
-        if self.surges {
-            // What came after the last look counts, too.
-            self.burst(&r.nodes, r.seconds);
-            for (p, [_, _, most]) in r.nodes.iter_mut().flat_map(|n| &mut n.parts).zip(self.joules.iter().flatten()) {
-                p.burst_joules = *most;
-            }
+        // What came after the last look counts, too.
+        let last: Vec<Vec<f64>> =
+            r.nodes.iter().map(|n| self.surges.iter().map(|&part| n.parts[part].avg_watts * r.seconds).collect()).collect();
+        self.burst(&last);
+        for (n, heat) in r.nodes.iter_mut().zip(&self.joules) {
+            self.surges.iter().zip(heat).for_each(|(&part, [_, _, most])| n.parts[part].burst_joules = *most);
         }
         if self.windows.each > 0.0 && self.windows.done >= self.windows.first + 3 {
             for (p, [.., most]) in r.nodes.iter_mut().flat_map(|n| &mut n.parts).zip(self.windows.joules.iter().flatten()) {
@@ -237,6 +340,9 @@ impl Seconds {
         }
         for (n, busy) in r.nodes.iter_mut().zip(&self.busy) {
             n.busy = busy.beyond(&n.parts.iter().map(|p| p.avg_amps).collect::<Vec<_>>());
+        }
+        for (i, n) in r.nodes.iter_mut().enumerate() {
+            n.airs = self.airs.iter().filter(|a| a.next() == f64::INFINITY).map(|a| a.told(i)).collect();
         }
         for (n, before) in r.nodes.iter_mut().zip(&self.before) {
             let (whole, until) = (r.seconds, self.end.unwrap_or(0.0));
@@ -283,7 +389,7 @@ const STRIDE: f64 = 0.05;
 /// its error ends the run.
 pub fn run_while(s: &mut Session, d: &Design, sc: &Scenario, o: &RunOptions, moves: &Moves, at: At) -> Result<SimReport, Diag> {
     s.begin_moving(d, sc, o, moves)?;
-    let mut seconds = Seconds::of(d, Some(sc.duration));
+    let mut seconds = Seconds::of_scenario(d, sc);
     let start = s.now();
     let strides = (sc.duration / STRIDE).ceil().max(1.0) as u64;
     for n in 1..=strides {

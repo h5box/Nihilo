@@ -43,13 +43,31 @@ static const hal_pin amp_pins[AMPLIFIERS][AMP_INPUTS] = {
     {HAL_PB0, HAL_PB13, HAL_PA1},
     {HAL_PB13, HAL_NO_PIN, HAL_PB11},
 };
+/* The pins of their outputs, where a comparator hears them */
+static const hal_pin amp_out[AMPLIFIERS] = {HAL_PA2, HAL_PA6, HAL_PB1, HAL_PB12};
 #define OP_CTRL(i) (0x40013b00u + 4 * (i))
 #define OPEN BIT(0)
 #define USERTRIM BIT(4)
-#define OP_SET (2u << 5 | BIT(7) | BIT(8)) /* its own gain, high speed, output to the converters */
+#define OP_SET (2u << 5 | BIT(7)) /* its own gain, high speed */
+#define OP_INSIDE BIT(8)          /* output to the converters, and not to a pin */
 #define CALEN BIT(11)
 #define CALSEL(pair) ((pair) ? 3u << 12 : 1u << 12)
 #define TRIM(pair, value) ((value) << ((pair) ? 24 : 19))
+
+/* RM table 20-3: which comparator hears a pin at its other input than that for a threshold, by which NINVSEL */
+static const struct {
+    hal_pin pin;
+    uint8_t comparator, select;
+} comparators[] = {
+    {HAL_PA5, 0, 0}, {HAL_PA1, 0, 1}, {HAL_PA0, 0, 2}, {HAL_PB1, 0, 3},
+    {HAL_PA7, 1, 0}, {HAL_PA3, 1, 1}, {HAL_PA2, 1, 2},
+};
+#define CMP_CTRLSTS(i) (0x40013830u + 0x10 * (i))
+#define CMPEN BIT(0)
+#define CMPVALUE BIT(30)
+#define DAC_CTRL 0x40007400u
+#define DAC_DTH(i) (0x40007408u + 4 * (i))
+#define TIM_AF1(tim) ((tim) + 0x60)
 
 /* INPSSEL at which an amplifier hears a pin; AMP_INPUTS: at none */
 static uint32_t amp_input(uint32_t amplifier, hal_pin pin) {
@@ -59,34 +77,76 @@ static uint32_t amp_input(uint32_t amplifier, hal_pin pin) {
     return i;
 }
 
+static bool watched(const wiring *w, uint32_t i) {
+    return w->over >> i & 1;
+}
+
+/* Whether an amplifier gives input i to the converters without a pin */
+static bool inside(const wiring *w, uint32_t i) {
+    return w->gain && i < w->currents && !watched(w, i);
+}
+
+/* Where else converters and comparators find it: at its own pin, or at that of an amplifier which is watched */
+static hal_pin found_at(const wiring *w, uint32_t i) {
+    return w->gain && i < w->currents ? amp_out[w->amp[i]] : w->pins[i];
+}
+
+static uint32_t comparator_at(hal_pin pin) {
+    uint32_t i = 0;
+    while (i < COUNT(comparators) && comparators[i].pin != pin)
+        i++;
+    return i;
+}
+
+/* Whether a comparator of its own hears each current that is watched, and no amplifier drives a pin of others */
+static bool watchable(const wiring *w) {
+    uint32_t used = 0;
+    for (uint32_t i = 0; w->over >> i; i++) {
+        if (!watched(w, i))
+            continue;
+        hal_pin at = found_at(w, i);
+        uint32_t k = comparator_at(at);
+        if (k == COUNT(comparators) || used & BIT(comparators[k].comparator))
+            return false;
+        used |= BIT(comparators[k].comparator);
+        for (uint32_t n = 0; w->gain && n < w->count; n++)
+            if (w->pins[n] == at)
+                return false;
+        for (uint32_t n = 0; w->gain && n < OTHERS; n++)
+            if (w->others[n] == at)
+                return false;
+    }
+    return true;
+}
+
+static bool reaches(const wiring *w, uint32_t i, uint32_t k) {
+    return inside(w, i) ? !k || w->amp[i] < FOR_ADC2 : adc_channel(converter[k], found_at(w, i)) >= 0;
+}
+
 /* Gives each current an amplifier of its own, one of which at least ADC2 can hear. */
 static bool amplify(wiring *w) {
     for (uint32_t choice = 0; choice < AMPLIFIERS * AMPLIFIERS * AMPLIFIERS; choice++) {
         uint32_t used = 0, i = 0;
+        bool second = false;
         for (; i < w->currents; i++) {
             uint32_t amp = choice >> 2 * i & 3;
             if (used & BIT(amp) || amp_input(amp, w->pins[i]) == AMP_INPUTS)
                 break;
             used |= BIT(amp);
             w->amp[i] = (uint8_t)amp;
+            second |= reaches(w, i, 1);
         }
-        if (i == w->currents && used & (BIT(FOR_ADC2) - 1))
+        if (i == w->currents && second && watchable(w))
             return true;
     }
     return false;
-}
-
-static bool reaches(const wiring *w, uint32_t i, uint32_t k) {
-    if (w->gain && i < w->currents)
-        return !k || w->amp[i] < FOR_ADC2;
-    return adc_channel(converter[k], w->pins[i]) >= 0;
 }
 
 /* Of the currents two at a time are converted, of all at most four by one. Among the ways that these pins allow, the
  * one that is ready first: bit i gives input i to ADC2. */
 static bool plan(wiring *w) {
     uint32_t best = UINT32_MAX;
-    if (w->gain & (w->gain - 1) || w->gain > 64 || (w->gain && !amplify(w)))
+    if (w->gain & (w->gain - 1) || w->gain > 64 || (w->gain ? !amplify(w) : !watchable(w)))
         return false;
     for (uint32_t way = 0; way < BIT(w->count); way++) {
         uint32_t ranks[2] = {0, 0}, time[2] = {0, 0}, i = 0;
@@ -108,8 +168,7 @@ static bool plan(wiring *w) {
 }
 
 static uint32_t channel_of(const wiring *w, uint32_t i) {
-    return w->gain && i < w->currents ? AMP_CHANNEL + w->amp[i]
-                                      : (uint32_t)adc_channel(converter[w->by[i]], w->pins[i]);
+    return inside(w, i) ? AMP_CHANNEL + w->amp[i] : (uint32_t)adc_channel(converter[w->by[i]], found_at(w, i));
 }
 
 /* RM 21.4: the amplifier compares a voltage with itself and gives nearly the whole supply until its trimming value is
@@ -120,8 +179,8 @@ static void calibrate(const wiring *w, uint32_t *trims) {
         uint32_t found[3] = {0, 0, 0};
         for (uint32_t bit = 16; bit; bit /= 2) {
             for (uint32_t i = 0; i < w->currents; i++)
-                io_put(OP_CTRL(w->amp[i]),
-                       OP_SET | OPEN | USERTRIM | CALEN | CALSEL(pair) | TRIM(pair, found[i] + bit - 1) | trims[i]);
+                io_put(OP_CTRL(w->amp[i]), OP_SET | OP_INSIDE | OPEN | USERTRIM | CALEN | CALSEL(pair) |
+                                               TRIM(pair, found[i] + bit - 1) | trims[i]);
             hal_delay_us(1050);
             for (uint32_t i = 0; i < w->currents; i++)
                 if (adc_convert(ADC1, AMP_CHANNEL + w->amp[i]) > 2048)
@@ -139,10 +198,55 @@ static void amplifiers_on(const wiring *w) {
         code++;
     clocks_on(RCC_APB2ENR, BIT(14)); /* that of SCFG */
     calibrate(w, trims);
-    for (uint32_t i = 0; i < w->currents; i++)
-        io_put(OP_CTRL(w->amp[i]),
-               OP_SET | OPEN | USERTRIM | trims[i] | code << 14 | amp_input(w->amp[i], w->pins[i]) << 2);
+    for (uint32_t i = 0; i < w->currents; i++) {
+        if (watched(w, i)) {
+            hal_pin_mode(w->pins[i], HAL_ANALOG);
+            hal_pin_mode(found_at(w, i), HAL_ANALOG);
+        }
+        io_put(OP_CTRL(w->amp[i]), OP_SET | (watched(w, i) ? 0 : OP_INSIDE) | OPEN | USERTRIM | trims[i] | code << 14 |
+                                       amp_input(w->amp[i], w->pins[i]) << 2);
+    }
     hal_delay_us(4);
+}
+
+/* Each comparator has a converter to analog of its own, of 6 bits; the threshold is rounded up. */
+static bool watch(const wiring *w, float volts, uint32_t *watching) {
+    /* DS table 50: an amplifier ends 0.1 V below its supply, two steps of the converter. */
+    float supply = (float)hal_supply_mv(), highest = w->gain ? 61 : 63;
+    clocks_on(RCC_APB2ENR, BIT(14)); /* that of SCFG, which has the comparators */
+    clocks_on(RCC_APB1ENR, BIT(29));
+    for (uint32_t i = 0; w->over >> i; i++) {
+        if (!watched(w, i))
+            continue;
+        hal_pin at = found_at(w, i);
+        uint32_t sum = 0, k = comparator_at(at), own = comparators[k].comparator;
+        for (int n = 0; n < 16; n++)
+            sum += hal_adc_read((hal_adc){.pin = at});
+        float rise = 1000 * volts * (float)(w->gain ? w->gain : 1) / supply;
+        float steps = 64 * ((float)sum / (16 * 65535.0f) + rise);
+        if (!(steps < highest))
+            return false;
+        io_put(DAC_DTH(own), (uint32_t)steps + 1);
+        io_set(DAC_CTRL, BIT(16 * own));
+        io_put(CMP_CTRLSTS(own), CMPEN | (2 + own) << 4 | (uint32_t)comparators[k].select << 8);
+        *watching |= BIT(own);
+    }
+    hal_delay_us(12); /* DS table 48: a converter to analog takes 10 us, table 49: a comparator starts within 1 */
+    return true;
+}
+
+/* They are active high, so a trip input that is not is turned round. The filter of both waits for 24 cycles, 0.13 us: a
+ * transistor that switches makes a spike in its shunt. */
+static uint32_t also_breaks(uint32_t tim, uint32_t watching, uint32_t protect) {
+    io_put(TIM_AF1(tim), watching << 1 | (protect & TIM_BKE ? BIT(0) | (protect & TIM_BKP ? 0 : BIT(9)) : 0));
+    return (protect & ~(15u << 16)) | TIM_BKE | TIM_BKP | 6u << 16;
+}
+
+static bool over_now(uint32_t watching) {
+    bool over = false;
+    for (uint32_t i = 0; watching >> i; i++)
+        over |= watching >> i & 1 && io_get(CMP_CTRLSTS(i)) & CMPVALUE;
+    return over;
 }
 
 #endif

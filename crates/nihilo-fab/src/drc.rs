@@ -19,6 +19,7 @@ pub(crate) mod width;
 use fault::Faults;
 use nihilo_ir::{Design, Diags, Layout, Placement};
 use scene::Scene;
+pub(crate) use sparks::OPENS;
 
 /// The wishes of the source about places that these parts do not keep: it needs no tracks.
 pub(crate) fn missed(d: &Design, placements: &[Placement]) -> Diags {

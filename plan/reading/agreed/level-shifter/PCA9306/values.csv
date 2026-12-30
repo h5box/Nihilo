@@ -19,7 +19,6 @@ all,input_rise,-,-,-,-,-
 all,input_fall,-,-,-,-,-
 all,input_ohms,-,-,-,-,-
 all,input_pull,-,-,-,-,-
-all,input_current,-,-,?,pin=EN,6
 all,input_current,-,-,?,pin=SCL1,6
 all,input_current,-,-,?,pin=SDA1,6
 all,input_current,-,-,?,pin=SCL2,6

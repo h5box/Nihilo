@@ -1,0 +1,8 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Example Works,-,-,-,-,1
+all,document,X-7,-,-,-,-,1
+all,revision,A,-,-,-,-,1
+all,date,May 2024,-,-,-,-,1
+all,address,https://example.com/x.pdf,-,-,-,-,-
+all,number,KEY4-160,SMD-4,-20C..70C,reel 3000,-,1
+all,number,KEY4-260,SMD-4,-20C..70C,reel 3000,force=2.6N,1

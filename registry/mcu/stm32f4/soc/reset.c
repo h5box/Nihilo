@@ -83,21 +83,25 @@ static void nrst_edge(nh_part *p, chip *c, bool high) {
         ask_reset(p, c, RESET_PIN);
 }
 
+/* The core begins with the vectors to which `from` points. */
+static void core_starts(nh_part *p, chip *c, const nh_cortex_chip *from) {
+    c->held = false;
+    if (c->powered)
+        nh_cortex_reset(p, from, c, 0);
+    else
+        nh_cortex_power(p, from, c, 0);
+    c->powered = true;
+    pads_refresh(p, c); /* those that were pulled until now */
+    supply_current(p, c);
+}
+
 /* The end of a reset. RM 2.4: a high level at BOOT0 selects another memory than the flash. */
 static void start_due(nh_part *p, chip *c, int n) {
     (void)n;
     if (!nh_firmware_of(p))
         return;
-    if (nh_level(p, PIN_BOOT0)) {
-        nh_fault(p, SAY_BOOT0);
-        return;
-    }
-    c->held = false;
-    if (c->powered)
-        nh_cortex_reset(p, &arm, c, 0);
+    if (nh_level(p, PIN_BOOT0))
+        boots_otherwise(p, c);
     else
-        nh_cortex_power(p, &arm, c, 0);
-    c->powered = true;
-    pads_refresh(p, c); /* those that were pulled until now */
-    supply_current(p, c);
+        core_starts(p, c, &arm);
 }

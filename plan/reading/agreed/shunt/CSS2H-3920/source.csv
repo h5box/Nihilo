@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Bourns,-,-,-,-,1
+all,title,Model CSS2H-3920 Series Current Sense Resistor,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,?,-,-,-,-,4
+all,date,06/20,-,-,-,-,4
+all,address,https://static.chipdip.ru/lib/305/DOC012305292.pdf,-,-,-,-,-
+all,sha256,13d316ff7417656dad3446d14cfe115aa7d59d3a1fd7ea02c6c90a6f45173c65,-,-,-,-,-
+all,pages,6,-,-,-,-,-
+all,number,CSS2H-3920R-L500F,3920-H1.27,-55C..170C,reel 3000,-,1
+all,number,CSS2H-3920R-1L00F,3920-H0.92,-55C..170C,reel 3000,resistance=1.0mohm,1
+all,number,CSS2H-3920C-000,3920-H0.92,-55C..170C,reel 3000,amps=160A,1

@@ -1,6 +1,5 @@
 package "1.0.0"
-// Draft: its own scenarios pass, but no device that uses it has ended a whole `nihilo fab` with 0.
-brief "Draft. Takes the supply from motors in two ways when a stop is pressed, one of them without a program, and lets each be tried"
+brief "Takes the supply from motors in two ways when a stop is pressed, one of them without a program, and lets each be tried"
 use diode/zener
 use passive
 use power/lm74502
@@ -60,7 +59,8 @@ module StopTwoChannels {
     // 2.8 V at 9 V, where the transistor needs 2.5 V; 18 V if 28 V touch the wire, and it bears 20 V.
     b_in -- r_b_in: Res(10k) -- told
     told -- r_b_low: Res(18k) -- gnd
-    told -- c_b: Cap(10nF, volts: 50V) -- gnd
+    // It also takes what a spark of 8 kV into the contact brings through the 10 kohm.
+    told -- c_b: Cap(100nF, volts: 50V) -- gnd
     tells: M2n7002
     tells.G -- told
     tells.S -- gnd

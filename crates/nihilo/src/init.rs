@@ -36,6 +36,12 @@ enum Template {
     Sentinel,
     /// A machine: two boards, a cable and a lever on a hinge
     Lever,
+    /// A machine: a gripper with one bus servo, its board, and a cube to hold
+    Gripper,
+    /// A machine: an arm of three bus servos and its board
+    Arm,
+    /// A machine: it walks on two legs, with four bus servos and its board
+    Walker,
 }
 
 impl Template {
@@ -46,6 +52,9 @@ impl Template {
             Template::Wifi => WIFI,
             Template::Sentinel => SENTINEL,
             Template::Lever => LEVER,
+            Template::Gripper => GRIPPER,
+            Template::Arm => ARM,
+            Template::Walker => WALKER,
         }
     }
 
@@ -55,6 +64,9 @@ impl Template {
             Template::Wifi => Some(("wifi-lamp", "WifiLamp")),
             Template::Sentinel => Some(("sentinel", "Sentinel")),
             Template::Lever => Some(("lever", "Lever")),
+            Template::Gripper => Some(("gripper", "Gripper")),
+            Template::Arm => Some(("arm", "Arm")),
+            Template::Walker => Some(("walker", "Walker")),
             _ => None,
         }
     }
@@ -104,6 +116,30 @@ const LEVER: Files = &[
     ("tip/nihilo.toml", include_str!("../../../examples/lever/tip/nihilo.toml")),
     ("tip/hw/main.nhl", include_str!("../../../examples/lever/tip/hw/main.nhl")),
     ("tip/fw/main.c", include_str!("../../../examples/lever/tip/fw/main.c")),
+];
+const GRIPPER: Files = &[
+    ("README.md", include_str!("../../../examples/gripper/README.md")),
+    ("nihilo.toml", include_str!("../../../examples/gripper/nihilo.toml")),
+    ("hw/main.nhl", include_str!("../../../examples/gripper/hw/main.nhl")),
+    ("board/nihilo.toml", include_str!("../../../examples/gripper/board/nihilo.toml")),
+    ("board/hw/main.nhl", include_str!("../../../examples/gripper/board/hw/main.nhl")),
+    ("board/fw/main.c", include_str!("../../../examples/gripper/board/fw/main.c")),
+];
+const ARM: Files = &[
+    ("README.md", include_str!("../../../examples/arm/README.md")),
+    ("nihilo.toml", include_str!("../../../examples/arm/nihilo.toml")),
+    ("hw/main.nhl", include_str!("../../../examples/arm/hw/main.nhl")),
+    ("board/nihilo.toml", include_str!("../../../examples/arm/board/nihilo.toml")),
+    ("board/hw/main.nhl", include_str!("../../../examples/arm/board/hw/main.nhl")),
+    ("board/fw/main.c", include_str!("../../../examples/arm/board/fw/main.c")),
+];
+const WALKER: Files = &[
+    ("README.md", include_str!("../../../examples/two-legs/README.md")),
+    ("nihilo.toml", include_str!("../../../examples/two-legs/nihilo.toml")),
+    ("hw/main.nhl", include_str!("../../../examples/two-legs/hw/main.nhl")),
+    ("board/nihilo.toml", include_str!("../../../examples/two-legs/board/nihilo.toml")),
+    ("board/hw/main.nhl", include_str!("../../../examples/two-legs/board/hw/main.nhl")),
+    ("board/fw/main.c", include_str!("../../../examples/two-legs/board/fw/main.c")),
 ];
 
 impl Init {

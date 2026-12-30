@@ -25,6 +25,7 @@ typedef struct nh_watched {
     double warm, hot;
     double fast;              /* rad/s from which on it does not push, fading over the last tenth */
     double low;               /* V below which it gives up; nothing brings it back */
+    double drops;             /* s from then until its brake holds: nothing does meanwhile */
     double patience, damping; /* s without an order until it only damps, for good; N m s of that */
     double rest, idle;        /* W of the board before and after it is awake */
     double ohms;              /* W per (N m)^2 while cold: winding, transistors and wires */
@@ -37,6 +38,7 @@ typedef struct nh_watched_state {
     int next, kept;
     int lost;             /* 1: the supply was too low, 2: silence */
     double awake, silent; /* s */
+    double powerless;     /* s since the supply was too low */
     double torque, amps;  /* N m of the last step, and A from the supply, negative when it gives back */
     double body, copper;  /* K of the housing above the air and of the winding above the housing */
 } nh_watched_state;

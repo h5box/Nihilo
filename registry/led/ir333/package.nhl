@@ -1,0 +1,37 @@
+package "1.0.0"
+brief "Infrared, 100 mA, LED-5mm"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Everlight, DIR-0000930, revision 5, Dec.13.2016.
+// The case is drawn in 5mm Infrared LED, T-1 3/4.
+part Ir333 {
+    class led
+    brief "IR333-A, infrared, 100 mA, LED-5mm"
+    pin 1 A passive
+    pin 2 K passive
+    through A K
+    assumes "Through the highest forward voltages, which are all that the document has: a typical piece loses less."
+    assumes "It gives 20 mW/sr at 20 mA; how bright it looks is not computed."
+    assumes "One forward voltage says nothing of the curve: `n` and `rs` are estimates."
+    assumes "Read by one person only so far, where all else was read by two: body along (page 2)."
+    model {
+        diode d A K is 5.019e-15A n 1.8 rs 7.5ohm
+    }
+    rating { watts 150mW; volts 5V; amps 100mA; peak-amps 1.0A; ambient -40C..85C }
+    source {
+        maker "Everlight"; mpn "IR333-A"; lcsc "C264290"
+        by-hand
+        price 0.0556USD; price 0.0436USD from 100; price 0.0374USD from 500
+        price 0.0328USD from 1000; price 0.0292USD from 5000; price 0.0276USD from 10000
+        as-of "2026-10-17"; datasheet "https://everlightamericas.com/datasheets/IR333-A.pdf"
+    }
+    // Holes and copper are estimates: 0.25 mm more than the thickest wire, and a ring around it.
+    footprint "LED-5mm" {
+        pad 1 tht oval 1.5mm x 1.5mm at -1.27mm 0mm drill 0.8mm
+        pad 2 tht rect 1.5mm x 1.5mm at 1.27mm 0mm drill 0.8mm
+        pin1 2.72mm 0mm
+    }
+    body 5.9mm x 5.9mm x 8.9mm leads 3.5mm color "#202020"
+    opening light 6.3mm x 6.3mm at 0mm 0mm 8.9mm
+}

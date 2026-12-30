@@ -1,0 +1,34 @@
+// C003
+// A tenth more than the highest supply that it is made for.
+use passive
+use logic/sn74lvc1g34
+use world/bench-supply
+use clock/asdmb
+
+device Wrong {
+    net GND ground
+    net V 3.63V
+    net CLOCK
+    net TWICE
+    x: Asdmb
+    x.VCC -- V
+    x.GND -- GND
+    x.OUT -- CLOCK
+    // Somebody has to hear it.
+    g: Sn74lvc1g34
+    g.VCC -- V
+    g.GND -- GND
+    g.A -- CLOCK
+    g.Y -- TWICE -- t: TestPoint
+    net E
+    x.OE -- E
+    harness {
+        s: BenchSupply
+        s.P -- V
+        s.N -- GND
+        e: BenchSupply
+        e.P -- E
+        e.N -- GND
+    }
+    board { test-points none }
+}
