@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS1H100-Q1 40-V, 100-mΩ Single-Channel Smart High-Side Power Switch",,,,,1
+document,SLVSCM2D,,,,,1
+revision,D,,,,,1
+date,DECEMBER 2019,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps1h100-q1.pdf,,,,,-
+sha256,5f53e6a29b1fe2781483e261ebc2a9a7f62a6e80635d2d2ecdefd23c1ab7592a,,,,,-
+pages,47,,,,,-
+number,TPS1H100BQPWPRQ1,HTSSOP-14-EP,-40C..125C,reel 2000,-,40
+number,TPS1H100AQPWPRQ1,HTSSOP-14-EP,-40C..125C,reel 2000,status_low=0.4V,40

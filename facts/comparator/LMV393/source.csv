@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"LMV331 Single, LMV393 Dual, LMV339 Quad General-Purpose Low-Voltage Comparators",,,,,1
+document,SLCS136V,,,,,1
+revision,V,,,,,1
+date,May 2025,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lmv393.pdf,,,,,-
+sha256,2809be1e136b9157602fbfb13e0fdb0bda0000654af7fd842c830d41ac217f7a,,,,,-
+pages,44,,,,,-
+number,LMV393IDR,SOIC-8,-40C..125C,reel 2500,-,16

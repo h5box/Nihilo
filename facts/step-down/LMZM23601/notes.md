@@ -1,0 +1,9 @@
+- source.csv differs uses output_voltage=5V for V5 variants, output_voltage=adjustable for SILR/SILT (ADJ), and - for V3SILT (same 3.3 V as first line LMZM23601V3SILR); TI .A/.B variants (p45) skipped.
+- Addendum (p45) is dated 18-Sep-2026 inside SNVSAQ4C (March 2023).
+- DNC pins 8/9/10 expose internal VCC/BOOT/SW (p4) and must float; SW/BOOT/VCC Abs Max ratings on p5 are omitted from limits.csv as no-connect.
+- FB Abs Max is -0.3..16V for fixed 3.3V/5V options (ADJ is -0.3..5.5V); PGOOD max is 1mA from p7 VOL (Abs Max sink 8mA).
+- quiescent_current (7 typ / 18 max uA) and shutdown_current (1.8 typ / 3 max uA) take VIN=12V (first printed lines in p6 s6.5); VIN=24V is 12/26 uA and 5/10 uA; p9 s6.6 IQ-VIN is 24-32 uA.
+- off_time_least (62 typ / 100 max ns) is labeled ADJ on p8 (only row printed); inductor (10 uH) and boot capacitor are integrated inside the module.
+- duty_most is 93% for 3.3V/5V fixed (91% ADJ, 97% in foldback); enable_rise is 1.7..1.92V (p17 text says 1.8V typ, hyst 0.42..0.52V).
+- PGOOD upper threshold VPGOOD_OV (103.5%/106.7%/109%) is omitted per forms.md; VPGOOD_HYST is 1.4%.
+- SIL0010A thermal pad (EP, pin 11) is offset 0.175mm left of PKG CL (p42/p43); p5/p6 give Psi_JT=3C/W and Psi_JB=20C/W (not RthJC/RthJB).

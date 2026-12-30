@@ -1,0 +1,10 @@
+- source.csv: SLCS136V (rev V, May 2025). Only LMV393IDR is listed for SOIC-8 (D); .A/.B/G4 plating variants omitted per forms.md s2.
+- limits.csv: no abs max output current (amps=-); short to GND unlimited at TA<=25C, VCC<=5.5V (p4). VID is +/-5.5V diff (p4). VOUT rec max VCC++0.3V (p4) left as -.
+- values.csv counts_from: grouped as pin=1IN-/1IN+ and pin=2IN-/2IN+ because facts.py check strips trailing - from standalone pin=1IN- (p4 VI<=VCC+).
+- limits.csv max: 4mA from guaranteed VSAT test condition IO<=4mA at VCC+=5V (p6); IO sinking min is 10mA at VO<=1.5V, 25C (p6) and 5mA at 2.7V (p5).
+- values.csv output_low: p5 (2.7V, IO<=1.5mA, 25C) gives only TYP 150mV (no MAX); p6 (5V, IO<=4mA) gives TYP 150mV, MAX 400mV (25C) and MAX 700mV (-40..125C). Rule 6c picks 150mV TYP / 700mV MAX with isink=..4mA.
+- values.csv common_high: -0.7V from p5 (2V at 2.7V, first printed); p6 at 5V is 4.2V (-0.8V). p11 notes VICR 0V to VCC-0.7V outside 25C.
+- values.csv delays: p5 s5.6 (2.7V, first printed). At 5V (p6 s5.8), tPHL is 600ns/200ns and tPLH is 450ns/300ns (10mV/100mV overdrive).
+- values.csv supply_current: 50uA TYP (25C, p5/p6), 250uA MAX (-40..125C, p6); p5 2.7V MAX is 140uA (25C), p6 5V MAX is 200uA (25C).
+- case.csv: D0008A uses inches as controlling; mm taken from brackets (p34-35). Detail A (.041)[1.04] is lead projection; [0.41-1.27] is foot lead_length.
+- p1 says open-collector and p9 s6.3 says open drain NPN; recorded as open-drain.

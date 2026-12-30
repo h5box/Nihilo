@@ -1,0 +1,12 @@
+item,least,typical,most,unit,condition,page
+frequency,-,16.000,-,MHz,-,2
+load,-,-,-,-,-,-
+tolerance,-0.50,-,0.50,%,-,2
+stability,-0.30,-,0.30,%,-,2
+aging,-0.20,-,0.20,%,-; +85C 1000h,2
+esr,-,-,40,ohm,-,2
+shunt,-,-,-,-,-,-
+drive,-,-,-,-,-,-
+turnover,-,-,-,-,-,-
+parabola,-,-,-,-,-,-
+capacitors,-,15,-,pF,-; C1 C2 ±20% max ref,2

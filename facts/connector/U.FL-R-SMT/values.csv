@@ -1,0 +1,17 @@
+item,least,typical,most,unit,condition,page
+contacts,-,1,-,x,-,3
+rows,-,1,-,x,-,3
+mount,-,surface,-,-,-,1
+facing,-,up,-,-,-,1
+first,-,-,-,-,-,-
+mates,-,U.FL-LP-040,-,-,-,1
+crimp,-,-,-,-,-,-
+wire,-,-,-,-,-,-
+ratings,-,-,-,-,norm=- v=-,-
+contact_ohms,-,-,20,mohm,-; center 20 mohm max outer 10 mohm max,2
+withstand,-,200,-,V,-,2
+cycles,-,30,-,x,-,2
+torque,-,-,-,-,-,-
+strip,-,-,-,-,-,-
+edge,-,-,-,-,-,-
+mated_height,-,1.9,2.0,mm,-; with U.FL-LP(V)-040,1
