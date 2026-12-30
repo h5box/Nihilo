@@ -1,0 +1,23 @@
+item,least,typical,most,unit,condition,page
+channel,-,n,-,-,-,1
+transistors,-,1,-,x,-,1
+gate_threshold,2.1,2.8,3.3,V,id=50uA,4
+on_ohms,-,2.5,2.8,mohm,vgs=10V id=50A,4
+on_ohms,-,3.4,4.2,mohm,vgs=6V id=12.5A,4
+on_ohms_hot,-,-,-,mohm,vgs=- tj=-,-
+transconductance,50,100,-,S,vds=- id=50A; |VDS|>2|ID|RDS(on)max,4
+input_capacitance,2025,2700,3375,pF,vds=30V,4
+output_capacitance,495,660,825,pF,vds=30V,4
+reverse_capacitance,8.5,28,56,pF,vds=30V,4
+gate_ohms,-,1.3,1.95,ohm,-,4
+gate_charge,31,37,49,nC,vgs=0V..10V vds=30V id=50A; VDD=30 V,4
+gate_source_charge,9,12,16.5,nC,vds=30V id=50A; VDD=30 V,4
+gate_drain_charge,5,7,10.3,nC,vds=30V id=50A; VDD=30 V,4
+plateau,4.0,4.6,5.2,V,-,4
+diode_voltage,-,0.9,1.2,V,is=50A; IF=50 A VGS=0 V Tj=25 C,5
+diode_current,-,-,100,A,-,5
+case_amps,-,-,132,A,-,3
+case_amps_package,-,-,-,A,-,-
+theta_jc,-,0.9,1.5,C/W,-,3
+theta_jl,-,-,-,C/W,-,-
+gate_diode,-,no,-,-,-,-

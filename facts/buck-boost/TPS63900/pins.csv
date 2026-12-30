@@ -1,0 +1,12 @@
+pad,name,kind
+1,EN,input
+2,SEL,input
+3,CFG1,analog
+4,CFG2,analog
+5,CFG3,analog
+6,VOUT,power-out
+7,LX2,analog
+8,GND,ground
+9,LX1,analog
+10,VIN,power-in
+EP,EP,ground

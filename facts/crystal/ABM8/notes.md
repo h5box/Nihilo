@@ -1,0 +1,7 @@
+- Edition is `REVISED: 07-29-20` (no document number or letter revision printed).
+- Order code decode for `-B2-T`: blank height (0.80 mm max, Table 2 p. 2), blank CL (18.0 pF std), blank ESR (Table 1 std), `B` = -20°C..+70°C, `2` = ±20 ppm tol, blank stability (±50 ppm std), `T` = 1000 pcs/reel for ABM8 (p. 2).
+- `case.csv` orientation: `across` is the 3.2 mm axis (horizontal in p. 2 drawings, between pad pairs 1-4 and 2-3; longer pad dimension 0.9 mm / land 1.3 mm; inner gap 1.2 mm / land 1.0 mm) and `along` is the 2.5 mm axis (smallest pad-to-pad step 1.50 mm / land 1.75 mm; pad width 0.80 mm / land 1.05 mm).
+- `pitch`, `land_pitch`, `land_centres`, and `land_outer` are not printed directly on p. 2, so left `-`.
+- `p. 2` note warns chamfer location may be on pin 1, 3, or 4 depending on material availability (no electrical impact).
+- Table 1 (p. 1) gives max ESR 70 Ω for 16.000 MHz and 50 Ω for 25.000 MHz (fundamental).
+- Insulation resistance (500 MΩ min at 100 Vdc ± 15 V) and storage temp (-55°C to +125°C) are printed on p. 1 but not in the crystal form.
