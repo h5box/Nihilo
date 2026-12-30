@@ -16,9 +16,9 @@ HF115F/024-1ZS3,pull_in,-,-,16.80,V,-; ta=23C,1
 HF115F/005-1ZS3,drop_out,0.5,-,-,V,-; ta=23C,1
 HF115F/012-1ZS3,drop_out,1.2,-,-,V,-; ta=23C,1
 HF115F/024-1ZS3,drop_out,2.4,-,-,V,-; ta=23C,1
-HF115F/005-1ZS3,coil_most,-,-,7.5,V,-; short period of time,1
-HF115F/012-1ZS3,coil_most,-,-,18,V,-; short period of time,1
-HF115F/024-1ZS3,coil_most,-,-,36,V,-; short period of time,1
+HF115F/005-1ZS3,coil_most,-,-,-,V,-,-
+HF115F/012-1ZS3,coil_most,-,-,-,V,-,-
+HF115F/024-1ZS3,coil_most,-,-,-,V,-,-
 all,contact_ohms,-,-,100,mohm,-; at 1A 6VDC initial,1
 all,switch_dc,-,-,-,A,v=-,-
 all,switch_ac,-,16,-,A,v=250V; resistive load,1

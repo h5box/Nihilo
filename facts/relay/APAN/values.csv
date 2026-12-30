@@ -16,6 +16,6 @@ all,switch_dc,-,5,-,A,v=30V; resistive,3
 all,switch_ac,-,5,-,A,v=250V; resistive,3
 all,operate_time,-,-,10,ms,-; initial rated coil voltage 20C without bounce,3
 all,release_time,-,-,5,ms,-; initial rated coil voltage 20C without bounce without diode,3
-all,load_least,100,-,-,uA,v=100mV; reference value DC,3
+all,load_least,-,100,-,uA,v=100mV; reference value DC,3
 all,cycles_loaded,50000,-,-,x,-; 5A 250VAC (6/min) or 5A 30VDC (20/min) resistive,3
 all,cycles_free,20000000,-,-,x,-; 180 times/min,3

@@ -1,6 +1,9 @@
 item,least,typical,most,unit,condition,page
 switches,-,2,-,x,-,1
 ways,-,2,-,x,-,1
+common,-,D1/D2,-,-,-,3
+chooses,-,S1B S2B/S1A S2A,-,-,-,19
+enable_active,-,-,-,-,-,-
 on_ohms,-,140,245,ohm,vcc=30V; VDD=15V VSS=-15V VS=+-10V IS=1mA,5
 on_ohms,-,235,440,ohm,vcc=12V; VDD=12V VSS=0V VS=10V IS=1mA,7
 on_ohms_flat,-,23,37,ohm,vcc=30V; VDD=15V VSS=-15V VS=-10V/0V/+10V IS=1mA,5

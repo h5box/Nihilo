@@ -10,6 +10,8 @@ torque_constant,-,0.035,-,Nm/A,-,1
 free_current,-,0.2,-,A,v=24V,1
 rated_torque,-,0.0625,-,Nm,-,1
 rated_speed,-,4000,-,rpm,-,1
+free_speed,-,6200,-,rpm,-,1
+step,-,VW,-,-,halls=001; Dir.<--> (all 6: 001=VW 011=UW 010=UV 110=WV 100=WU 101=VU),1
 rated_current,-,1.79,-,A,-; rms/peak not stated,1
 peak_torque,-,0.19,-,Nm,-,1
 cogging,-,-,-,-,-,-

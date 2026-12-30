@@ -6,3 +6,4 @@ off_leakage is IS(OFF) magnitude (p5): -1..0.25 nA at -40..125 C so most is 1 nA
 supply_current is IDD (p6); ISS is 8 uA typ, 10 uA max (25 C), 12 uA max (-40..125 C).
 PW0016A (p28) prints 6.6 / 6.2 TYP for lead span, recorded as 6.2..6.6 mm; land pattern (p29) gives REF values in parentheses (recorded as typical).
 Package Option Addendum (p25, 14-Oct-2025) lists only TMUX6136PWR plus .B/G4 plating variants (omitted per forms.md).
+SEL1 and SEL2 independently control D1 (S1A/S1B) and D2 (S2A/S2B) with no enable pin; Table 6-1 (p19) connects SxB at SELx=0 and SxA at SELx=1 (chooses: S1B S2B/S1A S2A).

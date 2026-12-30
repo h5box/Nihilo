@@ -1,6 +1,9 @@
 item,least,typical,most,unit,condition,page
 switches,-,3,-,x,-,14
 ways,-,2,-,x,-,14
+common,-,AX OR AY OUT/IN/BX OR BY OUT/IN/CX OR CY OUT/IN,-,-,-,4
+chooses,-,AX IN/OUT BX IN/OUT CX IN/OUT/AY IN/OUT BY IN/OUT CY IN/OUT,-,-,-,17
+enable_active,-,low,-,-,-,17
 on_ohms,-,470,1300,ohm,vcc=5V; VEE=0V VSS=0V TYP at 25C MAX at 125C,6
 on_ohms,-,180,550,ohm,vcc=10V; VEE=0V VSS=0V TYP at 25C MAX at 125C,6
 on_ohms,-,125,300,ohm,vcc=15V; VEE=0V VSS=0V TYP at 25C MAX at 125C,6

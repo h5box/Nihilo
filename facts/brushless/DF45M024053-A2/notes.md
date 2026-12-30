@@ -7,3 +7,4 @@ slots, winding (star/delta), speed_constant (KV), cogging, and thermal (C/W) are
 diameter uses the mounting flange OD Ø43.2 0/-0.1 mm; rotor bell OD is Ø42.8 max. and the cable-exit tab reaches R25 (width 24 mm).
 length (21.6±0.5 mm) runs from mounting face to rear, excluding the Ø16 0/-0.03 mm pilot boss (3.2±0.5 mm) and shaft (20.6±0.5 mm to tip); shaft is Ø4 -0.005/-0.01 mm.
 case.csv fills only pads=10; body_across, body_along, and height are `-` because forms.md gives no axis mapping for brushless. Cable is 300±10 mm UL1430 AWG24; mounting 3x M3 depth 3 min. on Ø22 mm.
+Timing diagram (`CW from shaft side`) labels Hall `H1`/`H2`/`H3` and sinusoidal Back EMF `U-V`/`V-W`/`W-U`, but leaves the 3 trapezoidal `Phase Voltage` traces unlabeled and omits any HI/LOW/X commutation table, so `step` is `-` (Back-EMF peaks align as 001=W-V, 101=U-V, 100=U-W, 110=V-W, 010=V-U, 011=W-U).

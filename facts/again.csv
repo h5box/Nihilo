@@ -663,3 +663,90 @@ analog-switch/CD74HC4051,values.csv,off_time,confirmed
 analog-switch/CD74HC4051,values.csv,supply_current,confirmed
 analog-switch/TMUX1119,limits.csv,amps,confirmed
 analog-switch/TMUX1119,values.csv,on_time,confirmed
+relay/APAN,source.csv,revision,confirmed
+relay/APAN,values.csv,case_x,confirmed
+relay/APAN,values.csv,case_y,confirmed
+relay/APAN,values.csv,load_least,corrected
+relay/G5LE,source.csv,document,confirmed
+relay/G5LE,values.csv,case_x,confirmed
+relay/G5LE,case.csv,height,confirmed
+relay/G5NB,source.csv,revision,confirmed
+relay/G5NB,values.csv,switch_dc,confirmed
+relay/G5NB,values.csv,switch_ac,confirmed
+relay/G5NB,values.csv,load_least,confirmed
+relay/G5Q,source.csv,document,confirmed
+relay/G5Q,source.csv,revision,confirmed
+relay/G5Q,values.csv,case_x,confirmed
+relay/G5Q,values.csv,case_y,confirmed
+relay/G6K-2F,source.csv,document,confirmed
+relay/HF115F,source.csv,revision,confirmed
+relay/HF115F,pins.csv,pad 2,confirmed
+relay/HF115F,pins.csv,pad 3,confirmed
+relay/HF115F,pins.csv,pad 4,confirmed
+relay/HF115F,pins.csv,pad 6,confirmed
+relay/HF115F,pins.csv,pad 7,confirmed
+relay/HF115F,pins.csv,pad 8,confirmed
+relay/HF115F,values.csv,case_y,confirmed
+relay/HF115F,values.csv,HF115F/005-1ZS3: coil_most,corrected
+relay/HF115F,values.csv,cycles_loaded,confirmed
+relay/HF115F,values.csv,HF115F/012-1ZS3: coil_most,corrected
+relay/HF115F,values.csv,HF115F/024-1ZS3: coil_most,corrected
+relay/HF115F,lands.csv,pad 2,confirmed
+relay/HF115F,lands.csv,pad 3,confirmed
+relay/HF115F,lands.csv,pad 4,confirmed
+relay/HF115F,lands.csv,pad 5,confirmed
+relay/HF115F,lands.csv,pad 6,confirmed
+relay/HF115F,lands.csv,pad 7,confirmed
+relay/HF115F,lands.csv,pad 8,confirmed
+relay/JW1,source.csv,revision,confirmed
+relay/JW1,pins.csv,pad 1,confirmed
+relay/JW1,pins.csv,pad 2,confirmed
+relay/JW1,pins.csv,pad 3,confirmed
+relay/JW1,pins.csv,pad 4,confirmed
+relay/JW1,pins.csv,pad 5,confirmed
+relay/JW1,values.csv,case_x,confirmed
+relay/JW1,values.csv,case_y,confirmed
+relay/JW1,case.csv,pitch,confirmed
+relay/JW1,case.csv,span,confirmed
+relay/JW1,case.csv,lead_width,confirmed
+relay/JW1,case.csv,body_across,confirmed
+relay/JW1,case.csv,body_along,confirmed
+relay/JW1,case.csv,height,confirmed
+relay/JW1,case.csv,leads_down,confirmed
+relay/JW1,lands.csv,pad 1,confirmed
+relay/JW1,lands.csv,pad 2,confirmed
+relay/JW1,lands.csv,pad 3,confirmed
+relay/JW1,lands.csv,pad 4,confirmed
+relay/JW1,lands.csv,pad 5,confirmed
+relay/TQ2SA,values.csv,switch_dc,confirmed
+relay/TQ2SA,values.csv,switch_ac,confirmed
+relay/TQ2SA,values.csv,load_least,confirmed
+optocoupler/4N35M,values.csv,transfer,confirmed
+optocoupler/6N137M,values.csv,saturation,confirmed
+optocoupler/6N137M,values.csv,dark_current,confirmed
+optocoupler/HCPL-3120,limits.csv,max VO,confirmed
+optocoupler/LTV-817S,source.csv,document,confirmed
+optocoupler/LTV-817S,source.csv,revision,confirmed
+optocoupler/LTV-817S,source.csv,LTV-817S-TA1-C,confirmed
+optocoupler/LTV-817S,source.csv,LTV-817S,confirmed
+optocoupler/LTV-817S,source.csv,LTV-817S-TA,confirmed
+optocoupler/LTV-817S,source.csv,LTV-817S-TA1,confirmed
+optocoupler/LTV-817S,source.csv,LTV-817S-TP,confirmed
+optocoupler/LTV-817S,limits.csv,ambient,confirmed
+optocoupler/LTV-817S,values.csv,transfer_over_current,confirmed
+optocoupler/LTV-817S,values.csv,transfer_over_temperature,confirmed
+optocoupler/LTV-817S,values.csv,light_curve,confirmed
+optocoupler/LTV-817S,values.csv,fall_time_weak,confirmed
+optocoupler/SFH617A,values.csv,isolation,confirmed
+optocoupler/TLP2361,values.csv,working_voltage,confirmed
+optocoupler/TLP291,source.csv,revision,confirmed
+optocoupler/TLP291,values.csv,fall_time_weak,confirmed
+switch/PEC12R,values.csv,poles,confirmed
+switch/PEC12R,values.csv,closes,confirmed
+switch/PEC12R,values.csv,force,confirmed
+switch/PEC12R,case.csv,pitch,confirmed
+switch/SKRP,source.csv,SKRPABE010,confirmed
+switch/SKRP,pins.csv,pad 1,confirmed
+switch/SKRP,pins.csv,pad 2,confirmed
+switch/SKRP,pins.csv,pad 3,confirmed
+switch/SKRP,pins.csv,pad 4,confirmed
