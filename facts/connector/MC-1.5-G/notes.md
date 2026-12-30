@@ -1,0 +1,10 @@
+- This May 20, 2023 online-catalog datasheet covers 1803277 (MC 1,5/ 2-G-3,81) only; 1803280 is not listed anywhere in it.
+- source.csv packing is `box 250` from "packed in cardboard" (p. 1, p. 5) and "Packing unit 250 pc" (p. 1).
+- ambient (-40C..100C) in source.csv and limits.csv is "Ambient temperature (operation)" on p. 5, marked dependent on the derating curve; storage is -40C..70C and assembly is -5C..100C.
+- contact_ohms is 1.3 mohm (initial/R1 on p. 2 and p. 5); R2 after durability test is 1.5 mohm (p. 5).
+- withstand is 1.39 kV from "Power-frequency withstand voltage" under Climatic test (p. 5; no test duration printed). Impulse withstand voltage at sea level is 2.95 kV (p. 5).
+- cycles is 25 (p. 3 insertion/withdrawal forces and p. 5 durability test).
+- ratings on p. 10 list CSA (300 V / 8 A, two identical rows), IECEE CB (160 V / 8 A), cULus (300 V / 8 A, two identical rows), and VDE (160 V / 8 A); EAC lists no V/A.
+- mates is 1745894 (FMC 1,5/ 2-ST-3,81), the first mating connector listed under Accessories (p. 15).
+- lead_width is `-` because pin cross-section is not printed anywhere in this sheet; p. 7 shows only drill hole diameter Ø1.2 mm.
+- height is 7.25 mm ("Installed height", board to top); p. 3 "Height [h] 10.65 mm" includes the 3.4 mm solder pin.

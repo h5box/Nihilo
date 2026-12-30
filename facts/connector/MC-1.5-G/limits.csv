@@ -1,0 +1,4 @@
+part,what,pin,low,high,page
+all,amps,,-,8A,2
+all,volts,,-,160V,2
+all,ambient,,-40C,100C,5

@@ -1,0 +1,9 @@
+- Edition: JST eGH.pdf from jst.com (June 2025 upload, no document number, revision, or date printed).
+- Temperature range -25 to +85 C on page 1 includes temperature rise in applying electrical current; used for both source.csv and limits.csv ambient.
+- Current rating 1.0 A AC/DC on page 1 specifies AWG #26.
+- case.csv height is `-`: page 3 prints the housing height 4.05 mm separately from the 0.15 mm standoff from housing bottom to contact/tab bottom (board surface), with no combined total height printed.
+- case.csv span and lead_length are `-`: page 3 prints 0.7 mm overhang beyond the housing back wall, not a combined depth or flat foot length.
+- Mated reference assembly height on page 2 is (7.3) mm; left as `-` in mated_height because this is a wire-to-board connector, not board-to-board.
+- PCB layout on page 2 is viewed from the connector mounting surface, with No. 1 circuit on the right; origin (0,0) is placed at pad 1 center. Contact pad height is 5.6 - 3.9 = 1.7 mm; tab centers are 1.35 + 1/2 = 1.85 mm outside end contact centers, and 2.8/2 - (3.9 + 5.6)/2 = -3.35 mm in y.
+- Tables print BM04B-GHS-TBT and BM06B-GHS-TBT without (LF)(SN); Note 1 on page 3 says (LF)(SN) is displayed on a label.
+- Pages 4 and 5 list keyed 4-circuit top-entry headers BM04B-GHP-A-TBT (purple, mates GHR-04V-2P) and BM04B-GHHD-B-TBT (dark gray, mates GHR-04V-3HD) with the same outer dimensions and PCB footprint as top-4.

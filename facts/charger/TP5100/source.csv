@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,NanJing Top Power ASIC Corp.,,,,,1
+title,TP5100 2A switching buck 8.4V/4.2V battery charger chip,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,-,,,,,-
+address,https://www.toppwr.com/uploadfile/file/20260625/6a3cbb6f9d2e1.pdf,,,,,-
+sha256,d95198e755a3662f67e85827a8da812d510c5dfce44d2fdaa0682b12668f256f,,,,,-
+pages,17,,,,,-
+number,TP5100,QFN-16,-20C..85C,reel 5000,-,4
+number,TP5100-QFN16,QFN-16,-20C..85C,reel 5000,-,4

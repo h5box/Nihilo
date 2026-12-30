@@ -1,0 +1,7 @@
+- This datasheet mixes DRV8329 content into DRV8328: Section 7.4 (p7) gives thermal data only for DRV8329 REE (WQFN) 36-pin (RθJA 37.3, RθJB 15.8, RθJC(bot) 4.5 C/W), and pp48-50 are REE0036A drawings; RUY0028A (28-pin, 4x4 mm) drawings appear on pp55-57, and no RUY-28 thermal data is printed.
+- source.csv `differs` records only `gate-driver` items: `control=one` for 3x PWM variants (B, D) versus A/C (6x PWM, `control=two`); C and D also add a 3.3 V AVDD LDO and DRVOFF pin and drop DT/VDSLVL (different pinout, Fig. 6-2), which have no items in this form. Plating-only `.A` orderables are omitted.
+- Abs max omits 500-ns transients (GHx -10..80 V, SHx -10..72 V, LSS -10..8 V, GLx wrt LSS -1..20 V, GLx wrt GVDD 1 V); `over-supply` uses LSS (20 V) for GLx (GLx wrt GVDD is 0.3 V max) and SHx (20 V) for BSTx (BSTx wrt GHx is also -0.3..20 V).
+- `dead_time` takes the first fixed/resistor row (`rdt=open`, 35/55/90 ns); GND gives 25/55/80 ns, 10k 75/100/140 ns, 390k 1350/2000/2650 ns, range 50..2000 ns.
+- `supply_current` is PVDD active non-switching at 24 V (5/7 mA); `boot_current` is first active static row `IL_BS_DC_SRC` (135/200/280 uA; sleep `IL_BSx` is 5/10/16 uA).
+- `delay_match` is first row of `tPD_MATCH_PH` (-25/4/25 ns; phase-to-phase matching is ±4 ns typ, -10..10/-15..15 ns). `pullup_ohms`/`pulldown_ohms` are high-side (low-side max 8.3/2.8 ohm).
+- `nSLEEP` has no dedicated VIL/VIH row in p9 EC table (only `DRVOFF` and `INLx, INHx`), though it appears in the section header; `input_ohms`, `input_pull`, and `input_current` are listed for `nSLEEP`.
