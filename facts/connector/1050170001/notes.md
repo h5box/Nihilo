@@ -1,0 +1,10 @@
+- Primary 2-page PDF (09/18/2019) has no drawing; mechanical dimensions and PCB layout come from Molex Sales Drawing SD-105017-001 Rev F sheet 1 (`B1`; sheet 2 is flangeless 105017-1001, omitted).
+- `lands.csv` origin is (0, 0) at PIN 3 x-centerline and front shell row y-centerline, seen from the component side with opening pointing down (PCB edge at y = -1.45 mm, connector front interface at y = -2.15 mm).
+- Signal pads 1..5 are 0.40 x 1.35 mm starting at y = 2.00 mm, so pad y-center is 2.675 mm (M1/M2 round holes are at y = 2.70 mm, 0.025 mm higher).
+- Front outer pads M3/M6 have copper rectangles 1.80 x 1.90 mm (outer span 8.20, inner 4.60) centered at x = +/-3.20 mm; their 0.60 x 1.30 mm plated slots (full radius ends) are offset 0.30 mm outward at x = +/-3.50 mm (7.00 mm center-to-center).
+- Front inner SMT shell pads M4/M5 are 1.50 x 1.90 mm (outer span 3.50, gap 0.50), centered at x = +/-1.00 mm.
+- `amps` uses 1.0A (signal contacts) rather than 1.8A (power contacts) per forms.md smallest-rating rule; `volts` is 30V AC (RMS).
+- `source.csv` `packing` is `-` because p1 says "Embossed Tape on Reel" without a quantity.
+- `ratings` is `-` because p1 lists `UL E107635` with no separate UL current/voltage rating.
+- `case.csv` `height` is 2.45 +/- 0.15 mm (body height; front flared shell mouth is 2.9 REF); `body_along` is 7.50 +/- 0.20 mm (outer mouth 6.90 +0.06/-0.02 mm, flange tips 8.0 REF).
+- `edge` is `-` because not printed directly (sum is 2.675 + 1.45 = 4.125 mm from PIN 1..5 center row to PCB edge).

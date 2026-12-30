@@ -1,0 +1,7 @@
+- `enable_rise` and `enable_fall` both copy the single `VON` reference voltage row on p5 (`0.8 / 1 / 1.2 V`, `1.6 V ≤ VINx ≤ 5.5 V`); no hysteresis or separate rising/falling threshold is printed (Fig. 7-1 shows `VON` conceptually on the rising edge of active-low `nON`).
+- Recommended operating `TA` is `-40..125 C` (p4) and p15 addendum lists `-40 to 125`, while EC tables (pp5-6) specify limits only up to `105 C`; `on_ohms` uses `25 C` typ and `-40..105 C` max.
+- `quiescent_current` (`IQ,VIN1`) and `shutdown_current` (`ISD,VIN1`, `VIN1 > VIN2`, `VOUT = 0 V`) take the first printed rows; standby currents when the other rail powers VOUT are `ISTBY,VIN1` `0.22/0.32 uA` and `ISTBY,VIN2` `0.05/0.09 uA`.
+- `ION` test condition on p5 has a typo `VIN1 = VIN2 = PR1 = 5.5 V` (meaning `nON`).
+- `max` for `ST` uses the `VOL,ST` test current `1 mA` (p5); `LM66200DRLR.A` (plating-only `.A`) is omitted in `source.csv`.
+- `reverse_threshold` takes the first printed row `VRCB,R` (`42/70 mV`; falling `VRCB,F` is `17/40 mV`). `TJ` abs max is "Internally Limited". `VUVLO` appears on Fig. 7-1 without a numeric spec.
+- Output capacitance minimum for linear soft start is `0.1 uF` (p9).

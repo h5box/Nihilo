@@ -1,0 +1,12 @@
+case,pad,x,y,width,height,drill,page
+Micro-USB-B,1,-1.3,2.675,0.4,1.35,-,B1
+Micro-USB-B,2,-0.65,2.675,0.4,1.35,-,B1
+Micro-USB-B,3,0,2.675,0.4,1.35,-,B1
+Micro-USB-B,4,0.65,2.675,0.4,1.35,-,B1
+Micro-USB-B,5,1.3,2.675,0.4,1.35,-,B1
+Micro-USB-B,M1,-2.5,2.7,1.45,1.45,0.85,B1
+Micro-USB-B,M2,2.5,2.7,1.45,1.45,0.85,B1
+Micro-USB-B,M3,-3.2,0,1.8,1.9,0.6x1.3,B1
+Micro-USB-B,M4,-1,0,1.5,1.9,-,B1
+Micro-USB-B,M5,1,0,1.5,1.9,-,B1
+Micro-USB-B,M6,3.2,0,1.8,1.9,0.6x1.3,B1

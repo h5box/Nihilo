@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,STMicroelectronics,,,,,1
+title,"40 V, 2 A low drop power Schottky rectifier",,,,,1
+document,DS2146,,,,,1
+revision,6,,,,,1
+date,September 2019,,,,,1
+address,https://docs.rs-online.com/79ad/A700000006981687.pdf,,,,,-
+sha256,1072d6381bcda6cea295901df6db4d7c766566860e90b085f31a042732b6e08a,,,,,-
+pages,17,,,,,-
+number,STPS2L40U,SMB,-,reel 2500,-,15

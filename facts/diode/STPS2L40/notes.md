@@ -1,0 +1,9 @@
+- Datasheet footer on page 1 reads `DS2146 - Rev 6 - September 2019`; `document` is `DS2146`, `revision` is `6` (without `Rev`), and `date` is `September 2019` (Table 9 revision history gives `27-Sep-2019`).
+- Table 2 (`Rth(j-l)`, page 2) lists `20 °C/W` for SMB in the `Max. value` column, so `theta_jl` goes in `most` (SMB Flat is `10 °C/W`, omitted).
+- Table 8 (page 15) also lists `STPS2L40UF` (SMB Flat), `STPS2L40AF` (SMA Flat), and `STPS2L40AFN` (SMA Flat Notch); omitted from `source.csv` as different cases. `STPS2L40U` is SMB, marking `GD4`, base qty `2500`, tape and reel.
+- No recommended ambient temperature range is printed; `Tstg` in Table 1 is `-65 to +150 °C` and `Tj` max is `+150 °C`, so `source.csv` `ambient` is `-`.
+- `theta-ja` is not tabulated (only Fig. 2 curve label `Rth(j-a)=100°C/W` and Fig. 13 curve vs copper area for SMB). `PARM` in Table 1 is `158 W` peak avalanche (`tp = 10 us`, `Tj = 125 °C`), not continuous `watts`.
+- Page 1 summary `VF(typ.) = 0.31 V` corresponds to `IF = 2 A, Tj = 125 °C` in Table 3; `forward` records only the `Tj = 25 °C` rows.
+- Figures 11 and 12 (page 6) have no `Tj = 25 °C` typical curve (only `Tj = 25 °C` max, `Tj = 125 °C` typ, and `Tj = 125 °C` max), so `forward_curve` is `-`.
+- Figure 9 (page 5) has `Tj = 25 °C` and `Tj = 125 °C` (no `100 °C` curve); `reverse_curve` at `VR = 8 V` (`40 V / 5`) reads `8.3 uA` at `25 °C` and `12.5 mA` at `125 °C`.
+- `capacitance` is `-` (only Fig. 10 curve, not marked `curve` in `forms.md`); `recovery` and `esd-hbm` are not given.
