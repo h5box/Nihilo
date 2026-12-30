@@ -1,6 +1,9 @@
 item,least,typical,most,unit,condition,page
 switches,-,1,-,x,-,23
 ways,-,8,-,x,-,23
+common,-,A,-,-,-,3
+chooses,-,A0/A1/A2/A3/A4/A5/A6/A7,-,-,-,25
+enable_active,-,low,-,-,-,25
 on_ohms,-,90,270,ohm,vcc=4.5V; vee=0V io=1mA,9
 on_ohms,-,80,240,ohm,vcc=6V; vee=0V io=1mA,9
 on_ohms_flat,-,-,-,-,vcc=-,-

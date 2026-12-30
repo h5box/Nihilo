@@ -7,4 +7,4 @@ Table 5.5 header (p6) prints VSUPPLY = +/-5V, RL = 100ohm even for single-supply
 VIL (0.8V, p7) and VIH (3.5/7/11V, p8) print in MAX/MIN at 25C and in TYP at other temperatures.
 p7 prints CIS=5pF (off_capacitance), COS=9pF (CD4053), and CIOS=0.2pF without ON/OFF labels, so on_capacitance is -.
 bandwidth (30MHz, p9) is CD4053 VOS at Common OUT/IN; VOS at Any Channel prints 60MHz. D (SOIC-16) has no land pattern in this PDF (p30 outline only; p32-38 are PW/NS).
-Pin names in pins.csv replace spaces with underscores from Table 4-3 (p4) so counts_from conditions parse cleanly.
+Pin names in pins.csv replace spaces with underscores from Table 4-3 (p4) so counts_from parses cleanly; their OUT/IN and IN/OUT slashes collide with the / separator in common/chooses, and A/B/C select the three SPDT switches independently (Table 7-1 p17).

@@ -6,3 +6,4 @@
 - `off_leakage` `most` is 1 nA (magnitude of `-1 nA` min over -40..125 °C, p5). `supply_current` records `IDD` (17 µA typ / 23 µA max); `ISS` is separately 8 µA typ / 12 µA max at ±15 V (p6).
 - `SEL1`/`SEL2` have 6 MΩ internal pull-downs and no specified input leakage row. Section 6.1.11 text (p17) mistakenly describes TMUX6136 as a "4-channel, single-ended, analog multiplexer" with an enable pin.
 - Package outline `PW0016A` (p28) prints `TYP` next to the `6.6 / 6.2` span stack; entered as `least=6.2`, `most=6.6`. Land pattern values (p29) are reference dimensions in parentheses; `land_outer`/`land_inner` are omitted as unprinted.
+- `chooses` (`S1B S2B/S1A S2A`, Table 6-1 p19) pairs independent selects `SEL1` (`D1`) and `SEL2` (`D2`): `SELx=0` connects `SxB`, `SELx=1` connects `SxA`; no enable pin (`enable_active=-`).

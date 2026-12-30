@@ -1,6 +1,9 @@
 item,least,typical,most,unit,condition,page
 switches,-,1,-,x,-,1
 ways,-,2,-,x,-,1
+common,-,COM,-,-,-,3
+chooses,-,NC/NO,-,-,-,18
+enable_active,-,-,-,-,-,-
 on_ohms,-,0.8,1.5,ohm,vcc=4.5V,5
 on_ohms,-,1.3,2,ohm,vcc=3V,6
 on_ohms,-,1.8,2.7,ohm,vcc=2.3V,8
