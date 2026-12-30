@@ -1,0 +1,7 @@
+- The datasheet (Rev.5.0, 2026-05-26) prints only `SSM3J332R` without the `,LF` packing/lead-free suffix, and does not state packing quantity or an operating ambient temperature range (only `Tch` 150 C and `Tstg` -55 to 150 C). Toshiba's SOT-23F package page (code 2-3Z1S) lists 3000 pcs/reel (embossed tape TE85L / L).
+- Power dissipation `PD` (1 W steady state; 2 W for `t <= 10 s`) and `Rth(ch-a)` (125 C/W max) are for an FR4 board 25.4 x 25.4 x 1.6 mm with a 645 mm2 Cu pad. On a small pad (0.72 mm2 x 3 in Fig. 8.13) thermal resistance is much higher.
+- Table 6.2 lists `Crss` (65 pF) before `Coss` (80 pF); Table 6.4 labels gate-source charge as `Qgs1` (`Gate-source charge 1`, 1.1 nC typ), matching Fig. 8.10 from 0 V to the start of the Miller plateau.
+- Page 1 schematic shows a back-to-back Zener protection diode between gate and source (`gate_diode=yes`); page 2 warns of ESD sensitivity with no ESD voltage rating.
+- Page 8 omits the land pattern and prints only `(0.1)` in the bottom view (the under-body lead overlap, not the total flat foot length, so `lead_length` is `-`).
+- The land pattern comes from Toshiba's official SOT-23F package page (`SOT-23F_paddim.gif`, no date or revision): `0.95` each side of centre, `2.1` centres, `0.9` length, `0.8` width. Toshiba's `SG_DiscreteDevicePackage_032024.pdf` p.9 shows the same `2.1`, `0.9`, `0.8` pads with `1.9` between pads 1 and 2 (`2 x 0.95`).
+- Note `address` redirects to `https://toshiba.semicon-storage.com/info/datasheet_en_20260526.pdf?did=2620`.

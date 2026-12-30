@@ -1,0 +1,8 @@
+- Catalog edition is `Jan. 2025` (p.1 and p.25); the left margin carries a copyright stamp `Aug. 1.2026`. No document/catalog number or revision code is printed.
+- Only the template `DF40C-30DS-0.4V(##)` appears in full on p.8; `(51)` selects 5,000 pcs/reel embossed packaging (`reel 5000`), `(58)` selects 1,000 pcs/reel.
+- Rated current is 0.3 A for 30 pos (Note 1 on p.5 reduces it to 0.25 A only for 120 pos). Rated voltage is 50 V AC/DC (p.5); 150 V AC for 1 min. is the withstanding test voltage (`withstand`), not the rated voltage.
+- Operating temperature is -55 to +85 C (p.5, Note 2: includes temperature rise caused by current flow). Note 3 defines storage (-10 to +60 C, 40–70% RH) for unused pre-mount parts, while operating range also applies unpowered after mounting and during temporary transit.
+- Mating unshielded plug for 30 pos is `DF40C-30DP-0.4V(##)` (p.14, HRS No. `CL0684-4012-4-##`); `(##)` is `(51)` (5,000/reel) or `(58)` (1,000/reel).
+- No UL/IEC/VDE electrical ratings are printed (only `UL94V-0` for the LCP housing, p.5).
+- `DF40C` has no retention tabs (`pads = 30`) and no polarity mark (Note 4, p.8). Counter-clockwise numbering (1–15 bottom row L→R, 16–30 top row R→L) is used in `pins.csv` and `lands.csv`.
+- In `lands.csv`, pad `height` is 0.7 mm = (3.78 - 2.38)/2 and row center spacing is 3.08 mm = (3.78 + 2.38)/2 (p.8); the hatched insulation keepout gap between rows is 1.5 mm max (Note 3, p.8). Recommended stencil is 0.12 mm thick, 80% aperture ratio (p.21).

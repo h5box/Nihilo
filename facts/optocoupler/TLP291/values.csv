@@ -1,0 +1,37 @@
+part,item,least,typical,most,unit,condition,page
+all,channels,-,1,-,x,-,1
+all,output,-,transistor,-,-,-,1
+"TLP291(GB-TP,SE",transfer,100,-,600,%,if=5mA vce=5V,3
+"TLP291(GR-TP,SE",transfer,100,-,300,%,if=5mA vce=5V,3
+all,transfer,30,60,-,%,if=1mA vce=0.4V; saturated,3
+all,transfer_over_current,-,0.42,-,x,if=0.5mA vce=5V; Fig. 11.12 (78/186),6
+all,transfer_over_current,-,0.62,-,x,if=1mA vce=5V; Fig. 11.12 (116/186),6
+all,transfer_over_current,-,0.82,-,x,if=2mA vce=5V; Fig. 11.12 (152/186),6
+all,transfer_over_current,-,1.04,-,x,if=10mA vce=5V; Fig. 11.12 (194/186),6
+all,transfer_over_current,-,0.92,-,x,if=20mA vce=5V; Fig. 11.12 (172/186),6
+all,transfer_over_current,-,0.46,-,x,if=50mA vce=5V; Fig. 11.12 (86/186),6
+all,transfer_over_temperature,-,0.92,-,x,t=-40C; Fig. 11.13 if=5mA vce=5V (8.46/9.22),7
+all,transfer_over_temperature,-,1.03,-,x,t=0C; Fig. 11.13 if=5mA vce=5V (9.46/9.22),7
+all,transfer_over_temperature,-,0.92,-,x,t=50C; Fig. 11.13 if=5mA vce=5V (8.52/9.22),7
+all,transfer_over_temperature,-,0.83,-,x,t=75C; Fig. 11.13 if=5mA vce=5V (7.66/9.22),7
+all,transfer_over_temperature,-,0.72,-,x,t=100C; Fig. 11.13 if=5mA vce=5V (6.63/9.22),7
+all,light_voltage,1.1,1.25,1.4,V,if=10mA,2
+all,light_curve,-,1.10,-,V,if=1mA; Fig. 11.4 25C,5
+all,light_curve,-,1.19,-,V,if=5mA; Fig. 11.4 25C,5
+all,light_curve,-,1.31,-,V,if=20mA; Fig. 11.4 25C,5
+all,light_reverse,-,-,5,V,-,2
+all,light_threshold,-,-,-,-,-,-
+all,saturation,-,-,0.3,V,if=8mA ic=2.4mA,3
+all,dark_current,-,0.001,0.08,uA,vce=48V,2
+all,rise_time,-,2,-,us,rl=100ohm,4
+all,fall_time,-,3,-,us,rl=100ohm,4
+all,fall_time_weak,-,-,-,-,-,-
+all,delay_on,-,-,-,-,-,-
+all,delay_off,-,-,-,-,-,-
+all,peak_current,-,-,-,-,-,-
+all,supply_voltage,-,-,-,-,-,-
+all,supply_current,-,-,-,-,-,-
+all,common_mode,-,-,-,-,-,-
+all,isolation,3750,-,-,V,-; rms 60s,3
+all,working_voltage,-,-,707,V,-; peak Option V4,10
+all,creepage,5.0,-,-,mm,-,2

@@ -1,0 +1,9 @@
+Order numbers: TLP291(GB-TP,SE (p13) is printed in full; TLP291(GR-TP,SE is not printed in full (rank GR in Table 8.1 p3, TP tape convention p13). Extra full examples TLP291(GB,SE (p3) and TLP291(V4GBTL,SE (p10) are included; TLP291 alone is the safety-standard type name.
+Packing: p13 states "Tape type: TP (L direction)" and "Quantity (must be a multiple of 2500): 5000 pcs" without the word "reel"; recorded reel 2500 for -TP numbers.
+transfer: values.csv includes a part column because GB rank is 100..600% and GR rank is 100..300% (Table 8.1 p3); saturated CTR at IF=1mA, VCE=0.4V (min 30% for GR/GB, typ 60% unranked) is listed as a second each-if line.
+Curves: transfer_over_current from Fig. 11.12 (p6) VCE=5V dotted curve relative to 5mA (~186%); transfer_over_temperature from Fig. 11.13 (p7) IF=5mA, VCE=5V curve relative to 25C (~9.22mA); light_curve from Fig. 11.4 (p5) 25C curve (checked at 10mA: ~1.25V).
+fall_time_weak is -: Fig. 11.14 (p7, Ta=25C, IF=16mA, VCC=5V) plots ton (~0.44us), ts (~37us), and toff (~129us) at RL=10kohm, not tf (fall time); not computed per rule 1.1. Table 10 (p4) likewise lists ton=0.5us, ts=25us, toff=40us at RL=1.9kohm, VCC=5V, IF=16mA.
+saturation: first row taken per rule 1.6d (IF=8mA, IC=2.4mA, max 0.3V); p3 also lists IF=1mA, IC=0.2mA (typ 0.12V, max 0.3V for GR/GB).
+dark_current: Ta=25C row taken (typ 0.001uA, max 0.08uA); p2 also lists Ta=85C (typ 1uA, max 50uA), and p3 lists IC(off) max 10uA at VF=0.7V, VCE=48V.
+working_voltage: 707Vpeak (VIORM) is from Section 15 EN IEC 60747-5-5 Option (V4) (p10), which p1 Note 1 says to designate when VDE approval is needed.
+Extra ratings/package: IFP=1A (PW<=0.1ms, f=100Hz), VECO=7V, PD=100mW, PC=150mW, Tstg=-55..125C, Tsol=260C (10s) (p2); package TOSHIBA 11-3C1, weight 0.05g typ, standoff (0.1)mm, lead thickness (0.15)mm (p14); clearance 5.0mm, internal insulation thickness 0.4mm (p2, p11).

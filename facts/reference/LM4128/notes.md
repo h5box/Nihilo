@@ -1,0 +1,8 @@
+- `LM4128AMFX-4.1/NOPB` has `-` in the Op temp column on p.17 (all other 94 `/NOPB` rows show `-40 to 125`); `.A` and `.B` variants are omitted per the TI plating suffix rule. `LM4128DMF-2.5/NOPB` says `1000 | LARGE T&R` (p.21), and `LM4128DMFX-2.5/NOPB` is not listed.
+- `Q1` variants are AEC-Q100 Grade 1 automotive-qualified equivalents (p.1). `-2.0` outputs `2.048 V` (p.4) and `-4.1` outputs `4.096 V` (p.8).
+- Absolute Maximum Ratings (p.2) lists `-0.3 to 6 V` for "any input" and does not name `VREF`; `TJMAX = 125 C` and `theta-JA = 220 C/W` come from footnote (2) on p.2.
+- Operating Ratings (p.2) gives only max `VIN` (`5.5 V`) and max `VEN` (`VIN`, and p.12 warns `VEN > VIN` will not operate properly); EC tables specify `VIN >= VREF + 400 mV` (`2.9 V` for 2.5 V, `3.7 V` for 3.3 V).
+- `COUT` is optional ("with or without an output capacitor", p.12), stable with capacitive loads up to `10 uF`, requiring `CIN >= COUT` (min `0.1 uF` with no `COUT`); waveforms use `0.1 uF` (p.10-11) and Fig. 18 uses `4.7 uF < COUT < 10 uF` (p.15).
+- `VIL`/`VIH` are printed as `35 %V` / `65 %V` (percent of `VIN`), written as `0.35` / `0.65 xVCC`; EN has an internal pull-up current source (`IPULL_UP ≈ 2 uA`, p.12) rather than a resistor, and no on-state `IEN` is printed.
+- `startup_time` (`33.2 us`, p.12) is for a `1 uF` load; p.12 also cites `78.8 us` for `10 uF` and up to `10 ms` under brown-out and `-40 C`.
+- Package Option Addendum (p.17-23, `1-Nov-2025`), Pack Materials (p.25-31, `6-Sep-2025`), and DBV0005A drawing (p.32-34, `4214839/K 08/2024`) are bundled inside the downloaded `SNVS475E` (APRIL 2013) PDF.
