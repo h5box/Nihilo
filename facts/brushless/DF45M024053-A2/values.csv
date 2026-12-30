@@ -10,6 +10,8 @@ torque_constant,-,0.0335,-,Nm/A,-,1
 free_current,-,-,0.4,A,v=24V,1
 rated_torque,-,0.084,-,Nm,-,1
 rated_speed,-,5260,-,rpm,-; ±10%,1
+free_speed,-,6700,-,rpm,-; ±10%,1
+step,-,WV,-,-,halls=001; CW from shaft side; full 6-step: 001=WV 101=UV 100=UW 110=VW 010=VU 011=WU,1
 rated_current,-,2.36,-,A,-; rms/peak/supply not stated,1
 peak_torque,-,0.25,-,Nm,-,1
 cogging,-,-,-,-,-,-

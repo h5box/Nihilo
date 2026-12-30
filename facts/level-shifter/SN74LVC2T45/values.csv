@@ -1,6 +1,8 @@
 item,least,typical,most,unit,condition,page
 lines,-,2,-,x,-,1
 direction,-,pin,-,-,-,1
+direction_high,-,a-to-b,-,-,-,15
+enable_active,-,-,-,-,-,-
 drives,-,strong,-,-,-,14
 pull_ohms,-,-,-,-,-,-
 hold_ohms,-,-,-,-,-,-
