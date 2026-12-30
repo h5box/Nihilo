@@ -1,0 +1,19 @@
+part,item,least,typical,most,unit,condition,page
+all,polarity,-,npn,-,-,-,1
+all,transistors,-,1,-,x,-,1
+all,darlington,-,yes,-,-,-,1
+all,base_ohms,-,-,-,-,-,-
+all,shunt_ohms,-,8.0,-,kohm,-,3
+TIP120G,collector_base,-,-,60,V,-,2
+TIP122G,collector_base,-,-,100,V,-,2
+all,gain,1000,-,-,x,ic=0.5A vce=3.0V,2
+all,gain,1000,-,-,x,ic=3.0A vce=3.0V,2
+all,saturation,-,-,2.0,V,ic=3.0A ib=12mA,2
+all,saturation,-,-,4.0,V,ic=5.0A ib=20mA,2
+all,base_saturation,-,-,-,-,ic=- ib=-,-
+all,base_voltage,-,-,2.5,V,ic=3.0A vce=3.0V,2
+all,transition,-,-,-,-,ic=-,-
+all,output_capacitance,-,-,200,pF,vcb=10V; ie=0 f=0.1MHz,2
+all,input_capacitance,-,-,-,-,veb=-,-
+all,theta_jc,-,-,1.92,C/W,-,2
+all,theta_jl,-,-,-,-,-,-

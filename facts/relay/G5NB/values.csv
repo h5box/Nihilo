@@ -1,0 +1,23 @@
+part,item,least,typical,most,unit,condition,page
+all,case_x,-,-9.15,-,mm,-,4
+all,case_y,-,-2.35,-,mm,-,4
+all,contact_form,-,1a,-,-,-,1
+all,latching,-,no,-,-,-,4
+G5NB-1A-E_DC5,coil_voltage,-,5,-,V,-,2
+G5NB-1A-E_DC12,coil_voltage,-,12,-,V,-,2
+G5NB-1A-E_DC24,coil_voltage,-,24,-,V,-,2
+G5NB-1A-E_DC5,coil_ohms,-,125,-,ohm,; 23C +/-10%,2
+G5NB-1A-E_DC12,coil_ohms,-,720,-,ohm,; 23C +/-10%,2
+G5NB-1A-E_DC24,coil_ohms,-,2880,-,ohm,; 23C +/-10%,2
+all,coil_power,-,200,-,mW,-,2
+all,pull_in,-,-,75,%,; 23C,2
+all,drop_out,10,-,-,%,; 23C,2
+all,coil_most,-,-,170,%,; at 23C,2
+all,contact_ohms,-,-,100,mohm,; 5VDC 1A,2
+all,switch_dc,-,3,-,A,v=30Vdc,2
+all,switch_ac,-,5,-,A,v=250Vac,2
+all,operate_time,-,-,10,ms,-,2
+all,release_time,-,-,10,ms,-,2
+all,load_least,-,10,-,mA,v=5Vdc; Failure rate P level ref value,2
+all,cycles_loaded,-,100000,-,x,; 250VAC 5A (200000 at 30VDC 3A) 1800 ops/h,2
+all,cycles_free,5000000,-,-,x,-,2

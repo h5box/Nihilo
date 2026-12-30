@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Omron,,,,,6
+title,G5NB PCB Power Relay,,,,,1
+document,J143-E1-17,,,,,6
+revision,17,,,,,6
+date,0521(0207),,,,,6
+address,https://docs.rs-online.com/22dc/A700000009277464.pdf,,,,,-
+sha256,255eaf7790334b7a5e0586aa7e3a161dc581864d1c2c8c860e56dade01eb76a0,,,,,-
+pages,6,,,,,-
+number,G5NB-1A-E_DC5,G5NB,-40C..85C,tray 100,-,1
+number,G5NB-1A-E_DC12,G5NB,-40C..85C,tray 100,coil_voltage=12V,1
+number,G5NB-1A-E_DC24,G5NB,-40C..85C,tray 100,coil_voltage=24V,1

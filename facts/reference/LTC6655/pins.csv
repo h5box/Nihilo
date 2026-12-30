@@ -1,0 +1,9 @@
+pad,name,kind
+1,nSHDN,input
+2,VIN,power-in
+3,GND,ground
+4,GND,ground
+5,GND,ground
+6,VOUT_S,analog
+7,VOUT_F,power-out
+8,GND,ground

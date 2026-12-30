@@ -1,0 +1,15 @@
+part,item,least,typical,most,unit,condition,page
+all,direction,-,one,-,-,-,2
+all,lines,-,2,-,x,-,1
+SM05T1G,breakdown,6.2,-,7.3,V,it=1.0mA,2
+SM12T1G,breakdown,13.3,-,15.75,V,it=1.0mA,2
+SM05T1G,clamp,-,9.8,-,V,ipp=1A pulse=8/20us,2
+SM12T1G,clamp,-,19,-,V,ipp=1A pulse=8/20us,2
+all,pulse_power,-,-,300,W,pulse=8/20us,2
+SM05T1G,reverse,-,-,10,uA,vr=5V,2
+SM12T1G,reverse,-,-,1.0,uA,vr=12V,2
+SM05T1G,capacitance,-,225,-,pF,vr=0V,2
+SM12T1G,capacitance,-,95,-,pF,vr=0V,2
+all,capacitance_curve,-,-,-,F,-,-
+all,forward,-,-,-,V,-,-
+all,dynamic_ohms,-,-,-,ohm,-,-

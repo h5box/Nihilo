@@ -1,0 +1,22 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,ESD Protection Diode Array Dual Common Anode SM05T1G Series,,,,,1
+document,SM05T1/D,,,,,1
+revision,12,,,,,1
+date,"September, 2026",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/sm05t1-d.pdf,,,,,-
+sha256,b2184cc424ef7119ccc7fb28acdbd1abbbfabe0d87fa126eedac4fe8606f88d2,,,,,-
+pages,9,,,,,-
+number,SM05T1G,SOT-23,-,reel 3000,-,5
+number,SM12T1G,SOT-23,-,reel 3000,standoff=12V breakdown=13.3V..15.75V clamp=19V peak-amps=12A,2
+number,SM05T1G-NC,SOT-23,-,reel 3000,-,5
+number,SZSM05T1G,SOT-23,-,reel 3000,-,5
+number,SZSM05T1G-NC,SOT-23,-,reel 3000,-,5
+number,SM15T1G,SOT-23,-,reel 3000,standoff=15V breakdown=16.7V..19.6V clamp=24V peak-amps=10A,5
+number,SM15T1G-NC,SOT-23,-,reel 3000,standoff=15V breakdown=16.7V..19.6V clamp=24V peak-amps=10A,5
+number,SM24T1G,SOT-23,-,reel 3000,standoff=24V breakdown=26.7V..31.35V clamp=43V peak-amps=5.0A,5
+number,SM24T1G-NC,SOT-23,-,reel 3000,standoff=24V breakdown=26.7V..31.35V clamp=43V peak-amps=5.0A,5
+number,SZSM24T1G,SOT-23,-,reel 3000,standoff=24V breakdown=26.7V..31.35V clamp=43V peak-amps=5.0A,5
+number,SZSM24T1G-NC,SOT-23,-,reel 3000,standoff=24V breakdown=26.7V..31.35V clamp=43V peak-amps=5.0A,5
+number,SM36T1G,SOT-23,-,reel 3000,standoff=36V breakdown=40.0V..46.95V clamp=60V peak-amps=4.0A,5
+number,SM36T1G-NC,SOT-23,-,reel 3000,standoff=36V breakdown=40.0V..46.95V clamp=60V peak-amps=4.0A,5

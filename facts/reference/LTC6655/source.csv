@@ -1,0 +1,45 @@
+item,value,case,ambient,packing,differs,page
+maker,Analog Devices,,,,,1
+title,"0.25ppm Noise, Low Drift Precision References",,,,,1
+document,-,,,,,-
+revision,H,,,,,1
+date,06/20,,,,,29
+address,https://datasheet.lcsc.com/datasheet/pdf/3b5a5d0ebc8563411b1d989a491ba0a8.pdf,,,,,-
+sha256,7a9d4316d6f5e78608e1f3ad835f95a26936478c82ea3f29188f6a75c957251b,,,,,-
+pages,30,,,,,-
+number,LTC6655BHMS8-2.5#PBF,MS8,-40C..125C,-,-,3
+number,LTC6655BHMS8-2.5#TRPBF,MS8,-40C..125C,-,-,3
+number,LTC6655CHMS8-2.5#PBF,MS8,-40C..125C,-,accuracy=0.05% drift=5ppm/C,3
+number,LTC6655CHMS8-2.5#TRPBF,MS8,-40C..125C,-,accuracy=0.05% drift=5ppm/C,3
+number,LTC6655BHMS8-1.25#PBF,MS8,-40C..125C,-,output_voltage=1.25V,3
+number,LTC6655BHMS8-1.25#TRPBF,MS8,-40C..125C,-,output_voltage=1.25V,3
+number,LTC6655CHMS8-1.25#PBF,MS8,-40C..125C,-,output_voltage=1.25V accuracy=0.05% drift=5ppm/C,3
+number,LTC6655CHMS8-1.25#TRPBF,MS8,-40C..125C,-,output_voltage=1.25V accuracy=0.05% drift=5ppm/C,3
+number,LTC6655BHMS8-2.048#PBF,MS8,-40C..125C,-,output_voltage=2.048V,3
+number,LTC6655BHMS8-2.048#TRPBF,MS8,-40C..125C,-,output_voltage=2.048V,3
+number,LTC6655CHMS8-2.048#PBF,MS8,-40C..125C,-,output_voltage=2.048V accuracy=0.05% drift=5ppm/C,3
+number,LTC6655CHMS8-2.048#TRPBF,MS8,-40C..125C,-,output_voltage=2.048V accuracy=0.05% drift=5ppm/C,3
+number,LTC6655BHMS8-3#PBF,MS8,-40C..125C,-,output_voltage=3V,3
+number,LTC6655BHMS8-3#TRPBF,MS8,-40C..125C,-,output_voltage=3V,3
+number,LTC6655CHMS8-3#PBF,MS8,-40C..125C,-,output_voltage=3V accuracy=0.05% drift=5ppm/C,3
+number,LTC6655CHMS8-3#TRPBF,MS8,-40C..125C,-,output_voltage=3V accuracy=0.05% drift=5ppm/C,3
+number,LTC6655BHMS8-3.3#PBF,MS8,-40C..125C,-,output_voltage=3.3V,3
+number,LTC6655BHMS8-3.3#TRPBF,MS8,-40C..125C,-,output_voltage=3.3V,3
+number,LTC6655CHMS8-3.3#PBF,MS8,-40C..125C,-,output_voltage=3.3V accuracy=0.05% drift=5ppm/C,3
+number,LTC6655CHMS8-3.3#TRPBF,MS8,-40C..125C,-,output_voltage=3.3V accuracy=0.05% drift=5ppm/C,3
+number,LTC6655BHMS8-4.096#PBF,MS8,-40C..125C,-,output_voltage=4.096V,3
+number,LTC6655BHMS8-4.096#TRPBF,MS8,-40C..125C,-,output_voltage=4.096V,3
+number,LTC6655CHMS8-4.096#PBF,MS8,-40C..125C,-,output_voltage=4.096V accuracy=0.05% drift=5ppm/C,3
+number,LTC6655CHMS8-4.096#TRPBF,MS8,-40C..125C,-,output_voltage=4.096V accuracy=0.05% drift=5ppm/C,3
+number,LTC6655BHMS8-5#PBF,MS8,-40C..125C,-,output_voltage=5V,3
+number,LTC6655BHMS8-5#TRPBF,MS8,-40C..125C,-,output_voltage=5V,3
+number,LTC6655CHMS8-5#PBF,MS8,-40C..125C,-,output_voltage=5V accuracy=0.05% drift=5ppm/C,3
+number,LTC6655CHMS8-5#TRPBF,MS8,-40C..125C,-,output_voltage=5V accuracy=0.05% drift=5ppm/C,3
+number,LTC6655LNBHMS8-2.5#PBF,MS8,-40C..125C,-,-,3
+number,LTC6655LNBHMS8-2.5#TRPBF,MS8,-40C..125C,-,-,3
+number,LTC6655LNCHMS8-2.5#PBF,MS8,-40C..125C,-,accuracy=0.05% drift=5ppm/C,3
+number,LTC6655LNCHMS8-2.5#TRPBF,MS8,-40C..125C,-,accuracy=0.05% drift=5ppm/C,3
+number,LTC6655LNBHMS8-5#PBF,MS8,-40C..125C,-,output_voltage=5V,3
+number,LTC6655LNBHMS8-5#TRPBF,MS8,-40C..125C,-,output_voltage=5V,3
+number,LTC6655LNCHMS8-5#PBF,MS8,-40C..125C,-,output_voltage=5V accuracy=0.05% drift=5ppm/C,3
+number,LTC6655LNCHMS8-5#TRPBF,MS8,-40C..125C,-,output_voltage=5V accuracy=0.05% drift=5ppm/C,3

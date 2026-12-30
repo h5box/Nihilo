@@ -1,0 +1,9 @@
+- `shunt_ohms`: Figure 1 (p. 3) shows two internal base-emitter shunt resistors in series with no Ω symbol printed: `≈ 8.0 k` (Q1 B–E, attached to the external BASE pin) and `≈ 120` (Q2 B–E). `8.0 kohm` is recorded as printed without adding (series total is ≈8.12 kohm); Figure 3 (p. 4) shows the same values, and Note 1's `R_BE = 100 Ω` on p. 2 is an external test resistor.
+- `gain`: page 1 headlines `hFE = 2500 (Typ) @ IC = 4.0 Adc`, omitted in favor of the two table lines on p. 2 (rule 3).
+- `transition`: p. 2 prints `hfe = 4.0 (Min)` at `IC = 3.0 Adc, VCE = 4.0 Vdc, f = 1.0 MHz`; `fT` itself is not printed and not computed.
+- `base_saturation` and `input_capacitance`: only shown as typical curves (Fig. 11 p. 6 and Fig. 8 p. 5), not in tables, so left `-`.
+- `limits.csv`: `PD = 65 W @ TC = 25°C`, `IB = 120 mAdc`, and unclamped inductive load energy `50 mJ` (p. 2) are not part of the form; `watts` uses `PD = 2.0 W @ TA = 25°C`.
+- Electrical Characteristics on p. 2 are specified at `TC = 25°C` (pulsed, PW ≤ 300 µs, duty ≤ 2%), not ambient.
+- `source.csv`: p. 7 lists packing as `50 Units / Rail`, entered as `tube 50`; non-G rows are the non-Pb-Free equivalents printed in full in that table.
+- Page 8 case outline (`98ASB42148B`, CASE 221A, Issue AL) is dated `05 FEB 2025` inside the June, 2024 Rev. 10 PDF.
+- `case.csv`: `lead_width` uses lower lead width `b1` (0.64–0.96 mm); upper shoulder `b` is 1.15–1.52 mm over `L1` (2.80–4.10 mm), lead thickness `c` is 0.36–0.61 mm, mounting hole `∅P` is 3.60–4.09 mm, and exposed metal back `D1 × E1` is 8.43–8.83 × 12.58–12.98 mm. `tab_width` and `tab_length` are `-` because the vertical tab does not lie on the board.

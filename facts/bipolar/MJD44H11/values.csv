@@ -1,0 +1,20 @@
+part,item,least,typical,most,unit,condition,page
+MJD44H11T4G,polarity,-,npn,-,-,-,1
+MJD45H11T4G,polarity,-,pnp,-,-,-,1
+all,transistors,-,1,-,x,-,1
+all,darlington,-,no,-,-,-,1
+all,base_ohms,-,-,-,ohm,-,-
+all,shunt_ohms,-,-,-,ohm,-,-
+all,collector_base,-,-,-,V,-,-
+all,gain,60,-,-,x,ic=2A vce=1V,2
+all,gain,40,-,-,x,ic=4A vce=1V,2
+all,saturation,-,-,1,V,ic=8A ib=0.4A,2
+all,base_saturation,-,-,1.5,V,ic=8A ib=0.8A,2
+all,base_voltage,-,-,-,V,ic=- vce=-,-
+MJD44H11T4G,transition,-,85,-,MHz,ic=0.5A; vce=10V f=20MHz,2
+MJD45H11T4G,transition,-,90,-,MHz,ic=0.5A; vce=10V f=20MHz,2
+MJD44H11T4G,output_capacitance,-,45,-,pF,vcb=10V; f=1MHz,2
+MJD45H11T4G,output_capacitance,-,130,-,pF,vcb=10V; f=1MHz,2
+all,input_capacitance,-,-,-,pF,veb=-,-
+all,theta_jc,-,-,6.25,C/W,-,2
+all,theta_jl,-,-,-,C/W,-,-
