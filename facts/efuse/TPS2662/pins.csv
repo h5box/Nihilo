@@ -1,0 +1,12 @@
+pad,name,kind
+1,IN,power-in
+2,UVLO,input
+3,OVP,input
+4,nSHDN,input
+5,RTN,analog
+6,GND,ground
+7,ILIM,analog
+8,dVdT,analog
+9,nFLT,open-drain
+10,OUT,power-out
+EP,EP,analog

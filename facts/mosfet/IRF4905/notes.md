@@ -1,0 +1,9 @@
+- Document is legacy International Rectifier (now Infineon), printed `PD - 94816` with spaces around the hyphen, dated `11/6/03` on page 1 (`11/03` on page 8); no revision letter is printed.
+- `list.csv` spells the order number `IRF4905PBF`; the datasheet spells it `IRF4905PbF` (no other orderable numbers appear; `IRF1010` on page 8 is only a marking example).
+- P-channel voltages and currents are entered without signs per forms.md rule 9.
+- Absolute Maximum Ratings (page 1) omit VDSS; `volts` = 55V comes from V(BR)DSS on page 2 (also shown in the page 1 headline box).
+- Page 1 gives ID = -74A and PD = 200W only at TC = 25C (not TA = 25C), so `amps` and `watts` are `-`; `case_amps` is 74A. Note RthetaCS is 0.50 C/W typ (flat, greased surface).
+- TO-220AB tab is labeled `4` (`4- DRAIN`) on page 8 and recorded as `EP` in `pins.csv`.
+- TO-220AB controlling dimension is inches; millimetres printed alongside are used. Lead width is the lower pin section (0.69..0.93 mm); upper shoulder is 1.15..1.40 mm (length 3.55..4.06 mm), lead thickness 0.46..0.55 mm.
+- `height` (14.84..15.24 mm) is overall body including tab (tab portion alone is 6.10..6.47 mm, thickness 1.22..1.32 mm, mounting hole dia 3.54..3.78 mm at 2.62..2.87 mm from top).
+- Package drawing gives no recommended land pattern.
