@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Molex,,,,,1
+title,PICOBLADE 1.25 SMT VERTICAL TIN PLATING TYPE,,,,,1
+document,533980000-SD,,,,,1
+revision,D,,,,,1
+date,2023/07/24,,,,,1
+address,https://static.chipdip.ru/lib/756/DOC042756777.pdf,,,,,-
+sha256,b8aaff46214a82e28e64e9b4fa0cd5ac5e9f21aea76e17a07ebafe30685918c4,,,,,-
+pages,4,,,,,-
+number,0533980271,picoblade-1.25-2p,-,reel 1400,-,3
+number,0533980471,picoblade-1.25-4p,-,reel 1400,contacts=4,3
+number,533980276,picoblade-1.25-2p,-,reel 1400,-,3
+number,533980476,picoblade-1.25-4p,-,reel 1400,contacts=4,3

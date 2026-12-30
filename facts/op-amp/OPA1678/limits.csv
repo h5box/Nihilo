@@ -1,0 +1,18 @@
+part,what,pin,low,high,page
+all,amps,,-,-,-
+all,absolute,V+,-,40V,6
+all,absolute,V-,-,-,-
+OPA1678IDR,absolute,IN-A IN+A IN-B IN+B,-,-,-
+OPA1678IDR,over-supply,IN-A IN+A IN-B IN+B,-,0.5V,6
+OPA1678IDR,absolute,OUTA OUTB,-,-,-
+OPA1679IDR,absolute,IN-A IN+A IN-B IN+B IN-C IN+C IN-D IN+D,-,-,-
+OPA1679IDR,over-supply,IN-A IN+A IN-B IN+B IN-C IN+C IN-D IN+D,-,0.5V,6
+OPA1679IDR,absolute,OUTA OUTB OUTC OUTD,-,-,-
+all,operating,V+,4.5V,36V,6
+all,operating,V-,-,-,-
+all,watts,,-,-,-
+OPA1678IDR,theta-ja,,-,144C/W,7
+OPA1679IDR,theta-ja,,-,90C/W,7
+all,junction,,-,150C,6
+all,ambient,,-40C,125C,6
+all,esd-hbm,,-,2000V,6

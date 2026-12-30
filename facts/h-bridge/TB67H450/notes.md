@@ -1,0 +1,10 @@
+- Fetched identical Toshiba rev `3.0` (`2020-11-26`) PDF from authorized distributor GLYN (`www.glyn.de/media/prejb5l3/tb67h450fng_datasheet_en_20201126.pdf`) because `toshiba.semicon-storage.com` returned HTTP 403 on `robots.txt`.
+- `source.csv`: `TB67H450FNG,EL` maps to `TB67H450FNG(O,EL)` (`HSOP8-001`, `P-HSOP8-0405-1.27-001`, p. 18); `TB67H450FNG(O,N,EL)` (`P-HSOP8-0405-1.27-002`, p. 17, `1.70 mm` max, E-PAD `3.00..3.20 × 2.18..2.39 mm`, typo missing `)`) is excluded as a separate case.
+- `pins.csv`: p. 1, 17, 18 draw exposed thermal pad `E-PAD`, but p. 4 lists only pins 1-8 and never states an internal or required electrical tie to `GND` (p. 3 mentions grounding for heat dissipation only), so `EP` is marked `no-connect`.
+- `limits.csv`: `VM` abs max is split on p. 11: `50 V` non-active (Standby mode) vs `-0.4 to 44 V` active (Operation mode); `Vout` is `50 V` with no low bound; `RS` is omitted from abs max.
+- `limits.csv`: `amps` is `3.0 A` from Operating Range (p. 11), while abs max Note 1 advises normal operation `≤ 2.45 A` (70% of 3.5 A); `Tj` note advises keeping `Tj ≤ 120 °C` although abs max is `150 °C`.
+- `limits.csv`: `theta-ja` is not printed (`watts` is `2.85 W` at `Ta = 25 °C` on JEDEC 4-layer PCB, derated at `22.8 mW/°C`, p. 11/16).
+- `values.csv`: `sleep_delay` (`tstby`, p. 6 and 15) is `0.7..1.5 ms` (`1 ms` typ); p. 6 advises `≤ 0.7 ms` for Stop and `≥ 1.5 ms` for Standby; `wake_time` is `30 us` max.
+- `values.csv`: `supply_current` records static `IM2` (`3 mA` typ / `4 mA` max, Brake mode, output open); switching `IM3` (`fPWM = 30 kHz`, output open) is `3.5 mA` typ / `5 mA` max (p. 12).
+- `values.csv`: `sense_gain` is inverted from printed `Vref(gain)` (`1/10.4` min, `1/10` typ, `1/9.6` max, p. 13); disabling constant-current mode ties `RS` to `GND` with `VREF = 1..5 V` (p. 10).
+- `values.csv`: `VIN(HYS)` is `100..300 mV` (p. 12, Note 1 swaps H/L wording vs standard rising/falling); ISD is latched (p. 13 Note 3); no land pattern is drawn in this datasheet.

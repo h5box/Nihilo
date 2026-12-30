@@ -1,0 +1,9 @@
+- Drawing 533980000-SD (DOC TYPE PSD, DOC PART 000), rev D, release date 2023/07/24 (EC NO 744677); page footer shows template rev J1, date 2021/05/01.
+- Note 2 on p1 cites sheet 5, though this file has 4 sheets; p4 lists applicable products and specs.
+- Electrical ratings, ambient, contact_ohms, withstand, and cycles are absent here; p4 refers to PS-51021-024 PS 001 and 510211124-PS PS 000.
+- p2 notes MATE WITH 51021 SERIES; p4 lists APPLICABLE HOUSING as 51021**00 (no explicit wildcard key on p4).
+- p4 lists tin crimp terminals 500798*00 (#26-28), 500588*00 (#28-32), 500798001 (#26-28), 500588001 (#28-32); 500798*00 is first listed.
+- Order table p3 omits the leading 0 (533980271, 533980471 natural/beige); 533980276 and 533980476 are black variants in the same cases.
+- p1 front view shows dim A=7.65±0.4 (2P) / 10.15±0.4 (4P) over nails, body_along uses C=7.25 / 9.75; p1 sec Z-Z shows 0.5+3.7 mm depth and 4.7 mm height.
+- p2 recommended PCB layout is component side with circuit 1 on the right and nails above; rotated 180 deg (body below row), pin 1 is on the left.
+- p2 mated connectors drawing gives reference mated height (5.75) mm (wire-to-board plug mated).
