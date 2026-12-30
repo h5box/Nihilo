@@ -1,0 +1,8 @@
+- Footer prints `Release Date : 29-Oct-2020 Issue No:DSE-0001946 Rev.6`; a faint red overlay stamp prints `Ver.:6 Release Date:12/21/2020`.
+- Common-anode RGB LED (page 7 Polarity and Top view): pad 2 is the common anode (marked by the side notch "Anode mark"), pads 1, 3, 4 are cathodes for red (R6), green (GH), and blue (BH).
+- Page 7 Bottom view is mirrored vertically relative to Top view, while Recommend soldering pad keeps the Top-view orientation (3/4 top, 1/2 bottom, anode mark notch on the right).
+- On page 7, general note states tolerances unless mentioned are +/-0.1 mm; un-toleranced package dimensions are entered in typical per forms.md section 6, while toleranced soldering pad dimensions are expanded into least/typical/most.
+- On the I-V curves (pages 4, 5, 6), all 10 horizontal grid divisions are uniformly 0.2 V/div (so line 4 = 2.0 V on R6, matching VF typ 2.0 V at 20 mA), though the rightmost axis labels read 3.0 (R6) and 4.5 (GH, BH) instead of 3.2 and 4.6.
+- Page 3 notes measurement tolerances: luminous intensity +/-11%, dominant wavelength +/-1 nm, forward voltage +/-0.1 V.
+- Power dissipation, peak forward current (duty 1/10 at 1 kHz), and HBM ESD differ by chip: R6 is 60 mW / 60 mA / 2000 V; GH and BH are 95 mW / 100 mA / 150 V.
+- Page 7 Bottom view also prints 1.35 mm between castellation notch centers; 0.4 + 0.8 + 0.4 = 1.6 mm across the package.

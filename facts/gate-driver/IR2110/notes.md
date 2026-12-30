@@ -1,0 +1,9 @@
+- Datasheet is International Rectifier `Data Sheet No. PD60147 rev.U`, dated `3/23/2005` (page 18); `document` is `PD60147` and `revision` is `U`. `pypdfium2` reports 18 pages (`file` reports 10).
+- Page 18 prints `IR2110SPbF` and `IR2113SPbF` for 16-Lead SOIC (wide body); `IR2110STRPBF` adds the `TR` tape-and-reel packing suffix (reel quantity is not given). 14-Lead PDIP numbers (`IR2110PbF`, `-1PbF`, `-2PbF`, `IR2113*`) are different cases and omitted from `source.csv`.
+- `IR2113SPbF` differs from `IR2110SPbF` in `VB` abs max (`625V` vs `525V`), `VS` operating max (`600V` vs `500V`), and delay matching `MT` (`20ns` vs `10ns` max).
+- `VSS` (logic ground, `kind=ground`) is offset-rated relative to `COM`: abs max `VCC - 25 V` to `VCC + 0.3 V`, recommended `-5 V` to `5 V` (limited to `-VDD` when `VDD < 5 V`, Note 2 on page 2).
+- Recommended ranges referencing another pin: `VDD` is `VSS + 3 V` to `VSS + 20 V`, `VB` is `VS + 10 V` to `VS + 20 V`, `HO` is `VS` to `VB`, `LO` is `0 V` to `VCC`, and `HIN/LIN/SD` are `VSS` to `VDD`. `VS` recommended min `-4 V` is from Note 1 on page 2.
+- Abs max lower bounds relative to another pin (not representable in `over-supply`): `VS >= VB - 25 V`, `HO >= VS - 0.3 V`, `HIN/LIN/SD >= VSS - 0.3 V`. Also `dVS/dt` max `50 V/ns`, `TS` `-55C..150C`, `TL` `300C` (10 s).
+- Other page 3 static/dynamic values: `IQDD` typ `15 uA` / max `30 uA`, `ILK` max `50 uA` (`VB = VS = 500V/600V`), `VOH` (`VBIAS - VO`) max `1.2 V`, `VOL` max `0.1 V`, `tsd` typ `110 ns` / max `140 ns`, and `IIN-` max `1.0 uA`.
+- `source_current` and `sink_current` are short-circuit pulsed (`PW <= 10 us`). No `interlock` or `dead_time` is specified; page 1 notes "minimum driver cross-conduction" and page 4 shows independent channels.
+- No recommended land pattern, ESD HBM rating, `pullup_ohms`/`pulldown_ohms`, or `RthJC`/`RthJB` are printed in this datasheet.

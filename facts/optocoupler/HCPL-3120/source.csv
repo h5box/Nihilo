@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Broadcom,,,,,1
+title,"HCPL-3120/J312, HCNW3120 2.5A Output Current IGBT Gate Drive Optocoupler",,,,,1
+document,AV02-0161EN,,,,,1
+revision,-,,,,,-
+date,"August 7, 2026",,,,,1
+address,https://docs.broadcom.com/doc/AV02-0161EN,,,,,-
+sha256,a0198af5faf4912295d5b83999f4a0970ce1199445558428cf413bed6124beb7,,,,,-
+pages,30,,,,,-
+number,HCPL-3120-500E,DIP-8-300-GW,-40C..100C,reel 1000,-,3
+number,HCPL-3120-000E,DIP-8-300,-40C..100C,tube 50,-,3
+number,HCPL-3120-560E,DIP-8-300-GW,-40C..100C,reel 1000,working_voltage=630V,3
+number,HCPL-3120,DIP-8-300,-40C..100C,tube 50,-,3

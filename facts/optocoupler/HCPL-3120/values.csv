@@ -1,0 +1,26 @@
+item,least,typical,most,unit,condition,page
+channels,-,1,-,x,-,2
+output,-,push-pull,-,-,-,2
+transfer,-,-,-,%,if=- vce=-,-
+transfer_over_current,-,-,-,x,if=-,-
+transfer_over_temperature,-,-,-,x,t=-,-
+light_voltage,1.2,1.5,1.8,V,if=10mA,14
+light_curve,-,1.44,-,V,if=1mA,20
+light_curve,-,1.50,-,V,if=5mA,20
+light_curve,-,1.55,-,V,if=20mA,20
+light_reverse,-,-,5,V,-,13
+light_threshold,-,2.3,5.0,mA,-,14
+saturation,-,-,-,V,if=- ic=-,-
+dark_current,-,-,-,A,vce=-,-
+rise_time,-,0.1,-,us,rl=10ohm; Rg=10ohm Cg=10nF,15
+fall_time,-,0.1,-,us,rl=10ohm; Rg=10ohm Cg=10nF,15
+fall_time_weak,-,-,-,s,-,-
+delay_on,0.10,0.30,0.50,us,-,15
+delay_off,0.10,0.30,0.50,us,-,15
+peak_current,2.0,-,-,A,-,14
+supply_voltage,15,-,30,V,-,13
+supply_current,-,2.5,5.0,mA,-,14
+common_mode,25,35,-,kV/us,-,15
+isolation,3750,-,-,V,; rms 1min,16
+working_voltage,-,-,-,V,-,-
+creepage,7.4,-,-,mm,-,11

@@ -1,0 +1,9 @@
+- limit_delay: Section 8.3.3 (p16) states "The fast-trip response time is less than 1 us, typically" for sudden short-to-GND; per forms.md section 1.4 ("less than" -> most) this is entered as most=1 us, though the text qualifies it as typical. By contrast, tCL(deg) = 80..180 us (p6) is only the deglitch time from current-limit toggling to FAULT/STx/CS reporting, entered in status_delay.
+- VS absolute maximum ratings (p4) are transient only: supply voltage 48 V (t < 400 ms) and reverse polarity -36 V (t < 60 s), so continuous VS absolute limits are -.
+- TPS2H160AQPWPRQ1 (Version A, open-drain ST1/ST2 instead of Version B's nFAULT/SEL/CS) is listed in source.csv; .A plating suffixes from p33 are omitted per forms.md section 2. pins.csv/limits.csv/values.csv are for Version B (TPS2H160BQPWPRQ1).
+- nFAULT max sink current (2 mA) is taken from the VOL(FAULT) test condition (p6) per forms.md section 4; abs max is -30 to 10 mA (p4).
+- quiescent_current I(op) = 7 mA max (p6) is tested at IOUTx = 0.5 A, not zero load. shutdown_current I(off) is 5 uA max at TJ=125 C (0.5 uA max at 25 C).
+- limit_constant = 2000 V from VCL(th)*K(CL) = 0.8 V * 2500 (p7, p27 Eq 10). ICL(TSD) = 6.8 A (internal limit during thermal shutdown) is not a separate foldback short-circuit current.
+- T(SD,rst) = 155 C typ (p6) is the fault-status reset threshold; per p21 the output auto-recovers at T(SD) - T(hys) (T(hys) = 10 C typ), so shutdown_release is -.
+- rise_time is not given directly; p7 lists turn-on slew rate dV/dt(on) = 0.1/0.3/0.55 V/us (10%-90%).
+- Land pattern (p38) thermal pad is solder-mask defined: copper pad is 3.4 x 5 mm (entered in case.csv), solder mask opening is 2.46 x 3.55 mm.

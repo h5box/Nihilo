@@ -1,0 +1,9 @@
+- Edition: Aerosemi MT3608L v1.3.1 (no document number or date printed; p. 9 copyright 2011).
+- No Op Temp column in the order table (p. 2) and no Recommended Operating Conditions table; Operating Temperature Range -40 C to 85 C is printed under Absolute Maximum Ratings (p. 2) and used for both source.csv and limits.csv ambient.
+- 2.5 A on p. 1 is the internal switch current limit (OC floating), not a promised output current, so amps is `-`.
+- FB Input Bias Current (p. 3) is printed as MIN -50 nA, TYP -10 nA (at VFB = 0.6 V); sign stripped and larger magnitude placed in most per rule 9.
+- OC pin is not listed in Absolute Maximum Ratings (p. 2). Adjustable OCP is 0.5-2.5 A with external resistor 19 k-96 k (IOCP = 48000 / R3, p. 6).
+- theta_jc is printed as 130 C/W (p. 2) without a side; left out of theta_jc_bottom because SOT23-6 has no exposed pad below.
+- Figure 1 (p. 1) shows L = 4.7 uH, CIN = COUT = 22 uF; p. 6 text recommends L = 4.7 to 22 uH and 22 uF ceramic capacitors.
+- OVP threshold (20 V, p. 3/6) is higher than the 16 V max output voltage (p. 1) and 16 V operating input voltage (p. 3).
+- Quiescent current (PFM, VFB=0.7 V, No switch) is 100 uA typ / 200 uA max; switching PWM quiescent current (VFB=0.5 V) is 0.4/1.0/1.5 mA.
