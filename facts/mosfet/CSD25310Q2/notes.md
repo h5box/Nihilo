@@ -1,0 +1,7 @@
+- P-channel MOSFET: all voltages and currents in `limits.csv` and `values.csv` are recorded without minus signs per forms.md section 1 rule 9 (for `VGS(th)`, `0.55` is `least` and `1.10` is `most`).
+- Page 1 Absolute Maximum Ratings (`TA = 25 C`) lists `Continuous Drain Current (Package Limit) = -20 A` and `Continuous Drain Current(1) = -9.6 A`; no separate silicon-limited `TC = 25 C` value is given. `20 A` is recorded as `case_amps_package` (`most`), `9.6 A` as `limits.csv amps`, and `case_amps` is `-` (Figure 4-11 vs `TC` also shows a `20 A` plateau).
+- `theta-ja = 43 C/W` is taken from page 1 (`PD = 2.9 W`, `1 in^2`, 2 oz Cu) to match `amps` and `watts`. Section 4.2 (page 4) lists `MAX RthetaJA = 55 C/W` on `1 in^2` 2 oz Cu (diagram notes `215 C/W` on min pad), and Figure 4-1 (page 5) notes `Typical RthJA = 170 C/W`.
+- `source.csv` omits `.B` and `G4.B` plating-finish variants from page 9 (`CSD25310Q2.B`, `CSD25310Q2G4.B`, `CSD25310Q2T.B`) per forms.md section 2.
+- The DQK (`WSON-6`) package has two separate exposed thermal pads (page 1 top view, page 14 bottom view): `EP1` (`S`, larger: `1.00 +/- 0.10` x `0.95 +/- 0.10` mm, entered in `case.csv below_across/below_along`) and `EP2` (`D`, smaller: `0.75 +/- 0.10` x `0.30 +/- 0.10` mm).
+- No recommended PCB land pattern is included in the PDF (pages 13–14 show mechanical package and thermal pad outlines only).
+- `Qg(th) = 0.6 nC` (page 3) is gate charge at threshold, not a plateau voltage, so `plateau` is `-`.
