@@ -1,0 +1,8 @@
+- `source.csv`: no document number or revision letter printed; edition date `02-18-22` (`REVISED: 02-18-22`) on all pages. Decoded `ASE-25.000MHZ-LC-T` from p3 key: `25.000 MHz`, `L` (`-40C..85C`), `C` (`±50 ppm`), `T` (`1000 pcs/reel`).
+- `limits.csv`: no absolute maximum ratings, output max current, thermal resistance, power, junction temperature, or ESD voltage rating (only "ESD Sensitive" icon).
+- `edge` (p1): `25.000 MHz` selects row `20.1 ~ 40.0 MHz` (`2.4 ns` typ, `4.0 ns` max, `Rise and Fall Time (Tr/Tf)`). `Output Load` (`15 pF` max CMOS) is a separate row below and not stated as a test condition on the `Tr/Tf` row, so `cl=-`.
+- `supply_current` (p1): `20.1 ~ 40.0 MHz` row (`4.4 mA` typ, `13 mA` max); `Vdd` (`3.135–3.465 V`) is a separate row above, so `vcc=-`.
+- `duty` (p1): `0.5 ~ 80.0MHz` row (`45%` min, `50%` typ, `55%` max). `startup_time` (p1): `20.1 ~ 40.0 MHz` row (`1 ms` typ, `2.0 ms` max).
+- `enable` (p2): `Tri-state function`: `"1"(VIH≥0.7*Vdd) or Open: Oscillation; "0"(VIL<0.3*Vdd): No oscillation/Hi Z` (`enable_high` `0.7 xVCC`, `enable_low` `0.3 xVCC`, `enable_active` `high`, `enable_open` `on`).
+- `case.csv` (p5): `mm` values in parentheses taken. `across` = `2.5 mm` direction (between rows 1–2 and 4–3), `along` = `3.2 mm` direction (along rows); outline `pitch` is not printed (only inner gaps `1.0 mm` across, `1.2 mm` along).
+- p5 Note 1 recommends an approximately `0.01 uF` bypass capacitor between pins 2 and 4.

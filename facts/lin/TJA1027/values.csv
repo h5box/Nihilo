@@ -1,0 +1,29 @@
+item,least,typical,most,unit,condition,page
+data_rate,-,-,20,kbit/s,-,1
+dominant,-,-,1.4,V,vbat=7.0V,12
+threshold_dominant,-,-,0.4,xVCC,-,12
+threshold_recessive,0.6,-,-,xVCC,-,12
+slave_ohms,20,30,60,kohm,-,12
+short_current,40,-,100,mA,-,12
+dominant_timeout,-,-,-,-,-,-
+receiver_delay,-,-,6,us,-,13
+current_recessive,200,800,1600,uA,-,11
+current_dominant,1,2,4,mA,-,11
+current_standby,2.5,7,10,uA,-; bus recessive,11
+current_sleep,2.5,7,10,uA,-; bus recessive,11
+input_high,2,-,-,V,pin=TXD/SLP_N vcc=-,11
+input_low,-,-,0.8,V,pin=TXD/SLP_N vcc=-,11
+input_rise,-,-,-,-,pin=TXD/SLP_N vcc=-,-
+input_fall,-,-,-,-,pin=TXD/SLP_N vcc=-,-
+input_ohms,50,125,325,kohm,pin=TXD,11
+input_ohms,100,250,650,kohm,pin=SLP_N,11
+input_pull,-,down,-,-,pin=TXD,11
+input_pull,-,down,-,-,pin=SLP_N,11
+input_current,-,-,-,-,pin=TXD/SLP_N,-
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,10
+shutdown_temperature,150,-,200,C,-,12
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-

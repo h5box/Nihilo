@@ -1,0 +1,58 @@
+part,item,least,typical,most,unit,condition,page
+LM2675MX-5.0/NOPB,output_voltage,4.85,5,5.15,V,-,6
+LM2675MX-ADJ/NOPB,output_voltage,-,-,-,-,-,-
+LM2675MX-5.0/NOPB,feedback_voltage,-,-,-,-,-,-
+LM2675MX-ADJ/NOPB,feedback_voltage,1.174,1.21,1.246,V,-,7
+LM2675MX-5.0/NOPB,feedback_current,-,-,-,-,-,-
+LM2675MX-ADJ/NOPB,feedback_current,-,85,-,nA,-,7
+LM2675MX-5.0/NOPB,output_range,-,-,-,-,-,-
+LM2675MX-ADJ/NOPB,output_range,1.21,-,37,V,-,1
+all,frequency,225,260,275,kHz,rt=-,7
+all,frequency_range,-,-,-,-,-,-
+all,high_ohms,-,0.25,0.5,ohm,-,7
+all,low_ohms,-,-,-,-,-,-
+all,rectifier,-,diode,-,-,-,1
+all,high_limit,1.2,1.55,2.2,A,-,7
+all,low_limit,-,-,-,-,-,-
+all,on_time_least,-,-,-,-,-,-
+all,off_time_least,-,-,-,-,-,-
+all,duty_most,-,95,-,%,-,7
+all,softstart_time,-,-,-,-,-,-
+all,softstart_current,-,-,-,-,-,-
+all,quiescent_current,-,2.5,3.6,mA,-,7
+all,shutdown_current,-,50,150,uA,-,7
+all,light_load,-,-,-,-,-,-
+all,control,-,voltage,-,-,-,12
+all,compensation,-,inside,-,-,-,1
+all,amplifier_gm,-,-,-,-,-,-
+all,power_gm,-,-,-,-,-,-
+all,overload,-,limit,-,-,-,14
+all,hiccup_wait,-,-,-,-,-,-
+all,good_rise,-,-,-,-,-,-
+all,good_fall,-,-,-,-,-,-
+LM2675MX-5.0/NOPB,inductor,-,68,-,uH,vout=5V; Fig. 7-1,15
+LM2675MX-ADJ/NOPB,inductor,-,68,-,uH,vout=20V; Fig. 7-6,22
+LM2675MX-5.0/NOPB,input_capacitor,-,22,-,uF,; Fig. 7-1,15
+LM2675MX-ADJ/NOPB,input_capacitor,-,22,-,uF,; Fig. 7-6,22
+LM2675MX-5.0/NOPB,output_capacitor,-,47,-,uF,vout=5V; Fig. 7-1,15
+LM2675MX-ADJ/NOPB,output_capacitor,-,47,-,uF,vout=20V; Fig. 7-6,22
+all,boot_capacitor,-,0.01,-,uF,; p20/p26 (Table 4-1 prints 470nF),20
+all,discharge_ohms,-,-,-,-,-,-
+all,enable_high,-,-,-,-,-,-
+all,enable_low,-,-,-,-,-,-
+all,enable_rise,0.8,1.4,2,V,-,7
+all,enable_fall,-,-,-,-,-,-
+all,enable_active,-,high,-,-,-,4
+all,enable_open,-,on,-,-,-,4
+all,enable_ohms,-,-,-,-,-,-
+all,enable_current,7,20,37,uA,; at ON/nOFF=0V,7
+all,lockout_rise,-,-,-,-,-,-
+all,lockout_fall,-,-,-,-,-,-
+all,lockout_hysteresis,-,-,-,-,-,-
+all,theta_jb,-,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,5
+all,shutdown_temperature,-,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,VSW,-,-,pin=CB,5

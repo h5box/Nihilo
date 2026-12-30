@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,ISO154x Low-Power Bidirectional I2C Isolators,,,,,1
+document,SLLSEB6F,,,,,1
+revision,F,,,,,1
+date,JULY 2012 - REVISED DECEMBER 2022,,,,,1
+address,https://www.ti.com/lit/ds/symlink/iso1540.pdf,,,,,-
+sha256,812adf668b29f890e61586dbacd5b791d0e48e5035746950ee061108fe963369,,,,,-
+pages,36,,,,,-
+number,ISO1540DR,SOIC-8,-40C..125C,reel 2500,-,29
+number,ISO1541DR,SOIC-8,-40C..125C,reel 2500,forward=1 both_ways=1,29

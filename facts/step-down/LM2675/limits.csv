@@ -1,0 +1,14 @@
+part,what,pin,low,high,page
+all,amps,,-,1A,1
+all,absolute,CB,-,-,-
+all,over-supply,CB,-,8V,5
+all,absolute,FB,-0.3V,14V,5
+all,absolute,ON/nOFF,-0.1V,6V,5
+all,absolute,VIN,-,45V,5
+all,absolute,VSW,-,-1V,5
+all,operating,VIN,6.5V,40V,5
+all,watts,,-,-,-
+all,theta-ja,,-,105C/W,5
+all,junction,,-40C,125C,5
+all,ambient,,-40C,125C,31
+all,esd-hbm,,-,2000V,5
