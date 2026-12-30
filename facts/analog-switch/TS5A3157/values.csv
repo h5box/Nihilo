@@ -1,6 +1,9 @@
 part,item,least,typical,most,unit,condition,page
 all,switches,-,1,-,x,-,1
 all,ways,-,2,-,x,-,1
+all,common,-,COM,-,-,-,3
+all,chooses,-,NC/NO,-,-,-,14
+all,enable_active,-,-,-,-,-,-
 all,on_ohms,-,140,180,ohm,vcc=1.65V; icom=4mA vsig=0..V+,6
 all,on_ohms,-,35,50,ohm,vcc=2.3V; icom=8mA vsig=0..V+,6
 all,on_ohms,-,12,20,ohm,vcc=3V; icom=24mA vsig=0..V+,6

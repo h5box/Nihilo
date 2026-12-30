@@ -1,6 +1,9 @@
 item,least,typical,most,unit,condition,page
 switches,-,1,-,x,-,1
 ways,-,8,-,x,-,1
+common,-,D,-,-,-,23
+chooses,-,S1/S2/S3/S4/S5/S6/S7/S8,-,-,-,23
+enable_active,-,high,-,-,-,23
 on_ohms,-,2.5,4.9,ohm,vcc=4.5V..5.5V,5
 on_ohms,-,4,9.75,ohm,vcc=2.97V..3.63V,7
 on_ohms,-,2.5,4.9,ohm,vcc=2.25V..2.75V; dual VSS=-2.5V,8
