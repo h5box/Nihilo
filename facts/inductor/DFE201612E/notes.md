@@ -1,0 +1,8 @@
+- Document number is `O05E-26` from `Cat. No. O05E-26` on PDF page 433; page 1 prints `O05E.pdf` and `Apr.28,2017` (printed p338 = PDF p340, printed p416 = PDF p418).
+- `volts` is `20V` from `Absolute maximum voltage: 20V DC` on PDF p340, the only voltage rating given in the catalog for this series.
+- `amps` uses `Itemp` (40 C rise at 20 C ambient reference) and `peak-amps` uses `Isat` (30% inductance drop at 20 C ambient reference); `ambient` `-40C..125C` includes self-temperature rise.
+- `resistance` is in `most` because the PDF p340 table column is `Max. of DC Resistance` (`0.116` ohm for 2R2M, `0.048` ohm for 1R0M); no typical DCR is printed.
+- `shield` is `yes`: PDF p340 states `Class of Magnetic Shield: Metal Alloy` (wire-wound metal alloy core on PDF p5).
+- `lead_width` is `1.4..1.8` mm (`1.6±0.2` mm): both the shaded plan view and shaded end view on PDF p340 show full-width wrap-around electrodes.
+- Other inductance values on PDF p340 (`R33M`, `R47M`, `R68M`, `1R5M`, `4R7M`) appear with a `□` packaging placeholder rather than full order numbers with `=P2`, so only the two listed order numbers are entered in `source.csv`.
+- PDF p340 note contains a minor misprint ("temperature of inductor the is raised 40°C").

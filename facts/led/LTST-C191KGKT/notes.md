@@ -1,0 +1,10 @@
+- PDF has 12 pages: unnumbered cover (p.1) plus pages printed 1/11 to 11/11 (PDF pages 2–12); all `page` entries use viewer page numbers.
+- `revision` on p.1 is `H` (Spec No. `DS22-2000-228`, Effective Date `04/20/2017`); `BNS-OD-FC001/A4` and `BNS-OD-FC002/A4` are document template codes.
+- Section 3.3 (p.4) prints `ominant Wavelength` (missing `D`), `λd = 567.5..576.5 nm` at `IF = 20 mA`, and peak wavelength `λP = 574.0 nm` typ.
+- Section 4.1 Hue Rank (p.5) misprints the unit header as `mcd@20mA` instead of `nm@20mA`; bin ranges C–E span 567.5–576.5 nm.
+- Section 4.1 Vf Rank (p.5) spans bins 4–8 (1.90–2.40 V) and IV Rank spans bins M–P (18.0–71.0 mcd), matching Section 3.3 (p.4).
+- Section 1.1 (p.2) and Section 10 (p.12) refer to InGaN, whereas the p.2 part table lists Source Color as `AlInGaP Green` (consistent with 1.9–2.4 V VF and 574 nm peak).
+- No pad numbers are printed on p.2; cathode (`K`, T-shaped bottom terminal mark) is assigned pad 1 and anode (`A`) pad 2.
+- General tolerance on p.2 is `±0.1 mm (.004")` unless otherwise noted; dimensions without inline tolerances are entered as `typical`. Side terminal width is `0.30 mm`, lens length `1.10 mm`, PCB thickness `0.18 mm`.
+- Section 3.1 (p.3) specifies 0.1 ms pulse width at 1/10 duty cycle for `IFP`; Section 3.3 (p.4) also prints `IR = 10 µA max` at `VR = 5 V`.
+- `forward_curve` (p.6, Fig.2) is very steep (approx. 1.96 V at 1 mA, 1.97 V at 5 mA, 2.00 V at 20 mA).

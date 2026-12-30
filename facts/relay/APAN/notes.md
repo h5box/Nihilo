@@ -1,0 +1,9 @@
+- `document` is `ASCTB368E`, `revision` is `202305` (footer on PDF pages 2–7 and 11), and `date` is `2023.5` (cover page 1).
+- `Recommended PC board pattern` on PDF p.4 is shown from the bottom view and is mirrored vertically (`y` flipped) to top view for `lands.csv` (matching the top view of `External dimensions` where pin 1 is left, pins 1–6 sit `1.2` mm from the top/back edge, and the pin-1 dimple is at the bottom-left/front corner).
+- From `External dimensions` (p.4): body is `20` × `5` mm; pin 6 is `1.1` mm from the right edge (`18.88 - 20 = -1.12` mm left edge relative to pad 1) and the pin row center is `1.2` mm from the top edge (`+1.2` to `-3.8` mm in top view), giving `case_x` = `8.88` mm and `case_y` = `-1.3` mm.
+- Coil pins 1 and 2 are `0.5` × `0.25` mm (`lead_width` entered as `0.5`); contact pins 5 and 6 are `0.8` × `0.25` mm. General tolerance is `±0.3` mm; PCB hole tolerance is `±0.1` mm.
+- `load_least` is `100` uA (`least`, reference value) at `100 mV DC` (`v=100mV`, PDF p.3).
+- `switch_dc` is `5 A` at `30 V DC` (`Contact rating (resistive)`); `Max. switching voltage` also notes `110 V DC (0.4 A)`.
+- `operate_time` (`10 ms`) and `release_time` (`5 ms`) are at rated coil voltage, 20 °C, without bounce (release without diode). `coil_ohms` has `±10 %` tolerance at 20 °C.
+- PDF p.5 cautions that when mounting relays within `1 mm`, coil terminal (1 & 2) polarity should be arranged in the same direction, though the schematic on p.4 shows no fixed `+`/`-` mark.
+- `ambient` is `-40` to `+90` °C (`-40` to `+60` °C at standard packing condition).

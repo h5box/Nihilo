@@ -1,0 +1,7 @@
+- `theta-ja`: p. 1 AMR footnote (1) prints `Typical RθJA = 40 °C/W` (1 in², 2 oz Cu FR4, matching `ID = 17 A` and `PD = 3.1 W`; `125/40 = 3.125 W`), while p. 3 section 5.2 prints `MAX = 50 °C/W` for the same board (and p. 4 also shows `MAX = 125 °C/W` min pad). Used `40C/W` per `forms.md` ("the typical value before the highest if both are printed", "same choice; several areas of copper: the largest").
+- `case_amps` and `case_amps_package`: p. 1 AMR lists `Continuous Drain Current (Silicon limited), TC = 25°C = 140 A` (`case_amps`) and `Continuous Drain Current (Package limited) = 100 A` (`case_amps_package`). Figure 12 (p. 6) also caps DC current at `100 A` below ~`65 °C` case temperature.
+- `source.csv`: p. 11 Addendum (10-Nov-2025) also lists `.B` plating variants (`CSD19532Q5B.B`, `CSD19532Q5BT.B`), omitted per `forms.md` section 2.
+- `case.csv`: `below_across` is `E2 = 3.48..3.68 mm` (excluding tab extension `H = 0.36..0.56 mm`); `below_along` is `D2 = 4.12..4.32 mm` (inner `D3 = 3.90..4.10 mm`); `lead_length` is `L = 0.46..0.66 mm` (drain tab `L1 = 0.57..0.77 mm`). `land_below_across = 4.440 mm` includes fingers 5-8 (`3.456 + 0.984`).
+- `gate_diode`: no gate protection diode is shown in Top View (p. 1) or named; p. 7 ESD caution is standard boilerplate mentioning "limited built-in ESD protection", so `no`.
+- `on_ohms_hot`: not tabulated (only Figure 8 normalized curve on p. 6).
+- Note: `facts/mosfet/CSD19532Q5B/` directory was not pre-laid out in the workspace, so it was created for this part.
