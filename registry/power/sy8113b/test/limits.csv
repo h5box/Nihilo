@@ -1,0 +1,12 @@
+# Silergy, AN_SY8113B, revision 0.1
+part,what,pin,low,high,page
+Sy8113b,absolute,FB,,4V,2
+Sy8113b,absolute,EN,,,-
+Sy8113b,over-supply,EN,,0.3V,2
+Sy8113b,absolute,IN,,19V,2
+Sy8113b,operating,IN,4.5V,18V,2
+Sy8113b,amps,,,3A,1
+Sy8113b,theta-ja,,,100C/W,2
+Sy8113b,junction,,-40C,125C,2
+Sy8113b,ambient,,-40C,85C,2
+Sy8113b,watts,,,1W,2

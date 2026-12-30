@@ -1,0 +1,33 @@
+package "1.0.0"
+brief "70 V, 200 mA, SOT-23; and 1 more"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, BAW56LT1/D, revision 13, September,
+// 2026.
+part Baw56l {
+    class diode
+    brief "BAW56L, 70 V, 200 mA, SOT-23; and 1 more"
+    catalog "baw56l.csv"
+    pin 1 K1 passive
+    pin 2 K2 passive
+    pin 3 A passive
+    assumes "Through the highest forward voltages, which are all that the document has: a typical piece loses less."
+    assumes "Left out: that it conducts backwards for up to 6 ns after it has carried current."
+    assumes "Heat is judged of both together, current and voltage of the first alone."
+    assumes "It breaks down at 1.2 times the rated voltage, an estimate."
+    assumes "Read by one person only so far, where all else was read by two: surge time (page 1)."
+    model {
+        diode d1 A K1 is 3.72e-10A n 1.863 rs 1.97ohm cj 2pF bv 84V rbv 1ohm
+        diode d2 A K2 is 3.72e-10A n 1.863 rs 1.97ohm cj 2pF bv 84V rbv 1ohm
+    }
+    rating { watts 225mW; volts 70V; amps 200mA; peak-amps 2.0A; surge 8.3ms; theta-ja 556C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "onsemi"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/baw56lt1-d.pdf"
+    }
+    footprint "SOT-23" {
+        sot 3 pitch 0.95mm span 1.95mm pad 0.95mm x 0.56mm rect
+        pin1 -1.95mm 0.95mm
+    }
+    body 1.3mm x 2.9mm x 1.11mm color "#202020"
+}

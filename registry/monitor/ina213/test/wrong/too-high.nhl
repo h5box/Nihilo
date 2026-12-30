@@ -1,0 +1,29 @@
+// C004
+// A tenth more at its inputs than they bear.
+use passive
+use monitor/ina213
+use world/bench-supply
+use world/bench-touch
+
+device Wrong {
+    net MAIN 5V
+    net HIGH 28.6V
+    net GND ground
+    u: Ina213aidckr
+    u.VP -- MAIN
+    u.GND -- GND
+    u.REF -- GND
+    u.INP -- HIGH
+    u.INN -- HIGH
+    net O0
+    u.OUT -- O0 -- r0: Res(100k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        high: Source
+        high.P -- HIGH
+        high.N -- GND
+    }
+    board { test-points none }
+}

@@ -1,0 +1,17 @@
+# Texas Instruments, SBOS863D, revision D, MARCH 2018–REVISED NOVEMBER 2019
+part,what,pin,low,high,page
+Ina190,absolute,REF,-0.3V,,4
+Ina190,over-supply,REF,,0.3V,4
+Ina190,absolute,VS,,6V,4
+Ina190,operating,VS,1.7V,5.5V,4
+Ina190,absolute,INP,-0.3V,42V,4
+Ina190,operating,INP,-200mV,40V,4
+Ina190,absolute,INN,-0.3V,42V,4
+Ina190,operating,INN,-200mV,40V,4
+Ina190,absolute,OUT,-0.3V,,4
+Ina190,over-supply,OUT,,0.3V,4
+Ina190,theta-ja,,,137.2C/W,4
+Ina190,junction,,,150C,4
+Ina190,ambient,,-40C,125C,4
+Ina190,esd-hbm,,,3000V,4
+Ina190,watts,,,,-

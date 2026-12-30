@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Hirose Electric,-,-,-,-,1
+all,title,"0.4mm Pitch, 1.5 to 4.0mm Height, Board-to-Board and Board-to-FPC Connectors DF40 Series",-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,?,-,-,-,-,1
+all,date,02/2020,-,-,-,-,20
+all,address,https://datasheet.lcsc.com/datasheet/pdf/4d2ff3fa32b819431286ce1a25c3dd17.pdf?productCode=C2840148,-,-,-,-,-
+all,sha256,6a4b77e7c9461c6169c4007c278a0f426df27e782a6fbfaca8fcd53e1257e63c,-,-,-,-,-
+all,pages,20,-,-,-,-,-
+all,number,DF40HC(3.0)-30DS-0.4V(51),DF40HC-3.0-30DS,-35C..85C,reel 3000,-,6

@@ -1,14 +1,19 @@
-/* pins.c - pads: GPIO (RM chapter 8), the signals that alternate functions bring to them, and the
- * lines of EXTI (RM 12.2). What each chip has of its own stands in its syscfg.c. */
+/* pins.c - pads: what GPIO makes of them (RM chapter 8), the signals that alternate functions bring to them, and the
+ * lines of EXTI (RM 12.2). The registers of GPIO are in gpio.c; what each chip has of its own stands in its syscfg.c.
+ */
 
 #define PIN_TEXT(port, bit) [P##port##bit] = TEXT(PIN_P##port##bit),
 /* The number of a pin as text, or the name of its macro if this package has no such pin */
 static const char *const pin_texts[PADS] = {PAD_LIST(PIN_TEXT)};
 
-/* A pad brings out at most that many signals at once, such as TIM2_CH1 and TIM2_ETR. */
+/* A pad brings out at most that many signals at once, such as TIM2_CH1 and TIM2_ETR. Where a pad has no number of a
+ * function, the chip says in another way which of its functions it has now. */
+#ifndef FUNCTION_ON
+#define FUNCTION_ON(c, f, number_) ((f)->number == (number_))
+#endif
 #define FOR_FUNCTIONS(f, which, number_)                                                                               \
     for (const function *f = functions + c->functions_at[which]; f < functions + FUNCTIONS && f->pad == (which); f++)  \
-        if (f->number == (number_))
+        if (FUNCTION_ON(c, f, number_))
 
 #define PAD_FORMAT "P%c%d"
 #define PAD_NAME(pad) "ABCDEFGHI"[(pad) >> 4], (pad) & 15
@@ -70,7 +75,7 @@ static void pad_drives(nh_part *p, chip *c, int pad, nh_out drive) {
 static nh_out pad_wants(nh_part *p, chip *c, int pad) {
     const port *port = &c->port[pad >> 4];
     uint32_t mode = pad_mode(c, pad), bit = BIT(pad & 15);
-    if (pad_taken(c, pad))
+    if (pad_taken(c, pad) || (port->listens & bit))
         return NH_Z;
     nh_out drive = NH_Z;
     if (mode == MODE_OUT)
@@ -143,14 +148,6 @@ static void disconnect(nh_part *p, chip *c, int pad, uint32_t number) {
 /* Many programs, those with libopencm3 among them, write MODER first and then AFR. In between, a pin has the function
  * 0, which it may not have: that is worth a message only if it stays so. */
 #define FUNCTION_GRACE (100 * NH_US)
-/* That a pin does not have the function, or that it is not modelled. */
-static void function_missing(nh_part *p, int pad, uint32_t number, bool there) {
-    if (there)
-        nh_fault(p, "the alternate function %u of " PAD_FORMAT " is not modelled", (unsigned)number, PAD_NAME(pad));
-    else
-        nh_fault(p, PAD_FORMAT " has no alternate function %u", PAD_NAME(pad), (unsigned)number);
-}
-
 static bool function_known(const function *f) {
     const block_kind *kind = blocks[f->block].kind;
     return f->signal != SIG_OTHER && (kind->in || kind->out || f->block == B_SYS);
@@ -275,18 +272,6 @@ static void pad_level(nh_part *p, chip *c, int pad, bool high) {
 
 /* ------------------------------------------------------------------- GPIO */
 
-enum {
-    GPIO_MODER = 0x00,
-    GPIO_OTYPER = 0x04,
-    GPIO_OSPEEDR = 0x08,
-    GPIO_PUPDR = 0x0c,
-    GPIO_IDR = 0x10,
-    GPIO_ODR = 0x14,
-    GPIO_BSRR = 0x18,
-    GPIO_LCKR = 0x1c,
-    GPIO_AFRL = 0x20,
-    GPIO_AFRH = 0x24,
-};
 #define LCKK BIT(16)
 
 static void gpio_reset(nh_part *p, chip *c, int n) {
@@ -297,7 +282,7 @@ static void gpio_reset(nh_part *p, chip *c, int n) {
                 disconnect(p, c, 16 * n + bit, pad_function(c, 16 * n + bit));
     uint16_t idr = port->idr;
     *port = (struct port){.idr = idr};
-    port_starts(port, n);
+    port_starts(c, n);
     for (int pad = 16 * n; pad < 16 * n + 16; pad++)
         if (pad_mode(c, pad) == MODE_ALTERNATE)
             connect(p, c, pad, 0);
@@ -308,41 +293,14 @@ static void gpio_reset(nh_part *p, chip *c, int n) {
  * settings of the pins named are fixed. */
 enum { UNLOCKED, KEY_1, KEY_10, KEY_101, FIXED_PINS };
 
-static uint32_t gpio_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
-    port *port = &c->port[n];
-    uint32_t *const words[] = {&port->moder, &port->otyper, &port->ospeedr, &port->pupdr,  NULL,
-                               &port->odr,   NULL,          NULL,           &port->afr[0], &port->afr[1]};
-    uint32_t word = reg >> 2, value = 0;
-    if (port_has_more(reg)) {
-        return port_reads_more(port, reg) >> 8 * (reg & 3) & lanes(bytes);
-    } else if (word >= sizeof words / sizeof *words) {
-        no_register(p, "a GPIO port", reg);
-        return 0;
-    }
-    if (words[word]) {
-        value = *words[word];
-        if (bytes == 4)
-            nh_core_shows(p, words[word], 4);
-    } else if (reg == GPIO_IDR) {
-        nh_core_shows(p, &port->idr, 2);
-        return port->idr;
-    } else if (word == GPIO_IDR / 4) {
-        value = port->idr;
-    } else if (word == GPIO_LCKR / 4) {
-        if (port->lock_step == KEY_101)
-            port->lock_step = FIXED_PINS;
-        value = port->lckr | (port->lock_step == FIXED_PINS ? LCKK : 0);
-    }
-    return value >> 8 * (reg & 3) & lanes(bytes);
-}
-
 /* A port puts out other levels. */
 static void port_puts(nh_part *p, chip *c, port *port, uint32_t levels) {
     uint32_t changed = levels ^ port->odr, pads = changed & port->plain;
     int first = 16 * (int)(port - c->port);
     if (changed & ~port->plain && nh_switches_one(changed)) {
-        int pad = first + __builtin_ctz(changed);
-        if (bonded(c, pad) && pad_mode(c, pad) != MODE_OUT && pad_mode(c, pad) != MODE_ALTERNATE)
+        int bit = __builtin_ctz(changed), pad = first + bit;
+        bool peripheral = pad_mode(c, pad) == MODE_ALTERNATE && !(port->listens >> bit & 1);
+        if (bonded(c, pad) && pad_mode(c, pad) != MODE_OUT && !peripheral)
             nh_level_set(p, c->pin_of[pad], false);
     }
     port->odr = levels;
@@ -364,98 +322,32 @@ static void gpio_lock(port *port, uint32_t value) {
     port->lckr = value & 0xffff;
 }
 
-/* A register that says how pins work, with so many bits for each from the pin `first` on. */
-static void gpio_configure(nh_part *p, chip *c, int n, uint32_t *word, uint32_t value, int first, int bits) {
-    port *port = &c->port[n];
-    uint32_t changed = 0;
-    for (int i = 0; i < 32 / bits && first + i < 16; i++) {
-        uint32_t field = (BIT(bits) - 1) << bits * i;
-        if (!((value ^ *word) & field))
-            continue;
-        if (port->lock_step == FIXED_PINS && (port->lckr & BIT(first + i))) {
-            nh_fault(p, PAD_FORMAT " is locked by GPIOx_LCKR and keeps its settings (RM 8.3.6)",
-                     PAD_NAME(16 * n + first + i));
-            value = (value & ~field) | (*word & field);
-        } else if (bonded(c, 16 * n + first + i)) {
-            changed |= BIT(first + i);
-        }
-    }
+/* Whether a pin keeps its settings because the port is locked */
+static bool pad_locked(nh_part *p, const chip *c, int pad) {
+    const port *port = &c->port[pad >> 4];
+    if (port->lock_step != FIXED_PINS || !(port->lckr & BIT(pad & 15)))
+        return false;
+    nh_fault(p, PAD_FORMAT " is locked by GPIOx_LCKR and keeps its settings (RM " SECTION("8.3.6", "8.1.6") ")",
+             PAD_NAME(pad));
+    return true;
+}
+
+/* Before and after other settings of some pins, given as bits: peripherals let go of them, and hear them again. */
+static void pads_leave(nh_part *p, chip *c, int n, uint32_t changed) {
     uint32_t was = 0;
     for (int bit = 0; bit < 16; bit++)
         if ((changed >> bit & 1) && pad_mode(c, 16 * n + bit) == MODE_ALTERNATE)
             was |= BIT(bit);
-    bool functions_change = word == &port->moder || word == port->afr || word == port->afr + 1;
-    for (int bit = 0; functions_change && bit < 16; bit++)
+    for (int bit = 0; bit < 16; bit++)
         if (was >> bit & 1)
             disconnect(p, c, 16 * n + bit, pad_function(c, 16 * n + bit));
-    *word = value;
-    port_sort(c, n);
-    for (int bit = 0; functions_change && bit < 16; bit++)
+}
+
+static void pads_join(nh_part *p, chip *c, int n, uint32_t changed) {
+    for (int bit = 0; bit < 16; bit++)
         if ((changed >> bit & 1) && pad_mode(c, 16 * n + bit) == MODE_ALTERNATE)
             connect(p, c, 16 * n + bit, pad_function(c, 16 * n + bit));
-    for (int bit = 0; bit < 16; bit++)
-        if (changed >> bit & 1)
-            pad_refresh(p, c, 16 * n + bit);
-#ifdef PULSES
-    if (changed && (functions_change || word == &port->otyper))
-        timers_rewired(p, c);
-#endif
-    for (int bit = 0; word == &port->moder && bit < 16; bit++) {
-        uint32_t mode = pad_mode(c, 16 * n + bit);
-        if ((changed >> bit & 1) && (mode == MODE_OUT || mode == MODE_ALTERNATE))
-            nh_level_set(p, c->pin_of[16 * n + bit], true);
-    }
-    /* The two wires of SWD are the function 0 of PA13 and PA14. */
-    for (int pad = 13; n == 0 && functions_change && pad <= 14; pad++)
-        if (changed >> pad & 1)
-            nh_debugger_off(p, c->pin_of[pad], pad_mode(c, pad) != MODE_ALTERNATE || pad_function(c, pad) != 0);
 }
-
-static void gpio_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, int bytes) {
-    port *port = &c->port[n];
-    uint32_t at = reg & 3, low = value << 8 * at;
-    switch (reg & ~3u) {
-    case GPIO_MODER:
-        gpio_configure(p, c, n, &port->moder, merged(port->moder, value, at, bytes), 0, 2);
-        break;
-    case GPIO_OTYPER:
-        gpio_configure(p, c, n, &port->otyper, merged(port->otyper, value, at, bytes) & 0xffff, 0, 1);
-        break;
-    case GPIO_OSPEEDR:
-        gpio_configure(p, c, n, &port->ospeedr, merged(port->ospeedr, value, at, bytes), 0, 2);
-        break;
-    case GPIO_PUPDR:
-        gpio_configure(p, c, n, &port->pupdr, merged(port->pupdr, value, at, bytes), 0, 2);
-        break;
-    case GPIO_IDR:
-        nh_fault(p, "GPIOx_IDR can only be read (RM 8.4.5)");
-        break;
-    case GPIO_ODR:
-        port_puts(p, c, port, merged(port->odr, value, at, bytes) & 0xffff);
-        break;
-    case GPIO_BSRR: /* RM 8.4.7: setting wins */
-        port_puts(p, c, port, (port->odr & ~(low >> 16)) | (low & 0xffff));
-        break;
-    case GPIO_LCKR:
-        if (bytes < 4)
-            nh_fault(p, "GPIOx_LCKR takes only accesses of 32 bits while its key is written (RM 8.4.8)");
-        gpio_lock(port, value);
-        break;
-    case GPIO_AFRL:
-        gpio_configure(p, c, n, &port->afr[0], merged(port->afr[0], value, at, bytes), 0, 4);
-        break;
-    case GPIO_AFRH:
-        gpio_configure(p, c, n, &port->afr[1], merged(port->afr[1], value, at, bytes), 8, 4);
-        break;
-    default:
-        if (port_has_more(reg))
-            port_writes_more(p, c, port, reg, value, bytes);
-        else
-            no_register(p, "a GPIO port", reg);
-    }
-}
-
-static const block_kind gpio_kind = {.read = gpio_read, .write = gpio_write, .reset = gpio_reset};
 
 /* ------------------------------------------------------------------- EXTI */
 

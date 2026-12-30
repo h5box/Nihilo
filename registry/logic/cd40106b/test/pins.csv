@@ -1,0 +1,15 @@
+part,pad,name,kind
+Cd40106b,1,1A,input
+Cd40106b,2,1Y,output
+Cd40106b,3,2A,input
+Cd40106b,4,2Y,output
+Cd40106b,5,3A,input
+Cd40106b,6,3Y,output
+Cd40106b,7,GND,ground
+Cd40106b,8,4Y,output
+Cd40106b,9,4A,input
+Cd40106b,10,5Y,output
+Cd40106b,11,5A,input
+Cd40106b,12,6Y,output
+Cd40106b,13,6A,input
+Cd40106b,14,VCC,power-in

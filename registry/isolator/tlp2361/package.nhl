@@ -1,0 +1,59 @@
+package "1.0.0"
+brief "Optocoupler with a logic output, push-pull, 2.7 V to 5.5 V, SO6"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Toshiba, revision 5.0, 2015-11-02.
+part Tlp2361 {
+    class other
+    brief "TLP2361(TPL,E, optocoupler with a logic output, push-pull, 2.7 V to 5.5 V, SO6"
+    pin 1 A passive max 10mA required
+    pin 3 K passive required
+    pin 4 GND ground
+    pin 5 VO output drive 37.5ohm supply VCC max 10mA
+    pin 6 VCC power-in draws 1mA operating 2.7V..5.5V absolute ..6V
+    stimulus threshold 500uA 500uA..1.6mA "current in the light of this very piece from which on its output goes low"
+    need decoupling VCC 100nF within 5mm
+    assumes "VO is low while there is light, and high in the dark."
+    assumes "With less than 1.6 mA in the light it may do either: `threshold` says from where on this very piece does."
+    assumes "Both edges come over after the mean of the two typical delays, 44 ns."
+    assumes "Left out: how the threshold, the delays and the output change with the warmth, and what a steep edge between both sides does to it. The supply draws the same with light and without."
+    assumes "It was tested with 3750 V between both sides for a minute. That is no voltage to work at, and nothing here checks the distance between them."
+    assumes "The document does not say how little light a piece may take: `threshold` begins with its typical one."
+    assumes "The 20 pF of its light, and 1 V at which its transistors begin to conduct, are estimates."
+    assumes "Read by one person only so far, where all else was read by two: saturation (page 4), saturation high (page 4), lit (page 2), the pads on the board (page 11), height (page 15)."
+    model {
+        resistor light A lamp ohms 1ohm
+        diode glows lamp K is 1.17e-16A n 1.923 cj 20pF
+        supply half above GND volts 1.3V
+        supply room above under volts 200mV
+        resistor asks above least ohms 10ohm
+        load needs least under amps threshold volts_min 10mV
+        sense sees A lamp seen least VCC GND gain 10 gbw 1e11 ohms 1ohm
+        opamp lit seen above says VCC GND gain 10000 gbw 1e13 ohms 100ohm
+        resistor late says gate ohms 1Mohm
+        capacitor waits gate GND farads 0.0635pF
+        pmos up VO gate VCC vto 1V kp 5 rds 40.6ohm
+        nmos down VO gate GND vto 1V kp 5 rds 37.5ohm
+        load quiet VCC GND amps 650uA volts_min 1V
+    }
+    rating { ambient -40C..125C }
+    source {
+        maker "Toshiba"; mpn "TLP2361(TPL,E"; lcsc "C107626"
+        cpl 0deg guessed
+        price 0.5344USD; price 0.4164USD from 10; price 0.3574USD from 30
+        price 0.3066USD from 100; price 0.2607USD from 500; price 0.2525USD from 1000
+        as-of "2026-10-15"; datasheet "https://uploadcdn.oneyac.com/attachments/files/brand_pdf/toshiba/33/45/TLP2361TPLET.pdf"
+    }
+    // Nothing of either side belongs between the rows of pads.
+    footprint "SO6" {
+        pad 1 rect 1.2mm x 0.8mm at -3.15mm 1.27mm
+        pad 3 rect 1.2mm x 0.8mm at -3.15mm -1.27mm
+        pad 4 rect 1.2mm x 0.8mm at 3.15mm -1.27mm
+        pad 5 rect 1.2mm x 0.8mm at 3.15mm 0mm
+        pad 6 rect 1.2mm x 0.8mm at 3.15mm 1.27mm
+        pin1 -4.45mm 1.27mm
+        keepout 4.6mm x 3.7mm
+    }
+    body 4.55mm x 3.7mm x 2.2mm color "#202020"
+}

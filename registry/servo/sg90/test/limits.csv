@@ -1,0 +1,15 @@
+# Tower Pro: www.towerpro.com.tw, page "SG90 Analog"; Tiankongrc: seller's page of this servo, and the page of its maker for 6 V. All read
+# on 28 December 2026. None of them has a value that destroys a pin, a current
+# for its pins, or the levels of the signal.
+#
+# What the scenarios beside this compare the motor with:
+#   Tower Pro     4.8 V: 0.12 s for 60 degrees, 1.8 kgf cm (0.177 Nm)
+#   Tiankongrc    4.8 V: 0.12 s for 60 degrees, 1.2 to 1.4 kgf cm (0.118 to 0.137 Nm), dead band 7 us
+#                 6 V: 0.09 s for 60 degrees, 1.8 kgf cm; the maker's page names the two times the other way round
+part,what,pin,low,high,page
+Sg90,operating,VCC,4.8V,6V,web
+Sg90,operating,SIG,,,-
+Sg90,ambient,,0C,55C,web
+Sg90Tiankongrc,operating,VCC,4.8V,6V,web
+Sg90Tiankongrc,operating,SIG,,,-
+Sg90Tiankongrc,ambient,,-30C,60C,web

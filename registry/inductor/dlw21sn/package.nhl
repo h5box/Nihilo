@@ -1,0 +1,33 @@
+package "1.0.0"
+brief "Common-mode choke, 90 ohm at 100 MHz, 330 mA, 2012-4; and 1 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: Murata, JEFL243C-0003V-01.
+part Dlw21sn {
+    class inductor
+    brief "DLW21SN, common-mode choke, 90 ohm at 100 MHz, 330 mA, 2012-4; and 1 more"
+    param impedance resistance
+    param amps current at-least 1mA
+    catalog "dlw21sn.csv"
+    pin 1 1A passive
+    pin 2 1B passive
+    pin 3 2B passive
+    pin 4 2A passive
+    assumes "One wire goes from 1A to 1B, the other from 2A to 2B. Only the resistance of each is here, the largest one: neither what it does against noise on both wires at once nor the little that it does to the signal between them."
+    assumes "Read by one person only so far, where all else was read by two: the pads on the board (page 7)."
+    model {
+        resistor wire1 "1A" "1B" ohms ohms
+        resistor wire2 "2A" "2B" ohms ohms
+    }
+    rating { volts 50V; amps amps; ambient -40C..85C }
+    source {
+        maker "Murata"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/2fdb7fb4c1588e43d6213ce3585e40f2.pdf?productCode=C97856"
+    }
+    footprint "2012-4" {
+        pad 1 rect 0.9mm x 0.4mm at -0.85mm -0.4mm
+        pad 2 rect 0.9mm x 0.4mm at 0.85mm -0.4mm
+        pad 3 rect 0.9mm x 0.4mm at 0.85mm 0.4mm
+        pad 4 rect 0.9mm x 0.4mm at -0.85mm 0.4mm
+        pin1 -2mm -0.4mm
+    }
+    body 2mm x 1.2mm x 1.4mm color "#404048"
+}

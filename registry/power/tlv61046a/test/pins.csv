@@ -1,0 +1,7 @@
+part,pad,name,kind
+Tlv61046a,1,SW,analog
+Tlv61046a,2,GND,ground
+Tlv61046a,3,FB,analog
+Tlv61046a,4,EN,input
+Tlv61046a,5,VOUT,power-out
+Tlv61046a,6,VIN,power-in

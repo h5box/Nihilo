@@ -17,6 +17,7 @@ mod gear;
 mod infer;
 mod inspect;
 mod lands;
+mod lens;
 mod machine;
 mod netlist;
 pub mod parser;
@@ -62,7 +63,13 @@ pub struct Compiled {
 
 /// Compiles a project's hardware source.
 pub fn compile(project: &Project) -> Compiled {
+    compile_with(project, BTreeMap::new())
+}
+
+/// With other arguments for parts of the `harness`, by their paths.
+pub(crate) fn compile_with(project: &Project, given: BTreeMap<String, Vec<parser::Arg>>) -> Compiled {
     let mut e = elab::Elab::new(project);
+    e.given = given;
     e.run();
     let gears = e.gears();
     let solids = e.solids(&gears);
@@ -98,10 +105,10 @@ pub fn compile(project: &Project) -> Compiled {
                 for n in all {
                     let text = |s: &nihilo_ir::Span| scenario::source_text(&sources, s);
                     if let Some(s) = scenario::scenario(&n, &d, text, &mut e.diags) {
-                        if d.scenarios.iter().any(|x| x.name == s.name) {
+                        if d.stories().any(|x| x.name == s.name) {
                             e.diags.push(Diag::error("E041", format!("scenario {} is defined twice", s.name)).at_opt(s.origin.as_ref()));
                         }
-                        d.scenarios.push(s);
+                        if s.cuts.is_empty() { &mut d.scenarios } else { &mut d.torn }.push(s);
                     }
                 }
                 device::lasting(&d, &mut e.diags);

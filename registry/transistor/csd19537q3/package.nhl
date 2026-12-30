@@ -1,0 +1,37 @@
+package "1.0.0"
+brief "N-channel, 100 V, 9.7 A, 13.8 mohm at 6 V, VSON-8"
+
+use model/gate
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLPS549B, revision B,
+// November 2022.
+part Csd19537q3 {
+    class transistor
+    brief "CSD19537Q3T, N-channel, 100 V, 9.7 A, 13.8 mohm at 6 V, VSON-8"
+    pin 1 2 3 S passive required
+    pin 4 G passive required
+    pin 5 6 7 8 EP D passive required
+    param least voltage 2.6V
+    param most voltage 3.6V
+    assumes "The capacitances of the gate take the charge that the document tells, which is what switching costs."
+    assumes "The slope of the current with the voltage (`lambda`) and that of the body diode (`body_n`, `body_rs`) are estimates; the diode goes through the voltage of the table."
+    assumes "That its resistance is 1.7 times as high at 125 C is an estimate: no table of the document tells it, and a curve, if there is one, was not read."
+    model {
+        nmos n1 D G S vto 2.79V kp 105 lambda 0.01 rds 10.8mohm cgs 1.25nF cgd 58pF cds 238pF body_is 3.16e-10A body_n 1.2 body_rs 5mohm
+    }
+    behavior "model/gate/gate.c" { symbol gate_model }
+    rating { watts 2.8W; volts 100V; amps 9.7A; peak-amps 219A; gate 20V; hot 1.7; theta-ja 55C/W; theta-jb 1.5C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "Texas Instruments"; mpn "CSD19537Q3T"; lcsc "C134143"
+        cpl 270deg guessed
+        price 2.2391USD; price 1.8637USD from 10; price 1.6588USD from 30
+        price 1.2572USD from 250; price 1.154USD from 500; price 1.1081USD from 1000
+        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/csd19537q3.pdf"
+    }
+    footprint "VSON-8" {
+        dual 8 pitch 0.65mm span 2.87mm pad 0.63mm x 0.5mm rect
+        thermal EP 1.9mm x 2.45mm vias
+        pin1 -2.25mm 0.975mm
+    }
+    body 3.3mm x 3.3mm x 1.1mm color "#202020"
+}

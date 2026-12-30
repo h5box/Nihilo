@@ -1,0 +1,44 @@
+package "1.0.0"
+brief "Push button, 1.57 N, SMT-G-4.3"
+
+use passive
+use switch/ts1187a
+
+// Written by tools/parts from the tables that were read from its datasheet: C&K, revision CM.10/23/24, 10/23/24.
+part Pts645 {
+    class switch
+    brief "PTS645SM43SMTR92 LFS, push button, 1.57 N, SMT-G-4.3"
+    param newtons number 1.57
+    param presses number 100000
+    pin 1 2 A passive
+    pin 3 4 B passive
+    stimulus pressed 0 0..1 "a finger on the button"
+    stimulus bounce 10ms 0ms..20ms bench 0ms..20ms "longest time the contact bounces"
+    through A B
+    assumes "Joined inside: 1 with 2 and 3 with 4."
+    assumes "The document has 100 Gohm for an open contact; here it is a gigaohm, less than what dirt on a board lets through."
+    assumes "The document says nothing of bouncing: 10 ms are the limit of Panasonic's EVQ5PN05K, a button of the same ratings."
+    assumes "How large the opening for its key is, is an estimate: as large as its case, for the tables do not have its key."
+    model {
+        switch contact A B ron 100mohm roff 1Gohm
+    }
+    behavior "switch/ts1187a/contact.c" { symbol button }
+    driver "switch/ts1187a/button.c" "switch/ts1187a/button.h"
+    rating { volts 12V; amps 50mA; ambient -40C..85C }
+    source {
+        maker "C&K"; mpn "PTS645SM43SMTR92 LFS"; lcsc "C221880"
+        cpl 0deg guessed
+        price 0.2867USD; price 0.214USD from 50; price 0.1826USD from 150
+        price 0.1826USD from 1000; price 0.1826USD from 2000; price 0.1826USD from 5000
+        as-of "2026-10-17"; datasheet "https://docs.rs-online.com/cb61/A700000015768483.pdf"
+    }
+    footprint "SMT-G-4.3" {
+        pad 1 rect 1.3mm x 1.55mm at -2.25mm -3.975mm
+        pad 2 rect 1.3mm x 1.55mm at -2.25mm 3.975mm
+        pad 3 rect 1.3mm x 1.55mm at 2.25mm -3.975mm
+        pad 4 rect 1.3mm x 1.55mm at 2.25mm 3.975mm
+        pin1 -3.6mm -3.975mm
+    }
+    body 6mm x 6mm x 4.4mm color "#b8bcc0"
+    opening button 6mm x 6mm at 0mm 0mm 4.4mm
+}

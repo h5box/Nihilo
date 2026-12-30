@@ -1,0 +1,31 @@
+package "1.0.0"
+brief "24.0 V stand-off, clamps 170 A at 38.9 V, DO-218AB; and 1 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: Vishay General Semiconductor, 88387, revision
+// 06-Feb-2026, 06-Feb-2026.
+part Sm8s {
+    class diode
+    brief "SM8S, 24.0 V stand-off, clamps 170 A at 38.9 V, DO-218AB; and 1 more"
+    catalog "sm8s.csv"
+    pin 1 K passive
+    pin 2 A passive
+    through K A
+    assumes "It begins at the highest breakdown voltage of the table, and goes through 38.9 V at 170 A."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "How steep it is forwards is an estimate; it goes through the voltage of the table."
+    assumes "Read by one person only so far, where all else was read by two: below along (page 5), tab width (page 5), tab length (page 5), theta jc bottom (page 2)."
+    assumes "It begins at the highest breakdown voltage of the table, and goes through 53.3 V at 124 A."
+    model {
+        diode d A K is 3.98e-07A n 1.6 rs 10mohm cj cj bv bv rbv rbv
+    }
+    rating { watts 2.7W; peak-amps peak-amps; theta-ja 55C/W; theta-jb 0.35C/W; junction -55C..175C; ambient -55C..175C; standoff standoff }
+    source {
+        maker "Vishay General Semiconductor"; datasheet "https://www.vishay.com/docs/88387/sm8s.pdf"
+    }
+    footprint "DO-218AB" {
+        pad 1 rect 2.15mm x 2.6mm at -4.6625mm 0mm
+        pad 2 rect 9.8mm x 10.7mm at 4.6625mm 0mm
+        pin1 -6.4375mm 0mm
+    }
+    body 13.5mm x 8.5mm x 5mm color "#202020"
+}

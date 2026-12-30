@@ -1,0 +1,79 @@
+package "1.0.0"
+brief "Gate driver for 3 half bridges, 350 mA, 10 V to 20 V, SOIC-20"
+
+use gate-driver/half-bridge
+use model/gate-driver
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, FAN7388, revision 1.3, April 2016.
+part Fan7388 {
+    class other
+    brief "FAN7388MX, gate driver for 3 half bridges, 350 mA, 10 V to 20 V, SOIC-20"
+    pin 1 HIN1 input supply VDD vih 2.5V vil 1V pull 200kohm absolute -0.3V.. over-supply 0.3V
+    pin 2 LIN1 input supply VDD vih 2.5V vil 1V pull 200kohm absolute -0.3V.. over-supply 0.3V
+    pin 3 HIN2 input supply VDD vih 2.5V vil 1V pull 200kohm absolute -0.3V.. over-supply 0.3V
+    pin 4 LIN2 input supply VDD vih 2.5V vil 1V pull 200kohm absolute -0.3V.. over-supply 0.3V
+    pin 5 HIN3 input supply VDD vih 2.5V vil 1V pull 200kohm absolute -0.3V.. over-supply 0.3V
+    pin 6 LIN3 input supply VDD vih 2.5V vil 1V pull 200kohm absolute -0.3V.. over-supply 0.3V
+    pin 7 LO3 passive supply VDD absolute -0.3V.. over-supply 0.3V
+    pin 8 VS3 passive absolute -25.3V.. over-supply 0.3V required
+    pin 9 HO3 passive supply VB3 absolute -0.3V.. over-supply 0.3V
+    pin 10 VB3 passive absolute -0.3V..625.0V supply VS3 over-supply 25V required
+    pin 11 GND ground
+    pin 12 VDD power-in draws 350uA operating 10V..20V absolute -0.3V..25.0V
+    pin 13 LO2 passive supply VDD absolute -0.3V.. over-supply 0.3V
+    pin 14 VS2 passive absolute -25.3V.. over-supply 0.3V required
+    pin 15 HO2 passive supply VB2 absolute -0.3V.. over-supply 0.3V
+    pin 16 VB2 passive absolute -0.3V..625.0V supply VS2 over-supply 25V required
+    pin 17 LO1 passive supply VDD absolute -0.3V.. over-supply 0.3V
+    pin 18 VS1 passive absolute -25.3V.. over-supply 0.3V required
+    pin 19 HO1 passive supply VB1 absolute -0.3V.. over-supply 0.3V
+    pin 20 VB1 passive absolute -0.3V..625.0V supply VS1 over-supply 25V required
+    param on time 130ns
+    param off time 150ns
+    param dead time 270ns
+    param locks number 1
+    param boot_on voltage 8.2V
+    param boot_off voltage 7.8V
+    param boot_most voltage 25V
+    param standby current 160uA
+    param keeps-apart text "HO1 LO1; HO2 LO2; HO3 LO3"
+    need decoupling VDD 1uF within 5mm
+    need decoupling VB1 to VS1 100nF within 5mm
+    need decoupling VB2 to VS2 100nF within 5mm
+    need decoupling VB3 to VS3 100nF within 5mm
+    assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    assumes "The capacitors of 1 uF at its supply and of 100 nF at each floating one are estimates: what the gates take decides."
+    assumes "Read by one person only so far, where all else was read by two: over-supply (page 5), absolute (page 5)."
+    model {
+        switch h1_up VB1 HO1 ron 22.8ohm roff 100Mohm
+        switch h1_down HO1 VS1 ron 13.7ohm roff 100Mohm closed 1
+        switch l1_up VDD LO1 ron 22.8ohm roff 100Mohm
+        switch l1_down LO1 GND ron 13.7ohm roff 100Mohm closed 1
+        load q1 VB1 VS1 amps 50uA
+        switch h2_up VB2 HO2 ron 22.8ohm roff 100Mohm
+        switch h2_down HO2 VS2 ron 13.7ohm roff 100Mohm closed 1
+        switch l2_up VDD LO2 ron 22.8ohm roff 100Mohm
+        switch l2_down LO2 GND ron 13.7ohm roff 100Mohm closed 1
+        load q2 VB2 VS2 amps 50uA
+        switch h3_up VB3 HO3 ron 22.8ohm roff 100Mohm
+        switch h3_down HO3 VS3 ron 13.7ohm roff 100Mohm closed 1
+        switch l3_up VDD LO3 ron 22.8ohm roff 100Mohm
+        switch l3_down LO3 GND ron 13.7ohm roff 100Mohm closed 1
+        load q3 VB3 VS3 amps 50uA
+    }
+    behavior "model/gate-driver/driver.c" { symbol half_model; supply VDD on 8.2V off 7.8V }
+    rating { watts 1.47W; theta-ja 85C/W; junction ..150C; ambient -40C..125C }
+    source {
+        maker "onsemi"; mpn "FAN7388MX"; lcsc "C124451"
+        cpl 270deg guessed
+        price 1.9981USD; price 1.7391USD from 10; price 1.5769USD from 30
+        price 1.4097USD from 100; price 1.3343USD from 500; price 1.3015USD from 1000
+        as-of "2026-10-16"; datasheet "https://www.onsemi.com/pdf/datasheet/fan7388-d.pdf"
+    }
+    footprint "SOIC-20" {
+        dual 20 pitch 1.27mm span 9.672mm pad 1.25mm x 0.5mm rect
+        pin1 -5.961mm 5.715mm
+    }
+    body 7.5mm x 12.8mm x 2.65mm color "#202020"
+}

@@ -1,0 +1,7 @@
+# Toshiba, revision 5.0, 2015-11-02
+part,what,pin,low,high,page
+Tlp2361,max,A,,10mA,3
+Tlp2361,max,VO,,10mA,3
+Tlp2361,absolute,VCC,,6V,3
+Tlp2361,operating,VCC,2.7V,5.5V,3
+Tlp2361,ambient,,-40C,125C,3

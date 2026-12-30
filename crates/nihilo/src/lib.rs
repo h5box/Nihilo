@@ -4,25 +4,30 @@
 
 mod add;
 mod answers;
+mod apart;
+mod arranged;
 mod assumed;
 mod bare;
 mod bed_picture;
 mod beds;
 mod board_picture;
 mod bones;
+mod brush;
+mod bundle;
 mod cables;
 mod card;
 mod check;
 mod compare;
 mod decompile;
-pub mod demo;
 mod deploy;
+pub mod dev;
 mod diff;
 mod dressed;
 mod evolve;
 mod explain;
 mod fab;
 mod faults;
+mod film;
 mod firmware;
 mod fit;
 mod frame;
@@ -33,21 +38,30 @@ mod jig_sheet;
 mod known;
 mod labels;
 mod live;
+/// Sums over the text of the crates that work something out, see `build.rs`.
+mod made_by {
+    include!(concat!(env!("OUT_DIR"), "/made_by.rs"));
+}
 pub mod mcp;
 mod motion;
 mod openings;
 mod outside;
 mod package;
+mod page;
 mod parts;
 mod picture;
 mod pieces;
 mod play;
 mod prints;
+mod quick;
 mod record;
 mod redteam;
 mod replay;
 mod report;
 mod scene;
+mod sees;
+pub mod setup;
+mod sight;
 mod sim;
 pub mod small;
 mod solids;
@@ -55,13 +69,15 @@ mod stages;
 pub mod step;
 mod step_picture;
 mod steps;
+mod things;
 pub mod view;
 mod warmth;
 mod watch;
+mod weighed;
 mod weight;
 mod whole;
 mod wiring;
-mod words;
+pub mod words;
 
 use nihilo_ir::{Diag, Diags, Summary};
 use nihilo_lab::Watch;
@@ -107,6 +123,8 @@ macro_rules! commands {
 
             pub fn run(&self, ctx: &mut Context) -> Outcome {
                 nihilo_lab::kept::begins();
+                nihilo_native::session::keep_answers();
+                nihilo_native::session::give_up_with(Some(ctx.cancel.clone()));
                 let done = match self {
                     $(Command::$name(c) => c.run(ctx),)*
                 };
@@ -131,8 +149,6 @@ commands! {
     evolve: Evolve, Effect::Build;
     /// Make the small form of the device, play every scenario with it and in full, and say how fast it is and where the two differ
     small: Small, Effect::Build;
-    /// Write build/demo/index.html, one page on which people press, turn and plug in what the device has, and see and hear it answer
-    demo: Demo, Effect::Build;
     /// Attack the simulated device: supply, sparks, heat, cut power, disturbed buses
     redteam: Redteam, Effect::Build;
     /// Name what can break in the device, every part by itself, in the words that `exclude` takes
@@ -149,8 +165,6 @@ commands! {
     solids: Solids, Effect::Build;
     /// Tell what the joints of a machine have to hold and write its bodies to build/motion as MJCF and URDF
     motion: Motion, Effect::Build;
-    /// Move a machine whose joints are a few numbers each, many times as fast as the clock: only to be looked at, proves nothing
-    watch: Watch, Effect::Build;
     /// Turn the factory files of an existing board into a project
     decompile: Decompile, Effect::Source;
     /// Find what the joints of a robot are like, stiffness, friction, rotor, delay, from a record of its commands and angles
@@ -189,6 +203,9 @@ pub enum Top {
     Mcp,
     /// Let a program move the simulation on step by step: requests and answers as lines of JSON over standard input and output
     Step(step::Step),
+    /// Work on a device while it runs: whatever is saved is checked, built and running again at once, and pages, brains and
+    /// other programs look on and join in over one address
+    Dev(dev::Dev),
 }
 
 /// Holds arguments that came as a JSON object against the rules of the command line: smallest and largest values, what

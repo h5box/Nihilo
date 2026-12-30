@@ -50,7 +50,7 @@ pub fn with_logged_clang(test: &str, dir: impl FnOnce() -> PathBuf, body: impl F
     std::fs::set_permissions(&clang, PermissionsExt::from_mode(0o755)).unwrap();
     let mut command = Command::new(std::env::current_exe().unwrap());
     command.args(["--exact", test, "--nocapture"]).env("NIHILO_CLANG", &clang);
-    let status = command.env("NIHILO_CACHE", dir.join("cache")).env(LOG, dir.join("log")).status().unwrap();
+    let status = command.env("NIHILO_CACHE", dir.join("cache")).env_remove("NIHILO_COMPILED").env(LOG, dir.join("log")).status().unwrap();
     std::fs::remove_dir_all(&dir).unwrap();
     assert!(status.success());
 }

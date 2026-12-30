@@ -1,0 +1,10 @@
+package "1.0.0"
+brief "Says what has gathered at its pin"
+
+part Gather {
+    class harness
+    brief "Volts times seconds, every 100 us"
+    pin 1 X passive
+    pin 2 GND ground
+    behavior "gather.c" { symbol gather }
+}

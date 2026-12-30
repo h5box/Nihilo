@@ -31,6 +31,14 @@ device Couplers {
     V5 -- r5: Res(100) -- WEAK
     weak.C -- WEAK
     weak.E -- GND
+    // Nobody uses this one: both ends of its light on ground, which must not end the run.
+    idle: Ltv817s
+    idle.A -- GND
+    idle.K -- GND
+    net IDLE
+    V5 -- r7: Res(10k) -- IDLE
+    idle.C -- IDLE
+    idle.E -- GND
     harness {
         supply: BenchSupply
         supply.P -- V5
@@ -54,6 +62,8 @@ scenario what-comes-over for 12ms {
     expect volts WEAK 4.72V..4.8V from 1ms to 2ms
     // Far beyond what 10 kohm lets through: 0.1 V is typical, 0.2 V the most.
     expect volts SLOW 0.02V..0.2V from 1ms to 8ms
+    // The supply has lost 13 mV itself by then.
+    expect volts IDLE 4.95V.. from 1ms
     // The worst pieces of the rank.
     at 2ms set fast.ratio 2
     expect volts OUT 3.8V..3.88V from 3ms to 4ms

@@ -1,0 +1,2 @@
+package "1.0.0"
+brief "Analog switches and multiplexers: one to three that choose among up to eight pins, together or each for itself"

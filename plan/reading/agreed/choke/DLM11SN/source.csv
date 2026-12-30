@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Murata,-,-,-,-,1
+all,title,DLM11SN900HZ2# Product Search Data Sheet,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,2020/03/14,-,-,-,-,1
+all,address,https://agelectronica.lat/pdfs/textos/D/DLM11SN900HZ2L.PDF,-,-,-,-,-
+all,sha256,a81979f093d5dcd19e0b5115d35c2e1fa81fb3b85560ba95063f721e3d732f91,-,-,-,-,-
+all,pages,4,-,-,-,-,-
+all,number,DLM11SN900HZ2L,1210,-55C..125C,reel 4000,-,1
+all,number,DLM11SN900HZ2B,1210,-55C..125C,bag 500,-,1

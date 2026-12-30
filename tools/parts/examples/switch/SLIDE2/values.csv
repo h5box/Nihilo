@@ -1,0 +1,10 @@
+part,item,least,typical,most,condition,page
+all,kind,-,slide,-,-,1
+all,poles,-,2x,-,-,1
+all,positions,-,2x,-,-,1
+all,momentary,-,no,-,-,1
+all,closes,-,1-2/2-3/4-5/5-6,-,-,1
+all,travel,-,3mm,-,-,2
+all,contact_ohms,-,-,50mohm,-,1
+all,open_ohms,100Mohm,-,-,-,1
+all,cycles,10000x,-,-,-,1

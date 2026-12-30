@@ -1,0 +1,14 @@
+# Texas Instruments, SLLSEY5F, revision F, May 2022
+part,what,pin,low,high,page
+Tlin1029Q1,max,RXD,,1.5mA,6
+Tlin1029Q1,absolute,RXD,-0.3V,6V,5
+Tlin1029Q1,absolute,EN,-0.3V,6V,5
+Tlin1029Q1,absolute,TXD,-0.3V,6V,5
+Tlin1029Q1,max,LIN,,,-
+Tlin1029Q1,absolute,LIN,-45V,45V,5
+Tlin1029Q1,operating,VSUP,4V,36V,6
+Tlin1029Q1,absolute,VSUP,-0.3V,45V,5
+Tlin1029Q1,theta-ja,,,115.5C/W,5
+Tlin1029Q1,junction,,-55C,150C,5
+Tlin1029Q1,ambient,,-40C,125C,6
+Tlin1029Q1,esd-hbm,,,4000V,5

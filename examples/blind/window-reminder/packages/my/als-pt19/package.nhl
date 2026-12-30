@@ -1,0 +1,34 @@
+package "1.0.0"
+brief "Phototransistor that sees light as an eye does, for dimming a lamp"
+
+part AlsPt19 {
+    class sensor
+    brief "Everlight ALS-PT19-315C/L177/TR8, 15 uA at 100 lx of white light"
+
+    pin 1 C power-in operating 2.5V..5.5V absolute -0.5V..6V draws 600uA
+    pin 2 E passive
+    through C E
+
+    rating { ambient -40C..85C }
+    // Light on the glass of the part. What the hole in a lid takes away of the light in the room is not in it.
+    stimulus light 60 0..10k bench 0..1k "light on the sensor, in lux, of a white LED"
+    // The sheet has 5 uA at least and 15 uA typical at 100 lx, and no maximum: twice the typical one is an estimate.
+    stimulus sensitivity 1 0.33..2 bench 0.33..2 "1: 15 uA at 100 lx as a typical piece, 0.33: the least that its maker allows"
+    model { load photo C E amps 0A volts_min 0.4 }
+    behavior "als_pt19.c" { symbol als_pt19; supply C on 1V off 0.9V }
+    assumes "twice the typical current as the most a piece gives, for its sheet has no maximum; light of a bulb gives 3.5 times as much and that is left out, and so are the dark current of 0.1 uA at most and its 0.2 ms of delay"
+
+    source {
+        maker "Everlight Electronics Co., Ltd."; mpn "ALS-PT19-315C/L177/TR8"; lcsc "C146233"; cpl 0deg guessed
+        price 0.112USD; price 0.088USD from 50
+        as-of "2026-12-28"; datasheet "https://static.chipdip.ru/lib/030/DOC042030817.pdf"
+    }
+
+    footprint "ALS-PT19" {              // the pads its maker recommends, page 2
+        pad 1 rect 0.8mm x 0.8mm at -0.75mm 0mm
+        pad 2 rect 0.8mm x 0.8mm at 0.75mm 0mm
+        pin1 -1.6mm 0mm
+    }
+    body 1.7mm x 0.8mm x 0.6mm color "#d8d8c8"
+    opening light 5mm x 5mm at 0mm 0mm 0.6mm
+}

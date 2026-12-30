@@ -1,0 +1,16 @@
+// C061
+// Far more capacitance than it swings with at its frequency.
+use passive
+use crystal/ecs-34b
+
+device Wrong {
+    net GND ground
+    net A
+    net B
+    y: Ecs34b
+    y.X1 -- A
+    y.X2 -- B
+    A -- ca: Cap(47pF) -- GND
+    B -- cb: Cap(47pF) -- GND
+    board { test-points none }
+}

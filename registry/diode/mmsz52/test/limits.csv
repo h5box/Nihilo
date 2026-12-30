@@ -1,0 +1,14 @@
+# onsemi, MMSZ5221BT1/D, revision 17, March, 2024
+part,what,pin,low,high,page
+MMSZ5231BT1G,theta-ja,,,340C/W,1
+MMSZ5231BT1G,junction,,-55C,150C,1
+MMSZ5231BT1G,esd-hbm,,,16kV,1
+MMSZ5231BT1G,watts,,,,-
+MMSZ5231BT1G,amps,,,,-
+MMSZ5231BT1G,ambient,,,,-
+MMSZ5245BT1G,theta-ja,,,340C/W,1
+MMSZ5245BT1G,junction,,-55C,150C,1
+MMSZ5245BT1G,esd-hbm,,,16kV,1
+MMSZ5245BT1G,watts,,,,-
+MMSZ5245BT1G,amps,,,,-
+MMSZ5245BT1G,ambient,,,,-

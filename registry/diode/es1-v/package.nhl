@@ -1,0 +1,30 @@
+package "1.0.0"
+brief "200 V, 1.0 A, SMA"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Vishay General Semiconductor, 88586, revision
+// 01-Apr-2020, 01-Apr-2020.
+part Es1V {
+    class diode
+    brief "ES1D, 200 V, 1.0 A, SMA"
+    pin 1 K passive
+    pin 2 A passive
+    through A K
+    assumes "Left out: that it conducts backwards for up to 15 ns after it has carried current."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "It breaks down at 1.2 times the rated voltage, an estimate."
+    model {
+        diode d A K is 5.49e-07A n 2.128 rs 37mohm cj 10pF bv 240V rbv 1ohm
+    }
+    rating { watts 1.4W; volts 200V; amps 1.0A; peak-amps 30A; surge 8.3ms; theta-ja 85C/W; theta-jb 35C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "Vishay General Semiconductor"; mpn "ES1D"
+        datasheet "https://www.vishay.com/docs/88586/es1.pdf"
+    }
+    footprint "SMA" {
+        dual 2 pitch 1mm span 3.76mm pad 1.52mm x 1.68mm rect
+        pin1 -3.14mm 0mm
+    }
+    body 4.245mm x 2.665mm x 2.29mm color "#202020"
+}

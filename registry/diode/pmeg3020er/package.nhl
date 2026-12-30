@@ -1,0 +1,31 @@
+package "1.0.0"
+brief "30 V, 2 A, CFP3; and 1 more"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Nexperia, 1 January 2023. The case is drawn in
+// 20 V, 1 A low VF Schottky barrier rectifier.
+part Pmeg3020er {
+    class diode
+    brief "PMEG3020ER, 30 V, 2 A, CFP3; and 1 more"
+    param amps current at-least
+    param volts voltage at-least
+    catalog "pmeg3020er.csv"
+    pin 1 K passive
+    pin 2 A passive
+    through A K
+    assumes "Backwards it leaks what the curve has at 25 C, whatever its voltage; `n` and `rs` follow from that and from two points forwards."
+    assumes "It breaks down at 1.2 times the rated voltage, an estimate."
+    model {
+        diode d A K is is n n rs rs cj cj bv bv rbv 1ohm
+    }
+    rating { watts 0.57W; volts volts; amps amps; peak-amps 50A; surge 8ms; theta-ja 220C/W; theta-jb 18C/W; junction ..150C; ambient ..150C; leaks leaks }
+    source {
+        maker "Nexperia"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/357cc715956c332911718a2b42aec85e.pdf?productCode=C552879"
+    }
+    footprint "CFP3" {
+        dual 2 pitch 1mm span 2.8mm pad 1.2mm x 1.2mm rect
+        pin1 -2.5mm 0mm
+    }
+    body 2.6mm x 1.7mm x 1.1mm color "#202020"
+}

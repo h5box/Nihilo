@@ -1,0 +1,6 @@
+# Littelfuse, 06/10/24
+part,what,pin,low,high,page
+N1812l,amps,,,1.10A,2
+N1812l,peak-amps,,,20A,2
+N1812l,volts,,,33V,2
+N1812l,ambient,,-40C,85C,4

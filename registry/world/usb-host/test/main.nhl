@@ -1,5 +1,10 @@
 // A socket as the specification wants it: every cable, both ways round.
 use connector/usb-c
+use transistor/ao3400a
+use world/bench-edges
+use world/bench-load
+use world/bench-parts
+use world/bench-supply
 use world/usb-host
 
 device Test {
@@ -13,7 +18,40 @@ device Test {
     j.CC2 -- r2: Res(5.1k) -- GND
     // What the device takes: 5 mA.
     VBUS -- load: Res(1k) -- GND
+    // At the port of a computer, 0.5 A, somebody takes 1.4 A for a share of the time.
+    net VBUS2 5V amps 2A
+    net LOAD amps 2A
+    net GATE
+    net FIVE 5V
+    j2: UsbC
+    j2.VBUS -- VBUS2
+    j2.GND -- GND
+    j2.SHELL -- GND
+    j2.CC1 -- r3: Res(5.1k) -- GND
+    j2.CC2 -- r4: Res(5.1k) -- GND
+    q: Ao3400a
+    q.D -- LOAD
+    q.G -- GATE
+    q.S -- GND
     harness {
+        port: UsbHost(500mA)
+        port.cable.vbus -- VBUS2
+        port.cable.gnd -- GND
+        port.cable.cc1 -- j2.CC1
+        port.cable.cc2 -- j2.CC2
+        ohms: BenchOhms(3.3ohm)
+        ohms.A -- VBUS2
+        ohms.B -- LOAD
+        five: BenchSupply
+        five.P -- FIVE
+        five.N -- GND
+        pulses: BenchPulses
+        pulses.VCC -- FIVE
+        pulses.GND -- GND
+        pulses.HI -- GATE
+        a: BenchLoad
+        a.P -- VBUS2
+        a.N -- GND
         host: UsbHost
         host.cable.vbus -- VBUS
         host.cable.gnd -- GND
@@ -23,6 +61,7 @@ device Test {
     board {
         size 40mm x 30mm
         place j edge bottom
+        place j2 edge top
     }
 }
 
@@ -48,4 +87,55 @@ scenario marked-cable-turned-round for 600ms {
     at 0s set host.marked 1
     at 0s set host.flipped 1
     expect volts VBUS 4.4V..5.6V from 250ms
+}
+
+// 0.42 A on average, in pulses of 11 us and then of 300 us: it stays on.
+scenario pulses-below for 600ms {
+    set five.volts 5V
+    set pulses.gap 0ns
+    set pulses.hertz 28kHz
+    set pulses.duty 30%
+    at 400ms set pulses.hertz 1kHz
+    expect volts VBUS2 4.4V..5.6V from 250ms
+}
+
+// 0.7 A on average: it switches off.
+scenario pulses-above for 400ms {
+    set five.volts 5V
+    set pulses.gap 0ns
+    set pulses.hertz 28kHz
+    set pulses.duty 0%
+    at 250ms set pulses.duty 50%
+    expect fault port "taken from a source that offers 0.5 A" from 250ms
+    expect volts VBUS2 ..1V from 330ms to 380ms
+}
+
+// The same, and every look of the source could fall into a gap, for a period goes five times into 5 ms.
+scenario slow-pulses-above for 400ms {
+    set five.volts 5V
+    set pulses.gap 0ns
+    set pulses.hertz 1kHz
+    set pulses.duty 0%
+    at 250.6ms set pulses.duty 50%
+    expect fault port "taken from a source that offers 0.5 A" from 250ms
+    expect volts VBUS2 ..1V from 330ms to 380ms
+}
+
+// A short circuit is off within 11 ms.
+scenario shorted for 300ms {
+    set five.volts 5V
+    set pulses.duty 0%
+    at 250ms set a.shorted 1
+    at 261ms set a.shorted 0
+    expect fault port "taken from a source that offers 0.5 A" from 250ms
+    expect volts VBUS2 ..1V from 262ms
+}
+
+// A capacitor that takes 16 A for 4 ms is none, and is told by nobody.
+scenario rush for 300ms {
+    set five.volts 5V
+    set pulses.duty 0%
+    at 250ms set a.shorted 1
+    at 254ms set a.shorted 0
+    expect volts VBUS2 4.4V..5.6V from 255ms
 }

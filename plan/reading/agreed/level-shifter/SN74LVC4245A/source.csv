@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,SN74LVC4245A Octal Bus Transceiver and 3.3V to 5V Shifter With 3-State Outputs,-,-,-,-,1
+all,document,?,-,-,-,-,1
+all,revision,?,-,-,-,-,1
+all,date,MAY 2026,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/sn74lvc4245a.pdf,-,-,-,-,-
+all,sha256,29a63cd196f43f2ba0a0f5d704a0acb70c056766bda7eca36be95e0117a5f2b0,-,-,-,-,-
+all,pages,28,-,-,-,-,-
+all,number,SN74LVC4245APWR,TSSOP-24,-40C..85C,reel 2000,-,17
+all,number,SN74LVC4245APW,TSSOP-24,-40C..85C,?,-,17
+all,number,SN74LVC4245APWT,TSSOP-24,-40C..85C,reel 250,-,17

@@ -1,0 +1,10 @@
+part,pad,name,kind
+Db80s048030A,1,U,passive
+Db80s048030A,2,V,passive
+Db80s048030A,3,W,passive
+Db80s048030A,4,VHALL,power-in
+Db80s048030A,5,H1,open-drain
+Db80s048030A,6,H2,open-drain
+Db80s048030A,7,H3,open-drain
+Db80s048030A,8,GND,ground
+Db80s048030A,9,SHAFT,passive

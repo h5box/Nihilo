@@ -1,0 +1,46 @@
+package "1.0.0"
+brief "3.30 V, 1000 mA, SOT-25"
+
+use model/ldo
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Torex Semiconductor Ltd., a document without
+// number or date. The case is drawn in XC6220 Series 1A LDO Voltage Regulator with Green Operation.
+part Xc6220 {
+    class regulator
+    brief "XC6220B331MR-G, 3.30 V, 1000 mA, SOT-25"
+    pin 1 VIN power-in operating 1.6V..6.0V absolute -0.3V..6.5V
+    pin 2 VSS ground
+    pin 3 CE input vih 1.2V vil 400mV absolute -0.3V..6.5V required
+    pin 4 NC no-connect
+    pin 5 VOUT power-out operating 3.2648V..3.333V absolute -0.3V.. supply VIN over-supply 0.3V
+    need decoupling VIN 10uF within 4mm
+    need decoupling VOUT 4.7uF within 4mm
+    assumes "At 1 A the document has the highest dropout only, and so has the model."
+    assumes "Its limit falls to 180 mA in a short; here only to 696 mA, for in a straight line it would not leave its rated current in dropout."
+    assumes "Its accuracy is promised with little load: at 1000 mA it loses 34 mV more."
+    assumes "Left out: that it takes 50 uA itself at full load."
+    assumes "Left out: that it switches off at 150 C."
+    assumes "From output to input when the input collapses first: the diode of the pass transistor, whose resistance is an estimate."
+    model {
+        ldo reg VIN VOUT VSS CE volts 3.3V dropout_ohms 655mohm limit 1.2A short 696mA iq 7.99uA en_volts 800mV out_ohms 34.5mohm line 0.00033
+        diode back VOUT VIN is 1e-12A rs 460mohm
+        switch discharge VOUT VSS ron 460ohm roff 1Gohm
+        load self VIN VSS amps 10nA volts_min 1V
+    }
+    behavior "model/ldo/discharge.c" { symbol ldo_discharge; supply VIN on 1.3V off 1.2V }
+    rating { watts 250mW; amps 1000mA; theta-ja 166.67C/W; junction ..125C; ambient -40C..85C }
+    source {
+        maker "Torex Semiconductor Ltd."; mpn "XC6220B331MR-G"; lcsc "C86534"
+        cpl 180deg guessed
+        price 0.477USD; price 0.3738USD from 10; price 0.3311USD from 30
+        price 0.2771USD from 100; price 0.2377USD from 500; price 0.223USD from 1000
+        as-of "2026-10-15"; datasheet "https://static.chipdip.ru/lib/125/DOC044125861.pdf"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "SOT-25" {
+        sot 5 pitch 0.95mm span 2.6mm..3mm lead 0.2mm x 0.35mm..0.5mm
+        pin1 -2.4mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.3mm color "#202020"
+}

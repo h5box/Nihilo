@@ -1,0 +1,9 @@
+case,item,least,typical,most,unit,page
+SO-14,pads,-,14,-,x,3
+SO-14,pitch,-,1.27,-,mm,3
+SO-14,span,5.8,6,6.2,mm,3
+SO-14,lead_length,0.4,-,1.27,mm,3
+SO-14,lead_width,0.31,-,0.51,mm,3
+SO-14,body_across,3.8,3.9,4,mm,3
+SO-14,body_along,8.55,8.65,8.75,mm,3
+SO-14,height,1.35,-,1.75,mm,3

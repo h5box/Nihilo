@@ -1,9 +1,12 @@
 //! `nihilo check`
 
+use crate::made_by::STOPS;
+use crate::weighed::compile_machine;
 use crate::{Context, Done, Outcome, answers, assumed, frame, hits, pieces, solids};
+use nihilo_ir::machine::Machine;
 use nihilo_ir::*;
 use nihilo_lab::kept::{self, Kept};
-use nihilo_lang::{Compiled, CompiledMachine, Found, MachineProject, Project, compile, compile_machine};
+use nihilo_lang::{Compiled, CompiledMachine, Found, MachineProject, Project, compile};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -60,6 +63,8 @@ impl Check {
         diags.extend(pieces::apart(&compiled.assemblies, d).map(Diags::from).unwrap_or_default());
         let sure = crate::known::beforehand(d, &compiled.assemblies, &solids, &diags);
         diags.extend(sure);
+        let shown = crate::stages::currents_of(&project).unwrap_or_default();
+        diags.extend(nihilo_fab::silent_ground(d, &shown).map(Diags::from).unwrap_or_default());
 
         let mut text = summary(d);
         let feeders = nihilo_fab::feeders(d);
@@ -160,6 +165,7 @@ impl Check {
             (ctx.progress)("turns the joints to the ends of their ranges and looks at what touches");
         }
         let (found, skipped) = hits::ranges(m, c.bodies.as_ref());
+        diags.0.retain(|d| d.code != "J045" || !only_looked_at(m, d, &found));
         diags.extend(found);
         let mut text = machine_summary(m);
         text.push_str(&told(&numbers));
@@ -179,6 +185,14 @@ impl Check {
         }
         Ok(Outcome { diags, sources: c.sources, text, result, ..Outcome::default() })
     }
+}
+
+/// Whether what `d` says that nothing can touch may stand there for a camera: no joint takes the machine to it. Where a machine walks to
+/// nobody knows.
+fn only_looked_at(m: &Machine, d: &Diag, found: &Diags) -> bool {
+    let sees = m.units.iter().any(|u| m.designs[u.design].parts.iter().any(|p| m.designs[u.design].defs[p.def].lens.is_some()));
+    let reached = found.0.iter().filter_map(|f| f.data["scene"].as_array()).flatten().filter_map(|h| h["links"].as_array()).flatten();
+    sees && m.loose.is_none() && !reached.filter_map(|name| name.as_str()).any(|name| d.subject.iter().any(|a| a == name))
 }
 
 /// Each device as if it were alone, and then what they are together. Brings the lock files up to
@@ -270,7 +284,7 @@ fn gathered(found: Diags) -> Diags {
 
 /// What the search says of a stop, from an earlier run if nothing has changed that it reads.
 fn proved(project: &MachineProject, m: &nihilo_ir::machine::Machine, progress: &mut dyn FnMut(&str)) -> Diags {
-    let store = Kept::within(&project.root.join("build"), "stops");
+    let store = Kept::made_by(project.root.join("build"), "stops", STOPS);
     let name = kept::name(&[&kept::without_places(m)]);
     store.get(&name).unwrap_or_else(|| {
         m.stops.iter().for_each(|s| progress(&format!("looks at everything that may fail while {} is pressed", s.name)));

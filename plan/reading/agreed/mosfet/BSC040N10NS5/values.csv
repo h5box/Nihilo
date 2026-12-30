@@ -1,0 +1,24 @@
+part,item,least,typical,most,condition,page
+all,channel,-,n,-,-,1
+all,transistors,-,1x,-,-,1
+all,gate_threshold,2.2V,3.0V,3.8V,id=95uA,4
+all,on_ohms,-,3.4mohm,4.0mohm,vgs=10V id=50A,4
+all,on_ohms,-,4.0mohm,5.6mohm,vgs=6V id=25A,4
+all,on_ohms_hot,-,-,-,-,-
+all,transconductance,60S,120S,-,vds=- id=50A,4
+all,input_capacitance,-,4100pF,5300pF,vds=50V,4
+all,output_capacitance,-,630pF,820pF,vds=50V,4
+all,reverse_capacitance,-,28pF,49pF,vds=50V,4
+all,gate_ohms,-,1.3ohm,2.0ohm,-,4
+all,gate_charge,-,?,?,vgs=0V..10V vds=50V id=50A,4
+all,gate_source_charge,-,19nC,-,vds=50V id=50A,4
+all,gate_drain_charge,-,12nC,18nC,vds=50V id=50A,4
+all,plateau,-,4.6V,-,-,4
+all,diode_voltage,-,0.9V,1.1V,is=50A,5
+all,diode_current,-,-,100A,-,5
+all,case_amps,-,-,100A,-,3
+all,case_amps_package,-,-,-,-,-
+all,theta_jc,-,0.5C/W,0.9C/W,-,3
+all,theta_jl,-,-,-,-,-
+all,gate_diode,-,no,-,-,-
+all,gate_charge,-,?,?,vgs=10V vds=50V id=50A,4

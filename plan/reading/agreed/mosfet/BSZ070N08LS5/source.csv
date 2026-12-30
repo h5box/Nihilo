@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Infineon,-,-,-,-,1
+all,title,"OptiMOS 5 Power-Transistor, 80 V",-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,2.2,-,-,-,-,1
+all,date,2016-08-18,-,-,-,-,1
+all,address,https://docs.rs-online.com/26e2/A700000007367781.pdf,-,-,-,-,-
+all,sha256,4144f727de76dd214d94f48524342df6a6caf054e1612ab5f1b5cef646041c8d,-,-,-,-,-
+all,pages,11,-,-,-,-,-
+all,number,BSZ070N08LS5,PG-TSDSON-8FL,-,-,-,1

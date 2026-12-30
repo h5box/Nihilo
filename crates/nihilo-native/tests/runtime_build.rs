@@ -156,6 +156,26 @@ fn several_builds_at_a_time() {
     std::fs::remove_dir_all(&p.root).unwrap();
 }
 
+/// Whoever comes second waits for the first instead of compiling the same beside it.
+#[test]
+fn several_builds_compile_each_file_once() {
+    let test = "several_builds_compile_each_file_once";
+    with_logged_clang(
+        test,
+        || fresh(test),
+        |mut clang| {
+            let p = fake::project(DEVICE);
+            let d = fake::compile(&p);
+            std::thread::scope(|s| (0..4).for_each(|_| drop(s.spawn(|| assemble(&p, &d, &pieces(&d)).unwrap()))));
+            let news = clang.news();
+            let compiled: Vec<&String> = news.iter().filter(|n| !n.starts_with('?')).collect();
+            let mut once = compiled.clone();
+            once.dedup();
+            assert!(compiled.len() > 10 && compiled == once, "{compiled:?}");
+        },
+    );
+}
+
 #[test]
 fn a_model_with_a_mistake() {
     let dir = fresh("a_model_with_a_mistake");

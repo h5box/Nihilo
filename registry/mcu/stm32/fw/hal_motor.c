@@ -19,6 +19,7 @@ static struct {
     uint32_t trips;    /* flags of the break input in use */
     hal_pin trip;
     bool trip_high;
+    uint32_t watching; /* the comparators in use, a bit each */
     uint8_t count, currents;
     uint32_t from[INPUTS]; /* registers in which currents and inputs arrive */
 } m;
@@ -59,6 +60,84 @@ static uint32_t amp_input(uint32_t amplifier, hal_pin pin) {
     while (i < AMP_INPUTS && amplifiers[amplifier].pin[i] != pin)
         i++;
     return i;
+}
+
+/* RM table 199: the two pins that each comparator can hear, by INPSEL. Of those that neither ADC1 nor
+ * ADC2 reaches only PB13 is here, which hal_adc_read() knows. Table 200, INMSEL 4: the channel of DAC3 or DAC4 that
+ * each compares with. */
+static const struct {
+    hal_pin pin[2];
+    uint8_t dac, channel;
+} comparators[] = {
+    {{HAL_PA1, HAL_PB1}, 0, 0},     {{HAL_PA7, HAL_PA3}, 0, 1},     {{HAL_PA0, HAL_PC1}, 0, 0},
+    {{HAL_PB0, HAL_NO_PIN}, 0, 1},
+#ifdef STM32G474
+    {{HAL_PB13, HAL_NO_PIN}, 1, 0}, {{HAL_PB11, HAL_NO_PIN}, 1, 1}, {{HAL_PB14, HAL_NO_PIN}, 1, 0},
+#endif
+};
+#define COMP_CSR(i) (0x40010200u + 4 * (i))
+#define COMP_EN BIT(0)
+#define COMP_VALUE BIT(30)
+#define DAC34(dac) (0x50001000u + 0x400 * (dac))
+#define DAC_CR(dac) (DAC34(dac) + 0x00)
+#define DAC_DHR12R(dac, k) (DAC34(dac) + 0x08 + 0x0c * (k))
+#define DAC_MCR(dac) (DAC34(dac) + 0x3c)
+
+/* The comparator that hears a pin; how many there are: none does */
+static uint32_t comparator_of(hal_pin pin) {
+    uint32_t i = 0;
+    while (i < COUNT(comparators) && comparators[i].pin[0] != pin && comparators[i].pin[1] != pin)
+        i++;
+    return i;
+}
+
+/* Whether each of the currents that are to be watched has a comparator of its own */
+static bool watchable(const hal_motor_setup *setup) {
+    if (setup->over && (setup->over >> setup->currents || !(setup->over_volts > 0)))
+        return false;
+    for (uint32_t i = 0, used = BIT(COUNT(comparators)); setup->over >> i; i++) {
+        uint32_t own = BIT(comparator_of(setup->current[i].pin));
+        if (setup->over >> i & 1 && used & own)
+            return false;
+        used |= setup->over >> i & 1 ? own : 0;
+    }
+    return true;
+}
+
+/* Sets comparators to `over_volts` above what their pins have now, and says in `watching` which. Where two compare
+ * with the same converter to analog, both have the higher of their thresholds. */
+static bool watch(const hal_motor_setup *setup, uint32_t *watching) {
+    uint32_t code[2][2] = {{0, 0}, {0, 0}}, supply = hal_supply_mv();
+    if (!supply)
+        return false;
+    clocks_on(RCC_APB2ENR, BIT(0)); /* RM 25.3.2: SYSCFG has the clock of the comparators, too */
+    for (uint32_t i = 0; setup->over >> i; i++) {
+        if (!(setup->over >> i & 1))
+            continue;
+        hal_adc in = setup->current[i];
+        uint32_t sum = 0, comparator = comparator_of(in.pin);
+        for (int k = 0; k < 16; k++)
+            sum += hal_adc_read(in);
+        float steps = 4096 * ((float)sum / (16 * 65535.0f) + 1000 * setup->over_volts / (float)supply);
+        if (!(steps < 4095))
+            return false;
+        uint32_t *own = &code[comparators[comparator].dac][comparators[comparator].channel];
+        *own = (uint32_t)steps >= *own ? (uint32_t)steps + 1 : *own;
+        io_put(COMP_CSR(comparator), COMP_EN | 4u << 4 | (comparators[comparator].pin[1] == in.pin ? BIT(8) : 0));
+        *watching |= BIT(comparator);
+    }
+    for (uint32_t dac = 0; dac < 2; dac++) {
+        if (!(code[dac][0] | code[dac][1]))
+            continue;
+        clocks_on(RCC_AHB2ENR, BIT(18 + dac));
+        io_put(DAC_CR(dac), 0);
+        io_put(DAC_MCR(dac), 2u << 14 | 3u << 16 | 3u); /* RM table 191: beyond 160 MHz; both to the inside */
+        io_put(DAC_DHR12R(dac, 0), code[dac][0]);
+        io_put(DAC_DHR12R(dac, 1), code[dac][1]);
+        io_put(DAC_CR(dac), BIT(16) | BIT(0));
+    }
+    hal_delay_us(10); /* DS table 73: 5 us until a comparator has started; table 70: a converter takes 1.4 */
+    return true;
 }
 
 /* What is measured, and how */
@@ -174,7 +253,7 @@ int hal_motor_init(hal_motor motor, const hal_motor_setup *setup,
     if (motor.timer != HAL_TIM1 && motor.timer != HAL_TIM8)
         return HAL_ERANGE;
     if (setup->currents < 2 || setup->currents > 3 || setup->inputs > 4 || !setup->pwm_hertz ||
-        (w.gain & (w.gain - 1)) || w.gain > 64)
+        (w.gain & (w.gain - 1)) || w.gain > 64 || !watchable(setup))
         return HAL_ERANGE;
     for (int i = 0; i < setup->currents; i++)
         w.pins[w.count++] = setup->current[i].pin;
@@ -209,6 +288,9 @@ int hal_motor_init(hal_motor motor, const hal_motor_setup *setup,
     feasible(plan, &w, &best); /* says once more who is last */
     if (w.gain)
         amplifiers_on(&w);
+    m.watching = 0;
+    if (setup->over && !watch(setup, &m.watching))
+        return HAL_ERANGE;
     m.last = w.last;
     m.converts = best + ADC_LATENCY_CYCLES;
     m.step = step;
@@ -242,6 +324,14 @@ int hal_motor_init(hal_motor motor, const hal_motor_setup *setup,
         protect |= TIM_BK2E | 3u << 20 | (setup->trip_high ? TIM_BK2P : 0);
     if (m.trips)
         pin_signal((hal_signal){setup->trip, trips[trip].function}, PUSH_PULL, NO_PULL);
+    if (setup->over) {
+        /* Of the pin and the comparators any one is enough; they are active high, so a pin that is not is turned
+         * round. The filter of both waits for 24 cycles, 0.14 us: a transistor that switches makes a
+         * spike in its shunt. */
+        io_put(TIM_AF1(tim), m.watching << 1 | (protect & TIM_BKE ? BIT(0) | (setup->trip_high ? 0 : BIT(9)) : 0));
+        protect = (protect & ~(15u << 16)) | TIM_BKE | TIM_BKP | 6u << 16;
+        m.trips |= TIM_BIF;
+    }
     io_put(TIM_BDTR(tim), protect);
     for (int i = 0; i < 6; i++)
         pin_signal(motor.out[i], PUSH_PULL, NO_PULL);
@@ -336,6 +426,9 @@ IN_RAM void hal_motor_on(hal_motor motor, bool on) {
 
 void hal_motor_clear(hal_motor motor) {
     (void)motor;
-    if (m.trips && hal_pin_read(m.trip) != m.trip_high)
+    bool trips = m.trip != HAL_NO_PIN && hal_pin_read(m.trip) == m.trip_high;
+    for (uint32_t i = 0; m.watching >> i; i++)
+        trips |= m.watching >> i & 1 && io_get(COMP_CSR(i)) & COMP_VALUE;
+    if (m.trips && !trips)
         io_put(TIM_SR(m.tim), ~m.trips);
 }

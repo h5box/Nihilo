@@ -3,8 +3,11 @@
 `examples/sentinel` in a page that opens on a phone: its case, its button, screen, lamp and tone, the firmware as it is flashed. One presses, blows warm air at it,
 pulls its plug, hangs it on a wall or puts it into a fridge. It judges nothing, it shows what a product would be like (NEXT.md, 6.1).
 
-This is the sample, made by hand on 26 December: `src` turns the C of the simulator and the drawing of `nihilo view` into what a page can load, `out` is the page without
-the three files that are made (simulator, shapes, first message), `test/play.mjs` plays with it like a visitor. From it one command shall come that makes such a page for any device.
+**`nihilo view --page -C examples/sentinel` makes such a page of any device now, and the files of this sample are gone** (`git show 0e7fe6d7b:plan/page/` has them). What stands
+here is what was learned by making it.
+
+It was made by hand on 26 December: `src` turned the C of the simulator and the drawing of `nihilo view` into what a page can load, `out` was the page without
+the three files that are made (simulator, shapes, first message), `test/play.mjs` played with it like a visitor.
 What the page takes from the source by itself and what still had to be said by hand stands in the last table.
 
 A second page made by hand, for a thing that moves: the toy car on a desk, in [car](car/README.md).
@@ -14,7 +17,7 @@ seven scenarios had asked for that. It was the firmware, not the page.
 
 ## The simulator on the page
 
-It is the C of the native simulator with the firmware as it is flashed, compiled for wasm32 by [src/build.py](src/build.py) (26 files,
+It is the C of the native simulator with the firmware as it is flashed, compiled for wasm32 by `src/build.py` (26 files,
 590 KB). `src/host_page.c` stands in the place of `host.c`, `src/page.c` takes `serve.c` in as it is, gives the page one
 turn of its loop at a time and lets it read net, tone, lamp and picture without side effects.
 

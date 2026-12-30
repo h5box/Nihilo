@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TPS4H160-Q1 40V, 160mΩ Automotive Quad-Channel Smart High-Side Switch",-,-,-,-,1
+all,document,SLVSCV8E,-,-,-,-,1
+all,revision,E,-,-,-,-,1
+all,date,June 2025,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps4h160-q1.pdf,-,-,-,-,-
+all,sha256,7cdecb3650ed6ff5ff720b5e5b85b7b1b7255fd355ae6ea0e3ee3aeffc3ad702,-,-,-,-,-
+all,pages,41,-,-,-,-,-
+all,number,TPS4H160AQPWPRQ1,HTSSOP-28,-40C..125C,reel 2000,-,34
+all,number,TPS4H160BQPWPRQ1,HTSSOP-28,-40C..125C,reel 2000,-,34

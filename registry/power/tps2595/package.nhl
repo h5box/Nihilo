@@ -1,0 +1,240 @@
+package "1.0.0"
+brief "Electronic fuse, 18 V, 4 A, 34 mohm, its output 5.45 V at the most, tries again, WSON-8; and 2 more"
+
+use model/efuse
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSE57C, revision C, APRIL
+// 2018.
+part Tps259531dsgr {
+    class other
+    brief "TPS259531DSGR, electronic fuse, 18 V, 4 A, 34 mohm, its output 5.45 V at the most, tries again, WSON-8"
+    pin 1 DVDT analog absolute ..2.5V optional
+    pin 2 EN_UVLO input vih 1.27V vil 1.03V absolute -0.3V..7V required
+    pin 3 4 IN power-in operating 2.7V..18V absolute -0.3V..20V
+    pin 5 OUT power-out operating 0V..18V absolute -0.3V.. over-supply 0.3V
+    pin 6 NFLT open-drain drive 12ohm max 10mA absolute -0.3V..7V optional
+    pin 7 ILM analog required
+    pin 8 GND ground
+    pin EP EP ground
+    param ohms_1 resistance 487ohm
+    param amps_1 current 4.17A
+    param ohms_2 resistance 1.78kohm
+    param amps_2 current 1.17A
+    param ohms_3 resistance 4.42kohm
+    param amps_3 current 490mA
+    param ohms_4 resistance 0ohm
+    param amps_4 current 0A
+    param open_amps current 0A
+    param slope_open number 16300
+    param target voltage 5.45V
+    param over voltage 0V
+    param over_back voltage 0V
+    param hot number 157
+    param cool number 152
+    param rest time 93ms
+    param theta number 65.6
+    param flow resistance 17mohm
+    param busy current 175uA
+    param slope_gain number 21
+    param slope_amps current 2uA
+    stimulus share 1 0.928..1.06 bench 0.928..1.06 "how this piece keeps the limit that the resistor asks for"
+    param open-while-low text "IN OUT: EN_UVLO"
+    need limit IN OUT by ILM 1885V..2298V
+    need decoupling IN 100nF within 5mm
+    assumes "Too hot at 157 C, it opens and tries again 93 ms after it has cooled to 152 C."
+    assumes "Left out: that NFLT of some tells of the limit as well, before it opens; that a short goes through some microseconds longer than its limit lets it; that the limit falls a little while it is hot; that ILM tells how much flows."
+    assumes "With a higher input its output stays at 5.45 V."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The document has the slope times the capacitance at DVDT, 42 uA: that 2 uA of it flow out of the pin is an estimate."
+    assumes "The 70 ohm that empty its slope pin and the 100 pF of that pin are estimates."
+    assumes "The body diode of its transistor, from the output to the input, is an estimate."
+    assumes "How fast its chip gets warm is an estimate, drawn from the curves of the TPS25940 and held against those of the TPS25921, which it meets within a third. It hangs on the copper of the board as well."
+    assumes "Between two resistors of its table the limit follows a power of the resistance."
+    assumes "Read by one person only so far, where all else was read by two: slope constant (page 20), overvoltage rise (page 7), number (page 3)."
+    model {
+        ldo pass IN far GND RUN volts 5.45V dropout_ohms 17mohm limit 1uA iq 0A en_volts 1V out_ohms 0.1mohm line 0 soft_start 1ms
+        resistor flow far OUT ohms 17mohm
+        resistor slow far near ohms 1kohm
+        capacitor mean near OUT farads 100nF
+        resistor tap near OUT ohms 1Mohm
+        supply on RUN GND volts 0V ohms 1kohm
+        supply rail inner GND volts 2.5V ohms 100ohm
+        load probe inner ILM amps 0A volts_min 0.1V
+        load self IN GND amps 40nA volts_min 0.8V
+        load charge inner DVDT amps 0A volts_min 0.1V
+        switch empty DVDT GND ron 70ohm roff 1Gohm closed 1
+        capacitor own DVDT GND farads 100pF
+        diode back OUT IN is 1e-9A rs 17mohm
+    }
+    behavior "model/efuse/efuse.c" { symbol efuse_model; supply IN on 2.54V off 2.43V }
+    rating { watts 1.5W; amps 4A; theta-ja 65.6C/W; theta-jb 9.8C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2500V }
+    source {
+        maker "Texas Instruments"; mpn "TPS259531DSGR"; lcsc "C2155674"
+        cpl 270deg guessed
+        price 0.8786USD; price 0.7163USD from 10; price 0.636USD from 30
+        price 0.5573USD from 100; price 0.5098USD from 500; price 0.4836USD from 1000
+        as-of "2026-11-09"; datasheet "https://www.ti.com/lit/ds/symlink/tps2595.pdf"
+    }
+    footprint "WSON-8" {
+        dual 8 pitch 0.5mm span 1.9mm pad 0.5mm x 0.25mm rect
+        thermal EP 0.9mm x 1.6mm vias 1 x 1
+        pin1 -1.7mm 0.75mm
+    }
+    body 2mm x 2mm x 0.8mm color "#202020"
+}
+
+part Tps259541dsgr {
+    class other
+    brief "TPS259541DSGR, electronic fuse, 18 V, 4 A, 34 mohm, its output 13.6 V at the most, tries again, WSON-8"
+    pin 1 DVDT analog absolute ..2.5V optional
+    pin 2 EN_UVLO input vih 1.27V vil 1.03V absolute -0.3V..7V required
+    pin 3 4 IN power-in operating 2.7V..18V absolute -0.3V..20V
+    pin 5 OUT power-out operating 0V..18V absolute -0.3V.. over-supply 0.3V
+    pin 6 NFLT open-drain drive 12ohm max 10mA absolute -0.3V..7V optional
+    pin 7 ILM analog required
+    pin 8 GND ground
+    pin EP EP ground
+    param ohms_1 resistance 487ohm
+    param amps_1 current 4.17A
+    param ohms_2 resistance 1.78kohm
+    param amps_2 current 1.17A
+    param ohms_3 resistance 4.42kohm
+    param amps_3 current 490mA
+    param ohms_4 resistance 0ohm
+    param amps_4 current 0A
+    param open_amps current 0A
+    param slope_open number 16300
+    param target voltage 13.55V
+    param over voltage 0V
+    param over_back voltage 0V
+    param hot number 157
+    param cool number 152
+    param rest time 93ms
+    param theta number 65.6
+    param flow resistance 17mohm
+    param busy current 174.5uA
+    param slope_gain number 21
+    param slope_amps current 2uA
+    stimulus share 1 0.928..1.06 bench 0.928..1.06 "how this piece keeps the limit that the resistor asks for"
+    param open-while-low text "IN OUT: EN_UVLO"
+    need limit IN OUT by ILM 1885V..2298V
+    need decoupling IN 100nF within 5mm
+    assumes "Too hot at 157 C, it opens and tries again 93 ms after it has cooled to 152 C."
+    assumes "Left out: that NFLT of some tells of the limit as well, before it opens; that a short goes through some microseconds longer than its limit lets it; that the limit falls a little while it is hot; that ILM tells how much flows."
+    assumes "With a higher input its output stays at 13.6 V."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The document has the slope times the capacitance at DVDT, 42 uA: that 2 uA of it flow out of the pin is an estimate."
+    assumes "The 70 ohm that empty its slope pin and the 100 pF of that pin are estimates."
+    assumes "The body diode of its transistor, from the output to the input, is an estimate."
+    assumes "How fast its chip gets warm is an estimate, drawn from the curves of the TPS25940 and held against those of the TPS25921, which it meets within a third. It hangs on the copper of the board as well."
+    assumes "Between two resistors of its table the limit follows a power of the resistance."
+    assumes "Read by one person only so far, where all else was read by two: slope constant (page 20), overvoltage rise (page 7), number (page 3)."
+    model {
+        ldo pass IN far GND RUN volts 13.55V dropout_ohms 17mohm limit 1uA iq 0A en_volts 1V out_ohms 0.1mohm line 0 soft_start 1ms
+        resistor flow far OUT ohms 17mohm
+        resistor slow far near ohms 1kohm
+        capacitor mean near OUT farads 100nF
+        resistor tap near OUT ohms 1Mohm
+        supply on RUN GND volts 0V ohms 1kohm
+        supply rail inner GND volts 2.5V ohms 100ohm
+        load probe inner ILM amps 0A volts_min 0.1V
+        load self IN GND amps 450nA volts_min 0.8V
+        load charge inner DVDT amps 0A volts_min 0.1V
+        switch empty DVDT GND ron 70ohm roff 1Gohm closed 1
+        capacitor own DVDT GND farads 100pF
+        diode back OUT IN is 1e-9A rs 17mohm
+    }
+    behavior "model/efuse/efuse.c" { symbol efuse_model; supply IN on 2.54V off 2.43V }
+    rating { watts 1.5W; amps 4A; theta-ja 65.6C/W; theta-jb 9.8C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2500V }
+    source {
+        maker "Texas Instruments"; mpn "TPS259541DSGR"; lcsc "C2155673"
+        cpl 270deg guessed
+        price 0.589USD; price 0.5336USD from 50; price 0.5098USD from 150
+        price 0.4801USD from 500; price 0.4669USD from 3000; price 0.459USD from 6000
+        as-of "2026-11-09"; datasheet "https://www.ti.com/lit/ds/symlink/tps2595.pdf"
+    }
+    footprint "WSON-8" {
+        dual 8 pitch 0.5mm span 1.9mm pad 0.5mm x 0.25mm rect
+        thermal EP 0.9mm x 1.6mm vias 1 x 1
+        pin1 -1.7mm 0.75mm
+    }
+    body 2mm x 2mm x 0.8mm color "#202020"
+}
+
+part Tps259571dsgr {
+    class other
+    brief "TPS259571DSGR, electronic fuse, 18 V, 4 A, 34 mohm, tries again, WSON-8"
+    pin 1 DVDT analog absolute ..2.5V optional
+    pin 2 EN_UVLO input vih 1.27V vil 1.03V absolute -0.3V..7V required
+    pin 3 4 IN power-in operating 2.7V..18V absolute -0.3V..20V
+    pin 5 OUT power-out operating 0V..18V absolute -0.3V.. over-supply 0.3V
+    pin 6 NFLT open-drain drive 12ohm max 10mA absolute -0.3V..7V optional
+    pin 7 ILM analog required
+    pin 8 GND ground
+    pin EP EP ground
+    param ohms_1 resistance 487ohm
+    param amps_1 current 4.17A
+    param ohms_2 resistance 1.78kohm
+    param amps_2 current 1.17A
+    param ohms_3 resistance 4.42kohm
+    param amps_3 current 490mA
+    param ohms_4 resistance 0ohm
+    param amps_4 current 0A
+    param open_amps current 0A
+    param slope_open number 16300
+    param target voltage 21.6V
+    param over voltage 0V
+    param over_back voltage 0V
+    param hot number 157
+    param cool number 152
+    param rest time 93ms
+    param theta number 65.6
+    param flow resistance 17mohm
+    param busy current 174.5uA
+    param slope_gain number 21
+    param slope_amps current 2uA
+    stimulus share 1 0.928..1.06 bench 0.928..1.06 "how this piece keeps the limit that the resistor asks for"
+    param open-while-low text "IN OUT: EN_UVLO"
+    need limit IN OUT by ILM 1885V..2298V
+    need decoupling IN 100nF within 5mm
+    assumes "Too hot at 157 C, it opens and tries again 93 ms after it has cooled to 152 C."
+    assumes "Left out: that NFLT of some tells of the limit as well, before it opens; that a short goes through some microseconds longer than its limit lets it; that the limit falls a little while it is hot; that ILM tells how much flows."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The document has the slope times the capacitance at DVDT, 42 uA: that 2 uA of it flow out of the pin is an estimate."
+    assumes "The 70 ohm that empty its slope pin and the 100 pF of that pin are estimates."
+    assumes "The body diode of its transistor, from the output to the input, is an estimate."
+    assumes "How fast its chip gets warm is an estimate, drawn from the curves of the TPS25940 and held against those of the TPS25921, which it meets within a third. It hangs on the copper of the board as well."
+    assumes "Between two resistors of its table the limit follows a power of the resistance."
+    assumes "Read by one person only so far, where all else was read by two: slope constant (page 20), overvoltage rise (page 7), number (page 3)."
+    model {
+        ldo pass IN far GND RUN volts 21.6V dropout_ohms 17mohm limit 1uA iq 0A en_volts 1V out_ohms 0.1mohm line 0 soft_start 1ms
+        resistor flow far OUT ohms 17mohm
+        resistor slow far near ohms 1kohm
+        capacitor mean near OUT farads 100nF
+        resistor tap near OUT ohms 1Mohm
+        supply on RUN GND volts 0V ohms 1kohm
+        supply rail inner GND volts 2.5V ohms 100ohm
+        load probe inner ILM amps 0A volts_min 0.1V
+        load self IN GND amps 450nA volts_min 0.8V
+        load charge inner DVDT amps 0A volts_min 0.1V
+        switch empty DVDT GND ron 70ohm roff 1Gohm closed 1
+        capacitor own DVDT GND farads 100pF
+        diode back OUT IN is 1e-9A rs 17mohm
+    }
+    behavior "model/efuse/efuse.c" { symbol efuse_model; supply IN on 2.54V off 2.43V }
+    rating { watts 1.5W; amps 4A; theta-ja 65.6C/W; theta-jb 9.8C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2500V }
+    source {
+        maker "Texas Instruments"; mpn "TPS259571DSGR"; lcsc "C471038"
+        cpl 270deg guessed
+        price 0.6557USD; price 0.5557USD from 10; price 0.4836USD from 30
+        price 0.4246USD from 100; price 0.4065USD from 500; price 0.3951USD from 1000
+        as-of "2026-10-18"; datasheet "https://www.ti.com/lit/ds/symlink/tps2595.pdf"
+    }
+    footprint "WSON-8" {
+        dual 8 pitch 0.5mm span 1.9mm pad 0.5mm x 0.25mm rect
+        thermal EP 0.9mm x 1.6mm vias 1 x 1
+        pin1 -1.7mm 0.75mm
+    }
+    body 2mm x 2mm x 0.8mm color "#202020"
+}

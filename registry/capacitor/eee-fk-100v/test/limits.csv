@@ -1,0 +1,5 @@
+# Panasonic, 10-Feb-26
+part,what,pin,low,high,page
+EeeFk100v,volts,,,63V,4
+EeeFk100v,amps,,,400mA,4
+EeeFk100v,ambient,,-55C,105C,1

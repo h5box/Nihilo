@@ -1,0 +1,4 @@
+part,item,least,typical,most,condition,page
+all,varistor,35V,-,45V,it=1mA,2
+all,clamp,-,-,72V,ipp=2.5A,2
+all,capacitance,-,1200pF,-,f=1kHz,2

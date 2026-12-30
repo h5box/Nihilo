@@ -1,0 +1,31 @@
+package "1.0.0"
+brief "Ferrite bead for 2.5 A that holds back what lasts for nanoseconds, 500 ohm at 100 MHz, 1206"
+
+// Vishay, "ILHB, High Current Multilayer Ferrite Beads", document 34102 of 3 March 2025, pages 1, 2 and 4.
+part Ilhb1206 {
+    class inductor
+    brief "Vishay ILHB1206ER501V, 500 ohm at 100 MHz, 2.5 A, 70 mohm"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    // Read from the curves on page 4: 85 ohm of reactance at 10 MHz, which are 1.35 uH, and 480 ohm of resistance at the top.
+    // Beside each other both are the same at 57 MHz; in the drawing the curves meet at 47 MHz.
+    // What a direct current takes away of it the document does not say: under load it holds back less than here.
+    model {
+        inductor l A B henries 1.35uH dcr 70mohm
+        resistor lossy A B ohms 480ohm
+    }
+    assumes "The document has no curve with a direct current through the bead: under load it holds back less than the simulated one."
+    rating { volts 100V; amps 2.5A; ambient -55C..85C }
+    source {
+        maker "Vishay"; mpn "ILHB1206ER501V"; lcsc "C2661505"; cpl 0deg guessed
+        price 0.0841USD from 5; price 0.0819USD from 50; price 0.0805USD from 150; price 0.079USD from 500
+        as-of "2026-12-27"; datasheet "https://www.vishay.com/docs/34102/ilhb.pdf"
+    }
+    // Page 2: 4.7 mm over both pads, 1.2 mm between them, 2 mm wide.
+    footprint "1206" {
+        pad 1 rect 1.75mm x 2mm at -1.475mm 0mm
+        pad 2 rect 1.75mm x 2mm at 1.475mm 0mm
+    }
+    body 3.2mm x 1.6mm x 1.1mm color "#404048"
+}

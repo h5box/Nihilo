@@ -1,0 +1,4 @@
+[device]
+name = "df40hc-3-0-test"
+version = "0.1.0"
+hardware = "main.nhl"

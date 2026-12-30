@@ -1,0 +1,34 @@
+// S002
+// C2N is taken for a pin of ground: the pump makes nothing, and the line stays at 0 V.
+use passive
+use world/bench-supply
+use world/serial-node
+use comms/trs3221e
+
+device Wrong {
+    net V5 5V
+    net GND ground
+    net LINE
+    u: Trs3221e
+    u.VCC -- V5
+    u.GND -- GND
+    u.C2N -- GND
+    u.DIN -- GND
+    u.DOUT -- LINE
+    u.RIN -- LINE
+    u.ROUT -- tp0: TestPoint
+    u.nEN -- GND
+    u.FORCEON -- V5
+    u.nFORCEOFF -- V5
+    u.nINVALID -- tpi: TestPoint
+    harness {
+        s: BenchSupply
+        s.P -- V5
+        s.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario on for 5ms {
+    at 0s set s.volts 5V
+}

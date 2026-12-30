@@ -1,0 +1,6 @@
+part,pad,name,kind
+Lm27313,1,SW,analog
+Lm27313,2,GND,ground
+Lm27313,3,FB,analog
+Lm27313,4,EN,input
+Lm27313,5,VIN,power-in

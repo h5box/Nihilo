@@ -1,0 +1,40 @@
+// The test current of the table through each of them, and then the other way.
+use world/bench-source
+use diode/bzx384
+
+device Test {
+    net GND ground
+    net K11 3.3V
+    K11 -- z11: Bzx384(mpn: "BZX384-C3V3,115") -- GND
+    net K12 5.1V
+    K12 -- z12: Bzx384(mpn: "BZX384-C5V1,115") -- GND
+    net K13 12V
+    K13 -- z13: Bzx384(mpn: "BZX384-C12,115") -- GND
+    harness {
+        s11: BenchSource(1kohm)
+        s11.P -- K11
+        s11.N -- GND
+        s12: BenchSource(1kohm)
+        s12.P -- K12
+        s12.N -- GND
+        s13: BenchSource(1kohm)
+        s13.P -- K13
+        s13.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario clamps for 4ms {
+    set s11.volts 8.3V
+    expect volts K11 3.1V..3.5V from 1ms to 2ms
+    at 2ms set s11.volts -10.9V over 100us
+    expect volts K11 -918mV..-450mV from 3ms
+    set s12.volts 10.1V
+    expect volts K12 4.8V..5.4V from 1ms to 2ms
+    at 2ms set s12.volts -10.9V over 100us
+    expect volts K12 -918mV..-450mV from 3ms
+    set s13.volts 17V
+    expect volts K13 11.4V..12.7V from 1ms to 2ms
+    at 2ms set s13.volts -10.9V over 100us
+    expect volts K13 -918mV..-450mV from 3ms
+}

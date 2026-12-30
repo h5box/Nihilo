@@ -51,17 +51,22 @@ pub fn fill(d: &Design, scene: &Scene, l: &Layout) -> Vec<Fill> {
                 .fold(Vec::new(), |all, f| union(&all, &grow(&f.polygons, gap(f.net, net) + ERROR_MM)))
         };
         if let Some(net) = scene.poured.filter(|_| scene.is_poured(layer.index())) {
-            for room in &scene.rooms {
-                let mut own: Vec<Polygon> = room.on(layer.index()).map(|s| s.polygon(ERROR_MM).into()).collect();
-                if !own.is_empty() {
-                    // Between the room and tracks of the net beside it no hair of a gap is left.
-                    own.extend(copper::of_net(d, l, layer, room.net));
-                    let close = d.board.rules.clearance_mm;
-                    let own = grow(&grow(&union(&own, &[]), close), -close);
-                    let taken_by_others = union(&taken(&out, room.net), &subtract(std::slice::from_ref(&board), &own));
-                    let area = Filler { d, l, scene, net: room.net, layer, taken: taken_by_others }.fill();
-                    out.push(area);
+            let aside: Vec<(NetId, &Shape)> = scene.set_aside().filter(|(_, on, _)| *on == layer).map(|(net, _, s)| (net, s)).collect();
+            let mut others: Vec<NetId> = Vec::new();
+            aside.iter().for_each(|(net, _)| {
+                if !others.contains(net) {
+                    others.push(*net)
                 }
+            });
+            for other in others {
+                let mut own: Vec<Polygon> =
+                    aside.iter().filter(|(net, _)| *net == other).map(|(_, s)| s.polygon(ERROR_MM).into()).collect();
+                // Between the room and tracks of the net beside it no hair of a gap is left.
+                own.extend(copper::of_net(d, l, layer, other));
+                let close = d.board.rules.clearance_mm;
+                let own = grow(&grow(&union(&own, &[]), close), -close);
+                let taken_by_others = union(&taken(&out, other), &subtract(std::slice::from_ref(&board), &own));
+                out.push(Filler { d, l, scene, net: other, layer, taken: taken_by_others }.fill());
             }
             let taken = taken(&out, net);
             out.push(Filler { d, l, scene, net, layer, taken }.fill());

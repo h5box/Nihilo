@@ -7,7 +7,7 @@
  *     TEMP_BITS      of the 16 in DIETEMP
  *     SHUNT_OFFSET, BUS_OFFSET, GAIN_ERROR   the most the datasheet allows
  *
- * A conversion is the mean of its duration; here it is that of four moments in it.
+ * A conversion is the mean of its duration, but the temperature is that at its end.
  * Left out: the answer to the SMBus alert call, since the runtime calls a part by its own
  * address only; the high-speed mode; noise, which can be ten steps at 20 bits. Not
  * published, and assumed here: without ALATCH a read clears CNVRF, too. */
@@ -73,14 +73,14 @@ enum {
 #define DOWN_AMPS 2.8e-6
 #define START_TIME (300 * NH_US)
 #define WAKE_TIME (60 * NH_US)
-#define MOMENTS 4
 
 typedef struct chip {
     regmap map;
-    nh_time next; /* moment at which it looks, or NH_NEVER */
-    nh_time from; /* since when charge and energy are counted */
-    double sum;   /* of the moments of this conversion */
-    uint8_t moments, now;
+    nh_time next;    /* the end of this conversion, or of the delay before it, or NH_NEVER */
+    nh_time from;    /* since when charge and energy are counted */
+    nh_time began;   /* this conversion, or NH_NEVER during the delay, */
+    double gathered; /* and what `gathered` was there */
+    uint8_t now;
     uint16_t samples;
     int64_t sums[KINDS]; /* over the samples so far */
     int32_t last[KINDS]; /* the latest sample */
@@ -111,11 +111,11 @@ static bool wanted(nh_part *p, const chip *c, unsigned what) {
     return get(p, c, ADC_CONFIG) & MODE[what];
 }
 
-static nh_time moment(nh_part *p, const chip *c) {
+static nh_time duration(nh_part *p, const chip *c) {
     static const uint16_t US[] = {50, 84, 150, 280, 540, 1052, 2074, 4120};
     static const uint8_t SHIFT[KINDS] = {3, 6, 9};
     double us = US[get(p, c, ADC_CONFIG) >> SHIFT[c->now] & 7];
-    return (nh_time)(us / MOMENTS / (1 + CLOCK_ERROR * knob(p, STIM_CLOCK, -1, 1)) * NH_US);
+    return (nh_time)(us / (1 + CLOCK_ERROR * knob(p, STIM_CLOCK, -1, 1)) * NH_US);
 }
 
 static void show(nh_part *p, chip *c) {
@@ -133,11 +133,18 @@ static unsigned following(nh_part *p, const chip *c, unsigned what) {
     return what;
 }
 
+/* V s since the run began. */
+static double gathered(nh_part *p, const chip *c) {
+    if (c->now == TEMPERATURE)
+        return 0;
+    return c->now == SHUNT ? nh_volt_seconds(p, PIN_IN_P) - nh_volt_seconds(p, PIN_IN_N) : nh_volt_seconds(p, PIN_VBUS);
+}
+
 static void convert(nh_part *p, chip *c, unsigned what, nh_time delay) {
     c->now = (uint8_t)what;
-    c->moments = 0;
-    c->sum = 0;
-    c->next = nh_now(p) + delay + moment(p, c);
+    c->began = delay > 0 ? NH_NEVER : nh_now(p);
+    c->gathered = gathered(p, c);
+    c->next = nh_now(p) + (delay > 0 ? delay : duration(p, c));
 }
 
 static void begin(nh_part *p, chip *c, nh_time delay) {
@@ -221,7 +228,10 @@ static void count(nh_part *p, chip *c) {
 }
 
 static void finish_conversion(nh_part *p, chip *c) {
-    double value = c->sum / MOMENTS, off = knob(p, STIM_DEVIATION, -10, 10);
+    double value = c->now == TEMPERATURE
+                       ? knob(p, STIM_TEMPERATURE, -100, 200)
+                       : (gathered(p, c) - c->gathered) * (double)NH_S / (double)(nh_now(p) - c->began),
+           off = knob(p, STIM_DEVIATION, -10, 10);
     bool fine = get(p, c, CONFIG) & FINE_RANGE;
     int32_t result;
     if (c->now == TEMPERATURE) {
@@ -277,11 +287,8 @@ static void finish_all(nh_part *p, chip *c) {
 
 static void look(nh_part *p, chip *c) {
     static const uint16_t AVERAGES[] = {1, 4, 16, 64, 128, 256, 512, 1024};
-    c->sum += c->now == TEMPERATURE ? knob(p, STIM_TEMPERATURE, -100, 200)
-              : c->now == SHUNT     ? nh_volts(p, PIN_IN_P) - nh_volts(p, PIN_IN_N)
-                                    : nh_volts(p, PIN_VBUS);
-    if (++c->moments < MOMENTS) {
-        c->next = nh_now(p) + moment(p, c);
+    if (c->began == NH_NEVER) {
+        convert(p, c, c->now, 0);
         return;
     }
     finish_conversion(p, c);

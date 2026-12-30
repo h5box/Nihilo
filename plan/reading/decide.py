@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""decide.py DIR: fills `decided` in DIR/differ.csv where two readers wrote the same number in two ways, or where forms.md itself settles it.
+"""decide.py DIR FORMS: fills `decided` in DIR/differ.csv where two readers wrote the same number in two ways, or where forms.md itself
+settles it. FORMS/01/facts, FORMS/02/facts .. are the readers' forms.
 Every rule is one sentence of forms.md. What needs a look at the document stays open."""
 import csv, os, re, sys
 from collections import Counter
 path = sys.argv[1] + '/differ.csv'
+READ = sys.argv[2]
 rows = list(csv.DictReader(open(path, encoding='utf-8')))
 at = {(r['part'], r['file'], r['item']): r for r in rows}
 why = Counter()
@@ -36,6 +38,36 @@ def between(part, case, item, text):
 def volts(text):
     return float(re.fullmatch(r'([\d.]+)V', text).group(1))
 
+STEPS = {'p': 1e-12, 'n': 1e-9, 'u': 1e-6, 'm': 1e-3, '': 1, 'k': 1e3, 'M': 1e6, 'G': 1e9}
+
+def choices(text):
+    """What a cell of `differs` names, item by item, in one spelling, and as numbers to compare; words behind `;` do not count."""
+    said, meant = {}, {}
+    for word in text.split(';')[0].split():
+        name, _, value = word.partition('=')
+        value = {'adj': 'adjustable'}.get(value, value)
+        if m := re.fullmatch(r'([\d.]+)%', value) if name == 'tolerance' else None: value = f'-{m[1]}%..{m[1]}%'
+        if m := re.fullmatch(r'(-?[\d.]+)\.\.(-?[\d.]+)(\D+)', value): value = f'{m[1]}{m[3]}..{m[2]}{m[3]}'
+        ends = [re.fullmatch(r'(-?\d+(?:\.\d+)?)([pnumkMG]?)([A-Za-z%/]*)', end) for end in value.split('..')]
+        said[name], meant[name] = value, [(float('%.4g' % (float(m[1]) * STEPS[m[2]])), m[3]) for m in ends] if all(ends) else value
+    return said, meant
+
+def tells_apart(part, number, reader, names):
+    """Whether these items, with case, range and packing, are enough to choose this number among all that this reader has."""
+    lines = [q for q in csv.DictReader(open(f'{READ}/{int(reader):02d}/facts/{part}/source.csv', encoding='utf-8')) if q['item'] == 'number']
+    mine = next((q for q in lines if q['value'] == number), None)
+    key = lambda q: (q['case'], q['ambient'], q['packing'], [choices(q['differs'])[1].get(name) for name in names])
+    return mine is not None and sum(key(q) == key(mine) for q in lines) == 1
+
+def ends_of(meant):
+    return [end[0] for end in meant] if isinstance(meant, list) else []
+
+def pin_of(name):
+    """A name of an input or output without its spelling: `-IN B` and `IN- B` are one pin, and so are `IN-2` and `IN2-`."""
+    plain = re.sub('GROUND', 'GND', re.sub('OUTPUT', 'OUT', re.sub('INPUT', 'IN', re.sub(r'[ _]', '', name.upper()))))
+    m = re.fullmatch(r'([+-]?)([1-4]?)(IN|OUT)([+-]?)([A-D1-4]?)([+-]?)', plain)
+    return (m[3], m[1] or m[4] or m[6], m[2] or m[5]) if m and sum(map(bool, (m[1], m[4], m[6]))) < 2 and not (m[2] and m[5]) else plain
+
 for r in rows:
     part, file, item, a, b = r['part'], r['file'], r['item'], r['A'], r['B']
     one = {a, b} - {'-'}
@@ -59,6 +91,33 @@ for r in rows:
     if re.fullmatch(r'absolute (BOOT|BST|CB|CBOOT) low', item) and alone == '-0.3V': decide(r, '-', 'hangs on another pin')
     # What an order number has of its own: one reader has filled in the column.
     if file == 'source.csv' and item.endswith(' differs') and alone: decide(r, alone, 'what is its own')
+    if file == 'source.csv' and item.endswith(' differs') and '-' not in (a, b):
+        number, readers = item[:-len(' differs')], r['readers'].split()
+        (said, meant), (other, theirs) = choices(a), choices(b)
+        both = [name for name in meant if name in theirs]
+        same = both and all(meant[name] == theirs[name] for name in both)
+        # One item with one value may be spelled in two ways: `tolerance=20%` and `tolerance=-20%..20%`, `adj` and `adjustable`.
+        if same and len(both) == len(meant) == len(theirs): decide(r, ' '.join(f'{k}={v}' for k, v in said.items()), 'one choice, two spellings')
+        # "What one chooses with this number, and nothing that only follows from it": what both name, where that tells it from its sisters.
+        elif same and all(tells_apart(part, number, reader, both) for reader in readers): decide(r, ' '.join(f'{name}={said[name]}' for name in both), 'what one chooses')
+        # A Zener diode is chosen by the voltage in its name; the other one has written the ends of the same line.
+        elif both == ['zener'] and len(meant) == len(theirs) == 1 and sorted(map(len, (meant['zener'], theirs['zener']))) == [1, 2]:
+            short, wide = sorted((meant['zener'], theirs['zener']), key=len)
+            if ends_of(wide)[0] <= ends_of(short)[0] <= ends_of(wide)[1]: decide(r, 'zener=' + (said if len(meant['zener']) == 1 else other)['zener'], 'the voltage in its name')
+    # A revision without the word before it, and the star that Texas Instruments prints for the first one.
+    if item == 'revision value':
+        one, other = (re.sub(r'(?i)^(revision|rev|version|ver|v)[. ]*(?=[0-9A-Z*])', '', cell) if len(cell) > 1 else cell for cell in (a, b))
+        if one == other: decide(r, one, 'a revision without its word')
+        elif {one, other} == {'*', '-'}: decide(r, '*', 'the star of the first revision')
+    # The number of a document with the letter of its revision behind it, as Texas Instruments prints it, and without.
+    if item == 'document value' and '-' not in (a, b) and (rev := at.get((part, file, 'revision value'))) is None:
+        short, long = sorted((a, b), key=len)
+        if long.startswith(short) and re.fullmatch(r'[ -]?[A-Z0-9]', long[len(short):]): decide(r, long, 'with the letter of its revision')
+    # A table that has inches beside millimetres.
+    m, q = (re.fullmatch(r'([\d.]+)(mil|mm)', cell) for cell in (a, b))
+    if file == 'case.csv' and m and q and m[2] != q[2]:
+        mil, mm = (float(m[1]), float(q[1])) if m[2] == 'mil' else (float(q[1]), float(m[1]))
+        if abs(mil * 0.0254 - mm) < 0.013: decide(r, a if m[2] == 'mm' else b, 'inches beside millimetres')
     # Rule 8: `1.8 V +- 0.15 V` is `1.65V..1.95V`.
     m = re.fullmatch(r'(delay\w*) vcc=([\d.]+V)(?:\.\.([\d.]+V))? (\w+)', item)
     if m and alone:
@@ -83,6 +142,8 @@ def name_of(a, b):
     """The name that counts and the other one, if the two differ in nothing else."""
     for keep, drop in ((a, b), (b, a)):
         if keep == 'n' + drop or keep[-1:] in ('+', '-') and drop == keep[:-1] + {'+': 'P', '-': 'N'}[keep[-1]]: return keep, drop
+    # `IN+`, as forms.md writes it, before `+IN`; the short word before the long one.
+    if a != b and pin_of(a) == pin_of(b): return sorted((a, b), key=lambda name: (name[0] in '+-', len(name), name))
 names = {(r['part'], *found) for r in rows if r['file'] == 'pins.csv' and r['item'].endswith(' name') and len(r['A']) > 1 < len(r['B']) and (found := name_of(r['A'], r['B']))}
 for r in rows:
     part, file, item, a, b = r['part'], r['file'], r['item'], r['A'], r['B']

@@ -1,0 +1,8 @@
+# Toshiba, 2019-03-11
+part,what,pin,low,high,page
+Tlp785,max,A,,25mA,3
+Tlp785,max,C,,10mA,3
+Tlp785,volts,,,80V,2
+Tlp785,watts,,,240mW,2
+Tlp785,junction,,,125C,2
+Tlp785,ambient,,-25C,85C,3

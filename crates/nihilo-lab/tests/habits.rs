@@ -25,7 +25,7 @@ fn said(name: &str, parts: &str, main: &str, story: &str) -> Vec<Diag> {
     let mut p = Project::detached();
     p.root = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("habits-{name}"));
     let hardware = format!(
-        "use passive, mcu/ch32v003, mcu/stm32, mcu/stm32f4, mcu/at32m41x, mcu/rp2040, mcu/rp2350, mcu/esp32c3, crystal/yxc-3225, memory/i2c-memory, switch/ts1088, world/bench-supply
+        "use passive, mcu/ch32v003, mcu/stm32, mcu/stm32f4, mcu/stm32f103, mcu/at32m41x, mcu/rp2040, mcu/rp2350, mcu/esp32c3, crystal/yxc-3225, memory/i2c-memory, switch/ts1088, world/bench-supply
 device Habits {{
     net V3V3 3.3V
     net GND ground
@@ -149,6 +149,16 @@ const RP2354A: &str = "net V1V1 1.1V
     y.X1 -- mcu.XIN
     y.X2 -- mcu.XOUT
     y.GND -- GND";
+const STM32F103: &str = "mcu: Stm32f103c8
+    mcu.VDD_24 -- V3V3
+    mcu.VDD_36 -- V3V3
+    mcu.VDD_48 -- V3V3
+    mcu.VDDA -- V3V3
+    mcu.VBAT -- V3V3
+    mcu.VSS_23 -- GND
+    mcu.VSS_35 -- GND
+    mcu.VSS_47 -- GND
+    mcu.VSSA -- GND";
 const ESP32C3: &str = "mcu: Esp32c3Mini1
     mcu.3V3 -- V3V3
     mcu.GND -- GND
@@ -162,6 +172,7 @@ fn a_lamp_on_a_pin_that_is_no_output() {
         ("ch32v003", CH32, "PC1"),
         ("stm32g431", G431, "PA5"),
         ("stm32f405", STM32F405, "PA5"),
+        ("stm32f103", STM32F103, "PA5"),
         ("at32m412", AT32M412, "PA5"),
         ("rp2040", RP2040, "GPIO5"),
         ("rp2354a", RP2354A, "GPIO5"),
@@ -180,6 +191,9 @@ fn a_lamp_on_a_pin_that_is_no_output() {
                 // The first time counts: 5 ms from the main program on, and what the chip needs to get there.
                 let after = told[0].data["after"].as_f64().unwrap();
                 assert!((0.005..0.03).contains(&after), "{name}: {after}");
+                // On some chips the level of an input chooses its pull.
+                let told = run("pulled", "    hal_pin_mode(BOARD_LAMP, HAL_IN_PULLUP);");
+                assert!(told.is_empty(), "{name}: {told:?}");
                 // The right level first and then the output is good practice, and so is the other order.
                 for (how, main) in [("before", format!("{write}{out}")), ("after", format!("{out}{write}"))] {
                     let told = run(how, &main);

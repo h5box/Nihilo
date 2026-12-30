@@ -1,0 +1,51 @@
+package "1.0.0"
+brief "Relay, coil 5 V 125 ohm, one contact that closes, 3 A at 30 V DC, G5NB"
+
+use model/relay
+
+// Written by tools/parts from the tables that were read from its datasheet: OMRON Corporation, J143-E1-17, 0521(0207).
+part G5nb {
+    class switch
+    brief "G5NB-1A-E DC5, relay, coil 5 V 125 ohm, one contact that closes, 3 A at 30 V DC, G5NB"
+    param coil-volts voltage 5V
+    param pull-in voltage 3.75V
+    param drop-out voltage 500mV
+    param releases voltage 500mV
+    param coil-most voltage 8.5V
+    param operate time 10ms
+    param release time 10ms
+    param closed-ohms resistance 100mohm
+    param metal-ohms resistance 5mohm
+    param breaks current 3A
+    param breaks-volts voltage 30V
+    pin 1 COIL1 passive
+    pin 2 COM passive
+    pin 3 NO passive
+    pin 4 COIL2 passive
+    param contacts text "COM NO: COIL1 COIL2"
+    assumes "It is the worst relay of its kind: slow, hard to start and hard to stop, with the most that its contact may have. Left out: that it bounces, that a contact welds, and that a warm coil has more resistance and needs more voltage."
+    assumes "What its contacts switch is direct current with a resistive load; for alternating current the document allows other numbers, which nothing here checks, nor that some contacts want a least current, or film stays on them."
+    assumes "The document has no inductance of the coil: 3 ms of current that goes on, times its resistance, are an estimate."
+    assumes "That of the resistance of a closed contact at most 5 mohm belong to terminals and springs is an estimate. The rest gets less with the current, as the spot grows on which it touches."
+    assumes "Read by one person only so far, where all else was read by two: switch dc (page 2), switch ac (page 2), load least (page 2), case x (page 4), case y (page 4)."
+    model {
+        inductor coil COIL1 COIL2 henries 375mH dcr 125ohm
+        switch no COM NO ron 100mohm roff 1Gohm arc 30V
+    }
+    behavior "model/relay/relay.c" { symbol relay_model }
+    rating { amps 3A; ambient -40C..85C }
+    source {
+        maker "OMRON Corporation"; mpn "G5NB-1A-E DC5"
+        datasheet "https://www.farnell.com/datasheets/3329634.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    // No opening: its contacts are in a case of their own.
+    footprint "G5NB" {
+        pad 1 tht rect 1.8mm x 1.8mm at -2.35mm 9.25mm drill 1.2mm
+        pad 2 tht oval 1.8mm x 1.8mm at -2.35mm -2.25mm drill 1.2mm
+        pad 3 tht oval 1.8mm x 1.8mm at -2.35mm -9.25mm drill 1.2mm
+        pad 4 tht oval 1.8mm x 1.8mm at 2.35mm 9.25mm drill 1.2mm
+        pin1 -3.95mm 9.25mm
+    }
+    body 7mm x 20.4mm x 15.3mm at 0mm 0.1mm 0mm leads 3.4mm color "#3a3f45"
+}

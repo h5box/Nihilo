@@ -1,0 +1,7 @@
+# Everlight, DIR-0000930, revision 5, Dec.13.2016
+part,what,pin,low,high,page
+Ir333,amps,,,100mA,3
+Ir333,volts,,,5V,3
+Ir333,peak-amps,,,1.0A,3
+Ir333,ambient,,-40C,85C,3
+Ir333,watts,,,150mW,3

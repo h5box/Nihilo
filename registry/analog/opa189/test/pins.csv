@@ -1,0 +1,14 @@
+part,pad,name,kind
+Opa189idbvr,1,OUT1,analog
+Opa189idbvr,2,VEE,power-in
+Opa189idbvr,3,IN1P,analog
+Opa189idbvr,4,IN1N,analog
+Opa189idbvr,5,VCC,power-in
+Opa2189idr,1,OUTA,analog
+Opa2189idr,2,INAN,analog
+Opa2189idr,3,INAP,analog
+Opa2189idr,4,VEE,power-in
+Opa2189idr,5,INBP,analog
+Opa2189idr,6,INBN,analog
+Opa2189idr,7,OUTB,analog
+Opa2189idr,8,VCC,power-in

@@ -1,0 +1,7 @@
+part,pad,name,kind
+Tps3710,1,OUT,open-drain
+Tps3710,2,GND,ground
+Tps3710,4,GND,ground
+Tps3710,6,GND,ground
+Tps3710,3,SENSE,input
+Tps3710,5,VDD,power-in

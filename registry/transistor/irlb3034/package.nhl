@@ -1,0 +1,43 @@
+package "1.0.0"
+brief "N-channel, 40 V, 32 A, 1.6 mohm at 4.5 V, TO-220AB"
+
+use model/gate
+
+// Written by tools/parts from the tables that were read from its datasheet: International Rectifier, PD-97363, 01/14/09.
+part Irlb3034 {
+    class transistor
+    brief "IRLB3034PBF, N-channel, 40 V, 32 A, 1.6 mohm at 4.5 V, TO-220AB"
+    pin 1 G passive required
+    pin 2 D passive required
+    pin 3 S passive required
+    param least voltage 1V
+    param most voltage 2.5V
+    assumes "The capacitances of the gate take the charge that the document tells, which is what switching costs."
+    assumes "The document has the highest voltage of its body diode only, and so has the model: it loses less there than is computed."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The document rates the lasting current for a cooled case alone: `amps` is what the dissipation in still air allows at a warm resistance."
+    assumes "It stands on its leads, and its tab has no heat sink: what theta-ja says is what it bears. That it stands 4 mm above the board and its leads are cut 3.5 mm below that are estimates."
+    assumes "The slope of the current with the voltage (`lambda`) and that of the body diode (`body_n`, `body_rs`) are estimates; the diode goes through the voltage of the table."
+    assumes "That its resistance is 1.7 times as high at 125 C is an estimate: no table of the document tells it, and a curve, if there is one, was not read."
+    model {
+        nmos n1 D G S vto 1.75V kp 1297.692003 lambda 0.01 rds 1.31mohm cgs 9.3nF cgd 2.7nF cds 1.05nF body_is 6.16e-16A body_n 1.2 body_rs 256uohm
+    }
+    behavior "model/gate/gate.c" { symbol gate_model }
+    rating { watts 2.4W; volts 40V; amps 32A; peak-amps 1372A; gate 20V; hot 1.7; theta-ja 62C/W; junction -55C..175C; ambient -55C..175C }
+    source {
+        maker "International Rectifier"; mpn "IRLB3034PBF"; lcsc "C144151"
+        by-hand
+        price 1.0212USD; price 0.8442USD from 10; price 0.7475USD from 50
+        price 0.6377USD from 100; price 0.5885USD from 500; price 0.5655USD from 1000
+        as-of "2026-10-16"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/e1a3c8e80e9a49ecb8d7a202543e7ef4.pdf?productCode=C144151"
+    }
+    // Holes and copper are estimates: 0.25 mm more than the widest lead, and a ring around it. Seen from its front lead 1 is on
+    // the left; the tab is behind, in the air.
+    footprint "TO-220AB" {
+        pad 1 tht rect 1.94mm x 1.94mm at -2.54mm 0mm drill 1.3mm
+        pad 2 tht oval 1.94mm x 1.94mm at 0mm 0mm drill 1.3mm
+        pad 3 tht oval 1.94mm x 1.94mm at 2.54mm 0mm drill 1.3mm
+        pin1 -4.21mm 0mm
+    }
+    body 10.16mm x 4.195mm x 16.51mm at 0mm 0mm 4mm leads 3.5mm color "#202020"
+}

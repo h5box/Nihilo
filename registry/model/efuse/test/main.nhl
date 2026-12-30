@@ -1,0 +1,94 @@
+// Against numbers of the TPS25921 (Texas Instruments SLVSCE1C) that its package was not made from.
+// Page 6: 3 ms from ENUV to 11 V at the output with 1.2 nF at SS. The shelf has 1 nF; with the 70 pF of the pin that the document
+// adds to either, this is 2.5 ms.
+// Page 22, figure 35 and its text: in 85 C it opens after 170 ms with 2.72 W, after 60 ms with 3.72 W. 45.3 kohm set 0.471 A, and
+// 5.78 V and 7.9 V across it make these watts. The model has a fifth to a third less.
+use passive
+use power/tps25921a
+use world/bench-supply
+use world/bench-load
+use world/bench-parts
+
+device Test {
+    net GND ground
+    net V12 12V
+    net ON
+    net SLOW
+    net VA 5.8V
+    net VB 7.9V
+    net OA
+    net OB
+    net FA
+    net FB
+    rises: Tps25921adr
+    rises.IN -- V12
+    rises.GND -- GND
+    rises.OVP -- GND
+    rises.ENUV -- ON
+    rises.OUT -- SLOW
+    rises.SS -- css: Cap(1nF) -- GND
+    SLOW -- cout: Cap(2.2uF, volts: 50V) -- GND
+    a: Tps25921ldr
+    a.IN -- VA
+    a.GND -- GND
+    a.OVP -- GND
+    a.ENUV -- ON
+    a.OUT -- OA
+    OA -- ca: Cap(1uF, volts: 50V) -- GND
+    VA -- fa: Res(10k) -- FA -- a.NFLT
+    b: Tps25921ldr
+    b.IN -- VB
+    b.GND -- GND
+    b.OVP -- GND
+    b.ENUV -- ON
+    b.OUT -- OB
+    OB -- cb: Cap(1uF, volts: 50V) -- GND
+    VB -- fb: Res(10k) -- FB -- b.NFLT
+    harness {
+        s: BenchSupply
+        s.P -- V12
+        s.N -- GND
+        e: BenchSupply
+        e.P -- ON
+        e.N -- GND
+        sa: BenchSupply
+        sa.P -- VA
+        sa.N -- GND
+        sb: BenchSupply
+        sb.P -- VB
+        sb.N -- GND
+        la: BenchLoad
+        la.P -- OA
+        la.N -- GND
+        lb: BenchLoad
+        lb.P -- OB
+        lb.N -- GND
+        r1: BenchOhms(95.3kohm)
+        r1.A -- rises.ILIM
+        r1.B -- GND
+        ra: BenchOhms(45.3kohm)
+        ra.A -- a.ILIM
+        ra.B -- GND
+        rb: BenchOhms(45.3kohm)
+        rb.A -- b.ILIM
+        rb.B -- GND
+    }
+    board { test-points none }
+}
+
+scenario documents for 1200ms {
+    ambient 85C
+    set s.volts 12V
+    set sa.volts 5.83V
+    set sb.volts 7.95V
+    set e.volts 0V
+    at 2ms set e.volts 2V
+    expect volts SLOW ..11V from 2ms to 4.3ms
+    expect volts SLOW 11V.. from 4.8ms
+    at 10ms set la.shorted 1
+    at 10ms set lb.shorted 1
+    expect volts FB 7V.. from 8ms to 50ms
+    expect volts FB ..0.5V from 70ms
+    expect volts FA 5V.. from 8ms to 123ms
+    expect volts FA ..0.5V from 180ms
+}

@@ -1,0 +1,56 @@
+# How the joints of this made-up body are ordered about, for `nihilo sim` and whoever looks at it. `nihilo explain B010` says what each line means.
+every = 0.002
+
+# The drive of examples/joint24, behind twice its gear.
+[kinds.strong]
+numbers = "../joint24/watched.json"
+kp = 500
+kd = 12
+speed = 1
+acceleration = 6
+jerk = 80
+motor = { ratio = 30, rotor = 5.6e-5, efficiency = 0.75 }
+
+[kinds.light]
+numbers = "../joint24/watched.json"
+kp = 80
+kd = 2
+speed = 1.5
+acceleration = 8
+jerk = 100
+weight = true
+motor = { ratio = 15, rotor = 5.6e-5, efficiency = 0.78 }
+
+[joints]
+waist_yaw = "strong"
+waist_roll = "strong"
+waist_pitch = "strong"
+left_hip_yaw = "strong"
+left_hip_roll = "strong"
+left_hip_pitch = "strong"
+left_knee = "strong"
+left_ankle_pitch = "strong"
+left_ankle_roll = "strong"
+right_hip_yaw = "strong"
+right_hip_roll = "strong"
+right_hip_pitch = "strong"
+right_knee = "strong"
+right_ankle_pitch = "strong"
+right_ankle_roll = "strong"
+neck_yaw = "light"
+neck_roll = "light"
+neck_pitch = "light"
+left_shoulder_pitch = "light"
+left_shoulder_roll = "light"
+left_shoulder_yaw = "light"
+left_elbow = "light"
+left_wrist_yaw = "light"
+left_wrist_pitch = "light"
+left_wrist_roll = "light"
+right_shoulder_pitch = "light"
+right_shoulder_roll = "light"
+right_shoulder_yaw = "light"
+right_elbow = "light"
+right_wrist_yaw = "light"
+right_wrist_pitch = "light"
+right_wrist_roll = "light"

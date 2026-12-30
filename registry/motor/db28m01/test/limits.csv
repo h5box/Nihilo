@@ -1,0 +1,7 @@
+# Nanotec, 03000003, revision 02, 28.06.2018
+part,what,pin,low,high,page
+Db28m01,operating,VHALL,,,-
+Db28m01,volts,,,24V,1
+Db28m01,amps,,,0.95A,1
+Db28m01,peak-amps,,,2.7A,1
+Db28m01,ambient,,-10C,50C,1

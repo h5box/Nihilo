@@ -1,0 +1,4 @@
+[device]
+name = "mf40101v1-test"
+version = "0.1.0"
+hardware = "main.nhl"

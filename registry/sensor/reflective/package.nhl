@@ -17,7 +17,8 @@ part Tcrt5000l {
     stimulus gain 1 0.5..2.1 bench 0.5..2.1 "current of this very piece, 1 is the typical one"
     // Figure 4 below 10 mA and the 1.25 V at 60 mA of the table. The collector needs 0.3 V (figure 7).
     model {
-        diode led A K is 3.97e-17A n 1.27 rs 1.8ohm cj 17pF
+        resistor led A light ohms 1.8ohm
+        diode glows light K is 3.97e-17A n 1.27 cj 17pF
         load detector C E amps 10nA volts_min 0.3V
     }
     behavior "tcrt5000.c" { symbol tcrt5000_model }

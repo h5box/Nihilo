@@ -1,0 +1,7 @@
+part,what,pin,low,high,page
+all,absolute,VDD,-0.3V,12V,1
+all,absolute,OD,-0.3V,-,1
+all,over-supply,OD CS OC,-,0.3V,1
+all,operating,VDD,1.5V,10V,1
+all,watts,,-,250mW,1
+all,ambient,,-40C,85C,1

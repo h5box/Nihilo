@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,LMR38020 4.2-V to 80-V 2-A Synchronous SIMPLE SWITCHER Power Converter with 40-uA IQ,-,-,-,-,1
+all,document,SNVSC40E,-,-,-,-,1
+all,revision,E,-,-,-,-,1
+all,date,SEPTEMBER 2023,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/lmr38020.pdf,-,-,-,-,-
+all,sha256,da2ed000a8525ec9794e943e4cda8e6e3433515b2be24d5ead1d4478916b1585,-,-,-,-,-
+all,pages,40,-,-,-,-,-
+all,number,LMR38020SDDAR,HSOIC-8-EP,-40C..150C,reel 2500,-,32
+all,number,LMR38020FDDAR,HSOIC-8-EP,-40C..150C,reel 2500,light_load=fixed,32
+all,number,LMR38020FSDDAR,HSOIC-8-EP,-40C..150C,reel 2500,light_load=fixed,32

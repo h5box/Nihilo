@@ -1,0 +1,33 @@
+package "1.0.0"
+brief "Varistor, 31 V stand-off, clamps 1 A at 67 V, 0603"
+
+// Written by tools/parts from the tables that were read from its datasheet: TDK, November 2025.
+part B72500t0250k060 {
+    class diode
+    brief "B72500T0250K060, varistor, 31 V stand-off, clamps 1 A at 67 V, 0603"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "It is the piece that clamps worst: the highest voltage of the table at 1 mA, and then straight lines through 67 V at 1 A and 83 V at 10 A."
+    assumes "Beyond 10 A its document has no voltage for this number; the model goes on straight, which is more than a real one would let stand."
+    assumes "Left out: what it leaks at its working voltage; that it is worn a little by each surge; the energy of a single surge, 300 mJ at the most by its document."
+    model {
+        diode up1 m1 A is 1e-12A n 1 cj 90pF bv 42.19V rbv 24.1ohm
+        diode down1 m1 B is 1e-12A n 1 cj 90pF bv 42.19V rbv 24.1ohm
+        diode up2 m2 A is 1e-12A n 1 cj 90pF bv 66.23V rbv 1.92ohm
+        diode down2 m2 B is 1e-12A n 1 cj 90pF bv 66.23V rbv 1.92ohm
+    }
+    rating { watts 3mW; peak-amps 30A; ambient -55C..125C; standoff 31V }
+    source {
+        maker "TDK"; mpn "B72500T0250K060"; lcsc "C210822"
+        cpl 0deg guessed
+        price 0.0656USD; price 0.0528USD from 100; price 0.0466USD from 300
+        price 0.0417USD from 1000; price 0.0379USD from 4000; price 0.0359USD from 8000
+        as-of "2026-10-16"; datasheet "https://evelta.com/content/datasheets/133-B72520T0300K062.pdf"
+    }
+    footprint "0603" {
+        dual 2 pitch 1mm span 2mm pad 1mm x 1mm rect
+        pin1 -2mm 0mm
+    }
+    body 1.6mm x 0.8mm x 0.9mm color "#2a62a8"
+}

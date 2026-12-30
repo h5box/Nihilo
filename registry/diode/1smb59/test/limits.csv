@@ -1,0 +1,14 @@
+# onsemi, 1SMB5913BT3/D, revision 10, August, 2021
+part,what,pin,low,high,page
+1SMB5918BT3G,theta-ja,,,226C/W,1
+1SMB5918BT3G,junction,,-65C,150C,1
+1SMB5918BT3G,esd-hbm,,,16kV,1
+1SMB5918BT3G,watts,,,550mW,1
+1SMB5918BT3G,amps,,,294mA,3
+1SMB5918BT3G,ambient,,,,-
+1SMB5929BT3G,theta-ja,,,226C/W,1
+1SMB5929BT3G,junction,,-65C,150C,1
+1SMB5929BT3G,esd-hbm,,,16kV,1
+1SMB5929BT3G,watts,,,550mW,1
+1SMB5929BT3G,amps,,,100mA,3
+1SMB5929BT3G,ambient,,,,-

@@ -32,6 +32,7 @@ use nihilo_native::Firmware;
 use std::time::Instant;
 
 pub use around::agrees;
+pub use bench::text_of_jig;
 pub use limits::passes;
 pub use sheet::{Unfelt, serial_volts, sheet, to_people, tool, unfelt};
 
@@ -101,15 +102,19 @@ pub fn test_plan_kept(p: &Project, d: &Design, l: &Layout, f: &[Firmware], keep:
 
     let faults = faults::faults(d, l);
     let cases = cases(d, &faults);
-    let tried = vec![Vec::new(); cases.len()];
-    let mut shop = Shop { p, f, leads: wires.leads(), all: &all, faults: &faults, pace, cases, keep, readings: tried };
+    let (read, stopped) = (vec![Vec::new(); cases.len()], vec![false; cases.len()]);
+    let leads = wires.leads();
+    let mut shop = Shop { p, f, leads, all: &all, faults: &faults, pace, cases, keep, readings: read, stopped };
     let budget = [choose::BUDGET, choose::LONGEST].map(|all| all - station::time::LOAD - station::time::UNLOAD).into();
     let quick = good::quick(&all);
-    shop.test(quick, ranges, &vec![true; shop.cases.len()], w)?;
+    // A meter finds in seconds what is wrong with most boards. What firmware does takes minutes to simulate, so of those it is
+    // asked only where no step finds them that is worth its time.
+    shop.test(quick, good::alive(&all), ranges, &vec![true; shop.cases.len()], w)?;
     let known = shop.verdicts(quick, ranges).1;
     let boards: Vec<Vec<usize>> = shop.cases.iter().map(|c| c.faults.clone()).collect();
-    let mut choice = choose::in_rounds(&all, known, budget, &boards, |boards| {
-        shop.test(all.len(), ranges, boards, w)?;
+    let stopped = shop.stopped.clone();
+    let mut choice = choose::in_rounds(&all, known, budget, &boards, stopped, |boards| {
+        shop.test(all.len(), None, ranges, boards, w)?;
         Ok::<_, Diags>(shop.verdicts(all.len(), ranges).1)
     })?;
 

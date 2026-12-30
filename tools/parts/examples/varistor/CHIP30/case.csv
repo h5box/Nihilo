@@ -1,0 +1,8 @@
+part,item,least,typical,most,page
+all,pads,-,2x,-,8
+all,body_across,-,3.2mm,-,8
+all,body_along,-,2.5mm,-,8
+all,height,-,-,1.5mm,8
+all,land_inner,-,2.2mm,-,8
+all,land_length,-,1.1mm,-,8
+all,land_width,-,2.6mm,-,8

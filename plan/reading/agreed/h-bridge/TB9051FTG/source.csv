@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Toshiba Electronic Devices & Storage Corporation,-,-,-,-,1
+all,title,PWM type single channel H-Bridge DC brushed motor driver for automotive use,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,1.1.A,-,-,-,-,1
+all,date,2026-04-21,-,-,-,-,1
+all,address,https://toshiba.semicon-storage.com/info/TB9051FTG_datasheet_en_20190206.pdf?did=30232&prodName=TB9051FTG,-,-,-,-,-
+all,sha256,a83fa26e84bf51d75227114d6062874f5e445bdfd94379ccdf9198645d599b8d,-,-,-,-,-
+all,pages,49,-,-,-,-,-
+all,number,"TB9051FTG,EL",P-QFN28-0606-0.65-001,-40C..125C,-,-,1

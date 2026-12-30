@@ -1,0 +1,4 @@
+[device]
+name = "9ga0412p6g001-test"
+version = "0.1.0"
+hardware = "main.nhl"

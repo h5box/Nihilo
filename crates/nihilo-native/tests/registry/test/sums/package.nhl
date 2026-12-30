@@ -1,0 +1,11 @@
+package "1.0.0"
+brief "A model that asks the C library for its mathematics"
+
+part Sums {
+    class harness
+    brief "Says what comes of each function"
+    pin 1 X input vih 2V vil 0.8V
+    pin 2 GND ground
+    stimulus of 1 -100..100 "what the functions are asked for"
+    behavior "sums.c" { symbol sums }
+}

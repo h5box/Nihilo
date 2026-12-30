@@ -1,0 +1,98 @@
+package "1.0.0"
+brief "One amplifier, 2.7 V to 5.5 V, SOT-23-5; and 1 more"
+
+use analog/op-amp
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SBOS073C, revision C,
+// SEPTEMBER 1997-REVISED AUGUST 2016.
+part Opa340na3k {
+    class other
+    brief "OPA340NA/3K, one amplifier, 2.7 V to 5.5 V, SOT-23-5"
+    pin 1 OUT1 analog absolute -2.75V..
+    pin 2 VEE power-in operating -2.75V..0V
+    pin 3 IN1P analog supply VCC absolute -3.05V.. over-supply 0.5V
+    pin 4 IN1N analog supply VCC absolute -3.05V.. over-supply 0.5V
+    pin 5 VCC power-in operating 1.35V..5.5V absolute ..5.5V
+    param floor voltage -300mV
+    param headroom voltage -300mV
+    param least voltage 2.7V
+    param most voltage 5.5V
+    stimulus offset 0V -500uV..500uV "error at the inputs; above 0 it is as if the + input were higher"
+    need decoupling VCC 100nF within 5mm
+    need decoupling VEE 100nF within 5mm
+    need most-load OUT1 1nF by IN1N
+    assumes "All amplifiers of a case have the error that `offset` says, up to what the document allows at 25 C. The rest is typical at 25 C. `floor` and `headroom`: how far above the lower supply and below the upper one the inputs work; `least` and `most`: the supply from rail to rail."
+    assumes "An `absolute` of an input counts from ground here and from the lower supply in the document: it holds for the lowest VEE that `operating` has. The model tells an input that is too low for its own VEE."
+    assumes "The document gives no `absolute` of its outputs and inputs: here they go as low as the lowest VEE."
+    assumes "`operating` holds for each supply against ground: with VEE at ground VCC may have all of it, and the model looks at the sum."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    assumes "How far the output stays from the supplies is taken for a load on their middle; at which supply it was measured the document does not say: the highest, 5.5 V, is an estimate."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    model {
+        opamp amp1 IN1P IN1N OUT1 VCC VEE gain 1584893.192461 gbw 5.5MHz slew 6000000 vos offset ib 0.2pA ohms 29.4ohm low 192uV high 192uV amps 50mA iq 750uA
+    }
+    behavior "analog/op-amp/opamp.c" { symbol opamp_model; supply VCC on 1.28V off 1.22V }
+    rating { watts 0.6W; theta-ja 207.9C/W; theta-jb 36.0C/W; junction ..150C; ambient -40C..125C; esd-hbm 600V }
+    source {
+        maker "Texas Instruments"; mpn "OPA340NA/3K"; lcsc "C73479"
+        cpl 180deg guessed
+        price 2.9062USD; price 2.4603USD from 10; price 2.18USD from 30
+        price 1.7768USD from 100; price 1.6473USD from 500; price 1.5916USD from 1000
+        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/opa340.pdf"
+    }
+    footprint "SOT-23-5" {
+        sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}
+
+part Opa2340ua2k5 {
+    class other
+    brief "OPA2340UA/2K5, two amplifiers, 2.7 V to 5.5 V, SOIC-8"
+    pin 1 OUTA analog absolute -2.75V..
+    pin 2 INAN analog supply VCC absolute -3.05V.. over-supply 0.5V
+    pin 3 INAP analog supply VCC absolute -3.05V.. over-supply 0.5V
+    pin 4 VEE power-in operating -2.75V..0V
+    pin 5 INBP analog supply VCC absolute -3.05V.. over-supply 0.5V
+    pin 6 INBN analog supply VCC absolute -3.05V.. over-supply 0.5V
+    pin 7 OUTB analog absolute -2.75V..
+    pin 8 VCC power-in operating 1.35V..5.5V absolute ..5.5V
+    param floor voltage -300mV
+    param headroom voltage -300mV
+    param least voltage 2.7V
+    param most voltage 5.5V
+    stimulus offset 0V -500uV..500uV "error at the inputs; above 0 it is as if the + input were higher"
+    need decoupling VCC 100nF within 5mm
+    need decoupling VEE 100nF within 5mm
+    need most-load OUTA 1nF by INAN
+    need most-load OUTB 1nF by INBN
+    assumes "All amplifiers of a case have the error that `offset` says, up to what the document allows at 25 C. The rest is typical at 25 C. `floor` and `headroom`: how far above the lower supply and below the upper one the inputs work; `least` and `most`: the supply from rail to rail."
+    assumes "An `absolute` of an input counts from ground here and from the lower supply in the document: it holds for the lowest VEE that `operating` has. The model tells an input that is too low for its own VEE."
+    assumes "The document gives no `absolute` of its outputs and inputs: here they go as low as the lowest VEE."
+    assumes "`operating` holds for each supply against ground: with VEE at ground VCC may have all of it, and the model looks at the sum."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    assumes "How far the output stays from the supplies is taken for a load on their middle; at which supply it was measured the document does not say: the highest, 5.5 V, is an estimate."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    model {
+        opamp amp1 INAP INAN OUTA VCC VEE gain 1584893.192461 gbw 5.5MHz slew 6000000 vos offset ib 0.2pA ohms 29.4ohm low 192uV high 192uV amps 50mA iq 750uA
+        opamp amp2 INBP INBN OUTB VCC VEE gain 1584893.192461 gbw 5.5MHz slew 6000000 vos offset ib 0.2pA ohms 29.4ohm low 192uV high 192uV amps 50mA iq 750uA
+    }
+    behavior "analog/op-amp/opamp.c" { symbol opamp_model; supply VCC on 1.28V off 1.22V }
+    rating { watts 0.9W; theta-ja 138.4C/W; theta-jb 78.6C/W; junction ..150C; ambient -40C..125C; esd-hbm 600V }
+    source {
+        maker "Texas Instruments"; mpn "OPA2340UA/2K5"; lcsc "C273637"
+        cpl 270deg guessed
+        price 1.3949USD; price 1.2277USD from 10; price 1.0704USD from 30
+        price 0.9081USD from 100; price 0.8606USD from 500; price 0.836USD from 1000
+        as-of "2026-10-17"; datasheet "https://www.ti.com/lit/ds/symlink/opa340.pdf"
+    }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 1.905mm
+    }
+    body 3.895mm x 4.905mm x 1.75mm color "#202020"
+}

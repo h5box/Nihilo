@@ -1,0 +1,8 @@
+# NXP Semiconductors, PESD1CAN_4, revision 04, 15 February 2008
+part,what,pin,low,high,page
+Pesd1can,standoff,,,24V,4
+Pesd1can,peak-amps,,,3A,2
+Pesd1can,junction,,,150C,2
+Pesd1can,esd-contact,,,23kV,3
+Pesd1can,esd-hbm,,,10kV,3
+Pesd1can,ambient,,,,-

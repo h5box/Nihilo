@@ -22,6 +22,14 @@ device Lights {
     LAMP -- r4: Res(1M) -- SLOW
     weak.C -- SLOW
     weak.E -- GND
+    // Nobody uses this one: both ends of its light on ground, which must not end the run.
+    idle: Tcrt5000l
+    idle.A -- GND
+    idle.K -- GND
+    net IDLE
+    LAMP -- r5: Res(10k) -- IDLE
+    idle.C -- IDLE
+    idle.E -- GND
     harness {
         supply: BenchSupply
         supply.P -- LAMP
@@ -35,6 +43,7 @@ scenario what-is-there for 22ms {
     // Figure 4: 1.10 V at 10 mA and 1.02 V at 1 mA, as well as one can read it.
     expect volts near.A 1.08V..1.12V from 1ms
     expect volts weak.A 1V..1.04V from 1ms
+    expect volts IDLE 4.39V.. from 1ms
     // Nothing: 10 nA.
     expect volts FAST 4.39V.. from 1ms to 2ms
     expect volts SLOW 4.3V..4.395V from 1ms to 2ms

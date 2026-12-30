@@ -1,0 +1,183 @@
+// The board of the arm: 12 V in, three bus servos one behind the other, one button, and a line to a computer.
+
+use passive
+use mcu/stm32
+use power/tps259474
+use power/ht75xx
+use diode/esd5z12
+use diode/1n4148w
+use diode/b5819w
+use diode/schottky
+use transistor/mosfet
+use connector/dc-jack
+use connector/spox
+use connector/header
+use switch/ts1187a
+use led/indicator
+use firmware/sts-servo
+use servo/sts3215
+use world/adapter
+use world/cable
+use world/terminal
+
+device ArmBoard {
+    brief "Leads three bus servos by the words of a computer, and lets them go at a button"
+
+    net V12 12V amps 2.4A
+    net VSERVO 12V amps 2.4A
+    net SAFE 12V amps 2.4A   // behind the switch; VSERVO is what goes out to the servos
+    net V3V3 3.3V amps 50mA
+    net GND ground
+
+    // ---- 12 V from an adapter. The switch bears a plug of the wrong polarity, and opens above 14.0 V and at a short.
+    jack: DcJack
+    jack.CENTRE -- V12
+    jack.SLEEVE -- GND
+    jack.SWITCH -- GND
+    // The cable of an adapter rings when the plug goes in or the switch opens.
+    V12 -- cjack: Cap(1uF, 50V) -- GND
+    V12 -- rdamp: PowerRes(560mohm) -- cdamp: Cap(10uF, 50V) -- GND
+    power: Tps259474
+    power.IN -- V12
+    power.OUT -- SAFE
+    power.GND -- GND
+    power.PGTH -- GND
+    V12 -- ron1: Res(1M) -- power.EN_UVLO -- ron2: Res(200k) -- GND  // on above 1.20 V x 1200 / 200 = 7.2 V
+    // After a short the switch stays open until it has been told once more: the controller pulls EN_UVLO down for a moment.
+    again: Bss138
+    again.D -- power.EN_UVLO
+    again.S -- GND
+    mcu.out(off) -- again.G -- roff: Res(100k) -- GND
+    V12 -- rover1: Res(1M) -- power.OVLO -- rover2: Res(47k) -- rover3: Res(47k) -- GND // off above 1.20 V x 1094 / 94 = 14.0 V
+    power.OVLO -- cover: Cap(10nF) -- GND
+    power.ILM -- rlimit: Res(1.2k) -- GND     // 3334 / 1200 ohm = 2.8 A; blocked at a third of their torque the three take 1 A
+    power.ITIMER -- ctimer: Cap(22nF) -- GND  // 1.51 V x 22 nF / 1.8 uA = 18 ms above the limit
+    power.DVDT -- cslope: Cap(2.2nF) -- GND   // 2000 / 2200 pF = 0.9 V/ms
+    // When the switch opens at a short, the current in the cable flows on and pulls VSERVO below ground. The transistor closes then.
+    pout: Ao3407a
+    pout.S -- SAFE
+    pout.D -- VSERVO
+    pout.G -- GND
+    VSERVO -- cout: Cap(10uF, 25V) -- GND
+    GND -- dbelow: Schottky(3A, 40V) -- VSERVO
+    SAFE -- rdrain: Res(4.7k) -- GND
+
+    // The controller lives before the switch, behind a diode of its own; the resistor keeps the rush into the capacitors small.
+    net VLOGIC 12V
+    logic: Ht7533
+    V12 -- rfeed: Res(4.7ohm) -- dfeed: B5819w -- VLOGIC -- logic.VIN
+    logic.VOUT -- V3V3
+    logic.GND -- GND
+
+    // ---- the servos' wire: the transistor keeps 12 V on it away from the controller
+    bus: Spox3
+    bus.P1 -- shift.D
+    bus.P2 -- VSERVO
+    bus.P3 -- GND
+    mcu.half(servo) -- rspark: Res(220ohm) -- shift.S
+    shift: Bss138
+    shift.G -- V3V3
+    V3V3 -- rbleed: Res(1.5k) -- GND // takes what comes in when a wire of 12 V touches one of the plugs
+    V3V3 -- rbus1: Res(2.2k) -- mcu.half(servo)
+    V3V3 -- rbus2: Res(4.7k) -- shift.D
+    bus.P1 -- spark: Esd5z12 -- GND
+    // Each is plugged into the one before it.
+    repeat n 1..3 {
+        servo$n: Sts3215C018(id: $n)
+        servo$n.VCC -- bus.P2
+        servo$n.GND -- bus.P3
+        servo$n.bus -- bus.P1
+    }
+
+    // ---- controller, button, lamp
+    mcu: Stm32g031g8
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    mcu.in(key) -- key: Button -- GND
+    mcu.out(lamp) -- rlamp: Res(1k) -- lamp: Led(green) -- GND // on while the servos hold
+
+    // ---- a computer, by a cable from USB to serial with 3.3 V. Ground is at both ends: the plug may be turned round.
+    pc: Header4
+    pc.P1 -- GND
+    pc.P2 -- rtx: Res(4.7k) -- mcu.uart(pc).tx
+    pc.P3 -- rrx: Res(4.7k) -- mcu.uart(pc).rx
+    pc.P4 -- GND
+    // 12 V on one of them end in the supply, where rbleed takes them.
+    mcu.uart(pc).tx -- dtx2: Diode4148 -- V3V3
+    mcu.uart(pc).rx -- drx2: Diode4148 -- V3V3
+    pc.P2 -- dtx: Esd5z12 -- GND
+    pc.P3 -- drx: Esd5z12 -- GND
+
+    harness {
+        brick: Adapter(12V, 5A)
+        brick.P -- jack.CENTRE
+        brick.N -- jack.SLEEVE
+        wires: TwoWires(0.3m) // the servos' cable, once more, to be shorted
+        wires.P -- bus.P2
+        wires.N -- bus.P3
+        term: Terminal
+        term.GND -- pc.P1
+        term.RX -- pc.P2
+        term.TX -- pc.P3
+    }
+
+    board {
+        size 50mm x 44mm
+        corner 2mm
+        rules { power-track 1mm }
+        screws "M3" inset 4mm
+        place jack edge left at 22mm
+        place bus edge top at 34mm
+        place pc edge bottom at 34mm
+        place key at 16mm 38mm
+        place lamp at 44mm 22mm
+        place power near jack within 16mm
+        place cjack near jack within 9mm
+        place cdamp near jack within 12mm
+        place rdamp near cdamp within 5mm
+        place spark near bus within 6mm
+        place dtx near pc.P2 within 6mm
+        place drx near pc.P3 within 6mm
+        text "12V= 5A CENTER +" near jack
+        text "SERVOS" near bus
+        text "GND TX RX GND" near pc
+        text "FREE" near key
+    }
+
+    // What has to hold with any one part broken: `nihilo faults` tries them all.
+    safety {
+        volts VSERVO ..16V
+    }
+
+    limits { supply-current 2.5A; ambient 5C..40C }
+}
+
+// Nothing moves before somebody asks for it. The button takes the torque away.
+scenario on_the_bench for 4800ms {
+    // As far as the arm lets each shaft turn; the third one turns the other way round.
+    set servo1.low -120
+    set servo1.high 120
+    set servo2.low -60
+    set servo2.high 80
+    set servo3.low -110
+    set servo3.high 110
+    expect volts V3V3 3.1V..3.5V from 100ms
+    expect term "arm: ready" by 300ms
+    expect current servo1 ..100mA to 500ms
+    at 500ms send term "go 20 30 40\n"
+    expect term "at 20 30 40" by 4300ms
+    at 4500ms press key for 100ms
+    expect term "free" from 4500ms
+}
+
+// The cable of the servos is pinched: the switch opens before anything suffers, and the program closes it again.
+scenario pinched_cable for 1500ms {
+    at 95ms set wires.shorted 1
+    at 300ms set wires.shorted 0
+    expect volts SAFE -300mV..
+    expect volts V3V3 3.1V..3.5V from 50ms
+    expect volts VSERVO ..1V from 110ms to 300ms
+    expect term "error: no" from 95ms to 300ms
+    expect volts VSERVO 11V.. from 1200ms
+    expect term "answers again" by 1200ms
+}

@@ -1,0 +1,91 @@
+// One joint of a few numbers behind a gear of 10 on a bus of its own, and whoever orders it about.
+use passive, world/watched-joint, world/can-node, world/bench-supply
+
+device WatchedJointTest {
+    net VM 24V
+    net GND ground
+    net CANH
+    net CANL
+    net STOP
+    CANH -- near: Res(120) -- CANL
+    CANH -- far: Res(120) -- CANL
+    VM -- hold: Cap(100nF, volts: 100V) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- VM
+        s.N -- GND
+        // 4 V as long as nobody presses the stop.
+        line: BenchSupply
+        line.P -- STOP
+        line.N -- GND
+        hub: CanNode(fast: 5MHz)
+        hub.H -- CANH
+        hub.L -- CANL
+        hub.GND -- GND
+        // 0.0005 kg m2 at the shaft are 0.05 at the joint.
+        j: WatchedJoint(ratio: 10, inertia: 0.0005, delay: 0.0005, parts: 0.01, wakes: 0.02, shorted: 2, most: 8, able: 8,
+            warm: 60, hot: 80, low: 15, patience: 0.1, damping: 2, rest: 1.2, idle: 2.4, ohms: 0.6, housing: 4, holds: 100, winding: 0.5, follows: 20)
+        j.H -- CANH
+        j.L -- CANL
+        j.VM -- VM
+        j.STOP -- STOP
+        j.GND -- GND
+    }
+}
+
+scenario goes for 700ms {
+    set s.volts 24V
+    set line.volts 4V
+    set j.fastest 5
+    // It is at 0.2 rad: action 3 with a number of 32 bits.
+    at 2ms send hub "201##004010300cdcc4c3e\n"
+    // To 0.5 rad with 120 Nm/rad and 3 Nms/rad, at most 8 Nm; every order has another counter.
+    at 10ms send hub "101##1110120a10700000000002003b0042c01\n"
+    at 30ms send hub "101##1210120a10700000000002003b0042c01\n"
+    at 50ms send hub "101##1310120a10700000000002003b0042c01\n"
+    at 70ms send hub "101##1410120a10700000000002003b0042c01\n"
+    at 90ms send hub "101##1510120a10700000000002003b0042c01\n"
+    at 110ms send hub "101##1610120a10700000000002003b0042c01\n"
+    at 130ms send hub "101##1710120a10700000000002003b0042c01\n"
+    at 150ms send hub "101##1810120a10700000000002003b0042c01\n"
+    at 170ms send hub "101##1910120a10700000000002003b0042c01\n"
+    at 190ms send hub "101##1a10120a10700000000002003b0042c01\n"
+    at 210ms send hub "101##1b10120a10700000000002003b0042c01\n"
+    at 230ms send hub "101##1c10120a10700000000002003b0042c01\n"
+    at 250ms send hub "101##1d10120a10700000000002003b0042c01\n"
+    at 270ms send hub "101##1e10120a10700000000002003b0042c01\n"
+    at 290ms send hub "101##1f10120a10700000000002003b0042c01\n"
+    at 310ms send hub "101##1010120a10700000000002003b0042c01\n"
+    at 330ms send hub "101##1110120a10700000000002003b0042c01\n"
+    at 350ms send hub "101##1210120a10700000000002003b0042c01\n"
+    at 370ms send hub "101##1310120a10700000000002003b0042c01\n"
+    at 390ms send hub "101##1410120a10700000000002003b0042c01\n"
+    expect hub "281##1040103" by 5ms
+    // 2.4 W out of 24 V once it stands.
+    expect current s 90mA..110mA from 380ms to 400ms
+    // State 1 and no fault, 0.5 rad to 0.1 mrad: 0x0007a120 is 500000.
+    expect hub "181##11100400D0300" by 11ms
+    expect hub "181##1410015A107000" by 391ms
+    // 100 ms after the last order state 3 with fault 9, silence, unasked.
+    expect hub "181##14309" by 492ms
+}
+
+// The stop closes its brake: 2 Nms/rad on 0.05 kg m2, so that nothing is left of its speed after an eighth of a second.
+scenario stopped for 300ms {
+    set s.volts 24V
+    set line.volts 4V
+    set j.fastest 5
+    // It is at 0.2 rad: action 3 with a number of 32 bits.
+    at 2ms send hub "201##004010300cdcc4c3e\n"
+    // To 0.5 rad with 120 Nm/rad and 3 Nms/rad, at most 8 Nm; every order has another counter.
+    at 10ms send hub "101##1110120a10700000000002003b0042c01\n"
+    at 30ms send hub "101##1210120a10700000000002003b0042c01\n"
+    at 50ms send hub "101##1310120a10700000000002003b0042c01\n"
+    at 70ms send hub "101##1410120a10700000000002003b0042c01\n"
+    at 90ms send hub "101##1510120a10700000000002003b0042c01\n"
+    at 110ms send hub "101##1610120a10700000000002003b0042c01\n"
+    at 60ms set line.volts 0V
+    // State 3, fault 10.
+    expect hub "181##1330A" by 61ms
+    expect hub "181##1630A" by 111ms
+}

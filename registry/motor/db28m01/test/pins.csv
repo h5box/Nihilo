@@ -1,0 +1,10 @@
+part,pad,name,kind
+Db28m01,1,U,passive
+Db28m01,2,V,passive
+Db28m01,3,W,passive
+Db28m01,4,VHALL,power-in
+Db28m01,5,H1,open-drain
+Db28m01,6,H2,open-drain
+Db28m01,7,H3,open-drain
+Db28m01,8,GND,ground
+Db28m01,9,SHAFT,passive

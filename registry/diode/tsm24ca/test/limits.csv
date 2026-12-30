@@ -1,0 +1,8 @@
+# Texas Instruments, SLVSH75A, revision A, JANUARY 2024
+part,what,pin,low,high,page
+Tsm24ca,standoff,,,24V,5
+Tsm24ca,peak-amps,,,30A,4
+Tsm24ca,theta-ja,,,203.8C/W,4
+Tsm24ca,esd-contact,,,30000V,4
+Tsm24ca,esd-hbm,,,2500V,4
+Tsm24ca,watts,,,,-

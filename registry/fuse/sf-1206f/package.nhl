@@ -1,0 +1,32 @@
+package "1.0.0"
+brief "Fast, 2 A, 63 V, 1206; and 1 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: Bourns, revision J, 04/21.
+part Sf1206f {
+    class fuse
+    brief "SF-1206F, fast, 2 A, 63 V, 1206; and 1 more"
+    param amps current
+    catalog "sf1206f.csv"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "Cold. The simulated one does not blow: whatever is more than its rating is told."
+    assumes "At 100 % of its rating it opens after 14400 s at least."
+    assumes "At 200 % of its rating it opens after 60 s at most."
+    assumes "SF-1206F200-2 melts with 0.181 A2s."
+    assumes "It breaks 50 A at 63Vdc: a source that gives more needs another."
+    assumes "SF-1206F500-2 melts with 0.966 A2s."
+    assumes "It breaks 50 A at 32Vdc: a source that gives more needs another."
+    model {
+        resistor r A B ohms ohms
+    }
+    rating { volts volts; amps amps; ambient -20C..105C }
+    source {
+        maker "Bourns"; datasheet "https://www.farnell.com/datasheets/3946633.pdf"
+    }
+    footprint "1206" {
+        dual 2 pitch 1mm span 3.45mm pad 1.25mm x 1.65mm rect
+        pin1 -2.85mm 0mm
+    }
+    body 3.1mm x 1.55mm x 0.7mm color "#e8e4d8"
+}

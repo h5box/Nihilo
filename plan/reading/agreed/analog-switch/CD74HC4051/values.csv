@@ -5,8 +5,8 @@ all,on_ohms,-,90ohm,270ohm,vcc=4.5V,9
 all,on_ohms,-,80ohm,240ohm,vcc=6V,9
 all,on_ohms_flat,-,-,-,-,-
 all,off_leakage,-,-,?,-,10
-all,off_capacitance,-,?,-,-,17
-all,on_capacitance,-,?,-,-,17
+all,off_capacitance,-,-,-,-,-
+all,on_capacitance,-,-,-,-,-
 all,on_time,-,-,?,vcc=?,16
 all,off_time,-,-,?,vcc=?,14
 all,break_time,-,-,-,-,-

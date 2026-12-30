@@ -49,7 +49,7 @@ const PLACES: [&str; 8] = [
 ];
 
 fn cc() -> Cc {
-    Cc::new(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("hub")).unwrap()
+    Cc::shared(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("hub")).unwrap()
 }
 
 fn includes(dir: &Path) -> impl Iterator<Item = String> {

@@ -1,0 +1,10 @@
+# Texas Instruments, SLPS393A, revision A, JANUARY 2015
+part,what,pin,low,high,page
+Csd17571q2,volts,,,30V,1
+Csd17571q2,gate,,,20V,1
+Csd17571q2,theta-ja,,,65C/W,3
+Csd17571q2,junction,,-55C,150C,1
+Csd17571q2,ambient,,,,-
+Csd17571q2,watts,,,2.5W,1
+Csd17571q2,amps,,,7.6A,1
+Csd17571q2,peak-amps,,,39A,1

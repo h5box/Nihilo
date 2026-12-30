@@ -1,0 +1,79 @@
+// An STM32F103C8T6 as it stands on small boards from a shop: a crystal of 8 MHz, a light from the supply to PC13, two jumpers
+// at BOOT0 and BOOT1, a button for the reset. Its program is loaded into the RAM, see README.md. Such boards come from
+// many makers: this is what they have in common, not the drawing of one of them.
+use connector/micro-usb
+use crystal/yxc-3225
+use firmware/live
+use led/indicator
+use mcu/stm32f103
+use passive
+use power/me6211
+use switch/ts1088
+use world/bench-supply
+use world/terminal
+
+device Stm32f103Live {
+    brief "A bare STM32F103 that joins `nihilo dev` over its first serial port"
+
+    net VBUS 5V
+    net V3V3 3.3V
+    net GND ground
+    net XIN
+    net XOUT
+    net RESET
+
+    j: MicroUsb
+    j.VBUS -- VBUS
+    j.GND -- GND
+    j.SHELL -- GND
+    reg: Me6211c33
+    reg.VIN -- VBUS
+    reg.CE -- VBUS
+    reg.VSS -- GND
+    reg.VOUT -- V3V3
+
+    mcu: Stm32f103c8(hse: 8MHz)
+    mcu.VBAT -- V3V3
+    mcu.VDD_24 -- V3V3
+    mcu.VDD_36 -- V3V3
+    mcu.VDD_48 -- V3V3
+    mcu.VDDA -- V3V3
+    mcu.VSS_23 -- GND
+    mcu.VSS_35 -- GND
+    mcu.VSS_47 -- GND
+    mcu.VSSA -- GND
+    y: Crystal3225(8MHz)
+    y.GND -- GND
+    mcu.PD0 -- XIN -- y.X1
+    mcu.PD1 -- XOUT -- y.X2
+    XIN -- c1: Cap(15pF) -- GND
+    XOUT -- c2: Cap(15pF) -- GND
+    mcu.NRST -- RESET -- press: SmallButton -- GND
+    // The jumpers as README.md wants them: BOOT0 at 1, BOOT1 at 0.
+    V3V3 -- high: Res(100k) -- mcu.BOOT0
+    mcu.PB2 -- low: Res(100k) -- GND
+    // PC13 only sinks, and no more than 3 mA (DS5319 table 5).
+    V3V3 -- r: Res(1k) -- lamp: Led(green) -- mcu.out(light, pin: PC13)
+
+    board {
+        size 60mm x 40mm
+        place j edge bottom
+    }
+
+    harness {
+        source: BenchSupply
+        source.P -- VBUS
+        source.N -- GND
+        pc: Terminal(115200baud)
+        pc.GND -- GND
+        pc.uart -- mcu.uart(serial, tx: PA9, rx: PA10)
+    }
+}
+
+// It says who it is and goes on. What is typed here are no frames, so the light stays dark.
+scenario alone for 1s {
+    at 0s set source.volts 5V
+    expect pc "volts V3V3" by 500ms
+    at 600ms send pc "1"
+    expect current lamp 0mA..0.1mA from 100ms to 1s
+}

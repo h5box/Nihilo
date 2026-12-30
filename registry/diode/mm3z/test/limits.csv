@@ -1,0 +1,20 @@
+# onsemi, MM3Z2V4T1/D, February, 2026
+part,what,pin,low,high,page
+MM3Z3V3T1G,theta-ja,,,416C/W,1
+MM3Z3V3T1G,junction,,-65C,150C,1
+MM3Z3V3T1G,esd-hbm,,,16kV,1
+MM3Z3V3T1G,watts,,,300mW,1
+MM3Z3V3T1G,amps,,,,-
+MM3Z3V3T1G,ambient,,,,-
+MM3Z5V1T1G,theta-ja,,,416C/W,1
+MM3Z5V1T1G,junction,,-65C,150C,1
+MM3Z5V1T1G,esd-hbm,,,16kV,1
+MM3Z5V1T1G,watts,,,300mW,1
+MM3Z5V1T1G,amps,,,,-
+MM3Z5V1T1G,ambient,,,,-
+MM3Z12VT1G,theta-ja,,,416C/W,1
+MM3Z12VT1G,junction,,-65C,150C,1
+MM3Z12VT1G,esd-hbm,,,16kV,1
+MM3Z12VT1G,watts,,,300mW,1
+MM3Z12VT1G,amps,,,,-
+MM3Z12VT1G,ambient,,,,-

@@ -35,3 +35,4 @@ Max98357a,watts,,,1666mW,4
 Max98357a,theta-ja,,,48C/W,4
 Max98357a,junction,,,150C,4
 Max98357a,ambient,,-40C,85C,4
+# The model, held against the document again on 28 December 2026: what it draws idle, on standby and off, 2.8 A, the five gains, 100 kohm at SD_MODE, in its table of electrical characteristics.

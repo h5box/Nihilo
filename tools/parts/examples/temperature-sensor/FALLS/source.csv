@@ -1,0 +1,8 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Example Works,-,-,-,-,1
+all,document,X-8,-,-,-,-,1
+all,revision,A,-,-,-,-,1
+all,date,May 2024,-,-,-,-,1
+all,address,https://example.com/x.pdf,-,-,-,-,-
+all,number,FALLS-5,SOT-23-3,-,-,-,1
+all,number,FALLS-8,SOT-23-3,-,-,slope=-8mV/C at_zero=1.4V,1

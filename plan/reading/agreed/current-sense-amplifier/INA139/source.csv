@@ -1,0 +1,13 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,INA1x9 High-Side Measurement Current Shunt Monitor,-,-,-,-,1
+all,document,SBOS181F,-,-,-,-,1
+all,revision,F,-,-,-,-,1
+all,date,FEBRUARY 2017,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/ina139.pdf,-,-,-,-,-
+all,sha256,dbb74b6cdc5431353f17b044b7d762df1f2f9049d03d2d1611a53058e570d62c,-,-,-,-,-
+all,pages,28,-,-,-,-,-
+all,number,INA139NA/3K,SOT-23-5,-40C..125C,reel 3000,-,21
+all,number,INA169NA/3K,SOT-23-5,-40C..125C,reel 3000,common_high=60V,21
+all,number,INA139NA/250,SOT-23-5,-40C..125C,reel 250,-,21
+all,number,INA169NA/250,SOT-23-5,-40C..125C,reel 250,common_high=60V,21

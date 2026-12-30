@@ -1,0 +1,5 @@
+part,pad,name,kind
+Tlv761,1,GND,ground
+Tlv761,2,OUT,power-out
+Tlv761,4,OUT,power-out
+Tlv761,3,IN,power-in

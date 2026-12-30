@@ -1,0 +1,5 @@
+part,what,pin,low,high,page
+all,max,A,-,20mA,2
+all,max,VO,-,10mA,2
+all,volts,,-,6V,2
+all,ambient,,-40C,105C,2

@@ -1,0 +1,9 @@
+# Diodes Incorporated, DS13012, March 2023
+part,what,pin,low,high,page
+B540c,volts,,,40V,2
+B540c,amps,,,5.0A,2
+B540c,theta-ja,,,50C/W,2
+B540c,junction,,-55C,150C,2
+B540c,ambient,,,,-
+B540c,peak-amps,,,100A,2
+B540c,watts,,,,-

@@ -1,21 +1,27 @@
 //! `nihilo small`
 
-use crate::stages::{Sound, building, built, by_name, played, running};
+use crate::stages::{Sound, building, built, by_name, played, running, torn_left_out};
 use crate::{Context, Done, Outcome};
-use nihilo_ir::{Diag, Diags, Fidelity, Scenario, SimReport, Unit, format_si};
+use nihilo_ir::{Design, Diag, Diags, Fidelity, Scenario, SimReport, Unit, format_si};
 use nihilo_native::build::Image;
 use nihilo_native::small::{self, Numbers, Quiet, Range, Runs};
-use nihilo_native::{RunOptions, broken_promises, build_firmware, final_word, findings};
+use nihilo_native::{RunOptions, Session, SessionOptions, broken_promises, build_firmware, final_word, findings};
 use serde_json::json;
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
-/// Times the clock: a form that is slower is hardly worth the wait.
+/// Times the clock. A comparison plays all scenarios some six times over, in full and in the small form; below this the wait is that of many
+/// minutes, for a form with which the page cannot keep up with the clock on a processor half as fast that also draws.
 const WORTH_IT: f64 = 5.0;
 
-/// Runs without noise: in full and in the small form at each moment, and those in full that measure.
-type Hushed = (Vec<(SimReport, SimReport)>, Vec<SimReport>);
+/// What a usual processor does in a second: work on circuits as `nh_circuit_work` counts it, and instructions of controllers. Measured on
+/// 29 December 2026 with the small forms of 38 scenarios of the examples: the pace that follows is off by a factor of 1.7 in the mean.
+const WORK_PER_SECOND: f64 = 1e7;
+const INSTRUCTIONS_PER_SECOND: f64 = 2e8;
+
+/// Runs without noise: in full and in the small form at each moment, those in full that measure, and the first in full with fine tolerances.
+type Hushed = (Vec<(SimReport, SimReport)>, Vec<SimReport>, Option<SimReport>);
 
 #[derive(Clone, Debug, Default, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -95,27 +101,106 @@ pub struct Tried {
     pub range: Option<Range>,
     /// Scenarios in which it was not the same.
     pub differs: Vec<String>,
+    /// Those that nobody has compared, for they are too long to wait for, see [`too_long`].
+    pub open: Vec<String>,
 }
 
-/// What is known about the small form of this very program. What nobody has compared yet is compared first.
-pub fn tried(s: &Sound, image: &Image, ctx: &mut Context) -> Result<Tried, Diags> {
-    let all = &s.design.scenarios;
-    if all.is_empty() {
-        return Ok(Tried::default());
+/// A page is waited for: longer scenarios are played in it, not for it. Seconds of the device.
+pub const LONGEST_S: f64 = 60.0;
+
+/// Whether a page is made without having played this scenario.
+pub fn too_long(sc: &Scenario) -> bool {
+    sc.duration > LONGEST_S
+}
+
+/// What to tell of the scenarios that a page is made without.
+pub fn left_out(d: &Design) -> Option<Diag> {
+    let long: Vec<&Scenario> = d.stories().filter(|sc| too_long(sc)).collect();
+    if long.is_empty() {
+        return None;
     }
-    let known = || {
-        let whole = |f: &Form| f.image == image.hash && all.iter().all(|sc| f.same.contains(&sc.name) || f.differs.contains(&sc.name));
-        Form::read(s).filter(whole)
-    };
-    let form = match known() {
-        Some(form) => Some(form),
-        None => {
-            ctx.watch().say("holding the small form against the device in full, once for this program");
-            Small::default().run(ctx)?;
-            known()
-        }
-    };
-    Ok(form.map(|f| Tried { range: f.range, differs: f.differs }).unwrap_or_default())
+    let all: Vec<String> = long.iter().map(|sc| format!("`{}` ({} s)", sc.name, sc.duration)).collect();
+    let last = if long.len() == 1 { "lasts" } else { "last" };
+    let text =
+        format!("{} {last} longer than {LONGEST_S} s: not played for the page, which plays it live when it is chosen", all.join(", "));
+    Some(Diag::note("S050", text).help("`nihilo sim` and `nihilo fab` play all scenarios to their end and judge them"))
+}
+
+fn compared(f: &Form, sc: &Scenario) -> bool {
+    f.same.contains(&sc.name) || f.differs.contains(&sc.name)
+}
+
+/// What is known about the small form of this very program without a wait. The second says whether that is all there is to know, but for
+/// what is [`too_long`].
+pub fn known(s: &Sound, image: &Image) -> (Tried, bool) {
+    let all = &s.design.scenarios;
+    let whole = |f: &Form| f.image == image.hash && all.iter().all(|sc| too_long(sc) || compared(f, sc));
+    let form = Form::read(s).filter(whole);
+    let done = form.is_some() || all.iter().all(too_long);
+    let open = all.iter().filter(|sc| !form.as_ref().is_some_and(|f| compared(f, sc))).map(|sc| sc.name.clone()).collect();
+    let (range, differs) = form.map(|f| (f.range, f.differs)).unwrap_or_default();
+    (Tried { range, differs, open }, done)
+}
+
+/// What stands in build/small/pace.json.
+#[derive(serde::Serialize, serde::Deserialize)]
+struct Pace {
+    image: String,
+    times: f64,
+}
+
+/// About how many times the clock the small form reaches in the first scenario that is not [`too_long`]. Counted, not timed: two computers
+/// make the same page.
+fn pace(s: &Sound, image: &Image) -> Result<Option<f64>, Diag> {
+    /// Seconds of the device to look at, for what is slow often begins only after the start, and those of a processor to spend.
+    const LOOK: f64 = 3.0;
+    const SPEND: f64 = 2.0;
+    let file = s.project.build_dir().join("small").join("pace.json");
+    let before = std::fs::read_to_string(&file).ok().and_then(|text| serde_json::from_str::<Pace>(&text).ok());
+    if let Some(p) = before.filter(|p| p.image == image.hash) {
+        return Ok(Some(p.times));
+    }
+    let d = &s.design;
+    let Some(sc) = d.scenarios.iter().find(|sc| !too_long(sc)) else { return Ok(None) };
+    let how = SessionOptions { fidelity: Fidelity::Fast, nodes: sc.nodes, chain: sc.chain };
+    let mut session = Session::start(image, d, &how)?;
+    session.begin(d, sc, &RunOptions::default())?;
+    let (start, end) = (session.now(), sc.duration.min(LOOK));
+    let (mut at, mut spent) = (0.0, 0.0);
+    while at < end && spent < SPEND {
+        at = (at + 0.1).min(end);
+        session.run_until(start + at)?;
+        let instructions: u64 = session.report()?.iter().flat_map(|n| &n.firmware).map(|f| f.instructions).sum();
+        spent = session.worked()?.0 / WORK_PER_SECOND + instructions as f64 / INSTRUCTIONS_PER_SECOND;
+    }
+    let times = at / spent.max(1e-9);
+    let text = serde_json::to_string_pretty(&Pace { image: image.hash.clone(), times }).expect("a name and a number");
+    std::fs::create_dir_all(file.parent().expect("it lies in a directory"))
+        .and_then(|()| std::fs::write(&file, text + "\n"))
+        .map_err(|e| Diag::error("T001", format!("cannot write {}: {e}", file.display())))?;
+    Ok(Some(times))
+}
+
+/// Why a page is made without a comparison, if its small form is too slow for one.
+pub fn hardly_worth_it(s: &Sound, image: &Image) -> Result<Option<Diag>, Diag> {
+    Ok(pace(s, image)?.filter(|times| *times < WORTH_IT).map(|times| {
+        let text = format!(
+            "the simplified circuit of the page has not been compared with the full one: it reaches about {times:.1} times the clock, and below \
+             {WORTH_IT} the comparison takes too long to wait for"
+        );
+        Diag::note("S054", text).help("`nihilo small` compares them, and the next page uses what it finds; until then the page says that nobody has")
+    }))
+}
+
+/// The same after what nobody has compared yet was compared.
+pub fn tried(s: &Sound, image: &Image, ctx: &mut Context) -> Result<Tried, Diags> {
+    if let (tried, true) = known(s, image) {
+        return Ok(tried);
+    }
+    ctx.watch().say("holding the small form against the device in full, once for this program");
+    let short = s.design.scenarios.iter().filter(|sc| !too_long(sc)).map(|sc| sc.name.clone()).collect();
+    Small { scenarios: short, play: false }.run(ctx)?;
+    Ok(known(s, image).0)
 }
 
 impl Small {
@@ -190,7 +275,7 @@ impl Small {
         }
         let chosen = if self.scenarios.is_empty() { (0..there.len()).collect() } else { by_name("scenario", &self.scenarios, &there)? };
         let scenarios: Vec<&Scenario> = chosen.iter().map(|&i| &d.scenarios[i]).collect();
-        let mut found = Diags::default();
+        let mut found: Diags = torn_left_out(d).map(Diags::from).unwrap_or_default();
         let small = building("making the small form", &mut ctx.watch(), || small::build(&s.project, d, &build_firmware(&s.project, d)?))?;
         if self.play {
             let names: Vec<String> = scenarios.iter().map(|sc| sc.name.clone()).collect();
@@ -216,22 +301,33 @@ impl Small {
         let whole = play(&full, &scenarios, Fidelity::Fast, 0);
         let of = |runs: &[SimReport], sc: &Scenario| runs.iter().find(|r| r.scenario == sc.name).cloned();
         // More full runs are asked only where the small form is not the same as this one.
-        let open = |sc: &&Scenario, fine: &[SimReport], later: &[(SimReport, SimReport)]| {
+        let open = |sc: &&Scenario, fine: &[SimReport], later: &[(SimReport, SimReport)], later_fine: &[SimReport]| {
             let (Some(a), Some(b)) = (of(&whole, sc), of(&small, sc)) else { return false };
             let later: Vec<_> = later.iter().filter(|(full, _)| full.scenario == sc.name).cloned().collect();
+            let later_fine: Vec<_> = later_fine.iter().filter(|r| r.scenario == sc.name).cloned().collect();
             let fine = of(fine, sc);
-            let runs = Runs { full: &a, small: &b, fine: fine.as_ref(), later: &later, beside: &[], quiet: None };
+            let runs = Runs { full: &a, small: &b, fine: fine.as_ref(), later: &later, later_fine: &later_fine, beside: &[], quiet: None };
             // The numbers of a board with a bridge are compared further down.
             !if bridged { small::words(d, &runs) } else { small::judged(d, &runs) }.wrong.is_empty()
         };
-        let doubtful: Vec<&Scenario> = scenarios.iter().copied().filter(|sc| open(sc, &[], &[])).collect();
+        let doubtful: Vec<&Scenario> = scenarios.iter().copied().filter(|sc| open(sc, &[], &[], &[])).collect();
         let fine = if doubtful.is_empty() { Vec::new() } else { play(&full, &doubtful, final_word(d), 0) };
-        let later: Vec<Vec<Scenario>> = doubtful.iter().filter(|sc| open(sc, &fine, &[])).map(|sc| small::later(sc)).collect();
+        let later: Vec<Vec<Scenario>> = doubtful.iter().filter(|sc| open(sc, &fine, &[], &[])).map(|sc| small::later(sc)).collect();
         let mut moved: Vec<(SimReport, SimReport)> = Vec::new();
         for i in 0..later.iter().map(Vec::len).max().unwrap_or(0) {
             let which: Vec<&Scenario> = later.iter().filter_map(|all| all.get(i)).collect();
             let (a, b) = (play(&full, &which, Fidelity::Fast, 0), play(&form_image, &which, Fidelity::Fast, 0));
             moved.extend(which.iter().filter_map(|sc| of(&a, sc).zip(of(&b, sc))));
+        }
+        // The coarse runs may be off at one of these moments as well.
+        let unlike: BTreeSet<&str> =
+            scenarios.iter().filter(|sc| !bridged && open(sc, &fine, &moved, &[])).map(|sc| sc.name.as_str()).collect();
+        let mut moved_fine: Vec<SimReport> = Vec::new();
+        for i in 0..later.iter().map(Vec::len).max().unwrap_or(0) {
+            let which: Vec<&Scenario> = later.iter().filter_map(|all| all.get(i)).filter(|sc| unlike.contains(sc.name.as_str())).collect();
+            if !which.is_empty() {
+                moved_fine.extend(play(&full, &which, final_word(d), 0));
+            }
         }
         // By scenario the runs without noise, and those that measure.
         let mut quiet: Vec<Hushed> = scenarios.iter().map(|_| Default::default()).collect();
@@ -245,12 +341,16 @@ impl Small {
                 }
             };
             pairs(&hushed.iter().cloned().enumerate().collect::<Vec<_>>(), &mut quiet);
-            let same = |(runs, measure): &Hushed| small::numbers(d, &Quiet { runs, measure }).wrong.is_empty();
+            let same = |(runs, measure, fine): &Hushed| small::numbers(d, &Quiet { runs, measure, fine: fine.as_ref() }).wrong.is_empty();
             let open: Vec<usize> = (0..scenarios.len()).filter(|i| !same(&quiet[*i])).collect();
             let later: Vec<(usize, Vec<Scenario>)> = open.iter().map(|&i| (i, small::later(&hushed[i]))).collect();
             for k in 0..later.iter().map(|(_, all)| all.len()).max().unwrap_or(0) {
                 let which: Vec<(usize, Scenario)> = later.iter().filter_map(|(i, all)| Some((*i, all.get(k)?.clone()))).collect();
                 pairs(&which, &mut quiet);
+            }
+            if !open.is_empty() {
+                let runs = play(&full, &open.iter().map(|&i| &hushed[i]).collect::<Vec<_>>(), final_word(d), 0);
+                open.iter().for_each(|&i| quiet[i].2 = of(&runs, &hushed[i]));
             }
             let measuring: Vec<(usize, Vec<Scenario>)> = open.iter().map(|&i| (i, small::measuring(&hushed[i]))).collect();
             for k in 0..measuring.iter().map(|(_, all)| all.len()).max().unwrap_or(0) {
@@ -259,7 +359,7 @@ impl Small {
                 which.iter().for_each(|(i, sc)| quiet[*i].1.extend(of(&runs, sc)));
             }
         }
-        let still: Vec<&Scenario> = doubtful.iter().copied().filter(|sc| !bridged && open(sc, &fine, &moved)).collect();
+        let still: Vec<&Scenario> = doubtful.iter().copied().filter(|sc| !bridged && open(sc, &fine, &moved, &moved_fine)).collect();
         let beside: Vec<SimReport> = if still.is_empty() {
             Vec::new()
         } else {
@@ -268,13 +368,16 @@ impl Small {
         let mut text = String::new();
         let mut all = Vec::new();
         let mut right = BTreeSet::new();
-        for (sc, (runs, measure)) in scenarios.iter().zip(&quiet) {
+        for (sc, (runs, measure, hushed)) in scenarios.iter().zip(&quiet) {
             let (Some(a), Some(b)) = (of(&whole, sc), of(&small, sc)) else { continue };
             let later: Vec<_> = moved.iter().filter(|(full, _)| full.scenario == sc.name).cloned().collect();
+            let later_fine: Vec<_> = moved_fine.iter().filter(|r| r.scenario == sc.name).cloned().collect();
             let beside: Vec<_> = beside.iter().filter(|r| r.scenario == sc.name).cloned().collect();
-            let quiet = bridged.then_some(Quiet { runs, measure });
-            let apart =
-                small::judged(d, &Runs { full: &a, small: &b, fine: of(&fine, sc).as_ref(), later: &later, beside: &beside, quiet });
+            let quiet = bridged.then_some(Quiet { runs, measure, fine: hushed.as_ref() });
+            let apart = small::judged(
+                d,
+                &Runs { full: &a, small: &b, fine: of(&fine, sc).as_ref(), later: &later, later_fine: &later_fine, beside: &beside, quiet },
+            );
             let pace = |r: &SimReport| r.seconds / r.host_seconds.max(1e-9);
             let verdict = if apart.wrong.is_empty() { "same" } else { "DIFFERS" };
             let _ = writeln!(

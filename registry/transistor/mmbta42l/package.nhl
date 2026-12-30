@@ -1,0 +1,35 @@
+package "1.0.0"
+brief "NPN, 300 V, 500 mA, hFE 40, SOT-23"
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, MMBTA42LT1/D, revision 15, September,
+// 2026.
+part Mmbta42l {
+    class transistor
+    brief "MMBTA42LT1G, NPN, 300 V, 500 mA, hFE 40, SOT-23"
+    pin 1 B passive required
+    pin 2 E passive required
+    pin 3 C passive required
+    assumes "The capacitance at its base is what its transition frequency comes to."
+    assumes "The document has no typical voltage of its base: nine tenths of the highest is an estimate."
+    assumes "The typical gain is an estimate: half as much again as the lowest."
+    assumes "That its collector breaks down a twentieth above what it may have is an estimate: the document has the same voltage for both."
+    assumes "That the current grows with the voltage as if by 100 V (`vaf`), and the gain backwards, are estimates."
+    model {
+        npn q1 c1 B E is 4.93e-16A bf 60 br 2 vaf 100V cbe 1.23nF cbc 3pF
+        resistor rc1 C c1 ohms 22.3ohm
+        diode breaks1 B c1 is 1e-20A bv 315V
+    }
+    rating { watts 225mW; volts 300V; amps 500mA; base 6.0V; theta-ja 556C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "onsemi"; mpn "MMBTA42LT1G"; lcsc "C94389"
+        cpl 180deg guessed
+        price 0.0407USD; price 0.032USD from 100; price 0.0278USD from 300
+        price 0.0228USD from 3000; price 0.0202USD from 6000; price 0.0189USD from 9000
+        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/mmbta42lt1-d.pdf"
+    }
+    footprint "SOT-23" {
+        sot 3 pitch 0.95mm span 1.95mm pad 0.95mm x 0.56mm rect
+        pin1 -1.95mm 0.95mm
+    }
+    body 1.3mm x 2.9mm x 1.11mm color "#202020"
+}

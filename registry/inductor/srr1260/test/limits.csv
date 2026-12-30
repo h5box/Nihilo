@@ -1,0 +1,8 @@
+# Bourns, revision 08/21, 08/21
+part,what,pin,low,high,page
+SRR1260-100M,amps,,,5.50A,1
+SRR1260-100M,peak-amps,,,5.50A,1
+SRR1260-100M,ambient,,-40C,125C,1
+SRR1260-470M,amps,,,2.50A,1
+SRR1260-470M,peak-amps,,,2.50A,1
+SRR1260-470M,ambient,,-40C,125C,1

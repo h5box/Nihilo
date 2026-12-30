@@ -18,7 +18,7 @@ module Input24 {
     port vin 9V..28V amps 1.8A
     port gnd ground
     // Whatever hangs here has a capacitor of 1 uF or more; the chip is measured with that.
-    port vout 9V..28V amps 1.8A
+    port vout 9V..28V amps 1.6A
     // 0.78 V for each ampere and 20 mV more, for a converter.
     port amps
     // Open drain, low while the output is not there or more flows than may.

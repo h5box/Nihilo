@@ -1,0 +1,35 @@
+part,item,least,typical,most,condition,page
+all,amplifiers,-,2x,-,-,3
+all,offset,-,6uV,25uV,-,5
+all,offset_hot,-,-,-,-,-
+all,offset_drift,-,0.03uV/C,0.085uV/C,-,5
+all,bias_current,-,160pA,850pA,-,5
+all,common_low,0V,-,-,-,5
+all,common_high,-,-,-1.5V,-,5
+all,gain,?,136dB,-,rl=10kohm,5
+all,bandwidth,-,2MHz,-,-,5
+all,slew,-,0.8V/us,-,-,5
+all,swing_low,-,6mV,15mV,rl=open,6
+all,swing_low,-,220mV,350mV,rl=10kohm,6
+all,swing_high,-,6mV,15mV,rl=open,6
+all,swing_high,-,220mV,350mV,rl=10kohm,6
+all,short_source,-,18mA,-,-,6
+all,short_sink,-,18mA,-,-,6
+all,output_ohms,-,120ohm,-,-,6
+all,load_capacitance,-,1nF,-,-,6
+all,supply_current,-,415uA,600uA,-,6
+all,supply_current_of,-,one,-,-,6
+all,theta_jb,-,51.7C/W,-,-,4
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,150C,-,4
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,?,-,pin=IN-_A,4
+all,counts_from,-,?,-,pin=IN+_A,4
+all,counts_from,-,?,-,pin=IN+_B,4
+all,counts_from,-,?,-,pin=IN-_B,4
+all,counts_from,-,?,-,pin=IN- A,4
+all,counts_from,-,?,-,pin=IN+ A,4
+all,counts_from,-,?,-,pin=IN+ B,4
+all,counts_from,-,?,-,pin=IN- B,4

@@ -1,0 +1,6 @@
+# TDK, March 2018
+part,what,pin,low,high,page
+B72210s0600k101,standoff,,,85V,5
+B72210s0600k101,peak-amps,,,2500A,5
+B72210s0600k101,watts,,,0.40W,5
+B72210s0600k101,ambient,,-40C,105C,2

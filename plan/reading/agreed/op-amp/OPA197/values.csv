@@ -27,17 +27,11 @@ all,junction_most,-,-,150C,-,5
 all,shutdown_temperature,-,140C,-,-,8
 all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,-,-,-,-
-OPA197IDBVR,counts_from,-,?,-,pin=+IN,5
-OPA197IDBVR,counts_from,-,?,-,pin=-IN,5
-OPA197IDBVR,counts_from,-,?,-,pin=IN-,5
-OPA197IDBVR,counts_from,-,?,-,pin=IN+,5
+OPA197IDBVR,counts_from,-,V+,-,pin=IN-,5
+OPA197IDBVR,counts_from,-,V+,-,pin=IN+,5
 OPA2197IDR,amplifiers,-,2x,-,-,1
 OPA2197IDR,theta_jb,-,48.9C/W,-,-,6
-OPA2197IDR,counts_from,-,?,-,pin=+IN A,5
-OPA2197IDR,counts_from,-,?,-,pin=-IN A,5
-OPA2197IDR,counts_from,-,?,-,pin=+IN B,5
-OPA2197IDR,counts_from,-,?,-,pin=-IN B,5
-OPA2197IDR,counts_from,-,?,-,pin=IN+ A,5
-OPA2197IDR,counts_from,-,?,-,pin=IN- A,5
-OPA2197IDR,counts_from,-,?,-,pin=IN+ B,5
-OPA2197IDR,counts_from,-,?,-,pin=IN- B,5
+OPA2197IDR,counts_from,-,V+,-,pin=IN+ A,5
+OPA2197IDR,counts_from,-,V+,-,pin=IN- A,5
+OPA2197IDR,counts_from,-,V+,-,pin=IN+ B,5
+OPA2197IDR,counts_from,-,V+,-,pin=IN- B,5

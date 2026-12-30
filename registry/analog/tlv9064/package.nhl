@@ -1,0 +1,65 @@
+package "1.0.0"
+brief "Four amplifiers, 1.8 V to 5.5 V, SOIC-14"
+
+use analog/op-amp
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SBOS839N, revision N, JULY
+// 2026.
+part Tlv9064 {
+    class other
+    brief "TLV9064IDR, four amplifiers, 1.8 V to 5.5 V, SOIC-14"
+    pin 1 OUT1 analog absolute -2.75V..
+    pin 2 IN1N analog supply VCC absolute -3.05V.. over-supply 0.5V
+    pin 3 IN1P analog supply VCC absolute -3.05V.. over-supply 0.5V
+    pin 4 VCC power-in operating 900mV..5.5V absolute 0V..6V
+    pin 5 IN2P analog supply VCC absolute -3.05V.. over-supply 0.5V
+    pin 6 IN2N analog supply VCC absolute -3.05V.. over-supply 0.5V
+    pin 7 OUT2 analog absolute -2.75V..
+    pin 8 OUT3 analog absolute -2.75V..
+    pin 9 IN3N analog supply VCC absolute -3.05V.. over-supply 0.5V
+    pin 10 IN3P analog supply VCC absolute -3.05V.. over-supply 0.5V
+    pin 11 VEE power-in operating -2.75V..0V
+    pin 12 IN4P analog supply VCC absolute -3.05V.. over-supply 0.5V
+    pin 13 IN4N analog supply VCC absolute -3.05V.. over-supply 0.5V
+    pin 14 OUT4 analog absolute -2.75V..
+    param floor voltage -100mV
+    param headroom voltage -100mV
+    param least voltage 1.8V
+    param most voltage 5.5V
+    stimulus offset 0V -2mV..2mV "error at the inputs; above 0 it is as if the + input were higher"
+    need decoupling VCC 100nF within 5mm
+    need decoupling VEE 100nF within 5mm
+    need most-load OUT1 100pF by IN1N
+    need most-load OUT2 100pF by IN2N
+    need most-load OUT3 100pF by IN3N
+    need most-load OUT4 100pF by IN4N
+    assumes "All amplifiers of a case have the error that `offset` says, up to what the document allows over its temperatures. The rest is typical at 25 C. `floor` and `headroom`: how far above the lower supply and below the upper one the inputs work; `least` and `most`: the supply from rail to rail."
+    assumes "An `absolute` of an input counts from ground here and from the lower supply in the document: it holds for the lowest VEE that `operating` has. The model tells an input that is too low for its own VEE."
+    assumes "The document gives no `absolute` of its outputs and inputs: here they go as low as the lowest VEE."
+    assumes "`operating` holds for each supply against ground: with VEE at ground VCC may have all of it, and the model looks at the sum."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    assumes "How far the output stays from the supplies is taken for a load on their middle; at which supply it was measured the document does not say: the highest, 5.5 V, is an estimate."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    model {
+        opamp amp1 IN1P IN1N OUT1 VCC VEE gain 100000 gbw 10MHz slew 6500000 vos offset ib 0.5pA ohms 37.3ohm low 9.81mV high 9.81mV amps 50mA iq 538uA
+        opamp amp2 IN2P IN2N OUT2 VCC VEE gain 100000 gbw 10MHz slew 6500000 vos offset ib 0.5pA ohms 37.3ohm low 9.81mV high 9.81mV amps 50mA iq 538uA
+        opamp amp3 IN3P IN3N OUT3 VCC VEE gain 100000 gbw 10MHz slew 6500000 vos offset ib 0.5pA ohms 37.3ohm low 9.81mV high 9.81mV amps 50mA iq 538uA
+        opamp amp4 IN4P IN4N OUT4 VCC VEE gain 100000 gbw 10MHz slew 6500000 vos offset ib 0.5pA ohms 37.3ohm low 9.81mV high 9.81mV amps 50mA iq 538uA
+    }
+    behavior "analog/op-amp/opamp.c" { symbol opamp_model; supply VCC on 855mV off 810mV }
+    rating { watts 1.1W; theta-ja 106.9C/W; theta-jb 63C/W; junction ..150C; ambient -40C..125C; esd-hbm 4000V }
+    source {
+        maker "Texas Instruments"; mpn "TLV9064IDR"; lcsc "C388176"
+        cpl 270deg guessed
+        price 0.4656USD; price 0.3623USD from 10; price 0.318USD from 30
+        price 0.2639USD from 100; price 0.2394USD from 500; price 0.2246USD from 1000
+        as-of "2026-10-18"; datasheet "https://www.ti.com/lit/ds/symlink/tlv9062.pdf"
+    }
+    footprint "SOIC-14" {
+        dual 14 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 3.81mm
+    }
+    body 3.9mm x 8.65mm x 1.75mm color "#202020"
+}

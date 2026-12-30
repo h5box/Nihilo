@@ -1,0 +1,31 @@
+package "1.0.0"
+brief "220 ohm at 100 MHz, 2000 mA, 0805; and 1 more"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Murata, JENF243A-0005AA-01.
+part Blm21pg {
+    class inductor
+    brief "BLM21PG, 220 ohm at 100 MHz, 2000 mA, 0805; and 1 more"
+    param impedance resistance
+    param amps current at-least 1mA
+    catalog "blm21pg.csv"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "Only what it does to direct current is here, its largest resistance: neither what it holds back nor how it rings with the capacitor behind it."
+    assumes "At 125 C it bears only 1250 mA."
+    assumes "At 125 C it bears only 1900 mA."
+    model {
+        resistor r A B ohms ohms
+    }
+    rating { amps amps; ambient -55C..125C }
+    source {
+        maker "Murata"; datasheet "https://docs.rs-online.com/4374/A700000007913291.pdf"
+    }
+    footprint "0805" {
+        dual 2 pitch 1mm span 1.8mm pad 0.6mm x 1.25mm rect
+        pin1 -1.7mm 0mm
+    }
+    body 2mm x 1.25mm x 1.05mm color "#404048"
+}

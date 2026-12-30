@@ -1,0 +1,1 @@
+volts* 0.15  # the reference inside the chip is good to 3.4 % (DS5319 table 12), and its regulator to 2 %

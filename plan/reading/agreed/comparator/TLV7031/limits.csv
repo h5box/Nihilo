@@ -15,5 +15,4 @@ all,theta-ja,,-,297.2C/W,6
 all,junction,,-,150C,6
 all,ambient,,-40C,125C,6
 all,esd-hbm,,-,2000V,6
-TLV7031DBVR,max,OUT,-,?,8
 TLV7041DBVR,max,OUT,-,3mA,8

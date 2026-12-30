@@ -1,0 +1,4 @@
+[device]
+name = "ts5a3159a-test"
+version = "0.1.0"
+hardware = "main.nhl"

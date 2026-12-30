@@ -1,0 +1,34 @@
+package "1.0.0"
+brief "2 lines, 24 V stand-off, clamps 3 A at 70 V, SOT23"
+
+// Written by tools/parts from the tables that were read from its datasheet: NXP Semiconductors, PESD1CAN_4, revision 04, 15
+// February 2008.
+part Pesd1can {
+    class diode
+    brief "PESD1CAN,215, 2 lines, 24 V stand-off, clamps 3 A at 70 V, SOT23"
+    pin 1 K1 passive
+    pin 2 K2 passive
+    pin 3 K passive
+    assumes "It begins at the highest breakdown voltage of the table, and goes through 70 V at 3 A."
+    assumes "The document has no forward voltage: 0.8 V at 10 mA are an estimate."
+    assumes "How steep it is forwards is an estimate; it goes through the voltage of the table."
+    model {
+        diode up1 m1 K1 is 8.7e-14A n 1.2 rs 1ohm cj 22pF bv 29.6V rbv 12.1ohm
+        diode down1 m1 K is 8.7e-14A n 1.2 rs 1ohm cj 22pF bv 29.6V rbv 12.1ohm
+        diode up2 m2 K2 is 8.7e-14A n 1.2 rs 1ohm cj 22pF bv 29.6V rbv 12.1ohm
+        diode down2 m2 K is 8.7e-14A n 1.2 rs 1ohm cj 22pF bv 29.6V rbv 12.1ohm
+    }
+    rating { peak-amps 3A; junction ..150C; ambient ..150C; esd-hbm 10kV; esd-contact 23kV; standoff 24V }
+    source {
+        maker "NXP Semiconductors"; mpn "PESD1CAN,215"; lcsc "C15771"
+        cpl 180deg guessed
+        price 0.0689USD; price 0.0555USD from 100; price 0.0486USD from 300
+        price 0.04USD from 3000; price 0.0381USD from 6000; price 0.0368USD from 9000
+        as-of "2026-10-15"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/f7e17f2784b44a479860aa1ec967b207.pdf"
+    }
+    footprint "SOT23" {
+        sot 3 pitch 0.95mm span 2mm pad 0.7mm x 0.6mm rect
+        pin1 -1.85mm 0.95mm
+    }
+    body 1.3mm x 2.9mm x 1.1mm color "#202020"
+}

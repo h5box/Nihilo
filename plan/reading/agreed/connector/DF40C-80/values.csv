@@ -1,0 +1,17 @@
+part,item,least,typical,most,condition,page
+all,contacts,-,80x,-,-,10
+all,rows,-,2x,-,-,3
+all,mount,-,surface,-,-,3
+all,facing,-,up,-,-,3
+all,first,-,-,-,-,-
+all,mates,-,DF40B-80DS-0.4V(51),-,-,4
+all,crimp,-,-,-,-,-
+all,wire,-,-,-,-,-
+all,ratings,-,-,-,-,-
+all,contact_ohms,-,-,90mohm,-,2
+all,withstand,-,100V,-,-,2
+all,cycles,-,30x,-,-,2
+all,torque,-,-,-,-,-
+all,strip,-,-,-,-,-
+all,edge,-,-,-,-,-
+all,mated_height,1.5mm,-,4.0mm,-,1

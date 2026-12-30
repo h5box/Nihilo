@@ -48,7 +48,8 @@ static const block_kind syscfg_kind = {.read = syscfg_read, .write = syscfg_writ
 /* ------------------------------------------------- what pins.c asks for */
 
 /* RM 8.4.1 to 8.4.4: the pins for debugging are set up after a reset, all others are inputs. */
-static void port_starts(port *port, int n) {
+static void port_starts(chip *c, int n) {
+    port *port = &c->port[n];
     if (n == 0) {
         port->moder = 0xa8000000;
         port->ospeedr = 0x0c000000;

@@ -1,0 +1,51 @@
+package "1.0.0"
+brief "Addressable RGB light of the first versions, which wants 3.5 V for a high level at 5 V"
+use passive
+
+// Worldsemi has changed this lamp several times under one name. The package `led/ws2812b` is the version V6, which takes 2.75 V for a
+// high level at 5 V. This is the one before V5: datasheets of May 2013 (5 pages) and "V1.0" of January 2016 (9 pages). Both want
+// 0.7 of the supply, so 3.5 V at 5 V: a controller at 3.3 V needs a level shifter, or it works on one table and not on the next.
+//
+// Its driver has pulses that suit every version, for whoever does not know which one he has.
+part Ws2812bV1 {
+    class led
+    brief "WS2812B of 2013 to 2016, 24 bit colour, one-wire chain, high from 0.7 of the supply"
+    param lights number 1
+    // The version of 2016, page 5: 0.4 us and 0.85 us, each 150 ns more or less.
+    param zero_least time 250ns
+    param zero_most time 550ns
+    param one_least time 700ns
+    param one_most time 1000ns
+    param low_least time 250ns
+    param pause time 50us
+    // Neither document has a current. 18.5 mA is the typical one in that of the WS2812 of 2012, page 3; 0.6 mA of a dark lamp stands in
+    // that of the version of 2019, page 4.
+    param colour current 18.5mA
+    param quiet current 0.6mA
+    pin 1 VDD power-in draws 56.1mA operating 4.5V..5.3V absolute ..5.3V
+    pin 2 DOUT output supply VDD drive 100ohm
+    pin 3 VSS ground
+    pin 4 DIN input supply VDD vih 0.7 vil 0.3 absolute -0.5V.. over-supply 0.5V capacitance 15pF leakage 1uA
+    port data PWM { out DIN }
+    need decoupling VDD 100nF within 5mm
+    rating { junction -25C..80C }
+    // From which voltage it works is an estimate: the table of what destroys it begins at 3.5 V.
+    behavior "lamp.c" { symbol ws2812_lamp; supply VDD on 3.5V off 3.2V }
+    driver "ws2812.c" "ws2812.h"
+    source {
+        // Whoever sells it now sells V5 or V6 under this number: ask which.
+        maker "Worldsemi"; mpn "WS2812B"; supplier "Adafruit"
+        cpl 0deg guessed
+        price 0.45USD // ten of them, product 1655 with the datasheet of 2013; none in stock
+        as-of "2026-12-28"; datasheet "https://cdn-shop.adafruit.com/datasheets/WS2812B.pdf"
+    }
+    footprint "WS2812B" {
+        pad 1 rect 1.5mm x 1mm at -2.45mm 1.65mm
+        pad 2 rect 1.5mm x 1mm at -2.45mm -1.65mm
+        pad 3 rect 1.5mm x 1mm at 2.45mm -1.65mm
+        pad 4 rect 1.5mm x 1mm at 2.45mm 1.65mm
+        pin1 -3.6mm 2.2mm
+    }
+    body 5mm x 5mm x 1.6mm color "#f2f2ee"
+    opening light 5mm x 5mm at 0mm 0mm 1.6mm
+}

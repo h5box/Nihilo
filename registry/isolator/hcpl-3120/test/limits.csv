@@ -1,0 +1,8 @@
+# Broadcom, AV02-0161EN, August 7, 2026
+part,what,pin,low,high,page
+Hcpl3120,max,A,,25mA,13
+Hcpl3120,absolute,VCC,,35V,13
+Hcpl3120,operating,VCC,15V,30V,13
+Hcpl3120,watts,,,295mW,13
+Hcpl3120,junction,,,125C,13
+Hcpl3120,ambient,,-40C,100C,13

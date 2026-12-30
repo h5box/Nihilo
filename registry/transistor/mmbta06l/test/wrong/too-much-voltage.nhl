@@ -1,0 +1,34 @@
+// S003
+// A tenth more than it holds, while it is off.
+use passive
+use transistor/mmbta06l
+use world/bench-supply
+
+device Wrong {
+    net V1 29.333V
+    net V2 58.667V
+    net V3 88V
+    net GND ground
+    q: Mmbta06l
+    q.C -- up: Res(1k) -- V3
+    q.B -- GND
+    q.E -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        s2: BenchSupply
+        s2.P -- V2
+        s2.N -- V1
+        s3: BenchSupply
+        s3.P -- V3
+        s3.N -- V2
+    }
+    board { test-points none }
+}
+
+scenario holds for 10ms {
+    set s1.volts 29.333V
+    set s2.volts 29.333V
+    set s3.volts 29.333V
+}

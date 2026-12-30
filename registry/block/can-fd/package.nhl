@@ -1,34 +1,40 @@
-package "2.0.0"
+package "3.0.0"
 // Draft: its own scenarios pass, but no device that uses it has ended a whole `nihilo fab` with 0.
 brief "Draft. CAN FD up to 5 Mbit/s for a 3.3 V controller: a node, and one with the resistors for the end of the bus"
 use passive
-use comms/can
+use comms/tcan1051-q1
 
-// NXP TJA1051 rev. 8, tables 3 to 8: its wires bear 58 V to ground either way for good, 27 V between them, and sparks of
+// TI TCAN1051GV-Q1, SLLSET0D, pages 6 and 7: its wires bear 58 V to ground either way for good, 58 V between them, and sparks of
 // 8 kV after IEC 61000-4-2, without a clamp. A clamp of 24 V would end when a wire touches a full battery of 29.4 V.
-// That battery is a little too much for the 27 V, too: the middle of the 120 ohm keeps the other wire at ground for some microseconds.
+// What it bears between the wires counts then as well: the middle of the 120 ohm keeps the other wire at ground for some microseconds.
+// The usual chips, TJA1051T/3 among them, bear 27 V there.
 module CanFd {
-    brief "One node of a bus of two wires and ground. Exactly two nodes of the bus are CanFdEnd, the ones at its ends; the bus is led through each node, stubs below 0.3 m at 1 Mbit/s and shorter for faster data. Above 1 Mbit/s of data the controller needs its transmitter delay compensation: what it sends comes back up to 250 ns later. The wires bear 58 V to ground, 27 V between them, and 8 kV of sparks. Takes 70 mA of v5 during a dominant bit, 110 mA with the bus shorted"
+    brief "One node of a bus of two wires and ground. Exactly two nodes of the bus are CanFdEnd, the ones at its ends; the bus is led through each node, stubs below 0.3 m at 1 Mbit/s and shorter for faster data. Above 1 Mbit/s of data the controller needs its transmitter delay compensation: what it sends comes back up to 250 ns later. The wires bear 58 V to ground and between them, and 8 kV of sparks. Takes 70 mA of v5 during a dominant bit, 110 mA with the bus shorted"
     port v5 5V amps 70mA
     port v3v3 3.3V
     port gnd ground
-    port can can { tx phy.TXD; rx phy.RXD }
+    port can can { tx r_tx.A; rx phy.RXD }
     port bus canbus { h phy.CANH; l phy.CANL }
     // High: only listens, and does not even acknowledge. Low or open: talks.
     port silent
 
     // The compiler puts 100 nF at both of its supplies.
-    phy: Tja1051t3
+    phy: Tcan1051gvQ1
     phy.VCC -- v5
     phy.VIO -- v3v3
     phy.GND -- gnd
     phy.S -- silent
+    // TXD bears 0.3 V more than v3v3: a controller that still talks while v3v3 is gone gives it 2.7 mA through this, not 50. With the
+    // 5 pF of TXD it costs 5 ns of a bit of 200 ns.
+    r_tx: Res(1k)
+    r_tx.B -- phy.TXD
     // The chip pulls S down with some microamperes only.
     silent -- r_talk: Res(10k) -- gnd
     // Feeds the bits while the regulator catches up: 65 mA more for 5 us, five bits of 1 Mbit/s, are 0.05 V of it.
     v5 -- hold: Cap(10uF, volts: 16V) -- gnd
 
     layout {
+        place r_tx near phy.TXD within 10mm
         place r_talk near phy.S within 10mm
         place hold near phy.VCC within 10mm
     }
@@ -39,11 +45,11 @@ module CanFd {
 // 4.7 to 47 nF). At 60 ohm in all the largest level of a driver, 3 V, makes 38 mW in each. While one wire touches 24 V
 // and somebody talks they take 0.15 W each.
 module CanFdEnd {
-    brief "The node at one end of the bus, with its 120 ohm; a bus has exactly two. As CanFd. One wire may touch 24 V; 24 V between the two wires burn the resistors, not the chip"
+    brief "The node at one end of the bus, with its 120 ohm; a bus has exactly two. As CanFd. One wire may touch a battery of 24 V, full with 29.4 V; 24 V between the two wires burn the resistors, not the chip"
     port v5 5V amps 70mA
     port v3v3 3.3V
     port gnd ground
-    port can can { tx node.phy.TXD; rx node.phy.RXD }
+    port can can { tx node.r_tx.A; rx node.phy.RXD }
     port bus canbus { h node.phy.CANH; l node.phy.CANL }
     port silent
 

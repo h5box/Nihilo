@@ -1,0 +1,61 @@
+package "1.0.0"
+brief "Slide switch, two contacts that change over, JS-DPDT-THT; and 1 more"
+
+use model/changeover
+use model/contact
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: C&K, 01/14/26.
+part Js202011 {
+    class switch
+    brief "JS202011, slide switch, two contacts that change over, JS-DPDT-THT; and 1 more"
+    param presses number
+    catalog "js202011.csv"
+    pin 1 ONE_A passive
+    pin 2 COM_A passive
+    pin 3 THREE_A passive
+    pin 4 ONE_B passive
+    pin 5 COM_B passive
+    pin 6 THREE_B passive
+    stimulus position 0 0..1 bench 0..0 "0: the lever joins COM with THREE, 1: with ONE" hand "Slide the lever of the switch until COM is joined with THREE if this is 0, with ONE if it is 1: {}." "把拨动开关拨到这一边（0 是 COM 接 THREE，1 是 COM 接 ONE）：{}。"
+    stimulus travel 5ms 0ms..100ms bench 5ms..5ms "time in which neither contact is closed"
+    stimulus bounce 10ms 0ms..20ms bench 0ms..20ms "longest time a contact bounces"
+    assumes "The document says nothing of bouncing: 10 ms are the limit of Panasonic's EVQ5PN05K, a button for as little current."
+    assumes "The document gives no time in which it moves: 5 ms are an estimate, and so is that it opens one contact before it closes the other."
+    assumes "That half a millimetre of air is around the way of its lever is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: closes (page 3), height (page 3), lever along (page 3), lever across (page 3), leads down (page 3)."
+    model {
+        switch one COM_A ONE_A ron 70mohm roff 100Mohm
+        switch three COM_A THREE_A ron 70mohm roff 100Mohm closed 1
+        switch one_b COM_B ONE_B ron 70mohm roff 100Mohm
+        switch three_b COM_B THREE_B ron 70mohm roff 100Mohm closed 1
+    }
+    behavior "model/changeover/changeover.c" { symbol changeover_model }
+    rating { volts 6V; amps 0.3A; ambient -40C..85C }
+    source {
+        maker "C&K"; datasheet "https://www.tme.eu/Document/8b4b109a9e790cdaf4935de6c10f43ad/JS-Series-Datasheet.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    footprint "JS-DPDT-THT" {
+        pad 1 tht rect 1.6mm x 1.6mm at -2.5mm -1.65mm drill 1mm
+        pad 2 tht oval 1.6mm x 1.6mm at 0mm -1.65mm drill 1mm
+        pad 3 tht oval 1.6mm x 1.6mm at 2.5mm -1.65mm drill 1mm
+        pad 4 tht oval 1.6mm x 1.6mm at -2.5mm 1.65mm drill 1mm
+        pad 5 tht oval 1.6mm x 1.6mm at 0mm 1.65mm drill 1mm
+        pad 6 tht oval 1.6mm x 1.6mm at 2.5mm 1.65mm drill 1mm
+        pin1 -4mm -1.65mm
+        body 9mm x 3.6mm x 5.5mm leads 3mm color "#b8bcc0"
+    }
+    footprint "JS-DPDT-SMD" {
+        pad 1 rect 1.2mm x 2.5mm at -2.5mm -2.75mm
+        pad 2 rect 1.2mm x 2.5mm at 0mm -2.75mm
+        pad 3 rect 1.2mm x 2.5mm at 2.5mm -2.75mm
+        pad 4 rect 1.2mm x 2.5mm at -2.5mm 2.75mm
+        pad 5 rect 1.2mm x 2.5mm at 0mm 2.75mm
+        pad 6 rect 1.2mm x 2.5mm at 2.5mm 2.75mm
+        pin1 -3.8mm -2.75mm
+        body 9mm x 3.6mm x 5.5mm color "#b8bcc0"
+    }
+    body 9mm x 3.6mm x 5.5mm leads 3mm color "#b8bcc0"
+    opening plug 4.5mm x 2.5mm at 0mm 0mm 5.5mm
+}

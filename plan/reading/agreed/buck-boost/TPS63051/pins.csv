@@ -1,0 +1,13 @@
+part,pad,name,kind
+all,1,L1,analog
+all,2,GND,ground
+all,3,L2,analog
+all,4,VOUT,power-out
+all,5,FB,analog
+all,6,PFM/PWM,input
+all,7,SS,analog
+all,8,PG,open-drain
+all,9,GND,ground
+all,10,ILIM0,input
+all,11,EN,input
+all,12,VIN,power-in

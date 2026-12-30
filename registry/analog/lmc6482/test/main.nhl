@@ -1,0 +1,96 @@
+// Followers at rest and after a step, and an amplifier that a load pulls away from the supplies.
+use passive
+use world/bench-supply
+use analog/lmc6482
+
+device Test {
+    net GND ground
+    net V11 5V
+    net IN11
+    u11: Lmc6482
+    u11.VCC -- V11
+    u11.VEE -- GND
+    u11.INAP -- IN11
+    u11.OUTA -- u11.INAN -- O11_1
+    net O11_1
+    O11_1 -- t11_1: TestPoint
+    u11.INBP -- IN11
+    u11.OUTB -- u11.INBN -- O11_2
+    net O11_2
+    O11_2 -- t11_2: TestPoint
+    net M11
+    net D11
+    net P11
+    p11: Lmc6482
+    net W11 5V
+    p11.VCC -- W11
+    p11.VEE -- GND
+    p11.INAP -- D11
+    p11.INAN -- IN11
+    p11.OUTA -- P11 -- w11: Res(560ohm) -- M11
+    p11.INBP -- IN11
+    p11.OUTB -- p11.INBN
+    net A11 2.5V
+    net B11 -2.5V
+    net L11
+    n11: Lmc6482
+    n11.VCC -- A11
+    n11.VEE -- B11
+    n11.INAP -- L11
+    n11.OUTA -- n11.INAN -- N11_1
+    net N11_1
+    N11_1 -- y11_1: TestPoint
+    n11.INBP -- L11
+    n11.OUTB -- n11.INBN -- N11_2
+    net N11_2
+    N11_2 -- y11_2: TestPoint
+    harness {
+        s11: BenchSupply
+        s11.P -- V11
+        s11.N -- GND
+        i11: BenchSupply
+        i11.P -- IN11
+        i11.N -- GND
+        a11: BenchSupply
+        a11.P -- A11
+        a11.N -- GND
+        b11: NegativeSupply
+        b11.N -- B11
+        b11.P -- GND
+        l11: NegativeSupply
+        l11.N -- L11
+        l11.P -- GND
+        q11: BenchSupply
+        q11.P -- W11
+        q11.N -- GND
+        m11: BenchSupply
+        m11.P -- M11
+        m11.N -- GND
+        d11: BenchSupply
+        d11.P -- D11
+        d11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario follows for 13ms {
+    set s11.volts 5V
+    set i11.volts 2.5V
+    expect volts O11_1 2.497V..2.503V from 5ms to 9ms
+    expect volts O11_2 2.497V..2.503V from 5ms to 9ms
+    expect current s11 880uA..1.12mA from 5ms to 9ms
+    set a11.volts 2.5V
+    set b11.volts -2.5V
+    set l11.volts -1.25V
+    expect volts N11_1 -1.253V..-1.247V from 5ms
+    expect volts N11_2 -1.253V..-1.247V from 5ms
+    set q11.volts 5V
+    set m11.volts 2.5V
+    set d11.volts 2.6V
+    at 6ms set d11.volts 2.4V
+    expect volts P11 4.6493V..4.9451V from 4ms to 6ms
+    expect volts P11 55.367mV..299.9mV from 9ms to 12ms
+    at 10ms set i11.volts 3.5V
+    expect volts O11_1 2.78V..3.02V from 10000.30154us to 10000.31385us
+    expect volts O11_1 3.496V..3.503V from 10.5053ms
+}

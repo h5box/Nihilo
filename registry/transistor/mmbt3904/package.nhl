@@ -1,0 +1,33 @@
+package "1.0.0"
+brief "NPN, 40 V, 200 mA, hFE 100 to 300, SOT-23"
+
+// Written by tools/parts from the tables that were read from its datasheet: JSCJ, a document without number or date.
+part Mmbt3904 {
+    class transistor
+    brief "MMBT3904, NPN, 40 V, 200 mA, hFE 100 to 300, SOT-23"
+    pin 1 B passive required
+    pin 2 E passive required
+    pin 3 C passive required
+    stimulus gain 173 100..300 bench 100..300 "collector over base current of this piece, below the currents at which it drops"
+    assumes "The capacitance at its base is what its transition frequency comes to."
+    assumes "The document has no typical voltage of its base: nine tenths of the highest is an estimate."
+    assumes "The typical gain is an estimate: the geometric middle of its ends."
+    assumes "The document has no capacitance from the collector to the base: 6 pF is an estimate."
+    assumes "That the current grows with the voltage as if by 100 V (`vaf`), and the gain backwards, are estimates."
+    model {
+        npn q1 c1 B E is 2.16e-16A bf gain br 2 vaf 100V cbe 199pF cbc 6pF
+        resistor rc1 C c1 ohms 4.96ohm
+        diode crowd1 B E is 2.92e-40A n 0.4
+        diode breaks1 B c1 is 1e-20A bv 60V
+    }
+    rating { watts 200mW; volts 40V; amps 200mA; base 6V; theta-ja 625C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "JSCJ"; mpn "MMBT3904"
+        datasheet "https://www.jscj-elec.com/gallery/file/MMBT3904%20SOT-23V2.pdf"
+    }
+    footprint "SOT-23" {
+        sot 3 pitch 0.95mm span 2.02mm pad 0.8mm x 0.6mm rect
+        pin1 -1.91mm 0.95mm
+    }
+    body 1.3mm x 2.9mm x 1.15mm color "#202020"
+}

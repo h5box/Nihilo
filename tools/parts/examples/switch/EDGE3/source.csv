@@ -1,0 +1,5 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Example Works,-,-,-,-,1
+all,document,X-61,-,-,-,-,1
+all,address,https://example.com/edge3.pdf,-,-,-,-,-
+all,number,EDGE3-T,ED-3,-20C..70C,-,-,1

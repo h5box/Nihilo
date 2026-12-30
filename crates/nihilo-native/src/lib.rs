@@ -31,10 +31,11 @@ pub mod thumb;
 pub mod who;
 
 pub use body::{Motion, Moves, Track};
-pub use build::{Image, build, build_with};
+pub use build::{Image, build, build_with, text_of_models};
 pub use circuit::final_word;
 pub use firmware::{Firmware, board_header, build_firmware, firmware_files, headers, name_places};
 pub use host::Host;
+pub use joints::{judge as judge_motion, stance};
 pub use judge::{Overload, broken_promises, findings, from_the_start, junction_watts, overloads};
 pub use machine::{Played, Stand, Whole};
 pub use mad::{Does, Mad, MadChip};
@@ -50,4 +51,7 @@ pub const HEADERS: &[(&str, &str)] = &[
     ("nh_flash.h", include_str!("../rt/nh_flash.h")),
     ("nh_cortex.h", include_str!("../rt/nh_cortex.h")),
     ("nh_circuit.h", include_str!("../rt/nh_circuit.h")),
+    // A model of a joint takes it in as it is.
+    ("nh_watched.h", include_str!("../rt/nh_watched.h")),
+    ("nh_watched.c", include_str!("../rt/nh_watched.c")),
 ];

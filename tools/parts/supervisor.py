@@ -35,6 +35,9 @@ def build(sheet, row):
         if sense not in of["analog"]:
             raise Missing("a model for a chip that watches a pin of another name than SENSE")
         of["analog"].remove(sense)
+    if p.lines("watchdog_time") and not p.lines("threshold"):
+        import watchdog
+        return watchdog.build(p, pins)
     if p.lines("watchdog_time"):
         raise Missing("a model for its watchdog")
     if len(of["power-in"]) != 1 or not of["ground"] or len(outs) != 1 or outs[0].upper() not in OUTPUTS or any(name.upper() not in BUTTONS for name in of["input"]):

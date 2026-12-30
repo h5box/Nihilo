@@ -1,0 +1,20 @@
+// C004
+// 6 V at most, and gets a tenth more.
+use passive
+use world/bench-supply
+use sensor/als-pt19
+
+device Wrong {
+    net GND ground
+    net VCC 6.6V
+    net OUT
+    a: AlsPt19
+    a.C -- VCC
+    a.E -- OUT -- r: Res(7.5kohm) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- VCC
+        s.N -- GND
+    }
+    board { test-points none }
+}

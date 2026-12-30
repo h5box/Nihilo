@@ -1,0 +1,17 @@
+# Texas Instruments, SBOS469H, revision H, October 2023
+part,what,pin,low,high,page
+Ina199,absolute,REF,-0.3V,,4
+Ina199,over-supply,REF,,0.3V,4
+Ina199,absolute,VP,,26V,4
+Ina199,operating,VP,2.7V,26V,6
+Ina199,absolute,INP,-0.3V,26V,4
+Ina199,operating,INP,-300mV,26V,6
+Ina199,absolute,INN,-0.3V,26V,4
+Ina199,operating,INN,-300mV,26V,6
+Ina199,absolute,OUT,-0.3V,,4
+Ina199,over-supply,OUT,,0.3V,4
+Ina199,theta-ja,,,227.3C/W,5
+Ina199,junction,,,150C,4
+Ina199,ambient,,-40C,125C,5
+Ina199,esd-hbm,,,2000V,4
+Ina199,watts,,,,-

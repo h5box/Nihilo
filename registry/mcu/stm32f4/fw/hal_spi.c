@@ -43,7 +43,7 @@ int hal_spi_init(hal_spi bus, uint32_t hertz, int mode) {
     /* After the port, so that the clock is at rest when the pins begin to drive */
     pin_signal(bus.sck, PUSH_PULL, NO_PULL);
     pin_signal(bus.mosi, PUSH_PULL, NO_PULL);
-    pin_signal(bus.miso, PUSH_PULL, PULL_DOWN); /* nobody drives it while no part is selected */
+    pin_signal(bus.miso, LISTENS, PULL_DOWN); /* nobody drives it while no part is selected */
     return HAL_OK;
 }
 

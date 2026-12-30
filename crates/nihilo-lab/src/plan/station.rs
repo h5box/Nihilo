@@ -50,6 +50,9 @@ pub const ADAPTER_OHMS: f64 = 50.0;
 /// Seconds in which the supply must reach its voltage. With the current limited,
 /// this is also how long a board with a short is fed.
 pub const RISE: f64 = 0.1;
+/// Seconds after that in which a chip must have its supply before it is written, an estimate: a supervisor may keep it back,
+/// that of TPS3823 for 0.12 s to 0.3 s, and nobody starts the tool before he has seen it come up.
+pub const CHIP: f64 = 1.0;
 /// Setting of a bench supply and drop in its leads, as a share of the voltage.
 pub const SUPPLY_ERROR: f64 = 0.02;
 /// Seconds over which volts and amperes are averaged, as a hand-held meter does.

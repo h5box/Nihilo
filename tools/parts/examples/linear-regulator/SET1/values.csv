@@ -1,0 +1,16 @@
+part,item,least,typical,most,condition,page
+all,output_tolerance,-2%,-,2%,-,2
+all,reference_voltage,-,1.2V,-,-,2
+all,adjust_current,-,10nA,50nA,-,2
+all,adjust_range,1.2V,-,12V,-,2
+all,dropout,-,300mV,500mV,iout=300mA,2
+all,current_limit,-,450mA,-,-,2
+all,quiescent_current,-,50uA,80uA,iout=0mA,2
+all,shutdown_current,-,1uA,2uA,-,2
+all,load_regulation,-,0.2%,-,iout=1mA..300mA,2
+all,input_capacitor,1uF,-,-,-,1
+all,output_capacitor,2.2uF,-,-,-,1
+all,discharge_ohms,-,200ohm,-,-,2
+all,enable_high,1.4V,-,-,-,2
+all,enable_low,-,-,0.4V,-,2
+all,enable_active,-,high,-,-,1

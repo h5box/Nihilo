@@ -1,0 +1,39 @@
+package "1.0.0"
+brief "3.0 V, 150 mA, SOT-23-5"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SBVS133A, revision A,
+// NOVEMBER 2014.
+part Tps783 {
+    class regulator
+    brief "TPS78330DDCR, 3.0 V, 150 mA, SOT-23-5"
+    pin 1 IN power-in operating 2.2V..5.5V absolute -0.3V..6.0V
+    pin 2 4 GND ground
+    pin 3 EN input vih 1.2V vil 400mV absolute -0.3V.. over-supply 0.3V required
+    pin 5 OUT power-out operating 2.91V..3.09V absolute -0.3V.. supply IN over-supply 0.3V
+    need decoupling IN 1.0uF within 4mm
+    need decoupling OUT 2.2uF within 4mm esr 0ohm..1.0ohm
+    assumes "Left out: that it takes 8 uA itself at full load."
+    assumes "Left out: that it switches off at 160 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "From output to input when the input collapses first: the diode of the pass transistor, whose resistance is an estimate."
+    model {
+        ldo reg IN OUT GND EN volts 3V dropout_ohms 867mohm limit 230mA iq 402nA en_volts 800mV out_ohms 200mohm line 0.015 soft_start 500us
+        diode back OUT IN is 1e-12A rs 610mohm
+        load self IN GND amps 18nA volts_min 1V
+    }
+    rating { watts 0.41W; amps 150mA; theta-ja 193.0C/W; theta-jb 34.3C/W; junction -40C..105C; ambient -40C..105C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS78330DDCR"; lcsc "C118221"
+        cpl 180deg guessed
+        price 0.6245USD; price 0.5016USD from 10; price 0.4492USD from 30
+        price 0.3836USD from 100; price 0.3344USD from 500; price 0.3164USD from 1000
+        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/tps783.pdf"
+    }
+    footprint "SOT-23-5" {
+        sot 5 pitch 0.95mm span 2.7mm pad 1.1mm x 0.6mm rect
+        pin1 -2.4mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.1mm color "#202020"
+}

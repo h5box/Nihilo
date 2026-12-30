@@ -1,0 +1,1144 @@
+// The board in the handle of the blower: it charges three cells from USB-C, protects them, switches them through to the motor board,
+// and has the button and the five lights. README.md says what it does, what was tried and what nobody has measured.
+//
+// Two grounds that are 2 mohm apart. BM is the minus of the cells, where the battery monitor stands; GND is the other side of the
+// shunt, and all that takes or brings current stands there: so the monitor counts every ampere, of the motor and of the charger.
+
+use passive
+use mcu/ch32v003
+use battery/bq76920
+use battery/cells
+use battery/ip2326
+use power/lm74502
+use power/ht75xx
+use transistor/mosfet
+use passive/shunt
+use inductor/fxl0630
+use diode/tvs
+use diode/series-pair
+use diode/1n4148w
+use diode/b5819w
+use connector/usb-c
+use led/indicator
+use switch/ts1187a
+use world/usb-host, world/adapter
+use my/holes, my/switch, my/leads, my/pack-ntc, my/drive, my/eye
+
+device BlowerGrip {
+    brief "Handle of a hand blower: charger, protection and switch of its three cells, a button and five lights"
+
+    net GND ground amps 12A                   // between the minus of the motor board and the shunt
+    net BM amps 12A volts 1V                  // minus of the cells, up to 0.5 V below GND during a short circuit
+    net BP 12.5V amps 12A                     // plus of the cells: 9.0 V empty, and 12.5 V is where the charger ends
+    net MID 12.5V amps 12A                    // between the two transistors of the switch
+    net OUT 12.5V amps 12A                    // to the motor board
+    net SAFE 12.4V                            // plus of the cells, but never minus: what charges them, and all that lives while the blower is off. It lies behind
+                                              // `qsafe`, a little below BP: with one number for both `nihilo fab` sent the 12 A of the motor through that small one
+    net CALM 12.5V                            // the same behind 22 ohm, without the peak when the wires of the pack are soldered
+    net V33 3.3V
+
+    // ---------------------------------------------------------------- the cells and their wires
+
+    c1: Inr18650P30b
+    c2: Inr18650P30b
+    c3: Inr18650P30b
+    net C1M amps 12A volts 13V
+    net C1P amps 12A volts 13V
+    net C2P amps 12A volts 13V
+    net C3P amps 12A volts 13V
+    c1.MINUS -- C1M
+    c1.PLUS -- C1P
+    c2.MINUS -- C1P
+    c2.PLUS -- C2P
+    c3.MINUS -- C2P
+    c3.PLUS -- C3P
+    warm: PackNtc
+
+    power: PowerWires
+    pack: PackWires
+    power.BATP -- BP
+    power.BATM -- BM
+    pack.NTC1 -- warm.A
+    pack.NTC2 -- warm.B
+    pack.NTC2 -- BM
+
+    // ---------------------------------------------------------------- the switch
+
+    // In the plus wire, so both boards keep one ground and CMD and TELL one level. Back to back: the first one stops the cells, the second one a pack
+    // with its wires exchanged.
+    // Their package brings a strip of copper beside the sources, so that no track finds a way between the two (my/switch).
+    qa: Bsc014n04lsFacing
+    qb: Bsc014n04lsFacing
+    qa.D -- BP
+    qa.S -- MID
+    qb.S -- MID
+    qb.D -- OUT
+    gate: Lm74502
+    gate.VS -- BP
+    gate.GND -- GND
+    gate.SRC -- MID
+    gate.OV -- GND
+    net PUMP
+    gate.VCAP -- PUMP
+    PUMP -- cpump: Cap(100nF, volts: 50V) { near gate.VCAP within 5mm } -- BP
+    BP -- cvs: Cap(100nF, volts: 50V) { near gate.VS within 6mm } -- GND
+    // The capacitor stands between gate and source, so the gates follow when plus and minus are soldered into each other's hole: one to ground would hold them up,
+    // and both would close for a moment. 60 uA into 57 nF: the 132 uF of the motor board fill within 0.3 ms, with 8 A at the end of it.
+    // The 680 ohm let 180 A of a short circuit end within 10 us and not in one: with 0.3 uH of wires that is 5 V too much instead of 50.
+    net GATES
+    gate.GATE -- rgate: Res(680) -- GATES
+    GATES -- cgate: Cap(47nF, volts: 50V) -- MID
+    qa.G -- GATES
+    qb.G -- GATES
+    // The monitor opens it by itself: too much current, a short circuit, an empty cell. Its DSG hangs in the air while it sleeps.
+    net LET
+    gate.EN_UVLO -- LET -- rlet: Res(100k) -- GND
+    // When a short circuit pulls BP below 2.8 V, the driver lets go before the monitor has counted its 70 us, and 1.4 ms later it would close again: slowly, into
+    // the short circuit, 65 A and 100 mJ in one transistor. So LET hangs at OUT: without 1 V there nothing closes, and only the controller lifts it that far.
+    LET -- dlet: Diode4148 -- OUT
+
+    power.MOTP -- OUT
+    power.MOTM -- GND
+    // Closing into a short circuit is the worst that can happen to the two: 12 V and up to 50 A in one of them until the monitor opens, which takes 0.4 ms. So the
+    // controller lifts OUT with 5 mA first: a sound motor board has 1.5 V after 50 ms, a broken one never has.
+    mcu.out(try) -- rtry: Res(470) -- dtry: Diode4148 -- OUT
+    // Where the current of the wires goes when the switch opens, and what a motor may give back.
+    OUT -- tvs: Tvs(mpn: "SMBJ16A") -- GND
+
+    // ---------------------------------------------------------------- the monitor
+
+    shunt: Shunt2m
+    shunt.A -- BM
+    shunt.B -- GND
+    mon: Bq76920
+    mon.VSS -- BM
+    mon.DSG -- rdsg: Res(100k) -- LET
+    net VBAT 12.5V
+    SAFE -- rbat: Res(100) -- VBAT -- mon.BAT
+    VBAT -- cbat: Cap(4.7uF, volts: 25V) { near mon.BAT within 10mm } -- BM
+    SAFE -- rcalm: Res(22) -- CALM
+    mon.REGSRC -- CALM
+    CALM -- creg: Cap(1uF, volts: 50V) { near mon.REGSRC within 10mm } -- BM
+    net V25 2.5V
+    mon.REGOUT -- V25 -- cv25: Cap(4.7uF, volts: 25V) { near mon.REGOUT within 10mm } -- BM
+    net CAP1
+    mon.CAP1 -- CAP1 -- ccap: Cap(1uF, volts: 50V) { near mon.CAP1 within 5mm } -- BM
+    mon.ALERT -- ralert: Res(1M) -- BM
+    net SRP
+    net SRN
+    BM -- rsp: Res(100) -- SRP -- mon.SRP
+    GND -- rsn: Res(100) -- SRN -- mon.SRN
+    SRP -- csr: Cap(100nF, volts: 50V) -- SRN
+    sense rsp.A at shunt.A
+    sense rsn.A at shunt.B
+
+    // A p-channel transistor in each wire of the pack, the gates at minus: exchanged wires close none of them. One of 10 kohm is enough
+    // for all: when a gate breaks through to its source, all of them open.
+    net LOW
+    LOW -- rlow: Res(10k) -- GND
+    qsafe: Ao3407a
+    qsafe.D -- BP
+    qsafe.S -- SAFE
+    qsafe.G -- LOW
+    net T2 volts 13V
+    net T1 volts 13V
+    net VC2
+    net VC1
+    net VC5
+    q2: Ao3407a
+    pack.TAP2 -- T2
+    q2.D -- T2
+    q2.G -- LOW
+    q2.S -- rc2: Res(1k) -- VC2
+    q1: Ao3407a
+    pack.TAP1 -- T1
+    q1.D -- T1
+    q1.G -- LOW
+    q1.S -- rc1: Res(1k) -- VC1
+    SAFE -- rc5: Res(1k) -- VC5
+    net VC0
+    BM -- rc0: Res(1k) -- VC0 -- mon.VC0
+    mon.VC1 -- VC1
+    mon.VC2 -- VC2
+    mon.VC3 -- VC2
+    mon.VC4 -- VC2
+    mon.VC5 -- VC5
+    VC0 -- cc0: Cap(100nF, volts: 50V) -- BM
+    VC1 -- cc1: Cap(100nF, volts: 50V) -- VC0
+    VC2 -- cc2: Cap(100nF, volts: 50V) -- VC1
+    VC5 -- cc5: Cap(100nF, volts: 50V) -- VC2
+    // The two thin wires exchanged, a cell welded the wrong way round, or no plus wire yet: an input would fall below the one beside it, and it bears 0.3 V of that.
+    // 1 kohm in each wire and two pairs beside each other leave a milliampere for a diode, and 0.29 V. The price of the 1 kohm: it evens the cells with 2 mA.
+    order: SeriesPair("BAT54S")
+    order.A -- VC1
+    order.AK -- VC2
+    order.K -- VC5
+    order2: SeriesPair("BAT54S")
+    order2.A -- VC1
+    order2.AK -- VC2
+    order2.K -- VC5
+
+    // ---------------------------------------------------------------- the charger
+
+    net VBUS 5V amps 2.5A
+    net VIN 5V
+    usb: UsbC5V
+    usb.VBUS -- VBUS
+    usb.GND -- GND
+    usb.SHELL -- GND
+    usb.CC1 -- r51a: Res(5.1k) -- GND
+    usb.CC2 -- r51b: Res(5.1k) -- GND
+
+    chg: Ip2326
+    net LX amps 2.5A
+    net VSYS 12.5V amps 1A
+    net VOUT 12.5V amps 1A
+    VBUS -- cin: Cap(2.2uF, volts: 16V) { near coil.A within 3mm } -- GND
+    VBUS -- coil: PowerInductor(2.2uH) -- LX -- chg.LX
+    // Pulling the plug while it charges lets the coil swing: LX went to -0.58 V, and the sheet of the charger allows -0.3 V, for no time beyond.
+    dlx: B5819w
+    dlx.K -- LX
+    dlx.A -- GND
+    VBUS -- rvin: Res(1) -- VIN -- chg.VIN           // the maker shows 0.5 ohm against noise
+    VIN -- cvin: Cap(10uF, volts: 25V) { near chg.VIN within 3mm } -- GND
+    chg.BST -- cbst: Cap(100nF, volts: 50V) { near chg.BST within 3mm } -- LX
+    chg.VSYS -- VSYS
+    VSYS -- cs1: Cap(22uF, volts: 25V) { near chg.VSYS within 3mm } -- GND
+    VSYS -- cs2: Cap(22uF, volts: 25V) -- GND
+    chg.VOUT -- VOUT
+    VOUT -- co1: Cap(10uF, volts: 25V) { near chg.VOUT within 3mm } -- GND
+    VOUT -- co2: Cap(10uF, volts: 25V) -- GND
+    chg.PGND -- GND
+    chg.GND -- GND
+    chg.VBAT_GND -- GND
+    chg.CON_SEL -- rcon: Res(1k) -- GND              // three cells
+    chg.VSET -- rvset: Res(120k) -- GND              // 12.5 V: 0.1 V below full, for cells that live longer
+    chg.NTC -- rwarm: Res(51k) -- GND                // the thermistor of the cells hangs at the monitor
+    // 90 kV over the ohms: 0.09 A for a port of 0.5 A, 0.39 A for one of 1.5 A, 0.69 A for one of 3 A. More would warm the cells. A port of 0.5 A bears 0.17 A, but what
+    // leaks at the two pins of the controller, 1 uA by its data sheet, adds as much as 1 Mohm: with 660 kohm it drew too much and the port switched off.
+    net ISET
+    chg.ISET -- ISET
+    ISET -- ri1: Res(1M) -- GND
+    // It takes less when VIN sinks to 4.25 V. At the 4.65 V of an open pin the drop along an ordinary cable, 0.2 ohm, held it to 0.53 A at a port of 3 A.
+    chg.VIN_UVSET -- rweak: Res(1k) -- GND
+    // The monitor lets it charge: no cell above 4.25 V, whatever the program does.
+    net MAY volts 13V
+    net ALLOW
+    mon.CHG -- MAY -- rch1: Res(100k) -- ALLOW -- rch2: Res(47k) -- GND
+    chg.EN -- ALLOW
+    // Without this one the pack would charge 20 uF at VOUT through 0.3 uH of wires in the moment when somebody solders them, and swing up to 26 V;
+    // the charger bears 20. It closes only when the monitor lets it charge.
+    qchg: Ao3407a
+    qchg.D -- VOUT
+    qchg.S -- SAFE
+    net SHUT
+    qchg.G -- SHUT
+    SHUT -- rshut: Res(100k) -- SAFE
+    qlet: M2n7002
+    SHUT -- ropen: Res(100k) -- qlet.D
+    qlet.G -- MAY        // not ALLOW, which the charger pulls halfway down when the plug is out
+    qlet.S -- GND
+
+    // ---------------------------------------------------------------- the program
+
+    ldo: Ht7533
+    ldo.VIN -- CALM
+    ldo.GND -- GND
+    ldo.VOUT -- V33
+    CALM -- cl1: Cap(10uF, volts: 25V) { near ldo.VIN within 6mm } -- GND
+    V33 -- cl2: Cap(10uF, volts: 25V) { near ldo.VOUT within 6mm } -- GND
+    mcu: Ch32v003
+    mcu.VDD -- V33
+    mcu.VSS -- GND
+    V33 -- cm1: Cap(100nF, volts: 50V) { near mcu.VDD within 3mm } -- GND
+    mcu.PD7 -- cm2: Cap(100nF, volts: 50V) { near mcu.PD7 within 8mm } -- GND
+
+    mcu.i2c(bus) -- mon.i2c
+    mon.SDA -- rsda: Res(10k) -- V25
+    mon.SCL -- rscl: Res(10k) -- V25
+    mcu.out(boot) -- rboot: Res(1k) -- pack.NTC1
+    pack.NTC1 -- mon.TS1
+
+    mcu.in(key) -- sw: Button -- GND
+    VBUS -- rp1: Res(6.8k) -- mcu.in(plugged) -- rp2: Res(10k) -- GND
+    net OFFER
+    usb.CC1 -- rcc1: Res(100k) -- OFFER -- mcu.adc(offer)
+    usb.CC2 -- rcc2: Res(100k) -- OFFER -- ccc: Cap(100nF, volts: 50V) -- GND
+    mcu.out(more) -- ri3: Res(300k) -- ISET
+    mcu.out(most) -- ri4: Res(300k) -- ISET
+
+    mcu.out(l1) -- rl1: Res(220) -- led1: Led(white) -- GND
+    mcu.out(l2) -- rl2: Res(220) -- led2: Led(white) -- GND
+    mcu.out(l3) -- rl3: Res(220) -- led3: Led(white) -- GND
+    mcu.out(l4) -- rl4: Res(220) -- led4: Led(white) -- GND
+    mcu.out(l5) -- rl5: Res(220) -- led5: Led(white) -- GND
+
+    row: DriveWires
+    row.GND -- GND
+    mcu.uart(link).tx -- rcmd: Res(1k) -- row.CMD
+    row.TELL -- rtell: Res(1k) -- mcu.uart(link).rx
+    row.TELL -- rquiet: Res(100k) -- GND
+    // HOLD lets the bridge of the drive work, by its hardware: 3.3 V of the drive come back to it here, so a broken wire stops the motor. The
+    // drive has 100 kohm to ground there and needs 1.5 V; 10 kohm leave it 3 V.
+    row.V3V3 -- rhold: Res(10k) -- row.HOLD
+
+    // ---------------------------------------------------------------- where one measures
+
+    // On the outside, all of them: behind the other side lie the cells, and the can of a cell is its minus. The first three are for the programmer.
+    GND -- tground: TestPoint
+    V33 -- tsupply: TestPoint
+    mcu.PD1 -- tprogram: TestPoint
+    V25 -- tv25: TestPoint
+    SAFE -- tsafe: TestPoint
+    VBUS -- tvbus: TestPoint
+    VSYS -- tvsys: TestPoint
+    VOUT -- tvout: TestPoint
+
+    harness {
+        // One of them is plugged in at a time; every scenario says which.
+        host: UsbHost(3A)
+        host.cable -- usb.usb
+        fair: UsbHost(1.5A)
+        fair.cable -- usb.usb
+        // The old one is a charger of 0.5 A with a cable from USB-A to C, whose plug has 56 kohm from VBUS to CC.
+        brick: Adapter(5V, 0.5A)
+        old: CableAToC
+        old.A -- brick.P
+        old.N -- brick.N
+        old.N -- GND
+        old.VBUS -- VBUS
+        old.CC -- usb.CC1
+        leads: PackLeads
+        leads.C3P -- C3P
+        leads.C2P -- C2P
+        leads.C1P -- C1P
+        leads.C1M -- C1M
+        leads.PLUS -- power.BATP
+        leads.TAP2 -- pack.TAP2
+        leads.TAP1 -- pack.TAP1
+        leads.MINUS -- power.BATM
+        leads.MOTP -- power.MOTP
+        drop: SolderDrop
+        drop.A -- power.BATM
+        drop.B -- power.MOTM
+        drive: Drive
+        drive.BAT -- power.MOTP
+        drive.GND -- power.MOTM
+        drive.ROW -- row.GND
+        drive.CMD -- row.CMD
+        drive.TELL -- row.TELL
+        drive.HOLD -- row.HOLD
+        drive.V3V3 -- row.V3V3
+        eye: Eye
+        eye.L1 -- rl1.A
+        eye.L2 -- rl2.A
+        eye.L3 -- rl3.A
+        eye.L4 -- rl4.A
+        eye.L5 -- rl5.A
+        eye.GND -- GND
+    }
+
+    // What the USB port gives while the pack is charged from one of 3 A: 5 V into 0.69 to 0.75 A at 12.5 V. Running, the grip takes 15 mA of the cells for itself, with all lights on;
+    // what goes on to the motor board is in neither.
+    limits { quantity 100; cost 30USD; ambient 0C..40C; supply-current 2.2A }
+
+    board {
+        // x to the right, y up, seen from outside. The cells lie behind y = 4 to 69 mm: there 1 mm is free on the inner side, and no wire. 1 mm along both
+        // long edges runs in the grooves of the tray. Outside 4 mm are free for |x - 10| < 5 and y < 72, else 3 mm.
+        size 20mm x 102mm
+        corner 3mm
+        thickness 1mm
+        layers 2
+        copper 70um       // for the 12 A: their way is 3 to 4 mm wide at its narrowest
+        color black
+        finish enig
+        test-points none
+        // 14 signals pass the transistors and the four thick holes, from the lights, the button and the thin wires to the controller. Both rules make them room:
+        // 0.3 mm of 70 um carry 1.6 A with 10 K more by IPC-2221, and what carries more says `amps`; and the factory asks for 0.2 mm of bare edge.
+        rules { part-gap 0.25mm; track 0.16mm; power-track 0.3mm; clearance 0.16mm; via 0.5mm drill 0.3mm; edge 0.3mm }
+
+        // Where the shell wants them. Around the switch nothing else stands within 4 mm, around the lights within 2.
+        place usb edge bottom at 10mm
+        place sw at 10mm 85mm
+        place led1 at 3.2mm 99.5mm
+        place led2 at 6.6mm 99.5mm
+        place led3 at 10mm 99.5mm
+        place led4 at 13.4mm 99.5mm
+        place led5 at 16.8mm 99.5mm
+
+        // The wires: four thick ones above the cells, and above the switch two of the taps, two of the thermistor and five of the drive.
+        place power at 10mm 72.3mm
+        place pack at 5.05mm 94.4mm
+        place row at 13.8mm 94.4mm
+        place rhold at 16.8mm 96.25mm rot 180deg
+
+        // The way of 12 A stays outside and is a few millimetres long: through both transistors from the left to the right, and back through the shunt.
+        place qa at 5.4mm 66.9mm rot 180deg
+        place qb at 14.6mm 66.15mm
+        place shunt at 10mm 76.15mm
+        place tvs at 16.8mm 59.5mm rot 270deg
+
+        // The driver of the two.
+        place qsafe at 2.8mm 61.75mm rot 90deg
+        place cvs at 4.95mm 61.7mm rot 90deg
+        place cpump at 6.05mm 61.7mm rot 270deg
+        place gate at 8.22mm 61.65mm rot 270deg
+        place rgate at 12.8mm 62.3mm rot 90deg
+        place cgate at 11.3mm 61.9mm rot 270deg
+        place rlet at 8.15mm 42.35mm rot 270deg
+        place rdsg at 9.25mm 42.35mm rot 90deg
+        place dlet at 16.4mm 49.3mm rot 180deg
+        place rlow at 1.6mm 58.2mm rot 90deg
+        place rtry at 13.9mm 62.3mm rot 270deg
+        place dtry at 13.65mm 58.3mm rot 90deg
+
+        // The controller and its supply.
+        place mcu at 10mm 52.3mm rot 180deg
+        place cm1 at 16.2mm 54.8mm
+        place cm2 at 16.2mm 51.5mm
+        place ldo at 10mm 31mm rot 90deg
+        place cl1 at 14.4mm 31.9mm rot 180deg
+        place cl2 at 14.4mm 30.1mm
+        place rboot at 5.04mm 57.9mm rot 90deg
+        place rl1 at 3.94mm 57.9mm rot 90deg
+        place rl2 at 6.14mm 57.9mm rot 90deg
+        place rl3 at 7.24mm 57.9mm rot 90deg
+        place rl4 at 11.64mm 57.9mm rot 90deg
+        place rl5 at 16.2mm 53.7mm
+        place rcmd at 9.44mm 57.9mm rot 90deg
+        place rtell at 10.54mm 57.9mm rot 270deg
+        place rquiet at 8.34mm 57.9mm rot 270deg
+        place ccc at 15.1mm 14.5mm
+
+        // The monitor.
+        place mon at 10mm 37.2mm
+        place rsp at 15.45mm 36.6mm rot 180deg
+        place rsn at 17.9mm 38.8mm rot 180deg
+        place csr at 15.45mm 38.8mm
+        place cc0 at 17.9mm 36.6mm
+        place cc1 at 15.45mm 37.7mm
+        place cc2 at 12.55mm 42.35mm rot 90deg
+        place cc5 at 13.65mm 42.35mm rot 90deg
+        place rc0 at 17.9mm 37.7mm rot 180deg
+        place rc1 at 11.45mm 42.35mm rot 90deg
+        place rc2 at 10.35mm 42.35mm rot 270deg
+        place rc5 at 14.75mm 42.35mm rot 90deg
+        place q1 at 3.2mm 45.9mm rot 90deg
+        place q2 at 6.6mm 45.9mm rot 90deg
+        place order at 13.4mm 45.9mm rot 90deg
+        place order2 at 16.85mm 45.9mm rot 90deg
+        place cbat at 5.6mm 31.9mm rot 180deg
+        place rbat at 15.45mm 34.4mm rot 180deg
+        place creg at 3.4mm 34.4mm rot 180deg
+        place rcalm at 17.8mm 32.3mm rot 180deg
+        place ccap at 3.4mm 36.6mm rot 180deg
+        place cv25 at 5.6mm 30.1mm rot 180deg
+        place ralert at 15.45mm 39.9mm
+        place rch1 at 8.35mm 27.1mm rot 270deg
+        place rch2 at 2.95mm 23.7mm rot 180deg
+        place rsda at 5.95mm 42.35mm rot 270deg
+        place rscl at 7.05mm 42.35mm rot 270deg
+
+        // The charger. The loop of the current it chops is that of LX, VSYS, cs1 and PGND. The coil is the highest part, so it stands in the middle.
+        place chg at 9.8mm 22.85mm rot 270deg
+        place cs1 at 13.15mm 20.8mm rot 270deg
+        place cs2 at 15.4mm 18.3mm
+        place co1 at 13.9mm 23.25mm
+        place co2 at 13.9mm 24.95mm
+        place cbst at 8mm 19.75mm rot 180deg
+        place coil at 10mm 14.85mm rot 90deg
+        place dlx at 16.15mm 16.35mm
+        place cvin at 5.4mm 21.2mm rot 180deg
+        place rvin at 5.3mm 19.05mm rot 90deg
+        place cin at 10mm 9.25mm rot 270deg
+        place rvset at 10.55mm 27.1mm rot 90deg
+        place rwarm at 9.45mm 27.1mm rot 90deg
+        place rcon at 5.45mm 25.9mm rot 180deg
+        place ri1 at 5.45mm 22.6mm rot 180deg
+        place rweak at 7.25mm 27.1mm rot 270deg
+        place ri3 at 5.45mm 24.8mm
+        place ri4 at 5.45mm 23.7mm
+        place qchg at 17.3mm 25.9mm rot 90deg
+        place qlet at 17.3mm 21.9mm rot 90deg
+        place rshut at 17.8mm 30.1mm
+        place ropen at 17.8mm 29mm
+
+        // The socket.
+        place r51a at 13.6mm 9.25mm rot 90deg
+        place r51b at 15.8mm 9.25mm rot 270deg
+        place rcc1 at 14.7mm 9.25mm rot 90deg
+        place rcc2 at 15.1mm 11.2mm rot 180deg
+        place rp1 at 4.8mm 15.6mm rot 180deg
+        place rp2 at 2.95mm 25.9mm rot 180deg
+
+        // Contacts, 2.4 mm apart at least.
+        place tground at 2.2mm 55.6mm
+        place tsupply at 2.2mm 53.1mm
+        place tprogram at 2.2mm 50.6mm
+        place tv25 at 2.4mm 41.3mm
+        place tsafe at 9.9mm 46.2mm
+        place tvbus at 4.8mm 11.5mm
+        place tvsys at 17.6mm 14mm
+        place tvout at 13.9mm 27.6mm
+
+        text "GND" at 4.6mm 55.6mm
+        text "3V3" at 4.6mm 53.1mm
+        text "DIO" at 4.6mm 50.6mm
+        text "BAT+" at 2.8mm 69.95mm
+        text "BAT-" at 7.4mm 69.95mm
+        text "MOT-" at 12.6mm 69.95mm
+        text "MOT+" at 17.2mm 69.95mm
+        text "T1" at 2.2mm 92.52mm rot 90deg
+        text "T2" at 4.1mm 92.44mm rot 90deg
+        text "NTC" at 6mm 91.94mm rot 90deg
+        text "NTC" at 7.9mm 91.94mm rot 90deg
+        text "GND" at 9.8mm 91.94mm rot 90deg
+        text "CMD" at 11.8mm 91.94mm rot 90deg
+        text "TELL" at 13.8mm 91.44mm rot 90deg
+        text "HOLD" at 15.8mm 91.44mm rot 90deg
+        text "3V3" at 17.8mm 91.94mm rot 90deg
+        text "BLOWER GRIP" at 3.6mm 83.6mm rot 90deg
+        text "3S 12.6V 12A" at 16.4mm 83.6mm rot 90deg
+    }
+}
+
+// ==================================================================== the world around it
+
+// Two thirds full, nothing plugged in. At 0 s the pack has just been soldered on: the lights show how full it is, and its wires are tested for a second.
+before ready {
+    set host.connected 0
+    set fair.connected 0
+    set old.connected 0
+    set c1.charge 0.65
+    set c2.charge 0.65
+    set c3.charge 0.65
+}
+
+// -------------------------------------------------------------------- how one uses it
+
+// A press switches on, each within 3 s of the one before it takes the next level, and after the fourth comes the first.
+scenario levels for 5.7s {
+    before ready
+    judge
+    at 1.2s press sw for 120ms
+    at 2.1s press sw for 120ms
+    at 2.9s press sw for 120ms
+    at 3.7s press sw for 120ms
+    at 4.6s press sw for 120ms
+    expect drive "runs 8000" by 1.7s
+    expect drive "runs 12000" from 2.1s to 2.6s
+    expect drive "runs 16000" from 2.9s to 3.4s
+    expect drive "runs 20000" from 3.7s to 4.2s
+    expect drive "runs 8000" from 4.6s to 5.3s
+    expect volts l1 2.8V.. from 2.3s to 4.5s
+    expect volts l3 ..0.3V from 2.3s to 2.9s
+    expect volts l3 2.8V.. from 3.2s to 4.5s
+    expect volts l5 ..0.3V from 1.7s to 5.7s
+    expect drive never "late"
+}
+
+// A press later than 3 s after the last one switches off; the lights show the charge for 3 s, then it sleeps. The next press goes on where one was.
+// The motor board has nothing left that draws below 4 V, so its capacitors keep them.
+scenario off-and-on for 11.7s {
+    before ready
+    at 1.2s press sw for 120ms
+    at 2.2s press sw for 120ms
+    at 6.1s press sw for 150ms
+    at 10.7s press sw for 120ms
+    expect drive "runs 12000" by 2.7s
+    expect drive "stands" from 6.1s to 6.9s
+    expect volts OUT ..4V from 7.7s to 10.7s
+    expect eye "4 shine" from 6.3s to 9.2s
+    expect eye "dark" from 9.2s to 10.7s
+    expect eye never "alarm"
+    expect drive "runs 12000" from 10.7s to 11.7s
+}
+
+// Held for longer than 0.4 s: turbo as long as somebody holds it, then what was before: nothing, or the level.
+scenario turbo for 7.7s {
+    before ready
+    at 1.2s press sw for 1.4s
+    at 4.3s press sw for 100ms
+    at 5.5s press sw for 1s
+    expect drive "told 30000" from 1.6s to 1.8s
+    expect volts l5 2.8V.. from 1.7s to 2.5s
+    expect drive "stands" from 2.6s to 3.7s
+    expect drive "runs 8000" from 4.3s to 5.1s
+    expect drive "told 30000" from 5.9s to 6.1s
+    expect drive "runs 8000" from 6.5s to 7.2s
+}
+
+// In a drawer: less than 20 uA out of the cells, all of it together, and it is there within a second when somebody presses.
+scenario drawer for 45s {
+    before ready
+    at 44s press sw for 120ms
+    expect eye "dark" by 5s
+    expect current c1 ..20uA from 8s to 44s
+    expect current c3 ..20uA from 8s to 44s
+    expect drive "runs 8000" from 44s to 45s
+}
+
+// -------------------------------------------------------------------- what it carries
+
+// A full pack closes onto the empty capacitors of the motor board: six of 22 uF hold 132 uF at no volts, a fifth more by their tolerance. 28 mV at the shunt are 14 A.
+scenario switches-on-softly for 1.7s {
+    before ready
+    set c1.charge 1
+    set c2.charge 1
+    set c3.charge 1
+    set drive.bulk 160uF
+    at 1.2s press sw for 120ms
+    expect volts BM -28mV..5mV from 1.2s to 1.6s
+    expect drive "runs 8000" by 1.7s
+}
+
+// An open tube at full speed.
+scenario full-speed for 4.7s {
+    before ready
+    at 1.2s press sw for 3.4s
+    expect drive "runs 30000" by 2.7s
+    expect current shunt 5A..8.5A from 2.7s to 4.5s
+    expect temperature any ..80C from 2.7s to 4.5s
+}
+
+// The 12 A for which it is made, for good.
+scenario twelve-amps for 5.7s {
+    before ready
+    set drive.extra 6.4A
+    at 1.2s press sw for 4.3s
+    expect current shunt 12A..13A from 2.7s to 5.3s
+    expect temperature any ..105C from 2.7s to 5.3s
+    expect drive never "dark" to 5.5s
+}
+
+// 18 A for a second open nothing.
+scenario eighteen-amps for 5.7s {
+    before ready
+    once in 1min "the current limit of the motor board lets more than 12 A pass for a second at most"
+    set drive.reckons 0.95                         // it says that it takes 0.9 A less than that
+    at 1.2s press sw for 4.3s
+    at 2.7s set drive.extra 12.5A
+    at 3.7s set drive.extra 0A
+    expect current shunt 17A..19.5A from 2.75s to 3.7s
+    expect drive never "dark" to 5.5s
+    expect eye never "alarm"
+}
+
+// More for longer: the monitor opens the switch, whatever the program does, and the lights say so.
+scenario too-much for 6.7s {
+    before ready
+    once in 1min "somebody has to press again"
+    at 1.2s press sw for 120ms
+    at 2.7s set drive.extra 27A
+    expect drive never "dark" to 3.7s
+    expect drive "dark" from 3.7s to 4.7s
+    expect eye "alarm" from 3.7s to 6.2s
+    expect volts OUT ..4V from 5.7s
+    expect eye never "nonsense"
+}
+
+// Something on the motor board breaks through while it runs, and lies across its supply without a pause.
+scenario short-in-a-run for 5.7s {
+    before ready
+    once in 1min "somebody has to press again"
+    at 1.2s press sw for 120ms
+    at 2.7s set drive.shorted 1
+    expect volts OUT -2V..2V from 2.7005s
+    expect volts BM -20mV..20mV from 2.7005s       // 10 A at the shunt: it does not close a second time
+    expect volts BP ..18V
+    expect volts V33 3.1V..3.5V from 200ms
+    expect eye "alarm" from 2.7s to 4.7s
+}
+
+// What has broken through is no piece of copper: 20, 50 and 100 mohm are left of it.
+scenario short-of-20-mohm for 5.7s {
+    before ready
+    once in 1min "somebody has to press again"
+    set drive.across 20mohm
+    at 1.2s press sw for 120ms
+    at 2.7s set drive.shorted 1
+    expect volts BM -20mV..20mV from 2.7005s
+    expect volts OUT -2V..2V from 2.7025s
+    expect eye "alarm" from 2.7s to 4.7s
+}
+scenario short-of-50-mohm for 5.7s {
+    before ready
+    once in 1min "somebody has to press again"
+    set drive.across 50mohm
+    at 1.2s press sw for 120ms
+    at 2.7s set drive.shorted 1
+    expect volts BM -20mV..20mV from 2.7005s
+    expect volts OUT -2V..2V from 2.7025s
+    expect eye "alarm" from 2.7s to 4.7s
+}
+scenario short-of-100-mohm for 5.7s {
+    before ready
+    once in 1min "somebody has to press again"
+    set drive.across 100mohm
+    at 1.2s press sw for 120ms
+    at 2.7s set drive.shorted 1
+    expect volts BM -20mV..20mV from 2.7005s
+    expect volts OUT -2V..2V from 2.7025s
+    expect eye "alarm" from 2.7s to 4.7s
+}
+
+// The lower transistor of a phase has broken half and leaks while the upper one conducts: on average some 4.5 A more out of the pack, which no limit of the monitor sees. The motor
+// board does not count them, and says 5 % too much of what it does count.
+scenario half-broken-transistor for 6.7s {
+    before ready
+    once in 1min "somebody has to press again"
+    set drive.across 2.5ohm
+    set drive.reckons 1.05
+    at 1.2s press sw for 5.2s                      // as fast as it can
+    at 2.7s set drive.shorted 1
+    expect volts OUT ..4V from 5s
+    expect eye "alarm" from 2.7s to 6s
+}
+
+// So much is left that no limit of the monitor and none of the program is reached: 11 A and 115 W in the motor board. But that one counts what it takes, and the pack gives more.
+scenario short-of-1-ohm for 6.7s {
+    before ready
+    once in 1min "somebody has to press again"
+    set drive.across 1ohm
+    at 1.2s press sw for 120ms
+    at 2.7s set drive.shorted 1
+    expect volts OUT ..4V from 4.7s
+    expect eye "alarm" from 2.7s to 5.7s
+}
+
+// A loose strand: it touches for 30 us, for 50, for 100, and then stays.
+scenario short-that-comes-and-goes for 5s {
+    before ready
+    once in 1min "somebody has to press again"
+    at 1.2s press sw for 120ms
+    at 2.7s set drive.shorted 1
+    at 2.70003s set drive.shorted 0
+    at 2.702s set drive.shorted 1
+    at 2.70205s set drive.shorted 0
+    at 2.704s set drive.shorted 1
+    at 2.7041s set drive.shorted 0
+    at 2.706s set drive.shorted 1
+    expect volts BM -20mV..20mV from 2.7025s
+    expect volts OUT -2V..2V from 2.7025s
+    expect eye "alarm" from 2.7s to 4.7s
+}
+
+// It comes while the button is held down, and it stays held.
+scenario short-with-the-button-held for 5.5s {
+    before ready
+    once in 1min "somebody has to press again"
+    at 1.2s press sw for 3.5s
+    at 2.7s set drive.shorted 1
+    expect volts BM -20mV..20mV from 2.7005s
+    expect eye "alarm" from 2.7s to 4.7s
+}
+
+// It comes after the 5 mA have found nothing, and before the switch closes.
+scenario short-before-it-closes for 3.5s {
+    before ready
+    once in 1min "somebody has to press again"
+    at 1.2s press sw for 120ms
+    at 1.33s set drive.shorted 1
+    expect volts BM -20mV..20mV from 1.2s
+    expect eye "alarm" from 1.4s to 3.4s
+}
+
+// It comes while the switch closes. The gates are at 2.4 V then, the worst moment: the transistor is neither shut nor open, and the monitor needs its 0.15 ms.
+scenario short-while-it-closes for 3.5s {
+    before ready
+    once in 1min "somebody has to press again"
+    at 1.2s press sw for 120ms
+    at 1.3391s set drive.shorted 1
+    expect volts BM -20mV..20mV from 1.3396s
+    expect eye "alarm" from 1.4s to 3.4s
+}
+
+// It was broken before somebody pressed: it is found with 5 mA, and the switch stays open.
+scenario short-from-the-start for 4s {
+    before ready
+    once in 1min "somebody has to press again"
+    set drive.shorted 1
+    at 1.2s press sw for 120ms
+    expect volts OUT -50mV..50mV from 1.2s
+    expect current shunt ..50mA from 1.2s to 4s
+    expect eye "alarm" from 1.2s to 3.5s
+}
+
+// The fan empties the pack, and the middle cell has less than its neighbours: when it falls below 3.0 V under load the fan gets a level less, again and again, and
+// stops at the end with the lowest light blinking. The monitor, which would cut it off at 2.8 V, never has to.
+scenario runs-empty for 12.7s {
+    before ready
+    set c1.charge 0.2
+    set c2.charge 0.18
+    set c3.charge 0.2
+    at 1.2s press sw for 120ms
+    at 1.7s press sw for 120ms
+    at 2.2s press sw for 120ms
+    at 2.7s press sw for 120ms
+    at 4.2s set c2.charge 0.145
+    at 6.2s set c2.charge 0.138
+    at 8s set c2.charge 0.135
+    at 9.7s set c2.charge 0.12
+    expect eye "weak at 4" by 5.7s
+    expect drive "told 16000" from 4.9s to 5.9s
+    expect drive "told 12000" from 6.9s to 7.9s
+    expect drive "told 8000" from 7.9s to 9.2s
+    expect drive "told 0" from 9.2s to 11.3s
+    expect eye "1 blinks" from 8.5s to 12.7s
+    expect eye never "alarm"
+}
+
+// With too little in it to begin the fan does not start, and the lowest light says why. When it has slept it does not know yet, and stops after a moment.
+scenario too-empty-to-begin for 10.5s {
+    before ready
+    set c2.charge 0.12
+    at 1.5s press sw for 120ms
+    at 7s press sw for 120ms
+    expect drive never "awake" to 6.9s
+    expect eye "1 blinks" by 5s
+    expect eye "dark" from 5s to 7s
+    expect drive "told 0" from 7s to 8s
+    expect eye "1 blinks" from 7s to 10.5s
+    expect eye never "alarm"
+}
+
+// Its cells are at 57 C: it runs. At 63 C it does not.
+scenario warm-pack-runs for 3.7s {
+    before ready
+    set warm.temperature 56C
+    at 1.2s press sw for 120ms
+    expect drive "runs 8000" by 1.9s
+    expect drive never "told 0"
+}
+scenario hot-pack-does-not for 6.7s {
+    before ready
+    set warm.temperature 63C
+    at 1.2s press sw for 120ms
+    expect drive "told 0" by 2.7s
+    expect eye "alarm" by 3.7s
+    expect drive "dark" by 4.7s
+}
+
+// -------------------------------------------------------------------- how it charges
+
+// The charger chops 500000 times a second, so these are short: it begins 1.7 s after the plug, when the wires have been tested.
+
+// A port of 3 A: 0.69 A for the cells, 5 hours from empty to full. The button does nothing.
+scenario charges-at-3a for 3.1s {
+    before ready
+    at 300ms set host.connected 1
+    at 2.1s press sw for 500ms
+    expect current c1 0.66A..0.82A from 2.7s to 3.1s
+    expect current host 1.5A..3A from 2.7s to 3.1s
+    expect drive never "awake"
+    expect temperature any ..95C from 2.7s to 3.1s
+}
+
+// Ports of 1.5 A and of 0.5 A get what they can bear.
+scenario charges-at-1a5 for 2.8s {
+    before ready
+    at 300ms set fair.connected 1
+    expect current c1 0.39A..0.49A from 2.4s to 2.8s
+    expect current fair ..1.5A from 2.4s to 2.8s
+}
+scenario charges-at-an-old-port for 2.8s {
+    before ready
+    at 300ms set old.connected 1
+    expect current c1 80mA..170mA from 2.4s to 2.8s
+    expect current brick ..500mA from 2.4s to 2.8s
+}
+
+// So empty that the monitor has found it below 2.8 V: 0.1 A until it has 9 V again.
+scenario charges-an-empty-pack for 4.9s {
+    before ready
+    set c1.charge 0.02
+    set c2.charge 0.02
+    set c3.charge 0.02
+    at 1.5s press sw for 120ms
+    at 2.5s set host.connected 1
+    expect eye "1 blinks" by 2.5s
+    expect drive never "awake"
+    expect current c1 70mA..130mA from 4.5s to 4.9s
+    expect eye never "alarm"
+}
+
+// The end: the current sinks, and all five shine. When the pack has lost some of it weeks later, it is filled up again.
+scenario charges-to-the-end for 10.8s {
+    before ready
+    set c1.charge 0.95
+    set c2.charge 0.95
+    set c3.charge 0.95
+    at 300ms set host.connected 1
+    at 5s set c1.charge 0.966                      // an hour later
+    at 5s set c2.charge 0.966
+    at 5s set c3.charge 0.966
+    at 8.6s set c1.charge 0.85
+    at 8.6s set c2.charge 0.85
+    at 8.6s set c3.charge 0.85
+    // Charging begins at 2.1 s: the port gives its 5 V 0.15 s after the plug is in (100 to 200 ms, tCCDebounce of USB Type-C), the program waits 0.1 s for plugs that scratch, and then takes six looks of 250 ms, two until the
+    // monitor has numbers and four for the test of the wires. With that the fifth light begins to blink, and 2.5 s later the eye calls it that: it wants to have seen two half seconds
+    // of light from their beginning to their end. That makes 4.6 s, and one look more is allowed.
+    expect eye "5 blinks" by 4.9s
+    expect eye "5 shine" from 6.4s to 8.6s
+    expect volts BP ..12.62V from 2.5s             // when the charger is let in its capacitors fill, and the wires swing up to 13.7 V for a moment
+    expect current c1 ..15mA from 7.9s to 8.6s
+    expect current c1 0.6A..0.82A from 10.4s to 10.8s
+    expect eye never "alarm"
+}
+
+// One cell has more than the others: the monitor takes 2 mA from it until they are even, though nothing charges them any more.
+scenario evens-the-cells for 5s {
+    before ready
+    set c1.charge 0.97
+    set c2.charge 0.97
+    at 300ms set old.connected 1
+    set c3.charge 1
+    at 3.5s set c3.charge 0.97
+    expect current rc5 1mA..2.5mA from 2.5s to 3.5s
+    expect current rc5 ..100uA from 4.5s to 5s
+    expect eye never "alarm"
+}
+
+// Cells at -3 C, or at 50: they are not charged. All lights blink three times, every 10 s, and between that they show how full it is.
+scenario too-cold-to-charge for 14s {
+    before ready
+    set warm.temperature -3C
+    at 300ms set host.connected 1
+    expect current c1 ..15mA from 1s to 14s
+    expect eye "alarm" by 3.5s
+    expect eye "4 shine" from 3s to 9s
+    expect eye "alarm" from 10s to 14s
+}
+scenario too-warm-to-charge for 4s {
+    before ready
+    set warm.temperature 50C
+    at 300ms set host.connected 1
+    expect current c1 ..15mA from 1s to 4s
+    expect eye "alarm" by 3.5s
+}
+
+// They get too warm in the middle of it: it waits, and goes on when they have cooled down.
+scenario waits-until-it-is-cooler for 9.4s {
+    before ready
+    at 300ms set host.connected 1
+    at 2.6s set warm.temperature 47C
+    at 5.4s set warm.temperature 41C               // the monitor measures it every 2 s
+    expect current c1 0.62A..0.82A from 2.4s to 2.6s
+    expect current c1 ..15mA from 5.1s to 5.4s
+    expect eye "alarm" from 2.6s to 5.4s
+    expect current c1 0.62A..0.82A from 9s to 9.4s
+}
+
+// The plug ends a run, and it charges.
+scenario plug-in-a-run for 5.2s {
+    before ready
+    at 1.2s press sw for 120ms
+    at 2.2s set host.connected 1
+    expect drive "told 0" from 2.2s to 2.6s
+    expect drive "dark" from 2.4s to 4s
+    expect current c1 0.62A..0.82A from 4.8s to 5.2s
+    expect eye never "alarm"
+}
+
+// The plug is pulled while it charges, as everybody does every day: the lights show how full the pack is, then it sleeps. Without dlx the pin LX of the charger goes to 0.58 V below
+// ground for 26 ns in that moment, and its data sheet allows 0.3 V: README.md, "What nobody has measured".
+scenario pulled-while-charging for 7s {
+    before ready
+    at 300ms set host.connected 1
+    at 2.8s set host.connected 0
+    expect current c1 0.62A..0.82A from 2.4s to 2.8s
+    expect current c1 ..15mA from 3s to 5s
+    expect eye "dark" from 5.5s to 7s
+    expect eye never "alarm"
+    expect drive never "awake"
+}
+
+// Pulled and put back within half a second, and pulled again, before it charges: the fan stays off until somebody presses, and goes on at its level.
+scenario plug-pulled-and-put-back for 11s {
+    before ready
+    at 1.2s press sw for 120ms
+    at 1.9s press sw for 120ms
+    at 2.7s set host.connected 1
+    at 3.7s set host.connected 0
+    at 4.2s set host.connected 1
+    at 5.2s set host.connected 0
+    at 10s press sw for 120ms
+    expect drive "dark" from 2.9s to 4.5s
+    expect eye "4 shine" from 2.7s to 5.2s
+    expect eye "dark" from 8s to 10s
+    expect eye never "alarm"
+    expect drive never "awake" from 3.5s to 10s
+    expect drive "runs 12000" from 10s to 11s
+}
+
+// -------------------------------------------------------------------- what goes wrong when somebody solders it
+
+// Minus and the thin wires are on already, and the plus wire scratches along its hole: nothing swings higher than it bears. Then a press tests the wires and starts the fan.
+scenario soldering-the-pack for 5s {
+    before ready
+    set leads.plus 0
+    at 500ms set leads.plus 1
+    at 500.3ms set leads.plus 0
+    at 501ms set leads.plus 1
+    at 503ms set leads.plus 0
+    at 520ms set leads.plus 1
+    at 3s press sw for 120ms
+    expect volts BP ..30V
+    expect volts CALM ..24V
+    expect volts VOUT ..20V
+    expect volts VSYS ..20V
+    expect drive "runs 8000" from 3s to 5s
+}
+
+// Plus and minus in each other's hole. Nothing suffers: put right it works.
+scenario plus-and-minus-swapped for 4.5s {
+    before ready
+    set leads.swapped 1
+    at 500ms press sw for 120ms
+    at 1s set leads.swapped 0
+    at 3.2s press sw for 120ms
+    expect volts OUT -1V..1V to 1s
+    expect volts V33 -0.6V..0.6V to 1s
+    expect drive "runs 8000" from 3.2s to 4.5s
+}
+
+// The two taps in each other's hole.
+scenario taps-crossed for 7s {
+    before ready
+    set leads.crossed 1
+    at 2s press sw for 120ms
+    at 3.5s set leads.crossed 0
+    at 4s press sw for 120ms
+    expect eye "alarm" by 2.5s
+    expect volts OUT -1V..1V to 3.5s
+    expect drive "runs 8000" from 4s to 7s
+}
+
+// The middle cell welded in the wrong way round: 4 V instead of 12, and it stays dark.
+scenario cell-turned for 3s {
+    before ready
+    set c2.turned 1
+    at 1s press sw for 120ms
+    expect volts OUT -1V..1V
+    expect eye never "4 shine"
+}
+
+// A joint that does not hold.
+scenario tap-1-loose for 4s {
+    before ready
+    set leads.tap1 0
+    expect eye "alarm" by 4s
+}
+scenario tap-2-loose for 4s {
+    before ready
+    set leads.tap2 0
+    expect eye "alarm" by 4s
+}
+scenario plus-loose for 3s {
+    before ready
+    set leads.plus 0
+    at 1s press sw for 120ms
+    expect volts OUT -1V..1V
+    expect eye never "4 shine"
+}
+
+// That joint gets bad in a run, 1 ohm: the motor board loses its supply and comes back, and the pack is not switched on and off for ever.
+scenario joint-gets-bad for 5s {
+    before ready
+    once in 1min "somebody has to press again"
+    at 1.2s press sw for 3.5s
+    at 2.7s set leads.joint 1ohm
+    expect eye "alarm" from 2.7s to 4.7s
+    expect volts OUT ..4V from 4s
+}
+
+// A drop of solder between the two minus holes bridges the shunt: the monitor would see no short circuit any more. The motor board counts, too, and that is how
+// it is found.
+scenario shunt-bridged for 5.2s {
+    before ready
+    set drop.there 1
+    at 1.2s press sw for 4s
+    expect drive "told 0" from 2.5s to 4s
+    expect eye "alarm" from 2.5s to 5.2s
+}
+
+// The switch no longer opens: the motor board stops by itself, and the lights say so each time.
+scenario switch-stays-closed for 10s {
+    before ready
+    at 1.2s press sw for 120ms
+    at 2s set leads.bridge 1
+    at 4.6s press sw for 120ms
+    expect drive "stands" from 4.6s to 6s
+    expect drive never "dark"
+    expect eye "4 shine" from 4.6s to 6s
+    expect eye "alarm" from 7s to 10s
+}
+
+// A leg of the thermistor breaks off in a run: nobody knows any more how warm the cells are, so it stops. The monitor looks at it every 2 s.
+scenario thermistor-breaks for 6.7s {
+    before ready
+    at 1.2s press sw for 120ms
+    at 2.7s set warm.connected 0
+    expect drive "told 0" from 2.7s to 5.2s
+    expect eye "alarm" from 2.7s to 6.5s
+}
+
+// -------------------------------------------------------------------- what goes wrong between the two boards
+
+// Without its thin ground wire the thick one does.
+scenario thin-ground-breaks for 4.2s {
+    before ready
+    at 1.2s press sw for 120ms
+    at 2.2s set drive.cut 1
+    at 2.7s press sw for 120ms
+    expect drive "runs 12000" from 2.7s to 3.7s
+    expect drive never "garbage"
+    expect drive never "error"
+}
+scenario order-wire-breaks for 7.7s {
+    before ready
+    at 1.2s press sw for 120ms
+    at 2.2s set drive.cut 2
+    expect drive "nobody talks" from 2.2s to 2.7s
+    expect eye "alarm" from 3.7s to 6.7s
+    expect drive "dark" from 3.7s to 7.7s
+}
+scenario answer-wire-breaks for 5.7s {
+    before ready
+    at 1.2s press sw for 120ms
+    at 2.2s set drive.cut 3
+    expect drive "told 0" from 2.6s to 3.2s
+    expect eye "alarm" from 2.6s to 4.7s
+    expect drive "dark" from 2.7s to 5.7s
+}
+scenario hold-wire-breaks for 5.7s {
+    before ready
+    at 1.2s press sw for 120ms
+    at 2.2s set drive.cut 4
+    expect drive "lets go" from 2.2s to 2.21s
+    expect eye "alarm" from 2.2s to 4.7s
+    expect drive "dark" from 2.2s to 5.7s
+}
+
+// Something blocks the fan: the motor board gives up, and the lights tell it.
+scenario fan-blocked for 6.7s {
+    before ready
+    at 1.2s press sw for 120ms
+    at 2.2s set drive.error 2
+    at 3.7s set drive.error 0
+    at 5.5s press sw for 120ms
+    expect drive "told 0" from 2.2s to 2.7s
+    expect eye "alarm" from 2.2s to 4.7s
+    expect drive "runs 8000" from 5.5s to 6.5s
+}
+
+// The program of the handle hangs in a run: the motor board stops by itself, and the watchdog brings the program back.
+scenario program-hangs for 12.7s {
+    before ready
+    at 1.2s press sw for 120ms
+    at 2.7s hang mcu
+    at 11.2s press sw for 120ms
+    expect drive "nobody talks" from 2.7s to 3.1s
+    expect drive "dark" from 3.1s to 11.2s
+    expect drive "runs 8000" from 11.2s to 12.5s
+}

@@ -18,3 +18,16 @@ part Shunt {
     through A B
     model { resistor r A B ohms 10mohm }
 }
+
+part Short {
+    class harness
+    brief "A cable that touches where it should not, 1 uH"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model {
+        switch contact A NEAR ron 5mohm roff 10Mohm closed 0
+        inductor cable NEAR B henries 1uH dcr 5mohm
+        resistor losses NEAR B ohms 1kohm
+    }
+}

@@ -1,0 +1,37 @@
+package "1.0.0"
+brief "20 V, 0.5 A, SOD-123"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, MBR0520LT1/D, January, 2012.
+part Mbr0520l {
+    class diode
+    brief "MBR0520LT1G, 20 V, 0.5 A, SOD-123"
+    pin 1 K passive
+    pin 2 A passive
+    through A K
+    assumes "Through the highest forward voltages, which are all that the document has: a typical piece loses less."
+    assumes "Backwards it leaks what the curve has at 25 C, whatever its voltage; `n` and `rs` follow from that and from two points forwards."
+    assumes "Left out: its capacitance, which the document does not tell."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The rated current holds up to 90 C at its lead."
+    assumes "Two points leave a choice: that its junction has `n` 1.15, and the rest of the rise is resistance, is an estimate."
+    assumes "It breaks down at 1.2 times the rated voltage, an estimate."
+    assumes "Read by one person only so far, where all else was read by two: surge time (page 2), lead length (page 4), land outer (page 4), land inner (page 4), land centres (page 4)."
+    model {
+        diode d A K is 5.35e-06A n 1.143 rs 93.6mohm bv 24V rbv 1ohm
+    }
+    rating { watts 0.48W; volts 20V; amps 0.5A; peak-amps 5.5A; surge 8.3ms; theta-ja 206C/W; theta-jb 150C/W; junction -65C..125C; ambient -65C..125C; esd-hbm 8000V; leaks 5.35uA..1.17mA }
+    source {
+        maker "onsemi"; mpn "MBR0520LT1G"; lcsc "C23848"
+        cpl 0deg guessed
+        price 0.0964USD; price 0.0797USD from 50; price 0.0712USD from 150
+        price 0.0466USD from 500; price 0.0441USD from 3000; price 0.0425USD from 6000
+        as-of "2026-10-15"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/83ea8c0d9def03218844c24f4028fe1a.pdf"
+    }
+    footprint "SOD-123" {
+        dual 2 pitch 1mm span 3.28mm pad 0.91mm x 1.22mm rect
+        pin1 -2.595mm 0mm
+    }
+    body 2.69mm x 1.6mm x 1.35mm color "#202020"
+}

@@ -19,6 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import case  # noqa: E402
 import current_sense_amplifier  # noqa: E402
+import efuse  # noqa: E402
 import ntc  # noqa: E402
 import parts  # noqa: E402
 import step_down  # noqa: E402
@@ -330,6 +331,18 @@ class Tables(unittest.TestCase):
         for line in pins:
             self.assertIn("absolute -0.5V.. over-supply 0.5V", line)
 
+    def test_an_amplifier_may_have_pads_without_a_function(self):
+        """One in a case of eight, with several that are named NC."""
+        with Changed("op-amp/AMP36", "pins.csv", "all,5,IN+ B,analog\nall,6,IN- B,analog\nall,7,OUT B,analog", "all,5,NC,no-connect\nall,6,NC,no-connect\nall,7,NC,no-connect") as home:
+            path = os.path.join(home, "values.csv")
+            with open(path, encoding="utf-8") as one:
+                values = one.read()
+            with open(path, "w", encoding="utf-8") as one:
+                one.write(values.replace("all,amplifiers,-,2x", "all,amplifiers,-,1x"))
+            text = written(home)["package.nhl"]
+        self.assertEqual(re.findall(r"pin (\d+) (NC\d) no-connect", text), [("5", "NC1"), ("6", "NC2"), ("7", "NC3")])
+        self.assertIn("one amplifier", text)
+
     def test_the_slope_of_every_amplifier_is_looked_at(self):
         """Also where the slew rate and the bandwidth have a like share in it."""
         for slew, times in (("10V/us", 1), ("4V/us", 1), ("40V/us", 1)):
@@ -442,6 +455,93 @@ class Tables(unittest.TestCase):
                 with self.assertRaisesRegex(Missing, told):
                     written(home)
 
+    def test_a_coupler_with_a_gate_turns_where_its_document_says(self):
+        text = written(os.path.join(EXAMPLES, "optocoupler/GATE8"))["package.nhl"]
+        self.assertIn("stimulus threshold 2.5mA 2.5mA..5mA", text)
+        # Half of the supply after the mean of 50 and 30 ns, through 1 Mohm.
+        self.assertAlmostEqual(number(re.search(r"waits gate GND farads (\S+)", text).group(1)) * 1e6 * math.log(2), 40e-9, delta=0.1e-9)
+        # 0.3 V with 10 mA, of which 1 ohm is behind VE.
+        self.assertIn("rds 29ohm", text)
+        text = written(os.path.join(EXAMPLES, "optocoupler/GATE6"))["package.nhl"]
+        self.assertIn("pmos up VO gate VCC vto 1V kp 5 rds 50ohm", text)
+        for old, new, told in (("lit,-,low", "lit,-,high", "lit"), ("all,saturation_high,-,0.2V,0.7V,ic=4mA,3\n", "", "saturation_high")):
+            with self.subTest(told), Changed("optocoupler/GATE6", "values.csv", old, new) as home:
+                with self.assertRaisesRegex(Missing, told):
+                    written(home)
+
+    def test_a_gate_driver_behind_a_light_keeps_what_its_document_says(self):
+        text = written(os.path.join(EXAMPLES, "optocoupler/DRIVE8"))["package.nhl"]
+        start, n = (number(re.search(what, text).group(1)) for what in (r"diode keeps tall VO is (\S+)", r"diode keeps tall VO is \S+ n (\S+)"))
+        ohms = number(re.search(r"pmos up .* rds (\S+)", text).group(1)) + 1 / (5 * 2.5)
+        for amps, volts in ((0.1, 2.0), (1.0, 3.0)):
+            self.assertAlmostEqual(n * 0.02585 * math.log(amps / start) + amps * ohms, volts, delta=0.01)
+        self.assertIn("supply VCC on 12V off 10V", text)
+        with Changed("optocoupler/DRIVE8", "values.csv", "all,saturation_high,-,3V,4V,ic=1A,3\n", "") as home:
+            with self.assertRaisesRegex(Missing, "saturation_high"):
+                written(home)
+
+    def test_an_isolator_for_a_bus_does_not_hold_itself(self):
+        text = written(os.path.join(EXAMPLES, "digital-isolator/BUS2"))["package.nhl"]
+        start = number(re.search(r"diode keeps_sda1 SDA1 x_sda1 is (\S+)", text).group(1))
+        # 0.7 V in the middle of 1 mA to 4 mA, and with the least of them still above the 0.55 V from which on side 1 is low.
+        self.assertAlmostEqual(0.02585 * math.log(2e-3 / start), 0.7, delta=0.002)
+        self.assertGreater(0.02585 * math.log(1e-3 / start), 0.55)
+        # Half of the swing after the mean of 40 and 60 ns, through 1 Mohm.
+        self.assertAlmostEqual(number(re.search(r"waits_sda2 gate_sda2 GND2 farads (\S+)", text).group(1)) * 1e6 * math.log(2), 50e-9, delta=0.1e-9)
+        self.assertIn("SDA2 open-drain against GND2 supply VCC2 vih 0.7 vil 0.3 drive 10ohm max 30mA", text)
+        # The clock of the other one goes one way.
+        both, one = text.split("part Bus1T")
+        self.assertIn("nmos down_scl1", both)
+        self.assertNotIn("nmos down_scl1", one)
+        self.assertIn("nmos down_scl2", one)
+        with Changed("digital-isolator/BUS2", "values.csv", "600mV,700mV,800mV", "500mV,560mV,800mV") as home:
+            with self.assertRaisesRegex(Missing, "not taken as low"):
+                written(home)
+
+    def test_an_isolator_for_signals_stands_on_two_grounds(self):
+        text = written(os.path.join(EXAMPLES, "digital-isolator/WAY2"))["package.nhl"]
+        self.assertIn("pin 6 VOB output against GND2 supply VDD2 drive 50ohm max 4mA", text)
+        self.assertIn("pin 3 VIB input supply VDD1 vih 0.7 vil 0.3 required", text)
+        # VIB is held against half of VDD1, and VOB moves between VDD2 and GND2; 0.24 V at 4 mA are 60 ohm, of which 1 ohm is before it.
+        self.assertIn("opamp sees_vib at1 far_vib says_vib on2 GND2", text)
+        self.assertIn("pmos up_vib VOB gate_vib on2 vto 1V kp 5 rds 59ohm", text)
+        for old, new, told in (("all,back,-,1x", "all,back,-,0x", "forward, back"), ("rest_level,-,high", "rest_level,-,low", "not high"), ("pin=VOB,2", "pin=VOX,2", "counts_from of VOB")):
+            with self.subTest(told), Changed("digital-isolator/WAY2", "values.csv", old, new) as home:
+                with self.assertRaisesRegex(Missing, told):
+                    written(home)
+
+    def test_a_line_driver_leaves_what_its_document_says(self):
+        text = written(os.path.join(EXAMPLES, "rs232/LINE1"))["package.nhl"]
+        inside = number(re.search(r"opamp send1 .* ohms (\S+)", text).group(1))
+        self.assertAlmostEqual(5.5 * 3000 / (3000 + inside), 5.4, delta=0.01)
+        # A third of the capacitor would leave less than three quarters after 100 us.
+        self.assertAlmostEqual(number(re.search(r"pull1 C1N GND ohms (\S+)", text).group(1)), 1e4, delta=1)
+        self.assertIn("param sleeps current 1uA", text)
+        with Changed("rs232/LINE1", "pins.csv", "all,12,FORCEON,input", "all,12,NC,no-connect") as home:
+            with self.assertRaisesRegex(Missing, "it knows nEN, FORCEON"):
+                written(home)
+
+    def test_a_wire_of_lin_has_its_levels_from_the_battery(self):
+        text = written(os.path.join(EXAMPLES, "lin/WIRE1"))["package.nhl"]
+        # Half of the 1.2 V that 5.8 V behind 500 ohm may leave.
+        self.assertAlmostEqual(number(re.search(r"LIN open-drain supply VSUP vih 0.6 vil 0.4 drive (\S+)", text).group(1)), 1.2 / (5.8 / 500) / 2, delta=0.1)
+        self.assertIn("param remote time 90us", text)
+        self.assertIn("param waits number 0", text)
+        with Changed("lin/WIRE1", "values.csv", "all,start_mode,-,sleep,-,-,4\n", "") as home:
+            with self.assertRaisesRegex(Missing, "start_mode"):
+                written(home)
+
+    def test_a_fan_takes_the_most_until_it_turns(self):
+        files = written(os.path.join(EXAMPLES, "fan/BLOW30"))
+        self.assertIn("param amps current 80mA\n    param amps_most current 100mA", files["package.nhl"])
+        self.assertIn("supply PLUS on 4.95V off 4V", files["package.nhl"])
+        # At half of its voltage a quarter of the current, and 100 Hz from two pulses in a turn.
+        self.assertIn("expect current p1 19.4mA..20.6mA from 7.5s to 8s", files["test/main.nhl"])
+        self.assertIn("expect frequency T1 98Hz..102Hz from 7.5s to 8s", files["test/main.nhl"])
+        with Changed("fan/BLOW30", "values.csv", "all,tach_pulses,-,2x,-,-,1\n", "") as home:
+            with self.assertRaisesRegex(Missing, "tach_pulses"):
+                written(home)
+
     def test_a_relay_has_the_volts_of_its_coil(self):
         """Its document has them as shares of the nominal voltage."""
         rows = list(csv.DictReader(io.StringIO(written(os.path.join(EXAMPLES, "relay/CLICK10"))["click10.csv"])))
@@ -455,8 +555,374 @@ class Tables(unittest.TestCase):
             text = written(home)["package.nhl"]
             self.assertIn("body 19mm x 15.5mm x 15.5mm at 0.9mm 0mm 0mm", text)
             self.assertNotIn("taken for the middle", text)
+        # Counted along the drawing instead of along lands.csv: the case would stand beside its own pins.
+        for name, x, y in (("CLICK10", 0, 9), ("PAIR2", 5.08, 4.78)):
+            with self.subTest(name), Changed("relay/" + name, "values.csv", "all,latching", "all,case_x,-,%smm,-,-,2\nall,case_y,-,%smm,-,-,2\nall,latching" % (x, y)) as home:
+                with self.assertRaisesRegex(Missing, "beside its pads"):
+                    written(home)
         with Changed("relay/PAIR2", "values.csv", "latching,-,no", "latching,-,yes") as home:
             with self.assertRaisesRegex(Missing, "stays"):
+                written(home)
+
+    def test_a_dropout_without_a_load_says_nothing(self):
+        """REF31, SBVS046E, page 6, has it at 0 mA alone."""
+        with Changed("reference/SER25", "values.csv", "all,dropout,-,60mV,120mV,iout=10mA,2\n", "all,dropout,-,60mV,120mV,iout=0mA,2\n") as home:
+            with self.assertRaisesRegex(Missing, "dropout with its current"):
+                written(home)
+
+    def test_a_comparator_says_how_it_ends(self):
+        two = written(os.path.join(EXAMPLES, "comparator/CMP2"))["package.nhl"]
+        # The longer edge: 1.4 us with 5 mV, and 160 mV at 4 mA.
+        for text in ("pin 1 OUTA open-drain drive 40ohm", "param slow time 1.4us", "param fast time 300ns", "param quiet current 600uA", "param headroom voltage 1.5V", "param inside voltage 0V"):
+            self.assertIn(text, two)
+        one = written(os.path.join(EXAMPLES, "comparator/CMP1"))["package.nhl"]
+        for text in ("pin 1 OUT1 output drive 37.5ohm", "param inside voltage 6mV", "param headroom voltage -200mV"):
+            self.assertIn(text, one)
+        with Changed("comparator/CMP2", "values.csv", "isink=4mA", "isink=?") as home, self.assertRaises(Open):
+            written(home)
+        with Changed("comparator/CMP2", "values.csv", "supply_current_of,-,all", "supply_current_of,-,one") as home:
+            self.assertIn("param quiet current 1.2mA", written(home)["package.nhl"])
+
+    def test_a_button_knows_which_of_its_legs_are_one(self):
+        text = written(os.path.join(EXAMPLES, "switch/KEY4"))["package.nhl"]
+        for line in ("pin 1 2 A passive", "pin 3 4 B passive", "stimulus bounce 5ms 0ms..10ms", "body 3.2mm x 4.2mm x 2.5mm"):
+            self.assertIn(line, text)
+        with Changed("switch/KEY4", "values.csv", "1-2/3-4", "1-4/2-3") as home:
+            self.assertIn("pin 1 4 A passive", written(home)["package.nhl"])
+        for old, new, why in (("joined,-,1-2/3-4", "joined,-,-", Missing), ("closes,-,1-3", "closes,-,?", Open), ("kind,-,button", "kind,-,slide", Missing), ("momentary,-,yes", "momentary,-,no", Missing)):
+            with self.subTest(old), Changed("switch/KEY4", "values.csv", old, new) as home, self.assertRaises(why):
+                written(home)
+        with Changed("switch/KEY4", "values.csv", "all,force", "all,cycles,-,200000x,-,-,1\nall,force") as home:
+            self.assertIn("param presses number 200000", written(home)["package.nhl"])
+        with Changed("switch/KEY4", "values.csv", "force,-,1.6N", "force,-,160gf") as home:
+            self.assertIn("push button, 1.57 N", written(home)["package.nhl"])
+
+    def test_contacts_change_over(self):
+        text = written(os.path.join(EXAMPLES, "switch/SLIDE2"))
+        for line in ("pin 2 COM_A passive", "pin 4 ONE_B passive", "switch three COM_A THREE_A ron 50mohm roff 100Mohm closed 1", "switch one_b COM_B ONE_B", "body 10mm x 4mm x 6mm leads 3.2mm",
+                     # Its lever is 2 mm wide and goes 3 mm.
+                     "opening plug 6mm x 2.8mm at 0mm 0mm 6mm"):
+            self.assertIn(line, text["package.nhl"])
+        with Changed("switch/SLIDE2", "values.csv", "1-2/2-3/4-5/5-6", "2-3/1-2/5-6/4-5") as home:
+            self.assertIn("pin 1 THREE_A passive", written(home)["package.nhl"])
+        for old, new, why in (("1-2/2-3/4-5/5-6", "?", Open), ("1-2/2-3/4-5/5-6", "1-2/2-3/4-5", Missing), ("positions,-,2x", "positions,-,3x", Missing), ("momentary,-,no", "momentary,-,yes", Missing)):
+            with self.subTest(new), Changed("switch/SLIDE2", "values.csv", old, new) as home, self.assertRaises(why):
+                written(home)
+        text = written(os.path.join(EXAMPLES, "switch/EDGE3"))
+        for line in ("pin 2 NO passive", "switch one COM NO", "switch three COM NC ron 60mohm roff 100Mohm closed 1", "stimulus pressed 0 0..1", "stimulus bounce 4ms 0ms..8ms"):
+            self.assertIn(line, text["package.nhl"])
+        with Changed("switch/EDGE3", "values.csv", "1-3/1-2", "1-2/1-3") as home, self.assertRaises(Missing):
+            written(home)
+
+    def test_a_knob_has_a_pulse_for_each_detent(self):
+        text = written(os.path.join(EXAMPLES, "switch/KNOB20"))
+        for line in ("pin 1 D passive", "pin M1 M2 FRAME passive", "param detents number 20", "stimulus chatter 3ms", "drill 1.9mm x 3.9mm", "body 12mm x 13mm x 6mm at 0mm 0.25mm 0mm leads 3.5mm"):
+            self.assertIn(line, text["package.nhl"])
+        # A detent takes 50 ms: A closes after an eighth of it.
+        self.assertIn("expect volts Ak11 ..54uV from 19.35ms to 41.15ms", text["test/main.nhl"])
+        with Changed("switch/KNOB20", "values.csv", "detents,-,20x", "detents,-,40x") as home, self.assertRaises(Missing):
+            written(home)
+
+    def test_a_protector_opens_where_its_table_says(self):
+        text = written(os.path.join(EXAMPLES, "cell-protector/GUARD2"))
+        for line in ("param full voltage 4.3V", "param full-over voltage 4.1V", "param full-spread voltage 30mV", "param empty-late time 60ms", "param charging voltage 90mV", "param asleep current 100nA",
+                     # 30 V below two cells of 4.33 V.
+                     "absolute -21.34V..", "pin 4 VC analog required"):
+            self.assertIn(line, text["package.nhl"])
+        # 100 mV at twice 17.3 mohm are 2.9 A: seven tenths of that pass, and 1.4 times the limit does not.
+        for line in ("set l111.amps 2.02A", "set l111.amps 4.04A", "at 5ms set a112.volts 4.33V"):
+            self.assertIn(line, text["test/main.nhl"])
+        with Changed("cell-protector/GUARD2", "values.csv", "all,charge_trip,-,90mV", "all,charge_trip,-,-") as home:
+            self.assertIn("names no limit for the current of a charger", written(home)["package.nhl"])
+        for file, old, new in (("values.csv", "switch,-,outside", "switch,-,inside"), ("values.csv", "cells,-,2x", "cells,-,1x"), ("values.csv", "pin=OC,1", "pin=OD,1"), ("values.csv", "full_release,4.05V,4.1V,4.15V", "full_release,-,-,-")):
+            with self.subTest(new), Changed("cell-protector/GUARD2", file, old, new) as home, self.assertRaises(Missing):
+                written(home)
+
+    def test_one_gate_has_an_enable_or_two_outputs(self):
+        with Changed("gate-driver/ONELOW", "pins.csv", "all,4,IN-,input", "all,4,EN,input") as home:
+            text = written(home)
+            self.assertIn("OUT is high while INP is high and EN is high or open", text["package.nhl"])
+            # INP moves while EN lets it through, and the other way round.
+            self.assertIn("u111.EN -- V5", text["test/main.nhl"])
+            self.assertIn("p112.HI -- u112.EN", text["test/main.nhl"])
+        with Changed("gate-driver/ONELOW", "pins.csv", "all,5,OUT,passive", "all,5,OUTH,passive\nall,6,OUTL,passive") as home, open(os.path.join(home, "case.csv"), "r+", encoding="utf-8") as one:
+            six = one.read().replace("pads,-,5,", "pads,-,6,")
+            one.seek(0)
+            one.write(six)
+            one.truncate()
+            one.flush()
+            text = written(home)
+            self.assertIn("switch down OUTL GND", text["package.nhl"])
+            self.assertIn("u111.OUTH -- u111.OUTL", text["test/main.nhl"])
+        with Changed("gate-driver/ONELOW", "pins.csv", "all,4,IN-,input", "all,4,XX,input") as home, self.assertRaises(Missing):
+            written(home)
+
+    def test_two_resistors_set_an_output(self):
+        text = written(os.path.join(EXAMPLES, "linear-regulator/SET1"))
+        for line in ("param reference voltage 1.2V", "param quiet current 50uA", "param rest current 1uA", "sense follow WANTED FB HELD MADE IN GND", "switch discharge OUT GND ron 200ohm", "pin 4 FB analog absolute -0.3V..5V required",
+                     "1 ms is an estimate", "SET1T, 1.2 V to 12 V, 300 mA"):
+            self.assertIn(line, text["package.nhl"])
+        # 18 kohm over 10 kohm: 1.2 V times 2.8, 2 % either way, and what the two take beside the chip.
+        for line in ("a_u11: Res(18kohm) -- u11.FB -- b_u11: Res(10kohm) -- GND", "OUT_U11 3.2928V..3.4272V", "expect current s_u11 165uA..175uA"):
+            self.assertIn(line, text["test/main.nhl"])
+        for file, old, new in (("pins.csv", "all,4,FB,analog", "all,4,SET,analog"), ("values.csv", "adjust_range,1.2V,-,12V", "adjust_range,-,-,-"), ("pins.csv", "all,3,EN,input", "all,3,STBY,input")):
+            with self.subTest(new), Changed("linear-regulator/SET1", file, old, new) as home, self.assertRaises(Missing):
+                written(home)
+        with Changed("linear-regulator/SET1", "values.csv", "all,enable_active", "all,startup_time,-,200us,-,-,2\nall,enable_active") as home:
+            self.assertIn("param rise time 200us", written(home)["package.nhl"])
+
+    def test_a_switch_chooses_what_its_truth_table_says(self):
+        text = written(os.path.join(EXAMPLES, "analog-switch/WAY4"))["package.nhl"]
+        for line in ("switch x0 S1 D ron 10ohm", "switch x3 S4 D ron 10ohm", "param enable number 1", "param ron_1 resistance 60ohm", "param on time 40ns"):
+            self.assertIn(line, text)
+        text = written(os.path.join(EXAMPLES, "analog-switch/TWIN2"))["package.nhl"]
+        for line in ("switch x1 D2P DP ron", "switch y1 D2N DN ron", "param enable number 0"):
+            self.assertIn(line, text)
+        # Normally closed and normally open are names that say it, others are not.
+        self.assertIn("switch y0 NC2 COM2 ron", written(os.path.join(EXAMPLES, "analog-switch/PAIR2"))["package.nhl"])
+        # Three with an address each: the bench has every one of them at both of its pins.
+        text = written(os.path.join(EXAMPLES, "analog-switch/TRIO2"))
+        for line in ("switch x1 X1 X ron", "switch y0 Y0 Y ron", "switch z1 Z1 Z ron", "pin 6 INH input", "param enable number 0"):
+            self.assertIn(line, text["package.nhl"])
+        self.assertIn("    at 4ms set cC_11.volts 2.14V\n", text["test/main.nhl"])
+        with Changed("analog-switch/TRIO2", "pins.csv", "all,9,C,input", "all,9,S,input") as home, self.assertRaises(Missing):
+            written(home)
+        with Changed("analog-switch/WAY4", "values.csv", "S1/S2/S3/S4", "S4/S3/S2/S1") as home:
+            self.assertIn("switch x0 S4 D ron", written(home)["package.nhl"])
+        # A lower supply beside a ground keeps its name, and nothing is above the supply of the bench before that has come up.
+        with Changed("analog-switch/WAY4", "pins.csv", "all,8,S4,analog", "all,8,VSS,power-in") as home, open(os.path.join(home, "values.csv"), "r+", encoding="utf-8") as one:
+            three = one.read().replace("S1/S2/S3/S4", "S1/S2/S3/-")
+            one.seek(0)
+            one.write(three)
+            one.truncate()
+            one.flush()
+            text = written(home)
+            self.assertIn("pin 8 VSS ground", text["package.nhl"])
+            self.assertIn("u11.VSS -- GND", text["test/main.nhl"])
+        self.assertIn("    set cA0_11.volts 0V\n", written(os.path.join(EXAMPLES, "analog-switch/WAY4"))["test/main.nhl"])
+        # One time for both ways of a new address: the old one opens before it by what the document promises between the two.
+        with Changed("analog-switch/WAY4", "values.csv", "all,off_time,-,10ns,25ns,vcc=4.5V..5.5V,2", "all,off_time,-,-,-,-,-\nall,break_time,4ns,9ns,-,-,5") as home:
+            text = written(home)["package.nhl"]
+            self.assertIn("param off time 36ns", text)
+            self.assertIn("one time from address to address", text)
+        for name, old, new in (("WAY4", "chooses,-,S1/S2/S3/S4", "chooses,-,-"), ("WAY4", "S1/S2/S3/S4", "S1/S2/S3"), ("WAY4", "S1/S2/S3/S4", "S1/S2/S3/S3"), ("TWIN2", "enable_active,-,low", "enable_active,-,-")):
+            with self.subTest(new), Changed("analog-switch/" + name, "values.csv", old, new) as home, self.assertRaises(Missing):
+                written(home)
+
+    def test_a_level_shifter_is_asked_for_its_direction(self):
+        text = written(os.path.join(EXAMPLES, "level-shifter/SHIFT2"))["package.nhl"]
+        # 0.55 V at 32 mA.
+        for word in ("pin 2 A1 bidir supply VCCA vih 0.65 vil 0.35", "drive 17.2ohm", "logic/translator/transceiver.c", "param delay_4 time 4ns"):
+            self.assertIn(word, text)
+        with Changed("level-shifter/AUTO2", "limits.csv", "what,pin,low,high,page\n", "what,pin,low,high,page\nall,max,A1,-,20uA,1\n") as home:
+            # Whoever drives a line takes more than what its hold bears.
+            weak = written(home)["package.nhl"]
+            self.assertIn("no more than 20 uA is taken from an output", weak)
+            self.assertNotIn("max 20uA", weak)
+        text = written(os.path.join(EXAMPLES, "level-shifter/AUTO2"))["package.nhl"]
+        for word in ("pull 4kohm", "logic/translator/weak_buffer.c", "param delay time 4ns", "param quiet current 5uA"):
+            self.assertIn(word, text)
+        for name, old, new in (("SHIFT2", "direction_high,-,a-to-b", "direction_high,-,-"), ("SHIFT2", "direction_high,-,a-to-b", "direction_high,-,b-to-a"), ("AUTO2", "enable_active,-,high", "enable_active,-,low"),
+                               ("AUTO2", "drives,-,weak", "drives,-,pass"), ("AUTO2", "lines,-,2x", "lines,-,4x")):
+            with self.subTest(new), Changed("level-shifter/" + name, "values.csv", old, new) as home, self.assertRaises(Missing):
+                written(home)
+
+    def test_wide_leads_without_lands_need_a_narrower_clearance(self):
+        # Leads of 0.22 mm to 0.38 mm on a pitch of 0.65 mm: the copper that the language makes of them is 0.5 mm wide.
+        self.assertIn("rules { clearance 0.1495mm }", written(os.path.join(EXAMPLES, "level-shifter/SHIFT2"))["test/main.nhl"])
+
+    def test_a_cell_keeps_what_its_table_says(self):
+        text = written(os.path.join(EXAMPLES, "cell/ROUND1"))["package.nhl"]
+        # 0.2 C are 0.56 A, which lose 14 mV in 25 mohm; 2.8 Ah are 10080 C.
+        for word in ("v80 3.964V v100 4.194V ohms 25mohm coulombs 10080", "param charge_amps current 4A", "charge-ambient 0C..45C", 'supplier "Example Shop"', "body 65.2mm x 18.5mm x 18.5mm"):
+            self.assertIn(word, text)
+        self.assertNotIn("footprint", text)
+        text = written(os.path.join(EXAMPLES, "cell/ROUND2"))
+        self.assertIn("param charge_amps current 0A", text["package.nhl"])
+        self.assertIn("test/wrong/charged.nhl", text)
+        for old, new in (("dc_ohms,-,25mohm", "dc_ohms,-,-"), ("used=40%", "used=41%"), ("protection,-,no", "protection,-,yes"), ("3.75V", "3.45V"), ("charge_ambient,0C", "charge_ambient,-")):
+            with self.subTest(new), Changed("cell/ROUND1", "values.csv", old, new) as home, self.assertRaises(Missing):
+                written(home)
+        with self.assertRaisesRegex(Missing, "who sells"):
+            parts.package(os.path.join(EXAMPLES, "cell/ROUND1"), [])
+
+    def test_what_a_catalog_has_in_common_is_a_column_too(self):
+        """A parameter with a value beside a catalog is refused: E023."""
+        rows = [{"number": number} for number in ("KEY4-160", "KEY4-260")]
+        with Changed("switch/KEY4", "values.csv", "all,force", "all,cycles,-,200000x,-,-,1\nall,force") as home:
+            text = parts.package(home, rows)[1]
+        self.assertIn("mpn,newtons,presses\nKEY4-160,1.6,200000\nKEY4-260,2.6,200000", text["key4.csv"])
+        self.assertIn("param presses number\n", text["package.nhl"])
+
+    def test_a_pin_by_another_name_is_told(self):
+        name = next(one for one in sorted(os.listdir(os.path.join(EXAMPLES, "step-up"))))
+        with open(os.path.join(EXAMPLES, "step-up", name, "pins.csv"), encoding="utf-8") as one:
+            self.assertIn(",EN,", one.read())
+        with Changed("step-up/" + name) as home:
+            for file in ("pins.csv", "limits.csv", "values.csv"):
+                path = os.path.join(home, file)
+                with open(path, encoding="utf-8") as one:
+                    text = re.sub(r"(?<=[, =])EN(?=[, \n])", "nSHDN", one.read())
+                with open(path, "w", encoding="utf-8") as one:
+                    one.write(text)
+            text = written(home)["package.nhl"]
+        self.assertIn("EN input", text)
+        self.assertIn('assumes "EN is what the document calls nSHDN."', text)
+
+    def test_an_oscillator_with_and_without_its_enable(self):
+        text = written(os.path.join(EXAMPLES, "oscillator/CLOCK25"))["package.nhl"]
+        # 3 ns with 15 pF: 90.9 ohm. 50 and 5 millionths. Open, it runs, so something holds it up.
+        for word in ("drive 90.9ohm", "param hertz frequency 25MHz", "param starts time 3ms", "stimulus off 0 -55..55", "param enable number 1", "resistor hold VCC OE", "OE is what the document calls Standby."):
+            self.assertIn(word, text)
+        text = written(os.path.join(EXAMPLES, "oscillator/TICK32"))["package.nhl"]
+        self.assertIn("param hertz frequency 32.768kHz", text)
+        self.assertNotIn("param enable", text)
+        for old, new, why in (("waveform,-,cmos", "waveform,-,lvds", Missing), ("cl=15pF", "cl=?", Open), ("stability,-50ppm,-,50ppm", "stability,-,-,-", Missing), ("startup_time,-,1.5ms,3ms", "startup_time,-,1.5ms,?", Open)):
+            with self.subTest(new), Changed("oscillator/CLOCK25", "values.csv", old, new) as home, self.assertRaises(why):
+                written(home)
+
+    def test_a_switch_whose_gate_has_a_supply_of_its_own(self):
+        files = written(os.path.join(EXAMPLES, "load-switch/BIAS6"))
+        # 50 uA, less the half of 2 uA at the most that it takes while it is off; its current is judged at the supply of the model.
+        for word in ("VIN power-in operating 0.8V..5.5V", "VBIAS power-in draws 75uA operating 2.5V..5.5V", "GND RUN volts 6.6V", "en_volts 2.38V", "supply VIN on 0.5V", "ldo own VBIAS RUN"):
+            self.assertIn(word, files["package.nhl"])
+        self.assertIn("set q11.volts 0V", files["test/main.nhl"])
+        with Changed("load-switch/BIAS6", "limits.csv", "VBIAS,2.5V,5.5V", "VBIAS,-,5.5V") as home, self.assertRaises(Missing):
+            written(home)
+
+    def test_two_banks_of_buffers_let_go_one_after_the_other(self):
+        files = written(os.path.join(EXAMPLES, "logic/BANK8"))
+        for word in ("2Y4 output", "off-while 2OE high", "off-while 1OE high", '"model/gate-banks/banks.c"'):
+            self.assertIn(word, files["package.nhl"])
+        # While 1OE is off and 2OE is not, the first bank is pulled up and the second still drives.
+        self.assertIn("expect volts Y11_4 4.9V..5.05V from 4.1ms to 4.9ms", files["test/main.nhl"])
+        self.assertIn("expect volts Y11_5 0V..", files["test/main.nhl"])
+        with Changed("logic/BANK8", "pins.csv", "2Y4,", "2Y5,") as home, self.assertRaises(Missing):
+            written(home)
+
+    def test_a_transceiver_with_one_supply(self):
+        files = written(os.path.join(EXAMPLES, "logic/SWAP8"))
+        # 20 uA, and 1.5 mA for each of ten inputs that is high but not as high as the supply.
+        for word in ("VCC power-in draws 15mA", "A8 bidir supply VCC", "transceiver.c", "param volts_1 voltage 4.5V", "param volts_4 voltage 5V"):
+            self.assertIn(word, files["package.nhl"])
+        with Changed("logic/SWAP8", "values.csv", "a-to-b", "b-to-a") as home, self.assertRaises(Missing):
+            written(home)
+        with Changed("logic/SWAP8", "values.csv", "direction_high,-,a-to-b", "direction_low,-,a-to-b") as home, self.assertRaises(Missing):
+            written(home)
+
+    def test_gates_whose_pins_are_letters(self):
+        files = written(os.path.join(EXAMPLES, "logic/OLD2"))
+        # The weaker of 0.4 V at 0.4 mA and 1.5 V at 2 mA: 1 kohm, not 750 ohm.
+        for word in ("pin 1 1A input", "pin 3 1Y output", "pin 4 2Y output", "pin 8 3A input", "pin 11 4Y output", "pin 14 VCC", "drive 1kohm", "J for 1Y"):
+            self.assertIn(word, files["package.nhl"])
+        with Changed("logic/OLD2", "pins.csv", ",M,", ",Q1,") as home, self.assertRaises(Missing):
+            written(home)
+
+    def test_a_cell_that_one_person_read(self):
+        rows = [{"part": "all", "item": "output_low", "least": "-", "typical": "-", "most": "-", "condition": "vcc=5V isink=-", "page": "8"}]
+        fill(rows, {"at": "+ item=output_low condition=vcc=5V|isink=1mA", "is": "most=0.4V", "page": "3"})
+        self.assertEqual((rows[1]["condition"], rows[1]["most"], rows[1]["page"], rows[0]["most"]), ("vcc=5V isink=1mA", "0.4V", "3", "-"))
+
+    def test_an_order_number_is_written_as_its_maker_writes_it(self):
+        """The tables have `_` for a blank, and some numbers have a real one: the shop's list says which it is."""
+        with Changed("switch/KEY4", "source.csv", "KEY4-160", "KEY4_160_LFS") as home:
+            row = {"number": "KEY4_160_LFS", "mpn": "KEY4 160 LFS", "lcsc": "C1", "usd": "1:0.1", "as_of": "2026-12-27"}
+            text = parts.package(home, [row])[1]["package.nhl"]
+            self.assertIn('mpn "KEY4 160 LFS"; lcsc "C1"', text)
+            self.assertIn('brief "KEY4 160 LFS, push', text)
+            self.assertNotIn("_160", text)
+            self.assertIn('mpn "KEY4_160_LFS"', parts.package(home, [dict(row, mpn="")])[1]["package.nhl"])
+
+    def test_a_varistor_goes_through_the_points_of_its_curve(self):
+        """Each of its branches with both of its diodes, against the numbers of the drawing."""
+        text = written(os.path.join(EXAMPLES, "varistor/DISC26"))["package.nhl"].split("\npart ")[1]
+        parts = [(number(bv), number(ohms)) for bv, ohms in re.findall(r"diode up\d m\d A .*? bv (\S+) rbv (\S+)", text)]
+        self.assertEqual(len(parts), 3)
+        for amps, volts in ((1, 65), (10, 94), (100, 175)):
+            low, high = 0.0, 400.0
+            for _ in range(60):
+                middle = (low + high) / 2
+                # The other diode of the branch conducts forwards with 0.5 V to 0.9 V.
+                flows = sum(max(middle - bv - 0.75, 0) / ohms for bv, ohms in parts)
+                low, high = (middle, high) if flows < amps else (low, middle)
+            self.assertAlmostEqual(low / volts, 1, delta=0.01)
+
+    def test_a_thermometer_without_a_table_follows_its_slope(self):
+        text = written(os.path.join(EXAMPLES, "temperature-sensor/FALLS"))["falls.csv"]
+        first, other = csv.DictReader(io.StringIO(text))
+        # 1.05 V + 50 x 5.5 mV, and 1.4 V - 120 x 8 mV.
+        self.assertEqual((first["v1"], other["v2"]), ("1.325V", "440mV"))
+        with Changed("temperature-sensor/FALLS", "source.csv", " at_zero=1.4V", "") as home:
+            self.assertIn("at_zero", " ".join(parts.package(home, SHOP)[2]))
+
+    def test_a_photorelay_needs_both_ends_of_its_light(self):
+        """The document of the second one does not tell when it goes back: that is an estimate, and said to be one."""
+        self.assertIn("a twentieth of the one that surely moves it is an estimate", written(os.path.join(EXAMPLES, "photorelay/REST40"))["package.nhl"])
+        with Changed("photorelay/GLOW60", "values.csv", "all,light_on,-,1mA,3mA,-,5\n", "") as home:
+            with self.assertRaisesRegex(Missing, "light_on"):
+                written(home)
+
+    def test_how_long_an_electronic_fuse_bears_its_watts(self):
+        """SLVSCE1C, page 22, for the TPS25921 in 85 C: 0.17 s, 60 ms and 1 s. Its curves were not used, those of a larger chip were."""
+        for watts, seconds in ((2.72, 0.17), (3.72, 0.06), (1.61, 1.0)):
+            self.assertAlmostEqual(math.log(efuse.lasts(120.8, watts, 155 - 85) / seconds), 0, delta=math.log(1.5))
+        self.assertIsNone(efuse.lasts(120.8, 0.5, 70))
+
+    def test_an_electronic_fuse_that_does_something_else_is_told(self):
+        for old, new, told in (("after_fault,-,retry", "after_fault,-,pin", "hangs on a pin"), ("overload,-,limit", "overload,-,breaker", "breaker"), ("all,slope_gain,-,4.9x,-,-,5\n", "", "slope_gain")):
+            with self.subTest(told), Changed("efuse/GUARD18", "values.csv", old, new) as home:
+                with self.assertRaisesRegex(Missing, told):
+                    written(home)
+
+    def test_another_rate_or_mode_needs_numbers_of_its_own(self):
+        """THVD1450 stood in the catalog of THVD1410 with the 250 ns of that one; its own are 10 ns."""
+        for name, how in (("rs485/PAIR5", "data_rate=500kbit/s"), ("can/BUS5V", "data_rate=1Mbit/s"), ("can/BUS33", "modes=sleep")):
+            number = name.split("/")[1]
+            line = "all,number,%s,SO-8,-40C..125C,reel 2500,%%s,1" % number
+            with self.subTest(how, name=name), Changed(name, "source.csv", line % "-", line % how) as home:
+                with self.assertRaisesRegex(Missing, "of its own"):
+                    written(home)
+        line = "all,number,PAIR5,SO-8,-40C..125C,reel 2500,%s,1"
+        with Changed("rs485/PAIR5", "source.csv", line % "-", line % "data_rate=500kbit/s") as home:
+            with open(os.path.join(home, "values.csv"), "a", encoding="utf-8") as file:
+                file.write("PAIR5,driver_delay,-,200ns,450ns,-,2\n")
+            self.assertIn("RS-485 up to 0.5 Mbit/s", written(home)["package.nhl"])
+
+    def test_an_electronic_fuse_that_holds_its_output(self):
+        text = written(os.path.join(EXAMPLES, "efuse/CLAMP5"))["package.nhl"]
+        self.assertIn("its output 5.45 V at the most", text)
+        self.assertIn("param over voltage 0V", text)
+        # A supply far beyond what its output is held at opens it: TPS25200, 5.4 V and 7.6 V.
+        with Changed("efuse/CLAMP5", "values.csv", "all,clamp_voltage", "all,overvoltage_rise,-,7.6V,-,-,5\nall,clamp_voltage") as home:
+            self.assertIn("param over voltage 7.6V", written(home)["package.nhl"])
+        # The voltage at which it begins to hold is no such one: TPS259531, 5.45 V and 5.7 V.
+        with Changed("efuse/CLAMP5", "values.csv", "all,clamp_voltage", "all,overvoltage_rise,-,5.7V,-,-,7\nall,clamp_voltage") as home:
+            self.assertIn("param over voltage 0V", written(home)["package.nhl"])
+        # 42000 pF V/ms, and nothing on how much flows out of the pin.
+        with Changed("efuse/CLAMP5", "values.csv", "all,slope_current,-,2uA,-,-,7\nall,slope_gain,-,20x,-,-,7", "all,slope_constant,-,42uA,-,-,20") as home:
+            text = written(home)["package.nhl"]
+            self.assertIn("param slope_gain number 21\n", text)
+            self.assertIn("2 uA of it flow out of the pin is an estimate", text)
+        # It waits for nothing but to be cool; without the number nobody knows whether it waits.
+        with Changed("efuse/CLAMP5", "values.csv", "retry_time,-,90ms", "retry_time,-,0ms") as home:
+            files = written(home)
+            self.assertIn("closes again as soon as it has cooled", files["package.nhl"])
+            self.assertIn("expect pulses F11 2..", files["test/main.nhl"])
+        with Changed("efuse/CLAMP5", "values.csv", "retry_time,-,90ms", "retry_time,-,-") as home, self.assertRaisesRegex(Missing, "retry_time"):
+            written(home)
+
+    def test_an_isolated_converter_keeps_its_two_grounds_apart(self):
+        text = written(os.path.join(EXAMPLES, "isolated-converter/WIDE24"))["package.nhl"]
+        # `GND` stands beside VIN; `0V` is beside VO by its pad, though not by its place on the case.
+        self.assertIn("load take VIN GND", text)
+        self.assertIn("supply turns TOP 0V" if "TOP 0V" in text else "supply turns TOP N0V", text)
+        # 5 V and 0.2 A from 5 V with 84 %: 238 mA, less the 6 mA that flow without a load, for each ampere.
+        text = written(os.path.join(EXAMPLES, "isolated-converter/APART5"))["package.nhl"]
+        self.assertAlmostEqual(float(re.search(r"param ratio number (\S+)", text).group(1)), (0.2 / 0.84 - 0.006) / 0.2, delta=1e-3)
+        # A row of seven places of which four have a lead.
+        self.assertEqual(re.findall(r"pad (\d) tht \w+ \S+ x \S+ at (\S+)mm", text), [("1", "-5.08"), ("2", "-2.54"), ("4", "2.54"), ("5", "5.08")])
+        with Changed("isolated-converter/APART5", "values.csv", "outputs,-,1x", "outputs,-,2x") as home:
+            with self.assertRaisesRegex(Missing, "one input and one output"):
                 written(home)
 
     def test_a_loss_becomes_a_resistance(self):
@@ -487,6 +953,32 @@ class Tables(unittest.TestCase):
         for pad in ("pad 1 rect 0.6mm x 1.5mm at -1.5mm 0mm", "pad 4 rect 0.6mm x 1.5mm at 1.5mm 0mm", "hole 0.8mm at 0mm -3mm"):
             self.assertIn(pad, text)
 
+    def test_a_gain_that_falls_at_a_small_current_is_told_and_not_tried(self):
+        line = "all,gain,-,30x,-,ic=10uA vce=10V,2\nall,gain,35x,60x,-,ic=5mA vce=10V,2"
+        with Changed("bipolar/RES50", "values.csv", "all,gain,35x,60x,-,ic=5mA vce=10V,2", line) as home:
+            files = written(home)
+            self.assertIn("At 10 uA its typical gain is 30; this one keeps that of larger currents.", " ".join(files["package.nhl"].split()))
+            self.assertNotIn("8.5uA", files["test/main.nhl"])
+
+    def test_a_bench_asks_no_more_heat_than_the_case_takes(self):
+        self.assertIn("amps 150mA", written(os.path.join(EXAMPLES, "linear-regulator/REG89"))["test/main.nhl"])
+        with Changed("linear-regulator/REG89", "limits.csv", "all,watts,,-,0.5W,1", "all,watts,,-,0.05W,1") as home:
+            self.assertNotIn("at 20ms set l_u11.amps 150mA", written(home)["test/main.nhl"])
+        # Forwards it is held at a current that it bears for some time only.
+        with Changed("zener/ZEN", "limits.csv", "all,watts,,-,500mW,1", "all,watts,,-,500mW,1\nall,amps,,-,5mA,1") as home:
+            self.assertIn("scenario clamps for 8ms", written(home)["test/main.nhl"])
+
+    def test_the_sensors_of_a_motor_stand_where_its_table_says(self):
+        home = os.path.join(EXAMPLES, "brushless/TURN24")
+        text = written(home)["package.nhl"]
+        # Current from U to V pulls best at the magnets that lie 90 degrees behind its field, which lies at -30; H1 and H3 see them there.
+        for line in ("param at-1 number -60", "param at-2 number 60", "param at-3 number 180", "ohms 500mohm henries 500uH kt 0.04534 poles 10", "pin 1 VHALL power-in", "pin 2 H1 open-drain"):
+            self.assertIn(line, text)
+        with Changed("brushless/TURN24", "values.csv", "all,step,-,UW,-,halls=100,1", "all,step,-,UW,-,halls=101,1") as other:
+            self.assertRaises(Missing, written, other)
+        with Changed("brushless/TURN24", "values.csv", "4400rpm", "3000rpm") as other:
+            self.assertIn("does not agree with itself", " ".join(written(other)["package.nhl"].split()))
+
     def test_what_a_hand_has_written_stays(self):
         with tempfile.TemporaryDirectory() as room:
             path = os.path.join(room, "diode", "two70")
@@ -497,6 +989,88 @@ class Tables(unittest.TestCase):
                 parts.main(["write", os.path.join(EXAMPLES, "diode/TWO70"), "--to", room])
             self.assertIn("was written by hand and stays", said.getvalue())
             self.assertEqual(os.listdir(path), ["package.nhl"])
+
+
+    def test_a_deviation_in_percent_is_told_in_ppm(self):
+        text = " ".join(written(os.path.join(EXAMPLES, "crystal/CERAM8"))["package.nhl"].split())
+        self.assertIn("It may be off by 5000 ppm at 25 C, 3000 ppm more over its range of temperature.", text)
+
+    def test_a_resonator_brings_its_capacitors(self):
+        files = written(os.path.join(EXAMPLES, "crystal/CERAM8"))
+        self.assertIn("capacitor at_x1 X1 GND farads 33pF", files["package.nhl"])
+        self.assertNotIn("Cap(", files["test/main.nhl"])
+        self.assertNotIn("need load", files["package.nhl"])
+        with Changed("crystal/CERAM8", "pins.csv", "GND,ground", "NC,no-connect") as home:
+            self.assertRaises(Missing, written, home)
+
+    def test_a_darlington_needs_what_its_curves_show(self):
+        text = written(os.path.join(EXAMPLES, "bipolar/DARL60"))["package.nhl"]
+        for line in ("Darlington", "resistor first B m ohms 10kohm", "resistor second m e1 ohms 500ohm", "diode back E C"):
+            self.assertIn(line, text)
+        with Changed("bipolar/DARL60", "values.csv", "all,polarity,-,npn", "all,polarity,-,pnp") as home:
+            self.assertIn("diode back C E", written(home)["package.nhl"])
+        for old, new in (("all,gain,-,950x", "all,gain,500x,-"), ("0.95V,1.3V", "-,1.3V"), ("all,inner_ohms,-,10kohm,-,-,1\n", "")):
+            with Changed("bipolar/DARL60", "values.csv", old, new) as home:
+                self.assertRaises(Missing, written, home)
+
+    def test_a_choke_tells_which_ends_are_one_wire(self):
+        text = written(os.path.join(EXAMPLES, "choke/PAIRED4"))["package.nhl"]
+        self.assertIn('resistor wire1 "1A" "1B" ohms 0.4ohm', text)
+        self.assertIn('resistor wire2 "2A" "2B" ohms 0.4ohm', text)
+        with Changed("choke/PAIRED4", "pins.csv", "1,1A", "1,A") as home:
+            self.assertRaises(Missing, written, home)
+
+    def test_a_clamp_whose_ends_have_one_name_has_two_pins(self):
+        with Changed("tvs/SURGE", "pins.csv") as home:
+            with open(os.path.join(home, "pins.csv"), "w", encoding="utf-8") as one:
+                one.write("part,pad,name,kind\nall,1,IO,passive\nall,2,IO,passive\n")
+            values = os.path.join(home, "values.csv")
+            with open(values, encoding="utf-8") as one:
+                text = one.read()
+            with open(values, "w", encoding="utf-8") as one:
+                one.write(text.replace("direction,-,one", "direction,-,both"))
+            self.assertIn("through IO1 IO2", written(home)["package.nhl"])
+
+    def test_transistors_between_two_lines_share_their_gate(self):
+        text = written(os.path.join(EXAMPLES, "level-shifter/PASS2"))["package.nhl"]
+        for line in ("nmos hold VREF2 EN VREF1 vto 750mV", "nmos pass1 SCL2 EN SCL1", "nmos pass2 SDA2 EN SDA1", "in the table 20 ohm"):
+            self.assertIn(line, " ".join(text.split()))
+        for file, old, new in (("values.csv", "5.5ohm,-,ven=3V", "3ohm,-,ven=3V"), ("pins.csv", "SDA2,bidir", "SDA3,bidir"), ("values.csv", "all,threshold,-,0.6V,-,-,2\n", "")):
+            with Changed("level-shifter/PASS2", file, old, new) as home:
+                self.assertRaises(Missing, written, home)
+
+    def test_a_bridge_that_tells_of_a_short_is_asked_for_it(self):
+        files = written(os.path.join(EXAMPLES, "h-bridge/BRIDGE5"))
+        self.assertIn("param limit_constant voltage 300mV", files["package.nhl"])
+        self.assertIn("nFAULT open-drain absolute -0.3V..6V drive 100ohm", files["package.nhl"])
+        self.assertIn("expect volts uF ..200mV", files["test/wrong/shorted.nhl"])
+        self.assertNotIn("test/wrong/shorted.nhl", written(os.path.join(EXAMPLES, "h-bridge/BRIDGE1")))
+        for old in ("all,limit_constant,-,0.3V,-,-,2\n", "all,fault_low,-,-,0.4V,isink=4mA,2\n"):
+            with Changed("h-bridge/BRIDGE5", "values.csv", old, "") as home:
+                self.assertRaises(Missing, written, home)
+
+    def test_a_coupler_may_bring_out_its_base_and_promise_only_the_least(self):
+        with Changed("optocoupler/LIGHT80", "values.csv", "LIGHT80-B,transfer,130%,-,260%,if=5mA vce=5V,3", "LIGHT80-B,transfer,130%,-,-,if=5mA vce=5V,3") as home:
+            text = written(home)["package.nhl"]
+            self.assertIn("% and more", text)
+            self.assertIn("up to 2.5 times as much is an estimate", " ".join(text.split()))
+            with open(os.path.join(home, "pins.csv"), "w", encoding="utf-8") as one:
+                one.write("part,pad,name,kind\nall,1,A,passive\nall,2,K,passive\nall,3,NC,no-connect\nall,4,E,passive\nall,5,C,passive\nall,6,B,passive\n")
+            size = os.path.join(home, "case.csv")
+            with open(size, encoding="utf-8") as one:
+                text = one.read()
+            with open(size, "w", encoding="utf-8") as one:
+                one.write(text.replace("pads,-,4x", "pads,-,6x"))
+            self.assertIn("load photo warm B amps 0A", written(home)["package.nhl"])
+
+    def test_a_watchdog_by_itself_is_no_supervisor(self):
+        text = written(os.path.join(EXAMPLES, "supervisor/DOG5"))["package.nhl"]
+        self.assertIn("stimulus timeout 120ms 90ms..160ms", text)
+        self.assertIn("stimulus active 50ms 30ms..70ms", text)
+        self.assertIn("supply VCC on 2.1V", text)
+        for file, old, new in (("values.csv", "90ms,120ms,160ms", "-,120ms,160ms"), ("pins.csv", "nEN,input", "MODE,input"), ("values.csv", "all,valid_from,1.8V,2.1V,2.6V,-,2\n", "")):
+            with Changed("supervisor/DOG5", file, old, new) as home:
+                self.assertRaises(Missing, written, home)
 
 
 if __name__ == "__main__":

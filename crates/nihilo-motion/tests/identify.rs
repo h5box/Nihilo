@@ -17,8 +17,7 @@ struct Replay(PathBuf);
 
 impl Replay {
     fn new(b: &Bodies) -> Replay {
-        let cache = std::env::var_os("NIHILO_CACHE").map_or(Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache"), PathBuf::from);
-        let cc = Cc::new(&cache).unwrap();
+        let cc = Cc::shared(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache")).unwrap();
         let mut files: Vec<(&str, String)> = ENGINE.iter().chain(REDUCED).chain([&REPLAY]).map(|(n, t)| (*n, t.to_string())).collect();
         files.push(("nh_math.h", include_str!("../../nihilo-native/rt/nh_math.h").into()));
         files.push(("nh_math.c", include_str!("../../nihilo-native/rt/nh_math.c").into()));

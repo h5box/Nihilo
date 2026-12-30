@@ -43,3 +43,11 @@ scenario twice for 4s {
     expect reader/oled "2 of 4" from 3s
     expect reader/oled never "85.0"
 }
+
+// One has no address and answers nobody.
+scenario mute for 4s {
+    repeat n 1..4 { set bar$n/bar.surface 45C }
+    set bar3/addr.number 0
+    expect reader/oled "3 of 4" from 3s
+    expect reader/oled "silent 3" from 3s
+}

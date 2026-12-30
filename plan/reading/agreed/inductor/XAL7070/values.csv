@@ -1,0 +1,11 @@
+part,item,least,typical,most,condition,page
+XAL7070-472MEC,inductance,-,4.7uH,-,-,2
+all,tolerance,-20%,-,20%,-,2
+XAL7070-472MEC,resistance,-,12.96mohm,14.26mohm,-,2
+all,saturation_drop,-,30%,-,-,2
+all,heating_rise,-,40C,-,-,1
+XAL7070-472MEC,resonance,-,26MHz,-,-,2
+all,shield,-,yes,-,-,1
+XAL7070-222MEC,inductance,-,2.2uH,-,-,2
+XAL7070-222MEC,resistance,-,5.73mohm,6.33mohm,-,2
+XAL7070-222MEC,resonance,-,35MHz,-,-,2

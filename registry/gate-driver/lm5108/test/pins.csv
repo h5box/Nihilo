@@ -1,0 +1,12 @@
+part,pad,name,kind
+Lm5108,1,VDD,power-in
+Lm5108,2,NC,no-connect
+Lm5108,3,HB,passive
+Lm5108,4,HO,passive
+Lm5108,5,HS,passive
+Lm5108,6,EN,input
+Lm5108,7,HI,input
+Lm5108,8,LI,input
+Lm5108,9,VSS,ground
+Lm5108,10,LO,passive
+Lm5108,EP,EP,ground

@@ -1,0 +1,9 @@
+# Nexperia, PMEG6010CEH_PMEG6010CEJ_2, revision 02, 27 March 2007
+part,what,pin,low,high,page
+Pmeg6010ceh,volts,,,60V,4
+Pmeg6010ceh,amps,,,1A,4
+Pmeg6010ceh,theta-ja,,,330C/W,4
+Pmeg6010ceh,junction,,,150C,4
+Pmeg6010ceh,ambient,,,,-
+Pmeg6010ceh,peak-amps,,,9A,4
+Pmeg6010ceh,watts,,,375mW,4

@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Energizer,-,-,-,-,1
+all,title,Energizer L92 - Product Datasheet,-,-,-,-,1
+all,document,L92GL0725,-,-,-,-,1
+all,revision,-,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://data.energizer.com/pdfs/L92GL0725.pdf,-,-,-,-,-
+all,sha256,5d920b8d103ca63b6fd664ed83b7b61f0dce517879affc448e9a764ab46089fd,-,-,-,-,-
+all,pages,2,-,-,-,-,-
+all,number,L92,AAA,-40C..60C,-,-,1

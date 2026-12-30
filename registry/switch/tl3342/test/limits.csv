@@ -1,0 +1,5 @@
+# E-Switch, 11.8.2018
+part,what,pin,low,high,page
+Tl3342,volts,,,12V,1
+Tl3342,amps,,,50mA,1
+Tl3342,ambient,,-20C,70C,1

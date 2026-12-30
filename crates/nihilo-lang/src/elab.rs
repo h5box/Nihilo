@@ -152,6 +152,8 @@ pub struct Elab<'p> {
     pub locked: BTreeMap<String, LockedPackage>,
     /// Files for firmware that a package brings whatever the parts are.
     pub libraries: BTreeMap<String, Vec<String>>,
+    /// What a machine says of parts of the `harness`, by their paths.
+    pub given: BTreeMap<String, Vec<Arg>>,
     pub parts: Vec<PartBuild>,
     pub terminals: Vec<Terminal>,
     pub edges: Vec<(usize, usize, Span)>,
@@ -173,12 +175,11 @@ pub struct Elab<'p> {
     gears: Vec<Syntax>,
     assemblies: Vec<Syntax>,
     pub brief: String,
+    pub says: Vec<String>,
     pub device_name: Option<Word>,
     /// Where `board` and `limits` say what they say, see [`Design::stated`].
     pub stated: BTreeMap<String, Span>,
     pub board: BoardSpec,
-    /// Cleared by `test-points none` in `board`.
-    pub wants_test_points: bool,
     loading: Vec<String>,
     /// Modules being expanded, outermost first.
     expanding: Vec<String>,
@@ -190,13 +191,15 @@ pub struct Elab<'p> {
     values: Vec<NewValue>,
     texts: Vec<(String, Syntax)>,
     magnets: Vec<(String, Syntax)>,
+    vias: Vec<(String, Syntax)>,
 }
 
 /// Far more than fits on a board. Modules that hold each other many times over would fill
 /// the memory otherwise.
 const MOST_INSTANCES: usize = 10_000;
 
-const DEVICE_WORDS: &[&str] = &["brief", "net", "pair", "sense", "value", "harness", "board", "enclosure", "limits", "safety", "evolve"];
+const DEVICE_WORDS: &[&str] =
+    &["brief", "note", "net", "pair", "sense", "value", "harness", "board", "enclosure", "limits", "safety", "evolve"];
 const MODULE_WORDS: &[&str] = &["brief", "param", "net", "port", "pair", "sense", "value", "harness", "layout"];
 
 impl<'p> Elab<'p> {
@@ -210,6 +213,7 @@ impl<'p> Elab<'p> {
             files: BTreeMap::new(),
             locked: BTreeMap::new(),
             libraries: BTreeMap::new(),
+            given: BTreeMap::new(),
             parts: Vec::new(),
             terminals: Vec::new(),
             edges: Vec::new(),
@@ -225,10 +229,10 @@ impl<'p> Elab<'p> {
             gears: Vec::new(),
             assemblies: Vec::new(),
             brief: String::new(),
+            says: Vec::new(),
             device_name: None,
             stated: BTreeMap::new(),
             board: BoardSpec::default(),
-            wants_test_points: true,
             loading: Vec::new(),
             expanding: Vec::new(),
             instances: 0,
@@ -237,6 +241,7 @@ impl<'p> Elab<'p> {
             values: Vec::new(),
             texts: Vec::new(),
             magnets: Vec::new(),
+            vias: Vec::new(),
         }
     }
 
@@ -728,7 +733,10 @@ impl<'p> Elab<'p> {
         match self.find_type(&i.ty)? {
             TypeDef::Part(t) if t.broken => Ok(Entity::Broken),
             TypeDef::Part(t) => {
-                let given = t.bind_args(&i.args, &i.ty.span)?;
+                let given = match self.given.get(&path) {
+                    Some(more) => t.bind_args(&t.with_args(&i.args, more), &i.ty.span)?,
+                    None => t.bind_args(&i.args, &i.ty.span)?,
+                };
                 if harness != t.def.is_virtual() {
                     self.diags.push(if harness {
                         Diag::error("E044", format!("{} is a real part, so it cannot sit in `harness`", t.def.name)).at(&i.ty.span)
@@ -835,7 +843,10 @@ impl<'p> Elab<'p> {
         for s in n.block.iter().flatten() {
             let StmtKind::Node(x) = &s.kind else { continue };
             let word = x.head.text.as_str();
-            let many = matches!(word, "place" | "text" | "hole" | "heatsink" | "screws" | "cutout" | "rules" | "magnet" | "body" | "door");
+            let many = matches!(
+                word,
+                "place" | "text" | "hole" | "heatsink" | "screws" | "cutout" | "rules" | "magnet" | "body" | "door" | "vias" | "opens"
+            );
             if !many && !self.settings.insert(format!("{} {word}", n.head.text)) {
                 let text = format!("`{word}` is given twice in `{}`", n.head.text);
                 self.diags.push(Diag::error("E041", text).at(&x.head.span).help("keep one of them"));
@@ -858,6 +869,12 @@ impl<'p> Elab<'p> {
                 if device {
                     self.brief = text.into();
                 }
+            }
+            "note" if device => {
+                let mut a = Args::new(n);
+                let text = a.note()?;
+                a.done()?;
+                self.says.push(text);
             }
             "port" if !device => {}
             "pair" => {
@@ -926,7 +943,11 @@ impl<'p> Elab<'p> {
                             self.magnets.push((scope.prefix.clone(), b.clone()));
                             Ok(())
                         }
-                        "test-points" => test_points(b).map(|on| (self.wants_test_points, self.board.spots) = (on, on)),
+                        "vias" => {
+                            self.vias.push((scope.prefix.clone(), b.clone()));
+                            Ok(())
+                        }
+                        "test-points" => test_points(b).map(|side| self.board.spots = side),
                         _ => crate::device::board_statement(b, &s.span, &mut self.board, &mut self.stated, &mut self.diags),
                     };
                     if let Err(d) = r {
@@ -939,7 +960,12 @@ impl<'p> Elab<'p> {
                 return Err(e.help("write everything into the first one"));
             }
             "safety" if device => self.safety = Some(n.clone()),
-            "enclosure" | "limits" | "evolve" if device => self.deferred.push(n.clone()),
+            "enclosure" | "limits" | "evolve" if device => {
+                if n.head.text == "enclosure" {
+                    self.stated.insert("enclosure".into(), n.head.span.clone());
+                }
+                self.deferred.push(n.clone());
+            }
             _ => {
                 let (place, words) = if device { ("a device", DEVICE_WORDS) } else { ("a module", MODULE_WORDS) };
                 return Err(unknown(&n.head, place, words));
@@ -1398,6 +1424,12 @@ impl<'p> Elab<'p> {
                     Err(d) => self.diags.push(d),
                 }
             }
+            for (prefix, n) in std::mem::take(&mut self.vias) {
+                match self.more_vias(&n, &prefix) {
+                    Ok(v) => self.board.vias.push(v),
+                    Err(d) => self.diags.push(d),
+                }
+            }
             for (prefix, n) in std::mem::take(&mut self.magnets) {
                 match self.shaft_magnet(&n, &prefix) {
                     Ok(m) => self.board.shaft_magnets.push(m),
@@ -1558,6 +1590,22 @@ impl<'p> Elab<'p> {
         let outside = a.eat("outside");
         a.done()?;
         Ok(ShaftMagnet { across_mm, wide_mm, thick_mm, grade, over, gap_mm, outside })
+    }
+
+    /// `vias 4 near r1.2`
+    fn more_vias(&self, n: &Syntax, prefix: &str) -> Result<MoreVias, Diag> {
+        let mut a = Args::new(n);
+        let count: u32 = a.some("a number of vias")?;
+        a.expect("near")?;
+        let at = a.peek().map(|x| x.span.clone());
+        let (part, pin) = self.target(&mut a, prefix)?;
+        a.done()?;
+        let Some(pin) = pin else {
+            let e = Diag::error("E021", format!("which pin of {} gets the vias?", self.parts[part].path))
+                .help("for example `vias 4 near r1.2`");
+            return Err(at.iter().fold(e, |e, at| e.at(at)));
+        };
+        Ok(MoreVias { pin: PinRef { part, pin }, count: count as usize, span: Some(n.head.span.clone()) })
     }
 
     fn target(&self, a: &mut Args, prefix: &str) -> Result<(usize, Option<usize>), Diag> {
@@ -1762,15 +1810,18 @@ impl<'p> Elab<'p> {
 }
 
 const HINTS: &str = "at, edge, near, away, feels or bottom";
+const TEST_POINTS: &str = "auto, top or none";
 
-fn test_points(n: &Syntax) -> Result<bool, Diag> {
+/// The side of the board that a jig touches, if there is to be one.
+fn test_points(n: &Syntax) -> Result<Option<Face>, Diag> {
     let mut a = Args::new(n);
-    let arg = a.next("auto or none")?;
+    let arg = a.next(TEST_POINTS)?;
     a.done()?;
     match arg.word() {
-        Some("auto") => Ok(true),
-        Some("none") => Ok(false),
-        _ => Err(wrong(arg, "auto or none")),
+        Some("auto") => Ok(Some(Face::Bottom)),
+        Some("top") => Ok(Some(Face::Top)),
+        Some("none") => Ok(None),
+        _ => Err(wrong(arg, TEST_POINTS)),
     }
 }
 

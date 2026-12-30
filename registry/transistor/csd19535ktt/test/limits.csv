@@ -1,0 +1,10 @@
+# Texas Instruments, SLPS539C, revision C, MAY 2025
+part,what,pin,low,high,page
+Csd19535ktt,volts,,,100V,1
+Csd19535ktt,gate,,,20V,1
+Csd19535ktt,theta-ja,,,62C/W,3
+Csd19535ktt,junction,,-55C,175C,1
+Csd19535ktt,ambient,,,,-
+Csd19535ktt,watts,,,,-
+Csd19535ktt,amps,,,,-
+Csd19535ktt,peak-amps,,,400A,1

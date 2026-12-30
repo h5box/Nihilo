@@ -20,3 +20,4 @@ TvsBoth33,ambient,,,,-
 TvsBoth33,esd-contact,,,30kV,1
 TvsBoth33,esd-hbm,,,,-
 TvsBoth33,standoff,,,33V,3
+# The model, held against the document again on 28 December 2026: SMBJ33CA and SMBJ40CA: middle of the breakdown and highest clamping voltage, page 2.

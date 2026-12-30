@@ -1,0 +1,43 @@
+package "1.0.0"
+brief "Light that becomes a current, for an analog input: ALS-PT19"
+
+// Everlight, DLS-0000039, revision 8 of 7 February 2018.
+part AlsPt19 {
+    class sensor
+    brief "ALS-PT19-315C/L177/TR8, phototransistor that sees as the eye does, 0.15 uA for each lux, 1.7 mm x 0.8 mm"
+    // Page 2. The supply goes to the collector, a resistor from the emitter to ground makes the voltage (page 6).
+    pin 1 C power-in draws 1mA operating 2.5V..5.5V absolute -0.5V..6V  // draws: figure 1, 1.5 mA at 10000 lux; an estimate for a room
+    pin 2 E passive required
+    stimulus light 300 0..10000 "light on the sensor, in lux"
+    // Page 4: 150 uA of a fluorescent lamp and 520 uA of an incandescent one, both at 1000 lux.
+    stimulus lamp 1 1..3.5 bench 1..1.2 "how much more it gives in this light than in that of a white LED; an incandescent lamp: 3.5"
+    // Page 4: 50 uA at least where 150 uA is typical, and no upper limit.
+    stimulus gain 1 0.34..1.66 bench 0.34..1.66 "current of this very piece, 1 is the typical one"
+    stimulus temperature 25C -40C..85C "of the sensor"
+    assumes "Its document has a least current, a third of the typical one, and no highest: that one is as far above as the least is below."
+    assumes "The current without light, 0.1 uA at most, is left out."
+    assumes "It gets faster and slower alike: 0.16 ms at 7.5 kohm from 10 % to 90 %, between the 0.11 ms up and the 0.22 ms down of the document."
+    // One that gives up 0.4 V below its supply, as page 6 has it, and follows with the time of page 4. How that is divided
+    // among junctions inside is an estimate.
+    model {
+        load photo C base amps 150nA volts_min 0.13V
+        npn pass C base E is 8e-11A bf 300 vaf 38V cbc 32pF
+    }
+    behavior "als_pt19.c" { symbol als_pt19_model }
+    rating { ambient -40C..85C }
+    source {
+        maker "Everlight"; mpn "ALS-PT19-315C/L177/TR8"; lcsc "C146233"
+        // Page 7: a week out of its bag.
+        cpl 0deg guessed; bake
+        price 0.111USD; price 0.0874USD from 50; price 0.0756USD from 150
+        price 0.0668USD from 500; price 0.0577USD from 2500; price 0.0541USD from 4000
+        as-of "2026-10-16"; datasheet "https://en.everlight.com/wp-content/plugins/ItemRelationship/product_files/pdf/ALS-PT19-315C-L177-TR8_V8.pdf"
+    }
+    footprint "ALS-PT19" {
+        pad 1 rect 0.8mm x 0.8mm at -0.75mm 0mm
+        pad 2 rect 0.8mm x 0.8mm at 0.75mm 0mm
+        pin1 -1.6mm 0mm
+    }
+    body 1.7mm x 0.8mm x 0.6mm color "#e8f0e0"
+    opening light 3mm x 3mm at 0mm 0mm 0.6mm
+}

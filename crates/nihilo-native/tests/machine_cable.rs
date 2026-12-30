@@ -5,7 +5,7 @@ mod machines;
 
 use machines::{cut, made, written};
 use nihilo_ir::machine::MachineAction;
-use nihilo_ir::{Action, Fidelity};
+use nihilo_ir::{Action, Fidelity, Strain};
 use nihilo_native::RunOptions;
 use std::process::Command;
 
@@ -145,6 +145,12 @@ fn the_drop_in_a_cable() {
         println!("{f:?}: {above:?} V between the grounds, {shift} V");
         // Each board told as if it had run alone: 2 A for 300 us of the whole, and nothing of the other board.
         let [feed, drain] = [0, 1].map(|unit| m.stand.whole.of_unit(unit, &p.report).nodes.remove(0));
+        let mut told = p.report.clone();
+        let of = |part| Strain { part, element: 0, seconds: 1e-3, joules: part as f64, volts: 12.0, from: 0.0 };
+        told.nodes[0].strains = (0..d.parts.len()).map(of).collect();
+        let strains = m.stand.whole.of_unit(1, &told).nodes.remove(0).strains;
+        let there = d.part_by_path("drain/load").unwrap() as f64;
+        assert_eq!(strains.iter().find(|s| s.part == load).map(|s| s.joules), Some(there));
         let mean = 2.0 * 300e-6 / sc.duration;
         assert!((drain.parts[load].avg_amps / mean - 1.0).abs() < 0.02, "{} A, {mean} A", drain.parts[load].avg_amps);
         assert_eq!([feed.parts.len(), drain.parts.len()], [0, 1].map(|unit| m.machine.design(unit).parts.len()));
@@ -301,6 +307,87 @@ fn nobody_shakes_the_supply_of_three() {
     println!("{low} V to {high} V, {} points", p.report.nodes[0].waves[0].points.len());
     // 0.36 A through 50 mohm.
     assert!(low > 11.98 && high < 11.984, "{low} V to {high} V");
+}
+
+/// A board as it meets a bus: its plug leads through a transistor to a great capacitor.
+const GUARDED: &str = "use connector/header, world/bench-supply, world/bench-load
+part Guard {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    pin 3 G ground
+    model {
+        capacitor plug P G farads 100nF esr 20mohm
+        supply pump gate N volts 8V ohms 1kohm
+        capacitor cg gate N farads 5nF
+        nmos way P gate N vto 2V kp 40 rds 3mohm
+    }
+}
+part Great {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { capacitor c P N farads 460uF esr 10mohm }
+}
+device Drain {
+    net V12 12V
+    net VBUS 12V
+    net GND ground
+    in: Header4
+    in.P1 -- V12
+    in.P4 -- GND
+    harness {
+        bench: BenchSupply
+        bench.P -- V12
+        bench.N -- GND
+        guard: Guard
+        guard.P -- V12
+        guard.N -- VBUS
+        guard.G -- GND
+        bus: Great
+        bus.P -- VBUS
+        bus.N -- GND
+        load: BenchLoad
+        load.P -- VBUS
+        load.N -- GND
+    }
+    limits { supply-current 9A }
+}
+";
+
+/// What a board that slept behind its cable was off by comes to the others when it wakes. That charge is as old as its sleep: paid within
+/// a step of 56 ns it lifted a bus of 24 V by half a volt, another board took that for the end of its own long step, and the run ended
+/// with S020. No load here gives anything back, so nothing lifts the supply over the 12 V that it gives.
+#[test]
+fn an_old_debt_is_no_spike() {
+    let root = written(
+        "machine-debt",
+        &[
+            ("nihilo.toml", "[machine]\nname = \"debt\"\n"),
+            ("hw/main.nhl", &THREE.replace("1000mm", "300mm")),
+            ("feed/nihilo.toml", "[device]\nname = \"feed\"\n"),
+            ("feed/hw/main.nhl", TREE),
+            ("drain/nihilo.toml", "[device]\nname = \"drain\"\n"),
+            ("drain/hw/main.nhl", GUARDED),
+        ],
+    );
+    let m = made(&root);
+    let load = m.machine.design(1).part_by_path("load").unwrap();
+    let steps: Vec<_> = (0..120)
+        .map(|n| {
+            let (unit, value) = (1 + n % 3, 0.1 + 0.05 * ((n * 7) % 11) as f64);
+            let set = Action::Set { part: load, stimulus: "amps".into(), value, over: 0.0 };
+            (20e-3 + n as f64 * 137e-6, MachineAction::Unit { unit, action: set })
+        })
+        .collect();
+    let mut sc = m.with("loaded", &steps);
+    sc.duration = 40e-3;
+    let p = m.play(&sc, Fidelity::Fast, &["feed/V12"]);
+    let settled = p.report.nodes[0].waves[0].points.iter().filter(|p| p.0 > 20e-3);
+    let (low, high) = settled.fold((f64::MAX, f64::MIN), |(low, high), p| (low.min(p.1), high.max(p.1)));
+    println!("{low} V to {high} V, {} points", p.report.nodes[0].waves[0].points.len());
+    // At most 1.65 A in all through the 50 mohm of the supply.
+    assert!(low > 11.91 && high < 12.005, "{low} V to {high} V");
 }
 
 /// A supply behind the switch of a stop, where nothing holds the voltage while it is open.

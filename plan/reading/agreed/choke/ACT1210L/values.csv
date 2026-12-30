@@ -1,0 +1,6 @@
+part,item,least,typical,most,condition,page
+all,impedance,-,-,-,-,-
+all,inductance,-,200uH,-,-,6
+all,resistance,-,-,5.5ohm,-,6
+all,cutoff,-,-,-,-,-
+all,withstand,-,-,-,-,-

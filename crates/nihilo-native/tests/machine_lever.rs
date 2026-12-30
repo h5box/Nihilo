@@ -100,11 +100,14 @@ fn a_joint_that_breaks_its_promise() {
         of(MachineExpectation::Rest { joint: Some(0), by: 2.8 }),
         of(MachineExpectation::Motion { joint: 0, what: Quantity::Angle, range: range(0.0, 45.0), from: 0.0, to: 3.0 }),
         of(MachineExpectation::Motion { joint: 0, what: Quantity::Angle, range: range(0.0, 45.0), from: 0.0, to: 0.1 }),
-        of(MachineExpectation::MotionBy { joint: 0, what: Quantity::Angle, range: range(-60.0, 0.0), by: 3.0 }),
+        of(MachineExpectation::MotionBy { joint: 0, what: Quantity::Angle, range: range(-60.0, 0.0), from: 0.0, by: 3.0 }),
+        // It begins at 10 degrees, and does not come back.
+        of(MachineExpectation::MotionBy { joint: 0, what: Quantity::Angle, range: range(5.0, 15.0), from: 0.0, by: 3.0 }),
+        of(MachineExpectation::MotionBy { joint: 0, what: Quantity::Angle, range: range(5.0, 15.0), from: 2.0, by: 3.0 }),
     ];
     let p = LEVER.play(&sc, Fidelity::Fast, &[]);
     let checks: Vec<_> = p.checks.iter().flatten().map(|c| (c.passed, c.measured.as_str())).collect();
-    assert_eq!(checks.iter().map(|c| c.0).collect::<Vec<_>>(), [false, true, false, true, false], "{checks:?}");
+    assert_eq!(checks.iter().map(|c| c.0).collect::<Vec<_>>(), [false, true, false, true, false, true, false], "{checks:?}");
     assert!(checks[0].1.starts_with("pivot moved until ") && checks[4].1 == "at the nearest 10deg at 0s", "{checks:?}");
     assert!(!p.report.passed);
 }

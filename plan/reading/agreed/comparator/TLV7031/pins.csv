@@ -1,5 +1,5 @@
 part,pad,name,kind
-TLV7031DBVR,1,OUT,?
+TLV7031DBVR,1,OUT,analog
 all,2,V-,power-in
 all,3,IN+,analog
 all,4,IN-,analog

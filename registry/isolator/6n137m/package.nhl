@@ -1,0 +1,56 @@
+package "1.0.0"
+brief "Optocoupler with a logic output, open collector, 4.5 V to 5.5 V, PDIP8-GW-709AC; and 1 more"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, HCPL2631M/D, revision 3, October, 2024.
+part N6n137m {
+    class other
+    brief "6N137M, optocoupler with a logic output, open collector, 4.5 V to 5.5 V, PDIP8-GW-709AC; and 1 more"
+    catalog "n6n137m.csv"
+    pin 1 NC1 no-connect
+    pin 2 A passive max 50mA required
+    pin 3 K passive required
+    pin 4 NC2 no-connect
+    pin 5 GND ground
+    pin 6 VO open-drain drive 30.8ohm absolute ..7.0V max 25mA
+    pin 7 VE input supply VCC vih 2V vil 800mV pull 7.1kohm absolute ..5.5V over-supply 0.5V
+    pin 8 VCC power-in draws 13mA operating 4.5V..5.5V absolute ..7.0V
+    stimulus threshold 3mA 3mA..5mA "current in the light of this very piece from which on its output goes low"
+    need decoupling VCC 100nF within 5mm
+    assumes "VO is low while there is light and VE is high or open, and high in the dark, where a resistor pulls it."
+    assumes "With less than 5 mA in the light it may do either: `threshold` says from where on this very piece does."
+    assumes "Both edges come over after the mean of the two typical delays, 40 ns."
+    assumes "Left out: how the threshold, the delays and the output change with the warmth, and what a steep edge between both sides does to it. The supply draws the same with light and without."
+    assumes "It was tested with 5000 V between both sides for a minute. That is no voltage to work at, and nothing here checks the distance between them."
+    assumes "The document does not say how little light a piece may take: `threshold` begins with its typical one."
+    assumes "The 20 pF of its light and 1 ohm of the part that VE switches are estimates."
+    assumes "Read by one person only so far, where all else was read by two: saturation (page 5), lit (page 2), enable low (page 4), enable high (page 4), enable current (page 5), over-supply (page 4), absolute (page 4)."
+    model {
+        resistor light A lamp ohms 3.2ohm
+        diode glows lamp K is 2.85e-28A n 0.8945 cj 20pF
+        supply half above GND volts 1.3V
+        supply room above under volts 200mV
+        resistor asks above least ohms 10ohm
+        load needs least under amps threshold volts_min 10mV
+        sense sees A lamp seen least VCC GND gain 3.129 gbw 1e11 ohms 1ohm
+        opamp lit seen above says VCC GND gain 10000 gbw 1e13 ohms 100ohm
+        resistor late says gate ohms 1Mohm
+        capacitor waits gate GND farads 0.0577pF
+        nmos down VO gate both vto 2.48V kp 5 rds 29.8ohm
+        nmos lets both VE GND vto 1.4V kp 5 rds 900mohm
+        resistor open VCC VE ohms 7.1kohm
+        load quiet VCC GND amps 8mA volts_min 1V
+    }
+    rating { junction -40C..125C; ambient -40C..85C }
+    source {
+        maker "onsemi"; datasheet "https://www.onsemi.com/pdf/datasheet/hcpl2631m-d.pdf"
+    }
+    // Nothing of either side belongs between the rows of pads.
+    footprint "PDIP8-GW-709AC" {
+        dual 8 pitch 2.54mm span 9.02mm pad 1.52mm x 1.78mm rect
+        pin1 -5.77mm 3.81mm
+        keepout 7mm x 9.65mm
+    }
+    body 6.605mm x 9.655mm x 5.08mm color "#202020"
+}

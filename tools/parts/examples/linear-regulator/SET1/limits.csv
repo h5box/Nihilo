@@ -1,0 +1,10 @@
+part,what,pin,low,high,page
+all,absolute,IN,-0.3V,18V,1
+all,absolute,EN,-0.3V,18V,1
+all,absolute,FB,-0.3V,5V,1
+all,absolute,OUT,-0.3V,14V,1
+all,operating,IN,2.5V,15V,1
+all,amps,,-,300mA,1
+all,theta-ja,,-,200C/W,1
+all,junction,,-,125C,1
+all,ambient,,-40C,85C,1

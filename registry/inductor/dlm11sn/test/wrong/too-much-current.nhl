@@ -1,0 +1,35 @@
+// S003
+// A tenth more than it may carry.
+use world/bench-load
+use world/bench-supply
+use inductor/dlm11sn
+
+device Wrong {
+    net GND ground
+    net IN
+    net OUT
+    net BACK
+    l: Dlm11sn
+    l."1A" -- IN
+    l."1B" -- OUT
+    l."2B" -- BACK
+    l."2A" -- GND
+    harness {
+        s: BenchLoad
+        s.P -- OUT
+        s.N -- BACK
+        v: BenchSupply
+        v.P -- IN
+        v.N -- GND
+    }
+    board {
+        test-points none
+        // The pads of the part leave no more.
+        rules { clearance 0.1mm }
+    }
+}
+
+scenario carries for 1100ms {
+    set v.volts 5V
+    set s.amps 110mA
+}
