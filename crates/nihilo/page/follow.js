@@ -72,13 +72,13 @@ export function follow() {
       last = at;
     }, SIGNS);
     const lets_go = () => { if (signs !== null) clearInterval(signs), (signs = null), ask({ do: "let_go" }), now.resting.set(false); };
-    const sign = () => ask({ do: "hold", hand, press }).then((said) => said.error && (lets_go(), unsent(said)));
-    const holds = () => { if (signs === null) now.resting.set(performance.now() - late < COUNTS), (press += 1), now.unsent.set(""), (signs = setInterval(sign, SIGNS)), sign(); };
+    const sign = (begins = false) => ask({ do: "hold", hand, press, begins }).then((said) => said.error && (lets_go(), unsent(said)));
+    const holds = () => { if (signs === null) now.resting.set(performance.now() - late < COUNTS), (press += 1), now.unsent.set(""), (signs = setInterval(sign, SIGNS)), sign(true); };
     // Nobody looks at a page that is behind another one.
     document.addEventListener("visibilitychange", () => document.hidden && lets_go());
     addEventListener("pagehide", lets_go), addEventListener("blur", lets_go);
     const hex = (text) => [...new TextEncoder().encode(text)].map((b) => b.toString(16).padStart(2, "0")).join("");
-    return { hold: (yes) => (yes ? holds() : lets_go()), order: (text) => ask({ do: "order", send: hex(text) }).then(unsent), sets: (numbers) => ask({ do: "order", numbers }).then(unsent) };
+    return { cut: lets_go, hold: (yes) => (yes ? holds() : lets_go()), order: (text) => ask({ do: "order", send: hex(text) }).then(unsent), sets: (numbers) => ask({ do: "order", numbers }).then(unsent) };
   }
   let mine = null;
   const HEARS = {
@@ -121,6 +121,8 @@ export function follow() {
     else waiting.get(said.id)?.(said), waiting.delete(said.id);
   };
   const ends = () => {
+    // Nobody knows whether the finger is still there once there is a connection again: the button has to be pressed anew.
+    mine?.cut();
     button.set(null), now.gone.set(true), secretary.set(null), clerk.set(null);
     for (const answer of waiting.values()) answer(cut());
     waiting.clear();
