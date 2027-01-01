@@ -1,6 +1,6 @@
-exact-hub: judge 04cc420f23180d3dbc1bd896b4b76a501359a9ce examples/arm6/hub sim --exact
-moves 2.5 of 3.0 s, stops 2.5 of 3.0 s
-moves 2.6 of 3.0 s, stops 2.5 of 3.0 s
-moves 2.6 of 3.0 s, stops 2.5 of 3.0 s
-moves 2.6 of 3.0 s, stops 2.5 of 3.0 s
-moves 2.6 of 3.0 s, stops 2.5 of 3.0 s
+t-boards: test df31f2e0389ed6fac2fca06d3e8350b33540b3fa -p nihilo --test chain --test project --test wifi_lamp
+   Compiling nihilo-fab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-fab)
+   Compiling nihilo-solid v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-solid)
+   Compiling clap v4.6.10
+   Compiling nihilo-decompile v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-decompile)
+   Compiling serial2 v0.2.41
