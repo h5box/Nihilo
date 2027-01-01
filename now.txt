@@ -1,6 +1,6 @@
 m-grip3: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blower/grip fab --effort 4
-watching whether the device stays at work while `cell-turned` moves its supplies
-watching whether the device stays at work while `tap-1-loose` moves its supplies
-watching whether the device stays at work while `tap-2-loose` moves its supplies
-watching whether the device stays at work while `plus-loose` moves its supplies
-watching whether the device stays at work while `joint-gets-bad` moves its supplies
+watching whether the device stays at work while `order-wire-breaks` moves its supplies
+watching whether the device stays at work while `answer-wire-breaks` moves its supplies
+watching whether the device stays at work while `hold-wire-breaks` moves its supplies
+watching whether the device stays at work while `fan-blocked` moves its supplies
+watching whether the device stays at work while `program-hangs` moves its supplies
