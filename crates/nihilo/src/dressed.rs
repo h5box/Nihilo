@@ -11,7 +11,7 @@ use nihilo_lab::kept::{self, Kept};
 use nihilo_lang::Bodies;
 use nihilo_motion::film::{Film, Skin, Worn};
 use nihilo_motion::machine::Moving;
-use nihilo_motion::space::V3;
+use nihilo_motion::space::{Pose, V3};
 use std::collections::BTreeMap;
 
 /// How far the triangles of a picture may lie from the solid: less than a pixel, where half a metre fills the page.
@@ -69,9 +69,11 @@ impl Wardrobe {
     pub fn new(m: &Machine, moving: &Moving, bodies: Option<&Bodies>) -> Wardrobe {
         let mut out = Wardrobe { shapes: Vec::new(), links: Vec::new(), plain: Vec::new(), whole: false };
         let within = |body: &String| bodies.map(|b| solids_and_skins(body, &b.assemblies)).unwrap_or_default();
-        let specs: BTreeMap<&str, &SolidSpec> = bodies.iter().flat_map(|b| &b.solids).map(|s| (s.name.as_str(), s)).collect();
+        let specs: BTreeMap<&str, &SolidSpec> =
+            bodies.iter().flat_map(|b| b.solids.iter().chain(&b.scenery)).map(|s| (s.name.as_str(), s)).collect();
         let mut wanted: Vec<&SolidSpec> = Vec::new();
-        for piece in m.links.iter().filter_map(|l| l.body.as_ref()).flat_map(within) {
+        let in_scene = m.loose_things().iter().filter_map(|l| l.body.as_ref());
+        for piece in m.links.iter().filter_map(|l| l.body.as_ref()).chain(in_scene).flat_map(within) {
             if let Some(s) = specs.get(piece.name.as_str()).filter(|s| wanted.iter().all(|w| w.name != s.name)) {
                 wanted.push(s);
             }
@@ -131,6 +133,16 @@ impl Wardrobe {
             });
             out.links.push((link, worn.collect()));
         }
+        for (l, &link) in m.loose_things().iter().zip(&moving.things) {
+            let Some(body) = &l.body else { continue };
+            let Some(&shape) = place.get(body.as_str()) else {
+                out.plain.push(format!("{} not as its `body`, for no solid can be made of {body}", l.name));
+                continue;
+            };
+            // One cup, and several of it in other colours.
+            let colour = l.color.clone().or(Some(specs[body.as_str()].color.clone()).filter(|c| !c.is_empty()));
+            out.links.push((link, vec![Worn { shape, pose: Pose::NONE, colour, cover: false, out: Vec::new() }]));
+        }
         out
     }
 
@@ -154,7 +166,7 @@ mod tests {
     use super::*;
     use crate::hits::solids_of;
     use crate::weighed::compile_machine;
-    use nihilo_ir::solid::Pose;
+    use nihilo_ir::solid;
     use nihilo_lang::Found;
     use std::path::Path;
 
@@ -190,10 +202,38 @@ mod tests {
                     let near = |x: f64, y: f64| (x - y).abs() < ERROR_MM + 0.01;
                     assert!(near(ends.0, low[a]) && near(ends.1, high[a]), "{name} of {}: {ends:?} {low:?} {high:?}", l.name);
                 }
-                let (here, there): (nihilo_motion::space::Pose, Pose) = (worn.pose, *at);
+                let (here, there): (Pose, solid::Pose) = (worn.pose, *at);
                 assert!((0..3).all(|a| (here.at[a] * 1e3 - there.at_mm[a]).abs() < 1e-9), "{name} of {}", l.name);
             }
         }
+    }
+
+    /// The cups of examples/fetch are hollow and have their colours, and nobody is asked to make one.
+    #[test]
+    fn what_is_loose_wears_what_it_looks_like() {
+        let at = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/fetch");
+        let Ok(Found::Machine(project)) = Found::load(&at) else { panic!("examples/fetch is a machine") };
+        let c = compile_machine(&project);
+        let (m, bodies) = (c.machine.unwrap(), c.bodies.unwrap());
+        assert!(bodies.solids.iter().all(|s| s.name != "Cup") && bodies.scenery.iter().map(|s| &s.name).eq(["Cup"]));
+        let (moving, _) = Moving::new(&m, |_| None);
+        let one = Wardrobe::new(&m, &moving, Some(&bodies));
+        let mut film = Film::new(&moving.bodies, 1.0, &[moving.bodies.poses(&moving.bodies.at_start())]);
+        one.dress(&mut film);
+        let worn: Vec<&Worn> = moving.things.iter().flat_map(|t| &film.links[*t].skins).collect();
+        assert!(worn.len() == 2 && worn[0].shape == worn[1].shape && worn[0].colour != worn[1].colour, "{worn:?}");
+        // It looks as large as what the fingers meet, and holds something.
+        let skin = &one.shapes[worn[0].shape];
+        let Some(nihilo_motion::model::Solid { shape: nihilo_motion::model::Shape::Cylinder { radius, half }, .. }) =
+            moving.bodies.links[moving.things[0]].solids.first()
+        else {
+            panic!("the cup is a cylinder");
+        };
+        let corners = skin.corners_mm();
+        let across = corners.iter().map(|p| p[0].hypot_(p[1])).fold(0.0, f64::max);
+        let high = corners.iter().map(|p| p[2]).fold(0.0, f64::max);
+        assert!((across - radius * 1e3).abs() < 0.3 && (high - half * 2e3).abs() < 0.3, "{across} {high}");
+        assert!(corners.iter().any(|p| p[2] < 10.0 && p[2] > 0.5 && p[0].hypot_(p[1]) < radius * 1e3 - 1.0), "it is full");
     }
 
     /// The blower says how all of it is put together, so its wheel leaves along its axle although it is a link of its own, the cells leave

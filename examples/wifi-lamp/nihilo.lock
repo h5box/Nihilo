@@ -39,7 +39,7 @@ from = "nihilo 0.1.0"
 
 [packages."radio/esp-at"]
 version = "1.0.0"
-sha256 = "5aa9b4f35f8d912364b64d0b781475feaff701f1db26676cad51b7182fc89804"
+sha256 = "fa609ea2683aeac87cad2ea445f5fe821e452bc2e76b0f52f7193f2890dc8af0"
 from = "nihilo 0.1.0"
 
 [packages."world/usb-host"]

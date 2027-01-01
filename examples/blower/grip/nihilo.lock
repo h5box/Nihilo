@@ -9,7 +9,7 @@ from = "nihilo 0.1.0"
 
 [packages."battery/cells"]
 version = "1.0.0"
-sha256 = "b78f66fdb571074190495773948e7c1df060f68f26ed9d71f09de63bfe6959ee"
+sha256 = "f1a1c379ac3e08be64a0fbe24a7922245e26d5e66ce234591605b58a69434ffd"
 from = "nihilo 0.1.0"
 
 [packages."battery/ip2326"]

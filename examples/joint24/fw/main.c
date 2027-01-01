@@ -9,6 +9,7 @@
 #include "hal_spi.h"
 #include "hal_store.h"
 #include "joint_node.h"
+#include "mt6701_drv.h"
 
 #define PWM_HERTZ 20000
 #define DEAD_NS 200
@@ -64,6 +65,10 @@
 #ifndef SPEED_MAX
 #define SPEED_MAX 3.4f
 #endif
+// An encoder of examples/joint24/behind on the axis of the joint: 0 none, 1 it counts up with the joint, 2 down.
+#ifndef OUTPUT
+#define OUTPUT 0
+#endif
 
 static const joint_config CONFIG = {
     .hertz = PWM_HERTZ,
@@ -93,6 +98,7 @@ static const joint_config CONFIG = {
     .encoder_hertz = 300,
     .ratio = 15,
     .reversed = REVERSED,
+    .output = OUTPUT,
     .torque_max = 8,
     .speed_max = SPEED_MAX,
     .low = -3.1f,
@@ -162,11 +168,13 @@ static struct {
 
 /* One thing at a time: main() fills it in and waits, period() does it. */
 static struct {
-    enum { NOTHING, HEAR, SPEAK, WARMTH } what;
+    enum { NOTHING, HEAR, SPEAK, WARMTH, PLACE } what;
     joint_can_frame in, out;
     bool says; /* `out` is to be sent */
     float board, motor;
-} errand;
+    bool seen; /* by the encoder behind the gear */
+    uint16_t steps;
+} errand = {.steps = MT6701_UNKNOWN};
 
 static bool ask(int what) {
     __atomic_store_n(&errand.what, what, __ATOMIC_RELEASE);
@@ -196,6 +204,8 @@ static void run_errand(void) {
         } else {
             errand.says = joint_node_speaks(&node, &errand.out);
         }
+    } else if (what == PLACE) {
+        joint_node_output(&node, errand.seen, (uint32_t)errand.steps << 18);
     } else {
         joint_temperatures(&the_joint, errand.board, errand.motor);
     }
@@ -542,6 +552,7 @@ int main(void) {
     hal_pin_mode(BOARD_LED, HAL_OUT);
     hal_pin_mode(BOARD_ENC_CS, HAL_OUT);
     hal_pin_write(BOARD_ENC_CS, true);
+    mt6701_init(BOARD_BEHIND_CS, BOARD_BEHIND_SCK, BOARD_BEHIND_MISO);
 
     bool known = hal_store_read(&block, sizeof block) == HAL_OK;
     joint_node_init(&node, &the_joint, &CONFIG, FIRST_NODE, known ? &block : NULL);
@@ -576,12 +587,18 @@ int main(void) {
     }
     hal_watchdog_start(HAL_STORE_MS + 100);
 
-    uint32_t fed = 0, warmed = hal_millis();
+    uint32_t fed = 0, warmed = hal_millis(), looked = warmed;
     for (;;) {
         uint32_t ms = hal_millis();
         listen();
         if (ask(SPEAK)) {
             send(&errand.out);
+        }
+        if (the_joint.config.output && ms - looked >= 10) {
+            looked = ms;
+            int found = mt6701_read(BOARD_BEHIND_CS, BOARD_BEHIND_SCK, BOARD_BEHIND_MISO, &errand.steps);
+            errand.seen = found == MT6701_GOOD;
+            (void)ask(PLACE);
         }
         if (ms - warmed >= 100) {
             warmed = ms;

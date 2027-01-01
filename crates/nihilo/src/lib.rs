@@ -10,6 +10,7 @@ mod assumed;
 mod bare;
 mod bed_picture;
 mod beds;
+mod between;
 mod board_picture;
 mod bones;
 mod brush;
@@ -124,11 +125,13 @@ macro_rules! commands {
 
             pub fn run(&self, ctx: &mut Context) -> Outcome {
                 nihilo_lab::kept::begins();
+                nihilo_lab::times::begins();
                 nihilo_native::session::keep_answers();
                 nihilo_native::session::give_up_with(Some(ctx.cancel.clone()));
                 let done = match self {
                     $(Command::$name(c) => c.run(ctx),)*
                 };
+                nihilo_lab::times::told().iter().for_each(|text| (ctx.progress)(text.trim_end()));
                 done.unwrap_or_else(|diags| Outcome { refused: true, diags, ..Outcome::default() })
             }
         }
@@ -212,7 +215,7 @@ pub enum Top {
 }
 
 /// What everybody needs, in the order in which it is needed. These stay as they are from the first preview on.
-pub const DAILY: [&str; 9] = ["init", "add", "dev", "check", "sim", "view", "fab", "deploy", "explain"];
+pub const DAILY: [&str; 10] = ["init", "add", "update", "dev", "check", "sim", "view", "fab", "deploy", "explain"];
 
 /// The command line with a help that begins with what everybody needs.
 pub fn command_line() -> clap::Command {

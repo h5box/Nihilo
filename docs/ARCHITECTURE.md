@@ -92,8 +92,10 @@ before.
   Runs one after the other have one name, under which it says how far somebody has come from there.
 - A snapshot is a name as well. Its bytes are made when a process needs them for the first time.
 - Answers lie in packs below `answers/` and the name of the image, one for each program that added something. Of a pack
-  that is damaged counts what is whole before the damage. An answer of more than a megabyte, which is one with curves, is
+  that is damaged counts what is whole before the damage. An answer that takes more than a megabyte there, which is one with curves, is
   not kept: the run is played again for it.
+- Beside `PROTOCOL` in `session.rs` stands `FORMAT`, the sum of all lines on both sides that write or read a message. A test says what to write there when one has
+  changed, and two branches that both changed the format are a conflict there.
 - `NIHILO_ANSWERS=off` asks everything anew. `NIHILO_ANSWERS=check` asks again in one of twenty talks, `check=1` in all,
   and an answer that is another one than before is an error, S053. The library keeps nothing unless somebody says so
   (`session::keep_answers`), and a run without an end keeps nothing (`Session::keep_nothing`). Neither do `faults` and
@@ -237,6 +239,11 @@ With what a form has been tried is a `small::Range`: volts and amperes of the su
 were equal to the full ones. `RunOptions::within` hands it to the image, whose circuit notes the first moment beyond it (`nh_circuit_within`, `nh_circuit_left`); the
 ambient is known before. `nihilo small` writes it to `build/small/form.json` with the hash of the image, which is made of source, firmware, packages and program;
 `nihilo small --play` reads it, and plays in full what leaves it. That form is the one of the small image; the full circuit refuses a range.
+
+`between.rs` in `nihilo` plays a large machine without joints with every board in its small form (`Stand::small`), for `sim`, `view` and `fab` alike. Each device has its form compared in its own directory first, sixty
+equal boards once. After the runs of the machine `Between::void` compares where each board has been with where its form was tried. Whatever lies beyond is tried with that board alone, in full and in the small form, by
+something that touches its nets (`Form::stretch`). Where the two differ, or no trial comes as far, the scenario of the machine is played in full from its start.
+What the small form does not know is not asked of it: such scenarios are played in full as well (S056), and `Moved::small` marks the runs of which only the promises count.
 
 ### Messages and pulses
 
@@ -615,7 +622,9 @@ there: money is spent by people.
 ## Everything that needs many runs
 
 `nihilo-lab` starts as many sessions side by side as there are processors, branches them from snapshots and puts the
-results in order before anyone sees them. A `Watch` hears how far they are and can end them.
+results in order before anyone sees them. A `Watch` hears how far they are and can end them. With `NIHILO_TIMES=1` a command says at its end
+where its time went (`times.rs`): each piece of work by the words in which it was told, how many processors had a job meanwhile, and the jobs that took most. That goes to whoever
+waits and into no result: what a report says hangs on work that is counted (`Session::worked`), never on a clock.
 
 ### evolve
 

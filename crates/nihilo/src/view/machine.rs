@@ -4,7 +4,7 @@ use super::{escaped, failed, runs};
 use crate::check::checked_machine;
 use crate::page::{self, Ran};
 use crate::quick::chosen;
-use crate::sim::{Seen, Together, together};
+use crate::sim::{How, Seen, Together, together};
 use crate::whole::packaged_page;
 use crate::words::Words;
 use crate::{Context, Done, Outcome};
@@ -45,7 +45,15 @@ pub fn run(project: &MachineProject, words: &Words, ctx: &mut Context) -> Done {
     let ran = if scenarios.is_empty() {
         None
     } else {
-        match together(&project.root, &c, m, &scenarios, Seen::Told, Some(Fidelity::Fast), false, ctx)? {
+        match together(
+            &project.root,
+            &c,
+            m,
+            &scenarios,
+            Seen::Told,
+            How { fidelity: Some(Fidelity::Fast), loads: false, whole: false },
+            ctx,
+        )? {
             Ok(ran) => Some(ran),
             Err(diags) => {
                 out.diags.extend(diags);

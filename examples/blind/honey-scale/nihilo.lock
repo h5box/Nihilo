@@ -29,7 +29,7 @@ from = "nihilo 0.1.0"
 
 [packages."display/oled-096"]
 version = "1.0.0"
-sha256 = "04f1de6164333cf266bb495f7b9bcd64ce3d82e6d81af07ade2e7f6c2a5cbead"
+sha256 = "513174133bd1ce051c22e87dae94b34f981378258fee21cbcac145c664f269dd"
 from = "nihilo 0.1.0"
 
 [packages."led/lamp-5mm"]

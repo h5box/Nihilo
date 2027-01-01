@@ -4,7 +4,7 @@ format = 1
 
 [packages."battery/bq25185"]
 version = "1.0.0"
-sha256 = "0702549a8244f4e728dd06743f25ed922a767a3306967541adbb515c43c42f11"
+sha256 = "e3de21a9d8f968afcba431b5ecf12556f273f73125fbea8fb33bb57ca670a696"
 from = "nihilo 0.1.0"
 
 [packages."battery/cell-pads"]
@@ -14,7 +14,7 @@ from = "nihilo 0.1.0"
 
 [packages."battery/cells"]
 version = "1.0.0"
-sha256 = "b78f66fdb571074190495773948e7c1df060f68f26ed9d71f09de63bfe6959ee"
+sha256 = "f1a1c379ac3e08be64a0fbe24a7922245e26d5e66ce234591605b58a69434ffd"
 from = "nihilo 0.1.0"
 
 [packages."comms/usb-serial"]
@@ -32,9 +32,9 @@ version = "1.0.0"
 sha256 = "1111d578f1b9bfadeb96001362a05a90f47e05f74eb880c0e6a6de3fbc638b89"
 from = "nihilo 0.1.0"
 
-[packages."diode/usblc6-2sc6"]
+[packages."diode/srv05-4"]
 version = "1.0.0"
-sha256 = "4e40e028850c359e93fc2c5ef9773d4b262ff6543b496bb5a120385376390362"
+sha256 = "7d690b8b4285049cd09a5ae61e9173dbba9189cfee9ad3fa73539e6b6e220bd8"
 from = "nihilo 0.1.0"
 
 [packages."door/epaper42"]
@@ -84,7 +84,7 @@ from = "nihilo 0.1.0"
 
 [packages."radio/esp-at"]
 version = "1.0.0"
-sha256 = "5aa9b4f35f8d912364b64d0b781475feaff701f1db26676cad51b7182fc89804"
+sha256 = "fa609ea2683aeac87cad2ea445f5fe821e452bc2e76b0f52f7193f2890dc8af0"
 from = "nihilo 0.1.0"
 
 [packages."switch/ts1187a"]

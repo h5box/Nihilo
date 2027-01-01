@@ -24,6 +24,8 @@ const Wanted = ({ name }) => h("li", { "data-takes": name },
 const may = derived(() => !!button() && now.real()?.is === "here" && now.real().right && !now.real().look_only);
 const Orders = () => h(Section, { title: T("cable_orders") },
   h(Actions, {}, h(Hold, { keys: true, of: () => now.real().held, on: (yes) => button.peek()?.hold(yes) }, T("cable_hold"))),
+  // Always there, or what is below would jump when somebody presses.
+  h("p", { class: "small", role: "status", "data-button": () => now.real().button }, () => { const { button } = now.real(); return button === "free" ? "\u00a0" : t(`cable_${button}`); }),
   () => h("ul", { class: "lines" }, JSON.parse(names()).map((name) => h(Wanted, { name }))),
   () => now.real().hears && h(Prompt, { on: (text) => button.peek()?.order(`${text}\n`), label: T("write") }),
   () => now.real().stopped && h("p", { class: "small", role: "alert", "data-stopped": "" }, T("cable_stopped")),

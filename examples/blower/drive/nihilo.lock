@@ -9,7 +9,7 @@ from = "nihilo 0.1.0"
 
 [packages."gate-driver/drv8323"]
 version = "1.0.0"
-sha256 = "8cc92308846b9b111787a904a0d27a655c7c2881c4ea088507069636a97fff7b"
+sha256 = "977678a8a5c35aa38bd1d88391f7548f054019b9f5593a8821ba31ffbaecfbef"
 from = "nihilo 0.1.0"
 
 [packages."inductor/fnr"]

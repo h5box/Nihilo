@@ -29,7 +29,7 @@ from = "nihilo 0.1.0"
 
 [packages."encoder/magnetic"]
 version = "1.0.0"
-sha256 = "0ef37b6f742123eeea98284fc1d1b2e9766da1f3691656cda00015b4d8848978"
+sha256 = "6b0ba9a6279399cf67aa11fba749413291ce5fcaae63b67d58d05f03f9a1dd62"
 from = "nihilo 0.1.0"
 
 [packages."inductor/ilhb1206"]

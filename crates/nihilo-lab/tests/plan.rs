@@ -20,7 +20,7 @@ use chance::Random;
 use common::*;
 use nihilo_ir::*;
 use nihilo_lab::plan::{agrees, bench, passes};
-use nihilo_lab::{Watch, coverage, sheet, test_plan};
+use nihilo_lab::{Watch, Work, coverage, sheet, starts, test_plan};
 use nihilo_lang::Project;
 use nihilo_native::{Firmware, build_firmware};
 use std::path::PathBuf;
@@ -368,6 +368,24 @@ fn a_light_without_a_chip() {
     t.only_these_escape(&[]);
     t.second_opinion(usize::MAX);
     t.no_false_alarms(20);
+}
+
+/// A draft says what the test of a board finds, or that it is long work. Which of both it says follows from the board: not from how quick
+/// this computer is, what else it has to do or whether it has seen this board before.
+#[test]
+fn no_clock_decides_what_is_long() {
+    for name in ["lamp", "sentinel"] {
+        let (p, d) = device(name);
+        let (l, f) = (rows(&d), build_firmware(&p, &d).unwrap());
+        let work = || watched(|w| starts(&p, &d, &l, &f, w)).unwrap_or_else(|e| panic!("{name}: {e:?}"));
+        let first = work();
+        assert!(first.labour > 0.0, "{name}: {first:?}");
+        for seconds in [0.0, first.seconds * 10.0, 1e5] {
+            assert_eq!(Work { seconds, ..first }.is_long(), first.is_long(), "{name}: {first:?} with {seconds} s");
+        }
+        assert_eq!(Work { seconds: first.seconds, ..work() }, first, "{name}");
+        assert!(Work { labour: 1e4, ..first }.is_long() && !Work { labour: 1.0, ..first }.is_long());
+    }
 }
 
 /// 1880 uF at 5 V: 19 mA averaged over half a second, and with twice that, or the 50 mA below which no supply is set, they need

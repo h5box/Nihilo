@@ -252,6 +252,19 @@ fn the_page_follows() {
     runs(Command::new("node").current_dir(&dir.0).arg(script("follow.js")).arg(&at));
 }
 
+/// A phone that has slept, or a network that fails for a moment: nobody has to load the page again.
+#[test]
+fn a_page_finds_back() {
+    if !browser() {
+        return;
+    }
+    let _alone = alone();
+    let dir = Dir::new("dev-again");
+    copy(&Path::new(MACHINE).join("tip"), &dir.0);
+    let (_live, at) = start(&dir.0, &[]);
+    runs(Command::new("node").current_dir(&dir.0).arg(script("again.js")).arg(&at));
+}
+
 /// The page is arranged by hand, and `view.toml` says how.
 #[test]
 fn the_page_is_arranged() {
@@ -384,6 +397,20 @@ fn what_cameras_see() {
     let dir = filmed("dev-cameras");
     let (_live, at) = start(&dir.0, &["--steps"]);
     runs(Command::new(python).current_dir(&dir.0).arg(script("cameras.py")).arg(&at));
+}
+
+#[test]
+fn pictures_that_come_late() {
+    let Some(python) = python() else { return };
+    let _alone = alone();
+    let dir = filmed("dev-late");
+    let (main, aside) = (dir.0.join("hw/main.nhl"), "aside: Eye { on stand at 0mm -500mm 160mm turn x -90deg; mass 4g }");
+    let source = std::fs::read_to_string(&main).unwrap();
+    let both = format!("{}\n    {}", aside.replace("mass 4g", "mass 4g; late 35ms"), aside.replace("aside", "twin"));
+    assert!(source.contains(aside));
+    std::fs::write(&main, source.replace(aside, &both)).unwrap();
+    let (_live, at) = start(&dir.0, &["--steps"]);
+    runs(Command::new(python).current_dir(&dir.0).arg(script("late.py")).arg(&at));
 }
 
 #[test]

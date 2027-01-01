@@ -1504,6 +1504,30 @@ What a robot carries needs a `pad` of a link under it.
 Something `loose` begins within a table, a link or another thing. The simulator would throw the two apart. `loose at` is the origin of the thing, on which a `cylinder` or a `box` stands:
 on a table whose `box` is 20 mm high and stands `at 300mm 0mm 190mm` a cup has its place at 210 mm.
 
+### J048 - Rods that do not let the joints stand like that
+
+A `rod` has its length, so joints that it ties together do not stand each where it likes. As an error: a scenario gives a `pose` to joints that cannot be together, or there is no
+place at all within the ranges; the message says by how much which rod is too long or too short. Leave out the `pose` of those that the rods move, and they follow: first those
+without a `drive`, and the others only if they must. As a warning: a joint does not come to the end of its `range`, for a rod holds it before. The stop of the source is then none that
+anything meets, and firmware that trusts in it drives the rod against its own length.
+
+### J049 - What a rod bears
+
+`check` lets the machine stand still in every pose that the rods allow and adds up what each rod bears under the weight: more than its `force` is an error. A rod with `round` and
+`material` also bends aside if it is pushed too hard (Euler's load, both ends free to turn): an error if the weight alone does it, a warning if it is less than the `force` that the source
+promises. Without a `force` a note says what the weight does. Blows and what motors push beyond the weight are not in these numbers.
+
+### J050 - A rod that cannot do anything
+
+Both ends of a `rod` are on one link, or on links that no joint moves against each other: then it holds what holds already. Or its ends are at the same place while all joints are
+at 0, and as its length is their distance there, it has none. Put the ends on links that move, or shift the 0 of a joint.
+
+### J051 - A belt that does not get there
+
+`over` behind a `drive` names a joint that does not lie between the link with the motor and the joint that the belt moves, or one whose axis goes another way. A belt
+runs between parallel axes. Say where the motor is mounted (`on shank at ..` in the block of its unit), name the joints on the way, or give the joint behind a corner
+a motor of its own.
+
 ## Firmware and simulation
 
 ### S001 - An expectation did not come true
@@ -1972,6 +1996,8 @@ A small form is known to be right for the voltages of supplies and plugs, the cu
 was compared with the device in full. It counts as tried up to 2 % and 10 mV, 5 % and 1 mA, and 1 °C more than that. The message says when the scenario went beyond that, where, and with what
 number. The scenario was then played in full from its start, and the verdict is that of the full run: nothing is wrong by this, it only took longer. To make the range wider, write a scenario that goes there and run `nihilo small`.
 
+In a large machine (S055) a board that meets more than in its own scenarios is first tried alone with just that. The message then says with what its small form was not the same as the board, or that no trial came so far.
+
 ### S046 - A program comes to its rest much later than it is used to
 
 Between two rests, `hal_idle()`, a sleep or any `wfi`, the firmware once worked for 10 ms or more, and for ten times as long as it does elsewhere in that
@@ -2041,6 +2067,21 @@ device, or somebody has changed files below `build/cache/answers`: please report
 scenarios. If the simplified circuit reaches less than five times the clock, that is many minutes, so the page is made without: whoever plays it reads
 that the simplified circuit has not been validated against the full one. `nihilo small` compares the two, and the next page uses
 what it has found. The pace is counted in the first three seconds of the first scenario, or fewer if they are much work, and not timed, so it is the same on every computer.
+
+### S055 - The boards of a large machine were played in their small form
+
+A machine without joints whose boards would take more than about ten minutes in full, counted as the seconds of all its programs together, is played by `sim`, `view` and `fab` with every
+board in its small form. Each board is judged alone, in full, by the faults, attacks and scenarios of its own; what is asked here is what the boards do to each other: who hears whom, what
+stands on a display, what happens when a wire is cut. Before that the small form of each device is compared with the device in full, in all its own scenarios (S043), once for each program. Where a board
+meets more in the machine than it has alone, such as the current of another board that it feeds, it is played alone once more, in full and in the small form, with that current, that voltage or that temperature. The
+message says in how many scenarios and trials the two were the same. Nothing is said of what flows in single parts in the machine, how warm that makes them (P001), what moments of a current are, which chip another board keeps half alive through a signal (S016), and how far the grounds of two boards are
+apart (S019): `nihilo sim --whole` plays every board in full, which may take hours. Where a unit has macros of its own, its small form was compared without them, and the message names the unit; what it meets (S045) is tried for it all the same.
+
+### S056 - A large machine was played in full
+
+The boards of this scenario could not be played in their small form, and the message says why: a device without a scenario of its own, one whose small form is not the same (S043) or does not
+exist (S042), a stop that is pressed, or a promise about volts, amperes, a temperature or a fault, which only the full circuit knows. The verdict is as good as any, it only takes long. What `nihilo small` says in
+the directory of the device is where to look.
 
 ### F001 - The parts do not fit on the board
 
