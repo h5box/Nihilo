@@ -1,6 +1,6 @@
 m-duck-every: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/duck/board NIHILO_EVERY_BOARD=1 fab --effort 4
-firmware gone mad: 85 of 102 runs after 24 min, waiting for `button` (66 s so far)
-firmware gone mad: 85 of 102 runs after 25 min, waiting for `button` (2 min so far)
-1412/1632 runs, `button` is under way for 2 min
-firmware gone mad: 86 of 102 runs after 26 min, waiting for `button` (2 min so far)
-1413/1632 runs, `button` is under way for 2 min
+1427/1632 runs, about 25 min left
+firmware gone mad: 101 of 102 runs after 34 min, waiting for `button` (2 min so far)
+firmware gone mad: 101 of 102 runs after 35 min, waiting for `button` (2 min so far)
+1428/1632 runs, about 25 min left
+1432/1632 runs, about 24 min left
