@@ -1,6 +1,6 @@
 world-loose-program: test 947dc4ec18d3a3a53c2fbb681851813f5a87ad97 -p nihilo
-running 5 tests
-test the_pins_of_the_rp2040_are_like_those_of_a_real_one ... ok
-test the_drivers_of_the_rp2040_do_as_on_a_real_one ... ok
-test it_finds_what_was_bent ... ok
-test the_watchdog_of_the_rp2040_bites_like_a_real_one ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 416.85s
+     Running tests/duck_wire.rs (/opt/nihilo-worker/target/debug/build/nihilo/f6bb19059c6657f2/out/duck_wire-f6bb19059c6657f2)
+running 2 tests
+test a_button_is_held_however_late_it_is ... ok
+test a_network_walks_the_duck_over_the_wire has been running for over 60 seconds
