@@ -64,7 +64,7 @@ typedef struct converter_numbers {
     double volts;   /* at FB */
     double gain;    /* amperes in the coil for each volt missing at FB */
     double lag;     /* s: after so long the integral has given as much as `gain` */
-    double henries; /* the coil the maker's table asks for: until the first pulse has shown the real one */
+    double henries; /* the coil the maker's table asks for, if the circuit knows of none */
 
     double most;       /* amperes: limit of the peak in the high side; 0: only the next one holds */
     double most_after; /* amperes: no new pulse while the low side has more; 0: no such limit */
@@ -126,7 +126,8 @@ typedef struct converter_state {
     double against; /* volts at the other end of the coil */
     double back;    /* volts at FB when `against` was last known */
     double amps;    /* in the coil at the last decision */
-    double henries; /* of the coil */
+    double coil;    /* H, as the circuit has it; 0 if it knows of none */
+    double henries; /* of it, as the current rises */
 #ifdef CONVERTER_DIODE
     double unseen; /* share of a pulse that was taken for an average, before the one that tells the inductance */
 #endif
@@ -286,10 +287,11 @@ static inline void converter_close(nh_part *p, const converter_numbers *k, conve
 #else
     /* SW swings around the voltage of the output for some time after the last current. The divider at FB stays what it
      * is, so what is known of it is not given up for a swing. */
-    if (s->still > 0)
-        out = s->still * back;
-    /* While the diode carries a current SW says nothing of the output. */
-    if (s->first && (nh_now(p) - s->rest >= 20 * converter_period(k) || s->ratio == 0)) {
+    if (s->still > 0 || s->ratio > 0)
+        out = (s->still > 0 ? s->still : s->ratio) * back;
+    /* While the diode carries a current SW says nothing of the output. After an average it hardly swings. */
+    nh_time calms = (s->switches ? 20 : 1) * converter_period(k);
+    if (s->first && (nh_now(p) - s->rest >= calms || s->ratio == 0)) {
         out = nh_volts(p, PIN_SW);
         if (back > 0.05 * k->volts)
             s->still = s->ratio = converter_between(out / back, 1, in / k->volts);
@@ -299,8 +301,10 @@ static inline void converter_close(nh_part *p, const converter_numbers *k, conve
     s->share = -1;
     s->pulses = k->pulses;
     s->first = s->first && s->amps < 1e-3 && s->amps > -1e-3;
-    if (s->henries == 0)
-        s->henries = k->henries;
+    if (s->henries == 0) {
+        s->coil = nh_henries(p, ELEMENT_STAGE);
+        s->henries = s->coil > 0 ? s->coil : k->henries;
+    }
     nh_tune(p, ELEM_STAGE_ON, 1);
 }
 
@@ -476,8 +480,19 @@ static inline double converter_gain(const converter_numbers *k, converter_state 
 #define CONVERTER_RESTLESS (4 * CONVERTER_CALM_PERIODS)
 #define CONVERTER_OTHER 0.25
 
-/* A real chip compares the current at every moment and need not know the coil. This looks once in a
- * period and has to: the first pulse after a pause tells, for it starts from nothing. */
+/* Less than this share of the coil's own: something bridges it. */
+#define CONVERTER_BRIDGED 0.125
+
+/* Henries to go on with after a pulse that looked like so many. What is at the other end of the coil is not known well
+ * then, so the coil's own are better, unless they cannot be meant. */
+static inline double converter_rises(const converter_numbers *k, const converter_state *s, double looks) {
+    if (s->coil > 0)
+        return looks < CONVERTER_BRIDGED * s->coil ? converter_between(looks, s->coil / 100, s->coil) : s->coil;
+    return converter_between(looks, k->henries / 10, k->henries * 10);
+}
+
+/* A real chip compares the current at every moment and need not know the coil. This looks once in a period and has to:
+ * the first pulse after a pause, which starts from nothing, tells whether the coil is what the circuit has. */
 static inline void converter_learn(nh_part *p, const converter_numbers *k, converter_state *s, double in, double back,
                                    double amps, double step) {
     double mean = converter_mean(s->share, in);
@@ -493,7 +508,7 @@ static inline void converter_learn(nh_part *p, const converter_numbers *k, conve
      * short circuit, more has flowed than its voltage before explains: the coil would seem to be a small one. An
      * average can begin with almost nothing across the coil. */
     if (across > (s->averaged ? 0.05 : 0.02) * in && amps > 5e-3 && back > s->back - 0.05 * k->volts)
-        s->henries = converter_between(across * step / amps, k->henries / 10, k->henries * 10);
+        s->henries = converter_rises(k, s, across * step / amps);
     s->first = false;
 }
 
@@ -508,7 +523,7 @@ static inline double converter_seen(const converter_numbers *k, converter_state 
         double lost = s->unseen > 0 ? (s->against + CONVERTER_DROP) * (1 - (s->unseen + s->share) / 2) * step : 0,
                gained = (in - s->against) * (s->unseen + s->share / 2) * step - lost;
         if (gained > 0)
-            s->henries = converter_between(gained / s->seen, k->henries / 10, k->henries * 10);
+            s->henries = converter_rises(k, s, gained / s->seen);
     }
     s->unseen = 0;
     if (empty)
@@ -593,6 +608,7 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
         s->averaged = CONVERTER_NODE_VOLTS(p) > s->share * in / 2;
 #endif
 #ifdef CONVERTER_DIODE
+    bool measured = false;
     if (s->share >= 0 && (s->switches ? s->first || empty || s->seen < 0.55 * s->ripple : s->share == 0 && !s->first)) {
         /* The coil has emptied itself or is about to: what the last share did to the current tells nothing. */
         s->first = false;
@@ -601,13 +617,21 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
 #endif
         if (s->share >= 0 && s->first)
         converter_learn(p, k, s, in, back, amps, step);
-    else if (s->share >= 0 && !s->slept)
-        s->against += 0.7 * (converter_mean(s->share, in) - s->henries * (amps - s->amps) / step - s->against);
+    else if (s->share >= 0 && !s->slept) {
+#ifdef CONVERTER_DIODE
+        measured = true;
+        /* Before the first time it is what the output was when the pulses began. */
+        double weight = s->ratio > 0 ? 0.7 : 1;
+#else
+        const double weight = 0.7;
+#endif
+        s->against += weight * (converter_mean(s->share, in) - s->henries * (amps - s->amps) / step - s->against);
+    }
     s->against = converter_between(s->against, 0, in);
 #ifdef CONVERTER_DIODE
     /* Also while the output is far too low: what the first pulses let believe may be wrong by a multiple, and the limit
      * would then end each pulse too soon for the output ever to come up. Not while it breaks down: `against` lags. */
-    if ((!s->switches || s->seen > 0.55 * s->ripple) && back > (back < s->back ? 0.9 : 0.1) * k->volts)
+    if (measured && back > (back < s->back ? 0.9 : 0.1) * k->volts)
         s->ratio += (s->ratio > 0 ? 0.05 : 1) * (s->against / back - s->ratio);
 #endif
 #if defined(CONVERTER_DIODE) && !defined(CONVERTER_COMP)

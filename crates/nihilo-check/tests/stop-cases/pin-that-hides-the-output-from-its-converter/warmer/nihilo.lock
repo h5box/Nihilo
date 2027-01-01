@@ -19,7 +19,7 @@ from = "nihilo 0.1.0"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "472e0a6f5cf8930854ed43cb48aa31e5b9b9179cf09bb6a051630810539f5720"
+sha256 = "f8272d5d7c511c1c8fca2311fbe278534e77302bac3d15fd93bcf6e663499455"
 from = "nihilo 0.1.0"
 
 [packages.passive]
