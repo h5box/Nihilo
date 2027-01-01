@@ -1,0 +1,9 @@
+test 7d5aa811db2243c85055ba958d19672e33fbe1c5 -p nihilo-fab --test joint
+failed, code 101, 5 s
+
+error: no test target named `joint` in `nihilo-fab` package
+help: a target with a similar name exists: `cost`
+help: available test in `nihilo` package:
+    joint
+help: available test in `nihilo-native` package:
+    joint
