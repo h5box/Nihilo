@@ -27,3 +27,6 @@
 9 make-stop-pen-faults-2 stop make-pen-faults-2
 9 make-pen-faults-3 judge 381fc7de460f432d6cf6c27c1648e66741227e55 examples/solder-pen faults allow heat n_allow n_heat amp judge gates tip clips
 9 make-pen-fab-1 judge 381fc7de460f432d6cf6c27c1648e66741227e55 examples/solder-pen fab
+9 make-stop-pen-faults-3 stop make-pen-faults-3
+9 make-stop-pen-fab-1 stop make-pen-fab-1
+9 make-pen-faults-4 judge b597fbca44aba9742fbadc895fb3907727e1222e examples/solder-pen faults allow heat n_allow n_heat amp judge gates tip clips
