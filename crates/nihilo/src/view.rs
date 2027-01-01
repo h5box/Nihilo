@@ -19,6 +19,7 @@ use crate::package::{DIR, MANIFEST, Manifest, source_state};
 use crate::page::{self, Shown};
 use crate::report;
 use crate::stages::{Seen, Sound, keep_report, sound};
+use crate::verdict;
 use crate::words::{Table, Words};
 use crate::{Context, Done, Outcome};
 use nihilo_fab::LayoutOptions;
@@ -26,7 +27,7 @@ use nihilo_ir::*;
 use nihilo_lang::{Found, Project};
 use nihilo_mech::Enclosure;
 use nihilo_native::RunOptions;
-use serde_json::json;
+use serde_json::{Value, json};
 use std::path::Path;
 
 /// The same for all boards of a machine: their supplies, and what the scenarios expect something of. There may be hundreds of nets.
@@ -251,8 +252,8 @@ fn draft(mut s: Sound, words: &Words, ctx: &mut Context) -> Done {
 }
 
 /// The page of a device with all its runs, and what is wrong with how `p` wants it arranged. `moves`: what moves in the page itself.
-pub fn page(p: Option<&Project>, s: &Scene, words: &Words, moves: Option<&page::Moves>) -> Result<(String, Diags), Diag> {
-    let shown = Shown { root: p.map(|p| p.root.as_path()), report: told(s), stand: page::Stand::Done, runs: true };
+pub fn page(p: Option<&Project>, s: &Scene, judged: Value, words: &Words, moves: Option<&page::Moves>) -> Result<(String, Diags), Diag> {
+    let shown = Shown { root: p.map(|p| p.root.as_path()), report: told(s), judged, stand: page::Stand::Done, runs: true };
     let page = page::of_device(words, s, shown, moves)?;
     Ok((page::document(&page, "'none'"), page.wrong))
 }
@@ -260,7 +261,7 @@ pub fn page(p: Option<&Project>, s: &Scene, words: &Words, moves: Option<&page::
 /// Writes the page of a draft. Returns what to tell people and programs, and what is wrong with its arrangement.
 pub fn drawn(p: &Project, s: &Scene, words: &Words, moves: Option<&page::Moves>) -> Result<(String, serde_json::Value, Diags), Diags> {
     keep_report(p, Seen::Draft, &told(s));
-    let (page, wrong) = page(Some(p), s, words, moves)?;
+    let (page, wrong) = page(Some(p), s, verdict::of_device(p), words, moves)?;
     write(p, page.as_bytes())?;
     let missing = data::missing(s);
     let heat = s.physics.map(|p| report::warmest(s.design, p)).unwrap_or_default();

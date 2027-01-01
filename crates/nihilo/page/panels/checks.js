@@ -4,8 +4,9 @@ import { h } from "../kit/core.js";
 import { Facts, More, Note, Section, lazy } from "../kit/widgets.js";
 import { plain, seconds, shown } from "../kit/numbers.js";
 import { T, t, wordOf, told } from "../kit/words.js";
-import { about as about_, panels, played, report, titled, view } from "../store.js";
+import { about as about_, judged, panels, played, report, titled, view } from "../store.js";
 import { Which, about, least } from "../sheet.js";
+import { Judged } from "./judged.js";
 
 const share = (s) => `${plain(s.good)} / ${plain(s.all)}`;
 const named = (table, key) => wordOf(table, key) ?? titled(key);
@@ -68,9 +69,9 @@ function Gaps() {
 }
 
 panels.add({
-  id: "checks", order: 70, title: T("checks"), when: () => !!report()?.length || !!played()?.runs.length,
+  id: "checks", order: 70, title: T("checks"), when: () => !!report()?.length || !!played()?.runs.length || !!judged(),
   view: () => [
-    h(Machine), h(Which), () => {
+    h(Machine), () => about_().kind === "machine" && h(Judged), h(Which), () => {
       const r = about();
       if (!r) return report()?.length > 0 && h(Note, {}, told("no_report"));
       return [
@@ -79,6 +80,7 @@ panels.add({
         r.attacks.length > 0 && h(Section, { title: T("stress") }, r.attacks.map((of) => h(Attack, { of }))),
         r.test && h(Production, { of: r.test }),
         r.found.length > 0 && h(Section, { title: T("findings", { n: plain(r.found.length) }) }, h("ul", { class: "lines" }, r.found.map((of) => h(Finding, { of })))),
+        about_().kind === "device" && h(Judged),
         h(Section, { title: T("open_items") }, Gaps),
       ];
     },

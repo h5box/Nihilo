@@ -20,6 +20,8 @@ export const { about, words, scene, what, own, found } = blocks;
 export const report = (blocks.report ??= cell(null));
 /** What the full simulation has recorded: `runs`, and the `curves` that all of them have; or null. */
 export const played = (blocks.played ??= cell(null));
+/** What the packages of the boards say and what nobody has judged, one entry for all units that are the same device; or null without a package. */
+export const judged = (blocks.judged ??= cell(null));
 /** How `view.toml` wants the page, or null. */
 export const arranged = (blocks.arranged ??= cell(null));
 
