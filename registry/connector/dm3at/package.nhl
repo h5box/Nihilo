@@ -38,7 +38,7 @@ part Dm3at {
         pad M2 rect 1mm x 1.2mm at -4.8mm -4.3mm
         pad M3 rect 1mm x 2.8mm at -4.8mm -14.65mm
         pad M4 rect 1.3mm x 1.9mm at 8.7mm -15.1mm
-        pin1 5.85mm 0mm
+        pin1 4.8mm -1.3mm
         edge bottom 16.55mm
     }
     body 13.85mm x 15.95mm x 1.68mm at 0mm -8.575mm 0mm color "#e8e4d4"

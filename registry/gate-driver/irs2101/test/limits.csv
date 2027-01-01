@@ -8,7 +8,7 @@ Irs2101,absolute,LIN,-0.3V,,2
 Irs2101,over-supply,LIN,,0.3V,2
 Irs2101,absolute,LO,-0.3V,,2
 Irs2101,over-supply,LO,,0.3V,2
-Irs2101,absolute,VS,,,-
+Irs2101,absolute,VS,-25.3V,,2
 Irs2101,over-supply,VS,,0.3V,2
 Irs2101,operating,VS,-5V,600V,2
 Irs2101,absolute,HO,,,-

@@ -547,6 +547,7 @@ linear-regulator/AP2127,values,item=current_limit,least=300mA typical=400mA,5,on
 linear-regulator/AP2127,values,item=short_current,typical=50mA,5,once
 gate-driver/IRS2003,limits,what=absolute pin=VS,low=-25.3V,2,once
 gate-driver/IRS21867,limits,what=absolute pin=VS,low=-25.3V,4,once
+gate-driver/IRS2101,limits,what=absolute pin=VS,low=-25.3V,2,once
 gate-driver/FAN7388,limits,what=absolute pin=VS1,low=-25.3V,5,once
 gate-driver/FAN7388,limits,what=absolute pin=VS2,low=-25.3V,5,once
 gate-driver/FAN7388,limits,what=absolute pin=VS3,low=-25.3V,5,once

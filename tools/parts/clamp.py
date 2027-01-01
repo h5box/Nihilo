@@ -127,10 +127,14 @@ def build_tvs(sheet, row):
         if not ground and way == "both" and sorted(ends) == ["K", "K1", "K2"]:
             # What the clamps of both lines have in common.
             ground = ["K"]
+        if not ground and way == "one" and sorted(ends) == ["A", "K1", "K2"]:
+            ground = ["A"]
+        # The pad below is on the same ground.
+        ground = [name for name in ground if p.raw[name] != "EP"] or ground
         if len(ground) != 1:
             raise Missing("a model for an array without one ground")
         minus = ground[0]
-        lines = [name for name in ends if name not in (minus, rail)]
+        lines = [name for name in ends if name not in (minus, rail) and p.raw[name] != "EP"]
     if not single and rail and way == "both":
         raise Missing("a model for an array that clamps both ways and has a supply")
     part = Part(p, "diode", "%s, %s%s stand-off, clamps %s at %s, %s" % (

@@ -34,7 +34,7 @@ part N1050170001 {
         pad M6 rect 1.5mm x 1.9mm at 1mm -2.675mm
         pad M3 tht oval 1.3mm x 2mm at -3.5mm -2.675mm drill 0.7mm x 1.4mm
         pad M4 tht oval 1.3mm x 2mm at 3.5mm -2.675mm drill 0.7mm x 1.4mm
-        pin1 -2.2mm 0mm
+        pin1 -1.3mm 1.375mm
         edge bottom 4.125mm
     }
     body 7.5mm x 5mm x 2.6mm at 0mm -1.625mm 0mm leads 0.6mm color "#e8e4d4"

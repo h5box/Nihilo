@@ -10,7 +10,7 @@ from sheet import Missing, Product, number, plain, si, split
 GROUP = "battery"
 TITLE = "Linear charger for lithium cells"
 # The names that model/cell-charger/charge.c knows.
-NAMES = {"vin": ("VCC", "VIN", "VDD", "IN"), "bat": ("BAT", "VBAT", "OUT"), "prog": ("PROG", "ISET", "IREF"), "charges": ("CHRG", "CHG", "STAT", "STAT1"), "full": ("STDBY", "DONE", "STAT2"),
+NAMES = {"vin": ("VCC", "Vcc", "VIN", "VDD", "IN"), "bat": ("BAT", "VBAT", "OUT"), "prog": ("PROG", "ISET", "IREF"), "charges": ("CHRG", "CHG", "STAT", "STAT1"), "full": ("STDBY", "DONE", "STAT2"),
          "good": ("PG",), "en": ("CE", "EN"), "ts": ("TS", "TEMP", "NTC")}
 
 

@@ -1425,5 +1425,14 @@ class AWitness(unittest.TestCase):
             self.assertTrue(witness.stands(cell, set()))
 
 
+class Mark(unittest.TestCase):
+    def test_the_dot_of_pin_1_is_clear_of_the_lands_beside_it(self):
+        row = [("1", -1.3, 0, 0.4, 1.35, []), ("2", -0.65, 0, 0.4, 1.35, [])]
+        self.assertEqual(case.mark(row, "1"), (-2.2, 0))
+        # A tab where the dot would lie, and holes count with the ring of copper around them.
+        self.assertEqual(case.mark(row + [("M1", -2.5, 0, 1.45, 1.45, [])], "1"), (-1.3, -1.375))
+        self.assertEqual(case.mark(row + [("M1", -2.9, 0, 0, 0, [0.95])], "1"), (-1.3, -1.375))
+
+
 if __name__ == "__main__":
     unittest.main()
