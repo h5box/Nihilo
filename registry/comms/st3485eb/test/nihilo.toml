@@ -1,0 +1,4 @@
+[device]
+name = "st3485eb-test"
+version = "0.1.0"
+hardware = "main.nhl"

@@ -557,6 +557,12 @@ class Tables(unittest.TestCase):
         self.assertNotIn("watts", text)
         self.assertIn("with the copper of the board", text)
 
+    def test_what_a_case_usually_takes_is_an_estimate_where_the_document_is_silent(self):
+        from package import THETA, usual_theta
+        for case, theta in (("SOT-23-6L", 200.0), ("SOIC-8", 170.0), ("TO-92", None)):
+            self.assertEqual(usual_theta(types.SimpleNamespace(case_name=case)), theta)
+        self.assertLess(max(THETA.values()), 250)
+
     def test_a_lamp_of_three_colours_has_a_diode_for_each(self):
         files = written(os.path.join(EXAMPLES, "led/LAMP3"))
         text = files["package.nhl"]

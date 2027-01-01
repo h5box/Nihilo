@@ -1,0 +1,9 @@
+part,pad,name,kind
+Mcp2551,1,TXD,input
+Mcp2551,2,VSS,ground
+Mcp2551,3,VCC,power-in
+Mcp2551,4,RXD,output
+Mcp2551,5,VREF,power-out
+Mcp2551,6,CANL,analog
+Mcp2551,7,CANH,analog
+Mcp2551,8,RS,input

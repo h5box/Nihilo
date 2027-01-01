@@ -4,7 +4,7 @@ import re
 import charger_buck
 from case import case_name
 from linear_regulator import levels
-from package import Part, block, call, derived_watts, lockout, stocked, words
+from package import Part, block, call, derived_watts, lockout, stocked, words, usual_theta
 from sheet import Missing, Product, number, plain, si, split
 
 GROUP = "battery"
@@ -12,10 +12,6 @@ TITLE = "Linear charger for lithium cells"
 # The names that model/cell-charger/charge.c knows.
 NAMES = {"vin": ("VCC", "Vcc", "VIN", "VDD", "IN"), "bat": ("BAT", "VBAT", "OUT"), "prog": ("PROG", "ISET", "IREF"), "charges": ("CHRG", "CHG", "STAT", "STAT1"), "full": ("STDBY", "DONE", "STAT2"),
          "good": ("PG",), "en": ("CE", "EN"), "ts": ("TS", "TEMP", "NTC")}
-
-
-# K/W in still air where the document has none: what the other chargers of this file have in such a case.
-THETA = {"SOT-23-6": 200.0, "DFN-8": 60.0}
 
 
 def resistor(line):
@@ -87,7 +83,7 @@ def build(sheet, row):
         raise Missing("again_threshold")
     again = volts - again if again < 0.3 * volts else again
     theta = p.high("theta-ja")
-    usual = THETA.get(re.sub("L$", "", p.case_name))
+    usual = usual_theta(p)
     if not theta and not usual:
         raise Missing("limits theta-ja")
     if not theta:

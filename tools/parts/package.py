@@ -467,6 +467,25 @@ def derived_theta(part):
         "" if top else " and no limit of the junction", plain(number(watts)), plain(number(top or "125C")), theta))
 
 
+# K/W in still air where the document has none: what other chips of this registry have in such a case.
+THETA = {"SOT-23-6": 200.0, "DFN-8": 60.0, "SOIC-8": 170.0, "SOP-8": 170.0, "SO-8": 170.0, "SO8": 170.0, "DFN3x3-8": 60.0}
+
+
+def usual_theta(product):
+    return THETA.get(re.sub("(?<=SOT-23-6)L$|(?<=DFN-8)L$", "", product.case_name))
+
+
+def assumed_theta(part):
+    """The heat of a chip of whose thermal resistance its document says nothing."""
+    usual = usual_theta(part.product)
+    if "theta-ja" in part.ratings or not usual:
+        return
+    part.rate("theta-ja", plain(usual) + "C/W", None)
+    if "junction" not in part.ratings:
+        part.rate("junction", "..125C", None)
+    part.estimate("How warm it gets is an estimate, %s K for each watt: the document has no number for it." % plain(usual))
+
+
 def derived_watts(part):
     """What brings the junction from 25 degrees to its limit in still air, where the document has no number."""
     p = part.product

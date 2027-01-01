@@ -2,7 +2,7 @@
 
 from case import case_name
 from logic import level, line_through, points
-from package import Part, call, derived_watts, words
+from package import Part, call, derived_watts, words, assumed_theta
 from sheet import Missing, Product, number, plain, si
 
 GROUP = "comms"
@@ -101,6 +101,7 @@ def starts(p, part, vcc, span):
 def finish(p, part, pins, told):
     derived_watts(part)
     part.rate_as_read("theta-ja", "junction", "ambient", "esd-hbm", "esd-bus")
+    assumed_theta(part)
     if "theta-ja" not in part.ratings:
         raise Missing("limits theta-ja")
     part.to_board("theta_jc_bottom", "theta_jb")
