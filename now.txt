@@ -1,6 +1,4 @@
-t-page: test 17536e9bca9ca121021accaf571e2b8bef8438c2 -p nihilo --test page --test view --test dev --test words --test writing
-test one_face_for_everything has been running for over 60 seconds
-test what_comes_to_rest_keeps_its_light has been running for over 60 seconds
-test what_is_no_board_is_not_drawn_as_one has been running for over 60 seconds
-test what_is_no_board_is_not_drawn_as_one ... ok
-test no_light_changes_by_itself ... ok
+t-repairs: test 58aab894e62ce5d0d1c7599de3fa215de289247c -p nihilo --test brain --test fetch --test dev --test duck_wire --test packages
+   Compiling nihilo-ir v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-ir)
+   Compiling nihilo-lab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lab)
+   Compiling nihilo v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo)
