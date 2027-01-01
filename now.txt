@@ -1,6 +1,6 @@
 m-duck-every: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/duck/board NIHILO_EVERY_BOARD=1 fab --effort 4
-51/638 attacks, `supply pack sags to 6.3V` is under way for 9 min, last esd +4kV on jack.CENTRE at rest
-57/638 attacks, `supply pack sags to 6.3V` is under way for 10 min, last esd +4kV on jl1.P2 at rest
-60/638 attacks, about 1.9 h left, last esd -8kV on jl1.P2 at rest
-71/638 attacks, `supply charger sags to 6.3V while pright takes 760mW` is under way for 2 min, last esd -8kV on jr1.P2 at rest
-80/638 attacks, `supply charger sags to 6.3V while pright takes 760mW` is under way for 3 min, last esd -4kV on spk.P2 at rest
+157/638 attacks, `miswire jn.P2 to V5 (5V) without supply` is under way for 2 min, last miswire jn.P2 to charger (12.6V) without supply
+160/638 attacks, `miswire jn.P2 to V5 (5V) without supply` is under way for 2 min, last miswire jn.P2 to pack (12.6V) for good
+167/638 attacks, `miswire jn.P2 to CHJ (5.5V) without supply` is under way for 2 min, last miswire jr1.P1 to V5 (5V) without supply
+177/638 attacks, about 61 min left, last miswire jr1.P1 to CHJ (5.5V) for good
+180/638 attacks, about 60 min left, last miswire jr1.P1 to charger (12.6V) for good
