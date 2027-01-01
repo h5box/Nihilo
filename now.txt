@@ -1,6 +1,6 @@
 router-jan-fab: test f8808d979b943c32993e9f5f1988362fc0763624 -p nihilo-fab
-     Running tests/layout.rs (/opt/nihilo-worker/target/debug/build/nihilo-fab/90af2d0bd4ab3797/out/layout-90af2d0bd4ab3797)
-running 25 tests
-test a_display_that_fits_on_its_side_only_is_turned_and_named ... ok
-test a_case_has_room_for_what_goes_through_it ... ok
-test a_part_larger_than_the_board ... ok
+test through_the_board_and_back ... ok
+test what_cannot_be_a_pair ... ok
+test both_ends_face_each_other has been running for over 60 seconds
+test joint::is_routed_and_kicad_has_nothing_against_it has been running for over 60 seconds
+test both_ends_face_each_other ... ok
