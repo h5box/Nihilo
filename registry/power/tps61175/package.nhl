@@ -1,0 +1,96 @@
+package "1.0.0"
+brief "Step-up, 3.8 A in its switch, HTSSOP-14-EP"
+
+use model/boost
+use model/step-down
+use model/step-up-comp
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVS892F, revision F, APRIL
+// 2019.
+part Tps61175 {
+    class regulator
+    brief "TPS61175PWPR, step-up, 3.8 A in its switch, HTSSOP-14-EP"
+    pin 1 2 SW analog absolute -0.3V..40V required
+    pin 3 VIN power-in operating 2.9V..18V absolute -0.3V..20V
+    pin 4 EN input vih 1.2V vil 400mV absolute -0.3V..20V
+    pin 5 SS analog absolute -0.3V..7V required
+    pin 6 SYNC input vih 1.2V vil 400mV absolute -0.3V..7V required
+    pin 7 AGND ground
+    pin 8 COMP analog absolute -0.3V..3V required
+    pin 9 FB analog absolute -0.3V..3V required
+    pin 10 FREQ analog absolute -0.3V..3V required
+    pin 11 NC ground
+    pin 12 13 14 PGND ground
+    pin EP EP ground
+    param feedback voltage 1.229V
+    param hertz frequency 1.2MHz
+    param coil inductance 10uH
+    param stop voltage 4000.4V
+    param quiet current 3.5mA
+    param rest_amps current 1.5uA
+    param edge time 10ns
+    param most current 3.8A
+    param least current 152mA
+    param widest number 0.93
+    param comp_gain number 10000
+    param comp_ohms resistance 29.4Mohm
+    param comp_hurry voltage 123mV
+    param comp_low voltage 1.0061V
+    param comp_none voltage 1V
+    param comp_amps number 25
+    param ramp_set number 41667
+    param ramp_fixed number 83333
+    param set_ohms resistance 80kohm
+    param set_delay time 47.62ns
+    param set_slope number 9.821e-12
+    param set_to_sw number 0
+    param slowest frequency 200kHz
+    param fastest frequency 2.2MHz
+    param slow current 6uA
+    param slow_volts voltage 1.8V
+    param slow_clamps number 1
+    need decoupling VIN 4.7uF within 5mm
+    need diode SW
+    assumes "Left out: what SYNC changes; the levels named for it are those of EN."
+    assumes "Its document has only what it takes while it switches without a load, 3.5 mA; here it takes that whenever it is on."
+    assumes "Its document names no voltage at which it stops, so an open FB lets the output rise without end."
+    assumes "It has no pin that measures the output, so every pulse is computed, which takes longer than an average."
+    assumes "The network at COMP decides how quickly it answers and whether it holds still: the model takes the one that is on the board. The ramp that its document adds to the current is in it."
+    assumes "A resistor from FREQ to ground sets the frequency: 1.2 MHz with 80 kohm, 210 kHz with 480 kohm, and by the line through these two periods with others. It is measured once, when the part is switched on; the voltage at FREQ then is not that of the chip."
+    assumes "The capacitor at SS sets its soft start: its voltage is the highest that COMP may have, until it is 1.8 V."
+    assumes "Left out: that it switches off at 160 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "What each edge costs is an estimate, 10 ns times output voltage and current."
+    assumes "The smallest pulse is an estimate, a twenty-fifth of its limit."
+    assumes "Its amplifier gives 340 uA for a volt and its switch 25 A for a volt at COMP, as the document has them. Estimates: that the first amplifies 10000 times without a network, that it gives no more from a tenth of its voltage missing on, that no current is asked for with 1 V at COMP, and that it stays so high that a pulse has a twenty-fifth of the limit."
+    assumes "Read by one person only so far, where all else was read by two: power gm (page 16), switching current (page 5), quiescent current (page 5), output capacitor (page 6), frequency (page 6), frequency range (page 5), softstart clamp (page 9), ramp set (page 17), ramp fixed (page 17)."
+    model {
+        resistor en_pull EN AGND ohms 800kohm
+        bridge stage NOTHING HALF AGND hertz 1.2MHz ron_high 1Mohm ron_low 125mohm vf 3V on 0
+        supply apart HALF PART volts 0V ohms 1mohm
+        capacitor nothing NOTHING AGND farads 10pF esr 1kohm
+        resistor sense SW PART ohms 5mohm
+        capacitor node SW AGND farads 60pF esr 100ohm
+        supply amplifier COMP AGND volts 0V ohms 29.4Mohm
+        supply timer FREQ AGND volts 0.5V ohms 1Gohm
+        load slow VIN SS amps 0A volts_min 1V
+        resistor slow_drain SS AGND ohms 5kohm
+        load self VIN AGND amps 1.5uA volts_min 870mV
+    }
+    behavior "model/step-up-comp/diode.c" { symbol step_up_model; supply VIN on 2.63V off 2.5V }
+    rating { watts 2.2W; theta-ja 45.2C/W; theta-jb 5.8C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS61175PWPR"; lcsc "C43276"
+        cpl 0deg guessed
+        price 2.6931USD; price 2.2931USD from 10; price 2.0424USD from 30
+        price 1.6687USD from 100; price 1.5539USD from 500; price 1.5031USD from 1000
+        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/tps61175.pdf"
+    }
+    footprint "HTSSOP-14-EP" {
+        dual 14 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm rect
+        thermal EP 3.4mm x 5mm vias
+        pin1 -4.15mm 1.95mm
+    }
+    body 4.4mm x 5mm x 1.2mm color "#202020"
+}

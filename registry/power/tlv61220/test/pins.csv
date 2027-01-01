@@ -1,0 +1,7 @@
+part,pad,name,kind
+Tlv61220,1,SW,analog
+Tlv61220,2,GND,ground
+Tlv61220,3,EN,input
+Tlv61220,4,FB,analog
+Tlv61220,5,VOUT,power-out
+Tlv61220,6,VBAT,power-in
