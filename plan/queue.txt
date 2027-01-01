@@ -11,3 +11,4 @@
 10 make-sign-5 judge 4a998850cfdad3cdf873cdfdb650e0b747d9a07c examples/door-sign fab
 8 make-stop-cell-light-4 stop make-cell-light-4
 10 make-cell-light-5 judge b4e49639e44e66e00edba840254f43d5462a048d examples/blocks/cell-light fab
+9 make-pen-red-1 judge b19823473ba54e44346ac29dc542d0f6c56d2a7e examples/solder-pen redteam
