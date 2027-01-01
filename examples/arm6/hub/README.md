@@ -12,13 +12,27 @@ The first simulation takes some minutes. The joints in it are played: `packages/
 one does and turns a wheel. `cargo test -p nihilo-native --test hub` runs `hub.c` against the firmware of three joints
 with simulated motors.
 
-**Do not order it yet.** Nobody has built the board. One whole `nihilo fab` has run, on the state of 26 December: 31 of its 477 attacks failed. Twelve of them
-were a mistake of the attacks, which left a supply switched off that the scenario wants on; it is repaired, and three of the twelve played again pass. Five are repaired on the
-board and played again: sparks at the plug of the servos, and the main plug that goes in under voltage. Fourteen are open:
+**Do not order it yet.** Nobody has built the board, and no whole `nihilo fab` has passed. One of 26 December 2026 found that 31 of 477 attacks failed, and a later one, of the
+state before 1 January 2027, refused the board again. What they found and what came of it:
 
-- **The middle contact of the servos' plug (`j4.P2`) wired to something else, 6.** Joined to ground or 3.3 V, the converter for 12 V gives 3.0 to 3.7 A on average, and its sheet allows 3 A.
-  Joined to 24 V, 830 mA of ripple go through a capacitor that bears 670 mA.
-- **Sparks at the data contacts of the USB plug, 8.** Their protection gets to -0.73 V. Whether its sheet allows that for so short a time is being looked up.
+- **12 V of a servo on ground or on 3.3 V** (`j4.P2`): the converter gave 3.0 to 3.7 A on average, and its sheet allows 3 A. The program switches it off after 50 ms now.
+- **24 V on the same contact**: 830 mA, averaged over a second, went through a capacitor that bears 670 mA. It is a smaller one for 50 V now.
+- **The two data lines of the USB plug** were 7.6 and 5.3 mm long, and one of them changed the layer alone. Their clamp is turned now so that they run straight through it.
+- **Two wires of the button that touch** stopped nothing. Now the button has two contacts, and each of them stops the arm: see "The board".
+- **Sparks at the two data contacts of the USB plug**, 8 attacks of December. With 8 kV at a board at rest they pass now; the others have not been played again.
+- Twelve were a mistake of the attacks, which left a supply switched off that the scenario wants on, and five were sparks at the plug of the servos and the main plug that goes in under
+  voltage: repaired in December.
+
+Of the board as it is now these were played, on 1 January 2027, and nothing else:
+
+| | |
+|---|---|
+| `nihilo sim` | all 11 scenarios pass, 66 promises. Pressed, the line of the stop keeps 0.08 V at most, with wires 2 and 3 pinched together |
+| `nihilo redteam`, a wire on the wrong contact | 76 of 171 attacks: all at the button's plug (48), at contact 3 of the bus (14) and at contact 2 of the servos' plug (14). None fails |
+| `nihilo redteam`, sparks of 8 kV at a board at rest | 12: contacts 1, 3 and 4 of the button's plug, contact 3 of the bus and the two data contacts of the USB plug. None does harm |
+| `nihilo faults --rounds 1`, each part of the stop's line broken once, just before the first press | 69 different circuits, in a copy of `hw/main.nhl` with one short story in which the button is pressed twice. In 68 every promise of `safety` holds. In the last one the 5 V of the board are shorted: their converter gives 3.5 A, its sheet allows 3 A, and what follows was not played to its end |
+| `nihilo fab --draft --effort 4` | 90 x 60 mm, 167 parts, no connection missing, 230 USD for one of five; 97 USD of it are the button and 87 USD the three servos |
+| `nihilo check` of the whole arm | nothing that could hold the joints on in spite of the button, and nobody can tell (J024), as before |
 
 A run with the bodies of the arm is the matter of `examples/arm6` as a whole.
 
@@ -93,15 +107,27 @@ ones at about 1 A each, for a 12 V supply of 3 A.
 | `supply` | XT30, 24 V in | + and - |
 | `joints`, `joints2`, `joints3` | XT30, 24 V out, one for each joint | + and - |
 | `bus` | JST GH, to the first joint | CANH, CANL, stop, ground |
-| `stop` | JST XH, the button `estop` | its contact that opens |
+| `stop` | JST XH, the button `estop` | 1 and 2 the first contact that opens, 3 and 4 the second one |
 | `j4`, `j5`, `j6` | Molex SPOX, one servo each | signal, 12 V, ground |
 | `usb` | USB-C, text; no power is taken from it | |
 
 An STM32G474: its smaller sister has a single CAN, on the pins of its USB. The hub is one end of the CAN bus, with its
 resistor on the board; the last joint is the other.
 
-The button carries the line of the stop, about 4.3 V with no joint, 4.2 V with three and 4.1 V with six, while it is closed: a joint
-loads it with 10 kohm. Open, or with its cable off, the line falls, and three
+**The button of the stop needs two contacts that open when it is pressed**, and four wires, two of each contact. The one in the parts list has them.
+
+| `stop` | |
+|---|---|
+| 1 and 2 | the first contact: 5 V go out at 1, and come back at 2 into the line to the joints |
+| 3 and 4 | the second one: only while it joins 3 to 4 does the board give 1 its 5 V |
+
+Each of them ends the line by itself. So it still ends with one contact that has welded, with solder between two neighbouring pins of the plug, and with any two of
+the four wires pinched together (scenarios `first-welded`, `second-welded` and `pinched`). A bridge from 3 to 4 in place of a second contact takes that away. **Nothing
+tells that one of the two has failed.** That is for you to try, now and every few months: pull the plug of the button, press it, and measure at the plug from 1 to 2
+and from 3 to 4. Both are open, or the button or its cable is done for. Let go, both are closed.
+
+The line has about 4.3 V with no joint, 4.2 V with three and 4.1 V with six, while the button is not pressed: a joint
+loads it with 10 kohm. Pressed, or with its cable off, the line falls, and three
 things follow without the controller: each joint takes the gates of its motor away, the switch at the input takes 24 V
 from the joints, and with that 12 V go away from the servos, whose converter hangs behind the same switch: not at once, for capacitors
 feed it on. How long the wrist still pushes in the whole arm nobody has computed. The firmware
@@ -118,13 +144,17 @@ supply, of the joints and of the servos.
 The lamp blinks as long as the program lives: a short flash each second while the arm is off, a short gap while it is held,
 five times a second when somebody has to do something.
 
-`safety` in `hw/main.nhl` says what the button has to do with any firmware, and `nihilo redteam "mad in stops"` tries 54 that
-hold the pins high, low, open or against each other. It does not try firmware that talks to the monitor.
+A wire of the servos that touches ground takes their 12 V away, and the program then switches their converter off, after 50 ms: by itself that would go on
+with 3.3 A on average, and its sheet allows 3 A. `power: short circuit at the servos: clear`, and the big joints hold the arm where it is.
+
+`safety` in `hw/main.nhl` says what the button has to do with any firmware, and `nihilo redteam "mad in stops"` tries 57 that
+hold the pins high, low, open or against each other. It does not try firmware that talks to the monitor. With the board as it is now that has not been run.
 
 **What still goes wrong.** If the switch transistor fails shorted while the arm moves, the button no longer takes 24 V away; the
 hub says so 3 s after the button was pressed. The joints still let go by the line, but the servos keep their 12 V, and the hub can
-do no more than tell them to go loose. Two wires of the stop's cable that touch each other stop nothing at all. This is a
-stop for a small arm on a table, not a safety function of any standard.
+do no more than tell them to go loose. The two contacts of the button help nothing against that, for there is one switch and one line behind them. Nor do they
+help where something else feeds the line: 24 V or 5 V that touch wire 2 of the button or contact 3 of the bus hold it, whatever the button does. Nor where two things have gone
+wrong at once, such as a welded contact that nobody has found and then a pinched cable. This is a stop for a small arm on a table, not a safety function of any standard.
 
 ## Cables
 
@@ -151,7 +181,7 @@ Nobody has built it yet; these are the values of the simulation.
 2. The program goes in through SWDIO, SWCLK, NRST, `tlevel` and `tgnd`. Or through USB: hold the pad `tboot` to `tlevel`
    while the supply comes on, and the loader of the chip appears at the computer as `0483:df11`.
 3. The lamp blinks fast. Press the button and let it go: now it flashes once a second, and `power` says about 24, 24 and 11.9.
-4. Press the button: joints and servos go to 0 within some seconds. A voltage that stays is a fault of the board.
+4. Press the button: joints and servos go to 0 within some seconds. A voltage that stays is a fault of the board. Then each of its two contacts by itself, as above.
 5. Before the first servo put a loose lead into its header: black is ground, red 12 V, and the third is the signal.
 6. Give each joint on CAN its number with one joint at a time on the bus: all leave the factory as number 1.
 7. **The servos leave the factory as number 1, too**, and three with one number talk over each other. Plug in one alone, in any of the

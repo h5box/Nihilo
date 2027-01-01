@@ -35,6 +35,6 @@ part BPudss {
         hole 1.3mm at -4.4mm 4.2mm
         pin1 -2.4mm -3mm
     }
-    body 10mm x 8.3mm x 9.6mm leads 3.1mm color "#e8e4d4"
-    opening window 11mm x 9.55mm at 0mm 0mm 9.6mm
+    body 8.3mm x 10mm x 9.6mm leads 3.1mm color "#e8e4d4"
+    opening window 9.3mm x 11.25mm at 0mm 0mm 9.6mm
 }

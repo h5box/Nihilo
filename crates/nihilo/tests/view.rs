@@ -23,7 +23,7 @@ const ZOO: &str = include_str!("view/zoo.nhl");
 
 /// The page of a device that nothing moves in the page itself.
 fn page(s: &view::Scene) -> String {
-    view::page(None, s, &Words::english(), None).unwrap().0
+    view::page(None, s, Value::Null, &Words::english(), None).unwrap().0
 }
 
 /// The example with everything there is to show, and its page.

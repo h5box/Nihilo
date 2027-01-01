@@ -1,0 +1,5 @@
+# Alps SSSS8, drawing no. 3
+part,what,pin,low,high,page
+Ssss811101,amps,,,0.3A,1
+Ssss811101,volts,,,5V,1
+Ssss811101,ambient,,-40C,85C,4

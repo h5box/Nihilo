@@ -24,6 +24,11 @@ enum {
     CLOSED_TICKS = 5,
     /* An estimate, 20 ms: the makers give no time for what a servo keeps for good. */
     CHORE_TICKS = 10,
+    /* Behind a switch that lets this much through the servos have 11.8 V, 6 ms after their converter was switched on.
+     * What stays below 8 V for 50 ms is short. */
+    SERVOS_FED_MV = 15000,
+    SERVOS_LOW_MV = 8000,
+    SERVOS_LOW_TICKS = 25,
     SLOW_PERCENT = 10,
 };
 
@@ -453,8 +458,11 @@ static const char *power_is_out(const hub *h) {
     case RAIL_BLIND:
         return "nobody measures the supply";
     default:
-        return h->proven ? NULL : UNPROVEN;
+        break;
     }
+    if (!h->proven)
+        return UNPROVEN;
+    return h->servos_shorted ? "short circuit at the servos: clear" : NULL;
 }
 
 static void power(const hub *h) {
@@ -600,6 +608,7 @@ static void run_line(hub *h) {
         joint_group_clear(g);
         h->gives_up = true;
         rail_clear(&h->rail);
+        h->servos_shorted = false;
         ok();
     } else if (next_word(&p, "where") && at_end(p)) {
         where(h);
@@ -675,9 +684,25 @@ static void why_stopped(const hub *h) {
     end(&w);
 }
 
+/* Whether it is found now. Without it the converter would give its limit for good, 3.3 A, and it is made for 3 A. The
+ * joints on CAN keep their supply: they hold the arm. */
+static bool finds_servos_short(hub *h) {
+    const bool low = rail_is_up(&h->rail) && h->seen.out_mv > SERVOS_FED_MV && h->servos_mv < SERVOS_LOW_MV;
+    h->servos_low = low && !h->servos_shorted ? h->servos_low + 1 : 0;
+    if (h->servos_low < SERVOS_LOW_TICKS)
+        return false;
+    h->servos_shorted = true;
+    return true;
+}
+
+bool hub_feeds_servos(const hub *h) {
+    return !h->servos_shorted;
+}
+
 static void look_at_power(hub *h) {
+    const bool found = finds_servos_short(h);
     const char *out = power_is_out(h);
-    if (h->rail.state == h->rail_told)
+    if (h->rail.state == h->rail_told && !found)
         return;
     h->rail_told = h->rail.state;
     if (out) {

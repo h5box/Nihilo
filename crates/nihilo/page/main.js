@@ -10,6 +10,7 @@ import { Eye, Picture, place, stage, string } from "./stage.js";
 import { Chosen } from "./panels/parts.js";
 import { Marks, goTo, nodesOf } from "./faults.js";
 import { clerk, follow } from "./follow.js";
+import { renew } from "./renew.js";
 import { ARRANGE, arranging, begins, follows, looksFrom, more, nameOf, plan, sheet, sheets } from "./arrangement.js";
 import "./panels/own.js";
 import { Arrange } from "./panels/arrange.js";
@@ -24,7 +25,7 @@ import "./panels/played.js";
 import "./panels/signals.js";
 import { REPORT } from "./report-texts.js";
 
-const { about, again, begin, called, can, change, choose, found, from, history, joints, live, looked, now, own, pace, panels, played, report, run, seek, sentence, served, sound, sources, start, stop, stops, titled, there, use, view } = store;
+const { about, again, begin, called, can, change, choose, found, from, history, joints, live, looked, now, own, pace, panels, played, report, run, seek, sentence, served, sound, sources, start, stop, stops, there, use, view } = store;
 const RATES = [0.1, 0.25, 0.5, 1, 2, 4];
 /** Milliseconds between two readings of the numbers: nobody reads one that changes more often. */
 const BEAT = 120;
@@ -35,7 +36,7 @@ const FAULTS = 3;
 
 function Transport() {
   const name = () => t(view.running() ? "pause" : "play"), go = (f) => () => (sound.wake(), f());
-  const scenarios = () => [...(can("seek") ? [] : [["", t("free")]]), ...there().scenarios.map((s) => [s.name, `${titled(s.of ?? s.name)}${s.device ? ` · ${s.device}` : ""}${s.passed === false ? ` · ${t("failed")}` : ""}`])];
+  const scenarios = () => [...(can("seek") ? [] : [["", t("free")]]), ...there().scenarios.map((s) => [s.name, `${called(s.of ?? s.name)}${s.device ? ` · ${s.device}` : ""}${s.passed === false ? ` · ${t("failed")}` : ""}`])];
   return h("div", { class: "bar", hidden: () => !can("run") },
     () => can("seek") && h(Moments),
     h("button", { type: "button", class: "go", "aria-label": name, title: name, onClick: go(() => run(!view.running.peek())) }, h(Icon, { name: () => (view.running() ? "pause" : "play") })),
@@ -65,7 +66,7 @@ const doubts = derived(() => {
   const story = stories?.find((s) => s.name === now.scenario());
   if (story?.differs) out.push(t("differs"));
   if (story?.open && tried !== null) out.push(t("open_story"));
-  now.marks()?.beyond.forEach((b, i) => b && out.push(t("beyond", { joint: titled(joints()[i].id) })));
+  now.marks()?.beyond.forEach((b, i) => b && out.push(t("beyond", { joint: called(joints()[i].id) })));
   return out;
 });
 
@@ -118,7 +119,7 @@ function Page() {
   effect(() => { sheet(); body.scrollTop = 0; });
   return [
     h("div", { class: () => (now.stale() || now.gone() || now.cut() ? "room stale" : "room") }, h(Picture), h(Marks),
-      h("div", { class: "top" }, h("header", {}, h("h1", {}, () => titled(about().name)), h("p", {}, () => sentence(about().brief)), h(State)), h(Notices)),
+      h("div", { class: "top" }, h("header", {}, h("h1", {}, () => called(about().name)), h("p", {}, () => sentence(about().brief)), h(State)), h(Notices)),
       h("div", { class: "eye" }, () => plan().looks.length > 1 && h(Select, { label: T("looks"), of: () => "", on: (i) => i !== "" && looksFrom(plan().looks[i]), all: () => [["", t("looks")], ...plan().looks.map((l, i) => [String(i), nameOf(l.name)])] }), h(Eye), h(Tool, { label: T("other"), on: next }, () => ({ en: "中", zh: "EN" })[lang()])),
       h(Transport)),
     h("aside", {}, h(Origin), h("div", { class: "tabs" }, h(Tabs, { of: () => sheet()?.id, on: view.tab.set, all: tabs }), () => clerk() && !arranging() && h(Tool, { class: "fix", icon: "sliders", label: T("arrange"), on: begins })), body),
@@ -153,12 +154,13 @@ function turns() {
 }
 
 speak(TEXTS, REPORT);
-effect(() => { document.documentElement.lang = locale(); document.title = titled(about().name); });
+effect(() => { document.documentElement.lang = locale(); document.title = called(about().name); });
 mount(document.getElementById("page"), () => h(Page));
 start();
 follows();
 turns();
 follow();
+renew();
 document.addEventListener("keydown", (e) => {
   if (e.key !== " " || e.target.closest("input, button, select, summary")) return;
   e.preventDefault();

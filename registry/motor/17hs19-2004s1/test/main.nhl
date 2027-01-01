@@ -1,0 +1,53 @@
+// What is expected is reckoned from the numbers of the document: V / R, L / R, and the sine of a field that pulls at magnets.
+use world/bench-stepper
+use motor/17hs19-2004s1
+
+device Test {
+    net GND ground
+    net PLACE
+    net AMPS
+    m: N17hs192004s1
+    harness {
+        b: BenchStepper
+        b.AP -- m.AP
+        b.AN -- m.AN
+        b.BP -- m.BP
+        b.BN -- m.BN
+        b.SHAFT -- m.SHAFT
+        b.PLACE -- PLACE
+        b.AMPS -- AMPS
+        b.GND -- GND
+    }
+    board { test-points none }
+}
+
+scenario rises for 29ms {
+    at 1ms set b.volts 3.2V
+    expect volts AMPS 1.188V..1.34V from 2903.93us to 2941.39us
+    expect volts AMPS 1.96V..2.04V from 28ms
+}
+
+// A whole turn and back again.
+scenario turns for 2600ms {
+    set b.volts 4.525V
+    set b.hertz 200Hz
+    at 100ms set b.to 200
+    expect volts PLACE 199.95V..200.05V from 1300ms to 1400ms
+    at 1400ms set b.to 0
+    expect volts PLACE -0.05V..0.05V from 2550ms
+}
+
+// Pulled at, little by little, since a sudden pull swings beyond; then by a tenth more than it holds. In the middle of a step both
+// windings have the rated current, which is how a holding torque is measured.
+scenario holds for 1100ms {
+    set b.to 0.5
+    set b.volts 4.525V
+    at 100ms set b.nm 0.236
+    expect volts PLACE 214.1mV..261.8mV from 350ms to 399ms
+    at 400ms set b.nm 0.413
+    expect volts PLACE -21.72mV..33.96mV from 650ms to 699ms
+    at 700ms set b.nm 0.531
+    expect volts PLACE -253.6mV..-174.9mV from 950ms to 999ms
+    at 1000ms set b.nm 0.649
+    expect volts PLACE ..-4V from 1090ms
+}

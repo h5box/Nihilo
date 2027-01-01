@@ -61,8 +61,15 @@ def build(sheet, row):
             part.estimate("How far its leads reach down is an estimate, 3 mm.")
     if p.text("first") is None and count > 1 and int(p.value("rows") or 1) == 1:
         part.notes.append("The document marks no contact 1: look at the part beside the drawing before you wire it.")
-    # In the drawing "along" runs beside the row, which here lies along x.
+    # In the drawing "along" runs beside the row, which here lies along x unless the land pattern is drawn upright and nothing turned it.
     across, along, height = part.body
+    places = [pad for pad in turned(p, contacts) if pad[0] in contacts]
+    upright = len({round(pad[2], 3) for pad in places}) > len({round(pad[1], 3) for pad in places})
+    if int(p.value("rows") or 1) == 1 and len(places) > 1:
+        upright = upright or abs(places[1][2] - places[0][2]) > abs(places[1][1] - places[0][1])
+    if upright and side:
+        raise Missing("first: its row stands upright in the drawing, and its opening has to look down")
+    across, along = (along, across) if upright else (across, along)
     part.body = (along, across, height)
     edge = p.value("edge")
     if side:

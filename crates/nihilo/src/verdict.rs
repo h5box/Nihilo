@@ -8,7 +8,7 @@ use crate::whole::adopted;
 use crate::{Context, Done, Outcome, report};
 use nihilo_ir::machine::{Machine, UnitId};
 use nihilo_ir::*;
-use nihilo_lang::{CompiledMachine, Used};
+use nihilo_lang::{CompiledMachine, Project, Used};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -162,13 +162,12 @@ pub struct Boards {
 }
 
 /// The verdict that the package of a device holds, if that belongs to its source, and the sum of the package.
-pub fn taken(used: &Used) -> Result<(String, BoardVerdict), String> {
-    let (manifest, wrong) = verified(&used.project).map_err(|e| first(&e))?;
+pub fn taken(project: &Project) -> Result<(String, BoardVerdict), String> {
+    let (manifest, wrong) = verified(project).map_err(|e| first(&e))?;
     if wrong.has_errors() {
         return Err(first(&wrong));
     }
-    let bytes =
-        std::fs::read(used.project.build_dir().join(DIR).join(FILE)).map_err(|_| "its package is of an earlier Nihilo".to_string())?;
+    let bytes = std::fs::read(project.build_dir().join(DIR).join(FILE)).map_err(|_| "its package is of an earlier Nihilo".to_string())?;
     let v = serde_json::from_slice(&bytes).map_err(|e| format!("{FILE} of its package cannot be read: {e}"))?;
     Ok((manifest.seal, v))
 }
@@ -182,7 +181,7 @@ impl Boards {
     pub fn all(c: &CompiledMachine, m: &Machine) -> Vec<Boards> {
         let one = |(design, used): (usize, &Used)| {
             let units = m.units.iter().filter(|u| u.design == design).map(|u| u.name.clone()).collect();
-            let (package, verdict, why) = match taken(used) {
+            let (package, verdict, why) = match taken(&used.project) {
                 Ok((package, v)) => (Some(package), Some(v), None),
                 Err(why) => (None, None, Some(why)),
             };
@@ -224,6 +223,40 @@ impl Boards {
             (None, why) => format!("{who}: NOT JUDGED, {}", why.as_deref().unwrap_or("nobody has asked")),
         }
     }
+}
+
+/// For the page of a device: what its package says, or nothing without one that belongs to this source.
+pub fn of_device(project: &Project) -> Value {
+    taken(project).map_or(Value::Null, |(_, v)| own(&v))
+}
+
+/// The same of a verdict that is known already.
+pub fn own(v: &BoardVerdict) -> Value {
+    json!([{ "device": "", "units": [], "verdict": v }])
+}
+
+/// For the page of a machine, in the names of the first unit that is such a board. Nothing if no board has a package.
+pub fn of_machine(m: &Machine, all: &[Boards]) -> Value {
+    if all.iter().all(|b| b.verdict.is_none()) {
+        return Value::Null;
+    }
+    let one = |b: &Boards| {
+        let (first, d) = b.units.first().and_then(|u| Some((u, &m.designs[m.units.iter().find(|x| x.name == *u)?.design])))?;
+        let mut verdict = b.verdict.clone();
+        for o in verdict.iter_mut().flat_map(|v| &mut v.open) {
+            o.what.iter_mut().for_each(|name| *name = in_unit(d, first, name));
+            // In a sentence the names stand between two of these.
+            o.why = o
+                .why
+                .split('`')
+                .enumerate()
+                .map(|(i, s)| if i % 2 == 1 { in_unit(d, first, s) } else { s.into() })
+                .collect::<Vec<_>>()
+                .join("`");
+        }
+        Some(json!({ "device": b.device, "units": b.units, "verdict": verdict }))
+    };
+    all.iter().filter_map(one).collect()
 }
 
 /// The boards of a machine as a section of its `order.md`.

@@ -1073,7 +1073,8 @@ and of how it stands holds with room to spare; what such a run cannot tell is na
 `nihilo view --page` writes `build/page.html`, the machine to touch, one file that needs nothing else: it keeps pace with the clock, one pulls at it, sends joints somewhere, plays the scenarios that order joints
 by `go`, `follow` or the line of `commands`, and presses the emergency stop. Each joint is a few numbers there, and `joints.toml` says how they are ordered about (`nihilo explain B010`), so that it proves nothing;
 a joint that is asked for more than its numbers were made for is named. Without that file one can put the joints somewhere, and nothing moves by itself. `nihilo dev` serves the same page with the machine in full behind it.
-`words.zh.csv` beside `nihilo.toml` puts the names of the source on it in another language (M020); `--words` says which one where there are several. Whoever has no clang that compiles for WebAssembly gets the page without that simulation, and a warning (T010).
+`words.zh.csv` beside `nihilo.toml` puts the names of the source on it in another language (M020); `--words` says which one where there are several. Whoever has no clang that compiles for WebAssembly gets the page without that simulation, and a warning (T010). The page of a device can be opened while its
+board is still being laid out: it finds the next one beside it, `build/page-stand.svg` says by its size which that is, and takes its place by itself as soon as no hand is on it. Tab and view stay, a simulation begins anew.
 
 ## The page
 

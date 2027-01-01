@@ -1,0 +1,2 @@
+package "1.0.0"
+brief "What turns in a stepping motor with two windings: the torque of their currents and the voltage of its magnets in them"

@@ -1,8 +1,0 @@
-# GCT, USB4135, revision A, 21st January 2022
-part,what,pin,low,high,page
-Usb4135,max,CC1,,0.25A,1
-Usb4135,max,VBUS,,0.25A,1
-Usb4135,max,CC2,,0.25A,1
-Usb4135,amps,,,0.25A,1
-Usb4135,volts,,,20V,1
-Usb4135,ambient,,-30C,85C,1
