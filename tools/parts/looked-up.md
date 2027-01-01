@@ -21,6 +21,10 @@ document and goes into `looked-up.csv` with its page. These are the items, and t
 | step-down | saturation_volts | V | | what a bipolar switch loses while it is closed |
 | load-switch | switch_time | s | | two supplies for one output: how long neither holds it while the part changes over |
 | load-switch | threshold_pr1, threshold_mode | V | | least and most at which a pin that chooses between two supplies changes |
+| load-switch | sense_ratio | | | switches to the supply that tell their current: output over what comes out of the pin |
+| load-switch | sense_fault_amps, sense_fault_volts | A, V | | what that pin gives while the limit holds the output, and where it ends |
+| load-switch | clamp | V | | across the switch while a coil draws the output below ground |
+| load-switch | limit_volts | V | | what stands at the pin whose resistor sets the limit, while it holds |
 | step-up | power_gm | A/V | | of the form, but wider: the inverse of a sense resistance that the document works out at its COMP |
 | step-up | frequency | Hz | rt | a second line with another resistor: the two give the period without one and what each ohm adds |
 | step-up | frequency_range | Hz | | least and most that a resistor may set |

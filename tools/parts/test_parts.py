@@ -1180,6 +1180,23 @@ class Tables(unittest.TestCase):
             with Changed("load-switch/MUX2", "values.csv", old, "") as home:
                 self.assertRaises(Missing, written, home)
 
+    def test_a_switch_to_the_supply_tells_its_current_and_lets_a_coil_go(self):
+        files = written(os.path.join(EXAMPLES, "load-switch/HIGH4"))
+        for line in ("param mirror number 0.002", "param most current 10A", "param set_share number 2500", "switch pass VS OUT ron 80mohm roff 1Gohm limit 10A closed 0",
+                     "diode back OUT VS is 1e-9A rs 40mohm bv 45V", "diode ends GND IS is 1e-12A rs 10ohm bv 4.7V"):
+            self.assertIn(line, files["package.nhl"])
+        # 2 A make 4 mA, which are 2 V on 500 ohm; 2500 V over 5 kiloohm are half an ampere; 45 V below 12 V are -33 V.
+        for line in ("r1: BenchOhms(500ohm)", "q2: BenchOhms(5kohm)", "expect volts O3 -35.5V..-33V"):
+            self.assertIn(line, files["test/main.nhl"])
+        # Without that clamp the pages say so, and no coil is tried.
+        with Changed("load-switch/HIGH4", "values.csv", "all,clamp,40V,45V,50V,-,2\n", "") as home:
+            files = written(home)
+            self.assertIn("Give it a diode.", files["package.nhl"])
+            self.assertNotIn("BenchCoil", files["test/main.nhl"])
+        for old in ("all,sense_ratio,-,500x,-,-,2\n", "all,limit_volts,-,1.25V,-,-,2\n"):
+            with Changed("load-switch/HIGH4", "values.csv", old, "") as home:
+                self.assertRaises(Missing, written, home)
+
     def test_two_bridges_of_a_chip_have_their_own_shunts_and_one_sleep(self):
         files = written(os.path.join(EXAMPLES, "h-bridge/BRIDGE6"))
         for line in ("switch lb2 BOUT2 BISEN ron low_ohms", "switch ha1 VM AOUT1 ron high_ohms", "symbol h_bridge_pair_model", "supply inside VINT GND volts 0V", "need decoupling VINT 2.2uF within 4mm"):

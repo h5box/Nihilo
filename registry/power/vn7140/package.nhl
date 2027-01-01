@@ -1,0 +1,53 @@
+package "1.0.0"
+brief "To the supply, 28 V, 140 mohm, tells its current, SO-8"
+
+use model/high-side
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: STMicroelectronics, DS10830, revision 4, April
+// 2019.
+part Vn7140 {
+    class other
+    brief "VN7140ASTR, to the supply, 28 V, 140 mohm, tells its current, SO-8"
+    pin 1 INPUT input vih 2.1V vil 900mV  required
+    pin 2 SEN input vih 2.1V vil 900mV  required
+    pin 3 GND ground
+    pin 4 MULTISENSE analog optional
+    pin 5 8 VCC power-in operating 4V..28V absolute -0.3V..38V
+    pin 6 7 OUTPUT power-out operating 0V..28V
+    param open-while-low text "VCC OUTPUT: INPUT"
+    param quiet current 3mA
+    param mirror number 0.0021277
+    param fault current 20mA
+    param most current 12A
+    assumes "SEN is what the document calls SEn."
+    assumes "MULTISENSE is what the document calls MultiSense."
+    assumes "A coil that it lets go draws its output below ground until 46 V stand across it."
+    assumes "One piece or another starts only at 5 V, more than the 4 V at which it goes on working: a battery that is nearly empty may not start it."
+    assumes "Left out: that it waits 70 us before its output rises, and the slope of that, which takes some ten microseconds; and what it says while nothing is connected."
+    assumes "In a short the model holds the current at the limit, and MULTISENSE tells that; left out: that it gets hot, lets go and tries again. S003 says what the part bears."
+    assumes "Left out: that it switches off at 175 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The body diode of its transistor, from the output to the supply, is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: sense ratio (page 10), sense fault amps (page 11), sense fault volts (page 11), clamp (page 9)."
+    model {
+        switch pass VCC OUTPUT ron 140mohm roff 1Gohm limit 12A closed 0
+        diode back OUTPUT VCC is 1e-9A rs 70mohm bv 46V
+        load mirror VCC MULTISENSE amps 0A volts_min 1V
+        diode ends GND MULTISENSE is 1e-12A rs 10ohm bv 6.6V
+        load self VCC GND amps 3uA volts_min 0.8V
+    }
+    behavior "model/high-side/high.c" { symbol high_side; supply VCC on 5V off 4V }
+    rating { watts 1.7W; theta-ja 71C/W; theta-jb 31C/W; junction -40C..150C; esd-hbm 2000V }
+    source {
+        maker "STMicroelectronics"; mpn "VN7140ASTR"; lcsc "C443994"
+        cpl 270deg guessed
+        datasheet "https://docs.rs-online.com/ff61/A700000008007547.pdf"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "SO-8" {
+        dual 8 pitch 1.27mm span 5.8mm..6.2mm lead 0.4mm..1.27mm x 0.28mm..0.48mm
+        pin1 -4mm 1.905mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}

@@ -1007,3 +1007,17 @@ load-switch/TPS2116,values,+ item=switch_time,typical=8us,7,once
 load-switch/TPS2116,values,+ item=threshold_pr1,least=0.92V typical=1V most=1.08V,6,once
 load-switch/TPS2116,values,+ item=threshold_mode,least=0.35V most=1V,6,once
 load-switch/LM66200,values,+ item=switch_time,typical=8us,6,once
+load-switch/TPS1H100-Q1,values,+ item=sense_ratio,typical=500x,7,once
+load-switch/TPS1H100-Q1,values,+ item=sense_fault_amps,least=10mA,7,once
+load-switch/TPS1H100-Q1,values,+ item=sense_fault_volts,least=4.3V typical=4.75V most=4.9V,7,once
+load-switch/TPS1H100-Q1,values,+ item=limit_volts,typical=1.233V,7,once
+load-switch/TPS1H100-Q1,values,+ item=clamp,least=50V most=70V,6,once
+load-switch/BTS7004-1EPP,values,+ item=sense_ratio,typical=20000x,47,once
+load-switch/BTS7004-1EPP,values,+ item=sense_fault_amps,least=4.4mA typical=5.5mA most=10mA,46,once
+load-switch/BTS7004-1EPP,values,+ item=clamp,least=35V typical=38V most=44V,25,once
+load-switch/VN7140,values,+ item=sense_ratio,least=430x typical=470x most=520x,10,once
+load-switch/VN7140,values,+ item=sense_fault_amps,least=7mA typical=20mA most=30mA,11,once
+load-switch/VN7140,values,+ item=sense_fault_volts,least=5V most=6.6V,11,once
+load-switch/VN7140,values,+ item=clamp,least=41V typical=46V most=52V,9,once
+load-switch/BTS7004-1EPP,case,item=land_centres,typical=5.7mm,50,once
+load-switch/TPS1H100-Q1,limits,what=absolute pin=VS,high=48V,4,once
