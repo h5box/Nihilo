@@ -991,6 +991,7 @@ const NO_FLOOR: &[(&str, &str, &[&str], &str)] = &[
     ("analog/comparator", "Lmv331", &["OUT1"], "TI SLCS136V, page 4: no output voltage in the table"),
     ("encoder/magnetic", "As5047p", &[], "datasheet v2-00, page 5: the lowest voltage is left blank"),
     ("encoder/magnetic", "Mt6701", &[], "page 6 has VDD alone"),
+    ("encoder/magnetic", "Mt6701Board", &[], "the same chip, page 6 has VDD alone"),
     ("encoder/magnetic", "Mt6701qt", &[], "page 6 has VDD alone"),
     ("encoder/magnetic", "Mt6816", &["CSN"], "page 6 does not name the pin"),
     ("gate-driver/drv8301", "Drv8301", &["SDO"], "TI SLOS719F, page 6: a highest voltage alone"),
