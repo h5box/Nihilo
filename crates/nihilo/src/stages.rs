@@ -506,7 +506,8 @@ pub fn currents_of(p: &Project) -> Option<Shown> {
 
 /// The test of finished boards, unless it was planned before for this circuit on this board.
 pub fn planned(s: &Sound, image: &Image, l: &Layout, f: &[Firmware], w: &mut Watch) -> Result<TestPlan, Diags> {
-    let (store, d) = (Kept::new(&s.project, "plan"), &s.design);
+    // Whoever plans sees no more than stands in the name of the plan.
+    let (store, d) = (Kept::new(&s.project, "plan"), &kept::unpriced(&s.design));
     let name = tested(s, image, l, f, &TestPlan::default());
     if let Some((mut plan, whose)) = store.get::<(TestPlan, Vec<Option<PartId>>)>(&name) {
         kept::put_back(d, &mut plan.notes, &whose);
@@ -536,7 +537,7 @@ pub fn covered(s: &Sound, image: &Image, l: &Layout, plan: &TestPlan, f: &[Firmw
     }
     let each = Kept::new(&s.project, "boards");
     let keep = Keep::new(&each, name.clone());
-    let c = coverage_kept(&s.project, &s.design, l, plan, f, &keep, w)?;
+    let c = coverage_kept(&s.project, &kept::unpriced(&s.design), l, plan, f, &keep, w)?;
     s.taken.add("boards in the test", keep.taken());
     store.put(&name, &c);
     Ok(c)
@@ -554,7 +555,7 @@ fn tested(s: &Sound, image: &Image, l: &Layout, f: &[Firmware], plan: &TestPlan)
     };
     kept::name(&[
         &image.hash,
-        &kept::device(&s.design),
+        &kept::device(&kept::unpriced(&s.design)),
         &text(serde_json::to_string(l)),
         &firmware.join(" "),
         &plan,

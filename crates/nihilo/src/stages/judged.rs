@@ -101,7 +101,7 @@ fn of_the_run(r: &SimReport) -> SimReport {
 /// [`crate::known::physics`] of what these runs do to the board, whatever the program printed meanwhile.
 pub fn felt(p: &Project, d: &Design, l: Option<&Layout>, runs: &[SimReport], w: &mut Watch) -> Result<PhysicsReport, Diag> {
     let store = Kept::made_by(p.build_dir(), "physics", JUDGED);
-    let (d, runs) = (of_the_board(d), runs.iter().map(of_the_run).collect::<Vec<_>>());
+    let (d, runs) = (of_the_board(&kept::unpriced(d)), runs.iter().map(of_the_run).collect::<Vec<_>>());
     let text = |what: serde_json::Result<String>| what.expect("plain data");
     let name = kept::name(&[&kept::device(&d), &text(serde_json::to_string(&l)), &text(serde_json::to_string(&runs))]);
     once(&store, &name, "what the scenarios do to the board", || {
