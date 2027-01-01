@@ -1720,7 +1720,7 @@ impl Builder<'_> {
                 let (way, from) = (axis(o.joint), axis(j));
                 let same: f64 = (0..3).map(|i| way[i] * from[i]).sum();
                 let (this, that) = (&self.m.joints[j], &self.m.joints[o.joint]);
-                let wrong = |why: String, help: &str| Diag::error("J047", why).at_opt(this.origin.as_ref()).help(help);
+                let wrong = |why: String, help: &str| Diag::error("J051", why).at_opt(this.origin.as_ref()).help(help);
                 if !between.contains(&o.joint) {
                     let why = format!("the belt of `{}` does not pass `{}`", this.name, that.name);
                     found.push(wrong(why, "`over` names a joint between the link that its motor is on and the one that it moves"));
@@ -1816,7 +1816,7 @@ impl Builder<'_> {
             let r = &self.m.rods[first + i];
             let [a, b] = r.ends.map(|e| zero[e.link].point(e.at_mm));
             let length = (0..3).map(|k| (a[k] - b[k]) * (a[k] - b[k])).sum::<f64>().sqrt();
-            let wrong = |why: &str, help: &str| Diag::error("J046", format!("`rod {}` {why}", r.name)).at_opt(r.origin.as_ref()).help(help);
+            let wrong = |why: &str, help: &str| Diag::error("J050", format!("`rod {}` {why}", r.name)).at_opt(r.origin.as_ref()).help(help);
             let [one, other] = r.ends.map(|e| moving(&self.m, e.link));
             if one == other {
                 let help = "no joint moves one of its ends against the other: put them on links that move";

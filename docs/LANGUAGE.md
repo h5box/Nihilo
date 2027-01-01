@@ -914,7 +914,7 @@ gripped cannot be told yet.
   left out. Here it has the angle of the joint, whatever its own device does on the bench.
 - `over shoulder` behind a `drive` whose motor is not on the link that carries the joint: its belt runs over the shoulder, on a pulley that turns freely there,
   and whatever the shoulder does turns the shaft as well, as much as the driven joint would. `by 0.5` if the pulleys make it half as much. It may stand twice. The axes are parallel, the
-  motor sits on a link before these joints (J047), and a belt gives: say its `stiffness`.
+  motor sits on a link before these joints (J051), and a belt gives: say its `stiffness`.
 - A slide has `force 200N` for `torque`, `lead 8mm` a turn for `ratio`, friction in N, damping in Ns/m, stiffness in N/m.
 - `safe` says what a joint with a `drive` does without orders or supply or after a fault: `safe coast` turns freely, `safe damp` is slowed
   by the shorted motor, `safe hold` keeps its place and needs supply, `safe brake` has a brake.
@@ -933,7 +933,7 @@ rod left from crank at 40mm 0mm 0mm to foot at 40mm 30mm 0mm { round 5mm; materi
 
 A rod has a ball at each end, `at` in the frame of its link, and turns about itself as it likes. Its length is not written: it is the distance of its ends while all joints are at 0.
 `round` and `material`, one of those of a `solid`, say how much it gives and weighs; `stiffness 2MN/m` and `mass 12g` count instead, with the ball ends. Half of its weight goes with each
-end. `force` is what it bears, drawn or pushed. Links and joints still make a tree, and a rod that holds nothing that moves is a mistake (J046). Play in the balls, how far
+end. `force` is what it bears, drawn or pushed. Links and joints still make a tree, and a rod that holds nothing that moves is a mistake (J050). Play in the balls, how far
 they tilt, and what the rod hits are left out. A `pose` in a scenario puts the joints that have one there, and the others follow: those without a `drive` first, those with one
 only if they must (J048). `check` says what a rod bears under the weight (J049), and the motors hold that weight through it. `examples/two-legs/ankles` has four of them.
 
