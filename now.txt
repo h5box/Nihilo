@@ -1,6 +1,6 @@
-make-cell-light-1: judge 8ef6523e32f342319384d012316b31645d65a43e examples/blocks/cell-light fab
-80/336 attacks, `supply host with ripple of 1MHz` is under way for 3 min, last miswire power.j.CC1 to V3V3 (3.3V) for 1s
-87/336 attacks, `supply host with ripple of 1MHz` is under way for 3 min, last miswire power.j.CC1 to cell.meter.REG25 (2.5V) for 1s
-97/336 attacks, about 12 min left, last miswire power.j.CC2 to GND for good
-100/336 attacks, about 12 min left, last miswire power.j.CC2 to V3V3 (3.3V) for 1s
-110/336 attacks, about 11 min left, last miswire power.j.CC2 to cell.held (3.7V) for good
+t-loose-rest: test c1a9cb4cef7fa2762fad6265c547e2e0e22fb198 -p nihilo-lang -p nihilo-motion -p nihilo-check -p nihilo-solid -p nihilo-lab
+test what_a_stimulus_moves_is_cut ... ok
+test what_breaks_after_either_voltage_of_a_gate ... ok
+test what_creeps_as_ever_is_not_waited_for ... ok
+test what_is_not_in_the_circuit_does_not_break ... ok
+test what_only_begins_as_ever_is_watched ... ok
