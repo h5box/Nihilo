@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,StepperOnline,-,-,-,-,1
+all,title,STEPPER MOTOR,-,-,-,-,1
+all,document,A0315,-,-,-,-,1
+all,revision,0,-,-,-,-,1
+all,date,7.31.2025,-,-,-,-,1
+all,address,https://files.omc-stepperonline.com/14HS17-0504S_Full_Datasheet.pdf,-,-,-,-,-
+all,sha256,57ae4665a641afce1bb37ed2b5112e7239759ec863524a993e95a6aeb2971fef,-,-,-,-,-
+all,pages,1,-,-,-,-,-
+all,number,14HS17-0504S,NEMA14-42,-10C..50C,-,-,1

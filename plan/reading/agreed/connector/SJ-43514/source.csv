@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Same Sky,-,-,-,-,1
+all,title,SJ-4351X AUDIO JACK,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,1.06,-,-,-,-,3
+all,date,09/12/2024,-,-,-,-,1
+all,address,https://www.sameskydevices.com/product/resource/sj-4351x.pdf,-,-,-,-,-
+all,sha256,66e3c7995afe5669a9620bf9a57fa306b37ff97b93b143c50a93af5508426e22,-,-,-,-,-
+all,pages,3,-,-,-,-,-
+all,number,SJ-43514,JACK-SJ-4351X,-25C..85C,-,-,2
+all,number,SJ-43515TS,JACK-SJ-4351X,-25C..85C,-,contacts=5,2
