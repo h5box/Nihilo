@@ -22,7 +22,7 @@ Work goes on since 1 January 2027, 12:14 UTC. `main` was b8f903047 in between; e
    `duck/board`, which has passed (`results/m-duck.txt`).
 4. **Passed whole:** `busbars/reader` (4dccc5d7e: 3 scenarios, 12 promises, 181 attacks, 79 dollars for one), `blocks/two-supplies`, so `higher-of-two` can lose its "Draft"; `blind/roof-window/wall`; `blind/window-reminder`.
 5. **Speed.** A run of CI with all answers there took 43 minutes, one after a change of the simulator's core 70. The first run after the pause that changes nothing in the core shows what the
-   kept answers of the packages save. Next: adding a via asks all rules of the board again for each place it tries (`fab/layout`).
+   kept answers of the packages save. Next: [speed](reviews/speed.md), "Where to go on", at its end.
 6. **Parts.** The round of 1 January agreed on 1078 parts, and 73 new packages came of it. 257 more lack some three numbers each: [reading/gaps.csv](reading/gaps.csv) asks two readers for them. 153 wait for a
    program that writes their family.
 7. A bench test of the H-bridge once "did not come to an end" on a worker (`half-the-pulses`) and never again; the cause is not known.
