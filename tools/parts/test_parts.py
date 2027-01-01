@@ -1166,6 +1166,20 @@ class Tables(unittest.TestCase):
         with Changed("step-down/DOWN4", "values.csv", "all,saturation_volts,-,1V,1.2V,-,2\n", "") as home:
             self.assertRaises(Missing, written, home)
 
+    def test_one_output_gets_one_of_two_supplies(self):
+        files = written(os.path.join(EXAMPLES, "load-switch/MUX2"))
+        # 800 us from a tenth to nine tenths of 5 V are 1 ms for all of it, and 1.32 ms for the 6.6 V of the element.
+        for line in ("param change time 10us", "param ramp time 1.32ms", "vih 1.1V vil 900mV", "ldo pass_2 VIN2 VOUT GND RUN_2", "need decoupling VIN2 1uF"):
+            self.assertIn(line, files["package.nhl"])
+        # 500 us and half of 1 ms after it was switched on at 2 ms the output is half way up.
+        least, most = (float(one) for one in re.search(r"expect volts O1 1.9V..3.1V from (\S+)ms to (\S+)ms", files["test/main.nhl"]).groups())
+        self.assertTrue(least < 3 < most < 3.1)
+        # While nothing holds 22 uF at 0.5 A for 10 us they lose 0.23 V; half as much again is allowed.
+        self.assertIn("expect volts O1 %s.." % si(4.6 - 0.05 - 1.5 * 0.5 * 10e-6 / 22e-6, "V", 4), files["test/main.nhl"])
+        for old in ("all,switch_time,-,10us,-,-,2\n", "all,threshold_mode,0.4V,-,1.2V,-,2\n"):
+            with Changed("load-switch/MUX2", "values.csv", old, "") as home:
+                self.assertRaises(Missing, written, home)
+
     def test_two_bridges_of_a_chip_have_their_own_shunts_and_one_sleep(self):
         files = written(os.path.join(EXAMPLES, "h-bridge/BRIDGE6"))
         for line in ("switch lb2 BOUT2 BISEN ron low_ohms", "switch ha1 VM AOUT1 ron high_ohms", "symbol h_bridge_pair_model", "supply inside VINT GND volts 0V", "need decoupling VINT 2.2uF within 4mm"):

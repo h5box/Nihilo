@@ -1003,3 +1003,7 @@ step-down/LM5017,values,item=input_capacitor,least=-,17,once
 step-down/LM5017,values,item=lockout_rise,least=- typical=- most=-,5,once
 step-down/LM5017,values,item=lockout_hysteresis,typical=-,5,once
 step-down/LM5017,values,+ item=inner_voltage,least=6.25V typical=7.6V most=8.55V,5,once
+load-switch/TPS2116,values,+ item=switch_time,typical=8us,7,once
+load-switch/TPS2116,values,+ item=threshold_pr1,least=0.92V typical=1V most=1.08V,6,once
+load-switch/TPS2116,values,+ item=threshold_mode,least=0.35V most=1V,6,once
+load-switch/LM66200,values,+ item=switch_time,typical=8us,6,once

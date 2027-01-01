@@ -1,5 +1,6 @@
 """Load switches from one input to one output, with a fixed current limit, one that a resistor sets, or none."""
 
+import power_mux
 from case import case_name
 from linear_regulator import KNOWN, levels, near
 from logic import reach
@@ -58,6 +59,10 @@ def build(sheet, row):
     # Some have a supply of their own for the gate, beside the input that they switch.
     bias = next((name for name in of["power-in"] if name in ("VBIAS", "BIAS")), None)
     of["power-in"] = [name for name in of["power-in"] if name != bias]
+    if int(p.value("switches", default=1)) == 2 and len(of["power-in"]) == 2 and len(of["power-out"]) == 1:
+        part = power_mux.build(sheet, p)
+        part.bench = power_mux.bench
+        return part
     if int(p.value("switches", default=1)) != 1 or len(of["power-in"]) != 1 or len(of["power-out"]) != 1 or not of["ground"] or len(of["input"]) > 1:
         raise Missing("a model for these pins: one input, one output, ground and at most one enable")
     if p.lines("limit_constant"):

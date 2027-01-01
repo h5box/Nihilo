@@ -1,0 +1,17 @@
+# Texas Instruments, SLVSG04, revision *, NOVEMBER 2021
+part,what,pin,low,high,page
+Lm66200,absolute,VOUT,-0.3V,6V,4
+Lm66200,operating,VOUT,,,-
+Lm66200,absolute,VIN1,-0.3V,6V,4
+Lm66200,operating,VIN1,,,-
+Lm66200,absolute,ON,-0.3V,6V,4
+Lm66200,absolute,VIN2,-0.3V,6V,4
+Lm66200,operating,VIN2,,,-
+Lm66200,absolute,ST,-0.3V,6V,4
+Lm66200,max,ST,,1mA,5
+Lm66200,amps,,,2.5A,4
+Lm66200,peak-amps,,,4A,4
+Lm66200,theta-ja,,,111.5C/W,4
+Lm66200,ambient,,-40C,125C,4
+Lm66200,esd-hbm,,,2000V,4
+Lm66200,watts,,,,-

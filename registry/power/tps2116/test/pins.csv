@@ -1,0 +1,9 @@
+part,pad,name,kind
+Tps2116,1,GND,ground
+Tps2116,2,VOUT,power-out
+Tps2116,7,VOUT,power-out
+Tps2116,3,VIN1,power-in
+Tps2116,4,PR1,input
+Tps2116,5,MODE,input
+Tps2116,6,VIN2,power-in
+Tps2116,8,ST,open-drain
