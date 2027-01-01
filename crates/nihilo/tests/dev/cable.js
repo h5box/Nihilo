@@ -97,6 +97,20 @@ const at = wire.replace(/^ws/, "http").replace(/wire$/, "");
     // An order that got there after that has not been taken. If the board needs more than a second to say so, nobody knows, and those are two things on the page as well.
     const unknown = "whether it has taken it nobody knows", untaken = "it says that it has not taken this order", let_go = "nobody holds the button";
     const becomes = async (...all) => { const what = await page.waitForFunction((all) => all.find((x) => self.nihilo.now.unsent().includes(x)), all), is = await what.jsonValue(); return await says(is), is; };
+    // A page that stands still hears of both at once, of the order and of the button: whoever looks reads both, and neither takes the place of the other.
+    for (let seen = null; seen !== unknown; ) {
+      relay.kill("SIGUSR1");
+      await write.evaluate(async (x) => {
+        (x.value = "1"), x.form.requestSubmit();
+        await new Promise((done) => setTimeout(done, 50));
+        for (const end = performance.now() + 3000; performance.now() < end; );
+      });
+      seen = await page.waitForFunction((all) => all.find((x) => self.nihilo.now.unsent().includes(x)), [unknown, let_go]).then((x) => x.jsonValue());
+      await says("the button counts as let go");
+      await says(seen);
+      relay.kill("SIGUSR2");
+      await again();
+    }
     for (const wanted of [untaken, unknown]) {
       for (let seen = null; seen !== wanted; ) {
         relay.kill("SIGUSR1");
