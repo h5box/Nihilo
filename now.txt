@@ -1,6 +1,5 @@
-arm-joint24b: judge 346d298738d1f3b236b63900518e0207fd63c7ef examples/joint24 fab --effort 4
-warning[S006]: mcu.PB1 left the guaranteed level 1 times in `stall` without switching
-warning[F028]: cthin2 is 4.408 mm from the edge of the board or a screw, another one less than 5 mm: ceramic of this size cracks when the board bends
-warning[F032]: a spark into behind.P5 runs through 11.095 mm of copper before spark4, 4.858 mm away, takes it: what is connected gets the volts that build up on the way
-warning[F029]: with all that `amps` says, copper of MOTOR_U carries 16.8A per mm of width at (32.4, 47.3) on the solder side and gets 33 K warmer than the board
-computing how warm the board gets
+make-cell-light-3: judge 6aeb3bfd887d2cc221f0dea0af62bc821d6cef86 examples/blocks/cell-light fab
+   Compiling nihilo-ir v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-ir)
+   Compiling nihilo-lang v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lang)
+   Compiling nihilo-lab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lab)
+   Compiling nihilo v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo)
