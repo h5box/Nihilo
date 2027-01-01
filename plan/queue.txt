@@ -11,3 +11,4 @@
 6 t-explain test e744cc560d308c46e4c96c97bfc0b6655751b5d8 -p nihilo --lib explain
 8 t-finger-new judge 16cbe1ed99f70b3126e11e4b54dd32fa1bd94b88 examples/arm6 sim finger
 8 t-finger-old judge b8f903047fa1cbf52a6fff2022e701081b9a2517 examples/arm6 sim finger
+6 t-merged test 09bbb7087cc776b276505455da4e968e29150dd2 -p nihilo --test dev --test page --test view --test packages
