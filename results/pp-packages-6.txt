@@ -1,0 +1,75 @@
+part e227ad78f10f16d42d3bbaf235c149e341c41b37 packages 2
+failed, code 101, 1894 s
+
+test devices_do_what_their_datasheets_say ... FAILED
+successes:
+    limits_do_not_contradict_each_other
+    models_compile_for_windows
+    numbers_have_a_source
+    pads_run_counter_clockwise
+    prices_lie_beside_the_packages
+    tables_become_packages
+    the_page_shows_a_package_as_it_is
+    two_readers_agree_about_the_pins
+    what_is_counted_from_the_supply_has_a_floor
+    what_is_rated_is_the_first_element
+    what_is_switched_off_takes_something
+    what_looks_and_listens_gets_an_opening
+    what_nobody_can_order_is_refused
+    what_the_two_readers_can_differ_in
+    which_way_round_pads_run
+failures:
+---- devices_do_what_their_datasheets_say stdout ----
+1104 s  battery/bq25895
+735 s  battery/ip5306
+557 s  gate-driver/drv8323
+503 s  block/buck-3a
+239 s  power/tps62130
+164 s  firmware/joint-buses
+162 s  power/tps5430
+139 s  power/tps54360b
+134 s  power/lmr33630
+126 s  power/tlv62569
+126 s  block/brushed-motor
+114 s  power/tps563201
+96 s  power/tps54331
+96 s  power/lmr16030
+94 s  power/ap63205
+76 s  power/tps61040
+75 s  power/lmr14050
+68 s  power/sy8089
+67 s  battery/cn3791
+61 s  power/mp1584
+52 s  power/tps62160
+52 s  power/tps63020
+48 s  mcu/stm32
+48 s  battery/bq76940
+47 s  block/stop-two-channels
+43 s  analog/load-cell
+43 s  battery/cn3765
+41 s  motor-driver/tmc2240
+40 s  block/shaft-encoder
+34 s  battery/bq27220
+32 s  battery/bq76920
+30 s  battery/tp5000
+27 s  battery/bq79616
+26 s  power/lmr16020
+25 s  power/tps56637
+25 s  mcu/stm32f4
+22 s  motor-driver/three-phase
+22 s  clock/rv3028
+21 s  battery/bq76952
+20 s  mcu/rp2350
+thread 'devices_do_what_their_datasheets_say' (20864) panicked at crates/nihilo/tests/packages.rs:211:5:
+2 of 1083 devices:
+power/lmr14050/test
+    main.nhl:111: S001 `shorted`: expected volts VOUT 0.35V..0.75V from 11ms to 20ms; seen: 346.6mV..424.8mV (`nihilo sim shorted --exact --wave VOUT` shows what it does, and when)
+comms/usb-serial/test/wrong/resistors.nhl
+    also found: power/usb-c-3v3/package.nhl:15: C067 a.c_vdd5, b.c_vdd5, usb.cdamp, usb.cin take the charge of 10.45uF when usb.j is plugged in; USB allows 10uF, and a computer may switch its socket off (put the large ones behind a load switch or a regulator that starts slowly, or take smaller ones)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+failures:
+    devices_do_what_their_datasheets_say
+test result: FAILED. 31 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1639.07s
+error: test failed, to rerun pass `-p nihilo --test packages`
+error: 1 target failed:
+    `-p nihilo --test packages`
