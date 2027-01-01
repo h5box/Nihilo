@@ -17,7 +17,7 @@ their branches. In this order:
    fast (`blown`), and `falls-silent` lets the pack's line reach 13.6 V of 13.5; it has no `safety` line. A crash of the simulation in `power-loss pack at rest until VBAT is at 3.32V` did not come
    again with three scenarios; the whole board has to say so. `blind/roof-window/window`: a wire of the motor's plug that slips to 5 V or 3.3 V gives 1.8 V at ISEN, which bears 1 V, and
    2.6 W in the sense resistors. `brain`: the two contacts of its stop, `halt.P1` and `halt.P2`, joined by a bridge of solder in the scenario `stops`, leave 3 V at STOP (H003): nothing stops
-   then. A second contact, or an answer that says why not. `joint24`: `PA4` joined with `PA5` hides a hot motor, and `CAL` on ground draws 66 mA from `PB1`; repair both before the board is judged again.
+   then. A second contact, or an answer that says why not. `joint24`: both bridges of solder that were found there are repaired (docs/JOINT.md); its board has to be laid out and judged anew.
 3. **What GitHub worked on meanwhile** (`device.yml`; what the runs leave is kept 14 and 30 days): the faults of `arm-driver` in three shares, then its whole `fab` with `from` = the three;
    `blower/grip`; `busbars/reader` once more, with the sparks; `blocks/wheel`; `turtle-car/walks`. On the branch of worker 3:
    `duck/board`, which has passed (`results/m-duck.txt`).
