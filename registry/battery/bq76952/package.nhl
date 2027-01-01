@@ -130,9 +130,7 @@ part Bq76952 {
     source {
         maker "Texas Instruments"; mpn "BQ76952PFBR"; lcsc "C2862742"
         cpl 270deg
-        price 3.3933USD; price 2.9283USD from 10; price 2.6381USD from 30
-        price 2.3397USD from 100; price 2.2062USD from 500; price 2.1468USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/bq76952.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/bq76952.pdf"
     }
     // The maker's land pattern PFB0048A: 0.5 mm apart, rows 8.5 mm.
     footprint "TQFP-48" {

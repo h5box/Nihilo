@@ -1,0 +1,28 @@
+// C004
+// A tenth more than its supply bears.
+use passive
+use world/bench-supply
+use gate-driver/lm5104
+
+device Wrong {
+    net MAIN 19.8V
+    net V5 5V
+    net GND ground
+    u: Lm5104
+    u.VDD -- MAIN
+    u.VSS -- GND
+    u.IN -- GND
+    net B0
+    u.HB -- B0
+    u.HS -- GND
+    u.RT -- r: Res(10k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        five: BenchSupply
+        five.P -- V5
+        five.N -- GND
+    }
+    board { test-points none }
+}

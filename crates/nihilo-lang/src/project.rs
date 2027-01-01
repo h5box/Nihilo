@@ -13,6 +13,9 @@ use std::sync::atomic::{AtomicU32, Ordering};
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Manifest {
+    /// What it is written for, see [`API`](crate::API). 1 if it does not say.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub nihilo: Option<u32>,
     pub device: DeviceSection,
     /// `[firmware.radio]`: of the controller with this path, where there are several.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -88,9 +91,14 @@ fn default_hardware() -> String {
     "hw/main.nhl".into()
 }
 
+/// What this program writes. A file without a number is older than the first one that has it; its pins are read as ever.
+pub const LOCK_FORMAT: u32 = 1;
+
 /// Decisions Nihilo made that must not drift between builds. Commit this file.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Lock {
+    #[serde(default)]
+    pub format: u32,
     /// Package path to version and content hash.
     #[serde(default)]
     pub packages: BTreeMap<String, LockedPackage>,
@@ -99,11 +107,35 @@ pub struct Lock {
     pub pins: BTreeMap<String, Vec<String>>,
 }
 
+impl Default for Lock {
+    fn default() -> Lock {
+        Lock { format: LOCK_FORMAT, packages: BTreeMap::new(), pins: BTreeMap::new() }
+    }
+}
+
+impl Lock {
+    fn read(text: &str) -> Result<Lock, String> {
+        // A newer file may hold anything, so its number is looked at first.
+        let format = text.parse::<toml::Table>().ok().and_then(|t| t.get("format")?.as_integer()).unwrap_or(0);
+        if format > i64::from(LOCK_FORMAT) {
+            return Err(format!("it has format {format}, and this program knows up to {LOCK_FORMAT}"));
+        }
+        toml::from_str(text).map_err(|e| e.to_string())
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct LockedPackage {
     pub version: String,
+    /// Of all its files but its tests. What a part costs is no part of them.
     pub sha256: String,
+    /// The program that brought it, as in "nihilo 0.1.0", or [`FROM_PROJECT`]. As long as the content is the same, the first one stays.
+    #[serde(default)]
+    pub from: String,
 }
+
+/// Where a package below `packages/` is from.
+pub const FROM_PROJECT: &str = "project";
 
 pub const MANIFEST_FILE: &str = "nihilo.toml";
 pub const LOCK_FILE: &str = "nihilo.lock";
@@ -117,6 +149,8 @@ pub struct Project {
     /// Source files, relative to the root, whose text here counts instead of
     /// what is on disk. For trying a change before making it.
     pub overlay: BTreeMap<String, String>,
+    /// Takes the packages that there are, even if they are not those of the lock file: to compare them with it, or to write it anew.
+    pub any_package: bool,
 }
 
 pub const OWN_PACKAGES: &str = "packages";
@@ -127,6 +161,7 @@ impl Project {
         Project {
             root: PathBuf::new(),
             manifest: Manifest {
+                nihilo: None,
                 device: DeviceSection {
                     name: String::new(),
                     version: default_version(),
@@ -140,6 +175,7 @@ impl Project {
             lock: Lock::default(),
             registry: Registry::standard(),
             overlay: BTreeMap::new(),
+            any_package: false,
         }
     }
 
@@ -169,9 +205,14 @@ impl Project {
         let damaged =
             |why: String| Diag::error("E003", format!("{LOCK_FILE}: {why}")).help(format!("delete {LOCK_FILE} to let Nihilo decide again"));
         let lock = match read_text(&root.join(LOCK_FILE)) {
-            Ok(t) => match toml::from_str(&t) {
+            Ok(t) => match Lock::read(&t) {
                 Ok(l) => l,
-                Err(e) => return fail(damaged(e.to_string())),
+                Err(e) if e.starts_with("it has format") => {
+                    let help =
+                        "it was written by a newer program: renew this one. Deleting the file would choose the pins of the board anew";
+                    return fail(Diag::error("E003", format!("{LOCK_FILE}: {e}")).help(help));
+                }
+                Err(e) => return fail(damaged(e)),
             },
             // Without the pins of an earlier board the next one may get others, so
             // only a file that is not there counts as none.
@@ -184,7 +225,7 @@ impl Project {
         if !registry.problems.0.is_empty() {
             return Err(registry.problems);
         }
-        Ok(Project { root, manifest, lock, registry, overlay: BTreeMap::new() })
+        Ok(Project { root, manifest, lock, registry, overlay: BTreeMap::new(), any_package: false })
     }
 
     /// Whether the project brings this package itself.
@@ -236,6 +277,8 @@ pub struct MachineProject {
     pub manifest: MachineSection,
     /// As in [`Project::overlay`], for the source of the machine.
     pub overlay: BTreeMap<String, String>,
+    /// As in [`Project::any_package`], for its devices.
+    pub any_package: bool,
 }
 
 impl MachineProject {
@@ -312,6 +355,8 @@ impl Found {
         #[derive(Deserialize)]
         #[serde(deny_unknown_fields)]
         struct Whole {
+            #[serde(default, rename = "nihilo")]
+            _nihilo: Option<u32>,
             machine: MachineSection,
         }
         let (root, text) = manifest_of(dir)?;
@@ -334,7 +379,7 @@ impl Found {
             let text = format!("`devices` in {MANIFEST_FILE}: `{name}` is no name for a device");
             return fail(Diag::error("E002", text).help("the name stands on the left, its directory on the right: joint = \"../joint\""));
         }
-        Ok(Found::Machine(MachineProject { root, manifest, overlay: BTreeMap::new() }))
+        Ok(Found::Machine(MachineProject { root, manifest, overlay: BTreeMap::new(), any_package: false }))
     }
 }
 
@@ -375,7 +420,7 @@ fn manifest_of(dir: &Path) -> Result<(PathBuf, String), Diags> {
         );
     };
     match std::fs::read_to_string(root.join(MANIFEST_FILE)) {
-        Ok(t) => Ok((root.to_path_buf(), t)),
+        Ok(t) => crate::api::manifest_fits(&t).map(|()| (root.to_path_buf(), t)).or_else(fail),
         Err(e) => fail(Diag::error("T001", format!("cannot read {MANIFEST_FILE}: {e}"))),
     }
 }
@@ -459,6 +504,15 @@ mod tests {
         std::fs::write(root.join(MANIFEST_FILE), "[device]\nname = \"x\"\n").unwrap();
         let lock = || Project::load(&root).map(|p| p.lock).map_err(|e| e.0[0].code.to_string());
         assert_eq!(lock(), Ok(Lock::default()));
+        // One without a number is the oldest, and its pins count; one of tomorrow is not touched.
+        std::fs::write(root.join(LOCK_FILE), "[packages.\"a/b\"]\nversion = \"1\"\nsha256 = \"x\"\n[pins]\n\"mcu.led\" = [\"P1\"]\n")
+            .unwrap();
+        let old = lock().unwrap();
+        assert_eq!((old.format, &old.pins["mcu.led"][0][..], &old.packages["a/b"].from[..]), (0, "P1", ""));
+        std::fs::write(root.join(LOCK_FILE), "format = 2\npins = 7\n").unwrap();
+        let told = Project::load(&root).unwrap_err().0.remove(0);
+        assert_eq!((&told.code[..], &told.message[..]), ("E003", "nihilo.lock: it has format 2, and this program knows up to 1"));
+        assert!(told.help.unwrap().contains("newer program"));
         std::fs::write(root.join(LOCK_FILE), b"[pins]\n\"mcu.led\" = [\"P\xff").unwrap();
         assert_eq!(lock(), Err("E003".into()));
         std::fs::remove_file(root.join(LOCK_FILE)).unwrap();

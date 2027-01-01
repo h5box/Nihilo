@@ -20,9 +20,7 @@ part Pesd5v0s1ba {
     source {
         maker "Nexperia"; mpn "PESD5V0S1BA,115"; lcsc "C19224"
         cpl 0deg guessed
-        price 0.0858USD; price 0.0681USD from 50; price 0.0589USD from 150
-        price 0.0512USD from 500; price 0.0486USD from 3000; price 0.0468USD from 6000
-        as-of "2026-10-15"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/dd1aa251f61f8aba7aba621165608b08.pdf?productCode=C19224"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/dd1aa251f61f8aba7aba621165608b08.pdf?productCode=C19224"
     }
     footprint "SOD323" {
         dual 2 pitch 1mm span 2.2mm pad 0.6mm x 0.6mm rect

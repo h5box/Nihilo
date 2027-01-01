@@ -1,80 +1,101 @@
 # Written by nihilo. Commit it; do not edit it.
 
+format = 1
+
 [packages."connector/usb-c"]
 version = "1.0.0"
-sha256 = "3805b3028b606441524ce6beaeb05f19dd4b46f642b48f4645717f4d0afe5821"
+sha256 = "8f385287a8dafdb5354dc88516c0ff25f5f06133f6aed47ead0ca44bb6bc73dd"
+from = "nihilo 0.1.0"
 
 [packages."diode/m7"]
 version = "1.0.0"
-sha256 = "58d42d8ff52e6f3ddbe51791d6441c75adcb996e3da0a3fc3c86d7dfbe017802"
+sha256 = "8c999c42f4f52b47b6de5ae6e6961d14b15291f8174ebfa558a72e34589948e4"
+from = "nihilo 0.1.0"
 
 [packages."diode/smf5v0a"]
 version = "1.0.0"
-sha256 = "d0418e9585d071ea273b65cacde759a0ab37c3a91dc4781ffaaa4ba2638bc981"
+sha256 = "30ff8f4e857ee4b774426f5b4a284b45110350a02d973062203eb1cf47e3f1d7"
+from = "nihilo 0.1.0"
 
 [packages."display/oled-096"]
 version = "1.0.0"
-sha256 = "e3fd39ebe7093ef2c88400a4612d9f2be8165dd94628ed72d7087335c9473f88"
+sha256 = "513174133bd1ce051c22e87dae94b34f981378258fee21cbcac145c664f269dd"
+from = "nihilo 0.1.0"
 
 [packages."led/ws2812b"]
 version = "1.0.0"
-sha256 = "6eb5508bbe4a8ccc3fd7bdebe6ea008a2ea0a89cd986415fe37490fa9da2b667"
+sha256 = "0e70477763cd209f39e1531125344fc06ccf6c274f12b6e365e6bcff79f01358"
+from = "nihilo 0.1.0"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "aa23ae965504afa3fad6317743232a38a14321b5238922f57d47c2377428cc4a"
+sha256 = "507c06c074ed88c333735ca5cf5e0254fc626cdb800133027de5af5d7cf8501d"
+from = "nihilo 0.1.0"
 
 [packages."model/sensirion"]
 version = "1.0.0"
 sha256 = "47aebd0a3d655c15b8e3b3ba0056ac3459073314ce3817c6782cb062269bdd93"
+from = "nihilo 0.1.0"
 
 [packages."my/als-pt19"]
 version = "1.0.0"
 sha256 = "ea537b36ef0ea044378fcbb4c6cbef9f69f00ac829c3a4ff91f1d267b981ecfa"
+from = "project"
 
 [packages."my/bad-solder"]
 version = "1.0.0"
 sha256 = "86208fa1961a3abb7b2a35dcfb933b2bd9798da434e9598b3338fd235d6380a1"
+from = "project"
 
 [packages."my/round-lamp"]
 version = "1.0.0"
 sha256 = "2577fab903b0bdee34a1e78000a29f2c7909be63e8fb0fdf153ddc762196cc03"
+from = "project"
 
 [packages."my/side-button"]
 version = "1.0.0"
 sha256 = "939694df1c59cb5779549e7498bfa641cdd7685238789d7c5a9842616517fdd8"
+from = "project"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+sha256 = "3290e2973ea2ce4498f32bc37b2c7284b2066062752f6b6a7ba94ea02715f788"
+from = "nihilo 0.1.0"
 
 [packages."power/ap2112k"]
 version = "1.0.0"
-sha256 = "db2a9a012b301e2b844f29c40cf30b62135cda76a95dd9f34e9afe4877802b8c"
+sha256 = "3d6a176a17822067c1ccfe57ecffc6a847b715580ed57848b3ef5abcb70c5092"
+from = "nihilo 0.1.0"
 
 [packages."power/usb-c-3v3"]
 version = "1.0.0"
 sha256 = "7cd989a2787806a7b29b383c6061e52863c9b1e4e1765567ba7022620e52549b"
+from = "nihilo 0.1.0"
 
 [packages."sensor/scd40"]
 version = "1.0.0"
-sha256 = "cc8fae3b07bd91775cf3d37339b9bc27a8fe59e0a93ee154538a7ecad0055573"
+sha256 = "65c2ba2edb8c2bf21e76597db1b91a3dfa82557542a1b0b838bf898dab0edeb8"
+from = "nihilo 0.1.0"
 
 [packages."sensor/sht40"]
 version = "1.0.0"
-sha256 = "c25795336388dd9072d1f28be89edff682e712763a37a4fdf47a81182acd35cd"
+sha256 = "33637962dd0ab39506b96391af5294652f4e03b402518479ab7518e78f54fe36"
+from = "nihilo 0.1.0"
 
 [packages."switch/ts1187a"]
 version = "1.0.0"
-sha256 = "57c23be1b196b0d71873388773bc723361a335e86de3f8e293215d38357bdfb5"
+sha256 = "51375f030b62273a4eb4c6eeffd78ffd98eb25f856169421f507a85078865c7f"
+from = "nihilo 0.1.0"
 
 [packages."world/terminal"]
 version = "1.0.0"
 sha256 = "4cf9ec5b5dd85d5e0fc0fc49fe6c122b98627166c13b426b82cecf1f2aecc79f"
+from = "nihilo 0.1.0"
 
 [packages."world/usb-host"]
 version = "1.0.0"
 sha256 = "6cd9c620c4c11b01f393bd418638f9fbe4dd6946dbe8596c96f1eab6baae556a"
+from = "nihilo 0.1.0"
 
 [pins]
 "mcu.key" = ["PC14"]

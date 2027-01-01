@@ -52,6 +52,8 @@ const LOOK_EVERY: f64 = 0.1;
 pub struct Scene<'a> {
     pub design: &'a Design,
     pub layout: Option<&'a Layout>,
+    /// Its parts only stand in rows.
+    pub rows: bool,
     pub enclosure: Option<&'a Enclosure>,
     /// What an assembly puts beside the device.
     pub around: &'a Beside,
@@ -151,8 +153,8 @@ pub struct View {
     #[arg(long)]
     #[serde(default)]
     page: bool,
-    /// Also put the names and sentences of the project on the page in the language of this table, words.zh.csv: build/words.csv has all
-    /// that is to be translated
+    /// Also put the names and sentences of the project on the page in the language of this table, words.zh.csv, which is taken by itself if it
+    /// is the only one beside nihilo.toml: build/words.csv has all that is to be translated
     #[arg(long, value_name = "CSV")]
     #[serde(default)]
     #[schemars(with = "Option<String>")]
@@ -161,7 +163,7 @@ pub struct View {
 
 impl View {
     pub fn run(&self, ctx: &mut Context) -> Done {
-        let words = self.words.as_ref().map_or(Ok(Words::english()), |w| Words::read(&ctx.dir, w))?;
+        let words = Words::beside(&ctx.dir, self.words.as_ref())?;
         if self.page {
             return crate::page::run(&words, ctx);
         }
@@ -215,6 +217,7 @@ fn nothing(d: &Design) -> Scene<'_> {
     Scene {
         design: d,
         layout: None,
+        rows: false,
         enclosure: None,
         around: NOTHING,
         unseen: &[],

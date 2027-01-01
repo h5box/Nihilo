@@ -35,8 +35,7 @@ part Mlx90614 {
     source {
         maker "Melexis"; mpn "MLX90614ESF-BAA-000-TU"; lcsc "C490604"
         cpl 0deg; look-for "the tab of the case stands between pins 1 and 4"
-        price 6.7102USD; price 5.7528USD from 10; price 5.1698USD from 30; price 4.6804USD from 100
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/230960c0dd0aa5d3d5e39a4a3476cad7.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/230960c0dd0aa5d3d5e39a4a3476cad7.pdf"
     }
     // The sheet gives the leads, d 0.45 mm on a circle of 5.08 mm, and no holes for them.
     // Its figure 2 shows the pins from below; this is the view from above, with the tab at the top.
@@ -84,8 +83,7 @@ part Mlx90614Bcc {
     source {
         maker "Melexis"; mpn "MLX90614ESF-BCC-000-TU"; lcsc "C7501763"
         cpl 0deg; look-for "the tab of the case stands between pins 1 and 4"
-        price 8.5104USD; price 7.2838USD from 10; price 6.5357USD from 47; price 5.9076USD from 94
-        as-of "2026-12-25"; datasheet "https://media.melexis.com/-/media/files/documents/datasheets/mlx90614-datasheet-melexis.pdf"
+        datasheet "https://media.melexis.com/-/media/files/documents/datasheets/mlx90614-datasheet-melexis.pdf"
     }
     // The sheet gives the leads, d 0.45 mm on a circle of 5.08 mm, and no holes for them.
     // Its figure 2 shows the pins from below; this is the view from above, with the tab at the top.

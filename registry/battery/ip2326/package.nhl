@@ -82,9 +82,7 @@ part Ip2326 {
     source {
         maker "Injoinic"; mpn "IP2326"; lcsc "C2832094"
         cpl 90deg
-        price 0.6188USD; price 0.5105USD from 10; price 0.4629USD from 30
-        price 0.4054USD from 100; price 0.3004USD from 500; price 0.2856USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.lcsc.com/datasheet/C2832094.pdf"
+        datasheet "https://www.lcsc.com/datasheet/C2832094.pdf"
     }
     // No land pattern in the sheet: pads for its leads (0.4 mm long, 0.25 mm wide, 4 mm over all), after IPC-7351, and the
     // size of its metal, 2.5 mm square, below.

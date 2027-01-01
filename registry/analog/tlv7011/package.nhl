@@ -33,9 +33,7 @@ part Tlv7011 {
     source {
         maker "Texas Instruments"; mpn "TLV7011DBVR"; lcsc "C702117"
         cpl 180deg guessed
-        price 0.5196USD; price 0.4393USD from 10; price 0.382USD from 30
-        price 0.3361USD from 100; price 0.3213USD from 500; price 0.3131USD from 1000
-        as-of "2026-10-21"; datasheet "https://www.ti.com/lit/ds/symlink/tlv7011.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tlv7011.pdf"
     }
     footprint "SOT-23-5" {
         sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect

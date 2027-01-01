@@ -11,8 +11,7 @@ static esp_at radio;
 static void off(void) {
     hal_pin_write(BOARD_RADIO_ON, false);
     /* A serial line rests high. Into a module without a supply that is one: it crept to 2.7 V. */
-    hal_pin_mode(BOARD_NET.tx.pin, HAL_IN_PULLDOWN);
-    hal_pin_mode(BOARD_NET.rx.pin, HAL_IN_PULLDOWN);
+    hal_uart_stop(BOARD_NET);
 }
 
 void fetch_init(void) {

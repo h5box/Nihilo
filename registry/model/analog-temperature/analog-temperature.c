@@ -17,6 +17,8 @@
 #define PIN_SUPPLY PIN_VS
 #elif defined(PIN_PVS)
 #define PIN_SUPPLY PIN_PVS
+#elif defined(PIN_VP)
+#define PIN_SUPPLY PIN_VP
 #else
 #define PIN_SUPPLY PIN_VIN
 #endif

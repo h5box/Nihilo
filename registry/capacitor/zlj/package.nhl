@@ -23,9 +23,7 @@ part Zlj {
     source {
         maker "Rubycon Corporation"; mpn "63ZLJ220M10X16"; lcsc "C2839509"
         by-hand
-        price 0.2358USD; price 0.1841USD from 50; price 0.162USD from 150
-        price 0.1345USD from 500; price 0.1222USD from 2500; price 0.1148USD from 5000
-        as-of "2026-11-18"; datasheet "https://www.farnell.com/datasheets/2321359.pdf"
+        datasheet "https://www.farnell.com/datasheets/2321359.pdf"
     }
     // Holes and copper are estimates: 0.25 mm more than the thickest wire, and a ring around it.
     footprint "D10x16" {

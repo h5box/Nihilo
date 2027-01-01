@@ -21,9 +21,7 @@ part B72500t0250k060 {
     source {
         maker "TDK"; mpn "B72500T0250K060"; lcsc "C210822"
         cpl 0deg guessed
-        price 0.0656USD; price 0.0528USD from 100; price 0.0466USD from 300
-        price 0.0417USD from 1000; price 0.0379USD from 4000; price 0.0359USD from 8000
-        as-of "2026-10-16"; datasheet "https://evelta.com/content/datasheets/133-B72520T0300K062.pdf"
+        datasheet "https://evelta.com/content/datasheets/133-B72520T0300K062.pdf"
     }
     footprint "0603" {
         dual 2 pitch 1mm span 2mm pad 1mm x 1mm rect

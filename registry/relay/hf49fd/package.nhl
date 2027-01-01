@@ -20,9 +20,7 @@ part Hf49fd05 {
     source {
         maker "Hongfa"; mpn "HF49FD/005-1H11"; lcsc "C28975"
         cpl 0deg; look-for "the two pins that are close together: the coil"
-        price 1.7957USD; price 1.5151USD from 10; price 1.3948USD from 30
-        price 1.2447USD from 100; price 1.1378USD from 1000; price 1.1245USD from 2000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/b466129e162e6d0760a7a0d66d0186bf.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/b466129e162e6d0760a7a0d66d0186bf.pdf"
     }
     // The sheet shows holes and wiring from below; here they are seen from above. The row of
     // pins lies 0.9 mm from one side of the case.

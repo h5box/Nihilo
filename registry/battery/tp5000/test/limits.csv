@@ -1,0 +1,8 @@
+# NanJing Top Power ASIC Corp., revision 3.0, 2023.02.01
+part,what,pin,low,high,page
+Tp5000,absolute,VIN,,9V,2
+Tp5000,operating,VIN,4.5V,9.0V,5
+Tp5000,absolute,BAT,0V,9V,2
+Tp5000,ambient,,-20C,85C,2
+Tp5000,junction,,,145C,2
+Tp5000,amps,,,2A,1

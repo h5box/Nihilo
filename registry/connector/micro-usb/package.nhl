@@ -17,9 +17,7 @@ part MicroUsb {
     source {
         maker "SHOU HAN"; mpn "MicroXNJ"; lcsc "C404969"
         cpl 0deg
-        price 0.0403USD from 10; price 0.0323USD from 100; price 0.0283USD from 300
-        price 0.0242USD from 1000; price 0.023USD from 5000; price 0.0222USD from 10000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/0f7c26967406a0a8af9ec0be0f7db719.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/0f7c26967406a0a8af9ec0be0f7db719.pdf"
     }
     // The layout of drawing A067, revision A, with the mouth down. It gives neither the size of the two
     // pads in front, nor the width of the long holes, nor the edge of the board: those were measured in it.

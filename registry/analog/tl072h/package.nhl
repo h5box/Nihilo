@@ -42,9 +42,7 @@ part Tl072h {
     source {
         maker "Texas Instruments"; mpn "TL072HIDR"; lcsc "C4370389"
         cpl 270deg guessed
-        price 0.2085USD; price 0.1638USD from 50; price 0.1418USD from 150
-        price 0.1223USD from 500; price 0.1169USD from 3000; price 0.1138USD from 6000
-        as-of "2026-12-10"; datasheet "https://www.ti.com/lit/ds/symlink/tl072.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tl072.pdf"
     }
     footprint "SOIC-8" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect

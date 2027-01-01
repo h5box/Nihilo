@@ -1,4 +1,5 @@
 /* Written by tools/letters.py. */
+/* clang-format off */
 /* One stroke after the other: how many points, and x and y of each; 0 ends the letter. */
 static const int8_t WAYS[] = {
     0, 2, 0, 100, 0, 32, 2, 0, 0, 0, 0, 0, 2, 0, 100, 0, 74, 2, 22, 100, 22, 74, 0, 2,

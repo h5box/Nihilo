@@ -5,12 +5,19 @@
  * STEP_DOWN_SUPPLY at MODE, from the lowest, with the frequency and the limit of the low side that each stands for. It
  * reads STEP_DOWN_WAITS seconds after STEP_DOWN_SUPPLY has STEP_DOWN_READY volts, and starts then.
  *
+ * PARAM_ON_LOW is for a part that a low EN switches on. One without such a pin runs as long as it has its supply.
+ *
  * STEP_DOWN_DIODE, in step-down/diode.c, is for a part whose lower switch is a diode on the board. */
 #ifdef STEP_DOWN_DIODE
 #define CONVERTER_DIODE STEP_DOWN_DIODE
 #endif
 
 #include "model/step-down/names.h"
+#if !defined PIN_EN
+#define CONVERTER_ALWAYS
+#elif defined PARAM_ON_LOW
+#define CONVERTER_EN_LEVEL false
+#endif
 #if defined PIN_PG
 #define CONVERTER_GOOD PIN_PG
 #elif defined PIN_PGOOD
@@ -154,7 +161,7 @@ static void power(nh_part *p, void *state, bool on) {
 #endif
     converter_power(p, &s->numbers, &s->control, on);
 #ifdef ELEM_DISCHARGE_CLOSED
-    nh_tune(p, ELEM_DISCHARGE_CLOSED, on && !nh_level(p, CONVERTER_EN));
+    nh_tune(p, ELEM_DISCHARGE_CLOSED, on && nh_level(p, CONVERTER_EN) != CONVERTER_EN_LEVEL);
 #endif
 }
 
@@ -189,7 +196,7 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
     converter_edge(p, &s->numbers, &s->control, pin, high);
 #ifdef ELEM_DISCHARGE_CLOSED
     if (pin == CONVERTER_EN)
-        nh_tune(p, ELEM_DISCHARGE_CLOSED, !high);
+        nh_tune(p, ELEM_DISCHARGE_CLOSED, high != CONVERTER_EN_LEVEL);
 #endif
 }
 

@@ -6,7 +6,7 @@
 //! that a unit sees is right. How far that puts one ground above another is reckoned from the current in the cable
 //! after a run, see [`Whole::shifts`].
 
-use crate::body::{Driven, Motion, Moves, Track, Turned};
+use crate::body::{Driven, Motion, Moves, Recorded, Track, Turned};
 use crate::build::{Image, build_driven};
 use crate::firmware::{Firmware, build_firmware};
 use crate::gather::Gathered;
@@ -71,6 +71,9 @@ pub struct Cutting {
     pub at: f64,
     pub check: CheckResult,
 }
+
+/// Makes the image, in full or in the small form.
+type Builds = fn(&Project, &Design, &[Firmware], Option<&Driven>) -> Result<Image, Diags>;
 
 /// A [`Whole`] that is ready to run.
 pub struct Stand {
@@ -359,11 +362,6 @@ impl Whole {
         Ok(Whole { machine: m.clone(), design, project, parts, nets, cables })
     }
 
-    /// All its boards with their circuits in the small form, see [`crate::small`]. Only `scenario()` can be played with it.
-    #[doc(hidden)]
-    pub fn small(&self, firmware: &[Firmware]) -> Result<Image, Diags> {
-        crate::small::build(&self.project, &self.design, firmware)
-    }
     pub fn part(&self, unit: UnitId, part: PartId) -> Option<PartId> {
         self.parts[unit][part]
     }
@@ -700,11 +698,21 @@ impl Whole {
 impl Stand {
     /// Compiles the firmware of all units and the simulator.
     pub fn build(m: &Machine, root: &Path, projects: &[&Project]) -> Result<Stand, Diags> {
+        Stand::with(m, root, projects, build_driven)
+    }
+
+    /// The same with the circuits of all boards in the small form, see [`crate::small`]: what it says is worth as much as the comparison of each
+    /// board with its own, and it says nothing of the parts, neither what flows in them nor how warm they get.
+    pub fn small(m: &Machine, root: &Path, projects: &[&Project]) -> Result<Stand, Diags> {
+        Stand::with(m, root, projects, crate::small::build_driven)
+    }
+
+    fn with(m: &Machine, root: &Path, projects: &[&Project], build: Builds) -> Result<Stand, Diags> {
         let whole = Whole::of(m, root, projects)?;
         let firmware = whole.firmware(projects)?;
         let (moving, notes) = Moving::new(m, |d| rotor(m, d));
         let driven = whole.driven(&moving)?;
-        let image = build_driven(&whole.project, &whole.design, &firmware, Some(&driven))?;
+        let image = build(&whole.project, &whole.design, &firmware, Some(&driven))?;
         Ok(Stand { whole, moving, image, notes })
     }
 
@@ -743,12 +751,12 @@ impl Stand {
 
     /// How everything moved since the scenario began.
     pub fn motion(&self, s: &mut Session) -> Result<Motion, Diag> {
-        s.motion(self.moving.bodies.links.len(), self.moving.loose(), false)
+        s.motion(Recorded::of(&self.moving), false)
     }
 
     /// How everything moved since it was asked the last time, for runs without an end. It begins with where the last one ended.
     pub fn moved(&self, s: &mut Session) -> Result<Motion, Diag> {
-        s.motion(self.moving.bodies.links.len(), self.moving.loose(), true)
+        s.motion(Recorded::of(&self.moving), true)
     }
 
     /// The machine as it moved, to look at: 100 pictures a second, with the torque of every gear.
@@ -759,13 +767,16 @@ impl Stand {
             self.moving.joints.iter().map(joint).collect()
         };
         let base: Vec<Pose> = (0..count).map_while(|i| motion.base_at(i as f64 * PICTURE)).collect();
-        self.moving.film(&self.whole.machine, PICTURE, &of(|t| &t.angle), &of(|t| &t.torque), &base)
+        let thing = |k: usize| (0..count).filter_map(|i| motion.things_at(i as f64 * PICTURE).get(k).copied()).collect();
+        let things: Vec<Vec<Pose>> = (0..motion.things.len()).map(thing).collect();
+        self.moving.film(&self.whole.machine, PICTURE, &of(|t| &t.angle), &of(|t| &t.torque), &base, &things)
     }
 
     /// Where joints stand at the beginning of a scenario, and what it does to them, for [`Session::begin_moving`].
     pub fn moves(&self, sc: &MachineScenario) -> Result<Moves, Diag> {
         let moves = |l: &usize| self.moving.bodies.links[*l].joint.axis().is_some();
         let pose = self.moving.start(sc)?.into_iter().enumerate().filter(|(l, _)| moves(l)).collect();
-        Ok(Moves { pose, acts: self.moving.acts(&self.whole.machine, sc) })
+        let places = self.moving.things.iter().copied().zip(self.moving.places(sc)).collect();
+        Ok(Moves { pose, places, acts: self.moving.acts(&self.whole.machine, sc) })
     }
 }

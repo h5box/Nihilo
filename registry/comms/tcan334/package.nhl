@@ -47,9 +47,7 @@ part Tcan330dr {
     source {
         maker "Texas Instruments"; mpn "TCAN330DR"; lcsc "C2652876"
         cpl 270deg guessed
-        price 2.2768USD; price 1.9407USD from 10; price 1.7309USD from 30
-        price 1.5162USD from 100; price 1.4179USD from 500; price 1.3769USD from 1000
-        as-of "2026-11-16"; datasheet "https://www.ti.com/lit/ds/symlink/tcan334.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tcan334.pdf"
     }
     footprint "SOIC-8" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
@@ -100,9 +98,7 @@ part Tcan334dr {
     source {
         maker "Texas Instruments"; mpn "TCAN334DR"; lcsc "C2871143"
         cpl 270deg guessed
-        price 3.116USD; price 2.6783USD from 10; price 2.4046USD from 30
-        price 2.1227USD from 100; price 1.9965USD from 500; price 1.9407USD from 1000
-        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/tcan334.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tcan334.pdf"
     }
     footprint "SOIC-8" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
@@ -153,9 +149,7 @@ part Tcan337dr {
     source {
         maker "Texas Instruments"; mpn "TCAN337DR"; lcsc "C2860648"
         cpl 270deg guessed
-        price 1.649USD; price 1.331USD from 10; price 1.1556USD from 30
-        price 0.9573USD from 100; price 0.8704USD from 500; price 0.8311USD from 1000
-        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/tcan334.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tcan334.pdf"
     }
     footprint "SOIC-8" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect

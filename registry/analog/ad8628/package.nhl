@@ -35,9 +35,7 @@ part Ad8628artzReel7 {
     source {
         maker "Analog Devices"; mpn "AD8628ARTZ-REEL7"; lcsc "C29309"
         cpl 180deg guessed
-        price 3.4733USD; price 3.0537USD from 10; price 2.8406USD from 30
-        price 2.5538USD from 100; price 2.4505USD from 500; price 2.4062USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.farnell.com/datasheets/3967647.pdf"
+        datasheet "https://www.farnell.com/datasheets/3967647.pdf"
     }
     // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
     footprint "SOT-23-5" {
@@ -81,9 +79,7 @@ part Ad8629arzReel7 {
     source {
         maker "Analog Devices"; mpn "AD8629ARZ-REEL7"; lcsc "C23487"
         cpl 270deg guessed
-        price 5.0517USD; price 4.4109USD from 10; price 4.0306USD from 30
-        price 3.647USD from 100; price 3.47USD from 500; price 3.3897USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.farnell.com/datasheets/3967647.pdf"
+        datasheet "https://www.farnell.com/datasheets/3967647.pdf"
     }
     // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
     footprint "SOIC-8" {

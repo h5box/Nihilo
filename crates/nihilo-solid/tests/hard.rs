@@ -56,3 +56,21 @@ fn crossed_rods() {
     let c = rod().common(&Pose::default(), &rod(), &lying(19.0)).unwrap();
     assert!((c.thick_mm - 1.0).abs() < 0.05, "{c:?}");
 }
+
+/// Of a cup whose foot is on the top of a table but for the last digit a ray may say that it is in there: not with all of it.
+#[test]
+fn what_stands_on_something_is_not_within_it() {
+    let (table, cup) = (Hard::new(Mesh::block([-200.0, -300.0, 0.0], [200.0, 300.0, 20.0])), Hard::new(Mesh::rod(35.0, 95.0, 0.02)));
+    for (x, y) in [(-10.0, 120.0), (0.0, 0.0), (33.3, -71.9)] {
+        for digit in -40..=40 {
+            let foot = Pose::at(x, y, 20.0 + f64::from(digit) * 2f64.powi(-48));
+            for c in [table.common(&Pose::default(), &cup, &foot), cup.common(&foot, &table, &Pose::default())] {
+                assert!(c.is_none_or(|c| c.thick_mm < 1e-6), "{digit}: {c:?}");
+            }
+        }
+    }
+    // And one that is in there as a whole is still found.
+    let deep = Hard::new(Mesh::block([-5.0; 3], [5.0; 3]));
+    let c = table.common(&Pose::default(), &deep, &Pose::at(0.0, 0.0, 10.0).turned([0.0, 0.0, 1.0], 0.7));
+    assert!(c.is_some_and(|c| (c.thick_mm - 10.0).abs() < 1e-6), "{c:?}");
+}

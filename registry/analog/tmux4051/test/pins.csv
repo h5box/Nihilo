@@ -1,0 +1,17 @@
+part,pad,name,kind
+Tmux4051,1,S4,analog
+Tmux4051,2,S6,analog
+Tmux4051,3,D,analog
+Tmux4051,4,S7,analog
+Tmux4051,5,S5,analog
+Tmux4051,6,EN,input
+Tmux4051,7,VSS,ground
+Tmux4051,8,GND,ground
+Tmux4051,9,A2,input
+Tmux4051,10,A1,input
+Tmux4051,11,A0,input
+Tmux4051,12,S3,analog
+Tmux4051,13,S0,analog
+Tmux4051,14,S1,analog
+Tmux4051,15,S2,analog
+Tmux4051,16,VCC,power-in

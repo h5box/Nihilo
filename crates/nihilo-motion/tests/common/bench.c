@@ -174,6 +174,17 @@ int main(void) {
             numbers(x, 1);
             nh_bodies_touch(&machine, b, (int)x[0], -1, x + 1);
             say(x + 1, 3);
+        } else if (!strcmp(what, "press")) {
+            /* One link, or -1, on another: both ways. */
+            numbers(x, 2);
+            x[2] = 0;
+            for (int p = 0; p < machine.pads; p++)
+                for (int q = 0; q < machine.blocks; q++) {
+                    int a = machine.pad[p].link, c = machine.block[q].link;
+                    if ((a == (int)x[0] && c == (int)x[1]) || (a == (int)x[1] && c == (int)x[0]))
+                        x[2] += nh_bodies_press(&machine, b, p, q);
+                }
+            say(x + 2, 1);
         } else if (!strcmp(what, "energy")) {
             nh_bodies_energy(&machine, b, &x[0], &x[1]);
             say(x, 2);

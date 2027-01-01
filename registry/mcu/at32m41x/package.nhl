@@ -303,8 +303,7 @@ part At32m412cb {
     source {
         maker "Artery"; mpn "AT32M412CBT7"; lcsc "C47090501"
         cpl 270deg
-        price 1.1438USD; price 0.9379USD from 10; price 0.8252USD from 30; price 0.6977USD from 250; price 0.6422USD from 500; price 0.616USD from 1000
-        as-of "2026-12-26"; datasheet "https://www.arterychip.com/download/DS/DS_AT32M412_416_V2.03_EN.pdf"
+        datasheet "https://www.arterychip.com/download/DS/DS_AT32M412_416_V2.03_EN.pdf"
     }
 
     // Table 51 has the package but no land pattern: that of DS12589 Rev 6, figure 50, is for one of the same size.
@@ -630,8 +629,7 @@ part At32m412kb {
     source {
         maker "Artery"; mpn "AT32M412KBU7-4"; lcsc "C42410968"
         cpl 270deg
-        price 1.1977USD; price 0.9869USD from 10; price 0.8709USD from 30; price 0.7386USD from 100; price 0.6814USD from 490; price 0.6536USD from 980
-        as-of "2026-12-26"; datasheet "https://www.arterychip.com/download/DS/DS_AT32M412_416_V2.03_EN.pdf"
+        datasheet "https://www.arterychip.com/download/DS/DS_AT32M412_416_V2.03_EN.pdf"
     }
 
     // Table 54 has the package but no land pattern. Estimated: lands reach 0.3 mm out from under the leads and
@@ -974,8 +972,7 @@ part At32m416cb {
     source {
         maker "Artery"; mpn "AT32M416CBT7"; lcsc "C47090414"
         cpl 270deg
-        price 1.4575USD; price 1.2205USD from 10; price 1.0898USD from 30; price 0.9428USD from 250; price 0.8774USD from 500; price 0.848USD from 1000
-        as-of "2026-12-26"; datasheet "https://www.arterychip.com/download/DS/DS_AT32M412_416_V2.03_EN.pdf"
+        datasheet "https://www.arterychip.com/download/DS/DS_AT32M412_416_V2.03_EN.pdf"
     }
 
     // Table 51 has the package but no land pattern: that of DS12589 Rev 6, figure 50, is for one of the same size.
@@ -1301,8 +1298,7 @@ part At32m416kb {
     source {
         maker "Artery"; mpn "AT32M416KBU7-4"; lcsc "C47090442"
         cpl 270deg
-        price 1.312USD; price 1.0784USD from 10; price 0.951USD from 30; price 0.8055USD from 100; price 0.7418USD from 490; price 0.7124USD from 980
-        as-of "2026-12-26"; datasheet "https://www.arterychip.com/download/DS/DS_AT32M412_416_V2.03_EN.pdf"
+        datasheet "https://www.arterychip.com/download/DS/DS_AT32M412_416_V2.03_EN.pdf"
     }
 
     // Table 54 has the package but no land pattern. Estimated: lands reach 0.3 mm out from under the leads and

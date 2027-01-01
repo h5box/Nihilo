@@ -1,0 +1,44 @@
+// C004
+// A tenth more than its supply pin bears.
+use passive
+use world/bench-supply
+use world/bench-load
+use world/bench-parts
+use power/vn7140
+
+device Wrong {
+    net GND ground
+    net V1 41.8V
+    net O1
+    net I1 5V
+    net D1 5V
+    net M1
+    u1: Vn7140
+    u1.VCC -- V1
+    u1.OUTPUT -- O1
+    u1.INPUT -- I1
+    u1.SEN -- D1
+    u1.MULTISENSE -- M1
+    u1.GND -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        i1: BenchSupply
+        i1.P -- I1
+        i1.N -- GND
+        d1: BenchSupply
+        d1.P -- D1
+        d1.N -- GND
+        a1: BenchLoad
+        a1.P -- O1
+        a1.N -- GND
+        r1: BenchOhms(940ohm)
+        r1.A -- M1
+        r1.B -- GND
+        o1: BenchOhms(10kohm)
+        o1.A -- O1
+        o1.B -- GND
+    }
+    board { test-points none }
+}

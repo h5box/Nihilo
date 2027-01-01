@@ -1,0 +1,18 @@
+# Texas Instruments, SLUS941H, revision H, SEPTEMBER 2009-REVISED FEBRUARY 2021
+part,what,pin,low,high,page
+Bq24040,absolute,IN,-0.3V,30V,6
+Bq24040,operating,IN,3.5V,28V,6
+Bq24040,absolute,ISET,-0.3V,7V,6
+Bq24040,absolute,PRE_TERM,-0.3V,7V,6
+Bq24040,absolute,PG,-0.3V,7V,6
+Bq24040,absolute,ISET2,-0.3V,7V,6
+Bq24040,absolute,CHG,-0.3V,7V,6
+Bq24040,absolute,TS,-0.3V,7V,6
+Bq24040,absolute,OUT,-0.3V,7V,6
+Bq24040,operating,OUT,,,-
+Bq24040,amps,,,1A,6
+Bq24040,theta-ja,,,63.5C/W,7
+Bq24040,junction,,0C,125C,6
+Bq24040,ambient,,0C,125C,33
+Bq24040,esd-hbm,,,3000V,6
+Bq24040,watts,,,,-

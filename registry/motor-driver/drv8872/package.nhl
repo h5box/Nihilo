@@ -55,9 +55,7 @@ part Drv8872 {
     source {
         maker "Texas Instruments"; mpn "DRV8872DDAR"; lcsc "C114179"
         cpl 270deg guessed
-        price 1.3671USD; price 1.1146USD from 10; price 0.9753USD from 30
-        price 0.8196USD from 100; price 0.6885USD from 500; price 0.6557USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/drv8872.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/drv8872.pdf"
     }
     footprint "HSOP-8-EP" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect

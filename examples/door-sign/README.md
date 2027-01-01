@@ -11,8 +11,9 @@ same network for its page, says when it could not, and sleeps.
 
 ## Use
 
-1. Flash the module `radio` with Espressif's ESP-AT for the ESP32-C3-MINI-1 and the controller with `build/fab`'s image, stick the glass in, put the
-   cell on its plug. **Measure the plug of the cell first**: some are sold with plus on the other contact (C082).
+1. Flash the module `radio` with Espressif's ESP-AT for the ESP32-C3-MINI-1 and the controller with `build/fab`'s image, stick the glass in. Cut
+   the plug off the cell, one lead after the other, and solder the leads to the holes `+` and `-`, minus first. There is no socket on purpose: one
+   takes a pack of 7.4 V, too, and cells are sold with plus on either contact. Exchanged leads do no harm, the sign just stays dark without a cable.
 2. Plug the sign into a computer and open its serial port. Press Enter, then type `help`:
 
        network our-wlan
@@ -30,9 +31,10 @@ stand readable in the flash of the sign. Give signs a network of their own.
 
 ## How long it lasts
 
-`sim` plays four hours at a door, with one visit to the server and one new picture, which would be six new pictures a day. The sign draws 29 uA in
-the mean, asleep 14, and a full cell of 500 mAh lasts 713 days at that. `limits` asks for 6600 hours. Nobody computes what a cell loses by itself: with
-5 % in a month, an estimate, and the 450 mAh that its maker guarantees, half a year takes some 260 mAh of it.
+`sim` plays an hour at a door, with one visit to the server and one new picture: 24 pictures a day. At that a full cell of 500 mAh lasts 289 days.
+Asleep the sign draws 14 uA. With six pictures a day, four hours played once in the same way, it was 29 uA in the mean and 713 days. `limits` asks
+for 6600 hours of the busy hour. Nobody computes what a cell loses by itself: with 5 % in a month, an estimate, and the 450 mAh that its maker
+guarantees, half a year with six pictures a day takes some 260 mAh of it.
 
 Each visit that finds no network costs up to 0.5 mAh. A server that is away for good empties the cell in half a year, too.
 

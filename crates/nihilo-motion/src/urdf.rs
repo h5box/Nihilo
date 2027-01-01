@@ -143,7 +143,7 @@ impl Urdf<'_> {
             for s in e.all(kind) {
                 let Some(shape) = s.child("geometry").and_then(|g| self.shape(g)) else { continue };
                 let pose = self.origin(s);
-                link.solids.push(Solid { name: s.get("name").unwrap_or_default().into(), pose, shape, hard });
+                link.solids.push(Solid { name: s.get("name").unwrap_or_default().into(), pose, shape, hard, colour: None });
             }
         }
         link

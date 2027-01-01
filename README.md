@@ -225,6 +225,7 @@ nihilo view
 |---|---|
 | `init` | 新建工程：可直接运行的最小设备，附智能体说明 `AGENTS.md` |
 | `add` | 添加元件，并按电气类型自动连接电源与总线 |
+| `update` | 接受新版本元件包并更新 `nihilo.lock`；`--show` 仅列出差异 |
 | `dev` | 实时预览：保存即检查、编译并保留状态热重载；浏览器与外部程序共享同一台设备 |
 | `check` | 静态检查：电压、电流、总线、引脚、尺寸，以及急停后是否仍可能带电 |
 | `sim` | 在仿真电路上运行真实固件，逐条核对验收条件；`--live` 以实时速度运行并开放串口 |
@@ -282,7 +283,7 @@ nihilo view
 |---|---|
 | `crates/` | 编译器源码，结构见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | `registry/` | 元件包：电气类型、封装、价格、仿真模型、固件驱动 |
-| `examples/` | [参考设计](examples/README.md)；另有入门工程 `sentinel`、`wifi-lamp`、`room-climate`（MQTT）、`lever`、`gripper`、`arm`、`two-legs`（`--from walker`），电路模块示例 `blocks`，真实芯片测量程序 `truth`，以及由需求文字生成的 [`blind`](examples/blind) |
+| `examples/` | [参考设计](examples/README.md)；另有入门工程 `sentinel`、`wifi-lamp`、`room-climate`（MQTT）、`lever`、`gripper`、`arm`、`two-legs`（`--from walker`），夹爪臂取杯子 [`fetch`](examples/fetch)，电路模块示例 `blocks`，真实芯片测量程序 `truth`，以及由需求文字生成的 [`blind`](examples/blind) |
 | `python/` | 训练接口 |
 | `docs/` | [语言](docs/LANGUAGE.md)、[元件包](docs/PACKAGES.md)、架构、[工厂规则](docs/FAB.md)、[物理模型](docs/PHYSICS.md)、[诊断代码](docs/DIAGNOSTICS.md)、现状、模型边界、估算值、真实芯片测量（英文） |
 

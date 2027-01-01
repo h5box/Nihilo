@@ -1,0 +1,30 @@
+package "1.0.0"
+brief "Zener diode, 5.1 V, SOT-23"
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, MMBZ5221BLT1/D, November, 2026.
+part Mmbz52 {
+    class diode
+    brief "MMBZ5231BLT1G, Zener diode, 5.1 V, SOT-23"
+    pin 1 A passive
+    pin 2 NC no-connect
+    pin 3 K passive
+    through K A
+    assumes "The document has no capacitance: here it has none."
+    assumes "A straight line through 5.1 V at 20 mA, with the highest resistance of the table: below that current a real one gives way earlier. That its voltage moves with the temperature is left out."
+    assumes "The document names no highest current: `amps` is its dissipation divided by its voltage."
+    assumes "How steep it is forwards is an estimate; it goes through the voltage of the table."
+    model {
+        diode d A K is 3.46e-15A n 1.2 rs 1ohm bv 4.76V rbv 17ohm
+    }
+    rating { watts 225mW; amps 0.041A; theta-ja 556C/W; junction -65C..150C; ambient -65C..150C; esd-hbm 16kV }
+    source {
+        maker "onsemi"; mpn "MMBZ5231BLT1G"; lcsc "C16376"
+        cpl 180deg guessed
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/mmbz5221blt1-d.pdf"
+    }
+    footprint "SOT-23" {
+        sot 3 pitch 0.95mm span 1.95mm pad 0.95mm x 0.56mm rect
+        pin1 -1.95mm 0.95mm
+    }
+    body 1.3mm x 2.9mm x 1.11mm color "#202020"
+}

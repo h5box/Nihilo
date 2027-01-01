@@ -130,3 +130,9 @@ PASS2-A,,,,,,,Example Shop
 DOG5-A,,,,,,,Example Shop
 SPIN12,,,,,2026-12-26,1:9,Example Shop
 SPIN24,,,,,2026-12-26,1:9,Example Shop
+BUCK1T,,C12345,0deg guessed,,2026-12-26,1:0.1 100:0.05,
+BRIDGE6A,,C12345,0deg guessed,,2026-12-26,1:0.1 100:0.05,
+ONEIN,,C12345,0deg guessed,,2026-12-26,1:0.1 100:0.05,
+DOWN4,,C12345,0deg guessed,,2026-12-26,1:0.1 100:0.05,
+MUX2,,C12345,0deg guessed,,2026-12-26,1:0.1 100:0.05,
+HIGH4,,C12345,0deg guessed,,2026-12-26,1:0.1 100:0.05,

@@ -51,9 +51,7 @@ part Lmr16030 {
     source {
         maker "Texas Instruments"; mpn "LMR16030PDDAR"; lcsc "C90665"
         cpl 270deg
-        price 0.8052USD; price 0.6918USD from 10; price 0.613USD from 30
-        price 0.5472USD from 100; price 0.4914USD from 500; price 0.4799USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/lmr16030.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/lmr16030.pdf"
     }
     // The maker's land pattern: rows 5.4 mm apart. The metal below is 2.6 by 3.1 mm where solder comes.
     footprint "HSOIC-8" {

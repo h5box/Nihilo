@@ -41,9 +41,7 @@ part Sn74hc04 {
     source {
         maker "Texas Instruments"; mpn "SN74HC04DR"; lcsc "C6811"
         cpl 270deg guessed
-        price 0.1779USD; price 0.141USD from 50; price 0.1253USD from 150
-        price 0.1056USD from 500; price 0.0851USD from 2500; price 0.0799USD from 5000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/sn74hc04.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/sn74hc04.pdf"
     }
     footprint "SOIC-14" {
         dual 14 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect

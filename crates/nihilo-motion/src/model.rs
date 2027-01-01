@@ -21,7 +21,7 @@ pub const ENGINE: &[(&str, &str)] = &[
 pub const MATH: &[(&str, &str)] =
     &[("nh_math.h", include_str!("../../nihilo-native/rt/nh_math.h")), ("nh_math.c", include_str!("../../nihilo-native/rt/nh_math.c"))];
 
-/// A tree of links. A link stands behind the one that carries it.
+/// Trees of links: a machine and what it can move, in this order. A link stands behind the one that carries it.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Bodies {
     pub name: String,
@@ -36,9 +36,22 @@ pub struct Bodies {
     pub pads: Vec<Pad>,
     #[serde(default)]
     pub blocks: Vec<Block>,
+    /// What counts for a pad and a block instead of the friction of the pad.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub grips: Vec<Grip>,
     /// They close chains that the tree of the links leaves open.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub rods: Vec<Rod>,
+}
+
+/// How a pad holds on one block.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Grip {
+    /// Indices in [`Bodies::pads`] and [`Bodies::blocks`].
+    pub pad: usize,
+    pub block: usize,
+    /// Force along the face for each newton across it.
+    pub friction: f64,
 }
 
 /// A ball on one link at a distance from a ball on another.
@@ -59,7 +72,8 @@ pub struct Rod {
 /// A ball on a link, or with radius 0 a corner, that gives way like a spring.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Pad {
-    pub link: usize,
+    /// `None`: a corner of something that stands still in the world.
+    pub link: Option<usize>,
     pub at: V3,
     pub radius: f64,
     pub rubber: Rubber,
@@ -75,13 +89,16 @@ pub struct Rubber {
     pub damping: f64,
 }
 
-/// A box that pads touch, on a link or in the world.
+/// A box or a cylinder that pads touch, on a link or in the world.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Block {
     pub link: Option<usize>,
     pub pose: Pose,
     /// Half of each edge; `None`: everything below the plane z = 0.
     pub half: Option<V3>,
+    /// A cylinder about z: the first two halves are both its radius.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub round: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -188,6 +205,9 @@ pub struct Solid {
     pub shape: Shape,
     /// Whether it can touch others.
     pub hard: bool,
+    /// `#rrggbb`; without one that of the link.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub colour: Option<String>,
 }
 
 /// Lengths in metres, along z where one direction is special.
@@ -215,6 +235,26 @@ pub enum Shape {
 }
 
 impl Shape {
+    /// Points that, as balls of this radius, touch where the shape does when it lies on something flat. Of a cylinder each rim is an
+    /// octagon: it tips over by up to 8 % of its radius sooner than a circle.
+    pub fn corners(self) -> (Vec<V3>, f64) {
+        let ends = |half: f64| [-half, half].map(|z| [0.0, 0.0, z]).to_vec();
+        match self {
+            Shape::Box { half } => {
+                let sign = |i: usize, k: usize| if i >> k & 1 == 1 { half[k] } else { -half[k] };
+                ((0..8).map(|i| [0, 1, 2].map(|k| sign(i, k))).collect(), 0.0)
+            }
+            Shape::Ball { radius } => (vec![[0.0; 3]], radius),
+            Shape::Capsule { radius, half } => (ends(half), radius),
+            Shape::Cylinder { radius, half } => {
+                let d = std::f64::consts::FRAC_1_SQRT_2;
+                let rim = [[1.0, 0.0], [d, d], [0.0, 1.0], [-d, d], [-1.0, 0.0], [-d, -d], [0.0, -1.0], [d, -d]];
+                ([-half, half].into_iter().flat_map(|z| rim.map(|[x, y]| [radius * x, radius * y, z])).collect(), 0.0)
+            }
+            Shape::Ellipsoid { .. } => (Vec::new(), 0.0),
+        }
+    }
+
     /// Of a density in kg/m3, about its own centre.
     pub fn mass(self, density: f64) -> Mass {
         use std::f64::consts::PI;
@@ -307,22 +347,28 @@ impl Bodies {
         self.links.iter().position(|l| l.name == name)
     }
 
-    /// Puts pads where the hard solids of a link have corners and round ends. Cylinders and ellipsoids have neither and
-    /// get none.
-    pub fn pad(&mut self, link: usize, rubber: Rubber) {
-        for s in self.links[link].solids.iter().filter(|s| s.hard) {
-            let ends = |half: f64| [-half, half].map(|z| [0.0, 0.0, z]).to_vec();
-            let (points, radius) = match s.shape {
-                Shape::Box { half: [x, y, z] } => {
-                    let corner = |i: usize| [i & 1, i >> 1 & 1, i >> 2].map(|s| if s == 1 { 1.0 } else { -1.0 });
-                    ((0..8).map(corner).map(|[a, b, c]| [a * x, b * y, c * z]).collect(), 0.0)
-                }
-                Shape::Ball { radius } => (vec![[0.0; 3]], radius),
-                Shape::Capsule { radius, half } => (ends(half), radius),
-                Shape::Cylinder { .. } | Shape::Ellipsoid { .. } => (Vec::new(), 0.0),
+    /// Puts pads where the hard solids of a link, or of the world, have corners, rims and round ends. Ellipsoids get none.
+    pub fn pad(&mut self, link: Option<usize>, rubber: Rubber) {
+        let solids = link.map_or(&self.around, |l| &self.links[l].solids);
+        let pads = solids.iter().filter(|s| s.hard).flat_map(|s| {
+            let (points, radius) = s.shape.corners();
+            points.into_iter().map(move |p| Pad { link, at: s.pose.apply(p), radius, rubber })
+        });
+        self.pads.extend(pads);
+    }
+
+    /// Lets pads touch the hard boxes and cylinders of a link, or of the world.
+    pub fn block(&mut self, link: Option<usize>) {
+        let solids = link.map_or(&self.around, |l| &self.links[l].solids);
+        let blocks = solids.iter().filter(|s| s.hard).filter_map(|s| {
+            let (half, round) = match s.shape {
+                Shape::Box { half } => (half, false),
+                Shape::Cylinder { radius, half } => ([radius, radius, half], true),
+                _ => return None,
             };
-            self.pads.extend(points.into_iter().map(|p| Pad { link, at: s.pose.apply(p), radius, rubber }));
-        }
+            Some(Block { link, pose: s.pose, half: Some(half), round })
+        });
+        self.blocks.extend(blocks);
     }
 
     /// Where every link stands at these angles, one per link; those of joints without an
@@ -341,12 +387,16 @@ impl Bodies {
         out
     }
 
-    /// The same with the base, the first link, somewhere else than where it starts.
+    /// The same with the base, the first link, somewhere else than where it starts. What does not hang on it stays where it was.
     pub fn poses_on(&self, angles: &[f64], base: Option<Pose>) -> Vec<Pose> {
         let out = self.poses(angles);
         let (Some(base), Some(first)) = (base, self.links.first()) else { return out };
         let way = base.carry(first.pose.back());
-        out.into_iter().map(|p| way.carry(p)).collect()
+        let mut hangs = vec![false; out.len()];
+        for (i, l) in self.links.iter().enumerate() {
+            hangs[i] = l.parent.map_or(i == 0, |p| hangs[p]);
+        }
+        out.into_iter().zip(hangs).map(|(p, hangs)| if hangs { way.carry(p) } else { p }).collect()
     }
 
     /// All joints at 0 or at the end of their range that is nearest to it, and then so that the rods have their length, if that can be.
@@ -460,14 +510,20 @@ impl Bodies {
         for (i, p) in self.pads.iter().enumerate() {
             let Rubber { friction, stiffness, damping } = p.rubber;
             let fine = [p.radius, friction, stiffness, damping].iter().all(|x| *x >= 0.0 && x.is_finite());
-            if p.link >= self.links.len() || !fine || stiffness == 0.0 {
+            if p.link.is_some_and(|l| l >= self.links.len()) || !fine || stiffness == 0.0 {
                 said.push(Diag::error("B005", format!("pad {i} cannot touch anything")).help(help));
             }
         }
         for (i, b) in self.blocks.iter().enumerate() {
             let whole = b.half.is_none_or(|h| h.iter().all(|x| *x > 0.0 && x.is_finite()));
-            if b.link.is_some_and(|l| l >= self.links.len()) || !whole {
+            let round = !b.round || b.half.is_some_and(|h| h[0] == h[1]);
+            if b.link.is_some_and(|l| l >= self.links.len()) || !whole || !round {
                 said.push(Diag::error("B005", format!("block {i} cannot be touched")).help(help));
+            }
+        }
+        for g in &self.grips {
+            if g.pad >= self.pads.len() || g.block >= self.blocks.len() || !(g.friction >= 0.0 && g.friction.is_finite()) {
+                said.push(Diag::error("B005", format!("pad {} cannot hold on block {}", g.pad, g.block)).help(help));
             }
         }
         if self.links.len() > LINKS || free * 5 + self.links.len() * 2 > 2 * LINKS + 6 {
@@ -553,7 +609,8 @@ impl Bodies {
             for p in &self.pads {
                 let r = p.rubber;
                 let values = [p.radius, r.friction, r.stiffness, r.damping].map(number).join(", ");
-                let _ = writeln!(out, "    {{{}, {}, {values}}},", p.link, list(&p.at));
+                let link = p.link.map_or(-1, |l| l as i64);
+                let _ = writeln!(out, "    {{{link}, {}, {values}}},", list(&p.at));
             }
             out.push_str("};\n");
         }
@@ -562,10 +619,16 @@ impl Bodies {
             for b in &self.blocks {
                 let link = b.link.map_or(-1, |l| l as i64);
                 let half = list(&b.half.unwrap_or_default());
-                let _ = writeln!(out, "    {{{link}, {}, {}, {half}}},", list(&b.pose.at), list(&b.pose.turn.0));
+                let _ = writeln!(out, "    {{{link}, {}, {}, {half}, {}}},", list(&b.pose.at), list(&b.pose.turn.0), b.round);
             }
             out.push_str("};\n");
         }
+        if !self.grips.is_empty() {
+            let mut all: Vec<f64> = self.pads.iter().flat_map(|p| self.blocks.iter().map(|_| p.rubber.friction)).collect();
+            self.grips.iter().for_each(|g| all[g.pad * self.blocks.len() + g.block] = g.friction);
+            let _ = writeln!(out, "\nstatic const double {symbol}_friction[] = {};", list(&all));
+        }
+        let friction = if self.grips.is_empty() { "0".into() } else { format!("{symbol}_friction") };
         if !self.rods.is_empty() {
             let _ = writeln!(out, "\nstatic const nh_rod {symbol}_rod[] = {{");
             for r in &self.rods {
@@ -580,7 +643,7 @@ impl Bodies {
         let rods = some("rod", self.rods.len());
         let _ = writeln!(
             out,
-            "\nconst nh_machine {symbol} = {{{}, {symbol}_link, {}, {pads}, {blocks}, {rods}}};",
+            "\nconst nh_machine {symbol} = {{{}, {symbol}_link, {}, {pads}, {blocks}, {friction}, {rods}}};",
             self.links.len(),
             list(&self.gravity)
         );

@@ -65,9 +65,7 @@ part Tps62933 {
     source {
         maker "Texas Instruments"; mpn "TPS62933DRLR"; lcsc "C3200405"
         cpl 180deg guessed
-        price 0.4705USD; price 0.359USD from 10; price 0.3049USD from 30
-        price 0.2557USD from 100; price 0.2443USD from 500; price 0.2377USD from 1000
-        as-of "2026-11-21"; datasheet "https://www.ti.com/lit/ds/symlink/tps62933.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps62933.pdf"
     }
     footprint "SOT583" {
         dual 8 pitch 0.5mm span 1.48mm pad 0.67mm x 0.3mm rect

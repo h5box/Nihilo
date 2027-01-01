@@ -53,9 +53,7 @@ part Hcpl3120 {
     source {
         maker "Broadcom"; mpn "HCPL-3120-500E"; lcsc "C36986"
         cpl 0deg guessed
-        price 0.9851USD; price 0.7917USD from 10; price 0.695USD from 30
-        price 0.6USD from 100; price 0.5098USD from 500; price 0.4803USD from 1000
-        as-of "2026-10-15"; datasheet "https://docs.broadcom.com/doc/AV02-0161EN"
+        datasheet "https://docs.broadcom.com/doc/AV02-0161EN"
     }
     // Nothing of either side belongs between the rows of pads.
     footprint "DIP-8-GW" {

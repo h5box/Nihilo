@@ -4,7 +4,7 @@ use crate::film::{Film, Quantity};
 use crate::model::*;
 use crate::space::*;
 use crate::write::Lost;
-use nihilo_ir::machine::{Drive, JointId, JointKind, LinkId, Machine, MachineAction, MachineScenario};
+use nihilo_ir::machine::{Drive, JointId, JointKind, LinkId, Machine, MachineAction, MachineScenario, Object};
 use nihilo_ir::solid::Form;
 use nihilo_ir::{Diag, Diags, PinRef};
 use std::fmt::Write as _;
@@ -26,6 +26,8 @@ const UNTOLD: f64 = 0.01;
 /// Estimates, about those of a sole of soft plastic.
 const SINKS: f64 = 1e-3;
 const PAD_DAMPING: f64 = 0.5;
+/// The same for something in the scene, which is hard. An estimate: stiffer and it only bounces at a shorter time.
+const THING_SINKS: f64 = 1e-4;
 
 /// The bodies of a machine, and which is which.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -35,6 +37,11 @@ pub struct Moving {
     pub links: Vec<usize>,
     /// The same for the link that each joint moves.
     pub joints: Vec<usize>,
+    /// The same for what is loose in the scene. It stands behind all links of the machine.
+    pub things: Vec<usize>,
+    /// What each of [`Bodies::pads`] and [`Bodies::blocks`] is of.
+    pub pads: Vec<Object>,
+    pub blocks: Vec<Object>,
 }
 
 /// Something done to the bodies at some moment, a line of the table for `nh_acts.c`.
@@ -127,29 +134,81 @@ impl Moving {
         self.bodies.links.first().is_some_and(|l| l.joint == Joint::Free)
     }
 
-    /// The ground and what stands on it.
+    /// Index in [`Bodies::links`] of something that moves.
+    pub fn link(&self, what: Object) -> Option<usize> {
+        match what {
+            Object::Link(l) => self.links.get(l).copied(),
+            Object::Loose(i) => self.things.get(i).copied(),
+            Object::Still(_) | Object::Ground => None,
+        }
+    }
+
+    /// The ground, what stands on it, and what is loose there.
     fn stand(&mut self, m: &Machine) {
         if let (Some(at), Some(base)) = (m.loose, self.bodies.links.first_mut()) {
             (base.pose, base.joint) = (at.into(), Joint::Free);
         }
         for (i, (s, (f, at))) in m.stands().iter().flat_map(|s| s.forms.iter().map(move |f| (s, f))).enumerate() {
             let Some((shape, pose)) = solid(f, *at) else { continue };
-            self.bodies.around.push(Solid { name: format!("{}/{i}", s.name), pose, shape, hard: true });
-            // Pads know no other shape in the world.
-            if let Shape::Box { half } = shape {
-                self.bodies.blocks.push(Block { link: None, pose, half: Some(half) });
-            }
+            self.bodies.around.push(Solid { name: format!("{}/{i}", s.name), pose, shape, hard: true, colour: s.color.clone() });
         }
-        let Some(ground) = m.ground.or(m.scene.as_ref().and_then(|s| s.hold)) else { return };
-        let kg: f64 = self.bodies.links.iter().map(|l| l.mass.kg).sum();
-        let stiffness = ground.stiffness.unwrap_or(kg * 9.81 / SINKS);
-        let rubber = Rubber { friction: ground.friction, stiffness, damping: 2.0 * PAD_DAMPING * (stiffness * kg).sqrt() };
-        for (l, &link) in m.links.iter().zip(&self.links) {
-            let pads = l.pads.iter().map(|p| Pad { link, at: scale(p.at_mm, 1e-3), radius: p.radius_mm * 1e-3, rubber });
+        self.bodies.block(None);
+        for (i, s) in m.stands().iter().enumerate() {
+            self.blocks.extend(s.forms.iter().filter(|(f, at)| solid(f, *at).is_some()).map(|_| Object::Still(i)));
+        }
+        let hold = m.ground.or(m.scene.as_ref().and_then(|s| s.hold));
+        let rubber = |kg: f64, sinks: f64| {
+            let hold = hold?;
+            let stiffness = hold.stiffness.unwrap_or(kg * 9.81 / sinks);
+            Some(Rubber { friction: hold.friction, stiffness, damping: 2.0 * PAD_DAMPING * (stiffness * kg).sqrt() })
+        };
+        let of_machine = rubber(self.bodies.links.iter().map(|l| l.mass.kg).sum(), SINKS);
+        for l in m.loose_things() {
+            self.things.push(self.bodies.links.len());
+            self.bodies.links.push(Link {
+                name: l.name.clone(),
+                parent: None,
+                pose: l.at.into(),
+                joint: Joint::Free,
+                mass: l.mass.into(),
+                solids: solids(&l.name, &l.shapes, l.color.as_ref()),
+            });
+        }
+        let Some(rubber_of_machine) = of_machine else { return };
+        self.touchable(m, rubber_of_machine, rubber);
+    }
+
+    /// Pads and what they touch.
+    fn touchable(&mut self, m: &Machine, rubber: Rubber, of_thing: impl Fn(f64, f64) -> Option<Rubber>) {
+        for (i, (l, &link)) in m.links.iter().zip(&self.links).enumerate() {
+            let pads = l.pads.iter().map(|p| Pad { link: Some(link), at: scale(p.at_mm, 1e-3), radius: p.radius_mm * 1e-3, rubber });
             self.bodies.pads.extend(pads);
+            self.pads.resize(self.bodies.pads.len(), Object::Link(i));
         }
         if m.ground.is_some() {
-            self.bodies.blocks.push(Block { link: None, pose: Pose::NONE, half: None });
+            self.bodies.blocks.push(Block { link: None, pose: Pose::NONE, half: None, round: false });
+            self.blocks.push(Object::Ground);
+        }
+        for (i, (l, &link)) in m.loose_things().iter().zip(&self.things).enumerate() {
+            let Some(rubber) = of_thing(l.mass.kg, THING_SINKS) else { continue };
+            self.bodies.pad(Some(link), rubber);
+            self.pads.resize(self.bodies.pads.len(), Object::Loose(i));
+            self.bodies.block(Some(link));
+            self.blocks.resize(self.bodies.blocks.len(), Object::Loose(i));
+        }
+        // What stands still has corners for what is larger than it. They meet nothing but things.
+        let heaviest = m.loose_things().iter().map(|l| l.mass.kg).reduce(f64::max);
+        if let Some(rubber) = heaviest.and_then(|kg| of_thing(kg, THING_SINKS)) {
+            self.bodies.pad(None, rubber);
+            for (i, s) in m.stands().iter().enumerate() {
+                let corners = s.forms.iter().filter_map(|(f, at)| solid(f, *at)).map(|(shape, _)| shape.corners().0.len());
+                self.pads.extend(std::iter::repeat_n(Object::Still(i), corners.sum()));
+            }
+        }
+        for (pad, &a) in self.pads.iter().enumerate() {
+            for (block, &b) in self.blocks.iter().enumerate() {
+                self.bodies.grips.extend(m.friction(a, b).map(|friction| Grip { pad, block, friction }));
+            }
         }
     }
 
@@ -172,6 +231,22 @@ impl Moving {
         }
     }
 
+    /// Where everything is: the joints at these angles, the base if nothing holds it, and each of [`Moving::things`]. What nobody
+    /// knows stands where it begins.
+    pub fn poses(&self, angles: &[f64], base: Option<Pose>, thing: impl Fn(usize) -> Option<Pose>) -> Vec<Pose> {
+        let mut out = self.bodies.poses_on(angles, base);
+        for (k, &link) in self.things.iter().enumerate() {
+            out[link] = thing(k).unwrap_or(out[link]);
+        }
+        out
+    }
+
+    /// Where each of [`Moving::things`] stands when a scenario begins.
+    pub fn places(&self, s: &MachineScenario) -> Vec<Pose> {
+        let at = |(k, &link): (usize, &usize)| s.places.get(&k).map_or(self.bodies.links[link].pose, |p| (*p).into());
+        self.things.iter().enumerate().map(at).collect()
+    }
+
     /// Where the joints stand when a scenario begins, one number for each link of the bodies. Those that rods move follow the ones that have a `pose`.
     pub fn start(&self, s: &MachineScenario) -> Result<Vec<f64>, Diag> {
         let mut angles = self.bodies.at_start();
@@ -187,14 +262,15 @@ impl Moving {
 
     /// The machine as it moved. For each joint its angle and what its gear gave it, at moments `every` seconds apart; a joint
     /// that does not move has no angles. The curves of the torques show the most that the source allows.
-    /// `base`: where that is in each picture, if nothing holds it.
-    pub fn film(&self, m: &Machine, every: f64, angles: &[Vec<f64>], torques: &[Vec<f64>], base: &[Pose]) -> Film {
-        let count = angles.iter().map(Vec::len).max().unwrap_or(0).max(base.len());
+    /// `base`: where that is in each picture, if nothing holds it, and `things` the same of each of [`Moving::things`].
+    pub fn film(&self, m: &Machine, every: f64, angles: &[Vec<f64>], torques: &[Vec<f64>], base: &[Pose], things: &[Vec<Pose>]) -> Film {
+        let count = angles.iter().chain(torques).map(Vec::len).max().unwrap_or(0).max(base.len());
+        let count = things.iter().map(Vec::len).fold(count, usize::max);
         let pictures: Vec<Vec<Pose>> = (0..count)
             .map(|i| {
                 let mut all = vec![0.0; self.bodies.links.len()];
                 self.joints.iter().zip(angles).for_each(|(&link, a)| all[link] = a.get(i).copied().unwrap_or(0.0));
-                self.bodies.poses_on(&all, base.get(i).copied())
+                self.poses(&all, base.get(i).copied(), |k| things.get(k)?.get(i).copied())
             })
             .collect();
         let mut film = Film::new(&self.bodies, every, &pictures);
@@ -216,10 +292,11 @@ impl Moving {
                 MachineAction::Block { joint, hold } => of(*joint, Deed::Hold, *hold),
                 MachineAction::Release { joint } => of(*joint, Deed::LetGo, None),
                 MachineAction::Load { joint, torque, hold } => of(*joint, Deed::Twist(*torque), *hold),
-                MachineAction::Push { link, newtons, at_mm, hold } => {
+                MachineAction::Push { of, newtons, at_mm, hold } => {
                     // The world of the bodies is the frame of the base, or what a loose machine stands on.
                     let point = scale(*at_mm, 1e-3);
-                    (self.links[*link], Deed::Push { force: *newtons, point }, *hold)
+                    let Some(link) = self.link(*of) else { continue };
+                    (link, Deed::Push { force: *newtons, point }, *hold)
                 }
                 MachineAction::Pinch { joint, thing, hold } => {
                     let (angle, side) = m.touches(*joint, thing);
@@ -320,17 +397,23 @@ fn solid(form: &Form, at: nihilo_ir::solid::Pose) -> Option<(Shape, Pose)> {
     Some((shape, Pose::from(at).carry(Pose::NONE.moved(middle))))
 }
 
+fn solids(name: &str, shapes: &[nihilo_ir::machine::Shape], colour: Option<&String>) -> Vec<Solid> {
+    let shapes = shapes.iter().filter_map(|s| solid(&s.form, s.at));
+    shapes
+        .enumerate()
+        .map(|(i, (shape, pose))| Solid { name: format!("{name}/{i}"), pose, shape, hard: true, colour: colour.cloned() })
+        .collect()
+}
+
 fn link(m: &Machine, id: LinkId, places: &[usize], rotor: &impl Fn(&Drive) -> Option<f64>, said: &mut Diags) -> Link {
     let l = &m.links[id];
-    let shapes = l.shapes.iter().filter_map(|s| solid(&s.form, s.at));
-    let solids = shapes.enumerate().map(|(i, (shape, pose))| Solid { name: format!("{}/{i}", l.name), pose, shape, hard: true });
     let mut out = Link {
         name: l.name.clone(),
         parent: None,
         pose: Pose::NONE,
         joint: Joint::Fixed,
         mass: m.mass(id).into(),
-        solids: solids.collect(),
+        solids: solids(&l.name, &l.shapes, None),
     };
     let Some(j) = m.holds(id).map(|j| &m.joints[j]) else { return out };
     out.parent = Some(places[j.parent]);

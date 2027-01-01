@@ -14,7 +14,7 @@ NAMES = {"vin": ("VIN", "IN", "VCC", "PVIN", "VBAT"), "sw": ("SW", "LX", "VSW"),
          "mode": ("MODE", "PS", "PS_SYNC", "SYNC", "MODE_SYNC", "PFM_PWM", "SKIP"), "l1": ("L1", "LX1", "SW1"), "l2": ("L2", "LX2", "SW2"),
          "ss": ("SS",), "rt": ("FREQ", "FSW", "FREQ_SYNC", "RT"), "bound": ("ILIM", "ILIMIT"), "boot": ("BOOT", "BST", "CB"), "inner": ("VCC",)}
 # An enable by another name, high for on in all of them.
-ENABLES = ("EN_UV", "ON_nOFF", "nSHDN", "SHDN_N", "CTRL")
+ENABLES = ("EN_UV", "UVLO", "ON_nOFF", "nSHDN", "SHDN_N", "CTRL")
 # What the maker's example is taken for where the table does not say, the usual ones first.
 AIMS = (5.0, 3.3, 12.0, 24.0)
 

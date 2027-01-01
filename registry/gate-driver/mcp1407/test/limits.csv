@@ -1,0 +1,11 @@
+# Microchip, DS20002019C, revision C, April 2016
+part,what,pin,low,high,page
+Mcp1407,absolute,VDD,,20V,4
+Mcp1407,operating,VDD,4.5V,18.0V,5
+Mcp1407,absolute,INP,-5V,,4
+Mcp1407,over-supply,INP,,0.3V,4
+Mcp1407,watts,,,,-
+Mcp1407,theta-ja,,,96.3C/W,6
+Mcp1407,junction,,,150C,6
+Mcp1407,ambient,,-40C,125C,6
+Mcp1407,esd-hbm,,,2kV,4

@@ -48,6 +48,8 @@ const TOPICS: &[Topic] = &[
         text: concat!(
             include_str!("../../nihilo-native/fw/hal.h"),
             "\n",
+            include_str!("../../nihilo-native/fw/hal_text.h"),
+            "\n",
             include_str!("../../nihilo-native/fw/hal_spi.h"),
             "\n",
             include_str!("../../nihilo-native/fw/hal_i2s.h"),
@@ -148,7 +150,7 @@ const TOPICS: &[Topic] = &[
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Explain {
-    /// A code (C013), the beginning of codes (C), a package or the last word of it (sensor/sht40, sht40), a part (Sht40), a word of the language or a function (expect, hal_pwm, button_held), a command (deploy), a directory of packages (world), a header firmware includes (board.h as this project generates it, hal_mcu.h or mcu/esp32c3/hal_mcu.h, button.h), or a topic (workflow, language, packages, hal, model, circuit, step, fab, physics, diagnostics, status, limits, estimates, truth); nothing lists what there is
+    /// A code (C013), the beginning of codes (C), a package or the last word of it (sensor/sht40, sht40), a part (Sht40), a word of the language or a function (expect, hal_pwm, button_held), a command (deploy), a directory of packages (world), a header firmware includes (board.h as this project generates it, hal_mcu.h or mcu/esp32c3/hal_mcu.h, hal_text.h, button.h) or a model (nh_net.h), or a topic (workflow, language, packages, hal, model, circuit, step, fab, physics, diagnostics, status, limits, estimates, truth); nothing lists what there is
     #[serde(default)]
     what: Option<String>,
 }
@@ -187,7 +189,7 @@ impl Explain {
             };
         }
         let text = TOPICS.iter().find(|t| t.is(what)).map(Topic::read).or_else(|| code(&what.to_uppercase()).map(readable));
-        if let Some(text) = text.or_else(|| codes(&what.to_uppercase())).or_else(|| header(&project, what)) {
+        if let Some(text) = text.or_else(|| codes(&what.to_uppercase())).or_else(|| own_header(what)).or_else(|| header(&project, what)) {
             return Ok(Outcome { result: json!({ "text": text }), text, ..Outcome::default() });
         }
         // With a slash it is the name of a package.
@@ -457,6 +459,12 @@ fn header(project: &Project, what: &str) -> Option<String> {
     (!texts.is_empty()).then(|| head + &texts.join("\n"))
 }
 
+/// One of Nihilo itself: what firmware finds beside `hal.h`, or a model beside `nh_model.h`.
+fn own_header(what: &str) -> Option<String> {
+    let mut all = nihilo_native::firmware::HAL_HEADERS.iter().chain(nihilo_native::HEADERS);
+    all.find(|(name, _)| *name == what && name.ends_with(".h")).map(|(_, text)| readable(text))
+}
+
 /// The packages of those that the device of this project has.
 fn controllers(project: &Project) -> Vec<String> {
     let design = check::checked(project).0.design;
@@ -651,6 +659,37 @@ mod tests {
         assert!(last.contains("`nihilo explain limits`") && last.contains("`nihilo explain estimates`"), "{last}");
         assert!(page("limits").contains("\n## What the simulation leaves out\n"));
         assert!(page("estimates").contains("\n## Numbers nobody has published\n"));
+    }
+
+    /// A program in C can ask for the same number as a source.
+    #[test]
+    fn one_number_for_all_that_people_write_against() {
+        let said = format!("#define NIHILO_API {} ", nihilo_lang::API);
+        for name in ["hal", "model"] {
+            let page = TOPICS.iter().find(|t| t.is(name)).expect("a topic").read();
+            assert_eq!(page.matches("NIHILO_API").count(), 1, "{name}");
+            assert!(page.contains(&said), "{name}");
+        }
+    }
+
+    /// A header that another one names can be read as well.
+    #[test]
+    fn headers_lead_to_headers() {
+        let project = Project::detached();
+        let mut seen = 0;
+        for topic in ["hal", "model"] {
+            let text = TOPICS.iter().find(|t| t.is(topic)).expect("a topic").read();
+            for name in text.split(|c: char| !c.is_ascii_alphanumeric() && c != '_' && c != '.').filter(|w| w.ends_with(".h")) {
+                if [BOARD, "string.h", "stdbool.h", "stddef.h", "stdint.h"].contains(&name) {
+                    continue;
+                }
+                let found = TOPICS.iter().any(|t| t.is(name)) || own_header(name).is_some() || header(&project, name).is_some();
+                assert!(found, "{topic} names {name}");
+                seen += 1;
+            }
+        }
+        assert!(seen > 10, "{seen}");
+        assert!(own_header("nh_net.h").is_some() && own_header("hal_text.h").is_some());
     }
 
     /// Path and text of the files below a directory of the repository that are

@@ -44,9 +44,7 @@ part Xl150950 {
     source {
         maker "XLSEMI"; mpn "XL1509-5.0E1"; lcsc "C61063"
         cpl 270deg
-        price 0.2483USD from 5; price 0.1924USD from 50; price 0.1651USD from 150
-        price 0.1407USD from 500; price 0.1225USD from 2500; price 0.1185USD from 4000
-        as-of "2026-12-24"; datasheet "https://www.xlsemi.com/datasheet/XL1509-EN.pdf"
+        datasheet "https://www.xlsemi.com/datasheet/XL1509-EN.pdf"
     }
     // Eight leads 1.27 mm apart, 5.8 to 6.2 mm from tip to tip; IPC-7351, nominal.
     footprint "SOIC-8" {
@@ -87,9 +85,7 @@ part Xl1509Adj {
     source {
         maker "XLSEMI"; mpn "XL1509-ADJE1"; lcsc "C74192"
         cpl 270deg
-        price 0.268USD from 5; price 0.2127USD from 50; price 0.1856USD from 150
-        price 0.1615USD from 500; price 0.1247USD from 2500; price 0.1208USD from 4000
-        as-of "2026-12-24"; datasheet "https://www.xlsemi.com/datasheet/XL1509-EN.pdf"
+        datasheet "https://www.xlsemi.com/datasheet/XL1509-EN.pdf"
     }
     // Eight leads 1.27 mm apart, 5.8 to 6.2 mm from tip to tip; IPC-7351, nominal.
     footprint "SOIC-8" {

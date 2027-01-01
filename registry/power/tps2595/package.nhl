@@ -72,9 +72,7 @@ part Tps259531dsgr {
     source {
         maker "Texas Instruments"; mpn "TPS259531DSGR"; lcsc "C2155674"
         cpl 270deg guessed
-        price 0.8786USD; price 0.7163USD from 10; price 0.636USD from 30
-        price 0.5573USD from 100; price 0.5098USD from 500; price 0.4836USD from 1000
-        as-of "2026-11-09"; datasheet "https://www.ti.com/lit/ds/symlink/tps2595.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps2595.pdf"
     }
     footprint "WSON-8" {
         dual 8 pitch 0.5mm span 1.9mm pad 0.5mm x 0.25mm rect
@@ -150,9 +148,7 @@ part Tps259541dsgr {
     source {
         maker "Texas Instruments"; mpn "TPS259541DSGR"; lcsc "C2155673"
         cpl 270deg guessed
-        price 0.589USD; price 0.5336USD from 50; price 0.5098USD from 150
-        price 0.4801USD from 500; price 0.4669USD from 3000; price 0.459USD from 6000
-        as-of "2026-11-09"; datasheet "https://www.ti.com/lit/ds/symlink/tps2595.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps2595.pdf"
     }
     footprint "WSON-8" {
         dual 8 pitch 0.5mm span 1.9mm pad 0.5mm x 0.25mm rect
@@ -227,9 +223,7 @@ part Tps259571dsgr {
     source {
         maker "Texas Instruments"; mpn "TPS259571DSGR"; lcsc "C471038"
         cpl 270deg guessed
-        price 0.6557USD; price 0.5557USD from 10; price 0.4836USD from 30
-        price 0.4246USD from 100; price 0.4065USD from 500; price 0.3951USD from 1000
-        as-of "2026-10-18"; datasheet "https://www.ti.com/lit/ds/symlink/tps2595.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps2595.pdf"
     }
     footprint "WSON-8" {
         dual 8 pitch 0.5mm span 1.9mm pad 0.5mm x 0.25mm rect

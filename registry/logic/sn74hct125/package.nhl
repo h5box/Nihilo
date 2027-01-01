@@ -44,9 +44,7 @@ part Sn74hct125 {
     source {
         maker "Texas Instruments"; mpn "SN74HCT125DR"; lcsc "C352957"
         cpl 270deg guessed
-        price 0.3723USD; price 0.2949USD from 50; price 0.2618USD from 150
-        price 0.2203USD from 500; price 0.202USD from 2500; price 0.191USD from 5000
-        as-of "2026-10-17"; datasheet "https://www.ti.com/lit/ds/symlink/sn74hct125.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/sn74hct125.pdf"
     }
     footprint "SOIC-14" {
         dual 14 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect

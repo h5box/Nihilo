@@ -65,9 +65,7 @@ part Lm5146 {
     source {
         maker "Texas Instruments"; mpn "LM5146RGYR"; lcsc "C3188679"
         cpl 90deg
-        price 5.6282USD; price 5.0034USD from 10; price 4.6028USD from 30
-        price 4.2171USD from 100
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/lm5146.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/lm5146.pdf"
     }
     // The maker's land pattern, RGY0020B.
     footprint "VQFN-20-3.5x4.5" {

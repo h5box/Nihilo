@@ -30,9 +30,7 @@ part Ao4614b {
     source {
         maker "AOS"; mpn "AO4614B"; lcsc "C500397"
         cpl 270deg guessed
-        price 0.3203USD; price 0.2543USD from 50; price 0.2259USD from 150
-        price 0.1905USD from 500; price 0.1734USD from 3000; price 0.164USD from 6000
-        as-of "2026-10-18"; datasheet "https://www.aosmd.com/res/datasheets/AO4614B.pdf"
+        datasheet "https://www.aosmd.com/res/datasheets/AO4614B.pdf"
     }
     footprint "SOIC-8" {
         dual 8 pitch 1.27mm span 5.74mm pad 2.2mm x 0.8mm rect

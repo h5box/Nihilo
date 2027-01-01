@@ -1,0 +1,9 @@
+part,pad,name,kind
+Tja1462,1,TXD,input
+Tja1462,2,GND,ground
+Tja1462,3,VCC,power-in
+Tja1462,4,RXD,output
+Tja1462,5,VIO,power-in
+Tja1462,6,CANL,analog
+Tja1462,7,CANH,analog
+Tja1462,8,STB,input

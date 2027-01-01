@@ -457,7 +457,7 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
             part: new_id[r.part],
             label: r.label.clone(),
             interface: r.interface,
-            pins: f.roles.iter().cloned().zip(pins.iter().copied()).collect(),
+            pins: f.roles.iter().zip(pins).filter_map(|(role, pin)| Some((role.clone(), (*pin)?))).collect(),
             peripheral: m.peripheral.clone(),
             channel: m.channel,
             remap: m.remap.clone(),

@@ -10,7 +10,7 @@ mod talk;
 pub(crate) mod wire;
 
 use crate::board;
-use crate::body::{Motion, Moves};
+use crate::body::{Motion, Moves, Recorded};
 use crate::build::Image;
 use crate::number::{Numbers, all_values};
 use crate::quiet::{Probe, listen};
@@ -183,7 +183,11 @@ const LONGEST: f64 = 4e6;
 const FASTEST: f64 = 1e10;
 /// As many devices as a scenario may have.
 const NODES: usize = 64;
-const PROTOCOL: u32 = 18;
+const PROTOCOL: u32 = 20;
+/// The sum of all lines on both sides that write and read a message, see `tests`. It stands here so that a merge of two changes of the format
+/// is a conflict: once each of them had made the same next number, and nobody was told.
+#[cfg(test)]
+const FORMAT: &str = "afec10f084aee088";
 /// Until a scenario says something else.
 const AMBIENT: f64 = 25.0;
 
@@ -769,6 +773,32 @@ impl Session {
         Ok((0..self.known.nodes).map(|n| joules[n * parts.len()..][..parts.len()].to_vec()).collect())
     }
 
+    /// Runs to each of these moments, in their order, and tells at each what [`Session::heat`] tells there.
+    pub fn glow(&mut self, parts: &[PartId], moments: &[f64]) -> Result<Vec<Vec<Vec<f64>>>, Diag> {
+        let mut w = Writer::default();
+        w.u32(parts.len());
+        for &part in parts {
+            w.u32(self.known.part(part)?);
+        }
+        let mut until = self.now;
+        for &at in moments {
+            until = self.moment(at)?.max(until);
+            w.u64(until);
+        }
+        let start = Instant::now();
+        let answer = self.talk.ask(Request::Glow, &w.0);
+        self.spent += start.elapsed();
+        let answer = answer?;
+        let (each, nodes) = (parts.len(), self.known.nodes);
+        if answer.now != until || answer.body.len() != 8 * each * nodes * moments.len() {
+            return Err(self.talk.distrust());
+        }
+        self.now = until;
+        let joules: Vec<f64> = answer.body.as_chunks().0.iter().map(|b| f64::from_ne_bytes(*b)).collect();
+        let node = |at: usize, n: usize| joules[(at * nodes + n) * each..][..each].to_vec();
+        Ok((0..moments.len()).map(|at| (0..nodes).map(|n| node(at, n)).collect()).collect())
+    }
+
     /// Everything that happened since the scenario began, if [`Tweaks::witness`] was
     /// set; by device.
     #[doc(hidden)]
@@ -803,11 +833,11 @@ impl Session {
 
     /// How bodies moved since the scenario began, or since they were asked with `forget`. `links`: how many there are;
     /// `loose`: nothing holds the first.
-    pub(crate) fn motion(&mut self, links: usize, loose: bool, forget: bool) -> Result<Motion, Diag> {
+    pub(crate) fn motion(&mut self, what: Recorded, forget: bool) -> Result<Motion, Diag> {
         let mut w = Writer::default();
         w.u8(forget as u8);
         let answer = self.ask(Request::Motion, &w)?;
-        Motion::read(&mut Reader(&answer), links, loose).ok_or_else(|| self.talk.distrust())
+        Motion::read(&mut Reader(&answer), what).ok_or_else(|| self.talk.distrust())
     }
 
     /// Parts at which a person or a program outside can type and read: the far ends of serial
@@ -899,4 +929,57 @@ pub(crate) fn request_of(d: &Design, action: &Action) -> Result<Vec<u8>, Diag> {
 /// The request that begins this scenario.
 pub(crate) fn beginning_of(d: &Design, sc: &Scenario, o: &RunOptions) -> Result<Vec<u8>, Diag> {
     Ok(taking_all(d).scenario(sc, o, 0, &Moves::default())?.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{FORMAT, PROTOCOL};
+    use sha2::{Digest, Sha256};
+
+    /// From the line that begins so to the one that closes it.
+    fn block<'a>(source: &'a str, begins: &str) -> Vec<&'a str> {
+        let mut lines = source.lines().skip_while(|l| !l.starts_with(begins)).peekable();
+        assert!(lines.peek().is_some(), "there is no `{begins}` any more: say here where it went");
+        lines.take_while(|l| !l.starts_with('}')).collect()
+    }
+
+    /// Each line with one of these in it.
+    fn with<'a>(source: &'a str, marks: &[&str]) -> Vec<&'a str> {
+        source.lines().filter(|l| marks.iter().any(|m| l.contains(m))).collect()
+    }
+
+    #[test]
+    fn who_changes_what_is_said_counts_the_protocol_on() {
+        const OURS: [&str; 9] = [".u8(", ".u16(", ".u32(", ".u64(", ".f64(", ".index(", ".text(", ".take(", "extend("];
+        let serve = include_str!("../rt/serve.c");
+        let circuit = include_str!("../rt/nh_circuit.h");
+        let (core, bodies) = (include_str!("../rt/core.h"), include_str!("../rt/body.c"));
+        let all = [
+            with(serve, &["put(", "put_", "get(", "get_", "enum { DONE"]),
+            block(serve, "enum {"),
+            block(circuit, "typedef struct nh_net_stats"),
+            block(circuit, "typedef struct nh_pin_stats"),
+            block(circuit, "typedef struct nh_part_stats"),
+            block(circuit, "typedef struct nh_supply_stats"),
+            block(core, "typedef struct nh_shot"),
+            with(bodies, &["nh_add(", "seen["]),
+            block(include_str!("session/link.rs"), "pub enum Request"),
+            with(include_str!("session.rs"), &OURS),
+            with(include_str!("session/link.rs"), &OURS),
+            with(include_str!("session/report.rs"), &OURS),
+            with(include_str!("session/snapshot.rs"), &OURS),
+            with(include_str!("session/story.rs"), &OURS),
+            with(include_str!("body.rs"), &OURS),
+        ];
+        // How a formatter breaks a line, and what is said about it, is no change.
+        let words = |l: &str| l.split("//").next().unwrap_or("").split("/*").next().unwrap_or("").split_whitespace().collect::<String>();
+        let text: Vec<String> = all.iter().flatten().map(|l| words(l)).collect();
+        assert!(text.len() > 300, "{} lines", text.len());
+        let sum: String = Sha256::digest(text.join("\n")).iter().take(8).map(|b| format!("{b:02x}")).collect();
+        assert!(
+            sum == FORMAT,
+            "a line has changed that writes or reads a message of the simulator. If a message is another one now, raise PROTOCOL from {PROTOCOL}, here \
+             and in rt/serve.c, above what every other branch has. In any case write FORMAT = \"{sum}\""
+        );
+    }
 }

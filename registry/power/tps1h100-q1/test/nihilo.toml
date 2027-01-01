@@ -1,0 +1,4 @@
+[device]
+name = "tps1h100-q1-test"
+version = "0.1.0"
+hardware = "main.nhl"

@@ -23,9 +23,7 @@ part N0453 {
     source {
         maker "Littelfuse"; mpn "0453010.MR"; lcsc "C178995"
         cpl 0deg guessed
-        price 0.2492USD; price 0.1931USD from 50; price 0.1691USD from 150
-        price 0.1392USD from 1000; price 0.1259USD from 2000; price 0.1179USD from 5000
-        as-of "2026-10-16"; datasheet "https://www.gocarelectronic.es/pdf/0451750MRLLF.pdf"
+        datasheet "https://www.gocarelectronic.es/pdf/0451750MRLLF.pdf"
     }
     footprint "NANO2" {
         dual 2 pitch 1mm span 4.9mm pad 1.96mm x 3.15mm rect

@@ -58,9 +58,7 @@ part Tps61070 {
     source {
         maker "Texas Instruments"; mpn "TPS61070DDCR"; lcsc "C9841"
         cpl 180deg guessed
-        price 0.7491USD; price 0.6164USD from 10; price 0.5491USD from 30
-        price 0.4819USD from 100; price 0.4246USD from 500; price 0.4049USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/tps61070.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps61070.pdf"
     }
     footprint "TSOT-23-6" {
         dual 6 pitch 0.95mm span 2.7mm pad 1.1mm x 0.6mm rect

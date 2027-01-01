@@ -1,15 +1,20 @@
 # Written by nihilo. Commit it; do not edit it.
 
+format = 1
+
 [packages."case/parts"]
 version = "1.0.0"
 sha256 = "412d36e8a77c9707dcfd64c3c96b3146b477b76f3df3eed94a778db12dbbd48e"
+from = "project"
 
 [packages."connector/header"]
 version = "1.0.0"
-sha256 = "a5a86d35c319af96b6d3c938dfeff9e9a8a01e2b1152112ef95920ae08609e70"
+sha256 = "1d651cba56b454ecc37062987e9612c16738ed39560d64ff4bbc0c421a246217"
+from = "nihilo 0.1.0"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+sha256 = "3290e2973ea2ce4498f32bc37b2c7284b2066062752f6b6a7ba94ea02715f788"
+from = "nihilo 0.1.0"
 
 [pins]

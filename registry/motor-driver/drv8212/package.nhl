@@ -60,9 +60,7 @@ part Drv8212 {
     source {
         maker "Texas Instruments"; mpn "DRV8212DSGR"; lcsc "C2843766"
         cpl 270deg guessed
-        price 3.7339USD; price 3.216USD from 10; price 2.9078USD from 30
-        price 2.5964USD from 100; price 2.4521USD from 500; price 2.3882USD from 1000
-        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/drv8212.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/drv8212.pdf"
     }
     footprint "WSON-8" {
         dual 8 pitch 0.5mm span 1.9mm pad 0.5mm x 0.25mm rect

@@ -15,9 +15,7 @@ part BPhB2bPhKSLfSn {
     source {
         maker "JST"; mpn "B2B-PH-K-S(LF)(SN)"; lcsc "C131337"
         by-hand
-        price 0.0356USD; price 0.0282USD from 200; price 0.0248USD from 1000
-        price 0.0223USD from 2000; price 0.0214USD from 10000; price 0.0207USD from 20000
-        as-of "2026-10-16"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/6324c8615b21464c92f0a46fe6f6545c.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/6324c8615b21464c92f0a46fe6f6545c.pdf"
     }
     // Copper around the holes is an estimate: the document draws none.
     footprint "top-2" {
@@ -43,9 +41,7 @@ part BPhB3bPhKSLfSn {
     source {
         maker "JST"; mpn "B3B-PH-K-S(LF)(SN)"; lcsc "C131339"
         by-hand
-        price 0.0453USD; price 0.0369USD from 100; price 0.0328USD from 300
-        price 0.0297USD from 1000; price 0.0273USD from 5000; price 0.0259USD from 10000
-        as-of "2026-10-16"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/6324c8615b21464c92f0a46fe6f6545c.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/6324c8615b21464c92f0a46fe6f6545c.pdf"
     }
     // Copper around the holes is an estimate: the document draws none.
     footprint "top-3" {
@@ -73,9 +69,7 @@ part BPhB4bPhKSLfSn {
     source {
         maker "JST"; mpn "B4B-PH-K-S(LF)(SN)"; lcsc "C131334"
         by-hand
-        price 0.0456USD; price 0.0376USD from 100; price 0.0333USD from 300
-        price 0.0299USD from 1000; price 0.0287USD from 5000; price 0.0279USD from 10000
-        as-of "2026-10-16"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/6324c8615b21464c92f0a46fe6f6545c.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/6324c8615b21464c92f0a46fe6f6545c.pdf"
     }
     // Copper around the holes is an estimate: the document draws none.
     footprint "top-4" {

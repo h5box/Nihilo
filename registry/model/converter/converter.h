@@ -19,8 +19,8 @@
 
 /* A model whose part tells with an open drain that the output is good defines CONVERTER_GOOD as the
  * number of that pin before it reads this file, and one whose feedback is not called FB that of it as
- * CONVERTER_FB. CONVERTER_EN is the pin that switches it on, if that is not EN, and CONVERTER_EN_LEVEL is false
- * where a low level does.
+ * CONVERTER_FB. CONVERTER_ALWAYS is for a part without a pin that switches it. CONVERTER_EN is the pin that switches it
+ * on, if that is not EN, and CONVERTER_EN_LEVEL is false where a low level does.
  *
  * CONVERTER_DIODE is for a part that has no low side: the coil empties itself through a diode on the
  * board. An average knows nothing of that diode, so the low side of the bridge stands for its ohms, and it
@@ -860,16 +860,28 @@ static inline void converter_wake(nh_part *p, const converter_numbers *k, conver
         converter_later(p, s, s->since + (nh_time)(k->rest * (double)NH_S));
 }
 
+static inline bool converter_asked(nh_part *p) {
+#ifdef CONVERTER_ALWAYS
+    (void)p;
+    return true;
+#else
+    return nh_level(p, CONVERTER_EN) == CONVERTER_EN_LEVEL;
+#endif
+}
+
 static inline void converter_power(nh_part *p, const converter_numbers *k, converter_state *s, bool on) {
     if (!on)
         return;
     s->drawn = -1;
     converter_stop(p, k, s);
-    if (nh_level(p, CONVERTER_EN) == CONVERTER_EN_LEVEL)
+    if (converter_asked(p))
         converter_begin(p, k, s);
 }
 
 static inline void converter_edge(nh_part *p, const converter_numbers *k, converter_state *s, int pin, bool high) {
+#ifdef CONVERTER_ALWAYS
+    (void)p, (void)k, (void)s, (void)pin, (void)high;
+#else
     bool on = high == CONVERTER_EN_LEVEL;
     if (pin != CONVERTER_EN || on == (s->phase != CONVERTER_OFF))
         return;
@@ -877,6 +889,7 @@ static inline void converter_edge(nh_part *p, const converter_numbers *k, conver
         converter_begin(p, k, s);
     else
         converter_stop(p, k, s);
+#endif
 }
 
 #ifdef CONVERTER_SHARES
@@ -886,7 +899,7 @@ static inline void converter_edge(nh_part *p, const converter_numbers *k, conver
 /* Begins and ends with the supply, of which it needs `volts`, and with CONVERTER_EN. True if converter_wake() is due.
  */
 static inline bool converter_due(nh_part *p, const converter_numbers *k, converter_state *s, double volts) {
-    bool asked = nh_level(p, CONVERTER_EN) == CONVERTER_EN_LEVEL, runs = asked && nh_volts(p, PIN_VIN) > volts;
+    bool asked = converter_asked(p), runs = asked && nh_volts(p, PIN_VIN) > volts;
     if (runs && s->phase == CONVERTER_OFF) {
         converter_begin(p, k, s);
     } else if (!runs) {

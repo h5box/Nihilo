@@ -76,12 +76,11 @@ part EspAtC3Mini1 {
         // same pins, pads and limits with revision 0.4: the same hardware, but functions in the ROM have other addresses
         // (compatibility advisory AR2024-009). ESP-AT is made for both (its user guide, "Released Firmware"), and the model
         // knows no difference; nobody has compared it with either.
-        // JLCPCB has it for its standard assembly only. The prices are those of DigiKey, for LCSC tells none to a program.
+        // JLCPCB has it for its standard assembly only.
         maker "Espressif Systems"; mpn "ESP32-C3-MINI-1-N4X"; lcsc "C50390200"
         cpl 0deg
-        price 3.26USD; price 1.98USD from 4550
         look-for "the antenna has to look over the edge of the board; the firmware ESP-AT for the ESP32-C3-MINI-1 has to be written into it before it can do anything"
-        as-of "2026-12-25"; datasheet "https://www.espressif.com/sites/default/files/documentation/esp32-c3-mini-1_datasheet_en.pdf"
+        datasheet "https://www.espressif.com/sites/default/files/documentation/esp32-c3-mini-1_datasheet_en.pdf"
     }
     // Datasheet figure 11-3; the middle is that of the pads. The antenna hangs over the edge.
     footprint "ESP32-C3-MINI-1" {

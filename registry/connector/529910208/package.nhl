@@ -32,9 +32,7 @@ part N529910208 {
     source {
         maker "Molex"; mpn "529910208"; lcsc "C114131"
         cpl 0deg guessed
-        price 0.7655USD; price 0.6327USD from 10; price 0.5655USD from 30
-        price 0.4983USD from 100; price 0.459USD from 500; price 0.4393USD from 1000
-        as-of "2026-10-15"; datasheet "https://img.quarktwin.com/product/pdf/1aef76ca1ab221acb6f707bc792c42aa.pdf"
+        datasheet "https://img.quarktwin.com/product/pdf/1aef76ca1ab221acb6f707bc792c42aa.pdf"
     }
     footprint "B2B-20-52991" {
         pad 1 rect 1.8mm x 0.25mm at -2mm 2.25mm

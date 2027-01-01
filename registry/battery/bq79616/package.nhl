@@ -130,8 +130,7 @@ part Bq79616 {
     source {
         maker "Texas Instruments"; mpn "BQ79616PAPRQ1"; lcsc "C3682338"
         cpl 270deg
-        price 9.0713USD; price 7.8024USD from 10; price 7.0281USD from 30; price 6.3812USD from 100
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/bq79616-q1.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/bq79616-q1.pdf"
     }
     // The maker's land pattern PAP0064F: 0.5 mm apart, rows 11.4 mm, the thermal pad 6.5 mm.
     footprint "HTQFP-64" {

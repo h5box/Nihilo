@@ -31,9 +31,7 @@ part Ucc27517aQ1 {
     source {
         maker "Texas Instruments"; mpn "UCC27517AQDBVRQ1"; lcsc "C524784"
         cpl 180deg guessed
-        price 1.5408USD; price 1.2605USD from 10; price 1.1064USD from 30
-        price 0.9327USD from 100; price 0.8557USD from 500; price 0.8196USD from 1000
-        as-of "2026-10-19"; datasheet "https://www.ti.com/lit/ds/symlink/ucc27517a-q1.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/ucc27517a-q1.pdf"
     }
     footprint "SOT-23-5" {
         sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect

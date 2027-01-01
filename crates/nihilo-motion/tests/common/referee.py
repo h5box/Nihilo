@@ -61,6 +61,28 @@ def answer(m, d, q):
         full = np.zeros((m.nv, m.nv))
         mujoco.mj_fullM(m, d, full)
         return np.diag(full).tolist()
+    if what == "touching path":
+        # Everything of the file, contacts as well, by friction as hard as it goes. What is asked: each body, and how hard the geoms press.
+        m.opt.timestep = q["step"]
+        m.opt.cone, m.opt.impratio = mujoco.mjtCone.mjCONE_ELLIPTIC, 100
+        m.opt.iterations, m.opt.tolerance, m.opt.solver = 200, 1e-12, mujoco.mjtSolver.mjSOL_NEWTON
+        m.geom_solref[:] = [2 * q["step"], 1]
+        out = []
+        for act in q["acts"]:
+            if "ctrl" in act:
+                d.ctrl[:] = act["ctrl"]
+            for body in range(1, m.nbody):
+                d.xfrc_applied[body] = act.get("push", {}).get(m.body(body).name, [0] * 6)
+            for _ in range(act["steps"]):
+                mujoco.mj_step(m, d)
+            press = {}
+            for i, c in enumerate(d.contact):
+                force = np.zeros(6)
+                mujoco.mj_contactForce(m, d, i, force)
+                pair = "-".join(sorted(m.body(m.geom_bodyid[g]).name for g in c.geom))
+                press[pair] = press.get(pair, 0) + force[0]
+            out.append({"at": d.xpos[1:].tolist(), "turn": d.xquat[1:].tolist(), "press": press})
+        return out
     if what == "path":
         m.opt.timestep = q["step"]
         m.opt.disableflags |= mujoco.mjtDisableBit.mjDSBL_CONTACT

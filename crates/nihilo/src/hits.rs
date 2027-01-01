@@ -3,7 +3,7 @@
 
 use crate::made_by::RANGES;
 use nihilo_ir::assembly::{AssemblySpec, Step};
-use nihilo_ir::machine::{JointKind, Machine, MachineScenario, Seen};
+use nihilo_ir::machine::{JointKind, Machine, MachineScenario, Object};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::solid::{Form, Pose, SolidSpec};
 use nihilo_ir::{Diag, Diags, Unit, format_si};
@@ -29,6 +29,8 @@ const DRAWN_DEG: f64 = 1.0;
 const DRAWN_MM: f64 = 1.0;
 /// So much farther from the axis than at rest two shapes may lie in each other: what a designer leaves for the print.
 const SOCKET_MM: f64 = 1.0;
+/// 1 - cos 22.5 degrees: so much of its radius a cylinder that lies on eight corners stands in what it lies on.
+const OCTAGON: f64 = 0.0762;
 /// Of a list so many are named.
 const NAMED: usize = 4;
 
@@ -41,6 +43,8 @@ struct Thing {
     still: Option<usize>,
     /// The block of the bodies that it is, which pads touch.
     block: Option<usize>,
+    /// mm by which it may stand in something flat: of a cylinder that lies, and touches only with the corners of an octagon.
+    flat_mm: f64,
     /// Of the solid, or none if the link is one simple shape.
     name: String,
     /// Its shape is from a file.
@@ -62,12 +66,14 @@ pub struct Hits<'a> {
     /// Shapes from files that stand in each other at rest: two with none of a third between them, as a thigh in its hip, and others.
     nested: Vec<(usize, usize)>,
     crossed: Vec<(usize, usize)>,
-    /// What moves against the scene, and what of it: each a pair as above.
+    /// What moves against the scene, and what of it, still or loose: each a pair as above.
     around: Vec<(usize, usize)>,
     /// What stands in each other at rest or as good as, and links without a shape: not compared.
     skipped: Vec<String>,
     /// What cannot be judged at all.
     pub notes: Diags,
+    /// Loose things that begin within something.
+    in_each_other: Diags,
 }
 
 /// Two links that hit each other.
@@ -105,7 +111,7 @@ struct Block {
 /// What [`Hits::ranges`] says about a machine, and what it did not look at, from an earlier run if nothing has changed that
 /// it reads.
 pub fn ranges(m: &Machine, bodies: Option<&Bodies>) -> (Diags, String) {
-    if m.joints.iter().all(|j| j.kind == JointKind::Fixed) {
+    if m.joints.iter().all(|j| j.kind == JointKind::Fixed) && m.loose_things().is_empty() {
         return Default::default();
     }
     let look = || {
@@ -242,7 +248,7 @@ impl<'a> Hits<'a> {
             let before = things.len();
             let mut put = |name: String, mesh: Mesh| {
                 let (hard, skin) = (Hard::new(mesh), given.contains(name.as_str()));
-                things.extend(hard.bounds().map(|ends| Thing { link, still: None, block: None, name, skin, hard, ends }));
+                things.extend(hard.bounds().map(|ends| Thing { link, still: None, block: None, flat_mm: 0.0, name, skin, hard, ends }));
             };
             if let Some(body) = &l.body {
                 for (name, at) in within(body) {
@@ -268,8 +274,18 @@ impl<'a> Hits<'a> {
                 let Some((what, mesh)) = simple(form) else { continue };
                 let name = if s.forms.len() > 1 { format!("{what} {}", i + 1) } else { String::new() };
                 let hard = Hard::new(mesh.placed(at));
-                let block = if matches!(form, Form::Box { .. }) { blocks.next() } else { None };
-                things.extend(hard.bounds().map(|ends| Thing { link: world, still: Some(still), block, name, skin: false, hard, ends }));
+                let (still, block) = (Some(still), blocks.next());
+                things.extend(hard.bounds().map(|ends| Thing { link: world, still, block, flat_mm: 0.0, name, skin: false, hard, ends }));
+            }
+        }
+        let mut blocks = moving.blocks.iter().enumerate().filter(|(_, o)| matches!(o, Object::Loose(_))).map(|(i, _)| i);
+        for (l, &link) in m.loose_things().iter().zip(&moving.things) {
+            for (i, s) in l.shapes.iter().enumerate() {
+                let Some((what, mesh)) = simple(&s.form) else { continue };
+                let name = if l.shapes.len() > 1 { format!("{what} {}", i + 1) } else { String::new() };
+                let flat_mm = if let Form::Cylinder { radius, .. } = s.form { OCTAGON * radius } else { 0.0 };
+                let (hard, block) = (Hard::new(mesh.placed(&s.at)), blocks.next());
+                things.extend(hard.bounds().map(|ends| Thing { link, still: None, block, flat_mm, name, skin: false, hard, ends }));
             }
         }
         let mut notes = Diags::default();
@@ -289,6 +305,7 @@ impl<'a> Hits<'a> {
             around: Vec::new(),
             skipped: Vec::new(),
             notes,
+            in_each_other: Diags::default(),
         };
         let [apart, joined] = out.apart();
         let of = |among: &BTreeSet<(usize, usize)>| {
@@ -307,7 +324,15 @@ impl<'a> Hits<'a> {
         let rest = out.places(&moving.bodies.at_start());
         let mut within: BTreeSet<(usize, usize)> = out.meetings(&out.pairs, &rest).into_iter().map(|(pair, _)| pair).collect();
         out.pairs.retain(|p| !within.contains(p));
-        let around: BTreeSet<(usize, usize)> = out.meetings(&out.around, &rest).into_iter().map(|(pair, _)| pair).collect();
+        let loose = |p: &(usize, usize)| out.is_loose(&out.things[p.0]) || out.is_loose(&out.things[p.1]);
+        let (of_loose, of_still): (Vec<_>, Vec<_>) = out.around.iter().copied().partition(loose);
+        let thrown: BTreeSet<(usize, usize)> = of_loose.into_iter().filter(|p| out.begins_within(*p, &rest)).collect();
+        let around: BTreeSet<(usize, usize)> = out.meetings(&of_still, &rest).into_iter().map(|(pair, _)| pair).collect();
+        for pair in &thrown {
+            let text = format!("{} stand in each other at the beginning: they would be thrown apart", out.named(*pair));
+            let help = "`loose at` is the origin of a thing, on which a `cylinder` or a `box` stands: on a table of 20 mm `at 300mm 0mm 190mm` that is 210 mm";
+            out.in_each_other.push(Diag::error("J047", text).about(out.whose(pair.0)).about(out.whose(pair.1)).help(help));
+        }
         out.around.retain(|p| !around.contains(p));
         // A shaft in its hub is meant to be there.
         let mut hubs: BTreeSet<(usize, usize)> = out.meetings(&out.joined, &rest).into_iter().map(|(pair, _)| pair).collect();
@@ -344,7 +369,7 @@ impl<'a> Hits<'a> {
 
     /// The middle of the box around all of a link, in its axes, mm. None if nobody says what shape it has.
     /// Of something in the scene as it stands in the world.
-    pub fn middle(&self, seen: Seen) -> Option<[f64; 3]> {
+    pub fn middle(&self, seen: Object) -> Option<[f64; 3]> {
         let of = self.things.iter().filter(|t| self.is_of(t, seen));
         let (low, high) = of
             .map(|t| t.ends)
@@ -352,15 +377,21 @@ impl<'a> Hits<'a> {
         Some([0, 1, 2].map(|k| f64::midpoint(low[k], high[k])))
     }
 
-    fn is_of(&self, t: &Thing, seen: Seen) -> bool {
+    fn is_of(&self, t: &Thing, seen: Object) -> bool {
         match seen {
-            Seen::Link(l) => t.link == self.moving.links[l],
-            Seen::Still(i) => t.still == Some(i),
+            Object::Link(_) | Object::Loose(_) => Some(t.link) == self.moving.link(seen),
+            Object::Still(i) => t.still == Some(i),
+            Object::Ground => false,
         }
     }
 
+    /// Whether it belongs to the scene and can be moved.
+    fn is_loose(&self, t: &Thing) -> bool {
+        self.moving.things.contains(&t.link)
+    }
+
     /// What stands nearest to `from` on the straight way from there to `to`, but for some links. mm in the world, in which `at` has all links of the bodies.
-    pub fn stands_before(&self, from: [f64; 3], to: [f64; 3], at: &[Pose], but: [Seen; 2]) -> Option<String> {
+    pub fn stands_before(&self, from: [f64; 3], to: [f64; 3], at: &[Pose], but: [Object; 2]) -> Option<String> {
         let way = [0, 1, 2].map(|k| to[k] - from[k]);
         let long = way.iter().map(|w| w * w).sum::<f64>().sqrt();
         let way = way.map(|w| w / long);
@@ -377,7 +408,8 @@ impl<'a> Hits<'a> {
     /// Links that must not meet: all but those that are rigid with each other or on both sides of one joint; and those on both
     /// sides of one. Lower index first.
     fn apart(&self) -> [BTreeSet<(usize, usize)>; 2] {
-        let links = &self.moving.bodies.links;
+        // Behind them stand the things of the scene.
+        let links = &self.moving.bodies.links[..self.moving.links.len()];
         let mut rigid: Vec<usize> = Vec::new();
         for (i, l) in links.iter().enumerate() {
             rigid.push(match (&l.joint, l.parent) {
@@ -385,7 +417,7 @@ impl<'a> Hits<'a> {
                 _ => i,
             });
         }
-        let filled: BTreeSet<usize> = self.things.iter().filter(|t| t.still.is_none()).map(|t| rigid[t.link]).collect();
+        let filled: BTreeSet<usize> = self.things.iter().filter(|t| t.link < links.len()).map(|t| rigid[t.link]).collect();
         // A link without a shape between two joints stands for a joint that turns in two ways.
         let carrier = |mut group: usize| loop {
             group = rigid[links[group].parent?];
@@ -414,10 +446,14 @@ impl<'a> Hits<'a> {
         for l in links {
             moves.push(!matches!(l.joint, Joint::Fixed) || l.parent.is_some_and(|p| moves[p]));
         }
-        let still = |t: &Thing| t.still.is_some();
-        let all = |wanted: bool| self.things.iter().enumerate().filter(move |(_, t)| still(t) == wanted);
-        let moving = all(false).filter(|(_, t)| moves[t.link]);
-        moving.flat_map(|(i, _)| all(true).map(move |(j, _)| (i, j))).collect()
+        let meets = |a: &Thing, b: &Thing| match (self.is_loose(a), self.is_loose(b)) {
+            // Each pair once. The base as well: a cup may fall on it.
+            (false, true) => a.still.is_none(),
+            (true, true) => a.link < b.link,
+            (_, false) => b.still.is_some() && a.still.is_none() && moves[a.link],
+        };
+        let all = || self.things.iter().enumerate();
+        all().flat_map(|(i, a)| all().filter(move |(_, b)| meets(a, b)).map(move |(j, _)| (i, j))).collect()
     }
 
     /// Whether no link between the two has a shape from a file, too.
@@ -494,7 +530,14 @@ impl<'a> Hits<'a> {
 
     fn meet(&self, pair: (usize, usize), at: &[Pose]) -> Option<Common> {
         let (a, b) = (&self.things[pair.0], &self.things[pair.1]);
-        a.hard.common(&at[a.link], &b.hard, &at[b.link]).filter(|c| c.thick_mm > DEEP_MM && c.thick_mm > DEEP_MM + self.sunk(pair, at))
+        let common = a.hard.common(&at[a.link], &b.hard, &at[b.link]).filter(|c| c.thick_mm > DEEP_MM);
+        common.filter(|c| c.thick_mm > DEEP_MM + a.flat_mm.max(b.flat_mm) + self.sunk(pair, at).max(self.sunk((pair.1, pair.0), at)))
+    }
+
+    /// Whether something loose begins within what it is to stand on or beside. Its pads may be as deep in there.
+    fn begins_within(&self, pair: (usize, usize), at: &[Pose]) -> bool {
+        let (a, b) = (&self.things[pair.0], &self.things[pair.1]);
+        a.hard.common(&at[a.link], &b.hard, &at[b.link]).is_some_and(|c| c.thick_mm > DEEP_MM + a.flat_mm.max(b.flat_mm))
     }
 
     /// Those of the pairs that stand in one another.
@@ -526,6 +569,7 @@ impl<'a> Hits<'a> {
         };
         let all = reach(false);
         let mut out = self.at_rest();
+        out.0.extend(self.in_each_other.0.iter().cloned());
         out.0.extend(turning.iter().zip(&all).filter_map(|(&j, reach)| self.promised(j, reach)));
         out.0.extend(turning.iter().zip(&all).flat_map(|(&j, reach)| reach.iter().filter_map(move |r| self.tied(j, r))));
         let ends = |i: usize| all[i].each_ref().map(|r| (turning[i], r.free));
@@ -777,14 +821,21 @@ impl<'a> Hits<'a> {
     }
 
     /// How deep the pads of a link sink into something of the scene, mm: there the simulator holds the link up, and it goes nowhere.
-    fn sunk(&self, (thing, still): (usize, usize), at: &[Pose]) -> f64 {
-        let link = self.things[thing].link;
-        let Some(block) = self.things[still].block.map(|b| &self.moving.bodies.blocks[b]) else { return 0.0 };
+    fn sunk(&self, (thing, other): (usize, usize), at: &[Pose]) -> f64 {
+        let (link, other) = (self.things[thing].link, &self.things[other]);
+        let Some(block) = other.block.map(|b| &self.moving.bodies.blocks[b]) else { return 0.0 };
         let (own, half) = (place(&block.pose.back()), block.half.unwrap_or([f64::INFINITY; 3]));
-        let pads = self.moving.bodies.pads.iter().filter(|p| p.link == link);
+        let to_other = at[other.link].turned_back();
+        // Of the world those that are there for what is loose.
+        let pads = self.moving.bodies.pads.iter().filter(|p| p.link.unwrap_or(at.len() - 1) == link);
         let deep = |p: &nihilo_motion::Pad| {
-            let middle = own.point(at[link].point(p.at.map(|v| v * 1e3)));
-            let beyond = [0, 1, 2].map(|k| middle[k].abs() - half[k] * 1e3);
+            let here = at[link].point(p.at.map(|v| v * 1e3));
+            let there = to_other.direction([0, 1, 2].map(|k| here[k] - at[other.link].at_mm[k]));
+            let middle = own.point(there);
+            let beyond = match block.round {
+                true => [middle[0].hypot_(middle[1]) - half[0] * 1e3, middle[2].abs() - half[2] * 1e3, f64::NEG_INFINITY],
+                false => [0, 1, 2].map(|k| middle[k].abs() - half[k] * 1e3),
+            };
             let nearest = beyond.iter().copied().fold(f64::NEG_INFINITY, f64::max);
             let outside = beyond.iter().map(|b| b.max(0.0).powi_(2)).sum::<f64>().sqrt();
             p.radius * 1e3 - if nearest > 0.0 { outside } else { nearest }
@@ -800,8 +851,16 @@ impl<'a> Hits<'a> {
             return out;
         }
         // Where the base is matters only against what stands around.
-        let base = |seconds: f64| if self.around.is_empty() { None } else { motion.base_at(seconds) };
-        let angles = |i: usize| -> Vec<f64> { motion.links.iter().map(|t| t.angle[i]).collect() };
+        let still = self.around.is_empty();
+        let placed = |poses: Vec<space::Pose>| poses.iter().map(place).chain([Pose::default()]).collect::<Vec<Pose>>();
+        let moment = |i: usize| match still {
+            true => self.places(&motion.links.iter().map(|t| t.angle[i]).collect::<Vec<f64>>()),
+            false => placed(motion.poses(self.moving, i)),
+        };
+        let between = |seconds: f64| match still {
+            true => self.places(&motion.links.iter().map(|t| motion.read_at(&t.angle, seconds)).collect::<Vec<f64>>()),
+            false => placed(motion.poses_at(self.moving, seconds)),
+        };
         let whole = self.whole();
         let farthest = |a: &[Pose], b: &[Pose]| farthest(&whole, a, b);
         let mut hits: BTreeMap<(usize, usize, Option<usize>), Hit> = BTreeMap::new();
@@ -822,8 +881,7 @@ impl<'a> Hits<'a> {
                     let mut free = looked;
                     for _ in 0..if hit.from_start { 0 } else { 20 } {
                         let middle = f64::midpoint(free, hit.seconds);
-                        let then: Vec<f64> = motion.links.iter().map(|t| motion.read_at(&t.angle, middle)).collect();
-                        if let Some(c) = self.meet(pair, &self.places_on(&then, base(middle))) {
+                        if let Some(c) = self.meet(pair, &between(middle)) {
                             (hit.seconds, hit.place_mm) = (middle, c.at_mm);
                         } else {
                             free = middle;
@@ -837,12 +895,12 @@ impl<'a> Hits<'a> {
             }
             looked = seconds;
         };
-        let mut last = self.places_on(&angles(0), base(motion.at[0]));
+        let mut last = moment(0);
         look(motion.at[0], &last);
         // The moment before, and the one at which was last looked.
         let mut before = last.clone();
         for i in 1..motion.at.len() {
-            let now = self.places_on(&angles(i), base(motion.at[i]));
+            let now = moment(i);
             let gap = farthest(&before, &now);
             widest = widest.max(gap);
             if farthest(&last, &now) > STEP_MM {
@@ -852,8 +910,7 @@ impl<'a> Hits<'a> {
             let steps = (gap / STEP_MM).ceil().max(1.0) as usize;
             for k in 1..steps {
                 let then = motion.at[i - 1] + (motion.at[i] - motion.at[i - 1]) * k as f64 / steps as f64;
-                let between: Vec<f64> = motion.links.iter().map(|t| motion.read_at(&t.angle, then)).collect();
-                look(then, &self.places_on(&between, base(then)));
+                look(then, &between(then));
             }
             if steps > 1 || i + 1 == motion.at.len() {
                 look(motion.at[i], &now);
@@ -894,7 +951,22 @@ impl<'a> Hits<'a> {
             h.deep_mm,
             time(h.deepest_at)
         );
-        let help = "bodies pass through each other here, so nothing after that would happen like this: give a joint a smaller `range`, take another way, or make a link shorter";
+        let in_scene = [h.pair.0, h.pair.1].map(|i| self.things[i].still.is_some() || self.is_loose(&self.things[i]));
+        let loose = [h.pair.0, h.pair.1].into_iter().any(|i| self.is_loose(&self.things[i]));
+        let help = match (loose, in_scene) {
+            (true, [true, true]) => {
+                "things touch with their corners and rims alone, and an edge across another edge passes through here, so nothing after that \
+                 would happen like this: put them where a corner or a rim lies on a face"
+            }
+            (true, _) => {
+                "of a link only its pads touch what is loose, so nothing after that would happen like this: give the link a `pad` where it \
+                 touches, or take another way"
+            }
+            _ => {
+                "bodies pass through each other here, so nothing after that would happen like this: give a joint a smaller `range`, take \
+                 another way, or make a link shorter"
+            }
+        };
         let data = json!({
             "scenario": sc.name, "links": [a, b], "solids": [self.things[h.pair.0].name, self.things[h.pair.1].name],
             "at": h.seconds, "joints": joints, "deep_mm": h.deep_mm, "deepest_at": h.deepest_at, "place_mm": h.place_mm,

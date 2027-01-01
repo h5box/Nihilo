@@ -9,14 +9,14 @@ use crate::sim::with_boards;
 use crate::stages::by_name;
 use crate::weighed::compile_machine;
 use nihilo_check::Feed;
-use nihilo_ir::machine::{JointKind, Machine, MachineAction, MachineScenario, Safe};
+use nihilo_ir::machine::{JointKind, Machine, MachineAction, MachineScenario, Object, Safe};
 use nihilo_ir::{Diag, Diags};
 use nihilo_lang::{CompiledMachine, MachineProject};
 use nihilo_motion::Bodies;
 use nihilo_motion::film::{Film, Quantity};
 use nihilo_motion::machine::{Moving, rotor};
 use nihilo_motion::model::Motor;
-use nihilo_motion::space::Pose;
+use nihilo_motion::space::{Pose, scale};
 use nihilo_motion::watch::{Board, Member, Numbers, Plan, Samples, Seen, Show, Sort, Stiffness, WATCHER, lies_down};
 use nihilo_native::Host;
 use nihilo_native::cc::{Cc, Key};
@@ -287,7 +287,8 @@ fn planned(
     for (&joint, &at) in &sc.pose {
         start.insert(watched(joint)?, at);
     }
-    let mut plan = Plan { seconds: sc.duration, ..Plan::default() };
+    let places = moving.things.iter().copied().zip(moving.places(sc)).collect();
+    let mut plan = Plan { seconds: sc.duration, places, ..Plan::default() };
     for s in &sc.steps {
         match &s.action {
             MachineAction::Go { to } => {
@@ -307,9 +308,16 @@ fn planned(
                 }
             }
             MachineAction::Stop { .. } | MachineAction::LetGo => plan.stops.push((s.at, true)),
+            // What pushes the machine itself was nothing that its few numbers were found with: `quick` says that it is left out.
+            MachineAction::Push { of: of @ Object::Loose(_), newtons, at_mm, hold } => {
+                let Some(link) = moving.link(*of) else { continue };
+                plan.pushes.push((s.at, link, *newtons, scale(*at_mm, 1e-3)));
+                plan.pushes.extend(hold.map(|hold| (s.at + hold, link, [0.0; 3], [0.0; 3])));
+            }
             _ => {}
         }
     }
+    plan.pushes.sort_by(|a, b| a.0.total_cmp(&b.0));
     if !plan.way.is_empty() && !plan.goals.is_empty() {
         let text = format!("{} follows a way and goes somewhere besides; one of them is enough", sc.name);
         return Err(Diag::error("B010", text).at_opt(sc.origin.as_ref()).into());
@@ -353,7 +361,9 @@ pub struct Read<'a> {
 /// The film of what was seen.
 pub fn film(m: &Machine, moving: &Moving, dressed: &Wardrobe, set: &Set, seen: &Seen) -> Film {
     let count = seen.at.len();
-    let pictures: Vec<Vec<Pose>> = (0..count).map(|k| poses(&set.show.bodies, &angles(set, seen, k), seen.base[k])).collect();
+    let free = moving.loose();
+    let picture = |k: usize| moving.poses(&angles(set, seen, k), free.then_some(seen.base[k]), |i| seen.things.get(i)?.get(k).copied());
+    let pictures: Vec<Vec<Pose>> = (0..count).map(picture).collect();
     let mut film = Film::new(&set.show.bodies, EVERY as f64 * STEP, &pictures);
     for (j, c) in set.show.joints.iter().zip(&seen.joints) {
         film.curve(j.link, Quantity::Torque, &c.torque, Some(j.numbers.within.torque));

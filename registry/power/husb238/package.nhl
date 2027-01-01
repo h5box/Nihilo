@@ -48,9 +48,7 @@ part Husb238 {
     source {
         maker "Hynetek"; mpn "HUSB238_002DD"; lcsc "C7471904"
         cpl 270deg
-        price 0.5898USD; price 0.4715USD from 10; price 0.4107USD from 30
-        price 0.3516USD from 100; price 0.3056USD from 500; price 0.2875USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.lcsc.com/datasheet/C7471904.pdf"
+        datasheet "https://www.lcsc.com/datasheet/C7471904.pdf"
     }
     // Ten contacts of 0.4 by 0.25 mm, 0.5 mm apart, on 3 by 3 mm; IPC-7351, nominal. The metal below is
     // 1.7 by 2.4 mm.

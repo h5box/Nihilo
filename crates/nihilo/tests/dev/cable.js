@@ -13,7 +13,14 @@ const at = wire.replace(/^ws/, "http").replace(/wire$/, "");
   page.on("pageerror", (e) => problems.push(e.message));
   page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
   page.setDefaultTimeout(240000);
-  let board = null;
+  // Between the page and `nihilo dev` somebody can pull the cable, and count how often the page says that the button is held.
+  let board = null, holds = 0;
+  const ends = new Set();
+  await page.routeWebSocket(/wire$/, (mine) => {
+    const server = mine.connectToServer();
+    ends.add(mine).add(server);
+    mine.onMessage((said) => { if (String(said).includes('"do":"hold"')) holds++; server.send(said); });
+  });
   const relay = spawn(process.env.NIHILO_PYTHON ?? "python3", [`${__dirname}/relay.py`, `${there}/build/live/term`, `${there}/late`], { stdio: "inherit" });
   try {
     await page.goto(at);
@@ -46,16 +53,27 @@ const at = wire.replace(/^ws/, "http").replace(/wire$/, "");
     // On a crowded computer a sign may come too late. Only when it has been told that nobody holds the button any more, though the finger is still there, is it pressed and ordered once more.
     const answers = async (text, wanted) => {
       for (;;) {
+        const had = await page.evaluate(() => self.nihilo.now.said().length);
         await orders(text);
-        const what = await page.waitForFunction((wanted) => (self.nihilo.now.said().endsWith(wanted) ? "said" : !self.nihilo.now.real().held && "stopped"), wanted);
+        const what = await page.waitForFunction(([wanted, had]) => (self.nihilo.now.said().slice(had).endsWith(wanted) ? "said" : !self.nihilo.now.real().held && "stopped"), [wanted, had]);
         if (await what.jsonValue() === "said") return;
         await page.mouse.up();
         await page.mouse.down();
         await held(true);
       }
     };
+    await says("Held. The board has answered");
     await answers("1?", "lit\n");
     if (picture) await page.screenshot({ path: picture });
+    await page.mouse.up();
+    await held(false);
+    // Nothing gets to the board: a finger on the button is not yet a button that is held, and nobody may think so.
+    relay.kill("SIGUSR1");
+    await page.mouse.down();
+    await says("Waiting for the board to answer");
+    await says("The board has not answered for a second");
+    if (await page.evaluate(() => self.nihilo.now.real().held)) throw new Error("held, and the board knows nothing of it");
+    relay.kill("SIGUSR2");
     await page.mouse.up();
     await held(false);
     await page.mouse.down();
@@ -72,19 +90,32 @@ const at = wire.replace(/^ws/, "http").replace(/wire$/, "");
       await told.waitFor({ state: "detached" });
     };
     // An order that got there after that has not been taken. If the board needs more than a second to say so, nobody knows, and those are two things on the page as well.
-    const unknown = "whether it has taken it nobody knows", untaken = "it says that it has not taken this order";
+    const unknown = "whether it has taken it nobody knows", untaken = "it says that it has not taken this order", let_go = "nobody holds the button";
+    const becomes = async (...all) => { const what = await page.waitForFunction((all) => all.find((x) => self.nihilo.now.unsent().includes(x)), all), is = await what.jsonValue(); return await says(is), is; };
     for (const wanted of [untaken, unknown]) {
       for (let seen = null; seen !== wanted; ) {
         relay.kill("SIGUSR1");
         await orders("1");
         await told.waitFor();
-        if (wanted === unknown) await says(unknown);
+        // It may have stopped a moment before the order. Then that has not gone anywhere.
+        if (wanted === unknown) await becomes(unknown, let_go);
         relay.kill("SIGUSR2");
-        const what = await page.waitForFunction((all) => all.find((x) => self.nihilo.now.unsent().includes(x)), [untaken, unknown]);
-        await says((seen = await what.jsonValue()));
+        seen = await becomes(untaken, unknown, let_go);
         await again();
       }
     }
+    // The connection of the page breaks under the finger and comes back: nothing is pressed until somebody presses it.
+    for (const end of ends) await end.close();
+    await page.getByText("The connection to").first().waitFor();
+    holds = 0;
+    await page.getByText("The connection to").first().waitFor({ state: "detached" });
+    await sheet.getByRole("button", { name: "Hold to allow commands" }).waitFor();
+    await page.waitForTimeout(1000);
+    if (holds || (await page.evaluate(() => self.nihilo.now.real().button !== "free"))) throw new Error(`nobody has pressed it again, and it says ${holds} times that it is held`);
+    await page.mouse.up();
+    await hold.hover();
+    await page.mouse.down();
+    await held(true);
     // Another window comes before this one.
     await page.evaluate(() => dispatchEvent(new Event("blur")));
     await held(false);

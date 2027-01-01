@@ -51,9 +51,7 @@ part Ra01sh {
     source {
         maker "Shenzhen Ai-Thinker Technology"; mpn "Ra-01SH"; lcsc "C2764087"
         cpl 0deg; look-for "the antenna socket on the module is at pad 1, the longer one; and an antenna has to be on it before it is switched on"
-        price 4.5895USD; price 3.9601USD from 10; price 3.3439USD from 30
-        price 2.966USD from 100; price 2.7918USD from 500; price 2.713USD from 800
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/db987134788ee576ad3bf25a0f11cde1.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/db987134788ee576ad3bf25a0f11cde1.pdf"
     }
     // Page 13.
     footprint "RA-01SH" {

@@ -106,9 +106,7 @@ part Bq76930 {
     source {
         maker "Texas Instruments"; mpn "BQ7693001DBTR"; lcsc "C2862721"
         cpl 270deg
-        price 5.012USD; price 4.5208USD from 10; price 4.2703USD from 30
-        price 3.9341USD from 100; price 3.8121USD from 500; price 3.761USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/bq76930.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/bq76930.pdf"
     }
     // As the maker's land pattern DBT0044A, which has the same feet: there is none for 30 of them.
     footprint "TSSOP-30" {

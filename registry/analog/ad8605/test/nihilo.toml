@@ -1,0 +1,4 @@
+[device]
+name = "ad8605-test"
+version = "0.1.0"
+hardware = "main.nhl"

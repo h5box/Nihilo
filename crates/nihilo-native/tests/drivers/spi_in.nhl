@@ -1,0 +1,24 @@
+//! hal_spi_init, hal_spi_exchange
+//! needs HAL_HAS_SPI
+//! hears tells: word 00
+//! hears tells: word 00
+//! hears tells: let go
+use test/talk
+device SpiIn {
+    @chip
+    harness {
+        // As a converter is wired, which is told nothing: `mosi` leads nowhere and has no pin.
+        tells: SpiPart
+        tells.GND -- GND
+        tells.MOSI -- GND
+        tells.SCK -- mcu.spi(bus).sck
+        tells.MISO -- mcu.spi(bus).miso
+        tells.CS -- mcu.spi(bus).cs
+    }
+}
+scenario it for 100ms {
+    @on
+    // A word is answered with the one before it, the first one with a5.
+    expect term "got 0 a5 00\n"
+    expect term "done"
+}

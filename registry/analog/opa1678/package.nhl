@@ -44,9 +44,7 @@ part Opa1678idr {
     source {
         maker "Texas Instruments"; mpn "OPA1678IDR"; lcsc "C192421"
         cpl 270deg guessed
-        price 0.736USD; price 0.618USD from 10; price 0.536USD from 30
-        price 0.4688USD from 100; price 0.4033USD from 500; price 0.3902USD from 1000
-        as-of "2026-10-17"; datasheet "https://www.ti.com/lit/ds/symlink/opa1678.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/opa1678.pdf"
     }
     footprint "SOIC-8" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
@@ -103,9 +101,7 @@ part Opa1679idr {
     source {
         maker "Texas Instruments"; mpn "OPA1679IDR"; lcsc "C2878631"
         cpl 270deg guessed
-        price 0.9458USD; price 0.7704USD from 10; price 0.6836USD from 30
-        price 0.5967USD from 100; price 0.5442USD from 500; price 0.518USD from 1000
-        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/opa1678.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/opa1678.pdf"
     }
     footprint "SOIC-14" {
         dual 14 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect

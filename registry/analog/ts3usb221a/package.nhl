@@ -46,9 +46,7 @@ part Ts3usb221a {
     source {
         maker "Texas Instruments"; mpn "TS3USB221ARSER"; lcsc "C128396"
         cpl 0deg guessed
-        price 0.2423USD; price 0.1879USD from 50; price 0.1646USD from 150
-        price 0.1354USD from 500; price 0.1227USD from 3000; price 0.1148USD from 6000
-        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/ts3usb221a.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/ts3usb221a.pdf"
     }
     footprint "UQFN-10" {
         pad 1 rect 0.55mm x 0.25mm at -0.675mm 0.75mm

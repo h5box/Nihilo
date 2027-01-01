@@ -1,0 +1,10 @@
+part,pad,name,kind
+Bd9g341,1,LX,power-out
+Bd9g341,2,GND,ground
+Bd9g341,3,VC,analog
+Bd9g341,4,FB,analog
+Bd9g341,5,RT,analog
+Bd9g341,6,EN,input
+Bd9g341,7,BST,analog
+Bd9g341,8,VIN,power-in
+Bd9g341,EP,EP,ground

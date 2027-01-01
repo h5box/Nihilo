@@ -1,0 +1,13 @@
+# Microchip, DS20002008F, revision F, October 2022
+part,what,pin,low,high,page
+Mcp1702,absolute,VOUT,-0.3V,,3
+Mcp1702,over-supply,VOUT,,0.3V,3
+Mcp1702,operating,VOUT,,,-
+Mcp1702,absolute,VIN,-0.3V,14.5V,3
+Mcp1702,operating,VIN,2.7V,13.2V,3
+Mcp1702,amps,,,250mA,3
+Mcp1702,theta-ja,,,336C/W,5
+Mcp1702,junction,,-40C,125C,5
+Mcp1702,ambient,,-40C,125C,28
+Mcp1702,esd-hbm,,,4kV,3
+Mcp1702,watts,,,,-

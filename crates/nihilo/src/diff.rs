@@ -54,7 +54,17 @@ impl Diff {
         // Both are seen from the directory that `-C` names.
         let old = ctx.dir.join(&self.old);
         let new = self.new.as_ref().map_or_else(|| ctx.dir.clone(), |n| ctx.dir.join(n));
-        let (first, page, result) = match (Found::load(&old)?, Found::load(&new)?) {
+        // The old state was made with other packages, which is one of the differences.
+        let load = |dir: &Path| {
+            Found::load(dir).map(|mut found| {
+                match &mut found {
+                    Found::Device(p) => p.any_package = true,
+                    Found::Machine(m) => m.any_package = true,
+                }
+                found
+            })
+        };
+        let (first, page, result) = match (load(&old)?, load(&new)?) {
             (Found::Device(a), Found::Device(b)) => {
                 let (page, first) = devices(&a, &b)?;
                 let result = page.json();
@@ -95,7 +105,8 @@ impl Diff {
         let mut result = page.json();
         let mut all = serde_json::Map::new();
         for place in n.places.iter().filter(|p| m.places.contains(p)) {
-            let (page, _) = devices(&Project::load(&a.root.join(place))?, &Project::load(&b.root.join(place))?)?;
+            let load = |p: &MachineProject| Project::load(&p.root.join(place)).map(|d| Project { any_package: true, ..d });
+            let (page, _) = devices(&load(a)?, &load(b)?)?;
             if !page.0.is_empty() {
                 text.extend(["\n---- ", place, "\n", &page.text()]);
                 all.insert(place.clone(), page.json());
@@ -233,21 +244,25 @@ impl Promise {
             }
             Of::Motion { joint: j, what, range, from, to } => (format!("{what:?} {}", joint(j)), When::Throughout, (*from, *to), *range),
             Of::MotionBy { joint: j, what, range, from, by } => (format!("{what:?} {} by", joint(j)), When::Sometime, (*from, *by), *range),
-            Of::Stands { link, what, range, from, to } => {
-                (format!("{what:?} {}", m.links[*link].name), When::Throughout, (*from, *to), *range)
-            }
-            Of::StandsBy { link, what, range, from, by } => {
-                (format!("{what:?} {} by", m.links[*link].name), When::Sometime, (*from, *by), *range)
-            }
+            Of::Stands { of, what, range, from, to } => (format!("{what:?} {}", m.called(*of)), When::Throughout, (*from, *to), *range),
+            Of::StandsBy { of, what, range, from, by } => (format!("{what:?} {} by", m.called(*of)), When::Sometime, (*from, *by), *range),
             Of::Temperature { unit, part, range, from, to } => {
                 let part = &m.design(*unit).parts[*part].path;
                 (format!("temperature {}/{part}", m.units[*unit].name), When::Throughout, (*from, *to), *range)
             }
             Of::Sees { unit, part, what, from, to } => {
-                (format!("{} sees {}", camera(*unit, *part), m.seen(*what)), When::Throughout, (*from, *to), all)
+                (format!("{} sees {}", camera(*unit, *part), m.called(*what)), When::Throughout, (*from, *to), all)
             }
             Of::SeesBy { unit, part, what, from, by } => {
-                (format!("{} sees {} by", camera(*unit, *part), m.seen(*what)), When::Sometime, (*from, *by), all)
+                (format!("{} sees {} by", camera(*unit, *part), m.called(*what)), When::Sometime, (*from, *by), all)
+            }
+            Of::Touch { of: [a, b], range, from, to } => {
+                let range = range.unwrap_or(Range::new(0.0, f64::INFINITY));
+                (format!("{} touches {}", m.called(*a), m.called(*b)), When::Throughout, (*from, *to), range)
+            }
+            Of::TouchBy { of: [a, b], range, from, by } => {
+                let range = range.unwrap_or(Range::new(0.0, f64::INFINITY));
+                (format!("{} touches {} by", m.called(*a), m.called(*b)), When::Sometime, (*from, *by), range)
             }
             Of::Rest { joint: j, by } => {
                 let all = Range::new(0.0, machine::REST_SPEED);
@@ -339,8 +354,8 @@ fn stories_of_machine(m: &machine::Machine) -> Vec<Story> {
         Do::Block { joint, hold } => format!("{} is blocked{}", m.joints[*joint].name, held(hold)),
         Do::Release { joint } => format!("{} is released", m.joints[*joint].name),
         Do::Load { joint, torque, hold } => format!("{torque} N m, or N, act on {}{}", m.joints[*joint].name, held(hold)),
-        Do::Push { link, newtons, at_mm, hold } => {
-            format!("{newtons:?} N push {} at {at_mm:?} mm{}", m.links[*link].name, held(hold))
+        Do::Push { of, newtons, at_mm, hold } => {
+            format!("{newtons:?} N push {} at {at_mm:?} mm{}", m.called(*of), held(hold))
         }
         Do::Pinch { joint, thing: t, hold } => {
             let j = &m.joints[*joint];
@@ -486,10 +501,6 @@ fn built(m: &machine::Machine) -> Vec<(String, Said)> {
             of.extend(said(vec![("stiffness", number(d.stiffness)), ("play", d.backlash.to_string()), ("shaft at 0", d.zero.to_string())]));
             let over = d.over.iter().map(|o| format!("{} by {}", m.joints[o.joint].name, o.by)).collect::<Vec<_>>().join(", ");
             of.extend(said(vec![("its belt runs over", if over.is_empty() { "nothing".into() } else { over })]));
-        }
-        if let Some(t) = &j.turns {
-            let part = format!("{}/{}", m.units[t.unit].name, m.design(t.unit).parts[t.part].path);
-            of.extend(said(vec![("turns", part), ("turns by", t.ratio.to_string()), ("that shaft at 0", t.zero.to_string())]));
         }
         if let Some(t) = &j.turns {
             let part = format!("{}/{}", m.units[t.unit].name, m.design(t.unit).parts[t.part].path);
@@ -768,7 +779,8 @@ fn lines(a: &str, b: &str) -> (usize, usize) {
     (sum(1), sum(-1))
 }
 
-fn hashes(was: &BTreeMap<String, nihilo_lang::LockedPackage>, is: &BTreeMap<String, nihilo_lang::LockedPackage>) -> Vec<String> {
+/// What is different in the packages of two lock files.
+pub fn hashes(was: &BTreeMap<String, nihilo_lang::LockedPackage>, is: &BTreeMap<String, nihilo_lang::LockedPackage>) -> Vec<String> {
     let mut out = Vec::new();
     for (name, a) in was {
         match is.get(name) {

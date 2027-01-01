@@ -1,0 +1,33 @@
+package "1.0.0"
+brief "Polymer aluminium, 220 uF, 6.3 V, 15 mohm, CX"
+
+// Written by tools/parts from the tables that were read from its datasheet: Panasonic, 29-May-26. The case is drawn in
+// Conductive Polymer Aluminum Electrolytic Capacitors Mounting specification / Packaging specifications.
+part EefCx {
+    class capacitor
+    brief "EEFCX0J221R, polymer aluminium, 220 uF, 6.3 V, 15 mohm, CX"
+    param hours number 2000
+    pin 1 PLUS passive
+    pin 2 MINUS passive
+    through PLUS MINUS
+    need polarity PLUS MINUS
+    assumes "Its series resistance is that at 100 kHz at 20 C."
+    assumes "`amps` is the ripple current at 100 kHz and 45 C."
+    assumes "`hours` is how long it lasts at 105 C with that ripple."
+    assumes "For a moment it bears more than `volts`, which nobody counts on here."
+    assumes "Left out: that a piece is off by up to 20 %, its leakage, and that it dries out."
+    model {
+        capacitor c PLUS MINUS farads 220uF esr 15mohm
+    }
+    rating { volts 6.3V; amps 5100mA; ambient -55C..105C }
+    source {
+        maker "Panasonic"; mpn "EEFCX0J221R"; lcsc "C437663"
+        cpl 0deg guessed
+        datasheet "https://industrial.panasonic.com/cdbs/www-data/pdf/ABE0000/ABE0000C49.pdf"
+    }
+    footprint "CX" {
+        dual 2 pitch 1mm span 6.4mm pad 2.4mm x 2.8mm rect
+        pin1 -4.9mm 0mm
+    }
+    body 7.3mm x 4.3mm x 2mm color "#c8ccd0"
+}

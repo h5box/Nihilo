@@ -1,0 +1,11 @@
+# XLSEMI, revision 1.9
+part,what,pin,low,high,page
+Xl7005a,absolute,VIN,-0.3V,100V,4
+Xl7005a,operating,VIN,5V,80V,5
+Xl7005a,absolute,FB,-0.3V,7V,4
+Xl7005a,absolute,EN,-0.3V,7V,4
+Xl7005a,amps,,,0.4A,1
+Xl7005a,theta-ja,,,60C/W,4
+Xl7005a,junction,,-40C,125C,4
+Xl7005a,esd-hbm,,,3000V,4
+Xl7005a,watts,,,,-

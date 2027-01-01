@@ -4,6 +4,7 @@
 use super::port::News;
 use nihilo_ir::Diag;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
@@ -47,6 +48,9 @@ pub enum What {
     /// What somebody has ordered, in hexadecimal; it is in `sent`, too.
     Order {
         send: String,
+        /// The same, as somebody has named them.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        numbers: Option<BTreeMap<String, f64>>,
         /// `None`: the board has not answered.
         taken: Option<bool>,
     },
@@ -185,7 +189,7 @@ mod tests {
             What::Here { program: 7, right: true, starts: false, channels: vec![Name { name: "volts A".into(), unit: "V".into() }] },
             What::Row { seconds: 1.25, values: vec![Some(0.1), None] },
             What::Sent("003f".into()),
-            What::Order { send: "31".into(), taken: Some(true) },
+            What::Order { send: "31".into(), numbers: Some([("speed left".to_string(), 1.5)].into()), taken: Some(true) },
             What::Text("0a".into()),
             What::Stopped,
             What::Restarted,

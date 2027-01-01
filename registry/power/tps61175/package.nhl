@@ -83,9 +83,7 @@ part Tps61175 {
     source {
         maker "Texas Instruments"; mpn "TPS61175PWPR"; lcsc "C43276"
         cpl 0deg guessed
-        price 2.6931USD; price 2.2931USD from 10; price 2.0424USD from 30
-        price 1.6687USD from 100; price 1.5539USD from 500; price 1.5031USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/tps61175.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps61175.pdf"
     }
     footprint "HTSSOP-14-EP" {
         dual 14 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm rect

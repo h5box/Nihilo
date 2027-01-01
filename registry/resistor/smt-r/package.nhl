@@ -18,9 +18,7 @@ part SmtR {
     source {
         maker "Isabellenhütte"; mpn "SMT-R010-1.0"; lcsc "C466589"
         cpl 0deg guessed
-        price 0.9114USD; price 0.759USD from 10; price 0.6819USD from 30
-        price 0.6065USD from 100; price 0.4656USD from 500; price 0.4426USD from 1000
-        as-of "2026-10-18"; datasheet "https://www.isabellenhuette.com/hubfs/Files/Data-sheets/SMT.pdf"
+        datasheet "https://www.isabellenhuette.com/hubfs/Files/Data-sheets/SMT.pdf"
     }
     footprint "2817" {
         dual 2 pitch 1mm span 4mm pad 3.4mm x 4.6mm rect

@@ -47,9 +47,7 @@ part Tps54331 {
     source {
         maker "Texas Instruments"; mpn "TPS54331DR"; lcsc "C9865"
         cpl 270deg
-        price 0.2843USD from 5; price 0.2173USD from 50; price 0.1846USD from 150
-        price 0.1554USD from 500; price 0.1474USD from 2500; price 0.1426USD from 5000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tps54331.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps54331.pdf"
     }
     // Eight leads 1.27 mm apart, 5.8 to 6.2 mm from tip to tip; IPC-7351, nominal.
     footprint "SOIC-8" {

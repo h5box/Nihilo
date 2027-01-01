@@ -70,7 +70,7 @@ part Mj5208 {
     behavior "pmsm.c" { symbol pmsm_model }
     source {
         maker "mjbots"; mpn "mj5208"; supplier "mjbots"
-        price 74USD; as-of "2026-12-24"; datasheet "https://mjbots.com/products/mj5208"
+        datasheet "https://mjbots.com/products/mj5208"
         fitting "Four screws M3 on a circle of 25 mm hold its stator. A thermistor is not in the box: glue one of 10 kohm to a winding."
     }
 }

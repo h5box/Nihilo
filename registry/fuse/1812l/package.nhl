@@ -18,9 +18,7 @@ part N1812l {
     source {
         maker "Littelfuse"; mpn "1812L110/33MR"; lcsc "C142747"
         cpl 0deg guessed
-        price 0.1233USD; price 0.0969USD from 50; price 0.0838USD from 150
-        price 0.0738USD from 1000; price 0.0659USD from 2000; price 0.062USD from 5000
-        as-of "2026-10-16"; datasheet "https://rbtronic.com.ua/pdf/1812l.pdf"
+        datasheet "https://rbtronic.com.ua/pdf/1812l.pdf"
     }
     footprint "1812" {
         dual 2 pitch 1mm span 5.23mm pad 1.78mm x 3.15mm rect

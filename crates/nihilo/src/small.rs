@@ -1,13 +1,14 @@
 //! `nihilo small`
 
+use crate::package::sha256;
 use crate::stages::{Sound, building, built, by_name, played, running, torn_left_out};
 use crate::{Context, Done, Outcome};
 use nihilo_ir::{Design, Diag, Diags, Fidelity, Scenario, SimReport, Unit, format_si};
 use nihilo_native::build::Image;
 use nihilo_native::small::{self, Numbers, Quiet, Range, Runs};
 use nihilo_native::{RunOptions, Session, SessionOptions, broken_promises, build_firmware, final_word, findings};
-use serde_json::json;
-use std::collections::BTreeSet;
+use serde_json::{Value, json};
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
@@ -45,9 +46,44 @@ struct Form {
     /// and in which it was not.
     differs: Vec<String>,
     range: Option<Range>,
+    /// From what the others follow, by the name of the scenario. What an older version wrote has none, and nothing is known.
+    #[serde(default)]
+    each: BTreeMap<String, Compared>,
+}
+
+/// What a comparison in one scenario has shown.
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
+struct Compared {
+    /// The sum of what the scenario says: under the same name it may say something else by now.
+    says: String,
+    /// Where the small form has been, if it was the same as in full.
+    range: Option<Range>,
+}
+
+/// The sum of what a scenario says, wherever it stands.
+fn sum(sc: &Scenario) -> String {
+    fn without_places(v: &mut Value) {
+        match v {
+            Value::Object(all) => {
+                all.retain(|name, _| name != "origin" && name != "span");
+                all.values_mut().for_each(without_places);
+            }
+            Value::Array(all) => all.iter_mut().for_each(without_places),
+            _ => {}
+        }
+    }
+    let mut v = json!(sc);
+    without_places(&mut v);
+    sha256(v.to_string().as_bytes())
 }
 
 impl Form {
+    fn new(image: String, each: BTreeMap<String, Compared>) -> Form {
+        let names = |same: bool| each.iter().filter(|(_, c)| c.range.is_some() == same).map(|(name, _)| name.clone()).collect();
+        let range = each.values().filter_map(|c| c.range.clone()).reduce(Range::and);
+        Form { image, same: names(true), differs: names(false), range, each }
+    }
+
     fn file(s: &Sound) -> PathBuf {
         s.project.build_dir().join("small").join("form.json")
     }
@@ -61,21 +97,16 @@ impl Form {
     }
 
     /// What is there already for the same program still holds, but not for the scenarios that were played now.
-    fn with_those_before(mut self, s: &Sound) -> Form {
+    fn with_those_before(self, s: &Sound) -> Form {
         let Some(before) = Form::read(s).filter(|f| f.image == self.image) else { return self };
-        let now: BTreeSet<String> = self.same.iter().chain(&self.differs).cloned().collect();
-        let other = |all: Vec<String>| all.into_iter().filter(|name| !now.contains(name)).collect::<Vec<_>>();
-        self.same.extend(other(before.same));
-        self.differs.extend(other(before.differs));
-        self.range = match (self.range, before.range) {
-            (Some(a), Some(b)) => Some(a.and(b)),
-            (a, b) => a.or(b),
-        };
-        self
+        Form::new(self.image, before.each.into_iter().chain(self.each).collect())
     }
 
+    /// Without the scenarios that are gone or say something else by now: what is known does not hang on what was played once.
     fn read(s: &Sound) -> Option<Form> {
-        serde_json::from_str(&std::fs::read_to_string(Form::file(s)).ok()?).ok()
+        let Form { image, each, .. } = serde_json::from_str(&std::fs::read_to_string(Form::file(s)).ok()?).ok()?;
+        let holds = |name: &String, c: &Compared| s.design.scenarios.iter().any(|sc| sc.name == *name && sum(sc) == c.says);
+        Some(Form::new(image, each.into_iter().filter(|(name, c)| holds(name, c)).collect()))
     }
 
     /// The range of the form of this very program, if it may be used.
@@ -89,6 +120,9 @@ impl Form {
         }
         match form.range {
             Some(range) if form.differs.is_empty() => Ok(range),
+            _ if form.differs.is_empty() => {
+                Err(not("nobody has compared the small form of this device in any of its scenarios as they are now".into()))
+            }
             _ => Err(not(format!("the small form of this device is not the same as the device in {}", form.differs.join(", ")))),
         }
     }
@@ -432,10 +466,11 @@ impl Small {
             }
             all.push(json!({ "apart": apart, "pace": pace(&b), "pace_in_full": pace(&a) }));
         }
-        let (same, differs): (Vec<&Scenario>, Vec<&Scenario>) = scenarios.iter().partition(|sc| right.contains(&sc.name));
-        let right: Vec<SimReport> = same.iter().filter_map(|sc| of(&small, sc)).collect();
-        let names = |all: &[&Scenario]| all.iter().map(|sc| sc.name.clone()).collect();
-        let form = Form { image: form, same: names(&same), differs: names(&differs), range: Range::of(d, &right) }.with_those_before(&s);
+        let compared = |sc: &&Scenario| {
+            let range = of(&small, sc).filter(|_| right.contains(&sc.name)).map(|r| Range::of_run(d, sc, &r));
+            (sc.name.clone(), Compared { says: sum(sc), range })
+        };
+        let form = Form::new(form, scenarios.iter().map(compared).collect()).with_those_before(&s);
         form.write(&s)?;
         let by_a_step = all.iter().filter(|a| a["apart"]["by_a_step"] == true).count();
         if by_a_step > 0 {

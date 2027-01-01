@@ -36,9 +36,7 @@ part Tps61023 {
     source {
         maker "Texas Instruments"; mpn "TPS61023DRLR"; lcsc "C919459"
         cpl 180deg
-        price 0.2955USD from 5; price 0.2337USD from 50; price 0.2035USD from 150
-        price 0.1766USD from 500; price 0.1692USD from 2500; price 0.1648USD from 4000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tps61023.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps61023.pdf"
     }
     // The maker's land pattern, DRL0006A.
     footprint "SOT-563" {

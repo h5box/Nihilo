@@ -226,6 +226,7 @@ Other beginnings: without `--from` a light that blinks, `battery` a thermometer 
 |---|---|
 | `init` | Start a project: a small device that works, and instructions for the agent |
 | `add` | Bring a part in; supply and buses are wired by their electrical types |
+| `update` | Take the packages of a newer version into `nihilo.lock`; `--show` only lists what is different |
 | `dev` | Work on a device while it runs: whatever is saved is checked, compiled and running again where it was, and pages and other programs look at one and the same device and operate it |
 | `check` | Static checks: voltages, currents, buses, pins, sizes, and whether anything can stay alive after the emergency stop |
 | `sim` | Run the real firmware on the simulated circuit, scenario by scenario. `--live` keeps pace with the clock, and other programs can talk to its serial ports |
@@ -280,7 +281,7 @@ Where this is going: [CHARTER.md](CHARTER.md).
 |---|---|
 | `crates/` | The compiler; [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) says how it is divided |
 | `registry/` | Packages of parts: electrical types, footprints, prices, models, drivers |
-| `examples/` | The machines above; `sentinel` (the device of the walk), `wifi-lamp` (a server switches it) and `room-climate` (reports over MQTT), `lever` (two boards, one joint); `blocks` (small devices made of finished circuits); `truth` (programs that measure their own chip, and what a real one answered); [`blind`](examples/blind) (devices that agents made from one paragraph without having seen Nihilo before, and that others judged) |
+| `examples/` | The machines above; `sentinel` (the device of the walk), `wifi-lamp` (a server switches it) and `room-climate` (reports over MQTT), `lever` (two boards, one joint), `fetch` (an arm with a gripper takes a cup to a shelf); `blocks` (small devices made of finished circuits); `truth` (programs that measure their own chip, and what a real one answered); [`blind`](examples/blind) (devices that agents made from one paragraph without having seen Nihilo before, and that others judged) |
 | `python/` | The interface for training |
 | `docs/` | [Language](docs/LANGUAGE.md), [packages](docs/PACKAGES.md), architecture, [rules of the factory](docs/FAB.md), [physics](docs/PHYSICS.md), [diagnostics](docs/DIAGNOSTICS.md), status, limits, estimates, what a real chip said |
 
