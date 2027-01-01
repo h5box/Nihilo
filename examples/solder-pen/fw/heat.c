@@ -183,6 +183,10 @@ heat_view heat_turn(int16_t wanted) {
     if (state == HEAT_FINE && blind(tip, given > 0.85f * supply * supply / ohms))
         stop(HEAT_BLIND);
 
+    /* Whoever takes the tip out because of that reads what is true now. It stays off all the same. */
+    if (state == HEAT_BLIND && loud > 2.45f)
+        state = HEAT_NO_TIP;
+
     heater += (given - BETWEEN * (heater - tip)) * (TURN_S / is->heater);
     if (!shown)
         heater = tip;
