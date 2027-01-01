@@ -4,6 +4,8 @@
 /* Joules for a degree, and watts for a degree between the two and into the air; see package.nhl. */
 #define HEATER 0.8
 #define TIP 1.0
+/* Of the tip that they were fitted to. */
+#define GRAMS 10.5
 #define BETWEEN 0.2
 #define INTO_AIR 0.025
 #define INTO_JOINT 0.25
@@ -32,11 +34,12 @@ static void warm(nh_part *p, tip *t, double heat) {
     nh_time now = nh_now(p);
     double left = (double)(now - t->since) / (double)NH_S, air = nh_stimulus(p, STIM_TEMPERATURE);
     double joint = nh_stimulus(p, STIM_SOLDER) * INTO_JOINT;
+    double heavy = nh_param(p, PARAM_GRAMS) / GRAMS;
     t->since = now;
     while (left > 0) {
         double dt = left < STEP ? left : STEP, over = BETWEEN * (t->heater - t->tip);
-        t->heater += (heat - over) / HEATER * dt;
-        t->tip += (over - INTO_AIR * (t->tip - air) - joint * (t->tip - JOINT_C)) / TIP * dt;
+        t->heater += (heat - over) / (HEATER * heavy) * dt;
+        t->tip += (over - INTO_AIR * (t->tip - air) - joint * (t->tip - JOINT_C)) / (TIP * heavy) * dt;
         left -= dt;
     }
 }

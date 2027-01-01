@@ -1,22 +1,26 @@
 package "1.0.0"
 brief "Tip of a soldering iron with its heater and its thermocouple in one rod of 5.5 mm"
 
-// What Miniware has published of its TS100, "Instruction Manual, Version 1.0.1": the heating unit is 72 + 33 mm long and 5.5 mm thick (2.2), and it
-// takes so long from 30 to 300 C (3): 40 s with 17 W at 12 V, 20 s with 30 W at 16 V, 15 s with 40 W at 19 V, 11 s with 65 W at 24 V. That is
-// 8.5 to 9 ohm; 8.7 here. Two masses, the heater and the tip, with what flows between them and from the tip into the air were fitted to the
-// four times: 39.6, 21.0, 15.8 and 10.3 s come out.
+// The short tips of PINE64, whose "Pinecil Tips" (wiki.pine64.org, read on 2027-01-01) tells 6.2 to 6.5 ohm cold, and whose picture of the ST-B2 86 mm and 8.2 g;
+// those of Miniware's TS100 fit, too: `ohms: 8.7ohm, grams: 10.5`.
+//
+// How fast it gets hot only Miniware has published, in the "Instruction Manual, Version 1.0.1" of the TS100: 40 s from 30 to 300 C with 17 W at 12 V, 20 s with
+// 30 W at 16 V, 15 s with 40 W at 19 V, 11 s with 65 W at 24 V. That is 8.5 to 9 ohm; 8.7 here. Two masses, the heater and the tip, with what flows
+// between them and from the tip into the air were fitted to the four times: 39.6, 21.0, 15.8 and 10.3 s come out. For the short ones both masses
+// are taken as less by the weight, 8.2 / 10.5: an ESTIMATE.
 //
 // Thermocouple and heater are one wire after the other between the same two contacts: what it says can be read only while nothing heats. No maker tells
-// how much it gives for a degree, nor where the contacts lie on the rod. 25 uV for a degree is an ESTIMATE, and so is every limit in
+// how much it gives for a degree. 25 uV is an ESTIMATE, and so is every limit in
 // degrees that follows from it, until somebody has held a thermometer against a tip and turned `uv_per_degree` into what it was.
 //
-// Left out: that the wire changes its resistance, that heat goes with the fourth power, and the heat that creeps into the handle.
+// Left out: that the wire gets more ohms as it gets hot, that heat goes with the fourth power, and the heat that creeps into the handle.
 part IronTip {
     class other
     off-board
-    mass 10g
-    brief "Soldering tip of the TS100 kind, 5.5 mm, heater of 8.7 ohm and thermocouple in a row"
-    param ohms resistance 8.7ohm "of the heater"
+    mass 8.2g
+    brief "Soldering tip ST-BC2 of PINE64, 6.2 ohm, heater and thermocouple in a row"
+    param ohms resistance 6.2ohm "of the heater"
+    param grams number 8.2
     param uv_per_degree number 25 "what the thermocouple gives, an estimate"
     pin 1 HEAT passive required
     pin 2 RETURN passive required
@@ -30,15 +34,51 @@ part IronTip {
     model {
         resistor wire HEAT MIDDLE ohms ohms
         switch whole MIDDLE COUPLE ron 1mohm roff 1Gohm closed 1
-        supply couple COUPLE RETURN volts 0V ohms 0.1ohm
+        // 20 mohm in each of two clips at the most, after their maker, and the wire inside.
+        supply couple COUPLE RETURN volts 0V ohms 0.05ohm
     }
     behavior "tip.c" { symbol iron_tip }
     tells temperature
+    // For a set of four tips. The maker sells no single one.
     source {
-        maker "Miniware"; mpn "TS-BC2"; supplier "Pimoroni"
-        price 17USD
-        as-of "2027-01-01"
-        datasheet "https://cdn.shopify.com/s/files/1/0948/3076/files/TS100_Soldering_Iron_Instruction_Manual.pdf"
+        maker "PINE64"; mpn "PINECIL-TIPS4"; supplier "PINE64"
+        price 25.99USD
+        as-of "2027-01-01"; datasheet "https://wiki.pine64.org/wiki/Pinecil_Tips"
     }
-    body 105mm x 5.5mm x 5.5mm color "#b9bcc0"
+}
+
+part TipClips {
+    class connector
+    brief "Three clips for fuses of 5 x 20 mm, one for each contact of a soldering tip"
+    pin 1 HEAT passive
+    pin 2 RETURN passive
+    pin 3 SLEEVE passive
+    source {
+        maker "Xucheng Elec"; mpn "5x20"; lcsc "C3130"
+        by-hand; fitting "Cut off the small stop at the side of each of the three clips, for the tip has to pass, and solder them in. At the end press the tip into them, the white end first, until its collar touches the case."
+        price 0.0331USD from 20; price 0.0256USD from 200; price 0.0222USD from 600
+        as-of "2027-01-01"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/0c1ef92a18e8841a075d1672a74834b8.pdf"
+    }
+    accessory 2 "clip for fuses of 5 x 20 mm" {
+        maker "Xucheng Elec"; mpn "5x20"; lcsc "C3130"
+        price 0.0331USD from 20; price 0.0256USD from 200; price 0.0222USD from 600
+        as-of "2027-01-01"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/0c1ef92a18e8841a075d1672a74834b8.pdf"
+    }
+    // Where the contacts lie nobody has published. Measured in PINE64's picture of the ST-B2, whose 86 mm give the scale, from the cold end on: the contact of the
+    // heater 6.2 to 9.2 mm, that of its return 15.4 to 19.4, the sleeve from 21.4 on, the collar at 31.0; half a millimetre more or less. A clip is 4.5 mm
+    // wide, and there are at least 1.5 mm between each and the next contact. ESTIMATES: hold a tip to the board before you order it.
+    footprint "TIP-IN-3-CLIPS" {
+        pad 1 tht oval 2.6mm x 1.9mm at 0mm 11.7mm drill 1.4mm
+        pad 1 tht oval 2.6mm x 1.9mm at 0mm 6.9mm drill 1.4mm
+        pad 2 tht oval 2.6mm x 1.9mm at 0mm 2.4mm drill 1.4mm
+        pad 2 tht oval 2.6mm x 1.9mm at 0mm -2.4mm drill 1.4mm
+        pad 3 tht oval 2.6mm x 1.9mm at 0mm -5.2mm drill 1.4mm
+        pad 3 tht oval 2.6mm x 1.9mm at 0mm -10mm drill 1.4mm
+        courtyard 8mm x 30mm at 0mm 3.2mm
+        edge bottom 11.8mm
+        pin1 -2.5mm 11.7mm
+    }
+    // With what of the tip is in the case. The middle of the rod lies some 6 mm above the board.
+    body 7.2mm x 28.5mm x 9mm at 0mm 2.5mm 0mm leads 3.4mm color "#b9bcc0"
+    opening plug 7mm x 7mm at 0mm -11.5mm 6mm
 }

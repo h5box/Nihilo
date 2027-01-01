@@ -94,7 +94,7 @@ sha256 = "26c1aa40bd979d61b234bacf13fa07d86f3f01d649e257917a2ebe9f96dc52d2"
 
 [packages."pen/tip"]
 version = "1.0.0"
-sha256 = "4f5b80cfd439cb0c4ec6f0667cacc8a6faa9870953d17b22eb1ecf46a47f8a59"
+sha256 = "343099f1943c171eba70ce5f45a791259d3873fd53b56fb571599e35bd4c9d6e"
 
 [packages."power/husb238"]
 version = "1.0.0"

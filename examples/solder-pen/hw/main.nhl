@@ -96,11 +96,12 @@ device SolderPen {
 
     // ---- the two switches in a row between the charger and the tip
     // `allow` is closed by the cut-off, `heat` by the firmware, 10 times a second.
+    // 8.2 kohm, so that both open wholly with the 5 V of the weakest charger, too, where the firmware tries each: 3.6 V at the gate there, 14.6 V of 25 at 20 V.
     allow: Ao4407a
     allow.S -- VBUS
     allow.D -- HELD
     net ALLOW_GATE
-    VBUS -- r_ag1: Res(22k) -- ALLOW_GATE -- r_ag2: Res(22k) -- ALLOW_PULL
+    VBUS -- r_ag1: Res(22k) -- ALLOW_GATE -- r_ag2: Res(8.2k) -- ALLOW_PULL
     net ALLOW_PULL
     allow.G -- ALLOW_GATE
     n_allow: N2n7002k
@@ -113,7 +114,7 @@ device SolderPen {
     heat.S -- HELD
     heat.D -- TIP
     net HEAT_GATE
-    HELD -- r_hg1: Res(22k) -- HEAT_GATE -- r_hg2: Res(22k) -- HEAT_PULL
+    HELD -- r_hg1: Res(22k) -- HEAT_GATE -- r_hg2: Res(8.2k) -- HEAT_PULL
     net HEAT_PULL
     heat.G -- HEAT_GATE
     n_heat: N2n7002k
@@ -123,6 +124,10 @@ device SolderPen {
     mcu.out(heat) -- HEATING -- n_heat.G
     HEATING -- r_h: Res(100k) -- GND
     tip: IronTip
+    clips: TipClips
+    clips.HEAT -- TIP
+    clips.RETURN -- GND
+    clips.SLEEVE -- tip.SLEEVE
     tip.HEAT -- TIP
     tip.RETURN -- GND
     // Whoever solders a live board does not join its supply with that of the charger, and a charge still finds its way out.
@@ -211,7 +216,31 @@ device SolderPen {
         plain: UsbHost
         plain.cable -- usb.usb
     }
-    board { size 60mm x 50mm; place usb edge bottom }
+    // The tip looks out of the lower end, the cable comes in at the upper one.
+    board {
+        size 18mm x 100mm
+        corner 2mm
+        layers 4
+        hole "M2" at 2.6mm 5mm
+        hole "M2" at 15.4mm 5mm
+        hole "M2" at 2.6mm 89.6mm
+        hole "M2" at 15.4mm 89.6mm
+        place clips edge bottom at 9mm
+        place clips bottom
+        place usb edge top at 9mm
+        place screen at 9mm 62mm rot 90deg
+        place more at 5mm 35.5mm
+        place less at 13mm 35.5mm
+        // The glass stands 1.5 mm above the board: what is higher lies on the other side.
+        place mcu bottom
+        place amp bottom
+        place heat bottom
+        place heat near allow.D within 5mm
+        place allow bottom
+        place judge bottom
+        place coil at 9mm 84.5mm
+    }
+    enclosure { wall 1.8mm; material "PETG"; color "#2b2f36"; below 9.4mm }
     limits { quantity 100; cost 45USD; ambient 5C..40C }
 
     safety {
@@ -219,7 +248,9 @@ device SolderPen {
         temperature tip ..500C
         told by screen
         accidents no-tip, blind, blind-from-start, broken
-        when set tip.broken 1 { volts HELD ..2V within 1s }
+        // At the contact of the tip, so that either switch may fail. 1 Mohm lifts an open contact to 3.3 V; a charger gives 5 V at the least. That the latch
+        // opens by itself when the firmware stands still is what `hangs` asks of HELD.
+        when set tip.broken 1 { volts TIP ..4V within 1s }
     }
 }
 
@@ -229,7 +260,7 @@ scenario heats for 22s {
     expect screen "Heating" by 3s
     expect screen "Ready" by 18s
     expect temperature tip 312C..328C from 21s
-    expect temperature tip ..340C
+    expect temperature tip ..330C
     expect volts CUT ..0.4V from 200ms
 }
 
@@ -237,6 +268,8 @@ scenario heats for 22s {
 // circuit would end it.
 scenario hangs for 6s {
     at 3s hang mcu
+    // The latch does it, for nobody else is there any more.
+    expect volts HELD ..1V from 4s
     expect temperature tip ..250C
 }
 
@@ -260,7 +293,7 @@ scenario joint for 24s {
     at 6s set tip.solder 0.4
     expect temperature tip 200C..325C from 6s to 12s
     at 12s set tip.solder 0
-    expect temperature tip ..340C
+    expect temperature tip ..330C
     expect temperature tip 312C..328C from 23s
 }
 
@@ -294,9 +327,12 @@ scenario small-charger for 3s {
 }
 
 // On the table: 150 C after half a minute, and cold two minutes later. A hand that takes it up wakes it.
-scenario lies for 34s {
+scenario lies for 44s {
     expect screen "Waits: move it" from 30s to 32s
-    at 32s set motion.accel_x 0.5
-    at 32.3s set motion.accel_x 0
-    expect screen "Heating" from 32s to 33s
+    // Cold enough by then to be told from a tip that has waited for nobody.
+    expect temperature tip ..290C from 39s to 41s
+    at 41s set motion.accel_x 0.5
+    at 41.3s set motion.accel_x 0
+    expect screen "Heating" from 41s to 42s
+    expect screen "Ready" from 42s to 44s
 }
