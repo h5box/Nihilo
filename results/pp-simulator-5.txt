@@ -1,0 +1,119 @@
+part e227ad78f10f16d42d3bbaf235c149e341c41b37 simulator 1
+passed, code 0, 1562 s
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 428.16s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.93s
+test result: ok. 6 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.89s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.59s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.85s
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 4.26s
+test result: ok. 14 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 46.04s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.17s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.39s
+test result: ok. 22 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 10.65s
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.59s
+test result: ok. 89 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 26.06s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.28s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.41s
+skipped: the examples of Espressif are not installed, see tools/esp-direct.sh
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 60.12s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.49s
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.57s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 45.61s
+test result: ok. 53 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.07s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 88.13s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.49s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 36.20s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.92s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.71s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.06s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 41.21s
+test result: ok. 58 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 233.85s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.75s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.72s
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 69.01s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.09s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.75s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.40s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.48s
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.81s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.19s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.02s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.68s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.97s
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 65.56s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 28.78s
+    stm32g474::crc
+    stm32g474::dac
+    stm32g474::dma
+    stm32g474::flash
+    stm32g474::fmac
+    stm32g474::g474
+    stm32g474::hal
+    stm32g474::hal_buses
+    stm32g474::hal_i2c
+    stm32g474::hal_motor
+    stm32g474::hal_pulses
+    stm32g474::hal_store
+    stm32g474::hal_usb
+    stm32g474::i2c
+    stm32g474::lptim
+    stm32g474::opamp
+    stm32g474::pins
+    stm32g474::rng
+    stm32g474::rtc
+    stm32g474::spi
+    stm32g474::spi_target
+    stm32g474::timer
+    stm32g474::usart
+    stm32g474::usb
+    stm32g474::watchdog
+test result: ok. 74 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 75.44s
+     Running tests/stm32_amplifiers.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/074d62969da356fe/out/stm32_amplifiers-074d62969da356fe)
+running 3 tests
+test of_an_stm32g431 ... ok
+test who_does_not_ask_for_them_is_told ... ok
+test of_an_stm32g474 ... ok
+successes:
+successes:
+    of_an_stm32g431
+    of_an_stm32g474
+    who_does_not_ask_for_them_is_told
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.35s
+     Running tests/stm32_library.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/4d450c8b02fc7c19/out/stm32_library-4d450c8b02fc7c19)
+running 6 tests
+test examples_of_st_find_their_values ... ok
+test st_runs_an_stm32f405 ... ok
+test st_runs_an_stm32g431 ... ok
+test st_runs_an_stm32g474 ... ok
+test st_talks_on_an_stm32g031 ... ok
+test st_talks_on_an_stm32g431 ... ok
+successes:
+successes:
+    examples_of_st_find_their_values
+    st_runs_an_stm32f405
+    st_runs_an_stm32g431
+    st_runs_an_stm32g474
+    st_talks_on_an_stm32g031
+    st_talks_on_an_stm32g431
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.87s
+     Running tests/stm32f4_qemu.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/5af2711478c0268a/out/stm32f4_qemu-5af2711478c0268a)
+running 1 test
+test one_image_on_three_boards ... ok
+successes:
+successes:
+    one_image_on_three_boards
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.48s
+     Running tests/thumb_decode.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/8fc6deece454a7e6/out/thumb_decode-8fc6deece454a7e6)
+running 2 tests
+test every_halfword ... ok
+test long_instructions ... ok
+successes:
+successes:
+    every_halfword
+    long_instructions
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.10s
