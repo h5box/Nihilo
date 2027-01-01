@@ -1,6 +1,6 @@
 pp-361b: judge 4d3ea9b83b8606179aef04795312f79b5f9da766 examples/blower/drive faults --rounds 1 ha
-the sound device: 2 of 21 runs after 4 min, waiting for `starts` (4 min so far), `turbo` (4 min so far), `full-cells` (3 min so far) and 1 more
-the sound device: 2 of 21 runs after 4 min, waiting for `starts` (4 min so far), `turbo` (4 min so far), `full-cells` (3 min so far) and 1 more
-the sound device: 2 of 21 runs after 5 min, waiting for `starts` (5 min so far), `turbo` (5 min so far), `full-cells` (4 min so far) and 1 more
-the sound device: 2 of 21 runs after 5 min, waiting for `starts` (5 min so far), `turbo` (5 min so far), `full-cells` (4 min so far) and 1 more
-the sound device: 2 of 21 runs after 6 min, waiting for `starts` (6 min so far), `turbo` (6 min so far), `full-cells` (5 min so far) and 1 more
+the sound device: 4 of 21 runs after 11 min, waiting for `turbo` (11 min so far), `full-cells` (10 min so far), `blown-when-empty` (5 min so far) and 1 more
+the sound device: 5 of 21 runs after 12 min, waiting for `turbo` (12 min so far), `full-cells` (11 min so far), `blown-when-empty` (6 min so far) and 1 more
+the sound device: 7 of 21 runs after 12 min, waiting for `full-cells` (11 min so far), `falls-silent` (69 s so far), `covered` (31 s so far) and 1 more
+the sound device: 7 of 21 runs after 13 min, waiting for `full-cells` (12 min so far), `falls-silent` (2 min so far), `covered` (61 s so far) and 1 more
+the sound device: 11 of 21 runs after 15 min, waiting for `falls-silent` (4 min so far), `sags` (74 s so far), `hot` (56 s so far) and 1 more
