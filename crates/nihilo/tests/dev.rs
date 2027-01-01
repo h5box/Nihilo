@@ -384,6 +384,20 @@ fn what_cameras_see() {
 }
 
 #[test]
+fn pictures_that_come_late() {
+    let Some(python) = python() else { return };
+    let _alone = alone();
+    let dir = filmed("dev-late");
+    let (main, aside) = (dir.0.join("hw/main.nhl"), "aside: Eye { on stand at 0mm -500mm 160mm turn x -90deg; mass 4g }");
+    let source = std::fs::read_to_string(&main).unwrap();
+    let both = format!("{}\n    {}", aside.replace("mass 4g", "mass 4g; late 35ms"), aside.replace("aside", "twin"));
+    assert!(source.contains(aside));
+    std::fs::write(&main, source.replace(aside, &both)).unwrap();
+    let (_live, at) = start(&dir.0, &["--steps"]);
+    runs(Command::new(python).current_dir(&dir.0).arg(script("late.py")).arg(&at));
+}
+
+#[test]
 fn what_cameras_see_by_the_clock() {
     let Some(python) = python() else { return };
     let _alone = alone();

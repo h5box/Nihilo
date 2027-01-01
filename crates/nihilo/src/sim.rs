@@ -714,7 +714,13 @@ pub fn has_board(d: &Design) -> bool {
 pub fn simply(d: &Design, name: &str, at: Pose) -> Vec<Solid> {
     let one = |name: &str, size: (f64, f64, f64), middle: [f64; 3]| {
         let half = [size.0, size.1, size.2].map(|x| x * 0.5e-3);
-        Solid { name: name.into(), pose: at.carry(Pose::NONE.moved(middle.map(|x| x * 1e-3))), shape: Shape::Box { half }, hard: false }
+        Solid {
+            name: name.into(),
+            pose: at.carry(Pose::NONE.moved(middle.map(|x| x * 1e-3))),
+            shape: Shape::Box { half },
+            hard: false,
+            colour: None,
+        }
     };
     if has_board(d) {
         let b = &d.board;

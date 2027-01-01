@@ -1,7 +1,8 @@
 # Fetch
 
 The arm of `examples/arm` carries the gripper of `examples/gripper`, takes a cup from a table and puts it on a shelf, past a second cup that it must
-not touch. `hw/main.nhl` has all that is new: the bracket between the two, strips of rubber on the fingers, what stands around, and what it has to do.
+not touch. `hw/main.nhl` has all that is new: the bracket between the two, strips of rubber on the fingers, a camera on a post, what stands around, and what it
+has to do.
 
     nihilo check        # right after each change
     nihilo sim          # the whole way, half a minute: both boards with their firmware, servos, links and cups
@@ -17,7 +18,16 @@ looks again if the fingers close on nothing. It steps the simulation, so nothing
 
     PYTHONPATH=python python3 examples/fetch/brain.py 234 50
 
-It sees the cup without a camera: the simulation tells it. On a table of your own something else has to, such as a camera above it.
+## The same with a camera
+
+`brain.py` is told by the simulation where the cup is. `looks.py` is not: a camera hangs above the table, and the program gets its pictures, twice a second
+and each 60 ms after it was taken. `nihilo dev --steps` runs in this directory, and beside it, with `numpy` and `websockets` installed,
+
+    PYTHONPATH=../../python python3 looks.py 234 50
+
+It turns the arm out of the picture, waits for one that was taken after that, and finds the rim of the blue cup to a tenth of a millimetre. What does not look
+like a cup that stands, because it lies or is cut off, it does not touch: it says what it sees and stops. Whether it holds the cup it knows from the
+fingers, which would have closed without it.
 
 ## What to know before you change it
 
@@ -28,4 +38,6 @@ It sees the cup without a camera: the simulation tells it. On a table of your ow
 - **The gripper sits 24 mm beside the forearm**, so that the upper arm gets past it when the elbow folds back. With the shoulder at -60 and the
   elbow at -110 degrees at once a finger meets the foot (J028): the firmware of the arm knows nothing of a gripper, keep out of there.
 - **All orders are in time, none waits for an answer** in the scenario. `brain.py` waits for each.
+- **The pictures are too good**: no noise, no blur, even light, and the camera hangs exactly where `looks.py` believes (docs/LIMITS.md). A real one has to be
+  measured first, and a threshold for blue will not do in every light. The 60 ms are an estimate; `late` in `hw/main.nhl` has them.
 - Nothing of it has been built.

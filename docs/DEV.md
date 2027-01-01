@@ -172,17 +172,17 @@ for its rows misses some of them; text never gets lost, somebody who is far behi
 A camera is a part with a `lens`, see [PACKAGES.md](PACKAGES.md), in a device that sits on a link of a machine. `cameras` of the first message has them, each by the name of its device, or
 as `UNIT/PART` if that has several:
 
-    "cameras": {"eye": {"on": "head", "modes": [{"size": [1920, 1080], "rate": 50, "focus": 1478.3}]}}
+    "cameras": {"eye": {"on": "head", "late": 0.06, "modes": [{"size": [1920, 1080], "rate": 50, "focus": 1478.3}]}}
 
-`on` is the link that carries it, `rate` its pictures a second, and `focus` the pixels from the middle of the picture to what is seen at 45 degrees beside it: what is `x` to the right, `y` up and `z`
+`on` is the link that carries it, `late` the seconds that a picture takes to whoever looks (`late 60ms` of the device in the source, else 0), `rate` its pictures a second, and `focus` the pixels from the middle of the picture to what is seen at 45 degrees beside it: what is `x` to the right, `y` up and `z`
 ahead of the glass is `focus * x / z` to the right of the middle and `focus * y / z` above it. The angle of the lens across the picture gives that number, and pixels are square.
 
 A picture is a binary message as those of `shows`, with 3 in byte 0: red, green and blue of each pixel, as a screen wants them. It has megabytes, more than many
-programs take without being told: `connect(at, max_size=None)` with the `websockets` of Python. The first one comes at once, the others at whole multiples of
-`one_in / rate` simulated seconds. They show the scene of the page, bodies, boards and what stands in the
+programs take without being told: `connect(at, max_size=None)` with the `websockets` of Python. The first one is taken at once, the others at whole multiples of
+`one_in / rate` simulated seconds, and each comes `late` after that; bytes 8 to 15 say when it was taken. They show the scene of the page, bodies, boards and what stands in the
 `scene` of the machine, where the bodies are then, and each is drawn on the processor of this computer:
 
-- By steps none is left out. Pictures come before the answer to the `step` in which they were taken, and time stands still while they are drawn, while somebody has not fetched them, and after something has
+- By steps none is left out. Pictures come before the answer to the `step` in which they arrive, and time stands still while they are drawn, while somebody has not fetched them, and after something has
   been saved until its scene is there. The same source and the same steps give the same bytes; a board whose tracks have been found in the meantime looks different from one without.
 - By the clock the machine falls behind while many are drawn, and `pace` tells how much; ask for a smaller mode or fewer of them. Who has not fetched the last four misses the next, and the time in each picture
   tells which. After something has been saved pictures begin again when its page is drawn.

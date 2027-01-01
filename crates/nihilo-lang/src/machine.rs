@@ -545,6 +545,9 @@ struct Made {
     inertia: Option<[f64; 6]>,
 }
 
+/// s. What comes later than this nobody steers by.
+const LATEST: f64 = 2.0;
+
 impl Made {
     /// Whether the line is one of these.
     fn read(&mut self, x: &Syntax, a: &mut Args) -> Result<bool, Diag> {
@@ -1217,15 +1220,16 @@ impl Builder<'_> {
             kept: Vec::new(),
             given: Vec::new(),
             set: Vec::new(),
+            late: None,
             origin: Some(i.name.span.clone()),
         };
-        const KNOWN: &[&str] = &["on", "mass", "stand-in", "held", "without", "with", "set"];
+        const KNOWN: &[&str] = &["on", "mass", "stand-in", "held", "late", "without", "with", "set"];
         let links = self.links();
         let d = &self.m.designs[design];
         let block = i.block.as_deref().unwrap_or(&[]);
         let mut found = Diags::default();
         let mut asked = Vec::new();
-        once(block, &["on", "mass", "stand-in", "held"], &mut found);
+        once(block, &["on", "mass", "stand-in", "held", "late"], &mut found);
         each_node(block, "a unit", KNOWN, &mut found, |x, _, _| {
             let mut a = Args::new(x);
             match x.head.text.as_str() {
@@ -1234,6 +1238,21 @@ impl Builder<'_> {
                 "stand-in" => {
                     let names: Vec<&str> = self.bodies.iter().map(String::as_str).collect();
                     u.stand_in = Some(names[place(&names, a.next("a solid")?, "a solid")?].to_string());
+                }
+                // late 60ms
+                "late" => {
+                    if (0..d.parts.len()).all(|p| d.def(p).lens.is_none()) {
+                        let e = Diag::error("E031", format!("`{}` has no camera whose pictures could be late", i.ty.text)).at(&x.head.span);
+                        return Err(e.help("a camera is a part with a `lens`; say it at the device that has one"));
+                    }
+                    let arg = a.next(Measure::Second.noun())?;
+                    u.late = match quantity(arg, Measure::Second)? {
+                        s if s > 0.0 && s <= LATEST => Some(s),
+                        s => {
+                            let e = Diag::error("E021", format!("a picture that comes {s} s late")).at(&arg.span);
+                            return Err(e.help(format!("more than 0 and up to {LATEST} s; without `late` it is there at once")));
+                        }
+                    };
                 }
                 // held by Cradle "Slide it into the two rails until it stops."
                 "held" => {
@@ -1355,11 +1374,11 @@ impl Builder<'_> {
     /// Something that stands still, or with `loose` something that can be moved.
     fn in_scene(&self, x: &Syntax, name: String, scene: &mut Scene, diags: &mut Diags) -> Result<(), Diag> {
         const WEIGHS: [&str; 4] = ["mass", "material", "centre", "inertia"];
-        const KNOWN: &[&str] = &["box", "cylinder", "at", "loose", "mass", "material", "centre", "inertia"];
+        const KNOWN: &[&str] = &["box", "cylinder", "at", "loose", "color", "mass", "material", "centre", "inertia"];
         let block = x.block.as_deref().unwrap_or(&[]);
         let mut own = Diags::default();
         once(block, &KNOWN[2..], &mut own);
-        let (mut made, mut at, mut loose, mut weighs) = (Made::default(), None, None, None);
+        let (mut made, mut at, mut loose, mut weighs, mut color) = (Made::default(), None, None, None, None);
         each_node(block, "a link of a scene", KNOWN, &mut own, |y, _, _| {
             let mut a = Args::new(y);
             let word = y.head.text.as_str();
@@ -1373,6 +1392,7 @@ impl Builder<'_> {
                     }
                     loose = Some(Pose { at_mm: point(&mut a)?, ..pose(&mut a)? });
                 }
+                "color" => color = Some(a.colour()?),
                 "pad" | "body" => {
                     let e = Diag::error("E020", format!("a link of a scene has no `{word}`")).at(&y.head.span);
                     return Err(e.help("it is touched as what it is, a `box` or a `cylinder`, or several of them"));
@@ -1406,7 +1426,7 @@ impl Builder<'_> {
                     ));
                 }
                 let (shapes, mass) = made.weighed();
-                scene.loose.push(Loose { name, shapes, mass, at, origin: Some(span.clone()) });
+                scene.loose.push(Loose { name, shapes, color, mass, at, origin: Some(span.clone()) });
                 Ok(())
             }
             (None, _, Some(word)) => {
@@ -1416,7 +1436,7 @@ impl Builder<'_> {
             (None, at, None) => {
                 let at = at.map_or_else(Pose::default, |a| a.0);
                 let forms = made.forms.into_iter().map(|(f, own)| (f, own.then(&at))).collect();
-                scene.stands.push(Still { name, forms, origin: Some(span.clone()) });
+                scene.stands.push(Still { name, forms, color, origin: Some(span.clone()) });
                 Ok(())
             }
         }

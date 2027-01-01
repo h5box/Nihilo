@@ -86,6 +86,9 @@ pub struct Still {
     pub name: String,
     /// In the world.
     pub forms: Vec<(Form, Pose)>,
+    /// `#rrggbb`, for whoever looks.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<String>,
     pub origin: Option<Span>,
 }
 
@@ -94,6 +97,9 @@ pub struct Still {
 pub struct Loose {
     pub name: String,
     pub shapes: Vec<Shape>,
+    /// `#rrggbb`, for whoever looks.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<String>,
     pub mass: Mass,
     /// In the world, when a scenario begins that says nothing else.
     pub at: Pose,
@@ -165,6 +171,9 @@ pub struct Unit {
     pub given: Vec<Given>,
     /// How whoever builds the machine sets what can be set on this one, such as a switch.
     pub set: Vec<Setting>,
+    /// s from when a picture of its camera is taken until whoever looks has it, if somebody has said it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub late: Option<f64>,
     pub origin: Option<Span>,
 }
 

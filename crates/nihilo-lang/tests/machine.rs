@@ -844,6 +844,7 @@ fn scenes_that_make_no_sense() {
         ("link cup { mass 120g; loose at 1mm 0mm 0mm }\n", "", "nobody knows what shape `cup` has"),
         ("link cup { cylinder 7mm x 9mm; pad 3mm at 0mm 0mm 0mm; loose at 1mm 0mm 0mm }\n", "", "a link of a scene has no `pad`"),
         ("link arm { cylinder 7mm x 9mm; mass 120g; loose at 1mm 0mm 0mm }\n", "", "E041"),
+        ("link cup { cylinder 7mm x 9mm; mass 1g; loose at 1mm 0mm 0mm; color blue }\n", "", "expected a colour such as \"#202020\""),
         ("friction cap 0.3\n", "", "did you mean `cup`?"),
         ("friction cup cup 0.3\n", "", "`cup` does not touch itself"),
         ("friction base cup 0.3\n", "", "E070 `base` has no `pad`"),
@@ -869,4 +870,44 @@ fn scenes_that_make_no_sense() {
     compare(&all);
     let none = error(&dir.0, &with_scene(CUP, "").replace("pad 10mm at 0mm 0mm 200mm", ""));
     assert!(none.contains("how well does what stands here hold `cup`?"), "{none}");
+}
+
+/// What a camera tells from another thing, and how long its picture takes to whoever looks.
+#[test]
+fn what_a_camera_has_to_know() {
+    let dir = project("seen");
+    let scene = "friction 0.6\nlink table { box 400mm x 400mm x 20mm; at 300mm 0mm 0mm; color \"#a0522d\" }\n\
+                 link cup { cylinder 70mm x 95mm; mass 120g; loose at 300mm 0mm 20mm; color \"#2b5fb0\" }\n\
+                 link brick { box 9mm x 9mm x 9mm; mass 1g; loose at 400mm 0mm 20mm }\n";
+    let m = machine(&dir.0, &with_scene(scene, ""));
+    let colours: Vec<_> =
+        m.stands().iter().map(|s| &s.color).chain(m.loose_things().iter().map(|l| &l.color)).map(Option::as_deref).collect();
+    assert_eq!(colours, [Some("#a0522d"), Some("#2b5fb0"), None]);
+
+    let write = |path: &str, text: &str| {
+        std::fs::create_dir_all(dir.0.join(path).parent().unwrap()).unwrap();
+        std::fs::write(dir.0.join(path), text).unwrap();
+    };
+    write("eye/nihilo.toml", "[device]\nname = \"eye\"\n");
+    write("eye/hw/main.nhl", "use a/glass\ndevice Eye {\n    net GND ground\n    eye: Glass\n}\n");
+    write(
+        "eye/packages/a/glass/package.nhl",
+        "package \"1.0.0\"\nbrief \"a camera\"\npart Glass {\n    class sensor\n    off-board\n    body 25mm x 24mm x 7mm\n    source { maker \"a\"; mpn \"b\"; supplier \"c\" }\n\
+         lens { at 0mm 0mm 7mm; looks z up y; view 66deg x 41deg; pixels 1280 x 720; mode 1280 x 720 at 50Hz }\n}\n",
+    );
+    let with = |eye: &str, hub: &str| {
+        let source = whole(&format!("{ARM}eye: Eye {{ on arm; mass 4g; {eye} }}\n{hub}"), "");
+        source.replacen("use ", "use eye ", 1)
+    };
+    let late = |eye: &str| machine(&dir.0, &with(eye, "")).units.iter().find(|u| u.name == "eye").unwrap().late;
+    assert_eq!((late("late 60ms"), late("")), (Some(0.06), None));
+    let all = [
+        ("late 0ms", "", "E021"),
+        ("late 3s", "", "E021 a picture that comes 3 s late"),
+        ("late 60", "", "E021"),
+        ("late 1ms; late 2ms", "", "E041 `late` is given twice"),
+        ("", "other: Hub { on arm; mass 1g; late 60ms }\n", "E031 `Hub` has no camera whose pictures could be late"),
+    ];
+    let all: Vec<_> = all.iter().map(|(eye, hub, says)| (format!("{eye}{hub}"), error(&dir.0, &with(eye, hub)), *says)).collect();
+    compare(&all);
 }

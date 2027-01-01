@@ -180,6 +180,9 @@ pub struct Solid {
     pub shape: Shape,
     /// Whether it can touch others.
     pub hard: bool,
+    /// `#rrggbb`; without one that of the link.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub colour: Option<String>,
 }
 
 /// Lengths in metres, along z where one direction is special.

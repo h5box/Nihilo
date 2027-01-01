@@ -4,6 +4,7 @@
 
 use arm
 use gripper
+use eye
 
 // Holds the palm above the end of the forearm: one plate on its four holes, the other below the palm.
 solid Bracket {
@@ -32,14 +33,19 @@ machine Fetch {
     link strip { box 3mm x 3.5mm x 24mm at 65mm -6.25mm -10mm; mass 0.5g; pad 3mm at 65mm -5mm -7mm; pad 3mm at 65mm -5mm 11mm }
     joint stuck from grip/finger to strip { fixed; at 0mm 0mm 0mm }
 
+    // A post behind the table holds a camera that looks straight down on it. It rides on nothing, so what moves in its picture has moved.
+    link mast { box 15mm x 15mm x 500mm at 262mm 190mm 250mm; box 15mm x 205mm x 15mm at 262mm 95mm 507mm; mass 150g }
+    joint stands from arm/foot to mast { fixed; at 0mm 0mm 0mm }
+    eye: Eye { on mast at 262mm 0mm 499mm turn x 180deg; mass 4g; late 60ms } // from the glass to the program: an estimate
+
     scene {
         friction 0.4                // of a cup on wood: an estimate
         friction cradle cup 0.8     // of soft rubber on a smooth cup: an estimate
         friction strip cup 0.8
         link table { box 120mm x 200mm x 15mm; at 262mm 0mm 119mm }
         link shelf { box 90mm x 260mm x 15mm; at 77mm -211mm 155mm turn z -70deg }
-        link cup   { cylinder 40mm x 70mm; mass 60g; loose at 240mm -2mm 134mm }
-        link other { cylinder 40mm x 70mm; mass 60g; loose at 150mm -190mm 170mm }
+        link cup   { cylinder 40mm x 70mm; mass 60g; loose at 240mm -2mm 134mm; color "#2b5fb0" }
+        link other { cylinder 40mm x 70mm; mass 60g; loose at 150mm -190mm 170mm; color "#c0563b" }
     }
     limits { mass 2kg; ambient 5C..40C }
 }

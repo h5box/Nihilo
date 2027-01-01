@@ -5,14 +5,19 @@ real wires and through the real firmware of the machine. `Live` does the same to
 while others look on. `MachineEnv` makes an environment of Gymnasium of it. Nothing here is compiled; the program `nihilo` has to be installed.
 """
 
+import collections
 import json
 import math
 import pathlib
+import struct
 import subprocess
 
 import gymnasium
 
-__all__ = ["Live", "MachineEnv", "NihiloError", "Simulation"]
+__all__ = ["Live", "MachineEnv", "NihiloError", "Picture", "Simulation"]
+
+Picture = collections.namedtuple("Picture", "seconds width height pixels")
+Picture.__doc__ = """What a camera saw at that simulated time: red, green and blue of each pixel, rows from the top down."""
 
 
 class NihiloError(RuntimeError):
@@ -125,6 +130,9 @@ class Live(Simulation):
         self.seconds = self.about["seconds"]
         # Simulated seconds for each of the clock, as it was told last: 1 if it keeps up.
         self.pace = math.nan
+        # The newest picture of each camera that somebody looks through.
+        self.pictures = {}
+        self._looks = {}
         self._read()
         # It is being built.
         while self.about["name"] is None:
@@ -134,6 +142,10 @@ class Live(Simulation):
         """One message; what nobody has asked for gives nothing."""
         message = self._wire.recv()
         if isinstance(message, bytes):
+            if message[0] == 3:
+                rows, _, seconds, width, height = struct.unpack_from("<HIdHH", message, 2)
+                if rows in self._looks:
+                    self.pictures[self._looks[rows]] = Picture(seconds, width, height, message[20:])
             return None
         said = json.loads(message)
         if said.get("told") == "new":
@@ -155,6 +167,12 @@ class Live(Simulation):
         answer = self._read()
         self.seconds = answer["seconds"]
         return answer
+
+    def sees(self, camera, mode=0, one_in=1):
+        """From now on `pictures[camera]` is the newest picture of this camera: one of `one_in` that it takes, in one of the
+        modes that `about["cameras"]` names. It gets here when the source says so (`late`), so it shows how things were."""
+        said = self._ask(do="sees", of=[camera], mode=mode, one_in=one_in)
+        self._looks[said["rows"]] = camera
 
     def restart(self):
         """The device begins anew at 0 s, and nothing has been done to it."""

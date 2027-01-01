@@ -37,7 +37,7 @@ class Hand:
         for _ in range(round(seconds / 0.05)):
             self.now, send = self.simulation.step(0.05, send=send), None
             heard += self.now["heard"].get(f"{who}/board/term", b"")
-            if answer in heard:
+            if answer in heard and heard.endswith(b"\n"):
                 return heard.decode(errors="replace").strip()
         raise SystemExit(f"{who} was told `{line}` and said {heard}")
 
@@ -49,7 +49,7 @@ class Hand:
 
     def holds(self):
         pressed = {tuple(t["of"]): t["newtons"] for t in self.now["touching"]}
-        return min(pressed.get(("cradle", "cup"), 0), pressed.get(("strip", "cup"), 0))
+        return min(pressed.get(("cradle", "cup"), 0), pressed.get(("strip", "cup"), 0)) > 1
 
     def brings(self, to):
         for _ in range(3):
@@ -57,9 +57,9 @@ class Hand:
             self.order("grip", "go 60", b"at ")
             self.go(turn - GAP, HIGH)
             self.go(turn - GAP, shoulder)
-            print(self.order("grip", "grip", b"holds "), f"and presses with {self.holds():.1f} N", flush=True)
+            print(self.order("grip", "grip", b"holds "), flush=True)
             self.go(turn, HIGH)
-            if self.holds() > 1:
+            if self.holds():
                 break
         else:
             raise SystemExit("it does not hold the cup")
@@ -68,14 +68,20 @@ class Hand:
         self.go(turn, shoulder)
         self.order("grip", "go 60", b"at ")
         self.go(turn + 2, 0)
-        return self.cup()
 
 
-with Simulation(pathlib.Path(__file__).parent, *sys.argv[3:4]) as simulation:
-    at = [float(x) for x in sys.argv[1:3]] or [240, -2]
-    simulation.touch(place={"cup": {"at": [at[0] / 1000, at[1] / 1000, 0.134]}, "arm/elbow": math.radians(90)})
-    x, y, z = Hand(simulation).brings(SHELF)
-    beside = math.hypot(x - SHELF[0], y - SHELF[1])
-    print(f"the cup stands at {x:.1f} {y:.1f} {z:.1f} mm, {beside:.1f} beside its place, after {simulation.seconds:.1f} s")
-    if beside > 15 or abs(z - SHELF[2]) > 2:
-        raise SystemExit("that is not on its place")
+def begins(simulation, x, y):
+    """The cup somewhere on the table, and the arm folded as somebody has left it."""
+    simulation.touch(place={"cup": {"at": [x / 1000, y / 1000, 0.134]}, "arm/elbow": math.radians(90)})
+
+
+if __name__ == "__main__":
+    with Simulation(pathlib.Path(__file__).parent, *sys.argv[3:4]) as simulation:
+        begins(simulation, *([float(x) for x in sys.argv[1:3]] or [240, -2]))
+        hand = Hand(simulation)
+        hand.brings(SHELF)
+        x, y, z = hand.cup()
+        beside = math.hypot(x - SHELF[0], y - SHELF[1])
+        print(f"the cup stands at {x:.1f} {y:.1f} {z:.1f} mm, {beside:.1f} beside its place, after {simulation.seconds:.1f} s")
+        if beside > 15 or abs(z - SHELF[2]) > 2:
+            raise SystemExit("that is not on its place")
