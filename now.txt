@@ -1,6 +1,6 @@
 m-duck-every: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/duck/board NIHILO_EVERY_BOARD=1 fab --effort 4
-placing the parts: 0 of 2 attempts done, 180 s so far
-laying the tracks: 0 of 2 attempts done, 190 s so far
-laying the tracks: 0 of 2 attempts done, 200 s so far; 76 of 118 nets fight for room
-laying the tracks: 0 of 2 attempts done, 210 s so far; 63 of 118 nets fight for room
-laying the tracks: 0 of 2 attempts done, 220 s so far; 40 of 118 nets fight for room
+watching whether the device stays at work while `speaker_wire` moves its supplies
+watching whether the device stays at work while `blocked` moves its supplies
+watching whether the device stays at work while `blocked_empty` moves its supplies
+watching whether the device stays at work while `cables_left` moves its supplies
+watching whether the device stays at work while `attitude` moves its supplies
