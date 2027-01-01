@@ -1,5 +1,6 @@
 make-sign-5: judge 4a998850cfdad3cdf873cdfdb650e0b747d9a07c examples/door-sign fab
-   Compiling nihilo-ir v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-ir)
-   Compiling nihilo-lang v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lang)
-   Compiling nihilo-lab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lab)
-   Compiling nihilo v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo)
+hour 3495.7 of 3600.0 s
+10/10: hour passed after 127.8 s
+placing and routing the board
+distance for voltages that the scenarios showed: paper.VSL 35V, paper.VGL 40V, paper.FLYING 41V
+laying the tracks: 0 of 4 attempts done, 10 s so far; 26 of 62 nets fight for room
