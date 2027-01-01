@@ -289,7 +289,7 @@ impl Talk {
             // The process is where it should be all the time.
             let r = self.link()?.ask(what, payload);
             // A run that failed has come nobody knows how far.
-            if let (Request::Run, Ok(a)) = (what, &r) {
+            if let (Request::Run | Request::Glow, Ok(a)) = (what, &r) {
                 self.now = a.now;
             }
             return r;
@@ -313,8 +313,16 @@ impl Talk {
             what => {
                 self.write_down(&book);
                 self.course = None;
-                let name = self.state.then(&[&[what as u8], payload]);
+                // How long somebody waits says whether a run comes to its end, here as well.
+                let limit: &[u8] = if what == Request::Glow { &self.limit } else { &[] };
+                let name = self.state.then(&[&[what as u8], payload, limit]);
                 let (r, live) = self.asked(&book, name, what, payload)?;
+                if what == Request::Glow && r.code == DONE {
+                    self.now = r.now;
+                    if live {
+                        self.at = r.now;
+                    }
+                }
                 self.lost |= r.code != DONE && SAID[r.code as usize - 1] != "S022";
                 self.state = name;
                 self.went(Told { what, payload: payload.into(), fails: r.code != DONE }, live);
@@ -504,6 +512,9 @@ impl Talk {
                 self.at = until;
             }
             let done = self.link()?.ask(t.what, &t.payload);
+            if let (Request::Glow, Ok(a)) = (t.what, &done) {
+                self.at = a.now;
+            }
             self.replayed(&t, done, t.fails)?;
             heard += 1;
             self.heard = Some(heard);
