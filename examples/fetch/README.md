@@ -11,6 +11,10 @@ has to do.
 The scenario sends the orders that a person would type, `go 6 70 20` to the arm and `grip` to the gripper, and holds the machine to what has to
 come of it: how hard it presses, that the cup leaves the table, stays upright, stands on the shelf and is let go, and that the other one has not moved.
 
+**Why it comes from above.** The arm has to turn before it reaches out, and it turns high, with the open fingers above all that stands around: at the height of
+the cups it would sweep them away. Then shoulder and elbow bring it forward and down in one go, 7 cm each way, so that the cup comes to stand between the
+fingers, and one of them closes. It leaves the same way: first up and back, then round.
+
 ## A program that looks for itself
 
 `brain.py` is told nothing but where the cup has to go. It sees where the cup is and what touches what, works out how to hold the arm, and

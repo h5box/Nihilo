@@ -872,7 +872,7 @@ export class Scene {
       }
       const mark = this.held && this.held.link === b.link ? [...this.accent(), 0.25] : this.marks.get(this.place[b.link]) ?? [0, 0, 0, 0];
       const tint = b.board !== undefined ? [0, 0, 0, 0] : [...channels(b.colour ?? tones[this.deep[b.link] % 2]), 1];
-      const last = lots.at(-1), key = `${b.link} ${b.board} ${here} ${off} ${tint} ${mark} ${b.kind === "skin" || this.lenses.has(b.id) ? b.id : ""}`;
+      const last = lots.at(-1), key = `${b.link} ${b.board} ${here} ${off} ${tint} ${mark} ${b.kind === "skin" || b.kind === "thing" || this.lenses.has(b.id) ? b.id : ""}`;
       if (last?.key === key && last.first + last.count === b.first) (last.count += b.count), last.bodies.push(b);
       else {
         const pose = filmMath.then(on, b.pose), rows = filmMath.rows(pose.turn), at = v3.add(pose.at, off);

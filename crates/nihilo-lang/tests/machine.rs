@@ -872,6 +872,33 @@ fn scenes_that_make_no_sense() {
     assert!(none.contains("how well does what stands here hold `cup`?"), "{none}");
 }
 
+/// What something in a scene looks like is a solid that nobody makes.
+#[test]
+fn what_things_look_like() {
+    let dir = project("looks");
+    let solid =
+        "solid Mug { brief \"mug\"; material \"ABS\"; cylinder outside 70mm x 95mm; cut cylinder inside 64mm x 95mm at 0mm 0mm 3mm }\n";
+    let cup = "friction 0.6\nlink cup { body Mug; cylinder 70mm x 95mm; mass 120g; loose at 300mm 0mm 20mm }\n";
+    let with =
+        |scene: &str, more: &str| with_scene(&format!("{TABLE}{scene}"), "").replacen("machine ", &format!("{solid}{more}machine "), 1);
+    let c = compiled(&dir.0, &with(cup, ""));
+    let (m, bodies) = (c.machine.unwrap_or_else(|| panic!("{:#?}", c.diags.0)), c.bodies.unwrap());
+    assert_eq!(m.loose_things()[0].body.as_deref(), Some("Mug"));
+    assert!(bodies.solids.is_empty() && bodies.scenery.len() == 1, "{:?}", bodies.solids);
+    // What the machine has as well is made.
+    let both = with(cup, "").replace("material aluminium; pad", "body Mug; material aluminium; pad");
+    let bodies = compiled(&dir.0, &both).bodies.unwrap();
+    assert!(bodies.solids.len() == 1 && bodies.scenery.is_empty());
+    let still = cup.replace("loose at", "at").replace(" mass 120g;", "");
+    let all = [
+        (still.as_str(), "", "E031 `cup` stands still"),
+        (&cup.replace("Mug", "Mugg"), "", "did you mean `Mug`?"),
+        (&cup.replace("Mug", "Set"), "assembly Set { put Mug }\n", "E031 Set is an assembly, and `cup` looks like one solid"),
+    ];
+    let all: Vec<_> = all.iter().map(|(scene, more, says)| (scene.to_string(), error(&dir.0, &with(scene, more)), *says)).collect();
+    compare(&all);
+}
+
 /// What a camera tells from another thing, and how long its picture takes to whoever looks.
 #[test]
 fn what_a_camera_has_to_know() {

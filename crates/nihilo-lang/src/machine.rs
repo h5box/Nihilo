@@ -61,6 +61,8 @@ pub struct Bodies {
     pub solids: Vec<nihilo_ir::solid::SolidSpec>,
     pub gears: Vec<nihilo_ir::gear::Cycloid>,
     pub assemblies: Vec<nihilo_ir::assembly::AssemblySpec>,
+    /// Solids that nobody makes or buys: what something in the scene looks like.
+    pub scenery: Vec<nihilo_ir::solid::SolidSpec>,
 }
 
 /// Compiles a machine and every device it uses.
@@ -196,6 +198,9 @@ fn compile_at(project: &MachineProject, ahead: &str, around: &mut Vec<PathBuf>) 
             Some(b.m)
         }
     };
+    if let (Some(m), Some(b)) = (&machine, &mut bodies) {
+        b.scenery(m, &mut diags);
+    }
     said_once(&mut diags);
     let machine = machine.filter(|_| !diags.has_errors());
     CompiledMachine { machine, diags, sources, devices, bodies, inner, called }
@@ -232,7 +237,7 @@ fn bodies(
     let assemblies = e.assemblies(&solids);
     diags.extend(std::mem::take(&mut e.diags));
     sources.extend(std::mem::take(&mut e.sources));
-    Some(Bodies { solids, gears, assemblies, project })
+    Some(Bodies { solids, gears, assemblies, scenery: Vec::new(), project })
 }
 
 /// What a machine is to the one that it stands in.
@@ -310,6 +315,28 @@ fn of_part(called: &str, name: &str) -> String {
 }
 
 impl Bodies {
+    /// Puts aside what only the scene has.
+    fn scenery(&mut self, m: &Machine, diags: &mut Diags) {
+        for l in m.loose_things() {
+            let Some(body) = &l.body else { continue };
+            if self.assemblies.iter().any(|a| a.name == *body) {
+                let e = Diag::error("E031", format!("{body} is an assembly, and `{}` looks like one solid", l.name));
+                diags.push(e.at_opt(l.origin.as_ref()).help("name a `solid`; nobody puts together what stands in a scene"));
+            }
+        }
+        let put = |a: &nihilo_ir::assembly::AssemblySpec, name: &str| {
+            a.steps.iter().any(|s| matches!(s, nihilo_ir::assembly::Step::Put(p) if p.what == name))
+        };
+        let units = m.units.iter().flat_map(|u| u.stand_in.iter().chain(u.held.iter().map(|h| &h.by)));
+        let of_machine: BTreeSet<&String> = m.links.iter().filter_map(|l| l.body.as_ref()).chain(&m.body).chain(units).collect();
+        let seen = |name: &String| m.loose_things().iter().any(|l| l.body.as_ref() == Some(name));
+        let assemblies = &self.assemblies;
+        let only_seen = |s: &mut nihilo_ir::solid::SolidSpec| {
+            seen(&s.name) && !of_machine.contains(&s.name) && !assemblies.iter().any(|a| put(a, &s.name))
+        };
+        self.scenery.extend(self.solids.extract_if(.., only_seen));
+    }
+
     fn of(mut self, called: &str) -> Bodies {
         let name = |n: &mut String| *n = of_part(called, n);
         self.gears.iter_mut().for_each(|g| name(&mut g.name));
@@ -1374,11 +1401,11 @@ impl Builder<'_> {
     /// Something that stands still, or with `loose` something that can be moved.
     fn in_scene(&self, x: &Syntax, name: String, scene: &mut Scene, diags: &mut Diags) -> Result<(), Diag> {
         const WEIGHS: [&str; 4] = ["mass", "material", "centre", "inertia"];
-        const KNOWN: &[&str] = &["box", "cylinder", "at", "loose", "color", "mass", "material", "centre", "inertia"];
+        const KNOWN: &[&str] = &["box", "cylinder", "at", "loose", "color", "body", "mass", "material", "centre", "inertia"];
         let block = x.block.as_deref().unwrap_or(&[]);
         let mut own = Diags::default();
         once(block, &KNOWN[2..], &mut own);
-        let (mut made, mut at, mut loose, mut weighs, mut color) = (Made::default(), None, None, None, None);
+        let (mut made, mut at, mut loose, mut weighs, mut color, mut body) = (Made::default(), None, None, None, None, None);
         each_node(block, "a link of a scene", KNOWN, &mut own, |y, _, _| {
             let mut a = Args::new(y);
             let word = y.head.text.as_str();
@@ -1393,8 +1420,9 @@ impl Builder<'_> {
                     loose = Some(Pose { at_mm: point(&mut a)?, ..pose(&mut a)? });
                 }
                 "color" => color = Some(a.colour()?),
-                "pad" | "body" => {
-                    let e = Diag::error("E020", format!("a link of a scene has no `{word}`")).at(&y.head.span);
+                "body" => body = Some((self.body(&mut a)?, y.head.span.clone())),
+                "pad" => {
+                    let e = Diag::error("E020", "a link of a scene has no `pad`").at(&y.head.span);
                     return Err(e.help("it is touched as what it is, a `box` or a `cylinder`, or several of them"));
                 }
                 _ if made.read(y, &mut a)? => weighs = weighs.take().or(WEIGHS.contains(&word).then(|| y.head.clone())),
@@ -1412,6 +1440,10 @@ impl Builder<'_> {
             let text = format!("nobody knows what shape `{name}` has");
             return Err(missing(span, text, "give it a `box 600mm x 400mm x 20mm` or a `cylinder`"));
         }
+        if let (None, Some((_, at))) = (&loose, &body) {
+            let e = Diag::error("E031", format!("`{name}` stands still, and what stands still looks like its boxes and cylinders")).at(at);
+            return Err(e.help("leave `body` out and give it as many of them as it takes, four legs of a table too"));
+        }
         match (loose, at, weighs) {
             (Some(_), Some((_, at)), _) => {
                 let e = Diag::error("E031", format!("`{name}` stands at two places")).at(&at);
@@ -1426,7 +1458,7 @@ impl Builder<'_> {
                     ));
                 }
                 let (shapes, mass) = made.weighed();
-                scene.loose.push(Loose { name, shapes, color, mass, at, origin: Some(span.clone()) });
+                scene.loose.push(Loose { name, shapes, color, body: body.map(|b| b.0), mass, at, origin: Some(span.clone()) });
                 Ok(())
             }
             (None, _, Some(word)) => {
