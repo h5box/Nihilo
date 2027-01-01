@@ -155,3 +155,23 @@ began = time.monotonic()
 brain.ask(do="step", seconds=1)
 print(f"{(time.monotonic() - began) / 20:.3f} s for a picture of {WIDE} x {HIGH} and 0.05 s of the machine")
 brain.ask(do="stop", rows=sees["rows"])
+
+# Time stands still for somebody who fetches no picture, but not for ever: he is told, and remains.
+idle = Guest(sys.argv[1], max_queue=1)
+number = idle.ask(do="sees", of=["aside"], mode=MODE, one_in=5)["rows"]
+began = time.monotonic()
+brain.ask(do="step", seconds=1)
+waited = time.monotonic() - began
+assert 5 < waited < 60, waited
+ended = idle.wait("ended", 60)
+assert ended["rows"] == number and "fetched" in ended["why"], ended
+assert 0 < len(idle.seen) < 21, len(idle.seen)
+assert idle.ask(do="step", seconds=0)["seconds"] == brain.ask(do="step", seconds=0)["seconds"]
+# He may ask again, and whoever fetches them gets them all.
+idle.seen = []
+idle.ask(do="sees", of=["aside"], mode=MODE, one_in=50)
+request = brain.send(do="step", seconds=1)
+while len(idle.seen) < 3:
+    assert idle.take(60) is None
+brain.answer(request)
+print(f"{waited:.1f} s for somebody who fetches nothing")
