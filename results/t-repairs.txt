@@ -1,0 +1,74 @@
+test 58aab894e62ce5d0d1c7599de3fa215de289247c -p nihilo --test brain --test fetch --test dev --test duck_wire --test packages
+passed, code 0, 3330 s
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 236.84s
+test nobody_is_there_any_more ... ok
+test programs_that_know_of_ports_only ... ok
+test the_door ... ok
+test the_page_follows ... ok
+test the_page_is_arranged has been running for over 60 seconds
+test the_program_in_the_guide_runs has been running for over 60 seconds
+test two_at_once has been running for over 60 seconds
+test the_page_is_arranged ... ok
+test the_program_in_the_guide_runs ... ok
+test two_at_once ... ok
+test what_a_device_shows ... ok
+test what_cameras_see ... ok
+test what_cameras_see_by_the_clock ... ok
+test what_is_saved_is_there ... ok
+test what_is_saved_is_there_by_the_clock_and_on_the_page has been running for over 60 seconds
+test what_it_shows_is_on_the_page has been running for over 60 seconds
+test what_is_saved_is_there_by_the_clock_and_on_the_page ... ok
+test what_it_shows_is_on_the_page ... ok
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 371.84s
+     Running tests/duck_wire.rs (/opt/nihilo-worker/target/debug/build/nihilo/f6bb19059c6657f2/out/duck_wire-f6bb19059c6657f2)
+running 2 tests
+test a_button_is_held_however_late_it_is ... ok
+test a_network_walks_the_duck_over_the_wire has been running for over 60 seconds
+test a_network_walks_the_duck_over_the_wire ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 138.41s
+     Running tests/fetch.rs (/opt/nihilo-worker/target/debug/build/nihilo/d54bd13b97282413/out/fetch-d54bd13b97282413)
+running 3 tests
+test a_program_outside_finds_the_cup ... ok
+test the_cup_gets_to_the_shelf ... ok
+test with_soap_on_its_fingers_it_goes_without_the_cup has been running for over 60 seconds
+test with_soap_on_its_fingers_it_goes_without_the_cup ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 86.43s
+     Running tests/packages.rs (/opt/nihilo-worker/target/debug/build/nihilo/a5a39b16b567b544/out/packages-a5a39b16b567b544)
+running 32 tests
+test a_capacitor_bears_what_its_ceramic_does ... ok
+test a_capacitor_is_chosen_for_the_heat_around_it ... ok
+test a_pin_that_only_speaks_has_no_input_levels ... ok
+test a_boosted_supply_names_both_ends_of_its_capacitor ... ok
+test a_knob_for_an_error_says_which_way_it_goes ... ok
+test a_limit_belongs_to_the_resistor_outside ... ok
+test an_error_at_rest_says_what_kind_of_number_it_is ... ok
+test a_tab_says_how_well_it_takes_the_heat ... ok
+test a_transistor_says_how_it_conducts_when_it_is_hot ... ok
+test every_converter_with_a_diode_outside_asks_for_it ... ok
+test a_way_that_goes_only_once_stays_one_when_it_is_warm ... ok
+test every_capacitor_with_a_plus_says_so ... ok
+test every_pin_says_whether_it_may_stay_open ... ignored, a law after the sixth train: until then packages arrive that were written without the word
+test every_order_belongs_to_one_package ... ok
+test limits::what_the_two_readers_can_differ_in ... ok
+test every_land_pattern_can_be_made ... ok
+test limits::two_readers_agree_about_the_limits ... ok
+test limits_do_not_contradict_each_other ... ok
+test numbers_have_a_source ... ok
+test pads_run_counter_clockwise ... ok
+test the_page_shows_a_package_as_it_is ... ok
+test devices_do_what_their_datasheets_say has been running for over 60 seconds
+test two_readers_agree_about_the_pins ... ok
+test models_compile_for_windows has been running for over 60 seconds
+test what_is_counted_from_the_supply_has_a_floor ... ok
+test tables_become_packages has been running for over 60 seconds
+test what_is_rated_is_the_first_element ... ok
+test what_is_switched_off_takes_something ... ok
+test what_looks_and_listens_gets_an_opening ... ok
+test what_nobody_can_order_is_refused ... ok
+test what_the_two_readers_can_differ_in ... ok
+test which_way_round_pads_run ... ok
+test tables_become_packages ... ok
+test models_compile_for_windows ... ok
+test devices_do_what_their_datasheets_say ... ok
+test result: ok. 31 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2267.18s
