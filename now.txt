@@ -1,6 +1,6 @@
 arm-driver2: judge b3b4e741e921cdd2ca45ba31d1831eece0a1d76f examples/arm-driver fab --effort 4
-round 1: 20/50, about 4 min left
-round 1: 22 of 50 runs after 4 min, waiting for `high.SRC open` (2 min so far), `ldo3.GND open` (57 s so far), `ldo3.back short` (46 s so far) and 1 more
-round 1: 23/50, about 4 min left
-round 1: 24 of 50 runs after 5 min, waiting for `ldo3.GND open` (2 min so far), `ldo3.back short` (2 min so far), `ldo3.reg high` (90 s so far) and 1 more
-round 1: 25/50, about 4 min left
+round 1: 42/50, `mcu.IO2 to V3V3` is under way for 7 min
+round 1: 44/50, `mcu.IO2 to V3V3` is under way for 8 min
+round 1: 46 of 50 runs after 15 min, waiting for `mcu.IO2 to V3V3` (9 min so far), `rempties_too short` (87 s so far), `second.SRC open` (41 s so far) and 1 more
+round 1: 47/50, `mcu.IO2 to V3V3` is under way for 9 min
+round 1: 49 of 50 runs after 16 min, waiting for `mcu.IO2 to V3V3` (10 min so far)
