@@ -9,7 +9,7 @@ instead. What it does not promise may change with every version, and the notes o
 |---|---|
 | a source, `*.nhl` | every word and what it means. Words are added |
 | `nihilo.toml` | its keys. `nihilo = 1` is the number of all that you write against: the language, `hal.h` and `nh_model.h`. It is raised when one of them breaks, and then the program knows both |
-| `nihilo.lock` | it fixes each package by its content. A newer program that brings another package says so and takes it only when you ask, with `nihilo update` |
+| `nihilo.lock` | it fixes each package by its content. A newer program that brings another package says so, and takes it only when you tell it to |
 | `nihilo.board` | the board as it was laid out. No newer router moves a part or a track of it |
 | a package of your own | its form, and the functions and structs of `nh_model.h` that its model calls |
 | firmware in C | the functions of `hal.h` and of the drivers, `fw/*.h`, and where a device keeps its settings in flash: a new program finds what the old one has stored |
