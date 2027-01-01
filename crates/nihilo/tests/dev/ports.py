@@ -4,6 +4,7 @@ import binascii
 import json
 import os
 import pathlib
+import re
 import select
 import subprocess
 import sys
@@ -29,7 +30,7 @@ def heard(seconds):
 
 
 def asks(before=b""):
-    """Who is there? Without zeros one piece is enough. The board has to say who it is: that frame begins with H, its version, and that it has said so before.
+    """Who is there? Without zeros one piece is enough. The board has to say who it is: that frame begins with its length and H, its version, that it has said so before and takes words, and that it says five numbers and takes two.
     The zero in front of it ends the frame `before` it, and may have come with that one."""
     question = b"?" + binascii.crc_hqx(b"?", 0xFFFF).to_bytes(2, "little")
     assert 0 not in question
@@ -37,7 +38,7 @@ def asks(before=b""):
     said, end = before[-1:], time.monotonic() + 1
     while time.monotonic() < end:
         said += heard(0.1)
-    assert b"\0\x03H\x01" in said, (len(said), said[:80], g.told)
+    assert re.search(rb"\0.H\x02\x04\x05\x02", said, re.DOTALL), (len(said), said[:80], g.told)
 
 
 # It says its numbers to whoever listens, and hears once its firmware runs.

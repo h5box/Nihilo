@@ -64,9 +64,9 @@ fn the_programs_for_a_real_chip_become_images() {
             assert!((0x2000_0000..0x2000_0000 + image.len() as u32).contains(&word(4)) && word(4) % 2 == 1, "{:#x}", word(4));
             let command = made[0]["command"].as_str().unwrap();
             // The path has blanks in it: the shell takes all between the quotes for one word, and Tcl all between the braces.
-            let (tools, tcl) = command.split_once(" -c \"").unwrap();
+            let (tools, tcl) = command.rsplit_once(" -c \"").unwrap();
             let tcl = tcl.strip_suffix('"').filter(|t| !t.contains('"')).unwrap_or_else(|| panic!("{command}"));
-            assert_eq!(tools, "openocd -f interface/stlink.cfg -f target/stm32g4x.cfg");
+            assert_eq!(tools, "openocd -f interface/stlink.cfg -c \"set WORKAREASIZE 0\" -f target/stm32g4x.cfg");
             assert!(tcl.contains(&format!("load_image {{{}}} 0x20000000 bin; verify_image", file.display())), "{command}");
             assert!(["program", "flash", "erase", "write"].iter().all(|w| !tcl.split([' ', ';']).any(|t| t == *w)), "{command}");
         } else if arm {
