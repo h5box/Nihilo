@@ -1395,10 +1395,11 @@ impl Builder<'_> {
 
     /// scene { friction 0.6; link table { box 600mm x 400mm x 20mm; at 300mm 0mm 190mm }; link cup { .. loose at .. } }
     fn scene(&mut self, n: &Syntax) -> Result<(), Diag> {
-        const KNOWN: &[&str] = &["link", "friction"];
+        const KNOWN: &[&str] = &["link", "friction", "light"];
         finished(&Args::new(n))?;
         let block = n.block.as_deref().unwrap_or(&[]);
         let mut found = Diags::default();
+        once(block, &["light"], &mut found);
         let mut scene = Scene::default();
         let mut taken: Vec<String> = self.links().into_iter().map(String::from).collect();
         taken.push("ground".into());
@@ -1407,6 +1408,11 @@ impl Builder<'_> {
         each_node(block, "a scene", KNOWN, &mut found, |x, _, diags| {
             match x.head.text.as_str() {
                 "friction" => frictions.push(x.clone()),
+                "light" => {
+                    let mut a = Args::new(x);
+                    scene.light_lx = Some(a.positive(Measure::Lux)?);
+                    finished(&a)?;
+                }
                 "link" => {
                     let mut a = Args::new(x);
                     let name = self.named(&mut a, "a name for what stands there", taken.clone())?;
@@ -2815,6 +2821,20 @@ impl Builder<'_> {
                 a.done()?;
                 return Ok(MachineExpectation::Rest { joint, by });
             }
+            // expect rod left -50N..200N from 1s
+            "rod" => {
+                let all: Vec<&str> = self.m.rods.iter().map(|r| r.name.as_str()).collect();
+                let rod = place(&all, a.next("a rod")?, "a rod")?;
+                let range = a.range(Measure::Newton)?;
+                let check = if a.eat("by") {
+                    MachineExpectation::BearsBy { rod, range, from: frame.start, by: moment(&mut a, frame)? }
+                } else {
+                    let (from, to) = window(&mut a)?;
+                    MachineExpectation::Bears { rod, range, from, to }
+                };
+                a.done()?;
+                return Ok(check);
+            }
             // expect height trunk 150mm.. from 1s; expect ahead trunk 300mm.. by 8s
             "height" | "tilt" | "ahead" | "aside" => {
                 let what = match first.word().unwrap_or("") {
@@ -2852,6 +2872,7 @@ impl Builder<'_> {
                         "tilt",
                         "ahead",
                         "aside",
+                        "rod",
                         "temperature",
                         "rest",
                     ];

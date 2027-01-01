@@ -1,0 +1,8 @@
+# TDK, cmf_commercial_power_acm7060_en, 20241101
+part,what,pin,low,high,page
+ACM7060-701-2PL-TL01,amps,,,4A,1
+ACM7060-701-2PL-TL01,volts,,,80V,1
+ACM7060-701-2PL-TL01,ambient,,-40C,85C,1
+ACM7060-301-2PL-TL01,amps,,,5A,1
+ACM7060-301-2PL-TL01,volts,,,80V,1
+ACM7060-301-2PL-TL01,ambient,,-40C,85C,1

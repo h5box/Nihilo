@@ -1,0 +1,4 @@
+[device]
+name = "hf32fa-test"
+version = "0.1.0"
+hardware = "main.nhl"

@@ -1,0 +1,126 @@
+package "1.0.0"
+brief "2 contacts, 2.5 mm, from the side, 4 A; and 3 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: Molex, 2025/06/26. The case is drawn in PRODUCT
+// SPECIFICATION FOR NANO-FIT & WIRE TO BOARD POWER CONNECTOR SYSTEM.
+part N1053131202 {
+    class connector
+    brief "1053131202, 2 contacts, 2.5 mm, from the side, 4 A"
+    pin 1 P1 passive max 4A
+    pin 2 P2 passive max 4A
+    plug "105307"
+    assumes "Takes 105307 with contacts 105300."
+    assumes "Read by one person only so far, where all else was read by two: number (page 3), a pin (page 1), the pads on the board (page 1), contacts (page 3), cycles (page B6), body along (page 3), pads (page 1), ambient (page B6), edge (page 1)."
+    rating { volts 250V; amps 4A; ambient -40C..115C; wires 0.13mm2..0.52mm2 }
+    source {
+        maker "Molex"; mpn "1053131202"; lcsc "C586242"
+        by-hand
+        datasheet "https://www.farnell.com/cad/4796266.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    footprint "Nano-Fit-RA-2P" {
+        pad 1 tht rect 1.9mm x 1.9mm at 1.25mm 0mm drill 1.3mm
+        pad 2 tht oval 1.9mm x 1.9mm at -1.25mm 0mm drill 1.3mm
+        hole 1.6mm at 1.25mm -7.18mm
+        hole 1.75mm at -1.25mm -7.18mm
+        pin1 2.9mm 0mm
+        edge bottom 10.38mm
+    }
+    body 5.94mm x 8.46mm x 6.64mm at 0mm -6.15mm 0mm leads 3.2mm color "#e8e4d4"
+    opening plug 7.04mm x 7.84mm at 0mm -10.38mm 3.32mm
+}
+
+part N1053131103 {
+    class connector
+    brief "1053131103, 3 contacts, 2.5 mm, from the side, 4 A"
+    pin 1 P1 passive max 4A
+    pin 2 P2 passive max 4A
+    pin 3 P3 passive max 4A
+    plug "105307"
+    assumes "Takes 105307 with contacts 105300."
+    assumes "Read by one person only so far, where all else was read by two: number (page 3), a pin (page 1), the pads on the board (page 1), contacts (page 3), cycles (page B6), body along (page 3), pads (page 1), ambient (page B6), edge (page 1)."
+    rating { volts 250V; amps 4A; ambient -40C..105C; wires 0.13mm2..0.52mm2 }
+    source {
+        maker "Molex"; mpn "1053131103"; lcsc "C561764"
+        by-hand
+        datasheet "https://www.farnell.com/cad/4796266.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    footprint "Nano-Fit-RA-3P" {
+        pad 1 tht rect 1.9mm x 1.9mm at 2.5mm 0mm drill 1.3mm
+        pad 2 tht oval 1.9mm x 1.9mm at 0mm 0mm drill 1.3mm
+        hole 1.6mm at 2.5mm -7.18mm
+        pad 3 tht oval 1.9mm x 1.9mm at -2.5mm 0mm drill 1.3mm
+        hole 1.75mm at -2.5mm -7.18mm
+        pin1 4.15mm 0mm
+        edge bottom 10.38mm
+    }
+    body 8.44mm x 8.46mm x 6.64mm at 0mm -6.15mm 0mm leads 3.2mm color "#e8e4d4"
+    opening plug 9.54mm x 7.84mm at 0mm -10.38mm 3.32mm
+}
+
+part N1053131204 {
+    class connector
+    brief "1053131204, 4 contacts, 2.5 mm, from the side, 4 A"
+    pin 1 P1 passive max 4A
+    pin 2 P2 passive max 4A
+    pin 3 P3 passive max 4A
+    pin 4 P4 passive max 4A
+    plug "105307"
+    assumes "Takes 105307 with contacts 105300."
+    assumes "Read by one person only so far, where all else was read by two: number (page 3), a pin (page 1), the pads on the board (page 1), contacts (page 3), cycles (page B6), body along (page 3), pads (page 1), ambient (page B6), edge (page 1)."
+    rating { volts 250V; amps 4A; ambient -40C..115C; wires 0.13mm2..0.52mm2 }
+    source {
+        maker "Molex"; mpn "1053131204"; lcsc "C586244"
+        by-hand
+        datasheet "https://www.farnell.com/cad/4796266.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    footprint "Nano-Fit-RA-4P" {
+        pad 1 tht rect 1.9mm x 1.9mm at 3.75mm 0mm drill 1.3mm
+        pad 2 tht oval 1.9mm x 1.9mm at 1.25mm 0mm drill 1.3mm
+        hole 1.6mm at 3.75mm -7.18mm
+        pad 3 tht oval 1.9mm x 1.9mm at -1.25mm 0mm drill 1.3mm
+        pad 4 tht oval 1.9mm x 1.9mm at -3.75mm 0mm drill 1.3mm
+        hole 1.75mm at -3.75mm -7.18mm
+        pin1 5.4mm 0mm
+        edge bottom 10.38mm
+    }
+    body 10.94mm x 8.46mm x 6.64mm at 0mm -6.15mm 0mm leads 3.2mm color "#e8e4d4"
+    opening plug 12.04mm x 7.84mm at 0mm -10.38mm 3.32mm
+}
+
+part N1053131106 {
+    class connector
+    brief "1053131106, 6 contacts, 2.5 mm, from the side, 4 A"
+    pin 1 P1 passive max 4A
+    pin 2 P2 passive max 4A
+    pin 3 P3 passive max 4A
+    pin 4 P4 passive max 4A
+    pin 5 P5 passive max 4A
+    pin 6 P6 passive max 4A
+    plug "105307"
+    assumes "Takes 105307 with contacts 105300."
+    assumes "Read by one person only so far, where all else was read by two: number (page 3), a pin (page 1), the pads on the board (page 1), contacts (page 3), cycles (page B6), body along (page 3), pads (page 1), ambient (page B6), edge (page 1)."
+    rating { volts 250V; amps 4A; ambient -40C..105C; wires 0.13mm2..0.52mm2 }
+    source {
+        maker "Molex"; mpn "1053131106"; lcsc "C561766"
+        by-hand
+        datasheet "https://www.farnell.com/cad/4796266.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    footprint "Nano-Fit-RA-6P" {
+        pad 1 tht rect 1.9mm x 1.9mm at 6.25mm 0mm drill 1.3mm
+        pad 2 tht oval 1.9mm x 1.9mm at 3.75mm 0mm drill 1.3mm
+        hole 1.6mm at 6.25mm -7.18mm
+        pad 3 tht oval 1.9mm x 1.9mm at 1.25mm 0mm drill 1.3mm
+        pad 4 tht oval 1.9mm x 1.9mm at -1.25mm 0mm drill 1.3mm
+        pad 5 tht oval 1.9mm x 1.9mm at -3.75mm 0mm drill 1.3mm
+        pad 6 tht oval 1.9mm x 1.9mm at -6.25mm 0mm drill 1.3mm
+        hole 1.75mm at -6.25mm -7.18mm
+        pin1 7.9mm 0mm
+        edge bottom 10.38mm
+    }
+    body 15.94mm x 8.46mm x 6.64mm at 0mm -6.15mm 0mm leads 3.2mm color "#e8e4d4"
+    opening plug 17.04mm x 7.84mm at 0mm -10.38mm 3.32mm
+}

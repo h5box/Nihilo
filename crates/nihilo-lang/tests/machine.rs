@@ -1,7 +1,7 @@
 //! Machines from their source, with two devices of made-up parts.
 
 use nihilo_ir::machine::*;
-use nihilo_ir::{Action, Diag, Expectation};
+use nihilo_ir::{Action, Diag, Expectation, Range};
 use nihilo_lang::{CompiledMachine, Found, compile_machine};
 use std::path::{Path, PathBuf};
 
@@ -622,6 +622,28 @@ fn a_rod_closes_a_chain() {
     );
 }
 
+/// What draws at a rod, and with less than 0 what pushes it: at every moment or until some moment.
+#[test]
+fn a_scenario_expects_something_of_a_rod() {
+    const ROD: &str = "link crank { box 10mm x 10mm x 50mm; mass 20g }\n\
+        joint swing from base to crank { hinge y; at 100mm 0mm 50mm; range -60deg..60deg }\n\
+        rod push from crank at 0mm 0mm 40mm to arm at 30mm 0mm 80mm { round 5mm; material 7075; force 1.5kN }\n";
+    let dir = project("expects-rod");
+    let source = |expects: &str| whole(&format!("{ARM}{ROD}"), &format!("scenario s for 2s {{ {expects} }}\n"));
+    let m = machine(&dir.0, &source("expect rod push -200N..1kN from 1s to 2s; expect rod push 50N.. by 1s"));
+    let checks: Vec<_> = m.scenarios[0].expects.iter().map(|e| e.check.clone()).collect();
+    let range = |min, max| Range { min, max };
+    assert_eq!(checks[0], MachineExpectation::Bears { rod: 0, range: range(-200.0, 1000.0), from: 1.0, to: 2.0 });
+    assert_eq!(checks[1], MachineExpectation::BearsBy { rod: 0, range: range(50.0, f64::INFINITY), from: 0.0, by: 1.0 });
+    compare(
+        &[
+            ("name", error(&dir.0, &source("expect rod pull ..1N")), "E040 there is no rod `pull`; it has push"),
+            ("unit", error(&dir.0, &source("expect rod push ..1mm")), "E021"),
+        ]
+        .map(|(name, got, want)| (name.to_string(), got, want)),
+    );
+}
+
 /// A motor at the shoulder turns the elbow by a belt: whatever the shoulder does turns its shaft as well.
 #[test]
 fn a_belt_runs_over_a_joint() {
@@ -1023,6 +1045,9 @@ fn what_a_camera_has_to_know() {
     let colours: Vec<_> =
         m.stands().iter().map(|s| &s.color).chain(m.loose_things().iter().map(|l| &l.color)).map(Option::as_deref).collect();
     assert_eq!(colours, [Some("#a0522d"), Some("#2b5fb0"), None]);
+    let lit = machine(&dir.0, &with_scene(&format!("light 50lx\n{scene}"), ""));
+    assert_eq!((m.scene.unwrap().light_lx, lit.scene.unwrap().light_lx), (None, Some(50.0)));
+    compare(&[("dark".to_string(), error(&dir.0, &with_scene(&format!("light 0lx\n{scene}"), "")), "E021")]);
 
     let write = |path: &str, text: &str| {
         std::fs::create_dir_all(dir.0.join(path).parent().unwrap()).unwrap();

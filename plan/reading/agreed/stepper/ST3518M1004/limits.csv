@@ -1,0 +1,3 @@
+part,what,pin,low,high,page
+all,amps,,-,1A,1
+all,ambient,,-,-,-

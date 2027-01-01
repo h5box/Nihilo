@@ -1,0 +1,5 @@
+part,pad,name,kind
+Acm12v,1,1A,passive
+Acm12v,2,2A,passive
+Acm12v,3,2B,passive
+Acm12v,4,1B,passive

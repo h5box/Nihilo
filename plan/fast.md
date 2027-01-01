@@ -48,6 +48,11 @@ with it and with counted work on 1 January 2027, on four cores.
 
 `cargo test --release -p nihilo --test changed NAME -- --ignored --nocapture` measures a price for `grip`, `arm_driver` and `joint24`; these take hours.
 
+| The package of `lever/tip` once prices have changed | 14 s | 2.7 s, from nothing 92 s | Attacks, the test of finished boards and the heat hung on what a part costs and who sells it. `--test changed` holds the two packages against each other, byte for byte |
+| When a board that failed says so again | in the order of the list | first of all | `kept/order.rs`: what failed, what came near a limit, then the longest, so that no processor waits for the last |
+
+`cargo test --release -p nihilo --test changed NAME -- --ignored --nocapture` measures a price for `grip`, `arm_driver` and `joint24`; these take hours.
+
 Asleep, `examples/door-sign` (`hour`) still does no more than 42 times the clock, and not because of its display: half goes into two models that look at their pins every 200 us,
 `bq25185` and `pouch`, and half into the copy of the whole circuit that each look at the heat makes, a hundred a second.
 

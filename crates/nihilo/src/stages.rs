@@ -494,8 +494,12 @@ pub fn keep_report(p: &Project, seen: Seen, report: &serde_json::Value) {
 
 /// What has been found out about this very source, by whoever looked at most of it.
 pub fn report_of(p: &Project) -> Option<serde_json::Value> {
-    let (source, store) = (of_source(p)?, Kept::of_this_program(p, "report"));
-    [Seen::Whole, Seen::Draft].iter().find_map(|seen| store.get(&kept::name(&[&source, &format!("{seen:?}")])))
+    [Seen::Whole, Seen::Draft].into_iter().find_map(|seen| report_by(p, seen))
+}
+
+pub fn report_by(p: &Project, seen: Seen) -> Option<serde_json::Value> {
+    let source = of_source(p)?;
+    Kept::of_this_program(p, "report").get(&kept::name(&[&source, &format!("{seen:?}")]))
 }
 
 /// What to do about currents that are not known. None if there are none to be found, or they are.

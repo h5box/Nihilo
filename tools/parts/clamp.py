@@ -127,10 +127,14 @@ def build_tvs(sheet, row):
         if not ground and way == "both" and sorted(ends) == ["K", "K1", "K2"]:
             # What the clamps of both lines have in common.
             ground = ["K"]
+        if not ground and way == "one" and sorted(ends) == ["A", "K1", "K2"]:
+            ground = ["A"]
+        # The pad below is on the same ground.
+        ground = [name for name in ground if p.raw[name] != "EP"] or ground
         if len(ground) != 1:
             raise Missing("a model for an array without one ground")
         minus = ground[0]
-        lines = [name for name in ends if name not in (minus, rail)]
+        lines = [name for name in ends if name not in (minus, rail) and p.raw[name] != "EP"]
     if not single and rail and way == "both":
         raise Missing("a model for an array that clamps both ways and has a supply")
     part = Part(p, "diode", "%s, %s%s stand-off, clamps %s at %s, %s" % (
@@ -181,7 +185,8 @@ def build_tvs(sheet, row):
         part.rate("ambient", part.atoms["junction"], None)
     part.draw([one[0] for one in part.table])
     part.told = dict(line=lines[0], minus=minus, both=way == "both", begins=begins, least=number(down.least) if down.least else 0.85 * begins, at=at, top=top,
-                     standoff=number(standoff[1]), rest=[name for name in ends if name not in (lines[0], minus)], rail=rail)
+                     standoff=number(standoff[1]), rest=[name for name in ends if name not in (lines[0], minus)], rail=rail,
+                     below=[name for name, kind, _ in pins if kind == "ground" and name != minus])
     return part
 
 
@@ -226,6 +231,7 @@ def bench_tvs(names):
                 n = "%d%d%s" % (g + 1, i + 1, way)
                 ohms = float("%.3g" % (2 * t["top"] / t["at"]))
                 device += ["net L%s" % n, "d%s: %s" % (n, call(name, group, part)), "d%s.%s -- L%s" % (n, t["line"] if not way else t["minus"], n), "d%s.%s -- GND" % (n, t["minus"] if not way else t["line"])]
+                device += ["d%s.%s -- GND" % (n, pad) for pad in t.get("below", [])]
                 harness += [source(n, ohms), "s%s.P -- L%s" % (n, n), "s%s.N -- GND" % n]
                 stand, high = t["standoff"], t["at"] * ohms + t["top"]
                 steps += ["set s%s.volts %s" % (n, si(stand, "V", 4)), "expect volts L%s %s..%s from 1ms to 2ms" % (n, si(0.995 * stand, "V", 4), si(1.001 * stand, "V", 4)),
@@ -242,6 +248,7 @@ def bench_tvs(names):
 
 def no_resistor(part, line, plus, minus, volts):
     nets, device, harness, _ = stacked(volts)
+    minus = " -- GND\n    d.".join([minus] + part.told.get("below", []))
     return """// C020
 // Nothing limits the current out of the supply, which stands above its voltage.
 use %s

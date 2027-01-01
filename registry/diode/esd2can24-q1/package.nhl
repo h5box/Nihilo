@@ -18,7 +18,8 @@ part Esd2can24Q1 {
     }
     rating { watts 0.42W; peak-amps 5.7A; theta-ja 291.5C/W; junction -55C..150C; ambient -55C..150C; esd-hbm 2500V; esd-contact 30000V; standoff 24V }
     source {
-        maker "Texas Instruments"; mpn "ESD2CAN24DBZRQ1"
+        maker "Texas Instruments"; mpn "ESD2CAN24DBZRQ1"; lcsc "C5736151"
+        cpl 180deg guessed
         datasheet "https://www.ti.com/lit/ds/symlink/esd2can24-q1.pdf"
     }
     footprint "SOT-23-3" {

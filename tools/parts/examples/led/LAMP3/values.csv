@@ -1,0 +1,9 @@
+part,item,least,typical,most,condition,page
+LAMP3-A:red,colour,-,red,-,-,2
+LAMP3-A:red,forward,1.7V,2V,2.4V,if=20mA,2
+LAMP3-A:red,intensity,70mcd,-,?,if=20mA,2
+LAMP3-A:green,colour,-,green,-,-,2
+LAMP3-A:green,forward,2.8V,3.1V,3.4V,if=20mA,2
+LAMP3-A:blue,colour,-,blue,-,-,2
+LAMP3-A:blue,forward,2.8V,3.2V,3.5V,if=20mA,2
+all,pulse_duty,-,10%,-,-,2

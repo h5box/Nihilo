@@ -7,7 +7,7 @@ import { T, t } from "./kit/words.js";
 import { Scene } from "./scene.js";
 import { alone } from "./sheet.js";
 import { warmth } from "./panels/heat.js";
-import { about, can, choose, chosen, controlValue, controls, hear, joints, looked, nodeName, now, run, scene, set, shows, tell, titled, tree, view } from "./store.js";
+import { about, can, choose, chosen, controlValue, controls, hear, joints, looked, nodeName, now, run, scene, set, shows, tell, called, tree, view } from "./store.js";
 
 /** The scene once it is there. */
 export const stage = cell(null);
@@ -204,7 +204,7 @@ function clears(canvas) {
 }
 
 export function Picture() {
-  const failed = cell(null), there = cell(false), name = () => t("canvas", { name: titled(about().name) });
+  const failed = cell(null), there = cell(false), name = () => t("canvas", { name: called(about().name) });
   const canvas = h("canvas", { class: () => `scene ${there() ? "there" : ""} ${cursor()}`, tabindex: 0, role: "application", "aria-label": name });
   // The panel is there before the first picture, which takes longer.
   requestAnimationFrame(() => setTimeout(() => {

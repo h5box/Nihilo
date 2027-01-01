@@ -1,0 +1,17 @@
+# STMicroelectronics, DocID9102, revision 11, October 2017
+part,what,pin,low,high,page
+St3485eb,max,RO,,4mA,7
+St3485eb,absolute,RO,-0.3V,,5
+St3485eb,over-supply,RO,,0.3V,5
+St3485eb,absolute,RE,-0.3V,7V,5
+St3485eb,absolute,DE,-0.3V,7V,5
+St3485eb,absolute,DI,-0.3V,7V,5
+St3485eb,absolute,A,-14V,14V,5
+St3485eb,absolute,B,-14V,14V,5
+St3485eb,operating,VCC,3V,3.6V,6
+St3485eb,absolute,VCC,,7V,5
+St3485eb,ambient,,-40C,85C,21
+St3485eb,esd-hbm,,,2kV,5
+St3485eb,esd-bus,,,8kV,1
+St3485eb,theta-ja,,,,-
+St3485eb,junction,,,,-

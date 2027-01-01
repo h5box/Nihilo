@@ -1,0 +1,23 @@
+part,item,least,typical,most,condition,page
+all,step,-,-,-,-,-
+all,phases,-,-,-,-,-
+all,holding_torque,-,14Ncm,-,-,1
+all,detent_torque,-,-,-,-,-
+all,resistance,-,2.7ohm,-,-,1
+all,inductance,-,4.3mH,-,-,1
+all,rotor_inertia,-,14gcm2,-,-,1
+all,pull_out_curve,-,0.118Nm,-,speed=100rpm v=24V i=1A,1
+all,pull_out_curve,-,0.117Nm,-,speed=200rpm v=24V i=1A,1
+all,pull_out_curve,-,0.115Nm,-,speed=400rpm v=24V i=1A,1
+all,pull_out_curve,-,0.068Nm,-,speed=1000rpm v=24V i=1A,1
+all,pull_out_curve,-,0.034Nm,-,speed=2000rpm v=24V i=1A,1
+all,gear_ratio,-,-,-,-,-
+all,lead,-,-,-,-,-
+all,wires,-,4x,-,-,1
+all,colours,-,-,-,-,-
+all,frame,-,35.2mm,-,-,1
+all,length,-,36mm,-,-,1
+all,shaft_diameter,-,5mm,-,-,1
+all,shaft_length,-,24mm,-,-,1
+all,holes,-,26mm,-,-,1
+all,mass,-,0.18kg,-,-,1

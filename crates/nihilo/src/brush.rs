@@ -8,6 +8,7 @@ use crate::view::pack::{Reader, unpack};
 use nihilo_ir::base64;
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::{Lens, PictureMode};
+use nihilo_motion::film::Tie;
 use nihilo_motion::model::Shape;
 use nihilo_motion::space::{Pose, Turn};
 use serde::Deserialize;
@@ -20,6 +21,8 @@ use std::sync::{Arc, Mutex};
 const SKIN_STEP_MM: f64 = 0.01;
 /// Two faces that meet more sharply than by some 38 degrees have an edge between them.
 const CREASE: f64 = 0.788;
+/// A rod, as page/scene.js paints it.
+const ROD: [u8; 3] = [0xb4, 0xb8, 0xbd];
 /// Flat sides of a round thing, and pieces from its pole to its pole.
 const SIDES: usize = 32;
 const RINGS: usize = 12;
@@ -28,6 +31,8 @@ const RINGS: usize = 12;
 #[derive(Deserialize)]
 struct Told {
     links: Vec<Link>,
+    #[serde(default)]
+    rods: Vec<Tie>,
     /// What stands in the world by itself.
     #[serde(default)]
     around: Vec<Solid>,
@@ -127,6 +132,8 @@ struct Triangle {
 
 struct Body {
     link: Option<usize>,
+    /// Goes with two links instead.
+    tie: Option<Tie>,
     /// Millimetres.
     pose: Pose,
     triangles: Vec<Triangle>,
@@ -227,7 +234,7 @@ fn each<T: Send>(count: usize, one: impl Fn(usize) -> T + Sync) -> Vec<T> {
     all.into_iter().map(|x| x.1).collect()
 }
 
-fn linear(v: f64) -> f64 {
+pub fn linear(v: f64) -> f64 {
     if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf_(2.4) }
 }
 fn painted(rgb: [u8; 3]) -> V {
@@ -388,17 +395,28 @@ impl Brush {
             let tone = tones[deep[i] % 2];
             for w in &l.skins {
                 let colour = w.colour.as_deref().and_then(hex).unwrap_or(tone);
-                bodies.push(Body { link: Some(i), pose: big(w.pose), triangles: plain(skins.get(w.shape)?, &looks[w.shape], colour) });
+                bodies.push(Body {
+                    link: Some(i),
+                    tie: None,
+                    pose: big(w.pose),
+                    triangles: plain(skins.get(w.shape)?, &looks[w.shape], colour),
+                });
             }
             for s in &l.solids {
                 let mesh = simple(s.shape);
                 let out = facing(&mesh.0, &mesh.1);
                 bodies.push(Body {
                     link: Some(i),
+                    tie: None,
                     pose: big(s.pose),
                     triangles: plain(&mesh, &out, s.colour.as_deref().and_then(hex).unwrap_or(tone)),
                 });
             }
+        }
+        for t in &told.rods {
+            let mesh = simple(t.shape);
+            let out = facing(&mesh.0, &mesh.1);
+            bodies.push(Body { link: None, tie: Some(t.clone()), pose: Pose::NONE, triangles: plain(&mesh, &out, painted(ROD)) });
         }
         for s in &told.around {
             let mesh = simple(s.shape);
@@ -406,6 +424,7 @@ impl Brush {
             // As in the film of a scenario.
             bodies.push(Body {
                 link: None,
+                tie: None,
                 pose: big(s.pose),
                 triangles: plain(&mesh, &out, s.colour.as_deref().and_then(hex).unwrap_or(painted([0x9e, 0x9e, 0xa3]))),
             });
@@ -439,7 +458,7 @@ impl Brush {
                     Pose { at, turn: Turn::NONE }
                 }
             };
-            brush.bodies.push(Body { link: b.link, pose, triangles: triangles.clone() });
+            brush.bodies.push(Body { link: b.link, tie: None, pose, triangles: triangles.clone() });
         }
         Some(brush)
     }
@@ -449,6 +468,9 @@ impl Brush {
     }
 
     fn pose(&self, b: &Body, poses: &[Pose]) -> Pose {
+        if let Some(t) = &b.tie {
+            return big(t.pose(poses));
+        }
         b.link.and_then(|l| poses.get(l)).map_or(b.pose, |l| big(*l).carry(b.pose))
     }
 

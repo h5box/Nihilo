@@ -29,11 +29,15 @@ Work goes on since 1 January 2027, 12:14 UTC, and on 4 January a first preview g
    program that writes their family.
 7. A bench test of the H-bridge once "did not come to an end" on a worker (`half-the-pulses`) and never again; the cause is not known.
    The duck that fell when it was asked for 0.15 m/s is no fault of a commit: it is at its edge there, in the program of 26 December as well, and the 0.83 m had been MuJoCo's
-   ([examples/duck](../examples/duck/README.md)). Open: why it leans 16° here and 11° there.
+   ([examples/duck](../examples/duck/README.md)). Why it leaned 16° here and 11° there was the battery, which its program now reckons with: 13°. Open: the other 2°, and how seldom it falls now.
 8. **A real board** (RP2040, then a ring of eight lamps, then the servo) is only asked for when the four systems are green, and nothing is connected before the person has agreed.
 9. **The four systems.** On 29 December Windows and both kinds of Linux are green, the gripper on Windows too; GitHub had no Mac. The same files come out on all three, but for two reports:
    `sim` of the skeleton says how fast it ran (`pace`), and `fab --draft` of `blower/grip` on Windows left out how much of the firmware was played "since it takes long". So a clock decides what
    a report holds: the first belongs out of the comparison or out of the file, the second has to be decided by counting.
+10. **Chips and firmware, as they were left in the evening of 1 January.** Not begun, in this order: what `crates/nihilo-native/rt/nh_model.h` has to say of what the batch of power-physics brings, once that is in
+   the main line; the whole `fab` of `brain` with its 111 parts, where the test at the factory is counted again (its README has the list); programs for a real STM32F103 and STM32G431 beyond the two of
+   `examples/truth`, only once the person has agreed, and the F103 last. `nihilo compare`: an order and its end between the same two rows of a board leave no trace in its `lit`, and nothing says so.
+   The three rows under "chips" in [findings.md](findings.md).
 
 ## 1. What only a real part can say
 
@@ -55,8 +59,8 @@ Work goes on since 1 January 2027, 12:14 UTC, and on 4 January a first preview g
 2. **The wrist after the button.** The capacitors of the joints feed its 12 V on. The hub alone is below 4 V after 0.3 s; for the whole arm nobody has
    computed it, and two circuits that were tried for it do not pass `check`. After any change of the hub's circuit ask the whole arm again: `nihilo -C
    examples/arm6 check`, six minutes, no J020. [`expect volts hub/VSERVO ..4V` in the scenario `stop`; [stop/left.md](stop/left.md), at its end]
-3. **A second contact in the button, read by the hub.** Two wires of its cable that touch stop nothing, and nobody notices. [examples/arm6/hub/README.md, "What
-   still goes wrong"]
+3. **A contact of the button that has failed, told by the hub.** Each of the two ends the line by itself since 1 January 2027, and nobody notices when one no longer does. [examples/arm6/hub/README.md,
+   "The board"]
 4. **The place after power-up.** Joints forget it, and somebody has to lift the arm into a pose that is known to 12 degrees. With a humanoid nobody can. A
    second encoder behind the gear would know it. [examples/arm6/hub/README.md, "Starting and stopping", 7]
    Done: `turns` in a joint (docs/LANGUAGE.md), and the firmware with its tests (docs/JOINT.md, fault 16; a driver for the MT6701). The plug on `joint24`, with the scenario
@@ -84,6 +88,13 @@ Work goes on since 1 January 2027, 12:14 UTC, and on 4 January a first preview g
 4. **The machine as a whole**: `safety`, cost, the current of its supply, tolerances, shorts between wires, a joint that somebody throws. [docs/LIMITS.md, "Machines"]
 5. **The main computer.** The lines for Linux in `examples/brain` have run on no module. [its README, "What nobody has checked"]
 6. **Two grounds**, for buses on long cables. It touches every crate. [OLD/later.md, 12]
+
+7. **The world of a robot's brain**, where the work of 1 January stopped. Pictures have noise and exposure; blur, lamps that flicker, light from a side and a camera that hangs a little crooked are not begun
+   (docs/LIMITS.md, "What a camera sees"). `examples/so101` is led by LeRobot as it is, in ten runs: play it some hundred times at random places, as `examples/fetch/trials.py` does, and let LeRobot record
+   and learn. By the clock it needs a computer that does nothing else. Linux on `examples/brain` and a learned gait are not begun.
+8. **`arm-driver` and a gripper that squeezes.** Led by LeRobot, its guard did not lower the torque of the gripper within 1.8 s, though `GRIP_MS` is 1 s, and when the servo then reported too much current it stopped the
+   whole arm, for only the report of an overload is let pass (`about_servo` in `fw/guard.c`). Seen with the jaw sent 14 degrees too far into a block; the scenario `grips` has no such traffic on the bus. The cause of the
+   first is not known. [examples/so101/README.md, "What to know"]
 
 ## 4. The search behind an emergency stop
 

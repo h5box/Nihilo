@@ -6,6 +6,8 @@ from sheet import Missing, Product, number, plain, si
 
 GROUP = "sensor"
 TITLE = "Linear Hall sensor"
+# The documents of its like say 20 us to 0.6 ms; most of them 0.15 ms or less.
+STARTS = "150us"
 
 
 def triple(line):
@@ -32,11 +34,19 @@ def build(sheet, row):
     if not lines:
         raise Missing("sensitivity")
     sense = [triple(line) for line in lines]
-    rest = triple((p.lines("rest") or [None])[0])
+    rests = p.lines("rest")
+    if len(rests) > 1:
+        rests = sorted(rests, key=lambda line: -number(line.condition.get("vcc", "0V")))
+    if len(rests) > 1 and [line.condition.get("vcc") for line in rests] != [line.condition.get("vcc") for line in lines]:
+        raise Missing("rest at the supplies of sensitivity")
+    rest = triple((rests or [None])[0])
+    low_rest = triple(rests[1]) if len(rests) > 1 else None
     drift = p.value("rest_drift")
     part = Part(p, "sensor", "")
     if drift:
         rest = (rest[0] - drift, rest[1], rest[2] + drift)
+        if low_rest:
+            raise Missing("its drift at each supply")
         part.notes.append("How far its rest may lie off takes in what the document has for its drift over temperature, %s, either way." % words(si(drift, "V")))
     upper, highest = p.value("swing_high", ("typical", "most", "least")), None
     if p.lines("swing_top"):
@@ -74,7 +84,11 @@ def build(sheet, row):
         part.params.append((name, "number"))
         part.always.append(name)
         part.atom(name, plain(value))
-    delay, starts = p.need("delay"), p.need("startup_time")
+    delay = p.need("delay")
+    begins = (p.lines("startup_time") or [None])[0]
+    starts = p.need("startup_time") if begins else number(STARTS)
+    if not begins:
+        part.estimate("How long it takes to start, %s, is an estimate after other linear Hall sensors: the document has no number for it." % words(STARTS))
     part.extra += ["param rest voltage " + si(rest[1], "V", 4), "param rest-least voltage " + si(rest[0], "V", 4), "param rest-most voltage " + si(rest[2], "V", 4),
                    "param lowest voltage " + si(lowest, "V"), "param highest voltage " + si(highest, "V"), "param delay time " + si(delay, "s"), "param starts time " + si(starts, "s"), "param takes current " + takes[0].typical]
     part.extra.append('stimulus field 0 -500..500 bench -150..150 "field through the chip in mT, positive with a south pole above it"')
@@ -84,6 +98,8 @@ def build(sheet, row):
     if gap:
         part.extra += ["param at voltage " + lines[0].condition.get("vcc"), "param low-at voltage " + lines[1].condition.get("vcc"), "param gap-from voltage " + gap.least, "param gap-to voltage " + gap.most]
         part.notes.append("Between %s and %s at VCC it promises nothing: the model finds a fault there." % (words(gap.least), words(gap.most)))
+    if low_rest:
+        part.extra += ["param low-rest voltage " + si(low_rest[1], "V", 4), "param low-rest-least voltage " + si(low_rest[0], "V", 4), "param low-rest-most voltage " + si(low_rest[2], "V", 4)]
     if warms:
         part.extra += ["param warms number " + plain(warms), 'stimulus temperature 25C %s..%s "of the chip"' % (p.limit("ambient")[0], p.limit("ambient")[1])]
     if poles == "one":
@@ -102,8 +118,8 @@ def build(sheet, row):
     derived_watts(part)
     part.draw([one[0] for one in part.table])
     part.land_notes.append("No opening: a magnetic field goes through the case.")
-    part.told = dict(sense=sense, rest=rest, highest=highest, lowest=lowest, poles=poles, supplies=[number(line.condition["vcc"]) if gap else 3.3 for line in lines], gap=gap and (number(gap.least), number(gap.most)),
-                     warms=warms or 0, starts=p.lines("startup_time")[0], delay=p.lines("delay")[0], takes=number(takes[0].typical), absolute=p.limit("absolute", "VCC")[1])
+    part.told = dict(sense=sense, rest=rest, low_rest=low_rest, highest=highest, lowest=lowest, poles=poles, supplies=[number(line.condition["vcc"]) if gap else 3.3 for line in lines], gap=gap and (number(gap.least), number(gap.most)),
+                     warms=warms or 0, starts=(number(begins.typical), number(begins.most or begins.typical)) if begins else (starts, starts), delay=p.lines("delay")[0], takes=number(takes[0].typical), absolute=p.limit("absolute", "VCC")[1])
     return part
 
 
@@ -121,12 +137,12 @@ def bench(names):
                            "R%s -- r%s: Res(100k) -- GND" % (n, n), "V%s -- c%s: Cap(100nF) -- GND" % (n, n)]
                 harness += ["s%s: BenchSupply" % n, "s%s.P -- V%s" % (n, n), "s%s.N -- GND" % n]
                 top = t["highest"] if t["highest"] > 0 else vcc + t["highest"]
-                rest = t["rest"]
+                rest = t["low_rest"] if k and t["low_rest"] else t["rest"]
                 show = lambda v: "%s..%s" % (si(v - 0.004, "V", 5), si(v + 0.004, "V", 5))
                 here = lambda v, a, b: "expect volts R%s %s from %s to %s" % (n, show(v), a, b)
                 us = lambda v: plain(v * 1e6, 8) + "us"
-                steps += ["set s%s.volts %s" % (n, si(vcc, "V")), "set %s.field 0" % u, "expect volts R%s 0V..10mV from 5us to %s" % (n, us(0.9 * number(t["starts"].typical))),
-                          here(rest[1], us(1.1 * number(t["starts"].most or t["starts"].typical)), "1ms"),
+                steps += ["set s%s.volts %s" % (n, si(vcc, "V")), "set %s.field 0" % u, "expect volts R%s 0V..10mV from 5us to %s" % (n, us(0.9 * t["starts"][0])),
+                          here(rest[1], us(1.1 * t["starts"][1]), "1ms"),
                           "expect current s%s %s..%s from 500us to 1ms" % (n, si(0.98 * t["takes"], "A", 4), si(1.02 * t["takes"] + rest[1] / 1e5, "A", 4))]
                 # Half of the way up, in mT; the answer comes after the delay and not before half of it.
                 half = float("%.3g" % ((top - rest[1]) / 2 / (1e-3 * usual)))
@@ -143,6 +159,10 @@ def bench(names):
                 if t["warms"]:
                     steps += ["at 8ms set %s.rest_error 0" % u, "at 8ms set %s.temperature 85C" % u, here(at(half / 2, usual * (1 + 60 * t["warms"])), "8.1ms", "9ms")]
                     last = 9
+                if t["low_rest"]:
+                    # A twentieth more at VCC is a twentieth more at the output.
+                    steps += ["at 9ms set %s.field 0" % u, "at 9ms set %s.rest_error 0" % u, "at 9ms set s%s.volts %s" % (n, si(1.05 * vcc, "V", 5)), here(1.05 * rest[1], "9.3ms", "10ms")]
+                    last = 10
     text = "// The voltages follow from the table: rest, sensitivity times field, and where the output ends.\nuse passive\nuse world/bench-supply\nuse %s\n\ndevice Test {\n    net GND ground\n" % names[0][1][0].path
     text += "".join("    %s\n" % line for line in device) + "    harness {\n" + "".join("        %s\n" % line for line in harness)
     text += "    }\n    board { test-points none }\n}\n\nscenario follows for %dms {\n" % last + "".join("    %s\n" % line for line in steps) + "}\n"

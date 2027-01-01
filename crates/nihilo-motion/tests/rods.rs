@@ -15,7 +15,7 @@ fn link(name: &str, parent: Option<usize>, at: [f64; 3], joint: Joint, kg: f64, 
 }
 
 fn rod(ends: [(Option<usize>, [f64; 3]); 2], length: f64, stiffness: f64) -> Rod {
-    Rod { name: "rod".into(), link: ends.map(|e| e.0), at: ends.map(|e| e.1), length, stiffness, damping: 0.0 }
+    Rod { name: "rod".into(), link: ends.map(|e| e.0), at: ends.map(|e| e.1), length, stiffness, damping: 0.0, radius: None }
 }
 
 const CRANK: f64 = 0.04;

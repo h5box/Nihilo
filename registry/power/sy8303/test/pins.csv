@@ -1,9 +1,0 @@
-part,pad,name,kind
-Sy8303,1,FB,analog
-Sy8303,2,FS,analog
-Sy8303,3,GND,ground
-Sy8303,4,GND,ground
-Sy8303,5,IN,power-in
-Sy8303,6,LX,power-out
-Sy8303,7,BS,analog
-Sy8303,8,EN,input

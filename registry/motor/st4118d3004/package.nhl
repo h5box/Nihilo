@@ -1,0 +1,43 @@
+package "1.0.0"
+brief "Stepping motor, 1.8 degrees, 3.0 A, 0.8 Nm, 42.3 mm across"
+
+use model/stepper
+
+// Written by tools/parts from the tables that were read from its datasheet: Nanotec, ST4118D3004-A, revision 2, 23.06.16.
+part St4118d3004 {
+    class motor
+    brief "ST4118D3004-A, stepping motor, 1.8 degrees, 3.0 A, 0.8 Nm, 42.3 mm across"
+    param ohms resistance 1.1ohm
+    param henries inductance 2.7mH
+    param rotor number 0.0000102
+    param kt number 0.1886
+    param drag number 0.016
+    param detent number 0.028
+    pin 1 AP passive
+    pin 2 AN passive
+    pin 3 BP passive
+    pin 4 BN passive
+    pin 5 SHAFT passive
+    off-board
+    mass 500g
+    port shaft SHAFT { shaft SHAFT }
+    param teeth number 50
+    assumes "Torque for each ampere, and volts for each rad/s, follow from the holding torque: both windings have the rated current then."
+    assumes "Left out: iron that saturates and what it loses in a quick field. So a real one has less torque at high speed than here; the torque over the speed of its maker counts."
+    assumes "Forward is where the field goes from winding A to winding B, and for that the documents draw clockwise, seen on the face with the shaft."
+    assumes "Its wires, in the order AP AN BP BN, as the document has them: BRN ORG RED YEL."
+    assumes "What its bearings take is an estimate: 2 % of the holding torque."
+    model {
+        inductor la AP ma henries henries
+        supply ea ma AN volts 0V ohms ohms
+        inductor lb BP mb henries henries
+        supply eb mb BN volts 0V ohms ohms
+    }
+    behavior "model/stepper/stepper.c" { symbol stepper_model }
+    rating { amps 3.0A; ambient -10C..50C }
+    source {
+        maker "Nanotec"; mpn "ST4118D3004-A"; supplier "Nanotec"
+        datasheet "https://www.nanotec.com/fileadmin/files/Datenblaetter/Schrittmotoren/ST4118/D/ST4118D3004-A.pdf"
+    }
+    body 42.3mm x 42.3mm x 60mm color "#303030"
+}

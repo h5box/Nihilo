@@ -26,6 +26,7 @@ device BlowerDrive {
     net SOURCE_A amps 7.5A
     net SOURCE_B amps 7.5A
     net SOURCE_C amps 7.5A
+    net ENABLE
 
     // ---------------------------------------------------------------- supply
 
@@ -106,10 +107,11 @@ device BlowerDrive {
     drv.GAIN -- GND
     // The firmware learns the zero of the amplifiers while the bridge rests.
     drv.CAL -- GND
-    // The line HOLD of the handle: high, through 10 kohm there, it lets the driver wake up. Low, or with a wire that is broken, the 100 kohm
-    // inside of ENABLE put it to sleep, and all six transistors are off whatever the program does. A gate that is up when the driver falls
-    // asleep would float (8.4.1.1), so the same line stops the timer by its brake input.
-    mcu.in(hold, pin: PA15) -- drv.ENABLE
+    // The line HOLD of the handle: high, through 10 kohm there, it lets the driver wake up. Low, it puts it to sleep, and all six transistors
+    // are off whatever the program does: the controller only listens, and if its pin drove 3.3 V the 10 kohm would leave 40 mV of them here.
+    // With a wire that is broken the 100 kohm inside of ENABLE do the same, as long as that pin listens. A gate that is up when the driver
+    // falls asleep would float (8.4.1.1), so the same line stops the timer by its brake input.
+    drv.ENABLE -- ENABLE -- rhold: Res0402(10k) -- mcu.in(hold, pin: PA15)
     V3V3 -- rfault: Res0402(10k) -- mcu.in(fault, pin: PB5) -- drv.nFAULT
 
     ha: Aon6512
@@ -190,7 +192,7 @@ device BlowerDrive {
     row.GND -- GND
     row.CMD -- rcmd: Res0402(1k) -- mcu.uart(handle, tx: PB3, rx: PB4).rx
     row.TELL -- rtell: Res0402(1k) -- mcu.uart(handle).tx
-    row.HOLD -- rhold: Res0402(1k) -- mcu.in(hold)
+    row.HOLD -- ENABLE
     row.V3V3 -- V3V3
 
     // Three screws M2, on rings of gold that belong to no net.
@@ -234,6 +236,26 @@ device BlowerDrive {
 
     // The motor alone costs 21 USD. The program takes 12 A for good at the most; the first second of a start may ask for 18 A.
     limits { quantity 100; cost 30USD; supply-current 12A; ambient -10C..40C; board-temperature 105C }
+
+    // What must not happen whatever the program does, and no single part that breaks may make it happen either: README.md says how much of
+    // that has been tried.
+    safety {
+        // The wheel. 28 000 turns a minute are an error for the program, and 28 420 by a clock that is 1.5 % too fast. Its plastic has
+        // 7.5 MPa in it then and bears 47 (plan/blower/README.md).
+        volts RPM ..28.5V
+        // What the converter bears for good, and behind a broken one 3.3 V are no longer 3.3 V. A program gone mad brings 89 A into the windings
+        // before the gate driver or the handle ends that, and then what they hold, 30 mJ at the most, lifts this net for some 20 us. Of the
+        // transistors that is more than the 30 V they block, but not more than they bear: once 70 A and 123 mJ above it (AON6512, revision
+        // 2.1, "Avalanche").
+        volts VBAT -1V..36V
+        // The AON6512 may have 150 C inside.
+        temperature any ..150C
+        // The cells and their wires: 18 A for a second is what the handle gives.
+        current pack ..18A
+        // The line of the handle stops the bridge without the program.
+        when set handle.holds 1 { volts ENABLE ..0.8V within 20ms; current pack ..0.3A within 20ms }
+        accidents blown, blown-when-empty, wind, upper-breaks, lower-breaks
+    }
 
     board {
         // Middle at 14.1 mm, 12 mm. Inside a circle of 28.4 mm, flat above and below, with an ear at each side that holds a screw, and a
@@ -453,6 +475,20 @@ scenario blown for 780ms {
     expect handle never "e 6" to 450ms
     expect handle "e 6" by 750ms
     expect pulses drive.uh 0 from 750ms
+    expect volts VBAT ..13.5V from 20ms
+}
+
+// The same with cells that are nearly empty. The bridge runs out of voltage before the wheel is as fast as an error is, and then the motor
+// gives its current back: the bridge would hold the wheel at 25 000 turns and charge the cells with 11 A for as long as the wind blows. The
+// program sees that the wheel does not get slower although it is braked, and lets go.
+scenario blown-when-empty for 720ms {
+    once in 1min "as `blown`"
+    set pack.volts 9.6V
+    set handle.rpm 8000
+    at 450ms set fan.blown 0.08
+    expect handle never "e 6" to 450ms
+    expect handle "e 6" by 680ms
+    expect pulses drive.uh 0 from 650ms
     expect volts VBAT ..13.5V from 20ms
 }
 

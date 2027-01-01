@@ -1,4 +1,4 @@
-"""Two cameras at one place, of which one needs 35 ms to whoever looks: the same pictures, later."""
+"""Two cameras at one place, of which one needs 35 ms to whoever looks: the same pictures, later. Each would have a noise of its own."""
 
 import sys
 
@@ -10,7 +10,7 @@ assert {name: c["late"] for name, c in cameras.items()} == {"aside": 0.035, "twi
 
 brain.ask(do="play", scenario="falls")
 # 10 pictures a second of each.
-rows = {brain.ask(do="sees", of=[name], mode=1, one_in=10)["rows"]: name for name in ("aside", "twin")}
+rows = {brain.ask(do="sees", of=[name], mode=1, one_in=10, noise=False)["rows"]: name for name in ("aside", "twin")}
 
 
 def seen(seconds):

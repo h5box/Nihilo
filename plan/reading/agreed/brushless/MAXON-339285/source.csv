@@ -1,0 +1,13 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,maxon,-,-,-,-,1
+all,title,"EC 45 flat ∅42.8 mm, brushless, 50 Watt",-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,April 2019,-,-,-,-,1
+all,address,https://www.maxongroup.com/medias/sys_master/root/8833813119006/19-EN-263.pdf,-,-,-,-,-
+all,sha256,e060cc3b129176811995476ec40a292a6ff4783a43b8292f404d851ffbcaa744,-,-,-,-,-
+all,pages,1,-,-,-,-,-
+all,number,339285,EC45-flat-V1,-40C..100C,-,-,1
+all,number,251601,EC45-flat-V1,-40C..100C,-,nominal_voltage=24V,1
+all,number,339286,EC45-flat-V1,-40C..100C,-,nominal_voltage=24V,1
+all,number,339287,EC45-flat-V1,-40C..100C,-,nominal_voltage=36V,1

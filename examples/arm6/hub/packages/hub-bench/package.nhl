@@ -1,4 +1,4 @@
-package "1.0.0"
+package "1.1.0"
 brief "What stands around the hub of an arm: its supply, and joints that answer"
 use firmware/joint-can
 
@@ -44,6 +44,16 @@ part SimpleJoint {
         resistor rest VM GND ohms 1kohm
     }
     behavior "simple_joint.c" { symbol simple_joint }
+}
+
+part BareWire {
+    class harness
+    brief "Two wires that touch"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    stimulus touching 0 0..1 passing instrument "1: they touch"
+    model { switch s A B ron 10mohm roff 1Gohm closed touching }
 }
 
 part FarEnd {

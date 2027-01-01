@@ -87,7 +87,8 @@ part Tps54260 {
     behavior "model/step-down/diode.c" { symbol step_down_model; supply VIN on 2.5V off 2.45V }
     rating { watts 2W; amps 2.5A; theta-ja 62.5C/W; theta-jb 21C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2000V }
     source {
-        maker "Texas Instruments"; mpn "TPS54260DGQR"
+        maker "Texas Instruments"; mpn "TPS54260DGQR"; lcsc "C51800"
+        cpl 0deg guessed
         datasheet "https://www.ti.com/lit/ds/symlink/tps54260.pdf"
     }
     footprint "HVSSOP-10" {

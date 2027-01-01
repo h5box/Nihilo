@@ -116,6 +116,8 @@ pub struct Motion {
     pub at: Vec<f64>,
     /// By link of the bodies.
     pub links: Vec<Track>,
+    /// By rod of the bodies: what drew at it in the step before, N; less than 0 where that pushed.
+    pub rods: Vec<Vec<f64>>,
     /// Where the base is, if nothing holds it.
     pub base: Vec<Pose>,
     /// Where each thing of the scene is that nothing holds, by [`Moving::things`].
@@ -140,6 +142,7 @@ pub struct Press {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) struct Recorded {
     links: usize,
+    rods: usize,
     /// Whether nothing holds the base.
     loose: bool,
     things: usize,
@@ -150,7 +153,7 @@ impl Recorded {
     pub fn of(m: &Moving) -> Recorded {
         let b = &m.bodies;
         let touches = !b.pads.is_empty() && !b.blocks.is_empty();
-        Recorded { links: b.links.len(), loose: m.loose(), things: m.things.len(), touches }
+        Recorded { links: b.links.len(), rods: b.rods.len(), loose: m.loose(), things: m.things.len(), touches }
     }
 }
 
@@ -238,8 +241,13 @@ impl Motion {
             Some(Pose { at, turn: Turn::new([r.f64()?, r.f64()?, r.f64()?, r.f64()?])? })
         };
         let (origin, unsolved, mut rest) = (r.u64()?, r.u32()?, Reader(r.text()?));
-        let mut m =
-            Motion { links: vec![Track::default(); what.links], things: vec![Vec::new(); what.things], unsolved, ..Motion::default() };
+        let mut m = Motion {
+            links: vec![Track::default(); what.links],
+            rods: vec![Vec::new(); what.rods],
+            things: vec![Vec::new(); what.things],
+            unsolved,
+            ..Motion::default()
+        };
         while !rest.0.is_empty() {
             m.at.push((rest.u64()? as f64 - origin as f64) / 1e12);
             for t in &mut m.links {
@@ -247,6 +255,9 @@ impl Motion {
                 t.speed.push(rest.f64()?);
                 t.torque.push(rest.f64()?);
                 t.pinch.push(rest.f64()?);
+            }
+            for r in &mut m.rods {
+                r.push(rest.f64()?);
             }
             if what.loose {
                 m.base.push(pose(&mut rest)?);

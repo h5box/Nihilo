@@ -1297,11 +1297,19 @@ const nh_model pack = {.name = \"pack\", .state_size = sizeof(state), .power = p
 }
 
 /// Runs the test board of a converter with other steps, and tells what S003 says of `u`, the mean of what the converter takes
-/// and of what its coil carries.
-fn converting(package: &str, sets: &[(f64, &str, &str, f64)], seconds: f64, fidelity: Fidelity) -> (Vec<String>, f64, f64) {
+/// and of what its coil carries. `peak` stands in its rating as some makers give it: the most that a load may take for a moment.
+fn converting(
+    package: &str,
+    peak: Option<f64>,
+    sets: &[(f64, &str, &str, f64)],
+    seconds: f64,
+    fidelity: Fidelity,
+) -> (Vec<String>, f64, f64) {
     let test = format!("{}/../../registry/power/{package}/test", env!("CARGO_MANIFEST_DIR"));
     let p = nihilo_lang::Project::load(std::path::Path::new(&test)).unwrap();
-    let d = fake::compile(&p);
+    let mut d = fake::compile(&p);
+    let u = d.parts.iter().find(|p| p.path == "u").unwrap().def;
+    d.defs[u].ratings.peak_amps = peak;
     let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
     let part = |name: &str| d.parts.iter().position(|p| p.path == name).unwrap();
     let mut sc = d.scenarios[0].clone();
@@ -1323,7 +1331,8 @@ fn converting(package: &str, sets: &[(f64, &str, &str, f64)], seconds: f64, fide
 #[test]
 fn what_a_converter_gives_is_judged() {
     let run = |amps: f64, fidelity| {
-        let (told, takes, gives) = converting("tps5430", &[(0.0, "main", "volts", 12.0), (8e-3, "load", "amps", amps)], 80e-3, fidelity);
+        let (told, takes, gives) =
+            converting("tps5430", None, &[(0.0, "main", "volts", 12.0), (8e-3, "load", "amps", amps)], 80e-3, fidelity);
         // It rests for a tenth of the time, and takes less than it gives.
         assert!(takes < amps / 2.0 && (gives / (amps * 0.9) - 1.0).abs() < 0.03, "{takes} A and {gives} A of {amps} A, {fidelity:?}");
         told.into_iter().filter(|x| x.contains("into its coil")).collect::<Vec<_>>()
@@ -1336,6 +1345,7 @@ fn what_a_converter_gives_is_judged() {
     // This one feeds its switches at another pin than its logic.
     let (told, ..) = converting(
         "tps62130",
+        None,
         &[(0.0, "main", "volts", 12.0), (0.0, "enable", "volts", 3.0), (3e-3, "load", "amps", 3.4)],
         60e-3,
         Fidelity::Fast,
@@ -1343,17 +1353,18 @@ fn what_a_converter_gives_is_judged() {
     assert!(told.iter().any(|x| x.contains("into its coil of 3.") && x.contains("the limit is 3A")), "{told:?}");
 }
 
-/// Into a short a converter begins again and again, each time up to the current where it stops itself. Its sheet names that
-/// beside the smaller peak of the load, and it does the chip no harm. A load above what it may give for good does.
+/// Into a short a converter begins again and again, each time up to the current where it stops itself. Some sheets name
+/// beside it a smaller peak that a load may take, and a short does the chip no harm. A load above what it may give for good does.
 #[test]
 fn a_converter_that_stops_itself_is_not_overloaded() {
-    let short = [(0.0, "main", "volts", 5.0), (4e-3, "load", "shorted", 1.0)];
+    // It starts within 5 ms, and rests for 33 between two attempts.
+    let short = [(0.0, "main", "volts", 12.0), (10e-3, "load", "shorted", 1.0)];
     for fidelity in [Fidelity::Fast, Fidelity::Exact] {
-        let (told, _, gives) = converting("sy8089", &short, 20e-3, fidelity);
-        assert!(told.is_empty() && gives > 0.5, "{fidelity:?}, {gives} A: {told:?}");
+        let (told, _, gives) = converting("tps54202", Some(2.5), &short, 60e-3, fidelity);
+        assert!(told.is_empty() && gives > 0.1, "{fidelity:?}, {gives} A: {told:?}");
     }
-    let much = [(0.0, "main", "volts", 5.0), (4e-3, "load", "amps", 2.6)];
-    let (told, ..) = converting("sy8089", &much, 80e-3, Fidelity::Fast);
+    let much = [(0.0, "main", "volts", 12.0), (8e-3, "load", "amps", 2.6)];
+    let (told, ..) = converting("tps54202", Some(2.5), &much, 80e-3, Fidelity::Fast);
     assert!(told.iter().any(|x| x.contains("into its coil of 2.") && x.contains("the limit is 2A")), "{told:?}");
 }
 

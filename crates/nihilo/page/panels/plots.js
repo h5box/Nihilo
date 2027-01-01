@@ -5,7 +5,7 @@ import { Choice, Drawing, More, Note, Row, Section, Select, Tick, Tool, lazy } f
 import { clamp, shown, si } from "../kit/numbers.js";
 import { T, t } from "../kit/words.js";
 import { axis, curve } from "../curves.js";
-import { can, curves, history, joints, live, looked, now, panels, quantity, reading, titled, unitOf, valueOf, view } from "../store.js";
+import { can, curves, history, joints, live, looked, now, panels, quantity, reading, called, unitOf, valueOf, view } from "../store.js";
 import { grouped } from "../pieces.js";
 import { curveName, quantityName } from "../names.js";
 
@@ -98,7 +98,7 @@ panels.add({
   view() {
     const mine = new Set(joints().map((j) => j.id)), free = curves().filter((r) => !mine.has(r.of)), later = free.filter((r) => !r.main);
     const tick = (r, name) => h(Tick, { of: () => drawn().includes(r.id), on: (yes) => draw(r.id, yes), value: live(() => shown(valueOf(r.id), unitOf(r))) }, () => name(r));
-    const joint = (j) => h(More, { id: `curves:${j.id}`, open: view.open, title: () => titled(j.id) }, lazy(() => curves().filter((r) => r.of === j.id).map((r) => tick(r, quantityName))));
+    const joint = (j) => h(More, { id: `curves:${j.id}`, open: view.open, title: () => called(j.id) }, lazy(() => curves().filter((r) => r.of === j.id).map((r) => tick(r, quantityName))));
     return [
       () => (can("seek") ? h(Closely) : h(Row, {}, h("span", { class: "soft" }, T("last")), h(Choice, { of: view.span, on: view.span.set, all: SPANS.map((s) => [s, T("seconds", { n: s })]) }))),
       h("div", { class: "curves" }, each(drawn, (id) => id, (id) => h(Curve, { of: id.peek() })), () => drawn().length > 0 && h(Drawing, { class: "axis", draw: (c) => axis(c, span()) }), h(Note, {}, () => t(!drawn().length ? "nothing_drawn" : can("seek") ? "back_recorded" : "back"))),

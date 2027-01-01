@@ -1,0 +1,100 @@
+package "1.0.0"
+brief "Gate driver for 3 half bridges, 750 mA, 5 V to 20 V, TSSOP-20"
+
+use gate-driver/half-bridge
+use model/gate-driver
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSFG5D, revision D, MARCH
+// 2022.
+part Drv8300 {
+    class other
+    brief "DRV8300DPWR, gate driver for 3 half bridges, 750 mA, 5 V to 20 V, TSSOP-20"
+    pin 1 HIN1 input supply VCC vih 2V vil 800mV pull 200kohm absolute -0.3V.. over-supply 0.3V
+    pin 2 HIN2 input supply VCC vih 2V vil 800mV pull 200kohm absolute -0.3V.. over-supply 0.3V
+    pin 3 HIN3 input supply VCC vih 2V vil 800mV pull 200kohm absolute -0.3V.. over-supply 0.3V
+    pin 4 LIN1 input supply VCC vih 2V vil 800mV pull 200kohm absolute -0.3V.. over-supply 0.3V
+    pin 5 LIN2 input supply VCC vih 2V vil 800mV pull 200kohm absolute -0.3V.. over-supply 0.3V
+    pin 6 LIN3 input supply VCC vih 2V vil 800mV pull 200kohm absolute -0.3V.. over-supply 0.3V
+    pin 7 VCC power-in draws 1.4mA operating 5V..20V absolute -0.3V..21.5V
+    pin 8 GND ground
+    pin 9 LO3 passive supply VCC absolute -0.3V.. over-supply 0.3V
+    pin 10 LO2 passive supply VCC absolute -0.3V.. over-supply 0.3V
+    pin 11 LO1 passive supply VCC absolute -0.3V.. over-supply 0.3V
+    pin 12 VS3 passive absolute -22V..110V required operating -2V..85V
+    pin 13 HO3 passive supply VB3 absolute -22V..125V over-supply 22V
+    pin 14 VB3 passive absolute -0.3V..125V supply VS3 over-supply 21.5V required
+    pin 15 VS2 passive absolute -22V..110V required operating -2V..85V
+    pin 16 HO2 passive supply VB2 absolute -22V..125V over-supply 22V
+    pin 17 VB2 passive absolute -0.3V..125V supply VS2 over-supply 21.5V required
+    pin 18 VS1 passive absolute -22V..110V required operating -2V..85V
+    pin 19 HO1 passive supply VB1 absolute -22V..125V over-supply 22V
+    pin 20 VB1 passive absolute -0.3V..125V supply VS1 over-supply 21.5V required
+    param on time 125ns
+    param off time 125ns
+    param dead time 215ns
+    param locks number 1
+    param boot_on voltage 4.2V
+    param boot_off voltage 4V
+    param boot_most voltage 21.5V
+    param standby current 800uA
+    param keeps-apart text "HO1 LO1; HO2 LO2; HO3 LO3"
+    need decoupling VCC 1uF within 5mm
+    need decoupling VB1 to VS1 100nF within 5mm
+    need decoupling VB2 to VS2 100nF within 5mm
+    need decoupling VB3 to VS3 100nF within 5mm
+    assumes "HIN1 is what the document calls INHA."
+    assumes "LIN1 is what the document calls INLA."
+    assumes "HO1 is what the document calls GHA."
+    assumes "LO1 is what the document calls GLA."
+    assumes "VB1 is what the document calls BSTA."
+    assumes "VS1 is what the document calls SHA."
+    assumes "HIN2 is what the document calls INHB."
+    assumes "LIN2 is what the document calls INLB."
+    assumes "HO2 is what the document calls GHB."
+    assumes "LO2 is what the document calls GLB."
+    assumes "VB2 is what the document calls BSTB."
+    assumes "VS2 is what the document calls SHB."
+    assumes "HIN3 is what the document calls INHC."
+    assumes "LIN3 is what the document calls INLC."
+    assumes "HO3 is what the document calls GHC."
+    assumes "LO3 is what the document calls GLC."
+    assumes "VB3 is what the document calls BSTC."
+    assumes "VS3 is what the document calls SHC."
+    assumes "VCC is what the document calls GVDD."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The capacitors of 1 uF at its supply and of 100 nF at each floating one are estimates: what the gates take decides."
+    assumes "Its diode to the floating supply is an estimate; the document has 0.7 V."
+    model {
+        switch h1_up VB1 HO1 ron 10.9ohm roff 100Mohm
+        switch h1_down HO1 VS1 ron 5.46ohm roff 100Mohm closed 1
+        switch l1_up VCC LO1 ron 10.9ohm roff 100Mohm
+        switch l1_down LO1 GND ron 5.46ohm roff 100Mohm closed 1
+        load q1 VB1 VS1 amps 85uA
+        switch h2_up VB2 HO2 ron 10.9ohm roff 100Mohm
+        switch h2_down HO2 VS2 ron 5.46ohm roff 100Mohm closed 1
+        switch l2_up VCC LO2 ron 10.9ohm roff 100Mohm
+        switch l2_down LO2 GND ron 5.46ohm roff 100Mohm closed 1
+        load q2 VB2 VS2 amps 85uA
+        switch h3_up VB3 HO3 ron 10.9ohm roff 100Mohm
+        switch h3_down HO3 VS3 ron 5.46ohm roff 100Mohm closed 1
+        switch l3_up VCC LO3 ron 10.9ohm roff 100Mohm
+        switch l3_down LO3 GND ron 5.46ohm roff 100Mohm closed 1
+        load q3 VB3 VS3 amps 85uA
+        diode boot1 VCC VB1 is 1e-9A rs 2ohm
+        diode boot2 VCC VB2 is 1e-9A rs 2ohm
+        diode boot3 VCC VB3 is 1e-9A rs 2ohm
+    }
+    behavior "model/gate-driver/driver.c" { symbol half_model; supply VCC on 4.6V off 4.35V }
+    rating { watts 1.2W; theta-ja 97.4C/W; theta-jb 48.8C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 1000V }
+    source {
+        maker "Texas Instruments"; mpn "DRV8300DPWR"; lcsc "C3036056"
+        cpl 270deg guessed
+        datasheet "https://www.ti.com/lit/ds/symlink/drv8300.pdf"
+    }
+    footprint "TSSOP-20" {
+        dual 20 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm rect
+        pin1 -4.15mm 2.925mm
+    }
+    body 4.4mm x 6.5mm x 1.2mm color "#202020"
+}

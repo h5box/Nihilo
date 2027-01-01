@@ -1,0 +1,30 @@
+package "1.0.0"
+brief "2 lines, 24 V stand-off, clamps 3 A at 70 V, SOT23"
+
+// Written by tools/parts from the tables that were read from its datasheet: Nexperia, 9397 750 12823, 2004 Apr 15.
+part Pesd24vs2ut {
+    class diode
+    brief "PESD24VS2UT,215, 2 lines, 24 V stand-off, clamps 3 A at 70 V, SOT23"
+    pin 1 K1 passive
+    pin 2 K2 passive
+    pin 3 A passive
+    assumes "It begins at the highest breakdown voltage of the table, and goes through 70 V at 3 A."
+    assumes "The document has no forward voltage: 0.8 V at 10 mA are an estimate."
+    assumes "How steep it is forwards is an estimate; it goes through the voltage of the table."
+    model {
+        diode d1 A K1 is 8.7e-14A n 1.2 rs 1ohm cj 23pF bv 27.5V rbv 14.2ohm
+        diode d2 A K2 is 8.7e-14A n 1.2 rs 1ohm cj 23pF bv 27.5V rbv 14.2ohm
+    }
+    rating { peak-amps 3A; junction ..150C; ambient ..150C; esd-hbm 10kV; esd-contact 23kV; standoff 24V }
+    source {
+        maker "Nexperia"; mpn "PESD24VS2UT,215"; lcsc "C477999"
+        cpl 180deg guessed
+        datasheet "https://docs.rs-online.com/c1a0/0900766b8161ed7c.pdf"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "SOT23" {
+        sot 3 pitch 0.95mm span 2.1mm..2.5mm lead 0.15mm..0.45mm x 0.38mm..0.48mm
+        pin1 -2.15mm 0.95mm
+    }
+    body 1.3mm x 2.9mm x 1.1mm color "#202020"
+}

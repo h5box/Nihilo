@@ -16,7 +16,8 @@ part Wslf2512 {
     }
     rating { watts 6.0W; ambient -65C..170C }
     source {
-        maker "Vishay Dale"; mpn "WSLF25121L000FEA"
+        maker "Vishay Dale"; mpn "WSLF25121L000FEA"; lcsc "C844907"
+        cpl 0deg guessed
         datasheet "https://www.vishay.com/docs/30193/wslf.pdf"
     }
     footprint "2512" {

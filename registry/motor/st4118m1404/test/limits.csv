@@ -1,0 +1,4 @@
+# Nanotec, ST4118M1404-A, revision 2, 09.02.16
+part,what,pin,low,high,page
+St4118m1404,amps,,,1.4A,1
+St4118m1404,ambient,,-10C,50C,1

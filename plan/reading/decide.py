@@ -365,7 +365,6 @@ seen = {
     ('load-switch/TPS2553', 'values.csv', 'limit_set rset=- typical'): '75mA',
     ('load-switch/TPS2553', 'values.csv', 'limit_set rset=- most'): '100mA',
     # One chooses the inductance; the rest follows.
-    **{('inductor/MWSA0603S', 'source.csv', f'MWSA0603S-{n} differs'): f'inductance={v}' for n, v in (('R24MTY02', '0.24uH'), ('1R5MTB01', '1.5uH'), ('330MTB01', '33uH'))},
     **{('inductor/SRN4018', 'source.csv', f'SRN4018-{n} differs'): f'inductance={v}' for n, v in (('R82Y', '0.82uH'), ('1R0Y', '1.0uH'), ('1R2Y', '1.2uH'), ('1R5Y', '1.5uH'))},
 }
 for key, value in seen.items():

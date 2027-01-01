@@ -78,3 +78,20 @@ part CableEnd {
     stimulus mains 1 0..1 passing "the box on the wall feeds the cable"
     stimulus connected 1 0..1 "both wires are in the terminal"
 }
+
+// What is connected to FROM has a capacitor of its own and the wire is a resistor, so a simulation in which it touches nothing pays
+// next to nothing for it: a source straight on the motor's net would have bridge and supplies solved as one circuit, four times as slow.
+part StrayWire {
+    class harness
+    brief "A supply of 5 V and 8 m of 0.22 mm2 from it, whose end touches what it should not"
+    pin 1 P passive
+    pin 2 N ground
+    pin 3 FROM passive
+    stimulus touching 0 0..1 instrument "1: the end of the wire touches"
+    model {
+        supply other FROM N volts 5V ohms 10mohm
+        capacitor within FROM N farads 1mF
+        switch contact FROM end ron 1mohm roff 1Gohm closed touching
+        resistor wire end P ohms 0.6ohm
+    }
+}

@@ -1526,6 +1526,9 @@ anything meets, and firmware that trusts in it drives the rod against its own le
 `material` also bends aside if it is pushed too hard (Euler's load, both ends free to turn): an error if the weight alone does it, a warning if it is less than the `force` that the source
 promises. Without a `force` a note says what the weight does. Blows and what motors push beyond the weight are not in these numbers.
 
+`sim` tells at the end of each scenario how hard every rod was drawn and pushed, and the scenario fails if that was more than 2 % beyond its `force` at any moment, or if a rod was pushed
+beyond Euler's load. It needs no time to break, unlike the gear of a joint (J027). `motion.csv` has the force over time in a column `rod NAME.force`, in N, less than 0 where it is pushed.
+
 ### J050 - A rod that cannot do anything
 
 Both ends of a `rod` are on one link, or on links that no joint moves against each other: then it holds what holds already. Or its ends are at the same place while all joints are

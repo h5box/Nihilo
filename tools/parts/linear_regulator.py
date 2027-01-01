@@ -2,7 +2,7 @@
 
 import re
 from case import case_name
-from package import Part, call, derived_theta, derived_watts, no_lockout, words
+from package import Part, call, derived_theta, derived_watts, no_lockout, words, capacitor_above
 from sheet import Missing, Product, ends, number, plain, si, split
 
 GROUP = "power"
@@ -229,6 +229,11 @@ def make(p, reference=False):
         if abs(number(farads) / 330e-9 - 1) < 0.01 and not found[0].most:
             part.notes.append("The document has %s at %s; no such capacitor is in the registry: 1 uF is the next for which there are some that bear enough volts." % (words(farads), pin))
             farads = "1uF"
+        elif not found[0].typical and capacitor_above(number(farads)) and capacitor_above(number(farads)) > 1.01 * number(farads):
+            more = si(capacitor_above(number(farads)), "F")
+            if not found[0].most or number(more) <= number(found[0].most):
+                part.notes.append("The document wants at least %s at %s; no such capacitor is in the registry, and %s is the next." % (words(farads), pin, words(more)))
+                farads = more
         text = "decoupling %s %s within 4mm" % (pin, farads)
         if found[0].most and item == "output_capacitor":
             text += " at-most " + found[0].most
@@ -377,6 +382,8 @@ def bench(names):
                                                                        si(short - 0.05 * load - drop * load / at * (1 - NEAR), "V", 5))]
             if t["enable"] and t["rest"]:
                 a, b = near(t["rest_line"], t["rest"])
+                # One that takes the most of its table takes the leaks of its pins besides, a thousandth at most.
+                b = max(b, 1.001 * t["rest"])
                 last += ["at 15ms set l_%s.amps 0A" % u, "at 15ms set e_%s.volts 0V" % u, "at 15ms set s_%s.volts %s" % (u, si(up, "V", 4)),
                          "expect current s_%s %s..%s from 35ms" % (u, si(a, "A", 4), si(b + (1e-8 if t["set_by"] else 0.0), "A", 4))]
     wet = "use capacitor/vzh\n" if any(part.told["wet"] for _, group in names for part in group[:3]) else ""

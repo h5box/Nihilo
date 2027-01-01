@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,maxon,-,-,-,-,1
+all,title,"EC 90 flat ∅90 mm, brushless, 90 Watt",-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,May 2017,-,-,-,-,1
+all,address,https://www.maxongroup.com/medias/sys_master/root/8825435389982/17-EN-271.pdf,-,-,-,-,-
+all,sha256,3feb773845897a2419424996c47ed713bfdef25f107775459562d56cb57fa6ce,-,-,-,-,-
+all,pages,1,-,-,-,-,-
+all,number,323772,EC90-flat,-40C..100C,-,-,1
+all,number,429271,EC90-flat,-40C..100C,-,nominal_voltage=36V,1
+all,number,244879,EC90-flat,-40C..100C,-,nominal_voltage=48V,1
