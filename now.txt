@@ -1,6 +1,6 @@
-pp-packages-8: part fc93d0d3739428886a0263170f9c5fa3a5dab7c2 packages 2
-test a_way_that_goes_only_once_stays_one_when_it_is_warm ... ok
-test every_converter_with_a_diode_outside_asks_for_it ... ok
-test a_transistor_says_how_it_conducts_when_it_is_hot ... ok
-test every_capacitor_with_a_plus_says_so ... ok
-test every_pin_says_whether_it_may_stay_open ... ignored, a law after the sixth train: until then packages arrive that were written without the word
+pp-simulator-6: part e227ad78f10f16d42d3bbaf235c149e341c41b37 simulator 2
+    what_fails_is_not_counted
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.37s
+     Running tests/aot_qemu.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/109b04fa614cb12c/out/aot_qemu-109b04fa614cb12c)
+running 8 tests
+test campaign ... ignored, takes a long time
