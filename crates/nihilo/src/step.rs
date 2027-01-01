@@ -33,7 +33,7 @@ pub struct Step {
 }
 
 /// Version of the protocol.
-const PROTOCOL: u32 = 1;
+pub(crate) const PROTOCOL: u32 = 1;
 /// Snapshots that one program may keep: some hundred kilobytes each.
 const KEPT: usize = 1000;
 

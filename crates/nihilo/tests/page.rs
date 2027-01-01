@@ -89,6 +89,11 @@ fn seen_on(script: &str, page: &Path) -> Option<Value> {
 }
 
 #[test]
+fn a_pulse_does_not_press_a_curve_flat() {
+    seen_on("curves.mjs", Path::new("-"));
+}
+
+#[test]
 fn one_face_for_everything() {
     let dir = Dir::new("page");
     for (name, tabs) in [
@@ -314,6 +319,17 @@ fn a_machine_is_described_in_the_same_list() {
 fn what_comes_to_rest_keeps_its_light() {
     for name in ["sentinel", "arm6", "skeleton"] {
         if let Some(told) = seen_by("light.mjs", &made(name).at) {
+            println!("{name}: {told}");
+        }
+    }
+}
+
+/// The light goes from one side to the other on the way below a device and never jumps; a display that shows something else, or an arm that reaches
+/// farther, changes no dot of what stands still.
+#[test]
+fn no_light_changes_by_itself() {
+    for name in ["sentinel", "arm6", "skeleton"] {
+        if let Some(told) = seen_by("calm.mjs", &made(name).at) {
             println!("{name}: {told}");
         }
     }
