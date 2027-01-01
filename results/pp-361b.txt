@@ -1,0 +1,75 @@
+judge 4d3ea9b83b8606179aef04795312f79b5f9da766 examples/blower/drive faults --rounds 1 ha
+failed, code 1, 2126 s
+
+error[H002]: the sound device breaks `volts RPM ..28.5V`: 39.96V at 600ms of `blown`
+error[H002]: the sound device breaks `temperature any ..150C`: ha 1579C at 840ms of `blown`
+     |
+ 252 |         temperature any ..150C
+     |         ^^^^^^^^^^^^^^^^^^^^^^
+  help: first the device or the promise, then its faults
+error[H002]: the sound device breaks `temperature any ..150C`: hb 1579C at 840ms of `blown`
+  --> hw/main.nhl:252:9
+     |
+ 252 |         temperature any ..150C
+     |         ^^^^^^^^^^^^^^^^^^^^^^
+  help: first the device or the promise, then its faults
+error[H002]: the sound device breaks `temperature any ..150C`: hc 1579C at 840ms of `blown`
+  --> hw/main.nhl:252:9
+     |
+ 252 |         temperature any ..150C
+     |         ^^^^^^^^^^^^^^^^^^^^^^
+  help: first the device or the promise, then its faults
+error[H002]: the sound device breaks `volts RPM ..28.5V`: 34.68V at 610ms of `blown-when-empty`
+  --> hw/main.nhl:245:9
+     |
+ 245 |         volts RPM ..28.5V
+     |         ^^^^^^^^^^^^^^^^^
+  help: first the device or the promise, then its faults
+error[H002]: the sound device breaks `temperature any ..150C`: ha 976.2C at 850ms of `blown-when-empty`
+  --> hw/main.nhl:252:9
+     |
+ 252 |         temperature any ..150C
+     |         ^^^^^^^^^^^^^^^^^^^^^^
+  help: first the device or the promise, then its faults
+error[H002]: the sound device breaks `temperature any ..150C`: hb 976.3C at 850ms of `blown-when-empty`
+  --> hw/main.nhl:252:9
+     |
+ 252 |         temperature any ..150C
+     |         ^^^^^^^^^^^^^^^^^^^^^^
+  help: first the device or the promise, then its faults
+error[H002]: the sound device breaks `temperature any ..150C`: hc 976.1C at 850ms of `blown-when-empty`
+  --> hw/main.nhl:252:9
+     |
+ 252 |         temperature any ..150C
+     |         ^^^^^^^^^^^^^^^^^^^^^^
+  help: first the device or the promise, then its faults
+error[H002]: the sound device breaks `current pack ..0.3A within 20ms`: 3.993A at 750ms of `blown-when-empty`
+  --> hw/main.nhl:256:68
+     |
+ 256 |         when set handle.holds 1 { volts ENABLE ..0.8V within 20ms; current pack ..0.3A within 20ms }
+     |                                                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  help: first the device or the promise, then its faults
+error[H002]: the sound device breaks `volts RPM ..28.5V`: 35.15V at 190ms of `wind`
+  --> hw/main.nhl:245:9
+     |
+ 245 |         volts RPM ..28.5V
+     |         ^^^^^^^^^^^^^^^^^
+  help: first the device or the promise, then its faults
+error[H002]: the sound device breaks `temperature any ..150C`: ha 1501C at 340ms of `wind`
+  --> hw/main.nhl:252:9
+     |
+ 252 |         temperature any ..150C
+     |         ^^^^^^^^^^^^^^^^^^^^^^
+  help: first the device or the promise, then its faults
+error[H002]: the sound device breaks `temperature any ..150C`: hb 1501C at 340ms of `wind`
+  --> hw/main.nhl:252:9
+     |
+ 252 |         temperature any ..150C
+     |         ^^^^^^^^^^^^^^^^^^^^^^
+  help: first the device or the promise, then its faults
+error[H002]: the sound device breaks `temperature any ..150C`: hc 1501C at 340ms of `wind`
+  --> hw/main.nhl:252:9
+     |
+ 252 |         temperature any ..150C
+     |         ^^^^^^^^^^^^^^^^^^^^^^
+  help: first the device or the promise, then its faults
