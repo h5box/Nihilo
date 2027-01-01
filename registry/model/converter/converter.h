@@ -220,6 +220,8 @@ static inline void converter_next(nh_part *p, const converter_numbers *k, conver
     converter_later(p, s, n * period - early);
 }
 
+/* How much of what a period tells of the volts against the coil is believed at once. */
+#define CONVERTER_FOLLOWS 0.7
 /* What is smaller is left as it is, for every change costs a new solution of the circuit: the error at
  * FB, as a share of its value, which is far less than the makers promise; the share of a period, and
  * that of the mean of many, which would swing about a small load with larger steps; what the converter
@@ -636,14 +638,15 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
         /* While the input rises too, as behind a plug, that period had half of the rise. */
         climbs = s->switches ? 0 : in - s->fed;
 #endif
-        s->against +=
-            0.7 * (converter_mean(s->share, in - climbs / 2) - s->henries * (amps - s->amps) / step - s->against);
+        s->against += CONVERTER_FOLLOWS *
+                      (converter_mean(s->share, in - climbs / 2) - s->henries * (amps - s->amps) / step - s->against);
 #ifdef CONVERTER_DIODE
         /* That was so in the last period. While the output rises the coil has more against it in the next one, and
-         * would carry less than is asked for as long as that lasts. The mean of SW is where the output is, but for what
-         * the coil drops. With a short behind it FB has next to nothing, and its share of a change tells nothing. */
+         * would carry less than is asked for as long as that lasts; `against` lags a steady rise besides. The mean of
+         * SW is where the output is, but for what the coil drops. With a short behind it FB has next to nothing, and
+         * its share of a change tells nothing. */
         if (!s->switches && back > 0.1 * k->volts)
-            rises = nh_volts(p, PIN_SW) * (back - s->back) / back;
+            rises = nh_volts(p, PIN_SW) * (back - s->back) / back / CONVERTER_FOLLOWS;
 #endif
     }
     s->against = converter_between(s->against, 0, in);
