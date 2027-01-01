@@ -1,3 +1,4 @@
 3 m-duck judge ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 examples/duck/board fab --effort 4
-5 router-jan-fab test f8808d979b943c32993e9f5f1988362fc0763624 -p nihilo-fab
-5 router-jan-n test f8808d979b943c32993e9f5f1988362fc0763624 -p nihilo
+5 router-jan2 stop router-jan-n
+5 router-early-fab test e90062a0e2503f976ea849adfc68cf21c306ce3e -p nihilo-fab
+5 router-early-n test e90062a0e2503f976ea849adfc68cf21c306ce3e -p nihilo
