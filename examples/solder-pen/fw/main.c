@@ -19,12 +19,28 @@ enum {
     HELD_MS = 500,   /* a button that is held goes on by itself */
     KEEPS_MS = 3000, /* a setting that has stayed so long is worth a page of the flash */
     WATCHDOG_MS = 1000,
+    AGAIN_MS = 500, /* between two tries to reach a display that did not answer */
 };
 
 typedef enum { WORKS, WAITS, OFF } mode;
 
+/* What stands on the display: less than 0, or nothing, is not known. */
+static int shown, set, watts;
+static const char *said;
+/* It has not heard something. */
+static bool lost;
+
 static void show(uint8_t x, uint8_t page, uint8_t scale, const char *text) {
-    oled_text(BOARD_BUS, BOARD_SCREEN_ADDRESS, x, page, scale, text);
+    if (!lost && oled_text(BOARD_BUS, BOARD_SCREEN_ADDRESS, x, page, scale, text))
+        lost = true;
+}
+
+/* Starts the display with nothing on it but what never changes. */
+static void fresh(void) {
+    lost = oled32_init(BOARD_BUS, BOARD_SCREEN_ADDRESS) != 0;
+    shown = set = watts = -1;
+    said = NULL;
+    show(84, 0, 1, "to");
 }
 
 /* `places` wide, blanks in front. */
@@ -58,8 +74,6 @@ static const char *message(const heat_view *v, mode m, int wanted) {
 }
 
 static void picture(const heat_view *v, mode m, int wanted) {
-    static int shown = -1, set = -1, watts = -1;
-    static const char *said;
     char text[8];
     int celsius = v->celsius < 0 ? 0 : v->celsius;
     /* What somebody solders with is steady: one degree up and down tells nothing. */
@@ -102,7 +116,6 @@ int main(void) {
     hal_init();
     hal_i2c_init(BOARD_BUS, 400000);
     hal_sleep_ms(20); /* the display comes out of its reset */
-    oled32_init(BOARD_BUS, BOARD_SCREEN_ADDRESS);
     lis2dw12_start(BOARD_BUS, BOARD_MOTION_ADDRESS);
     button_init(&more, BOARD_MORE, HAL_IN_PULLUP);
     button_init(&less, BOARD_LESS, HAL_IN_PULLUP);
@@ -110,17 +123,22 @@ int main(void) {
     if (!hal_store_read(&kept, sizeof kept) && kept >= COLDEST && kept <= HOTTEST)
         wanted = kept;
     kept = wanted;
-    show(84, 0, 1, "to");
+    fresh();
     heat_init();
     moved();
     hal_watchdog_start(WATCHDOG_MS);
 
-    uint32_t touched = hal_millis(), changed = touched, turn = touched;
+    uint32_t touched = hal_millis(), changed = touched, turn = touched, tried = touched;
     for (;;) {
         hal_watchdog_feed();
         uint32_t still = hal_millis() - touched;
         mode m = still > OFF_MS ? OFF : still > WAITS_MS ? WAITS : WORKS;
         heat_view v = heat_turn(m == OFF ? 0 : m == WAITS && wanted > WAITING ? WAITING : wanted);
+        /* A spark or a loose wire may take the bus away; each try costs up to 55 ms. */
+        if (lost && hal_millis() - tried > AGAIN_MS) {
+            tried = hal_millis();
+            fresh();
+        }
         picture(&v, m, wanted);
         bool any = moved();
         while (hal_millis() - turn < HEAT_TURN_MS) {

@@ -157,11 +157,6 @@ version = "1.0.0"
 sha256 = "a214db8aed6140003635bc903afdb1a257c05dbf3178aebbb885b1c4e174a68c"
 from = "nihilo 0.1.0"
 
-[packages."world/usb-host"]
-version = "1.0.0"
-sha256 = "6cd9c620c4c11b01f393bd418638f9fbe4dd6946dbe8596c96f1eab6baae556a"
-from = "nihilo 0.1.0"
-
 [pins]
 "mcu.arm" = ["PC6"]
 "mcu.bus" = ["PB7", "PB8"]

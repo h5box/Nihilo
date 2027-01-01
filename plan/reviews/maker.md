@@ -105,6 +105,10 @@ What misled or did not help:
 - A step-down converter at 20 mA makes a minute of scenario two and a half minutes of waiting. The line `slow` says so, and by whom; that is good.
 - No maker says where the contacts of a TS100 tip lie, or what its thermocouple gives. What a designer knows from others' firmware is not a source here, rightly, and
   so two numbers of this iron are estimates until somebody holds a thermometer to it.
+- Two chargers hung at one socket in every scenario of mine but one, for `connected` of `world/usb-host` begins at 1. Nothing says that two sources feed one plug; only
+  the attack "supply plain with ripple" did, with 71 A.
+- `redteam` was my first look at the iron as a stranger treats it, and worth the two hours: a bus that is held once leaves the display dead, a spark at the contact of the tip
+  reaches the fuse, and a comparator carries 6 mA of its 4 whenever the plug is pulled. None of that had shown in ten scenarios.
 
 ## Printer board (examples/printer-board)
 

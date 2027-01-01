@@ -22,7 +22,6 @@ use transistor/2n7002k
 use transistor/ao4485
 use power/tps259474
 use world/pd-charger
-use world/usb-host
 
 device SolderPen {
     brief "Soldering iron at a USB-C charger of 65 W, for tips of the TS100 kind"
@@ -133,6 +132,8 @@ device SolderPen {
     clips.SLEEVE -- tip.SLEEVE
     tip.HEAT -- TIP
     tip.RETURN -- GND
+    // Whoever touches the contact of the tip may be charged. 8 kV from 150 pF are 1.2 uC, and make less than 4 V of this; without it they went on to the fuse.
+    TIP -- c_tip: Cap(1uF, volts: 50V) -- GND
     // Whoever solders a live board does not join its supply with that of the charger, and a charge still finds its way out.
     tip.SLEEVE -- r_sleeve: Res(1M) -- GND
 
@@ -173,7 +174,8 @@ device SolderPen {
     net TIMER
     net EMPTY
     V3V3 -- r_timer: Res(470k) -- TIMER -- c_timer: Cap(1uF, volts: 16V) -- GND
-    TIMER -- r_empty: Res(470) -- EMPTY
+    // The comparator may take 4 mA, and TIMER has up to 3.3 V.
+    TIMER -- r_empty: Res(1k) -- EMPTY
     net HALF
     V3V3 -- r_half1: Res(10k) -- HALF -- r_half2: Res(10k) -- GND
     judge: Lmv393
@@ -217,8 +219,6 @@ device SolderPen {
     harness {
         charger: PdCharger(65W)
         charger.cable -- usb.usb
-        plain: UsbHost
-        plain.cable -- usb.usb
     }
     // The tip looks out of the lower end, the cable comes in at the upper one.
     board {
@@ -342,10 +342,9 @@ scenario broken for 7s {
     expect screen "unplug" from 5s to 6.5s
 }
 
-// 45 W at 15 V, and a charger that knows 5 V alone.
+// A charger that gives 5 V and has never heard of more.
 scenario small-charger for 3s {
-    set charger.connected 0
-    set plain.connected 1
+    set charger.speaks 0
     expect screen "Charger too weak" by 3s
     expect volts HELD ..1V from 2s
 }
