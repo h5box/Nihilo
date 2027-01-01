@@ -34,6 +34,10 @@ Work goes on since 1 January 2027, 12:14 UTC, and on 4 January a first preview g
 9. **The four systems.** On 29 December Windows and both kinds of Linux are green, the gripper on Windows too; GitHub had no Mac. The same files come out on all three, but for two reports:
    `sim` of the skeleton says how fast it ran (`pace`), and `fab --draft` of `blower/grip` on Windows left out how much of the firmware was played "since it takes long". So a clock decides what
    a report holds: the first belongs out of the comparison or out of the file, the second has to be decided by counting.
+10. **Chips and firmware, as they were left in the evening of 1 January.** Not begun, in this order: what `crates/nihilo-native/rt/nh_model.h` has to say of what the batch of power-physics brings, once that is in
+   the main line; the whole `fab` of `brain` with its 111 parts, where the test at the factory is counted again (its README has the list); programs for a real STM32F103 and STM32G431 beyond the two of
+   `examples/truth`, only once the person has agreed, and the F103 last. `nihilo compare`: an order and its end between the same two rows of a board leave no trace in its `lit`, and nothing says so.
+   The three rows under "chips" in [findings.md](findings.md).
 
 ## 1. What only a real part can say
 
