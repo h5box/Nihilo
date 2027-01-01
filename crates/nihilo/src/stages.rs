@@ -13,6 +13,7 @@ use nihilo_fab::Shown;
 use nihilo_ir::assembly::AssemblySpec;
 use nihilo_ir::*;
 use nihilo_lab::faults::{self, FaultsOptions, FaultsReport};
+use nihilo_lab::kept::order::{self, Order};
 use nihilo_lab::kept::{self, Keep, Kept};
 use nihilo_lab::plan::good::Starts;
 use nihilo_lab::{RedteamOptions, Watch, coverage_kept, play, redteam_kept, shelf, test_plan_kept, text_of_jig};
@@ -262,6 +263,7 @@ fn played_on(
     s.taken.add("scenarios", (kept.len(), scenarios.len()));
     // At once: whoever is interrupted goes on there.
     let keep = |i: usize, r: &SimReport| store.put_run(&names[new[i]], r);
+    let _order = Order::of(&s.project.build_dir(), &["scenarios", &d.name]);
     let fresh = if new.is_empty() {
         Vec::new()
     } else {
@@ -275,7 +277,10 @@ fn played_on(
     };
     for (&i, r) in new.iter().zip(fresh) {
         match r {
-            Ok(r) => all[i] = Some(r),
+            Ok(r) => {
+                order::judged(&r.scenario, !r.passed, 0.0);
+                all[i] = Some(r);
+            }
             Err(e) => found.push(Diag { message: format!("scenario `{}`: {}", scenarios[i].name, e.message), ..e }),
         }
     }
@@ -407,7 +412,10 @@ pub fn attacked(s: &Sound, image: &Image, o: &RedteamOptions, w: &mut Watch) -> 
     }
     let each = Kept::new(&s.project, "attacks");
     let keep = Keep::new(&each, String::new());
+    let order = Order::of(&s.project.build_dir(), &["attacks", &d.name]);
     let r = redteam_kept(&s.project, d, o, &keep, w)?;
+    r.attacks.iter().for_each(|a| order::judged(&a.name, !a.survived(), share(&a.findings)));
+    drop(order);
     s.taken.add("attacks", keep.taken());
     let whose: Vec<_> = r.attacks.iter().map(|a| kept::whose(d, &a.findings)).collect();
     store.put(&name, &(&r, whose));
@@ -425,7 +433,25 @@ pub fn broken(s: &Sound, w: &mut Watch) -> Result<Option<FaultsReport>, Diags> {
         return Ok(Some(r));
     }
     let first = FaultsOptions { rounds: 1, ..FaultsOptions::default() };
-    faults::faults(&s.project, d, &first, &store, w).map(Some)
+    fallen(&s.project, d, &first, &store, w).map(Some)
+}
+
+/// [`faults::faults`], in the order that the last time tells.
+pub fn fallen(p: &Project, d: &Design, o: &FaultsOptions, store: &Kept, w: &mut Watch) -> Result<FaultsReport, Diags> {
+    let _order = Order::of(&p.build_dir(), &["faults", &d.name]);
+    let r = faults::faults(p, d, o, store, w)?;
+    for x in &r.rows {
+        let near = x.seen.zip(x.limit).map_or(0.0, |(seen, limit)| (seen / limit).abs());
+        let failed = x.verdict == faults::report::Verdict::Dangerous;
+        std::iter::once(&x.name).chain(&x.same).for_each(|name| order::judged(name, failed, near));
+    }
+    Ok(r)
+}
+
+/// How near to a limit the nearest of what was found came, as a share of that; 0 if it says nothing of limits.
+pub fn share(found: &[Diag]) -> f64 {
+    let of = |x: &Diag| Some((x.data.get("value")?.as_f64()? / x.data.get("limit")?.as_f64()?).abs());
+    found.iter().filter_map(of).filter(|share| share.is_finite()).fold(0.0, f64::max)
 }
 
 /// Currents by the state of the whole source: what flows is up to the firmware as well.

@@ -25,6 +25,8 @@ const STEP: Duration = Duration::from_secs(1);
 /// each would have to look at all others.
 const LARGE_BYTES: usize = 1 << 20;
 
+pub mod order;
+
 mod made_by {
     include!(concat!(env!("OUT_DIR"), "/made_by.rs"));
 }

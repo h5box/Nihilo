@@ -637,6 +637,10 @@ results in order before anyone sees them. A `Watch` hears how far they are and c
 where its time went (`times.rs`): each piece of work by the words in which it was told, how many processors had a job meanwhile, and the jobs that took most. That goes to whoever
 waits and into no result: what a report says hangs on work that is counted (`Session::worked`), never on a clock.
 
+Whoever changes a device wants to hear first whether what was wrong still is. `kept/order.rs` notes of each scenario, attack and broken part by its name whether it failed, how near it
+came to a limit and how long it took, and the next time the jobs are begun in this order: what failed, what is new or came near, then the longest, so that no processor waits at the end.
+What failed is told at once. The notes outlive a change of the device and of the program, for they decide only when something is begun: results are put together in the order of the jobs, as before.
+
 ### evolve
 
 It changes only what the source allows, to values that are on stock. Each step is for those that the one before has

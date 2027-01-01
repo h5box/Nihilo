@@ -1,6 +1,6 @@
 //! Many jobs, few processors.
 
-use crate::kept::Keep;
+use crate::kept::{Keep, order};
 use crate::times;
 use nihilo_ir::*;
 use nihilo_native::{At, Image, Moves, RunOptions, Session, SessionOptions, run_while};
@@ -274,11 +274,30 @@ impl Watch<'_> {
             let far = format!("{what}: {} of {total} runs after {}", ready.get(), lasted(started.elapsed()));
             Some(under_way().words().map_or(far.clone(), |who| format!("{far}, waiting for {who}")))
         };
-        let done = self.each_meanwhile(&(0..total).collect::<Vec<_>>(), one, told, patience, meanwhile);
-        for (job, took) in jobs.iter().zip(&took) {
-            times::worked_on(|| name(job), Duration::from_millis(took.load(Ordering::Relaxed)));
+        let names: Vec<String> = jobs.iter().map(&name).collect();
+        let done = self.in_turn(&order::queue(&names), one, told, patience, meanwhile);
+        for (name, took) in names.iter().zip(&took) {
+            let long = Duration::from_millis(took.load(Ordering::Relaxed));
+            order::took(name, long);
+            times::worked_on(|| name.clone(), long);
         }
         done
+    }
+
+    /// As [`Watch::each_meanwhile`] for the jobs with these numbers, which are all up to their count: they are begun as they stand there, and the results come
+    /// in the order of their numbers.
+    fn in_turn<R: Send>(
+        &mut self,
+        queue: &[usize],
+        f: impl Fn(&usize) -> R + Sync,
+        news: impl FnMut(usize, &R) -> Option<String>,
+        patience: Duration,
+        meanwhile: impl FnMut() -> Option<String>,
+    ) -> Result<Vec<R>, Diags> {
+        let done = self.each_meanwhile(queue, f, news, patience, meanwhile)?;
+        let mut all: Vec<(usize, R)> = queue.iter().copied().zip(done).collect();
+        all.sort_by_key(|(i, _)| *i);
+        Ok(all.into_iter().map(|(_, r)| r).collect())
     }
 
     /// The same; `meanwhile` is asked for a word whenever nothing was done for so long.
@@ -428,9 +447,9 @@ pub fn side_by_side<R: Send>(
             if cancel.load(Ordering::Relaxed) { Err(interrupted()) } else { Ok(()) }
         });
         times::worked_on(|| scenarios[*i].0.to_string(), begun.elapsed());
-        (*i, r)
+        (*i, r, begun.elapsed())
     };
-    let news = |done, (i, r): &(usize, Result<R, Diag>)| {
+    let news = |done, (i, r, _): &(usize, Result<R, Diag>, Duration)| {
         // It is over, and no longer under way.
         reached[*i].store(0, Ordering::Relaxed);
         let said = match r {
@@ -445,16 +464,61 @@ pub fn side_by_side<R: Send>(
         let words: Vec<String> = all.filter(|(_, at)| *at > 0.0).map(|((name, of), at)| format!("{name} {at:.1} of {of:.1} s")).collect();
         (!words.is_empty()).then(|| words.join(", "))
     };
-    let done = w.each_meanwhile(&(0..scenarios.len()).collect::<Vec<_>>(), one, news, PATIENCE, under_way)?;
+    let names: Vec<String> = scenarios.iter().map(|(name, _)| name.to_string()).collect();
+    let done = w.in_turn(&order::queue(&names), one, news, PATIENCE, under_way)?;
     if cancel.load(Ordering::Relaxed) {
         return Err(interrupted().into());
     }
-    Ok(done.into_iter().map(|(_, r)| r).collect())
+    done.iter().for_each(|(i, _, long)| order::took(&names[*i], *long));
+    Ok(done.into_iter().map(|(_, r, _)| r).collect())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// What failed the last time is begun first, then what nobody knows yet and what was near to a limit, then the longest; and the results come as
+    /// if nobody had turned them.
+    #[test]
+    fn what_failed_the_last_time_goes_first() {
+        let dir = std::env::temp_dir().join(format!("nihilo-order-{}", std::process::id()));
+        let jobs = ["a", "b", "c", "d", "e", "long", "new"];
+        let play = |jobs: &[&str]| {
+            let begun = std::sync::Mutex::new(Vec::new());
+            let (mut quiet, cancel) = (|_: &str| {}, AtomicBool::new(false));
+            let mut w = Watch { progress: &mut quiet, cancel: &cancel };
+            let one = |job: &&str| {
+                begun.lock().unwrap().push(job.to_string());
+                // Longer than what counts as an answer that was there.
+                thread::sleep(Duration::from_millis(if *job == "long" { 400 } else { 120 }));
+                job.to_string()
+            };
+            let done = w.each_named("letters", jobs, |j| j.to_string(), one, |_, _, _| None).unwrap();
+            assert_eq!(done, jobs);
+            begun.into_inner().unwrap()
+        };
+        let of = |device: &str| order::Order::of(&dir, &["letters", device]);
+        {
+            let _order = of("lamp");
+            play(&jobs[..6]);
+            order::judged("d", true, 1.5);
+            order::judged("b", false, 0.95);
+            order::judged("c", false, 0.2);
+        }
+        {
+            let _order = of("lamp");
+            assert_eq!(order::queue(&jobs.map(String::from))[..4], [3, 6, 1, 5]);
+            assert_eq!(play(&jobs)[0], "d");
+            // Another device has another past, and this one goes on after it.
+            {
+                let _other = of("clock");
+                assert_eq!(order::queue(&jobs.map(String::from)), [0, 1, 2, 3, 4, 5, 6]);
+            }
+            assert_eq!(order::queue(&jobs.map(String::from))[0], 3);
+        }
+        assert_eq!(order::queue(&jobs.map(String::from)), [0, 1, 2, 3, 4, 5, 6]);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn results_come_in_the_order_of_the_jobs() {
