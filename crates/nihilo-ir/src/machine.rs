@@ -337,18 +337,6 @@ pub struct Turned {
     pub zero: f64,
 }
 
-/// A shaft that goes with a joint without turning it.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct Turned {
-    pub unit: UnitId,
-    pub part: PartId,
-    pub pin: usize,
-    /// Radians of the shaft for one of the joint, or for one metre.
-    pub ratio: f64,
-    /// Where the shaft stands when the joint is at 0, rad.
-    pub zero: f64,
-}
-
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Cable {
     pub name: String,
