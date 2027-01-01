@@ -870,7 +870,7 @@ machine Line {
 ```
 
 What is in it has one more stroke in its name, `cabinet3/pump`, its parts `cabinet3/pump/q3`, and that is how cables, stops and scenarios name it. `on` holds
-the link of it on which all others hang; `without`, `with` and `set` are those of a unit and count instead of what stands in its own source. Its links, joints, cables, stops and
+the link of it on which all others hang, and it may stand on a link of another one: `grip: Gripper { on arm/hand at .. }`; `without`, `with` and `set` are those of a unit and count instead of what stands in its own source. Its links, joints, cables, stops and
 buses become part of the machine around it, so `check` holds every rule on every level; weight, currents, metres of cable and the price of the parts are those of all, and `check`
 adds up units, weight, cable and parts of each inner machine besides, and the current that it takes from outside at each voltage (`levels` and `takes` with `--json`). Its
 scenarios stay where they are. `commands` is that of the outermost machine. Of its `limits` `mass` counts for itself, `ambient` has to cover that of the machine around it (J044), `cable-drop` counts where the supply comes into it and behind (J006), and `quantity` is that of the outermost. `fed pump/V24` says in the inner machine that this supply comes from outside, so that it can be checked alone, too.

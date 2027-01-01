@@ -747,6 +747,11 @@ fn what_is_wrong_with_a_machine_in_a_machine() {
     for (body, expected) in [
         ("r: Rig { on floor }", ""),
         ("r: Rig { on ceiling }", "E040 there is no link `ceiling`"),
+        (
+            "r: Rig { on floor }\nq: Rig { on r/lever at 0mm 0mm 200mm }\njoint j from q/lever to tip { fixed }\nlink tip { box 5mm x 5mm x 5mm; material steel }",
+            "",
+        ),
+        ("r: Rig { on floor }\nq: Rig { on r/leaver }", "E040 there is no link `r/leaver`; did you mean `r/lever`?"),
         ("r: Rig", "E042 nothing holds `r/foot`; say where it stands: `on floor at 0mm 0mm 0mm` in the block of r"),
         ("r: Rig(NODE: 1) { on floor }", "E031 `Rig` is a machine"),
         ("r: Rig { on floor }\nr: Hub", "E041 `r` is defined twice"),

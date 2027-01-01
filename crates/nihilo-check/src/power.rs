@@ -327,8 +327,10 @@ fn voltages(f: &Facts, out: &mut Diags) {
             // All that a document says is counted from the part's own ground.
             let floor = stands_at(f, r.part);
             let v = v - floor;
-            // No linear regulator makes more than it gets. C024 tells when that is too little.
-            let gets = maker.and_then(|(from, _)| fed_with(f, from)).map_or(f64::INFINITY, |x| x - floor);
+            // No linear regulator makes more than it gets, where nothing else holds its output. C024 tells when that is too little.
+            let other = |from: PinRef| f.d.pins_on(id).any(|(o, p)| o != from && (p.kind == PinKind::PowerOut || f.is_plus(o)));
+            let gets = maker.filter(|(from, _)| !other(*from)).and_then(|(from, _)| fed_with(f, from));
+            let gets = gets.map_or(f64::INFINITY, |x| x - floor);
             let maker = maker.map(|(from, made)| (from, Range { min: made.min - floor, max: made.max - floor }));
             let v = if maker.is_some_and(|(from, _)| from == *r) { v.min(gets) } else { v };
             let show = |x| format_si(x, Unit::Volt);
