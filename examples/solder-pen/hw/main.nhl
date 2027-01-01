@@ -240,7 +240,7 @@ device SolderPen {
         place judge bottom
         place coil at 9mm 84.5mm
     }
-    enclosure { wall 1.8mm; material "PETG"; color "#2b2f36"; below 9.4mm }
+    enclosure { wall 1.8mm; material "PETG"; color "#2b2f36"; below 9.8mm }
     limits { quantity 100; cost 45USD; ambient 5C..40C }
 
     safety {
@@ -248,9 +248,18 @@ device SolderPen {
         temperature tip ..500C
         told by screen
         accidents no-tip, blind, blind-from-start, broken
-        // At the contact of the tip, so that either switch may fail. 1 Mohm lifts an open contact to 3.3 V; a charger gives 5 V at the least. That the latch
-        // opens by itself when the firmware stands still is what `hangs` asks of HELD.
-        when set tip.broken 1 { volts TIP ..4V within 1s }
+        // At the tip and not at HELD, so that either switch may fail. 10 mA are less than a milliwatt in its heater: the firmware looks for a tip with 8 mA.
+        // The contact of a broken one is at 3.3 V, for 1 Mohm lifts it, by which the circuit knows that it is broken: 3.3 uA at the most, 11 uW.
+        when set tip.broken 1 {
+            current tip ..10mA within 1s
+            volts TIP ..3.45V within 1s
+        }
+        // Without a sense of heat it gets cold and stays so, also when the watchdog has started the firmware again. 50 C can be held for a minute without a burn.
+        // That it does so when the firmware stands still is asked in `gets-cold`, for `when` knows no `hang`.
+        when set tip.blind 1 {
+            current tip ..10mA within 6s
+            temperature tip ..50C within 155s
+        }
     }
 }
 
@@ -268,12 +277,22 @@ scenario heats for 22s {
 // circuit would end it.
 scenario hangs for 6s {
     at 3s hang mcu
-    // The latch does it, for nobody else is there any more.
-    expect volts HELD ..1V from 4s
+    // The latch does it, for nobody else is there: the watchdog wakes the controller at 4 s.
+    expect volts HELD ..1V from 3.5s to 3.9s
+    expect volts CUT 2.4V.. from 3.5s to 3.9s
     expect temperature tip ..250C
 }
 
 // Nobody has put a tip in. It says so and does not heat, and the circuit has closed by itself.
+// From the iron at work to one that a child may take.
+scenario gets-cold for 165s {
+    before hot
+    at 2s hang mcu
+    expect temperature tip 200C.. from 1s to 2s
+    expect volts HELD ..1V from 2.5s
+    expect temperature tip ..50C from 157s
+}
+
 scenario no-tip for 3s {
     set tip.away 1
     expect screen "No tip: unplug" by 2s
@@ -298,12 +317,13 @@ scenario joint for 24s {
 }
 
 // The thermocouple is torn off in the middle of work, or shorted, or the wire breaks.
-scenario blind for 9s {
+scenario blind for 165s {
     before hot
     at 5s set tip.blind 1
     expect screen "No sense of heat" from 5s to 7s
     expect volts HELD ..1V from 6s
     expect temperature tip ..340C
+    expect temperature tip ..50C from 160s
 }
 scenario blind-from-start for 10s {
     set tip.blind 1

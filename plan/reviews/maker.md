@@ -51,7 +51,7 @@ Later, from the attacks and from the worker:
 ## Solder pen (examples/solder-pen)
 
 Begun at 14:08, the first controlled tip at 320 C at 14:31, in the simulation. Board and case
-passed the draft at 15:43: 18 x 100 mm, parts on both sides, every connection made.
+were drawn at 15:43: 18 x 100 mm, parts on both sides, every connection made, two errors left.
 
 What was right the first time:
 - A model of the tip with two masses, fitted to the four heating times in the maker's manual, and a controller that reckons with both: 2 C too much at the end, at
@@ -69,6 +69,10 @@ What misled or did not help:
 - Parts under a display that stands 1.5 mm high: F001 names one that collides, then the next. I had to move six parts to the other side by hand, one after the other.
   `no room under screen: amp, allow, judge, heat, coil are higher than 1.5 mm` in one message would have saved four rounds of two minutes.
 - `place heat bottom` is the solder side and `edge bottom` the lower edge. Both stand in the same block.
+- `when` in `safety` knows `set`, `pulse`, `press` and `send`, not `hang`. "When the program stands still, it gets cold" is the first promise of an iron, and can only be asked
+  of one scenario.
+- I told others that the draft had passed, and it had not: an error stands between eighty lines of progress, and the last lines say sizes and price. The last line of a run
+  with errors should say so.
 - A safety promise at HELD, a net inside, made a shorted transistor "dangerous" that lets nothing get hot. It stands at the contact of the tip now; that the latch opens by
   itself is asked in `hangs`. `faults` does not say which net a person can touch, and could ask.
 - Twice `faults` gave up a pair of faults as `not decided`, 2.4 s of the device for 130 s of a processor, without saying what rings.

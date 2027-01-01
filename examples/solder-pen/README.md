@@ -3,8 +3,8 @@
 > "A soldering iron that I plug into the charger of my laptop. Hot before I have found the solder, asleep when I lay it down, and if its program
 > hangs it must not burn my table. Tips that one can buy anywhere, a small display, plus and minus."
 
-A pen for tips of the TS100 kind, 22 x 105 x 21 mm without the tip, at a USB-C charger of 65 W. It has never been built. Its board and its case pass
-`nihilo fab --draft`; **the whole `nihilo fab` has not run yet.**
+A pen for tips of the TS100 kind, 22 x 105 x 21 mm without the tip, at a USB-C charger of 65 W. It has never been built. Its board is routed and its
+case drawn; **the whole `nihilo fab` has not passed yet.**
 
 ## What it does
 
@@ -25,8 +25,13 @@ see the tip without voltage and below 460 C at least every 0.33 s. If it does no
 - a switching transistor that no longer opens,
 - a thermocouple or a heater that is broken, and an iron without a tip.
 
+However it ends, less than 10 mA go through the tip from then on, less than a milliwatt, and from 300 C it is below 50 C after two and a half minutes (simulated, in air of 25 C).
+
 One thing it cannot see: a thermocouple that is **shorted** and says "as cool as the handle" for ever. That only the firmware notices: full heat for four seconds and
 nothing gets warm, or 60 degrees less from one tenth of a second to the next. At each start the firmware tries both transistors, each alone.
+
+**Not judged:** the transistor of the cut-off shorted, which nobody is told before the next start, and then a short from the input to the output of the comparator, too. The simulation
+was too slow for that pair, and `nihilo faults` gave it up.
 
 ## What is an estimate
 

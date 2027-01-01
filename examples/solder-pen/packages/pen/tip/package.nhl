@@ -65,7 +65,8 @@ part TipClips {
         as-of "2027-01-01"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/0c1ef92a18e8841a075d1672a74834b8.pdf"
     }
     // Where the contacts lie nobody has published. Measured in PINE64's picture of the ST-B2, whose 86 mm give the scale, from the cold end on: the contact of the
-    // heater 6.2 to 9.2 mm, that of its return 15.4 to 19.4, the sleeve from 21.4 on, the collar at 31.0; half a millimetre more or less. A clip is 4.5 mm
+    // heater 6.2 to 9.2 mm, that of its return 15.4 to 19.4, the sleeve from 21.4 on, the collar at 31.0; half a millimetre more or less. Only these numbers
+    // are taken from it, File:Pinecil-ST-B2.jpg at wiki.pine64.org, whose page names no licence; the picture itself is not here. A clip is 4.5 mm
     // wide, and there are at least 1.5 mm between each and the next contact. ESTIMATES: hold a tip to the board before you order it.
     footprint "TIP-IN-3-CLIPS" {
         pad 1 tht oval 2.6mm x 1.9mm at 0mm 11.7mm drill 1.4mm
