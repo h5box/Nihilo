@@ -1,0 +1,6 @@
+m-hub: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/arm6/hub fab --effort 4
+building the simulator: 10 s so far, 88 files compiled
+building the simulator: 15 s so far, 92 files compiled
+building the simulator: 20 s so far, 94 files compiled
+building the simulator: 25 s so far, 101 files compiled
+playing all scenarios with the finer tolerances of `sim --fine`, except those that this has played before
