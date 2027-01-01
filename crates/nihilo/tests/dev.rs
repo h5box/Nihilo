@@ -414,6 +414,21 @@ fn a_brain_that_looks() {
     runs(Command::new(python).current_dir(&look).arg(script("follow_cup.py")).arg(&at));
 }
 
+/// A person sees what that camera sees.
+#[test]
+fn a_camera_on_the_page() {
+    if !browser() {
+        return;
+    }
+    let _alone = alone();
+    let dir = Dir::new("dev-camera");
+    copy(&Path::new(MACHINE).join("../brain/look"), &dir.0.join("brain/look"));
+    copy(&Path::new(MACHINE).join("../arm6/hub/alone/bench"), &dir.0.join("arm6/hub/alone/bench"));
+    let (_live, at) = start(&dir.0.join("brain/look"), &["--steps"]);
+    // For somebody who wants to see it.
+    runs(Command::new("node").arg(script("camera.js")).arg(&at).args(std::env::var_os("NIHILO_PICTURE")));
+}
+
 #[test]
 fn a_temperature() {
     let Some(python) = python() else { return };

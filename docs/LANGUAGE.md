@@ -1032,7 +1032,49 @@ and of how it stands holds with room to spare; what such a run cannot tell is na
 `nihilo view --page` writes `build/page.html`, the machine to touch, one file that needs nothing else: it keeps pace with the clock, one pulls at it, sends joints somewhere, plays the scenarios that order joints
 by `go`, `follow` or the line of `commands`, and presses the emergency stop. Each joint is a few numbers there, and `joints.toml` says how they are ordered about (`nihilo explain B010`), so that it proves nothing;
 a joint that is asked for more than its numbers were made for is named. Without that file one can put the joints somewhere, and nothing moves by itself. `nihilo dev` serves the same page with the machine in full behind it.
-`--words words.zh.csv` puts the names of the source on it in another language (M020). Whoever has no clang that compiles for WebAssembly gets the page without that simulation, and a warning (T010).
+`words.zh.csv` beside `nihilo.toml` puts the names of the source on it in another language (M020); `--words` says which one where there are several. Whoever has no clang that compiles for WebAssembly gets the page without that simulation, and a warning (T010).
+
+## The page
+
+`nihilo view` and `nihilo dev` arrange their page themselves. Whoever wants it otherwise writes `view.toml` beside `nihilo.toml`; nothing in it is needed, and the button beside the tabs of `nihilo dev` opens
+a mode in which one arranges the page by hand and saves the same file.
+
+```toml
+tabs = ["Cockpit", "board", "heat"]   # in this order; all others stand under "More"
+theme = "dark"                        # or "light"; without it that of the system
+background = "#20242a"
+ground = false                        # no lines and no shadow below it
+
+[[panel]]
+name = { en = "Cockpit", zh = "驾驶舱" }  # or one name for all: "Cockpit"
+show = [
+    "sw.pressed",                     # what it is the page knows: a button, a slider, a joint, a terminal
+    "volts V5",                       # a curve
+    { id = "current usb", as = "number", name = "Input" },
+]
+
+[[look]]                              # the page begins with the first one
+name = "Front"
+turn = 0                              # degrees around the vertical
+tilt = 20                             # 0 from the side, 90 straight from above
+near = 0.8                            # 1 shows all of it, 0.5 is twice as near
+apart = 0                             # 1 taken apart
+```
+
+- **`tabs`**: the sheets `run`, `plots`, `explode`, `parts`, `signals`, `board`, `heat`, `checks` and `played`, and panels of one's own by their names. One that has nothing to show is not there.
+- **`panel`**: what stands below each other in a sheet of one's own. `as` is for curves only: `"curve"`, as without it, or `"number"`.
+- **`look`**: where one looks from. The page begins with the first one; where there are several, a list leads to each.
+
+Things are called after the source, here for a button `sw`, a supply `host`, a net `V5` and a joint `elbow`:
+
+| what | its name |
+|---|---|
+| what one presses and turns | `sw.pressed`, `host.connected`, `host.volts`, `env.temperature`: the same as after `set` in a scenario, and `sw.pressed` for its button; of a machine the joint, `elbow`, and `stop estop` |
+| what shines and sounds, and terminals | the part: `oled`, `dled`, `buzzer.bz`, `term` |
+| curves of a device | `volts V5` and `current host.mains` |
+| curves of a joint | `angle elbow`, or `position` if it slides, `speed`, `torque` or `force`, `load`, `warming`, `supply` |
+
+A part or net of a board in a machine has the name of its unit before it: `hub/sw.pressed`, `volts hub/V5`. The first line that `nihilo step` writes names all of them (docs/STEP.md).
 
 ## What the compiler adds
 

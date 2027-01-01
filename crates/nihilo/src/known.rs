@@ -30,6 +30,8 @@ pub struct Known {
     /// for them; whatever is kept under the name of the device goes by the source alone.
     pub shown: Shown,
     pub layout: Option<Layout>,
+    /// That is no board yet: its parts only stand in rows.
+    pub rows: bool,
     pub enclosure: Option<Enclosure>,
     /// All assemblies, also those with the device in them.
     pub assembled: Vec<Assembled>,
@@ -121,8 +123,10 @@ impl Known {
         if laid_before(&s.project, &s.design, &shown, o) {
             return false;
         }
-        self.layout = Some(nihilo_fab::arranged(&s.design));
+        (self.layout, self.rows) = (Some(nihilo_fab::arranged(&s.design)), true);
         self.enclosure = self.layout.as_ref().and_then(|l| take(enclosure(&s.design, l), &mut self.found).flatten());
+        // At the least: parts on both sides and holes that are drilled otherwise only add to it.
+        self.cost = self.layout.as_ref().map(|l| priced(&s.design, l, &bodies(self.enclosure.as_ref(), &s.solids, &[])));
         true
     }
 
@@ -185,6 +189,7 @@ impl Known {
     /// This board, and what stands around it.
     fn dress(&mut self, s: &Sound, l: Layout) {
         let d = &s.design;
+        self.rows = false;
         let l = self.layout.insert(l);
         self.enclosure = take(enclosure(d, l), &mut self.found).flatten();
         self.found.extend(self.enclosure.as_ref().map(|e| e.notes.clone()).unwrap_or_default());
@@ -207,6 +212,7 @@ impl Known {
         view::Scene {
             design: d,
             layout: self.layout.as_ref(),
+            rows: self.rows,
             enclosure: self.enclosure.as_ref(),
             around: &self.around,
             unseen: &self.unseen,

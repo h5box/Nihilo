@@ -749,7 +749,7 @@ pub fn missing(s: &Scene) -> Vec<&'static str> {
     let all = [
         ("runs", s.runs.is_empty()),
         ("situations", !s.runs.is_empty() && !unplayed(s).is_empty()),
-        ("layout", s.layout.is_none()),
+        ("layout", s.layout.is_none() || s.rows),
         ("enclosure", s.enclosure.is_none() && d.enclosure.is_some()),
         ("physics", no_heat),
         ("cost", s.cost.is_none()),
