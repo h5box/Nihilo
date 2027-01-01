@@ -7540,13 +7540,14 @@ static void enqueue(nh_circuit *c, int class, int major, int minor, nh_event eve
 }
 
 /* Where the net was before it crossed. If it crosses in the picosecond in which something was changed at once,
- * leave_level() has not asked yet: then it is where the step begins, unless that is no such level either. */
+ * leave_level() has not asked yet: then it is where the step begins, unless that is no such level either or its supply
+ * is not there. */
 static double level_left(const nh_circuit *c, const watch_state *q, int net) {
     const double level = net_of(c)[net].level;
     if (q->high ? level <= q->up : level >= q->down)
         return level;
     const double v = x_of(c)[nh_design.net[net].at];
-    return (q->high ? v <= q->down : v >= q->up) ? v : NAN;
+    return is_steady(c, nh_design.net[net].cell) && (q->high ? v <= q->down : v >= q->up) ? v : NAN;
 }
 
 static void flip_cell(nh_circuit *c, int w) {
