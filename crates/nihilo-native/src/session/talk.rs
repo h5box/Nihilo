@@ -362,8 +362,7 @@ impl Talk {
                 return Err(self.differs(what));
             }
             if kept.is_none() {
-                let behind = book.put_near(name, &said, near.as_ref());
-                self.near = heard(&said, behind);
+                self.near = book.put_near(name, &said, near.as_ref()).and_then(|behind| heard(&said, behind));
             }
         }
         Ok((said, true))
