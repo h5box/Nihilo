@@ -2,8 +2,8 @@
 
 use crate::known::{Known, take, tell};
 use crate::outside::Outside;
-use crate::package::{DIR, Package, Source, changed, source_state};
-use crate::stages::{Seen, Sound, attacked, broken, covered, keep_report, left_behind, planned, sound};
+use crate::package::{DIR, Package, Source, changed, sha256, source_state};
+use crate::stages::{Seen, Sound, attacked, broken, covered, keep_board, keep_report, left_behind, planned, sound};
 use crate::steps::{self, Drawn};
 use crate::weight::Weight;
 use crate::words::{Table, Words};
@@ -139,7 +139,7 @@ impl Fab {
             return Ok(draft(s, &options, &mut ctx.watch()));
         }
         // What is manufactured is the state in which the command began.
-        let source = source_state(&s.project)?;
+        let mut source = source_state(&s.project)?;
         let mut k = Known::new(&s.design);
         // It would hold its promises as well as one whose firmware stands still.
         for chip in s.design.mcus().filter(|chip| s.design.firmware_of(*chip).is_none()) {
@@ -156,7 +156,7 @@ impl Fab {
             // Nobody who only wants the boards has to wait for the longest stage.
             let early = !tested_before(&s, &k);
             if early {
-                write(&s, &k, &source)?;
+                write(&s, &k, &mut source)?;
                 let then = if self.test_later { "was put off" } else { "is worked out now and added then" };
                 (ctx.progress)(&format!("build/fab: the board is written and can be ordered; its test {then}"));
             }
@@ -164,7 +164,7 @@ impl Fab {
             touched = self::touched(&s, &source, &mut k.found)?;
             if done && !k.found.has_errors() {
                 let taken = s.taken.told() + &left_behind(&s.project);
-                let mut out = packed(s, k, &source)?;
+                let mut out = packed(s, k, &mut source)?;
                 out.text += &taken;
                 return Ok(out);
             }
@@ -316,9 +316,14 @@ fn tested(s: &Sound, k: &mut Known, w: &mut Watch) -> Option<()> {
     Some(())
 }
 
-/// Writes the package with all that is known. Returns also what is wrong with how the page is to be arranged.
-fn write(s: &Sound, k: &Known, source: &Source) -> Result<(Results, Vec<Artifact>, Diags), Diags> {
+/// Writes the package with all that is known, and the board beside the source: it was judged, and stays from now on.
+/// Returns also what is wrong with how the page is to be arranged.
+fn write(s: &Sound, k: &Known, source: &mut Source) -> Result<(Results, Vec<Artifact>, Diags), Diags> {
     let d = &s.design;
+    if let Some(l) = &k.layout {
+        let files = keep_board(&s.project, d, &k.shown, l)?;
+        source.extend(files.iter().map(|(file, text)| (file.to_string(), sha256(text.as_bytes()))));
+    }
     let remarks = s.remarks(&k.found);
     let scene = k.scene(d, &remarks, true);
     keep_report(&s.project, Seen::Whole, &view::told(&scene));
@@ -334,7 +339,7 @@ fn write(s: &Sound, k: &Known, source: &Source) -> Result<(Results, Vec<Artifact
 }
 
 /// Writes the package and tells about it.
-fn packed(s: Sound, k: Known, source: &Source) -> Done {
+fn packed(s: Sound, k: Known, source: &mut Source) -> Done {
     let (r, written, wrong) = write(&s, &k, source)?;
     let (d, mut found) = (&s.design, k.found);
     found.extend(wrong);
@@ -432,8 +437,7 @@ fn refused(s: Sound, mut found: Diags) -> Outcome {
 
 /// Parts whose name found no room on the board, by name.
 fn unnamed<'d>(d: &'d Design, l: &Layout) -> Vec<&'d str> {
-    let parts = l.placements.iter().zip(nihilo_fab::named_already(d, l)).filter(|(_, named)| !named);
-    parts.map(|(p, _)| &d.parts[p.part].refdes[..]).filter(|name| !l.texts.iter().any(|t| t.text == *name)).collect()
+    nihilo_fab::unnamed(d, l).into_iter().map(|p| &d.parts[p.part].refdes[..]).collect()
 }
 
 fn unnamed_text(d: &Design, l: &Layout) -> String {

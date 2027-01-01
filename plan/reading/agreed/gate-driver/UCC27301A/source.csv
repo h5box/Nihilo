@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"UCC27301A 120V, 3.7A/4.5A Half-Bridge Driver with 8V UVLO, Interlock and Enable",-,-,-,-,1
+all,document,SLUSEY5,-,-,-,-,1
+all,revision,*,-,-,-,-,24
+all,date,JULY 2024,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/ucc27301a.pdf,-,-,-,-,-
+all,sha256,253960ce4f0f040bcd635981b6b627ab2d21364888a9f6a3be4a87847c2fa0c3,-,-,-,-,-
+all,pages,37,-,-,-,-,-
+all,number,UCC27301ADRCR,VSON-10,-40C..150C,reel 3000,-,26

@@ -72,8 +72,12 @@ export function follow() {
       last = at;
     }, SIGNS);
     const lets_go = () => { if (signs !== null) clearInterval(signs), (signs = null), ask({ do: "let_go" }), now.resting.set(false); };
-    const sign = (begins = false) => ask({ do: "hold", hand, press, begins }).then((said) => said.error && (lets_go(), unsent(said)));
-    const holds = () => { if (signs === null) now.resting.set(performance.now() - late < COUNTS), (press += 1), now.unsent.set(""), (signs = setInterval(sign, SIGNS)), sign(true); };
+    const sign = (begins = false) => {
+      const of = press;
+      // What is said of a press that is over says nothing of the next.
+      return ask({ do: "hold", hand, press, begins }).then((said) => said.error && of === press && signs !== null && (lets_go(), unsent(said)));
+    };
+    const holds = () => { if (signs === null) now.resting.set(performance.now() - late < COUNTS), (press += 1), now.unsent.set(""), (signs = setInterval(() => sign(), SIGNS)), sign(true); };
     // Nobody looks at a page that is behind another one.
     document.addEventListener("visibilitychange", () => document.hidden && lets_go());
     addEventListener("pagehide", lets_go), addEventListener("blur", lets_go);

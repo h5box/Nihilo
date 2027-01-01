@@ -79,6 +79,7 @@ pub fn sheet(d: &Design, l: &Layout, plan: &TestPlan, c: &Coverage, jig: &[Solid
         .map(String::from),
     );
 
+    with_a_meter(&mut p, d, plan, c);
     cables(&mut p, "The jig touches the board and not what is plugged into it.", d, c);
     p.text()
 }
@@ -111,6 +112,7 @@ pub fn without(d: &Design, l: &Layout, plan: &TestPlan, c: &Coverage, why: &[Dia
         p.list(with);
     }
     wiring(&mut p, "Where the wires go", d, l, plan);
+    with_a_meter(&mut p, d, plan, c);
     cables(&mut p, "The wires touch the board and not what is plugged into it.", d, c);
     p.text()
 }
@@ -136,6 +138,64 @@ fn wiring(p: &mut Page, title: &str, d: &Design, l: &Layout, plan: &TestPlan) {
         p.table(["plug", "contact", "net", "leads to"], wires.map(|w| row(w).collect::<Vec<_>>().try_into().expect("four")));
         p.say("The other contacts of the plugs need a wire each, too: some steps ask for them.");
     }
+}
+
+/// What is left of the test for somebody who has a multimeter and nothing else: which contacts that takes, and what it misses.
+fn with_a_meter(p: &mut Page, d: &Design, plan: &TestPlan, c: &Coverage) {
+    // The nets that a step on a board without power touches with the two tips of a meter.
+    let touched = |a: &TestAction| match a {
+        TestAction::MeasureOhms { from, to, .. } => Some(vec![*from, *to]),
+        TestAction::MeasureDrop { net, .. } | TestAction::MeasureFarads { net, .. } => Some(vec![*net, d.ground]),
+        _ => None,
+    };
+    let by_meter: Vec<Option<Vec<NetId>>> = plan.steps.iter().map(|s| touched(&s.action)).collect();
+    if by_meter.iter().all(Option::is_some) || by_meter.iter().all(Option::is_none) {
+        return;
+    }
+    let nets: Vec<NetId> = by_meter.iter().flatten().flatten().copied().collect();
+    let names = |needed: bool| {
+        let all = plan.probes.iter().filter(|p| nets.contains(&p.net) == needed);
+        all.map(|p| p.name.as_str()).collect::<Vec<_>>().join(", ")
+    };
+    let found = |wanted: bool| {
+        let all = c.faults.iter().filter_map(|(fault, step)| Some((fault, (*step)?)));
+        all.filter(|(_, step)| by_meter.get(*step).is_some_and(|m| m.is_some() == wanted)).map(|(fault, _)| *fault).collect::<Vec<Fault>>()
+    };
+    let (kept, lost) = (found(true), found(false));
+    p.title(2, "With a multimeter and nothing else");
+    p.say(format!(
+        "Without a supply, a plug with wires and a programmer the first part of the test is left: {} of its {} steps, which measure the board \
+         while it has no power. They find {} of the {} mistakes that the whole test finds.",
+        by_meter.iter().flatten().count(),
+        by_meter.len(),
+        kept.len(),
+        kept.len() + lost.len()
+    ));
+    let spare = names(false);
+    let mut todo = vec![format!("They need the contacts {}.", names(true))];
+    if !spare.is_empty() {
+        todo.push(format!("These can be left out: {spare}."));
+    }
+    todo.push(
+        "For a few boards they need no contacts at all: hold the two tips of the meter on the places of the table when the script asks. That \
+         takes longer and misses nothing."
+            .into(),
+    );
+    todo.push(
+        "Type `stop` at the first step that asks for more. The list then says that the board was not finished, and that is the truth."
+            .into(),
+    );
+    p.list(todo);
+    let count = |is: fn(&Fault) -> bool| lost.iter().filter(|f| is(f)).count();
+    let kinds = [
+        (count(|f| matches!(f, Fault::Open { .. })), "leads that are not soldered"),
+        (count(|f| matches!(f, Fault::Bridge { .. })), "solder between two leads"),
+        (count(|f| matches!(f, Fault::Missing { .. })), "parts that are missing"),
+        (count(|f| matches!(f, Fault::Reversed { .. })), "parts that are turned around"),
+    ];
+    let kinds: Vec<String> = kinds.iter().filter(|(n, _)| *n > 0).map(|(n, what)| format!("{what}: {n}")).collect();
+    p.say("What it then does not tell: whether the board comes up, and whether its program runs. It misses these mistakes at the most:");
+    p.list(if kinds.is_empty() { vec!["none that the rest of the test would have found".into()] } else { kinds });
 }
 
 /// What only a real plug shows.
@@ -226,8 +286,13 @@ fn pad(d: &Design, l: &Layout, probe: &Probe) -> String {
     let here = |at: (f64, f64)| (at.0 - probe.at_mm.0).hypot_(at.1 - probe.at_mm.1) < 0.01;
     for p in &l.placements {
         if let Some((pad, ..)) = p.pads(d.footprint(p.part)).find(|(pad, at, _)| here(*at) && d.pad_net(p.part, pad) == Some(probe.net)) {
-            let name = &d.parts[p.part].refdes;
-            return if d.def(p.part).class == PartClass::TestPoint { name.clone() } else { format!("{name}, pad {}", pad.num) };
+            let (name, def) = (&d.parts[p.part].refdes, d.def(p.part));
+            return match d.pad_pin(p.part, pad) {
+                // Plus and minus of a cell are one part, and who takes one for the other feeds the board the wrong way round.
+                Some(r) if def.class == PartClass::TestPoint && def.pins.len() > 1 => format!("{name}, {}", def.pins[r.pin].name),
+                _ if def.class == PartClass::TestPoint => name.clone(),
+                _ => format!("{name}, pad {}", pad.num),
+            };
         }
     }
     // Bare copper has no name.
@@ -354,6 +419,55 @@ mod tests {
         let text = sheet(&d, &l, &above, &c, &[]);
         assert!(text.contains("Lay the bed into the foot."));
         assert!(text.contains("resistances with less than") && !text.contains("power supply") && !text.contains("programmer"), "{text}");
+    }
+
+    /// Who has a meter only learns which contacts that takes, and what it does not find. The two holes of a cell have two names.
+    #[test]
+    fn a_meter_and_nothing_else() {
+        let sample = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/blocks/cell-light");
+        let d = compile(&Project::load(sample.as_ref()).unwrap()).design.unwrap();
+        let lead = d.part_by_path("lead").unwrap();
+        let at = |pin: &str| d.net_of(lead, pin).unwrap();
+        let (plus, minus, out) = (at("PLUS"), at("MINUS"), d.net_by_name("OUT").unwrap());
+        let l = Layout {
+            placements: vec![Placement { part: lead, x_mm: 10.0, y_mm: 10.0, rot_deg: 0.0, face: Face::Top }],
+            ..Layout::default()
+        };
+        let pads: Vec<(f64, f64)> = l.placements[0].pads(d.footprint(lead)).map(|(_, at, _)| at).collect();
+        let probe = |(i, (net, at_mm)): (usize, (NetId, (f64, f64)))| Probe { name: format!("P{}", i + 1), net, at_mm, from_below: true };
+        let step = |action| TestStep { name: String::new(), action };
+        let ohms = TestAction::MeasureOhms { from: plus, to: minus, min: 1e3, max: 1e6, after_seconds: 0.0, held: None };
+        let plan = TestPlan {
+            probes: [(plus, pads[0]), (minus, pads[1]), (out, (30.0, 30.0))].into_iter().enumerate().map(probe).collect(),
+            steps: vec![
+                step(ohms.clone()),
+                step(TestAction::Power { net: plus, volts: 4.2, limit_amps: 0.05 }),
+                step(TestAction::MeasureVolts { net: out, min: 4.0, max: 4.2 }),
+            ],
+            ..TestPlan::default()
+        };
+        let open = |pin| Fault::Open { pin: PinRef { part: lead, pin } };
+        let faults = vec![(open(0), Some(0)), (open(1), Some(2)), (Fault::Missing { part: lead }, Some(1)), (open(0), None)];
+        let c = Coverage { reasons: vec![String::new(); faults.len()], faults, ..Coverage::default() };
+        let text = sheet(&d, &l, &plan, &c, &[]);
+        let name = &d.parts[lead].refdes;
+        assert!(text.contains(&format!("| P1 | {name}, PLUS |")) && text.contains(&format!("| P2 | {name}, MINUS |")), "{text}");
+        let own = text.split("## With a multimeter and nothing else").nth(1).unwrap().split("## ").next().unwrap();
+        let own = own.split_whitespace().collect::<Vec<_>>().join(" ");
+        for word in [
+            "1 of its 3 steps",
+            "find 1 of the 3 mistakes",
+            "need the contacts P1, P2.",
+            "can be left out: P3.",
+            "leads that are not soldered: 1",
+            "parts that are missing: 1",
+        ] {
+            assert!(own.contains(word), "{word}: {own}");
+        }
+        assert!(!own.contains("turned around"), "{own}");
+        // A test that is nothing but that has nothing to leave out.
+        let plan = TestPlan { steps: vec![step(ohms)], ..plan };
+        assert!(!sheet(&d, &l, &plan, &c, &[]).contains("and nothing else"));
     }
 
     /// What the jig cannot feel somebody has to try by hand, and the sheet says so.

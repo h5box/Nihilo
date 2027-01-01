@@ -1,0 +1,46 @@
+package "1.0.0"
+brief "20 V/V, 250 kHz, one way, common mode 4.5 V to 76 V, SOIC-8"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Maxim Integrated, 19-2562, revision 6, 12/20.
+// The case is drawn in PACKAGE OUTLINE, .150" SOIC.
+part Max4080 {
+    class sensor
+    brief "MAX4080TASA+T, 20 V/V, 250 kHz, one way, common mode 4.5 V to 76 V, SOIC-8"
+    param gain number 20
+    pin 1 RSP analog operating 4.5V..76V absolute -0.3V..80V required
+    pin 2 VCC power-in draws 190uA operating 4.5V..76V absolute -0.3V..80V
+    pin 3 NC1 no-connect
+    pin 4 GND ground
+    pin 5 OUT analog supply VCC absolute -0.3V..18V over-supply 0.3V required
+    pin 6 NC2 no-connect
+    pin 7 NC3 no-connect
+    pin 8 RSN analog operating 4.5V..76V absolute -0.3V..80V required
+    stimulus error 0V -600uV..600uV "offset at the input; above 0 it reads too much current from IN+ to IN-"
+    need decoupling VCC 100nF within 4mm
+    assumes "At its output it bears no more than 500 pF."
+    assumes "Left out: noise; that its gain is off by up to 0.6 %; what an edge at both inputs leaves at the output, 124 dB less."
+    assumes "Where a short circuit of the load draws a large current, some ohms in series with each input save it from the edge."
+    assumes "The document has no slew rate: as much as its bandwidth needs for its whole supply is an estimate."
+    assumes "That its output carries up to 5 mA is an estimate."
+    assumes "That its inputs take their current from 1 V on is an estimate."
+    model {
+        sense amplifier RSP RSN OUT GND VCC GND gain 20 gbw 5MHz slew 1.19e+08 vos error low 4mV high 150mV amps 5mA iq 75uA
+        load bias_p RSP GND amps 5uA volts_min 1V
+        load bias_n RSN GND amps 5uA volts_min 1V
+    }
+    rating { junction ..150C; ambient -40C..125C }
+    source {
+        maker "Maxim Integrated"; mpn "MAX4080TASA+T"; lcsc "C143461"
+        cpl 270deg guessed
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/fa141d7c1eee8bcb073efdc1835edb34.pdf?productCode=C2057402"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    // No opening: it measures voltages at its pins.
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.8mm..6.2mm lead 0.4mm..1.27mm x 0.35mm..0.49mm
+        pin1 -4mm 1.905mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}

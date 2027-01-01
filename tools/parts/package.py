@@ -453,6 +453,20 @@ def floor(value):
     return plain(math.floor(value / size + 1e-9) * size, 3)
 
 
+def derived_theta(part):
+    """Of an old document that has only a dissipation: what brings the junction to 125 degrees with that in air of 25."""
+    watts = part.product.limit("watts")[1]
+    if "theta-ja" in part.ratings or not watts:
+        return
+    top = part.product.limit("junction")[1]
+    theta = plain(math.ceil((number(top or "125C") - 25) / number(watts) - 1e-9))
+    part.rate("theta-ja", "%sC/W" % theta, None)
+    if not top:
+        part.rate("junction", "..125C", None)
+    part.estimate("The document has no thermal resistance%s, only that it takes %sW: that this counts for air of 25 C and ends at %s C is an estimate, and %s C/W follow from it." % (
+        "" if top else " and no limit of the junction", plain(number(watts)), plain(number(top or "125C")), theta))
+
+
 def derived_watts(part):
     """What brings the junction from 25 degrees to its limit in still air, where the document has no number."""
     p = part.product

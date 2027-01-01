@@ -135,7 +135,7 @@ part Mt6701Board {
     stimulus speed 0Hz -500Hz..500Hz bench 0Hz..0Hz "turns of the shaft in a second, counter-clockwise"
     stimulus field 50 0..150 bench 0..150 "field of the magnet at the chip in mT"
     stimulus offset 0mm 0mm..1mm bench 0mm..1mm "distance between the axes of magnet and chip"
-    stimulus linearity 0.5 -1..1 bench -1..1 "as at the part itself"
+    stimulus linearity 0.5 -1..1 bench -1..1 "error of this very chip; 1: reads too much by all the datasheet allows at 45 and 225 degrees of its magnet, too little at 135 and 315"
     stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet tells; 0: none"
     model {
         supply level OUT GND volts 0V ohms 15ohm

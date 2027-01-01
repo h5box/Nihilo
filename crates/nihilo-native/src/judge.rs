@@ -578,6 +578,10 @@ fn missed(d: &Design, r: &SimReport, c: &CheckResult) -> Diag {
             let theta = d.def(*part).ratings.theta_ja.unwrap_or(0.0);
             format!("that is the air and {theta} K for each watt that `{}` turned into heat in this window", d.parts[*part].path)
         }
+        Some(Expectation::Amps { part, .. }) => {
+            let net = d.parts[*part].pins.iter().flatten().find(|n| **n != d.ground).map_or("NET", |n| d.nets[*n].name.as_str());
+            format!("`{sim} --wave {net}` shows the voltage at `{}`, and when", d.parts[*part].path)
+        }
         _ => format!("`{sim} --wave NET` shows what a net does"),
     };
     Diag::error("S001", text)
@@ -755,7 +759,12 @@ fn fed_by_signals(d: &Design, n: &NodeReport) -> Option<String> {
             format!("{} from {net} through the protection of {}", format_si(s.clamp_sustained_amps, Unit::Ampere), d.pin_path(s.pin))
         })
         .collect();
-    (!said.is_empty()).then(|| format!("in this scenario signals fed supplies of the device: {}", said.join(", ")))
+    (!said.is_empty()).then(|| {
+        format!(
+            "in this scenario signals fed supplies of the device: {}. A resistor in that line and a load on the supply prevent it, as `nihilo explain example` shows for a serial port",
+            said.join(", ")
+        )
+    })
 }
 
 /// The supply current the source allows.

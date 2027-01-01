@@ -871,6 +871,12 @@ fn one_mistake_gives_one_message() {
     // Whatever hangs on a part that could not be built stays silent.
     let broken = "a: Ress(1k)\nV3 -- a -- GND\na.A -- V5\nboard { place a near mcu.VDD }";
     assert!(error(&device(&format!("{MCU}{broken}")), "E030").starts_with("unknown part or module `Ress`; did you mean `Res`?"));
+    // What others call it.
+    let long = broken.replace("Ress(1k)", "Resistor(1k)");
+    assert!(error(&device(&format!("{MCU}{long}")), "E030").ends_with("the nearest are `Res` of passive"));
+    // A part by what it is, not by the name that the source gives it.
+    let pressed = format!("{}scenario s for 1s {{ at 0s press button }}\n", device(&format!("{MCU}r: Res(1k)\nV3 -- r -- GND")));
+    assert_eq!(error(&pressed, "E040"), "there is no part `button`; a part is called by the name before its `:`; here are mcu, r");
     // The beginning of a longer name, as of an order number without the letters of its case.
     let short = broken.replace("Ress(1k)", "TestPo");
     assert!(error(&device(&format!("{MCU}{short}")), "E030").ends_with("did you mean `TestPoint`?"));

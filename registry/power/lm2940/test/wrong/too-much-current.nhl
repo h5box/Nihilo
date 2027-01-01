@@ -1,0 +1,32 @@
+// S003 "average current"
+// A tenth more than its rating, for as long as it takes to get hot.
+use passive
+use capacitor/vzh
+use power/lm2940
+use world/bench-supply
+use world/bench-load
+
+device Wrong {
+    net MAIN 6V
+    net OUT 5V
+    net GND ground
+    u: Lm2940
+    u.IN -- MAIN
+    u.GND -- GND
+    u.OUT -- OUT
+    OUT -- w: Vzh(100uF) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- OUT
+        load.N -- GND
+    }
+    board { place w near u.OUT; test-points none }
+}
+
+scenario carries for 1200ms {
+    set main.volts 6V
+    at 5ms set load.amps 1.1A
+}

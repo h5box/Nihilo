@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,DRV816x 100V Half-Bridge Smart Gate Driver with Integrated Protection and Current Sense Amplifier,-,-,-,-,1
+all,document,SLVSGZ1C,-,-,-,-,1
+all,revision,C,-,-,-,-,1
+all,date,FEBRUARY 2025,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/drv8161.pdf,-,-,-,-,-
+all,sha256,d68ec8a4116e016a9a428f8054eccfffda81d75b103f8d7cf4459f8b15545b90,-,-,-,-,-
+all,pages,52,-,-,-,-,-
+all,number,DRV8161DGSR,VSSOP-20,-40C..125C,reel 5000,-,45
+all,number,DRV8162DGSR,VSSOP-20,-40C..125C,reel 5000,-,45
+all,number,DRV8162LDGSR,VSSOP-20,-40C..125C,reel 5000,lockout_rise=4.8V lockout_fall=4.7V,45

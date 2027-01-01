@@ -6,10 +6,11 @@ use passive
 // After the datasheet HS91L02W2C01 of Shenzhen Hansheng, version 1.1, its drawing #A1 of 2020-04-11.
 part Oled091 {
     class display
+    screen 128 x 32
     brief "0.91 inch OLED module, 128 x 32, SSD1306, I2C"
     pin 1 GND ground
     // 3 to 3.5 V, page 9. 29 mA at most with all pixels lit, and 0.3 mA beside, page 10.
-    pin 2 VCC power-in draws 29.3mA operating 3V..3.5V absolute -0.3V..3.5V
+    pin 2 VCC power-in draws 29.3mA operating 3V..3.5V absolute ..3.5V
     // What the inputs bear is said of the SSD1306: revision 1.1, table 11-1, page 47.
     pin 3 SCL input supply VCC vih 0.8 vil 0.2 absolute -0.3V.. over-supply 0.3V
     // The maker guarantees a low level at 100 uA only. 300 ohm is an assumption that still gives a valid low against the module's own pull-up.

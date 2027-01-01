@@ -1,0 +1,5 @@
+# TDK Corporation, 2023-10-10
+part,what,pin,low,high,page
+Ntcg163jf103,watts,,,125mW,5
+Ntcg163jf103,amps,,,0.31mA,9
+Ntcg163jf103,ambient,,-40C,150C,9

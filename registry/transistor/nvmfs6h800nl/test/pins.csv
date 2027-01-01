@@ -1,0 +1,6 @@
+part,pad,name,kind
+Nvmfs6h800nl,1,S,passive
+Nvmfs6h800nl,2,S,passive
+Nvmfs6h800nl,3,S,passive
+Nvmfs6h800nl,4,G,passive
+Nvmfs6h800nl,EP,D,passive

@@ -213,7 +213,7 @@ def build(sheet, row):
         if not watts:
             raise Missing("limits theta-ja")
         # On the maker's board, at 25 C.
-        part.ratings["theta-ja"] = part.atom("theta_ja", si((p.high("junction") - 25) / watts, "C/W", 3))
+        part.rate("theta-ja", si((p.high("junction") - 25) / watts, "C/W", 3), None)
         part.notes.append("How warm it gets follows from the %s W that the document lets it lose at 25 C." % plain(watts))
     derived_watts(part)
     part.to_board("theta_jc_bottom", "theta_jb")
@@ -328,6 +328,8 @@ def bench(names):
                 x = "x" + n
                 a, b, foot2 = beside(t, u, x, n, 0.15 * t["peak"], winding) if len(t["sides"]) == 2 else around(name, group, part, x, n, 0.15 * t["peak"], winding)
                 device, harness = device + a, harness + b
+                # Without the capacitor that the package asks for, the supply falls for less than a nanosecond each time the other one switches.
+                device.append("MOTOR%s -- beside_%s: Cap(%s) -- GND" % (n, u, part.capacitor("100nF")))
                 held = 0.15 * t["peak"] * winding
                 steps.append("expect volts %sW %s..%s %s" % (x, si(0.9 * held, "V", 4), si(1.03 * held * (1 + (t["ohms"][1] + foot2) / winding), "V", 4), span(seen)))
             else:

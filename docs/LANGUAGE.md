@@ -11,6 +11,9 @@ fw/*.c             the firmware
 packages/          the project's own packages (optional), such as packages/my/level/package.nhl
 nihilo.lock        the packages the device was judged with, and its pins, written by Nihilo; commit it, and copy it with the sources: without it the pins
                    are chosen anew, and a finished board needs the firmware that was made for its own
+nihilo.board       the finished board, written by `nihilo fab` once it passes; commit it: as long as it fits the source nothing
+                   on the board moves, whatever a later Nihilo would do. Delete it to have the board laid out anew
+nihilo.copper      what is poured on that board, for the program alone; commit it with the board. Where it is lost it is made anew
 build/             everything generated; do not commit it
 ```
 

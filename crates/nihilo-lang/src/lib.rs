@@ -37,8 +37,8 @@ pub use inspect::{ModuleInfo, ModulePort, PackageInfo, ParamInfo, PartInfo, RowI
 pub use machine::{Bodies, CompiledMachine, Used, compile_machine, machine_action};
 pub use prices::{PRICES_FILE, Prices};
 pub use project::{
-    DeviceSection, FROM_PROJECT, FirmwareMemory, FirmwareSection, Found, LOCK_FILE, LOCK_FORMAT, Lock, LockedPackage, MANIFEST_FILE,
-    MachineProject, MachineSection, Manifest, Project, real_path, replace_file, touch,
+    BOARD_FILE, COPPER_FILE, DeviceSection, FROM_PROJECT, FirmwareMemory, FirmwareSection, Found, LOCK_FILE, LOCK_FORMAT, Lock,
+    LockedPackage, MANIFEST_FILE, MachineProject, MachineSection, Manifest, Project, real_path, replace_file, touch,
 };
 pub use read::{closest, distance};
 pub use registry::{Package, Registry, TESTS, read_file};

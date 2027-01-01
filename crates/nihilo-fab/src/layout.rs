@@ -8,7 +8,7 @@ mod cool;
 mod crew;
 mod demands;
 mod letters;
-pub use letters::named_already;
+pub use letters::{named_already, unnamed};
 mod pairs;
 mod place;
 mod pour;
@@ -24,7 +24,7 @@ use back::Flows;
 pub use demands::{Most, Shown};
 pub use reads::reads;
 pub use remarks::remarks;
-pub use route::route;
+pub use route::{filled, route};
 pub use vias::{pierced, silent_ground, unpierced};
 pub use warm::said_of_ground;
 
@@ -93,7 +93,7 @@ pub fn layout_heard(d: &Design, shown: &Shown, o: &LayoutOptions, hear: &mut dyn
         let each = shown.volts.iter().map(|(n, volts)| format!("{} {}", d.nets[*n].name, format_si(*volts, Unit::Volt)));
         say(&format!("distance for voltages that the scenarios showed: {}", each.collect::<Vec<_>>().join(", ")));
     }
-    layout_on(&with, &flows, o, &mut Crew::new(threads(), hear))
+    layout_on(&with, &flows, o, &mut Crew::new(threads(), hear)).map(whole_nm)
 }
 
 /// The design without the words that belong to parts and pins, if it has any: they need no room of their own before all else has.
@@ -106,7 +106,28 @@ pub fn unlettered(d: &Design) -> Option<Design> {
 /// What was laid out without these words, with them. None where one of them or a designator that is looked for finds no room.
 pub fn lettered(d: &Design, l: Layout) -> Option<Layout> {
     let letters = letters::letters(d, &l);
-    (letters.lost == 0).then_some(Layout { texts: letters.texts, ..l })
+    (letters.lost == 0).then(|| whole_nm(Layout { texts: letters.texts, ..l }))
+}
+
+/// Whole nanometres, as the files for the factory have them: so a number is as short as it can be, and no reader comes to another one.
+pub fn whole_nm(mut l: Layout) -> Layout {
+    // Not -0, which another text stands for.
+    let nm = |v: &mut f64| *v = (*v * 1e6).round() / 1e6 + 0.0;
+    l.placements.iter_mut().for_each(|p| [&mut p.x_mm, &mut p.y_mm].into_iter().for_each(nm));
+    l.filling.cuts.iter_mut().for_each(|c| [&mut c.x_mm, &mut c.y_mm].into_iter().for_each(nm));
+    l.tracks
+        .iter_mut()
+        .chain(&mut l.filling.under)
+        .for_each(|t| [&mut t.width_mm, &mut t.from.0, &mut t.from.1, &mut t.to.0, &mut t.to.1].into_iter().for_each(nm));
+    l.vias.iter_mut().for_each(|v| [&mut v.x_mm, &mut v.y_mm, &mut v.drill_mm, &mut v.diameter_mm].into_iter().for_each(nm));
+    l.spots.iter_mut().for_each(|s| [&mut s.x_mm, &mut s.y_mm, &mut s.diameter_mm].into_iter().for_each(nm));
+    l.texts.iter_mut().for_each(|t| [&mut t.x_mm, &mut t.y_mm].into_iter().for_each(nm));
+    l
+}
+
+/// By how much the warmest place of a large current is warmer than the board, where that is more than the rule of the product allows; else 0.
+pub fn warmest_kelvin(d: &Design, shown: &Shown, l: &Layout) -> f64 {
+    warm::too_warm(&warm::warm_ways(&shown.laid_for(d), &Flows::of(d, shown), l)).map_or(0.0, warm::kelvin)
 }
 
 /// So many times the usual room between parts, tried one after the other while connections

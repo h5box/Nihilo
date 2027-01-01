@@ -38,3 +38,6 @@ all,counts_from,-,VDD,-,pin=SB,7
 all,counts_from,-,VDD,-,pin=IN,7
 all,on_ohms,-,?,?,vcc=±15V,3
 all,on_ohms,-,?,?,vcc=±5V,5
+all,on_ohms,-,2.1ohm,3.2ohm,vcc=13.5V..16.5V,3
+all,on_ohms,-,?,?,vcc=10.8V..13.2V,4
+all,on_ohms,-,?,?,vcc=4.5V..5.5V,5

@@ -125,9 +125,12 @@ typedef struct converter_state {
     double back;    /* volts at FB when `against` was last known */
     double amps;    /* in the coil at the last decision */
     double henries; /* of the coil */
-    double least;   /* amperes below which pulses were left out at the last decision */
-    bool first;     /* pulse after a pause, which began without current */
-    int pulses;     /* that still have to come before the next pause */
+#ifdef CONVERTER_DIODE
+    double unseen; /* share of a pulse that was taken for an average, before the one that tells the inductance */
+#endif
+    double least; /* amperes below which pulses were left out at the last decision */
+    bool first;   /* pulse after a pause, which began without current */
+    int pulses;   /* that still have to come before the next pause */
     double integral;
     double drawn;
     double fewest; /* amperes in the coil on the mean, with less of which it leaves out pulses */
@@ -487,12 +490,17 @@ static inline void converter_learn(const converter_numbers *k, converter_state *
 #ifdef CONVERTER_DIODE
 /* The diode is not in the part, which knows the current only while the high side is closed. In the middle of that it
  * is the mean, if the coil never empties itself. The first pulse after a pause begins with nothing and tells the
- * inductance. */
+ * inductance. The very first is taken for an average until it is over, so the next one finds a current in the coil. */
 static inline double converter_seen(const converter_numbers *k, converter_state *s, double in, bool empty) {
     double step = 1 / k->hertz;
-    if (s->first && s->share > 0 && s->seen > 5e-3 && in > s->against)
-        s->henries =
-            converter_between((in - s->against) * s->share * step / 2 / s->seen, k->henries / 10, k->henries * 10);
+    if (s->first && s->share > 0 && s->seen > 5e-3 && in > s->against) {
+        /* The volt-seconds of both pulses, without what the coil lost between them. */
+        double lost = s->unseen > 0 ? (s->against + CONVERTER_DROP) * (1 - (s->unseen + s->share) / 2) * step : 0,
+               gained = (in - s->against) * (s->unseen + s->share / 2) * step - lost;
+        if (gained > 0)
+            s->henries = converter_between(gained / s->seen, k->henries / 10, k->henries * 10);
+    }
+    s->unseen = 0;
     if (empty)
         return 0;
     double amps = s->seen + (converter_mean(s->share, in) - s->against) * step / 2 / s->henries;
@@ -537,6 +545,7 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
     if (!s->switches && s->share * in > 1 && nh_volts(p, PIN_SW) < -0.1) {
         /* An average of that share is above ground. */
         s->switches = true;
+        s->unseen = s->share;
         s->share = -1;
     } else if (s->switches && s->share >= 0) {
         double seen = converter_seen(k, s, in, empty);

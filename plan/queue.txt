@@ -1,8 +1,10 @@
 1 m-grip3 judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blower/grip fab --effort 4
 2 m-walks judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blind/turtle-car/walks fab --effort 4
 4 m-duck-every judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/duck/board NIHILO_EVERY_BOARD=1 fab --effort 4
-3 exact-brain judge 04cc420f23180d3dbc1bd896b4b76a501359a9ce examples/brain sim --exact works
 3 exact-hub judge 04cc420f23180d3dbc1bd896b4b76a501359a9ce examples/arm6/hub sim --exact
+7 t-pairs-joint test 965f086536ebb26c3947ed26df35f041eb1ab5bf -p nihilo-fab --test pairs joint
+3 exact-brain-who judge 04cc420f23180d3dbc1bd896b4b76a501359a9ce examples/brain sim --exact --who SW --who V5 works
+3 t-boards test df31f2e0389ed6fac2fca06d3e8350b33540b3fa -p nihilo --test chain --test project --test wifi_lamp
 7 judge-t-lab test 47030418ada80774734b8654b5d9acda5eb2ed76 -p nihilo-lab
 7 judge-t-nihilo test 47030418ada80774734b8654b5d9acda5eb2ed76 -p nihilo
 7 judge-price-grip test 72f2d00b5a509f6b7e1a2bf880f87d23c3389670 --release -p nihilo --test changed grip -- --ignored --nocapture

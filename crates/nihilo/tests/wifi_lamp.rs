@@ -130,6 +130,8 @@ fn a_broker_that_is_told_no_time() {
 #[test]
 fn a_driver_that_does_not_listen() {
     let mut project = lamp();
+    // Its lock names the driver that listens.
+    project.any_package = true;
     let mut package = project.registry.get("radio/esp-at").unwrap().clone();
     let file = package.files.get_mut("esp_at_drv.c").unwrap();
     *file = replaced(std::str::from_utf8(file).unwrap(), r#"begins(m, "CLOSED")"#, r#"begins(m, "nothing")"#).into_bytes().into();

@@ -8,6 +8,11 @@
 #define POLL (200 * NH_US)
 #define TICKS(ms) ((ms) * 5) /* POLLs in this many milliseconds */
 
+/* Without an input it only guards the cell, and then it looks when a voltage has moved. */
+#define CALM_LOOKS 5
+#define CALL_VOLTS 0.05 /* at most */
+#define LINK_OHMS 0.108 /* from the cell to SYS: a current moves the voltage between them by so much */
+
 #define PROBE_OHMS 1000.0
 #define MAP_VOLTS 0.5 /* at ILIM/VSET, behind MAP_OHMS: how its resistor is read is an estimate */
 #define MAP_OHMS 15e3
@@ -61,8 +66,11 @@ static const struct {
            {6.8e3, 1.05, 4.05}, {5.1e3, 1.05, 3.65}, {3.6e3, 0.475, 3.6}, {2.4e3, 1.05, 3.6}};
 
 typedef struct chip {
-    bool good, too_high, wrong_ts, hot, trickles, slow, alone, disabled, pressed, factory, empty, latched, ce, shorted;
-    uint16_t good_ticks, high_ticks, end_ticks, again_ticks, short_ticks, off_ticks, tries, link_off, trips, hot_ticks;
+    bool good, too_high, wrong_ts, hot, trickles, slow, alone, disabled, pressed, factory, empty, latched, ce, shorted,
+        rests;
+    uint16_t good_ticks, high_ticks, end_ticks, again_ticks, short_ticks, off_ticks, tries, link_off, trips, hot_ticks,
+        calm_looks;
+    nh_time due; /* the next POLL */
     uint32_t press_ticks, window;
     double most, full, timer, input_most, granted, iset;
     phase phase;
@@ -258,8 +266,30 @@ static bool charge(nh_part *p, chip *c, bool may, double most, double in, double
     return on;
 }
 
+static double least(double a, double b) {
+    return a < b ? a : b;
+}
+
+static double apart(double a, double b) {
+    return a < b ? b - a : a - b;
+}
+
+/* Whether somebody else says when the input comes, the cell is empty or too much is drawn from it. */
+static bool can_rest(nh_part *p, double in, double bat, bool powered) {
+    double amps = CELL_TRIP - nh_amps(p, ELEMENT_LINK);
+    /* Two pins make the voltage across the link, and each may move. */
+    double way = least(least(amps * LINK_OHMS / 4, CALL_VOLTS), least(apart(bat, EMPTY), apart(bat, EMPTY_UNTIL)) / 2);
+    return !powered && in < 2.5 && way > 1e-3 && nh_call_when(p, PIN_IN, 0.25) && nh_call_when(p, PIN_BAT, way) &&
+           nh_call_when(p, PIN_SYS, way);
+}
+
 static void step(nh_part *p, void *state) {
     chip *c = state;
+    /* A call that is left from a rest: the delays are counted in POLLs, and this is none. */
+    if (!c->rests && nh_now(p) < c->due) {
+        nh_wake_at(p, c->due);
+        return;
+    }
     double in = nh_volts(p, PIN_IN), sys = nh_volts(p, PIN_SYS), bat = nh_volts(p, PIN_BAT);
     double taken = nh_amps(p, ELEMENT_FRONT);
     bool powered = in > (c->good ? 2.7 : 3.0);
@@ -284,7 +314,11 @@ static void step(nh_part *p, void *state) {
     bool passes = c->too_high || (c->good && (c->hot || shorted || (wants && c->wrong_ts)));
     nh_drive(p, PIN_STAT1, stays || passes ? NH_LOW : NH_Z);
     nh_drive(p, PIN_STAT2, stays || (on && !passes) ? NH_LOW : NH_Z);
-    nh_wake_at(p, nh_now(p) + POLL);
+    bool lasting = c->good || c->too_high || c->hot || c->good_ticks || c->hot_ticks || c->short_ticks ||
+                   c->off_ticks || c->link_off || c->window;
+    c->rests = lasts(&c->calm_looks, !lasting, CALM_LOOKS) && can_rest(p, in, bat, powered);
+    c->due = nh_now(p) + POLL;
+    nh_wake_at(p, c->rests ? NH_NEVER : c->due);
 }
 
 static void power(nh_part *p, void *state, bool on) {
@@ -294,7 +328,8 @@ static void power(nh_part *p, void *state, bool on) {
     c->iset = 0.02;
     c->full = 4.2;
     c->empty = c->slow = c->trickles = true;
-    nh_wake_at(p, nh_now(p) + POLL);
+    c->due = nh_now(p) + POLL;
+    nh_wake_at(p, c->due);
 }
 
 const nh_model bq25185 = {

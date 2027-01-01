@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"DRV8220 18-V H-Bridge Motor Driver with PWM, PH/EN, and Half-Bridge Control Interfaces and Low-Power Sleep Mode",-,-,-,-,1
+all,document,SLVSFU5B,-,-,-,-,1
+all,revision,B,-,-,-,-,1
+all,date,AUGUST 2021,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/drv8220.pdf,-,-,-,-,-
+all,sha256,d3b7079b688e14984a376477fcc3e1cda0ff1cf708385fdf190b2940f9f921ae,-,-,-,-,-
+all,pages,46,-,-,-,-,-
+all,number,DRV8220DRLR,SOT-563-6,-40C..125C,reel 4000,-,36

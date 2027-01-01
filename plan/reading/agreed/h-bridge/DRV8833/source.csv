@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,DRV8833 Dual H-Bridge Motor Driver,-,-,-,-,1
+all,document,SLVSAR1E,-,-,-,-,1
+all,revision,E,-,-,-,-,1
+all,date,JULY 2015,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/drv8833.pdf,-,-,-,-,-
+all,sha256,3e400e333f08f1b93ec99a2d52a6af2a864e88462cc892282208548d9e9f0de4,-,-,-,-,-
+all,pages,30,-,-,-,-,-
+all,number,DRV8833PWPR,HTSSOP-16,-40C..85C,reel 2000,-,18

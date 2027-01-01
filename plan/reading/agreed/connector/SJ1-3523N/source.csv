@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Same Sky,-,-,-,-,1
+all,title,SJ1-352XN AUDIO JACK,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,1.06,-,-,-,-,4
+all,date,09/12/2024,-,-,-,-,1
+all,address,https://www.sameskydevices.com/product/resource/sj1-352xn.pdf,-,-,-,-,-
+all,sha256,27c87b5ea3d547a1903583643a7c68520b4d7a2df94e88c8416bbab00426f3fe,-,-,-,-,-
+all,pages,4,-,-,-,-,-
+all,number,SJ1-3523N,JACK-SJ1-352XN,-25C..85C,-,-,2
+all,number,SJ1-3524N,JACK-SJ1-352XN,-25C..85C,-,contacts=4,2
+all,number,SJ1-3525N,JACK-SJ1-352XN,-25C..85C,-,contacts=5,2

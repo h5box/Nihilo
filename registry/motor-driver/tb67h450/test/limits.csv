@@ -10,4 +10,5 @@ Tb67h450,absolute,OUT2,,50V,11
 Tb67h450,amps,,,3.0A,11
 Tb67h450,junction,,,150C,11
 Tb67h450,ambient,,-40C,85C,11
+Tb67h450,theta-ja,,,,-
 Tb67h450,watts,,,2.85W,11

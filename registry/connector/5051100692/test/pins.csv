@@ -1,0 +1,9 @@
+part,pad,name,kind
+N5051100692,1,P1,passive
+N5051100692,2,P2,passive
+N5051100692,3,P3,passive
+N5051100692,4,P4,passive
+N5051100692,5,P5,passive
+N5051100692,6,P6,passive
+N5051100692,M1,TAB1,no-connect
+N5051100692,M2,TAB2,no-connect

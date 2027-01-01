@@ -731,6 +731,17 @@ fn the_rom_is_not_the_firmware() {
     }
 }
 
+/// The ROM has greeted over port 0 and leaves it at work, so a program that never opens it is heard all the same, on its usual pin.
+/// Once the program has let go of it, it is not.
+#[test]
+fn the_port_of_the_rom_goes_on_until_it_is_let_go_of() {
+    let program = "#include \"board.h\"\n#include \"hal.h\"\nint main(void) {\nhal_uart_puts(BOARD_SERIAL, \"without opening\\n\");\n\
+                   hal_uart_stop(BOARD_SERIAL);\nhal_uart_puts(BOARD_SERIAL, \"lost\\n\");\nhal_sleep_ms(20);\n\
+                   hal_uart_init(BOARD_SERIAL, 115200);\nhal_uart_puts(BOARD_SERIAL, \"opened\\ndone\\n\");\nfor (;;)\nhal_idle();\n}\n";
+    let (said, ..) = simulated("rom-port", include_str!("esp32c3/alone.nhl"), program);
+    assert!(said.contains("without opening\n") && said.contains("opened\n") && !said.contains("lost"), "{said}");
+}
+
 /// Every scenario of a device in registry/mcu/esp32c3.
 fn keeps_its_promises(device: &str) {
     let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry/mcu/esp32c3").join(device);

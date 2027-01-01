@@ -140,6 +140,7 @@ class Facts(unittest.TestCase):
             ("enable_fall,-,-,-,-,-,-", "enable_fall,0,-,0.4,V,-,6"): "input levels, `enable_low`",
             ("dropout,-,-,250,mV,iout=250mA", "dropout,-,-,250,mV,iout=100mA"): "say the same thing",
             ("pin=OUT", "pin=VOUT"): "there is no pin `VOUT`",
+            ("pin=OUT", "pin=OUT-"): "there is no pin `OUT-`",
             ("counts_from,-,IN,-,-,pin=OUT,4", "counts_from,-,-,-,-,pin=-,-"): "no `counts_from` of OUT for its line `over-supply`",
         }
         for (old, new), expected in faults.items():
@@ -206,7 +207,7 @@ class Facts(unittest.TestCase):
 
     def test_a_drawing_may_be_turned_and_moved(self):
         self.drawing(self.one, lambda *pad: pad)
-        turned = {"0.6x1.1": "1.1x0.6"}
+        turned = {"0.6x1.1": "1.10x0.60"}
         self.drawing(self.two, lambda name, x, y, w, h, drill: (name, round(3 - y, 3), round(x - 7.1, 3), h, w, turned.get(drill, drill)))
         self.assertEqual(self.compare()[1], [])
 

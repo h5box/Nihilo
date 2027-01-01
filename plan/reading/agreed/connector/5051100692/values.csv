@@ -4,7 +4,7 @@ all,rows,-,1x,-,-,1
 all,mount,-,surface,-,-,1
 all,facing,-,side,-,-,1
 all,first,-,-,-,-,-
-all,mates,-,?,-,-,1
+all,mates,-,-,-,-,1
 all,crimp,-,-,-,-,-
 all,wire,-,-,-,-,-
 all,ratings,-,-,-,-,-
