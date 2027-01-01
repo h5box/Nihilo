@@ -116,6 +116,8 @@ fn a_chip_belongs_to_the_side_of_its_ground() {
     assert!(said.len() == 1 && said[0].0 == "C086" && said[0].1.contains("its A is at FAR_SDA, which counts from FGND"), "{said:?}");
     // Of an isolator too each input listens on its own side only.
     let isolator = "u: Adum1201arzRl7\n u.VDD1 -- V3\n u.GND1 -- GND\n u.VDD2 -- F5\n u.GND2 -- FGND\n u.VIA -- FAR_SDA\n u.VIB -- FAR_SDA";
-    let said = checked("far input", "use isolator/adum1201\n", isolator);
-    assert!(said.len() == 1 && said[0].0 == "C086" && said[0].1.contains("its VIB is at FAR_SDA, which counts from FGND"), "{said:?}");
+    let wrong = checked("far input", "use isolator/adum1201\n", isolator);
+    // 5 V at an input that runs from 3.3 V are too much besides.
+    assert!(wrong.iter().all(|(code, _)| code == "C086" || code == "C010"), "{wrong:?}");
+    assert!(wrong.iter().any(|(code, text)| code == "C086" && text.contains("its VIB is at FAR_SDA, which counts from FGND")), "{wrong:?}");
 }
