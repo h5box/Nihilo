@@ -1,6 +1,6 @@
 make-sign-6: judge fd0db19a2bdb928881c6ee4f18cc32697ce9ec86 examples/door-sign fab
-what takes power: 6 of 10 runs
-what takes power: 7 of 10 runs
-what takes power: 8 of 10 runs
-what takes power: 9 of 10 runs
-looking for the scenarios that show what the world does
+94/308 attacks, about 15 min left, last miswire usb.CC2 to SYS (3V) for 1s
+98/308 attacks, about 16 min left, last miswire usb.CC2 to VBUS (5V) for good
+100/308 attacks, about 15 min left, last miswire usb.CC2 to VBRIDGE (4.2V) for 1s
+104/308 attacks, about 16 min left, last miswire usb.CC2 to V3V3 (3.3V) for good
+109/308 attacks, about 16 min left, last miswire usb.DP1 to GND for good
