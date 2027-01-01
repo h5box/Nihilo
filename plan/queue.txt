@@ -34,8 +34,13 @@
 2 arm-grip test d79018313155920cb8c5a7652728db1f664145c9 -p nihilo --test walker
 2 arm-grip-servo test d79018313155920cb8c5a7652728db1f664145c9 -p nihilo-native --test servo --test servo_watched
 2 arm-grip-sim judge d79018313155920cb8c5a7652728db1f664145c9 examples/arm-driver sim
-2 arm-start-native test c52bdf365ddae41190000d4218c5c9270eb216eb -p nihilo-native
-5 arm-start-packages test c52bdf365ddae41190000d4218c5c9270eb216eb -p nihilo --test packages
-8 arm-joint24e judge c52bdf365ddae41190000d4218c5c9270eb216eb examples/joint24 fab --effort 4
-7 arm-start-check test c52bdf365ddae41190000d4218c5c9270eb216eb -p nihilo-check
-7 arm-start-nihilo test c52bdf365ddae41190000d4218c5c9270eb216eb -p nihilo --test walker --test arm --test chain
+2 arm-start2-native test 0eb15aabebc9a155545cfb065827074849c74044 -p nihilo-native
+5 arm-start2-packages test 0eb15aabebc9a155545cfb065827074849c74044 -p nihilo --test packages
+8 arm-joint24f judge 0eb15aabebc9a155545cfb065827074849c74044 examples/joint24 fab --effort 4
+7 arm-start2-check test 0eb15aabebc9a155545cfb065827074849c74044 -p nihilo-check
+7 arm-start2-nihilo test 0eb15aabebc9a155545cfb065827074849c74044 -p nihilo --test walker --test arm --test chain
+2 arm-m10 stop arm-start-native
+5 arm-m11 stop arm-start-packages
+8 arm-m12 stop arm-joint24e
+7 arm-m13 stop arm-start-check
+7 arm-m14 stop arm-start-nihilo
