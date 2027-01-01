@@ -57,9 +57,7 @@ part Cd74hc4051 {
     source {
         maker "Texas Instruments"; mpn "CD74HC4051M96"; lcsc "C132065"
         cpl 270deg guessed
-        price 0.4623USD; price 0.3672USD from 10; price 0.3279USD from 30
-        price 0.2771USD from 100; price 0.2541USD from 500; price 0.241USD from 1000
-        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/cd74hc4051.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/cd74hc4051.pdf"
     }
     // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
     footprint "SOIC-16" {

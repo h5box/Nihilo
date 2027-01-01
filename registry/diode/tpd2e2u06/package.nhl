@@ -23,9 +23,7 @@ part Tpd2e2u06 {
     source {
         maker "Texas Instruments"; mpn "TPD2E2U06DRLR"; lcsc "C1972959"
         cpl 180deg guessed
-        price 0.3252USD; price 0.2592USD from 50; price 0.231USD from 150
-        price 0.1956USD from 500; price 0.1799USD from 2500; price 0.1704USD from 4000
-        as-of "2026-11-06"; datasheet "https://www.ti.com/lit/ds/symlink/tpd2e2u06.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tpd2e2u06.pdf"
     }
     footprint "SOT-5X3-5" {
         sot 5 pitch 0.5mm span 1.48mm pad 0.67mm x 0.3mm rect

@@ -17,7 +17,7 @@ part B2405s1wr3 {
     pin 1 NVin ground
     pin 2 PVin power-in operating 21.6V..26.4V
     pin 3 NVout ground required
-    pin 4 PVout power-out absolute -0.3V..8V
+    pin 4 PVout power-out against NVout absolute -0.3V..8V
     need decoupling PVin 2.2uF within 10mm
     assumes "Its numbers hold from 10 % of its load on; with less its output climbs further than here."
     assumes "Left out: the ripple of 30 mV; that it takes a moment to start; that more than 2.4 mF at its output may keep it from starting."
@@ -45,9 +45,7 @@ part B2405s1wr3 {
     source {
         maker "EVISUN"; mpn "B2405S-1WR3"; lcsc "C7465191"
         by-hand
-        price 1.154USD; price 0.9606USD from 10; price 0.8524USD from 34
-        price 0.7327USD from 102; price 0.6786USD from 493; price 0.654USD from 1003
-        as-of "2026-09-21"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/c319f7eb60cbe36257d5851eb6174fa0.pdf?productCode=C7465191"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/c319f7eb60cbe36257d5851eb6174fa0.pdf?productCode=C7465191"
     }
     // Copper around the holes is an estimate: the document draws none.
     // Nothing of one side belongs near the other, below it either.

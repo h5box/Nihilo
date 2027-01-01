@@ -1,0 +1,30 @@
+package "1.0.0"
+brief "NPN, 45 V, 100 mA, hFE 420 to 800, SOT23"
+
+// Written by tools/parts from the tables that were read from its datasheet: Nexperia, 1 July 2022.
+part Bc847c {
+    class transistor
+    brief "BC847C,215, NPN, 45 V, 100 mA, hFE 420 to 800, SOT23"
+    pin 1 B passive required
+    pin 2 E passive required
+    pin 3 C passive required
+    stimulus gain 520 420..800 bench 420..800 "collector over base current of this piece, below the currents at which it drops"
+    assumes "At 10 uA its typical gain is 420; this one keeps that of larger currents."
+    assumes "That the current grows with the voltage as if by 100 V (`vaf`), and the gain backwards, are estimates."
+    model {
+        npn q1 c1 B E is 1.63e-14A bf gain br 2 vaf 100V cbe 11pF cbc 1.5pF
+        resistor rc1 C c1 ohms 1.36ohm
+        diode breaks1 B c1 is 1e-20A bv 50V
+    }
+    rating { watts 250mW; volts 45V; amps 100mA; peak-amps 200mA; base 6V; theta-ja 500C/W; junction ..150C; ambient ..150C }
+    source {
+        maker "Nexperia"; mpn "BC847C,215"; lcsc "C8664"
+        cpl 180deg guessed
+        datasheet "https://static.chipdip.ru/lib/834/DOC031834716.pdf"
+    }
+    footprint "SOT23" {
+        sot 3 pitch 0.95mm span 2mm pad 0.7mm x 0.6mm rect
+        pin1 -1.85mm 0.95mm
+    }
+    body 1.3mm x 2.9mm x 1.1mm color "#202020"
+}

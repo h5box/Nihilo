@@ -23,7 +23,7 @@ static const nh_link machine_link[] = {
      .axis = {0e0, 0e0, 1e0}, .lower = -1.74533e-1, .upper = 1.7453292e0, .stop_stiffness = 6.4538890577280035e3, .stop_damping = 1.2907778115456008e0, .ratio = 1e0, .efficiency = 1e0, .efficiency_back = 1e0}, /* moving_jaw_so101_v1 */
 };
 
-static const nh_machine machine = {8, machine_link, {0e0, 0e0, -9.81e0}, 0, 0, 0, 0, 0};
+static const nh_machine machine = {8, machine_link, {0e0, 0e0, -9.81e0}, 0, 0, 0, 0, 0, 0, 0};
 
 /* The links that turn. */
 static const int JOINT[] = {1, 2, 3, 4, 5, 7};

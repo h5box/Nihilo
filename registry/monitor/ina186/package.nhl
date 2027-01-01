@@ -30,9 +30,7 @@ part Ina186a1 {
     source {
         maker "Texas Instruments"; mpn "INA186A1IDCKR"; lcsc "C2058311"
         cpl 180deg guessed
-        price 0.7688USD; price 0.659USD from 10; price 0.5819USD from 30
-        price 0.5196USD from 100; price 0.4983USD from 500; price 0.4869USD from 1000
-        as-of "2026-11-07"; datasheet "https://www.ti.com/lit/ds/symlink/ina186.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/ina186.pdf"
     }
     // No opening: it measures voltages at its pins.
     // The maker's land pattern, DCK0006A.
@@ -66,9 +64,7 @@ part Ina186a2 {
     source {
         maker "Texas Instruments"; mpn "INA186A2IDCKR"; lcsc "C2058238"
         cpl 180deg guessed
-        price 0.9409USD; price 0.7491USD from 10; price 0.654USD from 30
-        price 0.559USD from 100; price 0.5016USD from 500; price 0.4721USD from 1000
-        as-of "2026-11-07"; datasheet "https://www.ti.com/lit/ds/symlink/ina186.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/ina186.pdf"
     }
     // No opening: it measures voltages at its pins.
     // The maker's land pattern, DCK0006A.
@@ -102,9 +98,7 @@ part Ina186a3 {
     source {
         maker "Texas Instruments"; mpn "INA186A3IDCKR"; lcsc "C2058245"
         cpl 180deg guessed
-        price 0.9261USD; price 0.7491USD from 10; price 0.6606USD from 30
-        price 0.5721USD from 100; price 0.5196USD from 500; price 0.4934USD from 1000
-        as-of "2026-11-07"; datasheet "https://www.ti.com/lit/ds/symlink/ina186.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/ina186.pdf"
     }
     // No opening: it measures voltages at its pins.
     // The maker's land pattern, DCK0006A.
@@ -138,9 +132,7 @@ part Ina186a4 {
     source {
         maker "Texas Instruments"; mpn "INA186A4IDCKR"; lcsc "C2878841"
         cpl 180deg guessed
-        price 0.8442USD; price 0.7327USD from 10; price 0.654USD from 30
-        price 0.5901USD from 100; price 0.5688USD from 500; price 0.5573USD from 1000
-        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/ina186.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/ina186.pdf"
     }
     // No opening: it measures voltages at its pins.
     // The maker's land pattern, DCK0006A.

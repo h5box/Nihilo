@@ -27,9 +27,7 @@ part Ntjd4401n {
     source {
         maker "onsemi"; mpn "NTJD4401NT1G"; lcsc "C236240"
         cpl 0deg guessed
-        price 0.1251USD; price 0.0992USD from 50; price 0.0864USD from 150
-        price 0.0768USD from 500; price 0.0689USD from 3000; price 0.0651USD from 6000
-        as-of "2026-10-17"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/ntjd4401n-d.pdf"
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/ntjd4401n-d.pdf"
     }
     footprint "SC-88" {
         dual 6 pitch 0.65mm span 1.84mm pad 0.66mm x 0.3mm rect

@@ -1,0 +1,63 @@
+package "1.0.0"
+brief "2 contacts, 2 mm, from the side, 2 A; and 1 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: JST, TSSC017.01(PH).
+part SPhSm4S2bPhSm4TbLfSn {
+    class connector
+    brief "S2B-PH-SM4-TB(LF)(SN), 2 contacts, 2 mm, from the side, 2 A"
+    pin 1 P1 passive max 2A
+    pin 2 P2 passive max 2A
+    pin M1 TAB1 no-connect
+    pin M2 TAB2 no-connect
+    plug "PHR-2"
+    assumes "Takes PHR-2 with contacts SPH-002T-P0.5S."
+    assumes "The document draws no edge of the board: half a millimetre before the pads is an estimate."
+    rating { volts 100V; amps 2A; ambient -25C..85C; wires 0.032mm2..0.2mm2 }
+    source {
+        maker "JST"; mpn "S2B-PH-SM4-TB(LF)(SN)"; lcsc "C295747"
+        cpl 0deg guessed
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/6324c8615b21464c92f0a46fe6f6545c.pdf"
+    }
+    footprint "side-2" {
+        pad 1 rect 1mm x 3.5mm at -1mm 0mm
+        pad 2 rect 1mm x 3.5mm at 1mm 0mm
+        pad M1 rect 1.5mm x 3.4mm at -3.35mm -5.75mm
+        pad M2 rect 1.5mm x 3.4mm at 3.35mm -5.75mm
+        pin1 -2.2mm 0mm
+        edge bottom 7.95mm
+    }
+    body 7.9mm x 7.6mm x 5.5mm at 0mm -4.15mm 0mm color "#e8e4d4"
+    opening plug 9mm x 6.7mm at 0mm -7.95mm 2.75mm
+}
+
+part SPhSm4S4bPhSm4TbLfSn {
+    class connector
+    brief "S4B-PH-SM4-TB(LF)(SN), 4 contacts, 2 mm, from the side, 2 A"
+    pin 1 P1 passive max 2A
+    pin 2 P2 passive max 2A
+    pin M1 TAB1 no-connect
+    pin M2 TAB2 no-connect
+    pin 3 P3 passive max 2A
+    pin 4 P4 passive max 2A
+    plug "PHR-4"
+    assumes "Takes PHR-4 with contacts SPH-002T-P0.5S."
+    assumes "The document draws no edge of the board: half a millimetre before the pads is an estimate."
+    rating { volts 100V; amps 2A; ambient -25C..85C; wires 0.032mm2..0.2mm2 }
+    source {
+        maker "JST"; mpn "S4B-PH-SM4-TB(LF)(SN)"; lcsc "C265102"
+        cpl 0deg guessed
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/6324c8615b21464c92f0a46fe6f6545c.pdf"
+    }
+    footprint "side-4" {
+        pad 1 rect 1mm x 3.5mm at -3mm 0mm
+        pad 2 rect 1mm x 3.5mm at -1mm 0mm
+        pad M1 rect 1.5mm x 3.4mm at -5.35mm -5.75mm
+        pad 3 rect 1mm x 3.5mm at 1mm 0mm
+        pad 4 rect 1mm x 3.5mm at 3mm 0mm
+        pad M2 rect 1.5mm x 3.4mm at 5.35mm -5.75mm
+        pin1 -4.2mm 0mm
+        edge bottom 7.95mm
+    }
+    body 11.9mm x 7.6mm x 5.5mm at 0mm -4.15mm 0mm color "#e8e4d4"
+    opening plug 13mm x 6.7mm at 0mm -7.95mm 2.75mm
+}

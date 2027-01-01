@@ -28,9 +28,7 @@ part Tps2051b {
     source {
         maker "Texas Instruments"; mpn "TPS2051BDBVR"; lcsc "C24593"
         cpl 180deg guessed
-        price 0.2061USD; price 0.162USD from 50; price 0.1431USD from 150
-        price 0.1195USD from 500; price 0.1025USD from 3000; price 0.0963USD from 6000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/tps2051b.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps2051b.pdf"
     }
     footprint "SOT-23-5" {
         sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect

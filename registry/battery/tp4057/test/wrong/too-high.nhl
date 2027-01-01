@@ -1,0 +1,26 @@
+// C004
+// A tenth more than its input bears.
+use passive
+use world/bench-supply
+use battery/tp4057
+
+device Wrong {
+    net GND ground
+    net V1 9.9V
+    net B1
+    u1: Tp4057
+    u1.VCC -- V1
+    u1.BAT -- B1
+    u1.GND -- GND
+    net P1
+    u1.PROG -- P1 -- set1: Res(3.9kohm) -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        b1: BenchSupply
+        b1.P -- B1
+        b1.N -- GND
+    }
+    board { test-points none }
+}

@@ -1,0 +1,32 @@
+package "1.0.0"
+brief "100 V, 715 mA, SOT-23"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: ON Semiconductor, BAV99LT1/D, December, 2015.
+part Bav99l {
+    class diode
+    brief "BAV99LT1G, 100 V, 715 mA, SOT-23"
+    pin 1 A1 passive
+    pin 2 K2 passive
+    pin 3 K1A2 passive
+    assumes "Through the highest forward voltages, which are all that the document has: a typical piece loses less."
+    assumes "Left out: that it conducts backwards for up to 6 ns after it has carried current."
+    assumes "Heat is judged of both together, current and voltage of the first alone."
+    assumes "It breaks down at 1.2 times the rated voltage, an estimate."
+    model {
+        diode d1 A1 K1A2 is 3.72e-10A n 1.863 rs 1.97ohm cj 1.5pF bv 120V rbv 1ohm
+        diode d2 K1A2 K2 is 3.72e-10A n 1.863 rs 1.97ohm cj 1.5pF bv 120V rbv 1ohm
+    }
+    rating { watts 225mW; volts 100V; amps 715mA; peak-amps 1.0A; surge 1.0ms; theta-ja 556C/W; junction -65C..150C; ambient -65C..150C }
+    source {
+        maker "ON Semiconductor"; mpn "BAV99LT1G"; lcsc "C82480"
+        cpl 180deg guessed
+        datasheet "https://docs.rs-online.com/2364/0900766b8121b3ef.pdf"
+    }
+    footprint "SOT-23" {
+        sot 3 pitch 0.95mm span 2mm pad 0.9mm x 0.8mm rect
+        pin1 -1.95mm 0.95mm
+    }
+    body 1.3mm x 2.9mm x 1.11mm color "#202020"
+}

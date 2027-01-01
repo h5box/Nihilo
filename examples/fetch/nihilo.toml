@@ -5,3 +5,4 @@ version = "0.1.0"
 [machine.devices]
 arm = "../arm"
 gripper = "../gripper"
+eye = "eye"

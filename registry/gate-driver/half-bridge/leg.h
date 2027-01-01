@@ -4,7 +4,7 @@
 enum { GROUNDED = -1, SIDES = 2 }; /* the upper one first */
 
 typedef struct leg {
-    int in[SIDES];                        /* pins; with SINGLE the input and the shutdown */
+    int in[SIDES];                        /* pins; with SINGLE the input and the shutdown, or GROUNDED */
     int up[SIDES], down[SIDES];           /* parameters of the switches of an output: closed */
     int up_ohms[SIDES], down_ohms[SIDES]; /* and their resistance */
     int holds[SIDES];                     /* the elements that hold an output low */

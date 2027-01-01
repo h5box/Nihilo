@@ -17,9 +17,7 @@ part Xal1010 {
     source {
         maker "Coilcraft"; mpn "XAL1010-472MED"; lcsc "C19271849"
         cpl 0deg guessed
-        price 13.2685USD; price 11.5639USD from 10; price 10.5247USD from 30
-        price 9.6543USD from 100; price 9.6543USD from 102; price 9.6543USD from 104
-        as-of "2026-09-30"; datasheet "https://www.coilcraft.com/getmedia/dd74e670-e705-456a-9a69-585fe02eaf3c/xal1010.pdf"
+        datasheet "https://www.coilcraft.com/getmedia/dd74e670-e705-456a-9a69-585fe02eaf3c/xal1010.pdf"
     }
     footprint "XAL1010" {
         dual 2 pitch 1mm span 6.65mm pad 2.38mm x 9mm rect

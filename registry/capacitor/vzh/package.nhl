@@ -20,7 +20,7 @@ part Vzh {
     // draws pulses of some amperes needs several of them, and ceramics beside.
     rating { volts volts; amps amps; ambient -55C..105C }
     need polarity PLUS MINUS
-    source { maker "Lelon"; cpl 0deg; look-for "the black bar on the top, which is minus, away from the end with the dot"; as-of "2026-12-25" }
+    source { maker "Lelon"; cpl 0deg; look-for "the black bar on the top, which is minus, away from the end with the dot" }
     // Page 115, figure 2: leads up to 1.4 mm wide from 2.2 mm to 6.85 mm. The document has no lands; these are 0.5 mm
     // longer at the outer end and 0.3 mm at the inner one.
     footprint "CAP-12.5x13.5" {

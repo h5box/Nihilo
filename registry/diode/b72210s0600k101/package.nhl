@@ -23,9 +23,7 @@ part B72210s0600k101 {
     source {
         maker "TDK"; mpn "B72210S0600K101"; lcsc "C210533"
         by-hand
-        price 0.1731USD; price 0.1374USD from 50; price 0.1222USD from 150
-        price 0.103USD from 750; price 0.0946USD from 2250; price 0.0895USD from 5250
-        as-of "2026-10-16"; datasheet "https://www.es.co.th/Schemetic/PDF/B722X.PDF"
+        datasheet "https://www.es.co.th/Schemetic/PDF/B722X.PDF"
     }
     // Holes and copper are estimates: 0.25 mm more than the thickest wire, and a ring around it.
     footprint "S10" {

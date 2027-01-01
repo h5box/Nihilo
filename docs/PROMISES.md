@@ -9,15 +9,16 @@ instead. What it does not promise may change with every version, and the notes o
 |---|---|
 | a source, `*.nhl` | every word and what it means. Words are added |
 | `nihilo.toml` | its keys. `nihilo = 1` is the number of all that you write against: the language, `hal.h` and `nh_model.h`. It is raised when one of them breaks, and then the program reads the old one or says what to write instead. An older program reads nothing of a source that is for a later one (E006) |
-| `nihilo.lock` | it fixes each package by its content. A newer program that brings another package says so, and takes it only when you tell it to |
+| `nihilo.lock` | it fixes each package by its content. A newer program that brings another package says so (E012), and takes it only when you tell it to, by `nihilo update` |
 | `nihilo.board` | the board as it was laid out. No newer router moves a part or a track of it |
+| `view.toml` | its keys, for what stands on the page of a device and where |
 | a package of your own | its form, and the functions and structs of `nh_model.h` that its model calls |
 | firmware in C | the functions of `hal*.h`. What a driver of a part offers may change, and then the notes of the version name it |
 | settings in flash | where each chip keeps the block of `hal_store.h`, and its form, as the table there has it: a new program finds what the old one has stored |
 | boards that are loaded through a bus | a newer hub always gets on with an older `firmware/bus-loader`: HELLO, ENTER and STATUS stay as they are |
 | the names of parts, types and pins in the library | none is renamed or taken away. A part that nobody makes any more stays, and `check` says so |
 | a brain in Python or any other program | the requests and answers of `nihilo step` and `nihilo dev` ([STEP.md](STEP.md), [DEV.md](DEV.md)) and the calls of `nihilo_gym`. Fields are added |
-| the commands `init`, `add`, `dev`, `check`, `sim`, `view`, `fab`, `deploy`, `explain` | their names, their arguments, and that 0 means kept, 1 not kept, 2 not understood |
+| the commands `init`, `add`, `update`, `dev`, `check`, `sim`, `view`, `fab`, `deploy`, `explain` | their names, their arguments, and that 0 means kept, 1 not kept, 2 not understood |
 | the codes of messages, such as `E012` | what a code means. Each is used once and never for something else |
 
 ## Not promised

@@ -18,9 +18,7 @@ part Nrs4018 {
     source {
         maker "Taiyo Yuden"; mpn "NRS4018T100MDGJ"; lcsc "C222882"
         cpl 0deg guessed
-        price 0.0979USD; price 0.0787USD from 50; price 0.0691USD from 150
-        price 0.0618USD from 500; price 0.052USD from 3500; price 0.0492USD from 7000
-        as-of "2026-10-17"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/af24f6a47538a3f1f3d04cda44f31232.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/af24f6a47538a3f1f3d04cda44f31232.pdf"
     }
     footprint "NRS4018" {
         dual 2 pitch 1mm span 2.8mm pad 1.2mm x 3.7mm rect

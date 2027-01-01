@@ -1,0 +1,38 @@
+package "1.0.0"
+brief "Thermistor, 100 kohm at 25 C, 1 %, B 4200 K, 0603"
+
+use model/ntc
+
+// Written by tools/parts from the tables that were read from its datasheet: Murata, 2019/03/29. The case is drawn in NTC
+// Thermistors.
+part Ncp18wf104 {
+    class sensor
+    brief "NCP18WF104F12RB, thermistor, 100 kohm at 25 C, 1 %, B 4200 K, 0603"
+    param ohms resistance 100kohm
+    param beta number 4200
+    param bend number 0
+    param twist number 0
+    pin 1 A passive
+    pin 2 B passive
+    stimulus temperature 25C -40C..125C "temperature where it stands"
+    stimulus deviation 0 -0.01..0.01 "share by which the resistance of this piece is off; above 0 it has too much, and seems colder than it is"
+    through A B
+    assumes "With a `bend` and a `twist` of 0 no table was at hand: its resistance follows its B value from 25 to 50 C, which is less true the farther it is from there."
+    assumes "Left out: that its B value is off by up to 1 %; that its own current warms it, by one degree for each 1 mW; that it follows the air slowly."
+    model {
+        resistor r A B ohms 100kohm
+    }
+    behavior "model/ntc/ntc.c" { symbol ntc_model }
+    rating { volts 5V; ambient -40C..125C }
+    source {
+        maker "Murata"; mpn "NCP18WF104F12RB"; lcsc "C71280"
+        cpl 0deg guessed
+        datasheet "https://file.huaqiu.com/web1/M00/8C/A2/o4YBAFydxgWADe1OAASW4dShxhI168.pdf?filename=NCP18WF104F12RB_muRata.pdf"
+    }
+    // No opening: it has the temperature of the board, or of what its case or its leads touch.
+    footprint "0603" {
+        dual 2 pitch 1mm span 1.65mm pad 0.85mm x 0.7mm rect
+        pin1 -1.75mm 0mm
+    }
+    body 1.6mm x 0.8mm x 0.95mm color "#2c2c30"
+}

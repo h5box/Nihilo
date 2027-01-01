@@ -45,9 +45,7 @@ part Tps7a4001 {
     source {
         maker "Texas Instruments"; mpn "TPS7A4001DGNR"; lcsc "C55006"
         cpl 0deg guessed
-        price 2.2096USD; price 1.8358USD from 10; price 1.631USD from 30
-        price 1.2736USD from 100; price 1.172USD from 500; price 1.1245USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/tps7a4001.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps7a4001.pdf"
     }
     footprint "HVSSOP-8" {
         dual 8 pitch 0.65mm span 4.4mm pad 1.4mm x 0.45mm rect

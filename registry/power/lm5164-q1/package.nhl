@@ -69,9 +69,7 @@ part Lm5164Q1 {
     source {
         maker "Texas Instruments"; mpn "LM5164QDDARQ1"; lcsc "C2072225"
         cpl 270deg guessed
-        price 14.2405USD; price 13.1718USD from 10; price 12.5211USD from 30
-        price 11.4737USD from 100; price 11.4737USD from 102; price 11.4737USD from 104
-        as-of "2026-11-08"; datasheet "https://www.ti.com/lit/ds/symlink/lm5164-q1.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/lm5164-q1.pdf"
     }
     footprint "SO-PowerPAD-8" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect

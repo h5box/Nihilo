@@ -4,7 +4,7 @@ use super::{escaped, failed, runs};
 use crate::check::checked_machine;
 use crate::page::{self, Ran};
 use crate::quick::chosen;
-use crate::sim::{Seen, Together, together};
+use crate::sim::{How, Seen, Together, together};
 use crate::whole::packaged_page;
 use crate::words::Words;
 use crate::{Context, Done, Outcome};
@@ -28,7 +28,7 @@ pub fn run(project: &MachineProject, words: &Words, ctx: &mut Context) -> Done {
         return Ok(Outcome { text: "build/view.html shows the package in build/fab\n".into(), result, ..Outcome::default() });
     }
     let (c, mut diags) = checked_machine(project, false, ctx.progress)?;
-    diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
+    diags.0.retain(|x| x.severity > Severity::Note);
     let mut out = Outcome { diags, sources: c.sources.clone(), ..Outcome::default() };
     let doubts = crate::whole::doubts(&out.diags);
     let Some(m) = c.machine.as_ref().filter(|_| !out.diags.has_errors()) else {
@@ -45,7 +45,15 @@ pub fn run(project: &MachineProject, words: &Words, ctx: &mut Context) -> Done {
     let ran = if scenarios.is_empty() {
         None
     } else {
-        match together(&project.root, &c, m, &scenarios, Seen::Told, Some(Fidelity::Fast), false, ctx)? {
+        match together(
+            &project.root,
+            &c,
+            m,
+            &scenarios,
+            Seen::Told,
+            How { fidelity: Some(Fidelity::Fast), loads: false, whole: false },
+            ctx,
+        )? {
             Ok(ran) => Some(ran),
             Err(diags) => {
                 out.diags.extend(diags);

@@ -4,7 +4,7 @@
 mod cli;
 
 use nihilo::Context;
-use nihilo::dev::port::{Board, News, framed};
+use nihilo::dev::port::{Board, Button, News, framed};
 use nihilo::dev::record::{Record, What};
 use nihilo::step::Server;
 use nihilo_ir::{Action, Diag, Fidelity};
@@ -374,6 +374,37 @@ fn it_says_that_it_has_heard_of_the_button() {
     }
     assert_eq!(says(&[sign(9), asks(9)]), NONE);
     assert_eq!(says(&[sign(10), asks(10)]), [10]);
+}
+
+/// The computer says that the button is held when the board has said so, be the question or the answer lost, and that nobody knows when it says nothing of it.
+#[test]
+fn the_button_waits_for_the_board() {
+    let mut t = Table::ready();
+    let goes = |t: &mut Table, seconds: f64| (t.goes(seconds), t.board.button()).1;
+    t.board.presses(t.now).unwrap();
+    assert_eq!(t.board.button(), Button::Pressed);
+    assert_eq!(goes(&mut t, 0.05), Button::Held);
+    assert_eq!(goes(&mut t, 2.0), Button::Held);
+    t.board.lets_go();
+    assert_eq!(goes(&mut t, 0.1), Button::Free);
+    // One of the two ways is cut: what is asked does not get there, and then what is answered.
+    for way in [false, true] {
+        t.board.presses(t.now).unwrap();
+        t.cable = (way, !way);
+        assert_eq!(goes(&mut t, 0.6), Button::Pressed);
+        if !way {
+            assert_eq!(goes(&mut t, 0.6), Button::Unanswered);
+        }
+        t.cable = (true, true);
+        assert_eq!(goes(&mut t, 0.2), Button::Held);
+        t.board.lets_go();
+        t.goes(0.1);
+    }
+    // It costs no row.
+    t.news.clear();
+    t.board.presses(t.now).unwrap();
+    t.goes(1.0);
+    assert!(t.rows().windows(2).all(|w| (w[1].0 - w[0].0 - 0.01).abs() < 0.002), "{:?}", t.rows());
 }
 
 /// All signs are on their way for longer than the board waits, and come then, with an order behind them; and what it says meanwhile is lost. It does not go

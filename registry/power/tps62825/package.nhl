@@ -55,9 +55,7 @@ part Tps62825dmqr {
     source {
         maker "Texas Instruments"; mpn "TPS62825DMQR"; lcsc "C2650334"
         cpl 270deg guessed
-        price 0.5USD; price 0.4049USD from 10; price 0.3639USD from 30
-        price 0.3131USD from 100; price 0.2902USD from 500; price 0.2771USD from 1000
-        as-of "2026-11-16"; datasheet "https://www.ti.com/lit/ds/symlink/tps62825.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps62825.pdf"
     }
     footprint "VSON-HR-6" {
         pad 1 rect 0.6mm x 0.25mm at -0.55mm 0.5mm
@@ -119,9 +117,7 @@ part Tps62826dmqr {
     source {
         maker "Texas Instruments"; mpn "TPS62826DMQR"; lcsc "C2073319"
         cpl 270deg guessed
-        price 1.0261USD; price 0.8639USD from 10; price 0.7835USD from 30
-        price 0.7032USD from 100; price 0.6557USD from 500; price 0.6311USD from 1000
-        as-of "2026-11-08"; datasheet "https://www.ti.com/lit/ds/symlink/tps62825.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps62825.pdf"
     }
     footprint "VSON-HR-6" {
         pad 1 rect 0.6mm x 0.25mm at -0.55mm 0.5mm

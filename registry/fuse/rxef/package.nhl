@@ -18,9 +18,7 @@ part Rxef {
     source {
         maker "Littelfuse"; mpn "RXEF050"; lcsc "C76399"
         by-hand
-        price 0.2258USD; price 0.1808USD from 50; price 0.1615USD from 150
-        price 0.1376USD from 500; price 0.1269USD from 2500; price 0.1204USD from 5000
-        as-of "2026-10-15"; datasheet "https://www.allelcoelec.in/datasheets.e4/RXEF010.pdf"
+        datasheet "https://www.allelcoelec.in/datasheets.e4/RXEF010.pdf"
     }
     // Holes and copper are estimates: 0.25 mm more than the thickest wire, and a ring around it.
     footprint "RXEF050" {

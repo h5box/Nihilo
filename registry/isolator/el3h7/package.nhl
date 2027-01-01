@@ -52,9 +52,7 @@ part El3h7 {
     source {
         maker "Everlight"; mpn "EL3H7(C)(TA)-G"; lcsc "C92243"
         cpl 270deg guessed
-        price 0.0741USD; price 0.0584USD from 100; price 0.0504USD from 300
-        price 0.0436USD from 1000; price 0.0414USD from 6000; price 0.0399USD from 12000
-        as-of "2026-10-15"; datasheet "https://www.everlighteurope.com/custom/files/datasheets/DPC-0000031.pdf"
+        datasheet "https://www.everlighteurope.com/custom/files/datasheets/DPC-0000031.pdf"
     }
     // Nothing of either side belongs between the rows of pads.
     footprint "SSOP-4" {

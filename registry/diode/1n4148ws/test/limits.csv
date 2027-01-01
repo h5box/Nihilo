@@ -1,0 +1,9 @@
+# Diodes Incorporated, DS30097, revision 27 - 2, December 2014
+part,what,pin,low,high,page
+N1n4148ws,volts,,,75V,2
+N1n4148ws,amps,,,150mA,2
+N1n4148ws,theta-ja,,,625C/W,2
+N1n4148ws,junction,,-55C,150C,2
+N1n4148ws,ambient,,,,-
+N1n4148ws,peak-amps,,,1.0A,2
+N1n4148ws,watts,,,200mW,2

@@ -17,9 +17,7 @@ part Spm6530 {
     source {
         maker "TDK"; mpn "SPM6530T-4R7M"; lcsc "C76857"
         cpl 0deg guessed
-        price 0.2082USD; price 0.1717USD from 50; price 0.1561USD from 150
-        price 0.1313USD from 1000; price 0.1227USD from 2000; price 0.1174USD from 5000
-        as-of "2026-10-15"; datasheet "https://cdn.promelec.ru/upload/datasheet/4/a/inductor_commercial_power_spm6530_en.pdf"
+        datasheet "https://cdn.promelec.ru/upload/datasheet/4/a/inductor_commercial_power_spm6530_en.pdf"
     }
     footprint "SPM6530-7.1x6.5" {
         dual 2 pitch 1mm span 5.55mm pad 1.85mm x 3.4mm rect

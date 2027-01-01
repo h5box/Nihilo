@@ -64,10 +64,7 @@ part Max7219 {
     driver "max7219_drv.c" "max7219_drv.h"
     source {
         maker "Analog Devices"; mpn "MAX7219EWG+T"; lcsc "C52476"; cpl 270deg
-        price 3.2994USD; price 2.8158USD from 10; price 2.5138USD from 30
-        price 2.0104USD from 100; price 1.8701USD from 500; price 1.8107USD from 1000
         datasheet "https://www.analog.com/media/en/technical-documentation/data-sheets/max7219-max7221.pdf"
-        as-of "2026-12-24"
     }
     // The common land pattern of SO-24 in the wide body (JEDEC MS-013).
     footprint "SOIC-24-7.5" {

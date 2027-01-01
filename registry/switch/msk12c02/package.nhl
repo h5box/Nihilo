@@ -25,9 +25,7 @@ part SlideSwitch {
     source {
         maker "SHOU HAN"; mpn "MSK12C02"; lcsc "C431540"
         cpl 0deg
-        price 0.0522USD from 10; price 0.0417USD from 100; price 0.0363USD from 300
-        price 0.0303USD from 3000; price 0.0288USD from 6000; price 0.0277USD from 9000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/5162155576bfd231c35aa9a893d25c8c.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/5162155576bfd231c35aa9a893d25c8c.pdf"
     }
     // The drawing turned round, so that the knob points down and out of the board.
     footprint "SW-MSK12C02" {

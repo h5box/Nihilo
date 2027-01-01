@@ -53,9 +53,7 @@ part Tlp385 {
     source {
         maker "Toshiba Electronic Devices & Storage Corporation"; mpn "TLP385(GB-TPL,E"; lcsc "C165905"
         cpl 0deg guessed
-        price 0.2562USD; price 0.204USD from 50; price 0.1817USD from 150
-        price 0.1318USD from 500; price 0.1194USD from 3000; price 0.112USD from 6000
-        as-of "2026-10-16"; datasheet "https://sy-dep-epc-lpc.web.cern.ch/components/datasheets/epc-lpc%20(converters)/TLP385-Optocoupler-Toshiba.pdf"
+        datasheet "https://sy-dep-epc-lpc.web.cern.ch/components/datasheets/epc-lpc%20(converters)/TLP385-Optocoupler-Toshiba.pdf"
     }
     // Nothing of either side belongs between the rows of pads.
     footprint "SO6L-4" {

@@ -1,0 +1,6 @@
+[machine]
+name = "two-legs-ankles"
+version = "0.1.0"
+
+[machine.devices]
+board = "../board"

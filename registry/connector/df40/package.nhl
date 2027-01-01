@@ -112,9 +112,7 @@ part Df40Socket100 {
     source {
         maker "Hirose"; mpn "DF40C-100DS-0.4V(51)"; lcsc "C597931"
         cpl 0deg; look-for "fits both ways: nothing on it tells contact 1"
-        price 1.0006USD; price 0.8823USD from 10; price 0.7706USD from 30
-        price 0.6884USD from 100; price 0.6539USD from 500; price 0.6375USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/64263735f593df7939d34534ad34b7d6.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/64263735f593df7939d34534ad34b7d6.pdf"
     }
     footprint "DF40C-100DS" {
         pad 1 rect 0.2mm x 0.7mm at -9.8mm -1.54mm

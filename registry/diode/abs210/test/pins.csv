@@ -1,0 +1,5 @@
+part,pad,name,kind
+Abs210,1,PLUS,passive
+Abs210,2,AC1,passive
+Abs210,3,MINUS,passive
+Abs210,4,AC2,passive

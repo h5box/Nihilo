@@ -1,0 +1,65 @@
+// Two supplies, 5 V and 3.3 V: it takes the one it should, and holds the output while it changes over.
+use passive
+use world/bench-supply
+use world/bench-load
+use world/bench-parts
+use power/lm66200
+
+device Test {
+    net GND ground
+    net A1 5V
+    net B1 3.3V
+    net O1
+    net S1
+    u1: Lm66200
+    u1.VIN1 -- A1
+    u1.VIN2 -- B1
+    u1.VOUT -- O1
+    u1.ST -- S1
+    u1.GND -- GND
+    O1 -- r1: Res(10k) -- S1
+    net E01
+    u1.ON -- E01
+    harness {
+        a1: BenchSupply
+        a1.P -- A1
+        a1.N -- GND
+        b1: BenchSupply
+        b1.P -- B1
+        b1.N -- GND
+        e01: BenchSupply
+        e01.P -- E01
+        e01.N -- GND
+        l1: BenchLoad
+        l1.P -- O1
+        l1.N -- GND
+        c1: BenchFarads(22uF)
+        c1.A -- O1
+        c1.B -- GND
+    }
+    board { test-points none }
+}
+
+scenario chooses for 27.25ms {
+    set a1.volts 5V
+    set b1.volts 3.3V
+    set e01.volts 1.32V
+    expect volts O1 -10mV..50mV from 1ms to 2ms
+    expect current a1 0A..210nA from 1ms to 2ms
+    at 2ms set e01.volts 720mV
+    expect volts O1 1.9V..3.1V from 4.02125ms to 4.10375ms
+    expect current a1 1.19uA..1.55uA from 10.25ms to 11.25ms
+    expect volts S1 4.9V.. from 10.25ms to 11.25ms
+    at 11.25ms set l1.amps 500mA
+    expect volts O1 4.9536V..4.9594V from 12.25ms to 13.25ms
+    at 14.25ms set a1.volts 0V over 1ms
+    expect volts O1 2.877V.. from 14.25ms to 17.25ms
+    expect volts O1 3.2536V..3.2593V from 17.25ms to 18.25ms
+    expect volts S1 ..0.2V from 17.25ms to 18.25ms
+    expect current a1 -1uA..1uA from 17.25ms to 18.25ms
+    at 19.25ms set a1.volts 5V over 1ms
+    expect volts O1 4.9536V..4.9594V from 22.25ms to 23.25ms
+    at 24.25ms set e01.volts 1.32V
+    expect volts O1 -50mV..50mV from 26.25ms to 27.25ms
+    expect current b1 -1uA..1uA from 26.25ms to 27.25ms
+}

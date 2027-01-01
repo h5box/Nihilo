@@ -25,9 +25,7 @@ part Mmbt5551l {
     source {
         maker "onsemi"; mpn "MMBT5551LT1G"; lcsc "C41095"
         cpl 180deg guessed
-        price 0.0245USD; price 0.0194USD from 200; price 0.0173USD from 600
-        price 0.0109USD from 3000; price 0.0103USD from 9000; price 0.0098USD from 21000
-        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/mmbt5550lt1-d.pdf"
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/mmbt5550lt1-d.pdf"
     }
     footprint "SOT-23" {
         sot 3 pitch 0.95mm span 1.95mm pad 0.95mm x 0.56mm rect

@@ -297,7 +297,7 @@ impl<'a> Run<'a> {
         let (alive, gone) = (vec![false; count], vec![false; count]);
         let mut run = Run { mad, s, cancel, turns: vec![0; count], alive, gone, watch: None, slow };
         run.s.allow(AT_ONCE, PER_SECOND)?;
-        run.s.begin_moving(&stand.whole.design, &stand.whole.scenario(&sc)?, &RunOptions::default(), &stand.moves(&sc))?;
+        run.s.begin_moving(&stand.whole.design, &stand.whole.scenario(&sc)?, &RunOptions::default(), &stand.moves(&sc)?)?;
         for (part, element, volts) in fixed {
             run.s.param(None, part, &element, "volts", volts)?;
         }

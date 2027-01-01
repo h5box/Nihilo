@@ -1,0 +1,5 @@
+# Panasonic, 28-Jun-19
+part,what,pin,low,high,page
+Svpf,volts,,,20V,2
+Svpf,amps,,,3200mA,2
+Svpf,ambient,,-55C,105C,1

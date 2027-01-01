@@ -1,0 +1,113 @@
+// The example of the maker: it comes up, carries a third and nine tenths of its current, then a fiftieth, and is switched off.
+use passive
+use world/bench-supply
+use world/bench-load
+use world/bench-parts
+use power/xl2596
+
+device Test {
+    net GND ground
+    net V11 12V
+    net O11 5V
+    net X11
+    net E11
+    u11: Xl2596s50e1
+    u11.VIN -- V11
+    u11.SW -- X11
+    u11.EN -- E11
+    u11.GND -- GND
+    u11.EP -- GND
+    u11.FB -- O11
+    net V21 12V
+    net O21 5V
+    net X21
+    net E21
+    u21: Xl2596sAdje1
+    u21.VIN -- V21
+    u21.SW -- X21
+    u21.EN -- E21
+    u21.GND -- GND
+    u21.EP -- GND
+    net F21
+    u21.FB -- F21
+    harness {
+        s11: BenchSupply
+        s11.P -- V11
+        s11.N -- GND
+        e11: BenchSupply
+        e11.P -- E11
+        e11.N -- GND
+        l11: BenchCoil(22uH, ohms: 20mohm)
+        l11.A -- X11
+        l11.B -- O11
+        c11: BenchFarads(470uF)
+        c11.A -- O11
+        c11.B -- GND
+        a11: BenchLoad
+        a11.P -- O11
+        a11.N -- GND
+        k11: BenchSchottky
+        k11.A -- GND
+        k11.K -- X11
+        s21: BenchSupply
+        s21.P -- V21
+        s21.N -- GND
+        e21: BenchSupply
+        e21.P -- E21
+        e21.N -- GND
+        l21: BenchCoil(47uH, ohms: 20mohm)
+        l21.A -- X21
+        l21.B -- O21
+        c21: BenchFarads(470uF)
+        c21.A -- O21
+        c21.B -- GND
+        a21: BenchLoad
+        a21.P -- O21
+        a21.N -- GND
+        u_21: BenchOhms(30.65kohm)
+        u_21.A -- O21
+        u_21.B -- F21
+        d_21: BenchOhms(10kohm)
+        d_21.A -- F21
+        d_21.B -- GND
+        k21: BenchSchottky
+        k21.A -- GND
+        k21.K -- X21
+    }
+    board { test-points none }
+}
+
+scenario converts for 17.8ms {
+    set s11.volts 0V
+    at 0ms set s11.volts 12V over 1ms
+    set e11.volts 0V
+    expect volts O11 4.77V..5.33V from 3.4ms to 4.4ms
+    at 4.4ms set a11.amps 990mA
+    expect volts O11 4.77V..5.23V from 6.4ms to 7.4ms
+    expect current s11 461.4mA..605.3mA from 6.4ms to 7.4ms
+    at 7.4ms set a11.amps 2.7A
+    expect volts O11 4.77V..5.23V from 9.4ms to 10.4ms
+    expect current s11 1.266A..1.632A from 9.4ms to 10.4ms
+    at 10.4ms set a11.amps 60mA
+    expect volts O11 4.77V..5.38V from 11.4ms to 12.4ms
+    at 12.4ms set e11.volts 4V
+    at 12.4ms set a11.amps 1.5A
+    expect volts O11 -50mV..500mV from 17.3ms to 17.8ms
+    expect current s11 40uA..204uA from 17.3ms to 17.8ms
+    set s21.volts 0V
+    at 0ms set s21.volts 12V over 1ms
+    set e21.volts 0V
+    expect volts O21 4.8196V..5.2804V from 3.4ms to 4.4ms
+    at 4.4ms set a21.amps 990mA
+    expect volts O21 4.8196V..5.1804V from 6.4ms to 7.4ms
+    expect current s21 461.4mA..605.3mA from 6.4ms to 7.4ms
+    at 7.4ms set a21.amps 2.7A
+    expect volts O21 4.8196V..5.1804V from 9.4ms to 10.4ms
+    expect current s21 1.266A..1.632A from 9.4ms to 10.4ms
+    at 10.4ms set a21.amps 60mA
+    expect volts O21 4.8196V..5.3304V from 11.4ms to 12.4ms
+    at 12.4ms set e21.volts 4V
+    at 12.4ms set a21.amps 1.5A
+    expect volts O21 -50mV..500mV from 17.3ms to 17.8ms
+    expect current s21 40uA..204uA from 17.3ms to 17.8ms
+}

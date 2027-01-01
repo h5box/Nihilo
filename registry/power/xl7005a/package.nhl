@@ -1,0 +1,76 @@
+package "1.0.0"
+brief "Step-down, 80 V, 0.4 A, SOP8-EP"
+
+use model/converter
+use model/step-down
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: XLSEMI, revision 1.9.
+part Xl7005a {
+    class regulator
+    brief "XL7005A, step-down, 80 V, 0.4 A, SOP8-EP"
+    pin 1 VIN power-in operating 5V..80V absolute -0.3V..100V
+    pin 2 SW power-out required
+    pin 3 FB analog absolute -0.3V..7V required
+    pin 4 EN input vih 1.6V vil 800mV absolute -0.3V..7V
+    pin 5 6 7 8 EP GND ground
+    param feedback voltage 1.25V
+    param hertz frequency 150kHz
+    param gain number 75.4
+    param lag time 239us
+    param coil inductance 100uH
+    param most current 500mA
+    param most_after current 0A
+    param least current 0A
+    param rise time 1ms
+    param patience time 0s
+    param rest time 0s
+    param shortest time 100ns
+    param widest number 0.9
+    param good_fall number 0.9
+    param good_rise number 0.93
+    param quiet current 2.5mA
+    param rest_amps current 85uA
+    param edge time 10ns
+    param charge number 1.6e-09
+    param high resistance 10mohm
+    param low resistance 50mohm
+    param on_low number 1
+    need decoupling VIN 10uF within 5mm
+    need diode GND to SW under VIN
+    assumes "Left out: that it lowers its limit or its frequency in a short."
+    assumes "The lowest voltage of SW is left out: the diode on the board carries the current of the coil below ground."
+    assumes "Nor is its highest here, 0 V above VIN."
+    assumes "The document has 33 uF at its input, several side by side: asked for is one of 10 uF beside the part, the others are up to whoever uses it."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "Its switch is a bipolar one and loses 870 mV whatever flows, as the document has it for one current; that it is no less with less is an estimate."
+    assumes "How long its soft start takes is an estimate, 1 ms."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 75.4 A, which makes the loop cross at a fifteenth of its frequency with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times input voltage and current, and 1.6 nC), and the shortest pulse, 100 ns."
+    assumes "`catch` is the diode on the board as an average of pulses sees it, 0.42 V, an estimate."
+    assumes "At which input it starts is an estimate, a twentieth below the lowest."
+    assumes "How well the pad below takes the heat is an estimate, 10 K for each watt: the document has no number for it."
+    assumes "Read by one person only so far, where all else was read by two: saturation volts (page 5)."
+    model {
+        supply saturation VIN TOP volts 870mV ohms 1mohm
+        bridge stage TOP HALF FOOT hertz 150kHz ron_high 5mohm ron_low 25mohm vf 4V on 0
+        supply catch GND FOOT volts 0.42V ohms 1mohm
+        resistor sense HALF SW ohms 5mohm
+        capacitor node SW GND farads 100pF esr 200ohm
+        load self VIN GND amps 85uA volts_min 1V
+        resistor en_pull EN GND ohms 1Mohm
+    }
+    behavior "model/step-down/diode.c" { symbol step_down_model; supply VIN on 4.75V off 4.4V }
+    rating { watts 1.6W; amps 0.4A; theta-ja 60C/W; theta-jb 10C/W; junction -40C..125C; esd-hbm 3000V }
+    source {
+        maker "XLSEMI"; mpn "XL7005A"; lcsc "C50848"
+        cpl 270deg guessed
+        datasheet "https://www.xlsemi.com/datasheet/XL7005A-EN.pdf"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "SOP8-EP" {
+        dual 8 pitch 1.27mm span 5.8mm..6.2mm lead 0.45mm..0.8mm x 0.306mm..0.51mm
+        thermal EP 2.222mm x 3.0585mm vias
+        pin1 -4mm 1.905mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}

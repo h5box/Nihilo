@@ -64,9 +64,7 @@ part Lmr23630 {
     source {
         maker "Texas Instruments"; mpn "LMR23630ADDAR"; lcsc "C477923"
         cpl 0deg guessed
-        price 1.7145USD; price 1.4343USD from 10; price 1.2818USD from 30
-        price 1.0851USD from 100; price 1.0081USD from 500; price 0.9737USD from 1000
-        as-of "2026-10-18"; datasheet "https://www.ti.com/lit/ds/symlink/lmr23630.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/lmr23630.pdf"
     }
     footprint "HSOIC-8" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect

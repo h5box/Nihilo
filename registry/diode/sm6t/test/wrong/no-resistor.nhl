@@ -1,0 +1,26 @@
+// C020
+// Nothing limits the current out of the supply, which stands above its voltage.
+use diode/sm6t
+use world/bench-supply
+
+device Wrong {
+    net V1 21.623V
+    net V2 43.247V
+    net V3 64.87V
+    net GND ground
+    d: Sm6t
+    d.K -- V3
+    d.A -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        s2: BenchSupply
+        s2.P -- V2
+        s2.N -- V1
+        s3: BenchSupply
+        s3.P -- V3
+        s3.N -- V2
+    }
+    board { test-points none }
+}

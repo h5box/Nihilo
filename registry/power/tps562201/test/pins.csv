@@ -1,0 +1,7 @@
+part,pad,name,kind
+Tps562201,1,GND,ground
+Tps562201,2,SW,power-out
+Tps562201,3,VIN,power-in
+Tps562201,4,VFB,analog
+Tps562201,5,EN,input
+Tps562201,6,VBST,analog

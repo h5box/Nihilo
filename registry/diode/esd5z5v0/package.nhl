@@ -17,9 +17,7 @@ part Esd5z5v0 {
     source {
         maker "onsemi"; mpn "ESD5Z5.0T1G"; lcsc "C82044"
         cpl 0deg alike
-        price 0.0335USD from 20; price 0.0254USD from 200; price 0.0218USD from 600
-        price 0.0176USD from 3000; price 0.0166USD from 9000; price 0.0159USD from 21000
-        as-of "2026-12-23"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/7836f8a2840843608627e5f99ee5ea93.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/7836f8a2840843608627e5f99ee5ea93.pdf"
     }
     footprint "SOD-523" {
         pad 1 rect 0.6mm x 0.5mm at -0.7mm 0mm

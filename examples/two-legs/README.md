@@ -19,6 +19,14 @@ It is slow enough to stand on one foot at each moment. The outer edge of one foo
 turn, and it lands ahead. So a step is geometry: the hips are 44 mm apart, 44 mm x sin 20 = 15.0 mm. In the simulation four steps are
 61 mm, with a friction of 0.3 as with 1.0.
 
+## Ankles that roll and pitch
+
+`ankles/` is a second machine with the same board and program, on a bench: two servos and two rods for each foot, as humanoids have them. Both cranks alike and it
+pitches, one against the other and it rolls. It is a sketch to calculate with: its links have weights that are estimates, and nothing of it is drawn for a printer.
+
+    nihilo -C ankles sim
+    nihilo -C ankles motion   # MJCF with the rods in it
+
 ## Three places make it yours
 
 1. **How it looks**: `solid Trunk`, `Shank`, `LeftFoot` and `RightFoot` in `hw/main.nhl`. The inner edges of the feet have to pass each other.

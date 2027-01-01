@@ -66,9 +66,7 @@ part Drv8874 {
     source {
         maker "Texas Instruments"; mpn "DRV8874PWPR"; lcsc "C1855818"
         cpl 0deg guessed
-        price 1.013USD; price 0.8786USD from 10; price 0.7524USD from 30
-        price 0.659USD from 100; price 0.6377USD from 500; price 0.6196USD from 1000
-        as-of "2026-11-05"; datasheet "https://www.ti.com/lit/ds/symlink/drv8874.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/drv8874.pdf"
     }
     // Land pattern PWP0016J, page 40. The copper beside the opening of the thermal pad is left out.
     footprint "HTSSOP-16" {

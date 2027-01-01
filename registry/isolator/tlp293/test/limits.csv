@@ -1,0 +1,8 @@
+# Toshiba, 2019-11-29
+part,what,pin,low,high,page
+Tlp293,max,A,,50mA,2
+Tlp293,max,C,,50mA,2
+Tlp293,volts,,,80V,2
+Tlp293,watts,,,200mW,2
+Tlp293,junction,,,135C,2
+Tlp293,ambient,,-55C,125C,2

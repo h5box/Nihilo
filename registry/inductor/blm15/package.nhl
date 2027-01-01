@@ -19,9 +19,7 @@ part Blm15 {
     source {
         maker "Murata"; mpn "BLM15AG601SN1D"; lcsc "C76884"
         cpl 0deg guessed
-        price 0.0091USD; price 0.0074USD from 1000; price 0.0066USD from 3000
-        price 0.0044USD from 10000; price 0.0041USD from 50000; price 0.004USD from 100000
-        as-of "2026-10-15"; datasheet "https://cdn-reichelt.de/documents/datenblatt/B300/MUR_BLM15.pdf"
+        datasheet "https://cdn-reichelt.de/documents/datenblatt/B300/MUR_BLM15.pdf"
     }
     footprint "0402" {
         dual 2 pitch 1mm span 0.8mm pad 0.4mm x 0.5mm rect

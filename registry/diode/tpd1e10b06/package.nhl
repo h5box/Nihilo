@@ -21,9 +21,7 @@ part Tpd1e10b06 {
     source {
         maker "Texas Instruments"; mpn "TPD1E10B06DPYR"; lcsc "C48260"
         cpl 0deg guessed
-        price 0.042USD; price 0.0337USD from 200; price 0.0299USD from 600
-        price 0.0271USD from 2000; price 0.0261USD from 10000; price 0.0253USD from 20000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/tpd1e10b06.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tpd1e10b06.pdf"
     }
     footprint "X1SON-2" {
         dual 2 pitch 1mm span 0.7mm pad 0.3mm x 0.5mm rect

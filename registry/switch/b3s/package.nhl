@@ -26,9 +26,7 @@ part B3s {
     source {
         maker "Omron"; mpn "B3S-1000"; lcsc "C2733655"
         cpl 0deg guessed
-        price 0.3636USD; price 0.2897USD from 50; price 0.258USD from 150
-        price 0.2185USD from 500; price 0.201USD from 2500; price 0.1905USD from 5000
-        as-of "2026-11-17"; datasheet "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/8947/B3S-Datasheet.pdf"
+        datasheet "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/8947/B3S-Datasheet.pdf"
     }
     footprint "SMD-4" {
         pad 1 rect 1.3mm x 1.55mm at -2.25mm -3.975mm

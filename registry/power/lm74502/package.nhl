@@ -39,9 +39,7 @@ part Lm74502 {
     source {
         maker "Texas Instruments"; mpn "LM74502DDFR"; lcsc "C3236215"
         cpl 270deg
-        price 1.072USD; price 0.8944USD from 10; price 0.7974USD from 30
-        price 0.6873USD from 100; price 0.638USD from 500; price 0.6166USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/lm74502.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/lm74502.pdf"
     }
     // The maker's land pattern: 0.65 mm apart, rows 2.6 mm.
     footprint "SOT-23-8" {

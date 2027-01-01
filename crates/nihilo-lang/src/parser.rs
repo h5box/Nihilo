@@ -632,6 +632,7 @@ const WITH_BLOCK: &[&str] = &[
     "machine",
     "link",
     "joint",
+    "rod",
     "cable",
 ];
 

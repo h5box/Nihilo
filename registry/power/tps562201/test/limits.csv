@@ -1,0 +1,15 @@
+# Texas Instruments, SEPTEMBER 2024
+part,what,pin,low,high,page
+Tps562201,absolute,SW,,19V,4
+Tps562201,absolute,VIN,-0.3V,19V,4
+Tps562201,operating,VIN,4.5V,17V,4
+Tps562201,absolute,VFB,-0.3V,6V,4
+Tps562201,absolute,EN,-0.3V,19V,4
+Tps562201,absolute,VBST,-0.3V,25V,4
+Tps562201,over-supply,VBST,,6V,4
+Tps562201,amps,,,2A,1
+Tps562201,theta-ja,,,90.8C/W,4
+Tps562201,junction,,-40C,125C,4
+Tps562201,ambient,,-40C,125C,26
+Tps562201,esd-hbm,,,2000V,4
+Tps562201,watts,,,,-

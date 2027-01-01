@@ -1,0 +1,57 @@
+package "1.0.0"
+brief "8 buffers, three-state, 2 V to 6 V, SOIC-20-DW"
+
+use logic/gate
+use model/gate-banks
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, FEBRUARY 2026.
+part Sn74hc244 {
+    class logic
+    brief "SN74HC244DWR, 8 buffers, three-state, 2 V to 6 V, SOIC-20-DW"
+    pin 1 1OE input supply VCC vih 0.675 150mV vil 0.325 -151mV capacitance 3pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 2 1A1 input supply VCC vih 0.675 150mV vil 0.325 -151mV capacitance 3pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 3 2Y4 output supply VCC drive 42.3ohm absolute -0.5V.. over-supply 0.5V off-while 2OE high max 7.8mA
+    pin 4 1A2 input supply VCC vih 0.675 150mV vil 0.325 -151mV capacitance 3pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 5 2Y3 output supply VCC drive 42.3ohm absolute -0.5V.. over-supply 0.5V off-while 2OE high max 7.8mA
+    pin 6 1A3 input supply VCC vih 0.675 150mV vil 0.325 -151mV capacitance 3pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 7 2Y2 output supply VCC drive 42.3ohm absolute -0.5V.. over-supply 0.5V off-while 2OE high max 7.8mA
+    pin 8 1A4 input supply VCC vih 0.675 150mV vil 0.325 -151mV capacitance 3pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 9 2Y1 output supply VCC drive 42.3ohm absolute -0.5V.. over-supply 0.5V off-while 2OE high max 7.8mA
+    pin 10 GND ground
+    pin 11 2A1 input supply VCC vih 0.675 150mV vil 0.325 -151mV capacitance 3pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 12 1Y4 output supply VCC drive 42.3ohm absolute -0.5V.. over-supply 0.5V off-while 1OE high max 7.8mA
+    pin 13 2A2 input supply VCC vih 0.675 150mV vil 0.325 -151mV capacitance 3pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 14 1Y3 output supply VCC drive 42.3ohm absolute -0.5V.. over-supply 0.5V off-while 1OE high max 7.8mA
+    pin 15 2A3 input supply VCC vih 0.675 150mV vil 0.325 -151mV capacitance 3pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 16 1Y2 output supply VCC drive 42.3ohm absolute -0.5V.. over-supply 0.5V off-while 1OE high max 7.8mA
+    pin 17 2A4 input supply VCC vih 0.675 150mV vil 0.325 -151mV capacitance 3pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 18 1Y1 output supply VCC drive 42.3ohm absolute -0.5V.. over-supply 0.5V off-while 1OE high max 7.8mA
+    pin 19 2OE input supply VCC vih 0.675 150mV vil 0.325 -151mV capacitance 3pF leakage 1uA absolute -0.5V.. over-supply 0.5V required
+    pin 20 VCC power-in draws 80uA operating 2V..6V absolute -0.5V..7V
+    param truth number 2
+    param enable number 0
+    param delay time 11ns
+    param delay_at voltage 6V
+    param slow time 40ns
+    param slow_at voltage 2V
+    param quiet current 80uA
+    need decoupling VCC 100nF within 5mm
+    assumes "The levels of its inputs are straight lines over the supply that lie inside what the document guarantees."
+    assumes "The resistance of its outputs is the highest guaranteed voltage divided by its current, 330 mV at 7.8 mA."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That a signal may stand 0.5 V beyond the supply and ground is an estimate: the document names no voltage, only a current for the diodes that conduct from there on."
+    assumes "The supply at which it begins to work is an estimate, 0.85 times the lowest."
+    behavior "model/gate-banks/banks.c" { symbol gate; supply VCC on 1.7V off 1.5V }
+    rating { watts 1.1W; theta-ja 109.1C/W; theta-jb 77.6C/W; junction ..150C; ambient -40C..85C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "SN74HC244DWR"; lcsc "C85068"
+        cpl 270deg guessed
+        datasheet "https://www.ti.com/lit/ds/symlink/sn74hc244.pdf"
+    }
+    footprint "SOIC-20-DW" {
+        dual 20 pitch 1.27mm span 9.3mm pad 2mm x 0.6mm rect
+        pin1 -6.15mm 5.715mm
+    }
+    body 7.5mm x 12.8mm x 2.65mm color "#202020"
+}

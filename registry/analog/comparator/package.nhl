@@ -42,10 +42,7 @@ part Lm393 {
     behavior "comparator.c" { symbol comparator_model; supply VCC on 1.9V off 1.7V }
     source {
         maker "onsemi"; mpn "LM393DR2G"; lcsc "C7955"; cpl 270deg
-        price 0.0579USD from 10; price 0.0467USD from 100; price 0.0409USD from 300
-        price 0.0297USD from 2500; price 0.0281USD from 5000; price 0.027USD from 10000
         datasheet "https://www.onsemi.com/pdf/datasheet/lm393-d.pdf"
-        as-of "2026-12-24"
     }
     footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
     body 3.9mm x 4.9mm x 1.75mm color "#202020"
@@ -82,10 +79,7 @@ part Lm339 {
     behavior "comparator.c" { symbol comparator_model; supply VCC on 2.8V off 2.6V }
     source {
         maker "onsemi"; mpn "LM339DR2G"; lcsc "C63821"; cpl 270deg
-        price 0.1603USD from 5; price 0.1264USD from 50; price 0.1119USD from 150
-        price 0.0937USD from 500; price 0.0857USD from 2500; price 0.0808USD from 5000
         datasheet "https://www.onsemi.com/pdf/datasheet/lm339-d.pdf"
-        as-of "2026-12-24"
     }
     footprint "SOIC-14" { dual 14 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 4.4mm }
     body 3.9mm x 8.65mm x 1.75mm color "#202020"
@@ -114,10 +108,7 @@ part Lmv331 {
     behavior "comparator.c" { symbol comparator_model; supply VCC on 2.5V off 2.3V }
     source {
         maker "Texas Instruments"; mpn "LMV331IDBVR"; lcsc "C34731"; cpl 180deg
-        price 0.114USD from 5; price 0.0897USD from 50; price 0.0771USD from 150
-        price 0.0668USD from 500; price 0.0632USD from 3000; price 0.0608USD from 6000
         datasheet "https://www.ti.com/lit/ds/symlink/lmv331.pdf"
-        as-of "2026-12-24"
     }
     footprint "SOT-23-5" {
         pad 1 rect 1.1mm x 0.6mm at -1.3mm 0.95mm

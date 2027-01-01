@@ -57,9 +57,7 @@ part Iso1042bdwv {
     source {
         maker "Texas Instruments"; mpn "ISO1042BDWVR"; lcsc "C484409"
         cpl 270deg guessed
-        price 2.5259USD; price 2.1342USD from 10; price 1.8899USD from 30
-        price 1.6391USD from 100; price 1.5244USD from 500; price 1.4752USD from 1000
-        as-of "2026-10-18"; datasheet "https://www.ti.com/lit/ds/symlink/iso1042.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/iso1042.pdf"
     }
     // Page 42: 1.8 mm by 0.6 mm, 10.9 mm from row to row.
     footprint "SOIC-8-DWV" {
@@ -114,9 +112,7 @@ part Iso1042dw {
     source {
         maker "Texas Instruments"; mpn "ISO1042DWR"; lcsc "C1848126"
         cpl 270deg guessed
-        price 3.611USD; price 3.1045USD from 10; price 2.8013USD from 30
-        price 2.4964USD from 100; price 2.3554USD from 500; price 2.2915USD from 1000
-        as-of "2026-11-05"; datasheet "https://www.ti.com/lit/ds/symlink/iso1042.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/iso1042.pdf"
     }
     // Page 46, the right of the two patterns: it leaves 8.1 mm between both sides, the other one 7.3.
     footprint "SOIC-16-DW" {

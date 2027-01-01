@@ -34,9 +34,7 @@ part Asdmb {
     source {
         maker "Abracon"; mpn "ASDMB-25.000MHZ-LC-T"; lcsc "C2650748"
         cpl 0deg guessed
-        price 4.4141USD; price 3.7765USD from 10; price 3.3979USD from 30
-        price 3.0144USD from 100; price 2.8373USD from 500; price 2.7587USD from 1000
-        as-of "2026-11-16"; datasheet "https://abracon.com/Oscillators/ASDMB.pdf"
+        datasheet "https://abracon.com/Oscillators/ASDMB.pdf"
     }
     footprint "2520-4" {
         dual 4 pitch 1.65mm span 1.55mm pad 0.85mm x 0.65mm rect

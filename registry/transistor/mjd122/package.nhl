@@ -28,9 +28,7 @@ part Mjd122 {
     source {
         maker "onsemi"; mpn "MJD122T4G"; lcsc "C12789"
         cpl 270deg guessed
-        price 0.4918USD; price 0.3836USD from 10; price 0.3377USD from 30
-        price 0.2787USD from 100; price 0.2541USD from 500; price 0.2377USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/mjd122-d.pdf"
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/mjd122-d.pdf"
     }
     footprint "DPAK" {
         pad 1 rect 3mm x 1.6mm at -4.39mm 2.29mm

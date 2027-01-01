@@ -1,0 +1,65 @@
+package "1.0.0"
+brief "Gate driver for a half bridge, 1.6 A, 9 V to 14 V, SOIC-8"
+
+use gate-driver/half-bridge
+use model/gate-driver
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SNVS269D, revision D,
+// DECEMBER 2014.
+part Lm5104 {
+    class other
+    brief "LM5104MX/NOPB, gate driver for a half bridge, 1.6 A, 9 V to 14 V, SOIC-8"
+    pin 1 VDD power-in draws 600uA operating 9V..14V absolute -0.3V..18V
+    pin 2 HB passive absolute ..118V supply HS over-supply 18V required
+    pin 3 HO passive supply HB absolute -0.3V.. over-supply 0.3V
+    pin 4 HS passive absolute -1V..100V required operating -1V..100V
+    pin 5 RT analog absolute -0.3V..5V required
+    pin 6 IN input supply VDD vih 2.2V vil 800mV pull 200kohm absolute -0.3V.. over-supply 0.3V
+    pin 7 VSS ground
+    pin 8 LO passive supply VDD absolute -0.3V.. over-supply 0.3V
+    param on time 25ns
+    param off time 25ns
+    param dead time 77.8ns
+    param locks number 1
+    param boot_on voltage 6.6V
+    param boot_off voltage 6.2V
+    param boot_most voltage 18V
+    param standby current 400uA
+    param dead_slope number 0.001222
+    param dead_least resistance 5kohm
+    param dead_most resistance 100kohm
+    param keeps-apart text "HO LO"
+    need decoupling VDD 1uF within 5mm
+    need decoupling HB to HS 100nF within 5mm
+    assumes "An output rises the dead time after the other one went low."
+    assumes "The dead time follows a line through its two in the document, 90 ns at 10 kohm and 200 ns at 100 kohm."
+    assumes "HO follows IN, and LO is high while IN is low."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "How RT is fed, 3 V behind 2 kohm, is an estimate."
+    assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    assumes "The capacitors of 1 uF at its supply and of 100 nF at each floating one are estimates: what the gates take decides."
+    assumes "Its diode to the floating supply is an estimate; the document has 0.60 V."
+    assumes "Read by one person only so far, where all else was read by two: dead time (page 5), dead ohms (page 10)."
+    model {
+        supply dt RT VSS volts 3V ohms 2kohm
+        switch h_up HB HO ron 6.83ohm roff 100Mohm
+        switch h_down HO HS ron 6.83ohm roff 100Mohm closed 1
+        switch l_up VDD LO ron 6.83ohm roff 100Mohm
+        switch l_down LO VSS ron 6.83ohm roff 100Mohm closed 1
+        load q HB HS amps 60uA
+        diode boot VDD HB is 1e-9A rs 2ohm
+    }
+    behavior "model/gate-driver/driver.c" { symbol half_model; supply VDD on 6.9V off 6.4V }
+    rating { watts 0.87W; theta-ja 114.5C/W; theta-jb 55.6C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "LM5104MX/NOPB"; lcsc "C206493"
+        cpl 270deg guessed
+        datasheet "https://www.ti.com/lit/ds/symlink/lm5104.pdf"
+    }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 1.905mm
+    }
+    body 3.895mm x 4.905mm x 1.75mm color "#202020"
+}

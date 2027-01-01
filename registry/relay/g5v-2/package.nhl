@@ -44,9 +44,7 @@ part G5v2 {
     source {
         maker "Omron"; mpn "G5V-2-H1 DC5"; lcsc "C28066"
         by-hand
-        price 1.7703USD; price 1.4507USD from 10; price 1.2736USD from 30
-        price 1.0737USD from 100; price 0.9851USD from 500; price 0.9458USD from 1000
-        as-of "2026-10-15"; datasheet "https://docs.rs-online.com/5b2c/0900766b812ce16b.pdf"
+        datasheet "https://docs.rs-online.com/5b2c/0900766b812ce16b.pdf"
     }
     // Copper around the holes is an estimate: the document draws none.
     // No opening: its contacts are in a case of their own.

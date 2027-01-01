@@ -27,7 +27,7 @@ part AtoPobS040 {
     behavior "brake.c" { symbol brake_model }
     source {
         maker "ATO"; mpn "ATO-POB-S040"; supplier "ATO"
-        price 129.86USD; as-of "2026-12-24"; datasheet "https://www.ato.com/0-3-nm-electromagnetic-power-off-brake"
+        datasheet "https://www.ato.com/0-3-nm-electromagnetic-power-off-brake"
         fitting "The shaft it holds is 6 mm thick. Its coil needs a diode or a clamp where it is switched off."
     }
 }

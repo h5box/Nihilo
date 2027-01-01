@@ -225,8 +225,7 @@ part Rp2040 {
     source {
         maker "Raspberry Pi"; mpn "SC0914(7)"
         cpl 270deg
-        price 0.8USD from 500
-        as-of "2026-12-26"; datasheet "https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf"
+        datasheet "https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf"
     }
 
     // Figure 168

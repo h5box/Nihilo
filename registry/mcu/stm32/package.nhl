@@ -335,8 +335,7 @@ part Stm32g431cb {
     source {
         maker "STMicroelectronics"; mpn "STM32G431CBT6"; lcsc "C529355"
         cpl 270deg
-        price 4.00USD; price 3.49USD from 10; price 3.23USD from 100
-        as-of "2026-12-24"; datasheet "https://www.st.com/resource/en/datasheet/stm32g431cb.pdf"
+        datasheet "https://www.st.com/resource/en/datasheet/stm32g431cb.pdf"
     }
 
     // DS12589 Rev 6, figure 50
@@ -812,8 +811,7 @@ part Stm32g474rb {
     source {
         maker "STMicroelectronics"; mpn "STM32G474RBT3"; lcsc "C1235414"
         cpl 270deg
-        price 4.03USD; price 3.60USD from 10; price 3.34USD from 100
-        as-of "2026-12-24"; datasheet "https://www.st.com/resource/en/datasheet/stm32g474rb.pdf"
+        datasheet "https://www.st.com/resource/en/datasheet/stm32g474rb.pdf"
     }
 
     // DS12288 Rev 6, figure 63
@@ -1062,8 +1060,7 @@ part Stm32g031g8 {
     source {
         maker "STMicroelectronics"; mpn "STM32G031G8U6"; lcsc "C432211"
         cpl 270deg
-        price 1.03USD; price 0.89USD from 10; price 0.67USD from 100
-        as-of "2026-12-24"; datasheet "https://www.st.com/resource/en/datasheet/stm32g031g8.pdf"
+        datasheet "https://www.st.com/resource/en/datasheet/stm32g031g8.pdf"
     }
 
     // DS12992 Rev 4, figure 42. There a bevel keeps the pads in the corners 0.21 mm apart; here they begin

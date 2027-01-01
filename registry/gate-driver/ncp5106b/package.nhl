@@ -49,9 +49,7 @@ part Ncp5106b {
     source {
         maker "onsemi"; mpn "NCP5106BDR2G"; lcsc "C67861"
         cpl 270deg guessed
-        price 0.8622USD; price 0.6852USD from 10; price 0.5967USD from 30
-        price 0.5082USD from 100; price 0.4557USD from 500; price 0.4295USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/ncp5106-d.pdf"
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/ncp5106-d.pdf"
     }
     footprint "SOIC-8" {
         dual 8 pitch 1.27mm span 5.48mm pad 1.52mm x 0.6mm rect

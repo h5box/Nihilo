@@ -22,9 +22,7 @@ part Tsal6200 {
     source {
         maker "Vishay Semiconductors"; mpn "TSAL6200"; lcsc "C55528"
         by-hand
-        price 0.1696USD; price 0.1354USD from 50; price 0.1209USD from 150
-        price 0.0915USD from 1000; price 0.0835USD from 2000; price 0.0786USD from 5000
-        as-of "2026-10-15"; datasheet "https://www.vishay.com/docs/81010/tsal6200.pdf"
+        datasheet "https://www.vishay.com/docs/81010/tsal6200.pdf"
     }
     // Holes and copper are estimates: 0.25 mm more than the thickest wire, and a ring around it.
     footprint "T-1-3-4" {

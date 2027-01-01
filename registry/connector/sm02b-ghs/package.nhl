@@ -16,9 +16,7 @@ part Sm02bGhsTbLfSn {
     source {
         maker "JST"; mpn "SM02B-GHS-TB(LF)(SN)"; lcsc "C189893"
         cpl 0deg guessed
-        price 0.5075USD; price 0.4367USD from 50; price 0.4064USD from 150
-        price 0.3685USD from 500; price 0.338USD from 2500; price 0.3279USD from 5000
-        as-of "2026-10-16"; datasheet "https://www.jst.com/wp-content/uploads/2025/06/cGH.pdf"
+        datasheet "https://www.jst.com/wp-content/uploads/2025/06/cGH.pdf"
     }
     footprint "side-2" {
         pad 1 rect 0.6mm x 1.7mm at -0.625mm 0mm
@@ -49,9 +47,7 @@ part Sm05bGhsTbLfSn {
     source {
         maker "JST"; mpn "SM05B-GHS-TB(LF)(SN)"; lcsc "C189896"
         cpl 0deg guessed
-        price 0.204USD; price 0.1649USD from 50; price 0.1482USD from 150
-        price 0.1272USD from 500; price 0.1179USD from 2500; price 0.1123USD from 5000
-        as-of "2026-10-16"; datasheet "https://www.jst.com/wp-content/uploads/2025/06/cGH.pdf"
+        datasheet "https://www.jst.com/wp-content/uploads/2025/06/cGH.pdf"
     }
     footprint "side-5" {
         pad 1 rect 0.6mm x 1.7mm at -2.5mm 0mm

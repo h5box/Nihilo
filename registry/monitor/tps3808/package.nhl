@@ -33,9 +33,7 @@ part Tps3808g01dbvr {
     source {
         maker "Texas Instruments"; mpn "TPS3808G01DBVR"; lcsc "C19653"
         cpl 180deg guessed
-        price 0.417USD; price 0.3418USD from 50; price 0.3095USD from 150
-        price 0.2694USD from 500; price 0.2513USD from 3000; price 0.2407USD from 6000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/tps3808.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps3808.pdf"
     }
     footprint "SOT-23-6" {
         dual 6 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
@@ -70,9 +68,7 @@ part Tps3808g33dbvr {
     source {
         maker "Texas Instruments"; mpn "TPS3808G33DBVR"; lcsc "C43698"
         cpl 180deg guessed
-        price 0.4344USD; price 0.3377USD from 10; price 0.2951USD from 30
-        price 0.2443USD from 100; price 0.1951USD from 500; price 0.1804USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/tps3808.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps3808.pdf"
     }
     footprint "SOT-23-6" {
         dual 6 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect

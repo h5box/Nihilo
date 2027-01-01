@@ -25,9 +25,7 @@ part Ncv8664c {
     source {
         maker "onsemi"; mpn "NCV8664CST50T3G"; lcsc "C556405"
         cpl 180deg guessed
-        price 1.19USD; price 1.0819USD from 10; price 1.0245USD from 30
-        price 0.7622USD from 100; price 0.7327USD from 500; price 0.718USD from 1000
-        as-of "2026-10-19"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/ncv8664c-d.pdf"
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/ncv8664c-d.pdf"
     }
     footprint "SOT-223" {
         sot 4 pitch 2.3mm span 6.3mm pad 2mm x 1.5mm rect tab 3.8mm

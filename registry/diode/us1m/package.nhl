@@ -17,9 +17,7 @@ part Us1m {
     source {
         maker "MDD(Microdiode Semiconductor)"; mpn "US1M"; lcsc "C412437"
         cpl 0deg; look-for "the band, which is the cathode, at the end with the dot"
-        price 0.0131USD from 50; price 0.0104USD from 500; price 0.0091USD from 1500
-        price 0.0065USD from 5000; price 0.0062USD from 25000; price 0.0059USD from 50000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/89b4a1927916d4412d7e6f222faa3abd.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/89b4a1927916d4412d7e6f222faa3abd.pdf"
     }
     // Page 3, "Suggested Pad Layout".
     footprint "SMA" {

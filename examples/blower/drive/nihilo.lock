@@ -1,100 +1,126 @@
 # Written by nihilo. Commit it; do not edit it.
 
+format = 1
+
 [packages."firmware/foc"]
 version = "1.0.0"
 sha256 = "f0099832c69b6d6838c63e3f27b8de0b4afa5c3c0989c6cb0598da095eb076e6"
+from = "nihilo 0.1.0"
 
 [packages."gate-driver/drv8323"]
 version = "1.0.0"
-sha256 = "38b2a5936f8504a63726a459b3ea0b2803fea0ce4de7146430884502777f5e64"
+sha256 = "977678a8a5c35aa38bd1d88391f7548f054019b9f5593a8821ba31ffbaecfbef"
+from = "nihilo 0.1.0"
 
 [packages."inductor/fnr"]
 version = "1.0.0"
-sha256 = "af3ebb950bf5441eda64dcafa8cb23bbc9ccd457c659390b8fe4ca06dbc00da5"
+sha256 = "b397e2fb8ea9eb5b2647ab6a450ef31b7aea8501c17f1d628296f21cae96404d"
+from = "nihilo 0.1.0"
 
 [packages."mcu/at32m41x"]
 version = "0.1.0"
-sha256 = "af76d98b6185673dec41e7c692d41175d1b618dab269655b2676626a5e39fad7"
+sha256 = "08498dc5e9f55393d73e993b7074fff7c878b2a0501076350f04d7b0667954eb"
+from = "nihilo 0.1.0"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "aa23ae965504afa3fad6317743232a38a14321b5238922f57d47c2377428cc4a"
+sha256 = "507c06c074ed88c333735ca5cf5e0254fc626cdb800133027de5af5d7cf8501d"
+from = "nihilo 0.1.0"
 
 [packages."mcu/stm32f4"]
 version = "0.1.0"
-sha256 = "8df3ad24921e5c12c1c6daacc0728a8491308e877c5781686ff66e6126f3e027"
+sha256 = "566e8806c0b2d20ac84039fe17fe4dacd146b0c1d99fc8a4c91c57f5bbad3ccb"
+from = "nihilo 0.1.0"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "5fc950328deab542a04db62aa11b91ea01a5f92a24178ce12dfa16e16bf26bd8"
+sha256 = "7f3d301d2550fe0a5395ad92af10a4b0920dd7e9d0b4999a39ae2e8479f5a432"
+from = "nihilo 0.1.0"
 
 [packages."model/flying"]
 version = "1.0.0"
 sha256 = "7b8088cb22b6fd3a0d70c3881fb961b1982a38bdda42caeab818858a6fd50c0d"
+from = "nihilo 0.1.0"
 
 [packages."model/gate"]
 version = "1.0.0"
 sha256 = "e03ce68563d3e9c44454a90aacd1848412fa6a32a412f1d7a078d54ac82829e9"
+from = "nihilo 0.1.0"
 
 [packages."model/ignored"]
 version = "1.0.0"
 sha256 = "25a23e3839c91c99d1046ea5964e36d18824b464572828648ee61272a6e9c8b9"
+from = "nihilo 0.1.0"
 
 [packages."model/step-down"]
 version = "1.0.0"
-sha256 = "f88d914e0a2ed30104788530fab017407d6e3f725d315bca9d42136bec58bea1"
+sha256 = "cbd1231a6e9262699d4424b842f900638f356c0860ef5b651a3b88e17dc01f12"
+from = "nihilo 0.1.0"
 
 [packages."motor/brushless"]
 version = "1.0.0"
-sha256 = "12d619f3a7e963d3689583c25465d6704a242ebb3cd28f399fc379a0732a69bc"
+sha256 = "1d9189d9435ea0f3024b8ca253ebecf6f4e3f6a24553b471897aca33187c53a5"
+from = "nihilo 0.1.0"
 
 [packages."my/bench"]
 version = "0.1.0"
 sha256 = "e4d870c021534a2953394b998bd5533a7fff5f21bfc7335680928fac01fba549"
+from = "project"
 
 [packages."my/buck"]
 version = "0.2.0"
 sha256 = "cc41174ff55eeed2ef1d5b1a4a195f596babeaf7179c43af01279201dfd69130"
+from = "project"
 
 [packages."my/bulk"]
 version = "0.1.0"
 sha256 = "d5fe05d03115d5603263c14263b82337b322ca4a33224f95ae6375fe2aabc117"
+from = "project"
 
 [packages."my/fan"]
 version = "0.1.0"
 sha256 = "62c7c7712150cf4ed99110ff4b0681177a0ea35d37ea9df59a9698e83cc5d087"
+from = "project"
 
 [packages."my/fet"]
 version = "0.1.0"
 sha256 = "fe68f1e14da7417306430406b982857d226da8d23ac0b193045d5bd813190628"
+from = "project"
 
 [packages."my/light"]
 version = "0.1.0"
 sha256 = "1b72d1758861ed0c61eb77ced6b72f31b0a26a8805be78fce856d52d0140b2e2"
+from = "project"
 
 [packages."my/motor"]
 version = "0.1.0"
 sha256 = "1e3a9828c949b23582acf3c7ccbc0ed82d92f2423899116edafbc8dee08bab0a"
+from = "project"
 
 [packages."my/shunt"]
 version = "0.1.0"
 sha256 = "0f9111fbb053a8ddb3647fa5e4316c8023acaeed4374799e1a09088e36867172"
+from = "project"
 
 [packages."my/small"]
 version = "0.1.0"
 sha256 = "7f1f53b2a7f3837383b0d834d6fc0e8395c4376cc27df2f75b960b06d721d430"
+from = "project"
 
 [packages."my/wires"]
 version = "0.1.0"
 sha256 = "3caa6cffa16f3cb599867bf6158cea6f17cb2c6bade8b2b891bc140f2be78d3a"
+from = "project"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+sha256 = "3290e2973ea2ce4498f32bc37b2c7284b2066062752f6b6a7ba94ea02715f788"
+from = "nihilo 0.1.0"
 
 [packages."passive/ntc"]
 version = "1.0.0"
-sha256 = "26c1aa40bd979d61b234bacf13fa07d86f3f01d649e257917a2ebe9f96dc52d2"
+sha256 = "6dde927286d2c89e987054f3bb860d391bb6ac347b239b2df60437f8454a8d4b"
+from = "nihilo 0.1.0"
 
 [pins]
 "mcu.amps_a" = ["PA0"]

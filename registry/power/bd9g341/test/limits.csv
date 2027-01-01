@@ -1,0 +1,16 @@
+# ROHM Semiconductor, TSZ02201-0Q3Q0AJ00480-1-2, revision 005, 24.Dec.2020
+part,what,pin,low,high,page
+Bd9g341,absolute,LX,,80V,5
+Bd9g341,absolute,VC,,7V,5
+Bd9g341,absolute,FB,,7V,5
+Bd9g341,absolute,RT,,7V,5
+Bd9g341,absolute,EN,,80V,5
+Bd9g341,absolute,BST,,85V,5
+Bd9g341,over-supply,BST,,15V,5
+Bd9g341,absolute,VIN,,80V,5
+Bd9g341,operating,VIN,12V,76V,5
+Bd9g341,amps,,,3.0A,5
+Bd9g341,theta-ja,,,125.3C/W,5
+Bd9g341,junction,,,150C,5
+Bd9g341,ambient,,-40C,85C,5
+Bd9g341,watts,,,,-

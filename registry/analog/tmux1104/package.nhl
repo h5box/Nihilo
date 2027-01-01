@@ -46,9 +46,7 @@ part Tmux1104 {
     source {
         maker "Texas Instruments"; mpn "TMUX1104DGSR"; lcsc "C2879206"
         cpl 270deg guessed
-        price 3.4487USD; price 2.957USD from 10; price 2.6505USD from 30
-        price 2.3358USD from 100; price 2.1932USD from 500; price 2.1309USD from 1000
-        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/tmux1104.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tmux1104.pdf"
     }
     footprint "VSSOP-10" {
         dual 10 pitch 0.5mm span 4.4mm pad 1.45mm x 0.3mm rect

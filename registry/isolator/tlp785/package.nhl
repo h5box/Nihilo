@@ -52,9 +52,7 @@ part Tlp785 {
     source {
         maker "Toshiba"; mpn "TLP785(GB-LF6,F"; lcsc "C17676583"
         cpl 0deg guessed
-        price 0.9933USD; price 0.8081USD from 10; price 0.7163USD from 30
-        price 0.6229USD from 100; price 0.5688USD from 500; price 0.541USD from 1000
-        as-of "2026-09-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/7b04a0e6b7726040d7f33be283adadb5.pdf?productCode=C2938722"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/7b04a0e6b7726040d7f33be283adadb5.pdf?productCode=C2938722"
     }
     // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
     // Nothing of either side belongs between the rows of pads.

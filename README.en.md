@@ -226,6 +226,7 @@ Other beginnings: without `--from` a light that blinks, `battery` a thermometer 
 |---|---|
 | `init` | Start a project: a small device that works, and instructions for the agent |
 | `add` | Bring a part in; supply and buses are wired by their electrical types |
+| `update` | Take the packages of a newer version into `nihilo.lock`; `--show` only lists what is different |
 | `dev` | Work on a device while it runs: whatever is saved is checked, compiled and running again where it was, and pages and other programs look at one and the same device and operate it |
 | `check` | Static checks: voltages, currents, buses, pins, sizes, and whether anything can stay alive after the emergency stop |
 | `sim` | Run the real firmware on the simulated circuit, scenario by scenario. `--live` keeps pace with the clock, and other programs can talk to its serial ports |

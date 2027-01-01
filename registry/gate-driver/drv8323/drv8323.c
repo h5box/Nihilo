@@ -117,6 +117,11 @@
  * a phase runs by its edges its current goes on changing: an amplifier is looked at so often then. */
 #define MEASURED_FOR (2 * NH_US)
 #define FOLLOWS (200 * NH_NS)
+/* The same for a phase that runs by its mean, which is looked at once in a period and just before that middle: only if
+ * the current has changed since the last time by what moves the output of the amplifier by so many volts, of which that
+ * look misses 1/16. */
+#define FOLLOWS_MEAN (400 * NH_NS)
+#define CHANGED 5e-3
 #define LONGEST_PAUSE (50 * NH_MS)
 
 enum { PHASES = 3, GATES = 6 }; /* gate 2 k is the high side of phase k, 2 k + 1 its low side */
@@ -228,6 +233,7 @@ typedef struct pulses {
     nh_time low_at, every;     /* a middle of the low side, and from one to the next */
     nh_time started;           /* the mean */
     nh_time pause;             /* after it has ended so */
+    nh_time follows;           /* an amplifier follows the current until then */
     bool told;                 /* the inputs say how wide their pulses are, and have no edges */
     nh_time low_off, low_back; /* then: when the low side goes next */
     nh_half how;
@@ -642,8 +648,19 @@ static nh_time around_the_middle(const driver *d, int k, nh_time now) {
  * is about to be switched on, that is later. */
 static nh_time after_edge(nh_part *p, driver *d, int k) {
     nh_time now = nh_now(p);
-    if (d->pulses[k].mean)
-        d->settled[k] = NH_NEVER;
+    pulses *u = &d->pulses[k];
+    bool due = now >= d->settled[k];
+    if (u->mean && due)
+        look_at_mean(p, d, k);
+    if (u->mean) {
+        if (due)
+            amplify_one(p, d, k);
+        if (now >= u->follows)
+            d->settled[k] = NH_NEVER;
+        else if (due || d->settled[k] == NH_NEVER)
+            d->settled[k] = now + FOLLOWS_MEAN;
+        return d->settled[k];
+    }
     if (d->settled[k] > now)
         return d->settled[k];
     bool on_its_way = !halted(d, k) && !d->gates[2 * k].on && !d->gates[2 * k + 1].on && wanted(d) >> 2 * k & 3;
@@ -1265,10 +1282,15 @@ static nh_time run_gates(nh_part *p, driver *d) {
                     end_mean(p, d, k);
                 count_anew(u, now, u->width);
             }
-            if (u->mean)
+            if (u->mean) {
+                double was = u->now.source;
                 look_at_mean(p, d, k);
-            else
+                double change = (u->now.source - was) * gain(d);
+                if (change > CHANGED || change < -CHANGED)
+                    u->follows = now + u->period / 100 + MEASURED_FOR;
+            } else {
                 begin_mean(p, d, k);
+            }
             news = true;
         }
         next = sooner(next, u->next);

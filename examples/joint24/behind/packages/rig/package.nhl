@@ -1,0 +1,19 @@
+package "1.0.0"
+brief "Whoever reads the encoder, for the bench"
+
+part Joint {
+    class harness
+    brief "The board of the joint: gives 5 V, asks as its program does, every 10 ms from 40 ms on, and prints the angle in 16384 steps for a turn, or what is wrong with it"
+    cell io { supply P3V3; vih 0.7; vil 0.3; drive 50ohm }
+    pin 1 V5 power-out
+    pin 2 GND ground
+    pin 6 P3V3 passive
+    pin 3 SCK output cell io
+    pin 4 MISO input vih 2.3V vil 1V pull 10k
+    pin 5 CS output cell io
+    model {
+        supply rail V5 GND volts 5V ohms 100mohm
+        supply own P3V3 GND volts 3.3V ohms 200mohm
+    }
+    behavior "joint.c" { symbol joint_model; supply V5 on 4V off 3.5V }
+}

@@ -19,9 +19,7 @@ part Bm04bSrssTbLfSn {
     source {
         maker "JST"; mpn "BM04B-SRSS-TB(LF)(SN)"; lcsc "C160390"
         cpl 0deg guessed
-        price 0.2551USD; price 0.2043USD from 50; price 0.1794USD from 150
-        price 0.1572USD from 1500; price 0.1512USD from 3000; price 0.1476USD from 4500
-        as-of "2026-10-16"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/00659630c8ad1e2184fc3218d8262faf.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/00659630c8ad1e2184fc3218d8262faf.pdf"
     }
     footprint "top-4" {
         pad 1 rect 0.6mm x 1.55mm at -1.5mm 0mm
@@ -55,9 +53,7 @@ part Bm06bSrssTbLfSn {
     source {
         maker "JST"; mpn "BM06B-SRSS-TB(LF)(SN)"; lcsc "C160392"
         cpl 0deg guessed
-        price 0.3487USD; price 0.2825USD from 50; price 0.2541USD from 150
-        price 0.2187USD from 1500; price 0.203USD from 3000; price 0.1936USD from 4500
-        as-of "2026-10-16"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/00659630c8ad1e2184fc3218d8262faf.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/00659630c8ad1e2184fc3218d8262faf.pdf"
     }
     footprint "top-6" {
         pad 1 rect 0.6mm x 1.55mm at -2.5mm 0mm

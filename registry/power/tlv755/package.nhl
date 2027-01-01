@@ -31,9 +31,7 @@ part Tlv75533 {
     source {
         maker "Texas Instruments"; mpn "TLV75533PDBVR"; lcsc "C404027"
         cpl 180deg
-        price 0.1222USD from 5; price 0.0963USD from 50; price 0.083USD from 150
-        price 0.072USD from 500; price 0.0681USD from 3000; price 0.0655USD from 6000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tlv755p.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tlv755p.pdf"
     }
     // Five leads 0.95 mm apart, 2.6 to 3.0 mm from tip to tip; IPC-7351, nominal.
     footprint "SOT-23-5" {

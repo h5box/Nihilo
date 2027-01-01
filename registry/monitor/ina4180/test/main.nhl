@@ -1,0 +1,74 @@
+// Gain times the voltage across 10 mohm above its reference; a step, its offset, and more than it can show.
+use passive
+use world/bench-supply
+use world/bench-load
+use world/bench-parts
+use monitor/ina4180
+
+device Test {
+    net GND ground
+    net V11 5V
+    net BUS11 24V
+    net LOAD11 24V
+    u11: Ina4180
+    u11.VS -- V11
+    u11.GND -- GND
+    net O11_1
+    u11.IN1P -- BUS11
+    u11.IN1N -- LOAD11
+    u11.OUT1 -- O11_1 -- o11_1: Res(100k) -- GND
+    net O11_2
+    u11.IN2P -- BUS11
+    u11.IN2N -- LOAD11
+    u11.OUT2 -- O11_2 -- o11_2: Res(100k) -- GND
+    net O11_3
+    u11.IN3P -- BUS11
+    u11.IN3N -- LOAD11
+    u11.OUT3 -- O11_3 -- o11_3: Res(100k) -- GND
+    net O11_4
+    u11.IN4P -- BUS11
+    u11.IN4N -- LOAD11
+    u11.OUT4 -- O11_4 -- o11_4: Res(100k) -- GND
+    harness {
+        s11: BenchSupply
+        s11.P -- V11
+        s11.N -- GND
+        m11: BenchSupply
+        m11.P -- BUS11
+        m11.N -- GND
+        h11: BenchOhms(10mohm)
+        h11.A -- BUS11
+        h11.B -- LOAD11
+        a11: BenchLoad
+        a11.P -- LOAD11
+        a11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario measures for 5ms {
+    set s11.volts 5V
+    set m11.volts 24.2V
+    expect volts O11_1 -19.5mV..20.5mV from 0.5ms to 1ms
+    expect volts O11_2 -19.5mV..20.5mV from 0.5ms to 1ms
+    expect volts O11_3 -19.5mV..20.5mV from 0.5ms to 1ms
+    expect volts O11_4 -19.5mV..20.5mV from 0.5ms to 1ms
+    at 1ms set a11.amps 4A
+    expect volts O11_1 -9.5mV..1.2V from 1000.0379us to 1000.3032us
+    expect volts O11_1 1.98V..2.02V from 1010.5474us to 2ms
+    expect volts O11_2 1.98V..2.02V from 1010.5474us to 2ms
+    expect volts O11_3 1.98V..2.02V from 1010.5474us to 2ms
+    expect volts O11_4 1.98V..2.02V from 1010.5474us to 2ms
+    at 2ms set u11.error 150uV
+    expect volts O11_1 1.9775V..2.0375V from 2.9ms to 3ms
+    expect volts O11_2 1.9775V..2.0375V from 2.9ms to 3ms
+    expect volts O11_3 1.9775V..2.0375V from 2.9ms to 3ms
+    expect volts O11_4 1.9775V..2.0375V from 2.9ms to 3ms
+    at 3ms set u11.error 0V
+    at 3ms set a11.amps 16A
+    expect volts O11_1 4.93V..5.03V from 3.9ms to 4ms
+    expect volts O11_2 4.93V..5.03V from 3.9ms to 4ms
+    expect volts O11_3 4.93V..5.03V from 3.9ms to 4ms
+    expect volts O11_4 4.93V..5.03V from 3.9ms to 4ms
+    at 4ms set a11.amps 0A
+}

@@ -32,9 +32,7 @@ part Ina199 {
     source {
         maker "Texas Instruments"; mpn "INA199A1DCKR"; lcsc "C59135"
         cpl 180deg guessed
-        price 0.4065USD; price 0.3197USD from 10; price 0.2787USD from 30
-        price 0.241USD from 100; price 0.2295USD from 500; price 0.2246USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/ina199.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/ina199.pdf"
     }
     // No opening: it measures voltages at its pins.
     footprint "SC70-6" {

@@ -24,9 +24,7 @@ part N330kd10 {
     source {
         maker "YAGEO (Brightking)"; mpn "330KD10"; lcsc "C269019"
         by-hand
-        price 0.1USD; price 0.0804USD from 50; price 0.0705USD from 150
-        price 0.061USD from 500; price 0.0551USD from 2500; price 0.0522USD from 5000
-        as-of "2026-10-17"; datasheet "https://yageogroup.com/content/datasheet/asset/file/10D_1"
+        datasheet "https://yageogroup.com/content/datasheet/asset/file/10D_1"
     }
     // Holes and copper are estimates: 0.25 mm more than the thickest wire, and a ring around it.
     footprint "D10-330K" {
