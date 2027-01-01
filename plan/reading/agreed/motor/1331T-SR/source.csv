@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Faulhaber,-,-,-,-,1
+all,title,DC-Micromotors,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,2026 Jul. 28,-,-,-,-,1
+all,address,https://www.faulhaber.com/fileadmin/Import/Media/EN_1331_SR_DFF.pdf,-,-,-,-,-
+all,sha256,82319685615c9554ca9387f2b0bb9fe3dcd8a0fc4b7d00a73a2b9ef1f96ebeb8,-,-,-,-,-
+all,pages,2,-,-,-,-,-
+all,number,1331T012SR,motor-13x31.2,-30C..85C,-,-,2
+all,number,1331T012SR-277,motor-13x31.2,-30C..85C,-,-,2

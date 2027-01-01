@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Same Sky,-,-,-,-,1
+all,title,TB006-508 TERMINAL BLOCK,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,1.04,-,-,-,-,3
+all,date,09/12/2024,-,-,-,-,1
+all,address,https://www.sameskydevices.com/product/resource/tb006-508.pdf,-,-,-,-,-
+all,sha256,6a398ca13b002731b1577db225b9ba12c2fab2512a4b06e7b65c3cb6abd37cc0,-,-,-,-,-
+all,pages,3,-,-,-,-,-
+all,number,TB006-508-02BE,TB006-508-02,-40C..105C,-,-,1

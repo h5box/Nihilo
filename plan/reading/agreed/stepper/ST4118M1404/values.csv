@@ -10,7 +10,7 @@ all,pull_out_curve,-,-,-,-,-
 all,gear_ratio,-,-,-,-,-
 all,lead,-,-,-,-,-
 all,wires,-,4x,-,-,1
-all,colours,-,?,-,-,1
+all,colours,-,brown/orange/red/yellow,-,-,1
 all,frame,-,42.3mm,-,-,1
 all,length,-,38mm,-,-,1
 all,shaft_diameter,-,5mm,-,-,1

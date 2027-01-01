@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Nanotec,-,-,-,-,1
+all,title,ST3518 Schrittmotor – NEMA 14,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://www.nanotec.com/fileadmin/files/Baureihenuebersichten/Schrittmotoren/Baureihenuebersicht_ST3518.pdf,-,-,-,-,-
+all,sha256,85dcbe6133e9c5bb33dc91275d683f017f764434a73a921ddad54fe3a0362cba,-,-,-,-,-
+all,pages,1,-,-,-,-,-
+all,number,ST3518M1004-A,NEMA14-36,-,-,-,1
