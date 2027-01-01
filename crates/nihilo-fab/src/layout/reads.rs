@@ -159,6 +159,7 @@ fn def(def: &PartDef) -> PartDef {
         fails: Vec::new(),
         tells_temperature: false,
         lens: None,
+        screen: None,
         span: None,
     }
 }

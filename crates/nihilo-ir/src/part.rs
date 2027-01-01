@@ -153,6 +153,9 @@ pub struct PartDef {
     /// Of a camera: what it sees.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lens: Option<Lens>,
+    /// Of a display: its pixels, across and up, as one reads it and as its model gives the picture.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub screen: Option<(u32, u32)>,
     #[serde(default)]
     pub span: Option<Span>,
 }

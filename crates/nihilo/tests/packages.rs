@@ -11,7 +11,7 @@ use nihilo_ir::{
 use nihilo_lang::{PackageInfo, Project, Registry, TESTS, compile, describe};
 use nihilo_native::build::build_for;
 use nihilo_native::cc::Cc;
-use nihilo_native::{Host, RunOptions, Session, SessionOptions, build_firmware, build_with, findings, run_scenario};
+use nihilo_native::{Host, RunOptions, Session, SessionOptions, SimReport, build_firmware, build_with, findings, run_scenario};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -74,6 +74,24 @@ fn shown(d: &Diag) -> String {
     let at = d.span.as_ref().map_or(String::new(), |s| format!("{}:{}: ", s.file, s.line));
     let help = d.help.as_ref().map_or(String::new(), |h| format!(" ({h})"));
     format!("{at}{} {}{help}", d.code, d.message)
+}
+
+/// Every display whose model gives a picture says its size, and it is the one of the picture: `check` holds the pictures that
+/// a scenario expects against what the package says, before anything runs.
+fn screens(d: &Design, package: &str, played: &[SimReport]) -> Vec<String> {
+    let mut wrong = BTreeSet::new();
+    for (i, p) in d.parts.iter().enumerate() {
+        let def = &d.defs[p.def];
+        if def.package != package || def.class != PartClass::Display {
+            continue;
+        }
+        let seen: BTreeSet<_> =
+            played.iter().flat_map(|r| &r.nodes).flat_map(|n| &n.frames).filter(|f| f.part == i).map(|f| (f.width, f.height)).collect();
+        if seen != def.screen.into_iter().collect() {
+            wrong.insert(format!("{}: `screen` says {:?}, and its model gives {seen:?}", def.name, def.screen));
+        }
+    }
+    wrong.into_iter().collect()
 }
 
 /// A device to be built and played, and the codes that have to be found in it.
@@ -148,6 +166,10 @@ fn attempt(t: &Trial, registry: &Registry) -> Result<(), Vec<String>> {
             }
         }
         found.extend(findings(d, &played).0);
+        let wrong = screens(d, &t.package, &played);
+        if !wrong.is_empty() {
+            return Err(wrong);
+        }
     }
     // A test shows what a part does, also after its maker has given it up; whoever puts one into a device is told.
     // Any other part in the test has to be one that can be bought.

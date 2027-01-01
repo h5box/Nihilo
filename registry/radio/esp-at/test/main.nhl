@@ -176,3 +176,10 @@ scenario only-the-module for 9s {
     at 5500ms send term "sjo"
     expect term "connected" from 5500ms to 9s
 }
+
+// The supply fades: reset by its own guard it goes on taking a little.
+scenario faded for 0.2s {
+    at 0s set supply.volts 3.3V
+    at 0.1s set supply.volts 2.65V
+    expect current radio 0.9mA..1.1mA from 0.15s to 0.2s
+}

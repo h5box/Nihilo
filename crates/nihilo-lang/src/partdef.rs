@@ -141,6 +141,7 @@ const PART_ONCE: &[&str] = &[
     "through",
     "mount",
     "lens",
+    "screen",
 ];
 
 const PART_WORDS: &[&str] = &[
@@ -171,6 +172,7 @@ const PART_WORDS: &[&str] = &[
     "body",
     "opening",
     "lens",
+    "screen",
     "through",
     "driver",
     "fails",
@@ -324,6 +326,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
             fails: Vec::new(),
             tells_temperature: false,
             lens: None,
+            screen: None,
             span: Some(name.span.clone()),
         },
         params: Vec::new(),
@@ -615,6 +618,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                 def.body.openings.push(Opening { kind, at_mm, size_mm, plugged_mm });
             }
             "lens" => def.lens = crate::lens::lens(n, diags),
+            "screen" => def.screen = Some(crate::lens::pixels(&mut a)?),
             "through" => {
                 let left = pin_arg(a.next("the left pin")?, &def.pins)?;
                 let right = pin_arg(a.next("the right pin")?, &def.pins)?;
@@ -763,6 +767,10 @@ fn finish(t: &mut PartTemplate, name: &Word, pins_at: &[Span], diags: &mut Diags
     if let Some(p) = def.pins.iter().find(|p| p.inside && def.class != PartClass::Connector) {
         let text = format!("pin {} is said to end inside a connector, and {} is none", p.name, def.name);
         diags.push(Diag::error("E022", text).at(&name.span).help("leave out `inside`, or say `class connector`"));
+    }
+    if def.screen.is_some() && def.class != PartClass::Display {
+        let text = format!("{} has a `screen` and is no display", def.name);
+        diags.push(Diag::error("E022", text).at(&name.span).help("say `class display`; what a camera takes stands in its `lens`"));
     }
     // A network in the air is there without a wire, and a bracket stands in its holes.
     let stands =
@@ -2801,6 +2809,31 @@ mod tests {
         assert_eq!(template(&bare, &[]).1.0.iter().map(|d| &d.message).collect::<Vec<_>>(), Vec::<&String>::new());
         let soldered = bare.replace("off-board", "");
         assert!(template(&soldered, &[]).1.0.iter().any(|d| d.message == "part Eye has no pins"));
+    }
+
+    #[test]
+    fn a_display_says_how_many_pixels_it_has() {
+        let glass = r#"part Glass {
+            class display
+            screen 122 x 250
+            pin 1 GND ground
+            source { cpl 0deg }
+            footprint "E" { pad 1 rect 1mm x 1mm at 0mm 0mm }
+        }"#;
+        let (t, d) = template(glass, &[]);
+        assert!(d.0.is_empty(), "{:#?}", d.0);
+        assert_eq!(t.def.screen, Some((122, 250)));
+        assert_eq!(template(&glass.replace("screen 122 x 250", ""), &[]).0.def.screen, None);
+        for (old, new, code) in [
+            ("122 x 250", "122", "E020"),
+            ("122 x 250", "0 x 250", "E021"),
+            ("122 x 250", "122 x 250 x 2", "E020"),
+            ("122 x 250", "122 x 250\nscreen 1 x 1", "E041"),
+            ("class display", "class sensor", "E022"),
+        ] {
+            let found = template(&glass.replace(old, new), &[]).1;
+            assert!(found.0.iter().any(|d| d.code == code), "{new}: {:#?}", found.0);
+        }
     }
 
     #[test]

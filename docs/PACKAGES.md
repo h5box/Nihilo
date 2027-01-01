@@ -514,5 +514,8 @@ lens {
 
 `check` holds the window of the part and the solids of the link that carries it against it (C083, M021). Nothing simulates the picture yet.
 
+**`screen 128 x 64`** in a part of `class display`: its pixels, across and then up, as one reads it, by its datasheet and as the `frame` of its
+model gives them. It may be left out; whoever holds a picture against the display is then told only when it runs that the sizes differ.
+
 **`mount { hole collar 22mm depth 2mm; hole screws 3.2mm through grid 2 x 2 by 16mm x 19mm }`** is what a solid must look like where the part sits:
 holes and forms as in docs/LANGUAGE.md, "Parts that carry load", without `in`, seen from outside, the middle of the part at 0 0, z out of the material.
