@@ -927,6 +927,9 @@ camera can be expected to see it, and does not see through it. `film.html` shows
 - `turns drive1/enc.SHAFT` names a shaft that goes along with the joint and does not move it, such as that of a sensor behind the gear: it sees the joint
   itself, with what the gear bends and its play. `ratio -1` if it turns against the joint, `lead 8mm` on a slide, `zero 20deg` where it stands when the joint is at 0. What it takes to turn it is
   left out. Here it has the angle of the joint, whatever its own device does on the bench.
+- `over shoulder` behind a `drive` whose motor is not on the link that carries the joint: its belt runs over the shoulder, on a pulley that turns freely there,
+  and whatever the shoulder does turns the shaft as well, as much as the driven joint would. `by 0.5` if the pulleys make it half as much. It may stand twice. The axes are parallel, the
+  motor sits on a link before these joints (J047), and a belt gives: say its `stiffness`.
 - A slide has `force 200N` for `torque`, `lead 8mm` a turn for `ratio`, friction in N, damping in Ns/m, stiffness in N/m.
 - `safe` says what a joint with a `drive` does without orders or supply or after a fault: `safe coast` turns freely, `safe damp` is slowed
   by the shorted motor, `safe hold` keeps its place and needs supply, `safe brake` has a brake.
@@ -934,6 +937,20 @@ camera can be expected to see it, and does not see through it. `film.html` shows
 `check` holds `torque` or `force` against the weight in the hardest pose. `nihilo motion` tells it and writes MJCF and URDF to
 `build/motion`: there each drive has a motor that gives up to the `torque` of its joint, with the dry friction and damping that the package of
 the motor says.
+
+**Rods** close a chain of links, as at an ankle that two motors in the shank move:
+
+```
+joint crank from shank to crank { hinge y; at 0mm 30mm 200mm; range -60deg..60deg; drive left/motor.SHAFT ratio 10 backlash 0deg; safe damp }
+joint pitch from shank to foot  { hinge y; range -50deg..30deg }        // no `drive`: the rod moves it
+rod left from crank at 40mm 0mm 0mm to foot at 40mm 30mm 0mm { round 5mm; material 7075; force 1.5kN }
+```
+
+A rod has a ball at each end, `at` in the frame of its link, and turns about itself as it likes. Its length is not written: it is the distance of its ends while all joints are at 0.
+`round` and `material`, one of those of a `solid`, say how much it gives and weighs; `stiffness 2MN/m` and `mass 12g` count instead, with the ball ends. Half of its weight goes with each
+end. `force` is what it bears, drawn or pushed. Links and joints still make a tree, and a rod that holds nothing that moves is a mistake (J046). Play in the balls, how far
+they tilt, and what the rod hits are left out. A `pose` in a scenario puts the joints that have one there, and the others follow: those without a `drive` first, those with one
+only if they must (J048). `check` says what a rod bears under the weight (J049), and the motors hold that weight through it. `examples/two-legs/ankles` has four of them.
 
 **Cables** join two connectors. Without any `wire` contacts of the same name are joined, except `no-connect`.
 

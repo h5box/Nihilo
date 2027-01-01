@@ -119,7 +119,7 @@ fn every_pin_does_what_it_is_told() {
     let d = &stand.whole.design;
     let sc: &MachineScenario = &m.scenarios[0];
     let mut s = mad.start(Fidelity::Fast).unwrap();
-    s.begin_moving(d, &stand.whole.scenario(sc).unwrap(), &RunOptions::default(), &stand.moves(sc)).unwrap();
+    s.begin_moving(d, &stand.whole.scenario(sc).unwrap(), &RunOptions::default(), &stand.moves(sc).unwrap()).unwrap();
     s.run_until(0.05).unwrap();
 
     // Every pin of a chip has another word, and which one it is changes from turn to turn.

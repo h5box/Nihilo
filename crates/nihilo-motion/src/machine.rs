@@ -103,6 +103,22 @@ impl Moving {
             open = next;
         }
         out.joints = m.joints.iter().map(|j| out.links[j.child]).collect();
+        for (j, &link) in m.joints.iter().zip(&out.joints) {
+            let over = j.drive.iter().flat_map(|d| &d.over).map(|o| (out.joints[o.joint], o.by)).collect();
+            if let Some(motor) = out.bodies.links[link].joint.axis_mut().and_then(|a| a.motor.as_mut()) {
+                motor.over = over;
+            }
+        }
+        out.bodies.rods = (m.rods.iter())
+            .map(|r| Rod {
+                name: r.name.clone(),
+                link: r.ends.map(|e| Some(out.links[e.link])),
+                at: r.ends.map(|e| scale(e.at_mm, 1e-3)),
+                length: r.length_mm * 1e-3,
+                stiffness: r.stiffness,
+                damping: 0.0,
+            })
+            .collect();
         out.stiffen();
         out.stand(m);
         for u in &m.units {
@@ -231,11 +247,17 @@ impl Moving {
         self.things.iter().enumerate().map(at).collect()
     }
 
-    /// Where the joints stand when a scenario begins, one number for each link of the bodies.
-    pub fn start(&self, s: &MachineScenario) -> Vec<f64> {
+    /// Where the joints stand when a scenario begins, one number for each link of the bodies. Those that rods move follow the ones that have a `pose`.
+    pub fn start(&self, s: &MachineScenario) -> Result<Vec<f64>, Diag> {
         let mut angles = self.bodies.at_start();
-        s.pose.iter().for_each(|(&j, &angle)| angles[self.joints[j]] = angle);
-        angles
+        let mut held = vec![false; angles.len()];
+        for (&j, &angle) in &s.pose {
+            (angles[self.joints[j]], held[self.joints[j]]) = (angle, true);
+        }
+        match self.bodies.close(&mut angles, &held) {
+            Ok(()) => Ok(angles),
+            Err(apart) => Err(self.bodies.stuck(&apart, &format!("no pose of the scenario `{}`", s.name)).at_opt(s.origin.as_ref())),
+        }
     }
 
     /// The machine as it moved. For each joint its angle and what its gear gave it, at moments `every` seconds apart; a joint
@@ -420,7 +442,11 @@ fn link(m: &Machine, id: LinkId, places: &[usize], rotor: &impl Fn(&Drive) -> Op
             efficiency: d.efficiency,
             // What is lost is taken for dry friction between the teeth: that takes as much on the way back.
             efficiency_back: 2.0 - 1.0 / d.efficiency,
-            gear: (gives && turns != Some(0.0)).then(|| Gear { stiffness: d.stiffness.unwrap_or(0.0), damping: 0.0, backlash: d.backlash }),
+            gear: (gives && (turns != Some(0.0) || !d.over.is_empty())).then(|| Gear {
+                stiffness: d.stiffness.unwrap_or(0.0),
+                damping: 0.0,
+                backlash: d.backlash,
+            }),
             ..Motor::default()
         }
     });
