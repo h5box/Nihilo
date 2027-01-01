@@ -9,10 +9,10 @@ all,body_across,6.05mm,-,6.15mm,4
 all,body_along,4.25mm,-,4.35mm,4
 all,height,1.00mm,-,1.20mm,4
 all,leads_down,-,-,-,-
-all,below_across,?,-,?,4
-all,below_along,?,-,?,4
+all,below_across,-,-,-,4
+all,below_along,3.40mm,-,3.70mm,4
 all,tab_width,?,-,?,4
-all,tab_length,?,-,?,4
+all,tab_length,4.40mm,-,4.80mm,4
 all,land_pitch,-,-,-,-
 all,land_centres,-,-,-,-
 all,land_outer,-,-,-,-
