@@ -121,6 +121,17 @@ class Tables(unittest.TestCase):
         for amps, volts in ((1, 0.55), (3, 0.85)):
             self.assertAlmostEqual(n * 0.02585 * math.log(amps / start) + amps * rs, volts, delta=0.01)
 
+    def test_a_diode_leaks_no_more_than_its_table_allows(self):
+        """One buys it for that: a start current from the forward curve alone may be a thousand times as large."""
+        line = "all,capacitance,-,-,2pF,vr=0V,2\n"
+        for usual, most in (("3pA", "5nA"), ("-", "10pA")):
+            with Changed("diode/TWO70", "values.csv", line, line + "all,reverse,-,%s,%s,vr=70V tj=25C,2\n" % (usual, most)) as home:
+                text = written(home)["package.nhl"]
+            start, n, rs = (number(re.search(r"diode d1 .*?\b%s (\S+)" % key, text).group(1)) for key in ("is", "n", "rs"))
+            self.assertLessEqual(start, number(most))
+            for amps, volts in ((1e-3, 0.715), (0.15, 1.25)):
+                self.assertAlmostEqual(n * 0.02585 * math.log(amps / start) + amps * rs, volts, delta=0.01)
+
     def test_versions_are_a_catalog(self):
         files = written(os.path.join(EXAMPLES, "linear-regulator/REG89"))
         self.assertEqual([line.split(",")[0] for line in files["reg89.csv"].splitlines()], ["mpn", "REG89-33", "REG89-50"])

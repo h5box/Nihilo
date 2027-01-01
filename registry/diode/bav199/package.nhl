@@ -10,12 +10,13 @@ part Bav199 {
     pin 1 A1 passive
     pin 2 K2 passive
     pin 3 K1A2 passive
+    assumes "Backwards it leaks 3pA, as the table has it at 25 C, whatever its voltage; `n` and `rs` follow from that and from two points forwards."
     assumes "Left out: that it conducts backwards for up to 800 ns after it has carried current."
     assumes "Heat is judged of both together, current and voltage of the first alone."
     assumes "It breaks down at 1.2 times the rated voltage, an estimate."
     model {
-        diode d1 A1 K1A2 is 4.39e-08A n 2.651 rs 154mohm cj 2pF bv 102V rbv 1ohm
-        diode d2 K1A2 K2 is 4.39e-08A n 2.651 rs 154mohm cj 2pF bv 102V rbv 1ohm
+        diode d1 A1 K1A2 is 3e-12A n 1.383 rs 1.11ohm cj 2pF bv 102V rbv 1ohm
+        diode d2 K1A2 K2 is 3e-12A n 1.383 rs 1.11ohm cj 2pF bv 102V rbv 1ohm
     }
     rating { watts 250mW; volts 85V; amps 160mA; peak-amps 1A; surge 1ms; theta-ja 500C/W; theta-jb 360C/W; junction ..150C; ambient ..150C }
     source {
