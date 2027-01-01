@@ -140,6 +140,13 @@ def build(sheet, row):
             text = "absolute -%s.." % si(top / 2, "V", 4)
             part.limits.append(("absolute", to, "", "", "-"))
         if to == "VCC":
+            high = p.limit("absolute", name)[1]
+            if lower and high and number(high) < top <= 2 * number(high):
+                # Both supplies bear so much beside a ground between them: with VEE at ground VCC bears the sum.
+                both = si(2 * number(high), "V", 4)
+                text = text.replace("..%s" % high, "..%s" % both)
+                part.limits = [(*line[:3], both, line[4]) if line[:2] == ("absolute", "VCC") else line for line in part.limits]
+                part.notes.append("The document has %s for each supply beside a ground between them: with VEE at ground VCC bears %s." % (words(high), words(both)))
             begins = least / 2 if lower else least
             text = "operating %s..%s %s" % (si(begins, "V"), si(top, "V"), text)
             part.limits.append(("operating", "VCC", si(begins, "V"), si(top, "V"), p.limit("operating", name)[2]))
