@@ -1,0 +1,17 @@
+part,item,least,typical,most,condition,page
+all,contacts,-,4x,-,-,4
+all,rows,-,1x,-,-,4
+all,mount,-,through,-,-,4
+all,facing,-,up,-,-,4
+all,first,-,-,-,-,2
+all,mates,-,04R-JWPF-VSLE-S,-,-,3
+all,crimp,-,SWPR-001T-P025,-,-,2
+all,wire,22AWG,-,26AWG,-,1
+all,ratings,-,-,-,-,-
+all,contact_ohms,-,-,10mohm,-,1
+all,withstand,-,1000V,-,-,1
+all,cycles,-,-,-,-,-
+all,torque,-,-,-,-,-
+all,strip,-,-,-,-,-
+all,edge,-,-,-,-,-
+all,mated_height,-,-,-,-,-

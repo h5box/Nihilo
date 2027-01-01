@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,JST,-,-,-,-,1
+all,title,JWPF CONNECTOR,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://www.jst.com/wp-content/uploads/2025/06/eJWPF-WB.pdf,-,-,-,-,-
+all,sha256,3eff94f221d175b97dee325fc94699a9ff62c6038138397ed5b90b367d24b965,-,-,-,-,-
+all,pages,5,-,-,-,-,-
+all,number,B04B-JWPF-SK-R,B04B-JWPF,-55C..85C,box 525,-,4

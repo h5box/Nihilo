@@ -1,0 +1,4 @@
+# Hongfa, 2026
+part,what,pin,low,high,page
+Hf32fa,amps,,,5A,1
+Hf32fa,ambient,,-40C,85C,1

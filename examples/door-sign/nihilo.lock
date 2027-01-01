@@ -39,7 +39,7 @@ from = "nihilo 0.1.0"
 
 [packages."door/epaper42"]
 version = "1.0.0"
-sha256 = "359d62f73274a16130d1d3027a309256e97385ae96b82e0ed2a5f8af848b72dd"
+sha256 = "13eb6ad01436f5da2ee78b1cc38cb3fa8d4cf0c079c3919b5d654df3e25f8ce2"
 from = "project"
 
 [packages."door/server"]

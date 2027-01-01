@@ -1,0 +1,4 @@
+[device]
+name = "19-237-rgb-test"
+version = "0.1.0"
+hardware = "main.nhl"

@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Nanotec,-,-,-,-,1
+all,title,BRUSHLESS DC MOTOR,-,-,-,-,1
+all,document,DB57L01,-,-,-,-,1
+all,revision,3,-,-,-,-,1
+all,date,25.07.14,-,-,-,-,1
+all,address,https://www.nanotec.com/fileadmin/files/Datenblaetter/Archiv_Datenbl%C3%A4tter/bldc/DB57/DB57L01.pdf?1656012533,-,-,-,-,-
+all,sha256,98e423b40b6bdb3cfd2a293585746838fee1ccf73b20f7983b23cbd835d7998d,-,-,-,-,-
+all,pages,1,-,-,-,-,-
+all,number,DB57L01,DB57L01,-10C..50C,-,-,1

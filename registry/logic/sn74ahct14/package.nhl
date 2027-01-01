@@ -1,0 +1,52 @@
+package "1.0.0"
+brief "6 inverters, Schmitt inputs, 4.5 V to 5.5 V, SOIC-14"
+
+use logic/gate
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SCLS246T, revision T, OCTOBER
+// 1995 – REVISED OCTOBER 2023.
+part Sn74ahct14 {
+    class logic
+    brief "SN74AHCT14DR, 6 inverters, Schmitt inputs, 4.5 V to 5.5 V, SOIC-14"
+    pin 1 1A input supply VCC vih 0.2 1V vil 0.1 49mV capacitance 2pF leakage 1uA absolute -0.5V..7V required
+    pin 2 1Y output supply VCC drive 55ohm absolute -0.5V.. over-supply 0.5V max 8mA
+    pin 3 2A input supply VCC vih 0.2 1V vil 0.1 49mV capacitance 2pF leakage 1uA absolute -0.5V..7V required
+    pin 4 2Y output supply VCC drive 55ohm absolute -0.5V.. over-supply 0.5V max 8mA
+    pin 5 3A input supply VCC vih 0.2 1V vil 0.1 49mV capacitance 2pF leakage 1uA absolute -0.5V..7V required
+    pin 6 3Y output supply VCC drive 55ohm absolute -0.5V.. over-supply 0.5V max 8mA
+    pin 7 GND ground
+    pin 8 4Y output supply VCC drive 55ohm absolute -0.5V.. over-supply 0.5V max 8mA
+    pin 9 4A input supply VCC vih 0.2 1V vil 0.1 49mV capacitance 2pF leakage 1uA absolute -0.5V..7V required
+    pin 10 5Y output supply VCC drive 55ohm absolute -0.5V.. over-supply 0.5V max 8mA
+    pin 11 5A input supply VCC vih 0.2 1V vil 0.1 49mV capacitance 2pF leakage 1uA absolute -0.5V..7V required
+    pin 12 6Y output supply VCC drive 55ohm absolute -0.5V.. over-supply 0.5V max 8mA
+    pin 13 6A input supply VCC vih 0.2 1V vil 0.1 49mV capacitance 2pF leakage 1uA absolute -0.5V..7V required
+    pin 14 VCC power-in draws 9.02mA operating 4.5V..5.5V absolute -0.5V..7V
+    param inverts text "1Y: 1A; 2Y: 2A; 3Y: 3A; 4Y: 4A; 5Y: 5A; 6Y: 6A"
+    param truth number 1
+    param delay time 5.5ns
+    param delay_at voltage 5V
+    param quiet current 20uA
+    param uneasy current 1.5mA
+    param uneasy_drop voltage 600mV
+    need decoupling VCC 100nF within 5mm
+    assumes "The levels of its inputs are straight lines over the supply that lie inside what the document guarantees. A Schmitt input switches here where the last piece would."
+    assumes "The resistance of its outputs is the highest guaranteed voltage divided by its current, 440 mV at 8 mA."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That an input takes the additional current when it is 600 mV below the supply is an estimate."
+    assumes "The supply at which it begins to work is an estimate, 0.85 times the lowest."
+    assumes "Read by one person only so far, where all else was read by two: delay (page 6)."
+    behavior "logic/gate/gate.c" { symbol gate; supply VCC on 3.82V off 3.38V }
+    rating { watts 1W; theta-ja 124.5C/W; theta-jb 81C/W; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "SN74AHCT14DR"; lcsc "C141316"
+        cpl 270deg guessed
+        datasheet "https://www.ti.com/lit/ds/symlink/sn74ahct14.pdf"
+    }
+    footprint "SOIC-14" {
+        dual 14 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 3.81mm
+    }
+    body 3.9mm x 8.65mm x 1.75mm color "#202020"
+}

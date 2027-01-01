@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Nanotec,-,-,-,-,1
+all,title,DF32 Brushless DC Motor,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://www.nanotec.com/fileadmin/files/Baureihenuebersichten/BLDC_Motoren/Product_Overview_DF32.pdf,-,-,-,-,-
+all,sha256,dfe81ce6f3ae7e50e009b17f3c8b82574b9f70eb28c506d8eaf8be84cbaca145,-,-,-,-,-
+all,pages,1,-,-,-,-,-
+all,number,DF32M024027-A,DF32-A,-,-,-,1

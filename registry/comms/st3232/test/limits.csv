@@ -1,0 +1,19 @@
+# STMicroelectronics, DocID7454, revision 12, January 2016
+part,what,pin,low,high,page
+St3232,absolute,VP,,7V,4
+St3232,absolute,VN,-7V,0.3V,4
+St3232,absolute,T2OUT,-13.2V,13.2V,4
+St3232,absolute,R2IN,-25V,25V,4
+St3232,absolute,R2OUT,-0.3V,,4
+St3232,over-supply,R2OUT,,0.3V,4
+St3232,max,R2OUT,,1.6mA,5
+St3232,absolute,T2IN,-0.3V,6V,4
+St3232,absolute,T1IN,-0.3V,6V,4
+St3232,absolute,R1OUT,-0.3V,,4
+St3232,over-supply,R1OUT,,0.3V,4
+St3232,max,R1OUT,,1.6mA,5
+St3232,absolute,R1IN,-25V,25V,4
+St3232,absolute,T1OUT,-13.2V,13.2V,4
+St3232,operating,VCC,3V,5.5V,5
+St3232,absolute,VCC,-0.3V,6V,4
+St3232,ambient,,0C,70C,1

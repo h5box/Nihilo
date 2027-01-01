@@ -23,7 +23,8 @@ part Csd18510q5b {
     behavior "model/gate/gate.c" { symbol gate_model }
     rating { watts 3.1W; volts 40V; amps 42A; peak-amps 400A; gate 20V; hot 1.7; theta-ja 50C/W; theta-jb 0.8C/W; junction -55C..150C; ambient -55C..150C }
     source {
-        maker "Texas Instruments"; mpn "CSD18510Q5B"
+        maker "Texas Instruments"; mpn "CSD18510Q5B"; lcsc "C2876544"
+        cpl 270deg guessed
         datasheet "https://www.ti.com/lit/ds/symlink/csd18510q5b.pdf"
     }
     footprint "VSON-CLIP-8" {

@@ -53,7 +53,8 @@ part Drv8231 {
     behavior "model/h-bridge/bridge.c" { symbol h_bridge_model; supply VM on 4.3V off 4.2V }
     rating { watts 2.9W; peak-amps 3.7A; theta-ja 42.8C/W; theta-jb 6.2C/W; junction -40C..150C; ambient -40C..150C; esd-hbm 2000V }
     source {
-        maker "Texas Instruments"; mpn "DRV8231DDAR"
+        maker "Texas Instruments"; mpn "DRV8231DDAR"; lcsc "C5218850"
+        cpl 270deg guessed
         datasheet "https://www.ti.com/lit/ds/symlink/drv8231.pdf"
     }
     footprint "SO-PowerPAD-8" {

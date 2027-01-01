@@ -9,7 +9,7 @@ use crate::solids::{self, Made};
 use crate::steps::{self, Drawn};
 use crate::words::Words;
 use nihilo_ir::assembly::AssemblySpec;
-use nihilo_ir::machine::{Link, Machine, Unit};
+use nihilo_ir::machine::{Link, Machine, Rod, Unit};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::solid::{Form, Loop, Outline, Pose, SolidSpec};
 use nihilo_ir::{Design, Diag, Diags, PartClass};
@@ -54,6 +54,18 @@ pub fn made(b: &Bodies, m: Option<&Machine>) -> (Frame, Diags) {
     let own = |a: &&AssemblySpec| a.span.as_ref().is_some_and(|s| !s.file.ends_with("package.nhl"));
     let own = b.assemblies.iter().filter(own).map(|a| a.name.clone()).collect();
     (Frame { solids: all, together, gears: (text, numbers), own }, diags)
+}
+
+/// Every rod of which the source says how thick it is, from ball to ball and without them: its name, and where it is while all joints are at 0.
+pub fn rods(m: &Machine) -> Result<Vec<(String, Solid, Pose)>, Diag> {
+    let zero = m.at_zero();
+    let one = |r: &Rod| {
+        let form = Form::Cylinder { radius: r.round_mm? / 2.0, height: r.length_mm };
+        let name = format!("rod {}", r.name);
+        let solid = nihilo_solid::build(&SolidSpec::new(&name, r.material.as_deref().unwrap_or("")).add("form", form, &[Pose::default()]));
+        Some(solid.map(|solid| (name, solid, r.stands(&zero))))
+    };
+    m.rods.iter().filter_map(one).collect()
 }
 
 /// What there is of what: first the made, then the bought.
@@ -142,6 +154,7 @@ impl Frame {
     /// The machine as one STEP file, a group for each link. None if no link says what it is made of. What is only triangles is
     /// not in it.
     pub fn step(&self, m: &Machine) -> Result<Option<String>, Diag> {
+        let rods = rods(m)?;
         let mut bodies: Vec<&Solid> = Vec::new();
         let new: Vec<Option<usize>> = (self.solids.iter())
             .map(|m| {
@@ -151,9 +164,13 @@ impl Frame {
             .collect();
         let exact = |all: Vec<(usize, Pose)>| all.into_iter().filter_map(|(i, at)| Some((new[i]?, at))).collect::<Vec<_>>();
         let group = |(l, at): (&Link, Pose)| Some((l.name.clone(), at, exact(self.places(l.body.as_ref()?))));
-        let groups: Vec<_> = m.links.iter().zip(m.at_zero()).filter_map(group).filter(|g| !g.2.is_empty()).collect();
+        let mut groups: Vec<_> = m.links.iter().zip(m.at_zero()).filter_map(group).filter(|g| !g.2.is_empty()).collect();
         if groups.is_empty() {
             return Ok(None);
+        }
+        for (name, solid, at) in &rods {
+            bodies.push(solid);
+            groups.push((name.clone(), *at, vec![(bodies.len() - 1, Pose::default())]));
         }
         Solid::scene(&m.name, &bodies, &groups).map(Some)
     }

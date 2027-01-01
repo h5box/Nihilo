@@ -1,0 +1,17 @@
+part,pad,name,kind
+N74hc4053,1,2Y1,analog
+N74hc4053,2,2Y0,analog
+N74hc4053,3,3Y1,analog
+N74hc4053,4,3Z,analog
+N74hc4053,5,3Y0,analog
+N74hc4053,6,E,input
+N74hc4053,7,VEE,ground
+N74hc4053,8,GND,ground
+N74hc4053,9,C,input
+N74hc4053,10,B,input
+N74hc4053,11,A,input
+N74hc4053,12,1Y0,analog
+N74hc4053,13,1Y1,analog
+N74hc4053,14,1Z,analog
+N74hc4053,15,2Z,analog
+N74hc4053,16,VCC,power-in

@@ -92,6 +92,8 @@ sides. So for these two the program shows the network everything with left and r
 | 36 cases for each look: weight times 0.9 to 1.15, floor 0.4 to 1.2, 0 to 0.15 m/s | nobody falls in 108 runs, leans 16° at most |
 | pushed while it walks, by 0.7 Ns to any side, nine moments of a step | never falls; by 0.9 Ns to the left or right never, ahead once of nine, back three times |
 | 9.6 V, 10.5 V, 12.6 V, while the program reckons with 11.1 V | 0.49 to 0.71 m |
+| look a, 0.14 to 0.17 m/s asked for, 13 walks of 7 s each, at 11.1 V; at 12.3 V while the program reckons with 11.1 V; at 12.3 V when it knows | leans at most, in the mean, 11.8°; 15.1°, and one of them 21°; 11.9° |
+| the same at 12.3 V on a harder floor, which gives way for 4 ms and not for 20 | reckons with 11.1 V: 3 of 13 fall; when it knows: none, 13.3° |
 | friction times 0.6, times 1.4 | 0.64 to 0.69 m, 0.59 to 0.62 m |
 | what is measured comes 20 ms later still | 0.51 to 0.54 m |
 | 40 ms later still | one of three looks falls: the bus has to be quick |
