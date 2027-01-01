@@ -1,6 +1,6 @@
 make-pen-faults-5: judge 825f0b3cb27d73c37f4b4b50bb7a613013939697 examples/solder-pen faults allow heat n_heat amp judge gates tip clips
-the sound device: 9 of 10 runs after 34 min, waiting for `lies` (6 min so far)
-the sound device: 9 of 10 runs after 35 min, waiting for `lies` (7 min so far)
-the sound device: 9 of 10 runs after 35 min, waiting for `lies` (7 min so far)
-the sound device: 9 of 10 runs after 36 min, waiting for `lies` (8 min so far)
 116 circuits in 7 images
+round 1: 0 of 116 runs after 30 s, waiting for `allow.EN_UVLO open` (30 s so far), `allow.EN_UVLO to GND` (30 s so far), `allow.EN_UVLO to VBUS` (30 s so far) and 1 more
+round 1: 1/116
+round 1: 1 of 116 runs after 73 s, waiting for `allow.EN_UVLO open` (73 s so far), `allow.EN_UVLO to GND` (73 s so far), `allow.EN_UVLO to allow.OVLO` (73 s so far) and 1 more
+round 1: 1 of 116 runs after 2 min, waiting for `allow.EN_UVLO open` (2 min so far), `allow.EN_UVLO to GND` (2 min so far), `allow.EN_UVLO to allow.OVLO` (2 min so far) and 1 more
