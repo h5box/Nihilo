@@ -1,0 +1,54 @@
+test ea0de47a0aaf210745977a2bb059e65e7caf2e65 -p nihilo-lang --test machine --test guide
+passed, code 0, 60 s
+
+   Compiling simd-adler32 v0.3.10
+   Compiling crc32fast v1.5.6
+   Compiling bitflags v2.13.2
+   Compiling nihilo-lang v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lang)
+   Compiling nihilo-ir v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-ir)
+   Compiling miniz_oxide v0.9.1
+   Compiling miniz_oxide v0.8.9
+   Compiling fdeflate v0.3.7
+   Compiling flate2 v1.1.11
+   Compiling png v0.18.1
+    Finished `test` profile [optimized + debuginfo] target(s) in 46.65s
+     Running tests/guide.rs (/opt/nihilo-worker/target/debug/build/nihilo-lang/3e11c0c7c2b6ff6f/out/guide-3e11c0c7c2b6ff6f)
+running 8 tests
+test every_attribute_of_a_pin_in_the_guide_is_offered ... ok
+test the_device_compiles ... ok
+test a_package_of_the_project_lies_where_the_guide_says ... ok
+test a_part_in_a_line_of_the_guide_can_be_bought ... ok
+test the_solid_compiles ... ok
+test the_packages_compile ... ok
+test the_guide_has_every_word_that_the_compiler_offers ... ok
+test examples_do_not_take_names_of_the_registry ... ok
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.24s
+     Running tests/machine.rs (/opt/nihilo-worker/target/debug/build/nihilo-lang/0800e480517b0ee2/out/machine-0800e480517b0ee2)
+running 26 tests
+test a_device_from_elsewhere ... ok
+test a_machine_is_no_device ... ok
+test a_machine_in_a_machine_is_the_same_as_written_out ... ok
+test a_memory_in_a_unit ... ok
+test a_mass_beside_the_shape ... ok
+test a_gear_that_nobody_says_the_play_of ... ok
+test a_belt_runs_over_a_joint ... ok
+test a_whole_machine ... ok
+test a_scenario_expects_something_of_a_rod ... ok
+test chains_in_a_machine_in_a_machine ... ok
+test devices_keep_their_own_mistakes ... ok
+test joints_that_are_told_where_to_go ... ok
+test a_part_of_the_harness_has_other_parameters ... ok
+test machines_stand_in_machines_that_stand_in_machines ... ok
+test promises_after_something ... ok
+test a_rod_closes_a_chain ... ok
+test the_guide_has_every_word_of_machines ... ok
+test the_machine_of_the_guide_compiles ... ok
+test scenarios_that_make_no_sense ... ok
+test what_can_be_moved_in_a_scene ... ok
+test orders_that_nobody_can_follow ... ok
+test scenes_that_make_no_sense ... ok
+test what_a_camera_has_to_know ... ok
+test what_things_look_like ... ok
+test what_is_wrong_with_a_machine_in_a_machine ... ok
+test what_people_get_wrong ... ok
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.15s
