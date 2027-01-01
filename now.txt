@@ -1,6 +1,6 @@
 make-cell-light-3: judge 6aeb3bfd887d2cc221f0dea0af62bc821d6cef86 examples/blocks/cell-light fab
-test plan: where PLUGGED to GND ends, which climbs for seconds, on 256 good boards
-test plan: where cell.met to GND ends, which climbs for seconds, on 256 good boards
-test plan: where cell.asks to GND ends, which climbs for seconds, on 256 good boards
-test plan: where cell.low to GND ends, which climbs for seconds, on 256 good boards
-test plan: where cell.judge.CATHODE to GND ends, which climbs for seconds, on 256 good boards
+test plan: 69 of 286 faulty boards, about 8 min left
+test plan: 70 of 286 faulty boards, about 8 min left
+test plan: 80 of 286 faulty boards, about 8 min left
+test plan: 90 of 286 faulty boards, about 7 min left
+test plan: 100 of 286 faulty boards, about 7 min left
