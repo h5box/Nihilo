@@ -1,4 +1,4 @@
-# HS91L02W2C01, Hansheng, table p7 and drawing p6.
+# HS91L02W2C01, Hansheng, version 1.1. Table p7 and drawing p6. Seen from the display side with the pin row at the left and the letters upright: 1 is the lowest, 4 the uppermost. The schematic p8 joins SDAIN and SDAOUT at one pin and pulls both lines up with 4.7 kohm.
 pad,name,kind
 1,GND,ground
 2,VCC,power-in

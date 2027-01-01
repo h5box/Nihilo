@@ -7,6 +7,11 @@ version = "1.0.0"
 sha256 = "e3de21a9d8f968afcba431b5ecf12556f273f73125fbea8fb33bb57ca670a696"
 from = "nihilo 0.1.0"
 
+[packages."battery/cell-pads"]
+version = "1.0.0"
+sha256 = "d3396f2d6e81196076f0fd9c74fc05ec2f89b338387171f686e06eb2aea540a8"
+from = "nihilo 0.1.0"
+
 [packages."battery/cells"]
 version = "1.0.0"
 sha256 = "f1a1c379ac3e08be64a0fbe24a7922245e26d5e66ce234591605b58a69434ffd"
@@ -35,11 +40,6 @@ from = "nihilo 0.1.0"
 [packages."door/epaper42"]
 version = "1.0.0"
 sha256 = "359d62f73274a16130d1d3027a309256e97385ae96b82e0ed2a5f8af848b72dd"
-from = "project"
-
-[packages."door/inner-lead"]
-version = "1.0.0"
-sha256 = "73ebabd72b3712524291581e5c93142796218d86702747bb3aba53aa24351d40"
 from = "project"
 
 [packages."door/server"]
@@ -95,6 +95,11 @@ from = "nihilo 0.1.0"
 [packages."transistor/ao3400a"]
 version = "1.0.0"
 sha256 = "544afc11867797379affc38bc35746932a246445950230f55899619e8637af6d"
+from = "nihilo 0.1.0"
+
+[packages."transistor/ao3401a"]
+version = "1.0.0"
+sha256 = "7589115de8727fabb0816375cc5629173c322b8fc22c969bd9ee73cfc671a0fa"
 from = "nihilo 0.1.0"
 
 [packages."transistor/mosfet"]

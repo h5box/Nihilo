@@ -1,8 +1,7 @@
 /* Display module HS96L03W2C03: 128 x 64 white pixels and an SSD1315, or, with the
  * knob `ssd1306`, the older controller. After the datasheets of the module, of the
  * SSD1306 (revisions 1.1 and 1.5) and of the SSD1315 (revision 1.1 with its
- * appendix of commands). A glass with fewer rows includes this file after saying what
- * is different there, as display/oled-091 does.
+ * appendix of commands).
  *
  * The controller shows its memory frame by frame. What moves by itself moves in
  * whole frames, and the current follows a new picture with the next frame. */
@@ -13,9 +12,14 @@
 
 enum { COLUMNS = 128, ROWS = 64, PAGES = 8 };
 
-/* Rows of the glass; the memory has ROWS of them. */
+/* A module with another glass says so before it includes this file, as display/oled-091 does. */
 #ifndef GLASS_ROWS
-#define GLASS_ROWS ROWS
+#define GLASS_ROWS 64
+/* What all pixels add to the current at this contrast. */
+#define WHITE_AMPS 25.6e-3
+#define WHITE_CONTRAST 207
+/* Volts that the datasheets give the charge pump at least. */
+#define PUMP_LEAST_1306 3.3
 #endif
 
 /* Resistor and capacitor of the module hold the controller in reset. */
@@ -24,13 +28,8 @@ enum { COLUMNS = 128, ROWS = 64, PAGES = 8 };
 #define SWITCH_ON_TIME (100 * NH_MS)
 
 #define OFF_AMPS 3e-6
-/* On and black; and what all pixels add at a contrast of 207. In between it goes
- * with the contrast, and by assumption with the number of lit pixels. */
+/* On and black. Lit it goes with the contrast, and by assumption with the number of lit pixels. */
 #define BLACK_AMPS 0.18e-3
-#ifndef WHITE_AMPS
-#define WHITE_AMPS 25.6e-3
-#define WHITE_CONTRAST 207
-#endif
 
 /* The datasheets show how a picture fades, but not in how many steps. */
 #define FADE_STEPS 16
@@ -127,23 +126,12 @@ static int segment(const controller *s, int column) {
     return s->mirrored ? COLUMNS - 1 - column : column;
 }
 
-/* The COM output at which row y of the glass hangs. Odd rows of a glass with 64 are
- * wired to one half of the COM pins and even ones to the other; one with 32 has the
- * first half alone. So a wrong `da` tears the picture apart. */
-static int com_of(const controller *s, int y) {
-    bool alternate = s->com_pins & 0x10;
-    int swapped = s->com_pins >> 5 & 1;
-    if (GLASS_ROWS <= ROWS / 2) {
-        int pin = GLASS_ROWS - 1 - y;
-        return alternate ? 2 * pin + swapped : pin + ROWS / 2 * swapped;
-    }
-    int side = (y & 1) ^ swapped;
-    return ROWS - 1 - (alternate ? (y & ~1) + side : y / 2 + ROWS / 2 * side);
-}
-
-/* The row of the memory that row y of the glass shows, -1 if nothing drives it. */
+/* The row of the memory that row y of the glass shows, -1 if nothing drives it.
+ * Odd rows of a glass with 64 are wired to one half of the COM pins and even ones to
+ * the other, and all of one with 32 to the same half, so a wrong `da` tears the picture apart. */
 static int row_shown(const controller *s, int y) {
-    int com = com_of(s, y);
+    int side = (GLASS_ROWS == ROWS ? y & 1 : 1) ^ (s->com_pins >> 5 & 1), place = GLASS_ROWS == ROWS ? y / 2 : y;
+    int com = ROWS - 1 - (s->com_pins & 0x10 ? 2 * place + side : place + ROWS / 2 * side);
     int row = ((s->from_below ? s->rows - 1 - com : com) + s->offset) & (ROWS - 1);
     if (row >= s->rows)
         return -1;
@@ -202,7 +190,7 @@ static void set_load(nh_part *p, const controller *s) {
 
 /* The datasheets give the charge pump this much at least. */
 static void check_supply(nh_part *p, controller *s) {
-    double least = s->pump == 0x95 ? 3.8 : s->pump == 0x94 ? 3.6 : s->is_1306 ? 3.3 : 3.0;
+    double least = s->pump == 0x95 ? 3.8 : s->pump == 0x94 ? 3.6 : s->is_1306 ? PUMP_LEAST_1306 : 3.0;
     double volts = nh_volts(p, PIN_VCC);
     if (s->pump_runs && volts < least && first(s, LOW_SUPPLY))
         nh_note(p, "the charge pump set to 0x%02x needs %.1f V, it has %.2f V", s->pump, least, volts);
@@ -711,11 +699,7 @@ static void power(nh_part *p, void *state, bool on) {
     controller *s = state;
     if (!on)
         return;
-#ifdef STIM_SSD1306
     s->is_1306 = nh_stimulus(p, STIM_SSD1306) >= 0.5;
-#else
-    s->is_1306 = true;
-#endif
     fill_memory(s);
     s->mode = BY_PAGE;
     s->place = LOW_COLUMN | HIGH_COLUMN; /* 0; of the page nothing is said */

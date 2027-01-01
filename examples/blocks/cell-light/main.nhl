@@ -1,9 +1,9 @@
 // A light on a cell of 500 mAh, charged from any USB-C charger, and on meanwhile. Two finished circuits of `registry/block`
 // and a controller.
+use battery/cell-pads
 use battery/cells
 use block/li-cell
 use block/usb-c-5v
-use connector/jst-ph
 use led/indicator
 use mcu/ch32v003
 use passive
@@ -36,12 +36,13 @@ device CellLight {
     cell.cell_minus -- MINUS
     // The cell has no thermistor.
     cell.ts -- TS -- warm: Res(10k) -- GND
-    lead: PhSide2
-    lead.P1 -- PLUS
-    lead.P2 -- MINUS
+    // Soldered in, without a socket: a pack of 9 V that is plugged in while the charger works gets through to it.
+    lead: CellPads
+    lead.PLUS -- PLUS
+    lead.MINUS -- MINUS
     pouch: Lp503035
-    pouch.PLUS -- lead.P1
-    pouch.MINUS -- lead.P2
+    pouch.PLUS -- lead.PLUS
+    pouch.MINUS -- lead.MINUS
 
     ldo: Tlv75533
     ldo.IN -- OUT
@@ -72,7 +73,8 @@ device CellLight {
     board {
         size 60mm x 40mm
         place power.j edge left
-        place lead edge right
+        text "+" near lead.PLUS
+        text "-" near lead.MINUS
     }
 }
 

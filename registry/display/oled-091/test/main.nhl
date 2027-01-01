@@ -28,16 +28,15 @@ device Test {
         host.cable -- usb.cable
     }
     board {
-        size 40mm x 50mm
+        size 50mm x 40mm
         place usb.j edge bottom
     }
     limits { quantity 100 }
 }
 
-scenario reads for 1100ms {
-    expect oled "385°C" by 400ms
-    expect oled "tip 42 W" by 400ms
-    expect oled never "below"
-    expect oled "off" from 750ms to 1s
-    expect oled never "tip" from 700ms to 1s
+scenario shows for 1400ms {
+    expect oled "320°" by 400ms
+    expect oled "ready 65 W" by 400ms
+    expect oled "150" by 900ms
+    expect oled never "hidden"
 }

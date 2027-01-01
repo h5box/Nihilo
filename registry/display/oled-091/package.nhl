@@ -1,34 +1,33 @@
 package "1.0.0"
-brief "Small graphic display, 128 x 32"
-use passive
+brief "Small graphic display, twice as wide as it is thick: 128 x 32 on 38 x 12 mm"
 use display/oled-096
+use passive
 
-// Shenzhen Hansheng, HS91L02W2C01, version 1.1, 10 April 2025: drawing page 6, pins 7, circuit 8, limits 9, currents 10, its start 13 and 15.
-// The driver is that of the larger sister, and oled_32_init() starts this one.
+// After the datasheet HS91L02W2C01 of Shenzhen Hansheng, version 1.1, its drawing #A1 of 2020-04-11.
 part Oled091 {
     class display
     brief "0.91 inch OLED module, 128 x 32, SSD1306, I2C"
     pin 1 GND ground
-    // Page 9: 3 V to 3.5 V, under the title of absolute maximum ratings. A regulator for 3.3 V sits behind this pin, and has nothing left to
-    // regulate at 3.3 V; what it loses then, and that it would bear more, is left out.
-    pin 2 VCC power-in draws 29.3mA operating 3V..3.5V absolute ..3.5V  // draws: p10, display wholly on, internal charge pump
-    // What the inputs bear is said of the SSD1306, revision 1.1, table 11-1, page 47.
+    // 3 to 3.5 V, page 9. 29 mA at most with all pixels lit, and 0.3 mA beside, page 10.
+    pin 2 VCC power-in draws 29.3mA operating 3V..3.5V absolute -0.3V..3.5V
+    // What the inputs bear is said of the SSD1306: revision 1.1, table 11-1, page 47.
     pin 3 SCL input supply VCC vih 0.8 vil 0.2 absolute -0.3V.. over-supply 0.3V
-    // The maker guarantees a low level at 100 uA only. 300 ohm is an assumption
-    // that still gives a valid low against the module's own pull-up.
+    // The maker guarantees a low level at 100 uA only. 300 ohm is an assumption that still gives a valid low against the module's own pull-up.
     pin 4 SDA open-drain supply VCC vih 0.8 vil 0.2 absolute -0.3V.. over-supply 0.3V drive 300ohm
     port i2c I2C { sda SDA; scl SCL; address 0x3c; max 400kHz; pull-up 4.7k }
-    // Page 9 says -40 C to 80 C, the drawing -30 C to 70 C: the narrower counts.
+    // The drawing has -30 to 70 C, the table -40 to 80 C.
     rating { ambient -30C..70C }
     model {
         resistor pull_scl SCL VCC ohms 4.7k
         resistor pull_sda SDA VCC ohms 4.7k
     }
-    behavior "ssd1306_32.c" { symbol ssd1306; supply VCC on 1.6V off 1.5V }
-    driver "oled_32.c" "oled_32.h" "display/oled-096/oled.c" "display/oled-096/oled.h"
+    // Left out: the little regulator between its VCC pin and the controller, which has nothing to regulate at 3.3 V.
+    stimulus ssd1306 1 0..1 "0: fitted with the newer SSD1315; it counts from the next power-up"
+    behavior "hs91.c" { symbol ssd1306; supply VCC on 1.6V off 1.5V }
+    driver "display/oled-096/oled.c" "display/oled-096/oled.h" "oled32.c" "oled32.h"
     source {
         maker "HS"; mpn "HS91L02W2C01"; lcsc "C5248081"
-        // Its polariser would not survive the oven.
+        // Its polariser bears 80 C.
         by-hand; fitting "The short ends of the pin header go through the module."
         datasheet "https://datasheet.lcsc.com/datasheet/pdf/8953314a04a56b0774ba6ab8fe698503.pdf"
     }
@@ -37,7 +36,7 @@ part Oled091 {
         by-hand
         datasheet "https://datasheet.lcsc.com/datasheet/pdf/3b85a1cdf6ed945f2e278f00c1e42442.pdf"
     }
-    // Seen so that one reads what it shows, as its maker starts it: the pins are at the left, GND at the bottom.
+    // Seen from the front with the letters upright: the pins at the left, the first one below.
     footprint "OLED-0.91-4P" {
         pad 1 tht rect 1.7mm x 1.7mm at -17.5mm -3.81mm drill 1.1mm
         pad 2 tht circle 1.7mm x 1.7mm at -17.5mm -1.27mm drill 1.1mm
@@ -47,8 +46,8 @@ part Oled091 {
         courtyard 3mm x 10.7mm at -17.5mm 0mm
         pin1 -17.5mm -5.4mm
     }
-    // It stands on the 1.5 mm of its parts below, an estimate after its sister; the board and the glass are 2.6 mm.
-    body 38mm x 12mm x 2.6mm at 0mm 0mm 1.5mm leads 4.1mm color "#0c1a2e"
-    // The drawing has no number for how far the picture is from the long edge: 0.84 mm off the middle, measured in it.
-    opening window 22.38mm x 5.58mm at -0.19mm 0.84mm 4.1mm
+    // It lies on the 2.5 mm of the header. What its parts on the back take of them, 1 mm, is an estimate: the drawing shows none.
+    body 38mm x 12mm x 3.6mm at 0mm 0mm 1.5mm leads 4.1mm color "#0c1a2e"
+    // Across, the drawing gives the lit area no number: 4.1 mm from the edge at the pin of GND, measured in it.
+    opening window 22.38mm x 5.58mm at -0.19mm 0.88mm 5.1mm
 }
