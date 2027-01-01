@@ -8,3 +8,5 @@
 6 t-help test 87558d174dd5ef774a96121f3a835e054fd5d5ad -p nihilo --lib --test words --test writing --test project
 7 t-joint test 87558d174dd5ef774a96121f3a835e054fd5d5ad -p nihilo-native --test joint --test machine_drive --test host --test same_everywhere --test page
 8 t-lang test 87558d174dd5ef774a96121f3a835e054fd5d5ad -p nihilo-lang -p nihilo-check
+6 no-help stop t-help
+6 t-help2 test e744cc560d308c46e4c96c97bfc0b6655751b5d8 --no-fail-fast -p nihilo --lib --test words --test writing --test project
