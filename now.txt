@@ -1,6 +1,6 @@
-cortex-open-rest: test 72e923ba86079058241cc8500d6b034a81d12186 -p nihilo-lang -p nihilo-ir -p nihilo-check -p nihilo-physics -p nihilo-lab -p nihilo-fab
-test odd::a_charger_of_another_piece_is_plugged_in_as_seldom ... ok
-test odd::a_charger_that_was_talked_into_twelve_volts ... ok
-test odd::a_clock_that_begins_anew_is_watched_for_the_whole_scenario ... ok
-test odd::a_device_that_counts ... ok
-test odd::a_device_that_leaves_its_charger ... ok
+t-world-program: test ea0de47a0aaf210745977a2bb059e65e7caf2e65 -p nihilo --test dev --test so101 --test fetch --test words --test writing
+   Compiling arris-check v0.15.0
+   Compiling arris-mesh v0.15.0
+   Compiling nihilo-lang v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lang)
+   Compiling nihilo-motion v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-motion)
+   Compiling arris-io v0.15.0
