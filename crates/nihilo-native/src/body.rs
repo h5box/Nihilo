@@ -24,6 +24,18 @@ pub fn files() -> impl Iterator<Item = (&'static str, &'static str)> {
 pub struct Driven {
     pub bodies: Bodies,
     pub shafts: Vec<(usize, PinRef)>,
+    pub turned: Vec<Turned>,
+}
+
+/// A shaft that goes with a joint and gives nothing back.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Turned {
+    pub link: usize,
+    pub pin: PinRef,
+    /// rad of the shaft for one rad or m of the joint.
+    pub ratio: f64,
+    /// rad, when the joint is at 0.
+    pub zero: f64,
 }
 
 impl Driven {
@@ -32,9 +44,13 @@ impl Driven {
         let numbers = Numbers::of(d);
         let rows: String = self.shafts.iter().map(|(link, pin)| format!("    {{{link}, {}}},\n", numbers.net(*pin))).collect();
         let count = self.shafts.len();
+        let turned: String =
+            (self.turned.iter()).map(|t| format!("    {{{}, {}, {:?}, {:?}}},\n", t.link, numbers.net(t.pin), t.ratio, t.zero)).collect();
+        let turns = self.turned.len();
         let bodies = self.bodies.table("nh_moving");
         format!(
-            "#include \"body.h\"\n{bodies}\nconst int nh_drive_count = {count};\nconst nh_drive_info nh_drives[] = {{\n{rows}    {{0}},\n}};\n"
+            "#include \"body.h\"\n{bodies}\nconst int nh_drive_count = {count};\nconst nh_drive_info nh_drives[] = {{\n{rows}    {{0}},\n}};\n\
+             const int nh_turned_count = {turns};\nconst nh_turned_info nh_turned[] = {{\n{turned}    {{0}},\n}};\n"
         )
     }
 }

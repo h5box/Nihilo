@@ -654,6 +654,18 @@ fn not_negative(a: &mut Args, unit: Measure) -> Result<f64, Diag> {
     }
 }
 
+fn not_zero(a: &mut Args, what: &str, unit: Measure) -> Result<f64, Diag> {
+    let arg = a.next(what)?;
+    match quantity(arg, unit)? {
+        0.0 => Err(wrong(arg, &format!("{what} that is not 0"))),
+        v => Ok(v),
+    }
+}
+
+/// Of a slide whose shaft has no lead.
+const FAR: &str = "how far does one turn move this slide?";
+const LEAD: &str = "`lead 8mm` after the shaft";
+
 /// More than nothing and at most all.
 fn share(a: &mut Args) -> Result<f64, Diag> {
     let arg = a.next(Measure::Percent.noun())?;
@@ -1022,6 +1034,7 @@ impl Builder<'_> {
                     friction: 0.0,
                     damping: 0.0,
                     drive: None,
+                    turns: None,
                     safe: Safe::Coast,
                     origin: Some(at.clone()),
                 }),
@@ -1045,6 +1058,7 @@ impl Builder<'_> {
             own(&mut j.name);
             (j.parent, j.child) = (j.parent + links, j.child + links);
             j.drive.iter_mut().for_each(|d| d.unit += units);
+            j.turns.iter_mut().for_each(|t| t.unit += units);
             self.m.joints.push(j);
         }
         for mut c in m.cables {
@@ -1410,8 +1424,10 @@ impl Builder<'_> {
 
     /// joint elbow from upper to forearm { hinge y; at 0mm 0mm 200mm; range 0deg..150deg }
     fn joint(&mut self, n: &Syntax) -> Result<(), Diag> {
-        const KNOWN: &[&str] =
-            &["hinge", "slide", "fixed", "at", "range", "endless", "speed", "torque", "force", "friction", "damping", "drive", "safe"];
+        const KNOWN: &[&str] = &[
+            "hinge", "slide", "fixed", "at", "range", "endless", "speed", "torque", "force", "friction", "damping", "drive", "turns",
+            "safe",
+        ];
         const SAFE: &Words<Safe> = &[("coast", Safe::Coast), ("damp", Safe::Damp), ("hold", Safe::Hold), ("brake", Safe::Brake)];
         let at = n.head.span.clone();
         let mut a = Args::new(n);
@@ -1474,6 +1490,7 @@ impl Builder<'_> {
             friction: 0.0,
             damping: 0.0,
             drive: None,
+            turns: None,
             safe: Safe::Coast,
             origin: Some(at.clone()),
         };
@@ -1520,6 +1537,7 @@ impl Builder<'_> {
                         self.without_play.push((j.name.clone(), x.head.span.clone()));
                     }
                 }
+                "turns" => j.turns = Some(self.turned(&mut a, slides)?),
                 "safe" => safe = Some(a.one_of("what it does without orders", SAFE)?),
                 _ => return Ok(false),
             }
@@ -1550,11 +1568,10 @@ impl Builder<'_> {
         Ok(())
     }
 
-    /// drive elbow/motor.shaft ratio 15 zero -3deg efficiency 85% stiffness 500Nm/rad backlash 0.2deg
-    fn drive(&self, a: &mut Args, slides: bool) -> Result<(Drive, bool), Diag> {
-        const WANTED: &str = "the shaft that drives it, such as elbow/motor.shaft";
-        let unit = self.of_unit(a, WANTED)?;
-        let arg = a.next(WANTED)?;
+    /// elbow/motor.shaft, and where that stands
+    fn shaft<'a>(&self, a: &mut Args<'a>, wanted: &str) -> Result<(UnitId, PartId, usize, &'a Span), Diag> {
+        let unit = self.of_unit(a, wanted)?;
+        let arg = a.next(wanted)?;
         let design = self.m.design(unit);
         let there = || {
             let turning = |p: PartId| design.def(p).pins.iter().enumerate().filter(move |(i, _)| design.def(p).turns(*i));
@@ -1567,11 +1584,36 @@ impl Builder<'_> {
                 false => format!("in {unit} there turn {}", all.join(", ")),
             }
         };
-        let (part, pin) = pin(design, arg, WANTED).map_err(|d| if d.code == "E040" { d.help(there()) } else { d })?;
+        let (part, pin) = pin(design, arg, wanted).map_err(|d| if d.code == "E040" { d.help(there()) } else { d })?;
         if !design.def(part).turns(pin) {
             let text = format!("{}.{} is no shaft", self.m.part_name(unit, part), design.def(part).pins[pin].name);
             return Err(Diag::error("J015", text).at(&arg.span).help(there()));
         }
+        Ok((unit, part, pin, &arg.span))
+    }
+
+    /// turns elbow/encoder.shaft ratio -1 zero 20deg
+    fn turned(&self, a: &mut Args, slides: bool) -> Result<Turned, Diag> {
+        let (unit, part, pin, at) = self.shaft(a, "the shaft that goes along, such as elbow/encoder.shaft")?;
+        let (mut ratio, mut zero) = ((!slides).then_some(1.0), 0.0);
+        while let Some(arg) = a.peek() {
+            match a.word("how the shaft goes along")? {
+                "ratio" if !slides => ratio = Some(not_zero(a, "a number", Measure::One)?),
+                "lead" if slides => ratio = Some(std::f64::consts::TAU / not_zero(a, "a length", Measure::Metre)?),
+                "zero" => zero = quantity(a.next("an angle of the shaft")?, Measure::Degree)?.to_radians(),
+                word => {
+                    let known = [if slides { "lead" } else { "ratio" }, "zero"];
+                    return Err(unknown(&Word { text: word.into(), span: arg.span.clone() }, "a shaft that goes along", &known));
+                }
+            }
+        }
+        let ratio = ratio.ok_or_else(|| missing(at, FAR.into(), LEAD))?;
+        Ok(Turned { unit, part, pin, ratio, zero })
+    }
+
+    /// drive elbow/motor.shaft ratio 15 zero -3deg efficiency 85% stiffness 500Nm/rad backlash 0.2deg
+    fn drive(&self, a: &mut Args, slides: bool) -> Result<(Drive, bool), Diag> {
+        let (unit, part, pin, at) = self.shaft(a, "the shaft that drives it, such as elbow/motor.shaft")?;
         let mut d = Drive { unit, part, pin, ratio: 1.0, zero: 0.0, efficiency: 1.0, stiffness: None, backlash: 0.0 };
         let mut moves = false;
         let (mut gear, mut play) = (false, false);
@@ -1581,19 +1623,10 @@ impl Builder<'_> {
             play |= word == "backlash";
             match word {
                 "ratio" if !slides => {
-                    let arg = a.next("a number")?;
-                    d.ratio = quantity(arg, Measure::One)?;
-                    if d.ratio == 0.0 {
-                        return Err(wrong(arg, "a number that is not 0"));
-                    }
+                    d.ratio = not_zero(a, "a number", Measure::One)?;
                 }
                 "lead" if slides => {
-                    let arg = a.next("a length")?;
-                    let lead = quantity(arg, Measure::Metre)?;
-                    if lead == 0.0 {
-                        return Err(wrong(arg, "a length that is not 0"));
-                    }
-                    d.ratio = std::f64::consts::TAU / lead;
+                    d.ratio = std::f64::consts::TAU / not_zero(a, "a length", Measure::Metre)?;
                     moves = true;
                 }
                 "zero" => d.zero = quantity(a.next("an angle of the shaft")?, Measure::Degree)?.to_radians(),
@@ -1611,7 +1644,7 @@ impl Builder<'_> {
             }
         }
         if slides && !moves {
-            return Err(missing(&arg.span, "how far does one turn move this slide?".into(), "`lead 8mm` after the shaft"));
+            return Err(missing(at, FAR.into(), LEAD));
         }
         Ok((d, gear && !play))
     }
