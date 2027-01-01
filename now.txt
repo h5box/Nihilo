@@ -1,6 +1,6 @@
 m-grip3: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blower/grip fab --effort 4
-how pieces differ, the usual ones: 19 of 22 runs
-how pieces differ, the usual ones: 20 of 22 runs
-how pieces differ, the usual ones: 21 of 22 runs
-how pieces differ: 1 of 44 runs
-how pieces differ: 2 of 44 runs
+what the device does by itself when the world changes: 38 of 94 runs
+what the device does by itself when the world changes: 39 of 94 runs
+what the device does by itself when the world changes: 40 of 94 runs
+what the device does by itself when the world changes: 41 of 94 runs
+what the device does by itself when the world changes: 42 of 94 runs
