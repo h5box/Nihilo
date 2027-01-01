@@ -98,11 +98,22 @@ impl<'a> Field<'a> {
     /// Whether both tracks of a pair, with everything that belongs to them, find room in a disc
     /// around `p`. `but` are pads that do not count.
     pub fn takes_pair(&self, layer: usize, p: Point, radius: f64, but: &[usize]) -> bool {
+        self.takes_all_but(layer, p, radius, |t| t.pad.is_some_and(|i| but.contains(&i)))
+    }
+
+    /// The same with the pads of the two and the places between pads looked at track by track: neither its own pad nor
+    /// what only its rim touches keeps one away. `middles` are those of the two tracks here, each with its net.
+    pub fn takes_pair_closely(&self, layer: usize, p: Point, radius: f64, middles: [(NetId, Point); 2], width: f64) -> bool {
+        let of_pair = |t: &Thing| t.is_gap || t.pad.is_some() && middles.iter().any(|(net, _)| t.net == Some(*net));
+        self.takes_all_but(layer, p, radius, of_pair) && middles.iter().all(|(net, at)| self.takes_track(layer, *net, (*at, *at), width))
+    }
+
+    fn takes_all_but(&self, layer: usize, p: Point, radius: f64, but: impl Fn(&Thing) -> bool) -> bool {
         let r = Rect { min: p, max: p }.grown(radius);
         self.s.inside(p, radius)
             && self
                 .around(r)
-                .filter(|t| t.on.has(layer) && !t.pad.is_some_and(|i| but.contains(&i)))
+                .filter(|t| t.on.has(layer) && !but(t))
                 .all(|t| t.tracks.is_none_or(|gap| t.shape.distance_to(p) >= radius + gap - ROUNDING))
     }
 
