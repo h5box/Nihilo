@@ -5,6 +5,7 @@ mod cli;
 use cli::{Dir, copied, copy, nihilo};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
+use std::ffi::OsStr;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -67,6 +68,10 @@ fn seen_by(script: &str, made: &Path) -> Option<Value> {
 }
 
 fn seen_on(script: &str, page: &Path) -> Option<Value> {
+    seen(script, &[page.as_os_str()])
+}
+
+fn seen(script: &str, args: &[&OsStr]) -> Option<Value> {
     let ask = "process.exit(require('fs').existsSync(require('playwright').chromium.executablePath()) ? 0 : 1)";
     if !Command::new("node").args(["-e", ask]).output().is_ok_and(|o| o.status.success()) {
         println!("node, Playwright or its Chromium is not installed: nobody has looked at the page");
@@ -78,7 +83,7 @@ fn seen_on(script: &str, page: &Path) -> Option<Value> {
         static BROWSER: Mutex<()> = Mutex::new(());
         let _alone = BROWSER.lock().unwrap_or_else(|e| e.into_inner());
         let begin = Instant::now();
-        let out = Command::new("node").arg(&script).arg(page).output().unwrap();
+        let out = Command::new("node").arg(&script).args(args).output().unwrap();
         println!("{:.1} s: {script}", begin.elapsed().as_secs_f64());
         out
     };
@@ -157,6 +162,17 @@ fn the_page_is_there_before_the_comparison() {
     assert!(late["tried"].is_array() && late["stories"][0]["open"] == false, "{late:#}");
     let again = Command::new(env!("CARGO_BIN_EXE_nihilo")).current_dir(&at).args(["view", "--page"]).output().unwrap();
     assert!(!String::from_utf8_lossy(&again.stderr).contains("build/page.html"));
+}
+
+/// Who has opened the page before the board was finished need not open it again.
+#[test]
+fn a_draft_becomes_the_page() {
+    let dir = Dir::new("page-renews");
+    let at = dir.0.join("lens");
+    copy(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/page/lens"), &at);
+    if let Some(told) = seen("renews.mjs", &[at.as_os_str(), env!("CARGO_BIN_EXE_nihilo").as_ref()]) {
+        println!("{told}");
+    }
 }
 
 /// A step-up converter that is computed pulse by pulse is slow in its small form, too. Nobody waits for a comparison of it, and whoever plays
