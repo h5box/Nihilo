@@ -1,0 +1,148 @@
+package "1.0.0"
+brief "Step-down, 40 V, 1 A, 5 V, SOIC-8; and 1 more"
+
+use model/converter
+use model/step-down
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SNVS129G, revision G, JUNE
+// 2025.
+part Lm2675mx50Nopb {
+    class regulator
+    brief "LM2675MX-5.0/NOPB, step-down, 40 V, 1 A, 5 V, SOIC-8"
+    pin 1 CB analog supply VSW absolute -0.3V.. over-supply 8V required
+    pin 2 NC1 no-connect
+    pin 3 NC2 no-connect
+    pin 4 FB analog absolute -0.3V..14V required
+    pin 5 EN input vih 2V vil 640mV absolute -0.1V..6V
+    pin 6 GND ground
+    pin 7 VIN power-in operating 6.5V..40V absolute ..45V
+    pin 8 VSW power-out required
+    param feedback voltage 5V
+    param hertz frequency 260kHz
+    param gain number 7.41
+    param lag time 138us
+    param coil inductance 47uH
+    param most current 1.55A
+    param most_after current 0A
+    param least current 0A
+    param rise time 1ms
+    param patience time 0s
+    param rest time 0s
+    param shortest time 100ns
+    param widest number 0.95
+    param good_fall number 0.9
+    param good_rise number 0.93
+    param quiet current 2.5mA
+    param rest_amps current 50uA
+    param edge time 10ns
+    param charge number 4e-09
+    param high resistance 250mohm
+    param low resistance 50mohm
+    need decoupling VIN 22uF within 5mm
+    need decoupling CB to VSW 10nF within 5mm
+    need diode GND to VSW under VIN
+    assumes "EN is what the document calls ON/nOFF."
+    assumes "The lowest voltage of VSW is left out: the diode on the board carries the current of the coil below ground."
+    assumes "The document has 100 uF at its input, several side by side: asked for is one of 22 uF beside the part, the others are up to whoever uses it."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "What surely switches it off is an estimate, four fifths of the least that switches it on."
+    assumes "How long its soft start takes is an estimate, 1 ms."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 7.41 A, which makes the loop cross at a fifteenth of its frequency with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times input voltage and current, and 4 nC), and the shortest pulse, 100 ns."
+    assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    assumes "`catch` is the diode on the board as an average of pulses sees it, 0.42 V, an estimate."
+    assumes "What an open EN rises to is an estimate."
+    assumes "At which input it starts is an estimate, a twentieth below the lowest."
+    assumes "Read by one person only so far, where all else was read by two: inductor (page 1), output capacitor (page 1)."
+    model {
+        bridge stage VIN HALF FOOT hertz 260kHz ron_high 245mohm ron_low 25mohm vf 4V on 0
+        supply catch GND FOOT volts 0.42V ohms 1mohm
+        resistor sense HALF VSW ohms 5mohm
+        capacitor node VSW GND farads 100pF esr 200ohm
+        load self VIN GND amps 50uA volts_min 1V
+        resistor boot CB VSW ohms 1Mohm
+        supply en_high EN GND volts 3V ohms 1Mohm
+    }
+    behavior "model/step-down/diode.c" { symbol step_down_model; supply VIN on 6.17V off 5.72V }
+    rating { watts 0.95W; amps 1A; theta-ja 105C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "LM2675MX-5.0/NOPB"; lcsc "C123126"
+        cpl 270deg guessed
+        datasheet "https://www.ti.com/lit/ds/symlink/lm2675.pdf"
+    }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 1.905mm
+    }
+    body 3.895mm x 4.905mm x 1.75mm color "#202020"
+}
+
+part Lm2675mxAdjNopb {
+    class regulator
+    brief "LM2675MX-ADJ/NOPB, step-down, 40 V, 1 A, SOIC-8"
+    pin 1 CB analog supply VSW absolute -0.3V.. over-supply 8V required
+    pin 2 NC1 no-connect
+    pin 3 NC2 no-connect
+    pin 4 FB analog absolute -0.3V..14V required
+    pin 5 EN input vih 2V vil 640mV absolute -0.1V..6V
+    pin 6 GND ground
+    pin 7 VIN power-in operating 6.5V..40V absolute ..45V
+    pin 8 VSW power-out required
+    param feedback voltage 1.21V
+    param hertz frequency 260kHz
+    param gain number 30.6
+    param lag time 138us
+    param coil inductance 47uH
+    param most current 1.55A
+    param most_after current 0A
+    param least current 0A
+    param rise time 1ms
+    param patience time 0s
+    param rest time 0s
+    param shortest time 100ns
+    param widest number 0.95
+    param good_fall number 0.9
+    param good_rise number 0.93
+    param quiet current 2.5mA
+    param rest_amps current 50uA
+    param edge time 10ns
+    param charge number 4e-09
+    param high resistance 250mohm
+    param low resistance 50mohm
+    need decoupling VIN 22uF within 5mm
+    need decoupling CB to VSW 10nF within 5mm
+    need diode GND to VSW under VIN
+    assumes "EN is what the document calls ON/nOFF."
+    assumes "The lowest voltage of VSW is left out: the diode on the board carries the current of the coil below ground."
+    assumes "The document has 100 uF at its input, several side by side: asked for is one of 22 uF beside the part, the others are up to whoever uses it."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "What surely switches it off is an estimate, four fifths of the least that switches it on."
+    assumes "How long its soft start takes is an estimate, 1 ms."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 30.6 A, which makes the loop cross at a fifteenth of its frequency with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times input voltage and current, and 4 nC), and the shortest pulse, 100 ns."
+    assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    assumes "`catch` is the diode on the board as an average of pulses sees it, 0.42 V, an estimate."
+    assumes "What an open EN rises to is an estimate."
+    assumes "At which input it starts is an estimate, a twentieth below the lowest."
+    assumes "Read by one person only so far, where all else was read by two: inductor (page 1), output capacitor (page 1)."
+    model {
+        bridge stage VIN HALF FOOT hertz 260kHz ron_high 245mohm ron_low 25mohm vf 4V on 0
+        supply catch GND FOOT volts 0.42V ohms 1mohm
+        resistor sense HALF VSW ohms 5mohm
+        capacitor node VSW GND farads 100pF esr 200ohm
+        load self VIN GND amps 50uA volts_min 1V
+        resistor boot CB VSW ohms 1Mohm
+        supply en_high EN GND volts 3V ohms 1Mohm
+    }
+    behavior "model/step-down/diode.c" { symbol step_down_model; supply VIN on 6.17V off 5.72V }
+    rating { watts 0.95W; amps 1A; theta-ja 105C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "LM2675MX-ADJ/NOPB"; lcsc "C123122"
+        cpl 270deg guessed
+        datasheet "https://www.ti.com/lit/ds/symlink/lm2675.pdf"
+    }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 1.905mm
+    }
+    body 3.895mm x 4.905mm x 1.75mm color "#202020"
+}

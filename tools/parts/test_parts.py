@@ -121,6 +121,13 @@ class Tables(unittest.TestCase):
         for amps, volts in ((1, 0.55), (3, 0.85)):
             self.assertAlmostEqual(n * 0.02585 * math.log(amps / start) + amps * rs, volts, delta=0.01)
 
+    def test_one_number_below_ground_is_no_highest_voltage(self):
+        """A table with a single column says "output to ground, -1 V": the switch pin goes up to the supply all the same."""
+        with Changed("step-down/DOWN2", "limits.csv", "all,absolute,SW,-0.3V,-,1\n", "all,absolute,SW,-1V,-1V,1\n") as home:
+            files = written(home)
+        self.assertNotIn("-1V", files["package.nhl"])
+        self.assertNotIn(",SW,", files["test/limits.csv"])
+
     def test_a_diode_leaks_no_more_than_its_table_allows(self):
         """One buys it for that: a start current from the forward curve alone may be a thousand times as large."""
         line = "all,capacitance,-,-,2pF,vr=0V,2\n"

@@ -1,0 +1,17 @@
+part,pad,name,kind
+Lm2675mx50Nopb,1,CB,analog
+Lm2675mx50Nopb,2,NC1,no-connect
+Lm2675mx50Nopb,3,NC2,no-connect
+Lm2675mx50Nopb,4,FB,analog
+Lm2675mx50Nopb,5,EN,input
+Lm2675mx50Nopb,6,GND,ground
+Lm2675mx50Nopb,7,VIN,power-in
+Lm2675mx50Nopb,8,VSW,power-out
+Lm2675mxAdjNopb,1,CB,analog
+Lm2675mxAdjNopb,2,NC1,no-connect
+Lm2675mxAdjNopb,3,NC2,no-connect
+Lm2675mxAdjNopb,4,FB,analog
+Lm2675mxAdjNopb,5,EN,input
+Lm2675mxAdjNopb,6,GND,ground
+Lm2675mxAdjNopb,7,VIN,power-in
+Lm2675mxAdjNopb,8,VSW,power-out
