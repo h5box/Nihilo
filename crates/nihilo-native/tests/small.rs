@@ -751,7 +751,7 @@ fn a_current_that_never_changes_is_taken_all_the_same() {
     let within = vec![Within { net, low: -1.0, high: 6.0, amps: 5e-3 }];
     let o = RunOptions { within, ..RunOptions::default() };
     let run = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &o).unwrap();
-    let left = run.nodes[0].tried.as_ref().unwrap().left.clone().unwrap();
+    let left = run.nodes[0].tried.as_ref().unwrap().left.unwrap();
     assert!(left.taken && left.net == net && (left.number - 10.86e-3).abs() < 1e-6, "{left:?}");
 }
 
