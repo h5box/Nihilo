@@ -12,7 +12,7 @@ Mc33172dr2g,over-supply,INBP,,0V,3
 Mc33172dr2g,absolute,INBN,,,-
 Mc33172dr2g,over-supply,INBN,,0V,3
 Mc33172dr2g,absolute,OUTB,,,-
-Mc33172dr2g,absolute,VCC,,22V,3
+Mc33172dr2g,absolute,VCC,,44V,3
 Mc33172dr2g,operating,VCC,1.5V,44V,1
 Mc33172dr2g,junction,,,150C,3
 Mc33172dr2g,ambient,,-40C,85C,3
@@ -26,7 +26,7 @@ Mc33174dr2g,over-supply,IN2P,,0V,3
 Mc33174dr2g,absolute,IN2N,,,-
 Mc33174dr2g,over-supply,IN2N,,0V,3
 Mc33174dr2g,absolute,OUT2,,,-
-Mc33174dr2g,absolute,VCC,,22V,3
+Mc33174dr2g,absolute,VCC,,44V,3
 Mc33174dr2g,operating,VCC,1.5V,44V,1
 Mc33174dr2g,absolute,OUT3,,,-
 Mc33174dr2g,absolute,IN3N,,,-

@@ -15,7 +15,7 @@ part Mc33172dr2g {
     pin 5 INBP analog supply VCC absolute -22.3V.. over-supply 0V
     pin 6 INBN analog supply VCC absolute -22.3V.. over-supply 0V
     pin 7 OUTB analog absolute -22V..
-    pin 8 VCC power-in operating 1.5V..44V absolute ..22V
+    pin 8 VCC power-in operating 1.5V..44V absolute ..44V
     param floor voltage 0V
     param headroom voltage 2.2V
     param least voltage 3V
@@ -25,6 +25,7 @@ part Mc33172dr2g {
     need decoupling VEE 100nF within 5mm
     need most-load OUTA 400pF by INAN
     need most-load OUTB 400pF by INBN
+    assumes "The document has 22 V for each supply beside a ground between them: with VEE at ground VCC bears 44 V."
     assumes "All amplifiers of a case have the error that `offset` says, up to what the document allows over its temperatures. The rest is typical at 25 C. `floor` and `headroom`: how far above the lower supply and below the upper one the inputs work; `least` and `most`: the supply from rail to rail."
     assumes "An `absolute` of an input counts from ground here and from the lower supply in the document: it holds for the lowest VEE that `operating` has. The model tells an input that is too low for its own VEE."
     assumes "The document gives no `absolute` of its outputs and inputs: here they go as low as the lowest VEE."
@@ -61,7 +62,7 @@ part Mc33174dr2g {
     pin 5 IN2P analog supply VCC absolute -22.3V.. over-supply 0V
     pin 6 IN2N analog supply VCC absolute -22.3V.. over-supply 0V
     pin 7 OUT2 analog absolute -22V..
-    pin 4 VCC power-in operating 1.5V..44V absolute ..22V
+    pin 4 VCC power-in operating 1.5V..44V absolute ..44V
     pin 8 OUT3 analog absolute -22V..
     pin 9 IN3N analog supply VCC absolute -22.3V.. over-supply 0V
     pin 10 IN3P analog supply VCC absolute -22.3V.. over-supply 0V
@@ -80,6 +81,7 @@ part Mc33174dr2g {
     need most-load OUT2 400pF by IN2N
     need most-load OUT3 400pF by IN3N
     need most-load OUT4 400pF by IN4N
+    assumes "The document has 22 V for each supply beside a ground between them: with VEE at ground VCC bears 44 V."
     assumes "All amplifiers of a case have the error that `offset` says, up to what the document allows over its temperatures. The rest is typical at 25 C. `floor` and `headroom`: how far above the lower supply and below the upper one the inputs work; `least` and `most`: the supply from rail to rail."
     assumes "An `absolute` of an input counts from ground here and from the lower supply in the document: it holds for the lowest VEE that `operating` has. The model tells an input that is too low for its own VEE."
     assumes "The document gives no `absolute` of its outputs and inputs: here they go as low as the lowest VEE."

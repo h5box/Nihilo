@@ -1133,6 +1133,14 @@ class Tables(unittest.TestCase):
         self.assertEqual(len(told), 6)
         self.assertEqual([line for line in other if line not in told], usual)
 
+    def test_supplies_that_are_given_for_each_side_bear_their_sum(self):
+        with open(os.path.join(EXAMPLES, "op-amp/AMP36/limits.csv"), encoding="utf-8") as one:
+            line = next(line for line in one if line.startswith("all,absolute,V+,"))
+        with Changed("op-amp/AMP36", "limits.csv", line, "all,absolute,V+,-,18V,1\n") as home:
+            text = written(home)
+            self.assertIn("operating 2.25V..36V absolute ..36V", text["package.nhl"])
+            self.assertIn("absolute,VCC,,36V,1", text["test/limits.csv"])
+
     def test_a_motor_keeps_to_its_own_line(self):
         with Changed("motor/SPIN") as home:
             files = written(home)
