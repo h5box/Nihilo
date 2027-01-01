@@ -27,9 +27,7 @@ part Hy2213 {
     source {
         maker "HYCON"; mpn "HY2213-BB3A"; lcsc "C113632"
         cpl 180deg
-        price 0.1346USD from 5; price 0.1086USD from 50; price 0.0956USD from 150
-        price 0.0859USD from 500; price 0.0702USD from 3000; price 0.0663USD from 6000
-        as-of "2026-12-24"; datasheet "https://www.lcsc.com/datasheet/C113632.pdf"
+        datasheet "https://www.lcsc.com/datasheet/C113632.pdf"
     }
     // Six leads 0.95 mm apart, 2.8 mm from tip to tip, page 11; IPC-7351, nominal.
     footprint "SOT-23-6" {

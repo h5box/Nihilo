@@ -25,9 +25,7 @@ part Csd19533q5a {
     source {
         maker "Texas Instruments"; mpn "CSD19533Q5A"; lcsc "C110197"
         cpl 270deg guessed
-        price 0.9245USD; price 0.8262USD from 10; price 0.7344USD from 30
-        price 0.6655USD from 100; price 0.6377USD from 500; price 0.6229USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/csd19533q5a.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/csd19533q5a.pdf"
     }
     footprint "VSONP-8" {
         pad 1 rect 0.75mm x 0.675mm at -2.7525mm 1.905mm

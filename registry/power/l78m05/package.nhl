@@ -25,9 +25,7 @@ part L78m05 {
     source {
         maker "STMicroelectronics"; mpn "L78M05ABDT-TR"; lcsc "C58069"
         cpl 0deg at -0.88mm 0mm
-        price 0.1904USD from 5; price 0.1472USD from 50; price 0.1261USD from 150
-        price 0.1074USD from 500; price 0.1022USD from 2500; price 0.0991USD from 5000
-        as-of "2026-12-24"; datasheet "https://www.st.com/resource/en/datasheet/l78m.pdf"
+        datasheet "https://www.st.com/resource/en/datasheet/l78m.pdf"
     }
     // The maker's land pattern: tab 6.7 x 6.7 mm, leads 1.6 x 3 mm, 1.8 mm between them.
     footprint "TO-252" {

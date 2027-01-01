@@ -1,23 +1,30 @@
 # Written by nihilo. Commit it; do not edit it.
 
+format = 1
+
 [packages."connector/amass"]
 version = "1.0.0"
-sha256 = "688182fc6d7927aeaefa2bc2c5fa94de77001f3189db6da416d4ef1fe3d7af7b"
+sha256 = "3abaac9ce93e3e9a574487816e9c5262d71e82b0d21ac91534713fc52f72d60d"
+from = "nihilo 0.1.0"
 
 [packages."connector/jst-gh"]
 version = "1.0.0"
-sha256 = "50a9d426e717439983051b809a852681118f5d2fa77888b83d590879f3398acf"
+sha256 = "68e01294b6b99e47cea761b153cb2ffb209baeee2ca8974365428600af192a7e"
+from = "nihilo 0.1.0"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+sha256 = "3290e2973ea2ce4498f32bc37b2c7284b2066062752f6b6a7ba94ea02715f788"
+from = "nihilo 0.1.0"
 
 [packages."world/bench-supply"]
 version = "1.0.0"
 sha256 = "e1c13011bc1f298dfd8453691fe21b5020fc49d6d354d813fdf9099e3091b702"
+from = "nihilo 0.1.0"
 
 [packages."world/can-node"]
 version = "1.0.0"
 sha256 = "1bf1c1affba75ce3631f8eeb0b1366b2745ebd177c352e71cc943a2d625b3acd"
+from = "nihilo 0.1.0"
 
 [pins]

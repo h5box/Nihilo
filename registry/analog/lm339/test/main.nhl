@@ -1,0 +1,77 @@
+// Inputs far apart, then a little beyond where it switches and half-way there, with a load at each output; its current and its delay.
+use passive
+use world/bench-supply
+use analog/lm339
+
+device Test {
+    net GND ground
+    net V11 5V
+    net P11
+    net N11
+    net L11
+    u11: Lm339
+    u11.VCC -- V11
+    u11.GND -- GND
+    u11.IN1P -- P11
+    u11.IN1N -- N11
+    net O11_1
+    u11.OUT1 -- O11_1 -- r11_1: Res(1.5kohm) -- L11
+    u11.IN2P -- P11
+    u11.IN2N -- N11
+    net O11_2
+    u11.OUT2 -- O11_2 -- r11_2: Res(1.5kohm) -- L11
+    u11.IN3P -- P11
+    u11.IN3N -- N11
+    net O11_3
+    u11.OUT3 -- O11_3 -- r11_3: Res(1.5kohm) -- L11
+    u11.IN4P -- P11
+    u11.IN4N -- N11
+    net O11_4
+    u11.OUT4 -- O11_4 -- r11_4: Res(1.5kohm) -- L11
+    harness {
+        v11: BenchSupply
+        v11.P -- V11
+        v11.N -- GND
+        p11: BenchSupply
+        p11.P -- P11
+        p11.N -- GND
+        n11: BenchSupply
+        n11.P -- N11
+        n11.N -- GND
+        l11: BenchSupply
+        l11.P -- L11
+        l11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario compares for 5ms {
+    set v11.volts 5V
+    set n11.volts 2.5V
+    set l11.volts 5V
+    set p11.volts 2.3V
+    expect volts O11_1 115.9mV..128mV from 1000us to 1900us
+    expect volts O11_2 115.9mV..128mV from 1000us to 1900us
+    expect volts O11_3 115.9mV..128mV from 1000us to 1900us
+    expect volts O11_4 115.9mV..128mV from 1000us to 1900us
+    at 2ms set p11.volts 2.7V
+    expect volts O11_1 115.9mV..128mV from 2000us to 2000.27us
+    expect volts O11_2 115.9mV..128mV from 2000us to 2000.27us
+    expect volts O11_3 115.9mV..128mV from 2000us to 2000.27us
+    expect volts O11_4 115.9mV..128mV from 2000us to 2000.27us
+    expect volts O11_1 4.95V..5.05V from 2006.3us to 2900us
+    expect volts O11_2 4.95V..5.05V from 2006.3us to 2900us
+    expect volts O11_3 4.95V..5.05V from 2006.3us to 2900us
+    expect volts O11_4 4.95V..5.05V from 2006.3us to 2900us
+    expect current v11 760uA..840uA from 2.1ms to 2.9ms
+    at 3ms set p11.volts 2.499V
+    expect volts O11_1 115.9mV..128mV from 3101.3us to 3900us
+    expect volts O11_2 115.9mV..128mV from 3101.3us to 3900us
+    expect volts O11_3 115.9mV..128mV from 3101.3us to 3900us
+    expect volts O11_4 115.9mV..128mV from 3101.3us to 3900us
+    at 4ms set p11.volts 2.501V
+    expect volts O11_1 4.95V..5.05V from 4101.3us to 4900us
+    expect volts O11_2 4.95V..5.05V from 4101.3us to 4900us
+    expect volts O11_3 4.95V..5.05V from 4101.3us to 4900us
+    expect volts O11_4 4.95V..5.05V from 4101.3us to 4900us
+}

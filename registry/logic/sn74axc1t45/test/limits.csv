@@ -1,0 +1,18 @@
+# Texas Instruments, SCES882E, revision E, DECEMBER 2023
+part,what,pin,low,high,page
+Sn74axc1t45,absolute,VCCA,-0.5V,4.2V,4
+Sn74axc1t45,operating,VCCA,0.65V,3.6V,5
+Sn74axc1t45,absolute,A,-0.5V,4.2V,4
+Sn74axc1t45,over-supply,A,,0.2V,4
+Sn74axc1t45,max,A,,12mA,6
+Sn74axc1t45,absolute,B,-0.5V,4.2V,4
+Sn74axc1t45,over-supply,B,,0.2V,4
+Sn74axc1t45,max,B,,12mA,6
+Sn74axc1t45,absolute,DIR,-0.5V,4.2V,4
+Sn74axc1t45,absolute,VCCB,-0.5V,4.2V,4
+Sn74axc1t45,operating,VCCB,0.65V,3.6V,5
+Sn74axc1t45,theta-ja,,,202.2C/W,5
+Sn74axc1t45,junction,,,150C,4
+Sn74axc1t45,ambient,,-40C,125C,5
+Sn74axc1t45,esd-hbm,,,8000V,4
+Sn74axc1t45,watts,,,,-

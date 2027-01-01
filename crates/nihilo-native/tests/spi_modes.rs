@@ -11,8 +11,10 @@ use std::collections::BTreeMap;
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
 
+/// Parts of another board, at the other end of a cable.
+const ON_THE_BENCH: [&str; 1] = ["Mt6701Board"];
 /// The modes of the datasheets. Two where a part takes its bits at one kind of edge, however the clock rests.
-const MODES: [(&str, &[u8]); 42] = [
+const MODES: [(&str, &[u8]); 43] = [
     ("Tft096", &[0, 3]),
     ("Tft114", &[0, 3]),
     ("Epaper213", &[0]),
@@ -30,6 +32,7 @@ const MODES: [(&str, &[u8]); 42] = [
     ("As5047p", &[1]),
     ("Mt6701", &[1]),
     ("Mt6701qt", &[1]),
+    ("Mt6701Board", &[1]),
     ("Mt6816", &[3]),
     ("Mt6835", &[3]),
     ("Kth7812", &[3]),
@@ -114,7 +117,11 @@ fn supply(part: &PartDef, pin: usize) -> f64 {
 /// Four of this part at each of its ports, asked in one mode each: the modes that it takes.
 fn takes(package: &str, name: &str) -> BTreeMap<String, Vec<u8>> {
     let dir = directory(&format!("spi-mode-{}", name.to_lowercase()));
-    let (_, plain) = design(&dir, "plain", &format!("use {package}\ndevice Plain {{ net GND ground\nx: {name} }}\n"));
+    // What stands on the bench is no part of a device.
+    let of_bench = ON_THE_BENCH.contains(&name);
+    let place = |body: &str| if of_bench { format!("harness {{\n{body}}}\n") } else { body.to_string() };
+    let (_, plain) =
+        design(&dir, "plain", &format!("use {package}\ndevice Plain {{ net GND ground\n{} }}\n", place(&format!("x: {name}\n"))));
     let part = plain.def(plain.part_by_path("x").unwrap());
     let ports: Vec<_> = part.ports.iter().filter(|p| p.interface == Interface::Spi).collect();
     let mut result = BTreeMap::new();
@@ -123,7 +130,7 @@ fn takes(package: &str, name: &str) -> BTreeMap<String, Vec<u8>> {
         let sck = &part.pins[role("sck").unwrap()];
         let logic = sck.supply.as_ref().and_then(|s| part.pins.iter().position(|p| p.name == *s && p.kind == PinKind::PowerIn));
         let logic = logic.map_or(3.3, |p| supply(part, p));
-        let (mut body, mut harness, mut start) = (String::new(), String::new(), String::new());
+        let (mut body, mut held, mut harness, mut start) = (String::new(), String::new(), String::new(), String::new());
         let mut volts: Vec<f64> = vec![logic];
         for m in 0..4 {
             writeln!(body, "x{m}: {name}").unwrap();
@@ -145,7 +152,10 @@ fn takes(package: &str, name: &str) -> BTreeMap<String, Vec<u8>> {
                     // High, it would speak I2C.
                     PinKind::Input if pin.name == "PS" => writeln!(body, "{at} -- GND").unwrap(),
                     // Out of reset, awake, not selected at its other port.
-                    PinKind::Input => writeln!(body, "{at} -- r{m}_{i}: Res(10k) -- V0").unwrap(),
+                    PinKind::Input => {
+                        writeln!(body, "{at} -- HELD{m}_{i}").unwrap();
+                        writeln!(held, "net HELD{m}_{i}\nHELD{m}_{i} -- r{m}_{i}: Res(10k) -- V0").unwrap();
+                    }
                     _ => {}
                 }
             }
@@ -165,8 +175,9 @@ fn takes(package: &str, name: &str) -> BTreeMap<String, Vec<u8>> {
             writeln!(start, "at 0s set s{n}.volts {v}V").unwrap();
         }
         let source = format!(
-            "use {package}, passive, world/spi-node, world/bench-supply\ndevice Asked {{\n{nets}{body}harness {{\n{harness}}}\n}}\n\
-             scenario asked for 101ms {{\n{start}}}\n"
+            "use {package}, passive, world/spi-node, world/bench-supply\ndevice Asked {{\n{nets}{held}{}}}\n\
+             scenario asked for 101ms {{\n{start}}}\n",
+            if of_bench { place(&(body + &harness)) } else { format!("{body}harness {{\n{harness}}}\n") }
         );
         let (p, d) = design(&dir, "asked", &source);
         let image = build(&p, &d).unwrap_or_else(|e| panic!("{name}: {:#?}", e.0));

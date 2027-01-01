@@ -22,9 +22,7 @@ part V33za {
     source {
         maker "Littelfuse"; mpn "V33ZA05P"; lcsc "C1527997"
         by-hand
-        price 0.5541USD; price 0.4393USD from 10; price 0.3885USD from 30
-        price 0.3262USD from 100; price 0.3262USD from 500; price 0.3262USD from 1500
-        as-of "2026-10-31"; datasheet "https://www.enika.cz/data/files/produkty/komponenty/jisteni/Littelfuse_Varistor_ZA_MOV_series.pdf"
+        datasheet "https://www.enika.cz/data/files/produkty/komponenty/jisteni/Littelfuse_Varistor_ZA_MOV_series.pdf"
     }
     // Holes and copper are estimates: 0.25 mm more than the thickest wire, and a ring around it.
     footprint "DISC-5" {

@@ -16,7 +16,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define PROTOCOL 19
+#define PROTOCOL 20
 
 enum {
     START,
@@ -43,6 +43,7 @@ enum {
     MEMORY,
     EVERY_PULSE,
     HEAT,
+    GLOW,
     REQUESTS
 };
 enum { DONE, BUSY, REFUSED, UNSOLVED, STUCK };
@@ -1221,25 +1222,66 @@ static bool hear(reader *r) {
 
 /* The bridges leave their mean. */
 /* The heat of some parts since the start or the last RESET, J, device by device. */
-static bool heat(reader *r) {
-    int count = get_i32(r);
-    int *part = calloc(count > 0 ? (size_t)count + 1 : 1, sizeof *part);
+static int *get_parts(reader *r, int *count) {
+    *count = get_i32(r);
+    int *part = calloc(*count > 0 ? (size_t)*count + 1 : 1, sizeof *part);
     if (!part) {
         nh_die("out of memory");
     }
-    bool good = count >= 0;
-    for (int i = 0; good && i < count; i++) {
+    bool good = *count >= 0;
+    for (int i = 0; good && i < *count; i++) {
         part[i] = get_i32(r);
         good = !r->bad && in_range("part", part[i], nh_board.parts);
     }
-    good = good && complete(r);
-    for (int node = 0; good && node < nh_nodes; node++) {
+    if (good) {
+        return part;
+    }
+    free(part);
+    return NULL;
+}
+
+static void add_heat(nh_tape *to, const int *part, int count) {
+    for (int node = 0; node < nh_nodes; node++) {
         stats s = take_stats(nh_device_at(node));
         for (int i = 0; i < count; i++) {
-            put_f64(s.parts[part[i]].joules);
+            nh_add(to, &s.parts[part[i]].joules, sizeof(double));
         }
         drop_stats(&s);
     }
+}
+
+static bool heat(reader *r) {
+    int count, *part = get_parts(r, &count);
+    bool good = part && complete(r);
+    if (good) {
+        add_heat(&answer, part, count);
+    }
+    free(part);
+    return good;
+}
+
+/* Runs from one of these moments to the next and tells the heat at each: a device that sleeps is over with the way
+ * between two of them long before a message has come and gone. */
+static bool glow(reader *r) {
+    /* Not the answer: whoever takes long says meanwhile that it is busy. */
+    static nh_tape heats;
+    heats.length = 0;
+    int count, *part = get_parts(r, &count);
+    bool good = part;
+    while (good && r->at < r->end) {
+        nh_time until = get_u64(r);
+        good = !r->bad && thinkable(until);
+        if (good && until < nh_device_at(0)->now) {
+            good = refuse("that moment is over");
+        }
+        if (good) {
+            if (!nh_run(until)) {
+                break;
+            }
+            add_heat(&heats, part, count);
+        }
+    }
+    put(heats.bytes, heats.length);
     free(part);
     return good;
 }
@@ -1329,6 +1371,7 @@ static void serve(void) {
         [MEMORY] = memory,
         [EVERY_PULSE] = every_pulse,
         [HEAT] = heat,
+        [GLOW] = glow,
     };
     uint32_t length;
     receive((uint8_t *)&length, sizeof length);

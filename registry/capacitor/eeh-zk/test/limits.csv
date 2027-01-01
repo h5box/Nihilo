@@ -1,0 +1,5 @@
+# Panasonic, 2026.5
+part,what,pin,low,high,page
+EehZk,volts,,,35V,28
+EehZk,amps,,,2800mA,28
+EehZk,ambient,,-55C,125C,27

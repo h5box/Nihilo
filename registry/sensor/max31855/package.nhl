@@ -39,9 +39,7 @@ part Max31855K {
     source {
         maker "Analog Devices"; mpn "MAX31855KASA+T"; lcsc "C52028"
         cpl 0deg; look-for "the dot at pin 1"
-        price 6.0436USD; price 5.3037USD from 10; price 4.8313USD from 30
-        price 4.3738USD from 100
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/0a9fee41a11c44f871f8f97f9b7633ff.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/0a9fee41a11c44f871f8f97f9b7633ff.pdf"
     }
     // The sheet names land pattern 90-0096 and does not show it; these are for a body of 3.9 mm with
     // leads 6 mm over all, 1.27 mm apart (JEDEC MS-012 AA).

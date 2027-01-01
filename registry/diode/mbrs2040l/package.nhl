@@ -25,9 +25,7 @@ part Mbrs2040l {
     source {
         maker "onsemi"; mpn "MBRS2040LT3G"; lcsc "C59626"
         cpl 0deg guessed
-        price 0.2518USD; price 0.1953USD from 50; price 0.171USD from 150
-        price 0.1407USD from 500; price 0.1272USD from 2500; price 0.1192USD from 5000
-        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/mbrs2040lt3-d.pdf"
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/mbrs2040lt3-d.pdf"
     }
     footprint "SMB" {
         dual 2 pitch 1mm span 4.42mm pad 2.159mm x 2.743mm rect

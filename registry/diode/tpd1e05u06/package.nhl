@@ -20,9 +20,7 @@ part Tpd1e05u06 {
     source {
         maker "Texas Instruments"; mpn "TPD1E05U06DPYR"; lcsc "C436349"
         cpl 0deg guessed
-        price 0.0525USD; price 0.0415USD from 100; price 0.0359USD from 300
-        price 0.0318USD from 1000; price 0.0284USD from 5000; price 0.0268USD from 10000
-        as-of "2026-10-18"; datasheet "https://www.ti.com/lit/ds/symlink/tpd4e05u06.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tpd4e05u06.pdf"
     }
     footprint "DPY" {
         dual 2 pitch 1mm span 0.7mm pad 0.3mm x 0.5mm rect

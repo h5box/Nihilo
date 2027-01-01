@@ -57,9 +57,7 @@ part Lmr50410 {
     source {
         maker "Texas Instruments"; mpn "LMR50410XDBVR"; lcsc "C2841056"
         cpl 180deg guessed
-        price 0.3349USD; price 0.2612USD from 50; price 0.2295USD from 150
-        price 0.19USD from 500; price 0.1725USD from 3000; price 0.162USD from 6000
-        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/lmr50410.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/lmr50410.pdf"
     }
     footprint "SOT-23-6" {
         dual 6 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect

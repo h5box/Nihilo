@@ -6,7 +6,7 @@ use crate::fab::Fab;
 use crate::known::{Known, bodies, shown_by};
 use crate::package::{DIR, MANIFEST, Package, Source, changed, files_below, sha256, source_state};
 use crate::pieces::{self, Placed};
-use crate::sim::{Seen, together};
+use crate::sim::{How, Moved, Seen, together};
 use crate::stages::{Taken, currents_of, laid_out, sound};
 use crate::view::IN_PACKAGE;
 use crate::view::machine::page;
@@ -37,7 +37,7 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
     options.words = None;
     let options = &options;
     let (c, mut diags) = checked_machine(project, false, ctx.progress)?;
-    diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
+    diags.0.retain(|x| x.severity > Severity::Note);
     let mut out = Outcome { diags, sources: c.sources.clone(), ..Outcome::default() };
     let doubts = doubts(&out.diags);
     let Some(m) = c.machine.as_ref().filter(|_| !out.diags.has_errors()) else {
@@ -64,7 +64,7 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
     let mut shown = None;
     let mut stops = Vec::new();
     if !options.draft {
-        let ran = match together(&project.root, &c, m, &scenarios, Seen::Told, None, true, ctx)? {
+        let ran = match together(&project.root, &c, m, &scenarios, Seen::Told, How { fidelity: None, loads: true, whole: false }, ctx)? {
             Ok(ran) => ran,
             Err(diags) => {
                 out.diags.extend(diags);
@@ -79,7 +79,7 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
                 (true, false) => "NOT JUDGED",
             };
             let _ = writeln!(out.text, "{:12} {verdict}", r.scenario);
-            played.push((r.scenario.clone(), more.open.clone(), more.cut.iter().map(|(_, text)| text.clone()).collect()));
+            played.push((r.scenario.clone(), more.clone()));
         }
         complete &= ran.runs.len() == scenarios.len();
         out.text += &ran.dressed.told();
@@ -543,8 +543,8 @@ fn total(c: &MachineCost) -> String {
     format!("The devices of {what} cost {:.2} USD{cables}, by prices of which the oldest is of {}", c.usd, c.as_of)
 }
 
-/// The name of a scenario, what nobody judged in it, and what its stops left of the nets that they cut.
-type Simulated = (String, Vec<String>, Vec<String>);
+/// The name of a scenario, and what its run has to tell.
+type Simulated = (String, Moved);
 
 /// What is said of the stops of which nobody can tell whether they cut.
 pub fn doubts(diags: &Diags) -> Vec<String> {
@@ -637,10 +637,19 @@ fn sheet(m: &Machine, cost: &MachineCost, images: &[Image], played: &[Simulated]
 
     if !played.is_empty() {
         s += "\n## What was simulated\n\nAll units together with their own firmware, their cables and what their motors move:\n\n";
-        for (name, open, cut) in played {
-            let _ = writeln!(s, "- `{name}`{}", if open.is_empty() { " passed" } else { ", of which nobody judged:" });
-            open.iter().for_each(|text| s.extend(["  - `", text, "`\n"]));
-            cut.iter().for_each(|text| s.extend(["  - ", text, "\n"]));
+        for (name, more) in played {
+            let _ = writeln!(s, "- `{name}`{}", if more.open.is_empty() { " passed" } else { ", of which nobody judged:" });
+            more.open.iter().for_each(|text| s.extend(["  - `", text, "`\n"]));
+            more.cut.iter().for_each(|(_, text)| s.extend(["  - ", text, "\n"]));
+        }
+        let small: Vec<String> = played.iter().filter(|(_, more)| more.small).map(|(name, _)| format!("`{name}`")).collect();
+        if !small.is_empty() {
+            let _ = writeln!(
+                s,
+                "\nIn {} every board was in its small form, which had been compared with the board in full in all its own scenarios. There it was judged\n\
+                 what the boards say to each other and show, not what flows in single parts, how warm they get and how far two grounds are apart.",
+                small.join(", ")
+            );
         }
     }
 

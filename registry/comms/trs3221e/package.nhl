@@ -61,9 +61,7 @@ part Trs3221e {
     source {
         maker "Texas Instruments"; mpn "TRS3221EIPWR"; lcsc "C19901"
         cpl 270deg guessed
-        price 0.9802USD; price 0.7835USD from 10; price 0.6852USD from 30
-        price 0.5885USD from 100; price 0.5295USD from 500; price 0.5USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/trs3221e.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/trs3221e.pdf"
     }
     footprint "TSSOP-16" {
         dual 16 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm rect

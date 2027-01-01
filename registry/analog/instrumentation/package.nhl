@@ -51,9 +51,7 @@ part Ina333 {
     behavior "analog/op-amp/opamp.c" { symbol opamp_model; supply VCC on 1.7V off 1.5V }
     source {
         maker "Texas Instruments"; mpn "INA333AIDGKR"; lcsc "C19450"; cpl 270deg
-        price 1.6301USD from 1; price 1.4362USD from 10; price 1.2998USD from 30; price 1.1174USD from 100; price 1.0599USD from 500; price 1.0353USD from 1000
         datasheet "https://www.ti.com/lit/ds/symlink/ina333.pdf"
-        as-of "2026-12-24"
     }
     footprint "VSSOP-8-DGK" {
         dual 8 pitch 0.65mm span 4.4mm pad 1.4mm x 0.45mm
@@ -101,9 +99,7 @@ part Ad620 {
     behavior "analog/op-amp/opamp.c" { symbol opamp_model; supply VCC on 2.2V off 2V }
     source {
         maker "Analog Devices"; mpn "AD620ARZ-REEL"; lcsc "C253558"; cpl 270deg
-        price 8.1241USD from 1; price 7.2125USD from 10; price 6.6305USD from 30; price 6.0667USD from 100
         datasheet "https://www.analog.com/media/en/technical-documentation/data-sheets/AD620.pdf"
-        as-of "2026-12-24"
     }
     footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
     body 3.9mm x 4.9mm x 1.75mm color "#202020"
@@ -151,9 +147,7 @@ part Ina826 {
     behavior "analog/op-amp/opamp.c" { symbol opamp_model; supply VCC on 1.4V off 1.2V }
     source {
         maker "Texas Instruments"; mpn "INA826AIDR"; lcsc "C38433"; cpl 270deg
-        price 1.3762USD from 1; price 1.2008USD from 10; price 1.0354USD from 30; price 0.9131USD from 100; price 0.8634USD from 500; price 0.8386USD from 1000 // none in stock there on that day
         datasheet "https://www.ti.com/lit/ds/symlink/ina826.pdf"
-        as-of "2026-12-25"
     }
     footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
     body 3.9mm x 4.9mm x 1.75mm color "#202020"

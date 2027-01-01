@@ -38,9 +38,7 @@ part Pam8302a {
     source {
         maker "Diodes"; mpn "PAM8302AASCR"; lcsc "C113367"
         cpl 0deg
-        price 0.3949USD; price 0.3123USD from 10; price 0.271USD from 30
-        price 0.2347USD from 100; price 0.2247USD from 500; price 0.2115USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/f2301bec36461d1ce751d45a4a680a5d.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/f2301bec36461d1ce751d45a4a680a5d.pdf"
     }
     footprint "MSOP-8" {
         dual 8 pitch 0.65mm span 3.95mm pad 1.35mm x 0.45mm

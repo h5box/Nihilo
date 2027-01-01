@@ -50,9 +50,7 @@ part Tja1044gt3 {
     source {
         maker "NXP Semiconductors"; mpn "TJA1044GT/3"; lcsc "C22387352"
         cpl 0deg guessed
-        price 0.5311USD; price 0.4229USD from 10; price 0.3688USD from 30
-        price 0.3164USD from 100; price 0.2836USD from 500; price 0.2672USD from 1000
-        as-of "2026-10-09"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/bda031034c4cd77469bdb9c780fe6a9f.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/bda031034c4cd77469bdb9c780fe6a9f.pdf"
     }
     // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
     footprint "SO8" {

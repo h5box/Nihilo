@@ -1,0 +1,4 @@
+[device]
+name = "axk680337yg-test"
+version = "0.1.0"
+hardware = "main.nhl"

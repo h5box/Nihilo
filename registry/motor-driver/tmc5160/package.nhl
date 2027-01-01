@@ -135,8 +135,7 @@ part Tmc5160a {
     source {
         maker "Trinamic"; mpn "TMC5160A-TA-T"; lcsc "C516354"
         cpl 0deg
-        price 5.1372USD; price 4.5004USD from 10; price 4.0933USD from 30; price 3.7011USD from 100
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/becb2c909b0b5f2d7fa39527d7ee531b.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/becb2c909b0b5f2d7fa39527d7ee531b.pdf"
     }
     // The datasheet draws the case and no land. These pads are IPC-7351 for leads of 0.22 mm x 0.6 mm, 9 mm over them.
     footprint "TQFP-48" {

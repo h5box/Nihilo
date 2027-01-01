@@ -332,7 +332,7 @@ fn boards_on_one_line_answer_as_in_full() {
     let (m, projects) = (c.machine.as_ref().unwrap(), c.devices.iter().map(|u| &u.project).collect::<Vec<_>>());
     let stand = Stand::build(m, &root, &projects).unwrap();
     let whole = &stand.whole;
-    let form = whole.small(&whole.firmware(&projects).unwrap()).unwrap();
+    let form = Stand::small(m, &root, &projects).unwrap().image;
     let mut sc = whole.scenario(m.scenarios.iter().find(|s| s.name == "all").unwrap()).unwrap();
     // All four have answered after 0.8 s.
     sc.duration = 1.0;
@@ -1561,5 +1561,28 @@ fn spoilt_joints_are_refused() {
             println!("{name}, {}: {:?}\n    {:#?}", s.name, a.measured, a.wrong);
             assert_eq!(a.wrong.iter().any(|w| w.starts_with(why)), s.name != "nothing", "{name}, {}: {:#?}", s.name, a.wrong);
         }
+    }
+}
+
+/// What firmware reads of a current in the first periods behind a jump of the duty, when it changes the most, is what it reads in full: an
+/// amplifier whose chip looked at it once in a period told that of 1.7 us before, three steps of the converter beside.
+#[test]
+fn currents_that_change_are_read_as_in_full() {
+    let p = fake::copied("../../examples/joint24");
+    let d = fake::compile(&p);
+    let form = small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap();
+    // The joint holds until nobody has spoken to it for 100 ms.
+    let sc = Scenario { duration: 0.2906, expects: Vec::new(), ..small::quiet(&d, fake::scenario(&d, "silence")) };
+    let [full, small] = [&nihilo_native::build(&p, &d).unwrap(), &form].map(|image| play(image, &d, &sc));
+    for pin in ["amps_v", "amps_w"] {
+        let last = |r: &SimReport| -> Vec<u32> {
+            let of = |pin: nihilo_ir::PinRef| d.parts[pin.part].pins[pin.pin];
+            let codes = &r.nodes[0].readings.iter().find(|r| of(r.pin) == d.net_called(pin)).unwrap().codes;
+            codes.iter().filter(|(t, _)| *t > 0.2901).map(|(_, code)| *code).collect()
+        };
+        let (full, small) = (last(&full), last(&small));
+        assert!(full.iter().max().unwrap() - full.iter().min().unwrap() > 200, "{pin} changes: {full:?}");
+        assert_eq!(full.len(), small.len());
+        assert!(full.iter().zip(&small).all(|(a, b)| a.abs_diff(*b) <= 1), "{pin}: {full:?} in full, {small:?}");
     }
 }

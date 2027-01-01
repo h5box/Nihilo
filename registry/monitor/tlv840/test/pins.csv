@@ -1,0 +1,6 @@
+part,pad,name,kind
+Tlv840,1,nRESET,open-drain
+Tlv840,2,VDD,power-in
+Tlv840,3,GND,ground
+Tlv840,4,NC,no-connect
+Tlv840,5,CT,analog

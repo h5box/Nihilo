@@ -50,9 +50,7 @@ part Tlin1029Q1 {
     source {
         maker "Texas Instruments"; mpn "TLIN1029DRQ1"; lcsc "C190544"
         cpl 270deg guessed
-        price 1.2917USD; price 1.0687USD from 10; price 0.9458USD from 30
-        price 0.8065USD from 100; price 0.7442USD from 500; price 0.7163USD from 1000
-        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/tlin1029-q1.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tlin1029-q1.pdf"
     }
     footprint "SOIC-8" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect

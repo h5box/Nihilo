@@ -1,0 +1,13 @@
+part,item,least,typical,most,condition,page
+all,switches,-,2x,-,-,1
+all,on_ohms,-,50mohm,70mohm,vin=5V,2
+all,on_ohms,-,60mohm,80mohm,vin=3.3V,2
+all,quiescent_current,-,2uA,4uA,-,2
+all,shutdown_current,-,0.2uA,1uA,-,2
+all,on_delay,-,500us,-,vin=5V,2
+all,rise_time,-,800us,-,vin=5V ct=0F,2
+all,switch_time,-,10us,-,-,2
+all,threshold_pr1,0.9V,1V,1.1V,-,2
+all,threshold_mode,0.4V,-,1.2V,-,2
+all,status_low,-,-,0.2V,isink=1mA,2
+all,input_capacitor,-,1uF,-,-,3

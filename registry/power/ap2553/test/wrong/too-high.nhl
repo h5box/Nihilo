@@ -1,0 +1,26 @@
+// C004
+// A tenth more than its input bears.
+use passive
+use power/ap2553
+use world/bench-supply
+
+device Wrong {
+    net MAIN 7.15V
+    net OUT
+    net ON
+    net GND ground
+    u: Ap2553
+    u.IN -- MAIN
+    u.EN -- ON -- top: Res(10k) -- MAIN
+    ON -- foot: Res(6.8kohm) -- GND
+    u.GND -- GND
+    u.ILIM -- limit: Res(10kohm) -- GND
+    u.OUT -- OUT
+    OUT -- r: Res(100k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

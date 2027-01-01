@@ -90,9 +90,7 @@ part Tca9548a {
     source {
         maker "Texas Instruments"; mpn "TCA9548APWR"; lcsc "C130026"
         cpl 270deg
-        price 0.8559USD; price 0.7212USD from 10; price 0.626USD from 30
-        price 0.5471USD from 100; price 0.465USD from 500; price 0.4502USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tca9548a.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tca9548a.pdf"
     }
     footprint "TSSOP-24" {
         dual 24 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm

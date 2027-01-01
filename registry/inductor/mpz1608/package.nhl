@@ -19,9 +19,7 @@ part Mpz1608 {
     source {
         maker "TDK"; mpn "MPZ1608S601ATA00"; lcsc "C107335"
         cpl 0deg guessed
-        price 0.0138USD; price 0.0113USD from 100; price 0.0101USD from 300
-        price 0.0093USD from 1000; price 0.0089USD from 4000; price 0.0087USD from 8000
-        as-of "2026-10-15"; datasheet "https://static.chipdip.ru/lib/888/DOC011888561.pdf"
+        datasheet "https://static.chipdip.ru/lib/888/DOC011888561.pdf"
     }
     footprint "0603-0.8" {
         dual 2 pitch 1mm span 1.4mm pad 0.6mm x 0.8mm rect

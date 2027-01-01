@@ -59,6 +59,7 @@ struct Worn {
 struct Solid {
     pose: Pose,
     shape: Shape,
+    colour: Option<String>,
 }
 #[derive(Deserialize)]
 struct Board {
@@ -392,14 +393,22 @@ impl Brush {
             for s in &l.solids {
                 let mesh = simple(s.shape);
                 let out = facing(&mesh.0, &mesh.1);
-                bodies.push(Body { link: Some(i), pose: big(s.pose), triangles: plain(&mesh, &out, tone) });
+                bodies.push(Body {
+                    link: Some(i),
+                    pose: big(s.pose),
+                    triangles: plain(&mesh, &out, s.colour.as_deref().and_then(hex).unwrap_or(tone)),
+                });
             }
         }
         for s in &told.around {
             let mesh = simple(s.shape);
             let out = facing(&mesh.0, &mesh.1);
             // As in the film of a scenario.
-            bodies.push(Body { link: None, pose: big(s.pose), triangles: plain(&mesh, &out, painted([0x9e, 0x9e, 0xa3])) });
+            bodies.push(Body {
+                link: None,
+                pose: big(s.pose),
+                triangles: plain(&mesh, &out, s.colour.as_deref().and_then(hex).unwrap_or(painted([0x9e, 0x9e, 0xa3]))),
+            });
         }
         let mut plates = Vec::new();
         let mut boards = Vec::new();

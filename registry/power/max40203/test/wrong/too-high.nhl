@@ -1,0 +1,25 @@
+// C004
+// A tenth more than its input bears.
+use passive
+use power/max40203
+use world/bench-supply
+
+device Wrong {
+    net MAIN 6.6V
+    net OUT
+    net ON
+    net GND ground
+    u: Max40203
+    u.VDD -- MAIN
+    u.EN -- ON -- top: Res(10k) -- MAIN
+    ON -- foot: Res(3.9kohm) -- GND
+    u.GND -- GND
+    u.OUT -- OUT
+    OUT -- r: Res(100k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

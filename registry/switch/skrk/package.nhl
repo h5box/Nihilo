@@ -1,0 +1,39 @@
+package "1.0.0"
+brief "Push button, 1.57 N, SKRK-3.9x2.9x2.0"
+
+use passive
+use switch/ts1187a
+
+// Written by tools/parts from the tables that were read from its datasheet: Alps Alpine, 2510. The case is drawn in PRODUCT
+// SPECIFICATIONS SKRKAEE020.
+part Skrk {
+    class switch
+    brief "SKRKAEE020, push button, 1.57 N, SKRK-3.9x2.9x2.0"
+    param newtons number 1.57
+    param presses number 200000
+    pin 1 A passive
+    pin 2 B passive
+    stimulus pressed 0 0..1 "a finger on the button"
+    stimulus bounce 10ms 0ms..20ms bench 0ms..20ms "longest time the contact bounces"
+    through A B
+    assumes "How large the opening for its key is, is an estimate: as large as its case, for the tables do not have its key."
+    assumes "Read by one person only so far, where all else was read by two: bounce (page B2), open ohms (page B1), ambient (page B1)."
+    model {
+        switch contact A B ron 100mohm roff 100Mohm
+    }
+    behavior "switch/ts1187a/contact.c" { symbol button }
+    driver "switch/ts1187a/button.c" "switch/ts1187a/button.h"
+    rating { volts 12V; amps 50mA; ambient -40C..85C }
+    source {
+        maker "Alps Alpine"; mpn "SKRKAEE020"; lcsc "C115357"
+        cpl 0deg guessed
+        datasheet "https://tech.alpsalpine.com/cms.media/product_catalog_ta_02_skrk_en_150c125452.pdf"
+    }
+    footprint "SKRK-3.9x2.9x2.0" {
+        pad 1 rect 0.8mm x 2mm at -2.1mm 0mm
+        pad 2 rect 0.8mm x 2mm at 2.1mm 0mm
+        pin1 -3.2mm 0mm
+    }
+    body 3.9mm x 2.9mm x 2.2mm color "#b8bcc0"
+    opening button 3.9mm x 2.9mm at 0mm 0mm 2.2mm
+}

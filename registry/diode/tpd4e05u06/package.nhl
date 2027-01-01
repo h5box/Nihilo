@@ -29,9 +29,7 @@ part Tpd4e05u06 {
     source {
         maker "Texas Instruments"; mpn "TPD4E05U06DQAR"; lcsc "C138714"
         cpl 0deg guessed
-        price 0.0836USD; price 0.0663USD from 50; price 0.0573USD from 150
-        price 0.0499USD from 500; price 0.0473USD from 3000; price 0.0456USD from 6000
-        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/tpd4e05u06.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tpd4e05u06.pdf"
     }
     footprint "USON-10" {
         pad 1 rect 0.565mm x 0.2mm at -0.4175mm 1mm

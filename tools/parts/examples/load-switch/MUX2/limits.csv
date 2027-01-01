@@ -1,0 +1,7 @@
+part,what,pin,low,high,page
+all,absolute,VIN1 VIN2 VOUT PR1 MODE ST,-0.3V,6V,1
+all,operating,VIN1 VIN2,1.8V,5.5V,1
+all,amps,,-,2A,1
+all,peak-amps,,-,5A,1
+all,theta-ja,,-,90C/W,1
+all,junction,,-40C,125C,1

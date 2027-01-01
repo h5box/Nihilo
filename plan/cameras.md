@@ -36,7 +36,7 @@ what a unit has: a link, `at 30mm 0mm 45mm turn y 90deg`, so that it moves along
 
 **What nobody claims.** Blur, noise, exposure, the bending of a wide lens and the shutter that goes line by line are left out, and the page says so. The brief does not tell what the two
 smaller modes cut off, what the module draws, how long a picture takes to the brain, or the names of its 15 contacts: a package would leave these out by name (`assumes`), and the time to the
-brain is a number of the scenario, not of the part. The two wires that set the camera up and the fast pairs of its picture are not simulated.
+brain is a number of the machine, not of the part: `late 60ms` of the unit, since 1 January. The two wires that set the camera up and the fast pairs of its picture are not simulated.
 
 **Decided** (coordinator, 27 December)
 

@@ -23,9 +23,7 @@ part Ntr4101p {
     source {
         maker "onsemi"; mpn "NTR4101PT1G"; lcsc "C35920"
         cpl 180deg guessed
-        price 0.1099USD; price 0.09USD from 50; price 0.0802USD from 150
-        price 0.0728USD from 500; price 0.0587USD from 3000; price 0.0558USD from 6000
-        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/ntr4101p-d.pdf"
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/ntr4101p-d.pdf"
     }
     footprint "SOT-23" {
         sot 3 pitch 0.95mm span 1.95mm pad 0.95mm x 0.56mm rect

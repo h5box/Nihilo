@@ -12,6 +12,7 @@ mod mad;
 pub mod plan;
 mod redteam;
 mod replay;
+pub mod times;
 
 pub use assault::{assault, attacks_on, overdriven};
 pub use crew::{Watch, missed, play, side_by_side, word};

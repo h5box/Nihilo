@@ -46,9 +46,7 @@ part Smaj24ca {
     source {
         maker "Littelfuse"; mpn "SMAJ24CA"; lcsc "C148223"
         cpl 0deg guessed
-        price 0.1092USD; price 0.0858USD from 50; price 0.074USD from 150
-        price 0.0653USD from 500; price 0.0553USD from 2500; price 0.0518USD from 5000
-        as-of "2026-10-16"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/bf298e2c0542e0172af23908598fa548.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/bf298e2c0542e0172af23908598fa548.pdf"
     }
     footprint "DO-214AC" {
         dual 2 pitch 1mm span 4.4mm pad 2.1mm x 1.8mm rect

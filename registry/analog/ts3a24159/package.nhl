@@ -1,0 +1,54 @@
+package "1.0.0"
+brief "2 times 1 of 2, 200 mohm, 1.65 V to 3.6 V, VSSOP-10"
+
+use model/analog-switch
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SCDS238, AUGUST 2022.
+part Ts3a24159 {
+    class logic
+    brief "TS3A24159DGSR, 2 times 1 of 2, 200 mohm, 1.65 V to 3.6 V, VSSOP-10"
+    pin 1 VCC power-in draws 100nA operating 1.65V..3.6V absolute -0.5V..4V
+    pin 2 NO1 analog supply VCC absolute -0.5V..5.5V over-supply 0.5V capacitance 90pF leakage 50nA max 300mA
+    pin 3 COM1 analog supply VCC absolute -0.5V..5.5V over-supply 0.5V capacitance 160pF leakage 50nA max 300mA
+    pin 4 IN1 input supply VCC vih 0.375 388mV vil 0.061 280mV absolute -0.5V..3.6V leakage 50nA required
+    pin 5 NC1 analog supply VCC absolute -0.5V..5.5V over-supply 0.5V capacitance 90pF leakage 50nA max 300mA
+    pin 6 GND ground
+    pin 7 NC2 analog supply VCC absolute -0.5V..5.5V over-supply 0.5V capacitance 90pF leakage 50nA max 300mA
+    pin 8 IN2 input supply VCC vih 0.375 388mV vil 0.061 280mV absolute -0.5V..3.6V leakage 50nA required
+    pin 9 COM2 analog supply VCC absolute -0.5V..5.5V over-supply 0.5V capacitance 160pF leakage 50nA max 300mA
+    pin 10 NO2 analog supply VCC absolute -0.5V..5.5V over-supply 0.5V capacitance 90pF leakage 50nA max 300mA
+    param volts_1 voltage 1.65V
+    param ron_1 resistance 400mohm
+    param volts_2 voltage 2.3V
+    param ron_2 resistance 450mohm
+    param volts_3 voltage 2.7V
+    param ron_3 resistance 200mohm
+    param on time 40ns
+    param off time 30ns
+    param quiet current 100nA
+    need decoupling VCC 100nF within 5mm
+    assumes "What it chooses at address 0, 1 and so on, COM1: NC1, NO1; COM2: NC2, NO2."
+    assumes "Its resistance is the typical or, where there is none, the highest one of the document over the whole range of the signal; between the supplies of the table it goes with 1 / V. Left out: that it goes with the signal, and the charge that it injects."
+    assumes "The levels of its inputs are straight lines over the supply that lie inside what the document guarantees. Its times are the longest at the highest supply; at a lower one it is slower, here it is not."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    model {
+        switch x0 NC1 COM1 ron 450mohm roff 1Gohm
+        switch x1 NO1 COM1 ron 450mohm roff 1Gohm
+        switch y0 NC2 COM2 ron 450mohm roff 1Gohm
+        switch y1 NO2 COM2 ron 450mohm roff 1Gohm
+    }
+    behavior "model/analog-switch/switch.c" { symbol analog_switch_model; supply VCC on 1.57V off 1.48V }
+    rating { watts 0.81W; theta-ja 154C/W; theta-jb 83.6C/W; ambient -40C..85C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TS3A24159DGSR"; lcsc "C129329"
+        cpl 270deg guessed
+        datasheet "https://www.ti.com/lit/ds/symlink/ts3a24159.pdf"
+    }
+    footprint "VSSOP-10" {
+        dual 10 pitch 0.5mm span 4.4mm pad 1.45mm x 0.3mm rect
+        pin1 -3.425mm 1mm
+    }
+    body 3mm x 3mm x 1.1mm color "#202020"
+}

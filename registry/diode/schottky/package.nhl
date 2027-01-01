@@ -23,7 +23,7 @@ part Schottky {
     // The rated current holds for a lead kept cool: 1 A to 5 A are more than a case bears in still air.
     // `watts` of those in SMA is what brings the junction from 25 C to its limit in still air.
     rating { amps amps; peak-amps surge; surge 8.3ms; volts volts; watts watts; theta-ja theta; junction junction; ambient junction; leaks leaks }
-    source { cpl 0deg; as-of "2026-12-24" }
+    source { cpl 0deg }
     // Page 3, "Suggested Pad Layout".
     footprint "SMA" {
         pad 1 rect 1.52mm x 1.68mm at -1.965mm 0mm

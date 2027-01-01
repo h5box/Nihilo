@@ -51,9 +51,7 @@ part Tft096 {
     source {
         maker "Wisevision"; mpn "N096-1608TBBIG11-H13"; lcsc "C2890616"
         by-hand; fitting "Lay the screen face down below its place, fingers of the tail on the pads, finger 1 at the dot; solder them, then fold the screen up over its tail."
-        price 1.8544USD; price 1.5552USD from 10; price 1.2462USD from 56
-        price 1.0594USD from 112; price 0.9768USD from 504; price 0.9404USD from 840
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/2fcf1691a36c56b1ed6d83dcbd39868e.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/2fcf1691a36c56b1ed6d83dcbd39868e.pdf"
     }
     // The sheet has the tail and no pads: these are as wide as its fingers and a little, begin 0.5 mm before their bare
     // end and go on for 1 mm beyond the tail, for the iron. The middle is that of the screen.
@@ -118,9 +116,7 @@ part Tft114 {
     source {
         maker "Wisevision"; mpn "N114-2413THBIG01-H13"; lcsc "C2890618"
         by-hand; fitting "Lay the screen face down below its place, fingers of the tail on the pads, finger 1 at the dot; solder them, then fold the screen up over its tail."
-        price 2.5663USD; price 2.1696USD from 10; price 1.921USD from 48
-        price 1.6675USD from 96; price 1.5523USD from 480; price 1.5029USD from 1440
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/f64ec1f732b5f9f63f9ce122eb641484.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/f64ec1f732b5f9f63f9ce122eb641484.pdf"
     }
     // The sheet has the tail and no pads: these are as wide as its fingers and a little, begin 0.5 mm before their bare
     // end and go on for 1 mm beyond the tail, for the iron. The middle is that of the screen.

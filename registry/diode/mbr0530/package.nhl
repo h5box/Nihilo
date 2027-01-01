@@ -23,9 +23,7 @@ part Mbr0530 {
     source {
         maker "onsemi"; mpn "MBR0530T1G"; lcsc "C82046"
         cpl 0deg guessed
-        price 0.0692USD; price 0.0541USD from 100; price 0.0468USD from 300
-        price 0.04USD from 3000; price 0.0356USD from 6000; price 0.0333USD from 9000
-        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/mbr0530t1-d.pdf"
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/mbr0530t1-d.pdf"
     }
     footprint "SOD-123" {
         dual 2 pitch 1mm span 3.27mm pad 0.91mm x 1.22mm rect

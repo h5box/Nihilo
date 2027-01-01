@@ -23,9 +23,7 @@ part Pbss4350t {
     source {
         maker "Nexperia"; mpn "PBSS4350T,215"; lcsc "C131672"
         cpl 180deg guessed
-        price 0.0732USD; price 0.0576USD from 100; price 0.0497USD from 300
-        price 0.0427USD from 3000; price 0.0381USD from 6000; price 0.0358USD from 9000
-        as-of "2026-10-16"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/867ac456e06caa3fa7d49466975781fd.pdf?productCode=C131672"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/867ac456e06caa3fa7d49466975781fd.pdf?productCode=C131672"
     }
     footprint "SOT23" {
         sot 3 pitch 1.9mm span 2mm pad 0.7mm x 0.6mm rect

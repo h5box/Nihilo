@@ -27,9 +27,7 @@ part Ncu18xh103 {
     source {
         maker "Murata"; mpn "NCU18XH103F6SRB"; lcsc "C162670"
         cpl 0deg guessed
-        price 0.0661USD; price 0.0571USD from 100; price 0.0523USD from 300
-        price 0.0486USD from 1000; price 0.0356USD from 4000; price 0.0346USD from 8000
-        as-of "2026-10-16"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/23bdd2bd943567f1f82de2b4b6b1bae5.pdf?productCode=C4153651"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/23bdd2bd943567f1f82de2b4b6b1bae5.pdf?productCode=C4153651"
     }
     // No opening: it has the temperature of the board, or of what its case or its leads touch.
     footprint "0603" {

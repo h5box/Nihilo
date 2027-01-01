@@ -1,0 +1,7 @@
+part,pad,name,kind
+Tp4057,1,CHRG,open-drain
+Tp4057,2,GND,ground
+Tp4057,3,BAT,power-out
+Tp4057,4,VCC,power-in
+Tp4057,5,STDBY,open-drain
+Tp4057,6,PROG,analog

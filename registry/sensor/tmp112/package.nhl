@@ -36,9 +36,7 @@ part Tmp112 {
     source {
         maker "Texas Instruments"; mpn "TMP112AIDRLR"; lcsc "C28927"
         cpl 0deg; look-for "the dot at pin 1"
-        price 0.6861USD; price 0.586USD from 10; price 0.5154USD from 30
-        price 0.458USD from 100; price 0.4399USD from 500; price 0.4284USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tmp112.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tmp112.pdf"
     }
     // DRL0006A.
     footprint "SOT-563" {
@@ -82,9 +80,7 @@ part Tmp102 {
     source {
         maker "Texas Instruments"; mpn "TMP102AIDRLR"; lcsc "C99269"
         cpl 0deg; look-for "the dot at pin 1"
-        price 0.5882USD; price 0.4847USD from 10; price 0.4124USD from 30
-        price 0.3516USD from 100; price 0.3319USD from 500; price 0.3204USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tmp102.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tmp102.pdf"
     }
     // DRL0006A.
     footprint "SOT-563" {

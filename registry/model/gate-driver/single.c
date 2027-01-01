@@ -1,4 +1,4 @@
-/* A driver of one gate with two inputs: the output is high while INP is high and INN low, or EN high where it has that,
+/* A driver of one gate: the output is high while INP is high, and INN low or EN high where it has one of them,
  * each edge late by `on` or `off`. A pulse that is shorter than that does not reach the output. Without a supply the
  * output is held low as firmly as with one. The part has these params: on, off     time      from an input to the
  * output, turning on and off standby     current   of the supply and two switches, `up` and `down`. */
@@ -14,7 +14,7 @@
 #ifdef PIN_INN
 #define GATE PIN_INN
 #define LETS false
-#else
+#elif defined PIN_EN
 #define GATE PIN_EN
 #define LETS true
 #endif
@@ -33,7 +33,10 @@ static void put(nh_part *p, single *s, bool high) {
 static void go_on(nh_part *p, single *s) {
     if (!s->powered)
         return;
-    bool asks = nh_level(p, PIN_INP) && nh_level(p, GATE) == LETS;
+    bool asks = nh_level(p, PIN_INP);
+#ifdef GATE
+    asks = asks && nh_level(p, GATE) == LETS;
+#endif
     nh_time now = nh_now(p);
     if (asks != s->asked) {
         s->asked = asks;
@@ -52,7 +55,9 @@ static void power(nh_part *p, void *state, bool on) {
         return;
     nh_load(p, SUPPLY, nh_param(p, PARAM_STANDBY));
     nh_pull(p, PIN_INP, NH_LOW);
+#ifdef GATE
     nh_pull(p, GATE, NH_HIGH);
+#endif
     go_on(p, s);
 }
 

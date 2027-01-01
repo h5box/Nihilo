@@ -55,9 +55,7 @@ part Bq21040 {
     source {
         maker "Texas Instruments"; mpn "BQ21040DBVR"; lcsc "C202311"
         cpl 180deg guessed
-        price 0.368USD; price 0.299USD from 50; price 0.2694USD from 150
-        price 0.2325USD from 500; price 0.2036USD from 3000; price 0.1938USD from 6000
-        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/bq21040.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/bq21040.pdf"
     }
     footprint "SOT-23-6" {
         dual 6 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect

@@ -46,9 +46,7 @@ part Lm5164 {
     source {
         maker "Texas Instruments"; mpn "LM5164DDAR"; lcsc "C477928"
         cpl 270deg
-        price 6.0123USD; price 5.3767USD from 10; price 4.999USD from 30
-        price 4.6164USD from 100; price 4.4406USD from 500; price 4.3618USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/lm5164.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/lm5164.pdf"
     }
     // The maker's land pattern: rows 5.4 mm apart. The metal below is 2.6 by 3.1 mm where solder comes.
     footprint "HSOIC-8" {

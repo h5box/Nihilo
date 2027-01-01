@@ -1,0 +1,33 @@
+package "1.0.0"
+brief "3.3 V, 250 mA, SOT-23A; and 1 more"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Microchip, DS22049, revision E, November 2010.
+part Mcp1703 {
+    class regulator
+    brief "MCP1703, 3.3 V, 250 mA, SOT-23A; and 1 more"
+    param output voltage
+    catalog "mcp1703.csv"
+    pin 1 GND ground
+    pin 2 VOUT power-out operating window absolute -0.3V.. supply VIN over-supply 0.3V
+    pin 3 VIN power-in operating 2.7V..16.0V absolute -0.3V..18V
+    need decoupling VIN 1uF within 4mm
+    need decoupling VOUT 1.0uF within 4mm at-most 22uF esr 0ohm..2.0ohm
+    assumes "Left out: that it switches off at 150 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "From output to input when the input collapses first: the diode of the pass transistor, whose resistance is an estimate."
+    model {
+        ldo reg VIN VOUT GND VIN volts output dropout_ohms drop limit 500mA short 400mA iq 2uA out_ohms out line line soft_start 1ms
+        diode back VOUT VIN is 1e-12A rs back
+    }
+    rating { watts 0.29W; amps 250mA; theta-ja 336C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 4kV }
+    source {
+        maker "Microchip"; datasheet "https://belchip.by/sitedocs/17540.pdf"
+    }
+    footprint "SOT-23A" {
+        sot 3 pitch 0.95mm span 2.7mm pad 1mm x 0.6mm rect
+        pin1 -2.35mm 0.95mm
+    }
+    body 1.5mm x 2.9mm x 1.45mm color "#202020"
+}

@@ -31,9 +31,7 @@ part Tp181 {
     source {
         maker "3PEAK"; mpn "TP181A1-CR"; lcsc "C2902349"
         cpl 180deg guessed
-        price 0.2485USD; price 0.2USD from 50; price 0.1763USD from 150
-        price 0.1553USD from 500; price 0.1494USD from 3000; price 0.1459USD from 6000
-        as-of "2026-11-19"; datasheet "https://static.3peak.com/res/doc/ds/Datasheet_TP181.pdf"
+        datasheet "https://static.3peak.com/res/doc/ds/Datasheet_TP181.pdf"
     }
     // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
     // No opening: it measures voltages at its pins.

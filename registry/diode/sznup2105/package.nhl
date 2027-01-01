@@ -22,9 +22,7 @@ part Sznup2105 {
     source {
         maker "onsemi"; mpn "SZNUP2105LT1G"; lcsc "C233494"
         cpl 180deg guessed
-        price 0.0756USD; price 0.0597USD from 50; price 0.0517USD from 150
-        price 0.0458USD from 500; price 0.041USD from 3000; price 0.0386USD from 6000
-        as-of "2026-10-17"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/nup2105l-d.pdf"
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/nup2105l-d.pdf"
     }
     footprint "SOT-23" {
         sot 3 pitch 0.95mm span 1.95mm pad 0.95mm x 0.56mm rect

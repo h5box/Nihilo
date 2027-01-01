@@ -23,9 +23,7 @@ part EeeFk100v {
     source {
         maker "Panasonic"; mpn "EEEFK1J101P"; lcsc "C128460"
         cpl 0deg guessed
-        price 0.6164USD; price 0.4934USD from 10; price 0.4393USD from 30
-        price 0.3738USD from 100; price 0.3262USD from 500; price 0.3082USD from 1000
-        as-of "2026-10-16"; datasheet "https://industrial.panasonic.com/cdbs/www-data/pdf/RDE0000/ABA0000C1181.pdf"
+        datasheet "https://industrial.panasonic.com/cdbs/www-data/pdf/RDE0000/ABA0000C1181.pdf"
     }
     footprint "G" {
         dual 2 pitch 1mm span 8.7mm pad 4.1mm x 2mm rect

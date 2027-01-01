@@ -17,7 +17,7 @@ part Fuse2410 {
     // For long the maker wants a quarter less than the rating through it, and less still when it is hot.
     model { resistor wire A B ohms ohms }
     rating { amps amps; volts 125V; ambient -55C..125C }
-    source { maker "Littelfuse"; cpl 0deg; as-of "2026-12-24" }
+    source { maker "Littelfuse"; cpl 0deg }
     // Page 4, "Recommended pad layout".
     footprint "2410" {
         pad 1 rect 1.96mm x 3.15mm at -2.455mm 0mm
@@ -41,9 +41,7 @@ part Fuse0451 {
     source {
         maker "Littelfuse"; mpn "0451005.MRL"; lcsc "C48467"
         cpl 0deg
-        price 0.2098USD from 5; price 0.1614USD from 50; price 0.1377USD from 150
-        price 0.1118USD from 1000; price 0.106USD from 2000; price 0.1025USD from 5000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/64ff7c9a3f50498894e4bc5a89970379.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/64ff7c9a3f50498894e4bc5a89970379.pdf"
     }
     // Page 60, "Recommended pad layout".
     footprint "2410" {
@@ -66,9 +64,7 @@ part Fuse0451015 {
     source {
         maker "Littelfuse"; mpn "0451015.MRL"; lcsc "C44480"
         cpl 0deg
-        price 0.2272USD from 5; price 0.1696USD from 50; price 0.1415USD from 150
-        price 0.1118USD from 1000; price 0.1049USD from 2000; price 0.1008USD from 5000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/64ff7c9a3f50498894e4bc5a89970379.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/64ff7c9a3f50498894e4bc5a89970379.pdf"
     }
     // Page 60, "Recommended pad layout".
     footprint "2410" {

@@ -1,0 +1,4 @@
+# Isabellenhütte, 24-January-2025
+part,what,pin,low,high,page
+Bvs,watts,,,7W,3
+Bvs,ambient,,-65C,170C,1

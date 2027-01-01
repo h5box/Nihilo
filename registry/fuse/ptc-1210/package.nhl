@@ -16,9 +16,7 @@ part Ptc1210 {
     source {
         maker "RUILON"; mpn "SMD1210P050TF"; lcsc "C15997"
         cpl 0deg
-        price 0.1026USD from 5; price 0.0798USD from 50; price 0.0684USD from 150
-        price 0.0598USD from 500; price 0.049USD from 2500; price 0.0456USD from 4000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/95664877074e59702390e7479561744e.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/95664877074e59702390e7479561744e.pdf"
     }
     // Page 4.
     footprint "1210" {
@@ -42,9 +40,7 @@ part Ptc1210v30 {
     source {
         maker "PTTC"; mpn "SMD1210P050TF/30"; lcsc "C466600"
         cpl 0deg
-        price 0.1619USD from 5; price 0.1272USD from 50; price 0.1123USD from 150
-        price 0.0937USD from 500; price 0.0798USD from 3000; price 0.0748USD from 6000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/1c7122b83598052ccba6352a07199df8.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/1c7122b83598052ccba6352a07199df8.pdf"
     }
     // Page 8, "Recommended Pad Layout".
     footprint "1210" {

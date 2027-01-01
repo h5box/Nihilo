@@ -74,9 +74,7 @@ part Lmr16020 {
     source {
         maker "Texas Instruments"; mpn "LMR16020PDDAR"; lcsc "C190006"
         cpl 270deg guessed
-        price 0.7917USD; price 0.6377USD from 10; price 0.5606USD from 30
-        price 0.4836USD from 100; price 0.4377USD from 500; price 0.4147USD from 1000
-        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/lmr16020.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/lmr16020.pdf"
     }
     footprint "SO-PowerPAD-8" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect

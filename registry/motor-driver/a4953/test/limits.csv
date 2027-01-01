@@ -1,0 +1,16 @@
+# Allegro MicroSystems, A4952-DS, revision 5, March 16, 2022
+part,what,pin,low,high,page
+A4953,absolute,IN2,-0.3V,6V,2
+A4953,absolute,IN1,-0.3V,6V,2
+A4953,absolute,VREF,-0.3V,6V,2
+A4953,absolute,VBB,,40V,2
+A4953,operating,VBB,8V,40V,3
+A4953,absolute,OUT1,-2V,42V,2
+A4953,absolute,LSS,-0.5V,0.5V,2
+A4953,absolute,OUT2,-2V,42V,2
+A4953,amps,,,2A,2
+A4953,peak-amps,,,6A,2
+A4953,theta-ja,,,35C/W,2
+A4953,junction,,,150C,2
+A4953,ambient,,-40C,85C,2
+A4953,watts,,,,-

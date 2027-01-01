@@ -1,0 +1,63 @@
+package "1.0.0"
+brief "Gate driver for a half bridge, 400 mA, 6.5 V to 17 V, SO-8"
+
+use gate-driver/half-bridge
+use model/gate-driver
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: STMicroelectronics, DocID13990, revision 4,
+// October 2015.
+part L6387e {
+    class other
+    brief "L6387ED, gate driver for a half bridge, 400 mA, 6.5 V to 17 V, SO-8"
+    pin 1 LIN input supply VCC vih 3.6V vil 1.5V pull 121kohm absolute -0.3V.. over-supply 0.3V
+    pin 2 HIN input supply VCC vih 3.6V vil 1.5V pull 121kohm absolute -0.3V.. over-supply 0.3V
+    pin 3 VCC power-in draws 320uA operating 6.5V..17V absolute -0.3V..18V
+    pin 4 GND ground
+    pin 5 LO passive supply VCC absolute -0.3V.. over-supply 0.3V
+    pin 6 VS passive absolute -3V.. required operating -3V..580V
+    pin 7 HO passive supply VB absolute -1V.. over-supply 0V
+    pin 8 VB passive absolute -1V..618V supply VS over-supply 18V required
+    param on time 110ns
+    param off time 105ns
+    param dead time 0s
+    param locks number 1
+    param boot_on voltage 0V
+    param boot_off voltage 0V
+    param boot_most voltage 18V
+    param standby current 250uA
+    param keeps-apart text "HO LO"
+    need decoupling VCC 1uF within 5mm
+    need decoupling VB to VS 100nF within 5mm
+    assumes "HO is what the document calls HVG."
+    assumes "LO is what the document calls LVG."
+    assumes "VB is what the document calls VBOOT."
+    assumes "VS is what the document calls OUT."
+    assumes "The document does not say below which floating supply the high side stays off: here it follows whatever it has."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "Its document has no lowest supply: here it is the 6.5 V above which every piece works."
+    assumes "The capacitors of 1 uF at its supply and of 100 nF at each floating one are estimates: what the gates take decides."
+    assumes "Its diode to the floating supply is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: over-supply (page 4), operating (page 6)."
+    model {
+        switch h_up VB HO ron 22.8ohm roff 100Mohm
+        switch h_down HO VS ron 13.7ohm roff 100Mohm closed 1
+        switch l_up VCC LO ron 22.8ohm roff 100Mohm
+        switch l_down LO GND ron 13.7ohm roff 100Mohm closed 1
+        load q VB VS amps 100uA
+        diode boot VCC VB is 1e-9A rs 2ohm
+    }
+    behavior "model/gate-driver/driver.c" { symbol half_model; supply VCC on 6V off 5.5V }
+    rating { watts 0.66W; theta-ja 150C/W; junction -45C..125C; esd-hbm 2kV }
+    source {
+        maker "STMicroelectronics"; mpn "L6387ED"; lcsc "C155554"
+        cpl 270deg guessed
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/ab523dd6e8b935ea1edca2a4263cb9b2.pdf?productCode=C155554"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "SO-8" {
+        dual 8 pitch 1.27mm span 5.8mm..6.2mm lead 0.4mm..1.27mm x 0.28mm..0.48mm
+        pin1 -4mm 1.905mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}

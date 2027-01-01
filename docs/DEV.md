@@ -69,6 +69,8 @@ need the word as well. Nothing is encrypted, so whoever can listen to that netwo
 The address has to be the number of the computer, or `localhost`, and a page of another site is refused by its origin even if it knows the word. A
 page that was opened as a file gets in with the word.
 
+If the connection of a page breaks, as that of a phone does which nobody looks at, the page says so and connects again by itself, then fetches what has changed. Only `nihilo dev` started anew has another address.
+
 ## Two kinds of time
 
 By the clock nobody waits. The simulation keeps pace with the clock on the wall. If this computer is too slow for that, it falls behind and says so
@@ -173,17 +175,17 @@ for its rows misses some of them; text never gets lost, somebody who is far behi
 A camera is a part with a `lens`, see [PACKAGES.md](PACKAGES.md), in a device that sits on a link of a machine. `cameras` of the first message has them, each by the name of its device, or
 as `UNIT/PART` if that has several:
 
-    "cameras": {"eye": {"on": "head", "modes": [{"size": [1920, 1080], "rate": 50, "focus": 1478.3}]}}
+    "cameras": {"eye": {"on": "head", "late": 0.06, "modes": [{"size": [1920, 1080], "rate": 50, "focus": 1478.3}]}}
 
-`on` is the link that carries it, `rate` its pictures a second, and `focus` the pixels from the middle of the picture to what is seen at 45 degrees beside it: what is `x` to the right, `y` up and `z`
+`on` is the link that carries it, `late` the seconds that a picture takes to whoever looks (`late 60ms` of the device in the source, else 0), `rate` its pictures a second, and `focus` the pixels from the middle of the picture to what is seen at 45 degrees beside it: what is `x` to the right, `y` up and `z`
 ahead of the glass is `focus * x / z` to the right of the middle and `focus * y / z` above it. The angle of the lens across the picture gives that number, and pixels are square.
 
 A picture is a binary message as those of `shows`, with 3 in byte 0: red, green and blue of each pixel, as a screen wants them. It has megabytes, more than many
-programs take without being told: `connect(at, max_size=None)` with the `websockets` of Python. The first one comes at once, the others at whole multiples of
-`one_in / rate` simulated seconds. They show the scene of the page, bodies, boards and what stands in the
+programs take without being told: `connect(at, max_size=None)` with the `websockets` of Python. The first one is taken at once, the others at whole multiples of
+`one_in / rate` simulated seconds, and each comes `late` after that; bytes 8 to 15 say when it was taken. They show the scene of the page, bodies, boards and what stands in the
 `scene` of the machine, where the bodies are then, and each is drawn on the processor of this computer:
 
-- By steps none is left out. Pictures come before the answer to the `step` in which they were taken, and time stands still while they are drawn, while somebody has not fetched them, and after something has
+- By steps none is left out. Pictures come before the answer to the `step` in which they arrive, and time stands still while they are drawn, while somebody has not fetched them, and after something has
   been saved until its scene is there. The same source and the same steps give the same bytes; a board whose tracks have been found in the meantime looks different from one without.
 - By the clock the machine falls behind while many are drawn, and `pace` tells how much; ask for a smaller mode or fewer of them. Who has not fetched the last four misses the next, and the time in each picture
   tells which. After something has been saved pictures begin again when its page is drawn.
@@ -246,7 +248,7 @@ The program says which numbers it takes, `takes` of `live_setup`: `real` has a l
 no number beyond its limits is sent, and then none of the others in that order either. The board looks at each of them once more before its program gets it.
 
 If one of them does not hold the answer is `T019` with the reason, and nothing is kept for later. Else it has the number of the `order`, and a line `real-order` tells whoever listens whether the board has `taken`
-it, and if not the `error` with the reason, which the page shows. An answer is waited for up to a second, and meanwhile the order is said again every 0.2 s as long as the button is held, for something on the line may have spoiled it: the board does one that comes twice once. If none comes, or the cable is pulled or the board starts anew before it, `taken` is `null`: the order may have been taken or not. The next order goes out only after that. `held` in `real` says whether the board counts the button as held, and `stopped` that a sign of it came too late and the board has stopped by itself; it is
+it, and if not the `error` with the reason, which the page shows. An answer is waited for up to a second, and meanwhile the order is said again every 0.2 s as long as the button is held, for something on the line may have spoiled it: the board does one that comes twice once. If none comes, or the cable is pulled or the board starts anew before it, `taken` is `null`: the order may have been taken or not. The next order goes out only after that. `button` in `real` says how it stands: `free`, `pressed` as long as the board has not answered that it knows, `held` when it has, and `unanswered` when it has not for a second, and then nobody knows; `held` is `true` for the third of them alone. `stopped` says that a sign of it came too late and the board has stopped by itself; it is
 `false` again once the button has been pressed anew.
 
 When one of the three ends, the board is told so at once: `live_ordered()` is false from then on, and its firmware does what it does without orders, which it has to do by itself. If the page, this program or the computer hangs, the last sign is

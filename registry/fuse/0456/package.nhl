@@ -18,9 +18,7 @@ part Fuse0456030 {
     source {
         maker "Littelfuse"; mpn "0456030.ER"; lcsc "C187558"
         cpl 0deg
-        price 0.7399USD; price 0.5887USD from 10; price 0.5147USD from 30
-        price 0.4407USD from 100; price 0.3947USD from 500; price 0.3733USD from 1000
-        as-of "2026-12-25"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/3e32e42e137f1b474a0bdf2805510f1c.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/3e32e42e137f1b474a0bdf2805510f1c.pdf"
     }
     // Page 3, "Recommended pad layout". The maker measures with tracks 10 mm wide of 100 um copper.
     footprint "FUSE-10.1x3.1" {

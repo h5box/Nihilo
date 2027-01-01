@@ -64,8 +64,7 @@ part Sg90 {
     // Its maker says that he sells it himself, and that many others sell copies.
     source {
         maker "Tower Pro"; mpn "SG90"; supplier "Torqpro"
-        price 4.1USD // torqpro.com, which calls itself the maker's own and has the same page
-        as-of "2026-12-28"; datasheet "https://www.towerpro.com.tw/product/sg90-analog/"
+        datasheet "https://www.towerpro.com.tw/product/sg90-analog/"
     }
     body 23mm x 12.2mm x 29mm color "#2050c0"
     behavior "sg90.c" { symbol sg90 }
@@ -110,8 +109,7 @@ part Sg90Tiankongrc {
     rating { ambient -30C..60C }
     source {
         maker "Tiankongrc"; mpn "SG90"; supplier "Tiankongrc"
-        price 0.9USD // from its maker's page, for 90 or 180 degrees
-        as-of "2026-12-28"; datasheet "https://www.tiankongrc.com/sale-51874362-tiankongrc-sg90-9g-micro-servo-motor-for-rc-car-airplane-robot.html"
+        datasheet "https://www.tiankongrc.com/sale-51874362-tiankongrc-sg90-9g-micro-servo-motor-for-rc-car-airplane-robot.html"
     }
     body 21.5mm x 11.8mm x 22.7mm color "#2050c0"
     behavior "sg90.c" { symbol sg90 }

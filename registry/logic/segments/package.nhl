@@ -61,10 +61,7 @@ part Tm1637 {
     driver "tm1637_drv.c" "tm1637_drv.h"
     source {
         maker "Titan Micro Electronics"; mpn "TM1637"; lcsc "C5337160"; cpl 270deg
-        price 0.2482USD from 6; price 0.1909USD from 60; price 0.1663USD from 180
-        price 0.1357USD from 612; price 0.122USD from 2988; price 0.1138USD from 6012
         datasheet "http://www.titanmec.com/index.php/en/product/view/id/265.html"
-        as-of "2026-12-24"
     }
     // The common land pattern of SO-20 in the wide body (JEDEC MS-013).
     footprint "SOIC-20-7.5" {
@@ -147,10 +144,7 @@ part Ht16k33a {
     driver "ht16k33_drv.c" "ht16k33_drv.h"
     source {
         maker "Holtek Semicon"; mpn "HT16K33A-20SOP"; lcsc "C5444733"; cpl 270deg
-        price 0.5666USD; price 0.4549USD from 10; price 0.4073USD from 38
-        price 0.3482USD from 114; price 0.3219USD from 494; price 0.3055USD from 988
         datasheet "https://www.holtek.com/webapi/116711/HT16K33Av111.pdf"
-        as-of "2026-12-24"
     }
     footprint "SOIC-20-7.5" {
         dual 20 pitch 1.27mm span 9.3mm pad 2.05mm x 0.6mm
