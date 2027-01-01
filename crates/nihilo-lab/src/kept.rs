@@ -404,11 +404,11 @@ mod tests {
             &|d| d.version = "9.9.9".into(),
         ];
         assert!(same.iter().all(|change| under(change) == as_it_is));
-        let volts = nihilo_ir::Quantity::parse("123V").unwrap();
-        let other: [&dyn Fn(&mut Design); 3] =
-            [&|d| drop(d.parts[0].params.insert("volts".into(), volts.clone())), &|d| d.defs[0].ratings.volts = Some(123.0), &|d| {
-                d.parts[0].path = "r2".into()
-            }];
+        let other: [&dyn Fn(&mut Design); 3] = [
+            &|d| d.parts[0].params = [("volts".to_string(), nihilo_ir::Quantity::parse("123V").unwrap())].into(),
+            &|d| d.defs[0].ratings.volts = Some(123.0),
+            &|d| d.parts[0].path = "another".into(),
+        ];
         assert!(other.iter().all(|change| under(change) != as_it_is));
     }
 
