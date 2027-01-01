@@ -1,6 +1,6 @@
 m-duck-every: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/duck/board NIHILO_EVERY_BOARD=1 fab --effort 4
-17/638 attacks, `supply charger sags to 6.3V` is under way for 52 s, last supply charger falls and rises slowly
-20/638 attacks, `supply charger sags to 6.3V` is under way for 85 s, last supply charger with ripple of 100kHz
-22/638 attacks, `supply charger sags to 6.3V` is under way for 2 min, last supply pack sags to 11.3V
-26/638 attacks, `supply charger sags to 6.3V` is under way for 3 min, last supply pack sags to 7.56V
-32/638 attacks, `supply charger sags to 6.3V` is under way for 3 min, last supply pack behind 250mΩ of cable
+51/638 attacks, `supply pack sags to 6.3V` is under way for 9 min, last esd +4kV on jack.CENTRE at rest
+57/638 attacks, `supply pack sags to 6.3V` is under way for 10 min, last esd +4kV on jl1.P2 at rest
+60/638 attacks, about 1.9 h left, last esd -8kV on jl1.P2 at rest
+71/638 attacks, `supply charger sags to 6.3V while pright takes 760mW` is under way for 2 min, last esd -8kV on jr1.P2 at rest
+80/638 attacks, `supply charger sags to 6.3V while pright takes 760mW` is under way for 3 min, last esd -4kV on spk.P2 at rest
