@@ -21,7 +21,27 @@ for (const [lang, title, count] of [["zh-CN", "未评估项", `${all.length + 1}
   const board = sheet.locator("details", { hasText: "tip60" }), line = await board.locator("summary").innerText();
   if (![count, "136", "74"].every((x) => line.includes(x))) problems.push(`${lang}: ${line}`);
   if (!(await sheet.locator("p", { hasText: "hub" }).first().innerText()).includes("nihilo fab")) problems.push(`${lang}: nothing is said of a board without a package`);
-  await board.locator("summary").click();
+  // A browser tells of a list that has been opened some time after it has opened it, and a busy one much later. What is in it is there at once, and neither another
+  // list nor new numbers in that moment shut it again.
+  const opens = await board.evaluate(async (board) => {
+    const at = {}, stands = (when) => (at[when] = [board.open, board.querySelectorAll("li").length]);
+    board.querySelector("summary").click();
+    await null;
+    stands("at once");
+    nihilo.view.open.touch();
+    await null;
+    stands("beside another");
+    nihilo.judged.set((old) => [...old]);
+    await new Promise((done) => setTimeout(done, 100));
+    const now = [...document.querySelectorAll("details")].find((d) => d.textContent.includes("tip60"));
+    return { ...at, drawn: [now !== board, now.open, now.querySelectorAll("li").length] };
+  });
+  const whole = JSON.stringify([true, open.length]);
+  if (![opens["at once"], opens["beside another"], opens.drawn.slice(1)].every((x) => JSON.stringify(x) === whole) || !opens.drawn[0]) problems.push(`${lang}: opened: ${JSON.stringify(opens)}`);
+  for (const [does, count] of [[() => board.locator("summary").click(), 0], [() => board.locator("summary").press("Enter"), open.length]]) {
+    await does();
+    if ((await board.locator("li").count()) !== count) problems.push(`${lang}: ${await board.locator("li").count()} lines, and not ${count}`);
+  }
   const lines = await board.locator("li").allInnerTexts();
   if (lines.length !== open.length) problems.push(`${lang}: ${lines.length} of ${open.length}`);
   all.forEach(({ why, names }, i) => {
