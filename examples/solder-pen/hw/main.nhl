@@ -19,7 +19,8 @@ use power/husb238
 use power/tps560430
 use switch/ts1187a
 use transistor/2n7002k
-use transistor/ao4407a
+use transistor/ao4485
+use power/tps259474
 use world/pd-charger
 use world/usb-host
 
@@ -96,25 +97,27 @@ device SolderPen {
 
     // ---- the two switches in a row between the charger and the tip
     // `allow` is closed by the cut-off, `heat` by the firmware, 10 times a second.
-    // 8.2 kohm, so that both open wholly with the 5 V of the weakest charger, too, where the firmware tries each: 3.6 V at the gate there, 14.6 V of 25 at 20 V.
-    allow: Ao4407a
-    allow.S -- VBUS
-    allow.D -- HELD
-    net ALLOW_GATE
-    VBUS -- r_ag1: Res(22k) -- ALLOW_GATE -- r_ag2: Res(8.2k) -- ALLOW_PULL
-    net ALLOW_PULL
-    allow.G -- ALLOW_GATE
-    n_allow: N2n7002k
-    n_allow.G -- r_closed: Res(100k) -- GND
-    n_allow.D -- ALLOW_PULL
-    n_allow.S -- GND
-    // What leaks through an open transistor goes here.
+    // `allow` is a fuse as well. Two bare transistors were not enough: with the contacts of the tip shorted a charger that holds its 20 V for 10 ms sends 64 A
+    // through them, at 1 V across each, where figure 9 of the AO4485 ends at 17 A. This one opens at 4.1 A, at once at twice as much, until the plug is pulled.
+    allow: Tps259474
+    allow.IN -- VBUS
+    allow.OUT -- HELD
+    allow.GND -- GND
+    allow.ILM -- CEILING -- r_ilm: Res(820) -- GND
+    net CEILING
+    allow.PGTH -- GND
+    // 1.2 V at 22.6 V: a charger may give 21.
+    VBUS -- r_ov1: Res(100k) -- TOO_MUCH -- r_ov2: Res(5.6k) -- GND
+    net TOO_MUCH
+    allow.OVLO -- TOO_MUCH
+    // What leaks through an open switch goes here.
     HELD -- r_bleed: Res(47k) -- GND
-    heat: Ao4407a
+    heat: Ao4485
     heat.S -- HELD
     heat.D -- TIP
+    // 15 kohm, so that it opens wholly with the 5 V of the weakest charger, too, where the firmware tries it: 3 V at the gate there, 12 V of 20 at 20 V.
     net HEAT_GATE
-    HELD -- r_hg1: Res(22k) -- HEAT_GATE -- r_hg2: Res(8.2k) -- HEAT_PULL
+    HELD -- r_hg1: Res(22k) -- HEAT_GATE -- r_hg2: Res(15k) -- HEAT_PULL
     net HEAT_PULL
     heat.G -- HEAT_GATE
     n_heat: N2n7002k
@@ -206,7 +209,8 @@ device SolderPen {
     gates.3Y -- CLOSED_LOW
     gates.4A -- CLOSED_LOW
     gates.4B -- CLOSED_LOW
-    gates.4Y -- CLOSED -- n_allow.G
+    gates.4Y -- CLOSED -- allow.EN_UVLO
+    CLOSED -- r_closed: Res(100k) -- GND
     mcu.out(arm) -- ARMED -- r_arm: Res(100k) -- GND
     mcu.in(cut) -- CUT
 
@@ -235,7 +239,7 @@ device SolderPen {
         place mcu bottom
         place amp bottom
         place heat bottom
-        place heat near allow.D within 5mm
+        place heat near allow.OUT within 5mm
         place allow bottom
         place judge bottom
         place coil at 9mm 84.5mm

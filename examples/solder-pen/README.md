@@ -18,8 +18,8 @@ case drawn; **the whole `nihilo fab` has not passed yet.**
 
 ## What keeps it from burning something
 
-Two transistors stand in a row between the charger and the tip. The firmware has one. The other belongs to a circuit that no program can speak to: it wants to
-see the tip without voltage and below 460 C at least every 0.33 s. If it does not, a latch opens that transistor until the plug is pulled. So it ends
+Two switches stand in a row between the charger and the tip. The firmware has one, a transistor. The other, an electronic fuse that opens by itself at 4 A, belongs to a circuit that no program can speak to: it wants to
+see the tip without voltage and below 460 C at least every 0.33 s. If it does not, a latch opens that fuse until the plug is pulled. So it ends
 
 - a program that stands while it heats, and one that heats and heats,
 - a switching transistor that no longer opens,
@@ -28,9 +28,9 @@ see the tip without voltage and below 460 C at least every 0.33 s. If it does no
 However it ends, less than 10 mA go through the tip from then on, less than a milliwatt, and from 300 C it is below 50 C after two and a half minutes (simulated, in air of 25 C).
 
 One thing it cannot see: a thermocouple that is **shorted** and says "as cool as the handle" for ever. That only the firmware notices: full heat for four seconds and
-nothing gets warm, or 60 degrees less from one tenth of a second to the next. At each start the firmware tries both transistors, each alone.
+nothing gets warm, or 60 degrees less from one tenth of a second to the next. At each start the firmware tries both switches, each alone.
 
-**Not judged:** the transistor of the cut-off shorted, which nobody is told before the next start, and then a short from the input to the output of the comparator, too. The simulation
+**Not judged:** the switch of the cut-off shorted, which nobody is told before the next start, and then a short from the input to the output of the comparator, too. The simulation
 was too slow for that pair, and `nihilo faults` gave it up.
 
 ## What is an estimate

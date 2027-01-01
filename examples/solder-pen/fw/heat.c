@@ -24,8 +24,8 @@ static const kind LONG = {0.8f, 12.8f, 2.8f}, SHORT = {0.625f, 7.3f, 2.1f};
 static const float SHORT_OHMS = 7.1f, SHORT_LEAST = 6.2f, BY_TIME = 1.0f;
 /* An estimate, see packages/pen/tip. */
 static const float UV_PER_DEGREE = 25, GAIN = 221;
-/* Two transistors of 13 milliohms, and copper. */
-static const float WAY = 0.04f;
+/* The fuse of 28 milliohms, the transistor of 15, and copper. */
+static const float WAY = 0.05f;
 static const float TURN_S = HEAT_TURN_MS / 1000.0f;
 
 static volatile uint8_t left_ms;

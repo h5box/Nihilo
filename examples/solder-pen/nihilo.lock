@@ -58,7 +58,7 @@ sha256 = "3c1ccf06bbfb2328a45519e79e42accf7112ebaa91e4e74e5d622ac3c7181a88"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "aa23ae965504afa3fad6317743232a38a14321b5238922f57d47c2377428cc4a"
+sha256 = "bf4cf9f7a088e98ae57731175228203d26ca08287e5bf7db3ccb23bba837998e"
 
 [packages."model/comparator"]
 version = "1.0.0"
@@ -94,11 +94,15 @@ sha256 = "26c1aa40bd979d61b234bacf13fa07d86f3f01d649e257917a2ebe9f96dc52d2"
 
 [packages."pen/tip"]
 version = "1.0.0"
-sha256 = "354d8a40d174fd4b1eaac86b176d88bb02ce79a8ccce7bdb521573e3382bb63b"
+sha256 = "5fd9f683a60f859d79237b375404e342b13d42db35e977e428e98b9ca405e434"
 
 [packages."power/husb238"]
 version = "1.0.0"
 sha256 = "cc8ebf0a97ae1f54040159080c0e36cba7182ad46c3d6336e1f009d9508e7a6b"
+
+[packages."power/tps259474"]
+version = "1.0.0"
+sha256 = "91d02456b59808c9de734e2f7b787d929343ed14b9882a8ac87509670872012d"
 
 [packages."power/tps560430"]
 version = "1.0.0"
@@ -112,9 +116,9 @@ sha256 = "57c23be1b196b0d71873388773bc723361a335e86de3f8e293215d38357bdfb5"
 version = "1.0.0"
 sha256 = "97781b0dc4cdede608be8b154d8cfd89740cc5dd5fc5151631f8fa092e15d946"
 
-[packages."transistor/ao4407a"]
+[packages."transistor/ao4485"]
 version = "1.0.0"
-sha256 = "7eae1554623011c5e7d569be8d969832b82125f912a15aadc3bad8798751f3b0"
+sha256 = "2b7c3eadd63b25a055edd934b6f80da241ad3aac37ade252fe6a3d748f8d17f9"
 
 [packages."world/pd-charger"]
 version = "1.0.0"
