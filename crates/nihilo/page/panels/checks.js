@@ -4,12 +4,13 @@ import { h } from "../kit/core.js";
 import { Facts, More, Note, Section, lazy } from "../kit/widgets.js";
 import { plain, seconds, shown } from "../kit/numbers.js";
 import { T, t, wordOf, told } from "../kit/words.js";
-import { about as about_, judged, panels, played, report, titled, view } from "../store.js";
+import { spelled } from "../names.js";
+import { about as about_, judged, panels, played, report, called, view } from "../store.js";
 import { Which, about, least } from "../sheet.js";
 import { Judged } from "./judged.js";
 
 const share = (s) => `${plain(s.good)} / ${plain(s.all)}`;
-const named = (table, key) => wordOf(table, key) ?? titled(key);
+const named = (table, key) => wordOf(table, key) ?? spelled(key);
 /** From the best to the worst. */
 const VERDICTS = ["unharmed", "recovered", "unknown", "shifted", "stuck", "damaged"];
 const worse = (a, b) => VERDICTS.indexOf(a) > VERDICTS.indexOf(b);
@@ -34,7 +35,7 @@ function Results() {
   ].filter(Boolean) });
 }
 
-const Run = ({ of: r }) => h(More, { id: `check:${r.name}`, open: view.open, title: [h("span", { class: "grow" }, titled(r.name)), h("span", { class: `num ${r.promises.every((p) => p.passed) ? "" : "over"}` }, share({ good: r.promises.filter((p) => p.passed).length, all: r.promises.length }))] },
+const Run = ({ of: r }) => h(More, { id: `check:${r.name}`, open: view.open, title: [h("span", { class: "grow" }, called(r.name)), h("span", { class: `num ${r.promises.every((p) => p.passed) ? "" : "over"}` }, share({ good: r.promises.filter((p) => p.passed).length, all: r.promises.length }))] },
   lazy(() => (r.promises.length ? h("ul", { class: "lines" }, r.promises.map((p) => h("li", {}, h("span", {}, h("code", {}, p.text), h("small", {}, () => t("measured", { value: p.measured }), p.at != null && [" · ", seconds(p.at, 3)])), h(Mark, { good: p.passed })))) : h(Note, {}, T("no_requirements")))));
 
 const Attack = ({ of: k }) => h(More, { id: `attack:${k.name}`, open: view.open, title: [h("span", { class: "grow" }, () => named("attacks", k.name)), h("span", { class: `num ${k.stood.harmful ? "over" : ""}` }, share(k.stood))] },
@@ -56,7 +57,7 @@ function Production({ of: { contacts, steps, faults, missed } }) {
 /** The scenarios of a machine, which belong to no board. */
 function Machine() {
   const runs = () => about_().kind === "machine" ? played()?.runs ?? [] : [];
-  return () => runs().length > 0 && h(Section, { title: T("scenarios") }, h("ul", { class: "lines" }, runs().map((r) => h("li", {}, h("span", {}, titled(r.name), r.promises.filter((p) => !p.passed).map((p) => h("small", {}, p.text))), h(Mark, { good: r.passed ? (r.promises.some((p) => p.passed === null) ? null : true) : false })))),
+  return () => runs().length > 0 && h(Section, { title: T("scenarios") }, h("ul", { class: "lines" }, runs().map((r) => h("li", {}, h("span", {}, called(r.name), r.promises.filter((p) => !p.passed).map((p) => h("small", {}, p.text))), h(Mark, { good: r.passed ? (r.promises.some((p) => p.passed === null) ? null : true) : false })))),
     about_().doubts?.length > 0 && h("ul", { class: "lines" }, about_().doubts.map((d) => h("li", {}, h("span", { class: "over" }, d)))));
 }
 
@@ -76,7 +77,7 @@ panels.add({
       if (!r) return report()?.length > 0 && h(Note, {}, told("no_report"));
       return [
         h(Verdict), h(Results),
-        r.runs.length > 0 && h(Section, { title: T("requirements") }, r.runs.map((of) => h(Run, { of })), r.unplayed.length > 0 && h(Note, {}, () => `${t("not_run")} ${r.unplayed.map(titled).join(t("comma"))}`)),
+        r.runs.length > 0 && h(Section, { title: T("requirements") }, r.runs.map((of) => h(Run, { of })), r.unplayed.length > 0 && h(Note, {}, () => `${t("not_run")} ${r.unplayed.map(called).join(t("comma"))}`)),
         r.attacks.length > 0 && h(Section, { title: T("stress") }, r.attacks.map((of) => h(Attack, { of }))),
         r.test && h(Production, { of: r.test }),
         r.found.length > 0 && h(Section, { title: T("findings", { n: plain(r.found.length) }) }, h("ul", { class: "lines" }, r.found.map((of) => h(Finding, { of })))),

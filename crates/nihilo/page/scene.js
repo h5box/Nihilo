@@ -41,7 +41,8 @@ const TABLE_PIXELS = 256;
 /** Where a shadow is soft its light is looked at from so many places: of the lamp, and of each other light, there fewer if the machine cannot keep up. So many at the
  *  rim come first, and where they agree the others are spared. */
 const RIM = [5, 4], EDGE = [40, 16], FEW = 8;
-/** The same for the shadows on the ground, which are worked out for few dots and only when something has moved. */
+/** So many places for the shadows on the ground, and none is spared: what is thin and high stands between those at the rim, and would throw one pale shadow for each of them.
+ *  Of four dots in a square each looks from a quarter of them, and one sees the mean of the four. */
 const GROUND = 96;
 /** Lights of the device that shine on what is around them. */
 const GLOWS = 4;
@@ -116,28 +117,32 @@ uniform int looks;         // places for each light of the room
 uniform vec3 frame[3];     // the room, of which the last one is up: where a board is looked at alone it stands as that does
 uniform highp sampler2DArrayShadow shades;
 
-/** What is seen of a light from the places \`first\` to \`last\` of \`count\`, the outermost first. \`at\`: the point in the picture of its shadows. */
-float seen_from(int i, vec3 at, vec2 slope, int first, int last, int count, float wide) {
+/** What is seen of a light from the places \`first\`, \`first + by\`, .. before \`last\` of \`count\`, the outermost first. \`at\`: the point in the picture of its shadows. */
+float seen_from(int i, vec3 at, vec2 slope, int first, int last, int by, int count, float wide) {
   float all = 0.;
-  for (int k = first; k < last; k++) {
+  for (int k = first; k < last; k += by) {
     float number = float(count - 1 - k), far = sqrt((number + .5) / float(count)), turn = 2.39996 * number + float(i);
     vec2 aside = wide * soft * far * vec2(cos(turn), sin(turn));
     all += texture(shades, vec4((at.xy + aside) * fine[i], float(i), at.z + dot(slope, aside) - .0008));
   }
   return all;
 }
+/** Where a point of a surface is in the picture of the shadows of a light, a little above the surface, so that it does not shade itself. */
+vec3 within(int i, vec3 p, vec3 n) {
+  vec3 q = (p + n * grain * 1.6 / fine[i] - centre[i]) / radius;
+  return vec3(dot(q, side[i]), dot(q, over[i]), -dot(q, toward[i])) * .5 + .5;
+}
+/** The surface itself goes on beside the point, nearer to the light or farther from it. */
+vec2 sloping(int i, vec3 n, float slant) { return vec2(dot(n, side[i]), dot(n, over[i])) / max(slant, .2); }
 /** How much of a light gets to a point, from \`count\` places around the one that belongs to it: a soft edge \`wide\` of the whole scene. Where those at the
  *  rim all see the same, as on most dots, the others are not looked at: what that spares pays for the many at an edge, which would be seen one by one if they
  *  were few. */
 float open_to(int i, vec3 p, vec3 n, float slant, int rim, int count, float wide) {
-  // From a little above the surface, so that it does not shade itself.
-  vec3 q = (p + n * grain * 1.6 / fine[i] - centre[i]) / radius;
-  vec3 at = vec3(dot(q, side[i]), dot(q, over[i]), -dot(q, toward[i])) * .5 + .5;
-  // The surface itself goes on beside the point, nearer to the light or farther from it.
-  vec2 slope = vec2(dot(n, side[i]), dot(n, over[i])) / max(slant, .2);
-  float all = seen_from(i, at, slope, 0, rim, count, wide);
+  vec3 at = within(i, p, n);
+  vec2 slope = sloping(i, n, slant);
+  float all = seen_from(i, at, slope, 0, rim, 1, count, wide);
   if (all < .01 || all > float(rim) - .01) return all / float(rim);
-  return (all + seen_from(i, at, slope, rim, count, count, wide)) / float(count);
+  return (all + seen_from(i, at, slope, rim, count, 1, count, wide)) / float(count);
 }
 
 /** What arrives at a surface; how much of the room and of the lamp it sees. */
@@ -321,16 +326,34 @@ precision highp float;
 in vec3 spot;
 out vec4 result;
 ${LIGHT}
+uniform vec4 hides[LIGHTS];   // where the bodies are in the picture of the shadows of each light
+float quarter(int i, vec3 up, float slant, float wide) {
+  vec3 at = within(i, spot, up);
+  // Nothing stands between here and the light.
+  if (any(lessThan(at.xy, hides[i].xy - wide * soft)) || any(greaterThan(at.xy, hides[i].zw + wide * soft))) return 1.;
+  int mine = (int(gl_FragCoord.x) & 1) + 2 * (int(gl_FragCoord.y) & 1);
+  return seen_from(i, at, sloping(i, up, slant), mine, ${GROUND}, 4, ${GROUND}, wide) / float(${GROUND / 4});
+}
 void main() {
   float room = 0., whole = 0.;
   vec3 up = frame[2];
   for (int i = 1; i < LIGHTS; i++) {
     float slant = dot(toward[i], up);
-    room += slant * open_to(i, spot, up, slant, ${RIM[0]}, ${GROUND}, .06);
+    room += slant * quarter(i, up, slant, .06);
     whole += slant;
   }
-  float lamp = open_to(0, spot, up, dot(toward[0], up), ${RIM[0]}, ${GROUND}, .016);
+  float lamp = quarter(0, up, dot(toward[0], up), .016);
   result = vec4(.5 * room / whole + .5 * lamp);
+}`;
+/** The mean of each square of four dots, all of which have looked from other places. */
+const TABLE_MEAN = `#version 300 es
+precision highp float;
+uniform sampler2D lit;
+out vec4 result;
+void main() {
+  ivec2 at = ivec2(gl_FragCoord.xy), last = textureSize(lit, 0) - 1;
+  result = vec4(0.);
+  for (int k = 0; k < 4; k++) result += .25 * texelFetch(lit, min(at + ivec2(k & 1, k >> 1), last), 0);
 }`;
 const TABLE = `#version 300 es
 precision highp float;
@@ -344,7 +367,8 @@ uniform vec3 line;
 out vec4 result;
 void main() {
   float edge = 1. - smoothstep(.55, 1., length(at * 2. - 1.));
-  float shadow = (1. - texture(lit, at).r) * dark * edge;
+  // Each dot of it is the mean of a square of four and lies in their middle.
+  float shadow = (1. - texture(lit, at - .5 / vec2(textureSize(lit, 0))).r) * dark * edge;
   float drawn = 0.;
   if (square > 0.) {
     vec2 g = spot.xy / square, w = fwidth(g), d = abs(fract(g - .5) - .5) / max(w, vec2(1e-6));
@@ -683,7 +707,7 @@ export class Scene {
     const drawer = gl.getExtension("WEBGL_debug_renderer_info");
     this.single = !!drawer && /swiftshader/i.test(gl.getParameter(drawer.UNMASKED_RENDERER_WEBGL));
     this.programs = {
-      body: program(gl, VERTEX, BODY), shade: program(gl, SHADE_VERTEX, NOTHING), tableLight: program(gl, TABLE_VERTEX, TABLE_LIGHT), table: program(gl, TABLE_VERTEX, TABLE),
+      body: program(gl, VERTEX, BODY), shade: program(gl, SHADE_VERTEX, NOTHING), tableLight: program(gl, TABLE_VERTEX, TABLE_LIGHT), tableMean: program(gl, WHOLE, TABLE_MEAN), table: program(gl, TABLE_VERTEX, TABLE),
       flat: program(gl, FLAT_VERTEX, FLAT), halo: program(gl, HALO_VERTEX, HALO), copy: program(gl, WHOLE, COPY), smooth: program(gl, WHOLE, SMOOTH), mend: program(gl, WHOLE, MEND), sky: program(gl, WHOLE, SKY), mask: program(gl, VERTEX, MASK), outline: program(gl, WHOLE, OUTLINE),
     };
   }
@@ -709,8 +733,11 @@ export class Scene {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     for (const s of this.screens.values()) (s.texture = null), this.paint(s);
     if (this.heat) this.warm(this.heat.board, this.heat);
-    this.table = this.texture(gl.LINEAR);
-    gl.texStorage2D(gl.TEXTURE_2D, 1, this.fine, TABLE_PIXELS, TABLE_PIXELS);
+    [this.tableRaw, this.table] = [gl.NEAREST, gl.LINEAR].map((filter) => {
+      const texture = this.texture(filter);
+      gl.texStorage2D(gl.TEXTURE_2D, 1, this.fine, TABLE_PIXELS, TABLE_PIXELS);
+      return texture;
+    });
     [this.size, this.frame, this.layers, this.pictureLayers, this.before_] = [null, {}, [], [], null];
     this.states();
     this.unlit();
@@ -896,15 +923,16 @@ export class Scene {
     return (this.lots_ = lots);
   }
 
+  /** Around all bodies of a lot. */
+  ball(lot) {
+    return (lot.ball ??= (() => {
+      const low = [0, 1, 2].map((k) => Math.min(...lot.bodies.map((b) => b.low[k]))), high = [0, 1, 2].map((k) => Math.max(...lot.bodies.map((b) => b.high[k])));
+      return { middle: low.map((v, k) => lot.at[k] + v3.dot(lot.rows[k], low.map((a, i) => (a + high[i]) / 2))), reach: Math.hypot(...low.map((a, k) => high[k] - a)) / 2 };
+    })());
+  }
   /** The nearest first: of what those hide no light is worked out. */
   nearest(eye) {
-    return this.lots().map((lot) => {
-      lot.ball ??= (() => {
-        const low = [0, 1, 2].map((k) => Math.min(...lot.bodies.map((b) => b.low[k]))), high = [0, 1, 2].map((k) => Math.max(...lot.bodies.map((b) => b.high[k])));
-        return { middle: low.map((v, k) => lot.at[k] + v3.dot(lot.rows[k], low.map((a, i) => (a + high[i]) / 2))), reach: Math.hypot(...low.map((a, k) => high[k] - a)) / 2 };
-      })();
-      return { lot, far: Math.hypot(...v3.add(lot.ball.middle, eye, -1)) - lot.ball.reach };
-    }).sort((a, b) => a.far - b.far).map((x) => x.lot);
+    return this.lots().map((lot) => ({ lot, far: Math.hypot(...v3.add(this.ball(lot).middle, eye, -1)) - this.ball(lot).reach })).sort((a, b) => a.far - b.far).map((x) => x.lot);
   }
 
   /** Makes a box as large as it has to be for a body: the box of a turned box. */
@@ -1524,10 +1552,31 @@ export class Scene {
     gl.uniform3fv(on("middle"), rig.table), gl.uniform3fv(on("across"), rig.room[0]), gl.uniform3fv(on("along"), rig.room[1]);
     gl.uniform1f(on("reach"), this.rig.reach);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.target);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.table, 0);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.tableRaw, 0);
     gl.viewport(0, 0, TABLE_PIXELS, TABLE_PIXELS);
     gl.disable(gl.DEPTH_TEST);
+    gl.uniform4fv(on("hides"), this.between());
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    const { p: mean, at: of } = this.programs.tableMean;
+    gl.useProgram(mean);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.table, 0);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.tableRaw);
+    gl.uniform1i(of("lit"), 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+
+  /** Where all bodies are in the picture of the shadows of each light above: the least and the greatest of both numbers, by the balls around them. */
+  between() {
+    const { rig } = this, balls = this.lots().filter((lot) => lot.here === 1).map((lot) => this.ball(lot));
+    return Array.from({ length: LIGHTS }, (_, i) => {
+      const [low, high] = [[1, 1], [0, 0]];
+      for (const { middle, reach } of balls) ["side", "over"].forEach((name, k) => {
+        const at = (v3.dot(v3.add(middle, rig.centre[i], -1), rig[name][i]) / rig.radius) * 0.5 + 0.5, half = (reach / rig.radius) * 0.5;
+        (low[k] = Math.min(low[k], at - half)), (high[k] = Math.max(high[k], at + half));
+      });
+      return [...low, ...high];
+    }).flat();
   }
 
   /** Starts a program that knows the lights. */

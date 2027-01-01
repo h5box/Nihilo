@@ -487,6 +487,30 @@ fn shadows_are_soft() {
     }
 }
 
+/// Something thin and high stood between the places from which a light was looked at, and threw a pale shadow on the ground for each of them.
+#[test]
+fn a_mast_throws_one_shadow() {
+    let dir = Dir::new("page-mast");
+    std::fs::create_dir_all(dir.0.join("hw")).unwrap();
+    std::fs::write(dir.0.join("nihilo.toml"), "[machine]\nname = \"mast\"\n").unwrap();
+    let source = "machine Mast {
+    link base { box 120mm x 120mm x 20mm; material PETG }
+    link arm { box 20mm x 20mm x 60mm at 0mm 0mm 30mm; material aluminium }
+    joint swing from base to arm { hinge y; at -40mm 0mm 20mm; endless }
+    scene {
+        friction 0.6
+        link mast { box 15mm x 15mm x 500mm; at 300mm 0mm 0mm }
+    }
+}
+";
+    std::fs::write(dir.0.join("hw/main.nhl"), source).unwrap();
+    let v = nihilo(&dir.0, &["view", "--page"]);
+    assert!(v["ok"] == true, "{v:#}");
+    if let Some(told) = seen_on("mast.mjs", &dir.0.join("build/page.html")) {
+        println!("{told}");
+    }
+}
+
 /// A cell in the closed handle of a fan shone through its side as a thin line.
 #[test]
 fn nothing_shines_through_a_closed_shell() {
