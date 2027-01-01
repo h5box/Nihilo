@@ -76,7 +76,7 @@ export const TEXTS = {
     anew: "新程序从头开始运行，温度等设置保持不变。",
     beyond: "{joint}：超出验证范围。", untried: "超出验证范围",
     more: "公差与故障", joints: "关节", drag: "拖动模型可施加外力。", send: "发送", write: "输入命令", silent: "无输出",
-    stale: "源文件已改，这里还是上一版。", behind: "新版本已运行，布局、温度和检查结果正在更新。", gone: "与 `nihilo dev` 的连接断了，本页正在自动重连。如果它已结束，请重新运行，并打开它给出的新地址。",
+    stale: "源文件已改，这里还是上一版。", behind: "新版本已运行，布局、温度和检查结果正在更新。", gone: "与 `nihilo dev` 的连接断了，本页正在自动重连。如果 `nihilo dev` 已结束，请重新运行，并打开它给出的新地址。",
     at_rest: "关节复位",
     exploded: "爆炸图", whole: "装配", all_apart: "展开", cut: "剖切", cut_off: "关闭", cut_at: "剖切位置", shells: "可见性",
     cover: "外壳", lid: "上盖", base: "底壳", solid: "周边结构", screw: "螺丝",

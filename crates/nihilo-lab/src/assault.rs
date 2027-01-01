@@ -333,6 +333,7 @@ fn later(e: &mut MachineExpectation, at: f64) -> bool {
         MachineExpectation::Unit { check, .. } => match check {
             Expectation::Received { by, .. } => deadline(by),
             Expectation::Lit { by, .. } | Expectation::Color { by, .. } => by.as_mut().is_none_or(deadline),
+            Expectation::Shows { by, .. } => by.as_mut().is_none_or(deadline),
             other => other.window_mut().is_some_and(|(from, to)| window(from, *to)),
         },
         MachineExpectation::Motion { from, to, .. }

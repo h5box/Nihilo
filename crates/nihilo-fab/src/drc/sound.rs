@@ -61,6 +61,7 @@ pub fn sound(d: &Design, l: &Layout) -> (Layout, Diags) {
         pours: l.pours.iter().filter_map(|p| j.pour(p)).collect(),
         texts: l.texts.iter().filter(|t| j.text(t)).cloned().collect(),
         unrouted: l.unrouted.iter().filter(|u| j.unrouted(u)).cloned().collect(),
+        filling: l.filling.clone(),
     };
     (sound, j.damage.findings())
 }

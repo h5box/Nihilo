@@ -1,6 +1,6 @@
 //! What a terminal, an agent or a browser can look at.
 
-use nihilo_ir::{Frame, Rgb, Wave};
+use nihilo_ir::{Frame, Picture, Rgb, Wave, base64};
 
 /// Pixels a picture has to have to be one; below that it is a light.
 const PICTURE: u32 = 64;
@@ -34,6 +34,22 @@ pub fn png(f: &Frame, scale: u32) -> Option<Vec<u8>> {
     writer.write_image_data(&data).ok()?;
     writer.finish().ok()?;
     Some(out)
+}
+
+/// Where a display does not show what it should: the wanted picture at a quarter of its light, and in it red what should be brighter, blue
+/// what should be darker. `None` if the two have not the same size.
+pub fn difference(wanted: &Picture, f: &Frame) -> Option<Frame> {
+    let differing = wanted.differing(f)?;
+    let (is, mut pixels) = (f.bytes()?, base64::decode(&wanted.pixels)?);
+    let (channels, light) = (usize::from(f.channels), |p: &[u8]| p.iter().max().copied().map_or(0, u32::from));
+    let (most, full) = (light(&is).max(1), light(&pixels).max(1));
+    let missing: Vec<bool> =
+        differing.iter().map(|i| light(&pixels[3 * i..3 * i + 3]) * most >= light(&is[channels * i..channels * (i + 1)]) * full).collect();
+    pixels.iter_mut().for_each(|v| *v /= 4);
+    for (i, missing) in differing.iter().zip(missing) {
+        pixels[3 * i..3 * i + 3].copy_from_slice(if missing { &[255, 0, 0] } else { &[0, 96, 255] });
+    }
+    Some(Frame { channels: 3, pixels: base64::encode(&pixels), ..f.clone() })
 }
 
 /// The frame in characters of 2 x 4 dots. A dot is what has more than half the light of
@@ -102,7 +118,6 @@ pub fn sketch(w: &Wave, columns: usize) -> Option<(String, f64, f64)> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nihilo_ir::base64;
 
     fn frame(width: u32, height: u32, channels: u8, pixels: &[u8]) -> Frame {
         Frame { part: 0, at: 0.0, width, height, channels, pixels: base64::encode(pixels) }
@@ -131,6 +146,19 @@ mod tests {
         let line = [1, 2, 3, 1, 2, 3, 250, 0, 9, 250, 0, 9];
         assert_eq!(data, [line, line].concat());
         assert_eq!(colour(&frame(1, 1, 3, &[255, 16, 0])).unwrap(), "#ff1000");
+    }
+
+    #[test]
+    fn what_differs() {
+        let wanted = |pixels: &[u8]| Picture { file: String::new(), width: 2, height: 2, pixels: base64::encode(pixels) };
+        // On top as it should be; below one is missing and one is too much.
+        let w = wanted(&[200, 100, 0, 0, 0, 0, 200, 200, 200, 0, 0, 0]);
+        let red_and_blue = [50, 25, 0, 0, 0, 0, 255, 0, 0, 0, 96, 255];
+        let grey = difference(&w, &frame(2, 2, 1, &[90, 0, 0, 90])).unwrap();
+        assert_eq!((grey.channels, grey.bytes().unwrap()), (3, red_and_blue.to_vec()));
+        let dimmed = difference(&w, &frame(2, 2, 3, &[100, 50, 0, 0, 0, 0, 0, 0, 0, 100, 0, 0])).unwrap();
+        assert_eq!(dimmed.bytes().unwrap(), red_and_blue);
+        assert_eq!(difference(&w, &frame(4, 1, 1, &[0; 4])), None);
     }
 
     #[test]

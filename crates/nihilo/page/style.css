@@ -96,6 +96,7 @@ h2 small { font-weight: 400; color: var(--soft) }
 .one h2 { margin: 0; font-size: 17px; overflow-wrap: anywhere }
 .one .close { flex: none; width: 44px; height: 44px; margin: -10px -12px -6px 0; color: var(--soft); font-size: 20px }
 section > p.small { margin-bottom: 10px }
+.do + p.small, .write + p.small { margin-top: 10px }
 .facts { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; font-size: 14px }
 .facts > :nth-child(even) { text-align: right; white-space: normal; overflow-wrap: anywhere }
 .facts > :nth-child(odd) { color: var(--soft); overflow-wrap: anywhere }

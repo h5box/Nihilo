@@ -72,6 +72,7 @@ mod step_picture;
 mod steps;
 mod things;
 mod update;
+mod verdict;
 pub mod view;
 mod warmth;
 mod watch;
@@ -268,7 +269,7 @@ fn allowed(name: &str, args: &Value) -> Result<(), String> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Effect {
     None,
-    /// Generated files only: `build/` and `nihilo.lock`.
+    /// Generated files only: `build/`, `nihilo.lock`, `nihilo.board` and `nihilo.copper`.
     Build,
     /// Files people write.
     Source,

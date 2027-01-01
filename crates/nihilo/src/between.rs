@@ -24,7 +24,9 @@ pub fn large(m: &Machine, sc: &MachineScenario) -> bool {
 
 /// What the scenario asks that a small form does not know. It was compared by what is seen, heard and said, and by the current of the supply.
 fn beyond(m: &Machine, sc: &MachineScenario) -> Option<String> {
-    use Expectation::{Blinks, Color, ColorThroughout, Frequency, Lit, LitThroughout, NotReceived, Pulses, Received, Stays};
+    use Expectation::{
+        Blinks, Color, ColorThroughout, Frequency, Lit, LitThroughout, NotReceived, Pulses, Received, Shows, ShowsThroughout, Stays,
+    };
     if !m.presses(sc).is_empty() {
         return Some("it presses a stop, and what that cuts is measured in full".into());
     }
@@ -39,6 +41,8 @@ fn beyond(m: &Machine, sc: &MachineScenario) -> Option<String> {
                 | LitThroughout { .. }
                 | Color { .. }
                 | ColorThroughout { .. }
+                | Shows { .. }
+                | ShowsThroughout { .. }
                 | Frequency { .. }
                 | Pulses { .. }
         ),

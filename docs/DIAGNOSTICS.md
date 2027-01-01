@@ -288,6 +288,13 @@ kind and has another way for a current beside that element, such as a contact th
 in the number: the promise may hold while everything goes the other way. Put a part with two ends in series, such as a
 resistor of a milliohm, and ask for the current of that.
 
+### E072 - This picture cannot be compared with a display
+
+`expect oled shows "test/busy.png"` wants a PNG with one point for each point of the display, width and height as the display has them, and without
+transparent points: nobody could say what is to be seen through them. The message says what is wrong with the file. Save it without transparency and in the size
+of the display. When such a promise is broken `nihilo sim` writes what was shown, as `..-seen.png` below `build/sim`, in just that size: look at it, and if
+it is what you want take it as the file.
+
 ### E080 - Nothing to vary
 
 `vary` needs a part with a catalog and a range that holds at least two stocked
@@ -2330,6 +2337,26 @@ once. `report.md` has that current in its table of supplies, with the word that 
 better. Where the current of a scenario is larger, that one counts and this note is gone. If the current has no way that can be told, as with
 a single plug, the message asks for `amps`: a draft may leave ground a neck between the areas of the others.
 
+### F036 - `nihilo.board` cannot be read
+
+The finished board of the device stands in this file, and something in it is not what Nihilo writes: a merge left its marks, somebody changed a
+line, or a newer version of Nihilo wrote it. Nothing is laid out instead, for that would be another board without a word. Take the file back
+from your version control, renew the program, or delete the file to have the board laid out anew.
+
+### F037 - The kept board no longer fits
+
+A note. `nihilo fab` writes a board that passed into `nihilo.board`, and from then on that is the board: neither a new version of Nihilo nor an
+empty cache moves anything on it. Where the source or the currents of the scenarios have changed, the rules judge it again, and as long as it
+passes it stays, with its texts set anew if need be. Here it does not: a part has no place on it, a connection is missing, or a rule is broken,
+which the message names. The board was laid out anew. `nihilo fab` writes the new one once it passes; until then the file keeps the old one.
+
+Most of the copper is poured into the room that parts, tracks and vias leave. It lies in `nihilo.copper`, which nobody needs to read. Where
+that file is missing or belongs to another `nihilo.board`, as after a track was changed by hand, the note says that the copper was poured
+anew: nothing else moves, and it may differ a little from that of boards which are made already. Keep both files in your version control.
+
+It also says so where nothing has changed and a newer version of Nihilo finds something wrong with the kept board. Then it is not touched:
+somebody may have ordered it. Delete the file to have another one.
+
 ### F040 - The package is not what was verified
 
 `nihilo deploy` found no package, a file that differs from the manifest, a source that was
@@ -2811,6 +2838,14 @@ says what comes first, how warm it would get and how long that takes after the a
 notice that the fan is stuck, the inlet is covered or a wire is off. No scenario shows that it does. Write one in which the air stops under
 the full load, `at 1s air 0m/s`, with what the board can feel of it: the thermometer that gets warmer, the current of
 the fan, its speed. If the program switches off in time this warning goes, and if it does not P001 says so.
+
+### P017 - How hot this diode gets was not judged
+
+A converter that switches one half itself has the other in a diode beside it. `fab` computes such a converter by the mean of its pulses, and there
+the current of the diode is counted in the chip: the report shows next to no heat in the diode and more than there is in the chip, or less than
+in both together (docs/LIMITS.md, "A step-down converter whose diode is a part of its own"). Whether the diode carries the current and blocks the voltage `check`
+judges by its datasheet (C074). `nihilo sim --exact --json NAME` computes every pulse of a scenario and says under `parts` how many
+watts the diode takes; multiply that by its `theta-ja`. Until then give it copper and room, and take one for more than it needs.
 
 ## Reading boards back
 

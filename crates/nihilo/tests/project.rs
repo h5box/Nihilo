@@ -1811,7 +1811,7 @@ fn help_begins_with_what_everybody_needs() {
         let list = help.split_once(from).unwrap_or_else(|| panic!("{help}")).1.split("\n\n").next().unwrap();
         list.lines().skip(1).map(|line| line.split_whitespace().next().unwrap().to_string()).collect()
     };
-    assert_eq!(names("\nEvery day:"), ["init", "add", "dev", "check", "sim", "view", "fab", "deploy", "explain"]);
+    assert_eq!(names("\nEvery day:"), ["init", "add", "update", "dev", "check", "sim", "view", "fab", "deploy", "explain"]);
     let more = names("\nMore, and these may still change:");
     assert!(more.len() > 10 && more.iter().all(|m| !nihilo::DAILY.contains(&m.as_str())), "{more:?}");
     for (name, ..) in nihilo::Command::all() {
