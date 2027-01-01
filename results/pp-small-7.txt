@@ -1,0 +1,74 @@
+test 0f27fce379733ffa4c40d053ff3b4e2ff95fde29 -p nihilo-native --test small --test glow
+failed, code 101, 269 s
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.76s
+test a_step_up_takes_what_its_cell_gives ... ok
+test a_joint_turns_as_in_full ... FAILED
+test a_supply_that_is_plugged_in_is_there_for_its_inputs ... ok
+test a_surge_leaves_what_it_does_in_full ... ok
+test a_transistor_that_comes_on_finds_its_rest ... ok
+test a_supply_that_was_let_go_gives_way ... ok
+test a_supply_that_moves_leaves_no_current_behind ... ok
+test a_transistor_that_leaks_finds_its_rest ... ok
+test an_arc_goes_out_as_in_full ... ok
+test a_transistor_that_goes_off_lets_go_at_once ... ok
+test an_ear_may_be_one_last_digit_off ... ok
+test both_inputs_of_a_comparator_see_the_same_supply ... ok
+test converters_are_as_in_full ... FAILED
+test readings_off_by_two_are_refused ... ok
+test currents_that_change_are_read_as_in_full ... FAILED
+test sentinel_says_and_shows_the_same ... ok
+test slow_edges_come_in_time ... ok
+test supplies_come_as_fast_as_in_full ... ok
+test the_current_of_a_cell_is_compared ... ok
+test a_divider_hears_of_its_supply_beside_a_filter ... ok
+test boards_on_one_line_answer_as_in_full ... ok
+test what_a_promise_looks_at_is_as_in_full ... ok
+test the_judge_looks_at_the_edges ... ok
+test what_comes_too_late_is_refused ... ok
+test what_a_supply_gives_is_as_smooth_as_its_volts ... ok
+test what_flows_between_two_supplies_is_as_in_full ... ok
+test what_moves_no_volts_is_counted ... ok
+test who_leaves_the_range_says_so ... ok
+test who_waits_costs_nothing ... ok
+test who_waits_at_an_input_is_called ... ok
+test the_first_reading_comes_in_time ... FAILED
+test without_noise_a_shaft_at_rest_stands_still ... ok
+test spoilt_joints_are_refused has been running for over 60 seconds
+test spoilt_joints_are_refused ... ok
+failures:
+---- a_joint_turns_as_in_full stdout ----
+V^2 that are gone: 441.31413598830363 in full, 441.5497182318492 in the small form
+noise of 604 readings: 0.660 steps in full, 0.660 in the small form
+noise of 604 readings: 0.672 steps in full, 0.681 in the small form
+noise of 604 readings: 0.670 steps in full, 0.669 in the small form
+noise of 604 readings: 0.650 steps in full, 0.651 in the small form
+noise of 604 readings: 0.813 steps in full, 0.812 in the small form
+noise of 604 readings: 0.772 steps in full, 0.763 in the small form
+2398 in full, 2398 with fine tolerances, 2400 in the small form
+thread '<unnamed>' (11306) panicked at crates/nihilo-native/tests/small.rs:972:21:
+assertion failed: volts(&quiet[0].1).abs_diff(volts(&hushed)) <= 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+thread 'a_joint_turns_as_in_full' (10772) panicked at crates/nihilo-native/tests/small.rs:919:5:
+a scoped thread panicked
+---- converters_are_as_in_full stdout ----
+thread 'converters_are_as_in_full' (12663) panicked at crates/nihilo-native/tests/small.rs:1042:13:
+assertion `left == right` failed: power/mp1584 sag
+  left: ["`expect volts VOUT -20mV..3V from 8ms to 8.8ms`: 9.929mV..2.176V in full, 4.833mV..4.22V in the small form"]
+ right: []
+---- currents_that_change_are_read_as_in_full stdout ----
+thread 'currents_that_change_are_read_as_in_full' (12722) panicked at crates/nihilo-native/tests/small.rs:1586:9:
+amps_v: [2258, 2258, 2258, 2208, 2122, 2059, 2039, 2037, 2038, 2039] in full, [2258, 2258, 2258, 2208, 2122, 2061, 2038, 2036, 2038, 2039]
+---- the_first_reading_comes_in_time stdout ----
+first reading: 0.022800161744 s, with coarse tolerances 0.022854904888 s, in the small form 0.022854985249 s
+thread 'the_first_reading_comes_in_time' (13403) panicked at crates/nihilo-native/tests/small.rs:999:5:
+0.022854904888 0.022800161744
+failures:
+    a_joint_turns_as_in_full
+    converters_are_as_in_full
+    currents_that_change_are_read_as_in_full
+    the_first_reading_comes_in_time
+test result: FAILED. 56 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 196.31s
+error: test failed, to rerun pass `-p nihilo-native --test small`
+error: 1 target failed:
+    `-p nihilo-native --test small`
