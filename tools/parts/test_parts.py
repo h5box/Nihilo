@@ -1116,6 +1116,17 @@ class Tables(unittest.TestCase):
             short = written(home)["package.nhl"]
             self.assertIn("D1", short)
 
+    def test_a_motor_keeps_to_its_own_line(self):
+        with Changed("motor/SPIN") as home:
+            files = written(home)
+            self.assertIn('supplier "Example Shop"', files["package.nhl"])
+            # kg m2, N m/A, and N m: what 0.1 A make of 20 mNm/A.
+            self.assertIn("12V,2ohm,400uH,0.000001,0.02,0.002,", files["spin.csv"])
+        with Changed("motor/SPIN", "values.csv", "20mNm/A", "23mNm/A") as home, self.assertRaisesRegex(Missing, "a free_speed that fits"):
+            written(home)
+        with Changed("motor/SPIN", "pins.csv", "all,2,M2,passive", "all,2,M2,passive\nall,3,A,output") as home, self.assertRaisesRegex(Missing, "more than two wires"):
+            written(home)
+
 
 if __name__ == "__main__":
     unittest.main()
