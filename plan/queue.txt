@@ -55,3 +55,7 @@
 7 arm-m23 stop arm-start3-check
 7 arm-m24 stop arm-start3-nihilo
 8 arm-driver3 judge d9c0208287261b1598303676cf50b77db9a5f7ba examples/arm-driver fab --effort 4
+2 arm-m30 stop arm-start4-native
+5 arm-m31 stop arm-start4-packages
+7 arm-m32 stop arm-start4-check
+7 arm-m33 stop arm-start4-nihilo
