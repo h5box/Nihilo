@@ -1,6 +1,6 @@
 cortex-open-native: test 72e923ba86079058241cc8500d6b034a81d12186 -p nihilo-native
-test a_bridge_begins_and_stops ... ok
-test a_converter_that_waits_lets_its_input_through ... ok
-test a_full_cell_hardly_gives_anything ... ok
-test a_gate_takes_its_time ... ok
-test a_current_that_turns_around_counts ... ok
+     Running tests/spi_target.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/86117640dabd7ea8/out/spi_target-86117640dabd7ea8)
+running 3 tests
+test a_g031_answers_an_esp32c3 ... ok
+test an_f405_answers_a_g474 ... ok
+test a_g431_answers_a_g474 has been running for over 60 seconds
