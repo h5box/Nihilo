@@ -1,0 +1,25 @@
+// C004
+// A tenth more than its supply pin bears.
+use passive
+use analog/adg1419
+use world/bench-supply
+
+device Wrong {
+    net MAIN 27.5V
+    net GND ground
+    u: Adg1419
+    u.VCC -- MAIN
+    u.GND -- GND
+    u.VSS -- GND
+    u.IN -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board {
+        test-points none
+        // The pads of the part leave no more.
+        rules { clearance 0.1495mm }
+    }
+}

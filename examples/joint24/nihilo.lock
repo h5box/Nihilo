@@ -104,7 +104,7 @@ from = "nihilo 0.1.0"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "7f3d301d2550fe0a5395ad92af10a4b0920dd7e9d0b4999a39ae2e8479f5a432"
+sha256 = "7d94e5607066b3b6d1d565f17173792d82f168694e8a1faeeefd328d483d6a59"
 from = "nihilo 0.1.0"
 
 [packages."model/flying"]

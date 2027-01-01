@@ -1,0 +1,70 @@
+package "1.0.0"
+brief "N-channel, 80 V, 42 A, 1.1 mohm at 10 V, MO-299A"
+
+use model/gate
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, FDBL0150N80, revision 1.2, July 2016.
+part Fdbl0150n80 {
+    class transistor
+    brief "FDBL0150N80, N-channel, 80 V, 42 A, 1.1 mohm at 10 V, MO-299A"
+    pin 1 G passive required
+    pin 2 3 4 5 6 7 8 S passive required
+    pin EP D passive required
+    param least voltage 2V
+    param most voltage 4V
+    assumes "The capacitances of the gate take the charge that the document tells, which is what switching costs."
+    assumes "The document has the highest voltage of its body diode only, and so has the model: it loses less there than is computed."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The document rates the lasting current for a cooled case alone: `amps` is what the dissipation in still air allows at a warm resistance."
+    assumes "The slope of the current with the voltage (`lambda`) and that of the body diode (`body_n`, `body_rs`) are estimates; the diode goes through the voltage of the table."
+    assumes "The document has no current for pulses: four times the lasting one is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: body along (page 7)."
+    model {
+        nmos n1 D G S vto 3V kp 436 lambda 0.01 rds 770uohm cgs 13.3nF cgd 531pF cds 1.79nF body_is 1.27e-15A body_n 1.2 body_rs 625uohm
+    }
+    behavior "model/gate/gate.c" { symbol gate_model }
+    rating { watts 3.4W; volts 80V; amps 42A; peak-amps 168A; gate 20V; hot 1.79; theta-ja 43C/W; theta-jb 0.35C/W; junction -55C..175C; ambient -55C..175C }
+    source {
+        maker "onsemi"; mpn "FDBL0150N80"; lcsc "C512891"
+        cpl 0deg guessed
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/fdbl0150n80-d.pdf"
+    }
+    footprint "MO-299A" {
+        pad 1 rect 0.8mm x 2.8mm at -4.2mm -5.5275mm
+        pad 2 rect 0.8mm x 2.8mm at -3mm -5.5275mm
+        pad 3 rect 0.8mm x 2.8mm at -1.8mm -5.5275mm
+        pad 4 rect 0.8mm x 2.8mm at -0.6mm -5.5275mm
+        pad 5 rect 0.8mm x 2.8mm at 0.6mm -5.5275mm
+        pad 6 rect 0.8mm x 2.8mm at 1.8mm -5.5275mm
+        pad 7 rect 0.8mm x 2.8mm at 3mm -5.5275mm
+        pad 8 rect 0.8mm x 2.8mm at 4.2mm -5.5275mm
+        pad EP rect 8.9mm x 0.6mm at 0mm -1.4475mm
+        pad EP rect 10.2mm x 2.9mm at 0mm 0.3025mm no-paste
+        pad EP rect 1.3915mm x 1.1869mm at -4.25mm 1.0275mm
+        pad EP rect 1.3915mm x 1.1869mm at -4.25mm -0.4225mm
+        pad EP rect 1.3915mm x 1.1869mm at -2.55mm 1.0275mm
+        pad EP rect 1.3915mm x 1.1869mm at -2.55mm -0.4225mm
+        pad EP rect 1.3915mm x 1.1869mm at -0.85mm 1.0275mm
+        pad EP rect 1.3915mm x 1.1869mm at -0.85mm -0.4225mm
+        pad EP rect 1.3915mm x 1.1869mm at 0.85mm 1.0275mm
+        pad EP rect 1.3915mm x 1.1869mm at 0.85mm -0.4225mm
+        pad EP rect 1.3915mm x 1.1869mm at 2.55mm 1.0275mm
+        pad EP rect 1.3915mm x 1.1869mm at 2.55mm -0.4225mm
+        pad EP rect 1.3915mm x 1.1869mm at 4.25mm 1.0275mm
+        pad EP rect 1.3915mm x 1.1869mm at 4.25mm -0.4225mm
+        pad EP rect 8.9mm x 2.95mm at 0mm 3.2275mm no-paste
+        pad EP rect 1.457mm x 1.2073mm at -3.56mm 3.965mm
+        pad EP rect 1.457mm x 1.2073mm at -3.56mm 2.49mm
+        pad EP rect 1.457mm x 1.2073mm at -1.78mm 3.965mm
+        pad EP rect 1.457mm x 1.2073mm at -1.78mm 2.49mm
+        pad EP rect 1.457mm x 1.2073mm at 0mm 3.965mm
+        pad EP rect 1.457mm x 1.2073mm at 0mm 2.49mm
+        pad EP rect 1.457mm x 1.2073mm at 1.78mm 3.965mm
+        pad EP rect 1.457mm x 1.2073mm at 1.78mm 2.49mm
+        pad EP rect 1.457mm x 1.2073mm at 3.56mm 3.965mm
+        pad EP rect 1.457mm x 1.2073mm at 3.56mm 2.49mm
+        pad EP rect 10.2mm x 1.65mm at 0mm 5.5275mm
+        pin1 -5.3mm -5.5275mm
+    }
+    body 10.38mm x 9.9mm x 2.4mm color "#202020"
+}

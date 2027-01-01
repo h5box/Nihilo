@@ -38,6 +38,11 @@ const STILL_MS = 140;
 const AIM_MS = 24;
 /** Of the picture of the shadows on the ground. */
 const TABLE_PIXELS = 256;
+/** Where a shadow is soft its light is looked at from so many places: of the lamp, and of each other light, there fewer if the machine cannot keep up. So many at the
+ *  rim come first, and where they agree the others are spared. */
+const RIM = [5, 4], EDGE = [40, 16], FEW = 8;
+/** The same for the shadows on the ground, which are worked out for few dots and only when something has moved. */
+const GROUND = 96;
 /** Lights of the device that shine on what is around them. */
 const GLOWS = 4;
 /** What light comes through: a pale piece no thicker and no wider than this, so far above the lamp at most, millimetres. An estimate: no source says
@@ -107,23 +112,32 @@ const int LIGHTS = ${LIGHTS};
 uniform float radius, grain, soft, under;   // under: how much of the light comes from below
 uniform vec3 centre[2 * LIGHTS], side[2 * LIGHTS], over[2 * LIGHTS], toward[2 * LIGHTS];
 uniform float fine[2 * LIGHTS];
+uniform int looks;         // places for each light of the room
 uniform vec3 frame[3];     // the room, of which the last one is up: where a board is looked at alone it stands as that does
 uniform highp sampler2DArrayShadow shades;
 
-/** How much of a light gets to a point, from a few places around the one that belongs to it: a soft edge \`wide\` of the whole scene. */
-float open_to(int i, vec3 p, vec3 n, float slant, int count, float wide) {
+/** What is seen of a light from the places \`first\` to \`last\` of \`count\`, the outermost first. \`at\`: the point in the picture of its shadows. */
+float seen_from(int i, vec3 at, vec2 slope, int first, int last, int count, float wide) {
+  float all = 0.;
+  for (int k = first; k < last; k++) {
+    float number = float(count - 1 - k), far = sqrt((number + .5) / float(count)), turn = 2.39996 * number + float(i);
+    vec2 aside = wide * soft * far * vec2(cos(turn), sin(turn));
+    all += texture(shades, vec4((at.xy + aside) * fine[i], float(i), at.z + dot(slope, aside) - .0008));
+  }
+  return all;
+}
+/** How much of a light gets to a point, from \`count\` places around the one that belongs to it: a soft edge \`wide\` of the whole scene. Where those at the
+ *  rim all see the same, as on most dots, the others are not looked at: what that spares pays for the many at an edge, which would be seen one by one if they
+ *  were few. */
+float open_to(int i, vec3 p, vec3 n, float slant, int rim, int count, float wide) {
   // From a little above the surface, so that it does not shade itself.
   vec3 q = (p + n * grain * 1.6 / fine[i] - centre[i]) / radius;
   vec3 at = vec3(dot(q, side[i]), dot(q, over[i]), -dot(q, toward[i])) * .5 + .5;
   // The surface itself goes on beside the point, nearer to the light or farther from it.
   vec2 slope = vec2(dot(n, side[i]), dot(n, over[i])) / max(slant, .2);
-  float all = 0.;
-  for (int k = 0; k < count; k++) {
-    float far = sqrt((float(k) + .5) / float(count)), turn = 2.39996 * float(k) + float(i);
-    vec2 aside = wide * soft * far * vec2(cos(turn), sin(turn));
-    all += texture(shades, vec4((at.xy + aside) * fine[i], float(i), at.z + dot(slope, aside) - .0008));
-  }
-  return all / float(count);
+  float all = seen_from(i, at, slope, 0, rim, count, wide);
+  if (all < .01 || all > float(rim) - .01) return all / float(rim);
+  return (all + seen_from(i, at, slope, rim, count, count, wide)) / float(count);
 }
 
 /** What arrives at a surface; how much of the room and of the lamp it sees. */
@@ -134,11 +148,11 @@ vec3 arriving(vec3 p, vec3 n, out float room, out float lamp) {
     float share = from == 0 ? 1. - under : under;
     if (share <= 0.) continue;
     float straight = dot(n, toward[from]), direct = 0., seen = 0., whole = 1e-4;
-    if (straight > 0.) direct = open_to(from, p, n, straight, 12, .011);
+    if (straight > 0.) direct = open_to(from, p, n, straight, ${RIM[0]}, ${EDGE[0]}, .011);
     for (int i = from + 1; i < from + LIGHTS; i++) {
       float slant = dot(n, toward[i]);
       if (slant <= 0.) continue;
-      seen += slant * open_to(i, p, n, slant, 4, .03);
+      seen += slant * open_to(i, p, n, slant, ${RIM[1]}, looks, .03);
       whole += slant;
     }
     float open = seen / whole;
@@ -312,10 +326,10 @@ void main() {
   vec3 up = frame[2];
   for (int i = 1; i < LIGHTS; i++) {
     float slant = dot(toward[i], up);
-    room += slant * open_to(i, spot, up, slant, 32, .06);
+    room += slant * open_to(i, spot, up, slant, ${RIM[0]}, ${GROUND}, .06);
     whole += slant;
   }
-  float lamp = open_to(0, spot, up, dot(toward[0], up), 32, .016);
+  float lamp = open_to(0, spot, up, dot(toward[0], up), ${RIM[0]}, ${GROUND}, .016);
   result = vec4(.5 * room / whole + .5 * lamp);
 }`;
 const TABLE = `#version 300 es
@@ -894,6 +908,17 @@ export class Scene {
     return (this.lots_ = lots);
   }
 
+  /** The nearest first: of what those hide no light is worked out. */
+  nearest(eye) {
+    return this.lots().map((lot) => {
+      lot.ball ??= (() => {
+        const low = [0, 1, 2].map((k) => Math.min(...lot.bodies.map((b) => b.low[k]))), high = [0, 1, 2].map((k) => Math.max(...lot.bodies.map((b) => b.high[k])));
+        return { middle: low.map((v, k) => lot.at[k] + v3.dot(lot.rows[k], low.map((a, i) => (a + high[i]) / 2))), reach: Math.hypot(...low.map((a, k) => high[k] - a)) / 2 };
+      })();
+      return { lot, far: Math.hypot(...v3.add(lot.ball.middle, eye, -1)) - lot.ball.reach };
+    }).sort((a, b) => a.far - b.far).map((x) => x.lot);
+  }
+
   /** Makes a box as large as it has to be for a body: the box of a turned box. */
   box(lot, b, low, high) {
     const half = b.high.map((v, k) => (v - b.low[k]) / 2);
@@ -1332,6 +1357,7 @@ export class Scene {
 
     const { at } = programs.body;
     this.lit(programs.body);
+    gl.uniform1i(at("looks"), coarse ? FEW : EDGE[1]);
     gl.uniformMatrix4fv(at("lens"), false, lens.matrix);
     gl.uniform3fv(at("eye"), lens.eye);
     gl.uniform1f(at("heat"), this.heat ? 1 : 0);
@@ -1356,7 +1382,7 @@ export class Scene {
       gl.uniform3fv(at("metal"), (b?.metal ?? [0, 0, 0]).map((v) => linear(v / 255)));
       for (const [unit, name, texture] of [[1, "topSide", own?.sides[0].texture], [2, "bottomSide", own?.sides[1].texture], [3, "warmth", this.heat ? own?.warmth : null], [4, "parts", own?.states]]) gl.uniform1i(at(name), bind(unit, gl.TEXTURE_2D, texture ?? this.blank));
     };
-    this.each(at, (lot) => lot.here === 1, dress);
+    this.each(at, (lot) => lot.here === 1, dress, this.nearest(lens.eye));
     if (this.alone) {
       // Of what fades one sees only its outermost surface, or it would grow darker with everything inside it.
       const fades = (lot) => lot.here < 1;
@@ -1437,9 +1463,9 @@ export class Scene {
   }
   swaps(a, b) { [this[a], this[b]] = [this[b], this[a]], ([this.frame[a], this.frame[b]] = [this.frame[b], this.frame[a]]); }
 
-  each(at, which, more = () => {}) {
+  each(at, which, more = () => {}, lots = this.lots()) {
     const { gl } = this;
-    for (const lot of this.lots()) {
+    for (const lot of lots) {
       if (!which(lot)) continue;
       gl.uniform4fv(at("pose"), lot.matrix);
       more(lot);

@@ -1,0 +1,20 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,UCC53x0 Single-Channel Isolated Gate Drivers,-,-,-,-,1
+all,document,SLLSER8J,-,-,-,-,1
+all,revision,J,-,-,-,-,1
+all,date,AUGUST 2024,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/ucc5350.pdf,-,-,-,-,-
+all,sha256,eb278e53fd6c50cee816e6683c06f4fd13001b953911f4e36ccf7d2c554de877,-,-,-,-,-
+all,pages,57,-,-,-,-,-
+all,number,UCC5350MCDR,SOIC-8,-40C..125C,reel 2500,-,47
+all,number,UCC5310MCD,SOIC-8,-40C..125C,-,source_current=4.3A sink_current=2.2A,47
+all,number,UCC5310MCDR,SOIC-8,-40C..125C,reel 2500,source_current=4.3A sink_current=2.2A,47
+all,number,UCC5320ECD,SOIC-8,-40C..125C,-,source_current=4.3A sink_current=4.4A,47
+all,number,UCC5320ECDR,SOIC-8,-40C..125C,reel 2500,source_current=4.3A sink_current=4.4A,47
+all,number,UCC5320SCDR,SOIC-8,-40C..125C,reel 2500,source_current=4.3A sink_current=4.4A,47
+all,number,UCC5350SBD,SOIC-8,-40C..125C,-,source_current=8.5A lockout_rise=8.7V,47
+all,number,UCC5350SBDR,SOIC-8,-40C..125C,reel 2500,source_current=8.5A lockout_rise=8.7V,47
+all,number,UCC5390ECDR,SOIC-8,-40C..125C,reel 2500,source_current=17A sink_current=17A,47
+all,number,UCC5390SCD,SOIC-8,-40C..125C,-,source_current=17A sink_current=17A,47
+all,number,UCC5390SCDR,SOIC-8,-40C..125C,reel 2500,source_current=17A sink_current=17A,47

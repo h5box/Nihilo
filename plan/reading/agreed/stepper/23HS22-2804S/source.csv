@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,StepperOnline,-,-,-,-,1
+all,title,STEPPER MOTOR,-,-,-,-,1
+all,document,A1152,-,-,-,-,1
+all,revision,1,-,-,-,-,1
+all,date,8.1.2025,-,-,-,-,1
+all,address,https://files.omc-stepperonline.com/23HS22-2804S_Full_Datasheet.pdf,-,-,-,-,-
+all,sha256,7bdb48f14a94badfb1c8efa8163b92ab541cc73146a71cceb2d8519f0376d44e,-,-,-,-,-
+all,pages,1,-,-,-,-,-
+all,number,23HS22-2804S,NEMA23,-10C..50C,-,-,1

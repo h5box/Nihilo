@@ -172,6 +172,9 @@ part Rp2354a {
     need decoupling QSPI_IOVDD 100nF within 3mm
     need decoupling USB_OTP_VDD 100nF within 3mm
     need decoupling ADC_AVDD 100nF within 3mm
+    // "Hardware design with RP2350", page 16: 27 ohm close to the chip. From 22 to 33 ohm is ours: the values beside it.
+    need series USB_DP 22ohm..33ohm
+    need series USB_DM 22ohm..33ohm
     need access SWCLK
     need access SWDIO
     need access RUN

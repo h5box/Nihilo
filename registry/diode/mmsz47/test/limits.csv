@@ -1,0 +1,8 @@
+# onsemi, MMSZ2V4T1/D, August, 2019
+part,what,pin,low,high,page
+Mmsz47,theta-ja,,,340C/W,1
+Mmsz47,junction,,-55C,150C,1
+Mmsz47,esd-hbm,,,16kV,1
+Mmsz47,watts,,,,-
+Mmsz47,amps,,,,-
+Mmsz47,ambient,,,,-

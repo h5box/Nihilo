@@ -39,7 +39,7 @@ part Bq2970 {
     assumes "After too large a current it waits until VN is back below that limit, so until the load has gone. Empty, it sleeps until a charger is there and the cells have more than the voltage of its release."
     assumes "Left out: that a load ends its overcharge sooner, and that it lets a cell of 0 V be charged."
     assumes "The two resistors that pull VN, 100 kohm to VSS after too large a current and 300 kohm to BAT while the cells are empty, are estimates."
-    assumes "Read by one person only so far, where all else was read by two: below supply (page 4), full (page 6), full release (page 6), discharge trip (page 6), empty (page 6), empty release (page 6), output high ohms (page 5), output low ohms (page 5)."
+    assumes "Read by one person only so far, where all else was read by two: below supply (page 4), full (page 6), full release (page 6), discharge trip (page 6), empty (page 6), empty release (page 6), output high ohms (page 5), output low ohms (page 5), the pads on the board (page 33)."
     model {
         switch od_up BAT DOUT ron 3.3kohm closed 1
         switch od_down DOUT VSS ron 13kohm
@@ -55,8 +55,13 @@ part Bq2970 {
         maker "Texas Instruments"; datasheet "https://www.ti.com/lit/ds/symlink/bq2970.pdf"
     }
     footprint "WSON-6" {
-        dual 6 pitch 0.5mm span 1.2mm pad 0.7mm x 0.25mm rect
-        pin1 -1.45mm 0.5mm
+        pad 1 rect 0.8mm x 0.25mm at -0.55mm 0.5mm
+        pad 2 rect 0.7mm x 0.25mm at -0.6mm 0mm
+        pad 3 rect 0.7mm x 0.25mm at -0.6mm -0.5mm
+        pad 4 rect 0.7mm x 0.25mm at 0.6mm -0.5mm
+        pad 5 rect 0.7mm x 0.25mm at 0.6mm 0mm
+        pad 6 rect 0.7mm x 0.25mm at 0.6mm 0.5mm
+        pin1 -1.65mm 0.5mm
     }
     body 1.5mm x 1.5mm x 0.8mm color "#202020"
 }

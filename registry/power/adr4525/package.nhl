@@ -1,0 +1,44 @@
+package "1.0.0"
+brief "2.500 V, 10 mA, SOIC-8"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Analog Devices, revision 0, 4/12.
+part Adr4525 {
+    class regulator
+    brief "ADR4525BRZ-R7, 2.500 V, 10 mA, SOIC-8"
+    pin 1 NC1 no-connect
+    pin 2 VIN power-in operating 3V..15V absolute ..16V
+    pin 3 NC2 no-connect
+    pin 4 GND ground
+    pin 5 NC3 no-connect
+    pin 6 VOUT power-out operating 2.4992V..2.5005V
+    pin 7 NC4 no-connect
+    pin 8 TP no-connect
+    need decoupling VIN 100nF within 4mm
+    need decoupling VOUT 1uF within 4mm at-most 100uF
+    assumes "At 2 mA the document has the highest dropout only, and so has the model."
+    assumes "Its accuracy is promised with little load: at 10 mA it loses 750 uV more."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "Left out: that it takes in up to 10 mA; here it only delivers."
+    assumes "Left out: how it moves with the temperature, 2 ppm for a degree."
+    assumes "The document names no current limit: one and a half times the rated current is an estimate."
+    assumes "The capacitor of 100 nF at its input is an estimate."
+    assumes "From output to input when the input collapses first: the diode of the pass transistor, whose resistance is an estimate."
+    model {
+        ldo reg VIN VOUT GND VIN volts 2.5V dropout_ohms 250ohm limit 15mA iq 700uA out_ohms 75mohm line 2.5e-06 soft_start 125us
+        diode back VOUT VIN is 1e-12A rs 170ohm
+    }
+    rating { watts 1W; amps 10mA; theta-ja 120C/W; junction -65C..150C; ambient -40C..125C }
+    source {
+        maker "Analog Devices"; mpn "ADR4525BRZ-R7"; lcsc "C403914"
+        cpl 270deg guessed
+        datasheet "https://docs.rs-online.com/963f/0900766b812d4ded.pdf"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.8mm..6.2mm lead 0.4mm..1.27mm x 0.31mm..0.51mm
+        pin1 -4mm 1.905mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}

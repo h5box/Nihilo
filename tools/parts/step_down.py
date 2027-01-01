@@ -252,6 +252,9 @@ def build(sheet, row):
         part.model.append("supply amplifier %s %s volts 0V ohms %s" % (has["comp"], gnd, si(ohms, "ohm")))
     if boot:
         part.model.append("resistor boot %s %s ohms 1Mohm" % (boot, sw))
+        # What stands on the driver of the high side goes with it at once, before the capacitor beside it with its resistance does.
+        part.model.append("capacitor driver %s %s farads 100pF" % (boot, sw))
+        part.estimate("The 100 pF between %s and %s, those of the driver within, are an estimate." % (boot, sw))
     if current and has["ss"]:
         part.model += ["load slow %s %s amps 0A volts_min 1V" % (vin, has["ss"]), "resistor slow_drain %s %s ohms 1kohm" % (has["ss"], gnd)]
     if en and (p.value("enable_ohms") or p.text("enable_open")):
@@ -293,7 +296,7 @@ def build(sheet, row):
     if en:
         wakes = levels(p, en)
     bound = min(most - half if most else math.inf, valley or math.inf)
-    part.told = dict(comp=outside and compensate(strong, moves, volts, aim, farads, number(amps[1]), hertz), more=[name for name, kind, _ in pins if kind == "power-in" and name != vin], has=has, choices=choices, limit=bound, entry=entry, grounds=[name for name, kind, _ in pins if kind == "ground"], volts=volts, aim=aim, fixed=bool(fixed), supply=supply, amps=number(amps[1]), henries=henries, farads=farads, rises=rises,
+    part.told = dict(boot=p.value("boot_capacitor") or 100e-9, comp=outside and compensate(strong, moves, volts, aim, farads, number(amps[1]), hertz), more=[name for name, kind, _ in pins if kind == "power-in" and name != vin], has=has, choices=choices, limit=bound, entry=entry, grounds=[name for name, kind, _ in pins if kind == "ground"], volts=volts, aim=aim, fixed=bool(fixed), supply=supply, amps=number(amps[1]), henries=henries, farads=farads, rises=rises,
                      current=current if has["ss"] else None, off=off, off_line=(p.lines("shutdown_current") or [None])[0], diode=diode, rt=rt, absolute=p.limit("absolute", vin)[1], hertz=hertz, modes=modes,
                      good=wakes[0] if en else None, low_on=low_on, lost=saturated or 0, bears=p.limit("absolute", en)[1] if en else None, over=p.limit("over-supply", en, top=True)[1] if en else None, lines=p.lines("feedback_voltage") or p.lines("output_voltage"),
                      low=low or 0.05, high=high)
@@ -343,7 +346,7 @@ def board(name, group, part, n, loads, mode=1, coil=1.0):
         upper = 10e3 * (t["aim"] / t["volts"] - 1)
         harness += ["u_%s: BenchOhms(%s)" % (n, si(max(upper, 1), "ohm", 5)), "u_%s.A -- O%s" % (n, n), "u_%s.B -- F%s" % (n, n), "d_%s: BenchOhms(10kohm)" % n, "d_%s.A -- F%s" % (n, n), "d_%s.B -- GND" % n]
     if has["boot"]:
-        device += ["net B%s" % n, "u%s.%s -- B%s" % (n, has["boot"], n)]
+        device += ["net B%s" % n, "u%s.%s -- B%s -- cb%s: Cap(%s, volts: 50V) -- X%s" % (n, has["boot"], n, n, si(t["boot"], "F"), n)]
     if t["modes"]:
         row = t["modes"][mode]
         device += ["net M%s" % n, "net I%s" % n, "u%s.MODE -- M%s" % (n, n), "u%s.%s -- I%s" % (n, has["vcc"], n), "I%s -- ci%s: Cap(4.7uF, volts: 10V) -- GND" % (n, n)]

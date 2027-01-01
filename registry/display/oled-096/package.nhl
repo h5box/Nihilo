@@ -4,6 +4,7 @@ use passive
 
 part Oled096 {
     class display
+    screen 128 x 64
     brief "0.96 inch OLED module, 128 x 64, SSD1315 (SSD1306 compatible), I2C"
     pin 1 GND ground
     // The module maker prints 3.3 V as the limit; the controller on it works up

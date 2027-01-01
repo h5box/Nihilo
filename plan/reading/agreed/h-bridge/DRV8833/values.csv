@@ -1,0 +1,60 @@
+part,item,least,typical,most,condition,page
+all,bridges,-,2x,-,-,8
+all,high_ohms,-,200mohm,-,-,6
+all,low_ohms,-,160mohm,-,-,6
+all,both_ohms,-,-,-,-,-
+all,phase_forward,-,-,-,-,-
+all,limit_constant,-,-,-,-,-
+all,sense_gain,-,-,-,-,-
+all,mirror_ratio,-,-,-,-,-
+all,trip_current,2A,3.3A,-,-,6
+all,trip_delay,4us,-,-,-,6
+all,retry_time,-,1.35ms,-,-,6
+all,off_time,-,-,-,-,-
+all,blank_time,-,3.75us,-,-,7
+all,dead_time,-,450ns,-,-,6
+all,input_delay,-,1.1us,-,-,6
+all,sleep_delay,-,-,-,-,-
+all,wake_time,-,-,1ms,-,7
+all,pwm_most,-,-,-,-,-
+all,supply_current,-,1.7mA,3mA,-,6
+all,sleep_current,-,1.6uA,2.5uA,-,6
+all,diode_voltage,-,-,-,-,-
+all,fault_low,-,-,0.5V,isink=5mA,6
+all,input_high,2.5V,-,-,pin=nSLEEP vcc=-,6
+all,input_high,2V,-,-,pin=AIN1 vcc=-,6
+all,input_high,2V,-,-,pin=AIN2 vcc=-,6
+all,input_high,2V,-,-,pin=BIN1 vcc=-,6
+all,input_high,2V,-,-,pin=BIN2 vcc=-,6
+all,input_low,-,-,0.5V,pin=nSLEEP vcc=-,6
+all,input_low,-,-,0.7V,pin=AIN1 vcc=-,6
+all,input_low,-,-,0.7V,pin=AIN2 vcc=-,6
+all,input_low,-,-,0.7V,pin=BIN1 vcc=-,6
+all,input_low,-,-,0.7V,pin=BIN2 vcc=-,6
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,500kohm,-,pin=nSLEEP,6
+all,input_ohms,-,150kohm,-,pin=AIN1,6
+all,input_ohms,-,150kohm,-,pin=AIN2,6
+all,input_ohms,-,150kohm,-,pin=BIN1,6
+all,input_ohms,-,150kohm,-,pin=BIN2,6
+all,input_pull,-,down,-,pin=nSLEEP,6
+all,input_pull,-,down,-,pin=AIN1,6
+all,input_pull,-,down,-,pin=AIN2,6
+all,input_pull,-,down,-,pin=BIN1,6
+all,input_pull,-,down,-,pin=BIN2,6
+all,input_current,-,-,13uA,pin=nSLEEP,6
+all,input_current,-,-,33uA,pin=AIN1,6
+all,input_current,-,-,33uA,pin=AIN2,6
+all,input_current,-,-,33uA,pin=BIN1,6
+all,input_current,-,-,33uA,pin=BIN2,6
+all,lockout_rise,2.7V,-,-,-,11
+all,lockout_fall,-,-,2.6V,-,6
+all,lockout_hysteresis,-,90mV,-,-,6
+all,theta_jb,-,28.8C/W,-,-,5
+all,theta_jc_bottom,-,4.8C/W,-,-,5
+all,junction_most,-,-,150C,-,5
+all,shutdown_temperature,150C,160C,180C,-,6
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,45C,-,-,16
+all,counts_from,-,-,-,-,-

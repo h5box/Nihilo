@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Same Sky,-,-,-,-,1
+all,title,TERMINAL BLOCK,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,1.04,-,-,-,-,3
+all,date,09/12/2024,-,-,-,-,1
+all,address,https://www.sameskydevices.com/product/resource/tb002-500.pdf,-,-,-,-,-
+all,sha256,010f2dafd3803e3448d9f08bb0999cbf066dbf34aaa7f5687dd5abb44849e98a,-,-,-,-,-
+all,pages,3,-,-,-,-,-
+all,number,TB002-500-02BE,TB-500-2P,-40C..105C,-,-,1

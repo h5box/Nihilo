@@ -1,4 +1,4 @@
-# NXP Semiconductors, revision 3, 18 December 2018
+# NXP Semiconductors, TJA1027, revision 3, 18 December 2018
 part,what,pin,low,high,page
 Tja1027,max,RXD,,2mA,11
 Tja1027,absolute,RXD,-0.3V,7V,10
@@ -12,4 +12,5 @@ Tja1027,theta-ja,,,145K/W,10
 Tja1027,junction,,-40C,150C,11
 Tja1027,esd-hbm,,,2kV,10
 Tja1027,esd-bus,,,8kV,10
+Tja1027,ambient,,,,-
 Tja1027,ambient,,,,-
