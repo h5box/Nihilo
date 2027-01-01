@@ -1,6 +1,6 @@
 m-grip3: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blower/grip fab --effort 4
-334/523 attacks, about 63 min left, last power-loss c3 90.61ms after power-up for 20ms
-338/523 attacks, about 61 min left, last power-loss c3 2.49s after power-up for 500ms
-340/523 attacks, about 60 min left, last power-loss fair at rest for 1s
-342/523 attacks, about 60 min left, last power-loss fair 10us after power-up for 1ms
-344/523 attacks, about 59 min left, power-loss fair 22.9us after power-up for 20us has failed: R007 could not be simulated: this takes too long: 5.9e-05 s of the device took about 13 s of a processor, and the circuit has more to come
+attacks: 404 of 523 runs after 2.2 h, waiting for `operator sw pressed for good` (2 min so far), `operator sw hammered` (2 min so far), `operator sw bounces for 20ms` (60 s so far) and 1 more
+405/523 attacks, about 38 min left, last operator sw bounces for 20ms
+attacks: 406 of 523 runs after 2.2 h, waiting for `operator sw pressed for good` (3 min so far), `operator sw hammered` (3 min so far), `operator sw bounces for 10ms` (55 s so far) and 1 more
+attacks: 406 of 523 runs after 2.2 h, waiting for `operator sw pressed for good` (4 min so far), `operator sw hammered` (4 min so far), `operator sw bounces for 10ms` (85 s so far) and 1 more
+407/523 attacks, about 38 min left, last operator sw pressed for good while drive takes 240W
