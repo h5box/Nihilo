@@ -8,11 +8,11 @@ all,limit_set,1.09A,1.17A,1.24A,rset=1780ohm,7
 all,limit_set,0.46A,0.49A,0.52A,rset=4420ohm,7
 all,limit_open,-,0A,-,-,7
 all,fast_trip,-,-,-,-,-
-all,fast_delay,-,?,-,-,7
+all,fast_delay,-,5us,-,-,7
 all,overload,-,limit,-,-,21
 all,after_fault,-,retry,-,-,3
 all,retry_time,-,93ms,-,-,8
-TPS259531DSGR,overvoltage_rise,?,?,?,-,7
+TPS259531DSGR,overvoltage_rise,5.5V,5.7V,5.9V,-,7
 all,overvoltage_fall,-,-,-,-,-
 TPS259531DSGR,clamp_voltage,5.2V,5.45V,5.7V,-,7
 all,slope_current,-,-,-,-,-
@@ -43,7 +43,7 @@ all,shutdown_hysteresis,-,5C,-,-,8
 all,counts_from,-,IN,-,pin=OUT,5
 TPS259541DSGR,shutdown_current,-,0.45uA,2uA,-,7
 TPS259571DSGR,shutdown_current,-,0.45uA,2uA,-,7
-TPS259541DSGR,overvoltage_rise,?,?,?,-,7
+TPS259541DSGR,overvoltage_rise,13.3V,13.7V,14.3V,-,7
 TPS259541DSGR,clamp_voltage,13V,13.55V,14.1V,-,7
 TPS259571DSGR,overvoltage_rise,-,-,-,-,-
 TPS259571DSGR,clamp_voltage,-,-,-,-,-

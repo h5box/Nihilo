@@ -3,5 +3,6 @@
 #define NH_MUSL_FEATURES_H
 #define weak __attribute__((__weak__))
 #define hidden __attribute__((__visibility__("hidden")))
-#define weak_alias(old, new) extern __typeof(old) new __attribute__((__weak__, __alias__(#old)))
+/* A Mac has no second name for a function, and nobody here asks for one (`drem`): it is only declared. */
+#define weak_alias(old, new) extern __typeof(old) new
 #endif

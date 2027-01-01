@@ -1,0 +1,7 @@
+# Amass, revision 2021V1
+part,what,pin,low,high,page
+Xt30aw,max,P1,,20A,2
+Xt30aw,max,P2,,20A,2
+Xt30aw,amps,,,20A,2
+Xt30aw,volts,,,600V,2
+Xt30aw,ambient,,-20C,120C,2

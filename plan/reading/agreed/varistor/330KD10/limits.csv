@@ -1,0 +1,11 @@
+part,what,pin,low,high,page
+330KD10,standoff,,-,26V,4
+330KD10,peak-amps,,-,500A,4
+330KD10,watts,,-,0.05W,4
+all,ambient,,-40C,105C,2
+390KD14,standoff,,-,31V,B4
+390KD14,peak-amps,,-,1000A,B4
+390KD14,watts,,-,0.1W,B4
+820KD07,standoff,,-,65V,4
+820KD07,peak-amps,,-,1200A,4
+820KD07,watts,,-,0.25W,4

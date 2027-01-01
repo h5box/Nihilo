@@ -1,5 +1,4 @@
 part,pad,name,kind
 all,1,A,passive
 all,3,A,passive
-all,4,?,?
-all,EP,K,?
+all,EP,K,passive

@@ -1,0 +1,4 @@
+part,pad,name,kind
+Tmp236,1,VDD,power-in
+Tmp236,2,OUT,analog
+Tmp236,3,GND,ground

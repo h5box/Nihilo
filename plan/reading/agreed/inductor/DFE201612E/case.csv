@@ -4,7 +4,7 @@ all,pitch,-,-,-,-
 all,span,1.8mm,2.0mm,2.2mm,340
 all,span_along,-,-,-,-
 all,lead_length,0.2mm,0.5mm,0.8mm,340
-all,lead_width,?,?,?,340
+all,lead_width,1.4mm,1.6mm,1.8mm,340
 all,body_across,1.8mm,2.0mm,2.2mm,340
 all,body_along,1.4mm,1.6mm,1.8mm,340
 all,height,-,-,1.2mm,340
@@ -15,10 +15,10 @@ all,tab_width,-,-,-,-
 all,tab_length,-,-,-,-
 all,land_pitch,-,-,-,-
 all,land_centres,-,-,-,-
-all,land_outer,-,?,-,418
-all,land_inner,-,?,-,418
+all,land_outer,-,2.4mm,-,418
+all,land_inner,-,0.8mm,-,418
 all,land_length,-,-,-,-
-all,land_width,-,?,-,418
+all,land_width,-,1.8mm,-,418
 all,land_below_across,-,-,-,-
 all,land_below_along,-,-,-,-
 all,land_tab_width,-,-,-,-

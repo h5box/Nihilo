@@ -11,13 +11,13 @@ MAX809TEUR+T,output_low,-,-,0.3V,isink=1.2mA vcc=?,3
 MAX809SEUR+T,output_low,-,-,0.3V,isink=1.2mA vcc=?,3
 MAX809TEUR+T,output_high,0.8xVCC,-,-,isource=500uA vcc=?,3
 MAX809SEUR+T,output_high,0.8xVCC,-,-,isource=500uA vcc=?,3
-all,valid_from,1.0V,?,-,-,3
+all,valid_from,1.0V,-,-,-,3
 all,manual_reset,-,no,-,-,1
 all,manual_ohms,-,-,-,-,-
 all,watchdog_time,-,-,-,-,-
 all,watchdog_pulse,-,-,-,-,-
-MAX809TEUR+T,supply_current,-,17uA,100uA,vcc=?,2
-MAX809SEUR+T,supply_current,-,17uA,100uA,vcc=?,2
+MAX809TEUR+T,supply_current,-,17uA,100uA,vcc=..3.6V,2
+MAX809SEUR+T,supply_current,-,17uA,100uA,vcc=..3.6V,2
 all,input_high,-,-,-,-,-
 all,input_low,-,-,-,-,-
 all,input_rise,-,-,-,-,-
@@ -37,4 +37,4 @@ MAX809SEUR+T,threshold,2.78V,2.93V,3.08V,-,2
 MAX809LEUR+T,threshold,4.40V,4.63V,4.86V,-,2
 MAX809LEUR+T,output_low,-,-,0.4V,isink=3.2mA vcc=?,3
 MAX809LEUR+T,output_high,-,-,-,-,-
-MAX809LEUR+T,supply_current,-,24uA,100uA,vcc=?,2
+MAX809LEUR+T,supply_current,-,24uA,100uA,vcc=..5.5V,2

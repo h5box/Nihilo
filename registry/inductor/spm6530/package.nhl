@@ -1,0 +1,29 @@
+package "1.0.0"
+brief "4.7 uH, 5.6 A, SPM6530-7.1x6.5"
+
+// Written by tools/parts from the tables that were read from its datasheet: TDK, 20180711.
+part Spm6530 {
+    class inductor
+    brief "SPM6530T-4R7M, 4.7 uH, 5.6 A, SPM6530-7.1x6.5"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "Its resistance is the highest that the document has, at 25 C."
+    assumes "The simulated coil keeps its inductance whatever flows; the real one has lost 20 % at `peak-amps`, which is therefore judged as a limit."
+    model {
+        inductor l A B henries 4.7uH dcr 39.38mohm
+    }
+    rating { amps 5.6A; peak-amps 6.2A; ambient -40C..125C }
+    source {
+        maker "TDK"; mpn "SPM6530T-4R7M"; lcsc "C76857"
+        cpl 0deg guessed
+        price 0.2082USD; price 0.1717USD from 50; price 0.1561USD from 150
+        price 0.1313USD from 1000; price 0.1227USD from 2000; price 0.1174USD from 5000
+        as-of "2026-10-15"; datasheet "https://cdn.promelec.ru/upload/datasheet/4/a/inductor_commercial_power_spm6530_en.pdf"
+    }
+    footprint "SPM6530-7.1x6.5" {
+        dual 2 pitch 1mm span 5.55mm pad 1.85mm x 3.4mm rect
+        pin1 -4.2mm 0mm
+    }
+    body 7.1mm x 6.5mm x 3mm color "#303034"
+}

@@ -1,0 +1,37 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Molex,-,-,-,-,1
+all,title,MINI FIT JR VERTICAL HEADER ASSEMBLIES WITHOUT PEGS,-,-,-,-,1
+all,document,SD-5566-002,-,-,-,-,1
+all,revision,?,-,-,-,-,1
+all,date,2021/10/18,-,-,-,-,1
+all,address,https://www.farnell.com/cad/3578705.pdf,-,-,-,-,-
+all,sha256,516e0c6344e88026fb34c144a37a0af722fefc042e0c5ea883cb1d6b166ddbb8,-,-,-,-,-
+all,pages,5,-,-,-,-,-
+all,title_b,MINI-FIT JR. CONNECTOR SYSTEM,-,-,-,-,B1
+all,document_b,PS-5556-001,-,-,-,-,B1
+all,revision_b,H,-,-,-,-,B1
+all,date_b,2022/02/21,-,-,-,-,B1
+all,address_b,https://docs.rs-online.com/92a8/A700000008643125.pdf,-,-,-,-,-
+all,sha256_b,3878e493e9824e06bc4e5d70a1b9c929fea7f4697e130d6e1369cf3f14d41a16,-,-,-,-,-
+all,pages_b,23,-,-,-,-,-
+all,number,39281023,MFJ-2V,-40C..80C,-,-,2
+all,number,39281043,MFJ-4V,-40C..80C,-,contacts=4,2
+all,number,39288020,MFJ-2V,-40C..80C,-,-,2
+all,number,39288040,MFJ-4V,-40C..80C,-,contacts=4,2
+all,number,39293026,MFJ-2V,-40C..80C,-,-,3
+all,number,39293046,MFJ-4V,-40C..80C,-,contacts=4,3
+all,number,39310020,MFJ-2V,-40C..80C,-,-,3
+all,number,39310040,MFJ-4V,-40C..80C,-,contacts=4,3
+all,number,39333023,MFJ-2V,-40C..80C,-,-,4
+all,number,39333043,MFJ-4V,-40C..80C,-,contacts=4,4
+all,number,39333024,MFJ-2V,-40C..80C,-,-,4
+all,number,39345023,MFJ-2V,-40C..80C,-,-,4
+all,number,50362485,MFJ-2V,-40C..80C,-,-,4
+all,number,469990564,MFJ-2V,-40C..80C,-,-,4
+all,number,469990565,MFJ-4V,-40C..80C,-,contacts=4,4
+all,number,469990126,MFJ-2V,-40C..80C,-,-,5
+all,number,469990127,MFJ-4V,-40C..80C,-,contacts=4,5
+all,number,469990138,MFJ-2V,-40C..80C,-,-,5
+all,number,469990139,MFJ-4V,-40C..80C,-,contacts=4,5
+all,number,469990629,MFJ-4V,-40C..80C,-,contacts=4,5
+all,number,39306042,4-pos,-40C..80C,-,contacts=4,2

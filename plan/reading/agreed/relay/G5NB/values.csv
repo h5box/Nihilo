@@ -10,11 +10,11 @@ all,pull_in,-,-,75%,-,2
 all,drop_out,10%,-,-,-,2
 all,coil_most,-,-,170%,-,2
 all,contact_ohms,-,-,100mohm,-,2
-all,switch_dc,-,3A,-,v=?,2
-all,switch_ac,-,5A,-,v=?,2
+all,switch_dc,-,3A,-,v=30Vdc,2
+all,switch_ac,-,5A,-,v=250Vac,2
 all,operate_time,-,-,10ms,-,2
 all,release_time,-,-,10ms,-,2
-all,load_least,-,10mA,-,v=?,2
+all,load_least,-,10mA,-,v=5Vdc,2
 all,cycles_loaded,-,100000x,-,-,2
 all,cycles_free,5000000x,-,-,-,2
 G5NB-1A-E_DC12,coil_voltage,-,12V,-,-,2

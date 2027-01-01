@@ -1,0 +1,40 @@
+part,item,least,typical,most,condition,page
+all,kind,-,electrolyte,-,-,1
+RVT100UF35V67RV0034,capacitance,-,100uF,-,-,3
+RVE100UF35V67RV0072,capacitance,-,100uF,-,-,3
+all,tolerance,-20%,-,20%,-,3
+RVT100UF35V67RV0034,esr,-,-,-,-,-
+189RV0038,esr,-,-,-,-,-
+all,esr_cold,-,-,-,-,-
+RVT100UF35V67RV0034,loss,-,-,0.16x,f=120Hz,3
+RVT100UF35V67RV0034,ripple,-,?,-,f=120Hz t=105C,3
+RVT100UF35V67RV0034,ripple_low,-,?,-,f=120Hz t=105C,3
+RVT100UF35V67RV0034,ripple_factor,-,?,-,f=50Hz,11
+RVT100UF35V67RV0034,ripple_factor,-,1.0x,-,f=120Hz,11
+RVT100UF35V67RV0034,ripple_factor,-,?,-,f=300Hz,11
+RVT100UF35V67RV0034,ripple_factor,-,?,-,f=1kHz,11
+RVT100UF35V67RV0034,ripple_factor,-,?,-,f=10kHz,11
+RVT100UF35V67RV0034,leakage,-,-,35uA,after=2min,3
+RVE100UF35V67RV0072,leakage,-,-,35uA,after=2min,3
+RVT100UF35V67RV0034,surge,-,?,-,-,5
+all,life,-,2000h,-,t=105C,5
+RVT100UF35V67RV0034,diameter,5.8mm,6.3mm,6.8mm,-,7
+RVE100UF35V67RV0072,diameter,5.8mm,6.3mm,6.8mm,-,7
+all,vent,-,no,-,-,1
+RVT100UF35V67RV0034,ripple_factor,-,?,-,f=60Hz,1
+RVE100UF35V67RV0072,esr,-,-,0.6ohm,f=100kHz t=20C,B2
+RVE100UF35V67RV0072,loss,-,-,0.12x,f=120Hz,B2
+RVE100UF35V67RV0072,ripple,-,230mA,-,f=100kHz t=105C,B2
+RVE100UF35V67RV0072,ripple_low,-,-,-,-,-
+RVE100UF35V67RV0072,surge,-,42V,-,-,B4
+189RV0038,capacitance,-,220uF,-,-,1
+189RV0038,loss,-,-,14%,f=120Hz,1
+189RV0038,ripple,-,225mA,-,f=120Hz t=105C,1
+189RV0038,ripple_low,-,225mA,-,f=120Hz t=105C,1
+189RV0038,ripple_factor,-,0.80x,-,f=50Hz,2
+189RV0038,ripple_factor,-,1.00x,-,f=120Hz,2
+189RV0038,ripple_factor,-,1.20x,-,f=1kHz,2
+189RV0038,ripple_factor,-,1.30x,-,f=10kHz,2
+189RV0038,leakage,-,-,138.6uA,after=?,1
+189RV0038,surge,-,72.5V,-,-,1
+189RV0038,diameter,9.5mm,10mm,10.5mm,-,3

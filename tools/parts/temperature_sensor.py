@@ -6,7 +6,7 @@ from sheet import Missing, Product, number, plain, si, split
 
 GROUP = "sensor"
 TITLE = "Temperature sensor"
-SUPPLIES = ("VDD", "VCC", "VS", "PVS", "VIN")
+SUPPLIES = ("VDD", "VCC", "VS", "PVS", "VIN", "VP")
 MANY = 8
 
 
@@ -53,7 +53,7 @@ def off_by(p, item):
 
 def build(sheet, row):
     p = Product(sheet, row)
-    pins = p.pins(("OUT", "GND"))
+    pins, notes = p.called(p.pins(("OUT", "GND")), OUT=("VO", "VOUT", "TAO"))
     kinds = {name: kind for name, kind, _ in pins if kind != "no-connect"}
     supply = next((name for name in kinds if name in SUPPLIES), None)
     if not supply or kinds != {supply: "power-in", "OUT": "analog", "GND": "ground"}:
@@ -117,6 +117,7 @@ def build(sheet, row):
     else:
         part.notes.append("Its document has no table that is meant for this number: its voltage follows the one slope that it names.")
     slow = p.value("time_constant")
+    part.notes += notes
     part.notes.append("Left out: that it follows the air slowly%s; noise; and that it needs more supply than its lowest where its voltage is high." % (", with %s by its document" % words(si(slow, "s")) if slow else ""))
     bears = p.lines("load_capacitance")
     if bears and (bears[0].most or bears[0].typical):

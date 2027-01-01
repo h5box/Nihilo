@@ -1,20 +1,23 @@
 part,item,least,typical,most,condition,page
 all,switches,-,1x,-,-,23
 all,ways,-,8x,-,-,23
+all,common,-,COM,-,-,3
+all,chooses,-,A0/A1/A2/A3/A4/A5/A6/A7,-,-,25
+all,enable_active,-,low,-,-,25
 all,on_ohms,-,90ohm,270ohm,vcc=4.5V,9
 all,on_ohms,-,80ohm,240ohm,vcc=6V,9
 all,on_ohms_flat,-,-,-,-,-
-all,off_leakage,-,-,?,-,10
+all,off_leakage,-,-,2uA,-,10
 all,off_capacitance,-,-,-,-,-
 all,on_capacitance,-,-,-,-,-
-all,on_time,-,-,?,vcc=?,16
-all,off_time,-,-,?,vcc=?,14
+all,on_time,-,-,48ns,vcc=?,16
+all,off_time,-,-,55ns,vcc=?,14
 all,break_time,-,-,-,-,-
 all,charge,-,-,-,-,-
 all,bandwidth,-,180MHz,-,-,17
 all,signal_low,0V,-,-,-,7
 all,signal_high,-,-,0V,-,7
-all,supply_current,-,-,?,-,10
+all,supply_current,-,-,320uA,-,10
 all,input_high,1.5V,-,-,pin=nE vcc=2V,8
 all,input_high,1.5V,-,-,pin=S0 vcc=2V,8
 all,input_high,1.5V,-,-,pin=S1 vcc=2V,8

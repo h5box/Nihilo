@@ -12,7 +12,7 @@ all,slow_current,-,20%,-,rset=-,7
 all,end_current,-,10%,-,rset=-,7
 all,again_threshold,75mV,100mV,125mV,-,7
 all,pass_ohms,-,845mohm,1350mohm,-,7
-all,dropout,-,?,-,iout=500mA,6
+all,dropout,-,-,-,-,-
 all,regulation_temperature,-,125C,-,-,8
 all,timer,34200s,36000s,37800s,-,8
 all,supply_current,-,0.45mA,0.6mA,-,6

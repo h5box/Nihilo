@@ -17,7 +17,7 @@ all,land_pitch,-,-,-,-
 all,land_centres,-,-,-,-
 all,land_outer,-,-,-,-
 NCU18XH103F6SRB,land_inner,0.6mm,-,1.2mm,14
-NCU18XH103F6SRB,land_length,?,-,?,14
+NCU18XH103F6SRB,land_length,0.8mm,-,0.9mm,14
 NCU18XH103F6SRB,land_width,0.6mm,-,0.8mm,14
 all,land_below_across,-,-,-,-
 all,land_below_along,-,-,-,-

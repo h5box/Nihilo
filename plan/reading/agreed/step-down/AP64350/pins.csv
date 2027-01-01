@@ -8,4 +8,4 @@ all,6,COMP,analog
 all,7,GND,ground
 all,8,SW,power-out
 all,EP,EP,ground
-AP64351SP-13,4,?,analog
+AP64351SP-13,4,RT/CLK,analog

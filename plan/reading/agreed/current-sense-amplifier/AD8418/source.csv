@@ -1,0 +1,15 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Analog Devices,-,-,-,-,1
+all,title,"Bidirectional, Zero Drift, Current Sense Amplifier AD8418",-,-,-,-,1
+all,document,D11546-0-9/13(0),-,-,-,-,16
+all,revision,0,-,-,-,-,1
+all,date,9/13,-,-,-,-,2
+all,address,https://static.chipdip.ru/lib/701/DOC027701625.pdf,-,-,-,-,-
+all,sha256,56c4e88517975878ac5595f6f3f3a97ce98e2e66f3397450ac02fe7f33c45ee0,-,-,-,-,-
+all,pages,17,-,-,-,-,-
+all,number,AD8418BRMZ-RL,MSOP-8,-40C..125C,-,-,16
+all,number,AD8418WBRZ-RL,SOIC-8,-40C..125C,-,-,16
+all,number,AD8418BRMZ,MSOP-8,-40C..125C,-,-,16
+all,number,AD8418WBRMZ,MSOP-8,-40C..125C,-,-,16
+all,number,AD8418WBRMZ-RL,MSOP-8,-40C..125C,-,-,16
+all,number,AD8418WBRZ,SOIC-8,-40C..125C,-,-,16

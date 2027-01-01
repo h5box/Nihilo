@@ -1,0 +1,23 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"DCP01 Series, 1-W, 1000-VRMS Isolated, Unregulated DC/DC Converter Modules",-,-,-,-,1
+all,document,SBVS012I,-,-,-,-,1
+all,revision,I,-,-,-,-,1
+all,date,SEPTEMBER 2020,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/dcp010505b.pdf,-,-,-,-,-
+all,sha256,7a75f60c7801126b3081ac861a3c0b910c3cf869ee34c4138a8436dad497cc83,-,-,-,-,-
+all,pages,34,-,-,-,-,-
+all,number,DCP010505BP-U/700,SOP-7-DUA,-40C..100C,reel 700,-,26
+all,number,DCP010505BP-U,SOP-7-DUA,-40C..100C,tube 25,-,26
+all,number,DCP010512BP-U,SOP-7-DUA,-40C..100C,tube 25,output_voltage=12V,26
+all,number,DCP010512BP-U/700,SOP-7-DUA,-40C..100C,reel 700,output_voltage=12V,26
+all,number,DCP010515BP-U,SOP-7-DUA,-40C..100C,tube 25,output_voltage=15V,27
+all,number,DCP010515BP-U/700,SOP-7-DUA,-40C..100C,reel 700,output_voltage=15V,27
+all,number,DCP010505DBP-U,SOP-7-DUA,-40C..100C,tube 25,outputs=2,26
+all,number,DCP010505DBP-U/700,SOP-7-DUA,-40C..100C,reel 700,outputs=2,26
+all,number,DCP010507DBP-UE4,SOP-7-DUA,-40C..100C,tube 25,outputs=2 output_voltage=6.5V,26
+all,number,DCP010507DBP-U/7E4,SOP-7-DUA,-40C..100C,reel 700,outputs=2 output_voltage=6.5V,26
+all,number,DCP010512DBP-U,SOP-7-DUA,-40C..100C,tube 25,outputs=2 output_voltage=12V,27
+all,number,DCP010512DBP-U/700,SOP-7-DUA,-40C..100C,reel 700,outputs=2 output_voltage=12V,27
+all,number,DCP010515DBP-U,SOP-7-DUA,-40C..100C,tube 25,outputs=2 output_voltage=15V,27
+all,number,DCP010515DBP-U/700,SOP-7-DUA,-40C..100C,reel 700,outputs=2 output_voltage=15V,27

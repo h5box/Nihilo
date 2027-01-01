@@ -1,0 +1,36 @@
+// What it loses at its rated current, and how fast the current grows into a short: 63 % after L / R.
+use passive
+use world/bench-supply
+use world/bench-load
+use inductor/spm6530
+
+device Test {
+    net GND ground
+    net IN11 2V
+    net OUT11 2V
+    l11: Spm6530
+    l11.A -- IN11
+    l11.B -- OUT11
+    harness {
+        s11: BenchSupply
+        s11.P -- IN11
+        s11.N -- GND
+        a11: BenchLoad
+        a11.P -- OUT11
+        a11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario loses for 12ms {
+    set s11.volts 2V
+    at 5ms set a11.amps 5.6A
+    expect volts OUT11 1.49827V..1.52964V from 9ms
+}
+
+scenario grows for 2ms {
+    set s11.volts 0V
+    set a11.shorted 1
+    at 1ms set s11.volts 530.26mV
+    expect current l11 1.63A..1.91A from 1023.57694us to 1026.05872us
+}

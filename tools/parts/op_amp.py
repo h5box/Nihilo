@@ -132,6 +132,7 @@ def build(sheet, row):
     part.uses = ["passive", "analog/op-amp"]
     part.params = []
     part.extra += ["param floor voltage " + si(floor_, "V"), "param headroom voltage " + si(-room, "V"), "param least voltage " + si(least, "V"), "param most voltage " + si(top, "V")]
+    bears = p.limit("absolute", upper[0])[1]
     for name, kind, pads in pins:
         to = names.get(name, "GND" if p.raw[name] == "EP" and kind == "ground" and not lower else name)
         text = part.absolute(name, to, top / 2 if lower and kind == "analog" else 0.0).strip()
@@ -140,6 +141,13 @@ def build(sheet, row):
             text = "absolute -%s.." % si(top / 2, "V", 4)
             part.limits.append(("absolute", to, "", "", "-"))
         if to == "VCC":
+            high = p.limit("absolute", name)[1]
+            if lower and high and number(high) < top <= 2 * number(high):
+                # Both supplies bear so much beside a ground between them: with VEE at ground VCC bears the sum.
+                both = bears = si(2 * number(high), "V", 4)
+                text = text.replace("..%s" % high, "..%s" % both)
+                part.limits = [(*line[:3], both, line[4]) if line[:2] == ("absolute", "VCC") else line for line in part.limits]
+                part.notes.append("The document has %s for each supply beside a ground between them: with VEE at ground VCC bears %s." % (words(high), words(both)))
             begins = least / 2 if lower else least
             text = "operating %s..%s %s" % (si(begins, "V"), si(top, "V"), text)
             part.limits.append(("operating", "VCC", si(begins, "V"), si(top, "V"), p.limit("operating", name)[2]))
@@ -187,7 +195,7 @@ def build(sheet, row):
     volts = min(max(least, 5.0), top)
     part.told = dict(many=many, vee=vee, volts=volts, middle=min(max(volts / 2, floor_ + 0.05), volts + room - 0.05), gbw=gbw, slew=slew, own=own * many, bias=bias, ohms=ohms, floor=floor_, room=room,
                      iq=iq[0], share=share, top=top, idle=[name for name, kind, _ in pins if kind == "no-connect"], swings=[(p.lines("swing_low") or [None], swings[0]), (p.lines("swing_high") or [None], swings[1])],
-                     absolute=p.limit("absolute", upper[0])[1], offset=offset, amps=amps, gain=gain)
+                     absolute=bears, offset=offset, amps=amps, gain=gain)
     return part
 
 

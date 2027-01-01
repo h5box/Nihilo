@@ -1,0 +1,20 @@
+# Texas Instruments, JULY 2025
+part,what,pin,low,high,page
+Tl072h,absolute,OUTA,,,-
+Tl072h,absolute,INAN,,,-
+Tl072h,over-supply,INAN,,0.5V,10
+Tl072h,absolute,INAP,,,-
+Tl072h,over-supply,INAP,,0.5V,10
+Tl072h,operating,VEE,-20V,0V,11
+Tl072h,absolute,INBP,,,-
+Tl072h,over-supply,INBP,,0.5V,10
+Tl072h,absolute,INBN,,,-
+Tl072h,over-supply,INBN,,0.5V,10
+Tl072h,absolute,OUTB,,,-
+Tl072h,absolute,VCC,0V,42V,10
+Tl072h,operating,VCC,2.25V,40V,11
+Tl072h,theta-ja,,,147.8C/W,11
+Tl072h,junction,,,150C,10
+Tl072h,ambient,,-40C,125C,11
+Tl072h,esd-hbm,,,2000V,10
+Tl072h,watts,,,,-

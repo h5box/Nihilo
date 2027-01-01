@@ -1,0 +1,7 @@
+# EVISUN, revision 1.0
+part,what,pin,low,high,page
+F0505s1wr3,operating,PVin,4.5V,5.5V,2
+F0505s1wr3,absolute,PVout,,,-
+F0505s1wr3,amps,,,200mA,2
+F0505s1wr3,theta-ja,,,,-
+F0505s1wr3,ambient,,-40C,85C,4

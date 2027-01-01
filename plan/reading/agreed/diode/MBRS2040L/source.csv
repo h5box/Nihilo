@@ -7,5 +7,5 @@ all,date,"October, 2025",-,-,-,-,1
 all,address,https://www.onsemi.com/download/data-sheet/pdf/mbrs2040lt3-d.pdf,-,-,-,-,-
 all,sha256,6e0caeec130173a83a38aa3466b94b42342060561a94365434a329117072d1b9,-,-,-,-,-
 all,pages,7,-,-,-,-,-
-all,number,MBRS2040LT3G,SMB,?,reel 2500,-,1
-all,number,NRVBS2040LNT3G,SMB,?,reel 2500,; automotive AEC-Q101,1
+all,number,MBRS2040LT3G,SMB,-,reel 2500,-,1
+all,number,NRVBS2040LNT3G,SMB,-,reel 2500,; automotive AEC-Q101,1

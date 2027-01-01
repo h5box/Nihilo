@@ -2,4 +2,4 @@ part,pad,name,kind
 all,1,G,passive
 all,2,D,passive
 all,3,S,passive
-all,EP,D,?
+all,EP,D,passive

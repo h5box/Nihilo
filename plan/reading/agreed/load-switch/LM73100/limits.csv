@@ -5,7 +5,7 @@ all,absolute,EN/UVLO,-0.3V,6.5V,4
 all,absolute,OVLO,-0.3V,6.5V,4
 all,absolute,PG,-0.3V,6.5V,4
 all,absolute,PGTH,-0.3V,6.5V,4
-all,absolute,IN,?,28V,4
+all,absolute,IN,-15V,28V,4
 all,absolute,OUT,-0.3V,28V,4
 all,over-supply,OUT,-,21V,4
 all,absolute,DVDT,-,-,-

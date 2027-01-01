@@ -1,0 +1,16 @@
+part,item,least,typical,most,condition,page
+all,diodes,-,2x,-,-,1
+all,arrangement,-,common-cathode,-,-,1
+all,amps_temperature,-,?,?,where=case,2
+all,surge_time,-,10ms,-,-,2
+all,forward,-,-,0.52V,if=7.5A,2
+all,forward,-,-,0.60V,if=12A,2
+all,forward,-,-,0.64V,if=15A,2
+all,forward_curve,-,-,-,-,-
+all,reverse,-,-,?,vr=45V tj=25C,2
+all,reverse,-,?,?,vr=45V tj=125C,2
+all,reverse_curve,-,16uA,-,tj=25C vr=9V,5
+all,reverse_curve,-,1.76mA,-,tj=100C vr=9V,5
+all,capacitance,-,-,-,-,-
+all,recovery,-,-,-,-,-
+all,theta_jl,-,?,?,-,2

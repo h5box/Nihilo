@@ -4,7 +4,7 @@ all,pitch,-,-,-,-
 all,span,1.498mm,1.60mm,1.702mm,3
 all,span_along,-,-,-,-
 all,lead_length,0.203mm,0.279mm,0.355mm,3
-all,lead_width,?,?,?,3
+all,lead_width,0.737mm,0.813mm,0.889mm,3
 all,body_across,1.498mm,1.60mm,1.702mm,3
 all,body_along,0.737mm,0.813mm,0.889mm,3
 all,height,0.228mm,0.330mm,0.432mm,3

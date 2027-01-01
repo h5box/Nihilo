@@ -2,7 +2,7 @@ part,item,value,case,ambient,packing,differs,page
 all,maker,"Panasonic Industry Co., Ltd.",-,-,-,-,1
 all,title,PA-N RELAYS,-,-,-,-,1
 all,document,ASCTB368E,-,-,-,-,2
-all,revision,?,-,-,-,-,2
+all,revision,202305,-,-,-,-,2
 all,date,2023.5,-,-,-,-,1
 all,address,https://docs.rs-online.com/2794/0900766b8159835f.pdf,-,-,-,-,-
 all,sha256,b28a50ae970573d15d5a3f8ae8695ecbb6e87167929cec7449a1d3b8d5646e96,-,-,-,-,-

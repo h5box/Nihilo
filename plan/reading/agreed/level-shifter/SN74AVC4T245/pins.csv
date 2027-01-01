@@ -12,6 +12,6 @@ all,10,2B2,bidir
 all,11,2B1,bidir
 all,12,1B2,bidir
 all,13,1B1,bidir
-all,14,?,input
-all,15,?,input
+all,14,2nOE,input
+all,15,1nOE,input
 all,16,VCCB,power-in

@@ -4,4 +4,4 @@ all,amps,,-,0.31mA,9
 all,volts,,-,-,-
 NTCG163JF103FT1S,ambient,,-40C,150C,9
 NTCG163JF103FT1,watts,,-,?,B5
-NTCG163JF103FT1,ambient,,-40C,?,B10
+NTCG163JF103FT1,ambient,,?,?,B10

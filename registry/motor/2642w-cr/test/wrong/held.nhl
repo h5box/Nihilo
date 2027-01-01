@@ -1,0 +1,29 @@
+// S003
+// Something holds its shaft for good.
+use world/bench-supply
+use world/tachometer
+use motor/2642w-cr
+
+device Wrong {
+    net GND ground
+    net RPM
+    net V1 24V
+    m: N2642wCr(mpn: "2642W024CR")
+    m.M1 -- V1
+    m.M2 -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        t: Tachometer
+        t.SHAFT -- m.SHAFT
+        t.RPM -- RPM
+        t.GND -- GND
+    }
+    board { test-points none }
+}
+
+scenario held for 400ms {
+    set t.load 0.426
+    set s1.volts 24V
+}

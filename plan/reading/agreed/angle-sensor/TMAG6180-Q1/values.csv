@@ -1,6 +1,6 @@
 part,item,least,typical,most,condition,page
 all,tells,-,sine,-,-,1
-all,turn,-,?,-,-,11
+all,turn,-,360deg,-,-,11
 all,output_low,-,-,-,-,-
 all,output_high,-,-,-,-,-
 all,resolution,-,-,-,-,-

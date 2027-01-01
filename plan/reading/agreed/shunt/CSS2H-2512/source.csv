@@ -1,0 +1,13 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Bourns,-,-,-,-,1
+all,title,Model CSS2H-2512 Series Current Sense Resistor,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,?,-,-,-,-,4
+all,date,06/17/20,-,-,-,-,4
+all,address,https://static.chipdip.ru/lib/659/DOC011659241.pdf,-,-,-,-,-
+all,sha256,e15ee84d7fe3bed978b2061a097e1f5234900ff264c7af5eee885a97a9d3937b,-,-,-,-,-
+all,pages,6,-,-,-,-,-
+all,number,CSS2H-2512R-1L00F,2512,-55C..170C,reel 3000,-,1
+all,number,CSS2H-2512C-000,2512,-55C..170C,reel 3000,?,1
+all,number,CSS2H-2512K-4L00F,2512,-55C..170C,reel 3000,resistance=4.0mohm,1
+all,number,CSS2H-2512K-5L00F,2512,-55C..170C,reel 3000,resistance=5.0mohm,1

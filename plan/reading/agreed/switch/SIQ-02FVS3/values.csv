@@ -2,7 +2,7 @@ part,item,least,typical,most,condition,page
 all,kind,-,encoder,-,-,1
 all,poles,-,2x,-,-,1
 all,positions,-,-,-,-,-
-all,momentary,-,?,-,-,-
+all,momentary,-,no,-,-,-
 all,joined,-,-,-,-,-
 all,closes,-,A-C/B-C/S-C,-,-,3
 all,force,3N,-,6N,-,2

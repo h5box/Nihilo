@@ -1,0 +1,53 @@
+package "1.0.0"
+brief "One amplifier, 2.2 V to 5.5 V, MSOP-8"
+
+use analog/op-amp
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Analog Devices, D09437-0-9/12(C), revision C,
+// 9/2012.
+part Ada45281 {
+    class other
+    brief "ADA4528-1ARMZ-R7, one amplifier, 2.2 V to 5.5 V, MSOP-8"
+    pin 1 NC1 no-connect
+    pin 2 IN1N analog supply VCC absolute -3.05V.. over-supply 0.3V
+    pin 3 IN1P analog supply VCC absolute -3.05V.. over-supply 0.3V
+    pin 4 VEE power-in operating -2.75V..0V
+    pin 5 NC2 no-connect
+    pin 6 OUT1 analog absolute -2.75V..
+    pin 7 VCC power-in operating 1.1V..5.5V absolute ..6V
+    pin 8 NC3 no-connect
+    param floor voltage 0V
+    param headroom voltage 0V
+    param least voltage 2.2V
+    param most voltage 5.5V
+    stimulus offset 0V -4uV..4uV "error at the inputs; above 0 it is as if the + input were higher"
+    need decoupling VCC 100nF within 5mm
+    need decoupling VEE 100nF within 5mm
+    assumes "All amplifiers of a case have the error that `offset` says, up to what the document allows over its temperatures. The rest is typical at 25 C. `floor` and `headroom`: how far above the lower supply and below the upper one the inputs work; `least` and `most`: the supply from rail to rail."
+    assumes "An `absolute` of an input counts from ground here and from the lower supply in the document: it holds for the lowest VEE that `operating` has. The model tells an input that is too low for its own VEE."
+    assumes "The document gives no `absolute` of its outputs and inputs: here they go as low as the lowest VEE."
+    assumes "`operating` holds for each supply against ground: with VEE at ground VCC may have all of it, and the model looks at the sum."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    assumes "How far the output stays from the supplies is taken for a load on their middle; at which supply it was measured the document does not say: the highest, 5.5 V, is an estimate."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    model {
+        opamp amp1 IN1P IN1N OUT1 VCC VEE gain 1e+07 gbw 3MHz slew 450000 vos offset ib 220pA ohms 13.8ohm low 1.22mV high 1.22mV amps 30mA iq 1.4mA
+    }
+    behavior "analog/op-amp/opamp.c" { symbol opamp_model; supply VCC on 1.04V off 990mV }
+    rating { watts 0.88W; theta-ja 142C/W; junction -65C..150C; ambient -40C..125C }
+    source {
+        maker "Analog Devices"; mpn "ADA4528-1ARMZ-R7"; lcsc "C155684"
+        cpl 270deg guessed
+        price 3.9126USD; price 3.3553USD from 10; price 3.0242USD from 30
+        price 2.6898USD from 100; price 2.5341USD from 500; price 2.4653USD from 1000
+        as-of "2026-10-16"; datasheet "https://stock.onelec.ru/uploads/products/273624/documents/Datasheet.pdf"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "MSOP-8" {
+        dual 8 pitch 0.65mm span 4.65mm..5.15mm lead 0.4mm..0.8mm x 0.25mm..0.4mm
+        pin1 -3.475mm 0.975mm
+    }
+    body 3mm x 3mm x 1.1mm color "#202020"
+}

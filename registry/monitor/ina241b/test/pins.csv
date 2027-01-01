@@ -1,0 +1,9 @@
+part,pad,name,kind
+Ina241b,1,INN,analog
+Ina241b,2,GND,ground
+Ina241b,3,REF2,analog
+Ina241b,4,NC,ground
+Ina241b,5,OUT,analog
+Ina241b,6,VS,power-in
+Ina241b,7,REF1,analog
+Ina241b,8,INP,analog

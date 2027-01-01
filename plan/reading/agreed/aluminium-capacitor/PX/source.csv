@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Rubycon,-,-,-,-,1
+all,title,RADIAL LEAD ALUMINUM ELECTROLYTIC CAPACITORS PX,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://pajenicko.cz/index.php?route=product/product/get_file&file=Rubycon-PX-series-C239311.pdf,-,-,-,-,-
+all,sha256,47c8f29f7129026400a3c023546efe7ca249d11af0fd59f65e2523e874a77e55,-,-,-,-,-
+all,pages,2,-,-,-,-,-
+all,number,35PX470MEFC10X12.5,D10x12.5,-55C..105C,-,-,2
+all,number,50PX220MEFC10X12.5,D10x12.5,-55C..105C,-,capacitance=220uF volts=50V ripple=360mA,2
+all,number,50PX470MEFC10X20,D10x20,-55C..105C,-,capacitance=470uF volts=50V ripple=600mA,2

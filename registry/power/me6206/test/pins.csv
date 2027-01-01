@@ -1,0 +1,4 @@
+part,pad,name,kind
+Me6206,1,Vss,ground
+Me6206,2,Vout,power-out
+Me6206,3,Vin,power-in

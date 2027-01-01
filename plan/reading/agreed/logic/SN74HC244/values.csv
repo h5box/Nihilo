@@ -1,0 +1,106 @@
+part,item,least,typical,most,condition,page
+all,function,-,buffer,-,-,1
+all,gates,-,8x,-,-,1
+all,gate_inputs,-,1x,-,-,1
+all,output,-,three-state,-,-,1
+all,enable_level,-,low,-,-,15
+all,output_low,-,0.002V,0.1V,vcc=2V isink=20uA,6
+all,output_low,-,0.001V,0.1V,vcc=4.5V isink=20uA,6
+all,output_low,-,0.001V,0.1V,vcc=6V isink=20uA,6
+all,output_low,-,0.17V,0.33V,vcc=4.5V isink=6mA,6
+all,output_low,-,0.15V,0.33V,vcc=6V isink=7.8mA,6
+all,output_high,1.9V,1.998V,-,vcc=2V isource=20uA,6
+all,output_high,4.4V,4.499V,-,vcc=4.5V isource=20uA,6
+all,output_high,5.9V,5.999V,-,vcc=6V isource=20uA,6
+all,output_high,3.84V,4.3V,-,vcc=4.5V isource=6mA,6
+all,output_high,5.34V,5.8V,-,vcc=6V isource=7.8mA,6
+all,delay,-,40ns,145ns,vcc=2V,8
+all,delay,-,13ns,29ns,vcc=4.5V,8
+all,delay,-,11ns,25ns,vcc=6V,8
+all,supply_current,-,-,80uA,vcc=6V,6
+all,supply_current_step,-,-,-,-,-
+all,input_capacitance,-,3pF,10pF,-,5
+all,off_current,-,-,-,-,-
+all,above_supply,-,no,-,-,16
+all,input_high,1.5V,-,-,pin=1nOE vcc=2V,4
+all,input_high,1.5V,-,-,pin=2nOE vcc=2V,4
+all,input_high,1.5V,-,-,pin=1A1 vcc=2V,4
+all,input_high,1.5V,-,-,pin=1A2 vcc=2V,4
+all,input_high,1.5V,-,-,pin=1A3 vcc=2V,4
+all,input_high,1.5V,-,-,pin=1A4 vcc=2V,4
+all,input_high,1.5V,-,-,pin=2A1 vcc=2V,4
+all,input_high,1.5V,-,-,pin=2A2 vcc=2V,4
+all,input_high,1.5V,-,-,pin=2A3 vcc=2V,4
+all,input_high,1.5V,-,-,pin=2A4 vcc=2V,4
+all,input_high,3.15V,-,-,pin=1nOE vcc=4.5V,4
+all,input_high,3.15V,-,-,pin=2nOE vcc=4.5V,4
+all,input_high,3.15V,-,-,pin=1A1 vcc=4.5V,4
+all,input_high,3.15V,-,-,pin=1A2 vcc=4.5V,4
+all,input_high,3.15V,-,-,pin=1A3 vcc=4.5V,4
+all,input_high,3.15V,-,-,pin=1A4 vcc=4.5V,4
+all,input_high,3.15V,-,-,pin=2A1 vcc=4.5V,4
+all,input_high,3.15V,-,-,pin=2A2 vcc=4.5V,4
+all,input_high,3.15V,-,-,pin=2A3 vcc=4.5V,4
+all,input_high,3.15V,-,-,pin=2A4 vcc=4.5V,4
+all,input_high,4.2V,-,-,pin=1nOE vcc=6V,4
+all,input_high,4.2V,-,-,pin=2nOE vcc=6V,4
+all,input_high,4.2V,-,-,pin=1A1 vcc=6V,4
+all,input_high,4.2V,-,-,pin=1A2 vcc=6V,4
+all,input_high,4.2V,-,-,pin=1A3 vcc=6V,4
+all,input_high,4.2V,-,-,pin=1A4 vcc=6V,4
+all,input_high,4.2V,-,-,pin=2A1 vcc=6V,4
+all,input_high,4.2V,-,-,pin=2A2 vcc=6V,4
+all,input_high,4.2V,-,-,pin=2A3 vcc=6V,4
+all,input_high,4.2V,-,-,pin=2A4 vcc=6V,4
+all,input_low,-,-,0.5V,pin=1nOE vcc=2V,4
+all,input_low,-,-,0.5V,pin=2nOE vcc=2V,4
+all,input_low,-,-,0.5V,pin=1A1 vcc=2V,4
+all,input_low,-,-,0.5V,pin=1A2 vcc=2V,4
+all,input_low,-,-,0.5V,pin=1A3 vcc=2V,4
+all,input_low,-,-,0.5V,pin=1A4 vcc=2V,4
+all,input_low,-,-,0.5V,pin=2A1 vcc=2V,4
+all,input_low,-,-,0.5V,pin=2A2 vcc=2V,4
+all,input_low,-,-,0.5V,pin=2A3 vcc=2V,4
+all,input_low,-,-,0.5V,pin=2A4 vcc=2V,4
+all,input_low,-,-,1.35V,pin=1nOE vcc=4.5V,4
+all,input_low,-,-,1.35V,pin=2nOE vcc=4.5V,4
+all,input_low,-,-,1.35V,pin=1A1 vcc=4.5V,4
+all,input_low,-,-,1.35V,pin=1A2 vcc=4.5V,4
+all,input_low,-,-,1.35V,pin=1A3 vcc=4.5V,4
+all,input_low,-,-,1.35V,pin=1A4 vcc=4.5V,4
+all,input_low,-,-,1.35V,pin=2A1 vcc=4.5V,4
+all,input_low,-,-,1.35V,pin=2A2 vcc=4.5V,4
+all,input_low,-,-,1.35V,pin=2A3 vcc=4.5V,4
+all,input_low,-,-,1.35V,pin=2A4 vcc=4.5V,4
+all,input_low,-,-,1.8V,pin=1nOE vcc=6V,4
+all,input_low,-,-,1.8V,pin=2nOE vcc=6V,4
+all,input_low,-,-,1.8V,pin=1A1 vcc=6V,4
+all,input_low,-,-,1.8V,pin=1A2 vcc=6V,4
+all,input_low,-,-,1.8V,pin=1A3 vcc=6V,4
+all,input_low,-,-,1.8V,pin=1A4 vcc=6V,4
+all,input_low,-,-,1.8V,pin=2A1 vcc=6V,4
+all,input_low,-,-,1.8V,pin=2A2 vcc=6V,4
+all,input_low,-,-,1.8V,pin=2A3 vcc=6V,4
+all,input_low,-,-,1.8V,pin=2A4 vcc=6V,4
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,-,-,-,-
+all,input_pull,-,-,-,-,-
+all,input_current,-,0.1nA,1000nA,pin=1nOE,6
+all,input_current,-,0.1nA,1000nA,pin=2nOE,6
+all,input_current,-,0.1nA,1000nA,pin=1A1,6
+all,input_current,-,0.1nA,1000nA,pin=1A2,6
+all,input_current,-,0.1nA,1000nA,pin=1A3,6
+all,input_current,-,0.1nA,1000nA,pin=1A4,6
+all,input_current,-,0.1nA,1000nA,pin=2A1,6
+all,input_current,-,0.1nA,1000nA,pin=2A2,6
+all,input_current,-,0.1nA,1000nA,pin=2A3,6
+all,input_current,-,0.1nA,1000nA,pin=2A4,6
+SN74HC244DWR,theta_jb,-,?,-,-,5
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,150C,-,4
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,-,-,-,-
+SN74HC244PWR,theta_jb,-,?,-,-,5

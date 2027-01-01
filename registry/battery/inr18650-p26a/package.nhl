@@ -1,0 +1,43 @@
+package "1.0.0"
+brief "3.6 V, 2.6 Ah down to 2.5 V, 35 A, bare cell without protection"
+
+use model/cell
+
+// Written by tools/parts from the tables that were read from its datasheet: Molicel, a document without number or date.
+part Inr18650P26a {
+    class battery
+    brief "INR-18650-P26A, 3.6 V, 2.6 Ah down to 2.5 V, 35 A, bare cell without protection"
+    pin 1 PLUS power-out
+    pin 2 MINUS passive required
+    off-board
+    mass 50g
+    param contacts resistance 0ohm
+    param charge_amps current 6A
+    param charge_volts voltage 4.2V
+    param coldest temperature 0C
+    param warmest temperature 60C
+    param empty_volts voltage 2.5V
+    stimulus connected 1 0..1 "put it into the holder"
+    stimulus turned 0 0..1 passing "put it in the wrong way round"
+    stimulus charge 1 0..1 passing "how full it is at the start"
+    assumes "Nothing in it opens the circuit: a board has to protect it, and it says when it is charged too fast, too far, in the cold or emptied too far."
+    assumes "The voltage at rest is the curve of the document at 0.52 A, with what that current loses in the cell put back."
+    assumes "Left out: that it warms itself, grows weak in the cold and recovers when it rests."
+    assumes "The document has its resistance at 1 kHz alone: that a load which stays finds no more is an estimate, and it finds more."
+    model {
+        battery cell CELL BOTTOM v0 2.51V v20 3.44V v40 3.58V v60 3.72V v80 3.92V v100 4.18V ohms 20mohm coulombs 9360 charge charge
+        resistor gauge CELL BOTTOM ohms 10Mohm
+        resistor ends CELL TOP ohms 1uohm
+        switch right_p TOP PLUS ron 10uohm roff 1Gohm
+        switch right_n BOTTOM MINUS ron 10uohm roff 1Gohm
+        switch wrong_p TOP MINUS ron 10uohm roff 1Gohm
+        switch wrong_n BOTTOM PLUS ron 10uohm roff 1Gohm
+    }
+    behavior "model/cell/cell.c" { symbol cell_model }
+    rating { amps 35A; ambient -40C..60C; charge-ambient 0C..60C }
+    source {
+        maker "Molicel"; mpn "INR-18650-P26A"; supplier "18650 Battery Store"
+        datasheet "https://www.molicel.com/wp-content/uploads/INR18650P26A-V2-80087.pdf"
+    }
+    body 65.2mm x 18.6mm x 18.6mm color "#2f6f4f"
+}

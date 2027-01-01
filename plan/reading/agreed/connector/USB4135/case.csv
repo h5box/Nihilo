@@ -1,13 +1,13 @@
 part,item,least,typical,most,page
 all,pads,-,10x,-,1
 all,pitch,0.90mm,1.00mm,1.10mm,1
-all,span,-,?,-,1
+all,span,-,6.90mm,-,1
 all,span_along,-,-,-,-
 all,lead_length,-,-,-,-
-all,lead_width,?,?,?,1
-all,body_across,-,?,-,1
+all,lead_width,0.45mm,0.50mm,0.55mm,1
+all,body_across,-,6.90mm,-,1
 all,body_along,-,8.94mm,-,1
-all,height,-,?,-,1
+all,height,-,3.25mm,-,1
 all,leads_down,-,-,-,-
 all,below_across,-,-,-,-
 all,below_along,-,-,-,-

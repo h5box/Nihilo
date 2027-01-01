@@ -1,0 +1,55 @@
+part,item,least,typical,most,condition,page
+all,kind,-,electrolyte,-,-,1
+UHE1V471MPD1TD,capacitance,-,470uF,-,-,4
+UHE1J471MHD6,capacitance,-,470uF,-,-,4
+UHE1H471MHD6CV,capacitance,-,470uF,-,-,4
+all,tolerance,-20%,-,20%,-,1
+UHE1V471MPD1TD,esr,-,-,0.046ohm,f=100kHz t=20C,4
+UHE1V471MPD1TD,esr_cold,-,-,0.18ohm,f=100kHz t=-10C,4
+UHE1V471MPD1TD,loss,-,-,0.12x,f=120Hz,4
+UHE1V471MPD1TD,ripple,-,1400mA,-,f=100kHz t=105C,4
+all,ripple_low,-,-,-,-,-
+UHE1V471MPD1TD,ripple_factor,-,0.65x,-,f=50Hz,1
+UHE1J471MHD6,ripple_factor,-,0.65x,-,f=50Hz,1
+UHE1H471MHD6CV,ripple_factor,-,0.65x,-,f=50Hz,1
+UHE1V471MPD1TD,ripple_factor,-,0.75x,-,f=120Hz,1
+UHE1J471MHD6,ripple_factor,-,0.75x,-,f=120Hz,1
+UHE1H471MHD6CV,ripple_factor,-,0.75x,-,f=120Hz,1
+UHE1V471MPD1TD,ripple_factor,-,0.90x,-,f=300Hz,1
+UHE1J471MHD6,ripple_factor,-,0.90x,-,f=300Hz,1
+UHE1H471MHD6CV,ripple_factor,-,0.90x,-,f=300Hz,1
+UHE1V471MPD1TD,ripple_factor,-,0.98x,-,f=1kHz,1
+UHE1J471MHD6,ripple_factor,-,0.98x,-,f=1kHz,1
+UHE1H471MHD6CV,ripple_factor,-,0.98x,-,f=1kHz,1
+all,ripple_factor,-,1.00x,-,f=10kHz,1
+UHE1V471MPD1TD,leakage,-,-,164.5uA,after=2min,4
+all,surge,-,-,-,-,-
+UHE1V471MPD1TD,life,-,7000h,-,t=105C,1
+UHE2A101MPD,life,-,7000h,-,t=105C,1
+UHE1V471MPD1TD,diameter,-,10mm,10.5mm,-,4
+UHE2A101MPD,diameter,-,10mm,10.5mm,-,4
+all,vent,-,yes,-,-,1
+UHE1J471MHD6,esr,-,-,0.091ohm,f=100kHz t=20C,6
+UHE1J471MHD6,esr_cold,-,-,0.38ohm,f=100kHz t=-10C,6
+UHE1J471MHD6,loss,-,-,0.09x,f=120Hz,6
+UHE1J471MHD6,ripple,-,1130mA,-,f=100kHz t=105C,6
+UHE1J471MHD6,leakage,-,-,296.1uA,after=2min,6
+UHE1J471MHD6,life,-,10000h,-,t=105C,1
+UHE1H471MHD6CV,life,-,10000h,-,t=105C,1
+UHE1J471MHD6,diameter,-,16mm,16.5mm,-,6
+UHE2A101MPD,capacitance,-,100uF,-,-,6
+UHE2A101MPD,esr,-,-,0.20ohm,f=100kHz t=20C,6
+UHE2A101MPD,esr_cold,-,-,0.84ohm,f=100kHz t=-10C,6
+UHE2A101MPD,loss,-,-,0.08x,f=120Hz,6
+UHE2A101MPD,ripple,-,595mA,-,f=100kHz t=105C,6
+UHE2A101MPD,ripple_factor,-,0.60x,-,f=50Hz,1
+UHE2A101MPD,ripple_factor,-,0.70x,-,f=120Hz,1
+UHE2A101MPD,ripple_factor,-,0.85x,-,f=300Hz,1
+UHE2A101MPD,ripple_factor,-,0.95x,-,f=1kHz,1
+UHE2A101MPD,leakage,-,-,100uA,after=2min,6
+UHE1H471MHD6CV,esr,-,-,0.045ohm,f=100kHz t=20C,5
+UHE1H471MHD6CV,esr_cold,-,-,0.15ohm,f=100kHz t=-10C,5
+UHE1H471MHD6CV,loss,-,-,0.10x,f=120Hz,5
+UHE1H471MHD6CV,ripple,-,1660mA,-,f=100kHz t=105C,5
+UHE1H471MHD6CV,leakage,-,-,235uA,after=2min,5
+UHE1H471MHD6CV,diameter,-,12.5mm,13mm,-,5

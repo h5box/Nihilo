@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,IN,input
+all,2,VCC,power-in
+all,3,DT/SD,analog
+all,4,GND,ground
+all,5,LVG,passive
+all,6,VOUT,passive
+all,7,HVG,passive
+all,8,VBOOT,passive

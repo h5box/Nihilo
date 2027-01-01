@@ -1,0 +1,13 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,SNx4HC14 Hex Inverters with Schmitt-Trigger Inputs,-,-,-,-,1
+all,document,?,-,-,-,-,1
+all,revision,?,-,-,-,-,1
+all,date,FEBRUARY 2025,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/sn74hc14.pdf,-,-,-,-,-
+all,sha256,0b71140cd1b7b794aaaf637f21dea12c6953ee2bab856999d98c60d977952ebf,-,-,-,-,-
+all,pages,38,-,-,-,-,-
+all,number,SN74HC14DR,SOIC-14,-40C..85C,reel 2500,-,16
+all,number,SN74HC14DRG3,SOIC-14,-40C..85C,reel 2500,-,16
+all,number,SN74HC14D,SOIC-14,-40C..85C,-,-,15
+all,number,SN74HC14DT,SOIC-14,-40C..85C,?,-,16

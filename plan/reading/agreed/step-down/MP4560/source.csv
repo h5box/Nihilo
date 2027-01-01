@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Monolithic Power Systems,-,-,-,-,1
+all,title,"2A, 2MHz, 55V Step-Down Converter",-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,1.01,-,-,-,-,1
+all,date,2/27/2014,-,-,-,-,1
+all,address,https://docs.rs-online.com/4ae5/A700000013717906.pdf,-,-,-,-,-
+all,sha256,7aed85346eeccf3a10f8d6db9fa3bd4d6da95f29d613e5af63d18056c9d083ec,-,-,-,-,-
+all,pages,19,-,-,-,-,-
+all,number,MP4560DN-LF-Z,SOIC8E,?,-,-,2
+all,number,MP4560DN,SOIC8E,-40C..85C,-,-,2
+all,number,MP4560DN-Z,SOIC8E,-40C..85C,-,-,2

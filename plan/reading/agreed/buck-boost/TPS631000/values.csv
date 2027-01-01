@@ -4,9 +4,9 @@ all,feedback_voltage,495mV,500mV,505mV,-,5
 all,output_range,1.2V,-,5.3V,-,4
 all,frequency,1.8MHz,2MHz,2.2MHz,rt=-,5
 all,in_high_ohms,-,45mohm,-,-,5
-all,in_low_ohms,-,?,-,-,5
-all,out_low_ohms,-,?,-,-,5
-all,out_high_ohms,-,?,-,-,5
+all,in_low_ohms,-,-,-,-,5
+all,out_low_ohms,-,-,-,-,5
+all,out_high_ohms,-,-,-,-,5
 all,switch_limit,2.6A,3A,3.35A,vin=1.6V..5.5V,5
 all,boost_current,-,1.5A,-,vin=2.7V..,1
 all,softstart_time,6.42ms,7.55ms,8.68ms,-,5

@@ -2,7 +2,7 @@ part,item,least,typical,most,condition,page
 all,bridges,-,1x,-,-,1
 all,high_ohms,-,12.0mohm,26.5mohm,-,11
 all,low_ohms,-,6.0mohm,11.5mohm,-,11
-all,both_ohms,-,?,-,-,1
+all,both_ohms,-,18mohm,-,-,1
 all,phase_forward,-,-,-,-,-
 all,limit_constant,-,-,-,-,-
 all,sense_gain,-,-,-,-,-

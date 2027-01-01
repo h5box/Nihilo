@@ -1,0 +1,52 @@
+package "1.0.0"
+brief "Gate driver for two low sides, 1.5 A, 4.5 V to 18 V, SOIC-8"
+
+use gate-driver/half-bridge
+use model/gate-driver
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Microchip Technology Inc., DS20001423, revision
+// K, November 2022.
+part Tc4427a {
+    class other
+    brief "TC4427ACOA713, gate driver for two low sides, 1.5 A, 4.5 V to 18 V, SOIC-8"
+    pin 1 NC1 no-connect
+    pin 2 INA input supply VDD vih 2.4V vil 800mV required absolute -5V.. over-supply 0.3V
+    pin 3 GND ground
+    pin 4 INB input supply VDD vih 2.4V vil 800mV required absolute -5V.. over-supply 0.3V
+    pin 5 OUTB passive
+    pin 6 VDD power-in draws 2mA operating 4.5V..18V absolute ..22V
+    pin 7 OUTA passive
+    pin 8 NC2 no-connect
+    param on time 30ns
+    param off time 30ns
+    param dead time 0s
+    param locks number 0
+    param boot_on voltage 0V
+    param boot_off voltage 0V
+    param boot_most voltage 0V
+    param standby current 1mA
+    need decoupling VDD 1uF within 5mm
+    assumes "The capacitors of 1 uF at its supply are estimates: what the gates take decides."
+    assumes "Above and below which supply it starts and stops are estimates, a tenth and more under the lowest that it is made for."
+    model {
+        switch h_up VDD OUTA ron 11.4ohm roff 100Mohm
+        switch h_down OUTA GND ron 11.4ohm roff 100Mohm closed 1
+        switch l_up VDD OUTB ron 11.4ohm roff 100Mohm
+        switch l_down OUTB GND ron 11.4ohm roff 100Mohm closed 1
+    }
+    behavior "model/gate-driver/driver.c" { symbol half_model; supply VDD on 4.05V off 3.82V }
+    rating { watts 470mW; theta-ja 149.5C/W; junction ..150C; ambient 0C..70C }
+    source {
+        maker "Microchip Technology Inc."; mpn "TC4427ACOA713"; lcsc "C144234"
+        cpl 270deg guessed
+        price 1.1687USD; price 0.9409USD from 10; price 0.8262USD from 30
+        price 0.7131USD from 100; price 0.6459USD from 500; price 0.6114USD from 1000
+        as-of "2026-10-16"; datasheet "https://static.chipdip.ru/lib/186/DOC027186967.pdf"
+    }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 1.905mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}

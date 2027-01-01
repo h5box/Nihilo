@@ -1,0 +1,34 @@
+package "1.0.0"
+brief "Aluminium electrolytic, 220 uF, 50 V, 180 mohm, F"
+
+// Written by tools/parts from the tables that were read from its datasheet: Panasonic, 10-Feb-26.
+part EeeFt {
+    class capacitor
+    brief "EEEFT1H221AP, aluminium electrolytic, 220 uF, 50 V, 180 mohm, F"
+    param hours number 2000
+    pin 1 PLUS passive
+    pin 2 MINUS passive
+    through PLUS MINUS
+    need polarity PLUS MINUS
+    assumes "Its series resistance is that at 100 kHz at 20 C; in the cold it is several times that."
+    assumes "`amps` is the ripple current at 100 kHz and 105 C."
+    assumes "At 120 Hz it may be only 0.65 times that."
+    assumes "`hours` is how long it lasts at 105 C with that ripple."
+    assumes "Left out: that a piece is off by up to 20 %, its leakage, and that it dries out."
+    model {
+        capacitor c PLUS MINUS farads 220uF esr 180mohm
+    }
+    rating { volts 50V; amps 670mA; ambient -55C..105C }
+    source {
+        maker "Panasonic"; mpn "EEEFT1H221AP"; lcsc "C178594"
+        cpl 0deg guessed
+        price 0.6901USD; price 0.5819USD from 10; price 0.5278USD from 30
+        price 0.4737USD from 100; price 0.3951USD from 500; price 0.3787USD from 1000
+        as-of "2026-10-16"; datasheet "https://industrial.panasonic.com/cdbs/www-data/pdf/RDE0000/ABA0000C1240.pdf"
+    }
+    footprint "F" {
+        dual 2 pitch 1mm span 7.1mm pad 4mm x 2mm rect
+        pin1 -6.05mm 0mm
+    }
+    body 8.3mm x 8.3mm x 10.5mm color "#c8ccd0"
+}

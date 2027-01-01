@@ -89,8 +89,8 @@ On 24 December 2026 it wrote the files:
 board is the rest: 36.04 or 16.28 USD. Not in it: shipping, taxes, what gold on the pads may cost more, the supply of
 24 V, cables and their plugs, a case, a button for `halt`. The bare boards for fifty are an estimate from a price of 2024.
 
-Since then the stop has got a buffer, clamps and a second way of its own, and the console 1 kohm and a diode in front of each transistor: 109 parts.
-`nihilo fab --draft` of 1 January 2027 lays the board out with no connection missing, at 137.71 USD for one of five. The 22 % were counted before
+Since then the stop has got a buffer, clamps and a second way of its own, and the console 1 kohm and a diode in front of each transistor: 111 parts.
+`nihilo fab --draft` of 1 January 2027 lays the board out with no connection missing, at 137.72 USD for one of five. The 22 % were counted before
 these changes, and nobody has counted since.
 
 `nihilo redteam` of 1 January 2027: 397 attacks, none damages a part, 30 no scenario can judge. What it found before, and what came of it:

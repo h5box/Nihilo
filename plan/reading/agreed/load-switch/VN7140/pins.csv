@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,INPUT,input
+all,2,SEn,input
+all,3,GND,ground
+all,4,MultiSense,analog
+all,5,VCC,power-in
+all,6,OUTPUT,power-out
+all,7,OUTPUT,power-out
+all,8,VCC,power-in

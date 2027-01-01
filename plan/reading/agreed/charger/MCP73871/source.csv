@@ -1,18 +1,18 @@
 part,item,value,case,ambient,packing,differs,page
 all,maker,Microchip Technology Inc.,-,-,-,-,1
 all,title,Stand-Alone System Load Sharing and Li-Ion / Li-Polymer Battery Charge Management Controller,-,-,-,-,1
-all,document,?,-,-,-,-,1
-all,revision,?,-,-,-,-,33
+all,document,DS20002090F,-,-,-,-,1
+all,revision,F,-,-,-,-,33
 all,date,May 2009,-,-,-,-,33
 all,address,https://cdn-shop.adafruit.com/datasheets/MCP73871.pdf,-,-,-,-,-
 all,sha256,1cfd05c3b1ddc1a95d4a3981e45a17cba7f13b1add9a0e800d3fb11d6f5bddd7,-,-,-,-,-
 all,pages,38,-,-,-,-,-
 all,number,MCP73871-2CCI/ML,QFN-20,-40C..85C,-,-,29
 all,number,MCP73871T-2CCI/ML,QFN-20,-40C..85C,-,-,29
-all,number,MCP73871-1AAI/ML,QFN-20,-40C..85C,-,?,29
+all,number,MCP73871-1AAI/ML,QFN-20,-40C..85C,-,charge_voltage=4.10V timer=0h,29
 all,number,MCP73871-1CAI/ML,QFN-20,-40C..85C,-,charge_voltage=4.10V,29
 all,number,MCP73871-1CCI/ML,QFN-20,-40C..85C,-,charge_voltage=4.10V,29
-all,number,MCP73871-2AAI/ML,QFN-20,-40C..85C,-,?,29
+all,number,MCP73871-2AAI/ML,QFN-20,-40C..85C,-,timer=0h,29
 all,number,MCP73871-2CAI/ML,QFN-20,-40C..85C,-,-,29
 all,number,MCP73871-3CAI/ML,QFN-20,-40C..85C,-,charge_voltage=4.35V,29
 all,number,MCP73871-3CCI/ML,QFN-20,-40C..85C,-,charge_voltage=4.35V,29

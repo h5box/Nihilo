@@ -12,7 +12,7 @@ all,discharge_curve,-,4.00V,-,used=20% rate=0.2C,1
 all,discharge_curve,-,3.80V,-,used=40% rate=0.2C,1
 all,discharge_curve,-,3.60V,-,used=60% rate=0.2C,1
 all,discharge_curve,-,3.35V,-,used=80% rate=0.2C,1
-all,discharge_curve,-,?,-,used=100% rate=0.2C,1
+all,discharge_curve,-,2.81V,-,used=100% rate=0.2C,1
 all,charge_ambient,0C,-,60C,-,1
 all,cycles,-,-,-,-,-
 all,mass,-,-,70g,-,1

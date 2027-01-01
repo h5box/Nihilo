@@ -5,7 +5,7 @@ finished circuits of `registry/block`, `higher-of-two`, `buck-3a`, `rail-3v3` an
 
     nihilo -C examples/blocks/two-supplies fab
 
-It has not been built.
+It has not been built. What `fab` computed:
 
-Draft: its scenarios pass and its board is laid, but the attacks of `nihilo fab` would take some six hours on four cores and have
-not been run.
+`nihilo fab` ends with 0 on 28 December 2026 (commit 5d941a845): the device survives all 184 attacks, the test finds 68 % of 352
+assembly mistakes, and one device costs 27.50 USD at 5 pieces without shipping and taxes.

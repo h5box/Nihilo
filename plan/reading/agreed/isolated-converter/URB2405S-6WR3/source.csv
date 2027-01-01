@@ -1,0 +1,15 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,"YLPTEC (Zhongshan Yichuan electronic Technology Co., LTD)",-,-,-,-,1
+all,title,DC/DC Converter URB_S-6WR3 Series,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://datasheet.lcsc.com/datasheet/pdf/7f11f97d067d14880ec619b7b2f9514e.pdf?productCode=C3031186,-,-,-,-,-
+all,sha256,01ab611ddede9ea64d43bd510cdbf524923168a71e3e887f49c5a667ba42a75e,-,-,-,-,-
+all,pages,5,-,-,-,-,-
+all,number,URB2405S-6WR3,SIP-8-22x9.5,?,-,-,1
+all,number,URB2403S-6WR3,SIP-8-22x9.5,?,-,output_voltage=3.3V,1
+all,number,URB2409S-6WR3,SIP-8-22x9.5,?,-,output_voltage=9V,1
+all,number,URB2412S-6WR3,SIP-8-22x9.5,?,-,output_voltage=12V,1
+all,number,URB2415S-6WR3,SIP-8-22x9.5,?,-,output_voltage=15V,1
+all,number,URB2424S-6WR3,SIP-8-22x9.5,?,-,output_voltage=24V,1

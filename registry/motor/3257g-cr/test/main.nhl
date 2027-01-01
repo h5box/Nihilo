@@ -1,0 +1,31 @@
+// Its speed without a load, and with the rated torque what the document's straight line from there to its stall torque has left.
+use world/bench-supply
+use world/tachometer
+use motor/3257g-cr
+
+device Test {
+    net GND ground
+    net RPM
+    net V1 24V
+    m: N3257gCr(mpn: "3257G024CR")
+    m.M1 -- V1
+    m.M2 -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        t: Tachometer
+        t.SHAFT -- m.SHAFT
+        t.RPM -- RPM
+        t.GND -- GND
+    }
+    board { test-points none }
+}
+
+scenario turns for 600ms {
+    set s1.volts 24V
+    expect volts RPM 57.71V..62.49V from 250ms to 295ms
+    at 300ms set t.load 0.0722
+    expect volts RPM 50.11V..54.26V from 500ms
+    expect current s1 1.958A..2.079A from 500ms
+}

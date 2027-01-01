@@ -24,7 +24,7 @@ all,input_pull,-,down,-,pin=SLP_N,12
 all,input_pull,-,up,-,pin=WAKE_N,12
 all,input_current,-,-,5uA,pin=TXD,12
 all,input_current,-,0uA,5uA,pin=SLP_N,12
-all,input_current,-,?,?,pin=WAKE_N,12
+all,input_current,-,-,30uA,pin=WAKE_N,12
 all,theta_jb,-,-,-,-,-
 all,theta_jc_bottom,-,-,-,-,-
 all,junction_most,-,-,150C,-,10

@@ -1,0 +1,35 @@
+// S002
+// A tenth more than its maker lets in.
+use passive
+use world/bench-supply
+use world/bench-load
+use battery/inr18650-p28a
+
+device Wrong {
+    net GND ground
+    net CELL 3.6V
+    net HIGH 5V
+    cell: Inr18650P28a
+    cell.PLUS -- CELL
+    cell.MINUS -- GND
+    CELL -- r: Res(100k) -- GND
+    HIGH -- idle: Res(10k) -- GND
+    harness {
+        load: BenchLoad
+        load.P -- CELL
+        load.N -- GND
+        high: BenchSupply
+        high.P -- HIGH
+        high.N -- GND
+        fill: BenchLoad
+        fill.P -- HIGH
+        fill.N -- CELL
+    }
+    board { test-points none }
+}
+
+scenario fill for 0.5s {
+    set high.volts 5V
+    set cell.charge 0.5
+    set fill.amps 9.24A
+}

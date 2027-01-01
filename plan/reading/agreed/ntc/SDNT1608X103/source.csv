@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,"Shenzhen Sunlord Electronics Co., Ltd.",-,-,-,-,1
+all,title,Specifications for Chip NTC Thermistor,-,-,-,-,1
+all,document,SDNT1102230000,-,-,-,-,1
+all,revision,01,-,-,-,-,2
+all,date,-,-,-,-,-,-
+all,address,https://www.alfatec.de/fileadmin/productfiles/datasheets/sunlord_sdnt_series.pdf,-,-,-,-,-
+all,sha256,a0915fff27146a102949eaa5af886eb2eeaabbc8eb80d27fb21db861423c787c,-,-,-,-,-
+all,pages,13,-,-,-,-,-
+all,number,SDNT1608X103F3950FTF,1608,-40C..125C,reel 4000,-,11
+all,number,SDNT1608X103F3450FTF,1608,-40C..125C,reel 4000,beta=3450C,11

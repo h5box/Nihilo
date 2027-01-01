@@ -2,7 +2,7 @@ part,item,value,case,ambient,packing,differs,page
 all,maker,Molicel,-,-,-,-,1
 all,title,Product Data Sheet Model INR-18650-P30B,-,-,-,-,1
 all,document,-,-,-,-,-,-
-all,revision,?,-,-,-,-,1
+all,revision,1.1,-,-,-,-,1
 all,date,-,-,-,-,-,-
 all,address,https://www.epectec.com/downloads/INR-18650-P30B-Product-Data-Sheet.pdf,-,-,-,-,-
 all,sha256,6761fdf7211524baa05ab1153f0df2afcab808137b9a671070770be554ba4293,-,-,-,-,-

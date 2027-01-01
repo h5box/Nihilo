@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Diodes Incorporated,-,-,-,-,1
+all,title,5A HIGH VOLTAGE SCHOTTKY BARRIER RECTIFIER,-,-,-,-,1
+all,document,DS30483,-,-,-,-,1
+all,revision,13 - 2,-,-,-,-,1
+all,date,October 2015,-,-,-,-,1
+all,address,https://www.infinite-electronic.pl/datasheet/68-PDS5100-13.pdf,-,-,-,-,-
+all,sha256,d82bbea044ccba27caf90fd827ea3be3284bce49e5a837693fe5f62f48511ef7,-,-,-,-,-
+all,pages,6,-,-,-,-,-
+all,number,PDS5100-13,PowerDI5,-,reel 5000,-,1

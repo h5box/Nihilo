@@ -3,7 +3,7 @@ all,polarity,-,npn,-,-,1
 all,transistors,-,1x,-,-,1
 all,darlington,-,yes,-,-,1
 all,base_ohms,-,-,-,-,-
-all,shunt_ohms,-,?,-,-,3
+all,shunt_ohms,-,8.0kohm,-,-,3
 TIP120G,collector_base,-,-,60V,-,2
 all,gain,1000x,-,-,ic=0.5A vce=3.0V,2
 all,gain,1000x,-,-,ic=3.0A vce=3.0V,2

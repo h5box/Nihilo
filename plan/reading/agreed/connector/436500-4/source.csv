@@ -1,0 +1,17 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Molex,-,-,-,-,1
+all,title,MICROFIT(3.0) RIGHT ANGLE THRU HOLE PEGS SINGLE ROW - TRAY,-,-,-,-,1
+all,document,?,-,-,-,-,1
+all,revision,?,-,-,-,-,1
+all,date,2024/11/05,-,-,-,-,1
+all,address,https://uploadcdn.oneyac.com/attachments/files/brand_pdf/molex/0C/2E/436500400_sd.pdf,-,-,-,-,-
+all,sha256,c98bee3bb907d40121697aeae94d171c61a3404d94bdab434b9703e0a6bf61a0,-,-,-,-,-
+all,pages,2,-,-,-,-,-
+all,title_b,"Micro-Fit 3.0 Right-Angle Header, 3.00mm Pitch, Single Row, 4 Circuits, with Snap-in Plastic Peg PCB Lock, Tin, Glow-Wire Capable, Black",-,-,-,-,B1
+all,document_b,0436500400,-,-,-,-,B1
+all,revision_b,D8,-,-,-,-,B1
+all,date_b,02/12/2021,-,-,-,-,B1
+all,address_b,https://static.chipdip.ru/lib/730/DOC011730167.pdf,-,-,-,-,-
+all,sha256_b,930016b20fd88bdae706829a9d980577b5924078e4ccc00e710dd43d3a54c1dc,-,-,-,-,-
+all,pages_b,3,-,-,-,-,-
+all,number,436500400,ra-1x4,-40C..105C,-,-,1

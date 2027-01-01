@@ -5,7 +5,7 @@ part,item,least,typical,most,condition,page
 19-337C/RSBHGHC-M03/2T:blue,forward_curve,-,2.63V,-,if=1mA,8
 19-337C/RSBHGHC-M03/2T:blue,forward_curve,-,2.69V,-,if=3mA,8
 19-337C/RSBHGHC-M03/2T:blue,forward_curve,-,2.76V,-,if=5mA,8
-19-337C/RSBHGHC-M03/2T:blue,intensity,180mcd,-,450mcd,if=?,3
+19-337C/RSBHGHC-M03/2T:blue,intensity,?,-,?,if=3mA,3
 all,angle,-,120deg,-,-,3
 all,pulse_duty,-,10%,-,-,2
 19-337C/RSBHGHC-M03/2T:green,colour,-,green,-,-,2
@@ -14,11 +14,11 @@ all,pulse_duty,-,10%,-,-,2
 19-337C/RSBHGHC-M03/2T:green,forward_curve,-,2.79V,-,if=1mA,9
 19-337C/RSBHGHC-M03/2T:green,forward_curve,-,2.82V,-,if=2mA,9
 19-337C/RSBHGHC-M03/2T:green,forward_curve,-,2.90V,-,if=5mA,9
-19-337C/RSBHGHC-M03/2T:green,intensity,180mcd,-,450mcd,if=?,3
+19-337C/RSBHGHC-M03/2T:green,intensity,?,-,?,if=2mA,3
 19-337C/RSBHGHC-M03/2T:red,colour,-,red,-,-,2
 19-337C/RSBHGHC-M03/2T:red,wavelength,-,624nm,-,if=4.8mA,3
 19-337C/RSBHGHC-M03/2T:red,forward,1.7V,-,2.4V,if=4.8mA,3
 19-337C/RSBHGHC-M03/2T:red,forward_curve,-,1.78V,-,if=1mA,7
 19-337C/RSBHGHC-M03/2T:red,forward_curve,-,1.83V,-,if=4.8mA,7
 19-337C/RSBHGHC-M03/2T:red,forward_curve,-,1.83V,-,if=5mA,7
-19-337C/RSBHGHC-M03/2T:red,intensity,180mcd,-,450mcd,if=?,3
+19-337C/RSBHGHC-M03/2T:red,intensity,?,-,?,if=4.8mA,3

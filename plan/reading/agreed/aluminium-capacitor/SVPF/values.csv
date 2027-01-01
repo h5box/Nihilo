@@ -1,0 +1,26 @@
+part,item,least,typical,most,condition,page
+all,kind,-,polymer,-,-,1
+20SVPF120M,capacitance,-,120uF,-,-,2
+all,tolerance,-20%,-,20%,-,1
+20SVPF120M,esr,-,-,25mohm,f=100kHz..300kHz t=20C,2
+all,esr_cold,-,-,-,-,-
+all,loss,-,-,0.12x,f=120Hz,2
+20SVPF120M,ripple,-,3200mA,-,f=100kHz t=105C,2
+all,ripple_low,-,-,-,-,-
+all,ripple_factor,-,0.05x,-,f=120Hz..1kHz,2
+all,ripple_factor,-,0.3x,-,f=1kHz..10kHz,2
+all,ripple_factor,-,0.7x,-,f=10kHz..100kHz,2
+all,ripple_factor,-,1x,-,f=100kHz..500kHz,2
+20SVPF120M,leakage,-,-,480uA,after=2min,2
+all,surge,-,-,-,-,-
+all,life,-,5000h,-,t=105C,1
+all,diameter,5.8mm,6.3mm,6.8mm,-,1
+all,vent,-,no,-,-,1
+25SVPF47M,capacitance,-,47uF,-,-,2
+25SVPF47M,esr,-,-,30mohm,f=100kHz..300kHz t=20C,2
+25SVPF47M,ripple,-,2800mA,-,f=100kHz t=105C,2
+25SVPF47M,leakage,-,-,235uA,after=2min,2
+35SVPF22M,capacitance,-,22uF,-,-,2
+35SVPF22M,esr,-,-,35mohm,f=100kHz..300kHz t=20C,2
+35SVPF22M,ripple,-,2600mA,-,f=100kHz t=105C,2
+35SVPF22M,leakage,-,-,154uA,after=2min,2

@@ -1,14 +1,14 @@
 part,item,value,case,ambient,packing,differs,page
 all,maker,Honeywell,-,-,-,-,1
 all,title,SS39ET/SS49E/SS59ET Series Linear Hall-effect Sensor ICs,-,-,-,-,1
-all,document,?,-,-,-,-,9
-all,revision,?,-,-,-,-,9
+all,document,005850-4-EN,-,-,-,-,9
+all,revision,4,-,-,-,-,9
 all,date,February 2015,-,-,-,-,9
 all,address,https://datasheet.lcsc.com/datasheet/pdf/2163778e3c087167e9fba0a039303121.pdf?productCode=C85697,-,-,-,-,-
 all,sha256,c1320da330bc74ff97f6473dbc48433acc33e9deb42e19f1da9a64bc4185dd05,-,-,-,-,-
 all,pages,9,-,-,-,-,-
 all,number,SS49E,TO-92-flat,-40C..100C,bag 1000,-,8
-all,number,SS39ET,SOT-23,-40C..100C,?,-,8
+all,number,SS39ET,SOT-23,-40C..100C,reel 3000,-,8
 all,number,SS49E-T3,TO-92-flat,-40C..100C,box 5000,-,8
 all,number,SS49E-F,TO-92-flat,-40C..100C,bag 1000,-,7
 all,number,SS49E-L,TO-92-flat,-40C..100C,bag 1000,-,7

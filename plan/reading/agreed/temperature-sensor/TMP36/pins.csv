@@ -1,0 +1,12 @@
+part,pad,name,kind
+all,1,VOUT,analog
+TMP36GRTZ-REEL7,2,+VS,power-in
+all,3,NC,no-connect
+TMP36GRTZ-REEL7,4,nSHUTDOWN,input
+TMP36GRTZ-REEL7,5,GND,ground
+TMP36FSZ-REEL,2,NC,no-connect
+TMP36FSZ-REEL,4,GND,ground
+TMP36FSZ-REEL,5,nSHUTDOWN,input
+TMP36FSZ-REEL,6,NC,no-connect
+TMP36FSZ-REEL,7,NC,no-connect
+TMP36FSZ-REEL,8,+VS,power-in
