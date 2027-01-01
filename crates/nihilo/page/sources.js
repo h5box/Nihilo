@@ -2,8 +2,9 @@
 //   { is: "row", at, values, poses }        numbers of all curves in their order, seven numbers for each link or null
 //   { is: "set", id, value }                a control stands elsewhere now, moved by a scenario
 //   { is: "show", id, .. }                  what a display, a lamp or something that sounds does
+//   { is: "cameras", all }, { is: "sight", id, at, wide, high, pixels }   what there is to look through, and what it sees
 //   { is: "line" | "fault" | "marks" | "left" | "air" | "done" | "pace" | "broken", .. }
-// and says `{ do: "begin" | "set" | "say" | "joint" | "stop" | "hold" | "run" | "rate" | "redo", .. }`. `can` says which of these it hears.
+// and says `{ do: "begin" | "set" | "say" | "joint" | "stop" | "hold" | "run" | "rate" | "look" | "redo", .. }`. `can` says which of these it hears.
 
 /** Both kinds of simulation run in a worker: they go on while the page draws. */
 export class OwnSource {
