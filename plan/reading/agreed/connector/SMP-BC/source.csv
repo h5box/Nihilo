@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,JST,-,-,-,-,1
+all,title,SM CONNECTOR,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://www.jst.com/wp-content/uploads/2025/06/eSM.pdf,-,-,-,-,-
+all,sha256,05bb0ede946ab6255692e007706c9ac87eece07e2ade4f6dd687723b4a7a3301,-,-,-,-,-
+all,pages,5,-,-,-,-,-
+all,number,SMP-02V-BC,SMP-2V,-25C..85C,bag 1000,-,3
+all,number,SMP-02V-NC,SMP-2V,-25C..85C,bag 1000,-,3

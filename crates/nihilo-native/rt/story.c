@@ -396,6 +396,33 @@ static bool look_at_lit(nh_check *k, int lit) {
     return settled;
 }
 
+/* Four numbers in one, from left to right; each is below 8192. */
+static double packed(int a, int b, int c, int d) {
+    return (((double)a * 8192 + b) * 8192 + c) * 8192 + d;
+}
+
+/* Likewise of the points that differ from a picture. A display of another size says which, and that no number of points
+ * is right. What is wrong goes to the pictures if it settles it, or nobody looks again. */
+static bool look_at_picture(nh_device *d, nh_check *k, const nh_frame *f) {
+    uint16_t size[2];
+    const uint8_t *wanted = nh_tape_at(d, NH_TEXTS)->bytes + k->text;
+    memcpy(size, wanted, sizeof size);
+    bool fits = f && f->width == size[0] && f->height == size[1], first = k->a > k->b;
+    nh_box box = {0, 0, f ? f->width : 0, f ? f->height : 0};
+    int differ = fits ? nh_differ(f, wanted + sizeof size, &box) : -1;
+    k->held = differ >= 0 && differ >= k->low && differ <= k->high;
+    bool settled = k->held == (k->kind == NH_SHOWS);
+    /* Of a window that held the most that ever differed. */
+    if (settled || first || k->kind == NH_SHOWS || differ > k->a) {
+        k->a = differ;
+        k->b = differ ? packed(box.left, box.top, box.right, box.bottom) : 0;
+    }
+    if (f && !k->held && (settled || k->from >= k->to)) {
+        nh_keep_picture(d, k->index, f);
+    }
+    return settled;
+}
+
 /* Likewise, but of those before a right colour only the last is worth a word. */
 static bool look_at_colors(nh_check *k, nh_colors seen) {
     nh_colors right = {(uint32_t)k->low, (uint32_t)k->high}, both = nh_both(right, seen);
@@ -425,6 +452,9 @@ static bool look_at_pixels(nh_device *d, nh_check *k) {
     }
     if (nh_of_colors(k)) {
         return look_at_colors(k, any ? nh_colors_of(&f) : (nh_colors){0, 0});
+    }
+    if (nh_of_picture(k)) {
+        return look_at_picture(d, k, any ? &f : NULL);
     }
     return look_at_lit(k, any ? nh_lit(&f) : 0);
 }

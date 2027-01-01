@@ -9,5 +9,5 @@ all,operating,EN,0V,-,4
 all,watts,,-,-,-
 all,theta-ja,,-,253C/W,4
 all,junction,,-40C,125C,4
-all,ambient,,?,?,2
+all,ambient,,-40C,125C,2
 all,esd-hbm,,-,3000V,4

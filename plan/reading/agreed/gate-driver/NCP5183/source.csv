@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,onsemi,-,-,-,-,1
+all,title,High Voltage High Current High and Low Side Driver,-,-,-,-,1
+all,document,NCP5183/D,-,-,-,-,1
+all,revision,3,-,-,-,-,1
+all,date,"March, 2023",-,-,-,-,1
+all,address,https://www.onsemi.com/pdf/datasheet/ncp5183-d.pdf,-,-,-,-,-
+all,sha256,0581c04b6bf0bf7fe1e362842b5f60cb9efd6801691b92b797e8dac152dfc0e5,-,-,-,-,-
+all,pages,18,-,-,-,-,-
+all,number,NCP5183DR2G,SOIC-8,-,reel 2500,-,1
+all,number,NCV5183DR2G,SOIC-8,-,reel 2500,-,1

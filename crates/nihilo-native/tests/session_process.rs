@@ -417,8 +417,8 @@ fn programs_that_are_no_image() {
         format!("printf '{octal}' >&0; exec sleep 100")
     };
     is(start(&impostor("short", &greeting(1, 40))), "S021", "nonsense");
-    is(start(&impostor("later", &greeting(21, 47))), "S022", "the image speaks protocol 21, not 20: build it again");
-    is(start(&impostor("empty", &greeting(20, 47))), "S022", "the image was built from another design");
+    is(start(&impostor("later", &greeting(23, 47))), "S022", "the image speaks protocol 23, not 22: build it again");
+    is(start(&impostor("empty", &greeting(22, 47))), "S022", "the image was built from another design");
 }
 
 #[test]
@@ -555,6 +555,14 @@ fn wrong_requests() {
     begin(&expect(Expectation::Pulses { net: 0, range: any, from: 0.0, to: 1.0 }), plain(), "1 s is not within the scenario");
     begin(&expect(Expectation::Amps { part: parts, range: any, from: 0.0, to: 1e-3 }), plain(), "there is no part");
     begin(&expect(Expectation::Lit { part: part("chip"), range: any, from: 0.0, by: None }), plain(), "`chip` is no display");
+    let shows = |width, height, pixels: &[u8]| {
+        let pixels = nihilo_ir::base64::encode(pixels);
+        let picture = Box::new(nihilo_ir::Picture { file: "x.png".into(), width, height, pixels });
+        expect(Expectation::Shows { part: part("sign"), picture, differ: any, from: 0.0, by: None })
+    };
+    begin(&shows(2, 2, &[0; 11]), plain(), "a picture of the wrong length");
+    begin(&shows(0, 2, &[]), plain(), "no display has 0 x 2 points");
+    begin(&shows(8192, 1, &[0; 3 * 8192]), plain(), "no display has 8192 x 1 points");
     begin(&expect(Expectation::Received { part: part("sign"), text: "x".into(), from: 0.0, by: 0.0 }), plain(), "`sign` is no terminal");
     begin(&expect(Expectation::NotReceived { part: part("term"), text: String::new(), from: 0.0, to: 0.0 }), plain(), "an empty text");
     let mut absent = sc.clone();

@@ -166,6 +166,7 @@ fn missing(d: &Design, r: &SimReport, sound: &SimReport) -> Option<Told> {
         Expectation::Received { .. } | Expectation::NotReceived { .. } | Expectation::Stays { .. } => true,
         Expectation::Lit { .. } | Expectation::LitThroughout { .. } | Expectation::Blinks { .. } => true,
         Expectation::Color { .. } | Expectation::ColorThroughout { .. } => true,
+        Expectation::Shows { .. } | Expectation::ShowsThroughout { .. } => true,
         Expectation::Amps { part, .. } => !d.def(*part).on_board(),
         Expectation::Volts { net, .. } | Expectation::Frequency { net, .. } | Expectation::Pulses { net, .. } => felt(*net),
         Expectation::Fault { .. } | Expectation::Temperature { .. } | Expectation::Busy { .. } => false,

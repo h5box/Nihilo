@@ -347,9 +347,12 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
             out.push(broken);
         }
         let expects = d.stories().filter(|s| s.name == r.scenario).flat_map(|s| &s.expects);
-        let by = |e: &&Expect| matches!(e.check, Expectation::Lit { by: Some(_), .. } | Expectation::Color { by: Some(_), .. });
+        let by = |e: &&Expect| {
+            use Expectation::{Color, Lit, Shows};
+            matches!(e.check, Lit { by: Some(_), .. } | Color { by: Some(_), .. } | Shows { by: Some(_), .. })
+        };
         let since = |e: &Expect| match e.check {
-            Expectation::Lit { from, .. } | Expectation::Color { from, .. } => from,
+            Expectation::Lit { from, .. } | Expectation::Color { from, .. } | Expectation::Shows { from, .. } => from,
             _ => 0.0,
         };
         let begins: BTreeMap<&str, f64> = expects.filter(by).map(|e| (e.text.as_str(), since(e))).collect();
@@ -553,6 +556,9 @@ fn missed(d: &Design, r: &SimReport, c: &CheckResult) -> Diag {
             | Expectation::Color { part, .. }
             | Expectation::ColorThroughout { part, .. },
         ) => format!("`{sim} --frames` shows what `{}` looks like whenever it changes", d.parts[*part].path),
+        Some(Expectation::Shows { .. } | Expectation::ShowsThroughout { .. }) => {
+            format!("`{sim}` writes below build/sim what it showed and where that differs")
+        }
         Some(Expectation::Fault { part, .. }) => {
             let path = &d.parts[*part].path;
             let log = r.nodes.get(c.node).map_or(&[][..], |n| &n.log);
@@ -571,6 +577,10 @@ fn missed(d: &Design, r: &SimReport, c: &CheckResult) -> Diag {
         Some(Expectation::Temperature { part, .. }) if !d.def(*part).tells_temperature => {
             let theta = d.def(*part).ratings.theta_ja.unwrap_or(0.0);
             format!("that is the air and {theta} K for each watt that `{}` turned into heat in this window", d.parts[*part].path)
+        }
+        Some(Expectation::Amps { part, .. }) => {
+            let net = d.parts[*part].pins.iter().flatten().find(|n| **n != d.ground).map_or("NET", |n| d.nets[*n].name.as_str());
+            format!("`{sim} --wave {net}` shows the voltage at `{}`, and when", d.parts[*part].path)
         }
         _ => format!("`{sim} --wave NET` shows what a net does"),
     };
@@ -610,7 +620,9 @@ fn reached(d: &Design, r: &SimReport, c: &CheckResult) -> BTreeSet<NetId> {
         | Expectation::Lit { part, .. }
         | Expectation::LitThroughout { part, .. }
         | Expectation::Color { part, .. }
-        | Expectation::ColorThroughout { part, .. } => d.parts[*part].pins.iter().flatten().copied().collect(),
+        | Expectation::ColorThroughout { part, .. }
+        | Expectation::Shows { part, .. }
+        | Expectation::ShowsThroughout { part, .. } => d.parts[*part].pins.iter().flatten().copied().collect(),
     };
     open.retain(|net| d.nets[*net].kind == NetKind::Signal);
     let mut reached: BTreeSet<NetId> = open.iter().copied().collect();
@@ -747,7 +759,12 @@ fn fed_by_signals(d: &Design, n: &NodeReport) -> Option<String> {
             format!("{} from {net} through the protection of {}", format_si(s.clamp_sustained_amps, Unit::Ampere), d.pin_path(s.pin))
         })
         .collect();
-    (!said.is_empty()).then(|| format!("in this scenario signals fed supplies of the device: {}", said.join(", ")))
+    (!said.is_empty()).then(|| {
+        format!(
+            "in this scenario signals fed supplies of the device: {}. A resistor in that line and a load on the supply prevent it, as `nihilo explain example` shows for a serial port",
+            said.join(", ")
+        )
+    })
 }
 
 /// The supply current the source allows.

@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,VCC1,power-in
+all,2,IN+,input
+all,3,IN-,input
+all,4,GND1,ground
+all,5,VCC2,power-in
+all,6,OUT,passive
+all,7,CLAMP,passive
+all,8,VEE2,ground

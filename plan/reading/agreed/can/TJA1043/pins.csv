@@ -5,9 +5,9 @@ all,3,VCC,power-in
 all,4,RXD,output
 all,5,VIO,power-in
 all,6,EN,input
-all,7,INH,?
+all,7,INH,analog
 all,8,ERR_N,output
-all,9,WAKE,?
+all,9,WAKE,input
 all,10,VBAT,power-in
 all,11,SPLIT,analog
 all,12,CANL,analog

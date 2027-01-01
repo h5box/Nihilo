@@ -1,0 +1,17 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,TMAG5273 Low-Power Linear 3D Hall-Effect Sensor With I2C Interface,-,-,-,-,1
+all,document,SLYS045C,-,-,-,-,1
+all,revision,C,-,-,-,-,1
+all,date,APRIL 2026,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tmag5273.pdf,-,-,-,-,-
+all,sha256,3fed45fde64b43affb501a9cc1408e527741df93c576987180c02f3bd5738a88,-,-,-,-,-
+all,pages,61,-,-,-,-,-
+all,number,TMAG5273A1QDBVR,SOT-23-6,-40C..125C,reel 3000,-,57
+all,number,TMAG5273A2QDBVR,SOT-23-6,-40C..125C,reel 3000,range=266mT,57
+all,number,TMAG5273B1QDBVR,SOT-23-6,-40C..125C,reel 3000,address=0x22,57
+all,number,TMAG5273B2QDBVR,SOT-23-6,-40C..125C,reel 3000,address=0x22 range=266mT,57
+all,number,TMAG5273C1QDBVR,SOT-23-6,-40C..125C,reel 3000,address=0x78,57
+all,number,TMAG5273C2QDBVR,SOT-23-6,-40C..125C,reel 3000,address=0x78 range=266mT,57
+all,number,TMAG5273D1QDBVR,SOT-23-6,-40C..125C,reel 3000,address=0x44,57
+all,number,TMAG5273D2QDBVR,SOT-23-6,-40C..125C,reel 3000,address=0x44 range=266mT,57

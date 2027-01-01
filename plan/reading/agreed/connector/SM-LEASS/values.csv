@@ -1,0 +1,17 @@
+part,item,least,typical,most,condition,page
+all,contacts,-,2x,-,-,2
+all,rows,-,1x,-,-,2
+all,mount,-,surface,-,-,1
+all,facing,-,side,-,-,1
+all,first,-,-,-,-,-
+all,mates,-,LEAR-02V-S,-,-,2
+all,crimp,-,SSFH-002T-P0.5,-,-,2
+all,wire,22AWG,-,30AWG,-,1
+all,ratings,-,-,-,-,-
+all,contact_ohms,-,-,10mohm,-,1
+all,withstand,-,1700V,-,-,1
+all,cycles,-,-,-,-,-
+all,torque,-,-,-,-,-
+all,strip,-,-,-,-,-
+all,edge,-,-,-,-,-
+all,mated_height,-,-,-,-,-

@@ -166,6 +166,8 @@ others have read. What the two have differently, or against `agreed/`, the colle
 that a drawing gives as two numbers, body and gap below, which the collector adds. What both have alike and yet did not read, such as the first of several tolerances on offer, stands in
 [not-taken.csv](not-taken.csv) and stays open. Of a part with two documents, of which only the first could be had, a `-` is not taken either.
 
+The last lines of gaps.csv, 17 parts from `bridge/GBJ2510` on, were added on 1 January: cells that the program came to only when the first gaps were closed (`tools/parts/lacking.py`). They are read in the same way.
+
 ## Who reads which block
 
 Each block has 25 parts. The first list ends with block 25: in ten blocks everybody of the readers 1 to 5 meets everybody once; then the same ten
@@ -175,6 +177,9 @@ The third list, blocks 46 to 61, is not read by guests but by pairs of helpers, 
 electronic paper, a soldering iron at USB-C, a small 3D printer's board and a humanoid need, and then thinned by who gives documents to a program: Infineon, STMicroelectronics, TE, Hirose, Amphenol and Analog Devices do
 not, so that TMC2209, TMC2226, CYPD3177, IM69D130, FX29, DF13, DF40C, DF52 and the sockets of a Raspberry Pi's camera are missing in it though one misses them. The list names them from memory, so an order number counts only when the
 readers have found it in the document; whether a shop has the part is not looked at here.
+
+On 1 January the order numbers of this list were put right after the documents, and the 146 parts whose document could not be had, is marked as confidential or is no more than a drawing went out of it: [no-document.csv](no-document.csv) names them with the
+reason, and under `instead` the similar part that took the place of one. 283 parts are left.
 
 | block | first | second | block | first | second | block | first | second |
 |---|---|---|---|---|---|---|---|---|

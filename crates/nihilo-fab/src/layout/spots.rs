@@ -137,6 +137,7 @@ pub(super) fn with(d: &Design, l: &Layout, places: &[Place]) -> Layout {
         l.spots.extend(p.spot);
         l.tracks.extend(&p.tracks);
         l.vias.extend(p.via);
+        l.filling.late += usize::from(p.via.is_some());
     }
     // What was as thin as an area may be stays, and what the rule check calls a neck goes.
     let half = (d.board.rules.track_mm - NECK_MM) / 2.0;

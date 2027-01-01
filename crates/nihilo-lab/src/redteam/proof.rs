@@ -445,6 +445,7 @@ pub fn about(e: &Expectation) -> Option<String> {
         Expectation::Busy { part, .. } => format!("busy {part}"),
         Expectation::Temperature { part, .. } => format!("temperature {part}"),
         Expectation::Frequency { net, .. } | Expectation::Pulses { net, .. } => format!("edges {net}"),
+        Expectation::Shows { part, .. } | Expectation::ShowsThroughout { part, .. } => format!("light {part}"),
         Expectation::Blinks { part, .. }
         | Expectation::Lit { part, .. }
         | Expectation::LitThroughout { part, .. }
@@ -483,6 +484,12 @@ fn excused(d: &Design, stay: &[NetId], e: &Expectation, c: &CheckResult, n: &Nod
         Expectation::NotReceived { text, .. } => wanted_somewhere(d, text),
         Expectation::Volts { net, .. } => !stay.contains(net),
         Expectation::Lit { .. } => !e.suits_the_dead() && c.measured != "0 pixels",
+        // As many points differ as the picture lights: nothing is shown.
+        Expectation::Shows { picture, .. } => {
+            let lit = picture.lit();
+            !e.suits_the_dead() && !c.measured.starts_with(&format!("{lit} point"))
+        }
+        Expectation::ShowsThroughout { .. } => true,
         Expectation::Color { .. } => !e.suits_the_dead() && c.measured != Rgb::BLACK.to_string(),
         Expectation::Amps { .. }
         | Expectation::Fault { .. }

@@ -197,6 +197,12 @@ fn line_up(d: &Design, at: &Placement, layer: Face, sides: &[Side; 2], labels: &
     }
 }
 
+/// The parts whose name found no room on the board.
+pub fn unnamed<'l>(d: &Design, l: &'l Layout) -> Vec<&'l Placement> {
+    let parts = l.placements.iter().zip(named_already(d, l)).filter(|(_, named)| !named).map(|(p, _)| p);
+    parts.filter(|p| !l.texts.iter().any(|t| t.text == d.parts[p.part].refdes)).collect()
+}
+
 /// So near to bare copper a text of the source says what it is.
 const BESIDE_MM: f64 = 1.5;
 

@@ -1,0 +1,81 @@
+part,item,least,typical,most,condition,page
+all,outputs,-,6x,-,-,5
+all,arrangement,-,three-phase,-,-,1
+all,control,-,two,-,-,14
+all,inverted,-,none,-,-,3
+all,interlock,-,yes,-,-,14
+all,dead_time,150ns,215ns,280ns,rdt=-,8
+all,source_current,400mA,750mA,1200mA,-,8
+all,sink_current,850mA,1500mA,2100mA,-,8
+all,pullup_ohms,-,-,-,-,-
+all,pulldown_ohms,-,-,-,-,-
+all,rise_time,10ns,24ns,50ns,cl=1000pF,8
+all,fall_time,5ns,12ns,30ns,cl=1000pF,8
+all,delay_on,70ns,125ns,180ns,-,8
+all,delay_off,70ns,125ns,180ns,-,8
+all,delay_match,-30ns,4ns,30ns,-,8
+all,boot_lockout_rise,3.6V,4.2V,4.8V,-,9
+all,boot_lockout_fall,3.5V,4V,4.5V,-,9
+all,boot_lockout_hysteresis,-,200mV,-,-,9
+all,boot_operating,5V,-,20V,-,6
+all,supply_current,400uA,800uA,1400uA,-,7
+all,boot_current,30uA,85uA,150uA,-,7
+all,boot_diode,-,yes,-,-,3
+all,boot_diode_voltage,0.45V,0.7V,0.85V,if=100uA,8
+all,boot_diode_voltage,2V,2.3V,3.1V,if=100mA,8
+all,input_high,2.0V,-,-,pin=INHA vcc=-,7
+all,input_high,2.0V,-,-,pin=INHB vcc=-,7
+all,input_high,2.0V,-,-,pin=INHC vcc=-,7
+all,input_high,2.0V,-,-,pin=INLA vcc=-,7
+all,input_high,2.0V,-,-,pin=INLB vcc=-,7
+all,input_high,2.0V,-,-,pin=INLC vcc=-,7
+all,input_low,-,-,0.8V,pin=INHA vcc=-,7
+all,input_low,-,-,0.8V,pin=INHB vcc=-,7
+all,input_low,-,-,0.8V,pin=INHC vcc=-,7
+all,input_low,-,-,0.8V,pin=INLA vcc=-,7
+all,input_low,-,-,0.8V,pin=INLB vcc=-,7
+all,input_low,-,-,0.8V,pin=INLC vcc=-,7
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,120kohm,200kohm,280kohm,pin=INHA,7
+all,input_ohms,120kohm,200kohm,280kohm,pin=INHB,7
+all,input_ohms,120kohm,200kohm,280kohm,pin=INHC,7
+all,input_ohms,120kohm,200kohm,280kohm,pin=INLA,8
+all,input_ohms,120kohm,200kohm,280kohm,pin=INLB,8
+all,input_ohms,120kohm,200kohm,280kohm,pin=INLC,8
+all,input_pull,-,down,-,pin=INHA,7
+all,input_pull,-,down,-,pin=INHB,7
+all,input_pull,-,down,-,pin=INHC,7
+all,input_pull,-,down,-,pin=INLA,8
+all,input_pull,-,down,-,pin=INLB,8
+all,input_pull,-,down,-,pin=INLC,8
+all,input_current,-,-,30uA,pin=INHA,7
+all,input_current,-,-,30uA,pin=INHB,7
+all,input_current,-,-,30uA,pin=INHC,7
+all,input_current,-,-,30uA,pin=INLA,7
+all,input_current,-,-,30uA,pin=INLB,7
+all,input_current,-,-,30uA,pin=INLC,7
+all,lockout_rise,4.45V,4.6V,4.7V,-,8
+all,lockout_fall,4.2V,4.35V,4.4V,-,8
+all,lockout_hysteresis,250mV,280mV,310mV,-,8
+all,theta_jb,-,48.8C/W,-,-,7
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,150C,-,6
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,GVDD,-,pin=INHA,6
+all,counts_from,-,GVDD,-,pin=INLA,6
+all,counts_from,-,GVDD,-,pin=GLA,6
+all,counts_from,-,SHA,-,pin=BSTA,6
+all,counts_from,-,SHA,-,pin=GHA,6
+all,counts_from,-,GVDD,-,pin=INHB,6
+all,counts_from,-,GVDD,-,pin=INLB,6
+all,counts_from,-,GVDD,-,pin=GLB,6
+all,counts_from,-,SHB,-,pin=BSTB,6
+all,counts_from,-,SHB,-,pin=GHB,6
+all,counts_from,-,GVDD,-,pin=INHC,6
+all,counts_from,-,GVDD,-,pin=INLC,6
+all,counts_from,-,GVDD,-,pin=GLC,6
+all,counts_from,-,SHC,-,pin=BSTC,6
+all,counts_from,-,SHC,-,pin=GHC,6

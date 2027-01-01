@@ -1,0 +1,17 @@
+part,item,least,typical,most,condition,page
+all,contacts,-,2x,-,-,2
+all,rows,-,1x,-,-,2
+all,mount,-,surface,-,-,3
+all,facing,-,up,-,-,1
+all,first,-,left,-,-,2
+all,mates,-,ACHR-02V-S,-,-,2
+all,crimp,-,SACH-003G-P0.2,-,-,1
+all,wire,28AWG,-,32AWG,-,1
+all,ratings,-,-,-,-,-
+all,contact_ohms,-,-,10mohm,-,1
+all,withstand,-,500V,-,-,1
+all,cycles,-,-,-,-,-
+all,torque,-,-,-,-,-
+all,strip,-,-,-,-,-
+all,edge,-,-,-,-,-
+all,mated_height,-,-,-,-,-

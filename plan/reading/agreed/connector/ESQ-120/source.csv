@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Samtec,-,-,-,-,1
+all,title,ELEVATED SOCKETS,-,-,-,-,1
+all,document,F-226,-,-,-,-,1
+all,revision,16JUN26,-,-,-,-,1
+all,date,16JUN26,-,-,-,-,1
+all,address,https://suddendocs.samtec.com/catalog_english/esq_th.pdf,-,-,-,-,-
+all,sha256,a2145f4fcc571903cbcda85e4009a787f5a04f0f141c1e158b55e96267ad55b8,-,-,-,-,-
+all,pages,1,-,-,-,-,-
+all,number,ESQ-120-33-G-D,SKT-2X20-ELEV-2.54,-55C..125C,-,-,1
