@@ -1,0 +1,81 @@
+part e227ad78f10f16d42d3bbaf235c149e341c41b37 attacks and production test
+passed, code 0, 1478 s
+
+test result: ok. 174 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.32s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.09s
+test result: ok. 16 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 32.57s
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 445.44s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.37s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 312.48s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 45.57s
+test result: ok. 45 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 305.49s
+    odd::a_supply_that_nobody_can_turn
+    odd::a_supply_that_stays_down
+    odd::a_supply_that_takes_over
+    odd::a_sweep_reaches_the_end
+    odd::a_terminal_that_only_listens
+    odd::a_wrong_name_is_told_at_once
+    odd::all_that_an_attack_breaks_is_told
+    odd::an_instrument_that_shorts_the_supply
+    odd::below_zero_the_sign_counts
+    odd::cells_the_wrong_way_round
+    odd::damage_that_comes_later
+    odd::no_mode_is_an_excuse
+    odd::no_wire_fits_a_usb_socket
+    odd::one_blow_does_not_show_it
+    odd::pads_that_nobody_strikes
+    odd::pieces_that_differ
+    odd::scenarios_that_know_nothing_of_each_other
+    odd::stories_that_do_not_fit
+    odd::supplies_from_a_shop
+    odd::the_cheap_ones_that_kill
+    odd::the_command_names_the_seed
+    odd::the_judge_is_named
+    odd::the_piece_to_blame_is_named
+    odd::turned_round_without_a_word
+    odd::unknown_names_are_refused
+    odd::what_a_scenario_leaves_in_the_usual_pieces
+    odd::what_an_instrument_is_never_told
+    odd::what_cannot_be_simulated
+    odd::what_every_piece_has_for_good
+    odd::what_hangs_on_a_motor
+    odd::what_kills_most_comes_first
+    odd::what_the_world_outside_says
+    odd::who_misses_something_is_named
+    odd::with_its_own_battery
+    odd::with_several_devices_in_a_row
+    odd::with_two_supplies
+    odd::without_connector
+    odd::without_scenario
+    patients::every_weakness_is_found
+    patients::the_healthy_device_stands_it_late
+    patients::the_healthy_devices_stand_the_same
+    patients::the_lamp_survives_everything_but_a_stronger_supply
+    same::alone_or_among_others
+    same::nobody_waits_any_more
+    same::nobody_waits_for_an_attack_twice
+    same::one_processor_or_all
+    same::seeds
+    same::with_the_answers_of_before
+    truth::a_fuse_the_wrong_way_round
+    truth::a_plug_on_the_next_morning
+    truth::a_plug_under_more_voltage
+    truth::a_plug_under_voltage
+    truth::a_resistor_that_nobody_has_tested
+    truth::a_reversed_cell_behind_an_ohm
+    truth::a_reversed_supply
+    truth::a_short_circuit
+    truth::a_spark_into_a_clamp
+    truth::a_spark_into_a_gate
+    truth::a_spark_into_a_pin
+    truth::a_spark_into_the_output_of_a_bridge
+    truth::a_supply_that_falls_to_any_level
+    truth::a_voltage_at_an_input_without_supply
+    truth::advice_that_helps
+    truth::ripple_at_a_regulator
+test result: ok. 110 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 157.78s
+   Doc-tests nihilo_lab
+running 0 tests
+successes:
+successes:
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
