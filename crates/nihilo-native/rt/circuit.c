@@ -6525,6 +6525,17 @@ static double unseen(double henries, double volts) {
 
 static void supply_to(nh_circuit *c, int u, nh_time t);
 
+/* How far off the cluster of a copy may be about its supply until its step ends. What it takes meanwhile is wrong by
+ * that times its conductance and the length of its step, and the supply gets it back at once when the two meet: for a
+ * millivolt behind a diode of a few siemens, after 130 us, half a microcoulomb. That may be no more than what may be
+ * missing from the supply before it has to know. */
+static double bearable(const nh_circuit *c, int p) {
+    const cluster_state *s = &cluster_of(c)[nh_design.cluster_of[p]];
+    const tap_state *q = &tap_of(c)[nh_design.tap_of[p]];
+    double lost = piece_of(c)[p].later * seconds(s->at, s->end);
+    return q->farads < BALANCED_FARADS || lost * c->band <= q->limit ? c->band : larger(q->limit / lost, NH_STILL);
+}
+
 /* Clusters that are solved in steps follow the supply by themselves, unless it
  * goes another way than they thought. Those at rest know only what they are told. */
 static void warn_followers(nh_circuit *c, int i, nh_time t) {
@@ -6541,6 +6552,8 @@ static void warn_followers(nh_circuit *c, int i, nh_time t) {
         double still = nh_design.cluster[k].still, near = s->rest ? nearness(c, u) : c->band;
         if (s->rest && still < NH_STILL / 2)
             near = smaller(near, still);
+        if (!s->rest)
+            near = smaller(near, bearable(c, p));
         if (fabs(thought - now) <= smaller(near, band_of(c, k)))
             continue;
         if (is_supply(k)) {
