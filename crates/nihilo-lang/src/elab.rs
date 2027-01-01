@@ -2,6 +2,7 @@
 //! which terminals are wired together. Produces the flat netlist that
 //! `infer` completes and `build` turns into a [`Design`](nihilo_ir::Design).
 
+use crate::api::package_is_later;
 use crate::infer;
 use crate::netlist::group;
 use crate::parser::{Arg, Elem, Instance, Node as Syntax, Path, Seg, Stmt, StmtKind, Value, Word, parse};
@@ -181,6 +182,8 @@ pub struct Elab<'p> {
     pub stated: BTreeMap<String, Span>,
     pub board: BoardSpec,
     loading: Vec<String>,
+    /// A package is for a later Nihilo and was not read: whatever lacks it then is no mistake of its own.
+    too_new: bool,
     /// Modules being expanded, outermost first.
     expanding: Vec<String>,
     /// Parts and modules so far.
@@ -234,6 +237,7 @@ impl<'p> Elab<'p> {
             stated: BTreeMap::new(),
             board: BoardSpec::default(),
             loading: Vec::new(),
+            too_new: false,
             expanding: Vec::new(),
             instances: 0,
             settings: BTreeSet::new(),
@@ -296,6 +300,9 @@ impl<'p> Elab<'p> {
                     &["use", "device", "solid", "gear", "assembly", "scenario", "before", "part", "module", "footprint"],
                 )),
             }
+        }
+        if self.too_new {
+            return;
         }
         let Some(device) = device else {
             self.diags.push(Diag::error("E022", format!("{file} has no `device {{ .. }}` block")));
@@ -366,6 +373,12 @@ impl<'p> Elab<'p> {
             self.diags.push(Diag::error("E010", format!("{file} is not UTF-8 text")).at_opt(at));
             return;
         };
+        if let Some(d) = package_is_later(path, &file, &text) {
+            self.sources.insert(file, text);
+            self.diags.push(d);
+            self.too_new = true;
+            return;
+        }
         self.loading.push(path.to_string());
         let stmts = parse(&file, &text, &mut self.diags);
         self.sources.insert(file.clone(), text);
@@ -376,7 +389,7 @@ impl<'p> Elab<'p> {
             let help = "begin the file with `package \"1.0.0\"`; raise it when something changes that users of the package notice";
             self.diags.push(Diag::error("E022", format!("the package {path} has no version")).at(&start).help(help));
         }
-        once(&stmts, &["package", "brief"], &mut self.diags);
+        once(&stmts, &["package", "brief", "needs"], &mut self.diags);
         self.shared_footprints(&stmts, path);
         for s in &stmts {
             let StmtKind::Node(n) = &s.kind else {
@@ -406,11 +419,17 @@ impl<'p> Elab<'p> {
                         Err(d) => self.diags.push(d),
                     }
                 }
+                "needs" => {
+                    let mut a = Args::new(n);
+                    if let Err(d) = a.expect("nihilo").and_then(|()| a.some("a whole number, such as 1")).and_then(|_| a.done()) {
+                        self.diags.push(d);
+                    }
+                }
                 "brief" | "footprint" => {}
                 _ => self.diags.push(unknown(
                     &n.head,
                     &file,
-                    &["package", "brief", "use", "driver", "part", "module", "footprint", "solid", "gear", "assembly"],
+                    &["package", "needs", "brief", "use", "driver", "part", "module", "footprint", "solid", "gear", "assembly"],
                 )),
             }
         }

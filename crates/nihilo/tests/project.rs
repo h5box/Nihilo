@@ -984,6 +984,73 @@ fn own_packages_change_without_a_word() {
     }
 }
 
+/// What is written for a later Nihilo may hold words that this one does not know: it says that, and not which word it is.
+#[test]
+fn what_is_written_for_a_later_nihilo_says_so() {
+    let dir = Dir::new("later");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let (manifest, main) = (dir.0.join("nihilo.toml"), dir.0.join("hw/main.nhl"));
+    let (told, text) = (std::fs::read_to_string(&manifest).unwrap(), std::fs::read_to_string(&main).unwrap());
+    assert!(told.starts_with("nihilo = 1\n\n[device]\n"), "{told}");
+    let answer = |told: &str| {
+        std::fs::write(&manifest, told).unwrap();
+        nihilo(&dir.0, &["check"])
+    };
+    let later = answer(&format!("{}colour = 7\n", told.replace("nihilo = 1", "nihilo = 2\nlanguage = \"new\"")));
+    assert_eq!(codes(&later), ["E006"]);
+    let said = &later["diagnostics"][0];
+    assert!(said["message"].as_str().unwrap().contains("nihilo.toml is written for Nihilo 2, and this program knows 1"), "{said}");
+    assert!(said["help"].as_str().unwrap().contains("newer program"), "{said}");
+    assert_eq!(codes(&answer("nihilo = 2\n[machine]\nname = \"thing\"\nwings = 2\n")), ["E006"]);
+    // Nobody has to say it.
+    assert_eq!(codes(&answer(&told.replace("nihilo = 1\n\n", ""))), [""; 0]);
+    for wrong in ["nihilo = 0", "nihilo = \"1\"", "nihilo = 1.5", "nihilo = -1"] {
+        let said = answer(&told.replace("nihilo = 1", wrong));
+        assert_eq!(codes(&said), ["E002"], "{wrong}");
+        assert!(said["diagnostics"][0]["help"].as_str().unwrap().contains("`nihilo = 1`"), "{said}");
+    }
+    let below = answer(&told.replace("nihilo = 1\n\n[device]", "[device]\nnihilo = 1"));
+    assert_eq!(codes(&below), ["E002"]);
+    assert!(below["diagnostics"][0]["help"].as_str().unwrap().contains("above `[device]`"), "{below}");
+
+    std::fs::write(&manifest, &told).unwrap();
+    std::fs::write(&main, format!("use test/mark\n{}", text.replacen(" {\n", " {\n    mark: Mark\n    mark.gnd -- GND\n", 1))).unwrap();
+    let package = dir.0.join("packages/test/mark/package.nhl");
+    std::fs::create_dir_all(package.parent().unwrap()).unwrap();
+    let answer = |needs: &str, more: &str| {
+        std::fs::write(&package, format!("package \"1.0.0\"{needs}\nmodule Mark {{ port gnd ground }}\n{more}")).unwrap();
+        nihilo(&dir.0, &["check"])
+    };
+    assert_eq!(codes(&answer("\nneeds nihilo 1", "")), [""; 0]);
+    for needs in ["\nneeds nihilo 2", "; needs nihilo 2 // for the \u{a7}"] {
+        let later = answer(needs, "\u{a7} what = { no one )\n");
+        assert_eq!(codes(&later), ["E006"], "{needs}");
+        let said = &later["diagnostics"][0];
+        assert!(said["message"].as_str().unwrap().contains("the package test/mark is written for Nihilo 2"), "{said}");
+        assert_eq!(said["span"]["line"], if needs.starts_with(';') { 1 } else { 2 }, "{said}");
+    }
+    for (needs, code) in [("0", "E021"), ("1 2", "E021"), ("\"1\"", "E021"), ("", "E021"), ("1\nneeds nihilo 1", "E041")] {
+        assert_eq!(codes(&answer(&format!("\nneeds nihilo {needs}"), "")), [code], "{needs}");
+    }
+    assert_eq!(codes(&answer("\nneeds water 1", "")), ["E021"]);
+}
+
+/// A new project says for which Nihilo it is, and each device of a machine does.
+#[test]
+fn a_new_project_says_what_it_is_written_for() {
+    for from in ["blank", "battery", "wifi", "sentinel", "lever", "gripper", "arm", "walker"] {
+        let dir = Dir::new(&format!("for-{from}"));
+        let made = nihilo(&dir.0, &["init", "--name", "thing", "--from", from]);
+        let files = made["result"]["files"].as_array().unwrap().iter().map(|f| f.as_str().unwrap());
+        let manifests: Vec<&str> = files.filter(|f| f.ends_with("nihilo.toml")).collect();
+        assert!(!manifests.is_empty(), "{made}");
+        for file in manifests {
+            let text = std::fs::read_to_string(dir.0.join(file)).unwrap();
+            assert!(text.starts_with("nihilo = 1\n\n") && text.matches("nihilo = ").count() == 1, "{from} {file}: {text}");
+        }
+    }
+}
+
 /// A board that exists has its pins in `nihilo.lock`. Whoever brings it without that file is told, once.
 #[test]
 fn a_lost_lock_file_is_told() {

@@ -15,6 +15,8 @@ build/             everything generated; do not commit it
 ```
 
 ```toml
+nihilo = 1                        # the language, hal.h and nh_model.h that this is written for; 1 if the line is missing
+
 [device]
 name = "sentinel"
 version = "0.1.0"
@@ -22,6 +24,10 @@ hardware = "hw/main.nhl"          # default
 firmware = ["fw/main.c"]          # omit without firmware
 defines = { LOG_LEVEL = "1" }     # optional macros
 ```
+
+There is one number for all that one writes against, and `nihilo init` puts today's there. It rises when something that was written
+before would mean another thing. A program that is older than the source says so and reads nothing else (E006). In C it is
+`NIHILO_API`, and a package says `needs nihilo 1`.
 
 `firmware = ["fw/old.bin"]` takes one finished image, the bytes of the flash; it does not follow when the hardware changes.
 

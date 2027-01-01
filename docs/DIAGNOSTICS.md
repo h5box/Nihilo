@@ -101,6 +101,13 @@ is 2, not 1 as for a device with errors.
 transistors. The message says what the file has that a package cannot hold, such as a pad that is turned by 45 degrees or a
 `.subckt`. Change it there, or write that line of the package yourself: docs/PACKAGES.md.
 
+### E006 - Written for a later Nihilo
+
+`nihilo = 2` in `nihilo.toml`, or `needs nihilo 2` in a package, and this program knows 1. It may hold words that did not
+exist yet, so nothing else of it is read. Take a newer program from where you have this one. The number says nothing about
+how new the program is that made the file: it rises only when something would mean another thing than before. Who
+lowers it by hand gets an error for each word that is unknown here, and no warning of one that has changed its meaning.
+
 ### E010 - Nothing by that name
 
 There is no such package, or it is damaged. `nihilo add` without arguments lists all

@@ -647,6 +647,17 @@ mod tests {
         assert!(page("estimates").contains("\n## Numbers nobody has published\n"));
     }
 
+    /// A program in C can ask for the same number as a source.
+    #[test]
+    fn one_number_for_all_that_people_write_against() {
+        let said = format!("#define NIHILO_API {} ", nihilo_lang::API);
+        for name in ["hal", "model"] {
+            let page = TOPICS.iter().find(|t| t.is(name)).expect("a topic").read();
+            assert_eq!(page.matches("NIHILO_API").count(), 1, "{name}");
+            assert!(page.contains(&said), "{name}");
+        }
+    }
+
     /// Path and text of the files below a directory of the repository that are
     /// neither tests nor built.
     fn files(dir: &str, extensions: &[&str]) -> Vec<(PathBuf, String)> {

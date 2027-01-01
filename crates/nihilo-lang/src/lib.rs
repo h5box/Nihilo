@@ -9,6 +9,7 @@
 //! ```
 #![deny(clippy::disallowed_methods)]
 
+mod api;
 mod assembly;
 mod device;
 mod elab;
@@ -30,6 +31,7 @@ mod safety;
 mod scenario;
 mod solid;
 
+pub use api::API;
 pub use inspect::{ModuleInfo, ModulePort, PackageInfo, ParamInfo, PartInfo, RowInfo, brief, describe, describe_all};
 pub use machine::{Bodies, CompiledMachine, Used, compile_machine, machine_action};
 pub use project::{

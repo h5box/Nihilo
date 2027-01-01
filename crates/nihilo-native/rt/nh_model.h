@@ -30,6 +30,8 @@
 #ifndef NH_MODEL_H
 #define NH_MODEL_H
 
+#define NIHILO_API 1 /* what a source, a package and C are written against: `nihilo = 1` in nihilo.toml */
+
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
