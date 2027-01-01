@@ -1,21 +1,49 @@
-package "1.0.0"
-brief "Emergency stop button for a hole of 22 mm"
+package "2.0.0"
+brief "Emergency stop button for a hole of 22 mm with two contacts, and wires of its cable that touch"
 
-// Bought ready made; its two wires end in the housing XHP-2.
+// Bought ready made; its four wires end in the housing XHP-4.
 part StopButton {
     class switch
     off-board
     brief "Schneider XB5AS8444: red mushroom of 40 mm, latches, turn to release, 2 contacts that open"
-    // One of the two contacts; the other one is left for whoever switches the mains with it.
-    pin 1 A passive
-    pin 2 B passive
+    pin 1 A1 passive
+    pin 2 A2 passive
+    pin 3 B1 passive
+    pin 4 B2 passive
     stimulus pressed 0 0..1 "1 while it is down"
-    // The resistance is an estimate, and so is that a contact made for 6 A is still good for the 1.6 mA here.
-    model { switch s A B ron 50mohm roff 100Mohm closed 1 }
+    // The resistance is an estimate, and so is that contacts made for 6 A are still good for the 1.6 mA of the first and the 0.04 mA of the
+    // second. 5 m of cable with 0.25 mm2: 0.07 ohm/m there and back, 1 uH/m, 100 pF/m between wires, as in `world/stop-button`.
+    model {
+        inductor there A1 X henries 5uH dcr 0.7ohm
+        switch first X A2 ron 50mohm roff 100Mohm closed 1
+        inductor other B1 Y henries 5uH dcr 0.7ohm
+        switch second Y B2 ron 50mohm roff 100Mohm closed 1
+        capacitor c A2 B2 farads 500pF
+    }
     behavior "stop.c" { symbol stop_button }
     source {
         maker "Schneider Electric"; mpn "XB5AS8444"; supplier "Octopart"
         price 96.92USD // as Octopart lists it, quantity not said
         as-of "2026-12-24"; datasheet "https://www.se.com/il/en/product/XB5AS8444/"
+    }
+}
+
+// A contact that has welded is for the board the same as its two wires that touch.
+part PinchedCable {
+    class harness
+    brief "Four wires of a cable; those that are bare touch each other"
+    pin 1 W1 passive
+    pin 2 W2 passive
+    pin 3 W3 passive
+    pin 4 W4 passive
+    stimulus first 0 0..1 passing instrument "1: wire 1 is bare"
+    stimulus second 0 0..1 passing instrument "1: wire 2 is bare"
+    stimulus third 0 0..1 passing instrument "1: wire 3 is bare"
+    stimulus fourth 0 0..1 passing instrument "1: wire 4 is bare"
+    model {
+        switch w1 W1 X ron 25mohm roff 1Gohm closed first
+        switch w2 W2 X ron 25mohm roff 1Gohm closed second
+        switch w3 W3 X ron 25mohm roff 1Gohm closed third
+        switch w4 W4 X ron 25mohm roff 1Gohm closed fourth
     }
 }
