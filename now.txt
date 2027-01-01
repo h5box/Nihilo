@@ -1,6 +1,6 @@
 m-duck-every: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/duck/board NIHILO_EVERY_BOARD=1 fab --effort 4
-attitude 3.4 of 4.7 s, hand 4.9 of 8.0 s, level 2.0 of 7.0 s, table 2.7 of 9.4 s
-attitude 3.5 of 4.7 s, hand 5.2 of 8.0 s, level 2.2 of 7.0 s, table 3.1 of 9.4 s
-attitude 3.6 of 4.7 s, hand 5.3 of 8.0 s, level 2.4 of 7.0 s, table 3.4 of 9.4 s
-attitude 3.7 of 4.7 s, hand 5.6 of 8.0 s, level 2.6 of 7.0 s, table 3.5 of 9.4 s
-attitude 3.8 of 4.7 s, hand 5.8 of 8.0 s, level 2.8 of 7.0 s, table 3.6 of 9.4 s
+button 18.9 of 21.3 s
+button 19.2 of 21.3 s
+button 19.7 of 21.3 s
+18/18: button passed after 483.0 s
+comparing the mean of the bridges with their pulses in `charger_and_cupboard`
