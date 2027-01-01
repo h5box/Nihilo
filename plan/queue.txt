@@ -5,3 +5,6 @@
 2 t-page-hold-native test e79430d965f96b7a088a9a7be9924ca98ab9f787 -p nihilo-native
 2 t-page-hold-motion test e79430d965f96b7a088a9a7be9924ca98ab9f787 -p nihilo-motion
 6 t-page-hold test e79430d965f96b7a088a9a7be9924ca98ab9f787 -p nihilo --test duck_wire --test duck --test walker --test arm --test few
+2 t-page-hold-native-off stop t-page-hold-native
+2 t-page-hold-motion-off stop t-page-hold-motion
+6 t-page-two test 1d6c059cdf19c660faaceeb5555d539b449ed3aa -p nihilo --test page --test view --test dev --test words
