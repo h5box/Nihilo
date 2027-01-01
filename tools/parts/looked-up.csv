@@ -154,6 +154,12 @@ cell-protector/BQ2970,values,item=empty,least=2.75V most=2.85V,6,once
 cell-protector/BQ2970,values,item=empty_release,typical=2.9V,6,once
 cell-protector/BQ2970,values,item=output_high_ohms,typical=3.3kohm,5,once
 cell-protector/BQ2970,values,item=output_low_ohms,typical=13kohm,5,once
+cell-protector/BQ2970,lands,+ pad=1,x=0 y=0 width=0.8 height=0.25,33,once
+cell-protector/BQ2970,lands,+ pad=2,x=-0.05 y=-0.5 width=0.7 height=0.25,33,once
+cell-protector/BQ2970,lands,+ pad=3,x=-0.05 y=-1.0 width=0.7 height=0.25,33,once
+cell-protector/BQ2970,lands,+ pad=4,x=1.15 y=-1.0 width=0.7 height=0.25,33,once
+cell-protector/BQ2970,lands,+ pad=5,x=1.15 y=-0.5 width=0.7 height=0.25,33,once
+cell-protector/BQ2970,lands,+ pad=6,x=1.15 y=0 width=0.7 height=0.25,33,once
 # The tab of a TO-263 beside its two legs; and a case whose two pads below are a drain and a source.
 mosfet/CSD19532KTT,lands,+ pad=1,x=0 y=0 width=3.82 height=1.05,14,once
 mosfet/CSD19532KTT,lands,+ pad=3,x=0 y=-5.08 width=3.82 height=1.05,14,once
@@ -817,11 +823,16 @@ connector/S-PH-SM4,lands,pad=M2 part=S4B-PH-SM4-TB(LF)(SN),y=-5.75,1
 diode/1N5819HW,values,item=amps_temperature,typical=52C condition=where=ambient,3,once
 photorelay/GAQY211G2S,case,item=height,least=1.9mm typical=2.1mm most=2.3mm,4,once
 photorelay/GAQY212GS,case,item=height,least=1.9mm typical=2.1mm most=2.3mm,4,once
-connector/430450-6,limits,what=amps,high=5A,B1,once
+connector/430450-6,limits,part=430450600 what=amps,high=5A,B1,once
 relay/JW1,lands,pad=2,x=0 y=-16.5,B7,once
 relay/JW1,lands,pad=3,x=0 y=-23.5,B7,once
 relay/JW1,lands,pad=4,x=7.6 y=-20,B7,once
 relay/JW1,lands,pad=5,x=7.6,B7,once
+relay/JW1,lands,pad=1,drill=1.5,B7
+relay/JW1,lands,pad=2,drill=1.5,B7
+relay/JW1,lands,pad=3,drill=1.5,B7
+relay/JW1,lands,pad=4,drill=1.5,B7
+relay/JW1,lands,pad=5,drill=1.5,B7
 relay/JW1,values,item=case_x,typical=3.8mm,B7,once
 relay/JW1,values,item=case_y,typical=-11.6mm,B7,once
 relay/HF32FA,values,item=case_x,typical=7.4mm->3.8mm,2,once
@@ -834,28 +845,38 @@ relay/FTR-F3,values,item=case_y,typical=2.45mm->2.67mm,4,once
 relay/HFD3,values,item=case_x,typical=6.35mm->2.54mm,5,once
 relay/HFD3,values,item=case_y,typical=2.54mm->-6.35mm,5,once
 shunt/CSS2H-2512,case,item=body_across,least=6.20mm typical=6.35mm most=6.50mm,2,once
-crystal/NX2016SA,case,item=body_across,least=1.9mm typical=2.0mm most=2.1mm,1,once
-crystal/NX2016SA,case,item=body_along,least=1.5mm typical=1.6mm most=1.7mm,1,once
+crystal/NX2016SA,case,part=NX2016SA-32M-EXS00A-CS06465 item=body_across,least=1.9mm typical=2.0mm most=2.1mm,1,once
+crystal/NX2016SA,case,part=NX2016SA-32M-EXS00A-CS06465 item=body_along,least=1.5mm typical=1.6mm most=1.7mm,1,once
 connector/5051100692,case,item=body_across,typical=5.25mm,B7,once
 connector/1050170001,lands,pad=M3,x=-1.9 drill=0.60x1.30->-,B1,once
-connector/1050170001,lands,+ pad=M3,x=-2.2 y=-2.675 width=- height=- drill=0.60x1.30,B1,once
+connector/1050170001,lands,+ pad=M3 x=-2.2,y=-2.675 width=- height=- drill=0.60x1.30,B1,once
 connector/1050170001,lands,pad=M4,x=4.5 drill=-,B1,once
-connector/1050170001,lands,+ pad=M4,x=4.8 y=-2.675 width=- height=- drill=0.60x1.30,B1,once
+connector/1050170001,lands,+ pad=M4 x=4.8,y=-2.675 width=- height=- drill=0.60x1.30,B1,once
 connector/1050170001,lands,pad=M5,x=0.3,B1,once
 connector/1050170001,lands,pad=M6,x=2.3 width=1.50 drill=-,B1,once
 mosfet/FDBL0150N80,case,item=body_along,least=9.80mm most=10.00mm,7,once
+mosfet/NTMFS6H800N,lands,pad=1,x=0 y=0 width=0.75 height=1.00,6
+mosfet/NTMFS6H800N,lands,pad=2,x=1.27 y=0 width=0.75 height=1.00,6
+mosfet/NTMFS6H800N,lands,pad=3,x=2.54 y=0 width=0.75 height=1.00,6
+mosfet/NTMFS6H800N,lands,pad=4,x=3.81 y=0 width=0.75 height=1.00,6
+mosfet/NVMFS6H800NL,lands,pad=1,x=0 y=0 width=0.75 height=1.00,7
+mosfet/NVMFS6H800NL,lands,pad=2,x=1.27 y=0 width=0.75 height=1.00,7
+mosfet/NVMFS6H800NL,lands,pad=3,x=2.54 y=0 width=0.75 height=1.00,7
+mosfet/NVMFS6H800NL,lands,pad=4,x=3.81 y=0 width=0.75 height=1.00,7
 mosfet/NTMFS6H800N,lands,pad=EP,x=1.905 y=3.735 width=4.56 height=4.53,6,once
-mosfet/NTMFS6H800N,lands,+ pad=EP,x=-0.625 y=2.345 width=0.50 height=0.91 drill=-,6,once
-mosfet/NTMFS6H800N,lands,+ pad=EP,x=4.435 y=2.345 width=0.50 height=0.91 drill=-,6,once
+mosfet/NTMFS6H800N,lands,+ pad=EP x=-0.625,y=2.345 width=0.50 height=0.91 drill=-,6,once
+mosfet/NTMFS6H800N,lands,+ pad=EP x=4.435,y=2.345 width=0.50 height=0.91 drill=-,6,once
 analog-switch/ADG1419,values,item=on_ohms condition=vcc=±15V,typical=2.1ohm most=3.2ohm,3
 analog-switch/ADG1419,values,item=on_ohms condition=vcc=30V,typical=2.1ohm most=3.2ohm,3
 analog-switch/ADG1419,values,item=on_ohms condition=vcc=±5V,typical=4.5ohm most=7ohm,5,once
 analog-switch/ADG1419,values,item=on_ohms condition=vcc=10V,typical=4.5ohm most=7ohm,5,once
 mosfet/NVMFS6H800NL,lands,pad=EP,x=1.905 y=3.495 width=4.56 height=4.05,7
-mosfet/NVMFS6H800NL,lands,+ pad=EP,x=0 y=5.76 width=0.75 height=0.48 drill=-,7
-mosfet/NVMFS6H800NL,lands,+ pad=EP,x=3.81 y=5.76 width=0.75 height=0.48 drill=-,7
-mosfet/NVMFS6H800NL,lands,+ pad=EP,x=-0.625 y=2.345 width=0.50 height=0.91 drill=-,7
-mosfet/NVMFS6H800NL,lands,+ pad=EP,x=4.435 y=2.345 width=0.50 height=0.91 drill=-,7
+mosfet/NVMFS6H800NL,lands,+ pad=EP x=0,y=5.76 width=0.75 height=0.48 drill=-,7
+mosfet/NVMFS6H800NL,lands,+ pad=EP x=3.81,y=5.76 width=0.75 height=0.48 drill=-,7
+mosfet/NVMFS6H800NL,lands,+ pad=EP x=-0.625,y=2.345 width=0.50 height=0.91 drill=-,7
+mosfet/NVMFS6H800NL,lands,+ pad=EP x=4.435,y=2.345 width=0.50 height=0.91 drill=-,7
+mosfet/AOD413A,lands,pad=1,x=0 y=0 width=1.50 height=3.00,B1
+mosfet/AOD413A,lands,pad=3,x=4.572 y=0 width=1.50 height=3.00,B1
 mosfet/AOD413A,lands,pad=EP,x=2.286 y=6.6 width=6.25 height=6.80,B1
 step-down/LT8610,values,item=lockout_rise,typical=2.9V most=3.4V,2
 connector/BM-GHS,case,item=height,typical=4.2mm,3,once
