@@ -414,11 +414,11 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
 - A machine has no `safety` and no `limits { cost }`, and does not hold its devices to their `supply-current`. Links, bearings, screws and cables have
   no price: `check` and `fab` add up the boards.
 - **A machine in a machine** is checked as one whole, and scenarios of the inner one are not played. What a level takes from
-  outside is the sum of the `supply-current` of its units, as if all took it at once; losses in cables are not in it. All its boards are
-  played in full, which takes hours for dozens of them: `examples/busbars` with its 62 has been checked and never played in full. On 28 December its
-  scenario passed in the small form of the whole machine, which no command makes yet, 66 to 87 s for its 6 in five runs on one quiet core: all sixty are read after 2.6 s and
-  the hottest is named. For four of the modules that form agrees with the full circuit
-  (`boards_on_one_line_answer_as_in_full` in nihilo-native).
+  outside is the sum of the `supply-current` of its units, as if all took it at once; losses in cables are not in it. A large machine without joints is played with
+  its boards in their small form (S055): `examples/busbars` with its 62 in all four scenarios in 4 min 52 s on four cores from nothing on 1 January 2027, and nobody has waited
+  for it in full. What the small form leaves out there stands at S055: what flows in single parts, their heat, a chip kept half alive by another board, the grounds of two boards.
+  That it says the same as the boards in full was held against the full run for two pairs of boards, whole and with a wire cut
+  (`tests/between.rs`; by hand also with the other wires cut, at -40 and at 85 °C), and for four of the modules (`boards_on_one_line_answer_as_in_full` in nihilo-native).
 - **Shapes in the page of a machine** have at most 25,000 triangles each. A finer one, such as a skin from a scanner, is drawn with fewer, and `nihilo view` says which and by how
   much it is beside the full shape at most; a closed shell stays closed. Only the picture is that rough: files for the factory, weights and what touches what come from the full shape.
 - **The page of a machine, `nihilo view --page`,** shows how it moves and says nothing of whether anything passes. In it no firmware runs, no message is lost, nothing gets in the way of a joint, what falls lies on two balls within each longer
