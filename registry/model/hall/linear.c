@@ -14,6 +14,7 @@
  *   low-at                         the supply of a second line of the table,
  *   low-sense -least -most         and the same numbers there
  *   gap-from gap-to                supplies between which it promises nothing
+ *   low-rest -least -most          where the rest goes with the supply as well: the rest there
  *   warms                          share by which the sensitivity climbs for each degree above 25, with a stimulus
  * `temperature` bare                           1: its document forbids a capacitor straight at the output */
 #include "nh_model.h"
@@ -61,10 +62,24 @@ static double sense(nh_part *p, linear *s, double vcc) {
     return 1e-3 * volts;
 }
 
+static double rest_at(nh_part *p, double vcc) {
+    double error = nh_stimulus(p, STIM_REST_ERROR);
+    double rest = within(nh_param(p, PARAM_REST_LEAST), nh_param(p, PARAM_REST), nh_param(p, PARAM_REST_MOST), error);
+#ifdef PARAM_LOW_REST
+    if (vcc < (nh_param(p, PARAM_GAP_FROM) + nh_param(p, PARAM_GAP_TO)) / 2)
+        return within(nh_param(p, PARAM_LOW_REST_LEAST), nh_param(p, PARAM_LOW_REST), nh_param(p, PARAM_LOW_REST_MOST),
+                      error) *
+               vcc / nh_param(p, PARAM_LOW_AT);
+    return rest * vcc / nh_param(p, PARAM_AT);
+#else
+    (void)vcc;
+    return rest;
+#endif
+}
+
 static void follow(nh_part *p, linear *s) {
     double vcc = nh_volts(p, PIN_VCC), highest = nh_param(p, PARAM_HIGHEST);
-    double rest = within(nh_param(p, PARAM_REST_LEAST), nh_param(p, PARAM_REST), nh_param(p, PARAM_REST_MOST),
-                         nh_stimulus(p, STIM_REST_ERROR));
+    double rest = rest_at(p, vcc);
     double out = rest + sense(p, s, vcc) * nh_stimulus(p, STIM_FIELD);
 #ifdef PARAM_ONE_POLE
     out = fmax(out, rest);

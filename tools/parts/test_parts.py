@@ -335,6 +335,24 @@ class Tables(unittest.TestCase):
             with self.assertRaisesRegex(Missing, item), Changed("hall-switch/LATCH3", "values.csv", old, new) as home:
                 written(home)
 
+    def test_a_row_that_stands_upright_in_the_drawing(self):
+        """The body goes with its contacts, and an opening at the edge is not guessed."""
+        old = "".join("side-4,%d,%d,0,0.6,1.5,-,1\n" % (i + 1, i) for i in range(4))
+        new = "".join("side-4,%d,0,%d,1.5,0.6,-,1\n" % (i + 1, -i) for i in range(4))
+        with Changed("connector/SHELL4", "lands.csv", old, new) as home:
+            sheet = os.path.join(home, "values.csv")
+            with open(sheet, encoding="utf-8") as file:
+                table = file.read().replace("all,first,-,left,-,-,1\n", "")
+            with open(sheet, "w", encoding="utf-8") as file:
+                file.write(table)
+            with self.assertRaisesRegex(Missing, "upright"):
+                written(home)
+            with open(sheet, "w", encoding="utf-8") as file:
+                file.write(table.replace("all,facing,-,side", "all,facing,-,top"))
+            upright = re.search(r"body ([\d.]+)mm x ([\d.]+)mm", written(home)["package.nhl"]).groups()
+        flat = re.search(r"body ([\d.]+)mm x ([\d.]+)mm", written(os.path.join(EXAMPLES, "connector/SHELL4"))["package.nhl"]).groups()
+        self.assertEqual(upright, flat[::-1])
+
     def test_the_voltage_of_a_hall_sensor(self):
         """What the document has for its drift widens the rest, and each number has the lines of its own."""
         text = written(os.path.join(EXAMPLES, "hall-linear/SOUTH1"))["package.nhl"]
@@ -346,6 +364,17 @@ class Tables(unittest.TestCase):
         self.assertNotIn("one-pole", files["package.nhl"])
         with self.assertRaisesRegex(Missing, "supply_gap"), Changed("hall-linear/SOUTH1", "values.csv", "all,supply_gap,3.6V,-,4.5V,-,2\n", "") as home:
             written(home)
+        both = "all,rest,2.4V,2.5V,2.6V,vcc=5V,2\nall,rest,1.6V,1.65V,1.7V,vcc=3.3V,2\nall,ratiometric"
+        with Changed("hall-linear/SOUTH1", "values.csv", "all,rest_drift,-,0.03V,-,-,2\nall,ratiometric", "all,ratiometric") as home:
+            sheet = os.path.join(home, "values.csv")
+            with open(sheet, encoding="utf-8") as file:
+                table = file.read()
+            with open(sheet, "w", encoding="utf-8") as file:
+                file.write(table.replace("all,rest,0.45V,0.5V,0.55V,vcc=3V..5.5V,2\nall,ratiometric", both).replace("all,startup_time,-,100us,200us,-,2\n", ""))
+            files = written(home)
+        for line in ("param low-rest voltage 1.65V", "param rest voltage 2.5V", "param starts time 150us", "is an estimate after other linear Hall sensors"):
+            self.assertIn(line, files["package.nhl"])
+        self.assertIn("set s111.volts 5.25V", files["test/main.nhl"])
 
     def test_a_divider_that_chooses_becomes_a_table(self):
         """From the lowest share on, and each voltage at MODE that the page asks for lies closest to its own row."""
@@ -1426,6 +1455,19 @@ class Tables(unittest.TestCase):
         with Changed("motor/SPIN", "values.csv", "20mNm/A", "23mNm/A") as home, self.assertRaisesRegex(Missing, "a free_speed that fits"):
             written(home)
         with Changed("motor/SPIN", "pins.csv", "all,2,M2,passive", "all,2,M2,passive\nall,3,A,output") as home, self.assertRaisesRegex(Missing, "more than two wires"):
+            written(home)
+
+    def test_a_stepping_motor_has_one_constant_for_torque_and_voltage(self):
+        with Changed("stepper/STEP42") as home:
+            files = written(home)
+            # 0.3 Nm with 1.5 A in both windings, whose fields stand square to each other.
+            for line in ("param kt number 0.1414", "param rotor number 0.000005", "param detent number 0.01", "param teeth number 50", "pin 4 BN passive", "AP AN BP BN, as the document has them: black/green/red/blue"):
+                self.assertIn(line, files["package.nhl"])
+            # sin(x) - sin(4 x) / 30 = 0.9 -+ 0.02, 90 degrees to a step, and a hundredth of a step to either side.
+            self.assertIn("expect volts PLACE -206.5mV..-140.4mV from 950ms to 999ms", files["test/main.nhl"])
+        with Changed("stepper/STEP42", "values.csv", "1.8deg", "0.9deg") as home, self.assertRaisesRegex(Missing, "steps of 0.9 degrees"):
+            written(home)
+        with Changed("stepper/STEP42", "values.csv", "rotor_inertia,-,50gcm2", "rotor_inertia,-,-") as home, self.assertRaisesRegex(Missing, "rotor_inertia"):
             written(home)
 
 

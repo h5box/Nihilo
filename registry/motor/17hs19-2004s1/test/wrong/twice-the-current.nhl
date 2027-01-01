@@ -1,0 +1,27 @@
+// S003
+// Twice its rated current for good.
+use world/bench-stepper
+use motor/17hs19-2004s1
+
+device Wrong {
+    net GND ground
+    net PLACE
+    net AMPS
+    m: N17hs192004s1
+    harness {
+        b: BenchStepper
+        b.AP -- m.AP
+        b.AN -- m.AN
+        b.BP -- m.BP
+        b.BN -- m.BN
+        b.SHAFT -- m.SHAFT
+        b.PLACE -- PLACE
+        b.AMPS -- AMPS
+        b.GND -- GND
+    }
+    board { test-points none }
+}
+
+scenario hot for 400ms {
+    set b.volts 9.051V
+}

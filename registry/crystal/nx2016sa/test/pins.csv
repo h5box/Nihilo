@@ -1,0 +1,5 @@
+part,pad,name,kind
+Nx2016sa,1,X1,passive
+Nx2016sa,2,GND,ground
+Nx2016sa,4,GND,ground
+Nx2016sa,3,X2,passive

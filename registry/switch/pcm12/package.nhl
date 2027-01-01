@@ -1,0 +1,47 @@
+package "1.0.0"
+brief "C&K PCM12SMTR, slide switch at the edge of the board, changes over, 0.3 A, 6 V"
+use model/contact
+use switch/msk12c02
+
+// C&K, "PCM Series Ultraminiature Surface Mount Slide Switches", 27 Aug 19, page 1.
+part Pcm12 {
+    class switch
+    brief "C&K PCM12SMTR, slide switch at the edge of the board, changes over, 0.3 A, 6 V"
+    pin 1 ONE passive
+    pin 2 COM passive
+    pin 3 THREE passive
+    pin 4 5 6 7 FRAME passive
+    stimulus position 0 0..1 bench 0..0 "0: the knob at the side of pin 3 joins COM with THREE, 1: at that of pin 1 with ONE" hand "Slide the knob of the switch to the side of pin 3 if this is 0, to that of pin 1 if it is 1: {}." "把拨动开关拨到这一边（0 是 3 脚那边，1 是 1 脚那边）：{}。"
+    // Estimates: the document gives no times. That it opens one contact before it closes the other is one as well.
+    stimulus travel 5ms 0ms..100ms bench 5ms..5ms "time without any contact while the knob moves"
+    stimulus bounce 10ms 0ms..20ms bench 0ms..20ms "longest time the contact bounces"
+    param shorting number 0
+    model {
+        switch one COM ONE ron 70mohm roff 100Mohm
+        switch three COM THREE ron 70mohm roff 100Mohm closed 1
+    }
+    behavior "switch/msk12c02/slide.c" { symbol slide_switch }
+    rating { amps 0.3A; volts 6V; ambient -10C..85C }
+    source {
+        maker "C&K"; mpn "PCM12SMTR"; lcsc "C221841"
+        cpl 0deg guessed
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/677f227074f0d201058521a10a93c772.pdf"
+    }
+    footprint "SW-PCM12SMTR" {
+        pad 1 rect 0.7mm x 1.5mm at -2.25mm 1.75mm
+        pad 2 rect 0.7mm x 1.5mm at 0.75mm 1.75mm
+        pad 3 rect 0.7mm x 1.5mm at 2.25mm 1.75mm
+        pad 4 rect 1mm x 0.8mm at -3.65mm 0.965mm
+        pad 5 rect 1mm x 0.8mm at -3.65mm -0.965mm
+        pad 6 rect 1mm x 0.8mm at 3.65mm -0.965mm
+        pad 7 rect 1mm x 0.8mm at 3.65mm 0.965mm
+        hole 0.9mm at -1.5mm 0mm
+        hole 0.9mm at 1.5mm 0mm
+        pin1 -2.25mm 2.9mm
+        // The knob ends 2.8 mm from the middle and has to stand out; the pads of the frame need their way to the edge. An estimate.
+        edge bottom 1.75mm
+    }
+    body 6.7mm x 2.6mm x 1.4mm color "#b8bcc0"
+    // Room for a fingertip that pushes the knob from one end to the other.
+    opening plug 9mm x 6mm at 0mm -2.8mm 3mm
+}

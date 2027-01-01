@@ -86,6 +86,6 @@ part Df40c30p {
         pad M4 rect 0.66mm x 0.35mm at 1.355mm 3.275mm
         pin1 -2.385mm 2.8mm
     }
-    body 7.52mm x 1.85mm x 1.29mm color "#e8e4d4"
-    opening window 8.52mm x 3.1mm at 0mm 0mm 1.29mm
+    body 1.85mm x 7.52mm x 1.29mm color "#e8e4d4"
+    opening window 2.85mm x 8.77mm at 0mm 0mm 1.29mm
 }

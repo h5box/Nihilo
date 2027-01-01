@@ -64,6 +64,6 @@ part Df40c20 {
         pad M4 rect 0.66mm x 0.35mm at 1.355mm 2.275mm
         pin1 -2.385mm 1.8mm
     }
-    body 5.52mm x 1.85mm x 1.29mm color "#e8e4d4"
+    body 1.85mm x 5.52mm x 1.29mm color "#e8e4d4"
     // No opening: it joins two boards.
 }
