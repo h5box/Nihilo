@@ -253,8 +253,8 @@ The last numbers: `python3 plan/reading/gaps.py give plan/reading/missing.csv F1
 
 - CSD19538Q3A: every page of its present sheet, SLPS583B, is marked "TI Information - Selective Disclosure", though anyone can fetch it. No package
   before there is an edition without that mark.
-- SY6288, SY8205, SY8303, MWSA0603S, MWSA1005S and DF45L024048-E: the document that [gaps.csv](gaps.csv) names is marked as confidential, though anyone can fetch it. What was read of
-  them before 1 January stands in `agreed/`; nothing more is read until there is an edition without that mark. Of FTSH-105 and TSW-103 the same holds for the second document,
-  the drawing of the maker.
+- SY6288, SY8205, SY8303, MWSA0603S, MWSA1005S and DF45L024048-E: their document is marked as confidential, though anyone can fetch it. Of FTSH-105 and TSW-103 the
+  same holds for one of two documents, the drawing of the maker. What was read of these eight was taken out of `agreed/` on 1 January; they still stand in the lists, but nobody reads them until there is an
+  edition without that mark.
 - A few numbers stay open because nobody gives their document to a program any more: the address refuses, or its `robots.txt` does. Where the maker's own site gives the present edition, that one is read
   instead, and the pages are those of that edition.
