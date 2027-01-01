@@ -4,3 +4,4 @@
 3 exact-brain judge 04cc420f23180d3dbc1bd896b4b76a501359a9ce examples/brain sim --exact works
 3 exact-hub judge 04cc420f23180d3dbc1bd896b4b76a501359a9ce examples/arm6/hub sim --exact
 8 router-copper-n8 test a222d1d40aedb27cd53fbbce697a8c713b88d0a3 -p nihilo
+5 router-merge-fab test d518953a2dcb6aa3959edefc9f68b646208fa159 -p nihilo-fab
