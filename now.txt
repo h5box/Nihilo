@@ -1,3 +1,6 @@
 arm-start-native: test c52bdf365ddae41190000d4218c5c9270eb216eb -p nihilo-native
-   Compiling nihilo-ir v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-ir)
-   Compiling nihilo-lang v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lang)
+test does_what_the_manuals_say ... ok
+test does_so_under_sanitizers ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.16s
+     Running tests/crystal.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/c79bb30777a6c131/out/crystal-c79bb30777a6c131)
+running 4 tests
