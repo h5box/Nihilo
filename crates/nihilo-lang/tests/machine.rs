@@ -146,7 +146,10 @@ fn a_whole_machine() {
     near(s.pose[&0], std::f64::consts::FRAC_PI_4);
     let steps: Vec<(f64, &MachineAction)> = s.steps.iter().map(|x| (x.at, &x.action)).collect();
     assert!(matches!(steps[0], (0.0, MachineAction::Unit { unit: 0, action: Action::Pulse { .. } })), "{steps:?}");
-    assert_eq!(steps[1], (0.5, &MachineAction::Push { link: 1, newtons: [0.0, 0.0, -20.0], at_mm: [0.0, 0.0, 200.0], hold: Some(0.3) }));
+    assert_eq!(
+        steps[1],
+        (0.5, &MachineAction::Push { of: Object::Link(1), newtons: [0.0, 0.0, -20.0], at_mm: [0.0, 0.0, 200.0], hold: Some(0.3) })
+    );
     assert_eq!(steps[2], (1.0, &MachineAction::Block { joint: 0, hold: Some(0.1) }));
     assert_eq!(steps[3], (1.0, &MachineAction::Load { joint: 0, torque: -2.0, hold: None }));
     assert_eq!(steps[4], (1.5, &MachineAction::Cut { cable: 0, wire: Some(1), hold: Some(0.02) }));
@@ -315,6 +318,9 @@ fn what_people_get_wrong() {
         ("m/motor.SHAFT", "motor.SHAFT", "E021 expected a unit, found `motor.SHAFT`"),
         ("m/motor.SHAFT", "m/motor.A", "J015 m/motor.A is no shaft; in m there turn motor.SHAFT"),
         ("m/motor.SHAFT", "m/motor.AXLE", "E040 motor has no pin `AXLE`; in m there turn motor.SHAFT"),
+        ("safe brake", "turns m/motor.A; safe brake", "J015 m/motor.A is no shaft; in m there turn motor.SHAFT"),
+        ("safe brake", "turns m/motor.SHAFT stiffness 5Nm/rad; safe brake", "`stiffness` means nothing in a shaft that goes along"),
+        ("safe brake", "turns m/motor.SHAFT ratio 0; safe brake", "a number that is not 0"),
         ("efficiency 90%", "efficiency 110%", "a percentage above 0% and up to 100%"),
         ("torque 20Nm", "force 20N", "E020 a hinge has a torque; `torque 20Nm`"),
         ("material steel", "material wood", "one of aluminium, steel, PLA"),
@@ -544,6 +550,7 @@ fn the_guide_has_every_word_of_machines() {
         whole("link a { box 1mm x 1mm x 1mm; material qqqqqqqq }\n", ""),
         whole(&ARM.replace("hinge y;", "hinge y; qqqqqqqq 1;"), ""),
         whole(&ARM.replace("safe brake", "safe qqqqqqqq"), ""),
+        whole(&format!("{ARM}rod r from base to arm at 0mm 0mm 9mm {{ qqqqqqqq 1 }}\n"), ""),
         whole(&ARM.replace("ratio 15", "qqqqqqqq 15"), ""),
         whole(&ARM.replace("mass 200g;", "mass 200g; qqqqqqqq 1;"), ""),
         whole(&ARM.replace("over turn", "over turn; qqqqqqqq 1"), ""),
@@ -561,6 +568,97 @@ fn the_guide_has_every_word_of_machines() {
         missing.extend(offered.into_iter().filter(|w| !words.contains(w)).map(str::to_string));
     }
     assert_eq!(missing, [""; 0]);
+}
+
+/// A rod is as long as its ends are apart; what it is made of says how much it gives and weighs.
+#[test]
+fn a_rod_closes_a_chain() {
+    const CHAIN: &str = "link crank { box 10mm x 10mm x 50mm; mass 20g }\n\
+        joint swing from base to crank { hinge y; at 100mm 0mm 50mm turn z 90deg; range -60deg..60deg }\n\
+        rod push from crank at 0mm 0mm 40mm to arm at 30mm 0mm 80mm { round 5mm; material 7075; force 1.5kN }\n";
+    let dir = project("rod");
+    let m = machine(&dir.0, &whole(&format!("{ARM}{CHAIN}"), ""));
+    let r = &m.rods[0];
+    // From 100 0 90 to 30 0 130, both above the base.
+    let length = 70f64.hypot(40.0);
+    assert!((r.length_mm - length).abs() < 1e-9, "{r:?}");
+    let area = std::f64::consts::PI * 2.5 * 2.5;
+    // 71.7 GPa and 2.81 g/cm3.
+    assert!((r.stiffness / (71.7e3 * area / (length * 1e-3)) - 1.0).abs() < 1e-9, "{r:?}");
+    assert!((r.mass_kg / (2.81e-6 * area * length) - 1.0).abs() < 1e-9, "{r:?}");
+    assert_eq!((r.force, r.round_mm, r.material.as_deref()), (Some(1500.0), Some(5.0), Some("7075")));
+    let ends = r.ends.map(|e| m.links[e.link].name.as_str());
+    assert_eq!(ends, ["crank", "arm"]);
+    // Half of it goes with each end.
+    let crank = m.links.iter().position(|l| l.name == "crank").unwrap();
+    assert!((m.mass(crank).kg - 0.02 - 0.5 * r.mass_kg).abs() < 1e-12);
+
+    let told = machine(&dir.0, &whole(&format!("{ARM}{}", CHAIN.replace("round 5mm; material 7075", "stiffness 2MN/m; mass 12g")), ""));
+    assert_eq!((told.rods[0].stiffness, told.rods[0].mass_kg), (2e6, 0.012));
+
+    let wrong = |old: &str, new: &str| {
+        assert!(CHAIN.contains(old), "{old}");
+        error(&dir.0, &whole(&format!("{ARM}{}", CHAIN.replacen(old, new, 1)), ""))
+    };
+    compare(
+        &[
+            ("from crank", wrong("push from crank", "push of crank"), "E022 `rod push` does not say what it joins"),
+            ("crank", wrong("from crank at", "from crunk at"), "E040 there is no link `crunk`; did you mean `crank`?"),
+            (
+                "material",
+                wrong("; material 7075", ""),
+                "E022 nobody knows how much `rod push` gives and weighs; `round 5mm; material 7075`",
+            ),
+            ("wood", wrong("material 7075", "material wood"), "one of PLA"),
+            ("one link", wrong("to arm", "to crank"), "J050 `rod push` holds what does not move"),
+            ("no length", wrong("to arm at 30mm 0mm 80mm", "to arm at 100mm 0mm 40mm"), "J050 `rod push` has no length"),
+            (
+                "two joints",
+                wrong("to crank {", "to arm {"),
+                "E042 `arm` hangs on two joints; the links make a tree; a `rod` closes a chain of them",
+            ),
+        ]
+        .map(|(name, got, want)| (name.to_string(), got, want)),
+    );
+}
+
+/// A motor at the shoulder turns the elbow by a belt: whatever the shoulder does turns its shaft as well.
+#[test]
+fn a_belt_runs_over_a_joint() {
+    let dir = project("belt");
+    let source = |shoulder: &str, belt: &str| {
+        let own = "drive m/motor.SHAFT ratio 15 zero -3deg efficiency 90% stiffness 500Nm/rad backlash 0.2deg; safe brake; ";
+        let arm = ARM.replace(own, "");
+        assert!(arm != ARM);
+        let more = format!(
+            "link fore {{ box 10mm x 10mm x 100mm; mass 100g }}\n\
+             joint elbow from arm to fore {{ {shoulder}; range -90deg..90deg; drive m/motor.SHAFT ratio 5 {belt}; safe damp }}\n"
+        );
+        whole(&format!("{more}{arm}"), "")
+    };
+    let over = |shoulder: &str, belt: &str| {
+        let m = machine(&dir.0, &source(shoulder, belt));
+        let elbow = m.joints.iter().find(|j| j.name == "elbow").unwrap();
+        let over = &elbow.drive.as_ref().unwrap().over;
+        over.iter().map(|o| (m.joints[o.joint].name.clone(), o.by)).collect::<Vec<_>>()
+    };
+    const BELT: &str = "stiffness 200Nm/rad backlash 0deg over turn";
+    const SAME: &str = "hinge y; at 0mm 0mm 100mm";
+    assert_eq!(over(SAME, BELT), [("turn".to_string(), 1.0)]);
+    // Turned half round about z its y goes the other way.
+    assert_eq!(over("hinge y; at 0mm 0mm 100mm turn z 180deg", BELT), [("turn".to_string(), -1.0)]);
+    assert_eq!(over(SAME, &format!("{BELT} by 0.5")), [("turn".to_string(), 0.5)]);
+    let wrong = |shoulder: &str, belt: &str| error(&dir.0, &source(shoulder, belt));
+    compare(
+        &[
+            ("corner", wrong("hinge x; at 0mm 0mm 100mm", BELT), "J051 `elbow` and `turn` do not turn about axes that go the same way"),
+            ("itself", wrong(SAME, &BELT.replace("over turn", "over elbow")), "J051 the belt of `elbow` does not pass `elbow`"),
+            ("nobody", wrong(SAME, &BELT.replace("over turn", "over town")), "E040 there is no joint `town`; it has elbow, turn"),
+            ("twice", wrong(SAME, &format!("{BELT} over turn")), "E041 the belt runs twice over `turn`"),
+            ("stiff", wrong(SAME, "backlash 0deg over turn"), "E022 how much does this belt give?; `stiffness 200Nm/rad`"),
+        ]
+        .map(|(name, got, want)| (name.to_string(), got, want)),
+    );
 }
 
 /// Numbers of a gear without its play are asked for, all joints at once. A shaft that is the joint itself has no gear.
@@ -685,7 +783,7 @@ fn a_machine_in_a_machine_is_the_same_as_written_out() {
             MachineAction::Stop { stop } => m.stops[*stop].name.clone(),
             MachineAction::Unit { unit, .. } => m.units[*unit].name.clone(),
             MachineAction::Cut { cable, wire, .. } => format!("{} {wire:?}", m.cables[*cable].name),
-            MachineAction::Push { link, .. } => m.links[*link].name.clone(),
+            MachineAction::Push { of, .. } => m.called(*of).to_string(),
             other => panic!("{other:?}"),
         }));
         all.extend(sc.expects.iter().map(|e| match &e.check {
@@ -699,6 +797,27 @@ fn a_machine_in_a_machine_is_the_same_as_written_out() {
     // What feeds a machine from outside is no news to the one around it.
     assert!(nested.fed.is_empty());
     assert_eq!(nested.parts().into_iter().collect::<Vec<_>>(), ["r1", "r2"]);
+}
+
+/// Rods and belts of a machine that stands in another one hold the links and run over the joints that they did.
+#[test]
+fn chains_in_a_machine_in_a_machine() {
+    let more = "link fore { box 10mm x 10mm x 100mm; mass 100g }\n\
+        joint elbow from lever to fore { hinge y; at 0mm 0mm 200mm turn z 180deg; range -90deg..90deg; drive low/motor.SHAFT ratio 5 stiffness 200Nm/rad backlash 0deg over turn; safe damp }\n\
+        low: Drive { on foot; mass 200g; without b }\n\
+        rod tie from foot at 50mm 0mm 0mm to fore at 0mm 0mm 50mm { stiffness 1MN/m; mass 10g }\n";
+    let rig = RIG.replacen("link lever", &format!("{more}link lever"), 1);
+    let dir = with_rig("chains", &rig);
+    let source = "use hub rig\nmachine Line {\nlink floor { box 2000mm x 1000mm x 100mm; material steel }\nmain: Hub\n\
+        repeat n 1..2 { r$n: Rig { on floor at $n*600mm-600mm 0mm 100mm; without hub/b }\n\
+        cable feed$n from main/out to r$n/hub/out { length 500mm; section 1mm2 } }\n}\n";
+    let m = machine(&dir.0, source);
+    let belts = m.joints.iter().filter_map(|j| j.drive.as_ref()).flat_map(|d| &d.over);
+    assert_eq!(belts.map(|o| (m.joints[o.joint].name.as_str(), o.by)).collect::<Vec<_>>(), [("r1/turn", -1.0), ("r2/turn", -1.0)]);
+    let rods = m.rods.iter().map(|r| (r.name.as_str(), r.ends.map(|e| m.links[e.link].name.as_str()), (r.length_mm * 1e6).round() / 1e6));
+    // The fore stands 250 above the foot, where the lever begins at 50 and is 200 long.
+    let length = (50f64.hypot(300.0) * 1e6).round() / 1e6;
+    assert_eq!(rods.collect::<Vec<_>>(), [("r1/tie", ["r1/foot", "r1/fore"], length), ("r2/tie", ["r2/foot", "r2/fore"], length)]);
 }
 
 /// Three levels: names get one more stroke with each, and a switch deep inside can be set from outside.
@@ -741,6 +860,11 @@ fn what_is_wrong_with_a_machine_in_a_machine() {
     for (body, expected) in [
         ("r: Rig { on floor }", ""),
         ("r: Rig { on ceiling }", "E040 there is no link `ceiling`"),
+        (
+            "r: Rig { on floor }\nq: Rig { on r/lever at 0mm 0mm 200mm }\njoint j from q/lever to tip { fixed }\nlink tip { box 5mm x 5mm x 5mm; material steel }",
+            "",
+        ),
+        ("r: Rig { on floor }\nq: Rig { on r/leaver }", "E040 there is no link `r/leaver`; did you mean `r/lever`?"),
         ("r: Rig", "E042 nothing holds `r/foot`; say where it stands: `on floor at 0mm 0mm 0mm` in the block of r"),
         ("r: Rig(NODE: 1) { on floor }", "E031 `Rig` is a machine"),
         ("r: Rig { on floor }\nr: Hub", "E041 `r` is defined twice"),
@@ -770,4 +894,160 @@ fn what_is_wrong_with_a_machine_in_a_machine() {
     std::fs::write(dir.0.join("hw/main.nhl"), "use rig\nmachine Line { r: Rig }\n").unwrap();
     let c = compiled(&dir.0, "use rig\nmachine Line { r: Rig }\n");
     assert!(c.diags.0.iter().any(|d| d.message == "all stands in itself"), "{:?}", c.diags);
+}
+
+const TABLE: &str = "link table { box 400mm x 400mm x 20mm; at 300mm 0mm 0mm }\n";
+const CUP: &str = "link cup { cylinder 70mm x 95mm; mass 120g; loose at 300mm 0mm 20mm turn z 30deg }\n";
+
+/// The arm with a pad at its tip, a scene and a scenario.
+fn with_scene(scene: &str, scenario: &str) -> String {
+    let arm = ARM.replace("material aluminium }", "material aluminium; pad 10mm at 0mm 0mm 200mm }");
+    whole(&format!("{arm}scene {{\n{scene}}}\n"), &format!("scenario s for 3s {{\n{scenario}\n}}\n"))
+}
+
+#[test]
+fn what_can_be_moved_in_a_scene() {
+    let dir = project("loose");
+    // What a friction names may come after it.
+    let scene = format!(
+        "friction arm cup 0.9\nfriction cup 0.3\nfriction 0.6\n{CUP}{TABLE}link brick {{ box 50mm x 100mm x 20mm; material steel; loose at 200mm 0mm 20mm }}\n"
+    );
+    let m = machine(
+        &dir.0,
+        &with_scene(
+            &scene,
+            "place cup at 260mm -80mm 20mm\nat 1s push cup 1N 0N 0N for 100ms\nexpect arm touches cup by 1s\n\
+             expect cup touches arm 2N..15N from 2s\nexpect cup never touches table to 1s\nexpect height cup 10mm..\nexpect tilt brick ..5deg by 2s",
+        ),
+    );
+    let cup = &m.loose_things()[0];
+    assert_eq!((cup.name.as_str(), cup.mass.kg, cup.at.at_mm), ("cup", 0.12, [300.0, 0.0, 20.0]));
+    // Filled evenly: its middle is half way up, its moments are those of a solid cylinder.
+    assert!((cup.mass.centre_mm[2] - 47.5).abs() < 1e-9 && (cup.mass.inertia[2] - 0.12 * 0.035f64.powi(2) / 2.0).abs() < 1e-12);
+    // 7850 kg/m3
+    assert!((m.loose_things()[1].mass.kg - 0.785).abs() < 1e-9);
+    assert_eq!(m.stands().len(), 1);
+    let (arm, cup, brick, table) = (Object::Link(1), Object::Loose(0), Object::Loose(1), Object::Still(0));
+    assert_eq!(m.friction(arm, cup), Some(0.9));
+    assert_eq!(m.friction(cup, arm), Some(0.9));
+    assert_eq!(m.friction(cup, table), Some(0.3));
+    assert_eq!(m.friction(brick, table), None, "that of everything");
+    let s = &m.scenarios[0];
+    assert_eq!(s.places[&0].at_mm, [260.0, -80.0, 20.0]);
+    // Without `at` on its middle.
+    assert!(matches!(s.steps[0].action, MachineAction::Push { of, at_mm, .. } if of == cup && (at_mm[2] - 47.5).abs() < 1e-9));
+    let checks: Vec<_> = s.expects.iter().map(|e| e.check.clone()).collect();
+    assert_eq!(checks[0], MachineExpectation::TouchBy { of: [arm, cup], range: None, from: 0.0, by: 1.0 });
+    assert!(
+        matches!(checks[1], MachineExpectation::Touch { of, range: Some(r), from: 2.0, .. } if of == [cup, arm] && (r.min, r.max) == (2.0, 15.0))
+    );
+    assert!(matches!(checks[2], MachineExpectation::Touch { range: Some(r), to: 1.0, .. } if (r.min, r.max) == (0.0, 0.0)));
+    assert!(matches!(checks[3], MachineExpectation::Stands { of, .. } if of == cup));
+    assert!(matches!(checks[4], MachineExpectation::StandsBy { of, .. } if of == brick));
+}
+
+#[test]
+fn scenes_that_make_no_sense() {
+    let dir = project("scenes");
+    let all = [
+        ("link cup { cylinder 70mm x 95mm; loose at 300mm 0mm 20mm }\n", "", "E022 nobody knows what `cup` weighs"),
+        ("link cup { cylinder 70mm x 95mm; mass 120g; loose }\n", "", "where is `cup` at the beginning?"),
+        ("link cup { cylinder 70mm x 95mm; mass 120g; at 1mm 0mm 0mm; loose at 1mm 0mm 0mm }\n", "", "E031 `cup` stands at two places"),
+        ("link cup { cylinder 70mm x 95mm; mass 120g; at 1mm 0mm 0mm }\n", "", "say `loose at 250mm 100mm 210mm` instead of `at`"),
+        ("link cup { mass 120g; loose at 1mm 0mm 0mm }\n", "", "nobody knows what shape `cup` has"),
+        ("link cup { cylinder 7mm x 9mm; pad 3mm at 0mm 0mm 0mm; loose at 1mm 0mm 0mm }\n", "", "a link of a scene has no `pad`"),
+        ("link arm { cylinder 7mm x 9mm; mass 120g; loose at 1mm 0mm 0mm }\n", "", "E041"),
+        ("link cup { cylinder 7mm x 9mm; mass 1g; loose at 1mm 0mm 0mm; color blue }\n", "", "expected a colour such as \"#202020\""),
+        ("friction cap 0.3\n", "", "did you mean `cup`?"),
+        ("friction cup cup 0.3\n", "", "`cup` does not touch itself"),
+        ("friction base cup 0.3\n", "", "E070 `base` has no `pad`"),
+        ("friction cup arm 0.3\nfriction arm cup 0.4\n", "", "E041 this friction is there twice"),
+        ("friction 0.5\n", "", "E041 the friction of everything is there twice"),
+        ("friction cup ground 0.5\n", "", "E040"),
+        ("", "place table at 1mm 0mm 0mm", "E070 only what is `loose`"),
+        ("", "place cup 1mm 0mm 0mm", "where does it stand?"),
+        ("", "at 1s place cup at 1mm 0mm 0mm", "E070 things are put somewhere before a scenario begins"),
+        ("", "at 1s push table 1N 0N 0N", "E070 nothing moves `table`"),
+        ("", "expect base touches cup", "E070 `base` has no `pad`"),
+        ("", "expect arm touches base", "are both of the machine"),
+        ("", "expect arm never touches cup 2N..3N", "leave the range out"),
+        ("", "expect height table 1mm..", "E070 nothing moves `table`"),
+    ];
+    let all: Vec<_> = all
+        .into_iter()
+        .map(|(scene, scenario, says)| {
+            let cup = if scene.starts_with("link cup") { "" } else { CUP };
+            (format!("{scene}{scenario}"), error(&dir.0, &with_scene(&format!("friction 0.6\n{TABLE}{cup}{scene}"), scenario)), says)
+        })
+        .collect();
+    compare(&all);
+    let none = error(&dir.0, &with_scene(CUP, "").replace("pad 10mm at 0mm 0mm 200mm", ""));
+    assert!(none.contains("how well does what stands here hold `cup`?"), "{none}");
+}
+
+/// What something in a scene looks like is a solid that nobody makes.
+#[test]
+fn what_things_look_like() {
+    let dir = project("looks");
+    let solid =
+        "solid Mug { brief \"mug\"; material \"ABS\"; cylinder outside 70mm x 95mm; cut cylinder inside 64mm x 95mm at 0mm 0mm 3mm }\n";
+    let cup = "friction 0.6\nlink cup { body Mug; cylinder 70mm x 95mm; mass 120g; loose at 300mm 0mm 20mm }\n";
+    let with =
+        |scene: &str, more: &str| with_scene(&format!("{TABLE}{scene}"), "").replacen("machine ", &format!("{solid}{more}machine "), 1);
+    let c = compiled(&dir.0, &with(cup, ""));
+    let (m, bodies) = (c.machine.unwrap_or_else(|| panic!("{:#?}", c.diags.0)), c.bodies.unwrap());
+    assert_eq!(m.loose_things()[0].body.as_deref(), Some("Mug"));
+    assert!(bodies.solids.is_empty() && bodies.scenery.len() == 1, "{:?}", bodies.solids);
+    // What the machine has as well is made.
+    let both = with(cup, "").replace("material aluminium; pad", "body Mug; material aluminium; pad");
+    let bodies = compiled(&dir.0, &both).bodies.unwrap();
+    assert!(bodies.solids.len() == 1 && bodies.scenery.is_empty());
+    let still = cup.replace("loose at", "at").replace(" mass 120g;", "");
+    let all = [
+        (still.as_str(), "", "E031 `cup` stands still"),
+        (&cup.replace("Mug", "Mugg"), "", "did you mean `Mug`?"),
+        (&cup.replace("Mug", "Set"), "assembly Set { put Mug }\n", "E031 Set is an assembly, and `cup` looks like one solid"),
+    ];
+    let all: Vec<_> = all.iter().map(|(scene, more, says)| (scene.to_string(), error(&dir.0, &with(scene, more)), *says)).collect();
+    compare(&all);
+}
+
+/// What a camera tells from another thing, and how long its picture takes to whoever looks.
+#[test]
+fn what_a_camera_has_to_know() {
+    let dir = project("seen");
+    let scene = "friction 0.6\nlink table { box 400mm x 400mm x 20mm; at 300mm 0mm 0mm; color \"#a0522d\" }\n\
+                 link cup { cylinder 70mm x 95mm; mass 120g; loose at 300mm 0mm 20mm; color \"#2b5fb0\" }\n\
+                 link brick { box 9mm x 9mm x 9mm; mass 1g; loose at 400mm 0mm 20mm }\n";
+    let m = machine(&dir.0, &with_scene(scene, ""));
+    let colours: Vec<_> =
+        m.stands().iter().map(|s| &s.color).chain(m.loose_things().iter().map(|l| &l.color)).map(Option::as_deref).collect();
+    assert_eq!(colours, [Some("#a0522d"), Some("#2b5fb0"), None]);
+
+    let write = |path: &str, text: &str| {
+        std::fs::create_dir_all(dir.0.join(path).parent().unwrap()).unwrap();
+        std::fs::write(dir.0.join(path), text).unwrap();
+    };
+    write("eye/nihilo.toml", "[device]\nname = \"eye\"\n");
+    write("eye/hw/main.nhl", "use a/glass\ndevice Eye {\n    net GND ground\n    eye: Glass\n}\n");
+    write(
+        "eye/packages/a/glass/package.nhl",
+        "package \"1.0.0\"\nbrief \"a camera\"\npart Glass {\n    class sensor\n    off-board\n    body 25mm x 24mm x 7mm\n    source { maker \"a\"; mpn \"b\"; supplier \"c\" }\n\
+         lens { at 0mm 0mm 7mm; looks z up y; view 66deg x 41deg; pixels 1280 x 720; mode 1280 x 720 at 50Hz }\n}\n",
+    );
+    let with = |eye: &str, hub: &str| {
+        let source = whole(&format!("{ARM}eye: Eye {{ on arm; mass 4g; {eye} }}\n{hub}"), "");
+        source.replacen("use ", "use eye ", 1)
+    };
+    let late = |eye: &str| machine(&dir.0, &with(eye, "")).units.iter().find(|u| u.name == "eye").unwrap().late;
+    assert_eq!((late("late 60ms"), late("")), (Some(0.06), None));
+    let all = [
+        ("late 0ms", "", "E021"),
+        ("late 3s", "", "E021 a picture that comes 3 s late"),
+        ("late 60", "", "E021"),
+        ("late 1ms; late 2ms", "", "E041 `late` is given twice"),
+        ("", "other: Hub { on arm; mass 1g; late 60ms }\n", "E031 `Hub` has no camera whose pictures could be late"),
+    ];
+    let all: Vec<_> = all.iter().map(|(eye, hub, says)| (format!("{eye}{hub}"), error(&dir.0, &with(eye, hub)), *says)).collect();
+    compare(&all);
 }

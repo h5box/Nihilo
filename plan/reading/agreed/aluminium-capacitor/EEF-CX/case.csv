@@ -15,10 +15,10 @@ all,tab_width,-,-,-,-
 all,tab_length,-,-,-,-
 all,land_pitch,-,-,-,-
 all,land_centres,-,-,-,-
-all,land_outer,-,?,-,B1
-all,land_inner,-,?,-,B1
+all,land_outer,-,8.8mm,-,B1
+all,land_inner,-,4.0mm,-,B1
 all,land_length,-,-,-,-
-all,land_width,-,?,-,B1
+all,land_width,-,2.8mm,-,B1
 all,land_below_across,-,-,-,-
 all,land_below_along,-,-,-,-
 all,land_tab_width,-,-,-,-

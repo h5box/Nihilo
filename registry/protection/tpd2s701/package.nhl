@@ -43,8 +43,7 @@ part Tpd2s701 {
     source {
         maker "Texas Instruments"; mpn "TPD2S701QDSKRQ1"; lcsc "C2865204"
         cpl 0deg
-        price 1.1048USD
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tpd2s701-q1.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tpd2s701-q1.pdf"
     }
     // Page 33 of the file, DSK0010A.
     footprint "WSON-10-2.5x2.5" {

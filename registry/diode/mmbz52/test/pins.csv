@@ -1,0 +1,4 @@
+part,pad,name,kind
+Mmbz52,1,A,passive
+Mmbz52,2,NC,no-connect
+Mmbz52,3,K,passive

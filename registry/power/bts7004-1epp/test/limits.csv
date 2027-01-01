@@ -1,0 +1,12 @@
+# Infineon, Z8F65709152, revision 1.03, 2019-10-15
+part,what,pin,low,high,page
+Bts70041epp,absolute,IS,-1.5V,,7
+Bts70041epp,over-supply,IS,,0V,7
+Bts70041epp,operating,OUT,,,-
+Bts70041epp,absolute,VS,-0.3V,28V,7
+Bts70041epp,operating,VS,3.1V,28V,9
+Bts70041epp,amps,,,15A,27
+Bts70041epp,theta-ja,,,31.8C/W,10
+Bts70041epp,junction,,-40C,150C,9
+Bts70041epp,esd-hbm,,,2kV,8
+Bts70041epp,watts,,,,-

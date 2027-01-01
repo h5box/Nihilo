@@ -1,0 +1,7 @@
+# SUPSiC, revision 1, Dec, 2016
+part,what,pin,low,high,page
+Gaqy212gs,max,A,,50mA,2
+Gaqy212gs,volts,,,60V,2
+Gaqy212gs,amps,,,0.8A,2
+Gaqy212gs,peak-amps,,,1.5A,2
+Gaqy212gs,ambient,,-40C,85C,2

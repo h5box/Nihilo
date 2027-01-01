@@ -1,0 +1,67 @@
+package "1.0.0"
+brief "Step-down, 17 V, 3 A, SOT-23-6"
+
+use model/converter
+use model/step-down
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSCB0, revision E, MAY
+// 2023.
+part Tps563200 {
+    class regulator
+    brief "TPS563200DDCR, step-down, 17 V, 3 A, SOT-23-6"
+    pin 1 GND ground
+    pin 2 SW power-out absolute ..19V required
+    pin 3 VIN power-in operating 4.5V..17V absolute -0.3V..19V
+    pin 4 VFB analog absolute -0.3V..6.5V required
+    pin 5 EN input vih 1.6V vil 600mV absolute -0.3V..19V
+    pin 6 VBST analog supply SW absolute -0.3V..25V over-supply 6.5V required
+    param feedback voltage 765mV
+    param hertz frequency 650kHz
+    param gain number 23.5
+    param lag time 55.1us
+    param coil inductance 2.2uH
+    param most current 0A
+    param most_after current 4.2A
+    param least current 300mA
+    param rise time 1ms
+    param patience time 50us
+    param rest time 7ms
+    param shortest time 100ns
+    param widest number 0.65
+    param good_fall number 0.9
+    param good_rise number 0.93
+    param quiet current 190uA
+    param rest_amps current 3uA
+    param edge time 10ns
+    param charge number 1.2e-08
+    param high resistance 68mohm
+    param low resistance 39mohm
+    need decoupling VIN 22uF within 5mm
+    need decoupling VBST to SW 100nF within 5mm
+    assumes "The lowest voltage of SW is left out: the lower switch carries the current of the coil below ground between two pulses."
+    assumes "The document has 20 uF, several side by side or a size that `passive` lacks: here it is one of 22 uF."
+    assumes "Left out: that it switches off at 155 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "Estimates: how strongly it answers (one volt missing at VFB asks for 23.5 A, which makes the loop cross at a fifteenth of its frequency with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times input voltage and current, and 12 nC), and the shortest pulse, 100 ns."
+    model {
+        bridge stage VIN HALF GND hertz 650kHz ron_high 63mohm ron_low 34mohm vf 0.8V on 0
+        resistor sense HALF SW ohms 5mohm
+        capacitor node SW GND farads 100pF esr 200ohm
+        load self VIN GND amps 3uA volts_min 1V
+        resistor boot VBST SW ohms 1Mohm
+        resistor en_pull EN GND ohms 450kohm
+    }
+    behavior "model/step-down/buck.c" { symbol step_down_model; supply VIN on 3.75V off 3.43V }
+    rating { watts 1.4W; amps 3A; theta-ja 87.9C/W; theta-jb 13.6C/W; junction -40C..150C; ambient -40C..85C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS563200DDCR"; lcsc "C97253"
+        cpl 180deg guessed
+        datasheet "https://www.ti.com/lit/ds/symlink/tps563200.pdf"
+    }
+    footprint "SOT-23-6" {
+        dual 6 pitch 0.95mm span 2.7mm pad 1.1mm x 0.6mm rect
+        pin1 -2.4mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.1mm color "#202020"
+}

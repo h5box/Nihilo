@@ -28,7 +28,10 @@ def chosen(p, names, many, ways):
 
     if p.text("chooses"):
         common = [of(one, "common") for one in re.split(r"[/ ]", p.text("common") or "")]
-        table = [[of(one, "chooses") for one in place.split()] for place in p.text("chooses").split("/")]
+        # `NC/NO` is short for `NC1 NC2/NO1 NO2` where the pins are numbered by their switch.
+        places = [["%s%d" % (place, k + 1) for k in range(many)] if many > 1 and place + "1" in names and place not in names else place.split()
+                  for place in p.text("chooses").split("/")]
+        table = [[of(one, "chooses") for one in place] for place in places]
         table = [place * many if place == [None] else place for place in table]
         if len(common) != many or any(len(place) != many for place in table):
             raise Missing("chooses and common: one pin for each of its switches")

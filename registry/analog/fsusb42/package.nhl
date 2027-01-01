@@ -45,9 +45,7 @@ part Fsusb42 {
     source {
         maker "onsemi"; mpn "FSUSB42MUX"; lcsc "C11355"
         cpl 270deg guessed
-        price 0.3125USD; price 0.2397USD from 50; price 0.2041USD from 150
-        price 0.168USD from 500; price 0.1592USD from 2500; price 0.154USD from 4000
-        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/fsusb42-d.pdf"
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/fsusb42-d.pdf"
     }
     footprint "MSOP-10" {
         dual 10 pitch 0.5mm span 4.4mm pad 1.4mm x 0.3mm rect

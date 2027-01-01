@@ -47,8 +47,7 @@ part Ra02 {
     source {
         maker "Shenzhen Ai-Thinker Technology"; mpn "Ra-02"; lcsc "C90039"
         cpl 0deg; look-for "the antenna socket on the module is at the corner of pad 1; and an antenna has to be on it before it is switched on"
-        price 7.5424USD; price 6.7623USD from 10; price 4.4569USD from 30; price 4.0594USD from 100
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/aa13b568ea48d6fb94e406fd58e97214.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/aa13b568ea48d6fb94e406fd58e97214.pdf"
     }
     // Page 12: 0.7 mm outside of the module's edge and 1 mm below it.
     footprint "RA-02" {

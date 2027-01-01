@@ -1,0 +1,13 @@
+# Texas Instruments, SNVSBC3C, revision C, SEPTEMBER 2020
+part,what,pin,low,high,page
+Tlv840,absolute,nRESET,-0.3V,6.5V,5
+Tlv840,max,nRESET,,5mA,5
+Tlv840,absolute,VDD,-0.3V,6.5V,5
+Tlv840,operating,VDD,0.7V,6V,5
+Tlv840,absolute,CT,-0.3V,6.5V,5
+Tlv840,over-supply,CT,,0.3V,5
+Tlv840,junction,,-40C,125C,5
+Tlv840,ambient,,-40C,125C,5
+Tlv840,theta-ja,,,193.5C/W,5
+Tlv840,esd-hbm,,,2000V,5
+Tlv840,watts,,,,-

@@ -1,6 +1,7 @@
 //! Many jobs, few processors.
 
 use crate::kept::Keep;
+use crate::times;
 use nihilo_ir::*;
 use nihilo_native::{At, Image, Moves, RunOptions, Session, SessionOptions, run_while};
 use serde::Serialize;
@@ -126,6 +127,7 @@ pub fn said(seconds: f64) -> Option<String> {
 
 impl Watch<'_> {
     pub fn say(&mut self, what: impl AsRef<str>) {
+        times::turns_to(what.as_ref());
         (self.progress)(what.as_ref());
     }
 
@@ -241,11 +243,14 @@ impl Watch<'_> {
         let (started, total, ready) = (Instant::now(), jobs.len(), Cell::new(0));
         // When each began, in milliseconds and one more; 0 is what is not under way.
         let begun: Vec<AtomicU64> = jobs.iter().map(|_| AtomicU64::new(0)).collect();
+        let took: Vec<AtomicU64> = jobs.iter().map(|_| AtomicU64::new(0)).collect();
         let now = || started.elapsed().as_millis() as u64;
         let one = |i: &usize| {
-            begun[*i].store(now() + 1, Ordering::Relaxed);
+            let at = now();
+            begun[*i].store(at + 1, Ordering::Relaxed);
             let r = f(&jobs[*i]);
             begun[*i].store(0, Ordering::Relaxed);
+            took[*i].store(now() - at, Ordering::Relaxed);
             r
         };
         let under_way = || {
@@ -269,7 +274,11 @@ impl Watch<'_> {
             let far = format!("{what}: {} of {total} runs after {}", ready.get(), lasted(started.elapsed()));
             Some(under_way().words().map_or(far.clone(), |who| format!("{far}, waiting for {who}")))
         };
-        self.each_meanwhile(&(0..total).collect::<Vec<_>>(), one, told, patience, meanwhile)
+        let done = self.each_meanwhile(&(0..total).collect::<Vec<_>>(), one, told, patience, meanwhile);
+        for (job, took) in jobs.iter().zip(&took) {
+            times::worked_on(|| name(job), Duration::from_millis(took.load(Ordering::Relaxed)));
+        }
+        done
     }
 
     /// The same; `meanwhile` is asked for a word whenever nothing was done for so long.
@@ -292,8 +301,11 @@ impl Watch<'_> {
                     while !cancel.load(Ordering::Relaxed) {
                         let i = next.fetch_add(1, Ordering::Relaxed);
                         let Some(job) = jobs.get(i) else { break };
+                        let begun = Instant::now();
+                        let r = f(job);
+                        times::worked(begun.elapsed());
                         // The receiver outlives this scope.
-                        let _ = send.send((i, f(job)));
+                        let _ = send.send((i, r));
                     }
                 });
             }
@@ -410,10 +422,12 @@ pub fn side_by_side<R: Send>(
     let reached: Vec<AtomicU64> = scenarios.iter().map(|_| AtomicU64::new(0)).collect();
     let cancel = w.cancel;
     let one = |i: &usize| {
+        let begun = Instant::now();
         let r = run(*i, &|seconds| {
             reached[*i].store((seconds * 1000.0) as u64, Ordering::Relaxed);
             if cancel.load(Ordering::Relaxed) { Err(interrupted()) } else { Ok(()) }
         });
+        times::worked_on(|| scenarios[*i].0.to_string(), begun.elapsed());
         (*i, r)
     };
     let news = |done, (i, r): &(usize, Result<R, Diag>)| {

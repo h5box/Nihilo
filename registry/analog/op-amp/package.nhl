@@ -44,10 +44,7 @@ part Mcp6001 {
     behavior "opamp.c" { symbol opamp_model; supply VCC on 1.7V off 1.5V }
     source {
         maker "Microchip"; mpn "MCP6001T-I/OT"; lcsc "C116490"; cpl 180deg
-        price 0.2971USD from 5; price 0.225USD from 50; price 0.1898USD from 150
-        price 0.1584USD from 500; price 0.155USD from 3000; price 0.1499USD from 6000
         datasheet "https://ww1.microchip.com/downloads/en/DeviceDoc/MCP6001-1R-1U-2-4-1-MHz-Low-Power-Op-Amp-DS20001733L.pdf"
-        as-of "2026-12-24"
     }
     footprint "SOT-23-5" {
         pad 1 rect 1.1mm x 0.6mm at -1.3mm 0.95mm
@@ -91,10 +88,7 @@ part Mcp6002 {
     behavior "opamp.c" { symbol opamp_model; supply VCC on 1.7V off 1.5V }
     source {
         maker "Microchip"; mpn "MCP6002T-I/SN"; lcsc "C7377"; cpl 270deg
-        price 0.2905USD from 5; price 0.224USD from 50; price 0.1916USD from 150
-        price 0.1626USD from 500; price 0.1458USD from 3300; price 0.1411USD from 6600
         datasheet "https://ww1.microchip.com/downloads/en/DeviceDoc/MCP6001-1R-1U-2-4-1-MHz-Low-Power-Op-Amp-DS20001733L.pdf"
-        as-of "2026-12-24"
     }
     footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
     body 3.9mm x 4.9mm x 1.75mm color "#202020"
@@ -131,10 +125,7 @@ part Tlv9002 {
     behavior "opamp.c" { symbol opamp_model; supply VCC on 1.7V off 1.5V }
     source {
         maker "Texas Instruments"; mpn "TLV9002IDR"; lcsc "C398360"; cpl 270deg
-        price 0.3197USD from 5; price 0.2609USD from 50; price 0.2357USD from 150
-        price 0.2042USD from 500; price 0.166USD from 2500; price 0.1576USD from 5000
         datasheet "https://www.ti.com/lit/ds/symlink/tlv9002.pdf"
-        as-of "2026-12-24"
     }
     footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
     body 3.9mm x 4.9mm x 1.75mm color "#202020"
@@ -170,10 +161,7 @@ part Tlv9062 {
     behavior "opamp.c" { symbol opamp_model; supply VCC on 1.7V off 1.5V }
     source {
         maker "Texas Instruments"; mpn "TLV9062IDR"; lcsc "C398355"; cpl 270deg
-        price 0.1151USD from 5; price 0.0904USD from 50; price 0.0777USD from 150
-        price 0.0672USD from 500; price 0.0636USD from 2500; price 0.0611USD from 5000
         datasheet "https://www.ti.com/lit/ds/symlink/tlv9062.pdf"
-        as-of "2026-12-24"
     }
     footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
     body 3.9mm x 4.9mm x 1.75mm color "#202020"
@@ -204,10 +192,7 @@ part Opa333 {
     behavior "opamp.c" { symbol opamp_model; supply VCC on 1.7V off 1.5V }
     source {
         maker "Texas Instruments"; mpn "OPA333AIDBVR"; lcsc "C30878"; cpl 180deg
-        price 1.0922USD from 1; price 0.9616USD from 10; price 0.8377USD from 30
-        price 0.7452USD from 100; price 0.7072USD from 500; price 0.689USD from 1000
         datasheet "https://www.ti.com/lit/ds/symlink/opa333.pdf"
-        as-of "2026-12-24"
     }
     footprint "SOT-23-5" {
         pad 1 rect 1.1mm x 0.6mm at -1.3mm 0.95mm
@@ -250,10 +235,7 @@ part Opa2333 {
     behavior "opamp.c" { symbol opamp_model; supply VCC on 1.7V off 1.5V }
     source {
         maker "Texas Instruments"; mpn "OPA2333AIDR"; lcsc "C38732"; cpl 270deg
-        price 0.6916USD from 1; price 0.5774USD from 10; price 0.498USD from 30
-        price 0.4335USD from 100; price 0.412USD from 500; price 0.4004USD from 1000
         datasheet "https://www.ti.com/lit/ds/symlink/opa2333.pdf"
-        as-of "2026-12-24"
     }
     footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
     body 3.9mm x 4.9mm x 1.75mm color "#202020"
@@ -288,10 +270,7 @@ part Lm358 {
     behavior "opamp.c" { symbol opamp_model; supply VCC on 2.9V off 2.6V }
     source {
         maker "onsemi"; mpn "LM358DR2G"; lcsc "C7950"; cpl 270deg
-        price 0.0517USD from 10; price 0.0402USD from 100; price 0.0342USD from 300
-        price 0.0277USD from 2500; price 0.026USD from 5000; price 0.0248USD from 10000
         datasheet "https://www.onsemi.com/pdf/datasheet/lm358-d.pdf"
-        as-of "2026-12-24"
     }
     footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
     body 3.9mm x 4.9mm x 1.75mm color "#202020"
@@ -338,10 +317,7 @@ part Lm324 {
     behavior "opamp.c" { symbol opamp_model; supply VCC on 2.9V off 2.6V }
     source {
         maker "STMicroelectronics"; mpn "LM324DT"; lcsc "C71035"; cpl 270deg
-        price 0.1223USD from 5; price 0.0974USD from 50; price 0.0847USD from 150
-        price 0.0742USD from 500; price 0.0705USD from 2500; price 0.068USD from 5000
         datasheet "https://www.st.com/resource/en/datasheet/lm324.pdf"
-        as-of "2026-12-24"
     }
     footprint "SOIC-14" { dual 14 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 4.4mm }
     body 3.9mm x 8.65mm x 1.75mm color "#202020"
@@ -373,10 +349,7 @@ part Lmv321 {
     behavior "opamp.c" { symbol opamp_model; supply VCC on 2.6V off 2.3V }
     source {
         maker "Texas Instruments"; mpn "LMV321IDBVR"; lcsc "C7972"; cpl 180deg
-        price 0.1142USD from 5; price 0.0894USD from 50; price 0.0766USD from 150
-        price 0.0661USD from 500; price 0.0624USD from 3000; price 0.0599USD from 6000
         datasheet "https://www.ti.com/lit/ds/symlink/lmv321.pdf"
-        as-of "2026-12-24"
     }
     footprint "SOT-23-5" {
         pad 1 rect 1.1mm x 0.6mm at -1.3mm 0.95mm
@@ -420,10 +393,7 @@ part Lmv358 {
     behavior "opamp.c" { symbol opamp_model; supply VCC on 2.6V off 2.3V }
     source {
         maker "Texas Instruments"; mpn "LMV358IDR"; lcsc "C63813"; cpl 270deg
-        price 0.2122USD from 5; price 0.1623USD from 50; price 0.1379USD from 150
-        price 0.1162USD from 500; price 0.1102USD from 2500; price 0.1066USD from 5000
         datasheet "https://www.ti.com/lit/ds/symlink/lmv321.pdf"
-        as-of "2026-12-24"
     }
     footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
     body 3.9mm x 4.9mm x 1.75mm color "#202020"
@@ -458,10 +428,7 @@ part Ne5532 {
     behavior "opamp.c" { symbol opamp_model; supply VCC on 4.8V off 4.5V }
     source {
         maker "Texas Instruments"; mpn "NE5532DR"; lcsc "C7426"; cpl 270deg
-        price 0.1048USD from 5; price 0.0828USD from 50; price 0.0715USD from 150
-        price 0.0622USD from 500; price 0.059USD from 2500; price 0.0568USD from 5000
         datasheet "https://www.ti.com/lit/ds/symlink/ne5532.pdf"
-        as-of "2026-12-24"
     }
     footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
     body 3.9mm x 4.9mm x 1.75mm color "#202020"
@@ -499,10 +466,7 @@ part Tl072 {
     behavior "opamp.c" { symbol opamp_model; supply VCC on 2.9V off 2.6V }
     source {
         maker "STMicroelectronics"; mpn "TL072CDT"; lcsc "C6961"; cpl 270deg
-        price 0.1648USD from 5; price 0.1301USD from 50; price 0.1132USD from 150
-        price 0.0981USD from 500; price 0.0855USD from 2500; price 0.083USD from 5000
         datasheet "https://www.st.com/resource/en/datasheet/tl072.pdf"
-        as-of "2026-12-24"
     }
     footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
     body 3.9mm x 4.9mm x 1.75mm color "#202020"
@@ -538,10 +502,7 @@ part Op07c {
     behavior "opamp.c" { symbol opamp_model; supply VCC on 2.9V off 2.6V }
     source {
         maker "Texas Instruments"; mpn "OP07CDR"; lcsc "C7433"; cpl 270deg
-        price 0.1223USD from 5; price 0.0987USD from 50; price 0.0866USD from 150
-        price 0.0766USD from 500; price 0.0731USD from 2500; price 0.0708USD from 5000
         datasheet "https://www.ti.com/lit/ds/symlink/op07.pdf"
-        as-of "2026-12-24"
     }
     footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
     body 3.9mm x 4.9mm x 1.75mm color "#202020"

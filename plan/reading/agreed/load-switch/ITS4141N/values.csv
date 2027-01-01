@@ -9,7 +9,7 @@ all,limit_constant,-,-,-,-,-
 all,limit_set,-,-,-,-,-
 all,short_current,-,1.1A,-,-,5
 all,limit_delay,-,-,-,-,-
-all,on_delay,-,?,?,vin=15V..30V,4
+all,on_delay,-,50us,100us,vin=15V..30V,4
 all,rise_time,-,-,-,-,-
 all,off_delay,-,?,?,vin=15V..30V,4
 all,slope_formula,-,no,-,-,-

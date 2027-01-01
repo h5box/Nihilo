@@ -16,9 +16,7 @@ part Ntc10k {
     source {
         maker "Murata"; mpn "NCP18XH103F03RB"; lcsc "C13564"
         cpl 0deg
-        price 0.0367USD from 10; price 0.0296USD from 100; price 0.026USD from 300
-        price 0.023USD from 1000; price 0.0209USD from 4000; price 0.0202USD from 8000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/d3311229bbd8423e9b8e18a78c95060b.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/d3311229bbd8423e9b8e18a78c95060b.pdf"
     }
     // The maker's land pattern for reflow: 0.6 to 0.8 mm apart, pads of 0.6 to 0.7 mm x 0.6 to 0.8 mm.
     footprint "0603" {

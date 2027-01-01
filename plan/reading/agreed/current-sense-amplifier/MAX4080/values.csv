@@ -8,7 +8,7 @@ all,common_low,4.5V,-,-,-,2
 all,common_high,-,-,76V,-,2
 MAX4080TASA+T,sense_range,0mV,-,250mV,-,2
 all,both_ways,-,no,-,-,1
-all,offset,?,?,0.6mV,-,2
+all,offset,-,0.1mV,0.6mV,-,2
 all,offset_drift,-,-,-,-,-
 all,common_rejection,100dB,124dB,-,-,2
 all,bias_current,-,5uA,12uA,-,2

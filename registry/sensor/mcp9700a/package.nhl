@@ -1,0 +1,57 @@
+package "1.0.0"
+brief "Analog temperature sensor, 10 mV for each degree, 2.3 V to 5.5 V, SOT-23-3"
+
+use model/analog-temperature
+
+// Written by tools/parts from the tables that were read from its datasheet: Microchip Technology Inc., DS20001942, revision
+// L, February 2024.
+part Mcp9700a {
+    class sensor
+    brief "MCP9700AT-E/TT, analog temperature sensor, 10 mV for each degree, 2.3 V to 5.5 V, SOT-23-3"
+    param points number 2
+    param t1 number -40
+    param v1 voltage 100mV
+    param t2 number 125
+    param v2 voltage 1.75V
+    param t3 number 125
+    param v3 voltage 1.75V
+    param t4 number 125
+    param v4 voltage 1.75V
+    param t5 number 125
+    param v5 voltage 1.75V
+    param t6 number 125
+    param v6 voltage 1.75V
+    param t7 number 125
+    param v7 voltage 1.75V
+    param t8 number 125
+    param v8 voltage 1.75V
+    pin 1 VDD power-in draws 12uA operating 2.3V..5.5V absolute ..6.0V
+    pin 2 OUT analog supply VDD  max 100uA
+    pin 3 GND ground
+    param starts time 800us
+    param takes current 6uA
+    stimulus temperature 25C -40C..125C "of the chip"
+    stimulus deviation 0 -4..4 bench -1..1 "degrees by which this piece is off; above 0 it tells too much"
+    need decoupling VDD 100nF within 10mm
+    assumes "Its document has no table that is meant for this number: its voltage follows the one slope that it names."
+    assumes "Left out: that it follows the air slowly, with 1.3 s by its document; noise; and that it needs more supply than its lowest where its voltage is high."
+    assumes "Its output bears 1000 pF straight at it; behind more it wants a resistor, which nothing here checks."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The supply at which it begins to work is an estimate, a twentieth below the lowest."
+    model {
+        supply level OUT GND volts 0V ohms 20ohm
+    }
+    behavior "model/analog-temperature/analog-temperature.c" { symbol analog_temperature_model; supply VDD on 2.18V off 2.07V }
+    rating { watts 0.4W; theta-ja 308C/W; junction ..150C; ambient -40C..125C; esd-hbm 2kV }
+    source {
+        maker "Microchip Technology Inc."; mpn "MCP9700AT-E/TT"; lcsc "C127949"
+        cpl 180deg guessed
+        datasheet "https://akizukidenshi.com/goodsaffix/MCP970X.pdf"
+    }
+    // No opening: it has the temperature of the board, by its legs.
+    footprint "SOT-23-3" {
+        sot 3 pitch 0.95mm span 2.3mm pad 1.1mm x 0.65mm rect
+        pin1 -2.2mm 0.95mm
+    }
+    body 1.3mm x 2.9mm x 1.12mm color "#202020"
+}

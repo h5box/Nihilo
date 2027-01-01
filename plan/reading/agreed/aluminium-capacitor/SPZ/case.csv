@@ -5,8 +5,8 @@ all,span,-,-,-,-
 all,span_along,-,-,-,-
 all,lead_length,-,-,-,-
 SPZ1VM101E08O00RAXXX,lead_width,-,0.5mm,-,1
-SPZ1VM101E08O00RAXXX,body_across,?,6.3mm,6.8mm,1
-SPZ1VM101E08O00RAXXX,body_along,?,6.3mm,6.8mm,1
+SPZ1VM101E08O00RAXXX,body_across,6.2mm,6.3mm,6.8mm,1
+SPZ1VM101E08O00RAXXX,body_along,6.2mm,6.3mm,6.8mm,1
 SPZ1VM101E08O00RAXXX,height,-,8mm,9mm,1
 all,leads_down,15mm,-,-,1
 all,below_across,-,-,-,-

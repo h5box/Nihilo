@@ -1,0 +1,16 @@
+part,pad,name,kind
+Tps1h100Q1,1,NC1,no-connect
+Tps1h100Q1,2,GND,ground
+Tps1h100Q1,3,IN,input
+Tps1h100Q1,4,NC2,no-connect
+Tps1h100Q1,5,OUT,power-out
+Tps1h100Q1,6,OUT,power-out
+Tps1h100Q1,7,OUT,power-out
+Tps1h100Q1,8,VS,power-in
+Tps1h100Q1,9,VS,power-in
+Tps1h100Q1,10,VS,power-in
+Tps1h100Q1,11,NC3,no-connect
+Tps1h100Q1,12,DIAG_EN,input
+Tps1h100Q1,13,CL,analog
+Tps1h100Q1,14,CS,analog
+Tps1h100Q1,EP,EP,ground

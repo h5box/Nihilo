@@ -1,0 +1,110 @@
+package "1.0.0"
+brief "Step-up, 11.4 A in its switch, VQFN-20"
+
+use model/boost
+use model/step-down
+use model/step-up-comp
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSE52A, revision A,
+// NOVEMBER 2018.
+part Tps61088Q1 {
+    class regulator
+    brief "TPS61088QRHLRQ1, step-up, 11.4 A in its switch, VQFN-20"
+    pin 1 VCC power-out operating 2.43V..6.38V absolute -0.3V..7V
+    pin 2 EN input vih 1.2V vil 400mV absolute -0.3V..7V
+    pin 3 FSW analog absolute -0.3V..14.5V required
+    pin 4 5 6 7 SW analog absolute -0.3V..14.5V required
+    pin 8 BOOT analog supply SW absolute -0.3V.. over-supply 7V required
+    pin 9 VIN power-in operating 2.7V..12V absolute -0.3V..14.5V
+    pin 10 SS analog absolute -0.3V..7V required
+    pin 11 NC1 no-connect
+    pin 12 NC2 no-connect
+    pin 13 MODE input vih 4V vil 1.5V absolute -0.3V..7V optional
+    pin 14 15 16 VOUT power-out absolute -0.3V..14.5V required
+    pin 17 FB analog absolute -0.3V..3.6V required
+    pin 18 COMP analog absolute -0.3V..7V required
+    pin 19 ILIM analog absolute -0.3V..3.6V required
+    pin 20 AGND ground
+    pin EP EP ground
+    param feedback voltage 1.204V
+    param hertz frequency 500kHz
+    param coil inductance 2.2uH
+    param stop voltage 13.2V
+    param quiet current 1uA
+    param rest_amps current 1uA
+    param edge time 10ns
+    param most current 11.4A
+    param shortest time 90ns
+    param least_off time 200ns
+    param stop_back voltage 250mV
+    param lowest voltage 2.7V
+    param quiet_out current 110uA
+    param charge number 1.14e-08
+    param comp_gain number 10000
+    param comp_ohms resistance 52.6Mohm
+    param comp_hurry voltage 120mV
+    param comp_low voltage 1.0365V
+    param comp_none voltage 1V
+    param comp_amps number 12.5
+    param set_ohms resistance 301kohm
+    param set_delay time 175ns
+    param set_slope number 6.063e-12
+    param set_to_sw number 1
+    param slowest frequency 200kHz
+    param fastest frequency 2.2MHz
+    param bound_ohms resistance 49.9kohm
+    param slow current 5uA
+    param slow_volts voltage 1.204V
+    param slow_clamps number 0
+    need decoupling VIN 10uF within 5mm
+    need decoupling VOUT 22uF within 5mm
+    need decoupling VCC 1uF within 4mm
+    need decoupling BOOT to SW 100nF within 5mm
+    assumes "Left out: that MODE at ground makes it switch in every period; the model leaves pulses out with little load, as with an open MODE."
+    assumes "The maker's example has 47 uF at its output and a coil of 2.2 uH."
+    assumes "The network at COMP decides how quickly it answers and whether it holds still: the model takes the one that is on the board. Left out: the ramp that its document adds to the current."
+    assumes "A resistor from FSW to SW sets the frequency: 500 kHz with 301 kohm, 2 MHz with 53.6 kohm, and by the line through these two periods with others. It is measured once, when the part is switched on; the voltage at FSW then is not that of the chip."
+    assumes "Left out: that the period also grows a little with output over input; the numbers are those for the two voltages of the table."
+    assumes "A resistor from ILIM to ground sets its limit: 11.4 A with 49.9 kohm, and with others as its inverse goes, up to twice that. It is measured once, when the part is switched on; the voltage at ILIM then is not that of the chip."
+    assumes "The capacitor at SS sets its soft start: until its voltage is that of the reference, it is the reference."
+    assumes "Left out: that it switches off at 150 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "What each edge costs is an estimate, 10 ns times output voltage and current and 11.4 nC."
+    assumes "How much it lets through to an output below its input is an estimate, a tenth of its limit and a seventh more for each volt there."
+    assumes "Its amplifier gives 190 uA for a volt and its switch 12.5 A for a volt at COMP, as the document has them. Estimates: that the first amplifies 10000 times without a network, that it gives no more from a tenth of its voltage missing on, that no current is asked for with 1 V at COMP, and that it stays so high that a pulse has a twenty-fifth of the limit."
+    assumes "How much its inner supply at VCC gives, 40 mA, and that it lacks 20 mV for each mA, are estimates."
+    assumes "The diode of its upper switch leads from the input to the output while it is off; that it has 0.7 V with 1 A is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: power gm (page 19), frequency (page 6), frequency range (page 12), inner voltage (page 6), mode high (page 6), mode low (page 6)."
+    model {
+        resistor en_pull EN AGND ohms 800kohm
+        bridge stage INNER HALF AGND hertz 500kHz ron_high 17.5mohm ron_low 17mohm vf 0.7V on 0
+        resistor sense SW HALF ohms 1mohm
+        resistor pass INNER VOUT ohms 1000Mohm
+        capacitor node SW AGND farads 100pF esr 50ohm
+        load held VOUT AGND amps 0A volts_min 0.5V
+        supply amplifier COMP AGND volts 0V ohms 52.6Mohm
+        supply timer FSW AGND volts 0V ohms 1Gohm
+        supply bound ILIM AGND volts 0.5V ohms 49.9kohm
+        load slow VIN SS amps 0A volts_min 1V
+        resistor slow_drain SS AGND ohms 5kohm
+        ldo inner VIN VCC AGND VIN volts 5.8V dropout_ohms 20ohm limit 40mA iq 0A en_volts 1V out_ohms 1ohm
+        resistor boot BOOT SW ohms 1Mohm
+        diode body SW VOUT is 1pA n 1
+        load self VIN AGND amps 1uA volts_min 810mV
+    }
+    behavior "model/step-up-comp/boost.c" { symbol step_up_model; supply VIN on 2.7V off 2.4V }
+    rating { watts 2.7W; theta-ja 36.4C/W; theta-jb 2.6C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS61088QRHLRQ1"; lcsc "C1850341"
+        cpl 0deg guessed
+        datasheet "https://www.ti.com/lit/ds/symlink/tps61088-q1.pdf"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "VQFN-20" {
+        quad 20 pitch 0.5mm span 3.4mm..3.6mm x 4.4mm..4.6mm flat 0.3mm..0.5mm x 0.19mm..0.29mm
+        thermal EP 2.05mm x 3.05mm vias
+        pin1 -2.7mm 1mm
+    }
+    body 3.5mm x 4.5mm x 1mm color "#202020"
+}

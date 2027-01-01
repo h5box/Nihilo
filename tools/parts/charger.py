@@ -1,5 +1,7 @@
 """Linear chargers for lithium cells whose current a resistor sets."""
 
+import re
+import charger_buck
 from case import case_name
 from linear_regulator import levels
 from package import Part, block, call, derived_watts, lockout, stocked, words
@@ -10,6 +12,16 @@ TITLE = "Linear charger for lithium cells"
 # The names that model/cell-charger/charge.c knows.
 NAMES = {"vin": ("VCC", "VIN", "VDD", "IN"), "bat": ("BAT", "VBAT", "OUT"), "prog": ("PROG", "ISET", "IREF"), "charges": ("CHRG", "CHG", "STAT", "STAT1"), "full": ("STDBY", "DONE", "STAT2"),
          "good": ("PG",), "en": ("CE", "EN"), "ts": ("TS", "TEMP", "NTC")}
+
+
+# K/W in still air where the document has none: what the other chargers of this file have in such a case.
+THETA = {"SOT-23-6": 200.0, "DFN-8": 60.0}
+
+
+def resistor(line):
+    """Whether the line holds at one resistor and not over a range of them."""
+    rset = line.condition.get("rset", "-")
+    return split(rset) and ".." not in rset
 
 
 def share(p, item, whole, order=("typical", "least", "most")):
@@ -23,17 +35,23 @@ def share(p, item, whole, order=("typical", "least", "most")):
 
 def build(sheet, row):
     p = Product(sheet, row)
-    pins = p.pins()
+    if p.text("topology") == "switching":
+        part = charger_buck.build(sheet, p)
+        part.bench = charger_buck.bench
+        return part
+    pins = p.pins(("CHRG", "CHG", "DONE", "STDBY", "CE", "PG"))
     has = {what: next((name for name, _, _ in pins if name in names), None) for what, names in NAMES.items()}
     for what in ("vin", "bat", "prog"):
         if not has[what]:
             raise Missing("a model for a charger without a pin %s, or with another name for it" % what.upper())
     if p.text("topology") != "linear":
-        raise Missing("a model for a charger that switches")
+        raise Missing("topology")
     if p.text("feeds_system") == "yes":
         raise Missing("a model for a charger that also feeds the device")
     volts = p.need("charge_voltage")
-    table = [(number(line.condition["rset"]), number(line.typical or line.most or line.least)) for line in p.lines("charge_current") if split(line.condition.get("rset", "-"))]
+    if not p.text("charge_voltage"):
+        raise Missing("a model for a charger whose voltage a resistor chooses")
+    table = [(number(line.condition["rset"]), number(line.typical or line.most or line.least)) for line in p.lines("charge_current") if resistor(line)]
     constant = p.value("current_constant", ("typical", "least", "most"))
     if not constant and not table:
         raise Missing("current_constant or charge_current with its resistor")
@@ -48,9 +66,12 @@ def build(sheet, row):
     part.uses = ["passive", "model/cell-charger", "model/charger"]
 
     slow, slow_line = share(p, "slow_threshold", volts), (p.lines("slow_current") or [None])[0]
+    if slow_line and not slow:
+        slow = 0.69 * volts
+        part.estimate("Below which voltage of the cell it charges slowly is an estimate, %s: the document names the current alone." % words(si(slow, "V", 3)))
     if slow and slow_line:
         rset = slow_line.condition.get("rset", "-")
-        whole = constant / number(rset) if split(rset) else most
+        whole = constant / number(rset) if resistor(slow_line) else most
         slow_share = share(p, "slow_current", whole) / whole
     else:
         slow, slow_share = 0.0, 0.1
@@ -59,15 +80,19 @@ def build(sheet, row):
     if not end_line:
         raise Missing("end_current")
     rset = end_line.condition.get("rset", "-")
-    whole = constant / number(rset) if split(rset) else most
+    whole = constant / number(rset) if resistor(end_line) else most
     end = share(p, "end_current", whole) / whole
     again = share(p, "again_threshold", volts)
     if again is None:
         raise Missing("again_threshold")
     again = volts - again if again < 0.3 * volts else again
     theta = p.high("theta-ja")
-    if not theta:
+    usual = THETA.get(re.sub("L$", "", p.case_name))
+    if not theta and not usual:
         raise Missing("limits theta-ja")
+    if not theta:
+        theta = usual
+        part.estimate("How warm it gets is an estimate, %s K for each watt: the document has no number for it." % plain(theta))
     less = p.value("regulation_temperature", ("typical", "least", "most"))
     if not less:
         less = 140.0
@@ -97,6 +122,12 @@ def build(sheet, row):
     if ts:
         for item in ("cold_threshold", "hot_threshold"):
             line = (p.lines(item) or [None])[0]
+            if item == "cold_threshold" and not line and p.lines("hot_threshold"):
+                # Only one comparator: there is no voltage at the pin that means too cold.
+                only = p.lines("hot_threshold")[0].typical
+                limits.append((2.0 if split(only)[1] == "%" else 100.0, split(only)[1] == "%"))
+                part.notes.append("It has one limit for the temperature: no cell is too cold for it.")
+                continue
             text = line and (line.typical or line.most or line.least)
             if not text:
                 raise Missing("%s, for the pin %s" % (item, ts))
@@ -104,7 +135,7 @@ def build(sheet, row):
         (cold, shares), (hot, also) = limits
         if shares != also or cold <= hot:
             raise Missing("cold_threshold and hot_threshold in one unit, the cold one higher")
-        middle = (cold + hot) / 2
+        middle = (cold + hot) / 2 if p.lines("cold_threshold") else 1.4 * hot
         values += [("cold number", plain(cold, 4)), ("hot number", plain(hot, 4)), ("shares number", "1" if shares else "0")]
         if not shares:
             part.notes.append("Left out: the current out of %s; the voltage there is what the board makes of it." % ts)
@@ -142,6 +173,12 @@ def build(sheet, row):
             text = "drive %s %s optional" % (drive, text)
             if name not in (has["charges"], has["full"], has["good"]):
                 part.notes.append("Left out: what %s says; it never pulls down." % name)
+        elif name == "ISET2":
+            kind, text = "analog", text + " required"
+            part.notes.append("ISET2 is on ground, where the resistor at %s says the current: left out are its other two levels, which choose 100 and 500 mA." % has["prog"])
+        elif name == "FB":
+            text += " required"
+            part.notes.append("FB is at the cell. Left out: that a resistor in series with it raises the voltage.")
         elif kind == "input":
             raise Missing("a model for the pin " + p.raw[name])
         elif kind not in ("ground", "no-connect"):
@@ -175,9 +212,10 @@ def build(sheet, row):
         raise Missing("an input high enough for its cells")
     want = min(0.8 * most, 0.5 * (less - 25) / theta / (supply - cell), 0.7 * (supply - cell) / pass_ohms)
     set_ohms = stocked(max(constant / want, 1.05 * least_ohms))
-    part.told = dict(has=has, grounds=[name for name, kind, _ in pins if kind == "ground"], volts=volts, again=again, slow=slow, slow_share=slow_share, supply=supply, cell=cell, set=set_ohms, amps=constant / set_ohms,
+    part.told = dict(has=has, grounds=[name for name, kind, _ in pins if kind == "ground" or name == "ISET2"], senses=[name for name, _, _ in pins if name == "FB"], volts=volts, again=again, slow=slow, slow_share=slow_share, supply=supply, cell=cell, set=set_ohms, amps=constant / set_ohms,
                      middle=middle and (middle * supply if limits[0][1] else middle), too_hot=ts and 0.8 * limits[1][0] * (supply if limits[1][1] else 1), low=enable_low, bears=p.limit("absolute", has["en"])[1] if has["en"] else None,
-                     line=p.lines("charge_voltage")[0], absolute=p.limit("absolute", has["vin"])[1], idle=idle, drain=drain)
+                     line=p.lines("charge_voltage")[0], absolute=p.limit("absolute", has["vin"])[1], idle=idle, drain=drain,
+                     status=min([number(p.limit("absolute", has[what])[1] or "1000V") for what in ("charges", "full") if has[what]] or [1000.0]))
     return part
 
 
@@ -185,7 +223,7 @@ def board(name, group, part, n, change=()):
     t = dict(part.told, **dict(change))
     has = t["has"]
     device = ["net V%s %s" % (n, si(t["supply"], "V", 4)), "net B%s" % n, "u%s: %s" % (n, call(name, group, part)), "u%s.%s -- V%s" % (n, has["vin"], n), "u%s.%s -- B%s" % (n, has["bat"], n)]
-    device += ["u%s.%s -- GND" % (n, one) for one in t["grounds"]]
+    device += ["u%s.%s -- GND" % (n, one) for one in t["grounds"]] + ["u%s.%s -- B%s" % (n, one, n) for one in t["senses"]]
     device += ["net P%s" % n, "u%s.%s -- P%s -- set%s: Res(%s) -- GND" % (n, has["prog"], n, n, si(t["set"], "ohm"))]
     harness = ["s%s: BenchSupply" % n, "s%s.P -- V%s" % (n, n), "s%s.N -- GND" % n, "b%s: BenchSupply" % n, "b%s.P -- B%s" % (n, n), "b%s.N -- GND" % n]
     if has["en"]:
@@ -194,7 +232,7 @@ def board(name, group, part, n, change=()):
         device += ["net T%s" % n, "u%s.%s -- T%s" % (n, has["ts"], n)]
         harness += ["t%s: BenchSupply" % n, "t%s.P -- T%s" % (n, n), "t%s.N -- GND" % n]
     for i, what in enumerate(("charges", "full")):
-        if has[what]:
+        if has[what] and not t["supply"] > t["status"]:
             device += ["net S%s_%d" % (n, i), "V%s -- r%s_%d: Res(10k) -- S%s_%d -- u%s.%s" % (n, n, i, n, i, n, has[what])]
     return device, harness
 

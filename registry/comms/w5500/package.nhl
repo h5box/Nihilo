@@ -74,9 +74,7 @@ part W5500 {
     source {
         maker "WIZnet"; mpn "W5500"; lcsc "C32843"
         cpl 0deg; look-for "the dot of pin 1 is at the corner that the board marks"
-        price 2.7195USD; price 2.3613USD from 10; price 2.1066USD from 30
-        price 1.8749USD from 100; price 1.7681USD from 500; price 1.7238USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/30476b02c653bde72f85075618aea7c4.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/30476b02c653bde72f85075618aea7c4.pdf"
     }
     // The datasheet draws the case, 9 mm over its leads, and no pads: these are 0.35 mm longer outwards than the
     // lead and 0.25 mm inwards, like those of other makers for this case.

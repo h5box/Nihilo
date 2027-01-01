@@ -409,7 +409,7 @@ impl<'a> Mjcf<'a> {
             None => shape.mass(self.one(e, "density").unwrap_or(1000.0)),
         };
         let hard = e.get("contype") != Some("0") || e.get("conaffinity") != Some("0");
-        Some((Solid { name: e.get("name").unwrap_or_default().into(), pose: place.pose.carry(pose), shape, hard }, mass))
+        Some((Solid { name: e.get("name").unwrap_or_default().into(), pose: place.pose.carry(pose), shape, hard, colour: None }, mass))
     }
 
     /// The joint, and a point of its axis in the frame of the body.

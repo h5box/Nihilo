@@ -1,0 +1,182 @@
+package "1.0.0"
+brief "80 contacts, 0.5 mm, from above, 0.5 A"
+
+// Written by tools/parts from the tables that were read from its datasheet: Panasonic Industry, ACCTB22E, revision 202604,
+// 2026.4.
+part Axk680337yg {
+    class connector
+    brief "AXK680337YG, 80 contacts, 0.5 mm, from above, 0.5 A"
+    pin 1 P1 passive max 0.5A
+    pin 2 P2 passive max 0.5A
+    pin 3 P3 passive max 0.5A
+    pin 4 P4 passive max 0.5A
+    pin 5 P5 passive max 0.5A
+    pin 6 P6 passive max 0.5A
+    pin 7 P7 passive max 0.5A
+    pin 8 P8 passive max 0.5A
+    pin 9 P9 passive max 0.5A
+    pin 10 P10 passive max 0.5A
+    pin 11 P11 passive max 0.5A
+    pin 12 P12 passive max 0.5A
+    pin 13 P13 passive max 0.5A
+    pin 14 P14 passive max 0.5A
+    pin 15 P15 passive max 0.5A
+    pin 16 P16 passive max 0.5A
+    pin 17 P17 passive max 0.5A
+    pin 18 P18 passive max 0.5A
+    pin 19 P19 passive max 0.5A
+    pin 20 P20 passive max 0.5A
+    pin 21 P21 passive max 0.5A
+    pin 22 P22 passive max 0.5A
+    pin 23 P23 passive max 0.5A
+    pin 24 P24 passive max 0.5A
+    pin 25 P25 passive max 0.5A
+    pin 26 P26 passive max 0.5A
+    pin 27 P27 passive max 0.5A
+    pin 28 P28 passive max 0.5A
+    pin 29 P29 passive max 0.5A
+    pin 30 P30 passive max 0.5A
+    pin 31 P31 passive max 0.5A
+    pin 32 P32 passive max 0.5A
+    pin 33 P33 passive max 0.5A
+    pin 34 P34 passive max 0.5A
+    pin 35 P35 passive max 0.5A
+    pin 36 P36 passive max 0.5A
+    pin 37 P37 passive max 0.5A
+    pin 38 P38 passive max 0.5A
+    pin 39 P39 passive max 0.5A
+    pin 40 P40 passive max 0.5A
+    pin 41 P41 passive max 0.5A
+    pin 42 P42 passive max 0.5A
+    pin 43 P43 passive max 0.5A
+    pin 44 P44 passive max 0.5A
+    pin 45 P45 passive max 0.5A
+    pin 46 P46 passive max 0.5A
+    pin 47 P47 passive max 0.5A
+    pin 48 P48 passive max 0.5A
+    pin 49 P49 passive max 0.5A
+    pin 50 P50 passive max 0.5A
+    pin 51 P51 passive max 0.5A
+    pin 52 P52 passive max 0.5A
+    pin 53 P53 passive max 0.5A
+    pin 54 P54 passive max 0.5A
+    pin 55 P55 passive max 0.5A
+    pin 56 P56 passive max 0.5A
+    pin 57 P57 passive max 0.5A
+    pin 58 P58 passive max 0.5A
+    pin 59 P59 passive max 0.5A
+    pin 60 P60 passive max 0.5A
+    pin 61 P61 passive max 0.5A
+    pin 62 P62 passive max 0.5A
+    pin 63 P63 passive max 0.5A
+    pin 64 P64 passive max 0.5A
+    pin 65 P65 passive max 0.5A
+    pin 66 P66 passive max 0.5A
+    pin 67 P67 passive max 0.5A
+    pin 68 P68 passive max 0.5A
+    pin 69 P69 passive max 0.5A
+    pin 70 P70 passive max 0.5A
+    pin 71 P71 passive max 0.5A
+    pin 72 P72 passive max 0.5A
+    pin 73 P73 passive max 0.5A
+    pin 74 P74 passive max 0.5A
+    pin 75 P75 passive max 0.5A
+    pin 76 P76 passive max 0.5A
+    pin 77 P77 passive max 0.5A
+    pin 78 P78 passive max 0.5A
+    pin 79 P79 passive max 0.5A
+    pin 80 P80 passive max 0.5A
+    plug "AXK580147YG"
+    assumes "Takes AXK580147YG."
+    rating { volts 60V; amps 0.5A; ambient -55C..85C }
+    source {
+        maker "Panasonic Industry"; mpn "AXK680337YG"; lcsc "C2848859"
+        cpl 0deg guessed
+        datasheet "https://industry.panasonic.com/ac/cdn/e/control/connector/base-base/catalog/con_eng_p5k.pdf"
+    }
+    footprint "P5K-80-HDR" {
+        pad 1 rect 2.3mm x 0.75mm at -1.65mm 10mm
+        pad 2 rect 2.3mm x 0.25mm at -1.65mm 9.25mm
+        pad 3 rect 2.3mm x 0.25mm at -1.65mm 8.75mm
+        pad 4 rect 2.3mm x 0.25mm at -1.65mm 8.25mm
+        pad 5 rect 2.3mm x 0.25mm at -1.65mm 7.75mm
+        pad 6 rect 2.3mm x 0.25mm at -1.65mm 7.25mm
+        pad 7 rect 2.3mm x 0.25mm at -1.65mm 6.75mm
+        pad 8 rect 2.3mm x 0.25mm at -1.65mm 6.25mm
+        pad 9 rect 2.3mm x 0.25mm at -1.65mm 5.75mm
+        pad 10 rect 2.3mm x 0.25mm at -1.65mm 5.25mm
+        pad 11 rect 2.3mm x 0.25mm at -1.65mm 4.75mm
+        pad 12 rect 2.3mm x 0.25mm at -1.65mm 4.25mm
+        pad 13 rect 2.3mm x 0.25mm at -1.65mm 3.75mm
+        pad 14 rect 2.3mm x 0.25mm at -1.65mm 3.25mm
+        pad 15 rect 2.3mm x 0.25mm at -1.65mm 2.75mm
+        pad 16 rect 2.3mm x 0.25mm at -1.65mm 2.25mm
+        pad 17 rect 2.3mm x 0.25mm at -1.65mm 1.75mm
+        pad 18 rect 2.3mm x 0.25mm at -1.65mm 1.25mm
+        pad 19 rect 2.3mm x 0.25mm at -1.65mm 0.75mm
+        pad 20 rect 2.3mm x 0.25mm at -1.65mm 0.25mm
+        pad 21 rect 2.3mm x 0.25mm at -1.65mm -0.25mm
+        pad 22 rect 2.3mm x 0.25mm at -1.65mm -0.75mm
+        pad 23 rect 2.3mm x 0.25mm at -1.65mm -1.25mm
+        pad 24 rect 2.3mm x 0.25mm at -1.65mm -1.75mm
+        pad 25 rect 2.3mm x 0.25mm at -1.65mm -2.25mm
+        pad 26 rect 2.3mm x 0.25mm at -1.65mm -2.75mm
+        pad 27 rect 2.3mm x 0.25mm at -1.65mm -3.25mm
+        pad 28 rect 2.3mm x 0.25mm at -1.65mm -3.75mm
+        pad 29 rect 2.3mm x 0.25mm at -1.65mm -4.25mm
+        pad 30 rect 2.3mm x 0.25mm at -1.65mm -4.75mm
+        pad 31 rect 2.3mm x 0.25mm at -1.65mm -5.25mm
+        pad 32 rect 2.3mm x 0.25mm at -1.65mm -5.75mm
+        pad 33 rect 2.3mm x 0.25mm at -1.65mm -6.25mm
+        pad 34 rect 2.3mm x 0.25mm at -1.65mm -6.75mm
+        pad 35 rect 2.3mm x 0.25mm at -1.65mm -7.25mm
+        pad 36 rect 2.3mm x 0.25mm at -1.65mm -7.75mm
+        pad 37 rect 2.3mm x 0.25mm at -1.65mm -8.25mm
+        pad 38 rect 2.3mm x 0.25mm at -1.65mm -8.75mm
+        pad 39 rect 2.3mm x 0.25mm at -1.65mm -9.25mm
+        pad 40 rect 2.3mm x 0.75mm at -1.65mm -10mm
+        pad 41 rect 2.3mm x 0.75mm at 1.65mm -10mm
+        pad 42 rect 2.3mm x 0.25mm at 1.65mm -9.25mm
+        pad 43 rect 2.3mm x 0.25mm at 1.65mm -8.75mm
+        pad 44 rect 2.3mm x 0.25mm at 1.65mm -8.25mm
+        pad 45 rect 2.3mm x 0.25mm at 1.65mm -7.75mm
+        pad 46 rect 2.3mm x 0.25mm at 1.65mm -7.25mm
+        pad 47 rect 2.3mm x 0.25mm at 1.65mm -6.75mm
+        pad 48 rect 2.3mm x 0.25mm at 1.65mm -6.25mm
+        pad 49 rect 2.3mm x 0.25mm at 1.65mm -5.75mm
+        pad 50 rect 2.3mm x 0.25mm at 1.65mm -5.25mm
+        pad 51 rect 2.3mm x 0.25mm at 1.65mm -4.75mm
+        pad 52 rect 2.3mm x 0.25mm at 1.65mm -4.25mm
+        pad 53 rect 2.3mm x 0.25mm at 1.65mm -3.75mm
+        pad 54 rect 2.3mm x 0.25mm at 1.65mm -3.25mm
+        pad 55 rect 2.3mm x 0.25mm at 1.65mm -2.75mm
+        pad 56 rect 2.3mm x 0.25mm at 1.65mm -2.25mm
+        pad 57 rect 2.3mm x 0.25mm at 1.65mm -1.75mm
+        pad 58 rect 2.3mm x 0.25mm at 1.65mm -1.25mm
+        pad 59 rect 2.3mm x 0.25mm at 1.65mm -0.75mm
+        pad 60 rect 2.3mm x 0.25mm at 1.65mm -0.25mm
+        pad 61 rect 2.3mm x 0.25mm at 1.65mm 0.25mm
+        pad 62 rect 2.3mm x 0.25mm at 1.65mm 0.75mm
+        pad 63 rect 2.3mm x 0.25mm at 1.65mm 1.25mm
+        pad 64 rect 2.3mm x 0.25mm at 1.65mm 1.75mm
+        pad 65 rect 2.3mm x 0.25mm at 1.65mm 2.25mm
+        pad 66 rect 2.3mm x 0.25mm at 1.65mm 2.75mm
+        pad 67 rect 2.3mm x 0.25mm at 1.65mm 3.25mm
+        pad 68 rect 2.3mm x 0.25mm at 1.65mm 3.75mm
+        pad 69 rect 2.3mm x 0.25mm at 1.65mm 4.25mm
+        pad 70 rect 2.3mm x 0.25mm at 1.65mm 4.75mm
+        pad 71 rect 2.3mm x 0.25mm at 1.65mm 5.25mm
+        pad 72 rect 2.3mm x 0.25mm at 1.65mm 5.75mm
+        pad 73 rect 2.3mm x 0.25mm at 1.65mm 6.25mm
+        pad 74 rect 2.3mm x 0.25mm at 1.65mm 6.75mm
+        pad 75 rect 2.3mm x 0.25mm at 1.65mm 7.25mm
+        pad 76 rect 2.3mm x 0.25mm at 1.65mm 7.75mm
+        pad 77 rect 2.3mm x 0.25mm at 1.65mm 8.25mm
+        pad 78 rect 2.3mm x 0.25mm at 1.65mm 8.75mm
+        pad 79 rect 2.3mm x 0.25mm at 1.65mm 9.25mm
+        pad 80 rect 2.3mm x 0.75mm at 1.65mm 10mm
+        pin1 -3.5mm 10mm
+    }
+    body 23.2mm x 3.8mm x 2.4mm color "#e8e4d4"
+    // No opening: it joins two boards.
+}

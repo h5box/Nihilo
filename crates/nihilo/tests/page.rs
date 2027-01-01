@@ -89,6 +89,11 @@ fn seen_on(script: &str, page: &Path) -> Option<Value> {
 }
 
 #[test]
+fn a_pulse_does_not_press_a_curve_flat() {
+    seen_on("curves.mjs", Path::new("-"));
+}
+
+#[test]
 fn one_face_for_everything() {
     let dir = Dir::new("page");
     for (name, tabs) in [
@@ -255,15 +260,28 @@ fn a_machine_knows_what_its_boards_have_shown() {
         let data = page.split("id=\"data\"").nth(1).and_then(|t| t.split_once('>')).and_then(|t| t.1.split_once("</script>")).unwrap().0;
         serde_json::from_str::<Value>(data).unwrap()["report"].clone()
     };
-    assert_eq!(reports(), json!([null, null]));
+    // What the source says alone is there at once. Nobody claims a run or a temperature, and what was not done is named.
+    let only_said = |r: &Value, name: &str, laid: bool| {
+        assert!(r["device"]["name"] == name && r["runs"] == json!([]) && r["heat"].is_null() && r["facts"]["promises"].is_null(), "{r:#}");
+        let missing = r["verdict"]["missing"].as_array().unwrap();
+        assert!(r["verdict"]["ready"] == false && ["runs", "physics"].iter().all(|m| missing.contains(&json!(m))), "{r:#}");
+        assert_eq!(missing.contains(&json!("layout")), !laid, "{r:#}");
+        assert!(r["facts"]["cost"]["each_usd"].as_f64().unwrap() > 0.0 && !r["parts"].as_array().unwrap().is_empty(), "{r:#}");
+    };
+    let before = reports();
+    let first = before[0]["device"]["name"].as_str().unwrap();
+    only_said(&before[0], first, false);
+    only_said(&before[1], "lever-tip", false);
     assert!(nihilo(&at.join("tip"), &["view", "--page"])["ok"] == true);
     let after = reports();
-    assert!(after[0].is_null() && after[1]["device"]["name"] == "lever-tip", "{after:#}");
+    only_said(&after[0], first, false);
+    assert!(after[1]["device"]["name"] == "lever-tip", "{after:#}");
     assert!(after[1]["runs"][0]["passed"] == true && after[1]["heat"]["board_c"].is_number(), "{after:#}");
     let source = at.join("tip/fw/main.c");
     let text = std::fs::read_to_string(&source).unwrap();
     std::fs::write(&source, text.replace("touched", "poked")).unwrap();
-    assert_eq!(reports(), json!([null, null]));
+    // Another program runs on the same board.
+    only_said(&reports()[1], "lever-tip", true);
 }
 
 /// Everything that a device can be asked or told is in the description, each once, and belongs to something of the tree.
@@ -333,6 +351,17 @@ fn what_comes_to_rest_keeps_its_light() {
     }
 }
 
+/// The light goes from one side to the other on the way below a device and never jumps; a display that shows something else, or an arm that reaches
+/// farther, changes no dot of what stands still.
+#[test]
+fn no_light_changes_by_itself() {
+    for name in ["sentinel", "arm6", "skeleton"] {
+        if let Some(told) = seen_by("calm.mjs", &made(name).at) {
+            println!("{name}: {told}");
+        }
+    }
+}
+
 /// A cell in the closed handle of a fan shone through its side as a thin line.
 #[test]
 fn nothing_shines_through_a_closed_shell() {
@@ -395,7 +424,7 @@ fn what_is_no_board_is_not_drawn_as_one() {
         .unwrap();
     let main = std::fs::read_to_string(at.join("hw/main.nhl")).unwrap();
     let more = "    aside: Eye { on stand at 0mm -500mm 160mm turn x -90deg; mass 4g }
-    scene { friction 0.6; link shelf { box 200mm x 30mm x 20mm; at -300mm 500mm 300mm } }
+    scene { friction 0.6; link shelf { box 200mm x 30mm x 20mm; box 10mm x 30mm x 300mm at -90mm 0mm -300mm; box 10mm x 30mm x 300mm at 90mm 0mm -300mm; at -300mm 500mm 300mm } }
     cable lead";
     let main = main.replace("use tip\n", "use tip\nuse eye\n").replacen("    cable lead", more, 1);
     std::fs::write(at.join("hw/main.nhl"), main).unwrap();
@@ -416,5 +445,9 @@ fn what_is_no_board_is_not_drawn_as_one() {
     assert!(half.iter().zip([25.0, 23.862, 6.98]).all(|(a, b)| (a - b).abs() < 1e-9), "{eye:#}");
     if let Some(told) = looked(&at) {
         println!("{told}");
+    }
+    // A board on two legs, and each of the three has its own place.
+    if let Some(told) = seen_on("stands.mjs", &at.join("build/page.html")) {
+        assert_eq!(told["drawn"], 3, "{told}");
     }
 }

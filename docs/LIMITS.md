@@ -214,10 +214,18 @@ chip, and this one has 1.1. Espressif calls the hardware the same; the functions
 ### Motors and mechanics
 
 - **Contact.** Links pass through each other, the table and the floor. `sim` of a machine tells afterwards which links would have hit each other or what stands in the `scene`
-  (J026). Only the pads of links push, against the `ground`, which is flat, and the boxes of the `scene`, and never edge against edge. A pad has one friction for all of them.
-  Nothing in a scene moves: no cup falls or is lifted. The page shows it, and in the page's own simulation links pass through it.
-  How stiff a pad is, is an estimate unless the source says it. `check` does not count what a leg has to bear when a loose machine
+  (J026). Only the pads of links push, and the corners of what is `loose` in the `scene`: against the `ground`, which is flat, and against boxes and cylinders, and never edge against edge. A cup
+  that lies across the edge of a table, or a plank across two rails, goes through, and J026 says so.
+- **A cylinder stands on eight points of each rim.** It tips over a little sooner than a round one, by 8 % of its radius in the worst direction, and rolls as an octagon.
+- **Friction of a pair** is one number, the same in all directions and at all speeds. Nothing holds against turning on the spot but the distance between points: one ball finger on each side lets a cup swing.
+  Nothing soft, no cloth, no water in a cup. Whether a real hand holds a real cup is not told by that.
+- **Of a large machine**, played with joints of a few numbers, a cup moves as in full, and what presses by newtons is judged with a tenth to spare, an estimate. The bench that plays a joint alone in full
+  knows the cup only as the load at its shaft. The page shows a cup where it begins, and in the page's own simulation links pass through it.
+- **How stiff a pad is**, is an estimate unless the source says it. `check` does not count what a leg has to bear when a loose machine
   stands on it: only a scenario shows that.
+- **Rods.** A `rod` is a spring without play between two points. It is not drawn in the film, goes through everything, and its balls tilt as far as they like. `check` says what it
+  bears under the weight of a machine that stands still; what it bears in a scenario nobody adds up, and its ends are not among the parts that `fab` orders. `watch` and `sim --quick` do not
+  calculate a machine with rods or with a belt `over` a joint, and say so.
 - **Blows.** The end of a joint is as good as rigid and does not bounce, and the force of a blow depends on the step of time: take none for a design.
 - **Friction** is the same at rest and in motion, and at every temperature. A gear that passes on less than half its power locks itself, which a real
   one need not do.
@@ -409,11 +417,11 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
 - A machine has no `safety` and no `limits { cost }`, and does not hold its devices to their `supply-current`. Links, bearings, screws and cables have
   no price: `check` and `fab` add up the boards.
 - **A machine in a machine** is checked as one whole, and scenarios of the inner one are not played. What a level takes from
-  outside is the sum of the `supply-current` of its units, as if all took it at once; losses in cables are not in it. All its boards are
-  played in full, which takes hours for dozens of them: `examples/busbars` with its 62 has been checked and never played in full. On 28 December its
-  scenario passed in the small form of the whole machine, which no command makes yet, 66 to 87 s for its 6 in five runs on one quiet core: all sixty are read after 2.6 s and
-  the hottest is named. For four of the modules that form agrees with the full circuit
-  (`boards_on_one_line_answer_as_in_full` in nihilo-native).
+  outside is the sum of the `supply-current` of its units, as if all took it at once; losses in cables are not in it. A large machine without joints is played with
+  its boards in their small form (S055): `examples/busbars` with its 62 in all four scenarios in 4 min 52 s on four cores from nothing on 1 January 2027, and nobody has waited
+  for it in full. What the small form leaves out there stands at S055: what flows in single parts, their heat, a chip kept half alive by another board, the grounds of two boards.
+  That it says the same as the boards in full was held against the full run for two pairs of boards, whole and with a wire cut
+  (`tests/between.rs`; by hand also with the other wires cut, at -40 and at 85 °C), and for four of the modules (`boards_on_one_line_answer_as_in_full` in nihilo-native).
 - **Shapes in the page of a machine** have at most 25,000 triangles each. A finer one, such as a skin from a scanner, is drawn with fewer, and `nihilo view` says which and by how
   much it is beside the full shape at most; a closed shell stays closed. Only the picture is that rough: files for the factory, weights and what touches what come from the full shape.
 - **The page of a machine, `nihilo view --page`,** shows how it moves and says nothing of whether anything passes. In it no firmware runs, no message is lost, nothing gets in the way of a joint, what falls lies on two balls within each longer
@@ -449,11 +457,12 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   leaves the size and the time of a file as they were. A guest that acts on the device while the new one catches up waits until that has taken over, some 4 s by the clock and longer by steps. A board that
   is being laid out for the page when something is saved is not dropped at once; except on Linux it takes processors from the new round until it is.
 - What a camera sees over the wire of `nihilo dev` is the scene of the page through a pinhole: straight lines stay straight, everything is sharp, and there is no noise, no exposure, no shutter that goes line
-  by line and no time that the picture takes to the computer. Light and colours are those of the page, one lamp and an even room, not those of a real one; displays and lamps are dark. Its pixels are square: across
+  by line. The time that it takes to the computer is what `late` says in the source, the same for each one, and 0 if it says nothing. Light and colours are those of the page, one lamp and an even room, not those of a real one; displays and lamps are dark. Its pixels are square: across
   it sees the angle that its maker says, up and down as much as its rows give, which can be a few degrees less or more than its maker says (66 x 41 degrees become 66 x 40.1). `expect eye sees ..` takes both angles of the maker. A picture of 1280 x 720 of a
   lever with four boards takes about a seventh of a second on four cores, so a camera of 50 pictures a second is far from the pace of the clock.
-- `nihilo small` has no rule for a bridge without a coil or a motor behind it (S042), and makes no small form of a machine. `--play` plays single devices
-  with it; nothing larger uses it so far. What is tried of a supply is its voltage and what is taken from it on the average of a millisecond; shorter peaks are not held against the form.
+- `nihilo small` has no rule for a bridge without a coil or a motor behind it (S042), and makes no small form of a machine; `sim`, `view` and `fab` make one of a large machine without joints (S055). `--play` plays single devices
+  with it. What is tried of a supply is its voltage and what is taken from it on the average of a millisecond; shorter peaks are not held against the form. A current that flows
+  evenly from its last change to the end of a run is missing from what is taken, and so a board that leaves its range by such a one alone is not told (S045).
   The range is that of all scenarios together: 5 V in the cold and 4 V in the heat count as 4 V in the cold, too. Not looked at at all are the speed of what turns
   and what a sensor feels. A form that leaves its range is not repaired, the whole scenario is played again in full.
   On 27 December the small form was equal, by the comparison at S043, in all scenarios of `examples/sentinel` (8), `room-climate` (4), `wifi-lamp` (2) and of the blind boards

@@ -18,9 +18,7 @@ part Srr1280 {
     source {
         maker "Bourns"; mpn "SRR1280-220M"; lcsc "C2041379"
         cpl 0deg guessed
-        price 1.408USD; price 1.1671USD from 10; price 1.0343USD from 30
-        price 0.8852USD from 100; price 0.8196USD from 400; price 0.7901USD from 800
-        as-of "2026-11-07"; datasheet "https://static.chipdip.ru/lib/457/DOC012457365.pdf"
+        datasheet "https://static.chipdip.ru/lib/457/DOC012457365.pdf"
     }
     footprint "SRR1280" {
         dual 2 pitch 1mm span 9.7mm pad 2.9mm x 5.4mm rect

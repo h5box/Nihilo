@@ -1,0 +1,5 @@
+# Shenzhen Sunlord Electronics Co., Ltd., SDNT1102230000, revision 01
+part,what,pin,low,high,page
+Sdnt1608x103,watts,,,100mW,11
+Sdnt1608x103,amps,,,0.33mA,11
+Sdnt1608x103,ambient,,-40C,125C,4

@@ -30,9 +30,7 @@ part D2f01l {
     source {
         maker "Omron"; mpn "D2F-01L"; lcsc "C231335"
         by-hand
-        price 0.6557USD; price 0.5213USD from 10; price 0.4557USD from 30
-        price 0.3885USD from 100; price 0.3492USD from 500; price 0.3295USD from 1000
-        as-of "2026-10-17"; datasheet "https://www.tme.eu/Document/1f026fb05e68241ece18335c5eea30e3/D2F.pdf"
+        datasheet "https://www.tme.eu/Document/1f026fb05e68241ece18335c5eea30e3/D2F.pdf"
     }
     // Copper around the holes is an estimate: the document draws none.
     // No opening: something inside the case moves its lever.
@@ -69,9 +67,7 @@ part D2fL {
     source {
         maker "Omron"; mpn "D2F-L"; lcsc "C231337"
         by-hand
-        price 0.6295USD; price 0.4901USD from 10; price 0.4311USD from 30
-        price 0.3574USD from 100; price 0.323USD from 500; price 0.3033USD from 1000
-        as-of "2026-10-17"; datasheet "https://www.tme.eu/Document/1f026fb05e68241ece18335c5eea30e3/D2F.pdf"
+        datasheet "https://www.tme.eu/Document/1f026fb05e68241ece18335c5eea30e3/D2F.pdf"
     }
     // Copper around the holes is an estimate: the document draws none.
     // No opening: something inside the case moves its lever.

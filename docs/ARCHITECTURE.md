@@ -104,8 +104,10 @@ before.
   Runs one after the other have one name, under which it says how far somebody has come from there.
 - A snapshot is a name as well. Its bytes are made when a process needs them for the first time.
 - Answers lie in packs below `answers/` and the name of the image, one for each program that added something. Of a pack
-  that is damaged counts what is whole before the damage. An answer of more than a megabyte, which is one with curves, is
+  that is damaged counts what is whole before the damage. An answer that takes more than a megabyte there, which is one with curves, is
   not kept: the run is played again for it.
+- Beside `PROTOCOL` in `session.rs` stands `FORMAT`, the sum of all lines on both sides that write or read a message. A test says what to write there when one has
+  changed, and two branches that both changed the format are a conflict there.
 - `NIHILO_ANSWERS=off` asks everything anew. `NIHILO_ANSWERS=check` asks again in one of twenty talks, `check=1` in all,
   and an answer that is another one than before is an error, S053. The library keeps nothing unless somebody says so
   (`session::keep_answers`), and a run without an end keeps nothing (`Session::keep_nothing`). Neither do `faults` and
@@ -250,6 +252,11 @@ were equal to the full ones. `RunOptions::within` hands it to the image, whose c
 ambient is known before. `nihilo small` writes it to `build/small/form.json` with the hash of the image, which is made of source, firmware, packages and program;
 `nihilo small --play` reads it, and plays in full what leaves it. That form is the one of the small image; the full circuit refuses a range.
 
+`between.rs` in `nihilo` plays a large machine without joints with every board in its small form (`Stand::small`), for `sim`, `view` and `fab` alike. Each device has its form compared in its own directory first, sixty
+equal boards once. After the runs of the machine `Between::void` compares where each board has been with where its form was tried. Whatever lies beyond is tried with that board alone, in full and in the small form, by
+something that touches its nets (`Form::stretch`). Where the two differ, or no trial comes as far, the scenario of the machine is played in full from its start.
+What the small form does not know is not asked of it: such scenarios are played in full as well (S056), and `Moved::small` marks the runs of which only the promises count.
+
 ### Messages and pulses
 
 A character of a serial line, a word of SPI, a frame of CAN, a packet of USB and a pair of samples of I2S are one event
@@ -314,13 +321,16 @@ table in C. Speeds come first, then positions with those speeds. Damping, spring
 are taken at the end of the step and solved together with the masses, so stiffness does not limit the step; the motion
 does, with an error in proportion to it. Dry friction lets a speed of 1e-6 rad/s through. A gear loses a share of the
 torque, `1 - efficiency` when the motor drives and `1 - efficiency_back` when the load does; where that is all of it, no
-load moves the gear from rest. Only pads touch: balls or corners with spring, damping and friction, against boxes or the
-ground.
+load moves the gear from rest. Only pads touch: balls or corners with spring, damping and friction, against boxes, cylinders or the
+ground. What is loose in a scene is one more link that is free in space, behind all links of the machine, with the corners of its shapes as pads and
+its shapes as blocks: so one solver moves the hand and the cup, and the force between them acts on both in the same step. `friction` of
+the table is NULL or has a number for each pad with each block.
 
 In a machine `rt/body.c` joins bodies and circuit. Every 0.5 ms, and when an act begins or ends or a rotor gets another
 inertia, `nh_bodies_lend` gives the shaft of each motor to the circuit, with the inertia and torque of all that hangs on
 it. `shaft.c` moves it on for each change of torque. Then `nh_bodies_take` turns the speed that came out into the mean
-torque of the motor, and the bodies take their step with it.
+torque of the motor, and the bodies take their step with it. A record has the angles, the pose of every free link, and which pad presses on which
+block with how much; what hits what, what a camera sees and what touches are judged from that afterwards.
 
 | module of `nihilo-motion` | promise |
 |---|---|
@@ -624,7 +634,9 @@ there: money is spent by people.
 ## Everything that needs many runs
 
 `nihilo-lab` starts as many sessions side by side as there are processors, branches them from snapshots and puts the
-results in order before anyone sees them. A `Watch` hears how far they are and can end them.
+results in order before anyone sees them. A `Watch` hears how far they are and can end them. With `NIHILO_TIMES=1` a command says at its end
+where its time went (`times.rs`): each piece of work by the words in which it was told, how many processors had a job meanwhile, and the jobs that took most. That goes to whoever
+waits and into no result: what a report says hangs on work that is counted (`Session::worked`), never on a clock.
 
 ### evolve
 
@@ -837,6 +849,7 @@ A test compares with something that is not our own work: a published number, a f
 | ngspice | circuits, half bridges, motors, losses, attacks, resistances of the production test, the search behind a stop |
 | QEMU, also that of Espressif | instructions, programs and finished images for RISC-V and Arm |
 | disassembler of LLVM | the decoders |
+| OpenOCD | the command that puts a program into a RAM through a debugger |
 | libraries and firmware of others: ST, Pico SDK, TinyUSB, moteus, KRC, ODrive | the models of chips and of USB |
 | KiCad with its samples, gerbv, gerbonara | design rules, files for the factory, `decompile` |
 | OpenCASCADE, trimesh | solids and STEP files |

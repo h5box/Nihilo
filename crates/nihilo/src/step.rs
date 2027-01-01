@@ -11,11 +11,11 @@ use crate::small::Tried;
 use crate::stages::{building, built, hex, sound};
 use crate::things;
 use crate::weighed::compile_machine;
-use nihilo_ir::machine::{Joint, JointKind, Machine, MachineAction, Stance};
+use nihilo_ir::machine::{Joint, JointKind, Machine, MachineAction, Object, Stance};
 use nihilo_ir::{Action, Design, Diag, Diags, Fidelity, Frame, LogLine, NetId, PartClass, PartId, Scenario};
 use nihilo_lang::{Found, Project, machine_action};
 use nihilo_motion::machine::{Act, Deed, Moving};
-use nihilo_motion::space::{Pose, scale};
+use nihilo_motion::space::{self, Pose, scale};
 use nihilo_native::{Image, Moves, RunOptions, Session, SessionOptions, Snapshot, Stand, page, stance};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -33,7 +33,7 @@ pub struct Step {
 }
 
 /// Version of the protocol.
-const PROTOCOL: u32 = 1;
+pub(crate) const PROTOCOL: u32 = 1;
 /// Snapshots that one program may keep: some hundred kilobytes each.
 const KEPT: usize = 1000;
 
@@ -58,9 +58,9 @@ pub enum Request {
     /// What the world does to the bodies of a machine, from now on and until something else is said about the same joint
     /// or link.
     Touch {
-        /// Puts joints somewhere, at rest: rad or m.
+        /// Puts joints and what is loose in the scene somewhere, at rest.
         #[serde(default)]
-        place: BTreeMap<String, f64>,
+        place: BTreeMap<String, Place>,
         /// Twists joints, or pushes slides, along their axis: N m or N.
         #[serde(default)]
         load: BTreeMap<String, f64>,
@@ -80,7 +80,28 @@ pub enum Request {
     Counts,
 }
 
-/// A force on a point of a link, in the frame of the base and in that of the link.
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(untagged, expecting = "a number for a joint, {\"at\":[x,y,z],\"turn\":[w,x,y,z]} for a thing")]
+pub enum Place {
+    /// rad or m
+    Joint(f64),
+    Thing(Stands),
+}
+
+/// Where something stands in the world, m, and its turn as a quaternion, w, x, y, z.
+#[derive(Clone, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct Stands {
+    at: [f64; 3],
+    #[serde(default = "upright")]
+    turn: [f64; 4],
+}
+
+fn upright() -> [f64; 4] {
+    space::Turn::NONE.0
+}
+
+/// A force on a point of a link or of a thing, in the frame of the base and in its own.
 #[derive(Clone, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Push {
@@ -102,12 +123,18 @@ pub struct Server {
     /// Angle, speed and torque of the gear of each joint that moves, as they were last seen, and where the base is.
     joints: Vec<[Option<f64>; 3]>,
     base: Option<Pose>,
+    /// Where each thing is that is loose in the scene.
+    loose: Vec<Pose>,
+    /// What touches what, and how hard it presses, N.
+    touching: BTreeMap<[Object; 2], f64>,
 }
 
 /// What is known of the bodies of a machine.
 struct Bodies<'a> {
     joints: &'a [[Option<f64>; 3]],
     base: Option<&'a Pose>,
+    loose: &'a [Pose],
+    touching: &'a BTreeMap<[Object; 2], f64>,
 }
 
 /// Something that changes with time and has a number, by the name that `expect` has for it.
@@ -117,7 +144,10 @@ pub enum Curve {
     Temperature(PartId),
     /// Of the joints that move, and whether it is the angle, the speed or the torque.
     Joint(usize, usize),
-    Stance(Stance),
+    /// Of the base, or of something loose.
+    Stance(Stance, Option<usize>),
+    /// How hard two press on each other, N.
+    Touch([Object; 2]),
     /// A through the part, of a source what it gives: the mean since the last look, as an eye sees a lamp that flickers.
     Current {
         part: PartId,
@@ -130,6 +160,8 @@ pub enum Curve {
     },
     /// Where the base is, x, y, z in m, and its turn as a quaternion, w, x, y, z.
     Base,
+    /// The same of something loose.
+    Place(usize),
 }
 
 /// What had been counted at a moment: coulombs, or edges.
@@ -169,7 +201,9 @@ impl Curve {
     /// What its numbers are called.
     pub fn columns(&self, id: &str) -> Vec<String> {
         match self {
-            Curve::Base => ["x", "y", "z", "turn w", "turn x", "turn y", "turn z"].map(|what| format!("base {what}")).to_vec(),
+            Curve::Base | Curve::Place(_) => {
+                ["x", "y", "z", "turn w", "turn x", "turn y", "turn z"].map(|what| format!("{id} {what}")).to_vec()
+            }
             _ => vec![id.into()],
         }
     }
@@ -274,7 +308,19 @@ impl Server {
 
     pub fn of_device(design: Design, image: Image, fidelity: Fidelity) -> Result<Server, Diag> {
         let session = Session::start(&image, &design, &SessionOptions { fidelity, nodes: 1, chain: None })?;
-        Ok(Server { design, session, stand: None, image, fidelity, counted: (0, 0.0), kept: Vec::new(), joints: Vec::new(), base: None })
+        Ok(Server {
+            design,
+            session,
+            stand: None,
+            image,
+            fidelity,
+            counted: (0, 0.0),
+            kept: Vec::new(),
+            joints: Vec::new(),
+            base: None,
+            loose: Vec::new(),
+            touching: BTreeMap::new(),
+        })
     }
 
     pub fn of_machine(stand: Stand, fidelity: Fidelity) -> Result<Server, Diag> {
@@ -289,6 +335,8 @@ impl Server {
             kept: Vec::new(),
             joints: Vec::new(),
             base: None,
+            loose: Vec::new(),
+            touching: BTreeMap::new(),
         })
     }
 
@@ -321,7 +369,7 @@ impl Server {
         let (sc, moves) = match &self.stand {
             Some(s) => {
                 let sc = s.whole.machine.scenarios.iter().find(|x| x.name == name).ok_or_else(none)?;
-                (s.whole.scenario(sc)?, s.moves(sc))
+                (s.whole.scenario(sc)?, s.moves(sc)?)
             }
             None => {
                 let sc = self.design.scenarios.iter().find(|x| x.name == name && x.nodes == 1).ok_or_else(none)?;
@@ -369,6 +417,8 @@ impl Server {
     fn forget(&mut self) {
         self.joints.clear();
         self.base = None;
+        self.loose.clear();
+        self.touching.clear();
     }
 
     /// Whether the other one runs the same program from the same values. Then nothing that is computed can differ, whatever else the source
@@ -468,6 +518,9 @@ impl Server {
                 }
             }
             curves.push(json!({ "id": "base", "kind": "curve" }));
+            let (more, measured) = things::of_scene(m);
+            all.extend(more);
+            curves.extend(measured);
         }
         curves.retain(|x| x["id"].as_str().is_some_and(|id| self.curve(id).is_ok()));
         all.extend(curves);
@@ -641,7 +694,8 @@ impl Server {
     pub fn curve(&self, id: &str) -> Result<Curve, Diag> {
         let unknown = || {
             let help = "`volts NET`, `temperature PART`, and in a machine `angle`, `speed` or `torque` of a joint, `position`, `speed` or `force` \
-                        of a slide, `height`, `tilt`, `ahead`, `aside` and `base`; the first message lists all names";
+                        of a slide, `height`, `tilt`, `ahead`, `aside` and `base`; of something loose in its scene `height THING` and so on, `place THING` and \
+                        `touch LINK THING`; the first message lists all names";
             Diag::error("T013", format!("there is no curve `{id}`")).help(help)
         };
         let (what, name) = id.split_once(' ').unwrap_or((id, ""));
@@ -650,7 +704,12 @@ impl Server {
             let found = all.enumerate().find(|(_, j)| j.name == name && slides.is_none_or(|s| s == (j.kind == JointKind::Slide)));
             Some(Curve::Joint(found?.0, column))
         };
-        let stance = |what| (self.is_machine() && name.is_empty()).then_some(Curve::Stance(what));
+        let machine = self.stand.as_ref().map(|s| &s.whole.machine);
+        let thing = |name: &str| machine?.loose_things().iter().position(|l| l.name == name);
+        let stance = |what| match name {
+            "" => machine.map(|_| Curve::Stance(what, None)),
+            _ => thing(name).map(|i| Curve::Stance(what, Some(i))),
+        };
         let found = match what {
             "volts" => self.design.net_called(name).map(Curve::Volts),
             "temperature" => {
@@ -676,6 +735,11 @@ impl Server {
             "ahead" => stance(Stance::Ahead),
             "aside" => stance(Stance::Aside),
             "base" => (self.is_machine() && name.is_empty()).then_some(Curve::Base),
+            "place" => thing(name).map(Curve::Place),
+            "touch" => name.split_once(' ').and_then(|(a, b)| {
+                let link = machine?.links.iter().position(|l| l.name == a && !l.pads.is_empty())?;
+                Some(Curve::Touch([Object::Link(link), Object::Loose(thing(b)?)]))
+            }),
             _ => None,
         };
         found.ok_or_else(unknown)
@@ -688,7 +752,7 @@ impl Server {
         let counts = if counts { self.session.counts()?.pop() } else { None };
         let (at, (since, from)) = (self.session.now(), self.counted);
         let mark = |count| Mark { since, at, count };
-        if curves.iter().any(|c| matches!(c, Curve::Joint(..) | Curve::Stance(_) | Curve::Base)) {
+        if curves.iter().any(|c| matches!(c, Curve::Joint(..) | Curve::Stance(..) | Curve::Base | Curve::Place(_) | Curve::Touch(_))) {
             self.looks()?;
         }
         for c in curves {
@@ -712,11 +776,13 @@ impl Server {
                     out.push(tone(heard));
                 }
                 Curve::Joint(joint, column) => out.push(self.joints[*joint][*column].unwrap_or(f64::NAN)),
-                Curve::Stance(what) => out.push(self.base.map_or(f64::NAN, |p| stance(*what, p))),
-                Curve::Base => match self.base {
-                    Some(p) => out.extend(p.at.into_iter().chain(p.turn.0)),
-                    None => out.extend([f64::NAN; 7]),
-                },
+                Curve::Stance(what, of) => {
+                    let pose = of.map_or(self.base, |i| self.loose.get(i).copied());
+                    out.push(pose.map_or(f64::NAN, |p| stance(*what, p)));
+                }
+                Curve::Touch(of) => out.push(self.touching.get(of).copied().unwrap_or(0.0)),
+                Curve::Base => out.extend(seven(self.base)),
+                Curve::Place(i) => out.extend(seven(self.loose.get(*i).copied())),
             }
         }
         Ok(out)
@@ -742,7 +808,7 @@ impl Server {
         for ((_, link), seen) in moves.zip(&self.joints) {
             angles[*link] = seen[0].unwrap_or(angles[*link]);
         }
-        Ok((moving.bodies.poses_on(&angles, self.base), &moving.links))
+        Ok((moving.poses(&angles, self.base, |i| self.loose.get(i).copied()), &moving.links))
     }
 
     /// The joints that move, in the order of [`Server::looks`].
@@ -781,17 +847,31 @@ impl Server {
                 }
             }
             self.base = motion.base.last().cloned().or(self.base.take());
+            let seen: Vec<Pose> = motion.things.iter().filter_map(|t| t.last().copied()).collect();
+            if seen.len() == stand.moving.things.len() {
+                self.loose = seen;
+            }
+            if let Some(all) = motion.touch.last() {
+                self.touching.clear();
+                for p in all {
+                    let (a, b) = (stand.moving.pads[p.pad], stand.moving.blocks[p.block]);
+                    *self.touching.entry([a.min(b), a.max(b)]).or_default() += p.newtons;
+                }
+            }
         }
-        Ok(Bodies { joints: &self.joints, base: self.base.as_ref() })
+        Ok(Bodies { joints: &self.joints, base: self.base.as_ref(), loose: &self.loose, touching: &self.touching })
     }
 
     /// Angle, speed and torque of the gear of every joint that moves.
     fn with_joints(&mut self, mut answer: Value) -> Result<Value, Diag> {
-        if !self.is_machine() {
-            return Ok(answer);
-        }
+        let Some(stand) = &self.stand else { return Ok(answer) };
+        let m = &stand.whole.machine;
         let names: Vec<String> = self.joints().map(String::from).collect();
-        let Bodies { joints, base } = self.looks()?;
+        let loose: Vec<String> = m.loose_things().iter().map(|l| l.name.clone()).collect();
+        let touches = !stand.moving.pads.is_empty() && !stand.moving.blocks.is_empty();
+        let called: BTreeMap<Object, String> =
+            stand.moving.pads.iter().chain(&stand.moving.blocks).map(|o| (*o, m.called(*o).to_string())).collect();
+        let Bodies { joints, base, loose: places, touching } = self.looks()?;
         let all = names
             .into_iter()
             .zip(joints)
@@ -800,12 +880,20 @@ impl Server {
         if let Some(p) = base {
             answer["base"] = json!({ "at": p.at, "turn": p.turn.0 });
         }
+        if !loose.is_empty() {
+            let all = loose.into_iter().zip(places).map(|(name, p)| (name, json!({ "at": p.at, "turn": p.turn.0 })));
+            answer["things"] = Value::Object(all.collect());
+        }
+        if touches {
+            let one = |(of, newtons): (&[Object; 2], &f64)| json!({ "of": of.map(|o| &called[&o]), "newtons": newtons });
+            answer["touching"] = touching.iter().map(one).collect();
+        }
         Ok(answer)
     }
 
     fn touch(
         &mut self,
-        place: &BTreeMap<String, f64>,
+        place: &BTreeMap<String, Place>,
         load: &BTreeMap<String, f64>,
         block: &BTreeMap<String, bool>,
         push: &BTreeMap<String, Push>,
@@ -821,7 +909,20 @@ impl Server {
         let act = |link, deed| Act { from: 0.0, until: None, link, deed };
         let mut moves = Moves::default();
         for (name, x) in place {
-            moves.pose.push((joint_called(m, moving, name)?, number(name, *x)?));
+            match x {
+                Place::Joint(x) => moves.pose.push((joint_called(m, moving, name)?, number(name, *x)?)),
+                Place::Thing(to) => {
+                    let i = m.loose_things().iter().position(|l| l.name == *name).ok_or_else(|| unknown("thing", name))?;
+                    for x in to.at.iter().chain(&to.turn) {
+                        number(name, *x)?;
+                    }
+                    let turn = space::Turn::new(to.turn).ok_or_else(|| {
+                        let e = Diag::error("T013", format!("`{name}` is turned by nothing"));
+                        e.help("a quaternion w, x, y, z that is not 0: [1,0,0,0] stands upright")
+                    })?;
+                    moves.places.push((moving.things[i], Pose { at: to.at, turn }));
+                }
+            }
         }
         for (name, x) in load {
             moves.acts.push(act(joint_called(m, moving, name)?, Deed::Twist(number(name, *x)?)));
@@ -830,14 +931,22 @@ impl Server {
             moves.acts.push(act(joint_called(m, moving, name)?, if *held { Deed::Hold } else { Deed::LetGo }));
         }
         for (name, p) in push {
-            let link = m.links.iter().position(|l| l.name == *name).ok_or_else(|| unknown("link", name))?;
+            let link = (m.links.iter().zip(&moving.links).map(|(l, at)| (&l.name, at)))
+                .chain(m.loose_things().iter().zip(&moving.things).map(|(l, at)| (&l.name, at)))
+                .find(|(called, _)| *called == name)
+                .map(|(_, at)| *at)
+                .ok_or_else(|| unknown("link", name))?;
             for x in p.newtons.iter().chain(&p.at_mm) {
                 number(name, *x)?;
             }
-            moves.acts.push(act(moving.links[link], Deed::Push { force: p.newtons, point: scale(p.at_mm, 1e-3) }));
+            moves.acts.push(act(link, Deed::Push { force: p.newtons, point: scale(p.at_mm, 1e-3) }));
         }
         self.session.move_bodies(&moves)
     }
+}
+
+fn seven(p: Option<Pose>) -> [f64; 7] {
+    p.map_or([f64::NAN; 7], |Pose { at: [x, y, z], turn: space::Turn([w, i, j, k]) }| [x, y, z, w, i, j, k])
 }
 
 /// Which terminal hears it when joints are ordered to these places, and what.

@@ -46,9 +46,7 @@ part Lm259650 {
     source {
         maker "Texas Instruments"; mpn "LM2596SX-5.0/NOPB"; lcsc "C10002"
         cpl 0deg
-        price 1.0374USD; price 0.905USD from 10; price 0.7809USD from 30
-        price 0.6883USD from 100; price 0.6502USD from 500; price 0.6304USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/lm2596.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/lm2596.pdf"
     }
     // The land pattern of the document, page 39. The windows in the paste are ours: 60 % of the tab.
     footprint "TO-263-5" {

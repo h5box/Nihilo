@@ -1,0 +1,43 @@
+// It comes on with its slope, carries its rated current, and is switched off.
+use passive
+use world/bench-supply
+use world/bench-load
+use power/max40200
+
+device Test {
+    net GND ground
+    net V11 3.3V
+    net O11
+    u11: Max40200
+    u11.VDD -- V11
+    u11.OUT -- O11
+    O11 -- c11: Cap(1uF, volts: 50V) -- GND
+    u11.GND -- GND
+    net ON11 3.3V
+    u11.EN -- ON11
+    harness {
+        s11: BenchSupply
+        s11.P -- V11
+        s11.N -- GND
+        a11: BenchLoad
+        a11.P -- O11
+        a11.N -- GND
+        e11: BenchSupply
+        e11.P -- ON11
+        e11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario switches for 34ms {
+    set s11.volts 3.3V
+    set e11.volts 0V
+    at 2ms set e11.volts 3.3V
+    expect volts O11 -10mV..330mV from 1ms to 2ms
+    expect current s11 6.3uA..7.8uA from 6ms to 7ms
+    at 7ms set a11.amps 1A
+    expect volts O11 3.03714V..3.06886V from 9ms to 11ms
+    at 11ms set a11.amps 0A
+    at 13ms set e11.volts 0V
+    expect current s11 630nA..770.8nA from 31ms to 33ms
+}

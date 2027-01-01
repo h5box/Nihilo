@@ -51,9 +51,7 @@ part Tlv61046a {
     source {
         maker "Texas Instruments"; mpn "TLV61046ADBVR"; lcsc "C464815"
         cpl 180deg guessed
-        price 0.6065USD; price 0.5164USD from 10; price 0.4508USD from 30
-        price 0.3984USD from 100; price 0.382USD from 500; price 0.3721USD from 1000
-        as-of "2026-10-18"; datasheet "https://www.ti.com/lit/ds/symlink/tlv61046a.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tlv61046a.pdf"
     }
     footprint "SOT-23-6" {
         dual 6 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect

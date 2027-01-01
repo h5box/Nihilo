@@ -1,0 +1,50 @@
+// Gain times the voltage across 10 mohm above its reference; a step, its offset, and more than it can show.
+use passive
+use world/bench-supply
+use world/bench-load
+use world/bench-parts
+use monitor/ina293
+
+device Test {
+    net GND ground
+    net V11 5V
+    net BUS11 24V
+    net LOAD11 24V
+    u11: Ina293
+    u11.Vs -- V11
+    u11.GND -- GND
+    net O11_1
+    u11.INP -- BUS11
+    u11.INN -- LOAD11
+    u11.OUT -- O11_1 -- o11_1: Res(100k) -- GND
+    harness {
+        s11: BenchSupply
+        s11.P -- V11
+        s11.N -- GND
+        m11: BenchSupply
+        m11.P -- BUS11
+        m11.N -- GND
+        h11: BenchOhms(10mohm)
+        h11.A -- BUS11
+        h11.B -- LOAD11
+        a11: BenchLoad
+        a11.P -- LOAD11
+        a11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario measures for 5ms {
+    set s11.volts 5V
+    set m11.volts 24.5V
+    expect volts O11_1 -15mV..25mV from 0.5ms to 1ms
+    at 1ms set a11.amps 10A
+    expect volts O11_1 -5mV..1.2V from 1000.0061us to 1000.049us
+    expect volts O11_1 1.98V..2.02V from 1006.5346us to 2ms
+    at 2ms set u11.error 150uV
+    expect volts O11_1 1.973V..2.033V from 2.9ms to 3ms
+    at 3ms set u11.error 0V
+    at 3ms set a11.amps 40A
+    expect volts O11_1 4.88V..4.98V from 3.9ms to 4ms
+    at 4ms set a11.amps 0A
+}

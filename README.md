@@ -219,22 +219,31 @@ nihilo view
 <details>
 <summary><b>命令参考</b></summary>
 
+**日常使用**，从预览版起保持稳定（[版本承诺](docs/PROMISES.md)）：
+
 | 命令 | 说明 |
 |---|---|
 | `init` | 新建工程：可直接运行的最小设备，附智能体说明 `AGENTS.md` |
-| `parts` | 按参数检索元件：`nihilo parts "transistor volts>=60V amps>=20A"` |
 | `add` | 添加元件，并按电气类型自动连接电源与总线 |
+| `update` | 接受新版本元件包并更新 `nihilo.lock`；`--show` 仅列出差异 |
+| `dev` | 实时预览：保存即检查、编译并保留状态热重载；浏览器与外部程序共享同一台设备 |
 | `check` | 静态检查：电压、电流、总线、引脚、尺寸，以及急停后是否仍可能带电 |
 | `sim` | 在仿真电路上运行真实固件，逐条核对验收条件；`--live` 以实时速度运行并开放串口 |
-| `dev` | 实时预览：保存即检查、编译并保留状态热重载；浏览器与外部程序共享同一台设备 |
+| `view` | 生成结果报告；`view --page` 生成可交互的单文件网页，设备运行真实固件与简化电路，可离线使用，支持手机 |
+| `fab` | 完成布局至治具的全部步骤与检查，输出生产资料 |
+| `deploy` | 校验生产资料与已验证版本一致，并准备订单说明；下单由人工完成 |
+| `explain` | 查询诊断码、元件、语言关键字、固件头文件、命令与文档 |
+
+**其他**，用法仍可能调整：
+
+| 命令 | 说明 |
+|---|---|
+| `parts` | 按参数检索元件：`nihilo parts "transistor volts>=60V amps>=20A"` |
 | `small` | 自动生成电路板的快速模型：固件不变，仅简化电路；逐场景对比完整模型并列出差异 |
 | `evolve` | 在允许范围内搜索元件与参数，输出帕累托前沿 |
 | `redteam` | 攻击测试：电源、静电、温度、断电、总线干扰、误接线、49.7 天计时回绕；整机另含断线、松脱、关节卡滞与急停 |
 | `faults` | 单点失效分析：逐个元件注入故障，检查 `safety` 约束是否被破坏、是否有告警 |
 | `firmware` | 仅编译固件，输出镜像与烧录命令，用于已有的电路板 |
-| `fab` | 完成布局至治具的全部步骤与检查，输出生产资料 |
-| `deploy` | 校验生产资料与已验证版本一致，并准备订单说明；下单由人工完成 |
-| `view` | 生成结果报告；`view --page` 生成可交互的单文件网页，设备运行真实固件与简化电路，可离线使用，支持手机 |
 | `diff` | 比较工程的两个版本：验收条件、成本、尺寸、元件、连接、固件；`--measured` 另对比仿真实测值 |
 | `solids` | 将支架、连杆与外壳输出为 STEP 和 STL |
 | `motion` | 计算各关节载荷，并输出 MJCF 与 URDF |
@@ -244,7 +253,6 @@ nihilo view
 | `replay` | 在仿真中重放真实设备的运行记录，定位首个偏差的时刻与变量，以及最能解释偏差的设计参数 |
 | `decompile` | 将现有电路板的生产资料还原为工程 |
 | `import` | 由 KiCad 符号与封装、SPICE `.model` 建立元件包，并列出缺失信息 |
-| `explain` | 查询诊断码、元件、语言关键字、固件头文件、命令与文档 |
 | `mcp` | MCP 服务器，供智能体调用 |
 
 `--help` 查看用法，`--json` 输出单个 JSON 对象。
@@ -275,7 +283,7 @@ nihilo view
 |---|---|
 | `crates/` | 编译器源码，结构见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | `registry/` | 元件包：电气类型、封装、价格、仿真模型、固件驱动 |
-| `examples/` | [参考设计](examples/README.md)；另有入门工程 `sentinel`、`wifi-lamp`、`room-climate`（MQTT）、`lever`、`gripper`、`arm`、`two-legs`（`--from walker`），电路模块示例 `blocks`，真实芯片测量程序 `truth`，以及由需求文字生成的 [`blind`](examples/blind) |
+| `examples/` | [参考设计](examples/README.md)；另有入门工程 `sentinel`、`wifi-lamp`、`room-climate`（MQTT）、`lever`、`gripper`、`arm`、`two-legs`（`--from walker`），夹爪臂取杯子 [`fetch`](examples/fetch)，电路模块示例 `blocks`，真实芯片测量程序 `truth`，以及由需求文字生成的 [`blind`](examples/blind) |
 | `python/` | 训练接口 |
 | `docs/` | [语言](docs/LANGUAGE.md)、[元件包](docs/PACKAGES.md)、架构、[工厂规则](docs/FAB.md)、[物理模型](docs/PHYSICS.md)、[诊断代码](docs/DIAGNOSTICS.md)、现状、模型边界、估算值、真实芯片测量（英文） |
 
@@ -307,7 +315,7 @@ cargo test --workspace
 | [语言](docs/LANGUAGE.md) · [元件包](docs/PACKAGES.md) · [诊断代码](docs/DIAGNOSTICS.md) | 语法、元件包规范、全部诊断码 |
 | [实时预览](docs/DEV.md) · [单步接口](docs/STEP.md) · [控制器](docs/CONTROLLER.md) | 浏览器界面、外部控制器、真实设备、训练环境 |
 | [工厂规则](docs/FAB.md) · [物理模型](docs/PHYSICS.md) · [架构](docs/ARCHITECTURE.md) | 设计规则、热与电的计算方法、内部结构 |
-| [现状](docs/STATUS.md) · [模型边界](docs/LIMITS.md) · [真实芯片对照](docs/TRUTH.md) | 已验证与未验证的范围。**下单或上电前请先阅读** |
+| [现状](docs/STATUS.md) · [模型边界](docs/LIMITS.md) · [真实芯片对照](docs/TRUTH.md) · [版本承诺](docs/PROMISES.md) | 已验证与未验证的范围。**下单或上电前请先阅读** |
 | [愿景](CHARTER.md) | 项目目标 |
 
 ## 许可证

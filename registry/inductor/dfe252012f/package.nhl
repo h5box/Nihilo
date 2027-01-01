@@ -1,0 +1,28 @@
+package "1.0.0"
+brief "2.2 uH, 2.7 A, 1008-2520; and 1 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: Murata, Apr.28,2017.
+part Dfe252012f {
+    class inductor
+    brief "DFE252012F, 2.2 uH, 2.7 A, 1008-2520; and 1 more"
+    param value inductance
+    param amps current at-least 1mA
+    catalog "dfe252012f.csv"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "Its resistance is the highest that the document has, at 25 C."
+    assumes "The simulated coil keeps its inductance whatever flows; the real one has lost 30 % at `peak-amps`, which is therefore judged as a limit."
+    model {
+        inductor l A B henries value dcr dcr
+    }
+    rating { amps amps; peak-amps peak-amps; ambient -40C..125C }
+    source {
+        maker "Murata"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/2d56ed0cf233d497e12d84d1d2559000.pdf?productCode=C237443"
+    }
+    footprint "1008-2520" {
+        dual 2 pitch 1mm span 2mm pad 0.8mm x 2mm rect
+        pin1 -1.9mm 0mm
+    }
+    body 2.5mm x 2mm x 1.2mm color "#303034"
+}

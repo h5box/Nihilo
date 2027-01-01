@@ -1,0 +1,19 @@
+# Texas Instruments, SBOSA30D, revision D, DECEMBER 2024
+part,what,pin,low,high,page
+Ina241b,absolute,INN,-20V,120V,4
+Ina241b,operating,INN,-5V,110V,4
+Ina241b,absolute,REF2,-0.3V,,4
+Ina241b,over-supply,REF2,,0.3V,4
+Ina241b,absolute,OUT,-0.3V,,4
+Ina241b,over-supply,OUT,,0.3V,4
+Ina241b,absolute,VS,,22V,4
+Ina241b,operating,VS,2.7V,20V,4
+Ina241b,absolute,REF1,-0.3V,,4
+Ina241b,over-supply,REF1,,0.3V,4
+Ina241b,absolute,INP,-20V,120V,4
+Ina241b,operating,INP,-5V,110V,4
+Ina241b,theta-ja,,,129.7C/W,4
+Ina241b,junction,,,150C,4
+Ina241b,ambient,,-40C,125C,4
+Ina241b,esd-hbm,,,2000V,4
+Ina241b,watts,,,,-

@@ -111,8 +111,8 @@ fn looked_at(ctx: &Context, circuit_only: bool) -> Result<Result<Sound, Outcome>
         }
     }
     diags.extend(wrong);
-    // What updates the lock file is said, all other notes are for `check`.
-    diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
+    // Notes are for `check`.
+    diags.0.retain(|x| x.severity > Severity::Note);
     let design = match compiled.design {
         Some(d) if !diags.has_errors() => d,
         _ => return Ok(Err(Outcome { diags, sources, text: "nothing is built from a device with errors\n".into(), ..Outcome::default() })),

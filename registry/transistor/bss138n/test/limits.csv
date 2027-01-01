@@ -1,0 +1,10 @@
+# Infineon, revision 2.86, 2012-04-17
+part,what,pin,low,high,page
+Bss138n,volts,,,60V,2
+Bss138n,gate,,,20V,1
+Bss138n,theta-ja,,,350C/W,2
+Bss138n,junction,,-55C,150C,1
+Bss138n,ambient,,,,-
+Bss138n,watts,,,0.36W,1
+Bss138n,amps,,,0.23A,1
+Bss138n,peak-amps,,,0.92A,1

@@ -308,6 +308,7 @@ pub fn machine(stand: &Stand, sc: Option<&MachineScenario>, fidelity: Fidelity) 
         duration: LONGEST,
         ambient_c: 25.0,
         pose: BTreeMap::new(),
+        places: BTreeMap::new(),
         steps: Vec::new(),
         expects: Vec::new(),
         origin: None,
@@ -315,7 +316,7 @@ pub fn machine(stand: &Stand, sc: Option<&MachineScenario>, fidelity: Fidelity) 
     let sc = MachineScenario { duration: LONGEST, expects: Vec::new(), ..sc.unwrap_or(&still).clone() };
     let mut s = stand.start(fidelity)?;
     s.keep_nothing()?;
-    s.begin_moving(&stand.whole.design, &stand.whole.scenario(&sc)?, &RunOptions::default(), &stand.moves(&sc))?;
+    s.begin_moving(&stand.whole.design, &stand.whole.scenario(&sc)?, &RunOptions::default(), &stand.moves(&sc)?)?;
     Ok(s)
 }
 

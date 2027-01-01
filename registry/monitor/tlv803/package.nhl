@@ -26,9 +26,7 @@ part Tlv803s {
     source {
         maker "Texas Instruments"; mpn "TLV803SDBZR"; lcsc "C132016"
         cpl 180deg
-        price 0.1985USD from 5; price 0.1603USD from 50; price 0.1439USD from 150
-        price 0.1235USD from 500; price 0.1018USD from 3000; price 0.0964USD from 6000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tlv803.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tlv803.pdf"
     }
     // Three leads, two of them 1.9 mm apart, 2.1 to 2.64 mm from tip to tip.
     footprint "SOT-23" {

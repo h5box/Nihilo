@@ -1,0 +1,3 @@
+part,pad,name,kind
+EefCx,1,PLUS,passive
+EefCx,2,MINUS,passive

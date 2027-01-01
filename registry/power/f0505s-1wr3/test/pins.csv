@@ -1,0 +1,5 @@
+part,pad,name,kind
+F0505s1wr3,1,PVin,power-in
+F0505s1wr3,2,NVin,ground
+F0505s1wr3,5,NVout,ground
+F0505s1wr3,7,PVout,power-out

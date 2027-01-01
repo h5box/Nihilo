@@ -1,0 +1,59 @@
+package "1.0.0"
+brief "Gate driver for a half bridge, 250 mA, 10 V to 20 V, SOIC-8"
+
+use gate-driver/half-bridge
+use model/gate-driver
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, NCP5106/D, revision 10, February, 2025.
+part Ncp5106b {
+    class other
+    brief "NCP5106BDR2G, gate driver for a half bridge, 250 mA, 10 V to 20 V, SOIC-8"
+    pin 1 VCC power-in operating 10V..20V absolute -0.3V..20V
+    pin 2 HIN input supply VCC vih 2.3V vil 800mV pull 200kohm absolute -1.0V.. over-supply 0.3V
+    pin 3 LIN input supply VCC vih 2.3V vil 800mV pull 200kohm absolute -1.0V.. over-supply 0.3V
+    pin 4 GND ground
+    pin 5 LO passive supply VCC absolute -0.3V.. over-supply 0.3V
+    pin 6 VS passive absolute -1V..600V required
+    pin 7 HO passive supply VB absolute -0.3V.. over-supply 0.3V
+    pin 8 VB passive absolute -0.3V.. supply VS over-supply 20V required
+    param on time 100ns
+    param off time 100ns
+    param dead time 100ns
+    param locks number 1
+    param boot_on voltage 8.9V
+    param boot_off voltage 8.2V
+    param boot_most voltage 20V
+    param standby current 200uA
+    param keeps-apart text "HO LO"
+    need decoupling VCC 1uF within 5mm
+    need decoupling VB to VS 100nF within 5mm
+    assumes "HIN is what the document calls IN_HI."
+    assumes "LIN is what the document calls IN_LO."
+    assumes "HO is what the document calls DRV_HI."
+    assumes "LO is what the document calls DRV_LO."
+    assumes "VB is what the document calls VBOOT."
+    assumes "VS is what the document calls BRIDGE."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    assumes "The capacitors of 1 uF at its supply and of 100 nF at each floating one are estimates: what the gates take decides."
+    model {
+        switch h_up VB HO ron 38.7ohm roff 100Mohm
+        switch h_down HO VS ron 15.9ohm roff 100Mohm closed 1
+        switch l_up VCC LO ron 38.7ohm roff 100Mohm
+        switch l_down LO GND ron 15.9ohm roff 100Mohm closed 1
+        load q VB VS amps 50uA
+    }
+    behavior "model/gate-driver/driver.c" { symbol half_model; supply VCC on 8.9V off 8.2V }
+    rating { watts 0.56W; theta-ja 178C/W; junction -40C..125C; esd-hbm 2kV }
+    source {
+        maker "onsemi"; mpn "NCP5106BDR2G"; lcsc "C67861"
+        cpl 270deg guessed
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/ncp5106-d.pdf"
+    }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.48mm pad 1.52mm x 0.6mm rect
+        pin1 -4mm 1.905mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}

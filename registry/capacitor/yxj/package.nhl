@@ -1,0 +1,37 @@
+package "1.0.0"
+brief "Aluminium electrolytic, 470 uF, 35 V, 62 mohm, 10X16"
+
+// Written by tools/parts from the tables that were read from its datasheet: Rubycon, REE-039612, revision 2, 3 DECEMBER
+// 2012. The case is drawn in RADIAL LEAD ALUMINUM ELECTROLYTIC CAPACITORS YXJ series.
+part Yxj {
+    class capacitor
+    brief "35YXJ470M10x16, aluminium electrolytic, 470 uF, 35 V, 62 mohm, 10X16"
+    param hours number 10000
+    pin 1 PLUS passive
+    pin 2 MINUS passive
+    through PLUS MINUS
+    need polarity PLUS MINUS
+    assumes "Its series resistance is that at 100 kHz at 20 C; in the cold it is several times that, 0.25 ohm at -10 C."
+    assumes "`amps` is the ripple current at 100 kHz and 105 C."
+    assumes "At 120 Hz it may be only 0.75 times that."
+    assumes "`hours` is how long it lasts at 105 C with that ripple."
+    assumes "It has a vent that needs room above it."
+    assumes "For a moment it bears more than `volts`, which nobody counts on here."
+    assumes "Left out: that a piece is off by up to 20 %, its leakage, and that it dries out."
+    model {
+        capacitor c PLUS MINUS farads 470uF esr 62mohm
+    }
+    rating { volts 35V; amps 1210mA; ambient -40C..105C }
+    source {
+        maker "Rubycon"; mpn "35YXJ470M10x16"; lcsc "C88732"
+        by-hand
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/c5f15b91e732ec6f07f35b8c46beabb8.pdf?productCode=C88743"
+    }
+    // Holes and copper are estimates: 0.25 mm more than the thickest wire, and a ring around it.
+    footprint "10X16" {
+        pad 1 tht rect 1.6mm x 1.6mm at -2.5mm 0mm drill 0.9mm
+        pad 2 tht oval 1.6mm x 1.6mm at 2.5mm 0mm drill 0.9mm
+        pin1 -4mm 0mm
+    }
+    body 10mm x 10mm x 17.5mm leads 3.5mm color "#c8ccd0"
+}

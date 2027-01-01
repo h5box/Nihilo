@@ -53,9 +53,7 @@ part Pcm5100a {
     source {
         maker "TI"; mpn "PCM5100APWR"; lcsc "C131154"
         cpl 0deg
-        price 1.8234USD; price 1.5513USD from 10; price 1.3799USD from 30
-        price 1.2051USD from 100; price 1.032USD from 500; price 0.9974USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/pcm5100a.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/pcm5100a.pdf"
     }
     // TI drawing 4211284-5/G
     footprint "TSSOP-20-PW" {

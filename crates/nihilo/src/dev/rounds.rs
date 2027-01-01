@@ -276,7 +276,7 @@ impl Round {
             Ok(Found::Machine(p)) => match check::checked_machine(&p, false, ctx.progress) {
                 Err(diags) => self.checked(false, diags, &BTreeMap::new()),
                 Ok((c, mut diags)) => {
-                    diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
+                    diags.0.retain(|x| x.severity > Severity::Note);
                     let Some(machine) = c.machine.as_ref().filter(|_| !diags.has_errors()) else {
                         self.checked(false, diags, &c.sources);
                         return Ok(());
@@ -356,8 +356,7 @@ impl Round {
     }
 
     fn words(&self) -> Result<Words, Stopped> {
-        let read = |table: &Table| Words::read(&self.of.dir, table).map_err(|d| Stopped("page", d.into()));
-        self.of.words.as_ref().map_or_else(|| Ok(Words::english()), read)
+        Words::beside(&self.of.dir, self.of.words.as_ref()).map_err(|d| Stopped("page", d.into()))
     }
 
     fn checked(&self, ok: bool, diags: Diags, sources: &BTreeMap<String, String>) {

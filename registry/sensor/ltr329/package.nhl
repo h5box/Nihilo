@@ -27,9 +27,7 @@ part Ltr329 {
     source {
         maker "Lite-On"; mpn "LTR-329ALS-01"; lcsc "C284894"
         cpl 0deg; look-for "the marked corner at pin 1"
-        price 0.5508USD; price 0.4386USD from 10; price 0.3826USD from 30
-        price 0.3265USD from 100; price 0.2935USD from 500; price 0.277USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/27381a4a4485d42352acd1f1e01ec243.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/27381a4a4485d42352acd1f1e01ec243.pdf"
         bake
     }
     footprint "LTR-329ALS" {

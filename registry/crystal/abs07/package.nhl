@@ -22,9 +22,7 @@ part Abs07 {
     source {
         maker "Abracon"; mpn "ABS07-32.768KHZ-T"; lcsc "C130253"
         cpl 0deg guessed
-        price 0.7327USD; price 0.6065USD from 10; price 0.5426USD from 30
-        price 0.4803USD from 100; price 0.3869USD from 500; price 0.3672USD from 1000
-        as-of "2026-10-16"; datasheet "https://abracon.com/Resonators/ABS07.pdf"
+        datasheet "https://abracon.com/Resonators/ABS07.pdf"
     }
     footprint "SMD-3215" {
         dual 2 pitch 1mm span 2.5mm pad 1.1mm x 1.9mm rect

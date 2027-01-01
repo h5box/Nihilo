@@ -108,7 +108,8 @@ fn attempt(t: &Trial, registry: &Registry) -> Result<(), Vec<String>> {
     if project.root != t.dir {
         return Err(vec!["test/ has no nihilo.toml".into()]);
     }
-    // The packages of the disk, and those that the test brings itself.
+    // The packages of the disk, and those that the test brings itself. A lock file that somebody's run left here counts for the pins alone.
+    project.any_package = true;
     project.registry = registry.clone();
     project.registry.add_dir(&t.dir.join("packages"));
     let mut wanted = BTreeSet::new();
@@ -487,8 +488,9 @@ fn tables_become_packages() {
     registry.add_dir(&made);
     let mut wrong = Vec::new();
     let mut all = Vec::new();
-    for group in std::fs::read_dir(&made).unwrap() {
-        let group = group.unwrap();
+    // Beside the packages lies what the parts cost.
+    let groups = std::fs::read_dir(&made).unwrap().map(Result::unwrap).filter(|g| g.path().is_dir());
+    for group in groups {
         for one in std::fs::read_dir(group.path()).unwrap() {
             let package = format!("{}/{}", group.file_name().to_str().unwrap(), one.unwrap().file_name().to_str().unwrap());
             let dir = made.join(&package).join(TESTS);
@@ -1314,6 +1316,36 @@ fn numbers_have_a_source() {
         }
     }
     assert!(wrong.is_empty(), "{} complaints\n{}", wrong.len(), wrong.join("\n"));
+}
+
+/// A price in a package would be another hash in the lock file of whoever uses it, each time somebody looks it up. And a row that
+/// belongs to no part has a mistake in its number.
+#[test]
+fn prices_lie_beside_the_packages() {
+    let project = Project { registry: registry(), ..Project::detached() };
+    let (mut orders, mut wrong) = (BTreeSet::new(), Vec::new());
+    for (path, info) in nihilo_lang::describe_all(&project) {
+        let info = info.unwrap_or_else(|d| panic!("{path}: {:#?}", d.0));
+        for p in &info.parts {
+            let beside = p.def.accessories.iter().map(|a| &a.source).chain(p.def.mates.iter().map(|m| &m.source));
+            for s in std::iter::once(&p.source).chain(p.rows.iter().map(|(_, s)| s)).chain(beside) {
+                orders.extend(s.lcsc.clone());
+                orders.insert(format!("{} {}", s.maker, s.mpn));
+            }
+        }
+        for (name, bytes) in &project.registry.get(path).unwrap().files {
+            let text = String::from_utf8_lossy(bytes);
+            let says = |l: &str| l.split(['{', ';']).any(|s| ["price ", "as-of \""].iter().any(|w| s.trim_start().starts_with(w)));
+            let named = name.ends_with(".nhl") && text.lines().any(|l| says(l.split("//").next().unwrap()));
+            let column = name.ends_with(".csv") && text.lines().next().is_some_and(|l| l.split(',').any(|c| ["usd", "as_of"].contains(&c)));
+            if named || column {
+                wrong.push(format!("{path}/{name} has a price or its day: both belong into registry/prices.csv"));
+            }
+        }
+    }
+    let lost = project.registry.prices.orders().filter(|o| !orders.contains(o));
+    wrong.extend(lost.map(|o| format!("registry/prices.csv has a price for {o}, and no part has that order number")));
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
 /// Packages that have an order number in common, and why. Those of one kind are locked by devices under both names: whoever

@@ -2,7 +2,7 @@
 
 All joints of this repository run on this chip. ST's board NUCLEO-G431RB carries it together with a debugger, so nothing has to be soldered and no jumper moved: the board joins `nihilo dev` over
 the serial port of its debugger, says the reference voltage of its converters, and its green light LD2 shines for as long as somebody holds the button of the page. **No real board has run it yet**, only
-the simulated one, and nobody has tried the command below on a chip.
+the simulated one. The command below has been run by OpenOCD 0.12 against a debug port that a program plays, over JTAG: no chip and no ST-LINK were there.
 
 What it does not do: it never writes the flash and changes no option of the chip; the program that came with the board is still there. It drives no pin but that of the light and that of the serial port.
 The program is in the RAM only: a press on the black button or unplugging ends it.
@@ -14,7 +14,7 @@ You need the board, a USB cable, and [OpenOCD](https://openocd.org) 0.12 or newe
        nihilo firmware
 
    It writes the program and prints the command that puts it into the RAM, `openocd ...`. Run that. It stops the chip, writes the RAM, reads it back and lets it go; if a byte is another one it ends
-   with an error, and nothing is started.
+   with an error, and nothing is started. `not enough working area available` is no error: it gets none, so that nothing but the program is in the RAM.
 2. The debugger is a serial port as well: `/dev/ttyACM0` on Linux, `/dev/cu.usbmodem...` on macOS, `COM3` or another number on Windows.
 
        nihilo dev --device /dev/ttyACM0

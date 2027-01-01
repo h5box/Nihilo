@@ -1,0 +1,5 @@
+# Omron, A204-E1-05, 0924 (0207)
+part,what,pin,low,high,page
+B3s,volts,,,24V,1
+B3s,amps,,,50mA,1
+B3s,ambient,,-25C,70C,1

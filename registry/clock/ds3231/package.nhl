@@ -35,9 +35,7 @@ part Ds3231 {
     driver "ds3231_drv.c" "ds3231_drv.h"
     source {
         maker "Analog Devices"; mpn "DS3231SN#T&R"; lcsc "C9866"; cpl 270deg
-        price 6.9688USD from 1; price 6.1752USD from 10; price 5.6674USD from 30; price 5.1761USD from 100
         datasheet "https://www.analog.com/media/en/technical-documentation/data-sheets/DS3231.pdf"
-        as-of "2026-12-24"
     }
     // SO-16 of 7.5 mm.
     footprint "SOIC-16W" { dual 16 pitch 1.27mm span 9.3mm pad 2.05mm x 0.6mm; pin1 -5.85mm 5mm }

@@ -34,9 +34,7 @@ part Tps60403 {
     source {
         maker "Texas Instruments"; mpn "TPS60403DBVR"; lcsc "C11338"
         cpl 180deg
-        price 1.2726USD; price 1.146USD from 10; price 1.026USD from 30
-        price 0.9355USD from 100; price 0.9207USD from 500; price 0.9026USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tps60403.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps60403.pdf"
     }
     // Five leads 0.95 mm apart, 2.6 to 3.0 mm from tip to tip; IPC-7351, nominal.
     footprint "SOT-23-5" {

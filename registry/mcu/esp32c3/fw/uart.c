@@ -92,12 +92,19 @@ void hal_uart_init(hal_uart port, uint32_t baud) {
     if (port.unit >= UNITS || uart_open(port.unit, baud))
         return;
     hal_pin_output(port.tx, uart_signal(port.unit));
-    IO_MUX_GPIO(port.rx) |= FUN_WPU;
+    IO_MUX_GPIO(port.tx) &= ~FUN_WPD; /* hal_uart_stop() has left it there */
+    IO_MUX_GPIO(port.rx) = (IO_MUX_GPIO(port.rx) & ~FUN_WPD) | FUN_WPU;
     hal_pin_input(port.rx, uart_signal(port.unit));
+}
+
+static bool is_open(int n) {
+    return UART_INT_ENA(n) & RXFIFO_FULL;
 }
 
 void hal_uart_write(hal_uart port, const void *data, size_t n) {
     const uint8_t *bytes = data;
+    if (!is_open(port.unit))
+        return;
     for (size_t i = 0; i < n; i++) {
         while ((UART_STATUS(port.unit) >> 16 & 0x3ff) >= FIFO) {
         }
@@ -127,8 +134,7 @@ uint32_t hal_uart_damaged(hal_uart port) {
 }
 
 int uart_format(int n, char parity, int stop_bits) {
-    if ((parity != 'N' && parity != 'E' && parity != 'O') || stop_bits < 1 || stop_bits > 2 ||
-        !(UART_INT_ENA(n) & RXFIFO_FULL))
+    if ((parity != 'N' && parity != 'E' && parity != 'O') || stop_bits < 1 || stop_bits > 2 || !is_open(n))
         return HAL_ERANGE;
     while ((UART_STATUS(n) >> 16 & 0x3ff) || (UART_FSM_STATUS(n) & ST_UTX_OUT)) {
     }
@@ -140,4 +146,19 @@ int uart_format(int n, char parity, int stop_bits) {
 
 int hal_uart_format(hal_uart port, char parity, int stop_bits) {
     return port.unit < UNITS ? uart_format(port.unit, parity, stop_bits) : HAL_ERANGE;
+}
+
+void hal_uart_stop(hal_uart port) {
+    int n = port.unit;
+    if (n >= UNITS)
+        return;
+    while (is_open(n) && ((UART_STATUS(n) >> 16 & 0x3ff) || (UART_FSM_STATUS(n) & ST_UTX_OUT))) {
+    }
+    hal_pin_mode(port.tx, HAL_IN_PULLDOWN);
+    hal_pin_mode(port.rx, HAL_IN_PULLDOWN);
+    uint32_t before = hal_irq_off();
+    if (is_open(n))
+        receive(n); /* what has come in */
+    UART_INT_ENA(n) = 0;
+    hal_irq_on(before);
 }

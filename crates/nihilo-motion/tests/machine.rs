@@ -55,7 +55,7 @@ fn the_lever_falls_as_in_mujoco() {
     assert!(said.0.is_empty(), "{said:?}");
     assert!((moving.bodies.links[moving.links[1]].mass.kg - 0.1416).abs() < 1e-12, "{:?}", moving.bodies.links);
     let falls = m.scenarios.iter().find(|s| s.name == "falls").unwrap();
-    let start = moving.start(falls);
+    let start = moving.start(falls).unwrap();
     let pivot = moving.joints[0];
     assert_eq!((start[pivot], moving.acts(&m, falls)), (10f64.to_radians(), Vec::new()));
     let ask = json!([{"what": "path", "qpos": [start[pivot]], "step": 2e-5, "every": 2500, "points": 60, "stops": [5e-5, 6.0]}]);
@@ -133,7 +133,7 @@ fn a_scenario_pushes_as_mujoco_does() {
         act(0.3, 0.6, "sled", none, [-3.0 * slope.cos(), 0.0, 3.0 * slope.sin()], none),
         act(0.6, 9.0, "hand", [0.0, 0.03, 0.04], none, none),
     ]);
-    let start = moving.start(s);
+    let start = moving.start(s).unwrap();
     let qpos = [0.0, 40f64.to_radians(), -20f64.to_radians()];
     let ask = json!([{"what": "path", "qpos": qpos, "step": 1e-4, "every": 500, "points": 20, "stops": [2e-4, 1.0], "acts": theirs}]);
     let Some(theirs) = referee(TWO_BY_HAND, ask) else { return };
@@ -154,7 +154,7 @@ fn a_held_joint_stands() {
     let (moving, _) = moving(&m);
     let acts = moving.acts(&m, &m.scenarios[0]);
     let script: String = (0..100).map(|i| format!("play {} 10 1000\nangles\n", i as f64 * 0.01)).collect();
-    let seen = Engine::with(&moving.bodies, &acts).play(&(placed(&moving.start(&m.scenarios[0])) + &script));
+    let seen = Engine::with(&moving.bodies, &acts).play(&(placed(&moving.start(&m.scenarios[0]).unwrap()) + &script));
     let moves = |link: usize, from: usize, to: usize| (seen[to][link] - seen[from][link]).abs();
     let (slip, shoulder) = (moving.joints[1], moving.joints[2]);
     // seen[i] is the moment (i + 1) / 100 s.
@@ -187,7 +187,8 @@ fn how_hard_it_presses_on_what_lies_in_its_way() {
     let (falls, leans) = (moving.joints[0], moving.joints[1]);
     let script: String = (0..5000).map(|i| format!("play {} 1 100\npinched {falls}\n", i as f64 * 1e-4)).collect();
     let engine = Engine::with(&moving.bodies, &acts);
-    let seen = engine.play(&(placed(&moving.start(s)) + &script + "play 0.5 25000 100\nangles\npinched " + &leans.to_string() + "\n"));
+    let seen =
+        engine.play(&(placed(&moving.start(s).unwrap()) + &script + "play 0.5 25000 100\nangles\npinched " + &leans.to_string() + "\n"));
     let most = seen[..5000].iter().map(|x| x[0]).fold(0.0, f64::max);
     let weight = 2.0 * 9.81;
     let theirs = weight + (weight * weight + 2.0 * 1e6 * weight * 0.05f64).sqrt();
@@ -208,7 +209,17 @@ fn a_drive_turns_its_joint() {
     let backlash = 0.2f64.to_radians();
     let j = &mut m.joints[0];
     (j.range, j.damping) = (nihilo_ir::Range::new(f64::NEG_INFINITY, f64::INFINITY), 1.0);
-    j.drive = Some(Drive { unit: 0, part: 0, pin: 0, ratio: -15.0, zero: 0.0, efficiency: 0.85, stiffness: Some(500.0), backlash });
+    j.drive = Some(Drive {
+        unit: 0,
+        part: 0,
+        pin: 0,
+        ratio: -15.0,
+        zero: 0.0,
+        efficiency: 0.85,
+        stiffness: Some(500.0),
+        backlash,
+        over: Vec::new(),
+    });
     let slow = |moving: &Moving| {
         let mut b = moving.bodies.clone();
         b.gravity = [0.0; 3];
@@ -260,7 +271,8 @@ fn a_file_has_the_motors() {
         let mut m = compiled(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/lever"));
         let j = &mut m.joints[0];
         (j.friction, j.damping, j.max_torque) = (0.0, 0.0, Some(0.75));
-        j.drive = Some(Drive { unit: 0, part: 0, pin: 0, ratio, zero: 0.0, efficiency: 1.0, stiffness: None, backlash: 0.0 });
+        j.drive =
+            Some(Drive { unit: 0, part: 0, pin: 0, ratio, zero: 0.0, efficiency: 1.0, stiffness: None, backlash: 0.0, over: Vec::new() });
         let (moving, _) = Moving::new(&m, |_| Some(1e-5));
         let (_, said) = moving.alone(&m);
         assert!(said.0.len() == 1 && said.0[0].code == "B004" && said.0[0].message.contains("no package says what brakes"), "{said:?}");
@@ -286,7 +298,8 @@ fn a_file_has_the_motors() {
 #[test]
 fn a_rotor_before_its_gear() {
     let mut m = compiled(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/lever"));
-    let drive = Drive { unit: 0, part: 0, pin: 0, ratio: 1.0, zero: 0.0, efficiency: 1.0, stiffness: None, backlash: 0.0 };
+    let drive =
+        Drive { unit: 0, part: 0, pin: 0, ratio: 1.0, zero: 0.0, efficiency: 1.0, stiffness: None, backlash: 0.0, over: Vec::new() };
     let number = |value| nihilo_ir::Quantity { value, unit: nihilo_ir::Unit::One };
     assert_eq!(rotor(&m, &drive), None);
     m.designs[0].parts[0].params.insert("rotor".into(), number(5e-6));
@@ -301,14 +314,15 @@ fn a_rotor_before_its_gear() {
 #[test]
 fn a_film_of_a_machine() {
     let mut m = written("film", TWO);
-    m.joints[2].drive = Some(Drive { unit: 0, part: 0, pin: 0, ratio: 5.0, zero: 0.0, efficiency: 1.0, stiffness: None, backlash: 0.0 });
+    m.joints[2].drive =
+        Some(Drive { unit: 0, part: 0, pin: 0, ratio: 5.0, zero: 0.0, efficiency: 1.0, stiffness: None, backlash: 0.0, over: Vec::new() });
     m.joints[2].max_torque = Some(3.0);
     // Without units nobody can be asked for the name of the motor.
     let (moving, _) = Moving::new(&m, |_| Some(1e-5));
     let at = |i: usize| i as f64 * 0.01;
     let run = |f: &dyn Fn(f64) -> f64| (0..=100).map(|i| f(at(i))).collect::<Vec<f64>>();
     let angles = [run(&|t| t), run(&|t| 0.1 * t), run(&|t| (3.0 * t).sin())];
-    let film = moving.film(&m, 0.01, &angles, &[run(&|t| t), run(&|t| t), run(&|t| 2.0 * t)], &[]);
+    let film = moving.film(&m, 0.01, &angles, &[run(&|t| t), run(&|t| t), run(&|t| 2.0 * t)], &[], &[]);
     // Only the shoulder has a drive.
     assert_eq!(film.curves.len(), 1);
     assert!((film.curves[0].at(50.0) - 1.0).abs() < 0.01);

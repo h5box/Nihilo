@@ -30,6 +30,7 @@ impl Show {
         Scene {
             design: &self.design,
             layout: self.layout.as_ref(),
+            rows: false,
             enclosure: self.enclosure.as_ref(),
             around: Box::leak(Box::default()),
             unseen: &[],

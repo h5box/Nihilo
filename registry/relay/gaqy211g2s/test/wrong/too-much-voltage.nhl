@@ -1,0 +1,36 @@
+// C004
+// A tenth more across its switch than it bears.
+use passive
+use world/bench-supply
+use world/bench-load
+use relay/gaqy211g2s
+
+device Wrong {
+    net V5 5V
+    net GND ground
+    net V1 22V
+    net V2 44V
+    k: Gaqy211g2s
+    k.A -- GND
+    k.K -- GND
+    k.S1 -- V2
+    k.S2 -- r: Res(1M) -- GND
+    harness {
+        v: BenchSupply
+        v.P -- V5
+        v.N -- GND
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        s2: BenchSupply
+        s2.P -- V2
+        s2.N -- V1
+    }
+    board { test-points none }
+}
+
+scenario breaks for 5ms {
+    set v.volts 5V
+    at 0ms set s1.volts 22V
+    at 0ms set s2.volts 22V
+}

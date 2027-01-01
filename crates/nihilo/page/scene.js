@@ -8,12 +8,19 @@ import { ink, isDark, still } from "./kit/style.js";
 import { clamp } from "./kit/numbers.js";
 import { once } from "./kit/pack.js";
 
-/** Lights that throw a shadow each: the lamp, and directions from which the bright room shines. They stand still. */
+/** Lights that throw a shadow each: the lamp, and directions from which the bright room shines. They stand still. Whoever looks from below has
+ *  the same once more from below, and on the way there the one gives way to the other. */
 const ROOM = 6, LIGHTS = 1 + ROOM;
+/** How far the eye is below the horizon when that begins and when it is over, radians. */
+const UNDER = [0.02, 0.45];
 /** How large the pictures of their shadows are drawn, as a share of the room for them: those of the room are only seen blurred. */
 const FINE = [1, 0.5];
 /** Milliseconds in which a picture gives way to a finer one, or the light to that from the other side. */
 const FADE_MS = 200;
+/** Milliseconds after which something that got another colour is made as smooth as all else, and how much what was there counts then, in pictures. */
+const SETTLED_MS = 250, SETTLED = 8;
+/** The room for shadows is so much larger than a machine that stands at rest: an arm that moves within it changes no light elsewhere. */
+const ARMS = 1.25;
 const ROUNDS = 24;
 const PATIENCE_MS = 1500;
 /** Between lid and base one sees a line even when they touch, millimetres. */
@@ -97,23 +104,23 @@ void main() { if (dot(spot, section.xyz) > section.w) discard; }`;
 
 const LIGHT = `
 const int LIGHTS = ${LIGHTS};
-uniform vec3 centre;
-uniform float radius, grain, upward;
-uniform vec3 side[LIGHTS], over[LIGHTS], toward[LIGHTS];
-uniform float fine[LIGHTS];
+uniform float radius, grain, soft, under;   // under: how much of the light comes from below
+uniform vec3 centre[2 * LIGHTS], side[2 * LIGHTS], over[2 * LIGHTS], toward[2 * LIGHTS];
+uniform float fine[2 * LIGHTS];
+uniform vec3 frame[3];     // the room, of which the last one is up: where a board is looked at alone it stands as that does
 uniform highp sampler2DArrayShadow shades;
 
 /** How much of a light gets to a point, from a few places around the one that belongs to it: a soft edge \`wide\` of the whole scene. */
 float open_to(int i, vec3 p, vec3 n, float slant, int count, float wide) {
   // From a little above the surface, so that it does not shade itself.
-  vec3 q = (p + n * grain * 1.6 / fine[i] - centre) / radius;
+  vec3 q = (p + n * grain * 1.6 / fine[i] - centre[i]) / radius;
   vec3 at = vec3(dot(q, side[i]), dot(q, over[i]), -dot(q, toward[i])) * .5 + .5;
   // The surface itself goes on beside the point, nearer to the light or farther from it.
   vec2 slope = vec2(dot(n, side[i]), dot(n, over[i])) / max(slant, .2);
   float all = 0.;
   for (int k = 0; k < count; k++) {
     float far = sqrt((float(k) + .5) / float(count)), turn = 2.39996 * float(k) + float(i);
-    vec2 aside = wide * far * vec2(cos(turn), sin(turn));
+    vec2 aside = wide * soft * far * vec2(cos(turn), sin(turn));
     all += texture(shades, vec4((at.xy + aside) * fine[i], float(i), at.z + dot(slope, aside) - .0008));
   }
   return all / float(count);
@@ -121,18 +128,25 @@ float open_to(int i, vec3 p, vec3 n, float slant, int count, float wide) {
 
 /** What arrives at a surface; how much of the room and of the lamp it sees. */
 vec3 arriving(vec3 p, vec3 n, out float room, out float lamp) {
-  float straight = dot(n, toward[0]);
-  lamp = straight > 0. ? open_to(0, p, n, straight, 12, .011) : 0.;
-  float seen = 0., whole = 1e-4;
-  for (int i = 1; i < LIGHTS; i++) {
-    float slant = dot(n, toward[i]);
-    if (slant <= 0.) continue;
-    seen += slant * open_to(i, p, n, slant, 4, .03);
-    whole += slant;
+  vec3 light = vec3(0.);
+  room = lamp = 0.;
+  for (int from = 0; from < 2 * LIGHTS; from += LIGHTS) {
+    float share = from == 0 ? 1. - under : under;
+    if (share <= 0.) continue;
+    float straight = dot(n, toward[from]), direct = 0., seen = 0., whole = 1e-4;
+    if (straight > 0.) direct = open_to(from, p, n, straight, 12, .011);
+    for (int i = from + 1; i < from + LIGHTS; i++) {
+      float slant = dot(n, toward[i]);
+      if (slant <= 0.) continue;
+      seen += slant * open_to(i, p, n, slant, 4, .03);
+      whole += slant;
+    }
+    float open = seen / whole;
+    // Half a sky of even light: what a surface gets of it depends on how far it looks there.
+    light += share * (.72 * vec3(1., .985, .955) * max(straight, 0.) * direct + .72 * vec3(.94, .97, 1.) * (.25 + (from == 0 ? .25 : -.25) * dot(n, frame[2])) * open);
+    room += share * open, lamp += share * direct;
   }
-  room = seen / whole;
-  // Half a sky of even light: what a surface gets of it depends on how far it looks up.
-  return .72 * vec3(1., .985, .955) * max(straight, 0.) * lamp + .72 * vec3(.94, .97, 1.) * (.25 + .25 * n.z * upward) * room;
+  return light;
 }
 `;
 
@@ -148,7 +162,6 @@ in vec4 colour;
 flat in int flags;
 flat in int part;
 uniform vec3 eye;
-uniform float way;        // -1 for a look from below
 uniform sampler2D topSide, bottomSide, warmth, parts;
 uniform vec4 board;       // width, height, margin of the pictures, radius of the corners
 uniform vec3 metal;       // of the pads
@@ -173,7 +186,6 @@ vec3 warm(float t) {
 /** A studio: a grey room with a light box overhead and one on either side. Rough
  *  surfaces see it blurred. */
 vec3 studio(vec3 d, float rough) {
-  d.z *= way;
   float soft = .03 + rough * rough;
   float near = 1. / (1. + 2. * soft);
   vec3 c = mix(vec3(.14), vec3(.56, .57, .6), smoothstep(-.2 - soft, .75 + soft, d.z));
@@ -250,7 +262,10 @@ void main() {
   float bend = min(r.x * r.x, exp2(-9.28 * slant)) * r.x + r.y;
   vec2 share = vec2(-1.04, 1.04) * bend + r.zw;
   float open = clamp(pow(slant + room, exp2(-16. * rough - 1.)) - 1. + room, 0., 1.);
-  vec3 mirrored = studio(reflect(-toEye, n), rough) * (own * share.x + share.y) * open;
+  vec3 to = reflect(-toEye, n);
+  to = vec3(dot(to, frame[0]), dot(to, frame[1]), dot(to, frame[2]));
+  vec3 around = mix(studio(to, rough), studio(vec3(to.xy, -to.z), rough), under);
+  vec3 mirrored = around * (own * share.x + share.y) * open;
 
   vec4 state = texelFetch(parts, ivec2(max(part - 3, 0), 0), 0);
   bool through = shines != vec3(0.);
@@ -277,14 +292,14 @@ void main() {
 const TABLE_VERTEX = `#version 300 es
 precision highp float;
 uniform mat4 lens;
-uniform vec3 middle;
+uniform vec3 middle, across, along;
 uniform float reach;
 uniform bool flat_;
 out vec3 spot;
 out vec2 at;
 void main() {
   at = vec2(gl_VertexID & 1, gl_VertexID >> 1);
-  spot = middle + vec3((at * 2. - 1.) * reach, 0.);
+  spot = middle + ((at.x * 2. - 1.) * across + (at.y * 2. - 1.) * along) * reach;
   gl_Position = flat_ ? vec4(at * 2. - 1., 0., 1.) : lens * vec4(spot, 1.);
 }`;
 const TABLE_LIGHT = `#version 300 es
@@ -293,12 +308,14 @@ in vec3 spot;
 out vec4 result;
 ${LIGHT}
 void main() {
-  float room = 0., lamp = 0.;
-  vec3 up = vec3(0., 0., 1.);
-  for (int i = 1; i < LIGHTS; i++) room += toward[i].z * open_to(i, spot, up, toward[i].z, 32, .06);
-  lamp = open_to(0, spot, up, toward[0].z, 32, .016);
-  float whole = 0.;
-  for (int i = 1; i < LIGHTS; i++) whole += toward[i].z;
+  float room = 0., whole = 0.;
+  vec3 up = frame[2];
+  for (int i = 1; i < LIGHTS; i++) {
+    float slant = dot(toward[i], up);
+    room += slant * open_to(i, spot, up, slant, 32, .06);
+    whole += slant;
+  }
+  float lamp = open_to(0, spot, up, dot(toward[0], up), 32, .016);
   result = vec4(.5 * room / whole + .5 * lamp);
 }`;
 const TABLE = `#version 300 es
@@ -308,6 +325,7 @@ in vec3 spot;
 uniform sampler2D lit;
 uniform float dark, square;  // how far the lines are apart, or 0
 uniform float share;         // of the pixels of the canvas
+uniform float faint;         // the lines
 uniform vec3 line;
 out vec4 result;
 void main() {
@@ -316,7 +334,7 @@ void main() {
   float drawn = 0.;
   if (square > 0.) {
     vec2 g = spot.xy / square, w = fwidth(g), d = abs(fract(g - .5) - .5) / max(w, vec2(1e-6));
-    drawn = (1. - min(min(d.x, d.y), 1.)) * edge * .3 * share * (1. - smoothstep(.15, .6, max(w.x, w.y)));
+    drawn = (1. - min(min(d.x, d.y), 1.)) * edge * faint * share * (1. - smoothstep(.15, .6, max(w.x, w.y)));
   }
   result = vec4(line * drawn, 0.) + vec4(0., 0., 0., shadow) * (1. - drawn);
   result.a = shadow + drawn * (1. - shadow);
@@ -382,6 +400,15 @@ uniform sampler2D picture;
 uniform vec2 size;
 out vec4 result;
 void main() { result = vec4(texture(picture, gl_FragCoord.xy / size).rgb, 1.); }`;
+/** What was there, and what is another colour since. Both new pictures are seen from the same dots, so where nothing has changed not one of them does. */
+const MEND = `#version 300 es
+precision highp float;
+uniform sampler2D picture, before, after;
+out vec4 result;
+void main() {
+  ivec2 at = ivec2(gl_FragCoord.xy);
+  result = vec4(clamp(texelFetch(picture, at, 0).rgb + texelFetch(after, at, 0).rgb - texelFetch(before, at, 0).rgb, 0., 1.), 1.);
+}`;
 /** The same with its steps smoothed: along an edge between light and dark, dots are mixed with those beside them on the same edge, half a dot away at most. */
 const SMOOTH = `#version 300 es
 precision highp float;
@@ -515,6 +542,8 @@ function beside(scene, shapes) {
   };
 }
 
+/** The axes of the room: right, back and up. */
+const ROOM_AXES = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
 const RIGID = { at: [0, 0, 0], turn: [1, 0, 0, 0] };
 const big = (pose) => ({ at: pose.at.map((x) => x * 1000), turn: pose.turn });
 
@@ -575,7 +604,7 @@ export class Scene {
   /** `scene`: what src/page.rs has written. `tell` has `picked(hit)`, `hovered(hit, x, y)`, `takes(hit)`: whether a hand on this body
    *  does something to it instead of turning the view, then `pulled(to)` and `left()`. */
   constructor(canvas, scene, tell) {
-    Object.assign(this, { canvas, tell, poses: [], pressed: new Set(), screens: new Map(), lamps: new Map(), hidden: new Set(), lenses: new Set(), apart: 0, apartTo: 0 });
+    Object.assign(this, { canvas, tell, poses: [], pressed: new Set(), screens: new Map(), lamps: new Map(), hidden: new Set(), lenses: new Set(), apart: 0, apartTo: 0, hides: 0 });
     Object.assign(this, { chosen: new Set(), alone: false, marks: new Map(), held: null, heat: null, traced: null, cut: null, busy: 0 });
     Object.assign(this, { frames: 0, scale: 1, pace: 16, round: 0, motions: new Map() });
     // First of all: while the card works at its programs the bodies are put together.
@@ -584,6 +613,8 @@ export class Scene {
     this.eye = { ...HOME, near: 1, shift: [0, 0], aim: [0, 0, 0] };
     /** Where one begins, if not there; and whether there are lines on the ground. */
     this.home = undefined, this.grid = true;
+    /** The room in which a board is looked at alone, as three axes, without the lines on the ground; and how much of the picture other things cover, pixels from above and from below. */
+    this.bare = null, this.covered = [0, 0];
     this.frame_ = this.framing();
     this.start();
     canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); this.gl = null; });
@@ -608,10 +639,11 @@ export class Scene {
       this.deep.push(l.parent == null ? 0 : this.deep[l.parent] + (same ? 0 : 1));
       this.place.push(same ? this.place[l.parent] : i);
     });
-    this.goes = scene.links.findIndex((l) => l.moves === "Free");
+    // A machine that walks begins with the link that does. Others that are free are things that lie there.
+    this.goes = scene.links[0]?.moves === "Free" ? 0 : -1;
     this.lid = scene.boards.map((_, b) => Math.max(0, ...this.shape.bodies.filter((o) => o.board === b && o.kind === "lid").map((o) => o.high[2])));
     this.ways = this.middles = this.items = this.square_ = undefined;
-    this.lots_ = this.extent_ = null;
+    this.lots_ = this.extent_ = this.around_ = null;
   }
 
   /** Another device in the place of this one, seen from where one stood. */
@@ -638,7 +670,7 @@ export class Scene {
     this.single = !!drawer && /swiftshader/i.test(gl.getParameter(drawer.UNMASKED_RENDERER_WEBGL));
     this.programs = {
       body: program(gl, VERTEX, BODY), shade: program(gl, SHADE_VERTEX, NOTHING), tableLight: program(gl, TABLE_VERTEX, TABLE_LIGHT), table: program(gl, TABLE_VERTEX, TABLE),
-      flat: program(gl, FLAT_VERTEX, FLAT), halo: program(gl, HALO_VERTEX, HALO), copy: program(gl, WHOLE, COPY), smooth: program(gl, WHOLE, SMOOTH), sky: program(gl, WHOLE, SKY), mask: program(gl, VERTEX, MASK), outline: program(gl, WHOLE, OUTLINE),
+      flat: program(gl, FLAT_VERTEX, FLAT), halo: program(gl, HALO_VERTEX, HALO), copy: program(gl, WHOLE, COPY), smooth: program(gl, WHOLE, SMOOTH), mend: program(gl, WHOLE, MEND), sky: program(gl, WHOLE, SKY), mask: program(gl, VERTEX, MASK), outline: program(gl, WHOLE, OUTLINE),
     };
   }
 
@@ -656,7 +688,7 @@ export class Scene {
     for (let i = 0; i < 4; i++) gl.enableVertexAttribArray(i);
     this.empty = gl.createVertexArray();
     this.shadeSize = this.canvas.clientWidth < 600 ? 768 : 1024;
-    this.shades = this.shadeMaps();
+    this.shades = null;
     this.target = gl.createFramebuffer();
     this.boards = this.scene.boards.map((b) => ({ sides: [this.photo(b.model.board.top), this.photo(b.model.board.bottom)], states: this.texture(gl.NEAREST), warmth: this.texture(gl.LINEAR) }));
     this.blank = this.texture(gl.NEAREST);
@@ -672,7 +704,7 @@ export class Scene {
 
   /** Something has moved: all shadows are wrong. */
   unlit() {
-    [this.baked, this.lots_, this.extent_] = [false, null, null];
+    [this.baked, this.lots_, this.extent_] = [null, null, null];
     this.redraw();
   }
 
@@ -683,15 +715,19 @@ export class Scene {
     return t;
   }
 
-  shadeMaps() {
+  /** Room for the shadows of so many lights: those from below take theirs only when somebody looks from there. */
+  shadeMaps(lights) {
+    if (this.shades?.lights >= lights) return;
     const gl = this.gl, t = gl.createTexture();
+    if (this.shades) gl.deleteTexture(this.shades.texture);
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
-    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.DEPTH_COMPONENT16, this.shadeSize, this.shadeSize, LIGHTS);
+    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.DEPTH_COMPONENT16, this.shadeSize, this.shadeSize, lights);
     for (const [k, v] of [
       [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
       [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
     ]) gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, v);
-    return t;
+    this.shades = { texture: t, lights };
+    this.baked = null;
   }
 
   /** The picture of one side of a board: `{ texture, picture }`, the picture once it is there. */
@@ -836,7 +872,7 @@ export class Scene {
       }
       const mark = this.held && this.held.link === b.link ? [...this.accent(), 0.25] : this.marks.get(this.place[b.link]) ?? [0, 0, 0, 0];
       const tint = b.board !== undefined ? [0, 0, 0, 0] : [...channels(b.colour ?? tones[this.deep[b.link] % 2]), 1];
-      const last = lots.at(-1), key = `${b.link} ${b.board} ${here} ${off} ${tint} ${mark} ${b.kind === "skin" || this.lenses.has(b.id) ? b.id : ""}`;
+      const last = lots.at(-1), key = `${b.link} ${b.board} ${here} ${off} ${tint} ${mark} ${b.board === undefined || this.lenses.has(b.id) ? b.id : ""}`;
       if (last?.key === key && last.first + last.count === b.first) (last.count += b.count), last.bodies.push(b);
       else {
         const pose = filmMath.then(on, b.pose), rows = filmMath.rows(pose.turn), at = v3.add(pose.at, off);
@@ -868,27 +904,42 @@ export class Scene {
     return (this.extent_ = { low, high, centre: low.map((v, k) => (v + high[k]) / 2), radius: Math.hypot(...low.map((v, k) => high[k] - v)) / 2 });
   }
 
+  /** How much of the height lies free, where its middle is, and half the angles of view to its edges, as tangents: across and upwards. */
+  free() {
+    const high = Math.max(this.canvas.clientHeight, 1), [above, below] = this.covered, share = clamp(1 - (above + below) / high, 0.3, 1);
+    return { share, middle: clamp((below - above) / high, share - 1, 1 - share) };
+  }
+  spans() { const { clientWidth: w, clientHeight: h } = this.canvas; return [LENS * (w / Math.max(h, 1) || 1), LENS * this.free().share]; }
+  /** Other things cover the picture now: what was seen in the middle of the free part goes there. */
+  cover(above, below) {
+    if (Math.abs(above - this.covered[0]) < 1 && Math.abs(below - this.covered[1]) < 1) return;
+    this.covered = [above, below];
+    this.frame_ = this.framing();
+    this.redraw();
+  }
+
   /** Where the eye has to be to see all of it from where one starts. */
   framing() {
-    const aspect = this.canvas.clientWidth / Math.max(this.canvas.clientHeight, 1) || 1;
-    if (this.apart > 0) return this.framed(aspect);
+    const [across, upwards] = this.spans();
+    if (this.apart > 0) return this.framed(across, upwards);
     const boxes = this.homely();
     if (!boxes.length) return { centre: [0.5, 0.5, 0.5], far: 5 };
     const [low, high] = [Math.min, Math.max].map((f, side) => [0, 1, 2].map((k) => f(...boxes.map((b) => b[side][k])))), centre = low.map((v, k) => (v + high[k]) / 2);
+    // A machine moves its arms out of the picture in which it stood. Above and below there is the room of the title and the bar as well.
+    const [beside, over] = this.scene.links.length > 1 ? [1.18, 1.06] : [1.12, 1.06];
     let far = 0;
     for (const [turn, tilt] of [[HOME.turn, HOME.tilt], [HOME.turn + 1.2, 0.2]]) {
       const { right, up, back } = directions(turn, tilt);
       for (let i = 0; i < 8; i++) {
         const p = [0, 1, 2].map((k) => ((i >> k) & 1 ? high[k] : low[k]) - centre[k]);
-        far = Math.max(far, v3.dot(p, back) + Math.max(Math.abs(v3.dot(p, right)) / (LENS * aspect), Math.abs(v3.dot(p, up)) / LENS));
+        far = Math.max(far, Math.max(beside * (v3.dot(p, back) + Math.abs(v3.dot(p, right)) / across), over * (v3.dot(p, back) + Math.abs(v3.dot(p, up)) / upwards)));
       }
     }
-    // A machine moves its arms out of the picture in which it stood.
-    return { centre, far: far * (this.scene.links.length > 1 ? 1.3 : 1.12) };
+    return { centre, far };
   }
 
   /** The same for what is taken apart, which is long and narrow, without what stands around it: as near as all of its pieces allow, seen from where the eye is. */
-  framed(aspect) {
+  framed(wide, high) {
     const { right, up, back } = directions(this.eye.turn, this.eye.tilt, this.eye.roll), points = [];
     const boxes = this.homely(), own = boxes.filter((b) => b[2] !== "thing");
     for (const [low, high] of own.length ? own : boxes) {
@@ -896,7 +947,7 @@ export class Scene {
     }
     if (!points.length) return this.frame_;
     const ends = [0, 1, 2].map((k) => [Math.min(...points.map((p) => p[k])), Math.max(...points.map((p) => p[k]))]), middle = ends.map(([a, b]) => (a + b) / 2);
-    const far = Math.max(...points.map((p) => p[2] - middle[2] + Math.max(Math.abs(p[0] - middle[0]) / (LENS * aspect), Math.abs(p[1] - middle[1]) / LENS)));
+    const far = Math.max(...points.map((p) => p[2] - middle[2] + Math.max(Math.abs(p[0] - middle[0]) / wide, Math.abs(p[1] - middle[1]) / high)));
     return { centre: right.map((v, k) => v * middle[0] + up[k] * middle[1] + back[k] * middle[2]), far: far * 1.1 };
   }
 
@@ -911,13 +962,13 @@ export class Scene {
 
   /** From the world to the screen, as rows of a matrix, and where the eye is. `off` moves the picture by a share of its size. */
   lens(off = [0, 0]) {
-    const { turn, tilt, near, shift } = this.eye, { right, up, back } = directions(turn, tilt, this.eye.roll), { centre, far: whole } = this.frame_;
+    const middle = this.free().middle, { turn, tilt, near, shift } = this.eye, { right, up, back } = directions(turn, tilt, this.eye.roll), { centre, far: whole } = this.frame_;
     const far = whole * near, eye = v3.add(v3.add(v3.add(v3.add(v3.add(centre, this.walked), this.eye.aim), right, shift[0]), up, shift[1]), back, far);
     const aspect = this.canvas.clientWidth / Math.max(this.canvas.clientHeight, 1) || 1, { radius } = this.extent();
     const [zn, zf] = [Math.max(far * 0.04, 0.5), far + 6 * radius];
     const row = (v, by) => [...v.map((x) => x / by), -v3.dot(v, eye) / by], depth = row(back, -1);
     const rows = [
-      row(right, LENS * aspect).map((v, i) => v + off[0] * depth[i]), row(up, LENS).map((v, i) => v + off[1] * depth[i]),
+      row(right, LENS * aspect).map((v, i) => v + off[0] * depth[i]), row(up, LENS).map((v, i) => v + (off[1] + middle) * depth[i]),
       depth.map((v, i) => (v * (zf + zn)) / (zf - zn) - (i === 3 ? (2 * zf * zn) / (zf - zn) : 0)), depth,
     ];
     return { rows, matrix: new Float32Array([0, 1, 2, 3].flatMap((c) => rows.map((r) => r[c]))), eye, right, up, back, aspect };
@@ -973,8 +1024,8 @@ export class Scene {
   }
 
   /** Bodies that are looked at; `alone`: the others fade. */
-  choose(ids, alone = false) { (this.chosen = new Set(ids)), (this.alone = alone), ([this.lots_, this.baked] = [null, false]), this.freshen(); }
-  hide(ids, yes) { for (const i of ids) yes ? this.hidden.add(i) : this.hidden.delete(i); this.unlit(); }
+  choose(ids, alone = false) { (this.chosen = new Set(ids)), (this.alone = alone), ([this.lots_, this.baked] = [null, null]), this.freshen(); }
+  hide(ids, yes) { this.hides++; for (const i of ids) yes ? this.hidden.add(i) : this.hidden.delete(i); this.unlit(); }
   /** Links with a colour over their own: `[red, green, blue, how much]`. */
   tell_(marks) { (this.marks = marks), (this.lots_ = null), this.freshen(); }
   hold(held) { (this.held = held), (this.lots_ = null), this.redraw(); }
@@ -1067,23 +1118,30 @@ export class Scene {
     for (const lot of this.lots()) for (const b of lot.bodies) if (wanted.has(b.id)) this.box(lot, b, low, high);
     if (low[0] > high[0]) return;
     const { centre, far } = this.frame_, radius = Math.hypot(...low.map((v, k) => high[k] - v)) / 2;
-    this.look({ ...from, aim: low.map((v, k) => (v + high[k]) / 2 - centre[k] - this.walked[k]), shift: [0, 0], near: clamp((1.9 * radius) / LENS / far, 0.02, 1) });
+    this.look({ ...from, aim: low.map((v, k) => (v + high[k]) / 2 - centre[k] - this.walked[k]), shift: [0, 0], near: clamp((1.9 * radius) / Math.min(...this.spans()) / far, 0.02, 1) });
   }
-  /** Looks straight at a side of a board, 1 at that of its components and -1 at the other, however it stands, and as near as all of it allows. */
-  face(board, side) {
-    const lots = this.lots(), own = lots.flatMap((lot) => lot.bodies.filter((b) => b.board === board && ["board", "part"].includes(b.kind)).map((b) => [lot, b])), plate = own.find(([, b]) => b.kind === "board");
-    if (!plate) return;
+  /** How a board stands, for whoever looks straight at one of its sides: the bodies on it, which way to look, and what is right and up then. */
+  plate(board, side = 1) {
+    const own = this.lots().flatMap((lot) => lot.bodies.filter((b) => b.board === board && ["board", "part"].includes(b.kind)).map((b) => [lot, b])), plate = own.find(([, b]) => b.kind === "board");
+    if (!plate) return null;
     const [x, z] = [0, 2].map((c) => plate[0].rows.map((r) => r[c])), lies = Math.abs(z[2]) > 0.9999, back = z.map((v) => v * side);
     // Whatever lies has its width from left to right.
     const [turn, tilt] = lies ? [Math.atan2(x[1], x[0]), (Math.sign(back[2]) * Math.PI) / 2] : [Math.atan2(back[0], -back[1]), Math.asin(clamp(back[2], -1, 1))];
-    // One that hangs askew: the head leans as far as its nearest edge does, so that this one lies or stands.
-    const level = directions(turn, tilt), leans = Math.atan2(v3.dot(x, level.up), v3.dot(x, level.right)), roll = leans - (Math.round(leans / (Math.PI / 2)) * Math.PI) / 2;
-    const { right, up } = directions(turn, tilt, roll), points = [];
+    // One that hangs askew or upside down: the head leans as far, so that what is printed on it can be read.
+    const level = directions(turn, tilt), roll = Math.atan2(v3.dot(x, level.up), v3.dot(x, level.right));
+    const { right, up } = directions(turn, tilt, roll);
+    return { own, lies, z, back, turn, tilt, roll, right, up };
+  }
+  /** Looks straight at a side of a board, 1 at that of its components and -1 at the other, however it stands, and as near as all of it allows. */
+  face(board, side) {
+    const plate = this.plate(board, side);
+    if (!plate) return;
+    const { own, back, turn, tilt, roll, right, up } = plate, points = [];
     for (const [lot, b] of own) {
       for (let i = 0; i < 8; i++) { const p = b.low.map((v, k) => ((i >> k) & 1 ? b.high[k] : v)), at = lot.rows.map((r, k) => lot.at[k] + v3.dot(r, p)); points.push([right, up, back].map((v) => v3.dot(at, v))); }
     }
-    const middle = [0, 1, 2].map((k) => (Math.min(...points.map((p) => p[k])) + Math.max(...points.map((p) => p[k]))) / 2), aspect = this.canvas.clientWidth / Math.max(this.canvas.clientHeight, 1) || 1;
-    const near = Math.max(...points.map((p) => p[2] - middle[2] + Math.max(Math.abs(p[0] - middle[0]) / (LENS * aspect), Math.abs(p[1] - middle[1]) / LENS))) * 1.15, { centre, far } = this.frame_;
+    const middle = [0, 1, 2].map((k) => (Math.min(...points.map((p) => p[k])) + Math.max(...points.map((p) => p[k]))) / 2), [wide, high] = this.spans();
+    const near = Math.max(...points.map((p) => p[2] - middle[2] + Math.max(Math.abs(p[0] - middle[0]) / wide, Math.abs(p[1] - middle[1]) / high))) * 1.15, { centre, far } = this.frame_;
     // The short way round.
     const round = turn + 2 * Math.PI * Math.round((this.eye.turn - turn) / (2 * Math.PI));
     this.look({ turn: round, tilt, roll, aim: right.map((v, k) => v * middle[0] + up[k] * middle[1] + back[k] * middle[2] - centre[k] - this.walked[k]), shift: [0, 0], near: near / far });
@@ -1112,7 +1170,7 @@ export class Scene {
   // --- drawing
 
   /** Something has another colour, but nothing has moved: all lights stay as they are. */
-  freshen() { (this.round = 0), (this.unhurried = 0), this.tick(); }
+  freshen() { (this.mends = true), (this.mended = performance.now()), (this.unhurried = 0), this.tick(); }
 
   redraw() {
     this.round = 0;
@@ -1133,19 +1191,22 @@ export class Scene {
       // draw all of them with all their pixels.
       const moving = this.motions.size > 0 || this.asked || performance.now() - this.changed < STILL_MS;
       this.asked = false;
-      // From below everything is lit from the other side, and coarse shadows are for what moves.
+      // Coarse shadows are for what moves.
       const coarse = moving && !!this.busy;
-      if (this.rig && (this.rig.below !== this.below() || (this.rig.coarse && !coarse))) (this.baked = false), this.leave(), (this.size = null);
+      if (this.rig?.coarse && !coarse) (this.baked = null), this.leave(), (this.size = null);
       this.fit(moving, now);
       if (moving) this.unhurried = 0;
       else this.unhurried ||= performance.now();
       // Finer rounds of the same picture move nothing.
-      if (!this.round) this.tell.drawn?.();
+      if (!this.round || this.mends) this.tell.drawn?.();
+      if (this.mended && !this.mends && performance.now() - this.mended > SETTLED_MS) (this.mended = 0), (this.mass = Math.min(this.mass, SETTLED));
       this.draw(this.round++, coarse);
       clearTimeout(this.rest);
       if (this.motions.size) this.redraw();
       else if (moving) this.rest = setTimeout(() => this.tick(), STILL_MS);
-      else if (this.before_ || (this.round < ROUNDS && performance.now() - this.unhurried < PATIENCE_MS)) this.tick();
+      else if (this.before_ || (this.mass < ROUNDS && performance.now() - this.unhurried < PATIENCE_MS)) this.tick();
+      // What shows something else many times a second is drawn so many times, and nothing in between.
+      else if (this.mended) this.rest = setTimeout(() => ((this.unhurried = 0), this.tick()), SETTLED_MS + 10);
     });
   }
 
@@ -1182,15 +1243,16 @@ export class Scene {
     const picture = (format) => { const t = this.texture(gl.LINEAR); gl.texStorage2D(gl.TEXTURE_2D, 1, format, ...size); return t; };
     const target = (attach) => { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); attach(); return f; };
     const flat = (t) => target(() => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0));
-    const [colours, depths] = [layer(gl.RGBA8), layer(gl.DEPTH_COMPONENT24)], [fresh, sum, mask, depth] = [picture(gl.RGBA8), picture(this.fine), picture(gl.R8), picture(gl.DEPTH_COMPONENT24)];
+    const [colours, depths] = [layer(gl.RGBA8), layer(gl.DEPTH_COMPONENT24)], [fresh, first, sum, spare, mask, depth] = [picture(gl.RGBA8), picture(gl.RGBA8), picture(this.fine), picture(this.fine), picture(gl.R8), picture(gl.DEPTH_COMPONENT24)];
     for (const side of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, side, gl.NEAREST);
     this.frame = {
       scene: target(() => { gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, colours); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depths); }),
-      fresh: flat(fresh), sum: flat(sum), mask: flat(mask),
+      fresh: flat(fresh), first: flat(first), sum: flat(sum), spare: flat(spare), mask: flat(mask),
       depth: target(() => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depth, 0)),
     };
-    [this.fresh, this.sum, this.mask, this.depth] = [fresh, sum, mask, depth];
-    [this.layers, this.pictureLayers] = [[colours, depths], [fresh, sum, mask, depth]];
+    /** `first`: the last picture that was seen from the middle of its dots. */
+    Object.assign(this, { fresh, first, sum, spare, mask, depth });
+    [this.layers, this.pictureLayers] = [[colours, depths], [fresh, first, sum, spare, mask, depth]];
   }
 
   /** What is on the canvas now stays below the next pictures for a moment. */
@@ -1200,16 +1262,28 @@ export class Scene {
     this.before_ = { picture: this.sum, begin: performance.now() };
   }
 
-  below() { return this.eye.tilt < -0.06; }
+  /** How much of the light comes from below, and how much of the ground is seen. Both change with the eye alone, and never at once. */
+  under() { return smooth(clamp((-this.above() - UNDER[0]) / (UNDER[1] - UNDER[0]), 0, 1)); }
+  ground() { return clamp((this.above() + 0.06) * 6, 0, 1); }
+  /** How high the eye stands in the room, as an angle. */
+  above() { return this.bare ? Math.asin(clamp(v3.dot(directions(this.eye.turn, this.eye.tilt).back, this.bare[2]), -1, 1)) : this.eye.tilt; }
+  /** One board is looked at alone, or null: then the room stands as the board does, or one that hangs upright would turn its back to the lamp. */
+  alone_(board) {
+    const plate = board === null ? null : this.plate(board);
+    this.bare = board === null ? null : !plate || plate.lies ? ROOM_AXES : [plate.right, plate.up, plate.z];
+    this.unlit();
+  }
   accent() { return channels(ink("mark")); }
 
   /** One picture; from the second round on it is laid over those before. */
   draw(round, coarse = false) {
     const { gl, canvas, programs } = this;
     this.frames++;
-    const [w, h] = this.size, section = this.section();
+    const [w, h] = this.size, section = this.section(), mends = this.mends && round > 0;
+    this.mends = false;
+    if (mends) round = 0;
     const lens = this.lens([((halton(round, 2) - 0.5) / w) * 2, ((halton(round, 3) - 0.5) / h) * 2]);
-    this.light(this.below(), coarse, section);
+    this.light(coarse, section);
 
     const bind = (unit, target, texture) => (gl.activeTexture(gl.TEXTURE0 + unit), gl.bindTexture(target, texture), unit);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.frame.scene);
@@ -1223,17 +1297,18 @@ export class Scene {
     gl.uniform1f(programs.sky.at("high"), h);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.enable(gl.DEPTH_TEST);
-    if (!this.rig.below && this.grid) {
+    if (this.ground() > 0) {
       const { p, at } = programs.table;
       gl.useProgram(p);
       gl.uniformMatrix4fv(at("lens"), false, lens.matrix);
-      gl.uniform3fv(at("middle"), this.rig.table);
+      gl.uniform3fv(at("middle"), this.rig.table), gl.uniform3fv(at("across"), this.rig.room[0]), gl.uniform3fv(at("along"), this.rig.room[1]);
       gl.uniform1f(at("reach"), this.rig.reach);
       gl.uniform1i(at("lit"), bind(1, gl.TEXTURE_2D, this.table));
-      gl.uniform1f(at("dark"), Number(ink("shadow")) * clamp((this.eye.tilt + 0.06) * 6, 0, 1));
+      gl.uniform1f(at("dark"), Number(ink("shadow")) * this.ground());
       // A line of a coarse picture is wider than a pixel of the canvas, and so much paler.
       gl.uniform1f(at("share"), w / canvas.width);
-      gl.uniform1f(at("square"), this.scene.links.length > 1 ? this.square() : 0);
+      gl.uniform1f(at("faint"), Number(ink("faint")) * this.ground());
+      gl.uniform1f(at("square"), this.grid && !this.bare && this.scene.links.length > 1 ? this.square() : 0);
       gl.uniform3fv(at("line"), channels(ink("lines")));
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -1247,7 +1322,6 @@ export class Scene {
     this.lit(programs.body);
     gl.uniformMatrix4fv(at("lens"), false, lens.matrix);
     gl.uniform3fv(at("eye"), lens.eye);
-    gl.uniform1f(at("way"), this.rig.below ? -1 : 1);
     gl.uniform1f(at("heat"), this.heat ? 1 : 0);
     gl.uniform3fv(at("ramp"), WARM.flatMap((c) => channels(c).map(linear)));
     gl.uniform4fv(at("section"), section);
@@ -1293,14 +1367,24 @@ export class Scene {
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.frame.scene);
     gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.frame.fresh);
     gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
-    const over = this.single && coarse ? programs.smooth : programs.copy;
-    gl.useProgram(over.p);
     gl.bindVertexArray(this.empty);
-    gl.uniform1i(over.at("picture"), 1);
-    gl.uniform2f(over.at("size"), w, h);
-    bind(1, gl.TEXTURE_2D, this.fresh);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.frame.sum);
-    this.average(round, () => gl.drawArrays(gl.TRIANGLES, 0, 3));
+    if (mends) {
+      const { p, at } = programs.mend;
+      gl.useProgram(p);
+      for (const [unit, name, texture] of [[1, "picture", this.sum], [2, "before", this.first], [3, "after", this.fresh]]) gl.uniform1i(at(name), bind(unit, gl.TEXTURE_2D, texture));
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.frame.spare);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      this.swaps("sum", "spare");
+    } else {
+      const over = this.single && coarse ? programs.smooth : programs.copy;
+      gl.useProgram(over.p);
+      gl.uniform1i(over.at("picture"), 1);
+      gl.uniform2f(over.at("size"), w, h);
+      bind(1, gl.TEXTURE_2D, this.fresh);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.frame.sum);
+      this.average(round, () => gl.drawArrays(gl.TRIANGLES, 0, 3));
+    }
+    if (!round) this.swaps("fresh", "first");
     bind(1, gl.TEXTURE_2D, this.sum);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, canvas.width, canvas.height);
@@ -1329,15 +1413,17 @@ export class Scene {
     return this.square_;
   }
 
-  /** Draws so that the result is the average of this round and those before. */
+  /** Draws so that the result is the average of this round and those before. `mass`: how many pictures it is worth. */
   average(round, draw) {
     const { gl } = this;
+    if (!round) this.mass = 0;
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA);
-    gl.blendColor(0, 0, 0, 1 / (round + 1));
+    gl.blendColor(0, 0, 0, 1 / ++this.mass);
     draw();
     gl.disable(gl.BLEND);
   }
+  swaps(a, b) { [this[a], this[b]] = [this[b], this[a]], ([this.frame[a], this.frame[b]] = [this.frame[b], this.frame[a]]); }
 
   each(at, which, more = () => {}) {
     const { gl } = this;
@@ -1349,15 +1435,40 @@ export class Scene {
     }
   }
 
+  /** The ball in which shadows are worked out, and what is there without the room for arms: it goes with a machine that walks, and grows when an arm
+   *  reaches beyond it. Were it always as narrow as it can be, each step of an arm would draw all shadows with other dots. */
+  around() {
+    const box = this.extent(), state = `${this.apart} ${this.hides}`;
+    if (this.around_?.state !== state) this.around_ = { state, centre: v3.add(box.centre, this.walked, -1), tight: box.radius * 1.04 };
+    const { tight } = this.around_, centre = v3.add(this.around_.centre, this.walked), wide = tight * (this.scene.links.length > 1 ? ARMS : 1);
+    return { centre, tight, radius: Math.max(wide, Math.hypot(...v3.add(box.centre, centre, -1)) + box.radius * 1.04) };
+  }
+
+  /** How far everything goes back from a point, against the way `up`. */
+  behind(up, from) {
+    let far = 0;
+    for (const lot of this.lots()) for (const b of lot.bodies) for (let i = 0; i < 8; i++) { const p = b.low.map((v, k) => ((i >> k) & 1 ? b.high[k] : v)); far = Math.max(far, -v3.dot(v3.add(lot.rows.map((r, k) => lot.at[k] + v3.dot(r, p)), from, -1), up)); }
+    return far;
+  }
+
   /** The lights and what they cannot reach: worked out again when a body has moved, not when only the eye has. */
-  light(below, coarse, section) {
-    const { gl } = this;
-    if (this.rig && this.rig.below !== below) this.baked = false;
-    if (this.baked) return;
-    this.baked = true;
-    const box = this.extent(), radius = box.radius * 1.04, floor = this.goes >= 0 || this.scene.links.length > 1 ? Math.min(0, box.low[2]) : box.low[2];
-    this.rig = { ...lights(below, coarse ? 0.8 : 1), below, coarse, radius, centre: box.centre, reach: 3.4 * radius, table: [box.centre[0], box.centre[1], floor - 0.02] };
-    const { p, at } = this.programs.shade;
+  light(coarse, section) {
+    const { gl } = this, under = this.under(), wanted = [under < 1, under > 0];
+    this.shadeMaps(wanted[1] ? 2 * LIGHTS : LIGHTS);
+    if (!this.baked) {
+      const box = this.extent(), { centre, tight, radius } = this.around(), room = this.bare ?? ROOM_AXES, floor = this.goes >= 0 || this.scene.links.length > 1 ? Math.min(0, box.low[2]) : box.low[2];
+      const all = lights(coarse ? 0.8 : 1, room), reach = 3.4 * tight, dot = (2 * reach) / TABLE_PIXELS;
+      // Whatever moves on goes from dot to dot of a shadow and never in between, where its edge would run.
+      const centres = all.toward.map((_, i) => ["side", "over"].reduce((at, name) => {
+        const size = (2 * radius) / (this.shadeSize * all.fine[i]), along = v3.dot(centre, all[name][i]);
+        return v3.add(at, all[name][i], Math.round(along / size) * size - along);
+      }, centre));
+      this.rig = { ...all, coarse, radius, soft: tight / radius, centre: centres, reach, room, table: this.bare && room !== ROOM_AXES ? v3.add(centre, room[2], -this.behind(room[2], centre) - 0.02) : [...[0, 1].map((k) => Math.round(centre[k] / dot) * dot), floor - 0.02] };
+      this.baked = [false, false];
+    }
+    const sets = [0, 1].filter((i) => wanted[i] && !this.baked[i]);
+    if (!sets.length) return;
+    const { p, at } = this.programs.shade, { rig } = this;
     gl.useProgram(p);
     gl.bindVertexArray(this.bodies);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.target);
@@ -1365,24 +1476,26 @@ export class Scene {
     gl.enable(gl.DEPTH_TEST);
     gl.enable(gl.POLYGON_OFFSET_FILL);
     gl.polygonOffset(1.5, 3);
-    gl.uniform3fv(at("centre"), box.centre);
-    gl.uniform1f(at("radius"), radius);
+    gl.uniform1f(at("radius"), rig.radius);
     gl.uniform4fv(at("section"), section);
-    for (let i = 0; i < LIGHTS; i++) {
-      gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, this.shades, 0, i);
-      gl.clear(gl.DEPTH_BUFFER_BIT);
-      gl.viewport(0, 0, this.shadeSize * this.rig.fine[i], this.shadeSize * this.rig.fine[i]);
-      for (const name of ["side", "over", "toward"]) gl.uniform3fv(at(name), this.rig[name][i]);
-      this.each(at, (lot) => lot.here === 1);
+    for (const set of sets) {
+      this.baked[set] = true;
+      for (let i = set * LIGHTS; i < (set + 1) * LIGHTS; i++) {
+        gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, this.shades.texture, 0, i);
+        gl.clear(gl.DEPTH_BUFFER_BIT);
+        gl.viewport(0, 0, this.shadeSize * rig.fine[i], this.shadeSize * rig.fine[i]);
+        for (const name of ["centre", "side", "over", "toward"]) gl.uniform3fv(at(name), rig[name][i]);
+        this.each(at, (lot) => lot.here === 1);
+      }
     }
     gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, null, 0, 0);
     gl.disable(gl.POLYGON_OFFSET_FILL);
-    if (below) return;
+    if (!sets.includes(0)) return;
     const { at: on } = this.programs.tableLight;
     this.lit(this.programs.tableLight);
     gl.bindVertexArray(this.empty);
     gl.uniform1i(on("flat_"), 1);
-    gl.uniform3fv(on("middle"), this.rig.table);
+    gl.uniform3fv(on("middle"), rig.table), gl.uniform3fv(on("across"), rig.room[0]), gl.uniform3fv(on("along"), rig.room[1]);
     gl.uniform1f(on("reach"), this.rig.reach);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.target);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.table, 0);
@@ -1395,14 +1508,15 @@ export class Scene {
   lit({ p, at }) {
     const { gl, rig } = this;
     gl.useProgram(p);
-    gl.uniform3fv(at("centre"), rig.centre);
     gl.uniform1f(at("radius"), rig.radius);
+    gl.uniform1f(at("soft"), rig.soft);
     gl.uniform1f(at("grain"), (2 * rig.radius) / this.shadeSize);
-    gl.uniform1f(at("upward"), rig.below ? -1 : 1);
+    gl.uniform1f(at("under"), this.under());
     gl.uniform1fv(at("fine"), rig.fine);
-    for (const name of ["side", "over", "toward"]) gl.uniform3fv(at(name), rig[name].flat());
+    gl.uniform3fv(at("frame"), rig.room.flat());
+    for (const name of ["centre", "side", "over", "toward"]) gl.uniform3fv(at(name), rig[name].flat());
     gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.shades);
+    gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.shades.texture);
     gl.uniform1i(at("shades"), 0);
   }
 
@@ -1512,7 +1626,7 @@ export class Scene {
   /** The ray under a point of the canvas. */
   ray(x, y) {
     const { eye, right, up, back, aspect } = this.lens(), [w, h] = [this.canvas.clientWidth, this.canvas.clientHeight];
-    const [sx, sy] = [((2 * x) / w - 1) * LENS * aspect, (1 - (2 * y) / h) * LENS];
+    const [sx, sy] = [((2 * x) / w - 1) * LENS * aspect, (1 - (2 * y) / h - this.free().middle) * LENS];
     return { from: eye, to: v3.unit(right.map((v, k) => v * sx + up[k] * sy - back[k])), back };
   }
   /** What is seen at a point of the canvas, or within `wide` pixels of it: the body, and where on its link, metres; null for nothing. */
@@ -1642,17 +1756,20 @@ function halton(i, base) {
   return (r + 0.5) % 1;
 }
 
-/** The lamp and the room, or their mirror image for a look from below. `less`: how much of the room for their shadows is used. */
-function lights(below, less) {
+/** The lamp and the room, and after them their mirror image for a look from below. `less`: how much of the room for their shadows is used; `axes`: of the room, in
+ *  which they stand. */
+function lights(less, axes) {
   const rig = { side: [], over: [], toward: [], fine: [] };
-  const add = (d, fine) => {
-    const toward = v3.unit(below ? [d[0], d[1], -d[2]] : d), side = v3.unit(v3.cross(Math.abs(toward[2]) > 0.95 ? [0, 1, 0] : [0, 0, 1], toward));
-    rig.side.push(side), rig.over.push(v3.cross(toward, side)), rig.toward.push(toward), rig.fine.push(fine * less);
-  };
-  add([-0.5, -0.42, 1], FINE[0]);
-  for (let i = 0; i < ROOM; i++) {
-    const z = 0.12 + (0.86 * (i + 0.5)) / ROOM, [angle, flat] = [2.39996 * i + 0.7, Math.sqrt(1 - z * z)];
-    add([flat * Math.cos(angle), flat * Math.sin(angle), z], FINE[1]);
+  for (const up of [1, -1]) {
+    const add = (d, fine) => {
+      const own = [d[0], d[1], up * d[2]], toward = v3.unit([0, 1, 2].map((k) => own.reduce((sum, v, i) => sum + v * axes[i][k], 0))), side = v3.unit(v3.cross(Math.abs(toward[2]) > 0.95 ? [0, 1, 0] : [0, 0, 1], toward));
+      rig.side.push(side), rig.over.push(v3.cross(toward, side)), rig.toward.push(toward), rig.fine.push(fine * less);
+    };
+    add([-0.5, -0.42, 1], FINE[0]);
+    for (let i = 0; i < ROOM; i++) {
+      const z = 0.12 + (0.86 * (i + 0.5)) / ROOM, [angle, flat] = [2.39996 * i + 0.7, Math.sqrt(1 - z * z)];
+      add([flat * Math.cos(angle), flat * Math.sin(angle), z], FINE[1]);
+    }
   }
   return rig;
 }

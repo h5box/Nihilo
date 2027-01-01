@@ -1,0 +1,15 @@
+# Nexperia, 74HC_HCT4051, revision 10, 8 September 2021
+part,what,pin,low,high,page
+N74hc4051,max,Y4,,25mA,5
+N74hc4051,max,Y6,,25mA,5
+N74hc4051,max,Z,,25mA,5
+N74hc4051,max,Y7,,25mA,5
+N74hc4051,max,Y5,,25mA,5
+N74hc4051,max,Y3,,25mA,5
+N74hc4051,max,Y0,,25mA,5
+N74hc4051,max,Y1,,25mA,5
+N74hc4051,max,Y2,,25mA,5
+N74hc4051,absolute,VCC,-0.5V,11.0V,5
+N74hc4051,operating,VCC,2.0V,10.0V,6
+N74hc4051,ambient,,-40C,125C,6
+N74hc4051,esd-hbm,,,2000V,1

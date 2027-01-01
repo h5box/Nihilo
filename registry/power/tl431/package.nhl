@@ -31,9 +31,7 @@ part Tl431ac {
     source {
         maker "Texas Instruments"; mpn "TL431ACDBZR"; lcsc "C350683"
         cpl 180deg
-        price 0.1828USD from 5; price 0.1434USD from 50; price 0.1266USD from 150
-        price 0.1055USD from 500; price 0.0836USD from 3000; price 0.078USD from 6000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tl431.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tl431.pdf"
     }
     // The maker's land pattern, DBZ0003A.
     footprint "SOT-23" {

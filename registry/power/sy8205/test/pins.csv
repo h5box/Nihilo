@@ -1,0 +1,10 @@
+part,pad,name,kind
+Sy8205,1,BS,analog
+Sy8205,2,LX,power-out
+Sy8205,3,EN,input
+Sy8205,4,SS,analog
+Sy8205,5,FB,analog
+Sy8205,6,VCC,power-out
+Sy8205,7,PVIN,power-in
+Sy8205,8,PVIN,power-in
+Sy8205,EP,GND,ground

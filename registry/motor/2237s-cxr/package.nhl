@@ -1,0 +1,40 @@
+package "1.0.0"
+brief "With brushes, 12 V, 0.924 A, 12.1 mNm, 22 mm across; and 1 more"
+
+use motor/brushed
+
+// Written by tools/parts from the tables that were read from its datasheet: FAULHABER, 2026 Jul. 28.
+part N2237sCxr {
+    class motor
+    brief "2237S-CXR, with brushes, 12 V, 0.924 A, 12.1 mNm, 22 mm across; and 1 more"
+    param nominal voltage
+    param torque number
+    param ohms resistance
+    param henries inductance
+    param rotor number
+    param kt number
+    param drag number
+    param most number
+    catalog "n2237scxr.csv"
+    pin 1 M1 passive
+    pin 2 M2 passive
+    pin 3 SHAFT passive
+    off-board
+    mass 68g
+    port shaft SHAFT { shaft SHAFT }
+    param gear number 1
+    param passes number 1
+    param drag-speed number 0
+    assumes "Its winding stays at the temperature of the document: a real one that works at its rated torque gets warm, and turns slower than here."
+    assumes "The document does not agree with itself: its speed without a load and its stall torque are up to 4.7 % from what its resistance and its torque constant make, and here those two count."
+    assumes "Left out: wear, the strokes of its commutator, and what its bearings bear."
+    model {
+        dcmotor turns M1 M2 ohms ohms henries henries kt kt
+    }
+    behavior "motor/brushed/bare.c" { symbol gear_motor_model }
+    rating { amps amps; ambient -30C..100C }
+    source {
+        maker "FAULHABER"; supplier "Faulhaber"; datasheet "https://www.faulhaber.com/fileadmin/Import/Media/EN_2237_CXR_DFF.pdf"
+    }
+    body 22mm x 22mm x 37.3mm color "#808080"
+}

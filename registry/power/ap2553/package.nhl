@@ -1,0 +1,60 @@
+package "1.0.0"
+brief "5.5 V, 2.1 A, 70 mohm, SOT26"
+
+use model/limited
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Diodes Incorporated, DS35404, August 2019.
+part Ap2553 {
+    class other
+    brief "AP2553W6-7, 5.5 V, 2.1 A, 70 mohm, SOT26"
+    pin 1 IN power-in operating 2.7V..5.5V absolute -0.3V..6.5V
+    pin 2 GND ground
+    pin 3 EN input vih 2V vil 800mV absolute -0.3V..6.5V required
+    pin 4 nFAULT open-drain absolute -0.3V..6.5V optional
+    pin 5 ILIM analog absolute -0.3V..6.5V required
+    pin 6 OUT power-out operating 0V..5.5V absolute -0.3V..6.5V
+    param ohms_1 resistance 10kohm
+    param amps_1 current 2.365A
+    param ohms_2 resistance 15kohm
+    param amps_2 current 1.632A
+    param ohms_3 resistance 49.9kohm
+    param amps_3 current 529mA
+    param ohms_4 resistance 210kohm
+    param amps_4 current 142mA
+    param least_ohms resistance 10kohm
+    param most_ohms resistance 210kohm
+    param tied current 75mA
+    param tells time 7.5ms
+    stimulus share 1 0.852..1.14 bench 0.852..1.14 "how this piece keeps the limit that the resistor asks for"
+    param open-while-low text "IN OUT: EN"
+    param on_level number 1
+    param busy current 99.9uA
+    need limit IN OUT by ILIM 22000V..34020V
+    need decoupling IN 0.1uF within 4mm
+    assumes "Left out: that it waits 3 ms before its output rises."
+    assumes "Nothing flows back here, where it lets some through until its output is 135 mV above its input."
+    assumes "Left out: what happens at nFAULT."
+    assumes "Left out: that it switches off at 160 C."
+    assumes "Between two resistors of its table the limit follows a power of the resistance."
+    assumes "Read by one person only so far, where all else was read by two: on delay (page 5), height (page 14), off delay (page 5), limit set (page 5)."
+    model {
+        ldo pass IN OUT GND RUN volts 6.6V dropout_ohms 70mohm limit 1uA iq 0A en_volts 1V out_ohms 0.1mohm line 0 soft_start 1.65ms
+        switch discharge OUT GND ron 600ohm roff 1Gohm
+        supply on RUN GND volts 0V ohms 1kohm
+        load probe IN ILIM amps 0A volts_min 0.5V
+        load self IN GND amps 100nA volts_min 0.8V
+    }
+    behavior "model/limited/limited.c" { symbol limited_model; supply IN on 2.4V off 2.38V }
+    rating { watts 625mW; amps 2.1A; theta-ja 160C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
+    source {
+        maker "Diodes Incorporated"; mpn "AP2553W6-7"; lcsc "C212302"
+        cpl 180deg guessed
+        datasheet "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/6507/AP2553W6-7.pdf"
+    }
+    footprint "SOT26" {
+        dual 6 pitch 0.95mm span 2.4mm pad 0.8mm x 0.55mm rect
+        pin1 -2.1mm 0.95mm
+    }
+    body 1.6mm x 3mm x 1.4mm color "#202020"
+}

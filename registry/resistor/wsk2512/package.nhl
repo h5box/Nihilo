@@ -21,9 +21,7 @@ part Wsk2512 {
     source {
         maker "Vishay"; mpn "WSK2512R0100FEA"; lcsc "C3985410"
         cpl 0deg guessed
-        price 0.7901USD; price 0.7098USD from 10; price 0.6655USD from 30
-        price 0.6164USD from 100; price 0.595USD from 500; price 0.5836USD from 1000
-        as-of "2026-12-03"; datasheet "https://www.vishay.com/docs/30108/wsk2512.pdf"
+        datasheet "https://www.vishay.com/docs/30108/wsk2512.pdf"
     }
     footprint "2512-4T-R0100" {
         pad 1 rect 2.29mm x 2.03mm at -2.985mm 0.635mm

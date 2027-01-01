@@ -1,0 +1,48 @@
+package "1.0.0"
+brief "One flip-flop with set and reset, which remembers one bit without firmware, 1.65 V to 5.5 V, VSSOP-8"
+
+use passive
+
+// Texas Instruments SCES794G, September 2021: pins page 4, limits pages 5 and 6, currents page 6, times page 7, what it does table 8-1, case DCU0008A.
+// The levels of the inputs are straight lines over the supply that lie inside what page 6 guarantees for its four ranges. The outputs
+// have the resistance of the 700 mV that page 6 allows at 32 mA. An estimate: from which voltage on it works, 1.4 V; it keeps its bit down to 1.5 V.
+// What Q is when the supply comes while both PRE and CLR are high no document says: the stimulus `wakes_high` chooses, and the red team tries both.
+// Whoever needs to know holds one of the two low until the supply is there.
+// Left out: inputs that change more slowly than 10 ns a volt, which make the real CLK count twice.
+part Sn74lvc1g74 {
+    class logic
+    brief "SN74LVC1G74DCUR, D flip-flop with set and reset, 1.65 V to 5.5 V, VSSOP-8"
+    cell in { supply VCC; vih 0.672 155mV; vil 0.114 389mV; capacitance 5pF; leakage 5uA; absolute -0.5V..6.5V; required }
+    cell out { supply VCC; drive 21.9ohm; max 32mA; absolute -0.5V..6.5V; over-supply 0.5V }
+    pin 1 CLK input cell in
+    pin 2 D input cell in
+    pin 3 NQ output cell out
+    pin 4 GND ground
+    pin 5 Q output cell out
+    // Low sets Q low, whatever CLK does.
+    pin 6 CLR input cell in
+    // Low sets Q high.
+    pin 7 PRE input cell in
+    pin 8 VCC power-in draws 10uA operating 1.65V..5.5V absolute -0.5V..6.5V
+    param delay time 6.4ns
+    param delay_at voltage 5V
+    param slow time 14.4ns
+    param slow_at voltage 1.8V
+    // How long D has to stand before CLK rises, and how long CLK, PRE and CLR have to stay: the longest of the table, at 1.8 V.
+    param setup time 2.9ns
+    param shortest time 6.2ns
+    stimulus wakes_high 0 0..1 bench 0..1 "1: Q is high when the supply comes while PRE and CLR are high"
+    need decoupling VCC 100nF within 5mm
+    behavior "flip_flop.c" { symbol flip_flop; supply VCC on 1.4V off 1.24V }
+    rating { theta-ja 227C/W; ambient -40C..125C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "SN74LVC1G74DCUR"; lcsc "C70285"
+        cpl 270deg guessed
+        datasheet "https://www.ti.com/lit/ds/symlink/sn74lvc1g74.pdf"
+    }
+    footprint "VSSOP-8" {
+        dual 8 pitch 0.5mm span 3.1mm pad 0.85mm x 0.3mm rect
+        pin1 -2.475mm 0.75mm
+    }
+    body 2.3mm x 2mm x 0.9mm color "#202020"
+}

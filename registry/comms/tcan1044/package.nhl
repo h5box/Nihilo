@@ -1,0 +1,64 @@
+package "1.0.0"
+brief "CAN FD up to 8 Mbit/s, 4.5 V to 5.5 V, VIO, VSON-8"
+
+use comms/can
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLLSFJ3D, revision D, OCTOBER
+// 2024.
+part Tcan1044 {
+    class logic
+    brief "TCAN1044AVDRBRQ1, CAN FD up to 8 Mbit/s, 4.5 V to 5.5 V, VIO, VSON-8"
+    pin 1 TXD input supply VIO vih 0.7 vil 0.3 pull 13.8kohm absolute -0.3V..6V
+    pin 2 GND ground
+    pin 3 VCC power-in draws 70mA operating 4.5V..5.5V absolute -0.3V..6V
+    pin 4 RXD output supply VIO drive 100ohm max 1.5mA absolute -0.3V..6V
+    pin 5 VIO power-in draws 300uA operating 1.7V..5.5V absolute -0.3V..6V
+    pin 6 CANL analog absolute -58V..58V capacitance 20pF required
+    pin 7 CANH analog supply CANL absolute -58V..58V over-supply 45V capacitance 20pF required
+    pin 8 STB input supply VIO vih 0.7 vil 0.3 pull 138kohm absolute -0.3V..6V
+    pin EP EP ground
+    param send time 75ns
+    param receive time 73.5ns
+    param timeout time 2.6ms
+    param turn time 10us
+    param amps_off current 1.5uA
+    param amps_standby current 1.5uA
+    param amps_silent current 4.5mA
+    param amps_normal current 4.5mA
+    param apart voltage 45V
+    param io_on voltage 1.36V
+    param io_standby current 0uA
+    param io_normal current 125uA
+    port can can { tx TXD; rx RXD }
+    port bus canbus { h CANH; l CANL }
+    need decoupling VCC 100nF within 5mm
+    need decoupling VIO 100nF within 5mm
+    assumes "The document has the highest current in standby only, and so has the model: 1.5 uA."
+    assumes "Left out: the current of the bits while frames pass, and that it is woken by the bus."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That it takes 10 us to change its mode, and that it draws 1.5 uA while it is off, are estimates."
+    assumes "Below which VIO it stops is an estimate, a fifth under the lowest that it is made for."
+    assumes "The resistance of RXD, 100 ohm, is an estimate."
+    model {
+        switch dominant_h VCC CANH ron 36.7ohm
+        switch dominant_l CANL GND ron 36.7ohm
+        switch middle_h VCC m ron 10kohm
+        switch middle_l m GND ron 10kohm
+        resistor in_h m CANH ohms 27.5kohm
+        resistor in_l m CANL ohms 27.5kohm
+    }
+    behavior "comms/can/can.c" { symbol can_transceiver; supply VCC on 4.16V off 4V }
+    rating { watts 2.2W; theta-ja 55.2C/W; theta-jb 11.5C/W; junction -40C..150C; ambient -40C..150C; esd-hbm 4000V; esd-bus 8000V }
+    source {
+        maker "Texas Instruments"; mpn "TCAN1044AVDRBRQ1"; lcsc "C3234119"
+        cpl 270deg guessed
+        datasheet "https://www.ti.com/lit/ds/symlink/tcan1044a-q1.pdf"
+    }
+    footprint "VSON-8" {
+        dual 8 pitch 0.65mm span 2.8mm pad 0.6mm x 0.31mm rect
+        thermal EP 1.65mm x 2.4mm vias
+        pin1 -2.2mm 0.975mm
+    }
+    body 3mm x 3mm x 1mm color "#202020"
+}

@@ -26,9 +26,7 @@ part Ams1117_33 {
     source {
         maker "Advanced Monolithic Systems"; mpn "AMS1117-3.3"; lcsc "C6186"
         cpl 180deg
-        price 0.2032USD from 5; price 0.1574USD from 50; price 0.135USD from 150
-        price 0.115USD from 500; price 0.1095USD from 2500; price 0.1062USD from 5000
-        as-of "2026-12-24"; datasheet "http://www.advanced-monolithic.com/pdf/ds1117.pdf"
+        datasheet "http://www.advanced-monolithic.com/pdf/ds1117.pdf"
     }
     // Three leads 2.3 mm apart and the tab, 6.7 to 7.3 mm from tip to tip; IPC-7351, nominal.
     footprint "SOT-223" {
@@ -54,9 +52,7 @@ part Ams1117_50 {
     source {
         maker "Advanced Monolithic Systems"; mpn "AMS1117-5.0"; lcsc "C6187"
         cpl 180deg
-        price 0.2558USD from 5; price 0.1916USD from 50; price 0.1603USD from 150
-        price 0.1324USD from 500; price 0.1247USD from 2500; price 0.1201USD from 5000
-        as-of "2026-12-24"; datasheet "http://www.advanced-monolithic.com/pdf/ds1117.pdf"
+        datasheet "http://www.advanced-monolithic.com/pdf/ds1117.pdf"
     }
     // Three leads 2.3 mm apart and the tab, 6.7 to 7.3 mm from tip to tip; IPC-7351, nominal.
     footprint "SOT-223" {
@@ -82,9 +78,7 @@ part Ams1117_18 {
     source {
         maker "Advanced Monolithic Systems"; mpn "AMS1117-1.8"; lcsc "C6185"
         cpl 180deg
-        price 0.2524USD from 5; price 0.1988USD from 50; price 0.1758USD from 150
-        price 0.1471USD from 500; price 0.1344USD from 2500; price 0.1267USD from 5000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/e6935943fc6b1bbf350a1a0f3e90dc4a.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/e6935943fc6b1bbf350a1a0f3e90dc4a.pdf"
     }
     // Three leads 2.3 mm apart and the tab, 6.7 to 7.3 mm from tip to tip; IPC-7351, nominal.
     footprint "SOT-223" {
@@ -119,9 +113,7 @@ part Ams1117Adj {
     source {
         maker "Advanced Monolithic Systems"; mpn "AMS1117-ADJ"; lcsc "C6188"
         cpl 180deg
-        price 0.2429USD from 5; price 0.1911USD from 50; price 0.1689USD from 150
-        price 0.1412USD from 500; price 0.1288USD from 2500; price 0.1214USD from 5000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/e6935943fc6b1bbf350a1a0f3e90dc4a.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/e6935943fc6b1bbf350a1a0f3e90dc4a.pdf"
     }
     // Three leads 2.3 mm apart and the tab, 6.7 to 7.3 mm from tip to tip; IPC-7351, nominal.
     footprint "SOT-223" {

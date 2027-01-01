@@ -1,0 +1,9 @@
+part,pad,name,kind
+Lm5104,1,VDD,power-in
+Lm5104,2,HB,passive
+Lm5104,3,HO,passive
+Lm5104,4,HS,passive
+Lm5104,5,RT,analog
+Lm5104,6,IN,input
+Lm5104,7,VSS,ground
+Lm5104,8,LO,passive

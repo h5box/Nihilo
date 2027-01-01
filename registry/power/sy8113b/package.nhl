@@ -54,9 +54,7 @@ part Sy8113b {
     source {
         maker "Silergy"; mpn "SY8113BADC"; lcsc "C78989"
         cpl 180deg guessed
-        price 0.2292USD; price 0.1818USD from 50; price 0.1586USD from 150
-        price 0.1379USD from 500; price 0.1151USD from 3000; price 0.1117USD from 6000
-        as-of "2026-10-15"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/d8040e9ace20449c800ad03f205f9e5d.pdf?productCode=C78989"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/d8040e9ace20449c800ad03f205f9e5d.pdf?productCode=C78989"
     }
     footprint "TSOT23-6" {
         dual 6 pitch 0.95mm span 2.4mm pad 1mm x 0.6mm rect

@@ -19,7 +19,7 @@ static bench B;
 static ucontext_t test, firmware;
 
 static struct {
-    bool level[PINS];
+    bool level[PINS], latch[PINS], output[PINS];
     hal_motor_setup setup;
     void (*step)(void *, const hal_motor_sample *);
     bool on, latched; /* of the timer */
@@ -31,6 +31,11 @@ static struct {
     bool no_magnet;
     int refuses; /* the bus of the encoder, that of the hub or the timer: 1, 2, 3 */
     uint16_t answer, errors;
+    double behind_zero; /* turns: the encoder behind the gear at 0 of the joint */
+    bool behind_back;   /* it counts down */
+    int behind_cut;     /* 1: nothing comes, 2: its wire is on ground, 3: bits of the frame tip over */
+    bool behind_loose;  /* its magnet is gone */
+    uint32_t behind_frame;
     double board_c, motor_c;
     bool ntc_open;
     bool leads[2]; /* the contacts of the brake in U and W stand at the bridge */
@@ -158,19 +163,47 @@ static void pass(void) {
 
 /* ------------------------------------------------------------------------- hal.h */
 
+/* MT6701 after its datasheet, 7.8: 14 bits of the angle, 4 of the state and 6 of a CRC, the first bit first, each of
+ * them from a rising edge of the clock on. Nobody drives the line as long as the chip is not selected. */
+static void behind(hal_pin pin, bool high) {
+    static bool clock;
+    const bool rises = pin == PIN_BEHIND_SCK && high && !clock;
+    clock = pin == PIN_BEHIND_SCK ? high : clock;
+    if (pin == PIN_BEHIND_CS) {
+        double turn = (H.behind_back ? -1 : 1) * bench_position(&B) / (2 * M_PI) + H.behind_zero;
+        uint32_t data = (uint32_t)((turn - floor(turn)) * 16384) % 16384 << 4 | (H.behind_loose ? 2 : 0);
+        uint32_t left = data << 6; /* divided by x^6 + x + 1 */
+        for (int bit = 23; bit >= 6; bit--) {
+            left ^= left >> bit & 1 ? 0x43u << (bit - 6) : 0;
+        }
+        H.behind_frame = (data << 6 | left) ^ (H.behind_cut == 3 ? 0x000400 : 0);
+        H.level[PIN_BEHIND_MISO] = true;
+    } else if (rises && !H.level[PIN_BEHIND_CS]) {
+        H.level[PIN_BEHIND_MISO] = H.behind_frame >> 23 & 1;
+        H.behind_frame <<= 1;
+    }
+}
+
 void hal_init(void) {}
+void hal_delay_us(uint32_t us) {
+    (void)us; /* far below a period */
+}
 uint32_t hal_millis(void) {
     return (uint32_t)(H.periods / 20);
 }
 void hal_pin_mode(hal_pin pin, hal_mode mode) {
-    (void)pin;
-    (void)mode;
+    H.output[pin] = mode == HAL_OUT;
+    H.level[pin] = mode == HAL_OUT ? H.latch[pin] : mode == HAL_IN_PULLUP ? true : H.level[pin];
 }
 void hal_pin_write(hal_pin pin, bool high) {
-    H.level[pin] = high;
+    H.latch[pin] = high;
+    H.level[pin] = H.output[pin] ? high : H.level[pin];
+    behind(pin, H.level[pin]);
 }
 bool hal_pin_read(hal_pin pin) {
-    return H.level[pin];
+    return pin == PIN_BEHIND_MISO && H.behind_cut == 1   ? true
+           : pin == PIN_BEHIND_MISO && H.behind_cut == 2 ? false
+                                                         : H.level[pin];
 }
 void hal_watchdog_start(uint32_t ms) {
     H.patience = ms * 20;
@@ -323,8 +356,7 @@ static void hear(const joint_can_frame *f) {
     H.to[H.put++ % 64] = *f;
 }
 
-static uint32_t request(uint8_t operation, uint16_t index, float value) {
-    uint32_t bits = joint_can_bits(value);
+static uint32_t request_bits(uint8_t operation, uint16_t index, uint32_t bits) {
     joint_can_frame f = {.id = JOINT_CAN_REQUEST + NODE, .length = 8};
     f.data[0] = operation;
     f.data[1] = (uint8_t)H.put;
@@ -346,6 +378,10 @@ static uint32_t request(uint8_t operation, uint16_t index, float value) {
     return bits;
 }
 
+static uint32_t request(uint8_t operation, uint16_t index, float value) {
+    return request_bits(operation, index, joint_can_bits(value));
+}
+
 static joint_can_command ORDER;
 /* Says ORDER once per millisecond. */
 static void move(double seconds) {
@@ -362,6 +398,63 @@ static void move(double seconds) {
 
 static void torque(float nm) {
     ORDER = (joint_can_command){.kind = JOINT_CAN_MOVE, .torque = nm, .limit = 8, .counter = ORDER.counter};
+}
+
+/* rad of the joint, while the encoder on the rotor sees nothing. */
+static void put_to(double place) {
+    H.miso = 1;
+    wait(0.01);
+    B.angle = place * B.ratio;
+    B.speed = 0;
+    H.miso = 0;
+    wait(0.1);
+}
+
+static void test_output_wire(void) {
+    H.behind_zero = 0.3;
+    wait(0.2);
+    request(JOINT_CAN_WRITE, 28, 0); /* as joint24 comes: nothing behind the gear */
+    request(JOINT_CAN_DO, JOINT_CAN_CALIBRATE, 0);
+    wait(8);
+    request_bits(JOINT_CAN_WRITE, 28, 1);
+    wait(0.1);
+    request(JOINT_CAN_DO, JOINT_CAN_ZERO_HERE, 0);
+    const double zero = bench_position(&B);
+    put_to(zero + 2.1);
+    torque(0);
+    ORDER.kind = JOINT_CAN_OFF;
+    move(0.01);
+    BETWEEN("where somebody has put it, rad", H.told.position, 2.099, 2.101);
+    /* Somebody turns it while nobody looks. */
+    for (int k = -3; k <= 3; k++) {
+        put_to(zero + k * 0.97);
+        move(0.01);
+        IS("knows its place", H.told.referenced, true);
+        IS("fault", H.told.fault, JOINT_FINE);
+        BETWEEN("rad off", H.told.position - (bench_position(&B) - zero), -0.001, 0.001);
+    }
+    for (int how = 1; how <= 4; how++) {
+        H.behind_cut = how < 4 ? how : 0;
+        H.behind_loose = how == 4;
+        wait(0.2);
+        move(0.01);
+        IS("fault", H.told.fault, JOINT_OUTPUT);
+        IS("knows no place any more", H.told.referenced, false);
+        H.behind_cut = 0;
+        H.behind_loose = false;
+        request(JOINT_CAN_DO, JOINT_CAN_CLEAR, 0);
+        wait(0.1);
+        move(0.01);
+        IS("knows its place again", H.told.referenced, true);
+    }
+    /* A line on ground says that the encoder is at its 0. Where it comes from beside that, it may stay there; where
+     * nobody knows, it is not believed. */
+    const double nothing = (-0.3 + 0.5 / 16384) * 2 * M_PI;
+    put_to(nothing + 0.001);
+    B.angle = nothing * B.ratio;
+    wait(0.3);
+    move(0.01);
+    IS("stands at its 0", H.told.referenced && H.told.fault == JOINT_FINE, true);
 }
 
 /* Calibrated over the bus, 0 where it stands, and awake. */
@@ -792,6 +885,7 @@ int main(int count, char **names) {
         {"broken-brake", test_broken_brake},
         {"weak-brake", test_weak_brake},
         {"encoder-wire", test_encoder_wire},
+        {"output-wire", test_output_wire},
         {"gate-driver", test_gate_driver},
         {"hub-is-gone", test_hub_is_gone},
         {"thermometers", test_thermometers},

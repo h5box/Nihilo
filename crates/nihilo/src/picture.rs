@@ -9,8 +9,11 @@ pub fn is_picture(f: &Frame) -> bool {
     f.width * f.height >= PICTURE
 }
 
-pub fn is_dark(f: &Frame) -> bool {
-    f.bytes().is_some_and(|pixels| pixels.iter().all(|v| *v == 0))
+/// How many pixels are not black, as `expect lit` counts them, and how many there are.
+pub fn lit(f: &Frame) -> (usize, usize) {
+    let channels = usize::from(f.channels).max(1);
+    let lit = f.bytes().map_or(0, |pixels| pixels.chunks(channels).filter(|p| p.iter().any(|v| *v != 0)).count());
+    (lit, f.width as usize * f.height as usize)
 }
 
 /// The frame as a file, each pixel `scale` times as large.
@@ -112,7 +115,7 @@ mod tests {
         assert_eq!(braille(&f).unwrap(), "⠑⡄\n⠀⠁");
         let dimmed = frame(3, 5, 1, &[40, 0, 1, 0, 40, 0, 0, 0, 40, 0, 0, 40, 0, 0, 40]);
         assert_eq!(braille(&dimmed), braille(&f));
-        assert!(is_dark(&frame(2, 1, 1, &[0, 0])) && !is_dark(&dimmed));
+        assert!(lit(&frame(2, 1, 1, &[0, 0])) == (0, 2) && lit(&dimmed).0 > 0);
         assert_eq!(braille(&frame(2, 4, 1, &[0; 8])).unwrap(), "\u{2800}");
         assert_eq!(braille(&frame(3, 5, 1, &[0; 14])), None);
     }

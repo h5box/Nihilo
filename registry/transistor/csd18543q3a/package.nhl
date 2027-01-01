@@ -25,9 +25,7 @@ part Csd18543q3a {
     source {
         maker "Texas Instruments"; mpn "CSD18543Q3AT"; lcsc "C112374"
         cpl 270deg guessed
-        price 1.49USD; price 1.2245USD from 10; price 1.0786USD from 30
-        price 0.9147USD from 250; price 0.8409USD from 500; price 0.8081USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/csd18543q3a.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/csd18543q3a.pdf"
     }
     footprint "VSONP-8" {
         pad 1 rect 0.6mm x 0.3mm at -1.55mm 0.975mm

@@ -36,8 +36,8 @@ int bus_update_begin(bus_update *u, hal_can bus, uint32_t serial, const uint8_t 
 /* False if the frame is not about this update. */
 bool bus_update_heard(bus_update *u, const hal_can_frame *frame);
 /* 0: goes on. 1: the new program runs and has answered. HAL_ERANGE: the image is for another board or chip, or too
- * large. HAL_EDATA: it is damaged. HAL_EBUS: the board's flash is worn out. HAL_ETIMEOUT: nobody has answered
- * for 10 seconds. */
+ * large, or the loader of the board speaks another protocol, which its STATUS names. HAL_EDATA: it is damaged.
+ * HAL_EBUS: the board's flash is worn out. HAL_ETIMEOUT: nobody has answered for 10 seconds. */
 int bus_update_step(bus_update *u);
 
 /* Asks everybody on the bus; each board answers with a frame that bus_update_status() reads. */

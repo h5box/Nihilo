@@ -73,9 +73,7 @@ part Stusb4500 {
     source {
         maker "STMicroelectronics"; mpn "STUSB4500QTR"; lcsc "C2678061"
         cpl 90deg
-        price 2.8898USD; price 2.4567USD from 10; price 2.185USD from 30
-        price 1.9068USD from 100; price 1.7816USD from 500; price 1.7273USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.st.com/resource/en/datasheet/stusb4500.pdf"
+        datasheet "https://www.st.com/resource/en/datasheet/stusb4500.pdf"
     }
     // The maker's land pattern, page 32.
     footprint "QFN-24 4x4" {

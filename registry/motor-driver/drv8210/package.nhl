@@ -52,9 +52,7 @@ part Drv8210 {
     source {
         maker "Texas Instruments"; mpn "DRV8210DRLR"; lcsc "C3681297"
         cpl 180deg guessed
-        price 0.3705USD; price 0.2974USD from 50; price 0.2659USD from 150
-        price 0.2267USD from 500; price 0.2094USD from 2500; price 0.1989USD from 4000
-        as-of "2026-11-27"; datasheet "https://www.ti.com/lit/ds/symlink/drv8210.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/drv8210.pdf"
     }
     footprint "SOT-563" {
         dual 6 pitch 0.5mm span 1.48mm pad 0.67mm x 0.3mm rect

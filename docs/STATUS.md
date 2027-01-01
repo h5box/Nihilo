@@ -5,9 +5,9 @@ finished, and pass on what concerns yours.
 
 ## Ten things to know
 
-1. **Nobody has built anything of this.** No board, joint or arm made by this compiler has been through a factory. Its firmware has run on one real
-   chip, an ESP32-C3 on a board from a shop ([TRUTH.md](TRUTH.md)). There it met a driver that lost data each time and had passed every test here. No
-   CH32V003, STM32 or RP2354A has run it: expect the like of them.
+1. **Nobody has built anything of this.** No board, joint or arm made by this compiler has been through a factory. Its firmware has run on two real
+   chips, both on boards from a shop ([TRUTH.md](TRUTH.md)): an ESP32-C3, where it met a driver that lost data each time and had passed every test
+   here, and an RP2040, there only out of its RAM. No CH32V003, STM32, AT32 or RP2354A has run it: expect the like of them.
 2. **Order five pieces first**, and look at the factory's preview yourself. Which way a part lies on its pads is calculated from drawings and
    confirmed for a few parts only; `order.md` names the others.
 3. **Nothing here makes a machine safe.** `check` searches for a way in which something stays alive after the emergency stop is pressed, and says that
@@ -22,7 +22,7 @@ finished, and pass on what concerns yours.
    drivers take the simulated time to 1 % in 141 of 153 values. That is one chip of each kind. For all others the cycles come from manuals, and nobody has compared them.
 6. **The attacks are a list, not everything.** Not on it are mains, surge and burst, a charger that gives 9 to 20 V unasked, vibration, damp and a
    radio nearby. Two faults at the same moment are not played.
-7. **The test of finished boards finds a part of the mistakes** that an assembly line can make: 81 % on `sentinel`, 22 % on `examples/brain`, whose
+7. **The test of finished boards finds a part of the mistakes** that an assembly line can make: 81 % on `sentinel`, 49 % on `examples/brain`, whose
    board runs no firmware of ours. `report.md` says how many on yours, and names the others.
 8. **Mechanics are rigid bodies.** Links pass through each other, gears lose and give what the source says, and their life is a formula. Heat goes
    through still air, or along a board through air whose speed a scenario states and nobody computes.
@@ -38,7 +38,7 @@ finished, and pass on what concerns yours.
 - **Other chips.** Eleven controllers can be simulated: CH32V003, ESP32-C3, STM32G031, STM32G431, STM32G474, STM32F103, STM32F405, AT32M412, AT32M416, and one
   of the two cores of the RP2040 and the RP2354A. There is no FPGA, and no radio but a module that brings its firmware along. A computer with Linux, as on `examples/brain`, is replaced by
   something that writes registers.
-- **Some kinds of parts.** The registry has more than a thousand packages. It has no laser that measures a distance, no reader for NFC, no codec,
+- **Some kinds of parts.** The registry has 1087 packages. It has no laser that measures a distance, no reader for NFC, no codec,
   no cellular module and no bare radio chip for WLAN or Bluetooth. `nihilo parts` finds what there is. A part of
   your own goes into the project, see [PACKAGES.md](PACKAGES.md).
 - **Other boards** than flat, stiff ones with two, four or six layers and holes that go all the way through.
@@ -117,8 +117,8 @@ the discs: write `differs` at a stimulus if every promise is to hold at both end
 
 24 packages, drawn by lot, were read against their datasheets once more. All had the right pins and pads. Several did not ask for a part that the
 datasheet demands, or forgave what the chip does not. Their own scenarios noticed 21 of 106 small changes made to them on purpose, so a green test of
-a package says little about its numbers. Of some 767 of the 905 packages the pins and limits were read a second time.
-402 of them were written by a program, `tools/parts`, from tables that two readers had filled in from the same datasheet without seeing each other's;
+a package says little about its numbers. Of some 890 of the 1087 packages the pins and limits were read a second time.
+647 of them were written by a program, `tools/parts`, from tables that two readers had filled in from the same datasheet without seeing each other's;
 where the two differed a third one read it, or the document was looked up (`plan/reading`); a cell that only one person has read is named in the package. Nobody has held their curves against a real part.
 199 parts of the registry have a symbol in the library of KiCad 7, 73 of them written from tables: no pin of ours stands at another pad there, only the
 count differs for the IPT015N10N5, all of whose source pads are number 2 in KiCad. The comparison names three pins of the CD4053B: A, B and C are

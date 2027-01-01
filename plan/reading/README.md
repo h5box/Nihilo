@@ -159,10 +159,22 @@ parts, who have not read it before; `gaps.py` hands them out. What stands above 
 - If the document does not say it, `-` is the right answer, and as good as a number. A number that was guessed is worse than none.
 - What you have pushed stays as it is when you see what somebody else has. Before each push open the documents of three numbers of your choice once more.
 
+Since 1 January, 13:30, one session collects, and its helpers are the two readers. They fill in **small forms**: the tables of forms.md with only the items that gaps.csv asks for,
+each item with all its lines, and one column more for the words beside the number. `small.py lay` makes them, `small.py check` finds their faults, and `small.py take` holds two of them side by
+side and puts what both have alike into `agreed/`. Each helper has a directory of its own with a copy of the document, the sections of forms.md that it needs and nothing that tells what
+others have read. What the two have differently, or against `agreed/`, the collector looks up alone: that goes into `tools/parts/looked-up.csv` with `once` behind it, and so does a height
+that a drawing gives as two numbers, body and gap below, which the collector adds. What both have alike and yet did not read, such as the first of several tolerances on offer, stands in
+[not-taken.csv](not-taken.csv) and stays open. Of a part with two documents, of which only the first could be had, a `-` is not taken either.
+
 ## Who reads which block
 
 Each block has 25 parts. The first list ends with block 25: in ten blocks everybody of the readers 1 to 5 meets everybody once; then the same ten
 pairs come again. The second list, from block 26 on, belongs to the readers 6 and 7 alone: each of them reads all of it.
+
+The third list, blocks 46 to 61, is not read by guests but by pairs of helpers, a first (6) and a second (7), new ones for every part. It was written by what the devices of `examples`, a door sign of
+electronic paper, a soldering iron at USB-C, a small 3D printer's board and a humanoid need, and then thinned by who gives documents to a program: Infineon, STMicroelectronics, TE, Hirose, Amphenol and Analog Devices do
+not, so that TMC2209, TMC2226, CYPD3177, IM69D130, FX29, DF13, DF40C, DF52 and the sockets of a Raspberry Pi's camera are missing in it though one misses them. The list names them from memory, so an order number counts only when the
+readers have found it in the document; whether a shop has the part is not looked at here.
 
 | block | first | second | block | first | second | block | first | second |
 |---|---|---|---|---|---|---|---|---|
@@ -181,6 +193,12 @@ pairs come again. The second list, from block 26 on, belongs to the readers 6 an
 | 13 | 5 | 1 | 28 | 6 | 7 | 43 | 6 | 7 |
 | 14 | 2 | 3 | 29 | 6 | 7 | 44 | 6 | 7 |
 | 15 | 4 | 5 | 30 | 6 | 7 | 45 | 6 | 7 |
+| 46 | 6 | 7 | 47 | 6 | 7 | 48 | 6 | 7 |
+| 49 | 6 | 7 | 50 | 6 | 7 | 51 | 6 | 7 |
+| 52 | 6 | 7 | 53 | 6 | 7 | 54 | 6 | 7 |
+| 55 | 6 | 7 | 56 | 6 | 7 | 57 | 6 | 7 |
+| 58 | 6 | 7 | 59 | 6 | 7 | 60 | 6 | 7 |
+| 61 | 6 | 7 | | | | | | |
 
 ## For those who collect
 
@@ -209,3 +227,8 @@ The last numbers: `python3 plan/reading/gaps.py give plan/reading/missing.csv F1
 
 - CSD19538Q3A: every page of its present sheet, SLPS583B, is marked "TI Information - Selective Disclosure", though anyone can fetch it. No package
   before there is an edition without that mark.
+- SY6288, SY8303, MWSA0603S, MWSA1005S and DF45L024048-E: the document that [gaps.csv](gaps.csv) names is marked as confidential, though anyone can fetch it. What was read of
+  them before 1 January stands in `agreed/`; nothing more is read until there is an edition without that mark. Of FTSH-105 and TSW-103 the same holds for the second document,
+  the drawing of the maker.
+- A few numbers stay open because nobody gives their document to a program any more: the address refuses, or its `robots.txt` does. Where the maker's own site gives the present edition, that one is read
+  instead, and the pages are those of that edition.

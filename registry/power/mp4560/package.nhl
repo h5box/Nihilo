@@ -1,0 +1,91 @@
+package "1.0.0"
+brief "Step-down, 55 V, 2 A, SOIC8E"
+
+use model/converter
+use model/step-down
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Monolithic Power Systems, revision 1.01,
+// 2/27/2014.
+part Mp4560 {
+    class regulator
+    brief "MP4560DN-LF-Z, step-down, 55 V, 2 A, SOIC8E"
+    pin 1 SW power-out required
+    pin 2 EN input vih 1.8V vil 1.2V absolute -0.3V..5V
+    pin 3 COMP analog absolute -0.3V..5V required
+    pin 4 FB analog absolute -0.3V..5V required
+    pin 5 EP GND ground
+    pin 6 FREQ analog absolute -0.3V..5V required
+    pin 7 VIN power-in operating 3.8V..55V absolute -0.3V..60V
+    pin 8 BST analog supply SW absolute -0.3V.. over-supply 5V required
+    param feedback voltage 800mV
+    param hertz frequency 1MHz
+    param gain number 38
+    param lag time 35.8us
+    param coil inductance 6.8uH
+    param most current 3.2A
+    param most_after current 0A
+    param least current 200mA
+    param rise time 500us
+    param patience time 0s
+    param rest time 0s
+    param shortest time 100ns
+    param widest number 0.9
+    param good_fall number 0.9
+    param good_rise number 0.93
+    param quiet current 140uA
+    param rest_amps current 12uA
+    param edge time 10ns
+    param charge number 8e-09
+    param high resistance 250mohm
+    param low resistance 50mohm
+    param comp_gain number 10000
+    param comp_ohms resistance 83.3Mohm
+    param comp_hurry voltage 80mV
+    param comp_low voltage 500mV
+    param comp_none voltage 482.5mV
+    param comp_amps number 5.7
+    param set_ohms resistance 95kohm
+    param set_volts voltage 0V
+    param slowest frequency 333kHz
+    param fastest frequency 2MHz
+    need decoupling VIN 4.7uF within 5mm
+    need decoupling BST to SW 100nF within 5mm
+    need diode GND to SW under VIN
+    assumes "Left out: that it lowers its limit or its frequency in a short."
+    assumes "The network at COMP decides how quickly it answers and whether it holds still: the model takes the one that is on the board. Left out: the ramp that its document adds to the current."
+    assumes "A resistor from FREQ to ground sets the frequency: 1 MHz for 95 kohm, and the other way round for others."
+    assumes "The lowest voltage of SW is left out: the diode on the board carries the current of the coil below ground."
+    assumes "Nor is its highest here, 0.5 V above VIN."
+    assumes "Left out: that it switches off at 150 C."
+    assumes "Its amplifier gives 120 uA for a volt and its switch 5.7 A for a volt at COMP, as the document has them. Estimates: that the first amplifies 10000 times without a network, that it gives no more from a tenth of its voltage missing on, that COMP goes down to 0.5 V, where pulses with a twentieth of its rating are left out, and what each edge costs (10 ns times input voltage and current, and 8 nC)."
+    assumes "How slow it can be set is an estimate, a third of the frequency of the table."
+    assumes "That the frequency goes with the inverse of that resistance is an estimate from the one line of the table, and so is the voltage at FREQ."
+    assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    assumes "`catch` is the diode on the board as an average of pulses sees it, 0.42 V, an estimate."
+    assumes "What an open EN rises to is an estimate."
+    model {
+        bridge stage VIN HALF FOOT hertz 1MHz ron_high 245mohm ron_low 25mohm vf 4V on 0
+        supply catch GND FOOT volts 0.42V ohms 1mohm
+        resistor sense HALF SW ohms 5mohm
+        capacitor node SW GND farads 100pF esr 200ohm
+        load self VIN GND amps 12uA volts_min 1V
+        supply timer FREQ GND volts 0.5V ohms 95kohm
+        supply amplifier COMP GND volts 0V ohms 83.3Mohm
+        resistor boot BST SW ohms 1Mohm
+        supply en_high EN GND volts 2.7V ohms 1Mohm
+    }
+    behavior "model/step-down/diode.c" { symbol step_down_model; supply VIN on 3V off 2.6V }
+    rating { watts 2.5W; amps 2A; theta-ja 50C/W; theta-jb 10C/W; junction -40C..125C }
+    source {
+        maker "Monolithic Power Systems"; mpn "MP4560DN-LF-Z"; lcsc "C40133"
+        cpl 270deg guessed
+        datasheet "https://docs.rs-online.com/4ae5/A700000013717906.pdf"
+    }
+    footprint "SOIC8E" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.6mm x 0.61mm rect
+        thermal EP 2.62mm x 3.51mm vias
+        pin1 -4mm 1.905mm
+    }
+    body 3.9mm x 4.9mm x 1.7mm color "#202020"
+}

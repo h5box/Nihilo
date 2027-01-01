@@ -508,12 +508,11 @@ pub(crate) fn machine(
         Err((diags, sources)) => return Ok(Err(Outcome { refused: true, diags, sources, ..Outcome::default() })),
     };
     let m = ready.c.machine.clone().expect("`ready` gives only what has a machine");
-    let models = models(&ready, &m, ctx);
-    // What `fab` or a page of the board itself has found out. Whoever looks at a machine does not wait for it.
-    let reports: Vec<Option<Value>> = ready.c.devices.iter().map(|u| report_of(&u.project)).collect();
-    let (mut boards, plain) = boards(&m, &ready, &models.0);
+    let (known, without) = models(&ready, &m, ctx);
+    let (models, reports): (Vec<_>, Vec<_>) = known.into_iter().map(Option::unzip).unzip();
+    let (mut boards, plain) = boards(&m, &ready, &models);
     real_for_stand_ins(&m, &mut ready, &mut boards);
-    ready.diags.extend(models.1);
+    ready.diags.extend(without);
     for (link, solid) in plain {
         ready.film.links[link].solids.push(solid);
     }
@@ -536,7 +535,7 @@ pub(crate) fn machine(
         None if m.joints.iter().any(|j| j.kind != JointKind::Fixed) => (json!({ "kind": "pose", "can": ["joint"] }), "", Vec::new()),
         None => (Value::Null, "", Vec::new()),
     };
-    let used: Vec<&Value> = models.0.iter().flatten().collect();
+    let used: Vec<&Value> = models.iter().flatten().collect();
     let units: Vec<&str> = m.units.iter().map(|u| u.name.as_str()).collect();
     let (arranged, wrong) = arranged::read(&project.root, &what, &units);
     let data = json!({
@@ -557,8 +556,9 @@ pub(crate) fn machine(
 }
 
 /// The board of each design as it is laid out, and why some are missing. One that stands by itself has its case, one in a machine has
-/// that among the bodies of its link.
-fn models(ready: &machine_page::Ready, m: &Machine, ctx: &mut Context) -> (Vec<Option<Value>>, Diags) {
+/// that among the bodies of its link. With each comes what is known of it: what `fab` or a page of the board itself has found out, or else what
+/// the source says without a run. Whoever looks at a machine does not wait for more.
+fn models(ready: &machine_page::Ready, m: &Machine, ctx: &mut Context) -> (Vec<Option<(Value, Value)>>, Diags) {
     let mut found = Diags::default();
     let mut one = |(i, used): (usize, &nihilo_lang::Used)| {
         let mut units = m.units.iter().filter(|u| u.design == i && has_board(&m.designs[i])).peekable();
@@ -566,8 +566,8 @@ fn models(ready: &machine_page::Ready, m: &Machine, ctx: &mut Context) -> (Vec<O
         let (alone, none) = (units.all(|u| u.mount.is_none()), view::Beside::default());
         let mut progress = |line: &str| (ctx.progress)(&format!("{}: {line}", used.place));
         let mut inner = Context { dir: used.project.root.clone(), progress: &mut progress, cancel: ctx.cancel.clone() };
-        let (mut k, mut stand) = (Known::default(), Stand::Rows);
         let s = running(&inner).ok()?.ok();
+        let (mut k, mut stand) = (s.as_ref().map(|s| Known::new(&s.design)).unwrap_or_default(), Stand::Rows);
         if let Some(s) = &s
             && k.glance(s, &LayoutOptions::default(), &mut inner.watch())
         {
@@ -581,7 +581,8 @@ fn models(ready: &machine_page::Ready, m: &Machine, ctx: &mut Context) -> (Vec<O
         let mut model =
             json!(view::bodies(&s.design, layout, k.enclosure.as_ref().filter(|_| alone), if alone { &k.around } else { &none }));
         stand.tell(&mut model);
-        Some(model)
+        let report = report_of(&used.project).unwrap_or_else(|| view::told(&k.scene(&s.design, &s.remarks(&k.found), false)));
+        Some((model, report))
     };
     let all = ready.c.devices.iter().enumerate().map(&mut one).collect();
     (all, found)

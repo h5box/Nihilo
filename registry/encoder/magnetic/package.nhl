@@ -50,9 +50,7 @@ part As5047p {
     source {
         maker "ams"; mpn "AS5047P-ATSM"; lcsc "C962063"
         cpl 270deg
-        price 4.8895USD; price 4.2783USD from 10; price 3.6047USD from 30
-        price 3.1874USD from 100; price 3.0362USD from 500; price 2.9721USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/776f6a6e308f70089cb2114042c7e177.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/776f6a6e308f70089cb2114042c7e177.pdf"
     }
     footprint "TSSOP-14" {
         dual 14 pitch 0.65mm span 5.75mm pad 1.55mm x 0.4mm
@@ -87,6 +85,7 @@ part Mt6701 {
     port ssi SPI { sck B; miso A; cs Z; max 15.6MHz }
     port shaft SHAFT { shaft SHAFT }
     need decoupling VDD 100nF within 3mm
+    need magnet 20..100    // 6: 200 to 1000 gauss at the surface of the chip
 
     stimulus angle 0deg -36000deg..36000deg bench 0deg..360deg "where the shaft stands, counter-clockwise seen from above the chip"
     stimulus speed 0Hz -500Hz..500Hz bench 0Hz..0Hz "turns of the shaft in a second, counter-clockwise"
@@ -99,6 +98,7 @@ part Mt6701 {
         resistor draw VDD GND ohms 330ohm
     }
     behavior "mt6701.c" { symbol mt6701_model; supply VDD on 2.9V off 2.8V }
+    driver "mt6701_drv.c" "mt6701_drv.h"
     rating { junction -40C..150C; ambient -40C..125C; esd-hbm 6kV }
     source { cpl 270deg; datasheet "https://datasheet.lcsc.com/datasheet/pdf/65963bfeba229ba76186662bb29cdc3b.pdf" }
     footprint "SOIC-8" {
@@ -106,6 +106,47 @@ part Mt6701 {
         pin1 -3.4mm 2.7mm
     }
     body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}
+
+// A board of its own at the end of a cable, such as examples/joint24/behind, as the bench of whoever reads it sees it.
+part Mt6701Board {
+    class harness
+    brief "MT6701 with its magnet on another board, for the bench"
+    param pulses number 1
+    param index number 1
+    param beside number 1.6667
+
+    // 5 V come in, and its regulator, an HT7533, makes 3.2 to 3.4 V of them: the levels are 70 % and 30 % of the worse of the two, for
+    // nobody on the other board sees the supply of this one.
+    cell io { supply VDD; vih 2.38V; vil 0.96V; drive 200ohm; max 2mA; over-supply 0.3V }
+    pin 9 FEED power-in draws 14mA operating 4V..30V
+    pin 1 VDD passive
+    pin 2 MODE input supply VDD vih 0.7 vil 0.3 pull 200k over-supply 0.3V
+    pin 3 OUT analog
+    pin 4 GND ground
+    pin 5 PUSH output cell io
+    pin 6 A bidir cell io
+    pin 7 B bidir cell io
+    pin 8 Z bidir cell io pull 200k
+    pin M SHAFT analog
+    port ssi SPI { sck B; miso A; cs Z; max 15.6MHz }
+
+    stimulus angle 0deg -36000deg..36000deg bench 0deg..360deg "where the shaft stands, counter-clockwise seen from above the chip"
+    stimulus speed 0Hz -500Hz..500Hz bench 0Hz..0Hz "turns of the shaft in a second, counter-clockwise"
+    stimulus field 50 0..150 bench 0..150 "field of the magnet at the chip in mT"
+    stimulus offset 0mm 0mm..1mm bench 0mm..1mm "distance between the axes of magnet and chip"
+    stimulus linearity 0.5 -1..1 bench -1..1 "as at the part itself"
+    stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet tells; 0: none"
+    model {
+        supply level OUT GND volts 0V ohms 15ohm
+        diode in FEED FED is 2.5nA n 1.75 rs 0.6ohm
+        capacitor fed FED GND farads 10uF
+        ldo reg FED VDD GND FED volts 3.3V dropout_ohms 20ohm limit 100mA iq 2.5uA out_ohms 0.5ohm
+        resistor draw VDD GND ohms 330ohm
+        capacitor bypass VDD GND farads 10uF
+    }
+    behavior "mt6701.c" { symbol mt6701_model; supply VDD on 2.9V off 2.8V }
+    driver "mt6701_drv.c" "mt6701_drv.h"
 }
 
 part Mt6701qt {
@@ -135,6 +176,7 @@ part Mt6701qt {
     port ssi SPI { sck B; miso A; cs Z; max 15.6MHz }
     port shaft SHAFT { shaft SHAFT }
     need decoupling VDD 100nF within 3mm
+    need magnet 20..100    // 6: 200 to 1000 gauss at the surface of the chip
 
     stimulus angle 0deg -36000deg..36000deg bench 0deg..360deg "where the shaft stands, counter-clockwise seen from above the chip"
     stimulus speed 0Hz -500Hz..500Hz bench 0Hz..0Hz "turns of the shaft in a second, counter-clockwise"
@@ -151,9 +193,7 @@ part Mt6701qt {
     source {
         maker "MagnTek (Novosense)"; mpn "MT6701QT-STD"; lcsc "C2913974"
         cpl 0deg
-        price 1.9085USD; price 1.6722USD from 10; price 1.5053USD from 30; price 1.3533USD from 100
-        price 1.2839USD from 500; price 1.2558USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/935357a86952b28e12ac9bd3d186d5d1.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/935357a86952b28e12ac9bd3d186d5d1.pdf"
     }
     // The datasheet draws the case and no land: its leads of 0.24 x 0.4 mm, longer by 0.3 mm outwards.
     // The maker draws pads 0.24 mm wide; the factory places nothing on less than 0.25 mm.
@@ -270,9 +310,7 @@ part As5600 {
     source {
         maker "ams"; mpn "AS5600-ASOM"; lcsc "C79815"
         cpl 270deg
-        price 3.2504USD; price 2.8048USD from 10; price 2.5253USD from 30
-        price 2.2393USD from 100; price 1.7658USD from 500; price 1.7099USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/fab02cf30a2c48b5aeeebf03db9fe675.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/fab02cf30a2c48b5aeeebf03db9fe675.pdf"
     }
     footprint "SOIC-8" {
         dual 8 pitch 1.27mm span 4.95mm pad 1.95mm x 0.6mm
@@ -326,8 +364,7 @@ part Mt6835 {
     source {
         maker "MagnTek (Novosense)"; mpn "MT6835GT-STD-R"; lcsc "C2932578"
         cpl 270deg
-        price 4.9132USD; price 4.315USD from 10; price 3.9332USD from 30; price 3.5628USD from 100
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/e1290fdd030e8bf1f4b58d146e21ad32.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/e1290fdd030e8bf1f4b58d146e21ad32.pdf"
     }
     footprint "TSSOP-16" {
         dual 16 pitch 0.65mm span 5.75mm pad 1.55mm x 0.4mm
@@ -382,8 +419,7 @@ part Kth7812 {
     source {
         maker "Conntek"; mpn "KTH7812-X-N-QN16"; lcsc "C20623408"
         cpl 0deg
-        price 2.5997USD; price 2.2019USD from 10; price 1.9527USD from 30; price 1.6969USD from 100; price 1.583USD from 500
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/6a65102faf26d15151a5e829c3e38425.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/6a65102faf26d15151a5e829c3e38425.pdf"
     }
     // The datasheet has no land pattern: its leads of 0.24 x 0.29 mm, longer by 0.3 mm outwards.
     footprint "QFN-16 3x3" {

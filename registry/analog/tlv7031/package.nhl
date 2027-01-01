@@ -34,9 +34,7 @@ part Tlv7031dbvr {
     source {
         maker "Texas Instruments"; mpn "TLV7031DBVR"; lcsc "C2869832"
         cpl 180deg guessed
-        price 0.3862USD; price 0.3066USD from 50; price 0.2725USD from 150
-        price 0.2299USD from 500; price 0.2108USD from 3000; price 0.1995USD from 6000
-        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/tlv7031.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tlv7031.pdf"
     }
     footprint "SOT-23-5" {
         sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
@@ -73,9 +71,7 @@ part Tlv7041dbvr {
     source {
         maker "Texas Instruments"; mpn "TLV7041DBVR"; lcsc "C702122"
         cpl 180deg guessed
-        price 0.6213USD; price 0.5262USD from 10; price 0.4574USD from 30
-        price 0.4016USD from 100; price 0.3852USD from 500; price 0.3738USD from 1000
-        as-of "2026-10-21"; datasheet "https://www.ti.com/lit/ds/symlink/tlv7031.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tlv7031.pdf"
     }
     footprint "SOT-23-5" {
         sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect

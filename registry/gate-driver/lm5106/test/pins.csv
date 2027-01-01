@@ -1,0 +1,11 @@
+part,pad,name,kind
+Lm5106,1,VDD,power-in
+Lm5106,2,HB,passive
+Lm5106,3,HO,passive
+Lm5106,4,HS,passive
+Lm5106,5,NC,no-connect
+Lm5106,6,RDT,analog
+Lm5106,7,EN,input
+Lm5106,8,IN,input
+Lm5106,9,VSS,ground
+Lm5106,10,LO,passive

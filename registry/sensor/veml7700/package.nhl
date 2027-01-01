@@ -26,9 +26,7 @@ part Veml7700 {
     source {
         maker "Vishay"; mpn "VEML7700-TT"; lcsc "C1850416"
         cpl 0deg; look-for "the clear side with the chip is on top"
-        price 1.2152USD; price 1.0102USD from 10; price 0.8978USD from 30
-        price 0.7573USD from 100; price 0.6994USD from 500; price 0.6746USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.vishay.com/docs/84286/veml7700.pdf"
+        datasheet "https://www.vishay.com/docs/84286/veml7700.pdf"
         bake
     }
     // Pads as proposed for "top view": the sensor lies on its back.

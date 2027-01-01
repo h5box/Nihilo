@@ -30,9 +30,7 @@ part Tpd4e001 {
     source {
         maker "Texas Instruments"; mpn "TPD4E001DBVR"; lcsc "C465736"
         cpl 180deg guessed
-        price 0.335USD; price 0.2623USD from 50; price 0.2312USD from 150
-        price 0.1923USD from 500; price 0.175USD from 3000; price 0.1646USD from 6000
-        as-of "2026-10-18"; datasheet "https://www.ti.com/lit/ds/symlink/tpd4e001.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tpd4e001.pdf"
     }
     footprint "SOT-23-6" {
         dual 6 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect

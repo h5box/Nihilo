@@ -1,0 +1,5 @@
+# Rubycon, REE-039612, revision 2, 3 DECEMBER 2012
+part,what,pin,low,high,page
+Yxj,volts,,,35V,10
+Yxj,amps,,,1210mA,10
+Yxj,ambient,,-40C,105C,3

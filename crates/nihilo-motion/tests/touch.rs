@@ -13,7 +13,7 @@ const G: f64 = 9.81;
 /// A brick of 1 kg, 0.2 x 0.12 x 0.08 m, free, with its underside `above` a floor.
 fn brick(above: f64, rubber: Rubber) -> Bodies {
     let shape = Shape::Box { half: [0.1, 0.06, 0.04] };
-    let solid = Solid { name: "brick".into(), pose: Pose::NONE, shape, hard: true };
+    let solid = Solid { name: "brick".into(), pose: Pose::NONE, shape, hard: true, colour: None };
     let link = Link {
         name: "brick".into(),
         parent: None,
@@ -23,8 +23,8 @@ fn brick(above: f64, rubber: Rubber) -> Bodies {
         solids: vec![solid],
     };
     let mut b = Bodies { name: "brick".into(), gravity: [0.0, 0.0, -G], links: vec![link], ..Bodies::default() };
-    b.pad(0, rubber);
-    b.blocks.push(Block { link: None, pose: Pose::NONE, half: None });
+    b.pad(Some(0), rubber);
+    b.blocks.push(Block { link: None, pose: Pose::NONE, half: None, round: false });
     assert_eq!(b.pads.len(), 8);
     b
 }
@@ -61,7 +61,7 @@ fn what_falls_lies_on_the_floor() {
         pose: Pose::NONE.moved([0.0, 0.0, 0.24]),
         joint: Joint::Fixed,
         mass: pole.weighing(2.0),
-        solids: vec![Solid { name: "pole".into(), pose: Pose::NONE, shape: pole, hard: true }],
+        solids: vec![Solid { name: "pole".into(), pose: Pose::NONE, shape: pole, hard: true, colour: None }],
     });
     let mut soft = b.clone();
     watch::lies_down(&mut soft);
@@ -111,7 +111,7 @@ fn a_hand_holds_a_box() {
         let shape = Shape::Box { half: [0.005, 0.01, 0.01] };
         let motor = Motor { rotor: 0.05, ..Motor::default() };
         let axis = Axis { damping: 1.0, motor: Some(motor), ..Axis::new(name, [side, 0.0, 0.0]) };
-        let solids = vec![Solid { name: name.into(), pose: Pose::NONE, shape, hard: true }];
+        let solids = vec![Solid { name: name.into(), pose: Pose::NONE, shape, hard: true, colour: None }];
         Link {
             name: name.into(),
             parent: None,
@@ -132,9 +132,9 @@ fn a_hand_holds_a_box() {
     };
     let links = vec![jaw("left", -0.0252, 1.0), jaw("right", 0.0252, -1.0), load];
     let mut b = Bodies { name: "hand".into(), gravity: [0.0, 0.0, -G], links, ..Bodies::default() };
-    b.pad(0, RUBBER);
-    b.pad(1, RUBBER);
-    b.blocks.push(Block { link: Some(2), pose: Pose::NONE, half: Some([0.02; 3]) });
+    b.pad(Some(0), RUBBER);
+    b.pad(Some(1), RUBBER);
+    b.blocks.push(Block { link: Some(2), pose: Pose::NONE, half: Some([0.02; 3]), round: false });
     let engine = Engine::new(&b);
     let needs = 0.5 * G / 2.0 / RUBBER.friction;
     let held = |force: f64| {
@@ -201,11 +201,11 @@ fn a_ball_bounces_and_rolls() {
         pose: Pose::NONE.moved([0.0, 0.0, 0.15]),
         joint: Joint::Free,
         mass: ball.weighing(kg),
-        solids: vec![Solid { name: "ball".into(), pose: Pose::NONE, shape: ball, hard: true }],
+        solids: vec![Solid { name: "ball".into(), pose: Pose::NONE, shape: ball, hard: true, colour: None }],
     };
     let mut b = Bodies { name: "ball".into(), links: vec![link], ..Bodies::default() };
-    b.pad(0, Rubber { friction: 0.5, stiffness: k, damping: c });
-    b.blocks.push(Block { link: None, pose: Pose::NONE, half: None });
+    b.pad(Some(0), Rubber { friction: 0.5, stiffness: k, damping: c });
+    b.blocks.push(Block { link: None, pose: Pose::NONE, half: None, round: false });
     let engine = Engine::new(&b);
     let beta: f64 = c / 2.0 / kg;
     let omega = (k / kg - beta * beta).sqrt();
@@ -232,7 +232,7 @@ fn says_what_cannot_touch() {
     let mut b = brick(0.0, RUBBER);
     assert!(b.check().0.is_empty());
     b.pads[3].rubber.stiffness = 0.0;
-    b.pads[4].link = 7;
+    b.pads[4].link = Some(7);
     b.blocks[0].half = Some([1.0, 0.0, 1.0]);
     let said = b.check();
     assert!(said.0.len() == 3 && said.0.iter().all(|d| d.code == "B005"), "{said:?}");
@@ -258,18 +258,18 @@ fn the_so101_moves_a_cube() {
     let mut b = read(SO101);
     let (hand, jaw) = (b.link("gripper").unwrap(), b.link("moving_jaw_so101_v1").unwrap());
     let skin = Rubber { friction: 0.6, stiffness: 2e4, damping: 20.0 };
-    b.pad(hand, skin);
-    b.pad(jaw, skin);
+    b.pad(Some(hand), skin);
+    b.pad(Some(jaw), skin);
     let cube = b.links.len();
     let shape = Shape::Box { half: [HALF; 3] };
     // Without a hard solid: the arm shall not go around it.
-    let solid = Solid { name: "cube".into(), pose: Pose::NONE, shape, hard: true };
+    let solid = Solid { name: "cube".into(), pose: Pose::NONE, shape, hard: true, colour: None };
     let pose = Pose::NONE.moved([0.22, 0.0, HALF]);
     b.links.push(Link { name: "cube".into(), parent: None, pose, joint: Joint::Free, mass: shape.weighing(0.05), solids: vec![solid] });
-    b.pad(cube, skin);
+    b.pad(Some(cube), skin);
     b.links[cube].solids.clear();
-    b.blocks.push(Block { link: None, pose: Pose::NONE, half: None });
-    b.blocks.push(Block { link: Some(cube), pose: Pose::NONE, half: Some([HALF; 3]) });
+    b.blocks.push(Block { link: None, pose: Pose::NONE, half: None, round: false });
+    b.blocks.push(Block { link: Some(cube), pose: Pose::NONE, half: Some([HALF; 3]), round: false });
 
     let tip = b.frame("gripperframe").unwrap().clone();
     // The hand looks down and closes along y. The fixed jaw is 19 mm beside the frame.

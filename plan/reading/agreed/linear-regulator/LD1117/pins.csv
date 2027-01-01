@@ -1,5 +1,5 @@
 part,pad,name,kind
-all,1,?,ground
+all,1,ADJ/GND,ground
 all,2,VOUT,power-out
 all,3,VIN,power-in
 LD1117S33TR,4,VOUT,power-out

@@ -21,6 +21,10 @@ def camel(name):
     return text if text[0].isalpha() else "N" + text
 
 
+# K/W from the chip to the board through the pad below, where the document has none: small cases of that kind have 2 to 10, those with a tab 1 to 4.
+BELOW = (("(SOICN?|H?SOP|ESOP|HTSOP-J)-?8", 10.0), ("TO-?252", 3.0), ("TO-?263", 2.0))
+
+
 class Part:
     """One order number. What differs between the numbers of a package is written as an atom, `self.atom(name, text)`: it stays
     a text where all are alike, and becomes a column of the catalog where they are not."""
@@ -47,9 +51,9 @@ class Part:
         """What no document says, and why it is good enough. It stands beside the model."""
         self.estimates.append(text)
 
-    def capacitor(self, text):
-        """What a need asks for: the next larger one that `passive` has, for a maker adds up several that stand side by side."""
-        has = sorted({number(row["value"]) for row in shelf("capacitors.csv")})
+    def capacitor(self, text, volts=0.0):
+        """What a need asks for: the next larger one that `passive` has for so many volts, for a maker adds up several that stand side by side."""
+        has = sorted({number(row["value"]) for row in shelf("capacitors.csv") if number(row["volts"]) >= volts})
         wanted = number(text)
         larger = [one for one in has if one >= wanted * (1 - 1e-9)]
         if not larger:
@@ -124,6 +128,15 @@ class Part:
                 self.ratings["theta-jb"] = self.atom("theta_jb", line.typical or line.most)
                 return
 
+    def guess_board(self):
+        """`theta-jb` of a case with a pad below for which the document has no number."""
+        if "theta-jb" in self.ratings or "EP" not in [one[0] for one in self.table]:
+            return
+        for named, kelvin in BELOW:
+            if re.match(named, self.product.case_name):
+                self.ratings["theta-jb"] = self.atom("theta_jb", "%sC/W" % plain(kelvin))
+                self.estimate("How well the pad below takes the heat is an estimate, %s K for each watt: the document has no number for it." % plain(kelvin))
+
     def draw(self, pads):
         if "EP" in pads and "theta-ja" in self.ratings and "theta-jb" not in self.ratings:
             raise Missing("how well the pad below takes the heat, theta_jc_bottom, theta_jc or theta_jb")
@@ -155,10 +168,43 @@ def shopping(shop, maker, num):
     return {}
 
 
-def prices(text):
-    pairs = [pair.split(":") for pair in text.split()]
-    out = ["price %sUSD%s" % (usd, "" if many == "1" else " from " + many) for many, usd in pairs]
-    return ["; ".join(out[i:i + 3]) for i in range(0, len(out), 3)]
+# The table beside the packages: a price changes from day to day, a part does not.
+PRICE_COLUMNS = ("lcsc", "maker", "mpn", "as_of", "usd", "note")
+
+
+def price_rows(parts, shop):
+    """What the shop said of these numbers, as rows of prices.csv."""
+    out = []
+    for part in parts:
+        maker, number = part.product.sheet.about["maker"], part.product.number
+        row = shopping(shop, maker, number)
+        if row.get("usd"):
+            out.append({"lcsc": row.get("lcsc", ""), "maker": maker, "mpn": number, "as_of": row["as_of"], "usd": row["usd"], "note": ""})
+    return out
+
+
+def price_key(row):
+    """What is sold by LCSC goes by its number there, all else by maker and order number."""
+    lcsc = row["lcsc"]
+    return (0, int(lcsc[1:]), "", "") if lcsc else (1, 0, row["maker"].lower(), row["mpn"])
+
+
+def cheapest_first(parts, columns, params, shop):
+    """Whoever asks for 30 V gets the first row that has as much, so of those that can stand for each other the cheapest comes first."""
+    exact = [key for key, kind in params if key in columns and "at-least" not in kind]
+    places = {}
+    for i in range(len(parts)):
+        places.setdefault(tuple(columns[key][i] for key in exact), []).append(i)
+
+    def usd(i):
+        row = shopping(shop, parts[i].product.sheet.about["maker"], parts[i].product.number)
+        return float(row["usd"].split()[0].split(":")[1]) if row.get("usd") else float("inf")
+
+    order = list(range(len(parts)))
+    for alike in places.values():
+        for place, i in zip(alike, sorted(alike, key=usd)):
+            order[place] = i
+    return order
 
 
 # How far the assembler's drawings are turned against ours, for most of the packages in the registry whose drawings somebody has compared.
@@ -182,10 +228,7 @@ def source(part, shop):
     by_hand = part.leads and not row.get("cpl")
     if row.get("lcsc"):
         out.append("by-hand" if by_hand else "cpl " + (row.get("cpl") or usual(p)) + ("; basic" if row.get("basic") == "1" else ""))
-    if row.get("usd"):
-        out += prices(row["usd"])
-    as_of = 'as-of "%s"; ' % row["as_of"] if row.get("as_of") else ""
-    return out + ['%sdatasheet "%s"' % (as_of, about["address"])]
+    return out + ['datasheet "%s"' % about["address"]]
 
 
 def block(head, lines):
@@ -229,9 +272,10 @@ def merge(parts, name, shop):
         maker = first.product.sheet.about["maker"]
         many = len(cases) > 1
         found = [shopping(shop, maker, part.product.number) for part in parts]
-        shown = [c for c in ("lcsc", "cpl", "basic", "as_of", "usd") if any(row.get(c) for row in found)]
+        shown = [c for c in ("lcsc", "cpl", "basic") if any(row.get(c) for row in found)]
         rows.append(["mpn"] + shown + (["footprint"] if many else []) + [key.replace("_", "-") for key in columns])
-        for i, part in enumerate(parts):
+        for i in cheapest_first(parts, columns, first.params, shop) if any(key in columns for key, _ in first.params) else range(len(parts)):
+            part = parts[i]
             rows.append([part.product.number] + [found[i].get(c, "") for c in shown] + ([case_name(part.product)] if many else [])
                         + [columns[key][i] for key in columns])
     for key, kind in first.params:
@@ -250,7 +294,13 @@ def merge(parts, name, shop):
     if len(parts) == 1:
         lines += block("source", source(first, shop))
     else:
-        lines += block("source", ['maker "%s"; datasheet "%s"' % (first.product.sheet.about["maker"], first.product.sheet.about["address"])])
+        sells = ""
+        if "off-board" in first.extra:
+            sellers = {row.get("supplier") for row in found}
+            if len(sellers) != 1 or not all(sellers):
+                raise Missing("in shop.csv one who sells all of %s: they are ordered beside the board" % name)
+            sells = '; supplier "%s"' % sellers.pop()
+        lines += block("source", ['maker "%s"%s; datasheet "%s"' % (first.product.sheet.about["maker"], sells, first.product.sheet.about["address"])])
     shapes = []
     for case, part in cases.items():
         w, d, h = part.body

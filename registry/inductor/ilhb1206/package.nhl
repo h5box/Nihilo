@@ -19,8 +19,7 @@ part Ilhb1206 {
     rating { volts 100V; amps 2.5A; ambient -55C..85C }
     source {
         maker "Vishay"; mpn "ILHB1206ER501V"; lcsc "C2661505"; cpl 0deg guessed
-        price 0.0841USD from 5; price 0.0819USD from 50; price 0.0805USD from 150; price 0.079USD from 500
-        as-of "2026-12-27"; datasheet "https://www.vishay.com/docs/34102/ilhb.pdf"
+        datasheet "https://www.vishay.com/docs/34102/ilhb.pdf"
     }
     // Page 2: 4.7 mm over both pads, 1.2 mm between them, 2 mm wide.
     footprint "1206" {

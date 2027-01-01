@@ -1,0 +1,168 @@
+// All its current goes into a good cell, little into an empty one, half where that is enough, and none into a full one until that has lost some.
+use passive
+use world/bench-supply
+use world/bench-parts
+use transistor/ao3401a
+use battery/cn3767
+
+device Test {
+    net GND ground
+    net V11 19.5V
+    net B11 13.3V
+    net X11
+    net S11
+    u11: Cn3767
+    u11.VCC -- V11
+    u11.CSP -- S11
+    u11.BAT -- B11
+    u11.GND -- GND
+    net E11
+    net G11
+    net VG11
+    u11.DRV -- G11
+    u11.VG -- VG11
+    q11: Ao3401a
+    q11.G -- G11
+    q11.S -- V11
+    q11.D -- X11
+    net C11
+    u11.COM -- C11
+    net M11
+    u11.MPPT -- M11
+    net L11_0
+    V11 -- r11_0: Res(10k) -- L11_0 -- u11.CHRG
+    net L11_1
+    V11 -- r11_1: Res(10k) -- L11_1 -- u11.DONE
+    net V11w 19.5V
+    net B11w 13.3V
+    net X11w
+    net S11w
+    u11w: Cn3767
+    u11w.VCC -- V11w
+    u11w.CSP -- S11w
+    u11w.BAT -- B11w
+    u11w.GND -- GND
+    net P11w 19.5V
+    net E11w
+    net G11w
+    net VG11w
+    u11w.DRV -- G11w
+    u11w.VG -- VG11w
+    q11w: Ao3401a
+    q11w.G -- G11w
+    q11w.S -- V11w
+    q11w.D -- X11w
+    net C11w
+    u11w.COM -- C11w
+    net M11w
+    u11w.MPPT -- M11w
+    net L11w_0
+    V11w -- r11w_0: Res(10k) -- L11w_0 -- u11w.CHRG
+    net L11w_1
+    V11w -- r11w_1: Res(10k) -- L11w_1 -- u11w.DONE
+    harness {
+        s11: BenchSupply
+        s11.P -- V11
+        s11.N -- GND
+        k11: BenchSchottky
+        k11.A -- GND
+        k11.K -- X11
+        l11: BenchCoil(22uH, ohms: 20mohm)
+        l11.A -- X11
+        l11.B -- S11
+        r11: BenchOhms(120mohm)
+        r11.A -- S11
+        r11.B -- B11
+        c11: BenchFarads(10uF)
+        c11.A -- B11
+        c11.B -- GND
+        i11: BenchOhms(200mohm)
+        i11.A -- B11
+        i11.B -- E11
+        b11: BenchSupply
+        b11.P -- E11
+        b11.N -- GND
+        cc11: BenchFarads(220nF)
+        cc11.A -- C11
+        cc11.B -- GND
+        ma11: BenchOhms(111.37kohm)
+        ma11.A -- V11
+        ma11.B -- M11
+        mb11: BenchOhms(10kohm)
+        mb11.A -- M11
+        mb11.B -- GND
+        s11w: BenchSupply
+        s11w.P -- P11w
+        s11w.N -- GND
+        p11w: BenchOhms(9.63ohm)
+        p11w.A -- P11w
+        p11w.B -- V11w
+        cp11w: BenchFarads(22uF)
+        cp11w.A -- V11w
+        cp11w.B -- GND
+        k11w: BenchSchottky
+        k11w.A -- GND
+        k11w.K -- X11w
+        l11w: BenchCoil(22uH, ohms: 20mohm)
+        l11w.A -- X11w
+        l11w.B -- S11w
+        r11w: BenchOhms(120mohm)
+        r11w.A -- S11w
+        r11w.B -- B11w
+        c11w: BenchFarads(10uF)
+        c11w.A -- B11w
+        c11w.B -- GND
+        i11w: BenchOhms(200mohm)
+        i11w.A -- B11w
+        i11w.B -- E11w
+        b11w: BenchSupply
+        b11w.P -- E11w
+        b11w.N -- GND
+        cc11w: BenchFarads(220nF)
+        cc11w.A -- C11w
+        cc11w.B -- GND
+        ma11w: BenchOhms(111.37kohm)
+        ma11w.A -- V11w
+        ma11w.B -- M11w
+        mb11w: BenchOhms(10kohm)
+        mb11w.A -- M11w
+        mb11w.B -- GND
+    }
+    board { test-points none }
+}
+
+scenario charges for 64ms {
+    set s11.volts 19.5V
+    set b11.volts 13.024V
+    expect current b11 940mA..1.06A from 6ms to 8ms
+    expect volts L11_0 ..0.8V from 6ms to 8ms
+    expect volts L11_1 17.6V.. from 6ms to 8ms
+    at 8ms set b11.volts 10.184V
+    expect current b11 158mA..193mA from 14ms to 16ms
+    expect volts L11_0 ..0.8V from 14ms to 16ms
+    expect volts L11_1 17.6V.. from 14ms to 16ms
+    at 16ms set b11.volts 14.675V
+    expect current b11 440mA..560mA from 30ms to 32ms
+    expect volts L11_0 ..0.8V from 30ms to 32ms
+    expect volts L11_1 17.6V.. from 30ms to 32ms
+    at 32ms set b11.volts 14.859V
+    expect current b11 ..1mA from 50ms to 52ms
+    expect volts L11_0 17.6V.. from 50ms to 52ms
+    expect volts L11_1 ..0.8V from 50ms to 52ms
+    at 52ms set b11.volts 14.176V
+    expect current b11 ..1mA from 54ms to 56ms
+    expect volts L11_0 17.6V.. from 54ms to 56ms
+    expect volts L11_1 ..0.8V from 54ms to 56ms
+    at 56ms set b11.volts 12.052V
+    expect current b11 300mA..1.06A from 62ms to 64ms
+    expect volts L11_0 ..0.8V from 62ms to 64ms
+    expect volts L11_1 17.6V.. from 62ms to 64ms
+}
+
+// A source that is too weak is held at the voltage that the divider says.
+scenario tracks for 20ms {
+    set s11w.volts 19.5V
+    set b11w.volts 13.02V
+    expect volts V11w 14.33V..14.92V from 14ms to 20ms
+    expect current b11w 381mA..568mA from 14ms to 20ms
+}

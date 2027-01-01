@@ -57,6 +57,8 @@ fn from_nothing_to_an_order_and_back() {
     let why = result["no_coverage"].as_str();
     assert!(why.is_none_or(|why| why == "it takes long, and `nihilo fab` does it"), "{result}");
     assert_eq!(why.is_some(), result["host_seconds"].is_number(), "{result}");
+    // The second time most of it is known and it takes a fraction of the time: that changes nothing.
+    assert_eq!(why.is_some(), told.contains("and `nihilo fab` does it"), "{told}{result}");
 
     // The compiled things lie there too, but results have one more directory: that of the program.
     let kept = |kind: &str| {

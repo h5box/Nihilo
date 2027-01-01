@@ -30,7 +30,11 @@ def build(sheet, row):
     pins, more = p.called(pins, EN=ENABLES, FB=("VOUT_FB",))
     called += more
     has = {what: next((name for name, _, _ in pins if name in names), None) for what, names in NAMES.items()}
-    for what in ("vin", "sw", "fb", "en"):
+    bypass = None
+    if has["comp"] and dict((name, kind) for name, kind, _ in pins)[has["comp"]] == "power-out":
+        # The same letters, and behind them no amplifier but the supply of its own switch.
+        bypass, has["comp"] = has["comp"], None
+    for what in ("vin", "sw", "fb"):
         if not has[what]:
             raise Missing("a model for a converter without a pin %s, or with another name for it" % what.upper())
     outside = bool(has["comp"]) or p.text("compensation") == "outside"
@@ -56,7 +60,8 @@ def build(sheet, row):
     amps = p.limit("amps")
     if not amps[1]:
         raise Missing("limits amps")
-    high, low = p.need("high_ohms"), None if diode else p.need("low_ohms")
+    saturated = p.value("saturation_volts")
+    high, low = 0.01 if saturated else p.need("high_ohms"), None if diode else p.need("low_ohms")
     most, valley = (p.value(item, ("typical", "least", "most")) for item in ("high_limit", "low_limit"))
     if not most and not valley:
         raise Missing("high_limit or low_limit")
@@ -78,6 +83,8 @@ def build(sheet, row):
     part = Part(p, "regulator", "%s, step-down, %s, %s%s, %s" % (p.number, words(top_in), words(amps[1]), ", " + words(si(fixed, "V")) if fixed else "", case_name(p)))
     part.uses = ["passive", "model/step-down", "model/converter"]
     part.notes += called
+    if saturated:
+        part.estimate("Its switch is a bipolar one and loses %s whatever flows, as the document has it for one current; that it is no less with less is an estimate." % words(si(saturated, "V")))
     if not p.value("softstart_time") and not (current and has["ss"]):
         part.estimate("How long its soft start takes is an estimate, 1 ms.")
     # So quick that the crossing lies at a fifteenth of the frequency with the maker's example: what looks once in a period can hold no more.
@@ -129,6 +136,9 @@ def build(sheet, row):
               ("patience time", si(patience, "s")), ("rest time", si(rest, "s", 4)), ("shortest time", si(shortest or 100e-9, "s")), ("widest number", plain(min(widest, 1.0), 3)),
               ("good_fall number", plain(min(good), 3)), ("good_rise number", plain(max(good[1], good[0] + 0.01), 3)), ("quiet current", si(quiet, "A")), ("rest_amps current", si(off, "A")),
               ("edge time", si(edge, "s")), ("charge number", plain(charge, 3)), ("high resistance", si(high, "ohm")), ("low resistance", si(low or 0.05, "ohm"))]
+    low_on = has["en"] and p.text("enable_active") == "low"
+    if low_on:
+        values.append(("on_low number", "1"))
     if outside:
         values += network
     if current and has["ss"]:
@@ -165,8 +175,10 @@ def build(sheet, row):
             text = "supply %s " % (sw if name == boot else other if other in {n for n, _, _ in pins} else vin) + text
         if name == sw:
             top_sw = p.limit("absolute", sw)[1]
+            # One number below ground is how far the pin may go down, in whichever column it stands.
+            top_sw = top_sw if top_sw and number(top_sw) > 0 else None
             text = "absolute ..%s" % top_sw if top_sw else ""
-            part.limits[before:] = [(what, pin, "", high, page_) for what, pin, low, high, page_ in part.limits[before:] if what == "absolute" and high]
+            part.limits[before:] = [(what, pin, "", high, page_) for what, pin, low, high, page_ in part.limits[before:] if what == "absolute" and high and top_sw]
             if over and not top_sw:
                 part.notes.append("Nor is its highest here, %s above %s." % (words(p.limit("over-supply", sw, top=True)[1]), vin))
         if name == vin:
@@ -175,6 +187,9 @@ def build(sheet, row):
         elif name == en:
             h, l = levels(p, en)
             text = "vih %s vil %s %s" % (si(h, "V"), si(l, "V"), text) + ("" if p.value("enable_ohms") or p.text("enable_open") else " required")
+        elif name == bypass:
+            text = "required"
+            part.notes.append("Left out: how far %s lies below %s, and what that takes." % (bypass, vin))
         elif name in (sw, fb) or (outside and name == has["comp"]) or (rt and name == has["rt"]):
             text += " required"
         elif name == boot:
@@ -209,15 +224,19 @@ def build(sheet, row):
         part.pin(name, kind, pads, text)
     entry = p.lines("input_capacitor")
     entry = (entry and (entry[0].typical or entry[0].least)) or "10uF"
-    part.needs.append("need decoupling %s %s within 5mm" % (vin, part.capacitor(entry)))
+    part.needs.append("need decoupling %s %s within 5mm" % (vin, part.capacitor(entry, min(number(top_in), 50.0) if number(top_in) > 30 else 0.0)))
     if boot:
         part.needs.append("need decoupling %s to %s %s within 5mm" % (boot, sw, si(p.value("boot_capacitor") or 100e-9, "F")))
     if has["vcc"] and any(name == has["vcc"] and kind == "power-out" for name, kind, _ in pins):
         part.needs.append("need decoupling %s %s within 4mm" % (has["vcc"], si(p.value("inner_capacitor", default=1e-6), "F")))
+    if bypass:
+        part.needs.append("need decoupling %s to %s %s within 5mm" % (vin, bypass, si(p.need("inner_capacitor"), "F")))
     if diode:
         part.needs.append("need diode %s to %s under %s" % (gnd, sw, vin))
     foot = "FOOT" if diode else gnd
-    part.model.append("bridge stage %s HALF %s hertz %s ron_high %s ron_low %s vf %s on 0" % (vin, foot, si(hertz, "Hz", 4), si(max(high - 0.005, 0.001), "ohm"), si(max((low or 0.03) - 0.005, 0.001), "ohm"), "4V" if diode else "0.8V"))
+    if saturated:
+        part.model.append("supply saturation %s TOP volts %s ohms 1mohm" % (vin, si(saturated, "V")))
+    part.model.append("bridge stage %s HALF %s hertz %s ron_high %s ron_low %s vf %s on 0" % ("TOP" if saturated else vin, foot, si(hertz, "Hz", 4), si(max(high - 0.005, 0.001), "ohm"), si(max((low or 0.03) - 0.005, 0.001), "ohm"), "4V" if diode else "0.8V"))
     if diode:
         part.model.append("supply catch %s FOOT volts 0.42V ohms 1mohm" % gnd)
         part.estimate("`catch` is the diode on the board as an average of pulses sees it, 0.42 V, an estimate.")
@@ -235,10 +254,10 @@ def build(sheet, row):
         part.model.append("resistor boot %s %s ohms 1Mohm" % (boot, sw))
     if current and has["ss"]:
         part.model += ["load slow %s %s amps 0A volts_min 1V" % (vin, has["ss"]), "resistor slow_drain %s %s ohms 1kohm" % (has["ss"], gnd)]
-    if p.value("enable_ohms") or p.text("enable_open"):
+    if en and (p.value("enable_ohms") or p.text("enable_open")):
         ohms = si(p.value("enable_ohms") or 1e6, "ohm")
-        part.model.append("supply en_high %s %s volts %s ohms %s" % (en, gnd, si(1.5 * levels(p, en)[0], "V"), ohms) if p.text("enable_open") == "on" else "resistor en_pull %s %s ohms %s" % (en, gnd, ohms))
-        if p.text("enable_open") == "on":
+        part.model.append("supply en_high %s %s volts %s ohms %s" % (en, gnd, si(1.5 * levels(p, en)[0], "V"), ohms) if p.text("enable_open") == "on" and not low_on else "resistor en_pull %s %s ohms %s" % (en, gnd, ohms))
+        if p.text("enable_open") == "on" and not low_on:
             part.estimate("What an open %s rises to is an estimate." % en)
     drain = p.value("discharge_ohms")
     if drain:
@@ -261,6 +280,7 @@ def build(sheet, row):
     if "theta-ja" not in part.ratings:
         raise Missing("limits theta-ja")
     part.to_board("theta_jc_bottom", "theta_jb")
+    part.guess_board()
     derived_watts(part)
     part.draw([one[0] for one in part.table])
     top, bottom = number(top_in), number(least_in)
@@ -270,10 +290,12 @@ def build(sheet, row):
     # The mean current of the coil at which one of its two limits steps in. While the output is still low the coil hardly
     # lets go between two periods, and the lower limit counts without half a ripple.
     half = aim * (1 - aim / supply) / (henries * hertz) / 2
+    if en:
+        wakes = levels(p, en)
     bound = min(most - half if most else math.inf, valley or math.inf)
     part.told = dict(comp=outside and compensate(strong, moves, volts, aim, farads, number(amps[1]), hertz), more=[name for name, kind, _ in pins if kind == "power-in" and name != vin], has=has, choices=choices, limit=bound, entry=entry, grounds=[name for name, kind, _ in pins if kind == "ground"], volts=volts, aim=aim, fixed=bool(fixed), supply=supply, amps=number(amps[1]), henries=henries, farads=farads, rises=rises,
                      current=current if has["ss"] else None, off=off, off_line=(p.lines("shutdown_current") or [None])[0], diode=diode, rt=rt, absolute=p.limit("absolute", vin)[1], hertz=hertz, modes=modes,
-                     good=levels(p, en)[0], bears=p.limit("absolute", en)[1], over=p.limit("over-supply", en, top=True)[1], lines=p.lines("feedback_voltage") or p.lines("output_voltage"),
+                     good=wakes[0] if en else None, low_on=low_on, lost=saturated or 0, bears=p.limit("absolute", en)[1] if en else None, over=p.limit("over-supply", en, top=True)[1] if en else None, lines=p.lines("feedback_voltage") or p.lines("output_voltage"),
                      low=low or 0.05, high=high)
     return part
 
@@ -308,9 +330,9 @@ def board(name, group, part, n, loads, mode=1, coil=1.0):
     """The example of the maker around one converter: (lines of the device, lines of the harness)."""
     t = part.told
     has = t["has"]
-    device = ["net V%s %s" % (n, si(t["supply"], "V", 4)), "net O%s %s" % (n, si(t["aim"], "V", 5)), "net X%s" % n, "net E%s" % n, "u%s: %s" % (n, call(name, group, part)), "u%s.%s -- V%s" % (n, has["vin"], n)] + ["u%s.%s -- V%s" % (n, one, n) for one in t["more"]] + [
-              "u%s.%s -- X%s" % (n, has["sw"], n), "u%s.%s -- E%s" % (n, has["en"], n)] + ["u%s.%s -- GND" % (n, one) for one in t["grounds"] + t["choices"]]
-    harness = ["s%s: BenchSupply" % n, "s%s.P -- V%s" % (n, n), "s%s.N -- GND" % n, "e%s: BenchSupply" % n, "e%s.P -- E%s" % (n, n), "e%s.N -- GND" % n,
+    device = ["net V%s %s" % (n, si(t["supply"], "V", 4)), "net O%s %s" % (n, si(t["aim"], "V", 5)), "net X%s" % n] + ["net E%s" % n] * bool(has["en"]) + ["u%s: %s" % (n, call(name, group, part)), "u%s.%s -- V%s" % (n, has["vin"], n)] + ["u%s.%s -- V%s" % (n, one, n) for one in t["more"]] + [
+              "u%s.%s -- X%s" % (n, has["sw"], n)] + ["u%s.%s -- E%s" % (n, one, n) for one in [has["en"]] if one] + ["u%s.%s -- GND" % (n, one) for one in t["grounds"] + t["choices"]]
+    harness = ["s%s: BenchSupply" % n, "s%s.P -- V%s" % (n, n), "s%s.N -- GND" % n] + ["e%s: BenchSupply" % n, "e%s.P -- E%s" % (n, n), "e%s.N -- GND" % n] * bool(has["en"]) + [
                "l%s: BenchCoil(%s, ohms: 20mohm)" % (n, si(coil * t["henries"], "H")), "l%s.A -- X%s" % (n, n), "l%s.B -- O%s" % (n, n), "c%s: BenchFarads(%s)" % (n, si(t["farads"], "F")), "c%s.A -- O%s" % (n, n), "c%s.B -- GND" % n]
     if loads:
         harness += ["a%s: BenchLoad" % n, "a%s.P -- O%s" % (n, n), "a%s.N -- GND" % n]
@@ -345,6 +367,18 @@ def on_volts(t):
     return min(max(1.3 * t["good"], min(ends) * 0.8), min(ends))
 
 
+def comes_up(t):
+    """Seconds until its output stands: its soft start and a little, or what its limit needs to fill the capacitor."""
+    return max(1.4 * rises(t), 1.2 * t["farads"] * t["aim"] / t["limit"])
+
+
+def switched_on(t, n):
+    """The steps that switch it on at 1 ms; one that waits for nobody has come up by then, and one that a low level switches on is let go."""
+    if not t["has"]["en"]:
+        return []
+    return ["set e%s.volts 0V" % n] + ([] if t["low_on"] else ["at 1ms set e%s.volts %s" % (n, si(on_volts(t), "V", 3))])
+
+
 def rises(t):
     return 4.7e-9 * (0.8 if t["fixed"] else t["volts"]) / t["current"] if t["current"] else t["rises"]
 
@@ -360,21 +394,24 @@ def bench(names):
             # A third of a millisecond to a whole one, as the frequency is: every period of the run is computed.
             unit = min(1.0, max(0.3, 3e5 / t["hertz"]))
             ms = lambda v: plain(v, 7)
-            up = 1 + 1.4e3 * rises(t) + unit
+            up = 1 + 1e3 * comes_up(t) + unit
             line = t["lines"][0]
             share = max(abs(number(end) / t["volts"] - 1) for end in (line.least, line.most) if end) if line.least or line.most else 0.02
             share = max(share, 0.01) + 0.006
             window = "%s..%s" % (si(t["aim"] * (1 - share), "V", 5), si(t["aim"] * (1 + share), "V", 5))
-            steps += ["set s%s.volts 0V" % n, "at 0ms set s%s.volts %s over 1ms" % (n, si(t["supply"], "V", 4)), "set e%s.volts 0V" % n, "at 1ms set e%s.volts %s" % (n, si(on_volts(t), "V", 3))]
+            steps += ["set s%s.volts 0V" % n, "at 0ms set s%s.volts %s over 1ms" % (n, si(t["supply"], "V", 4))] + switched_on(t, n)
             steps.append("expect volts O%s %s..%s from %sms to %sms" % (n, si(t["aim"] * (1 - share), "V", 5), si(t["aim"] * (1 + share + 0.02), "V", 5), ms(up), ms(up + unit)))
             now = up + unit
             for part_of in (0.33, 0.9):
                 flow = part_of * t["amps"]
+                if flow > 0.95 * t["limit"]:
+                    # A small coil has so much ripple that its limit ends below what it is made for.
+                    flow = 0.8 * t["limit"]
                 steps += ["at %sms set a%s.amps %s" % (ms(now), n, si(flow, "A", 3)), "expect volts O%s %s from %sms to %sms" % (n, window, ms(now + 2 * unit), ms(now + 3 * unit))]
                 # What the switches and the coil lose at least; and never more than a third of all.
                 given, taken = t["aim"] * flow, t["aim"] / t["supply"]
                 ohms = 0.02 + taken * t["high"] + (1 - taken) * (0 if t["diode"] else t["low"])
-                lost = ohms * flow * flow + (0.3 * flow * (1 - taken) if t["diode"] else 0)
+                lost = ohms * flow * flow + (0.3 * flow * (1 - taken) if t["diode"] else 0) + t["lost"] * taken * flow
                 steps.append("expect current s%s %s..%s from %sms to %sms" % (n, si((given + 0.8 * lost) / t["supply"], "A", 4), si(1.05 * (given + 1.6 * lost) / t["supply"] + 0.12 * flow * taken + 0.02, "A", 4), ms(now + 2 * unit), ms(now + 3 * unit)))
                 now += 3 * unit
             steps.append("at %sms set a%s.amps %s" % (ms(now), n, si(0.02 * t["amps"], "A", 3)))
@@ -384,9 +421,12 @@ def bench(names):
                 now += 2e3 * (0.88 / 0.02) / (2 * math.pi * t["comp"][2])
             steps.append("expect volts O%s %s..%s from %sms to %sms" % (n, si(t["aim"] * (1 - share), "V", 5), si(t["aim"] * (1.03 + share), "V", 5), ms(now + unit), ms(now + 2 * unit)))
             now += 2 * unit
+            if not t["has"]["en"]:
+                last = max(last, now)
+                continue
             # Three times as long as this current needs to empty the capacitor.
             empties = 3e3 * t["farads"] * t["aim"] / (0.5 * t["amps"]) + 0.2
-            steps += ["at %sms set e%s.volts 0V" % (ms(now), n), "at %sms set a%s.amps %s" % (ms(now), n, si(0.5 * t["amps"], "A", 3))]
+            steps += ["at %sms set e%s.volts %s" % (ms(now), n, si(on_volts(t), "V", 3) if t["low_on"] else "0V"), "at %sms set a%s.amps %s" % (ms(now), n, si(0.5 * t["amps"], "A", 3))]
             line = t["off_line"]
             high = 1.02 * number(line.most) if line and line.most else 1.2 * t["off"]
             now += empties
@@ -401,8 +441,8 @@ def bench(names):
         pick = min(range(len(t["modes"])), key=lambda i: (number(t["modes"][i]["limit"]), -number(t["modes"][i]["frequency"])))
         a, b = board(name, group, part, n, True, pick, 2.0)
         device, harness = device + a, harness + b
-        up = 1 + 1.4e3 * rises(t) + 1
-        steps += ["set s%s.volts 0V" % n, "at 0ms set s%s.volts %s over 1ms" % (n, si(t["supply"], "V", 4)), "set e%s.volts 0V" % n, "at 1ms set e%s.volts %s" % (n, si(on_volts(t), "V", 3)),
+        up = 1 + 1e3 * comes_up(t) + 1
+        steps += ["set s%s.volts 0V" % n, "at 0ms set s%s.volts %s over 1ms" % (n, si(t["supply"], "V", 4)), *switched_on(t, n),
                   "expect volts O%s %s..%s from %sms to %sms" % (n, si(0.98 * t["aim"], "V", 5), si(1.02 * t["aim"], "V", 5), plain(up, 5), plain(up + 0.5, 5)),
                   "at %sms set a%s.amps %s" % (plain(up + 0.5, 5), n, si(0.99 * t["amps"], "A")), "expect volts O%s ..%s from %sms to %sms" % (n, si(0.75 * t["aim"], "V", 4), plain(up + 5, 5), plain(up + 6, 5)), "at %sms set a%s.amps 0A" % (plain(up + 6, 5), n)]
         last = max(last, up + 6.2)
@@ -429,13 +469,13 @@ def wrong(name, group, high):
     kept, part.told = part.told, t
     device, harness = board(name, group, part, "1", True)
     part.told = kept
-    up = 1 + 1.4e3 * rises(t)
+    up = 1 + 1e3 * comes_up(t)
     text = "// C004\n// A tenth more than its input bears.\n" if high else "// S003 \"average current\"\n// More than its rating, for longer than a moment.\n"
     text += "use passive\nuse world/bench-supply\nuse world/bench-load\nuse world/bench-parts\nuse %s\n\ndevice Wrong {\n    net GND ground\n" % part.path
     text += "".join("    %s\n" % line for line in device) + "    harness {\n" + "".join("        %s\n" % line for line in harness) + "    }\n    board { test-points none }\n}\n"
     if not high:
         # The mean over the whole run counts, and every period of it is computed: a short run with a current near the limit of the switches.
         over = min(1.5, 0.93 * t["limit"] / t["amps"])
-        text += "\nscenario carries for %sms {\n    set s1.volts 0V\n    at 0ms set s1.volts %s over 1ms\n    set e1.volts 0V\n    at 1ms set e1.volts %s\n    at %sms set a1.amps %s\n}\n" % (
-            plain(max(up + 2, 2.2 / (1 - 1.06 / over)), 4), si(t["supply"], "V", 4), si(on_volts(t), "V", 3), "1.5", si(over * t["amps"], "A", 3))
+        text += "\nscenario carries for %sms {\n    set s1.volts 0V\n    at 0ms set s1.volts %s over 1ms\n%s    at %sms set a1.amps %s\n}\n" % (
+            plain(max(up + 2, 2.2 / (1 - 1.06 / over)), 4), si(t["supply"], "V", 4), "".join("    %s\n" % line for line in switched_on(t, "1")), "1.5", si(over * t["amps"], "A", 3))
     return text

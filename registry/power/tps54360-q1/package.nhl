@@ -81,9 +81,7 @@ part Tps54360Q1 {
     source {
         maker "Texas Instruments"; mpn "TPS54360QDDARQ1"; lcsc "C3192335"
         cpl 0deg guessed
-        price 6.5171USD; price 5.968USD from 10; price 5.6877USD from 30
-        price 5.3124USD from 100; price 5.1763USD from 500; price 5.119USD from 1000
-        as-of "2026-11-21"; datasheet "https://www.ti.com/lit/ds/symlink/tps54360-q1.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps54360-q1.pdf"
     }
     footprint "HSOIC-8-EP" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect

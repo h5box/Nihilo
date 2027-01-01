@@ -1,0 +1,4 @@
+part,pad,name,kind
+V10p10,1,A,passive
+V10p10,2,A,passive
+V10p10,EP,K,passive

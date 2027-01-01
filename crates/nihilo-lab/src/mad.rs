@@ -195,6 +195,7 @@ fn world(m: &Machine) -> MachineScenario {
         duration: 0.0,
         ambient_c: first.map_or(m.limits.ambient.mid(), |sc| sc.ambient_c),
         pose: first.map(|sc| sc.pose.clone()).unwrap_or_default(),
+        places: first.map(|sc| sc.places.clone()).unwrap_or_default(),
         steps: volts.into_iter().chain(others).map(set).collect(),
         expects: Vec::new(),
         origin: None,
@@ -296,7 +297,7 @@ impl<'a> Run<'a> {
         let (alive, gone) = (vec![false; count], vec![false; count]);
         let mut run = Run { mad, s, cancel, turns: vec![0; count], alive, gone, watch: None, slow };
         run.s.allow(AT_ONCE, PER_SECOND)?;
-        run.s.begin_moving(&stand.whole.design, &stand.whole.scenario(&sc)?, &RunOptions::default(), &stand.moves(&sc))?;
+        run.s.begin_moving(&stand.whole.design, &stand.whole.scenario(&sc)?, &RunOptions::default(), &stand.moves(&sc)?)?;
         for (part, element, volts) in fixed {
             run.s.param(None, part, &element, "volts", volts)?;
         }

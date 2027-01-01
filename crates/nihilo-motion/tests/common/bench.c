@@ -168,10 +168,23 @@ int main(void) {
                 printf("%.17g %.17g %.17g %.17g %.17g %.17g %.17g ", at[k][0], at[k][1], at[k][2], turn[k][0],
                        turn[k][1], turn[k][2], turn[k][3]);
             printf("\n");
+        } else if (!strcmp(what, "rod")) {
+            printf("%.17g\n", nh_bodies_rod(&machine, b, (int)number()));
         } else if (!strcmp(what, "touch")) {
             numbers(x, 1);
             nh_bodies_touch(&machine, b, (int)x[0], -1, x + 1);
             say(x + 1, 3);
+        } else if (!strcmp(what, "press")) {
+            /* One link, or -1, on another: both ways. */
+            numbers(x, 2);
+            x[2] = 0;
+            for (int p = 0; p < machine.pads; p++)
+                for (int q = 0; q < machine.blocks; q++) {
+                    int a = machine.pad[p].link, c = machine.block[q].link;
+                    if ((a == (int)x[0] && c == (int)x[1]) || (a == (int)x[1] && c == (int)x[0]))
+                        x[2] += nh_bodies_press(&machine, b, p, q);
+                }
+            say(x + 2, 1);
         } else if (!strcmp(what, "energy")) {
             nh_bodies_energy(&machine, b, &x[0], &x[1]);
             say(x, 2);

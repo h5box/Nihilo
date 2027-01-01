@@ -1,0 +1,75 @@
+package "1.0.0"
+brief "Step-up, 1.2 A in its switch, WSON-6"
+
+use model/boost
+use model/step-down
+use model/step-up-comp
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVS789D, revision D,
+// DECEMBER 2014.
+part Tps61170 {
+    class regulator
+    brief "TPS61170DRVR, step-up, 1.2 A in its switch, WSON-6"
+    pin 1 FB analog absolute -0.3V..3V required
+    pin 2 COMP analog absolute -0.3V..3V required
+    pin 3 GND ground
+    pin 4 SW analog absolute -0.3V..40V required
+    pin 5 EN input vih 1.2V vil 400mV absolute -0.3V..20V
+    pin 6 VIN power-in operating 3V..18V absolute -0.3V..20V
+    pin EP EP ground
+    param feedback voltage 1.229V
+    param hertz frequency 1.2MHz
+    param coil inductance 10uH
+    param rise time 6.82ms
+    param stop voltage 4000.4V
+    param quiet current 2.3mA
+    param rest_amps current 1uA
+    param edge time 10ns
+    param most current 1.2A
+    param least current 48mA
+    param widest number 0.93
+    param comp_gain number 10000
+    param comp_ohms resistance 31.2Mohm
+    param comp_hurry voltage 123mV
+    param comp_low voltage 1.0048V
+    param comp_none voltage 1V
+    param comp_amps number 10
+    need decoupling VIN 4.7uF within 5mm
+    need diode SW
+    assumes "EN is what the document calls CTRL."
+    assumes "Its document has only what it takes while it switches without a load, 2.3 mA; here it takes that whenever it is on."
+    assumes "Its document names no voltage at which it stops, so an open FB lets the output rise without end."
+    assumes "Left out: that pulses at its enable lower the voltage at FB, and that it stays on for a while after the last one. A level there switches it on and off at once."
+    assumes "It has no pin that measures the output, so every pulse is computed, which takes longer than an average."
+    assumes "The network at COMP decides how quickly it answers and whether it holds still: the model takes the one that is on the board. Left out: the ramp that its document adds to the current."
+    assumes "Left out: that it switches off at 160 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "What each edge costs is an estimate, 10 ns times output voltage and current."
+    assumes "The smallest pulse is an estimate, a twenty-fifth of its limit."
+    assumes "Its amplifier gives 320 uA for a volt and its switch 10 A for a volt at COMP, as the document has them. Estimates: that the first amplifies 10000 times without a network, that it gives no more from a tenth of its voltage missing on, that no current is asked for with 1 V at COMP, and that it stays so high that a pulse has a twenty-fifth of the limit."
+    assumes "Read by one person only so far, where all else was read by two: power gm (page 19), switching current (page 5), softstart time (page 10), enable dims (page 11)."
+    model {
+        resistor en_pull EN GND ohms 800kohm
+        bridge stage NOTHING HALF GND hertz 1.2MHz ron_high 1Mohm ron_low 295mohm vf 3V on 0
+        supply apart HALF PART volts 0V ohms 1mohm
+        capacitor nothing NOTHING GND farads 10pF esr 1kohm
+        resistor sense SW PART ohms 5mohm
+        capacitor node SW GND farads 60pF esr 100ohm
+        supply amplifier COMP GND volts 0V ohms 31.2Mohm
+        load self VIN GND amps 1uA volts_min 900mV
+    }
+    behavior "model/step-up-comp/diode.c" { symbol step_up_model; supply VIN on 2.27V off 2.2V }
+    rating { watts 1.5W; theta-ja 66.5C/W; theta-jb 7.1C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS61170DRVR"; lcsc "C15163"
+        cpl 270deg guessed
+        datasheet "https://www.ti.com/lit/ds/symlink/tps61170.pdf"
+    }
+    footprint "WSON-6" {
+        dual 6 pitch 0.65mm span 1.95mm pad 0.45mm x 0.3mm rect
+        thermal EP 1mm x 1.6mm vias 1 x 1
+        pin1 -1.7mm 0.65mm
+    }
+    body 2mm x 2mm x 0.8mm color "#202020"
+}

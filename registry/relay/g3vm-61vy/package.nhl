@@ -41,9 +41,7 @@ part G3vm61vy {
     source {
         maker "Omron"; mpn "G3VM-61VY2"; lcsc "C1558855"
         cpl 0deg guessed
-        price 1.2818USD; price 1.0982USD from 10; price 0.9966USD from 30
-        price 0.8835USD from 100; price 0.7458USD from 500; price 0.7229USD from 1000
-        as-of "2026-10-31"; datasheet "https://static.chipdip.ru/lib2/b/178/DOC072178979.pdf"
+        datasheet "https://static.chipdip.ru/lib2/b/178/DOC072178979.pdf"
     }
     // No opening: its light shines inside a closed case.
     // Nothing of either side belongs between the rows of pads.

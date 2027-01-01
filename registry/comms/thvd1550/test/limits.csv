@@ -1,0 +1,18 @@
+# Texas Instruments, SLLSEV1C, revision C, December 2018
+part,what,pin,low,high,page
+Thvd1550,max,R,,8mA,7
+Thvd1550,absolute,RE,-0.3V,5.7V,6
+Thvd1550,absolute,DE,-0.3V,5.7V,6
+Thvd1550,absolute,D,-0.3V,5.7V,6
+Thvd1550,absolute,A,-18V,18V,6
+Thvd1550,max,A,,60mA,7
+Thvd1550,absolute,B,-18V,18V,6
+Thvd1550,max,B,,60mA,7
+Thvd1550,operating,VCC,4.5V,5.5V,7
+Thvd1550,absolute,VCC,-0.5V,7V,6
+Thvd1550,watts,,,,-
+Thvd1550,theta-ja,,,112.4C/W,7
+Thvd1550,junction,,-40C,150C,7
+Thvd1550,ambient,,-40C,125C,7
+Thvd1550,esd-hbm,,,8kV,6
+Thvd1550,esd-bus,,,18kV,6

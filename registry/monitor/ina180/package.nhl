@@ -27,9 +27,7 @@ part Ina180a3 {
     source {
         maker "Texas Instruments"; mpn "INA180A3IDBVR"; lcsc "C122882"
         cpl 180deg
-        price 0.2405USD from 5; price 0.1852USD from 50; price 0.1581USD from 150
-        price 0.134USD from 500; price 0.1274USD from 3000; price 0.1234USD from 6000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/ina180.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/ina180.pdf"
     }
     // Five leads 0.95 mm apart, 2.6 to 3.0 mm from tip to tip; IPC-7351, nominal.
     footprint "SOT-23-5" {

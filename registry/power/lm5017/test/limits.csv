@@ -1,0 +1,17 @@
+# Texas Instruments, SNVS783K, revision K, August 2021
+part,what,pin,low,high,page
+Lm5017,absolute,VIN,-0.3V,100V,4
+Lm5017,operating,VIN,7.5V,100V,4
+Lm5017,absolute,EN,-0.3V,100V,4
+Lm5017,absolute,RON,-0.3V,100V,4
+Lm5017,absolute,FB,-0.3V,5V,4
+Lm5017,absolute,VCC,-0.3V,13V,4
+Lm5017,operating,VCC,6.25V,8.55V,5
+Lm5017,absolute,BST,,,-
+Lm5017,over-supply,BST,,13V,4
+Lm5017,amps,,,600mA,1
+Lm5017,theta-ja,,,41.1C/W,4
+Lm5017,junction,,-40C,125C,4
+Lm5017,ambient,,-40C,125C,30
+Lm5017,esd-hbm,,,2000V,4
+Lm5017,watts,,,,-

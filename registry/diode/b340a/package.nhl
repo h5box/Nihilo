@@ -21,9 +21,7 @@ part B340a {
     source {
         maker "Diodes Incorporated"; mpn "B340A-13-F"; lcsc "C85098"
         cpl 0deg guessed
-        price 0.0836USD; price 0.0677USD from 100; price 0.0597USD from 300
-        price 0.053USD from 1000; price 0.0505USD from 5000; price 0.0491USD from 10000
-        as-of "2026-10-15"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/f107862e918a45fe8f064eda92e38c1f.pdf?productCode=C85098"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/f107862e918a45fe8f064eda92e38c1f.pdf?productCode=C85098"
     }
     footprint "SMA" {
         dual 2 pitch 1mm span 4mm pad 2.5mm x 1.7mm rect

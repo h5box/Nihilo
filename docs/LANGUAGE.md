@@ -9,7 +9,7 @@ nihilo.toml        name, version, which files belong to it
 hw/main.nhl        the hardware, as text
 fw/*.c             the firmware
 packages/          the project's own packages (optional), such as packages/my/level/package.nhl
-nihilo.lock        package hashes and pins, written by Nihilo; commit it, and copy it with the sources: without it the pins
+nihilo.lock        the packages the device was judged with, and its pins, written by Nihilo; commit it, and copy it with the sources: without it the pins
                    are chosen anew, and a finished board needs the firmware that was made for its own
 nihilo.board       the finished board, written by `nihilo fab` once it passes; commit it: as long as it fits the source nothing
                    on the board moves, whatever a later Nihilo would do. Delete it to have the board laid out anew
@@ -18,6 +18,8 @@ build/             everything generated; do not commit it
 ```
 
 ```toml
+nihilo = 1                        # the language, hal.h and nh_model.h that this is written for; 1 if the line is missing
+
 [device]
 name = "sentinel"
 version = "0.1.0"
@@ -25,6 +27,10 @@ hardware = "hw/main.nhl"          # default
 firmware = ["fw/main.c"]          # omit without firmware
 defines = { LOG_LEVEL = "1" }     # optional macros
 ```
+
+There is one number for all that one writes against, and `nihilo init` puts today's there. It rises when something that was written
+before would mean another thing. A program that is older than the source says so and reads nothing else (E006). In C it is
+`NIHILO_API`, and a package says `needs nihilo 1`.
 
 `firmware = ["fw/old.bin"]` takes one finished image, the bytes of the flash; it does not follow when the hardware changes.
 
@@ -212,6 +218,8 @@ The ports of parts and the functions of a microcontroller are of these kinds. On
 
 Several parts share one `spi`, `i2s` or `half` like an `i2c`: `mcu.spi(bus) -- flash.spi`, `mcu.spi(bus) -- imu.spi`, `mcu.out(imu_cs) --
 imu.CS`. A select line of the function itself, `BOARD_BUS_CS`, goes to the part that is wired first.
+A display says nothing and a converter is told nothing: of `miso` and `mosi` one may lead nowhere in the whole device, and then takes no pin,
+unless the source names one (`mcu.spi(bus, miso: PA6)`).
 
 ### Parts of a series
 
@@ -220,7 +228,7 @@ values.
 
 - Of the rows that match, those that bear the `ambient` of the device and 25 K more come first, or its `board-temperature` if that is higher: with
   `board-temperature 120C` a capacitor of 22 uF is one of X7R in a larger case instead of X5R. Those whose `lifecycle` is not `active` come last; then those
-  stocked on the assembly line (`basic` is 1), then the cheapest. No row, no part: Nihilo does not invent components.
+  stocked on the assembly line (`basic` is 1), then the first, which was the cheapest when the catalog was written. No row, no part: Nihilo does not invent components.
 - Name a column to insist: `Cap(1uF, footprint: "0805")`, `Res(1k, mpn: "0603WAF1001T5E")`, or by the number alone `Schottky(mpn: "SS34")`.
   Without any `param` it is `Mosfet("AO3400A")`.
 
@@ -848,6 +856,8 @@ firmware: numbers, words, texts. What is in it is called `drive1/q3`, `hub/V3V3`
   says so to whoever builds the machine; without it the sheet says that nobody has said what holds the board. Whether the rails hold it is not computed.
 - `without bench` leaves out a part of its `harness`. `with weight` says that it belongs to the machine as well, such as what hangs on a shaft: then J007 does not ask. `with fan(inertia: 0)` gives it other parameters in this unit alone, such as a wheel that is a link of the machine and has its inertia there. `set end.position 1` sets a switch before every scenario; a termination counts
   only if its switch is on.
+- `late 60ms`, of a device with a camera (a part with a `lens`): how long a picture takes from the glass to whoever looks, for all that lies between, at most 2 s. Its maker does not know your
+  cable and computer, so measure it or say that it is an estimate. A program that looks by the wire of `nihilo dev` gets its pictures so much later ([DEV.md](DEV.md), "Cameras"); `expect eye sees ..` asks what stands before the glass now.
 - A motor or a bought servo belongs to the device that it is wired to, `off-board` or in the `harness`, its weight to a link or unit. It
   turns a joint if its package has a `port` with a `shaft`.
 
@@ -865,7 +875,7 @@ machine Line {
 ```
 
 What is in it has one more stroke in its name, `cabinet3/pump`, its parts `cabinet3/pump/q3`, and that is how cables, stops and scenarios name it. `on` holds
-the link of it on which all others hang; `without`, `with` and `set` are those of a unit and count instead of what stands in its own source. Its links, joints, cables, stops and
+the link of it on which all others hang, and it may stand on a link of another one: `grip: Gripper { on arm/hand at .. }`; `without`, `with` and `set` are those of a unit and count instead of what stands in its own source. Its links, joints, cables, stops and
 buses become part of the machine around it, so `check` holds every rule on every level; weight, currents, metres of cable and the price of the parts are those of all, and `check`
 adds up units, weight, cable and parts of each inner machine besides, and the current that it takes from outside at each voltage (`levels` and `takes` with `--json`). Its
 scenarios stay where they are. `commands` is that of the outermost machine. Of its `limits` `mass` counts for itself, `ambient` has to cover that of the machine around it (J044), `cable-drop` counts where the supply comes into it and behind (J006), and `quantity` is that of the outermost. `fed pump/V24` says in the inner machine that this supply comes from outside, so that it can be checked alone, too.
@@ -891,19 +901,27 @@ link foot { mass 30g; ..; pad 5mm at 50mm 25mm -28mm; pad 5mm at 50mm -25mm -28m
 
 A `pad` is a ball by its radius and its middle. Only pads meet the ground, everything else goes through it.
 
-**What stands around the machine** belongs to none: it is not weighed, not bought and not in `machine.step`. Nothing moves it.
+**What stands around the machine** belongs to none: it is not weighed, not bought and not in `machine.step`. Nothing moves it, unless it is `loose`: then it falls, slides, tips over and can be gripped.
 
 ```
 scene {
     friction 0.6                                                    // of the pads, if the machine has no `ground`; `stiffness 20kN/m` as there
     link table { box 600mm x 400mm x 20mm; at 300mm 0mm 190mm }     // in the world, in which the base stands, or the ground is z = 0
     link step  { box 300mm x 600mm x 150mm; at 900mm 0mm 0mm turn z 30deg }
+    link cup   { cylinder 70mm x 95mm; mass 120g; loose at 250mm 100mm 210mm; color "#2b5fb0" }   // where it is when a scenario begins
+    friction cup 0.4                                                // of the cup with everything
+    friction finger cup 0.9                                         // of one pair, before all others
 }
 ```
 
-A `box` holds up the pads of the machine; without a pad, or at a `cylinder`, links go through it (J045), and `sim` says when (J026). `check` tells from which angle on one joint alone gets there (J028). A
-camera can be expected to see it, and does not see through it. `film.html` shows it. The scene of a machine that stands within another one stays where it is. What falls, slides or can be
-gripped cannot be told yet.
+Boxes and cylinders hold up the pads of the machine; a link without a pad goes through them (J045), and `sim` says when (J026). `check` tells from which angle on one joint alone gets there (J028). A
+camera can be expected to see it, and does not see through it. `film.html` shows it, in the `color` of each link if it has one. What is `loose` may look
+like a `solid`: `link cup { body Cup; cylinder 70mm x 95mm; mass 120g; loose at .. }`. That is only for the eye: fingers meet the cylinder, so draw the solid as large as that. It is nothing to make or buy, and `solids` leaves it out. The scene of a machine that stands within another one stays where it is.
+
+- Something `loose` has a `mass`, or a `material` if it is full, and may have `centre` and `inertia` as a link has. Its shapes stand on its origin, so on a table whose top is at 210 mm it is `loose at .. 210mm`,
+  and `turn` may follow. Begin it on something (J046) and in nothing (J047).
+- It needs no `pad`: it touches with its corners, a cylinder with eight on each rim, and is touched by the pads of links all over.
+- `friction` of a pair counts before that of one thing with everything, and of two of those the lesser; whoever has neither takes `friction 0.6` of the scene or of the `ground`. `ground` can be one of a pair.
 
 - `hinge`, `slide` or `fixed`, about `x`, `y`, `z` or three numbers in the frame of the child. `at` and `turn` place the child in the
   parent at 0; `turn z 90deg` may stand several times.
@@ -912,6 +930,12 @@ gripped cannot be told yet.
   still. The blow of a joint that hits something depends on `stiffness`.
 - `zero -3deg` behind the shaft of a `drive`: how the two are put together. The shaft stands there when the joint is at 0, counted from where
   its part counts from: a servo with `angle: 40` then believes to be at 37 degrees. If omitted, both are at 0 together.
+- `turns drive1/enc.SHAFT` names a shaft that goes along with the joint and does not move it, such as that of a sensor behind the gear: it sees the joint
+  itself, with what the gear bends and its play. `ratio -1` if it turns against the joint, `lead 8mm` on a slide, `zero 20deg` where it stands when the joint is at 0. What it takes to turn it is
+  left out. Here it has the angle of the joint, whatever its own device does on the bench.
+- `over shoulder` behind a `drive` whose motor is not on the link that carries the joint: its belt runs over the shoulder, on a pulley that turns freely there,
+  and whatever the shoulder does turns the shaft as well, as much as the driven joint would. `by 0.5` if the pulleys make it half as much. It may stand twice. The axes are parallel, the
+  motor sits on a link before these joints (J051), and a belt gives: say its `stiffness`.
 - A slide has `force 200N` for `torque`, `lead 8mm` a turn for `ratio`, friction in N, damping in Ns/m, stiffness in N/m.
 - `safe` says what a joint with a `drive` does without orders or supply or after a fault: `safe coast` turns freely, `safe damp` is slowed
   by the shorted motor, `safe hold` keeps its place and needs supply, `safe brake` has a brake.
@@ -919,6 +943,20 @@ gripped cannot be told yet.
 `check` holds `torque` or `force` against the weight in the hardest pose. `nihilo motion` tells it and writes MJCF and URDF to
 `build/motion`: there each drive has a motor that gives up to the `torque` of its joint, with the dry friction and damping that the package of
 the motor says.
+
+**Rods** close a chain of links, as at an ankle that two motors in the shank move:
+
+```
+joint crank from shank to crank { hinge y; at 0mm 30mm 200mm; range -60deg..60deg; drive left/motor.SHAFT ratio 10 backlash 0deg; safe damp }
+joint pitch from shank to foot  { hinge y; range -50deg..30deg }        // no `drive`: the rod moves it
+rod left from crank at 40mm 0mm 0mm to foot at 40mm 30mm 0mm { round 5mm; material 7075; force 1.5kN }
+```
+
+A rod has a ball at each end, `at` in the frame of its link, and turns about itself as it likes. Its length is not written: it is the distance of its ends while all joints are at 0.
+`round` and `material`, one of those of a `solid`, say how much it gives and weighs; `stiffness 2MN/m` and `mass 12g` count instead, with the ball ends. Half of its weight goes with each
+end. `force` is what it bears, drawn or pushed. Links and joints still make a tree, and a rod that holds nothing that moves is a mistake (J050). Play in the balls, how far
+they tilt, and what the rod hits are left out. A `pose` in a scenario puts the joints that have one there, and the others follow: those without a `drive` first, those with one
+only if they must (J048). `check` says what a rod bears under the weight (J049), and the motors hold that weight through it. `examples/two-legs/ankles` has four of them.
 
 **Cables** join two connectors. Without any `wire` contacts of the same name are joined, except `no-connect`.
 
@@ -993,6 +1031,10 @@ scenario reach for 3s {
 - `expect temperature tip/mcu ..90C` lays out its board and tells how hot the part gets if the scenario goes on for good.
 - `expect eye sees cup by 2s`, or `from 1s to 2s`, and `head/eye` for one of several cameras of a unit: the middle of that link, of the machine or of its `scene`, is in the picture of the camera, a part with a `lens`, and nothing stands on the straight way from its glass
   to there. The middle is that of the box around the link. The link that carries the camera is left out of this: what of it stands in the picture is there at all times, and `check` tells it (M021).
+- `place cup at 260mm -80mm 210mm turn z 30deg` puts something `loose` elsewhere before the scenario begins. `push cup 1N 0N 0N at 0mm 0mm 95mm for 400ms` pushes it, as a link.
+- `expect finger touches cup by 2s`, `expect finger touches cup 2N..15N from 2s to 4s`, `expect cup never touches ground`: whether the two press on each other, and with how much across the face, all
+  points together. From the start means 20 ms later, when what begins on a table has settled there. Two links of the machine never do: they go through each other, and `sim` says so by itself (J026).
+- `height`, `tilt`, `ahead` and `aside` are known of what is `loose` too: `expect height cup 300mm.. from 4s`, `expect tilt cup ..5deg`.
 - What nothing can judge makes a scenario `NOT JUDGED`.
 
 `sim` writes `build/sim/SCENARIO/motion.csv`, angles in radians; `--wave tip/V5` records a net; `--frames` writes the film of each
@@ -1013,7 +1055,49 @@ and of how it stands holds with room to spare; what such a run cannot tell is na
 `nihilo view --page` writes `build/page.html`, the machine to touch, one file that needs nothing else: it keeps pace with the clock, one pulls at it, sends joints somewhere, plays the scenarios that order joints
 by `go`, `follow` or the line of `commands`, and presses the emergency stop. Each joint is a few numbers there, and `joints.toml` says how they are ordered about (`nihilo explain B010`), so that it proves nothing;
 a joint that is asked for more than its numbers were made for is named. Without that file one can put the joints somewhere, and nothing moves by itself. `nihilo dev` serves the same page with the machine in full behind it.
-`--words words.zh.csv` puts the names of the source on it in another language (M020). Whoever has no clang that compiles for WebAssembly gets the page without that simulation, and a warning (T010).
+`words.zh.csv` beside `nihilo.toml` puts the names of the source on it in another language (M020); `--words` says which one where there are several. Whoever has no clang that compiles for WebAssembly gets the page without that simulation, and a warning (T010).
+
+## The page
+
+`nihilo view` and `nihilo dev` arrange their page themselves. Whoever wants it otherwise writes `view.toml` beside `nihilo.toml`; nothing in it is needed, and the button beside the tabs of `nihilo dev` opens
+a mode in which one arranges the page by hand and saves the same file.
+
+```toml
+tabs = ["Cockpit", "board", "heat"]   # in this order; all others stand under "More"
+theme = "dark"                        # or "light"; without it that of the system
+background = "#20242a"
+ground = false                        # no lines and no shadow below it
+
+[[panel]]
+name = { en = "Cockpit", zh = "驾驶舱" }  # or one name for all: "Cockpit"
+show = [
+    "sw.pressed",                     # what it is the page knows: a button, a slider, a joint, a terminal
+    "volts V5",                       # a curve
+    { id = "current usb", as = "number", name = "Input" },
+]
+
+[[look]]                              # the page begins with the first one
+name = "Front"
+turn = 0                              # degrees around the vertical
+tilt = 20                             # 0 from the side, 90 straight from above
+near = 0.8                            # 1 shows all of it, 0.5 is twice as near
+apart = 0                             # 1 taken apart
+```
+
+- **`tabs`**: the sheets `run`, `plots`, `explode`, `parts`, `signals`, `board`, `heat`, `checks` and `played`, and panels of one's own by their names. One that has nothing to show is not there.
+- **`panel`**: what stands below each other in a sheet of one's own. `as` is for curves only: `"curve"`, as without it, or `"number"`.
+- **`look`**: where one looks from. The page begins with the first one; where there are several, a list leads to each.
+
+Things are called after the source, here for a button `sw`, a supply `host`, a net `V5` and a joint `elbow`:
+
+| what | its name |
+|---|---|
+| what one presses and turns | `sw.pressed`, `host.connected`, `host.volts`, `env.temperature`: the same as after `set` in a scenario, and `sw.pressed` for its button; of a machine the joint, `elbow`, and `stop estop` |
+| what shines and sounds, and terminals | the part: `oled`, `dled`, `buzzer.bz`, `term` |
+| curves of a device | `volts V5` and `current host.mains` |
+| curves of a joint | `angle elbow`, or `position` if it slides, `speed`, `torque` or `force`, `load`, `warming`, `supply` |
+
+A part or net of a board in a machine has the name of its unit before it: `hub/sw.pressed`, `volts hub/V5`. The first line that `nihilo step` writes names all of them (docs/STEP.md).
 
 ## What the compiler adds
 

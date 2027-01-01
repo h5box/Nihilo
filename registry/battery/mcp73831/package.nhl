@@ -33,9 +33,7 @@ part Mcp73831 {
     source {
         maker "Microchip Technology"; mpn "MCP73831T-2ACI/OT"; lcsc "C424093"
         cpl 180deg
-        price 0.767USD; price 0.6454USD from 10; price 0.5601USD from 30
-        price 0.4878USD from 100; price 0.4615USD from 500; price 0.4484USD from 1000
-        as-of "2026-12-24"; datasheet "https://ww1.microchip.com/downloads/aemDocuments/documents/APID/ProductDocuments/DataSheets/MCP73831-Family-Data-Sheet-DS20001984H.pdf"
+        datasheet "https://ww1.microchip.com/downloads/aemDocuments/documents/APID/ProductDocuments/DataSheets/MCP73831-Family-Data-Sheet-DS20001984H.pdf"
     }
     // The maker's land pattern C04-2091-OT: 0.95 mm apart, 1.7 mm between the rows.
     footprint "SOT-23-5" {

@@ -1,0 +1,10 @@
+part,pad,name,kind
+Tps7a4001,1,OUT,power-out
+Tps7a4001,2,FB,analog
+Tps7a4001,3,NC1,no-connect
+Tps7a4001,4,GND,ground
+Tps7a4001,5,EN,input
+Tps7a4001,6,NC2,no-connect
+Tps7a4001,7,NC3,no-connect
+Tps7a4001,8,IN,power-in
+Tps7a4001,EP,EP,ground

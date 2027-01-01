@@ -1,0 +1,12 @@
+# Texas Instruments, SNIS106Q, revision Q, DECEMBER 1999–REVISED JANUARY 2015
+part,what,pin,low,high,page
+Lm20,absolute,OUT,-0.6V,,3
+Lm20,over-supply,OUT,,0.6V,3
+Lm20,max,OUT,,16uA,5
+Lm20,absolute,VP,-0.2V,6.5V,3
+Lm20,operating,VP,2.4V,5.5V,4
+Lm20,theta-ja,,,282C/W,4
+Lm20,junction,,,150C,3
+Lm20,ambient,,-55C,130C,4
+Lm20,esd-hbm,,,2500V,4
+Lm20,watts,,,,-

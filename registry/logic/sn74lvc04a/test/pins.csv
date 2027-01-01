@@ -1,0 +1,15 @@
+part,pad,name,kind
+Sn74lvc04a,1,1A,input
+Sn74lvc04a,2,1Y,output
+Sn74lvc04a,3,2A,input
+Sn74lvc04a,4,2Y,output
+Sn74lvc04a,5,3A,input
+Sn74lvc04a,6,3Y,output
+Sn74lvc04a,7,GND,ground
+Sn74lvc04a,8,4Y,output
+Sn74lvc04a,9,4A,input
+Sn74lvc04a,10,5Y,output
+Sn74lvc04a,11,5A,input
+Sn74lvc04a,12,6Y,output
+Sn74lvc04a,13,6A,input
+Sn74lvc04a,14,VCC,power-in

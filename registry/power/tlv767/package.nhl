@@ -32,9 +32,7 @@ part Tlv76733drvr {
     source {
         maker "Texas Instruments"; mpn "TLV76733DRVR"; lcsc "C2848334"
         cpl 270deg guessed
-        price 0.3359USD; price 0.2677USD from 50; price 0.2344USD from 150
-        price 0.2046USD from 500; price 0.1964USD from 3000; price 0.1917USD from 6000
-        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/tlv767.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tlv767.pdf"
     }
     footprint "WSON-6" {
         dual 6 pitch 0.65mm span 1.95mm pad 0.45mm x 0.3mm rect
@@ -82,9 +80,7 @@ part Tlv76701drvr {
     source {
         maker "Texas Instruments"; mpn "TLV76701DRVR"; lcsc "C2863998"
         cpl 270deg guessed
-        price 0.5885USD; price 0.477USD from 10; price 0.4197USD from 30
-        price 0.3639USD from 100; price 0.3311USD from 500; price 0.3131USD from 1000
-        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/tlv767.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tlv767.pdf"
     }
     footprint "WSON-6" {
         dual 6 pitch 0.65mm span 1.95mm pad 0.45mm x 0.3mm rect
