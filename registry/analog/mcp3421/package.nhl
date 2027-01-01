@@ -31,10 +31,7 @@ part Mcp3421 {
     driver "mcp3421_drv.c" "mcp3421_drv.h"
     source {
         maker "Microchip"; mpn "MCP3421A0T-E/CH"; lcsc "C29454"; cpl 180deg
-        price 1.5483USD; price 1.3335USD from 10; price 1.1798USD from 30
-        price 1.122USD from 100; price 1.0575USD from 500; price 1.0328USD from 1000
         datasheet "https://ww1.microchip.com/downloads/en/DeviceDoc/22003b.pdf"
-        as-of "2026-12-24"
     }
     footprint "SOT-23-6" {
         dual 6 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm

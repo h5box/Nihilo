@@ -225,6 +225,9 @@ chip, and this one has 1.1. Espressif calls the hardware the same; the functions
   knows the cup only as the load at its shaft. The page shows a cup where it begins, and in the page's own simulation links pass through it.
 - **How stiff a pad is**, is an estimate unless the source says it. `check` does not count what a leg has to bear when a loose machine
   stands on it: only a scenario shows that.
+- **Rods.** A `rod` is a spring without play between two points. It is not drawn in the film, goes through everything, and its balls tilt as far as they like. `check` says what it
+  bears under the weight of a machine that stands still; what it bears in a scenario nobody adds up, and its ends are not among the parts that `fab` orders. `watch` and `sim --quick` do not
+  calculate a machine with rods or with a belt `over` a joint, and say so.
 - **Blows.** The end of a joint is as good as rigid and does not bounce, and the force of a blow depends on the step of time: take none for a design.
 - **Friction** is the same at rest and in motion, and at every temperature. A gear that passes on less than half its power locks itself, which a real
   one need not do.
@@ -456,7 +459,7 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   leaves the size and the time of a file as they were. A guest that acts on the device while the new one catches up waits until that has taken over, some 4 s by the clock and longer by steps. A board that
   is being laid out for the page when something is saved is not dropped at once; except on Linux it takes processors from the new round until it is.
 - What a camera sees over the wire of `nihilo dev` is the scene of the page through a pinhole: straight lines stay straight, everything is sharp, and there is no noise, no exposure, no shutter that goes line
-  by line and no time that the picture takes to the computer. Light and colours are those of the page, one lamp and an even room, not those of a real one; displays and lamps are dark. Its pixels are square: across
+  by line. The time that it takes to the computer is what `late` says in the source, the same for each one, and 0 if it says nothing. Light and colours are those of the page, one lamp and an even room, not those of a real one; displays and lamps are dark. Its pixels are square: across
   it sees the angle that its maker says, up and down as much as its rows give, which can be a few degrees less or more than its maker says (66 x 41 degrees become 66 x 40.1). `expect eye sees ..` takes both angles of the maker. A picture of 1280 x 720 of a
   lever with four boards takes about a seventh of a second on four cores, so a camera of 50 pictures a second is far from the pace of the clock.
 - `nihilo small` has no rule for a bridge without a coil or a motor behind it (S042), and makes no small form of a machine; `sim`, `view` and `fab` make one of a large machine without joints (S055). `--play` plays single devices

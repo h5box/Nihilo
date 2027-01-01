@@ -1,0 +1,69 @@
+package "1.0.0"
+brief "Full bridge for 3.0 A at 44 V, with a limit of the current, HSOP-8"
+
+use model/h-bridge
+use model/ignored
+use motor-driver/h-bridge
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Toshiba, revision 3.0, 2020-11-26.
+part Tb67h450 {
+    class other
+    brief "TB67H450FNG,EL, full bridge for 3.0 A at 44 V, with a limit of the current, HSOP-8"
+    pin 1 GND ground
+    pin 2 IN2 input vih 2V vil 800mV pull 100kohm absolute -0.4V..6.0V
+    pin 3 IN1 input vih 2V vil 800mV pull 100kohm absolute -0.4V..6.0V
+    pin 4 VREF analog absolute 0V..5.5V required
+    pin 5 VM power-in draws 4mA operating 4.5V..44V absolute -0.4V..50V
+    pin 6 OUT1 passive absolute ..50V
+    pin 7 RS passive required
+    pin 8 OUT2 passive absolute ..50V
+    pin EP EP no-connect
+    param high_ohms resistance 400mohm
+    param low_ohms resistance 400mohm
+    param trip current 4.9A
+    param deglitch time 2.5us
+    param retry time 3ms
+    param dead time 300ns
+    param delay time 500ns
+    param blank time 3.6us
+    param off time 25us
+    param wake time 30us
+    param awake current 3mA
+    param asleep current 1uA
+    param sleeps_after time 1ms
+    param sense_gain number 10
+    need decoupling VM 100nF within 5mm
+    assumes "The current stops growing when the voltage at RS is VREF over 10."
+    assumes "Left out: that it switches off at 160 C."
+    assumes "How warm it gets follows from the 2.85 W that the document lets it lose at 25 C."
+    assumes "The document has the resistance of both switches of a path together: that each has half of it is an estimate."
+    assumes "How long it waits after a short is an estimate, 3 ms."
+    assumes "The capacitor of 100 nF beside each supply is an estimate; the motor asks for a larger one on the board."
+    assumes "Its diodes, 0.8 V at 1 A, are an estimate."
+    assumes "How well the pad below takes the heat is an estimate, 10 K for each watt: the document has no number for it."
+    model {
+        switch h1 VM OUT1 ron high_ohms roff 100Mohm
+        switch l1 OUT1 RS ron low_ohms roff 100Mohm
+        diode dh1 OUT1 VM is 1e-12A rs 86mohm
+        diode dl1 RS OUT1 is 1e-12A rs 86mohm
+        switch h2 VM OUT2 ron high_ohms roff 100Mohm
+        switch l2 OUT2 RS ron low_ohms roff 100Mohm
+        diode dh2 OUT2 VM is 1e-12A rs 86mohm
+        diode dl2 RS OUT2 is 1e-12A rs 86mohm
+    }
+    behavior "model/h-bridge/bridge.c" { symbol h_bridge_model; supply VM on 4V off 3.8V }
+    rating { watts 2.85W; amps 3.0A; theta-ja 43.9C/W; theta-jb 10C/W; junction ..150C; ambient -40C..85C }
+    source {
+        maker "Toshiba"; mpn "TB67H450FNG,EL"; lcsc "C545417"
+        cpl 270deg guessed
+        datasheet "https://toshiba.semicon-storage.com/info/TB67H450FNG_datasheet_en_20201126.pdf?did=65346&prodName=TB67H450FNG"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "HSOP-8" {
+        dual 8 pitch 1.27mm span 5.79mm..6.2mm lead 0.41mm..1.27mm x 0.36mm..0.48mm
+        thermal EP 2.285mm x 2.285mm vias
+        pin1 -4mm 1.905mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}

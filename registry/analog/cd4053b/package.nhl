@@ -56,9 +56,7 @@ part Cd4053b {
     source {
         maker "Texas Instruments"; mpn "CD4053BM96"; lcsc "C6742"
         cpl 270deg guessed
-        price 0.3843USD; price 0.3028USD from 50; price 0.2679USD from 150
-        price 0.2243USD from 500; price 0.1969USD from 2500; price 0.1853USD from 5000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/cd4053b.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/cd4053b.pdf"
     }
     // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
     footprint "SOIC-16" {

@@ -10,7 +10,7 @@ mod sources;
 mod uf2;
 
 pub use lines::{Places, name_places};
-pub use packages::headers;
+pub use packages::{HAL_HEADERS, headers};
 
 use crate::aot;
 use crate::cc::{Built, Cc, Key, parallel};

@@ -23,9 +23,7 @@ part Ecs34b {
     source {
         maker "ECS Inc. International"; mpn "ECS-.327-12.5-34B-TR"; lcsc "C387600"
         cpl 0deg guessed
-        price 0.477USD; price 0.3754USD from 10; price 0.3328USD from 30
-        price 0.2803USD from 100; price 0.2508USD from 500; price 0.2377USD from 1000
-        as-of "2026-10-18"; datasheet "https://www.ecsxtal.com/store/pdf/ecx-31b.pdf"
+        datasheet "https://www.ecsxtal.com/store/pdf/ecx-31b.pdf"
     }
     footprint "3215-2" {
         dual 2 pitch 1mm span 2.5mm pad 1.1mm x 1.9mm rect

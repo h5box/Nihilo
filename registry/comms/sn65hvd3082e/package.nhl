@@ -54,9 +54,7 @@ part Sn65hvd3082e {
     source {
         maker "Texas Instruments"; mpn "SN65HVD3082EDR"; lcsc "C6912"
         cpl 270deg guessed
-        price 0.2661USD; price 0.2035USD from 50; price 0.1729USD from 150
-        price 0.1456USD from 500; price 0.1381USD from 2500; price 0.1336USD from 5000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/sn65hvd3082e.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/sn65hvd3082e.pdf"
     }
     footprint "SOIC-8" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect

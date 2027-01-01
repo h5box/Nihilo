@@ -41,10 +41,7 @@ part Ne555 {
     behavior "ne555.c" { symbol ne555; supply VCC on 4V off 3.5V }
     source {
         maker "Texas Instruments"; mpn "NE555DR"; lcsc "C7593"; cpl 270deg
-        price 0.106USD from 5; price 0.0835USD from 50; price 0.072USD from 150
-        price 0.0625USD from 500; price 0.0591USD from 2500; price 0.0569USD from 5000
         datasheet "https://www.ti.com/lit/ds/symlink/ne555.pdf"
-        as-of "2026-12-24"
     }
     footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
     body 3.9mm x 4.9mm x 1.75mm color "#202020"

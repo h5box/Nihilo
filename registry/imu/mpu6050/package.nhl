@@ -56,8 +56,7 @@ part Mpu6050 {
         maker "InvenSense"; mpn "MPU-6050"; lcsc "C24112"
         lifecycle not-recommended // TDK's product center calls it obsolete and names the ICM-42670-P. Read in an excerpt of that page only, so it is marked with the milder word.
         cpl 0deg
-        price 22.2879USD; price 19.9173USD from 10; price 19.0565USD from 30; price 17.348USD from 100
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/bba2ae92bee94263bbad2d14bc8967f1.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/bba2ae92bee94263bbad2d14bc8967f1.pdf"
     }
     // Section 11.3, with lands of 0.3 mm in place of its 0.35 mm: that leaves 0.2 mm between two, which
     // every fab makes. The pad below the case must not be soldered, and nothing may run under it

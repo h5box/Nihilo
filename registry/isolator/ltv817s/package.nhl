@@ -55,9 +55,7 @@ part Ltv817s {
     source {
         maker "Lite-On"; mpn "LTV-817S-TA1-C"; lcsc "C109227"
         cpl 0deg; look-for "the dot of the case at the anode"
-        price 0.0753USD from 10; price 0.0603USD from 100; price 0.0525USD from 300
-        price 0.0397USD from 1000; price 0.0375USD from 5000; price 0.0359USD from 10000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/9ee634772e765f142c2d3c612c5a386f.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/9ee634772e765f142c2d3c612c5a386f.pdf"
     }
     // Page 12. Nothing of either side belongs between the rows of pads.
     footprint "SMD-4 2.54" {

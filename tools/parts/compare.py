@@ -124,7 +124,7 @@ def compare(homes, registry, nihilo, package):
                 continue
             try:
                 # As if somebody sold exactly these.
-                path, files, _ = package(home, [{"number": n} for n, _ in found])
+                path, files = package(home, [{"number": n} for n, _ in found])[:2]
                 place = "made/" + directory(sheet.name)
                 target = os.path.join(room, "registry", place)
                 for file, text in files.items():

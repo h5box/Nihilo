@@ -2,7 +2,8 @@
 // what somebody looks at and has done stays. docs/DEV.md has the messages.
 
 import { cell, effect } from "./kit/core.js";
-import { PROTOCOL } from "./wire.js";
+import { PROTOCOL, later } from "./wire.js";
+import { t } from "./kit/words.js";
 import { blocks, change, found, from, now, own, served, wireAt } from "./store.js";
 
 /** The simulation comes last: it needs what the others say. */
@@ -16,7 +17,7 @@ export const secretary = cell(null);
 /** Writes `view.toml` for whoever arranges the page, and returns why it did not go, or null. */
 export const clerk = cell(null);
 
-/** The button for the board on the cable, on the computer that has it: `hold(yes)`, and `order(text)` while it is held. */
+/** The button for the board on the cable, on the computer that has it: `hold(yes)`, and while it is held `order(text)` and `sets({ name: number })`. */
 export const button = cell(null);
 /** Milliseconds between two signs that somebody holds it. After 250 without one `nihilo dev` lets go. */
 const SIGNS = 100;
@@ -25,11 +26,12 @@ const LATE = 50, COUNTS = 10000;
 
 export function follow() {
   if (!served) return;
-  const wire = new WebSocket(wireAt());
+  let wire = null, tries = 0;
   /** `newest`: the last change that was told of. */
   let count = 0, newest = 0, turn = Promise.resolve();
   const waiting = new Map();
-  const ask = (request) => new Promise((done) => { waiting.set(++count, done), wire.send(JSON.stringify({ ...request, id: count })); });
+  const cut = () => ({ error: [{ message: t("gone") }] });
+  const ask = (request) => (wire.readyState === 1 ? new Promise((done) => { waiting.set(++count, done), wire.send(JSON.stringify({ ...request, id: count })); }) : Promise.resolve(cut()));
 
   /** Puts these blocks in their places: `has` as the message has it, or everything that differs. */
   async function fetches(has) {
@@ -70,14 +72,15 @@ export function follow() {
       last = at;
     }, SIGNS);
     const lets_go = () => { if (signs !== null) clearInterval(signs), (signs = null), ask({ do: "let_go" }), now.resting.set(false); };
-    const sign = () => ask({ do: "hold", hand, press }).then((said) => said.error && (lets_go(), unsent(said)));
-    const holds = () => { if (signs === null) now.resting.set(performance.now() - late < COUNTS), (press += 1), now.unsent.set(""), (signs = setInterval(sign, SIGNS)), sign(); };
+    const sign = (begins = false) => ask({ do: "hold", hand, press, begins }).then((said) => said.error && (lets_go(), unsent(said)));
+    const holds = () => { if (signs === null) now.resting.set(performance.now() - late < COUNTS), (press += 1), now.unsent.set(""), (signs = setInterval(sign, SIGNS)), sign(true); };
     // Nobody looks at a page that is behind another one.
     document.addEventListener("visibilitychange", () => document.hidden && lets_go());
     addEventListener("pagehide", lets_go), addEventListener("blur", lets_go);
     const hex = (text) => [...new TextEncoder().encode(text)].map((b) => b.toString(16).padStart(2, "0")).join("");
-    button.set({ hold: (yes) => (yes ? holds() : lets_go()), order: (text) => ask({ do: "order", send: hex(text) }).then(unsent) });
+    return { cut: lets_go, hold: (yes) => (yes ? holds() : lets_go()), order: (text) => ask({ do: "order", send: hex(text) }).then(unsent), sets: (numbers) => ask({ do: "order", numbers }).then(unsent) };
   }
+  let mine = null;
   const HEARS = {
     real,
     "real-order": unsent,
@@ -99,23 +102,36 @@ export function follow() {
   };
   const notes = async (request) => { const said = await ask({ do: "notes", ...request }); said.notes && now.notes.set(said.notes); };
   const writes = async (text) => { const said = await ask({ do: "arrange", text }); return said.error ? said.error.map((d) => d.message).join(" ") : null; };
-  wire.onopen = () => (ask({ do: "listen" }), notes({}), secretary.set(() => notes), clerk.set(() => writes));
-  wire.onmessage = ({ data }) => {
+  const hears = ({ data }) => {
     // Rows and pictures are for whoever has asked for them.
     if (typeof data !== "string") return;
     const said = JSON.parse(data);
     if (said.protocol) {
       // The numbers say so as well, above the picture.
-      if (said.protocol !== PROTOCOL) return wire.close();
+      if (said.protocol !== PROTOCOL) return (wire.onclose = null), ends(), wire.close();
+      (tries = 0), now.gone.set(false);
       if (said.check) complains(said.check);
       old.set(said.old);
       if (said.real) {
         real(said.real);
-        fetch(`${served}hand`).then((r) => (r.ok ? r.text() : null)).then((hand) => hand && buttoned(hand));
+        fetch(`${served}hand`).then((r) => (r.ok ? r.text() : null)).then((hand) => hand && button.set((mine ??= buttoned(hand))));
       }
       if (said.page !== null) next(() => fetches(null));
     } else if (said.told) HEARS[said.told]?.(said);
     else waiting.get(said.id)?.(said), waiting.delete(said.id);
   };
-  wire.onclose = () => (button.set(null), now.gone.set(true), secretary.set(null), clerk.set(null));
+  const ends = () => {
+    // Nobody knows whether the finger is still there once there is a connection again: the button has to be pressed anew.
+    mine?.cut();
+    button.set(null), now.gone.set(true), secretary.set(null), clerk.set(null);
+    for (const answer of waiting.values()) answer(cut());
+    waiting.clear();
+  };
+  const joins = () => {
+    wire = new WebSocket(wireAt());
+    wire.onopen = () => (ask({ do: "listen" }), notes({}), secretary.set(() => notes), clerk.set(() => writes));
+    wire.onmessage = hears;
+    wire.onclose = () => (ends(), later(tries++, joins));
+  };
+  joins();
 }

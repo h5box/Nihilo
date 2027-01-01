@@ -1,0 +1,57 @@
+package "1.0.0"
+brief "Photorelay, open without light, 60 V, 0.8 A, SOP-4"
+
+use model/photorelay
+
+// Written by tools/parts from the tables that were read from its datasheet: SUPSiC, revision 1, Dec, 2016. The case is drawn
+// in GAQY212GSX Series PhotoRelay.
+part Gaqy212gs {
+    class switch
+    brief "GAQY212GS, photorelay, open without light, 60 V, 0.8 A, SOP-4"
+    param light-on current 2mA
+    param light-off current 350uA
+    param light-reverse voltage 5V
+    param on-time time 500us
+    param off-time time 300us
+    param rests-closed number 0
+    param bears voltage 60V
+    param carries current 0.8A
+    param carries-less number 0
+    param carries-once current 1.5A
+    pin 1 A passive max 50mA
+    pin 2 K passive
+    pin 3 S1 passive
+    pin 4 S2 passive
+    param contacts text "S1 S2: A K"
+    param releases voltage 500mV
+    assumes "The document has no number for how much less it carries in the warmth: here it carries as much as at 25 C."
+    assumes "It is the worst relay of its kind: it wants the most light, takes the longest and has the most resistance. The light is looked at every 20 us. Between the two currents of its light it stays as it was."
+    assumes "Its document advises 7 mA through the light."
+    assumes "Left out: that its switch gives way at some voltage above the rated one, that its resistance grows with the warmth, and what goes from one side to the other through the capacitance between them."
+    assumes "It was tested with 2500 V between both sides for a minute. That is no voltage to work at, and nothing here checks the distance between them."
+    assumes "That no light shines at 500 mV is an estimate."
+    assumes "How steep its light is, and that this has 30 pF, are estimates; it goes through 1.32 V at 10 mA."
+    assumes "Read by one person only so far, where all else was read by two: height (page 4)."
+    model {
+        resistor light A lamp ohms 5ohm
+        diode glows lamp K is 1.4e-14A n 1.8 cj 30pF
+        resistor lead mid S2 ohms 300mohm
+        switch contact S1 mid ron 300mohm roff 600Mohm
+        capacitor across S1 S2 farads 28pF
+    }
+    behavior "model/photorelay/photorelay.c" { symbol photorelay_model }
+    rating { volts 60V; amps 0.8A; peak-amps 1.5A; ambient -40C..85C }
+    source {
+        maker "SUPSiC"; mpn "GAQY212GS"; lcsc "C7435107"
+        cpl 270deg guessed
+        datasheet "https://img.eecart.com/dev/file/part/spec/81ee924d3a7f4241b427d986cca51ace.pdf"
+    }
+    // No opening: its light shines inside a closed case.
+    // Nothing of either side belongs between the rows of pads.
+    footprint "SOP-4" {
+        dual 4 pitch 2.54mm span 6mm pad 1.2mm x 0.8mm rect
+        pin1 -4.1mm 1.27mm
+        keepout 4.3mm x 4.3mm
+    }
+    body 4.4mm x 4.3mm x 2.3mm color "#202020"
+}

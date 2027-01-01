@@ -19,9 +19,7 @@ part Blm18ag {
     source {
         maker "Murata"; mpn "BLM18AG601SN1D"; lcsc "C19330"
         cpl 0deg guessed
-        price 0.0128USD; price 0.01USD from 500; price 0.0087USD from 1500
-        price 0.0075USD from 4000; price 0.0072USD from 24000; price 0.0069USD from 48000
-        as-of "2026-10-15"; datasheet "https://www.electrokit.com/upload/product/41021/41021207/41021207.pdf"
+        datasheet "https://www.electrokit.com/upload/product/41021/41021207/41021207.pdf"
     }
     footprint "0603" {
         dual 2 pitch 1mm span 1.35mm pad 0.65mm x 0.7mm rect

@@ -122,7 +122,7 @@ jobs:
           # llvm-18 has the disassembler: without it nothing is compared with QEMU either.
           sudo apt-get install -y --no-install-recommends clang-18 lld-18 llvm-18 \
             ngspice atlc qemu-user qemu-system-misc qemu-system-arm kicad kicad-demos kicad-footprints gerbv \
-            poppler-utils libsdl2-2.0-0 libslirp0 libpixman-1-0 libegl1 libegl-mesa0
+            poppler-utils openocd libsdl2-2.0-0 libslirp0 libpixman-1-0 libegl1 libegl-mesa0
           sudo tools/qemu-esp.sh
           python3 -m venv .venv
           .venv/bin/pip install -r tools/python.txt
@@ -238,12 +238,12 @@ jobs:
         with:
           path: /home/runner/kept
           key: kept-${{ matrix.kept }}-${{ github.run_id }}-${{ github.run_attempt }}
-      # The tests have checked every example where it lies, and `check` writes a lock file that is old anew.
+      # The tests have checked every example where it lies, and `check` writes what its lock file lacks. Another package is an error there.
       - name: The lock files of the examples fit the packages
         if: ${{ !cancelled() && startsWith(matrix.part, 'hard boards, examples') }}
         run: |
           git diff --exit-code --stat -- examples || {
-            echo "::error::a package has changed below these examples: run nihilo check in each and commit nihilo.lock"
+            echo "::error::these lock files are not what nihilo check writes: run tools/locks.sh and commit them"
             exit 1
           }
       # A test that lacks its referee says so and passes. Where everything is tested nobody may.

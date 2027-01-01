@@ -1,0 +1,18 @@
+# Texas Instruments, SLVSFG1A, revision A, May 2021
+part,what,pin,low,high,page
+Tps2116,absolute,VOUT,-0.3V,6V,4
+Tps2116,operating,VOUT,,,-
+Tps2116,absolute,VIN1,-0.3V,6V,4
+Tps2116,operating,VIN1,,,-
+Tps2116,absolute,PR1,-0.3V,6V,4
+Tps2116,absolute,MODE,-0.3V,6V,4
+Tps2116,absolute,VIN2,-0.3V,6V,4
+Tps2116,operating,VIN2,,,-
+Tps2116,absolute,ST,-0.3V,6V,4
+Tps2116,max,ST,,1mA,6
+Tps2116,amps,,,2.5A,4
+Tps2116,peak-amps,,,4A,4
+Tps2116,theta-ja,,,111.5C/W,4
+Tps2116,ambient,,-40C,105C,4
+Tps2116,esd-hbm,,,2000V,4
+Tps2116,watts,,,,-

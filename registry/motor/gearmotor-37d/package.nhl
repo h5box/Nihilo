@@ -26,8 +26,7 @@ part Gearmotor37d50 {
     behavior "gearmotor.c" { symbol gearmotor }
     source {
         maker "Pololu"; mpn "4683"; supplier "Pololu"
-        price 38.95USD; price 35.83USD from 5; price 32.97USD from 25; price 30.33USD from 100
-        as-of "2026-12-24"; datasheet "https://www.pololu.com/file/0J1736/pololu-37d-metal-gearmotors-rev-1-2.pdf"
+        datasheet "https://www.pololu.com/file/0J1736/pololu-37d-metal-gearmotors-rev-1-2.pdf"
         fitting "M3 screws into its face hold it, no deeper than 3 mm. Solder a wire to each terminal; swapped it turns the other way."
     }
 }

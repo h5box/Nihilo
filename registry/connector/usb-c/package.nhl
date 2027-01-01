@@ -23,9 +23,7 @@ part UsbC {
     source {
         maker "Korean Hroparts Elec"; mpn "TYPE-C-31-M-12"; lcsc "C165948"
         cpl 0deg at 0mm 1.4mm seen
-        price 0.1888USD from 5; price 0.149USD from 50; price 0.1296USD from 150
-        price 0.1051USD from 1000; price 0.1004USD from 2000; price 0.0975USD from 5000
-        as-of "2026-12-23"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/9e56b777c022540fcce7c7f67825f55e.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/9e56b777c022540fcce7c7f67825f55e.pdf"
     }
     // Shell pads are wider than the maker's so that a two-layer board keeps a
     // 0.25 mm copper ring around the slots.
@@ -77,9 +75,7 @@ part UsbC5V {
     source {
         maker "SHOU HAN"; mpn "TYPE-C 16PIN 2MD(073)"; lcsc "C2765186"
         cpl 0deg at 0mm 1.4mm
-        price 0.0739USD from 20; price 0.0592USD from 200; price 0.0499USD from 1000
-        price 0.0436USD from 2000; price 0.0414USD from 10000; price 0.04USD from 20000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/2d53d8d8199c9dd6666d9bc9ac7c3a1e.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/2d53d8d8199c9dd6666d9bc9ac7c3a1e.pdf"
     }
     // Drawing TYPE-C 16PIN 2MD(073), rev. A: contacts, holes and shell lie as in the socket above.
     // Shell pads are wider than the maker's so that a two-layer board keeps a
@@ -127,9 +123,7 @@ part UsbC6 {
     source {
         maker "Korean Hroparts Elec"; mpn "TYPE-C-31-M-17"; lcsc "C283540"
         cpl 0deg
-        price 0.1997USD from 5; price 0.1625USD from 50; price 0.1465USD from 150
-        price 0.1118USD from 1000; price 0.1029USD from 2000; price 0.0976USD from 5000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/26d9c5bff410f020782d77a1fd4062b2.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/26d9c5bff410f020782d77a1fd4062b2.pdf"
     }
     // Layout of the drawing, "component side"; its lower line is the edge of the board.
     footprint "TYPE-C-31-M-17" {

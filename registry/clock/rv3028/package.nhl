@@ -44,10 +44,7 @@ part Rv3028 {
     driver "rv3028_drv.c" "rv3028_drv.h"
     source {
         maker "Micro Crystal"; mpn "RV-3028-C7-32.768kHz-1ppm-TA-QC"; lcsc "C3019759"; cpl 270deg
-        price 3.6338USD from 1; price 3.2711USD from 10; price 3.0429USD from 30; price 2.8099USD from 100
-        price 2.7048USD from 500; price 2.6605USD from 1000
         datasheet "https://www.microcrystal.com/fileadmin/Media/Products/RTC/App.Manual/RV-3028-C7_App-Manual.pdf"
-        as-of "2026-12-24"
     }
     footprint "C7 3.2x1.5" { dual 8 pitch 0.9mm span 1.2mm pad 0.8mm x 0.5mm; pin1 -1.35mm 1.35mm }
     body 1.5mm x 3.2mm x 0.8mm color "#c8b48c"

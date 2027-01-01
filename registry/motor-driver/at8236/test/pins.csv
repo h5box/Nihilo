@@ -1,0 +1,10 @@
+part,pad,name,kind
+At8236,1,GND,ground
+At8236,EP,GND,ground
+At8236,2,IN2,input
+At8236,3,IN1,input
+At8236,4,VREF,analog
+At8236,5,VM,power-in
+At8236,6,OUT1,passive
+At8236,7,ISEN,passive
+At8236,8,OUT2,passive

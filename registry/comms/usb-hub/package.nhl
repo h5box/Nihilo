@@ -82,10 +82,7 @@ part Ch334f {
     behavior "ch334.c" { symbol ch334; supply VDD33 on 3V off 2.95V }
     source {
         maker "WCH"; mpn "CH334F"; lcsc "C5187527"; cpl 0deg
-        price 0.631USD from 1; price 0.5385USD from 10; price 0.4741USD from 30
-        price 0.4213USD from 100; price 0.4047USD from 500; price 0.3932USD from 1000
         datasheet "https://www.wch-ic.com/downloads/CH334DS1_PDF.html"
-        as-of "2026-12-24"
     }
     // The document gives the body and the pitch; the lands are those usual for that size, an estimate.
     footprint "QFN-24-4x4" {

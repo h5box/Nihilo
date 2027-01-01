@@ -35,9 +35,7 @@ part Sy8089a {
     source {
         maker "Silergy"; mpn "SY8089AAAC"; lcsc "C78988"
         cpl 180deg
-        price 0.1429USD from 5; price 0.1101USD from 50; price 0.0941USD from 150
-        price 0.0798USD from 500; price 0.0714USD from 3000; price 0.069USD from 6000
-        as-of "2026-12-24"; datasheet "https://www.lcsc.com/datasheet/C78988.pdf"
+        datasheet "https://www.lcsc.com/datasheet/C78988.pdf"
     }
     // The maker's land pattern, page 9: 0.95 mm apart, 2.4 mm between the rows.
     footprint "SOT-23-5" {

@@ -41,9 +41,7 @@ part Tps22965 {
     source {
         maker "Texas Instruments"; mpn "TPS22965DSGR"; lcsc "C122837"
         cpl 270deg guessed
-        price 0.2489USD; price 0.1974USD from 50; price 0.1754USD from 150
-        price 0.1479USD from 500; price 0.1356USD from 3000; price 0.1282USD from 6000
-        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/tps22965.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps22965.pdf"
     }
     footprint "WSON-8" {
         dual 8 pitch 0.5mm span 1.9mm pad 0.5mm x 0.25mm rect

@@ -38,9 +38,7 @@ part Lmv393 {
     source {
         maker "Texas Instruments"; mpn "LMV393IDR"; lcsc "C7984"
         cpl 270deg guessed
-        price 0.379USD; price 0.2964USD from 50; price 0.2612USD from 150
-        price 0.2169USD from 500; price 0.1815USD from 2500; price 0.1697USD from 5000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/lmv393.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/lmv393.pdf"
     }
     footprint "SOIC-8" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect

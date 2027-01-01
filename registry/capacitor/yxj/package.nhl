@@ -25,9 +25,7 @@ part Yxj {
     source {
         maker "Rubycon"; mpn "35YXJ470M10x16"; lcsc "C88732"
         by-hand
-        price 0.1726USD; price 0.1382USD from 50; price 0.1215USD from 150
-        price 0.0889USD from 500; price 0.0848USD from 2500; price 0.0823USD from 5000
-        as-of "2026-10-15"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/c5f15b91e732ec6f07f35b8c46beabb8.pdf?productCode=C88743"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/c5f15b91e732ec6f07f35b8c46beabb8.pdf?productCode=C88743"
     }
     // Holes and copper are estimates: 0.25 mm more than the thickest wire, and a ring around it.
     footprint "10X16" {

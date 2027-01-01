@@ -22,9 +22,7 @@ part B540c {
     source {
         maker "Diodes Incorporated"; mpn "B540C-13-F"; lcsc "C72264"
         cpl 0deg guessed
-        price 0.2243USD; price 0.1797USD from 50; price 0.1579USD from 150
-        price 0.1386USD from 500; price 0.1331USD from 3000; price 0.13USD from 6000
-        as-of "2026-10-15"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/0b35057a5705662aaaaf16ec2990df33.pdf?productCode=C72264"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/0b35057a5705662aaaaf16ec2990df33.pdf?productCode=C72264"
     }
     footprint "SMC" {
         dual 2 pitch 1mm span 6.9mm pad 2.5mm x 3.3mm rect

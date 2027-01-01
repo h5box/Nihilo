@@ -1,0 +1,33 @@
+package "1.0.0"
+brief "Polymer aluminium, 120 uF, 20 V, 25 mohm, C6"
+
+// Written by tools/parts from the tables that were read from its datasheet: Panasonic, 28-Jun-19. The case is drawn in
+// Conductive Polymer Aluminum Solid Capacitors Mounting specifications.
+part Svpf {
+    class capacitor
+    brief "20SVPF120M, polymer aluminium, 120 uF, 20 V, 25 mohm, C6"
+    param hours number 5000
+    pin 1 PLUS passive
+    pin 2 MINUS passive
+    through PLUS MINUS
+    need polarity PLUS MINUS
+    assumes "Its series resistance is that at 100 kHz..300kHz at 20 C."
+    assumes "`amps` is the ripple current at 100 kHz and 105 C."
+    assumes "At 120 Hz it may be only 0.05 times that."
+    assumes "`hours` is how long it lasts at 105 C with that ripple."
+    assumes "Left out: that a piece is off by up to 20 %, its leakage, and that it dries out."
+    model {
+        capacitor c PLUS MINUS farads 120uF esr 25mohm
+    }
+    rating { volts 20V; amps 3200mA; ambient -55C..105C }
+    source {
+        maker "Panasonic"; mpn "20SVPF120M"; lcsc "C186713"
+        cpl 0deg guessed
+        datasheet "https://industrial.panasonic.com/cdbs/www-data/pdf/AAB8000/AAB8000C177.pdf"
+    }
+    footprint "C6" {
+        dual 2 pitch 1mm span 5.6mm pad 3.5mm x 1.6mm rect
+        pin1 -5.05mm 0mm
+    }
+    body 6.6mm x 6.6mm x 6mm color "#c8ccd0"
+}

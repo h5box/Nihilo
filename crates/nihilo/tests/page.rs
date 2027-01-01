@@ -424,7 +424,7 @@ fn what_is_no_board_is_not_drawn_as_one() {
         .unwrap();
     let main = std::fs::read_to_string(at.join("hw/main.nhl")).unwrap();
     let more = "    aside: Eye { on stand at 0mm -500mm 160mm turn x -90deg; mass 4g }
-    scene { friction 0.6; link shelf { box 200mm x 30mm x 20mm; at -300mm 500mm 300mm } }
+    scene { friction 0.6; link shelf { box 200mm x 30mm x 20mm; box 10mm x 30mm x 300mm at -90mm 0mm -300mm; box 10mm x 30mm x 300mm at 90mm 0mm -300mm; at -300mm 500mm 300mm } }
     cable lead";
     let main = main.replace("use tip\n", "use tip\nuse eye\n").replacen("    cable lead", more, 1);
     std::fs::write(at.join("hw/main.nhl"), main).unwrap();
@@ -445,5 +445,9 @@ fn what_is_no_board_is_not_drawn_as_one() {
     assert!(half.iter().zip([25.0, 23.862, 6.98]).all(|(a, b)| (a - b).abs() < 1e-9), "{eye:#}");
     if let Some(told) = looked(&at) {
         println!("{told}");
+    }
+    // A board on two legs, and each of the three has its own place.
+    if let Some(told) = seen_on("stands.mjs", &at.join("build/page.html")) {
+        assert_eq!(told["drawn"], 3, "{told}");
     }
 }

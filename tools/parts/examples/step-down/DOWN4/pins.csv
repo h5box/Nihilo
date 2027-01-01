@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,VIN,power-in
+all,2,SW,power-out
+all,3,FB,analog
+all,4,EN,input
+all,5,GND,ground
+all,6,GND,ground
+all,7,GND,ground
+all,8,GND,ground

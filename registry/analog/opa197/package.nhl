@@ -37,9 +37,7 @@ part Opa197idbvr {
     source {
         maker "Texas Instruments"; mpn "OPA197IDBVR"; lcsc "C221351"
         cpl 180deg guessed
-        price 0.9163USD; price 0.7606USD from 10; price 0.6508USD from 30
-        price 0.559USD from 100; price 0.5311USD from 500; price 0.5131USD from 1000
-        as-of "2026-10-17"; datasheet "https://www.ti.com/lit/ds/symlink/opa197.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/opa197.pdf"
     }
     footprint "SOT-23-5" {
         sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
@@ -84,9 +82,7 @@ part Opa2197idr {
     source {
         maker "Texas Instruments"; mpn "OPA2197IDR"; lcsc "C139363"
         cpl 270deg guessed
-        price 1.2671USD; price 1.1212USD from 10; price 0.9851USD from 30
-        price 0.8835USD from 100; price 0.8409USD from 500; price 0.8196USD from 1000
-        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/opa197.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/opa197.pdf"
     }
     footprint "SOIC-8" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect

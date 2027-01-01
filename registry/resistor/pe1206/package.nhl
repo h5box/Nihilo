@@ -18,9 +18,7 @@ part Pe1206 {
     source {
         maker "Yageo"; mpn "PE1206FKE470R01Z"; lcsc "C364375"
         cpl 0deg guessed
-        price 0.112USD; price 0.0941USD from 50; price 0.0853USD from 150
-        price 0.0786USD from 500; price 0.0718USD from 2500; price 0.0692USD from 4000
-        as-of "2026-10-17"; datasheet "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/5343/PE_Series_DS.pdf"
+        datasheet "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/5343/PE_Series_DS.pdf"
     }
     footprint "1206" {
         dual 2 pitch 1mm span 3.7mm pad 2.5mm x 1.84mm rect

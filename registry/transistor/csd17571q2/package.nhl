@@ -25,9 +25,7 @@ part Csd17571q2 {
     source {
         maker "Texas Instruments"; mpn "CSD17571Q2"; lcsc "C962382"
         cpl 270deg guessed
-        price 0.2251USD; price 0.1781USD from 50; price 0.1553USD from 150
-        price 0.1348USD from 500; price 0.1292USD from 3000; price 0.1258USD from 6000
-        as-of "2026-10-23"; datasheet "https://www.ti.com/lit/ds/symlink/csd17571q2.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/csd17571q2.pdf"
     }
     footprint "WSON-6" {
         pad 1 rect 0.455mm x 0.4mm at -0.9225mm 0.65mm

@@ -21,9 +21,7 @@ part LtstC191krkt {
     source {
         maker "LITE-ON Technology Corp."; mpn "LTST-C191KRKT"; lcsc "C125099"
         cpl 0deg guessed
-        price 0.021USD; price 0.0164USD from 200; price 0.0139USD from 600
-        price 0.0124USD from 5000; price 0.011USD from 10000; price 0.0103USD from 20000
-        as-of "2026-10-16"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/d51ae7f7d38f4d17a71913c8d2030d23.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/d51ae7f7d38f4d17a71913c8d2030d23.pdf"
     }
     footprint "0603" {
         dual 2 pitch 1mm span 1.5mm pad 0.8mm x 0.8mm rect

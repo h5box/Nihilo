@@ -17,9 +17,7 @@ part Fc135 {
     source {
         maker "EPSON"; mpn "Q13FC13500004"; lcsc "C32346"
         cpl 0deg; basic
-        price 0.1493USD from 5; price 0.1138USD from 50; price 0.0964USD from 150
-        price 0.0809USD from 500; price 0.0767USD from 3000; price 0.0741USD from 6000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/d4d1bd2e87b2e72a8e8e7fe7d590f4c0.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/d4d1bd2e87b2e72a8e8e7fe7d590f4c0.pdf"
     }
     // Page 1, "Footprint". No track belongs between the pads.
     footprint "FC-135" {

@@ -28,7 +28,7 @@ pub fn run(project: &MachineProject, words: &Words, ctx: &mut Context) -> Done {
         return Ok(Outcome { text: "build/view.html shows the package in build/fab\n".into(), result, ..Outcome::default() });
     }
     let (c, mut diags) = checked_machine(project, false, ctx.progress)?;
-    diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
+    diags.0.retain(|x| x.severity > Severity::Note);
     let mut out = Outcome { diags, sources: c.sources.clone(), ..Outcome::default() };
     let doubts = crate::whole::doubts(&out.diags);
     let Some(m) = c.machine.as_ref().filter(|_| !out.diags.has_errors()) else {

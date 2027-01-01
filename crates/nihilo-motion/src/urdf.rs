@@ -143,7 +143,7 @@ impl Urdf<'_> {
             for s in e.all(kind) {
                 let Some(shape) = s.child("geometry").and_then(|g| self.shape(g)) else { continue };
                 let pose = self.origin(s);
-                link.solids.push(Solid { name: s.get("name").unwrap_or_default().into(), pose, shape, hard });
+                link.solids.push(Solid { name: s.get("name").unwrap_or_default().into(), pose, shape, hard, colour: None });
             }
         }
         link
@@ -245,7 +245,27 @@ pub fn write(b: &Bodies) -> (String, Diags) {
         }
         if let Some(a) = l.joint.axis() {
             left_out(a, &mut lost);
+            if a.motor.as_ref().is_some_and(|m| !m.over.is_empty()) {
+                let text = "that the belt of @ runs over other joints was left out: URDF knows no such gear";
+                lost.add(
+                    text,
+                    "take the MJCF file, or turn the motor in your program by what those joints do",
+                    &a.name,
+                    &format!("`{}`", a.name),
+                    None,
+                );
+            }
         }
+    }
+    for r in &b.rods {
+        let text = "URDF is a tree and has no word for @: without it the joints that it moves swing freely";
+        lost.add(
+            text,
+            "take the MJCF file, or work out in your program where those joints stand",
+            &r.name,
+            &format!("the rod `{}`", r.name),
+            None,
+        );
     }
     said.0.extend(lost.said());
     if b.links.iter().flat_map(|l| &l.solids).chain(&b.around).any(|s| matches!(s.shape, Shape::Ellipsoid { .. })) {

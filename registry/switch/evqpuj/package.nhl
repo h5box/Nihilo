@@ -1,0 +1,42 @@
+package "1.0.0"
+brief "Push button, 1.6 N, EVQPUL"
+
+use passive
+use switch/ts1187a
+
+// Written by tools/parts from the tables that were read from its datasheet: Panasonic, ANCTB23E, 2017.03.
+part Evqpuj {
+    class switch
+    brief "EVQPUL02K, push button, 1.6 N, EVQPUL"
+    param newtons number 1.6
+    param presses number 100000
+    pin 1 3 A passive
+    pin 2 4 B passive
+    stimulus pressed 0 0..1 "a finger on the button"
+    stimulus bounce 10ms 0ms..20ms bench 0ms..20ms "longest time the contact bounces"
+    through A B
+    assumes "Joined inside: 1 with 3 and 2 with 4."
+    assumes "How large the opening for its key is, is an estimate: as large as its case, for the tables do not have its key."
+    model {
+        switch contact A B ron 500mohm roff 100Mohm
+    }
+    behavior "switch/ts1187a/contact.c" { symbol button }
+    driver "switch/ts1187a/button.c" "switch/ts1187a/button.h"
+    rating { volts 12V; amps 50mA; ambient -20C..70C }
+    source {
+        maker "Panasonic"; mpn "EVQPUL02K"; lcsc "C79175"
+        cpl 0deg guessed
+        datasheet "https://img.eecart.com/dev/null/EVQ-PUJ02K-Panasonic.pdf"
+    }
+    footprint "EVQPUL" {
+        pad 1 rect 1.55mm x 1mm at -2.625mm -0.85mm
+        pad 2 rect 1.55mm x 1mm at -2.625mm 0.85mm
+        pad 3 rect 1.55mm x 1mm at 2.625mm -0.85mm
+        pad 4 rect 1.55mm x 1mm at 2.625mm 0.85mm
+        hole 0.75mm at 0mm -1.375mm
+        hole 0.75mm at 0mm 1.375mm
+        pin1 -4.1mm -0.85mm
+    }
+    body 4.7mm x 3.5mm x 1.95mm color "#b8bcc0"
+    opening button 4.7mm x 3.5mm at 0mm 0mm 1.95mm
+}

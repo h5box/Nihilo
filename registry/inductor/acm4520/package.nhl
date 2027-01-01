@@ -18,9 +18,7 @@ part Acm4520 {
     source {
         maker "TDK"; mpn "ACM4520-901-2P-t000"; lcsc "C41519"
         cpl 0deg guessed
-        price 1.0982USD; price 0.9147USD from 10; price 0.8147USD from 30
-        price 0.7016USD from 100; price 0.5885USD from 500; price 0.5655USD from 800
-        as-of "2026-10-15"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/43d32cdc8035b7a7635019687e077879.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/43d32cdc8035b7a7635019687e077879.pdf"
     }
     footprint "ACM4520" {
         dual 4 pitch 2mm span 4.75mm pad 1.25mm x 0.95mm rect

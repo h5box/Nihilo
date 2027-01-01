@@ -13,7 +13,7 @@ const G: f64 = 9.81;
 /// A brick of 1 kg, 0.2 x 0.12 x 0.08 m, free, with its underside `above` a floor.
 fn brick(above: f64, rubber: Rubber) -> Bodies {
     let shape = Shape::Box { half: [0.1, 0.06, 0.04] };
-    let solid = Solid { name: "brick".into(), pose: Pose::NONE, shape, hard: true };
+    let solid = Solid { name: "brick".into(), pose: Pose::NONE, shape, hard: true, colour: None };
     let link = Link {
         name: "brick".into(),
         parent: None,
@@ -61,7 +61,7 @@ fn what_falls_lies_on_the_floor() {
         pose: Pose::NONE.moved([0.0, 0.0, 0.24]),
         joint: Joint::Fixed,
         mass: pole.weighing(2.0),
-        solids: vec![Solid { name: "pole".into(), pose: Pose::NONE, shape: pole, hard: true }],
+        solids: vec![Solid { name: "pole".into(), pose: Pose::NONE, shape: pole, hard: true, colour: None }],
     });
     let mut soft = b.clone();
     watch::lies_down(&mut soft);
@@ -111,7 +111,7 @@ fn a_hand_holds_a_box() {
         let shape = Shape::Box { half: [0.005, 0.01, 0.01] };
         let motor = Motor { rotor: 0.05, ..Motor::default() };
         let axis = Axis { damping: 1.0, motor: Some(motor), ..Axis::new(name, [side, 0.0, 0.0]) };
-        let solids = vec![Solid { name: name.into(), pose: Pose::NONE, shape, hard: true }];
+        let solids = vec![Solid { name: name.into(), pose: Pose::NONE, shape, hard: true, colour: None }];
         Link {
             name: name.into(),
             parent: None,
@@ -201,7 +201,7 @@ fn a_ball_bounces_and_rolls() {
         pose: Pose::NONE.moved([0.0, 0.0, 0.15]),
         joint: Joint::Free,
         mass: ball.weighing(kg),
-        solids: vec![Solid { name: "ball".into(), pose: Pose::NONE, shape: ball, hard: true }],
+        solids: vec![Solid { name: "ball".into(), pose: Pose::NONE, shape: ball, hard: true, colour: None }],
     };
     let mut b = Bodies { name: "ball".into(), links: vec![link], ..Bodies::default() };
     b.pad(Some(0), Rubber { friction: 0.5, stiffness: k, damping: c });
@@ -263,7 +263,7 @@ fn the_so101_moves_a_cube() {
     let cube = b.links.len();
     let shape = Shape::Box { half: [HALF; 3] };
     // Without a hard solid: the arm shall not go around it.
-    let solid = Solid { name: "cube".into(), pose: Pose::NONE, shape, hard: true };
+    let solid = Solid { name: "cube".into(), pose: Pose::NONE, shape, hard: true, colour: None };
     let pose = Pose::NONE.moved([0.22, 0.0, HALF]);
     b.links.push(Link { name: "cube".into(), parent: None, pose, joint: Joint::Free, mass: shape.weighing(0.05), solids: vec![solid] });
     b.pad(Some(cube), skin);

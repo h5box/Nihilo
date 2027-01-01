@@ -1,0 +1,10 @@
+# Nexperia, 10 May 2022
+part,what,pin,low,high,page
+Pbss5350t,volts,,,50V,3
+Pbss5350t,amps,,,2A,3
+Pbss5350t,peak-amps,,,5A,3
+Pbss5350t,gate,,,5V,3
+Pbss5350t,junction,,,150C,3
+Pbss5350t,ambient,,,,-
+Pbss5350t,theta-ja,,,417C/W,3
+Pbss5350t,watts,,,300mW,3

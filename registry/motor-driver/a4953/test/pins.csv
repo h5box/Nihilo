@@ -1,0 +1,10 @@
+part,pad,name,kind
+A4953,1,GND,ground
+A4953,2,IN2,input
+A4953,3,IN1,input
+A4953,4,VREF,analog
+A4953,5,VBB,power-in
+A4953,6,OUT1,passive
+A4953,7,LSS,passive
+A4953,8,OUT2,passive
+A4953,EP,EP,ground

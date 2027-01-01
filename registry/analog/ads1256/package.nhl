@@ -77,9 +77,7 @@ part Ads1256 {
     driver "ads1256_drv.c" "ads1256_drv.h"
     source {
         maker "Texas Instruments"; mpn "ADS1256IDBR"; lcsc "C28186"; cpl 270deg
-        price 5.628USD; price 4.9366USD from 10; price 4.4932USD from 30; price 4.0646USD from 100
         datasheet "https://www.ti.com/lit/ds/symlink/ads1256.pdf"
-        as-of "2026-12-24"
     }
     footprint "SSOP-28-5.3" {
         dual 28 pitch 0.65mm span 7mm pad 1.8mm x 0.45mm

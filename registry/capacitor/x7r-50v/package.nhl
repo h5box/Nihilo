@@ -16,8 +16,6 @@ part Cap10u50v {
     rating { volts 50V; ambient -55C..125C }
     source {
         maker "Samsung Electro-Mechanics"; mpn "CL31B106KBHNNNE"; lcsc "C89632"; cpl 0deg
-        price 0.0667USD from 10; price 0.0556USD from 100; price 0.0499USD from 300; price 0.0452USD from 2000
-        price 0.0436USD from 4000; price 0.0425USD from 10000; as-of "2026-12-26"
         datasheet "https://product.samsungsem.com/mlcc/CL31B106KBHNNN.do"
     }
     // 3.2 x 1.6 mm, the ends 0.5 mm long; IPC-7351, nominal.

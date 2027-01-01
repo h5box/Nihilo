@@ -1,0 +1,39 @@
+// Cut off from the supply it feeds a load: what falls at its resistance is there at once, the rest goes with the charge.
+use world/bench-supply
+use world/bench-load
+use world/bench-touch
+use capacitor/uhe
+
+device Test {
+    net GND ground
+    net V11 14V
+    V11 -- c11: Uhe -- GND
+    harness {
+        s11: Source
+        s11.P -- V11
+        s11.N -- GND
+        a11: BenchLoad
+        a11.P -- V11
+        a11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario discharges for 60.9697ms {
+    set s11.volts 14V
+    at 50ms set s11.plugged 0
+    at 50ms set a11.amps 132mA
+    expect volts V11 13.92V..14.08V from 40ms to 50ms
+    expect volts V11 12.51V..12.68V from 54.974848ms to 54.984848ms
+    expect volts V11 11.11V..11.28V from 59.959697ms to 59.969697ms
+    at 59.969697ms set a11.amps 0A
+    expect volts V11 11.12V..11.28V from 60.069697ms to 60.169697ms
+}
+
+scenario resists for 51ms {
+    set s11.volts 14V
+    at 50ms set s11.plugged 0
+    at 50.1ms set a11.amps 15.2A
+    at 50.12ms set a11.amps 0A
+    expect volts V11 12.58V..13.036V from 50.11ms to 50.12ms
+}

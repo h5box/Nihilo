@@ -110,10 +110,11 @@ class Pressed(threading.Thread):
         self.start()
 
     def run(self):
-        before = time.monotonic()
+        before, begins = time.monotonic(), True
         while self.stays:
             since = time.monotonic()
-            page.ask(do="hold", hand=word, press=self.press)
+            page.ask(do="hold", hand=word, press=self.press, begins=begins)
+            begins = False
             # No longer than this it can have been for who takes the signs.
             self.longest, before = max(self.longest, time.monotonic() - before), since
             time.sleep(0.1)
@@ -156,6 +157,18 @@ def shines():
     assert lit()
 
 
+def wheels():
+    """What the board itself says that it has been told."""
+    return other.ask(do="now")["real"]["values"][3:5]
+
+
+def drives(**numbers):
+    got = brain.ask(do="order", numbers=numbers)
+    assert "error" not in got, got
+    hears(lambda: got["order"] in orders and wheels() == list(numbers.values()))
+    assert orders[got["order"]]["taken"] is True, orders
+
+
 def is_dark():
     assert not lit()
 
@@ -167,6 +180,8 @@ code, why = brain.refused(do="order", send="31")
 assert code == "T019" and "nobody holds the button" in why, why
 assert brain.refused(do="hold", hand="0" * 32, press=1)[0] == "T016"
 assert now["held"] is False
+wheel = {"unit": "rad/s", "least": -5, "most": 5}
+assert now["hears"] is True and now["takes"] == [{"name": "left", **wheel}, {"name": "right", **wheel}], now
 
 # While somebody holds it the one who commands may, and only that one.
 def commands():
@@ -175,6 +190,15 @@ def commands():
     assert other.refused(do="hold", hand=word, press=9)[1] == "somebody holds the button on another page"
     time.sleep(0.6)
     assert lit(), "as long as it is held"
+    # By their names, and both or none.
+    drives(left=1.5, right=-1.25)
+    for wrong, why in [({"left": 0, "right": 5.01}, "-5 to 5 rad/s for `right`"), ({"middle": 1}, "no number `middle`"), ({}, "has no number")]:
+        got = brain.ask(do="order", numbers=wrong)
+        hears(lambda: got["order"] in orders)
+        said = orders[got["order"]]
+        assert said["taken"] is False and said["error"][0]["code"] == "T019" and why in said["error"][0]["message"], (wrong, said)
+    assert brain.refused(do="order", numbers={"left": 0}, send="30")[0] == "T016"
+    assert wheels() == [1.5, -1.25]
 
 
 finger = pressed(commands)
@@ -191,6 +215,19 @@ def anew():
     is_dark()
     shines()
 
+
+# The connection of the page breaks while somebody presses, and it comes back at once and goes on as if nothing had been. Nobody knows whether the finger is still there: that is no press.
+finger = pressed(anew)
+finger.stops()
+page.wire.close()
+page = Guest(wire)
+for _ in range(8):
+    code, why = page.refused(do="hold", hand=word, press=finger.press)
+    assert code == "T019" and "has not been pressed" in why, why
+    listens(0.1)
+assert not held and not other.ask(do="now")["real"]["held"]
+# That the lamp is dark the next press sees first.
+brain.ask(do="take")
 
 # The page hangs: no word any more, and nobody has said that the finger is gone.
 finger = pressed(anew)

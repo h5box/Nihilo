@@ -94,9 +94,7 @@ part Drv8701e {
     source {
         maker "Texas Instruments"; mpn "DRV8701ERGER"; lcsc "C90964"
         cpl 270deg
-        price 1.0982USD; price 0.9794USD from 10; price 0.8673USD from 30
-        price 0.7832USD from 100; price 0.7486USD from 500; price 0.7321USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/drv8701.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/drv8701.pdf"
     }
     // The land pattern RGE0024F of the datasheet, its stencil under the chip.
     // The maker draws pads 0.24 mm wide; the factory places nothing on less than 0.25 mm.

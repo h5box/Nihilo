@@ -16,9 +16,7 @@ part LevelShift {
     source {
         maker "Texas Instruments"; mpn "SN74LV1T34DBVR"; lcsc "C100024"
         cpl 180deg alike
-        price 0.3043USD from 5; price 0.2303USD from 50; price 0.1942USD from 150
-        price 0.162USD from 500; price 0.1531USD from 3000; price 0.1478USD from 6000
-        as-of "2026-12-23"; datasheet "https://www.ti.com/lit/ds/symlink/sn74lv1t34.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/sn74lv1t34.pdf"
     }
     footprint "SOT-23-5-TI" {
         pad 1 rect 1.1mm x 0.6mm at -1.3mm 0.95mm

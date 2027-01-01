@@ -63,8 +63,7 @@ part Icm20948 {
         maker "TDK InvenSense"; mpn "ICM-20948"; lcsc "C726001"
         lifecycle not-recommended // TDK's pages say "Production (NRND)" and, on another one, "EOL"; read in excerpts of them only.
         cpl 0deg
-        price 22.9299USD; price 21.8068USD from 10; price 19.863USD from 30; price 18.1652USD from 100
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/cf11f4924c888c7b17dec3d8006fb433.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/cf11f4924c888c7b17dec3d8006fb433.pdf"
     }
     // Page 85 has leads of 0.2 x 0.3 mm and no land: these begin 0.08 mm later, for the sake of the corners, and
     // go on for 0.3 mm. The pad below the case must

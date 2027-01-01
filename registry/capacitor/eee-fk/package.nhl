@@ -22,9 +22,7 @@ part EeeFk {
     source {
         maker "Panasonic"; mpn "EEEFK1V470P"; lcsc "C178565"
         cpl 0deg guessed
-        price 0.1977USD; price 0.1594USD from 50; price 0.143USD from 150
-        price 0.1161USD from 1000; price 0.1069USD from 2000; price 0.1015USD from 5000
-        as-of "2026-10-16"; datasheet "https://industrial.panasonic.com/cdbs/www-data/pdf/RDE0000/ABA0000C1181.pdf"
+        datasheet "https://industrial.panasonic.com/cdbs/www-data/pdf/RDE0000/ABA0000C1181.pdf"
     }
     footprint "D" {
         dual 2 pitch 1mm span 5mm pad 3.2mm x 1.6mm rect

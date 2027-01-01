@@ -25,7 +25,7 @@ fn rubber(kg: f64, friction: f64) -> Rubber {
 }
 
 fn solid(name: &str, shape: Shape, at: V3) -> Solid {
-    Solid { name: name.into(), pose: Pose::NONE.moved(at), shape, hard: true }
+    Solid { name: name.into(), pose: Pose::NONE.moved(at), shape, hard: true, colour: None }
 }
 
 fn loose(name: &str, shape: Shape, kg: f64, pose: Pose) -> Link {

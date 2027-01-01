@@ -1,0 +1,61 @@
+// Two ankles on a bench, as humanoids have them: in each two servos turn a crank, and two rods move the foot by them. Both cranks alike and it pitches,
+// one against the other and it rolls; both motors carry both ways, and none of them sits in the foot.
+//
+// x looks ahead, y to the left, z up. The board is that of the walker, and so is its program: `go` has the angles of the four cranks. Crank and rod make a
+// parallelogram with the foot, so it pitches by as much as its cranks turn, and 35 mm x sin(roll) = 24 mm x sin(crank).
+
+use board
+
+machine Ankles {
+    brief "Two ankles, each moved by two servos over two rods"
+
+    link bench { box 60mm x 200mm x 10mm at 0mm 0mm 130mm; mass 800g }
+    // Weights are estimates.
+    repeat n 1..4 { link crank$n { mass 8g; centre -10mm 0mm 0mm; inertia 1e-7kgm2 8e-7kgm2 8e-7kgm2 } }
+    link left_cross { mass 10g; inertia 4e-7kgm2 4e-7kgm2 4e-7kgm2 }
+    link left_foot { box 110mm x 60mm x 6mm at 25mm 0mm -30mm; mass 250g }
+    link right_cross { mass 10g; inertia 4e-7kgm2 4e-7kgm2 4e-7kgm2 }
+    link right_foot { box 110mm x 60mm x 6mm at 25mm 0mm -30mm; mass 250g }
+
+    joint left_out from bench to crank1 { hinge y; at 0mm 85mm 100mm; range -20deg..20deg; torque 3Nm; speed 4.9rad/s; drive board/servo1.OUT ratio -1 backlash 0.5deg; safe coast }
+    joint left_in from bench to crank2 { hinge y; at 0mm 15mm 100mm; range -35deg..35deg; torque 3Nm; speed 4.9rad/s; drive board/servo2.OUT backlash 0.5deg; safe coast }
+    joint right_in from bench to crank3 { hinge y; at 0mm -15mm 100mm; range -20deg..20deg; torque 3Nm; speed 4.9rad/s; drive board/servo3.OUT ratio -1 backlash 0.5deg; safe coast }
+    joint right_out from bench to crank4 { hinge y; at 0mm -85mm 100mm; range -35deg..35deg; torque 3Nm; speed 4.9rad/s; drive board/servo4.OUT backlash 0.5deg; safe coast }
+
+    // Nothing drives these: the rods do.
+    joint left_pitch from bench to left_cross { hinge y; at 0mm 50mm 0mm; range -40deg..40deg; friction 2mNm }
+    joint left_roll from left_cross to left_foot { hinge x; range -30deg..30deg; friction 2mNm }
+    joint right_pitch from bench to right_cross { hinge y; at 0mm -50mm 0mm; range -40deg..40deg; friction 2mNm }
+    joint right_roll from right_cross to right_foot { hinge x; range -30deg..30deg; friction 2mNm }
+    rod left_out from crank1 at -24mm 0mm 0mm to left_foot at -24mm 35mm 0mm { round 3mm; material 304; force 300N }
+    rod left_in from crank2 at -24mm 0mm 0mm to left_foot at -24mm -35mm 0mm { round 3mm; material 304; force 300N }
+    rod right_in from crank3 at -24mm 0mm 0mm to right_foot at -24mm 35mm 0mm { round 3mm; material 304; force 300N }
+    rod right_out from crank4 at -24mm 0mm 0mm to right_foot at -24mm -35mm 0mm { round 3mm; material 304; force 300N }
+
+    board: WalkerBoard { on bench; mass 20g; without wires }
+    commands board/term "go {left_out} {left_in} {right_in} {right_out}\n"
+    limits { ambient 5C..40C }
+}
+
+scenario holds for 1500ms {
+    at 300ms go left_out 0deg left_in 0deg right_in 0deg right_out 0deg
+    expect angle left_pitch -1deg..1deg from 1s
+    expect angle right_roll -1deg..1deg from 1s
+}
+
+// The left foot pitches, the right one rolls: asin(24 / 35 x sin 15) = 10.2 deg.
+scenario pitches_and_rolls for 2s {
+    at 300ms go left_out 15deg left_in 15deg right_in 15deg right_out -15deg
+    expect angle left_pitch 14deg..16deg from 1500ms
+    expect angle left_roll -1deg..1deg from 1500ms
+    expect angle right_pitch -1deg..1deg from 1500ms
+    expect angle right_roll 9.5deg..11deg from 1500ms
+}
+
+// Somebody has put the foot down by hand; the cranks are where the rods take them.
+scenario starts_bent for 1500ms {
+    pose left_pitch 12deg
+    at 300ms go left_out 0deg left_in 0deg right_in 0deg right_out 0deg
+    expect angle left_in 11deg..13deg to 100ms
+    expect angle left_pitch -1deg..1deg from 1200ms
+}

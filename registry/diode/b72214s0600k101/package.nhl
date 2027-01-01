@@ -23,9 +23,7 @@ part B72214s0600k101 {
     source {
         maker "TDK"; mpn "B72214S0600K101"; lcsc "C125552"
         by-hand
-        price 0.3272USD; price 0.2623USD from 50; price 0.2344USD from 150
-        price 0.1999USD from 500; price 0.1843USD from 2500; price 0.1751USD from 5000
-        as-of "2026-10-16"; datasheet "https://www.electrokit.com/upload/quick/03/e0/4ca6_41020844_TDS.pdf"
+        datasheet "https://www.electrokit.com/upload/quick/03/e0/4ca6_41020844_TDS.pdf"
     }
     // Holes and copper are estimates: 0.25 mm more than the thickest wire, and a ring around it.
     footprint "S14K60" {

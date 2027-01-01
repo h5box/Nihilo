@@ -172,6 +172,9 @@ impl Init {
                     text = text.replace(&format!("{kind} {device} "), &format!("{kind} {} ", type_name(&name)));
                 }
             }
+            if Path::new(file).file_name().is_some_and(|n| n == nihilo_lang::MANIFEST_FILE) {
+                text = format!("nihilo = {}\n\n{text}", nihilo_lang::API);
+            }
             files.push((file.to_string(), text.into_bytes()));
         }
         crate::settle(&root, &files)?;

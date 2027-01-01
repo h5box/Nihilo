@@ -1,0 +1,14 @@
+# ShangHai Consonance, revision 1.0
+part,what,pin,low,high,page
+Cn3765,absolute,VG,-0.3V,33V,3
+Cn3765,over-supply,VG,,0.3V,3
+Cn3765,absolute,CHRG,-0.3V,33V,3
+Cn3765,absolute,DONE,-0.3V,33V,3
+Cn3765,absolute,COM,-0.3V,6.5V,3
+Cn3765,absolute,FB,-0.3V,6.5V,3
+Cn3765,absolute,BAT,-0.3V,27V,3
+Cn3765,absolute,CSP,-0.3V,27V,3
+Cn3765,absolute,VCC,-0.3V,33V,3
+Cn3765,operating,VCC,6.6V,30V,4
+Cn3765,absolute,DRV,-0.3V,33V,3
+Cn3765,ambient,,-40C,85C,3

@@ -598,7 +598,7 @@ impl Sim {
             return Err(Diag::error("T002", "`--wrap` is for a single device: run it in the directory of one").into());
         }
         let (c, mut diags) = checked_machine(project, false, ctx.progress)?;
-        diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
+        diags.0.retain(|x| x.severity > Severity::Note);
         let mut out = crate::Outcome { diags, sources: c.sources.clone(), ..crate::Outcome::default() };
         let Some(m) = c.machine.as_ref().filter(|_| !out.diags.has_errors()) else {
             out.text = "nothing is built from a machine with errors\n".into();
@@ -741,7 +741,13 @@ pub fn has_board(d: &Design) -> bool {
 pub fn simply(d: &Design, name: &str, at: Pose) -> Vec<Solid> {
     let one = |name: &str, size: (f64, f64, f64), middle: [f64; 3]| {
         let half = [size.0, size.1, size.2].map(|x| x * 0.5e-3);
-        Solid { name: name.into(), pose: at.carry(Pose::NONE.moved(middle.map(|x| x * 1e-3))), shape: Shape::Box { half }, hard: false }
+        Solid {
+            name: name.into(),
+            pose: at.carry(Pose::NONE.moved(middle.map(|x| x * 1e-3))),
+            shape: Shape::Box { half },
+            hard: false,
+            colour: None,
+        }
     };
     if has_board(d) {
         let b = &d.board;

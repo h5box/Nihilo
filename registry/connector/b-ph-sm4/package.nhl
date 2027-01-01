@@ -16,9 +16,7 @@ part BPhSm4 {
     source {
         maker "JST"; mpn "B2B-PH-SM4-TB(LF)(SN)"; lcsc "C160352"
         cpl 0deg guessed
-        price 0.2056USD; price 0.1642USD from 50; price 0.1464USD from 150
-        price 0.1245USD from 1000; price 0.1146USD from 2000; price 0.1086USD from 5000
-        as-of "2026-10-16"; datasheet "https://www.jst.com/wp-content/uploads/2025/06/ePH.pdf"
+        datasheet "https://www.jst.com/wp-content/uploads/2025/06/ePH.pdf"
     }
     footprint "top-2" {
         pad 1 rect 1mm x 5.5mm at 1mm 0mm

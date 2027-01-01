@@ -60,9 +60,7 @@ part Tps61099drvr {
     source {
         maker "Texas Instruments"; mpn "TPS61099DRVR"; lcsc "C2842395"
         cpl 270deg guessed
-        price 1.3326USD; price 1.1064USD from 10; price 0.9802USD from 30
-        price 0.8393USD from 100; price 0.777USD from 500; price 0.7491USD from 1000
-        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/tps61099.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps61099.pdf"
     }
     footprint "WSON-6" {
         dual 6 pitch 0.65mm span 1.95mm pad 0.45mm x 0.3mm rect
@@ -123,9 +121,7 @@ part Tps610995drvr {
     source {
         maker "Texas Instruments"; mpn "TPS610995DRVR"; lcsc "C2071098"
         cpl 270deg guessed
-        price 1.6473USD; price 1.3802USD from 10; price 1.2327USD from 30
-        price 0.9261USD from 100; price 0.8524USD from 500; price 0.818USD from 1000
-        as-of "2026-11-08"; datasheet "https://www.ti.com/lit/ds/symlink/tps61099.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps61099.pdf"
     }
     footprint "WSON-6" {
         dual 6 pitch 0.65mm span 1.95mm pad 0.45mm x 0.3mm rect

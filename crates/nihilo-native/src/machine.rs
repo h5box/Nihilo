@@ -734,7 +734,7 @@ impl Stand {
         let own = whole.expects.len();
         let cutting = self.whole.cutting(sc);
         whole.expects.extend(cutting.iter().map(|(_, _, e)| e.clone()));
-        let mut report = run_while(s, &self.whole.design, &whole, o, &self.moves(sc), at)?;
+        let mut report = run_while(s, &self.whole.design, &whole, o, &self.moves(sc)?, at)?;
         let seen = report.checks.split_off(own.min(report.checks.len()));
         let motion = self.motion(s)?;
         let mut told = report.checks.iter().cloned();
@@ -775,10 +775,10 @@ impl Stand {
     }
 
     /// Where joints stand at the beginning of a scenario, and what it does to them, for [`Session::begin_moving`].
-    pub fn moves(&self, sc: &MachineScenario) -> Moves {
+    pub fn moves(&self, sc: &MachineScenario) -> Result<Moves, Diag> {
         let moves = |l: &usize| self.moving.bodies.links[*l].joint.axis().is_some();
-        let pose = self.moving.start(sc).into_iter().enumerate().filter(|(l, _)| moves(l)).collect();
+        let pose = self.moving.start(sc)?.into_iter().enumerate().filter(|(l, _)| moves(l)).collect();
         let places = self.moving.things.iter().copied().zip(self.moving.places(sc)).collect();
-        Moves { pose, places, acts: self.moving.acts(&self.whole.machine, sc) }
+        Ok(Moves { pose, places, acts: self.moving.acts(&self.whole.machine, sc) })
     }
 }

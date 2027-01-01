@@ -23,9 +23,7 @@ part Aon6512 {
     source {
         maker "Alpha & Omega Semiconductor"; mpn "AON6512"; lcsc "C485679"
         cpl 270deg guessed
-        price 0.536USD; price 0.4164USD from 10; price 0.3656USD from 30
-        price 0.3033USD from 100; price 0.2721USD from 500; price 0.2557USD from 1000
-        as-of "2026-10-18"; datasheet "https://www.aosmd.com/res/datasheets/AON6512.pdf"
+        datasheet "https://www.aosmd.com/res/datasheets/AON6512.pdf"
     }
     footprint "DFN5x6" {
         dual 8 pitch 1.27mm span 5.5mm pad 0.65mm x 0.5mm rect

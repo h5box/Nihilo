@@ -20,9 +20,7 @@ part Vsmb1940x01 {
     source {
         maker "Vishay"; mpn "VSMB1940X01"; lcsc "C3151600"
         cpl 0deg guessed
-        price 0.6786USD; price 0.5524USD from 10; price 0.4885USD from 30
-        price 0.4262USD from 100; price 0.3475USD from 500; price 0.3279USD from 1000
-        as-of "2026-11-21"; datasheet "https://www.vishay.com/docs/81933/vsmb1940.pdf"
+        datasheet "https://www.vishay.com/docs/81933/vsmb1940.pdf"
     }
     footprint "0805" {
         dual 2 pitch 1mm span 1.6mm pad 1mm x 1.45mm rect

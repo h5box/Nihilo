@@ -1,0 +1,20 @@
+# Texas Instruments, SNVS269D, revision D, DECEMBER 2014
+part,what,pin,low,high,page
+Lm5104,operating,VDD,9V,14V,4
+Lm5104,absolute,VDD,-0.3V,18V,4
+Lm5104,absolute,HB,,118V,4
+Lm5104,over-supply,HB,,18V,4
+Lm5104,absolute,HO,,,-
+Lm5104,over-supply,HO,,0.3V,4
+Lm5104,absolute,HS,-1V,100V,4
+Lm5104,operating,HS,-1V,100V,4
+Lm5104,absolute,RT,-0.3V,5V,4
+Lm5104,absolute,IN,-0.3V,,4
+Lm5104,over-supply,IN,,0.3V,4
+Lm5104,absolute,LO,-0.3V,,4
+Lm5104,over-supply,LO,,0.3V,4
+Lm5104,watts,,,,-
+Lm5104,theta-ja,,,114.5C/W,4
+Lm5104,junction,,-40C,125C,4
+Lm5104,ambient,,-40C,125C,17
+Lm5104,esd-hbm,,,2000V,4

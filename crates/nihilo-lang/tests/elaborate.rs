@@ -19,6 +19,10 @@ fn run(source: &str) -> Compiled {
 
 /// A device that brings packages of its own, `(path, text of package.nhl)`.
 fn run_with(packages: &[(&str, String)], source: &str) -> Compiled {
+    run_with_lock(packages, source, Lock::default())
+}
+
+fn run_with_lock(packages: &[(&str, String)], source: &str, lock: Lock) -> Compiled {
     let mut project = Project::detached();
     project.registry = Registry::default();
     project.registry.add_dir(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/registry"));
@@ -29,6 +33,7 @@ fn run_with(packages: &[(&str, String)], source: &str) -> Compiled {
         project.registry.insert(Package { path: path.to_string(), files });
     }
     project.overlay.insert("hw/main.nhl".into(), source.into());
+    project.lock = lock;
     compile(&project)
 }
 
@@ -704,6 +709,54 @@ fn more_than_one_kind_of_bus() {
     assert_eq!(told, "E042 cannot connect can to canbus; ");
     let told = wrong(parts.replace("tx TXD; ", ""), &format!("a: Bridge\n{}mcu.can(car) -- a.can", powered("a")));
     assert_eq!(told, "E042 the right side has no `tx`; ");
+}
+
+/// A display says nothing and a converter is told nothing: the line that leads nowhere takes no pin.
+#[test]
+fn a_line_of_spi_that_leads_nowhere_takes_no_pin() {
+    const OUT: &str = "function out pin { map P6; map P7; map P8 }";
+    let chip = BUSES.replace(OUT, "function out pin { map P4; map P5; map P6; map P7; map P8 }");
+    let with = |lock: &[(&str, &[&str])], body: &str| {
+        let head = format!("{HEAD}use test/buses\n");
+        let text = device(&format!("mcu: Brain\nV3 -- mcu.VDD\nGND -- mcu.VSS\nf: Flash\nV3 -- f.VCC\nGND -- f.VSS\n{body}"));
+        let pins = lock.iter().map(|(k, v)| (k.to_string(), v.iter().map(|n| n.to_string()).collect())).collect();
+        run_with_lock(&[("test/buses", chip.clone())], &text.replace(HEAD, &head), Lock { pins, ..Lock::default() })
+    };
+    let pins = |c: &Compiled, label: &str| c.lock.pins[&format!("mcu.{label}")].join(" ");
+    let bus = |c: &Compiled| {
+        let d = c.design.as_ref().unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+        d.defines(d.part_by_path("mcu").unwrap()).into_iter().find(|x| x.name == "BUS").unwrap().value
+    };
+    const SHOWS: &str = "mcu.spi(bus).sck -- f.CK\nmcu.spi(bus).mosi -- f.SI\nmcu.out(cs) -- f.CS\n";
+
+    // Its pin is there for others, and no net is left behind.
+    let c = with(&[], SHOWS);
+    assert_eq!((bus(&c).as_str(), pins(&c, "bus").as_str()), ("HAL_SPI(P3, NO_PIN, P5, SPI1)", "P3 - P5"));
+    assert_eq!(pins(&c, "cs"), "P4");
+    let d = c.design.as_ref().unwrap();
+    assert!(d.nets.iter().all(|n| n.pins.len() > 1 || !n.name.contains("miso")), "{:#?}", d.nets);
+    assert_eq!(d.functions.iter().find(|f| f.label == "bus").unwrap().pins.len(), 2);
+    let c = with(&[], "mcu.spi(bus).sck -- f.CK\nmcu.spi(bus).miso -- f.SO\nmcu.out(cs) -- f.CS\n");
+    assert_eq!((bus(&c).as_str(), pins(&c, "bus").as_str()), ("HAL_SPI(P3, P4, NO_PIN, SPI1)", "P3 P4 -"));
+    assert_eq!(pins(&c, "cs"), "P5");
+
+    // A pin that the source names is meant, and so is a wire in another place of the device.
+    let c = with(&[], &SHOWS.replacen("spi(bus)", "spi(bus, miso: P4)", 1));
+    assert_eq!((pins(&c, "bus").as_str(), pins(&c, "cs").as_str()), ("P3 P4 P5", "P6"));
+    let c = with(&[], &format!("{SHOWS}mcu.spi(bus).miso -- f.SO\n"));
+    assert_eq!(bus(&c), "HAL_SPI(P3, P4, P5, SPI1)");
+
+    // A lock file from when it still had a pin moves nothing, and neither does one without.
+    let moved = |c: &Compiled| c.diags.0.iter().any(|d| d.code == "E062");
+    let c = with(&[("mcu.bus", &["P3", "P4", "P5"]), ("mcu.cs", &["P7"])], SHOWS);
+    assert_eq!((pins(&c, "bus").as_str(), pins(&c, "cs").as_str(), moved(&c)), ("P3 - P5", "P7", false));
+    let c = with(&[("mcu.bus", &["P3", "-", "P5"]), ("mcu.cs", &["P7"])], &format!("{SHOWS}mcu.spi(bus).miso -- f.SO\n"));
+    assert_eq!((pins(&c, "bus").as_str(), pins(&c, "cs").as_str(), moved(&c)), ("P3 P4 P5", "P7", false));
+
+    let c = with(&[], "mcu.spi(bus).sck -- f.CK\nmcu.out(cs) -- f.CS\n");
+    let wrong: Vec<&Diag> = c.diags.0.iter().filter(|d| d.is_error()).collect();
+    assert_eq!(wrong.len(), 1, "{wrong:#?}");
+    assert!(wrong[0].code == "E042" && wrong[0].message.contains("neither `miso` nor `mosi`"), "{wrong:#?}");
 }
 
 #[test]

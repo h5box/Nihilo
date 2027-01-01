@@ -18,9 +18,7 @@ part Ao3401a {
     source {
         maker "Alpha & Omega Semiconductor"; mpn "AO3401A"; lcsc "C15127"
         cpl 180deg alike; basic
-        price 0.0795USD from 5; price 0.0627USD from 50; price 0.0541USD from 150
-        price 0.0469USD from 500; price 0.0445USD from 3000; price 0.0428USD from 6000
-        as-of "2026-12-23"; datasheet "https://www.aosmd.com/sites/default/files/res/datasheets/AO3401A.pdf"
+        datasheet "https://www.aosmd.com/sites/default/files/res/datasheets/AO3401A.pdf"
     }
     footprint "SOT-23" {
         pad 1 rect 0.8mm x 0.8mm at -1.2mm 0.95mm

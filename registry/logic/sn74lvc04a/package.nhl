@@ -42,9 +42,7 @@ part Sn74lvc04a {
     source {
         maker "Texas Instruments"; mpn "SN74LVC04ADR"; lcsc "C485074"
         cpl 270deg guessed
-        price 0.4441USD; price 0.3669USD from 50; price 0.3338USD from 150
-        price 0.2925USD from 500; price 0.2461USD from 2500; price 0.2349USD from 5000
-        as-of "2026-10-18"; datasheet "https://www.ti.com/lit/ds/symlink/sn74lvc04a.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/sn74lvc04a.pdf"
     }
     footprint "SOIC-14" {
         dual 14 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect

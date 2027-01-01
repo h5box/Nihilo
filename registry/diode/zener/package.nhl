@@ -19,7 +19,7 @@ part Zener {
     model { diode d A K is 7.8e-18A n 1 rs 1ohm cj cj bv bv rbv rbv }
     // 350 mW divided by the voltage; the maker names no current.
     rating { amps amps; watts 350mW; theta-ja 357C/W; junction -55C..150C; ambient -55C..150C }
-    source { maker "Zhuhai Hongjiacheng"; cpl 0deg; as-of "2026-12-24" }
+    source { maker "Zhuhai Hongjiacheng"; cpl 0deg }
     // Page 4, "Suggested Pad Layout".
     footprint "SOD-123" {
         pad 1 rect 0.91mm x 1.22mm at -1.635mm 0mm
@@ -49,9 +49,7 @@ part Mmsz4689 {
     rating { amps 93mA; watts 500mW; theta-ja 340C/W; junction -55C..150C; esd-hbm 16kV }
     source {
         maker "onsemi"; mpn "MMSZ4689T1G"; lcsc "C236187"; cpl 0deg
-        price 0.0574USD from 10; price 0.0436USD from 100; price 0.0367USD from 300
-        price 0.0264USD from 3000; price 0.0222USD from 6000; price 0.0202USD from 9000
-        as-of "2026-12-25"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/b9426c1ca5be184d5f61d0c334877f6f.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/b9426c1ca5be184d5f61d0c334877f6f.pdf"
     }
     // Page 6, "Soldering footprint".
     footprint "SOD-123" {

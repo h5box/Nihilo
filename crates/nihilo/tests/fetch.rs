@@ -2,9 +2,10 @@
 
 mod cli;
 
-use cli::{Dir, copy, nihilo};
+use cli::{Dir, copy, nihilo, started};
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::time::{Duration, Instant};
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().unwrap()
@@ -50,13 +51,18 @@ fn with_soap_on_its_fingers_it_goes_without_the_cup() {
     assert!(lifted(&other), "{other:#?}");
 }
 
+fn python(needs: &str) -> Option<String> {
+    let python = std::env::var("NIHILO_PYTHON").unwrap_or("python3".into());
+    if Command::new(&python).args(["-c", &format!("import {needs}")]).output().is_ok_and(|o| o.status.success()) {
+        return Some(python);
+    }
+    println!("not tried: `{python}` has not all of {needs} (NIHILO_PYTHON names another interpreter)");
+    None
+}
+
 #[test]
 fn a_program_outside_finds_the_cup() {
-    let python = std::env::var("NIHILO_PYTHON").unwrap_or("python3".into());
-    if !Command::new(&python).args(["-c", "import gymnasium"]).output().is_ok_and(|o| o.status.success()) {
-        println!("not tried: `{python}` has no gymnasium (NIHILO_PYTHON names another interpreter)");
-        return;
-    }
+    let Some(python) = python("gymnasium") else { return };
     let brain = |name: &str, x: &str, y: &str| {
         let (_dir, at) = with(name, "0.8");
         let mut run = Command::new(&python);
@@ -76,4 +82,27 @@ fn a_program_outside_finds_the_cup() {
             assert!(done && said.contains("the cup stands at"), "{said}");
         }
     });
+}
+
+/// By the pictures of a camera alone, which come as late as the source says.
+#[test]
+fn a_program_that_looks_finds_the_cup() {
+    let Some(python) = python("gymnasium, numpy, websockets") else { return };
+    let (_dir, at) = with("looks", "0.8");
+    let wire = at.join("build/dev/wire");
+    let mut dev = started(&at, &["dev", "--steps"], &[]);
+    let begun = Instant::now();
+    while !wire.is_file() && begun.elapsed() < Duration::from_secs(60) {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    let address = std::fs::read_to_string(&wire).unwrap();
+    let mut run = Command::new(python);
+    run.arg(root().join("crates/nihilo/tests/fetch.py")).args([&address, at.to_str().unwrap()]);
+    let out = run.env("PYTHONPATH", root().join("python")).env("PYTHONDONTWRITEBYTECODE", "1").output();
+    dev.kill().unwrap();
+    dev.wait().unwrap();
+    let out = out.unwrap();
+    let said = String::from_utf8_lossy(&out.stdout);
+    assert!(out.status.success(), "{said}\n{}", String::from_utf8_lossy(&out.stderr));
+    println!("{said}");
 }

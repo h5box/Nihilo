@@ -82,9 +82,7 @@ part Tps55340rter {
     source {
         maker "Texas Instruments"; mpn "TPS55340RTER"; lcsc "C169167"
         cpl 0deg guessed
-        price 2.3735USD; price 2.0227USD from 10; price 1.8031USD from 30
-        price 1.5785USD from 100; price 1.331USD from 500; price 1.2867USD from 1000
-        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/tps55340.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps55340.pdf"
     }
     footprint "WQFN-16" {
         quad 16 pitch 0.5mm span 2.8mm pad 0.6mm x 0.24mm rect
@@ -168,9 +166,7 @@ part Tps55340pwpr {
     source {
         maker "Texas Instruments"; mpn "TPS55340PWPR"; lcsc "C43862"
         cpl 0deg guessed
-        price 3.2455USD; price 2.9603USD from 10; price 2.7587USD from 30
-        price 2.5751USD from 100; price 2.4898USD from 500; price 2.4554USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/tps55340.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps55340.pdf"
     }
     footprint "HTSSOP-14" {
         dual 14 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm rect

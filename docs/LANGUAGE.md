@@ -9,12 +9,14 @@ nihilo.toml        name, version, which files belong to it
 hw/main.nhl        the hardware, as text
 fw/*.c             the firmware
 packages/          the project's own packages (optional), such as packages/my/level/package.nhl
-nihilo.lock        package hashes and pins, written by Nihilo; commit it, and copy it with the sources: without it the pins
+nihilo.lock        the packages the device was judged with, and its pins, written by Nihilo; commit it, and copy it with the sources: without it the pins
                    are chosen anew, and a finished board needs the firmware that was made for its own
 build/             everything generated; do not commit it
 ```
 
 ```toml
+nihilo = 1                        # the language, hal.h and nh_model.h that this is written for; 1 if the line is missing
+
 [device]
 name = "sentinel"
 version = "0.1.0"
@@ -22,6 +24,10 @@ hardware = "hw/main.nhl"          # default
 firmware = ["fw/main.c"]          # omit without firmware
 defines = { LOG_LEVEL = "1" }     # optional macros
 ```
+
+There is one number for all that one writes against, and `nihilo init` puts today's there. It rises when something that was written
+before would mean another thing. A program that is older than the source says so and reads nothing else (E006). In C it is
+`NIHILO_API`, and a package says `needs nihilo 1`.
 
 `firmware = ["fw/old.bin"]` takes one finished image, the bytes of the flash; it does not follow when the hardware changes.
 
@@ -209,6 +215,8 @@ The ports of parts and the functions of a microcontroller are of these kinds. On
 
 Several parts share one `spi`, `i2s` or `half` like an `i2c`: `mcu.spi(bus) -- flash.spi`, `mcu.spi(bus) -- imu.spi`, `mcu.out(imu_cs) --
 imu.CS`. A select line of the function itself, `BOARD_BUS_CS`, goes to the part that is wired first.
+A display says nothing and a converter is told nothing: of `miso` and `mosi` one may lead nowhere in the whole device, and then takes no pin,
+unless the source names one (`mcu.spi(bus, miso: PA6)`).
 
 ### Parts of a series
 
@@ -217,7 +225,7 @@ values.
 
 - Of the rows that match, those that bear the `ambient` of the device and 25 K more come first, or its `board-temperature` if that is higher: with
   `board-temperature 120C` a capacitor of 22 uF is one of X7R in a larger case instead of X5R. Those whose `lifecycle` is not `active` come last; then those
-  stocked on the assembly line (`basic` is 1), then the cheapest. No row, no part: Nihilo does not invent components.
+  stocked on the assembly line (`basic` is 1), then the first, which was the cheapest when the catalog was written. No row, no part: Nihilo does not invent components.
 - Name a column to insist: `Cap(1uF, footprint: "0805")`, `Res(1k, mpn: "0603WAF1001T5E")`, or by the number alone `Schottky(mpn: "SS34")`.
   Without any `param` it is `Mosfet("AO3400A")`.
 
@@ -854,6 +862,8 @@ firmware: numbers, words, texts. What is in it is called `drive1/q3`, `hub/V3V3`
   says so to whoever builds the machine; without it the sheet says that nobody has said what holds the board. Whether the rails hold it is not computed.
 - `without bench` leaves out a part of its `harness`. `with weight` says that it belongs to the machine as well, such as what hangs on a shaft: then J007 does not ask. `with fan(inertia: 0)` gives it other parameters in this unit alone, such as a wheel that is a link of the machine and has its inertia there. `set end.position 1` sets a switch before every scenario; a termination counts
   only if its switch is on.
+- `late 60ms`, of a device with a camera (a part with a `lens`): how long a picture takes from the glass to whoever looks, for all that lies between, at most 2 s. Its maker does not know your
+  cable and computer, so measure it or say that it is an estimate. A program that looks by the wire of `nihilo dev` gets its pictures so much later ([DEV.md](DEV.md), "Cameras"); `expect eye sees ..` asks what stands before the glass now.
 - A motor or a bought servo belongs to the device that it is wired to, `off-board` or in the `harness`, its weight to a link or unit. It
   turns a joint if its package has a `port` with a `shaft`.
 
@@ -904,14 +914,15 @@ scene {
     friction 0.6                                                    // of the pads, if the machine has no `ground`; `stiffness 20kN/m` as there
     link table { box 600mm x 400mm x 20mm; at 300mm 0mm 190mm }     // in the world, in which the base stands, or the ground is z = 0
     link step  { box 300mm x 600mm x 150mm; at 900mm 0mm 0mm turn z 30deg }
-    link cup   { cylinder 70mm x 95mm; mass 120g; loose at 250mm 100mm 210mm }        // where it is when a scenario begins
+    link cup   { cylinder 70mm x 95mm; mass 120g; loose at 250mm 100mm 210mm; color "#2b5fb0" }   // where it is when a scenario begins
     friction cup 0.4                                                // of the cup with everything
     friction finger cup 0.9                                         // of one pair, before all others
 }
 ```
 
 Boxes and cylinders hold up the pads of the machine; a link without a pad goes through them (J045), and `sim` says when (J026). `check` tells from which angle on one joint alone gets there (J028). A
-camera can be expected to see it, and does not see through it. `film.html` shows it. The scene of a machine that stands within another one stays where it is.
+camera can be expected to see it, and does not see through it. `film.html` shows it, in the `color` of each link if it has one. What is `loose` may look
+like a `solid`: `link cup { body Cup; cylinder 70mm x 95mm; mass 120g; loose at .. }`. That is only for the eye: fingers meet the cylinder, so draw the solid as large as that. It is nothing to make or buy, and `solids` leaves it out. The scene of a machine that stands within another one stays where it is.
 
 - Something `loose` has a `mass`, or a `material` if it is full, and may have `centre` and `inertia` as a link has. Its shapes stand on its origin, so on a table whose top is at 210 mm it is `loose at .. 210mm`,
   and `turn` may follow. Begin it on something (J046) and in nothing (J047).
@@ -928,6 +939,9 @@ camera can be expected to see it, and does not see through it. `film.html` shows
 - `turns drive1/enc.SHAFT` names a shaft that goes along with the joint and does not move it, such as that of a sensor behind the gear: it sees the joint
   itself, with what the gear bends and its play. `ratio -1` if it turns against the joint, `lead 8mm` on a slide, `zero 20deg` where it stands when the joint is at 0. What it takes to turn it is
   left out. Here it has the angle of the joint, whatever its own device does on the bench.
+- `over shoulder` behind a `drive` whose motor is not on the link that carries the joint: its belt runs over the shoulder, on a pulley that turns freely there,
+  and whatever the shoulder does turns the shaft as well, as much as the driven joint would. `by 0.5` if the pulleys make it half as much. It may stand twice. The axes are parallel, the
+  motor sits on a link before these joints (J051), and a belt gives: say its `stiffness`.
 - A slide has `force 200N` for `torque`, `lead 8mm` a turn for `ratio`, friction in N, damping in Ns/m, stiffness in N/m.
 - `safe` says what a joint with a `drive` does without orders or supply or after a fault: `safe coast` turns freely, `safe damp` is slowed
   by the shorted motor, `safe hold` keeps its place and needs supply, `safe brake` has a brake.
@@ -935,6 +949,20 @@ camera can be expected to see it, and does not see through it. `film.html` shows
 `check` holds `torque` or `force` against the weight in the hardest pose. `nihilo motion` tells it and writes MJCF and URDF to
 `build/motion`: there each drive has a motor that gives up to the `torque` of its joint, with the dry friction and damping that the package of
 the motor says.
+
+**Rods** close a chain of links, as at an ankle that two motors in the shank move:
+
+```
+joint crank from shank to crank { hinge y; at 0mm 30mm 200mm; range -60deg..60deg; drive left/motor.SHAFT ratio 10 backlash 0deg; safe damp }
+joint pitch from shank to foot  { hinge y; range -50deg..30deg }        // no `drive`: the rod moves it
+rod left from crank at 40mm 0mm 0mm to foot at 40mm 30mm 0mm { round 5mm; material 7075; force 1.5kN }
+```
+
+A rod has a ball at each end, `at` in the frame of its link, and turns about itself as it likes. Its length is not written: it is the distance of its ends while all joints are at 0.
+`round` and `material`, one of those of a `solid`, say how much it gives and weighs; `stiffness 2MN/m` and `mass 12g` count instead, with the ball ends. Half of its weight goes with each
+end. `force` is what it bears, drawn or pushed. Links and joints still make a tree, and a rod that holds nothing that moves is a mistake (J050). Play in the balls, how far
+they tilt, and what the rod hits are left out. A `pose` in a scenario puts the joints that have one there, and the others follow: those without a `drive` first, those with one
+only if they must (J048). `check` says what a rod bears under the weight (J049), and the motors hold that weight through it. `examples/two-legs/ankles` has four of them.
 
 **Cables** join two connectors. Without any `wire` contacts of the same name are joined, except `no-connect`.
 

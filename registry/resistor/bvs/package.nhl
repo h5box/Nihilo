@@ -1,0 +1,28 @@
+package "1.0.0"
+brief "1 mohm, 1 %, 7 W, 3920"
+
+// Written by tools/parts from the tables that were read from its datasheet: Isabellenhütte, 24-January-2025.
+part Bvs {
+    class resistor
+    brief "BVS-M-R001-1.0, 1 mohm, 1 %, 7 W, 3920"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "Left out: that a piece is off by up to 1 % at 25 C, and by up to 50 ppm more for each degree, one way or the other."
+    assumes "`watts` holds up to 70 C at its terminals; from there it falls to nothing at 170 C."
+    assumes "Read by one person only so far, where all else was read by two: height (page 2)."
+    model {
+        resistor r A B ohms 1mohm
+    }
+    rating { watts 7W; ambient -65C..170C }
+    source {
+        maker "Isabellenhütte"; mpn "BVS-M-R001-1.0"; lcsc "C466582"
+        cpl 0deg guessed
+        datasheet "https://www.isabellenhuette.com/hubfs/Files/Data-sheets/BVS.pdf"
+    }
+    footprint "3920" {
+        dual 2 pitch 1mm span 8.3mm pad 2.7mm x 6.2mm rect
+        pin1 -6mm 0mm
+    }
+    body 10mm x 5.2mm x 1.07mm color "#1c1c20"
+}

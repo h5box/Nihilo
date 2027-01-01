@@ -88,7 +88,34 @@ impl Bodies {
     pub fn holding(&self, angles: &[f64]) -> Vec<f64> {
         let poses = self.poses(angles);
         let carried = self.carried(&poses);
-        (0..self.links.len()).map(|i| self.pull(i, &poses[i], &carried[i], angles[i])).collect()
+        let weight = (0..self.links.len()).map(|i| self.pull(i, &poses[i], &carried[i], angles[i])).collect();
+        self.shared(&poses, weight)
+    }
+
+    /// From what each joint would hold alone to what it holds with rods and belts that run over it. Joints without a motor hold nothing if rods do it.
+    fn shared(&self, poses: &[Pose], mut holds: Vec<f64>) -> Vec<f64> {
+        if !self.rods.is_empty() {
+            let alone = holds.clone();
+            let pulls = self.borne(poses, &holds);
+            for (r, pull) in self.rods.iter().zip(pulls) {
+                for (h, way) in holds.iter_mut().zip(r.drawn(self, poses).1) {
+                    *h += pull * way;
+                }
+            }
+            // What rounding leaves of nothing.
+            for (h, alone) in holds.iter_mut().zip(alone) {
+                if h.abs() < 1e-9 * alone.abs() {
+                    *h = 0.0;
+                }
+            }
+        }
+        // A belt holds the joints on its way as well, from the outermost one inwards.
+        for i in (0..self.links.len()).rev() {
+            for &(over, by) in self.links[i].joint.axis().and_then(|a| a.motor.as_ref()).into_iter().flat_map(|m| &m.over) {
+                holds[over] -= by * holds[i];
+            }
+        }
+        holds
     }
     fn pull(&self, i: usize, pose: &Pose, carried: &Mass, angle: f64) -> f64 {
         let Some(a) = self.links[i].joint.axis() else { return 0.0 };
@@ -195,6 +222,71 @@ impl Bodies {
         best
     }
 
+    /// The joints whose belts run over this one, and how much of what each holds this one need not.
+    fn belts_over(&self, joint: usize) -> Vec<(usize, f64)> {
+        let all: Vec<(usize, f64)> = (self.axes().filter_map(|(k, a)| Some((k, a.motor.as_ref()?))))
+            .flat_map(|(k, m)| m.over.iter().filter(|(over, _)| *over == joint).map(move |(_, by)| (k, *by)))
+            .collect();
+        // Over those there may run others.
+        let mut out = Vec::new();
+        for (k, by) in all {
+            out.push((k, by));
+            out.extend(self.belts_over(k).into_iter().map(|(far, more)| (far, -by * more)));
+        }
+        out
+    }
+
+    /// The greatest value of `f` among poses in which the rods have their length. Motors are put somewhere and the rest follows, so there is no formula for
+    /// the best place of one joint: each is tried to both sides in steps that get shorter.
+    fn greatest_closed(&self, f: impl Fn(&[f64]) -> f64) -> (f64, Vec<f64>) {
+        let driven: Vec<usize> = self.axes().filter(|(_, a)| a.motor.is_some()).map(|(i, _)| i).collect();
+        let followed = |angles: &[f64], joint: Option<usize>| {
+            let mut angles = angles.to_vec();
+            // The one that was turned stays, other motors go along if they must.
+            let held: Vec<bool> = (0..self.links.len()).map(|i| Some(i) == joint).collect();
+            self.close(&mut angles, &held).ok()?;
+            Some((f(&angles), angles))
+        };
+        let mut best = (f64::NEG_INFINITY, self.at_start());
+        for start in self.starts() {
+            let Some(mut here) = followed(&start, None) else { continue };
+            let mut share = 0.25;
+            while share > 1e-6 {
+                let mut better = false;
+                for &i in &driven {
+                    let (low, high) = self.span(i);
+                    for side in [share, -share] {
+                        let mut angles = here.1.clone();
+                        angles[i] = (angles[i] + side * (high - low)).clamp(low, high);
+                        if let Some(there) = followed(&angles, Some(i)).filter(|t| t.0 > here.0 + 1e-12 * here.0.abs()) {
+                            here = there;
+                            better = true;
+                        }
+                    }
+                }
+                if !better {
+                    share *= 0.5;
+                }
+            }
+            if here.0 > best.0 {
+                best = here;
+            }
+        }
+        best
+    }
+
+    /// The most that draws and that pushes each rod in any pose in which the machine stands still, N. Only the weight counts, as in [`Bodies::hardest`].
+    pub fn most_borne(&self) -> Vec<[f64; 2]> {
+        let borne = |angles: &[f64]| {
+            let poses = self.poses(angles);
+            let carried = self.carried(&poses);
+            let weight: Vec<f64> = (0..self.links.len()).map(|i| self.pull(i, &poses[i], &carried[i], angles[i])).collect();
+            self.borne(&poses, &weight)
+        };
+        let most = |i: usize, sign: f64| self.greatest_closed(|angles| sign * borne(angles)[i]).0.max(0.0);
+        (0..self.rods.len()).map(|i| [most(i, 1.0), most(i, -1.0)]).collect()
+    }
+
     /// For every joint the pose in which it has to hold most. Poses in which links touch count too, so
     /// this may be more than the machine ever meets, never less. A slide without ends stays at 0.
     pub fn hardest(&self) -> Vec<Hold> {
@@ -203,11 +295,20 @@ impl Bodies {
             // What carries it turns gravity, what it carries moves the weight.
             let mut joints = self.chain(Some(i));
             joints.extend((i + 1..self.links.len()).filter(|&j| self.links[j].joint.axis().is_some() && self.chain(Some(j)).contains(&i)));
+            let belts = self.belts_over(i);
             let side = |sign: f64| {
-                let more = |j: usize| if i == j { sign * a.spring } else { 0.0 };
+                if !self.rods.is_empty() {
+                    return self.greatest_closed(|angles| sign * self.holding(angles)[i]);
+                }
+                let more = |j: usize| {
+                    let own = |k: usize| self.links[k].joint.axis().map_or(0.0, |a| sign * a.spring);
+                    if i == j { own(i) } else { belts.iter().filter(|(k, _)| *k == j).map(|(k, by)| -by * own(*k)).sum() }
+                };
                 self.greatest(&joints, more, |angles| {
                     let poses = self.poses(angles);
-                    sign * self.pull(i, &poses[i], &self.carried(&poses)[i], angles[i])
+                    let carried = self.carried(&poses);
+                    let weight = |k: usize| self.pull(k, &poses[k], &carried[k], angles[k]);
+                    sign * belts.iter().fold(weight(i), |sum, &(k, by)| sum - by * weight(k))
                 })
             };
             let (up, down) = (side(1.0), side(-1.0));

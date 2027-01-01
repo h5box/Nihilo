@@ -23,9 +23,7 @@ part Bss84l {
     source {
         maker "onsemi"; mpn "BSS84LT1G"; lcsc "C82079"
         cpl 180deg guessed
-        price 0.0469USD; price 0.0374USD from 100; price 0.0327USD from 300
-        price 0.0286USD from 3000; price 0.0273USD from 6000; price 0.0263USD from 9000
-        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/bss84lt1-d.pdf"
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/bss84lt1-d.pdf"
     }
     footprint "SOT-23" {
         sot 3 pitch 0.95mm span 1.95mm pad 0.95mm x 0.56mm rect

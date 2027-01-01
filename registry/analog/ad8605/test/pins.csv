@@ -1,0 +1,6 @@
+part,pad,name,kind
+Ad8605,1,OUT1,analog
+Ad8605,2,VEE,power-in
+Ad8605,3,IN1P,analog
+Ad8605,4,IN1N,analog
+Ad8605,5,VCC,power-in

@@ -36,9 +36,7 @@ part Max17048 {
     source {
         maker "Maxim Integrated"; mpn "MAX17048G+T10"; lcsc "C2682616"
         cpl 270deg
-        price 1.9292USD; price 1.6831USD from 10; price 1.5097USD from 30
-        price 1.3511USD from 100; price 1.1645USD from 500; price 1.1348USD from 1000
-        as-of "2026-12-24"; datasheet "https://cdn.sparkfun.com/assets/b/b/2/c/b/MAX17048.pdf"
+        datasheet "https://cdn.sparkfun.com/assets/b/b/2/c/b/MAX17048.pdf"
     }
     // Reckoned from the maker's outline 21-0168, T822-3: leads of 0.25 mm every 0.5 mm, exposed pad 0.8 x 1.2 mm. The
     // leads get pads that reach 0.35 mm beyond the body; the maker's land pattern 90-0065 was not at hand.

@@ -1,0 +1,23 @@
+// C001
+// CLR hangs in the air: the bit goes whenever it likes.
+use passive
+use logic/sn74lvc1g74
+use world/bench-supply
+
+device Wrong {
+    net MAIN 3.3V
+    net GND ground
+    u: Sn74lvc1g74
+    u.VCC -- MAIN
+    u.GND -- GND
+    u.CLK -- GND
+    u.D -- GND
+    u.PRE -- MAIN
+    u.Q -- r: Res(1k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

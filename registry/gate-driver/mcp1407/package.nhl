@@ -1,0 +1,40 @@
+package "1.0.0"
+brief "Gate driver for one low side, 6 A, 4.5 V to 18.0 V, SOIC-8"
+
+use model/gate-driver
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Microchip, DS20002019C, revision C, April 2016.
+part Mcp1407 {
+    class other
+    brief "MCP1407T-E/SN, gate driver for one low side, 6 A, 4.5 V to 18.0 V, SOIC-8"
+    pin 1 8 VDD power-in draws 500uA operating 4.5V..18.0V absolute ..20V
+    pin 2 INP input supply VDD vih 2.4V vil 800mV required absolute -5V.. over-supply 0.3V
+    pin 3 NC no-connect
+    pin 4 5 GND ground
+    pin 6 7 OUT passive
+    param on time 40ns
+    param off time 40ns
+    param standby current 130uA
+    need decoupling VDD 1uF within 5mm
+    assumes "OUT is high while INP is high."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The capacitor of 1 uF at its supply is an estimate: what the gate takes decides."
+    assumes "Above and below which supply it starts and stops are estimates, a tenth and more under the lowest that it is made for."
+    model {
+        switch up VDD OUT ron 3.64ohm roff 100Mohm
+        switch down OUT GND ron 3.64ohm roff 100Mohm closed 1
+    }
+    behavior "model/gate-driver/single.c" { symbol single_model; supply VDD on 4.05V off 3.82V }
+    rating { watts 1.2W; theta-ja 96.3C/W; junction ..150C; ambient -40C..125C; esd-hbm 2kV }
+    source {
+        maker "Microchip"; mpn "MCP1407T-E/SN"; lcsc "C622950"
+        cpl 270deg guessed
+        datasheet "https://www.elemon.com.ar/images/productos/hojas-de-datos/circuitos-integrados/pmic-smart-mosfet/mcp1406-07.pdf"
+    }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 1.905mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}

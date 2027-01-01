@@ -40,9 +40,7 @@ part Ada45281 {
     source {
         maker "Analog Devices"; mpn "ADA4528-1ARMZ-R7"; lcsc "C155684"
         cpl 270deg guessed
-        price 3.9126USD; price 3.3553USD from 10; price 3.0242USD from 30
-        price 2.6898USD from 100; price 2.5341USD from 500; price 2.4653USD from 1000
-        as-of "2026-10-16"; datasheet "https://stock.onelec.ru/uploads/products/273624/documents/Datasheet.pdf"
+        datasheet "https://stock.onelec.ru/uploads/products/273624/documents/Datasheet.pdf"
     }
     // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
     footprint "MSOP-8" {

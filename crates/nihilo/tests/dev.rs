@@ -43,7 +43,10 @@ impl Drop for Live {
 
 /// Starts it and waits until the device runs.
 fn start(dir: &Path, args: &[&str]) -> (Live, String) {
-    let mut c = Command::new(env!("CARGO_BIN_EXE_nihilo"));
+    starts(Command::new(env!("CARGO_BIN_EXE_nihilo")), dir, args)
+}
+
+fn starts(mut c: Command, dir: &Path, args: &[&str]) -> (Live, String) {
     c.current_dir(dir).args(["--json", "dev"]).args(args).stdout(Stdio::piped()).stderr(Stdio::null());
     let mut live = Live(c.spawn().unwrap());
     let (say, hear) = channel();
@@ -249,6 +252,19 @@ fn the_page_follows() {
     runs(Command::new("node").current_dir(&dir.0).arg(script("follow.js")).arg(&at));
 }
 
+/// A phone that has slept, or a network that fails for a moment: nobody has to load the page again.
+#[test]
+fn a_page_finds_back() {
+    if !browser() {
+        return;
+    }
+    let _alone = alone();
+    let dir = Dir::new("dev-again");
+    copy(&Path::new(MACHINE).join("tip"), &dir.0);
+    let (_live, at) = start(&dir.0, &[]);
+    runs(Command::new("node").current_dir(&dir.0).arg(script("again.js")).arg(&at));
+}
+
 /// The page is arranged by hand, and `view.toml` says how.
 #[test]
 fn the_page_is_arranged() {
@@ -384,6 +400,20 @@ fn what_cameras_see() {
 }
 
 #[test]
+fn pictures_that_come_late() {
+    let Some(python) = python() else { return };
+    let _alone = alone();
+    let dir = filmed("dev-late");
+    let (main, aside) = (dir.0.join("hw/main.nhl"), "aside: Eye { on stand at 0mm -500mm 160mm turn x -90deg; mass 4g }");
+    let source = std::fs::read_to_string(&main).unwrap();
+    let both = format!("{}\n    {}", aside.replace("mass 4g", "mass 4g; late 35ms"), aside.replace("aside", "twin"));
+    assert!(source.contains(aside));
+    std::fs::write(&main, source.replace(aside, &both)).unwrap();
+    let (_live, at) = start(&dir.0, &["--steps"]);
+    runs(Command::new(python).current_dir(&dir.0).arg(script("late.py")).arg(&at));
+}
+
+#[test]
 fn what_cameras_see_by_the_clock() {
     let Some(python) = python() else { return };
     let _alone = alone();
@@ -424,6 +454,29 @@ fn a_camera_on_the_page() {
     let (_live, at) = start(&dir.0.join("brain/look"), &["--steps"]);
     // For somebody who wants to see it.
     runs(Command::new("node").arg(script("camera.js")).arg(&at).args(std::env::var_os("NIHILO_PICTURE")));
+}
+
+/// What is loose goes its own way, and a hand on the page takes it.
+#[test]
+fn a_cup_on_the_page() {
+    if !browser() {
+        return;
+    }
+    let _alone = alone();
+    let dir = Dir::new("dev-cup");
+    copy(&Path::new(MACHINE).join("../brain/look"), &dir.0.join("brain/look"));
+    copy(&Path::new(MACHINE).join("../arm6/hub/alone/bench"), &dir.0.join("arm6/hub/alone/bench"));
+    let source = dir.0.join("brain/look/hw/main.nhl");
+    let text = std::fs::read_to_string(&source).unwrap();
+    let (still, seen) = ("link cup { cylinder 60mm x 90mm; at 400mm 186mm 60mm }", "    expect eye sees cup from 0s\n");
+    assert!(text.contains(still) && text.contains(seen));
+    let loose = "link cup { cylinder 60mm x 90mm; mass 120g; loose at 400mm 186mm 60mm }
+        link ball { box 40mm x 40mm x 40mm; mass 60g; loose at 500mm -50mm 60mm }
+        link shelf { box 100mm x 200mm x 15mm; at 100mm 500mm 90mm turn z 30deg }";
+    std::fs::write(&source, text.replace(still, loose).replace(seen, "")).unwrap();
+    let (_live, at) = start(&dir.0.join("brain/look"), &["--steps"]);
+    // For somebody who wants to see it.
+    runs(Command::new("node").arg(script("cup.js")).arg(&at).args(std::env::var_os("NIHILO_PICTURE")));
 }
 
 #[test]
@@ -513,7 +566,7 @@ fn what_it_has_written(dir: &Path) {
     let v = compare(&[]);
     let r = &v["result"];
     let all: Vec<&str> = r["real"].as_array().unwrap_or_else(|| panic!("{v:#}")).iter().map(|x| x["name"].as_str().unwrap()).collect();
-    assert_eq!(all, ["lit", "volts V3V3", "volts VSENSE"]);
+    assert_eq!(all, ["left", "lit", "right", "volts V3V3", "volts VSENSE"]);
     let runs = r["runs"].as_array().unwrap();
     assert!(
         v["ok"] == true && runs.len() == 2 && runs.iter().all(|r| r["from_start"] == true) && runs[0]["orders"].as_u64() > Some(8),
@@ -541,9 +594,83 @@ fn what_it_has_written(dir: &Path) {
     std::fs::write(&source, bent).unwrap();
     let v = compare(&[]);
     assert_eq!(wrong(&v), ["volts VSENSE"], "{v:#}");
-    let worst = &v["result"]["real"][2]["worst"];
+    let worst = &v["result"]["real"][4]["worst"];
     // 9.1 k below 10 k of 3.3 V.
     assert!((worst["simulated"].as_f64().unwrap() - 3.3 * 9.1 / 19.1).abs() < 0.02, "{v:#}");
+}
+
+/// What the README of `examples/truth/stm32f103-live` has people do, from the wires to the last line: the program goes through the cable into the RAM, runs there, its light obeys the button, and
+/// the simulated board agrees with the record. The boot loader is played by boots.py, and the board behind it is simulated.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_board_that_gets_its_program_first() {
+    let Some(python) = python() else { return };
+    let _alone = alone();
+    let (dir, there) = (Dir::new("dev-load"), Dir::new("dev-load-there"));
+    let board = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/truth/stm32f103-live");
+    copy(&board, &dir.0);
+    copy(&board, &there.0);
+    built(&dir.0);
+    let remembers = there.0.join("parity.so");
+    runs(
+        Command::new("clang").args(["-shared", "-fPIC", "-D_GNU_SOURCE", "-Wall", "-Werror", "-o"]).args([&remembers, &script("parity.c")]),
+    );
+    let port = there.0.join("port");
+    let mut boots = Command::new(&python);
+    boots.env("PYTHONDONTWRITEBYTECODE", "1").arg(script("boots.py")).arg(env!("CARGO_BIN_EXE_nihilo")).args([&there.0, &port]);
+    let mut chip = Live(boots.spawn().unwrap());
+    let since = Instant::now();
+    while !port.exists() {
+        assert!(since.elapsed() < Duration::from_secs(300) && chip.0.try_wait().unwrap().is_none(), "nobody has opened a port");
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    let mut dev = Command::new(env!("CARGO_BIN_EXE_nihilo"));
+    dev.env("LD_PRELOAD", &remembers).env("PARITY", there.0.join("parity"));
+    let (live, at) = starts(dev, &dir.0, &["--bare", "--device", port.to_str().unwrap(), "--load"]);
+    // The commands of AN3155 that it needs, and none that erases, writes a protection or takes one away.
+    assert_eq!(std::fs::read_to_string(there.0.join("booted")).unwrap(), "00 02 31 11 21");
+    runs(Command::new(&python).arg(script("shines.py")).arg(&at));
+    agrees(live, &dir.0);
+}
+
+/// The same for `examples/truth/stm32g431-live`, whose program a debugger puts into the RAM. The command that people are to copy is run by OpenOCD itself, against a chip that probe.py plays.
+#[cfg(unix)]
+#[test]
+fn a_board_with_a_debugger() {
+    let Some(python) = python() else { return };
+    if !Command::new("openocd").arg("--version").output().is_ok_and(|o| o.status.success()) {
+        println!("not tried: there is no openocd");
+        return;
+    }
+    let _alone = alone();
+    let (dir, there) = (Dir::new("dev-probe"), Dir::new("dev-probe-there"));
+    let board = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/truth/stm32g431-live");
+    copy(&board, &dir.0);
+    copy(&board, &there.0);
+    let v = cli::nihilo(&dir.0, &["firmware"]);
+    let image = &v["result"]["images"][0];
+    let said = |name: &str| image[name].as_str().unwrap_or_else(|| panic!("{v:#}"));
+    runs(Command::new(&python).arg(script("probe.py")).args([said("command"), said("file")]));
+    let mut sim = Command::new(env!("CARGO_BIN_EXE_nihilo"));
+    sim.current_dir(&there.0).args(["sim", "alone", "--live=600"]).stdout(Stdio::null()).stderr(Stdio::null());
+    let _board = Live(sim.spawn().unwrap());
+    let (live, at) = start(&dir.0, &["--bare", "--device", there.0.join("build/live/pc").to_str().unwrap()]);
+    runs(Command::new(&python).arg(script("shines.py")).arg(&at));
+    agrees(live, &dir.0);
+}
+
+/// The last step of such a README: `nihilo dev` is ended as people do it, and what the board has said is held against the simulated one, with the tolerances of the example.
+#[cfg(unix)]
+fn agrees(mut live: Live, dir: &Path) {
+    runs(Command::new("kill").args(["-INT", &live.0.id().to_string()]));
+    live.0.wait().unwrap();
+    let v = cli::nihilo(dir, &["compare", "build/dev/real/1.jsonl"]);
+    let all = v["result"]["real"].as_array().unwrap_or_else(|| panic!("{v:#}"));
+    let names: Vec<_> = all.iter().map(|x| x["name"].as_str().unwrap()).collect();
+    assert!(v["ok"] == true && names.contains(&"lit") && names.iter().any(|n| n.starts_with("volts ")), "{v:#}");
+    assert!(all.iter().all(|x| x["rows"].as_u64() > Some(20) && x["agrees"] != false), "{v:#}");
+    let orders: u64 = v["result"]["runs"].as_array().unwrap().iter().map(|r| r["orders"].as_u64().unwrap()).sum();
+    assert!(orders >= 4, "{v:#}");
 }
 
 #[cfg(unix)]

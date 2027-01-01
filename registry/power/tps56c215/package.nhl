@@ -75,9 +75,7 @@ part Tps56c215 {
     source {
         maker "Texas Instruments"; mpn "TPS56C215RNNR"; lcsc "C473372"
         cpl 0deg guessed
-        price 1.4425USD; price 1.2064USD from 10; price 1.0769USD from 30
-        price 0.9311USD from 100; price 0.8802USD from 500; price 0.8507USD from 1000
-        as-of "2026-10-18"; datasheet "https://www.ti.com/lit/ds/symlink/tps56c215.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps56c215.pdf"
     }
     footprint "VQFN-HR-18" {
         pad 1 rect 0.6mm x 0.25mm at -1.65mm 0.8mm

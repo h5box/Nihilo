@@ -23,9 +23,7 @@ part Aotl66912 {
     source {
         maker "Alpha & Omega Semiconductor"; mpn "AOTL66912"; lcsc "C3291324"
         cpl 0deg guessed
-        price 2.5325USD; price 2.1555USD from 10; price 1.9211USD from 30
-        price 1.6801USD from 100; price 1.5703USD from 500; price 1.5244USD from 1000
-        as-of "2026-11-23"; datasheet "https://www.aosmd.com/sites/default/files/res/datasheets/AOTL66912.pdf"
+        datasheet "https://www.aosmd.com/sites/default/files/res/datasheets/AOTL66912.pdf"
     }
     footprint "TOLLA" {
         pad 1 rect 2.61mm x 1mm at -5.285mm 4.3mm

@@ -4,7 +4,7 @@
 use crate::check::{self, checked, checked_machine};
 use crate::sim::Sim;
 use crate::{Command, Context, Done, Outcome};
-use nihilo_ir::machine::{CableEnd, Wire};
+use nihilo_ir::machine::{CableEnd, RodEnd, Wire};
 use nihilo_ir::solid::{Form, Pose};
 use nihilo_ir::*;
 use nihilo_lang::{Found, LOCK_FILE, MachineProject, Project};
@@ -54,7 +54,17 @@ impl Diff {
         // Both are seen from the directory that `-C` names.
         let old = ctx.dir.join(&self.old);
         let new = self.new.as_ref().map_or_else(|| ctx.dir.clone(), |n| ctx.dir.join(n));
-        let (first, page, result) = match (Found::load(&old)?, Found::load(&new)?) {
+        // The old state was made with other packages, which is one of the differences.
+        let load = |dir: &Path| {
+            Found::load(dir).map(|mut found| {
+                match &mut found {
+                    Found::Device(p) => p.any_package = true,
+                    Found::Machine(m) => m.any_package = true,
+                }
+                found
+            })
+        };
+        let (first, page, result) = match (load(&old)?, load(&new)?) {
             (Found::Device(a), Found::Device(b)) => {
                 let (page, first) = devices(&a, &b)?;
                 let result = page.json();
@@ -95,7 +105,8 @@ impl Diff {
         let mut result = page.json();
         let mut all = serde_json::Map::new();
         for place in n.places.iter().filter(|p| m.places.contains(p)) {
-            let (page, _) = devices(&Project::load(&a.root.join(place))?, &Project::load(&b.root.join(place))?)?;
+            let load = |p: &MachineProject| Project::load(&p.root.join(place)).map(|d| Project { any_package: true, ..d });
+            let (page, _) = devices(&load(a)?, &load(b)?)?;
             if !page.0.is_empty() {
                 text.extend(["\n---- ", place, "\n", &page.text()]);
                 all.insert(place.clone(), page.json());
@@ -493,12 +504,28 @@ fn built(m: &machine::Machine) -> Vec<(String, Said)> {
             let part = format!("{}/{}", m.units[d.unit].name, m.design(d.unit).parts[d.part].path);
             of.extend(said(vec![("is driven by", part), ("gear", format!("{} : 1, {} of the power", d.ratio, d.efficiency))]));
             of.extend(said(vec![("stiffness", number(d.stiffness)), ("play", d.backlash.to_string()), ("shaft at 0", d.zero.to_string())]));
+            let over = d.over.iter().map(|o| format!("{} by {}", m.joints[o.joint].name, o.by)).collect::<Vec<_>>().join(", ");
+            of.extend(said(vec![("its belt runs over", if over.is_empty() { "nothing".into() } else { over })]));
         }
         if let Some(t) = &j.turns {
             let part = format!("{}/{}", m.units[t.unit].name, m.design(t.unit).parts[t.part].path);
             of.extend(said(vec![("turns", part), ("turns by", t.ratio.to_string()), ("that shaft at 0", t.zero.to_string())]));
         }
         all.push((format!("joint {}", j.name), of));
+    }
+    for r in &m.rods {
+        let end = |e: &RodEnd| format!("{} at {:.3} {:.3} {:.3} mm", m.links[e.link].name, e.at_mm[0], e.at_mm[1], e.at_mm[2]);
+        let force = r.force.map_or("not said".into(), |f| format!("{f} N"));
+        let made = r.round_mm.zip(r.material.as_ref()).map_or("not said".into(), |(d, m)| format!("round {d} mm of {m}"));
+        let mut of =
+            said(vec![("holds", format!("{} to {}", end(&r.ends[0]), end(&r.ends[1]))), ("length", format!("{:.3} mm", r.length_mm))]);
+        of.extend(said(vec![
+            ("is", made),
+            ("stiffness", format!("{:.4e} N/m", r.stiffness)),
+            ("mass", format!("{:.2} g", r.mass_kg * 1e3)),
+            ("bears", force),
+        ]));
+        all.push((format!("rod {}", r.name), of));
     }
     for c in &m.cables {
         let end = |e: &CableEnd| e.parts.iter().map(|p| m.part_name(e.unit, *p)).collect::<Vec<_>>().join(" and ");
@@ -757,7 +784,8 @@ fn lines(a: &str, b: &str) -> (usize, usize) {
     (sum(1), sum(-1))
 }
 
-fn hashes(was: &BTreeMap<String, nihilo_lang::LockedPackage>, is: &BTreeMap<String, nihilo_lang::LockedPackage>) -> Vec<String> {
+/// What is different in the packages of two lock files.
+pub fn hashes(was: &BTreeMap<String, nihilo_lang::LockedPackage>, is: &BTreeMap<String, nihilo_lang::LockedPackage>) -> Vec<String> {
     let mut out = Vec::new();
     for (name, a) in was {
         match is.get(name) {

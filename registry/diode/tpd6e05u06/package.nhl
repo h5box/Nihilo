@@ -1,0 +1,46 @@
+package "1.0.0"
+brief "6 lines, 5.5 V stand-off, clamps 1 A at 10 V, USON-14"
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSBO7O, revision O, AUGUST
+// 2024.
+part Tpd6e05u06 {
+    class diode
+    brief "TPD6E05U06RVZR, 6 lines, 5.5 V stand-off, clamps 1 A at 10 V, USON-14"
+    pin 1 NC1 no-connect
+    pin 2 NC2 no-connect
+    pin 3 NC3 no-connect
+    pin 4 NC4 no-connect
+    pin 5 10 GND ground
+    pin 6 NC5 no-connect
+    pin 7 NC6 no-connect
+    pin 8 D3N passive
+    pin 9 D3P passive
+    pin 11 D2N passive
+    pin 12 D2P passive
+    pin 13 D1N passive
+    pin 14 D1P passive
+    assumes "It begins at the highest breakdown voltage of the table, and goes through 10 V at 1 A."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The document has no forward voltage: 0.8 V at 10 mA are an estimate."
+    assumes "How steep it is forwards is an estimate; it goes through the voltage of the table."
+    assumes "Read by one person only so far, where all else was read by two: forward (page 12)."
+    model {
+        diode d1 GND D3N is 8.7e-14A n 1.2 rs 1ohm cj 0.47pF bv 8.5V rbv 1.5ohm
+        diode d2 GND D3P is 8.7e-14A n 1.2 rs 1ohm cj 0.47pF bv 8.5V rbv 1.5ohm
+        diode d3 GND D2N is 8.7e-14A n 1.2 rs 1ohm cj 0.47pF bv 8.5V rbv 1.5ohm
+        diode d4 GND D2P is 8.7e-14A n 1.2 rs 1ohm cj 0.47pF bv 8.5V rbv 1.5ohm
+        diode d5 GND D1N is 8.7e-14A n 1.2 rs 1ohm cj 0.47pF bv 8.5V rbv 1.5ohm
+        diode d6 GND D1P is 8.7e-14A n 1.2 rs 1ohm cj 0.47pF bv 8.5V rbv 1.5ohm
+    }
+    rating { watts 0.63W; peak-amps 2.5A; theta-ja 197.9C/W; esd-hbm 4000V; esd-contact 12000V; standoff 5.5V }
+    source {
+        maker "Texas Instruments"; mpn "TPD6E05U06RVZR"; lcsc "C962978"
+        cpl 0deg guessed
+        datasheet "https://www.ti.com/lit/ds/symlink/tpd4e05u06.pdf"
+    }
+    footprint "USON-14" {
+        dual 14 pitch 0.5mm span 1.25mm pad 0.5mm x 0.2mm rect
+        pin1 -1.375mm 1.5mm
+    }
+    body 1.35mm x 3.5mm x 0.55mm color "#202020"
+}

@@ -23,9 +23,7 @@ part Bss138n {
     source {
         maker "Infineon"; mpn "BSS138NH6327"; lcsc "C94638"
         cpl 0deg guessed
-        price 0.0997USD; price 0.0827USD from 50; price 0.074USD from 150
-        price 0.0676USD from 500; price 0.0518USD from 3000; price 0.0492USD from 6000
-        as-of "2026-10-15"; datasheet "https://www.infineon.com/assets/row/public/documents/24/49/infineon-bss138n-datasheet-en.pdf"
+        datasheet "https://www.infineon.com/assets/row/public/documents/24/49/infineon-bss138n-datasheet-en.pdf"
     }
     footprint "PG-SOT-23" {
         sot 3 pitch 0.95mm span 2mm pad 0.9mm x 0.8mm rect
