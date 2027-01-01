@@ -1,6 +1,6 @@
 m-duck-every: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/duck/board NIHILO_EVERY_BOARD=1 fab --effort 4
-240/1632 runs, about 86 min left
-260/1632 runs, about 79 min left
-280/1632 runs, about 73 min left
-300/1632 runs, about 69 min left
-firmware gone mad: 2 of 102 runs after 32 s, waiting for `speaker_wire` (32 s so far)
+380/1632 runs, about 82 min left
+firmware gone mad: 74 of 102 runs after 10 min, waiting for `speaker_wire` (40 s so far)
+381/1632 runs, about 83 min left
+firmware gone mad: 78 of 102 runs after 10 min, waiting for `speaker_wire` (42 s so far)
+385/1632 runs, `speaker_wire` is under way for 51 s
