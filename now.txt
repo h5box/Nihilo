@@ -1,6 +1,6 @@
 make-cell-light-3: judge 6aeb3bfd887d2cc221f0dea0af62bc821d6cef86 examples/blocks/cell-light fab
-336 more attacks; scenario `works`, 2.5 s long, is the judge of most
-5/336 attacks, about 24 min left, last supply host sags to 3.5V
-13/336 attacks, about 23 min left, last supply host behind 250mΩ of cable
-20/336 attacks, about 22 min left, last supply host plugged in under voltage
-32/336 attacks, about 19 min left, last supply pouch falls and rises slowly
+171/336 attacks, about 10 min left, last bus BUS_SCL low for good
+180/336 attacks, about 9 min left, last bus BUS_SDA low for 100ns at end of 0x55 write
+190/336 attacks, about 9 min left, last bus BUS_SDA low for 1us at end of 0x55 read
+198/336 attacks, about 8 min left, last power-loss host while the bus is busy for 1s
+200/336 attacks, about 8 min left, last power-loss host 67.74us after power-up for 100ms
