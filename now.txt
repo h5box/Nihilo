@@ -1,6 +1,6 @@
 m-duck-every: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/duck/board NIHILO_EVERY_BOARD=1 fab --effort 4
-attacks: 417 of 638 runs after 1.7 h, waiting for `tolerance resistors low capacitors low chips low supply low` (22 min so far), `tolerance resistors high capacitors high chips high supply high` (19 min so far), `tolerance device 1` (17 min so far) and 1 more
-attacks: 417 of 638 runs after 1.7 h, waiting for `tolerance resistors low capacitors low chips low supply low` (23 min so far), `tolerance resistors high capacitors high chips high supply high` (19 min so far), `tolerance device 1` (18 min so far) and 1 more
-attacks: 417 of 638 runs after 1.7 h, waiting for `tolerance resistors low capacitors low chips low supply low` (23 min so far), `tolerance resistors high capacitors high chips high supply high` (20 min so far), `tolerance device 1` (18 min so far) and 1 more
-attacks: 417 of 638 runs after 1.7 h, waiting for `tolerance resistors low capacitors low chips low supply low` (24 min so far), `tolerance resistors high capacitors high chips high supply high` (20 min so far), `tolerance device 1` (19 min so far) and 1 more
-attacks: 417 of 638 runs after 1.7 h, waiting for `tolerance resistors low capacitors low chips low supply low` (24 min so far), `tolerance resistors high capacitors high chips high supply high` (21 min so far), `tolerance device 1` (19 min so far) and 1 more
+460/638 attacks, about 43 min left, last stimulus fright.share at 1.09
+attacks: 460 of 638 runs after 1.9 h, waiting for `stimulus imu.accel_x at -50` (34 s so far), `stimulus imu.accel_x at 50` (34 s so far), `stimulus imu.accel_x from end to end` (33 s so far) and 1 more
+461/638 attacks, about 43 min left, last stimulus imu.accel_x at -50
+attacks: 464 of 638 runs after 1.9 h, waiting for `stimulus imu.accel_y at 50` (49 s so far), `stimulus imu.accel_y from end to end` (47 s so far), `stimulus imu.accel_z at -50` (42 s so far) and 1 more
+465/638 attacks, about 42 min left, last stimulus imu.accel_y at 50
