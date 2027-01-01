@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 3 m-duck judge ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 examples/duck/board fab --effort 4
 5 parts-halt-1 stop parts-reg981-1
 5 parts-halt-2 stop parts-reg981-2
@@ -12,10 +11,7 @@
 5 parts-jan1-2 part bdbc6e5fa5a98c49294bfc9a2857e15e4ddd6848 packages 2
 5 parts-jan1-3 part bdbc6e5fa5a98c49294bfc9a2857e15e4ddd6848 packages 3
 5 parts-jan1-4 part bdbc6e5fa5a98c49294bfc9a2857e15e4ddd6848 packages 4
-=======
-1 m-grip3 judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blower/grip fab --effort 4
-2 m-walks judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blind/turtle-car/walks fab --effort 4
-4 m-duck-every judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/duck/board NIHILO_EVERY_BOARD=1 fab --effort 4
-3 exact-brain judge 04cc420f23180d3dbc1bd896b4b76a501359a9ce examples/brain sim --exact works
-3 exact-hub judge 04cc420f23180d3dbc1bd896b4b76a501359a9ce examples/arm6/hub sim --exact
->>>>>>> origin/claude/trusting-ride-beymu0
+5 parts-jan1-stop1 stop parts-jan1-1
+5 parts-jan1-stop2 stop parts-jan1-2
+5 parts-jan1-stop3 stop parts-jan1-3
+5 parts-jan1-stop4 stop parts-jan1-4
