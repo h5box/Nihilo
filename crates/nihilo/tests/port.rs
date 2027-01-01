@@ -338,6 +338,44 @@ fn letting_go_stops_it() {
     println!("dark {:.0} ms after letting go, {:.0} ms after the last word of a computer", 1e3 * told, 1e3 * dead);
 }
 
+const NONE: [u8; 0] = [];
+
+/// Of which presses the board says that it has heard, in all that has come from it
+fn heard_of(said: &[u8]) -> Vec<u8> {
+    let frames = said.split_inclusive(|b| *b == 0);
+    frames.filter_map(|f| (1..=u8::MAX).find(|n| framed(&[b'W', *n]) == f)).collect()
+}
+
+/// Whoever asks gets to know that the board has heard of this press, and only while what is ordered counts.
+#[test]
+fn it_says_that_it_has_heard_of_the_button() {
+    let mut t = Table::ready();
+    let sign = |press: u8| framed(&[b'A', press]);
+    let asks = |press: u8| framed(&[b'W', press]);
+    let mut says = |bytes: &[Vec<u8>]| {
+        let mut said = t.step(LOOK, &bytes.concat(), &json!({}));
+        for _ in 0..9 {
+            said.extend(t.step(LOOK, &[], &json!({})));
+        }
+        heard_of(&said)
+    };
+    // Once for each time, and nothing of itself.
+    assert_eq!(says(&[sign(7)]), NONE);
+    assert_eq!(says(&[sign(7), asks(7)]), [7]);
+    assert_eq!(says(&[sign(7)]), NONE);
+    assert_eq!(says(&[sign(7), asks(7)]), [7]);
+    assert_eq!(says(&[asks(6)]), NONE, "of another press");
+    // Nobody holds it any more.
+    assert_eq!(says(&[framed(b"X"), asks(7)]), NONE);
+    assert_eq!(says(&[sign(9), asks(9)]), [9]);
+    // It has stopped by itself: the same press does not count again, the next one does.
+    for _ in 0..8 {
+        says(&[]);
+    }
+    assert_eq!(says(&[sign(9), asks(9)]), NONE);
+    assert_eq!(says(&[sign(10), asks(10)]), [10]);
+}
+
 /// All signs are on their way for longer than the board waits, and come then, with an order behind them; and what it says meanwhile is lost. It does not go
 /// on by itself, whoever still holds the button, and says that it has stopped.
 #[test]
@@ -845,6 +883,12 @@ fn through_a_network() {
     }
     wired.board.hears(wired.now, &heard);
     assert!(wired.board.news().contains(&News::Order { number: 1, taken: Some(false) }));
+    t.board.hears(t.now, &heard);
+    let mut heard = t.step(LOOK, &[framed(&[b'A', 7]), framed(&[b'W', 7])].concat(), &json!({}));
+    for _ in 0..40 {
+        heard.extend(t.step(LOOK, &[], &json!({})));
+    }
+    assert_eq!(heard_of(&heard), NONE, "no button counts here");
     t.board.hears(t.now, &heard);
 
     // Held up on the way: late, and nothing is lost.

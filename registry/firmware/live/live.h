@@ -88,7 +88,7 @@ typedef struct {
     uint16_t limits;          /* a bit for each number whose limits are to be told */
     uint8_t length, left, order_length, order_read, last;
     uint8_t press; /* number of the one that the last sign was of */
-    bool fresh, damaged, zero, alive, late, tells_late, has_last, answers, taken;
+    bool fresh, damaged, zero, alive, late, tells_late, tells_heard, has_last, answers, taken;
     uint8_t in[LIVE_ORDER + 5];
     uint8_t order[LIVE_ORDER];
     uint16_t ordered; /* a bit for each of `values` that the program has not taken */

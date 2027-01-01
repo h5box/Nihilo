@@ -14,6 +14,7 @@ enum {
     TAKEN = 'K', /* number of the order, whether */
     ASKS = '?',
     ALIVE = 'A',   /* number of the press */
+    HEARS = 'W',   /* the same: whether the board has heard of it, and back from there if what is ordered counts now */
     STOPPED = 'S', /* the same: a sign of it came too late */
     LETS_GO = 'X',
     ORDER = 'O', /* number, bytes */
@@ -194,6 +195,12 @@ static void goes_first(live *l) {
         ends(&f);
         l->tells_late = false;
     }
+    if (l->tells_heard && fits(l, 2)) {
+        frame f = begins(l, HEARS);
+        add(&f, l->press);
+        ends(&f);
+        l->tells_heard = false;
+    }
     while (!has_said_who(l) && introduces(l)) {
     }
 }
@@ -274,8 +281,10 @@ bool live_ordered(live *l) {
         l->alive = false;
         l->late = l->tells_late = true;
     }
-    if (!l->alive)
+    if (!l->alive) {
+        l->tells_heard = false;
         forgets_order(l);
+    }
     return l->alive;
 }
 
@@ -329,6 +338,8 @@ static void hears(live *l, uint8_t length) {
         l->press = in[1];
         l->alive = !l->is.look_only;
         l->alive_ms = hal_millis();
+    } else if (in[0] == HEARS && length == 2) {
+        l->tells_heard = live_ordered(l) && in[1] == l->press;
     } else if (in[0] == LETS_GO && length == 1) {
         l->alive = false;
         forgets_order(l);
