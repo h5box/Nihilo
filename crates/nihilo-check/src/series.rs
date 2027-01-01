@@ -109,8 +109,7 @@ fn line(f: &Facts, from: PartId, net: NetId) -> Option<Line> {
                 _ => continue,
             };
             let mut with = parts.clone();
-            // A bridge of no ohms is a piece of wire.
-            if !choke && (more > 0.0 || w.element.kind == ElementKind::Inductor) && w.element.kind != ElementKind::Switch {
+            if !choke && w.element.kind != ElementKind::Switch {
                 with.push(w.part);
             }
             let found = (ohms + more, with);
