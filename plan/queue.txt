@@ -8,9 +8,9 @@
 5 cortex-brain judge 0b4bfe3a6465612f620a6eddd12dda2a103b5d05 examples/brain fab
 5 cortex-y1 stop cortex-native5
 5 cortex-y2 stop cortex-brain
-5 cortex-open-native test 30a8811d8b9dcdde2fec5ff6ceb9eb60d090eab9 -p nihilo-native
-5 cortex-open-rest test 30a8811d8b9dcdde2fec5ff6ceb9eb60d090eab9 -p nihilo-lang -p nihilo-ir -p nihilo-check -p nihilo-physics -p nihilo-lab -p nihilo-fab
-5 cortex-open-program test 30a8811d8b9dcdde2fec5ff6ceb9eb60d090eab9 -p nihilo --lib --test dev --test live --test project --test port --test firmware --test compare --test examples --test brain
+5 cortex-open-native test 72e923ba86079058241cc8500d6b034a81d12186 -p nihilo-native
+5 cortex-open-rest test 72e923ba86079058241cc8500d6b034a81d12186 -p nihilo-lang -p nihilo-ir -p nihilo-check -p nihilo-physics -p nihilo-lab -p nihilo-fab
+5 cortex-open-program test 72e923ba86079058241cc8500d6b034a81d12186 -p nihilo --lib --test dev --test live --test project --test port --test firmware --test compare --test examples --test brain
 5 cortex-z1 stop cortex-spi-native
 5 cortex-z2 stop cortex-spi-rest
 5 cortex-z3 stop cortex-spi-program
