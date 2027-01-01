@@ -1,6 +1,6 @@
-router-jan-n: test f8808d979b943c32993e9f5f1988362fc0763624 -p nihilo
-     Running tests/examples.rs (/opt/nihilo-worker/target/debug/build/nihilo/0b91437aa828e079/out/examples-0b91437aa828e079)
-running 2 tests
-test every_blind_example_still_plays has been running for over 60 seconds
-test no_example_has_errors has been running for over 60 seconds
-test no_example_has_errors ... ok
+router-early-fab: test e90062a0e2503f976ea849adfc68cf21c306ce3e -p nihilo-fab
+test our_own_copper_on_more_layers ... ok
+test filling_the_areas_again_changes_hardly_anything ... ok
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 188.27s
+     Running tests/layout.rs (/opt/nihilo-worker/target/debug/build/nihilo-fab/90af2d0bd4ab3797/out/layout-90af2d0bd4ab3797)
+running 25 tests
