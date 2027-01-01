@@ -607,6 +607,31 @@ static void a_gripper_presses(void) {
     CHECK(g.state == GUARD_HOLD && g.why == WHY_BLOCKED && g.who == 6);
 }
 
+/* LeRobot sets each servo softer, P 16, and lets that of the gripper report too much current at 250 steps of 6.5 mA
+ * after 2 s (`configure` in its so_follower.py). Its jaws close on something before their goal. Wherever that is, the
+ * board lets them press less before the servo lets go of it. */
+static void a_gripper_that_lerobot_has_set(void) {
+    for (int behind = 12; behind <= 26; behind += behind < 18 ? 1 : 4) {
+        start(6);
+        for (int i = 0; i < 6; i++)
+            servos[i].s.reg[STS_P] = 16;
+        sts_put(&servos[5].s, STS_PROTECT_AMPS, 250);
+        const double at = servos[5].s.m.angle;
+        servos[5].load.low = at - 0.01, servos[5].load.high = at + 0.01;
+        const int goal = 2048 + (int)(at / STS_RADIANS) - (int)(behind * 4096 / 360.0);
+        uint8_t packet[SERVO_PACKET], id = 6, data[2] = {(uint8_t)goal, (uint8_t)(goal >> 8)};
+        double most = 0;
+        for (int i = 0; i < 500; i++) {
+            say(packet, servo_sync_write(packet, &id, 1, SERVO_REG_GOAL, data, 2));
+            run(0.02);
+            most = fmax(most, fabs(servos[5].s.m.amps));
+        }
+        printf("goal %d degrees behind: %.2f A at most, %.2f A after 10 s, why %d\n", behind, most,
+               fabs(servos[5].s.m.amps), (int)g.why);
+        CHECK(g.state == GUARD_RUN && !(servos[5].s.reg[STS_STATUS] & STS_OVERCURRENT));
+    }
+}
+
 static void stop_in_motion(void) {
     moving(6);
     stop_ok = false;
@@ -1054,6 +1079,7 @@ int main(void) {
     the_plug_is_out();
     holds_where_it_comes_to_rest();
     a_gripper_presses();
+    a_gripper_that_lerobot_has_set();
     stop_in_motion();
     computer_goes_away();
     short_circuit();
