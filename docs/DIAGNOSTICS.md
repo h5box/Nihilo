@@ -1484,17 +1484,6 @@ What a robot carries needs a `pad` of a link under it.
 Something `loose` begins within a table, a link or another thing. The simulator would throw the two apart. `loose at` is the origin of the thing, on which a `cylinder` or a `box` stands:
 on a table whose `box` is 20 mm high and stands `at 300mm 0mm 190mm` a cup has its place at 210 mm.
 
-### J046 - A rod that cannot do anything
-
-Both ends of a `rod` are on one link, or on links that no joint moves against each other: then it holds what holds already. Or its ends are at the same place while all joints are
-at 0, and as its length is their distance there, it has none. Put the ends on links that move, or shift the 0 of a joint.
-
-### J047 - A belt that does not get there
-
-`over` behind a `drive` names a joint that does not lie between the link with the motor and the joint that the belt moves, or one whose axis goes another way. A belt
-runs between parallel axes. Say where the motor is mounted (`on shank at ..` in the block of its unit), name the joints on the way, or give the joint behind a corner
-a motor of its own.
-
 ### J048 - Rods that do not let the joints stand like that
 
 A `rod` has its length, so joints that it ties together do not stand each where it likes. As an error: a scenario gives a `pose` to joints that cannot be together, or there is no
@@ -1507,6 +1496,17 @@ anything meets, and firmware that trusts in it drives the rod against its own le
 `check` lets the machine stand still in every pose that the rods allow and adds up what each rod bears under the weight: more than its `force` is an error. A rod with `round` and
 `material` also bends aside if it is pushed too hard (Euler's load, both ends free to turn): an error if the weight alone does it, a warning if it is less than the `force` that the source
 promises. Without a `force` a note says what the weight does. Blows and what motors push beyond the weight are not in these numbers.
+
+### J050 - A rod that cannot do anything
+
+Both ends of a `rod` are on one link, or on links that no joint moves against each other: then it holds what holds already. Or its ends are at the same place while all joints are
+at 0, and as its length is their distance there, it has none. Put the ends on links that move, or shift the 0 of a joint.
+
+### J051 - A belt that does not get there
+
+`over` behind a `drive` names a joint that does not lie between the link with the motor and the joint that the belt moves, or one whose axis goes another way. A belt
+runs between parallel axes. Say where the motor is mounted (`on shank at ..` in the block of its unit), name the joints on the way, or give the joint behind a corner
+a motor of its own.
 
 ## Firmware and simulation
 

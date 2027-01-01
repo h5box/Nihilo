@@ -610,8 +610,8 @@ fn a_rod_closes_a_chain() {
                 "E022 nobody knows how much `rod push` gives and weighs; `round 5mm; material 7075`",
             ),
             ("wood", wrong("material 7075", "material wood"), "one of PLA"),
-            ("one link", wrong("to arm", "to crank"), "J046 `rod push` holds what does not move"),
-            ("no length", wrong("to arm at 30mm 0mm 80mm", "to arm at 100mm 0mm 40mm"), "J046 `rod push` has no length"),
+            ("one link", wrong("to arm", "to crank"), "J050 `rod push` holds what does not move"),
+            ("no length", wrong("to arm at 30mm 0mm 80mm", "to arm at 100mm 0mm 40mm"), "J050 `rod push` has no length"),
             (
                 "two joints",
                 wrong("to crank {", "to arm {"),
@@ -651,8 +651,8 @@ fn a_belt_runs_over_a_joint() {
     let wrong = |shoulder: &str, belt: &str| error(&dir.0, &source(shoulder, belt));
     compare(
         &[
-            ("corner", wrong("hinge x; at 0mm 0mm 100mm", BELT), "J047 `elbow` and `turn` do not turn about axes that go the same way"),
-            ("itself", wrong(SAME, &BELT.replace("over turn", "over elbow")), "J047 the belt of `elbow` does not pass `elbow`"),
+            ("corner", wrong("hinge x; at 0mm 0mm 100mm", BELT), "J051 `elbow` and `turn` do not turn about axes that go the same way"),
+            ("itself", wrong(SAME, &BELT.replace("over turn", "over elbow")), "J051 the belt of `elbow` does not pass `elbow`"),
             ("nobody", wrong(SAME, &BELT.replace("over turn", "over town")), "E040 there is no joint `town`; it has elbow, turn"),
             ("twice", wrong(SAME, &format!("{BELT} over turn")), "E041 the belt runs twice over `turn`"),
             ("stiff", wrong(SAME, "backlash 0deg over turn"), "E022 how much does this belt give?; `stiffness 200Nm/rad`"),
