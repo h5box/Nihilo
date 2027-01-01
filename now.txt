@@ -1,6 +1,6 @@
 m-walks: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blind/turtle-car/walks fab --effort 4
-attacks: 340 of 488 runs after 34 min, waiting for `operator sright hammered` (26 min so far), `stimulus desk.creep at 0` (5 min so far), `stimulus desk.creep at 10m` (5 min so far) and 1 more
-341/488 attacks, `operator sright hammered` is under way for 26 min, last stimulus desk.creep at 0
-349/488 attacks, `operator sright hammered` is under way for 27 min, last stimulus desk.back at 5deg
-attacks: 349 of 488 runs after 35 min, waiting for `operator sright hammered` (28 min so far), `stimulus dl.slot at 400m` (60 s so far), `stimulus dl.slot at 600m` (51 s so far) and 1 more
-attacks: 349 of 488 runs after 36 min, waiting for `operator sright hammered` (28 min so far), `stimulus dl.slot at 400m` (2 min so far), `stimulus dl.slot at 600m` (81 s so far) and 1 more
+attacks: 357 of 488 runs after 44 min, waiting for `operator sright hammered` (36 min so far), `stimulus dl.axle at 0.6mm` (4 min so far), `stimulus dr.slot at 400m` (4 min so far) and 1 more
+attacks: 357 of 488 runs after 45 min, waiting for `operator sright hammered` (37 min so far), `stimulus dl.axle at 0.6mm` (5 min so far), `stimulus dr.slot at 400m` (4 min so far) and 1 more
+358/488 attacks, `operator sright hammered` is under way for 37 min, last stimulus dl.axle at 0.6mm
+attacks: 358 of 488 runs after 46 min, waiting for `operator sright hammered` (38 min so far), `stimulus dr.slot at 400m` (5 min so far), `stimulus dr.slot at 600m` (5 min so far) and 1 more
+359/488 attacks, `operator sright hammered` is under way for 38 min, last stimulus dr.slot at 400m
