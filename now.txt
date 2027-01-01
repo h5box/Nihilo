@@ -1,6 +1,3 @@
-pp-packages-7: part fc93d0d3739428886a0263170f9c5fa3a5dab7c2 packages 1
-test what_nobody_can_order_is_refused ... ok
-test what_the_two_readers_can_differ_in ... ok
-test which_way_round_pads_run ... ok
-test what_looks_and_listens_gets_an_opening ... ok
-test tables_become_packages ... ok
+pp-small-7: test 0f27fce379733ffa4c40d053ff3b4e2ff95fde29 -p nihilo-native --test small --test glow
+   Compiling nihilo-ir v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-ir)
+   Compiling nihilo-lang v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lang)
