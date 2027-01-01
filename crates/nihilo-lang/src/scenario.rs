@@ -53,7 +53,8 @@ pub fn measured_net(d: &Design, arg: &Arg) -> Result<NetId, Diag> {
         return Ok(net);
     }
     let [asked, own, first] = [net, ground, d.ground].map(|n| &d.nets[n].name);
-    let e = Diag::error("E085", format!("the voltage of {asked} counts from {own}, which something holds against {first}")).at(&arg.span);
+    let holds = crate::sides::bridge(d).map_or("something", |part| &d.parts[part].path);
+    let e = Diag::error("E085", format!("the voltage of {asked} counts from {own}, which {holds} holds against {first}")).at(&arg.span);
     Err(e.help(format!(
         "`sim` measures against {first} only: take away what joins {own} and {first}, or look at what comes over to the other side"
     )))

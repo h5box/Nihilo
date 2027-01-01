@@ -2722,7 +2722,7 @@ fn a_voltage_between_the_grounds_is_refused_by_name() {
     // A source, a switch or a way through a part of the other side holds them; a resistor or a capacitor over the gap does not.
     let held = "harness { lift: Bench\nlift.P -- FGND\nlift.N -- GND }";
     let text = error(&play(held, "F3"), "E085");
-    assert!(text.contains("the voltage of F3 counts from FGND, which something holds against GND"), "{text}");
+    assert!(text.contains("the voltage of F3 counts from FGND, which lift holds against GND"), "{text}");
     assert!(run(&play(held, "V3")).design.is_some());
     assert!(!design(&device(&format!("{FAR}\n{held}"))).is_zero(design(&device(&format!("{FAR}\n{held}"))).net_called("FGND").unwrap()));
     for free in ["", "FGND -- gap: Cap(100nF) -- GND", "FGND -- bleeds: Res(10k) -- GND\nFGND -- gap: Cap(100nF) -- GND"] {

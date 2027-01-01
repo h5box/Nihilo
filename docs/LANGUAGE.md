@@ -185,8 +185,8 @@ sense amp.INP at shunt.A             // measures at this end of the shunt
   `net .. ground`, and its supplies say `over FGND`, right behind their voltage or at the end. Without `over` a net counts from the first
   ground of the device, in a module from the first of that module. A ground from which no net counts that way has been forgotten and is
   an error (E022). What `over` a signal has follows from the parts on it; it may say so as well: `net SIGNAL over FGND`. `expect volts F24` and every
-  other voltage are against the ground that the net counts from. `check` and `sim` know both sides; `layout`, `fab`, `redteam` and `faults` refuse
-  such a device (E085)
+  other voltage are against the ground that the net counts from. `check` and `sim` know both sides, and a part that
+  joins them without being made for it is an error (C086); `layout`, `fab`, `redteam` and `faults` refuse such a device (E085)
 - At a port of a module a range is what it takes: `port vin 8V..30V` refuses a net of 12 V..36 V. A net with a range
   inside it has, behind a fuse, coil, diode or switch, what stands at the port.
 - What follows from `amps` and `volts` stands in `report.md`, the formulas in docs/FAB.md. `fab` makes room for the

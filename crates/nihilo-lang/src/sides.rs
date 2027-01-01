@@ -11,14 +11,14 @@ enum At {
 }
 
 /// Every element as the nodes that it joins. What only turns with a shaft joins nothing, and no current flows into what an amplifier compares.
-fn joints(d: &Design) -> Vec<(ElementKind, Vec<At>)> {
+fn joints(d: &Design) -> Vec<(PartId, ElementKind, Vec<At>)> {
     let node = |part: PartId, n: &Node| match n {
         Node::Pin(pin) => d.parts[part].pins[*pin].filter(|net| !d.is_shaft(*net)).map(At::Net),
         Node::Internal(name) => Some(At::Inside(part, name.clone())),
     };
     let listens = |e: &Element| if matches!(e.kind, ElementKind::Opamp | ElementKind::Sense) { 2 } else { 0 };
     let of_part = |(part, p): (PartId, &Part)| {
-        let joined = |e: &Element| (e.kind, e.nodes[listens(e)..].iter().filter_map(|n| node(part, n)).collect());
+        let joined = |e: &Element| (part, e.kind, e.nodes[listens(e)..].iter().filter_map(|n| node(part, n)).collect());
         p.elements.iter().map(joined).collect::<Vec<_>>()
     };
     d.parts.iter().enumerate().flat_map(of_part).collect()
@@ -42,7 +42,7 @@ pub fn find(d: &mut Design) {
 
 /// A signal counts from the ground of the first part on it that has one. Where only resistors and the like are, the nearest net behind them
 /// tells. Who was told by the source keeps that.
-fn signals(d: &mut Design, all: &[(ElementKind, Vec<At>)]) {
+fn signals(d: &mut Design, all: &[(PartId, ElementKind, Vec<At>)]) {
     let mut of: BTreeMap<At, NetId> = BTreeMap::new();
     for (n, net) in d.nets.iter().enumerate() {
         let own = || net.pins.iter().find_map(|r| d.parts[r.part].pins[d.ground_pin(*r)?]);
@@ -56,7 +56,7 @@ fn signals(d: &mut Design, all: &[(ElementKind, Vec<At>)]) {
         }
     }
     let mut beside: BTreeMap<&At, Vec<&At>> = BTreeMap::new();
-    for (_, nodes) in all {
+    for (_, _, nodes) in all {
         for a in nodes {
             beside.entry(a).or_default().extend(nodes.iter().filter(|b| *b != a));
         }
@@ -76,14 +76,27 @@ fn signals(d: &mut Design, all: &[(ElementKind, Vec<At>)]) {
     }
 }
 
+/// A resistor or a capacitor with nothing but grounds at its ends.
+fn over_the_gap(d: &Design, kind: &ElementKind, nodes: &[At]) -> bool {
+    matches!(kind, ElementKind::Resistor | ElementKind::Capacitor)
+        && nodes.iter().all(|n| matches!(n, At::Net(n) if d.nets[*n].kind == NetKind::Ground))
+}
+
+/// The first part that has one element at nets of two sides, if it is as plain as that.
+pub fn bridge(d: &Design) -> Option<PartId> {
+    let sides = |nodes: &[At]| {
+        let mut own = nodes.iter().filter_map(|n| if let At::Net(n) = n { Some(d.ground_of(*n)) } else { None });
+        own.next().is_some_and(|first| own.any(|other| other != first))
+    };
+    joints(d).into_iter().find(|(_, kind, nodes)| sides(nodes) && !over_the_gap(d, kind, nodes)).map(|(part, ..)| part)
+}
+
 /// The grounds that something holds against one before them. What lies between two grounds as a resistor or a capacitor, such as the
 /// leak of a converter or the capacitor over the gap, does not: nothing drives a current through it.
-fn apart(d: &Design, grounds: &[NetId], all: &[(ElementKind, Vec<At>)]) -> Vec<NetId> {
-    let passive = |kind: &ElementKind| matches!(kind, ElementKind::Resistor | ElementKind::Capacitor);
-    let over_the_gap = |nodes: &[At]| nodes.iter().all(|n| matches!(n, At::Net(n) if grounds.contains(n)));
+fn apart(d: &Design, grounds: &[NetId], all: &[(PartId, ElementKind, Vec<At>)]) -> Vec<NetId> {
     let mut number: BTreeMap<&At, usize> = BTreeMap::new();
     let mut of: Vec<usize> = Vec::new();
-    for (kind, nodes) in all {
+    for (_, kind, nodes) in all {
         let mut ids = Vec::new();
         for at in nodes {
             ids.push(*number.entry(at).or_insert_with(|| {
@@ -91,7 +104,7 @@ fn apart(d: &Design, grounds: &[NetId], all: &[(ElementKind, Vec<At>)]) -> Vec<N
                 of.len() - 1
             }));
         }
-        if passive(kind) && over_the_gap(nodes) {
+        if over_the_gap(d, kind, nodes) {
             continue;
         }
         for pair in ids.windows(2) {

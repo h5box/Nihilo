@@ -93,8 +93,9 @@ No factory has made a board from these files. The ten most important things, and
 - **Two grounds.** A part may stand on two (`against` in its package), as `isolator/iso1540` does, and a device may have two (`over FGND`). `check` and
   `sim` know them; `layout`, `fab`, `redteam` and `faults` refuse such a device by name (E085). In `sim` both lie at 0 V as long as only
   resistors and capacitors lead from one to the other: what a steep edge between them does is left out then, and a short from one side to the
-  other draws a current that it would not draw on a bench where the sides float. Whether the distance over the gap is enough for the voltage
-  nothing checks. No ground bounces between two boards. A chip whose ground pin lies elsewhere, such as
+  other draws a current that it would not draw on a bench where the sides float. `check` finds
+  what joins the sides and is not made for it (C086); whether the distance over the gap is enough for the voltage, and whether an isolator, a
+  resistor or a capacitor over it bears that, nothing checks. No ground bounces between two boards. A chip whose ground pin lies elsewhere, such as
   the guard of a cell, is judged by the highest and the lowest voltage of both nets over the whole run: it can have 7 V where S003 counts 3.7 V.
 - **Tracks** are ideal while the device runs: no resistance, no inductance, nothing from one to the next. Their loss and heat are computed after the
   run (P002, P003), so a device that would stumble over the drop runs on.
