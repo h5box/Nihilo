@@ -252,7 +252,7 @@ it, and if not the `error` with the reason, which the page shows. An answer is w
 `false` again once the button has been pressed anew.
 
 When one of the three ends, the board is told so at once: `live_ordered()` is false from then on, and its firmware does what it does without orders, which it has to do by itself. If the page, this program or the computer hangs, the last sign is
-missing: the page is waited for 0.25 s, this program 0.3 s by the board, unless its source says otherwise. **After that, and after a reset or a pulled cable, the button has to be let go and pressed once more.** That holds for a single
+missing: the page is waited for 0.25 s, this program 0.3 s by the board, unless its source says otherwise. **After that, and after a reset, a board that has lost its supply, a pulled cable or a broken connection of the page, the button has to be let go and pressed once more**, also if the finger has stayed where it was. That holds for a single
 late sign, too, whatever held it up: the board says that it has stopped by itself, the page shows it, and an order is refused with `T019` until then. What had been ordered before is not done again. The simulated device gets nothing of all this. **This is no emergency stop**: a machine that can hurt somebody has one with a wire of its own, which works when everything here has failed.
 
 **The record.** From the moment a board has said who it is, all that it says and all that goes to it is written to `build/dev/real/1.jsonl`, the next time to `2.jsonl`, whatever its program is. Then

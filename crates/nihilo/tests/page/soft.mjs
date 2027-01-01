@@ -11,13 +11,13 @@ await page.goto(`file://${file}`);
 for (const end = Date.now() + 60000; !(await page.evaluate(() => !!self.nihilo?.stage())); await page.waitForTimeout(50)) if (Date.now() > end) throw new Error("never: the scene");
 await page.evaluate(() => nihilo.can("run") && nihilo.run(false));
 await page.waitForTimeout(500);
-const told = await page.evaluate(() => {
+const look = (coarse) => page.evaluate((coarse) => {
   const s = nihilo.stage(), { gl, canvas } = s, name = (b) => b?.name?.split("/")[0], tops = new Map();
   for (const lot of s.lots()) for (const b of lot.bodies) tops.set(b.id, lot.at[2] + b.high[2]);
   s.tick = () => {};
   clearTimeout(s.rest);
   s.eye = { turn: -0.5, tilt: 0.5, near: 0.55, shift: [0, 0], aim: [0, 0, 0] };
-  s.unlit(), s.fit(false, performance.now()), (s.before_ = null), s.draw(0, false);
+  s.unlit(), s.fit(false, performance.now()), (s.before_ = null), s.draw(0, coarse);
   const wide = canvas.width, high = canvas.height, p = new Uint8Array(4 * wide * high), dense = wide / canvas.clientWidth, what = new Array(wide * high);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.readPixels(0, 0, wide, high, gl.RGBA, gl.UNSIGNED_BYTE, p);
@@ -38,7 +38,14 @@ const told = await page.evaluate(() => {
     }
   }
   return out;
-});
+}, coarse);
+// As a machine draws that keeps up, and as one that does not.
+const told = { usual: await look(false), coarse: await look(true) };
 if (picture) await page.screenshot({ path: picture });
 await browser.close();
+for (const [how, seen] of Object.entries(told)) for (const what of ["table top", "cup wall", "stand top"]) {
+  const { dots = 0, steps, worst, dark, bright } = seen[what] ?? {};
+  if (!(dots > 5000 && bright - dark > 20)) problems.push(`${how}: nobody sees a shadow on the ${what}`);
+  else if (steps > dots / 1000) problems.push(`${how}: the light on the ${what} goes in steps: ${steps} of ${dots} dots, the worst ${worst}`);
+}
 console.log(JSON.stringify({ problems, ...told }));
