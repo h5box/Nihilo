@@ -1,6 +1,6 @@
 make-sign-4: judge 825f0b3cb27d73c37f4b4b50bb7a613013939697 examples/door-sign fab
-211/296 attacks, `operator free hammered while charger takes 430mW` is under way for 73 s, last operator free pressed for good while charger takes 430mW
-218/296 attacks, `operator free hammered while charger takes 430mW` is under way for 2 min, last second-blow cell away and back, then 50C for a while
-220/296 attacks, `operator free hammered while charger takes 430mW` is under way for 2 min, last second-blow cell away and back, then take pressed
-228/296 attacks, `operator free hammered while charger takes 430mW` is under way for 3 min, last tolerance resistors high capacitors low chips low supply low
-235/296 attacks, about 4 min left, last tolerance resistors low capacitors high chips high supply low
+test plan: 40 of 70 extreme boards
+test plan: 48 of 70 extreme boards
+test plan: 56 of 70 extreme boards
+test plan: 64 of 70 extreme boards
+test plan: 70 of 70 extreme boards
