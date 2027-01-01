@@ -1,0 +1,6 @@
+t-help: test 87558d174dd5ef774a96121f3a835e054fd5d5ad -p nihilo --lib --test words --test writing --test project
+   Compiling serde_json v1.0.157
+   Compiling indexmap v2.15.0
+   Compiling memchr v2.8.4
+   Compiling foldhash v0.2.0
+   Compiling itoa v1.0.19
