@@ -1,6 +1,6 @@
-router-copper-fab: test a222d1d40aedb27cd53fbbce697a8c713b88d0a3 -p nihilo-fab
-test ground_carries_what_the_cell_can_give ... ok
-test a_run_tells_of_high_volts has been running for over 60 seconds
-test a_run_tells_what_flows has been running for over 60 seconds
-test ground_gets_no_neck has been running for over 60 seconds
-test ground_is_held_to_what_the_nets_beside_it_state has been running for over 60 seconds
+cortex-open-native: test 72e923ba86079058241cc8500d6b034a81d12186 -p nihilo-native
+test noise_for_a_program ... ok
+test random_programs ... ok
+test waits_campaign ... ignored, takes a long time
+test cycles_of_the_package has been running for over 60 seconds
+test flash_that_is_written has been running for over 60 seconds
