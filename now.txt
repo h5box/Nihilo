@@ -1,6 +1,6 @@
-make-pen-faults-4: judge b597fbca44aba9742fbadc895fb3907727e1222e examples/solder-pen faults allow heat n_allow n_heat amp judge gates tip clips
-the sound device: 7 of 10 runs after 13 min, waiting for `gets-cold` (13 min so far), `blind` (10 min so far), `lies` (2 min so far)
-the sound device: 7 of 10 runs after 14 min, waiting for `gets-cold` (14 min so far), `blind` (11 min so far), `lies` (3 min so far)
-the sound device: 8 of 10 runs after 15 min, waiting for `gets-cold` (15 min so far), `lies` (3 min so far)
-the sound device: 9 of 10 runs after 15 min, waiting for `gets-cold` (15 min so far)
-101 circuits in 6 images
+make-pen-faults-5: judge 825f0b3cb27d73c37f4b4b50bb7a613013939697 examples/solder-pen faults allow heat n_heat amp judge gates tip clips
+building the device
+watching the sound device in 10 stories
+the sound device: 0 of 10 runs after 30 s, waiting for `heats` (30 s so far), `hangs` (30 s so far), `gets-cold` (30 s so far) and 1 more
+the sound device: 0 of 10 runs after 60 s, waiting for `heats` (60 s so far), `hangs` (60 s so far), `gets-cold` (60 s so far) and 1 more
+the sound device: 0 of 10 runs after 2 min, waiting for `heats` (2 min so far), `hangs` (2 min so far), `gets-cold` (2 min so far) and 1 more
