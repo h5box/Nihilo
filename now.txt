@@ -1,6 +1,6 @@
 router-merge-fab: test d518953a2dcb6aa3959edefc9f68b646208fa159 -p nihilo-fab
-test our_own_copper_on_more_layers has been running for over 60 seconds
-test kicad_plots_the_board_without_a_complaint ... ok
-test parts_lie_on_both_sides_and_at_any_angle ... ok
-test a_finished_board_comes_back_as_it_was ... ok
-test our_own_copper_on_more_layers ... ok
+     Running tests/placement.rs (/opt/nihilo-worker/target/debug/build/nihilo-fab/ebdc9391a127f1f3/out/placement-ebdc9391a127f1f3)
+running 10 tests
+test a_board_says_how_close_parts_may_stand ... ok
+test a_diode_far_from_its_switch_is_told ... ok
+test large_ceramics_stay_away_from_the_edge ... ok
