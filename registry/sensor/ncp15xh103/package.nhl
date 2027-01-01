@@ -1,12 +1,12 @@
 package "1.0.0"
-brief "Thermistor, 10 kohm at 25 C, 1 %, B 3380 K, 0402; and 4 more"
+brief "Thermistor, 10 kohm at 25 C, 1 %, B 3380 K, 0402; and 3 more"
 
 use model/ntc
 
 // Written by tools/parts from the tables that were read from its datasheet: Murata, R44E-16, December 2014.
 part Ncp15xh103f03rc {
     class sensor
-    brief "NCP15XH103, thermistor, 10 kohm at 25 C, 1 %, B 3380 K, 0402; and 2 more"
+    brief "NCP15XH103, thermistor, 10 kohm at 25 C, 1 %, B 3380 K, 0402; and 1 more"
     param ohms resistance
     param beta number
     param bend number

@@ -17,12 +17,6 @@ device Test {
     t12: Ncp15xh103f03rc(mpn: "NCP15WB473F03RC")
     t12.A -- WARM12
     t12.B -- GND
-    net V13 3.3V
-    net WARM13
-    V13 -- r13: Res(100kohm) -- WARM13
-    t13: Ncp15xh103f03rc(mpn: "NCP15WF104F03RC")
-    t13.A -- WARM13
-    t13.B -- GND
     net V21 3.3V
     net WARM21
     V21 -- r21: Res(10kohm) -- WARM21
@@ -42,9 +36,6 @@ device Test {
         s12: BenchSupply
         s12.P -- V12
         s12.N -- GND
-        s13: BenchSupply
-        s13.P -- V13
-        s13.N -- GND
         s21: BenchSupply
         s21.P -- V21
         s21.N -- GND
@@ -84,14 +75,6 @@ scenario warms for 10ms {
     at 3ms set t12.temperature 25C
     at 3ms set t12.deviation 0.01
     expect volts WARM12 1.6577V..1.6587V from 3.1ms to 4ms
-    set s13.volts 3.3V
-    at 1ms set t13.temperature 25C
-    expect volts WARM13 1.6491V..1.6509V from 1.1ms to 2ms
-    at 2ms set t13.temperature 50C
-    expect volts WARM13 821.7mV..823.14mV from 2.1ms to 3ms
-    at 3ms set t13.temperature 25C
-    at 3ms set t13.deviation 0.01
-    expect volts WARM13 1.6577V..1.6587V from 3.1ms to 4ms
     set s21.volts 3.3V
     at 1ms set t21.temperature -40C
     expect volts WARM21 3.1346V..3.1442V from 1.1ms to 2ms
