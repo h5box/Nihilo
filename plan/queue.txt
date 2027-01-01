@@ -2,3 +2,7 @@
 5 router-jan2 stop router-jan-n
 5 router-early-fab test e90062a0e2503f976ea849adfc68cf21c306ce3e -p nihilo-fab
 5 router-early-n test e90062a0e2503f976ea849adfc68cf21c306ce3e -p nihilo
+5 router-board-fab test ef555544af9b1c046684f87af60a3c073656f8c5 -p nihilo-fab
+5 router-board-n test ef555544af9b1c046684f87af60a3c073656f8c5 -p nihilo
+5 router-early-fab2 stop router-early-fab
+5 router-early-n2 stop router-early-n
