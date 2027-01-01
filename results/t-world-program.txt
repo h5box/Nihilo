@@ -1,0 +1,73 @@
+test ea0de47a0aaf210745977a2bb059e65e7caf2e65 -p nihilo --test dev --test so101 --test fetch --test words --test writing
+failed, code 101, 1122 s
+
+test two_at_once has been running for over 60 seconds
+test the_page_is_arranged ... ok
+test the_program_in_the_guide_runs ... ok
+test two_at_once ... ok
+test what_a_device_shows ... ok
+test what_cameras_see ... ok
+test what_cameras_see_by_the_clock ... FAILED
+test what_is_saved_is_there ... ok
+test what_is_saved_is_there_by_the_clock_and_on_the_page has been running for over 60 seconds
+test what_it_shows_is_on_the_page has been running for over 60 seconds
+test what_is_saved_is_there_by_the_clock_and_on_the_page ... ok
+test what_it_shows_is_on_the_page ... ok
+failures:
+---- what_cameras_see_by_the_clock stdout ----
+thread 'what_cameras_see_by_the_clock' (14769) panicked at crates/nihilo/tests/dev.rs:93:5:
+answers between two pictures of 1920 x 1080: [232, 235, 268, 364, 900, 993, 1035, 625, 386, 192]
+18 pictures while the page is drawn anew
+Traceback (most recent call last):
+  File "/opt/nihilo-python/lib/python3.13/site-packages/websockets/sync/connection.py", line 884, in recv_events
+    data = self.socket.recv(self.recv_bufsize)
+ConnectionResetError: [Errno 104] Connection reset by peer
+The above exception was the direct cause of the following exception:
+Traceback (most recent call last):
+  File "/opt/nihilo-worker/tree/crates/nihilo/tests/dev/glance.py", line 44, in <module>
+    until = idle.ask(do="step", seconds=0)["seconds"]
+            ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/nihilo-worker/tree/crates/nihilo/tests/dev/guest.py", line 54, in ask
+    return self.answer(self.send(**request))
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/nihilo-worker/tree/crates/nihilo/tests/dev/guest.py", line 48, in answer
+    while (said := self.take(timeout)) is None:
+                   ~~~~~~~~~^^^^^^^^^
+  File "/opt/nihilo-worker/tree/crates/nihilo/tests/dev/guest.py", line 29, in take
+    message = self.wire.recv(timeout)
+  File "/opt/nihilo-python/lib/python3.13/site-packages/websockets/sync/connection.py", line 354, in recv
+    raise self.close_exc
+websockets.exceptions.ConnectionClosedError: no close frame received or sent
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+failures:
+    what_cameras_see_by_the_clock
+test result: FAILED. 40 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 603.39s
+error: test failed, to rerun pass `-p nihilo --test dev`
+     Running tests/fetch.rs (/opt/nihilo-worker/target/debug/build/nihilo/35cafaea77df83c4/out/fetch-35cafaea77df83c4)
+running 4 tests
+test a_program_outside_finds_the_cup has been running for over 60 seconds
+test a_program_that_looks_finds_the_cup has been running for over 60 seconds
+test the_cup_gets_to_the_shelf has been running for over 60 seconds
+test with_soap_on_its_fingers_it_goes_without_the_cup has been running for over 60 seconds
+test the_cup_gets_to_the_shelf ... ok
+test a_program_outside_finds_the_cup ... ok
+test with_soap_on_its_fingers_it_goes_without_the_cup ... ok
+test a_program_that_looks_finds_the_cup ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 147.27s
+     Running tests/so101.rs (/opt/nihilo-worker/target/debug/build/nihilo/ad619635aee3af96/out/so101-ad619635aee3af96)
+running 1 test
+test lerobot_takes_the_block_that_it_sees ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+     Running tests/words.rs (/opt/nihilo-worker/target/debug/build/nihilo/707566c9b2302af0/out/words-707566c9b2302af0)
+running 2 tests
+test an_archive_has_every_first_page ... ok
+test commands_that_are_named_exist ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 48.46s
+     Running tests/writing.rs (/opt/nihilo-worker/target/debug/build/nihilo/4a1dd2fd5ef02b92/out/writing-4a1dd2fd5ef02b92)
+running 3 tests
+test half_a_project ... ok
+test lines_that_end_with_a_return ... ok
+test a_limit_for_files ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.93s
+error: 1 target failed:
+    `-p nihilo --test dev`
