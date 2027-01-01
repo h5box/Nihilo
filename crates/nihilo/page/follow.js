@@ -7,7 +7,7 @@ import { t } from "./kit/words.js";
 import { blocks, change, found, from, now, own, served, wireAt } from "./store.js";
 
 /** The simulation comes last: it needs what the others say. */
-const ORDER = ["about", "words", "arranged", "scene", "what", "report", "own"];
+const ORDER = ["about", "words", "arranged", "scene", "what", "report", "judged", "own"];
 
 /** Letters of the board on a cable that are kept. */
 const SAID = 20000;
