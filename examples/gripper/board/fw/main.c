@@ -30,7 +30,7 @@ enum {
     NEAR = STEPS(1),        /* as good as there */
     EMPTY = STEPS(2),       /* closed further than this: there is nothing between the fingers */
     STILL_MS = 200,         /* what has not moved for so long stands */
-    BLOCKED_MS = 600,       /* the same while it opens: the servo first takes back how far it wanted to press */
+    BLOCKED_MS = 1000,      /* the same while it opens: the servo first takes back how far it wanted to press */
     ANSWER_US = 3000,       /* a servo answers within 1 ms */
     ROUND_MS = 20,
 };
@@ -106,7 +106,8 @@ static void grip(void) {
 }
 
 static void open(int32_t to) {
-    begin(OPENS, STEPS(to), OPEN_SPEED, MOVE_LIMIT);
+    /* Until the servo has taken that back it goes on pressing what it holds, and no harder than before. */
+    begin(OPENS, STEPS(to), OPEN_SPEED, doing == HOLDS ? GRIP_LIMIT : MOVE_LIMIT);
 }
 
 /* The rest of `line` if it begins with `word`, else none. */
