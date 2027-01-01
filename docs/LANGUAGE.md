@@ -853,6 +853,8 @@ firmware: numbers, words, texts. What is in it is called `drive1/q3`, `hub/V3V3`
   says so to whoever builds the machine; without it the sheet says that nobody has said what holds the board. Whether the rails hold it is not computed.
 - `without bench` leaves out a part of its `harness`. `with weight` says that it belongs to the machine as well, such as what hangs on a shaft: then J007 does not ask. `with fan(inertia: 0)` gives it other parameters in this unit alone, such as a wheel that is a link of the machine and has its inertia there. `set end.position 1` sets a switch before every scenario; a termination counts
   only if its switch is on.
+- `late 60ms`, of a device with a camera (a part with a `lens`): how long a picture takes from the glass to whoever looks, for all that lies between, at most 2 s. Its maker does not know your
+  cable and computer, so measure it or say that it is an estimate. A program that looks by the wire of `nihilo dev` gets its pictures so much later ([DEV.md](DEV.md), "Cameras"); `expect eye sees ..` asks what stands before the glass now.
 - A motor or a bought servo belongs to the device that it is wired to, `off-board` or in the `harness`, its weight to a link or unit. It
   turns a joint if its package has a `port` with a `shaft`.
 
@@ -903,14 +905,14 @@ scene {
     friction 0.6                                                    // of the pads, if the machine has no `ground`; `stiffness 20kN/m` as there
     link table { box 600mm x 400mm x 20mm; at 300mm 0mm 190mm }     // in the world, in which the base stands, or the ground is z = 0
     link step  { box 300mm x 600mm x 150mm; at 900mm 0mm 0mm turn z 30deg }
-    link cup   { cylinder 70mm x 95mm; mass 120g; loose at 250mm 100mm 210mm }        // where it is when a scenario begins
+    link cup   { cylinder 70mm x 95mm; mass 120g; loose at 250mm 100mm 210mm; color "#2b5fb0" }   // where it is when a scenario begins
     friction cup 0.4                                                // of the cup with everything
     friction finger cup 0.9                                         // of one pair, before all others
 }
 ```
 
 Boxes and cylinders hold up the pads of the machine; a link without a pad goes through them (J045), and `sim` says when (J026). `check` tells from which angle on one joint alone gets there (J028). A
-camera can be expected to see it, and does not see through it. `film.html` shows it. The scene of a machine that stands within another one stays where it is.
+camera can be expected to see it, and does not see through it. `film.html` shows it, in the `color` of each link if it has one. The scene of a machine that stands within another one stays where it is.
 
 - Something `loose` has a `mass`, or a `material` if it is full, and may have `centre` and `inertia` as a link has. Its shapes stand on its origin, so on a table whose top is at 210 mm it is `loose at .. 210mm`,
   and `turn` may follow. Begin it on something (J046) and in nothing (J047).

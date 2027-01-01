@@ -150,7 +150,7 @@ impl Moving {
         }
         for (i, (s, (f, at))) in m.stands().iter().flat_map(|s| s.forms.iter().map(move |f| (s, f))).enumerate() {
             let Some((shape, pose)) = solid(f, *at) else { continue };
-            self.bodies.around.push(Solid { name: format!("{}/{i}", s.name), pose, shape, hard: true });
+            self.bodies.around.push(Solid { name: format!("{}/{i}", s.name), pose, shape, hard: true, colour: s.color.clone() });
         }
         self.bodies.block(None);
         for (i, s) in m.stands().iter().enumerate() {
@@ -171,7 +171,7 @@ impl Moving {
                 pose: l.at.into(),
                 joint: Joint::Free,
                 mass: l.mass.into(),
-                solids: solids(&l.name, &l.shapes),
+                solids: solids(&l.name, &l.shapes, l.color.as_ref()),
             });
         }
         let Some(rubber_of_machine) = of_machine else { return };
@@ -397,9 +397,12 @@ fn solid(form: &Form, at: nihilo_ir::solid::Pose) -> Option<(Shape, Pose)> {
     Some((shape, Pose::from(at).carry(Pose::NONE.moved(middle))))
 }
 
-fn solids(name: &str, shapes: &[nihilo_ir::machine::Shape]) -> Vec<Solid> {
+fn solids(name: &str, shapes: &[nihilo_ir::machine::Shape], colour: Option<&String>) -> Vec<Solid> {
     let shapes = shapes.iter().filter_map(|s| solid(&s.form, s.at));
-    shapes.enumerate().map(|(i, (shape, pose))| Solid { name: format!("{name}/{i}"), pose, shape, hard: true }).collect()
+    shapes
+        .enumerate()
+        .map(|(i, (shape, pose))| Solid { name: format!("{name}/{i}"), pose, shape, hard: true, colour: colour.cloned() })
+        .collect()
 }
 
 fn link(m: &Machine, id: LinkId, places: &[usize], rotor: &impl Fn(&Drive) -> Option<f64>, said: &mut Diags) -> Link {
@@ -410,7 +413,7 @@ fn link(m: &Machine, id: LinkId, places: &[usize], rotor: &impl Fn(&Drive) -> Op
         pose: Pose::NONE,
         joint: Joint::Fixed,
         mass: m.mass(id).into(),
-        solids: solids(&l.name, &l.shapes),
+        solids: solids(&l.name, &l.shapes, None),
     };
     let Some(j) = m.holds(id).map(|j| &m.joints[j]) else { return out };
     out.parent = Some(places[j.parent]);

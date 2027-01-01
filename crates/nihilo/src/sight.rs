@@ -112,6 +112,8 @@ pub struct Camera<'a> {
     /// Which of the links of the machine.
     pub link: usize,
     pub lens: &'a Lens,
+    /// s from when a picture is taken until whoever looks has it.
+    pub late: f64,
     pub at: V,
     pub out: V,
     pub up: V,
@@ -129,6 +131,7 @@ pub fn cameras(m: &Machine) -> Vec<Camera<'_>> {
             name: if alone { u.name.clone() } else { e.name },
             link: *link,
             lens: e.lens,
+            late: u.late.unwrap_or(0.0),
             at: e.at,
             out: e.out,
             up: e.up,
