@@ -1,6 +1,6 @@
-t-loose-native: test c1a9cb4cef7fa2762fad6265c547e2e0e22fb198 -p nihilo-native
-test long_instructions ... ok
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.02s
-     Running tests/thumb_steps.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/8fc68fad9809673d/out/thumb_steps-8fc68fad9809673d)
-running 9 tests
-test campaign ... ignored, takes minutes
+pp-packages-2: part 3405ddd635fc593ef2686b4fbd3ee6ed7cf45bc0 packages 2
+test what_nobody_can_order_is_refused ... ok
+test what_the_two_readers_can_differ_in ... ok
+test which_way_round_pads_run ... ok
+test models_compile_for_windows ... ok
+test tables_become_packages ... ok
