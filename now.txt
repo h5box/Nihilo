@@ -1,6 +1,6 @@
-pp-packages-5: part e227ad78f10f16d42d3bbaf235c149e341c41b37 packages 1
-test which_way_round_pads_run ... ok
-test models_compile_for_windows has been running for over 60 seconds
-test tables_become_packages has been running for over 60 seconds
-test models_compile_for_windows ... ok
-test tables_become_packages ... ok
+pp-lab-4: part e227ad78f10f16d42d3bbaf235c149e341c41b37 attacks and production test
+   Compiling nihilo-lang v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lang)
+   Compiling nihilo-mech v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-mech)
+   Compiling nihilo-check v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-check)
+   Compiling nihilo-native v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-native)
+   Compiling nihilo-lab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lab)
