@@ -168,7 +168,9 @@ A picture has 2 in byte 0, the bytes of a pixel in byte 1, 1 for grey or 3 for r
 in 16 and 17 its width and in 18 and 19 its height; then come its rows from the top down, each from left to right.
 
 The bodies are at most half a millisecond older than the row. What is not known, or not yet, is no number (NaN). Whoever is too slow
-for its rows misses some of them; text never gets lost, somebody who is far behind with it is put out instead.
+for its rows misses some of them; text never gets lost. Nobody is put out for thinking long, only whoever leaves more than 256 messages of text lying: who then
+reads on within a minute finds them all, and behind them the end of the connection with the code 1013 and why. Read while you think, in another thread: some libraries hang
+up by themselves if nobody reads, the `websockets` of Python after 20 to 40 s, unless it was told `ping_interval=None`.
 
 ## Cameras
 
@@ -189,7 +191,7 @@ programs take without being told: `connect(at, max_size=None)` with the `websock
   100 pictures a second, that is 10 ms and a gain of 1.2 in 300 lx, and something white scatters by 2 % of its brightness; in 20 lx no more gain than 16 is left, and it scatters by 9 %. The noise of a picture is that of its camera and its time: the same run has the same.
   `"noise": false` and `"exposure": false` in the request take away either, and with both a picture is as the page has it.
 - By steps none is left out. Pictures come before the answer to the `step` in which they arrive, and time stands still while they are drawn, while somebody has not fetched them, and after something has
-  been saved until its scene is there. The same source and the same steps give the same bytes; a board whose tracks have been found in the meantime looks different from one without.
+  been saved until its scene is there. But nobody waits for ever: who lets all four lie that are on the way, and for 5 s takes nothing of them, gets no more, and is told `ended` even if they do not listen; `sees` asks anew. The same source and the same steps give the same bytes; a board whose tracks have been found in the meantime looks different from one without.
 - By the clock the machine goes on and answers while a picture is drawn. What the same cameras take before it is done is left out, and who has not fetched the last four pictures misses the next; the time in each
   tells which. Drawing takes processors from the simulation, and `pace` tells how much: ask for a smaller mode or fewer of them. After something has been saved that changes the machine, pictures begin again when its page is drawn; a program of yours beside it stops none.
 
@@ -322,7 +324,7 @@ Lines that no request belongs to; `told` says what about:
 | `redoing` | the new device is on its way there: it is at `seconds` and goes on `until`, and has `heard` this so far |
 | `same` | what was saved makes no difference to what runs, which goes on. `hello` has what is told about it now |
 | `real`, `real-says`, `real-heard`, `real-order` | something about the board on the cable, and what it says to people, see "A real board" |
-| `ended` | these `rows` come no more, for the new device has not what they were about, and `why`. The others go on |
+| `ended` | these `rows` come no more, for the new device has not what they were about or, by steps, nobody has fetched their pictures, and `why`. The others go on |
 | `page` | the page has changed: `has`, the blocks that have something else in them than before, and `lacks`, what is still to come: `layout`, the tracks of the board. A block that is not there yet is in neither and `null`: what it held before is old, and nothing better is known. `module` in `has`, which only a machine has, says that the simulation of the page is another one: its bytes, a module of WebAssembly, are at the address of the page with `module` behind it |
 
 `changed`, `check`, `failed`, `redoing`, `new`, `same` and `page` have the number of their `round`. With `--json` they stand on standard output as well.

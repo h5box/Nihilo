@@ -6,11 +6,14 @@ from pathlib import Path
 
 from guest import Guest, save
 
-brain, idle = Guest(sys.argv[1]), Guest(sys.argv[1])
+# One that thinks for long: it reads nothing, and neither does its library.
+brain, idle = Guest(sys.argv[1]), Guest(sys.argv[1], max_queue=1)
 brain.ask(do="listen")
 number = brain.ask(do="sees", of=["aside"], mode=1, one_in=50)["rows"]
 idle.ask(do="sees", of=["aside"], mode=1, one_in=50)
-while len(brain.seen) < 12:
+idle.ask(do="rows", of=["angle pivot"], every=0.01)
+thinks = time.monotonic() + 20
+while len(brain.seen) < 12 or time.monotonic() < thinks:
     assert brain.take(60) is None
 at = [p[2] for p in brain.seen]
 assert all(p[0] == number and len(p[-1]) == 3 * 1280 * 720 for p in brain.seen)
@@ -43,6 +46,11 @@ quick.ask(do="stop", rows=quick.seen[-1][0])
 # One who fetches nothing holds nobody up, and hears what is not a picture all the same.
 until = idle.ask(do="step", seconds=0)["seconds"]
 assert until >= at[-1] - 1, (until, at)
+# It has missed some, and sees the next ones again.
+missed = [p[2] for p in idle.seen]
+assert len(missed) < len(at) / 2, (missed, at)
+while not idle.seen or idle.seen[-1][2] < until:
+    assert idle.take(60) is None
 
 main = Path("hw/main.nhl")
 save(main, "".join(line for line in main.read_text().splitlines(True) if "aside: Eye" not in line))
