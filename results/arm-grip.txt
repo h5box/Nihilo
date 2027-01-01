@@ -1,0 +1,14 @@
+test d79018313155920cb8c5a7652728db1f664145c9 -p nihilo --test walker
+passed, code 0, 195 s
+
+   Compiling nihilo-lang v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lang)
+   Compiling nihilo-lab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lab)
+   Compiling nihilo v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo)
+   Compiling nihilo-native v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-native)
+   Compiling nihilo-decompile v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-decompile)
+    Finished `test` profile [optimized + debuginfo] target(s) in 2m 21s
+     Running tests/walker.rs (/opt/nihilo-worker/target/debug/build/nihilo/fdfe9da3510a9d2e/out/walker-fdfe9da3510a9d2e)
+running 2 tests
+test bodies_outside_move_as_those_inside ... ok
+test a_biped_walks_on_ideal_joints_and_on_servos ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 50.61s
