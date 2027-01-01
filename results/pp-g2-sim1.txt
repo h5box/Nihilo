@@ -1,0 +1,124 @@
+part 74004a8f09e2459815fba3eb7c917303d575a8f9 simulator 1
+passed, code 0, 1619 s
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 431.80s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.00s
+test result: ok. 6 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 28.33s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.64s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.88s
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 8.16s
+test result: ok. 14 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 127.83s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.43s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.04s
+test result: ok. 22 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 10.84s
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.18s
+test result: ok. 89 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.09s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.20s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.25s
+skipped: the examples of Espressif are not installed, see tools/esp-direct.sh
+test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 75.35s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.66s
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.21s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 41.12s
+test result: ok. 53 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.17s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 74.65s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.89s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 33.86s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.82s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.21s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.65s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.62s
+test result: ok. 58 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 225.29s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.03s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.19s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 3.57s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 4.39s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.40s
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.66s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.98s
+test result: ok. 53 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.38s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.98s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.61s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.89s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.05s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.09s
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.44s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.22s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.13s
+test result: ok. 74 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 64.73s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 79.92s
+test stm32f405::usb ... ok
+test stm32f405::adc ... ok
+test stm32f405::timer ... ok
+successes:
+successes:
+    a_computer_finds_a_serial_port
+    stm32f405::adc
+    stm32f405::can
+    stm32f405::clock
+    stm32f405::crc
+    stm32f405::dac
+    stm32f405::dma
+    stm32f405::flash
+    stm32f405::hal
+    stm32f405::hal_buses
+    stm32f405::hal_i2c
+    stm32f405::hal_motor
+    stm32f405::hal_pulses
+    stm32f405::hal_store
+    stm32f405::hal_usb
+    stm32f405::i2c
+    stm32f405::pins
+    stm32f405::rng
+    stm32f405::rtc
+    stm32f405::spi
+    stm32f405::spi_target
+    stm32f405::timer
+    stm32f405::usart
+    stm32f405::usb
+    stm32f405::watchdog
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 28.28s
+     Running tests/text.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/570cb95b81896a9e/out/text-570cb95b81896a9e)
+running 1 test
+test as_the_c_library_has_it ... ok
+successes:
+successes:
+    as_the_c_library_has_it
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+     Running tests/two_grounds.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/bf4e8d4d4abac5fe/out/two_grounds-bf4e8d4d4abac5fe)
+running 1 test
+test every_net_has_the_voltage_against_its_own_ground ... ok
+successes:
+---- every_net_has_the_voltage_against_its_own_ground stdout ----
+Fast V5: 4.9962 V, 4.9962 V
+Fast SDA: 0.0261 V, 0.0261 V
+Fast F24: 23.9997 V, 23.9997 V
+Fast MID: 5.9999 V, 5.9999 V
+Fast F5: 5.1791 V, 5.1791 V
+Fast FAR_SDA: 0.0002 V, 0.0002 V
+Fast V5: 4.9965 V, 4.9965 V
+Fast SDA: 4.9965 V, 4.9965 V
+Fast F24: 23.9997 V, 23.9997 V
+Fast MID: 5.9999 V, 5.9999 V
+Fast F5: 5.1826 V, 5.1826 V
+Fast FAR_SDA: 5.1826 V, 5.1826 V
+Exact V5: 4.9962 V, 4.9962 V
+Exact SDA: 0.0261 V, 0.0261 V
+Exact F24: 23.9997 V, 23.9997 V
+Exact MID: 5.9999 V, 5.9999 V
+Exact F5: 5.1791 V, 5.1791 V
+Exact FAR_SDA: 0.0002 V, 0.0002 V
+Exact V5: 4.9965 V, 4.9965 V
+Exact SDA: 4.9965 V, 4.9965 V
+Exact F24: 23.9997 V, 23.9997 V
+Exact MID: 5.9999 V, 5.9999 V
+Exact F5: 5.1826 V, 5.1826 V
+Exact FAR_SDA: 5.1826 V, 5.1826 V
+successes:
+    every_net_has_the_voltage_against_its_own_ground
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.80s
