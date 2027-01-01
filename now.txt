@@ -1,6 +1,6 @@
 m-walks: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blind/turtle-car/walks fab --effort 4
-attacks: 487 of 488 runs after 4.8 h, waiting for `operator sright hammered` (4.6 h so far)
-attacks: 487 of 488 runs after 4.8 h, waiting for `operator sright hammered` (4.6 h so far)
-attacks: 487 of 488 runs after 4.8 h, waiting for `operator sright hammered` (4.6 h so far)
-attacks: 487 of 488 runs after 4.8 h, waiting for `operator sright hammered` (4.6 h so far)
-attacks: 487 of 488 runs after 4.8 h, waiting for `operator sright hammered` (4.7 h so far)
+attacks: 487 of 488 runs after 4.9 h, waiting for `operator sright hammered` (4.8 h so far)
+attacks: 487 of 488 runs after 4.9 h, waiting for `operator sright hammered` (4.8 h so far)
+attacks: 487 of 488 runs after 4.9 h, waiting for `operator sright hammered` (4.8 h so far)
+attacks: 487 of 488 runs after 4.9 h, waiting for `operator sright hammered` (4.8 h so far)
+attacks: 487 of 488 runs after 5.0 h, waiting for `operator sright hammered` (4.8 h so far)
