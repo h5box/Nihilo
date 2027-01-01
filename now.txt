@@ -1,6 +1,6 @@
 t-loose-native: test c1a9cb4cef7fa2762fad6265c547e2e0e22fb198 -p nihilo-native
-test a_stack_over_the_variables_of_the_rom_is_told ... ok
-test direct_boot_examples_of_espressif_run_as_they_are ... ok
-test a_call_of_the_rom_is_named ... ok
-test exchanges_words_over_spi ... ok
-test a_receiver_that_comes_on_late_hears_what_a_real_chip_hears ... ok
+test nothing_is_undefined ... ok
+test result: ok. 52 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.44s
+     Running tests/joint_watched.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/7f049a4c05540346/out/joint_watched-7f049a4c05540346)
+running 1 test
+test a_joint_in_a_few_numbers has been running for over 60 seconds
