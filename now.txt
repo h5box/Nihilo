@@ -1,6 +1,6 @@
 pp-g2-lab: part 74004a8f09e2459815fba3eb7c917303d575a8f9 attacks and production test
-test a_swing_around_zero ... ok
-test a_pin_that_shorts_the_supply has been running for over 60 seconds
-test machines_of_another_reader has been running for over 60 seconds
-test a_pin_that_shorts_the_supply ... ok
-test a_gate_that_fills_slowly ... ok
+test odd::an_instrument_that_shorts_the_supply ... ok
+test odd::damage_that_comes_later ... ok
+test odd::cells_the_wrong_way_round ... ok
+test odd::no_mode_is_an_excuse ... ok
+test odd::a_silence_that_holds_by_chance ... ok
