@@ -676,6 +676,31 @@ fn a_switch_before_three_units() {
     }
 }
 
+/// The feed sleeps, and a board draws an ampere. Microvolts at its plug were too little to wake the feed, but the board reckoned with what
+/// the feed would answer to them, and so the ampere came from nowhere.
+#[test]
+fn a_sleeping_feed_gives_nothing() {
+    let m = stopped("machine-asleep", 3);
+    let load = m.machine.design(1).part_by_path("load").unwrap();
+    let set = Action::Set { part: load, stimulus: "amps".into(), value: 1.0, over: 0.0 };
+    let acts = [(20e-3, MachineAction::Unit { unit: 1, action: set })];
+    let mut sc = m.with("loaded", &[&[closes(&m, 100e-6, 1.0)], &acts[..]].concat());
+    sc.duration = 21e-3;
+    let d = &m.stand.whole.design;
+    let lead = &d.parts[d.part_by_path("l1").unwrap()];
+    let ohms = lead.elements.iter().find(|e| e.name == "w0").unwrap().params["ron"];
+    for f in [Fidelity::Fast, Fidelity::Exact] {
+        let p = m.play(&sc, f, &["u1/V12", "u1/VOUT"]);
+        // Behind the supply, the switch, one wire, and for the output the two resistors of the board. The great capacitor of 100 uF has
+        // followed within 20 us, and the others have what they need.
+        for (wave, more) in p.report.nodes[0].waves.iter().zip([0.0, 0.2]) {
+            let (seen, right) = (at(&wave.points, 20.9e-3), 12.0 - (0.05 + 2e-3 + ohms + more));
+            println!("{f:?}: {seen} V, {right} V");
+            assert!((seen - right).abs() < 2e-3, "{f:?}: {seen} V, {right} V");
+        }
+    }
+}
+
 /// How much work a second of `units` boards behind one switch is, each with a current that rises slowly all the time.
 fn work_behind_a_switch(units: usize) -> f64 {
     let m = stopped(&format!("machine-stopped-{units}"), units);

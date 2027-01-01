@@ -5425,6 +5425,14 @@ static double thought(const nh_circuit *c, int p, nh_time t) {
     return t < s->end ? x + (y - x) * seconds(s->at, t) / seconds(s->at, s->end) : y;
 }
 
+/* Whether the cluster of a copy takes more or less as soon as its supply moves. Who has joined the step is solved with
+ * it, and who sleeps does not hear of it before it is much: a board on a cable lived on the answer that it expected
+ * from a sleeping feed, an ampere for as long as its plug moved by microvolts. */
+static bool is_listening(const nh_circuit *c, int p) {
+    const cluster_state *s = &cluster_of(c)[nh_design.cluster_of[p]];
+    return !s->joined && !s->rest;
+}
+
 /* Charge that those who go their own way take from a tap within h seconds for each
  * volt by which it rises, F. */
 static double answer_of(const nh_circuit *c, int tap, double h) {
@@ -5432,7 +5440,7 @@ static double answer_of(const nh_circuit *c, int tap, double h) {
     double sum = 0;
     for (int j = d->copies; j < d->copies + d->copy_count; j++) {
         int p = nh_design.tap_copies[j];
-        sum += cluster_of(c)[nh_design.cluster_of[p]].joined ? 0 : answer(&piece_of(c)[p], h);
+        sum += is_listening(c, p) ? answer(&piece_of(c)[p], h) : 0;
     }
     return sum;
 }
@@ -5457,7 +5465,7 @@ static void reckon(nh_circuit *c, int u, nh_time end) {
         }
         for (int j = d->copies; j < d->copies + d->copy_count; j++) {
             int p = nh_design.tap_copies[j];
-            if (cluster_of(c)[nh_design.cluster_of[p]].joined)
+            if (!is_listening(c, p))
                 continue;
             /* Nobody hears of less than half the band. What is left of that is no
              * change that could be answered. */
@@ -6525,14 +6533,15 @@ static double unseen(double henries, double volts) {
 
 static void supply_to(nh_circuit *c, int u, nh_time t);
 
-/* How far off the cluster of a copy may be about its supply until its step ends. What it takes meanwhile is wrong by
- * that times its conductance and the length of its step, and the supply gets it back at once when the two meet: for a
- * millivolt behind a diode of a few siemens, after 130 us, half a microcoulomb. That may be no more than what may be
- * missing from the supply before it has to know. */
-static double bearable(const nh_circuit *c, int p) {
+/* How far off the cluster of a copy may be about its supply at time t. What it has taken since its last point is wrong
+ * by that times its conductance, and the supply gets it back at once when the two meet: for a millivolt behind a diode
+ * of a few siemens, after 130 us, half a microcoulomb. That may be no more than what may be missing from the supply
+ * before it has to know. What is still to come counts for nothing: the supply reckons with the answer to its step, and
+ * two that called each other for it at the same moment would never come to an end. */
+static double bearable(const nh_circuit *c, int p, nh_time t) {
     const cluster_state *s = &cluster_of(c)[nh_design.cluster_of[p]];
     const tap_state *q = &tap_of(c)[nh_design.tap_of[p]];
-    double lost = piece_of(c)[p].later * seconds(s->at, s->end);
+    double lost = t > s->at ? piece_of(c)[p].later * seconds(s->at, t) : 0;
     return q->farads < BALANCED_FARADS || lost * c->band <= q->limit ? c->band : larger(q->limit / lost, NH_STILL);
 }
 
@@ -6553,7 +6562,7 @@ static void warn_followers(nh_circuit *c, int i, nh_time t) {
         if (s->rest && still < NH_STILL / 2)
             near = smaller(near, still);
         if (!s->rest)
-            near = smaller(near, bearable(c, p));
+            near = smaller(near, bearable(c, p, t));
         if (fabs(thought - now) <= smaller(near, band_of(c, k)))
             continue;
         if (is_supply(k)) {

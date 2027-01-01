@@ -274,6 +274,7 @@ for so long: its sources, its capacitors as C / h, and those behind a resistor o
 the wire reckons at once with what the rail gives way: by 1 / G for each ampere more than the rail has heard of, times the
 number of such wires, as if the others did the same. Then no error grows, however long the step is, and what is assumed
 too much of a unit that is alone is put right in the next steps. That takes the longer the more is assumed.
+A unit at rest gives way to nothing before its net has moved by half a millivolt: nobody reckons with an answer of it.
 
 Nodes inside of a part that only resistors, coils, switches and sources lead to have no voltage of their own that a
 formula could get wrong, so they do not make steps shorter.
