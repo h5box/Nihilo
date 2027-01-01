@@ -1,0 +1,86 @@
+test 17536e9bca9ca121021accaf571e2b8bef8438c2 -p nihilo --test page --test view --test dev --test words --test writing
+failed, code 101, 945 s
+
+test by_steps_it_is_nihilo_step ... FAILED
+thread 'by_steps_it_is_nihilo_step' (26151) panicked at crates/nihilo/tests/dev.rs:90:5:
+Traceback (most recent call last):
+  File "/opt/nihilo-worker/tree/crates/nihilo/tests/dev/steps.py", line 69, in <module>
+    code, text = other.refused(do="step", seconds=0.1)
+                 ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/nihilo-worker/tree/crates/nihilo/tests/dev/guest.py", line 58, in refused
+    assert set(said) == {"error"} and said["error"][0]["help"], said
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'seconds': 0.313, 'heard': {}, 'joints': {'pivot': {'angle': 0.0, 'speed': 0.0, 'torque': 0.0}}}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test result: FAILED. 32 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 405.24s
+error: test failed, to rerun pass `-p nihilo --test dev`
+running 16 tests
+test a_machine_is_described_in_the_same_list ... ok
+test a_machine_knows_what_its_boards_have_shown ... ok
+test a_machine_that_goes_away_stays_on_the_picture ... ok
+test a_pulse_does_not_press_a_curve_flat ... ok
+test a_lamp_below_a_cover ... ok
+test nothing_goes_through_the_board ... ok
+test nothing_is_drawn_as_a_line ... ok
+test a_slow_form_is_not_compared has been running for over 60 seconds
+test no_black_pieces has been running for over 60 seconds
+test no_light_changes_by_itself has been running for over 60 seconds
+test nothing_shines_through_a_closed_shell ... ok
+test no_black_pieces ... ok
+test the_description_is_whole ... ok
+test a_slow_form_is_not_compared ... ok
+test the_page_is_there_before_the_comparison ... ok
+test one_face_for_everything has been running for over 60 seconds
+test what_comes_to_rest_keeps_its_light has been running for over 60 seconds
+test what_is_no_board_is_not_drawn_as_one has been running for over 60 seconds
+test what_is_no_board_is_not_drawn_as_one ... ok
+test no_light_changes_by_itself ... ok
+test what_comes_to_rest_keeps_its_light ... ok
+test one_face_for_everything ... ok
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 297.06s
+     Running tests/view.rs (/opt/nihilo-worker/target/debug/build/nihilo/19f311d8dd97e51f/out/view-19f311d8dd97e51f)
+running 26 tests
+test a_reserve_may_be_negative ... ok
+test a_run_opens_where_something_can_be_seen ... ok
+test a_flat_face_has_one_shade ... ok
+test every_kind_of_part_has_its_words ... ok
+test a_machine_moves ... ok
+test every_text_has_a_name_of_its_own ... ok
+test a_run_is_played_as_it_was ... ok
+test every_size_language_and_light ... ok
+test eyes_wait_for_the_supply ... ok
+test copes_with_odd_devices ... ok
+test it_speaks_as_the_browser_does ... ok
+test one_small_file ... ok
+test everything_is_in_its_place ... ok
+test plungers_go_with_their_half ... ok
+test only_what_holds_is_ready ... ok
+test reproducible ... ok
+test runs_are_those_of_the_reports ... ok
+test everything_is_in_its_place_on_both_sides ... ok
+test hands_can_move_it ... ok
+test texts_cannot_leave_their_place ... ok
+test the_command_writes_a_draft ... ok
+test rests_when_nobody_moves_it has been running for over 60 seconds
+test runs_that_went_wrong_are_played_as_they_were has been running for over 60 seconds
+test sheets_are_those_of_the_reports has been running for over 60 seconds
+test rests_when_nobody_moves_it ... ok
+test write_pages ... ignored, writes files for people
+test runs_that_went_wrong_are_played_as_they_were ... ok
+test sheets_are_those_of_the_reports ... ok
+test waves_and_pictures_are_those_that_were_recorded ... ok
+test result: ok. 25 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 120.89s
+     Running tests/words.rs (/opt/nihilo-worker/target/debug/build/nihilo/d042042e9032d0db/out/words-d042042e9032d0db)
+running 2 tests
+test an_archive_has_every_first_page ... ok
+test commands_that_are_named_exist has been running for over 60 seconds
+test commands_that_are_named_exist ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 102.88s
+     Running tests/writing.rs (/opt/nihilo-worker/target/debug/build/nihilo/fa9dcd28ead410e6/out/writing-fa9dcd28ead410e6)
+running 3 tests
+test half_a_project ... ok
+test lines_that_end_with_a_return ... ok
+test a_limit_for_files ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.45s
+error: 1 target failed:
+    `-p nihilo --test dev`
