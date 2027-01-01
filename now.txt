@@ -1,6 +1,6 @@
-t-loose-rest: test c1a9cb4cef7fa2762fad6265c547e2e0e22fb198 -p nihilo-lang -p nihilo-motion -p nihilo-check -p nihilo-solid -p nihilo-lab
-test reads_a_table ... ok
-test says_what_is_wrong_with_a_record ... ok
-test finds_the_joints_of_an_arm_that_mujoco_moved has been running for over 60 seconds
-test finds_the_servos_of_an_arm_with_its_firmware has been running for over 60 seconds
-test finds_what_the_motors_give_at_most has been running for over 60 seconds
+router-copper-n8: test a222d1d40aedb27cd53fbbce697a8c713b88d0a3 -p nihilo
+test dressed::tests::a_whole_machine_comes_apart_as_it_was_put_together ... ok
+test firmware::tests::a_path_is_one_word ... ok
+test assumed::tests::every_name_means_a_part ... ok
+test jig_sheet::tests::contacts_that_only_a_cable_reaches ... ok
+test jig_sheet::tests::every_contact_has_its_wire ... ok
