@@ -59,9 +59,8 @@ Work goes on since 1 January 2027, 12:14 UTC, and on 4 January a first preview g
    still goes wrong"]
 4. **The place after power-up.** Joints forget it, and somebody has to lift the arm into a pose that is known to 12 degrees. With a humanoid nobody can. A
    second encoder behind the gear would know it. [examples/arm6/hub/README.md, "Starting and stopping", 7]
-   Done: `turns` in a joint (docs/LANGUAGE.md), and the firmware with its tests (docs/JOINT.md, fault 16; a driver for the MT6701). Left: a plug on `joint24` with five wires, free are PA5, PA7, PB4, PB8,
-   PB10; a board of its own for the encoder; `git apply plan/behind.patch`, which is the board's program and its test on a board that is played; `arm6` with it. On wires of its own, not on those of the encoder
-   on the rotor: a cable that is torn must not take the commutation along.
+   Done: `turns` in a joint (docs/LANGUAGE.md), and the firmware with its tests (docs/JOINT.md, fault 16; a driver for the MT6701). The plug on `joint24`, with the scenario
+   `turned-while-off`, and the encoder's own board, `examples/joint24/behind`. Left: `arm6` with it, and the sentences about 12 degrees.
 5. **How exact the hand is.** The play of the gears, 0.5 degrees in each drive, and their give stand in no number of `sim` and `motion`.
    [examples/arm6/README.md, "What is not modelled"]
 6. **A rod to the elbow.** Of the 2.9 Nm that hold the arm stretched out 2.1 are the link with the elbow's drive. With that drive at the shoulder the same motors

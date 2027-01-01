@@ -22,6 +22,9 @@ enum {
     PIN_ASK,
     PIN_AWAY_U,
     PIN_AWAY_W,
+    PIN_BEHIND_SCK,
+    PIN_BEHIND_MISO,
+    PIN_BEHIND_CS,
     PINS
 };
 
@@ -42,6 +45,9 @@ enum {
 #define BOARD_COIL ((hal_pin)PIN_COIL)
 #define BOARD_AWAY_U ((hal_pin)PIN_AWAY_U)
 #define BOARD_AWAY_W ((hal_pin)PIN_AWAY_W)
+#define BOARD_BEHIND_SCK ((hal_pin)PIN_BEHIND_SCK)
+#define BOARD_BEHIND_MISO ((hal_pin)PIN_BEHIND_MISO)
+#define BOARD_BEHIND_CS ((hal_pin)PIN_BEHIND_CS)
 #define BOARD_ENC ((hal_spi){0, 0, 0})
 #define BOARD_NET ((hal_can){0, 0})
 #define BOARD_DRIVE ((hal_motor){0})

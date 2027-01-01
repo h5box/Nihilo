@@ -50,7 +50,7 @@ sha256 = "6789fdb5a918b193d41cc7dd8ef8ae8620877baf4c43d5fee7dba90ab631f631"
 
 [packages."encoder/magnetic"]
 version = "1.0.0"
-sha256 = "617483159daeb954ae20dc6dc0c79c5656ad694744bd66aedb7d6e8f225b0c81"
+sha256 = "262b8a198f71e8a8f3ec357f061406a219522c9678f60c0b025c5ada7dbcaff4"
 
 [packages."firmware/foc"]
 version = "1.0.0"
@@ -159,6 +159,9 @@ sha256 = "1bf1c1affba75ce3631f8eeb0b1366b2745ebd177c352e71cc943a2d625b3acd"
 "mcu.ask" = ["PB9"]
 "mcu.away_u" = ["PC15"]
 "mcu.away_w" = ["PB6"]
+"mcu.behind_cs" = ["PA7"]
+"mcu.behind_miso" = ["PB10"]
+"mcu.behind_sck" = ["PA5"]
 "mcu.board_ntc" = ["PA4"]
 "mcu.coil" = ["PC14"]
 "mcu.drive" = ["PA8", "PB13", "PA9", "PB14", "PA10", "PB15"]

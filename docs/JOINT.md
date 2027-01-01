@@ -157,7 +157,8 @@ which turn the rotor is in, the one on the rotor the rest. The range, parameters
 - **What nobody sees:** a magnet that has slipped behind the gear by nearly a whole turn of the rotor, 24 degrees at 15:1, or a multiple of it, while the supply was off. The joint then
   believes to be one such turn beside its place. Glue it, and look at the arm after work on it.
 
-`examples/joint24` has no plug for such an encoder yet.
+`examples/joint24` has a plug for such an encoder, and `examples/joint24/behind` is one, an MT6701 on a board of 28 x 26 mm. The scenario `turned-while-off` turns the joint by four turns of its
+rotor while nothing has a supply, asks for a torque afterwards, and then cuts the wire.
 
 | fault | | fault | |
 |---|---|---|---|
@@ -455,7 +456,7 @@ Ten faults of the whole board were shown by no story then. The scenario `motor-t
 
 - The pin of that thermistor open: the joint says fault 8, no thermometer, and lets go.
 - That pin joined with the pin beside it. Until 1 January 2027 this was the one of the thermistor of the board, `PA4` beside `PA5`, and the joint did not notice: it saw one temperature for both and
-  pushed on with a motor of 82 C on a cool board. Now the motor has `PB0`. `PA7` beside it is free, and `PB1`, the pin of `CAL`, is on ground, which reads as no thermometer: fault 8.
+  pushed on with a motor of 82 C on a cool board. Now the motor has `PB0`. `PA7` beside it selects the encoder behind the gear and is high but for 0.1 ms in 10 ms, which reads as a cut wire, and `PB1`, the pin of `CAL`, is on ground, which reads as no thermometer: fault 8 both.
 
 `CAL` of the driver on ground drew 66 mA from `PB1`, which bears 20. Now only the pull-up in the pin lifts it, and the joint works as before. By hand it still reaches 1.8 V with the worst
 resistors, where 1.5 V are asked for; the model of the driver does not have the resistor to ground at `CAL`, so no simulation shows that. `crates/nihilo/tests/joint.rs` plays both bridges of solder. The crystal has no circuit in
