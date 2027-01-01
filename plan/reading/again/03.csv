@@ -1,9 +1,3 @@
 part,file,item,said
-relay/APAN,values.csv,case_x,
-relay/APAN,values.csv,case_y,
-relay/G5LE,values.csv,case_x,
-relay/G5Q,values.csv,case_x,
-relay/G5Q,values.csv,case_y,
-relay/HF115F,values.csv,case_y,
-relay/JW1,values.csv,case_x,
-relay/JW1,values.csv,case_y,
+analog-switch/CD4053B,values.csv,common,
+analog-switch/CD4053B,values.csv,chooses,

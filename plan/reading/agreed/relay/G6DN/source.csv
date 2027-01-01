@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Omron,-,-,-,-,6
+all,title,G6DN PCB Power Relay,-,-,-,-,1
+all,document,?,-,-,-,-,6
+all,revision,?,-,-,-,-,6
+all,date,1023 (1115),-,-,-,-,6
+all,address,https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/5789/G6DN-CF%20Datasheet_EN.pdf,-,-,-,-,-
+all,sha256,0d747d8c72165f0c43719b5e60f693af493767daa5f922f4ceed68385a26e375,-,-,-,-,-
+all,pages,6,-,-,-,-,-
+all,number,G6DN-1A-SL_DC5,SIP-4,-40C..90C,tray 100,-,1
+all,number,G6DN-1A-SL_DC24,SIP-4,-40C..90C,tray 100,coil_voltage=24V,1
+all,number,G6DN-1A-SL_DC12,SIP-4,-40C..90C,tray 100,coil_voltage=12V,1

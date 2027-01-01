@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,ebm-papst,-,-,-,-,-
+all,title,DC axial compact fan,-,-,-,-,-
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,2016-06-22,-,-,-,-,-
+all,address,https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/5880/ebmpapst_252N_eng_tds.pdf,-,-,-,-,-
+all,sha256,26f54317aa947725b5417d08022a6e5dab5bca0764997b683ae9ab23d8876f80,-,-,-,-,-
+all,pages,4,-,-,-,-,-
+all,number,252_N,25x25x8,-10C..70C,-,-,1

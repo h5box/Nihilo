@@ -136,6 +136,8 @@ function faced(points, index) {
 }
 
 const BYTES = 24;
+/** How much of the light the colour of a piece gives back, from 0 to 1; metal lets nothing through. */
+const pale = (stuff) => (stuff && stuff.metal < 0.5 ? stuff.rgb.reduce((sum, v, k) => sum + [0.21, 0.72, 0.07][k] * linear(v / 255), 0) : 0);
 
 /** All triangles in place, those that slide together next to each other. */
 function build(model) {
@@ -152,28 +154,29 @@ function build(model) {
     const { points, index, normals, runs } = meshes(item.mesh);
     const group = groups[GROUP[item.kind]];
     if (group.count === 0) group.first = v;
-    const body = { ...box(v), part: item.part, kind: item.kind, group: GROUP[item.kind], out: item.out };
+    const body = { ...box(v), part: item.part, kind: item.kind, group: GROUP[item.kind], out: item.out, pale: pale(model.stuffs[runs[0]?.[1]]) };
     bodies.push(body);
-    const { at: o, x, y, up } = item;
-    const id = item.part === undefined ? (item.kind === "board" ? 1 : 2) : item.part + 3;
-    let [run, left] = [0, runs[0]?.[0] ?? 0];
-    for (let i = 0; i < index.length; i++, v++) {
-      if (i % 3 === 0 && left-- === 0) left = runs[++run][0] - 1;
-      const stuff = model.stuffs[runs[run][1]];
-      const [px, py, pz] = [points[3 * index[i]], points[3 * index[i] + 1], points[3 * index[i] + 2]];
-      const p = [o[0] + x[0] * px + y[0] * py, o[1] + x[1] * px + y[1] * py, o[2] + up * pz];
-      for (let k = 0; k < 3; k++) {
-        floats[(v * BYTES) / 4 + k] = p[k];
-        body.low[k] = Math.min(body.low[k], p[k]);
-        body.high[k] = Math.max(body.high[k], p[k]);
+    const { at: o, x, y, up } = item, [ox, oy, oz] = o, [xx, xy] = x, [yx, yy] = y, { low, high } = body;
+    const id = item.part === undefined ? (item.kind === "board" ? 1 : 2) : item.part + 3, kind = item.kind === "board" ? 1 : PRINTED.has(item.kind) ? 2 : 0;
+    // Runs over every corner of a machine before the first picture: nothing in here makes a list.
+    for (let run = 0, i = 0; run < runs.length; run++) {
+      const { rgb: [red, green, blue], rough, metal, glows } = model.stuffs[runs[run][1]], dull = Math.round(rough * 255);
+      const flags = (metal > 0.5 ? 1 : 0) | (glows ? 2 : 0) | (kind << 2);
+      for (const end = i + 3 * runs[run][0]; i < end; i++, v++) {
+        const k = 3 * index[i], px = points[k], py = points[k + 1], pz = points[k + 2];
+        const a = ox + xx * px + yx * py, b = oy + xy * px + yy * py, c = oz + up * pz, f = (v * BYTES) / 4;
+        floats[f] = a, floats[f + 1] = b, floats[f + 2] = c;
+        if (a < low[0]) low[0] = a;
+        if (a > high[0]) high[0] = a;
+        if (b < low[1]) low[1] = b;
+        if (b > high[1]) high[1] = b;
+        if (c < low[2]) low[2] = c;
+        if (c > high[2]) high[2] = c;
+        const nx = normals[3 * i], ny = normals[3 * i + 1], nz = normals[3 * i + 2], q = v * BYTES + 12;
+        bytes[q] = Math.round((xx * nx + yx * ny) * 127), bytes[q + 1] = Math.round((xy * nx + yy * ny) * 127), bytes[q + 2] = Math.round(up * nz * 127);
+        bytes[q + 4] = red, bytes[q + 5] = green, bytes[q + 6] = blue, bytes[q + 7] = dull;
+        bytes[q + 8] = flags, bytes[q + 10] = id & 255, bytes[q + 11] = id >> 8;
       }
-      const n = normals.subarray(3 * i, 3 * i + 3);
-      const facing = [x[0] * n[0] + y[0] * n[1], x[1] * n[0] + y[1] * n[1], up * n[2]];
-      const b = v * BYTES + 12;
-      for (let k = 0; k < 3; k++) bytes[b + k] = Math.round(facing[k] * 127) & 255;
-      bytes.set([...stuff.rgb, Math.round(stuff.rough * 255)], b + 4);
-      const kind = item.kind === "board" ? 1 : PRINTED.has(item.kind) ? 2 : 0;
-      bytes.set([(stuff.metal > 0.5 ? 1 : 0) | (stuff.glows ? 2 : 0) | (kind << 2), 0, id & 255, id >> 8], b + 8);
     }
     body.count = v - body.first;
     group.count = v - group.first;

@@ -1,0 +1,13 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Nichicon,-,-,-,-,1
+all,title,UHE Aluminum Electrolytic Capacitors (小形低インピーダンス・高信頼品),-,-,-,-,1
+all,document,?,-,-,-,-,1
+all,revision,-,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://www.nichicon.co.jp/products/pdfs/uhe.pdf,-,-,-,-,-
+all,sha256,5c1c2493c40f95f4c71e04cf200af9ae2cab8f860fb27b545c2ce302a9fe15f3,-,-,-,-,-
+all,pages,6,-,-,-,-,-
+all,number,UHE1V471MPD1TD,D10x20,-40C..105C,-,-,4
+all,number,UHE1J471MHD6,D16x20,-40C..105C,-,volts=63V esr=0.091ohm ripple=1130mA life=10000h,6
+all,number,UHE2A101MPD,D10x25,-40C..105C,-,capacitance=100uF volts=100V esr=0.20ohm ripple=595mA,6
+all,number,UHE1H471MHD6CV,D12.5x20,-40C..105C,-,volts=50V esr=0.045ohm ripple=1660mA life=10000h,5

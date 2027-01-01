@@ -43,3 +43,50 @@ scenario together for 850ms {
     expect angle left 22deg..24deg from 830ms
     expect angle right 22deg..24deg from 830ms
 }
+
+// No two joints are alike: the left one has a motor that has worked for minutes, the right one carries 3 Nm that the left one does not.
+scenario unlike for 950ms {
+    set hub/source.volts 24V
+    set a/m.iron 40 // K above the air: its copper has a sixth more ohms
+    at 90ms send hub/pc "here\n"
+    at 180ms send hub/pc "start\n"
+    at 190ms load right -3Nm // it holds itself since 185 ms
+    at 320ms send hub/pc "go 23\n"
+    expect hub/pc "started both" by 185ms
+    expect hub/pc "go both" by 325ms
+    expect hub/pc "arrived" from 650ms to 930ms
+    expect hub/pc never "stopped"
+    expect angle left 22deg..24deg from 930ms
+    expect angle right 20.5deg..22deg from 930ms // a spring of 120 Nm/rad carries the 3 Nm, and the friction of the gear
+}
+
+// The same, and the hub has been told of the 3 Nm: the right joint gives them before it lags behind.
+scenario unlike-and-told for 950ms {
+    set hub/source.volts 24V
+    set a/m.iron 40 // K above the air: its copper has a sixth more ohms
+    at 90ms send hub/pc "here\n"
+    at 180ms send hub/pc "start\n"
+    at 188ms send hub/pc "bear 3\n"
+    at 190ms load right -3Nm // it holds itself since 185 ms
+    at 320ms send hub/pc "go 23\n"
+    expect hub/pc "started both" by 185ms
+    expect hub/pc "go both" by 325ms
+    expect hub/pc "arrived" from 650ms to 930ms
+    expect hub/pc never "stopped"
+    expect angle left 22deg..24deg from 930ms
+    expect angle right 22deg..24deg from 930ms
+}
+
+// The bus of the right joint tears off on the way: the hub says which one it was, that joint holds itself back, and the left one arrives.
+scenario torn for 850ms {
+    set hub/source.volts 24V
+    at 90ms send hub/pc "here\n"
+    at 180ms send hub/pc "start\n"
+    at 220ms send hub/pc "go 23\n"
+    at 380ms cut cb
+    expect hub/pc "go both" by 225ms
+    expect hub/pc "bus 2 stopped: lost" from 380ms to 400ms
+    expect hub/pc never "bus 1 stopped"
+    expect angle left 22deg..24deg from 830ms
+    expect angle right 3deg..5deg from 480ms
+}

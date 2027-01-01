@@ -186,7 +186,10 @@ def moves(board):
     passed = board.now() - begun
     pace = passed / (time.perf_counter() - clock)
     each, most = passed / rounds * 1000, ROUND + (slept / rounds + WAKING) * pace * 1000  # ms
-    time.sleep(1.5)
+    # What is left of the way takes the servos their own time, not that of the clock: on a slow computer they have hardly begun.
+    arrived = board.now() + 1.5
+    while board.now() < arrived:
+        time.sleep(0.05)
     end = bus.sync_read("Present_Position", normalize=False)
     off = {n: end[n] - start[n] - w for n, w in zip(NAMES, WAY)}
     print(f"{rounds} rounds in 4 s, {each:.1f} ms of the board's time each, {most:.1f} at most; steps from the last goal: {off}")

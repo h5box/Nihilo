@@ -12,7 +12,7 @@ all,delay_rising,-,3us,-,overdrive=100mV,8
 all,output_low,-,250mV,350mV,isink=3mA,8
 TLV7031DBVR,output_high,-,0.2V,0.35V,isource=3mA,8
 all,supply_current,-,335nA,900nA,-,8
-all,supply_current_of,-,?,-,-,8
+all,supply_current_of,-,all,-,-,8
 all,reference,-,-,-,-,-
 all,theta_jb,-,200.1C/W,-,-,6
 all,theta_jc_bottom,-,-,-,-,-

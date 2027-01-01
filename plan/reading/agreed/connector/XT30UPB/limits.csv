@@ -1,0 +1,5 @@
+part,what,pin,low,high,page
+XT30UPB-M,amps,,-,?,10
+all,volts,,-,500V,10
+all,ambient,,-20C,120C,10
+XT30UPB-F30.G.Y,amps,,-,15A,B2

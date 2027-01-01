@@ -2,11 +2,11 @@
 
 use crate::outside::{Outside, outside};
 use crate::pieces::{self, Placed};
-use crate::stages::{Played, Sound, built, currents_of, keep_currents, laid_before, laid_out, means, played};
+use crate::stages::{Played, Sound, built, checked_board, currents_of, felt, keep_currents, laid_before, laid_out, means, played};
 use crate::weight::{Weight, weight};
-use crate::{solids, view};
+use crate::{small, solids, view};
 use nihilo_fab::{Bodies, LayoutOptions, Shown};
-use nihilo_geom::place;
+use nihilo_geom::{place, share};
 use nihilo_ir::assembly::AssemblySpec;
 use nihilo_ir::*;
 use nihilo_lab::Watch;
@@ -15,9 +15,6 @@ use nihilo_mech::{Enclosure, Solid, enclosure};
 use nihilo_native::{Firmware, Image};
 use nihilo_solid::Assembled;
 use serde_json::json;
-
-/// Long enough for the copper of a board to get warm, and as long as devices are tried under load.
-const TEN_MINUTES: f64 = 600.0;
 
 /// Plastic is modelled in cubic millimetres and paid by weight.
 pub const MM3_PER_CM3: f64 = 1000.0;
@@ -39,7 +36,7 @@ pub struct Known {
     pub outside: Option<Outside>,
     pub weight: Option<Weight>,
     /// What the last of them puts beside the device.
-    pub around: Vec<view::Around>,
+    pub around: view::Beside,
     /// Solids that are not in it.
     pub unseen: Vec<String>,
     pub physics: Option<PhysicsReport>,
@@ -64,8 +61,8 @@ impl Known {
     /// Nothing but whether the device promises something.
     pub fn new(d: &Design) -> Known {
         let mut k = Known::default();
-        if d.scenarios.iter().all(|s| s.expects.is_empty()) {
-            let none = if d.scenarios.is_empty() { "the device has no scenario" } else { "no scenario expects anything" };
+        if d.stories().all(|s| s.expects.is_empty()) {
+            let none = if d.stories().next().is_none() { "the device has no scenario" } else { "no scenario expects anything" };
             let help = "write down what the device must do; `nihilo explain language` shows how";
             k.found.push(Diag::error("E040", format!("{none}, so nothing shows that the device works")).help(help));
         }
@@ -74,8 +71,18 @@ impl Known {
 
     /// All scenarios, recorded for the page.
     pub fn simulate(&mut self, s: &Sound, fidelity: Fidelity, w: &mut Watch) {
+        self.simulate_those(s, &s.design.stories().collect::<Vec<_>>(), fidelity, w);
+    }
+
+    /// The scenarios that somebody can wait for, with coarse tolerances, for a page. What is left out is told.
+    pub fn simulate_draft(&mut self, s: &Sound, w: &mut Watch) {
+        self.simulate_those(s, &s.design.stories().filter(|sc| !small::too_long(sc)).collect::<Vec<_>>(), Fidelity::Fast, w);
+        self.found.0.extend(small::left_out(&s.design));
+    }
+
+    fn simulate_those(&mut self, s: &Sound, all: &[&Scenario], fidelity: Fidelity, w: &mut Watch) {
         let d = &s.design;
-        if d.scenarios.is_empty() {
+        if all.is_empty() {
             return;
         }
         let made = built(s, &mut self.found, w);
@@ -85,8 +92,7 @@ impl Known {
         }
         let Some((firmware, image)) = take(made, &mut self.found) else { return };
         self.firmware = firmware;
-        let all: Vec<&Scenario> = d.scenarios.iter().collect();
-        let Played { runs, kept } = played(s, &image, &all, fidelity, &view::recording(d), &mut self.found, w);
+        let Played { runs, kept } = played(s, &image, all, fidelity, &view::recording(d), &mut self.found, w);
         if !kept.is_empty() {
             w.say(format!("nothing has changed for {} since an earlier run, so it was not repeated", kept.join(", ")));
         }
@@ -120,20 +126,20 @@ impl Known {
             false => shown_by(&s.design, &self.runs),
         };
         self.found.extend(unsaid(&s.design, &self.shown).map(Diags::from).unwrap_or_default());
+        self.found.extend(nihilo_fab::silent_ground(&s.design, &self.shown).map(Diags::from).unwrap_or_default());
         let d = &s.design;
         self.layout = take(laid_out(&s.project, d, &self.shown, o, &s.taken, w), &mut self.found);
         let layout = self.layout.as_ref();
         if let Some(l) = layout {
             w.say("checking the board");
-            self.found.extend(nihilo_fab::drc(&self.shown.stated(d), l));
-            // What the source says itself. The rest is judged by the runs, below.
-            self.found.extend(nihilo_fab::remarks(d, l));
+            // By what the source says itself. The rest is judged by the runs, below.
+            self.found.extend(checked_board(&s.project, d, &self.shown, l));
             self.enclosure = take(enclosure(d, l), &mut self.found).flatten();
             self.found.extend(self.enclosure.as_ref().map(|e| e.notes.clone()).unwrap_or_default());
             let there = Placed { design: d, layout: l, enclosure: self.enclosure.as_ref() };
             self.assembled = pieces::finished(&s.assemblies, &s.solids, there, &s.diags, &mut self.found);
             self.found.extend(pieces::apart(&s.assemblies, d).map(Diags::from).unwrap_or_default());
-            self.around = pieces::around(&self.assembled, &s.solids, &s.assemblies);
+            self.around = pieces::around(&self.assembled, &s.solids, &s.assemblies, &there);
             self.unseen = pieces::unseen(&self.assembled, &s.solids);
             self.outside = outside(&there, &self.assembled);
             self.found.extend(self.outside.as_ref().and_then(|o| o.too_large(d)).map(Diags::from).unwrap_or_default());
@@ -149,7 +155,8 @@ impl Known {
         }
         // How warm it gets takes minutes on a large board, and whoever has to change it need not wait for them.
         tell(&self.found, &mut self.told, w);
-        let physics = physics(d, layout, &self.runs);
+        let Some(mut physics) = take(felt(&s.project, d, layout, &self.runs, w).map_err(Diags::from), &mut self.found) else { return };
+        physics.said_of_ground = layout.and_then(|l| nihilo_fab::said_of_ground(d, &self.shown, l));
         self.found.extend(nihilo_physics::findings(d, &physics));
         self.physics = Some(physics);
     }
@@ -178,44 +185,30 @@ impl Known {
 
 /// What the runs mean for a board: heat, copper, contacts, edges.
 pub fn physics(d: &Design, layout: Option<&Layout>, runs: &[SimReport]) -> PhysicsReport {
-    let copper = |lasting| layout.map(|l| nihilo_physics::copper_heat(d, l, runs, lasting)).unwrap_or_default();
-    let (usual, late) = (copper(false), copper(true));
-    let all = |c: &[nihilo_physics::CopperHeat]| c.iter().map(|c| c.watts).sum::<f64>();
-    let growing = [false, true].map(|lasting| nihilo_physics::growing(d, runs, lasting));
-    let watts = nihilo_physics::watts(d, runs);
-    let before = nihilo_physics::Heats { watts: &watts, growing: &growing[0], copper: &usual };
-    let heat = |l, heats| nihilo_physics::heat_with(d, l, heats, d.limits.ambient_c.max);
-    // Copper may be the only thing that a busy second warms more.
-    let late_watts = nihilo_physics::lasting_watts(d, runs).or_else(|| (all(&late) > 1.02 * all(&usual)).then(|| watts.clone()));
-    let then = late_watts.as_ref().map(|watts| nihilo_physics::Heats { watts, growing: &growing[1], copper: &late });
-    let lasting = layout.and_then(|l| Some(heat(l, then.as_ref()?)));
+    let warmth = || layout.map(|l| nihilo_physics::warmth(d, l, runs)).unwrap_or_default();
+    let rails = || layout.map(|l| nihilo_physics::warmed(d, l, runs, nihilo_physics::rails(d, l, runs))).unwrap_or_default();
+    let emissions = || layout.map(|l| nihilo_physics::emissions(d, l, runs)).unwrap_or_default();
+    let (warmth, (rails, emissions)) = share::both(warmth, || share::both(rails, emissions));
+    let nihilo_physics::Warmth { thermal, lasting, endurance, ten_minutes, seldom, winds, calms } = warmth;
     PhysicsReport {
-        thermal: layout.map(|l| heat(l, &before)),
-        endurance: layout.and_then(|l| Some(nihilo_physics::endurance(d, l, &before, then.as_ref()?, lasting.as_ref()?))),
-        ten_minutes: layout
-            .and_then(|l| Some(nihilo_physics::heat_after(d, l, &before, then.as_ref()?, d.limits.ambient_c.max, TEN_MINUTES))),
+        thermal,
         lasting,
-        seldom: layout
-            .map(|l| nihilo_physics::seldom(d, runs).iter().map(|once| while_it_lasts(d, l, runs, &before, once)).collect())
-            .unwrap_or_default(),
-        rails: layout.map(|l| nihilo_physics::warmed(d, l, runs, nihilo_physics::rails(d, l, runs))).unwrap_or_default(),
+        endurance,
+        ten_minutes,
+        seldom,
+        winds,
+        calms,
+        rails,
         stated: nihilo_physics::stated(d, runs),
+        said_of_ground: None,
         from_nowhere: nihilo_physics::from_nowhere(d, runs),
         shunts: layout.map(|l| nihilo_physics::shunts(d, l, runs)).unwrap_or_default(),
         hot_loops: layout.map(|l| nihilo_physics::hot_loops(d, l, runs)).unwrap_or_default(),
         spacings: layout.map(|l| nihilo_physics::spacings(d, l, runs)).unwrap_or_default(),
         contacts: nihilo_physics::contacts(d, runs),
         edges: nihilo_physics::edges(d, runs),
-        emissions: layout.map(|l| nihilo_physics::emissions(d, l, runs)).unwrap_or_default(),
+        emissions,
     }
-}
-
-/// What happens once in a while, to a board at rest under what is usual.
-fn while_it_lasts(d: &Design, l: &Layout, runs: &[SimReport], before: &nihilo_physics::Heats, once: &nihilo_physics::Once) -> Seldom {
-    let copper = nihilo_physics::copper_heat_once(d, l, runs, once.scenario);
-    let then = nihilo_physics::Heats { watts: &once.watts, growing: &once.growing, copper: &copper };
-    let thermal = nihilo_physics::heat_after(d, l, before, &then, d.limits.ambient_c.max, once.seconds);
-    Seldom { scenario: once.scenario.into(), seconds: once.seconds, every: once.every, thermal }
 }
 
 /// Currents that runs have shown, by the rules of the physics.

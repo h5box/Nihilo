@@ -9,7 +9,7 @@ use crate::cost::{AS_OF, charges, holder_usd, unlike_quoted, vias_cost_more, x_r
 use crate::gerber::number;
 use crate::markdown::Page;
 use crate::order::{Assembly, Order, STANDARD_MM, Service};
-use crate::purchase::{door_screws, magnets, owner, parts, screws, shaft_magnets};
+use crate::purchase::{door_screws, feet, magnets, owner, parts, screws, shaft_magnets};
 use nihilo_geom::copper::{Origin, holes};
 use nihilo_geom::surface::{Opening, dots_over_vias, openings, text_face};
 use nihilo_geom::{Rect, Shape, place};
@@ -36,6 +36,8 @@ pub struct Beside {
     pub untested: bool,
     /// What the test does not find, the most of it first, and what a person can do about it.
     pub unfound: Vec<String>,
+    /// What the heat was judged by besides the board itself: air that somebody has to make.
+    pub air: Vec<String>,
     /// Faults of single parts of which nobody can say what they do.
     pub untried: Vec<String>,
 }
@@ -68,6 +70,10 @@ pub fn order_sheet_with(d: &Design, l: &Layout, devices: u32, beside: &Beside) -
     let s = Sheet { d, l, o: Order::new(d, l, devices), file: crate::file_name(d), beside: beside.clone() };
     let mut p = Page::default();
     s.head(&mut p);
+    if !beside.air.is_empty() {
+        p.title(2, "It needs its wind");
+        p.list(beside.air.iter().cloned());
+    }
     if !d.says.is_empty() {
         p.title(2, NOTES);
         p.list(d.says.iter().cloned());
@@ -114,6 +120,10 @@ pub fn order_sheet_with(d: &Design, l: &Layout, devices: u32, beside: &Beside) -
     s.unverified(&mut p);
     s.untried(&mut p);
     p.text()
+}
+
+fn bears(who: &[&str]) -> String {
+    format!("{} {}", who.join(", "), if who.len() == 1 { "bears" } else { "bear" })
 }
 
 impl<'a> Sheet<'a> {
@@ -362,18 +372,65 @@ impl<'a> Sheet<'a> {
             rows.push(["baking of parts, among the advanced options".into(), why]);
         }
         p.table(["field", "choose"], rows);
-        match a.service {
-            Service::Economic => p.say(
-                "Leave the remark for the assembly empty. The factory drills two or three holes of 1.15 mm of its own, where there is room, \
-                 to hold the board.",
-            ),
+        let (mut remark, stuck) = match a.service {
+            Service::Economic => {
+                p.say("The factory drills two or three holes of 1.15 mm of its own, where there is room, to hold the board.");
+                (Vec::new(), false)
+            }
             Service::Standard => self.rails(a, p),
+        };
+        remark.extend(self.not_borne(a));
+        if remark.is_empty() {
+            p.say("Leave the remark for the assembly empty.");
+        } else {
+            p.say("Paste this into the remark for the assembly:");
+            p.copy(&remark.join("\n"));
+        }
+        if stuck {
+            p.say(format!(
+                "**Ask the support of the factory before you pay.** It may need a holder, for which it takes {:.2} USD.",
+                holder_usd(a.boards)
+            ));
         }
         p.say("Press *Confirm*. The page shows both sides of the board once more; go on with *Next*.");
     }
 
-    /// The dearer service holds the boards by strips along the edges.
-    fn rails(&self, a: &Assembly<'a>, p: &mut Page) {
+    /// What the factory has to mind with the parts that it puts on, as the packages say it.
+    fn not_borne(&self, a: &Assembly<'a>) -> Vec<String> {
+        let who = |what: Handling, side: Option<Face>| -> Vec<&str> {
+            let there = a.placed.iter().filter(|p| side.is_none_or(|s| p.at.face == s) && p.part.source.handling.contains(&what));
+            there.map(|p| p.part.refdes.as_str()).collect()
+        };
+        let mut out = Vec::new();
+        // With parts on one side there is a single pass.
+        match self.d.soldered_last().filter(|_| a.sides.len() > 1) {
+            Some(side) => {
+                let (once, last) = (who(Handling::Once, Some(side)), who(Handling::Last, Some(side)));
+                let once = (!once.is_empty()).then(|| format!("{} the reflow oven only once", bears(&once)));
+                let last = (!last.is_empty()).then(|| format!("{} must not go through the oven before the last pass", last.join(", ")));
+                let why: Vec<String> = [once, last].into_iter().flatten().collect();
+                out.push(format!("Please solder the {} side last: {}.", if side == Face::Top { "top" } else { "bottom" }, why.join("; ")));
+            }
+            None => {
+                let once = who(Handling::Once, None);
+                out.extend((!once.is_empty()).then(|| format!("{} the reflow oven only once.", bears(&once))));
+            }
+        }
+        let wet = who(Handling::NoWash, None);
+        if !wet.is_empty() {
+            let these = wet.join(", ");
+            out.push(format!("Please do not wash the boards, and keep water, cleaning agents and ultrasound away from {these}."));
+        }
+        let covered = who(Handling::LeaveCover, None);
+        if !covered.is_empty() {
+            out.push(format!("Please leave the cover or membrane on {} where it is, and dry.", covered.join(", ")));
+        }
+        out
+    }
+
+    /// The dearer service holds the boards by strips along the edges. Returns what to remark on them, and whether nobody knows
+    /// where they could be.
+    fn rails(&self, a: &Assembly<'a>, p: &mut Page) -> (Vec<String>, bool) {
         let b = &self.d.board;
         let small = b.width_mm.min(b.height_mm) < STANDARD_MM[0].0;
         let more = if small { ", and more where a board does not reach 70 x 70 mm" } else { "" };
@@ -382,32 +439,25 @@ impl<'a> Sheet<'a> {
         let names = ["left", "right", "bottom", "top"];
         let taken: Vec<usize> = (0..4).filter(|i| !over[*i].is_empty()).collect();
         if taken.is_empty() {
-            p.say("No part reaches over an edge, so they may be anywhere. Leave the remark for the assembly empty.");
-            return;
+            p.say("No part reaches over an edge, so they may be anywhere.");
+            return (Vec::new(), false);
         }
         let reach: Vec<String> = taken.iter().map(|i| format!("{} over the {} edge", designators(&over[*i], ", "), names[*i])).collect();
         let reach = format!("Seen from the top, parts reach over the board: {}.", reach.join("; "));
         let sides = [("left and right", b.height_mm), ("top and bottom", b.width_mm)];
         let free = [0, 1].into_iter().find(|i| !taken.contains(&(2 * i)) && !taken.contains(&(2 * i + 1)));
-        p.say("Parts that reach over an edge must not meet a strip. Paste this into the remark for the assembly:");
-        match free {
+        p.say("Parts that reach over an edge must not meet a strip.");
+        let how = match free {
             Some(i) => {
                 let (edges, mm) = sides[i];
-                p.copy(&format!(
-                    "{reach}\nPlease put the edge rails on the {edges} edges ({} mm long).\nAnything you add at the other edges must keep clear of these parts.",
+                format!(
+                    "Please put the edge rails on the {edges} edges ({} mm long).\nAnything you add at the other edges must keep clear of these parts.",
                     number(mm)
-                ));
+                )
             }
-            None => {
-                p.copy(&format!(
-                    "{reach}\nNo two opposite edges are free for edge rails.\nPlease tell us how you will hold the board before you start."
-                ));
-                p.say(format!(
-                    "**Ask the support of the factory before you pay.** It may need a holder, for which it takes {:.2} USD.",
-                    holder_usd(a.boards)
-                ));
-            }
-        }
+            None => "No two opposite edges are free for edge rails.\nPlease tell us how you will hold the board before you start.".into(),
+        };
+        (vec![reach, how], free.is_none())
     }
 
     /// Parts that reach over the left, right, bottom and top edge.
@@ -595,6 +645,28 @@ impl<'a> Sheet<'a> {
         }
     }
 
+    /// What whoever has the boards in hands has to mind with the parts on them.
+    fn kept_whole(&self) -> Vec<String> {
+        let who = |what: Handling| -> Vec<&str> {
+            let here = self.d.delivered_parts().filter(|(id, _)| !self.d.def(*id).off_board);
+            here.filter(|(_, p)| p.source.handling.contains(&what)).map(|(_, p)| p.refdes.as_str()).collect()
+        };
+        let mut out = Vec::new();
+        let once = who(Handling::Once);
+        if !once.is_empty() {
+            out.push(format!("{} the reflow oven only once: a board that has been through must not go in again.", bears(&once)));
+        }
+        let wet = who(Handling::NoWash);
+        if !wet.is_empty() {
+            out.push(format!("Do not wash the boards: keep water, cleaning agents and ultrasound away from {}.", wet.join(", ")));
+        }
+        let covered = who(Handling::LeaveCover);
+        if !covered.is_empty() {
+            out.push(format!("Leave the cover or membrane on {} where it is, and dry.", covered.join(", ")));
+        }
+        out
+    }
+
     fn arrival(&self, p: &mut Page) {
         let (d, o) = (self.d, &self.o);
         let mut todo: Vec<String> = Vec::new();
@@ -622,6 +694,7 @@ impl<'a> Sheet<'a> {
         if d.board.finish == Finish::LeadedHasl {
             todo.push("There is lead in the solder. Wash your hands after touching the boards.".into());
         }
+        todo.extend(self.kept_whole());
         if !self.own_parts().is_empty() {
             todo.push("Solder [what is left to you](#what-you-buy-and-solder-yourself).".into());
         }
@@ -722,7 +795,8 @@ impl<'a> Sheet<'a> {
             ]);
         }
         let magnets = magnets(self.d, self.o.devices);
-        for b in screws.iter().chain(&doors).chain(&magnets) {
+        let feet = feet(self.d, self.o.devices);
+        for b in screws.iter().chain(&doors).chain(&magnets).chain(&feet) {
             rows.push(["enclosure".into(), format!("{}, {}", b.description, b.source.mpn), String::new(), b.buy.to_string(), price(b)]);
         }
         let turning = shaft_magnets(self.d, self.o.devices);
@@ -776,6 +850,16 @@ impl<'a> Sheet<'a> {
                     "Glue the magnets into their seats inside before the board goes in: they sit behind 0.8 mm of plastic, one layer of \
                      glue behind them. Hold each against what it shall stick to first, so that the right side looks out.",
                 );
+            }
+            if !feet.is_empty() {
+                p.say("Stick the four feet into their seats, the round hollows on the outside of the floor. The case stands on them, not on its screws.");
+            }
+            if let Some(side) = self.d.enclosure.as_ref().and_then(|e| e.stands_on) {
+                p.say(format!(
+                    "The device stands on its {} side, as one looks at the board from above. Print `stand` from `mechanics/` on its wide flat \
+                     face and push the closed case into its slot, with the lid on the side of the file.",
+                    format!("{side:?}").to_lowercase()
+                ));
             }
             let pressed = |id| self.d.body(id).openings.iter().any(|o| o.kind == OpeningKind::Button);
             let plungers = if self.d.real_parts().any(|(id, _)| pressed(id)) {

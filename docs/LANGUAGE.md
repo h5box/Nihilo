@@ -243,7 +243,7 @@ board {
     // heatsink bottom 56mm x 56mm at 38mm 38mm 4.5C/W gap 3mm on brass spacers 5.5mm with 7W    // or aluminium, steel, nylon
     copper 35um                          // 35 (1 oz), 70, 87.5, 122.5 or 157.5um
     color green;  finish hasl            // or leaded-hasl, enig
-    test-points auto                     // or none: no test points, no spots of bare copper for the jig
+    test-points auto                     // for a jig that touches the solder side; `top`: the component side; `none`: no test points, no bare copper
     vias 2 near env.VSS                  // at least so many of its net beside the pads of this pin; the rest of the board stays as it is (F034)
     rules { track 0.2mm; power-track 0.4mm; clearance 0.2mm; via 0.6mm drill 0.3mm; edge 0.5mm }
 
@@ -347,8 +347,15 @@ that under the board, `above` that over the tallest part. The board needs two sc
 - `ears 4.5mm [left right top bottom]`: ears on the floor with holes of that size; left and right if omitted
 - `stands-out mcu`: may reach over the edge farther than the wall, as only sockets and buttons may otherwise. `gap 6mm`
   makes room inside. `limits size` counts it
+- `opens rgb 8mm`, `opens screen 24mm x 13mm`: a larger opening above this one part than its package says, round ones by their
+  diameter
 - `text "MAX 5V" at 20mm 15mm [rot 90deg] [size 6mm] [on base]`: cut 0.4 mm deep into the outside of lid or base; its centre
   in the axes of the board, letters 5 mm high if omitted
+- `text "RESET" beside sw [rot 90deg] [size 6mm] [on lid]`: the same as close to a button, a lamp or a socket as there is room, on the
+  half of the case that the part looks at
+- `stands on bottom`: the device is used standing on this side. A printed foot with a slot holds it, so deep that 15 degrees do not
+  tip it over; no socket looks out there. `put X.stand` puts it into an assembly
+- `feet 8mm x 2mm`: seats for four rubber feet that stick, width and thickness, in the corners of the floor of a case that lies
 - `magnet 10mm x 2mm at 14mm 11mm [46mm 11mm ..] [on lid]`: seats for round magnets in base or lid, put in from inside
   before the board, behind 0.8 mm of plastic
 - `door 50mm x 24mm at 30mm 20mm [on lid]`: a hole in base or lid and a plate that closes it, held by two screws beyond its
@@ -384,6 +391,7 @@ more is taken. `nihilo explain world` lists the others. What is in the air touch
 harness {
     air: Wlan                   // an access point
     server: WlanServer          // `expect server "hello"`, `send server "1"`
+    pc: WlanDoor                // the other way round, it calls the device: `set pc.called 1`, then as `server`
     broker: MqttBroker          // instead of it: `expect broker "room/climate 21.5"`, `send broker "topic text\n"`
 }
 ```
@@ -639,34 +647,58 @@ scenario too-hot for 4s {
     expect term never "ERR"
     expect fault term "typed faster" by 2s             // else a fault fails the scenario
     expect oled "500 g" by 1s                          // it stands on the display
+    expect oled always "g" from 2s to 3s               // at every look, every 10 ms
+}
+scenario loose for 4s {
+    at 1s cut env.SDA for 5ms                          // its solder joint lets go
+    at 2s {
+        press sw
+        expect term "ALARM" by 500ms                   // counted from the press
+    }
 }
 ```
 
 Without `at` something happens at the beginning; `at 1s { press sw; send term "x" }` does several things. Nets are called by name, label
 (`led`, `bus.sda`) or pin (`mcu.PD4`). A stimulus called `temperature` follows the ambient until it is set.
 
+`at 3s air 5m/s` lets air go along the board from then on; `0m/s` is still air, the default. `air` is a word about the world, as `ambient` is:
+the simulation does not feel it, the heat of the board does. Each stretch of a scenario
+is judged with its own load in its own air, and what happens when the air stops wants a scenario, too (P016); docs/PHYSICS.md, "Moving air", says how.
+Nobody computes whether the air is there: that is the word of the author, and it stands in the report and in `order.md`. A device with an
+`enclosure` and the scenario of a machine cannot say it.
+
 A window without `from` begins with the scenario, without `to` it ends with it. `lit` and `color` without a time mean its end.
+
+What has to come of something stands beside it, and its times count from there: `at 3s { press sw; expect oled "on" by 2s }` waits from the press
+on, until 5 s. What was there before does not count, and when the press moves, so does the promise. Without a `from` the window begins with the
+press. In a machine it is the same.
 
 - `volts NET 3V..4V`: against ground, all the time but for 1 ps (a supply 10 ps); 1 uV beside a limit is inside, or a thousandth of one
   below 1 mV
 - `current PART ..10mA`: mean of what it draws from its supply; of a part with two ends all that flows through, both ways positive; else
   what flows through the first element of its model
 - `temperature PART ..80C`, or `temperature any ..85C` for each part of which one is known: what its model tells (`tells temperature`), else
-  the warmest air of the scenario and what the mean heat of the window makes of it by `theta-ja`, if it goes on for good
+  the warmest air of the scenario and what the mean heat of the window makes of it by `theta-ja`, if it goes on for good, in still air whatever `air` says
 - `busy ..2ms`, or `busy hub.mcu ..2ms` where there are several controllers: the longest time from one `hal_idle()`, sleep or `wfi` of its
   program to the next, as far as it lies in the window. What comes before the first rest does not count; a program that never rests breaks it
 - `frequency NET 1kHz..2kHz`: half the edges divided by the window. This and `pulses` take a net with an input on it, and no `by`
-- `pulses NET 3..5`: rising edges as an input on the net sees them; none while its part has no supply, so expect that, too
+- `pulses NET 3..5`: rising edges as an input on the net sees them; none while its part has no supply, so expect that, too.
+  Of a coloured light or a display, `pulses rgb 3..5 from 1s to 3s`, it is how often it was dark at one look and lit at the next, 10 ms later: a
+  light that blinks. What is on for less may be missed. A plain LED just shines while current flows: name the net that switches it
 
 - `lit PART 200..`: pixels that are not black, every 10 ms; a light such as `led/ws2812b` has one
 - `color PART "#200000".."#ff1010"`: every pixel lies between the two in red, green and blue
 - `PART "text"` of a terminal: what its model shows (`nh_console`) ends so in the window; it may span lines, `"ready\r\nT=2"`
 - `DISPLAY "text"`: it stands there in one line and size, any place and two colours, also turned, every 10 ms. The sign of `OLED_DEGREE`
   is `°`. `sim` lists what was read
+- `DISPLAY always "text"`: it stands there at each look of the window
 - `PART never "text"`: it does not come, or never stands there
 - `fault PART "text"`: its model reports such a fault, or any without a text, for the first time; from the window on it fails nothing
 
 `hang mcu` stops program and interrupts until a reset; timers, converters and watchdogs go on.
+`cut co2.SDA` breaks the joint of one pin for good, `cut co2.SDA for 5ms` for so long: a solder joint that lets go, a contact that comes loose. What is plugged into a contact goes with it. `volts co2.SDA` is that of the net which the pin leaves.
+`sim` and `fab` play such a scenario in a program of its own, and `lasts` cannot name it; attacks, `faults`, `evolve` and the live page go by the others (S052). At the switching pin of a converter each pulse
+has to be computed then, which takes long. When the joint closes again at another voltage, a large current may flow for a moment, as in a real one.
 
 A socket takes one cable. Where several go into one USB socket, such as those of a computer and of a charger, the first that the source names is
 in at the start and the others are not: `set host.connected 0` takes the one out, and `set charger.connected 1` puts the other one in.
@@ -758,7 +790,7 @@ of a part, `--list` names them, `--rounds 1` takes the first moment. `nihilo red
 ## Machines
 
 A machine is devices on bodies that joints hold together, with cables between them. Work on each device alone with `nihilo -C hub ..`.
-`nihilo init --from lever` writes a small machine.
+`nihilo init --from lever` writes a small machine, `--from gripper` one with a motor, `--from arm` one with three, `--from walker` one that walks on two legs.
 
 ```
 use hub boards/joint              // devices, by their directory

@@ -1,0 +1,17 @@
+part,pad,name,kind
+all,1,C1+,analog
+all,2,V+,analog
+all,3,C1-,analog
+all,4,C2+,analog
+all,5,C2-,analog
+all,6,V-,analog
+all,7,T2OUT,analog
+all,8,R2IN,input
+all,9,R2OUT,output
+all,10,T2IN,input
+all,11,T1IN,input
+all,12,R1OUT,output
+all,13,R1IN,input
+all,14,T1OUT,analog
+all,15,GND,ground
+all,16,VCC,power-in

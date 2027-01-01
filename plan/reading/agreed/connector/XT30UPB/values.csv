@@ -1,0 +1,20 @@
+part,item,least,typical,most,condition,page
+all,contacts,-,2x,-,-,10
+all,rows,-,1x,-,-,10
+all,mount,-,through,-,-,10
+all,facing,-,up,-,-,10
+all,first,-,-,-,-,-
+all,mates,-,-,-,-,-
+all,crimp,-,-,-,-,-
+XT30UPB-M,wire,-,-,-,-,-
+XT30UPB-M,contact_ohms,-,?,-,-,B1
+all,withstand,-,-,-,-,-
+XT30UPB-M,cycles,-,?,-,-,10
+all,torque,-,-,-,-,-
+all,strip,-,-,-,-,-
+all,edge,-,-,-,-,-
+all,mated_height,-,-,-,-,-
+XT30UPB-F30.G.Y,wire,?,-,?,-,1
+XT30UPB-F30.G.Y,ratings,-,15A,-,norm=ul v=500V,B2
+XT30UPB-F30.G.Y,contact_ohms,-,1.20mohm,-,-,B2
+XT30UPB-F30.G.Y,cycles,-,100x,-,-,10

@@ -7,12 +7,12 @@ all,charge_current,-,-,-,-,-
 all,cutoff_voltage,-,0.8V,-,-,1
 all,ac_ohms,-,-,-,-,-
 all,dc_ohms,-,-,-,-,-
-all,discharge_curve,-,?,-,used=0% rate=?,1
-all,discharge_curve,-,?,-,used=20% rate=?,1
-all,discharge_curve,-,?,-,used=40% rate=?,1
-all,discharge_curve,-,?,-,used=60% rate=?,1
-all,discharge_curve,-,?,-,used=80% rate=?,1
-all,discharge_curve,-,?,-,used=100% rate=?,1
+all,discharge_curve,-,1.60V,-,used=0% rate=50mA,1
+all,discharge_curve,-,1.52V,-,used=20% rate=50mA,1
+all,discharge_curve,-,1.51V,-,used=40% rate=50mA,1
+all,discharge_curve,-,1.49V,-,used=60% rate=50mA,1
+all,discharge_curve,-,1.46V,-,used=80% rate=50mA,1
+all,discharge_curve,-,1.00V,-,used=100% rate=50mA,1
 all,charge_ambient,-,-,-,-,-
 all,cycles,-,-,-,-,-
 all,mass,-,15g,-,-,1

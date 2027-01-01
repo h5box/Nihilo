@@ -15,7 +15,7 @@ all,error,-0.36C,-,0.36C,range=-55C..150C,5
 all,measures,-55C,-,150C,-,4
 all,ground_shift,-,no,-,-,6
 all,load_regulation,-,-,-,-,-
-all,line_regulation,-30mC/V,?,0mC/V,-,5
+all,line_regulation,-30mC/V,-2mC/V,0mC/V,-,5
 all,load_capacitance,-,-,1100pF,-,5
 all,output_ohms,-,28ohm,80ohm,f=-,5
 all,supply_current,-,9.2uA,12uA,-,6
@@ -23,7 +23,7 @@ all,startup_time,-,0.6ms,1ms,-,7
 all,time_constant,-,73s,-,-,4
 all,theta_jb,-,105C/W,-,-,4
 all,theta_jc_bottom,-,-,-,-,-
-all,junction_most,-,-,?,-,5
+all,junction_most,-,-,-,-,-
 all,shutdown_temperature,-,-,-,-,-
 all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,-,-,-,-

@@ -415,14 +415,68 @@ fn classes(d: &Design, s: &mut String) {
 
 /// How hot the hottest part gets.
 pub fn warmest(d: &Design, p: &PhysicsReport) -> String {
-    let Some(t) = &p.thermal else { return String::new() };
+    let Some(t) = p.warmest() else { return String::new() };
     let Some(h) = t.parts.iter().max_by(|a, b| a.junction_c.total_cmp(&b.junction_c)) else { return String::new() };
     let path = &d.parts[h.part].path;
-    let mut s = format!("heat      {path} at {:.0} C inside, with {:.0} C around the device\n", h.junction_c, t.ambient_c);
+    let air = if t.air > 0.0 { format!(" and air of {} along the board", si(t.air, Unit::MetrePerSecond)) } else { String::new() };
+    let mut s = format!("heat      {path} at {:.0} C inside, with {:.0} C around the device{air}\n", h.junction_c, t.ambient_c);
+    for line in by_air(d, p) {
+        let _ = writeln!(s, "          {line}");
+    }
     if let Some(line) = while_it_lasts(d, p) {
         let _ = writeln!(s, "          {line}");
     }
     s
+}
+
+/// How much too high each thermometer reads, and in which scenario. Whoever wrote these knows which of them is an ordinary day.
+pub fn own_warmth(d: &Design, all: &[nihilo_physics::OwnWarmth]) -> String {
+    /// Of more the two ends; all of them are in what `--json` prints.
+    const SHOWN: usize = 8;
+    let mut s = String::new();
+    for x in all {
+        let rises: Vec<String> = x.rises.iter().map(|(name, k)| format!("`{name}` {k:.1} K")).collect();
+        let told = if rises.len() <= SHOWN + 1 {
+            rises.join(", ")
+        } else {
+            let (first, last) = (rises[..SHOWN / 2].join(", "), rises[rises.len() - SHOWN / 2..].join(", "));
+            format!("{first}, .. {} more .., {last}", rises.len() - SHOWN)
+        };
+        let _ = writeln!(
+            s,
+            "warmth    {} reads too high by the heat of the device itself, if a scenario went on for good: {told}",
+            d.parts[x.part].path
+        );
+    }
+    s
+}
+
+/// What was judged in moving air, and what it would be without. Nobody but the author knows of that air, so whoever builds the device
+/// has to read it.
+pub fn by_air(d: &Design, p: &PhysicsReport) -> Vec<String> {
+    let hottest = |t: &ThermalReport| t.parts.iter().max_by(|a, b| a.junction_c.total_cmp(&b.junction_c)).cloned();
+    let one = |w: &Wind| {
+        let (with, without) = (hottest(&w.thermal)?, hottest(&w.without)?);
+        let name = |part: PartId| &d.parts[part].path;
+        let speed = si(w.air, Unit::MetrePerSecond);
+        let first = w.until.parts.iter().map(|(part, s)| (name(*part).as_str(), *s)).chain(w.until.board.map(|s| ("the board", s)));
+        let soon = match first.min_by(|a, b| a.1.total_cmp(&b.1)) {
+            Some((who, s)) if s < 1.0 => format!(", and {who} is too hot within a second after the air has stopped"),
+            Some((who, s)) => format!(", and {who} is too hot {} after the air has stopped", nihilo_physics::time(s)),
+            None => ", which nothing suffers from".into(),
+        };
+        Some(format!(
+            "judged in air of {speed} along the board, as `{}` say{} it is: {} at {:.0} C. Without it {} would get {:.0} C{soon}. \
+             Nobody has computed or measured that air",
+            w.scenarios.join("`, `"),
+            if w.scenarios.len() == 1 { "s" } else { "" },
+            name(with.part),
+            with.junction_c,
+            name(without.part),
+            without.junction_c
+        ))
+    };
+    p.winds.iter().filter_map(one).collect()
 }
 
 /// The hottest part when the busiest second goes on, unless that is no warmer than what is usual.
@@ -442,8 +496,10 @@ fn physics(d: &Design, p: &PhysicsReport, s: &mut String) {
         let hottest = t.board_c.iter().copied().fold(f32::NEG_INFINITY, f32::max);
         let _ = writeln!(
             s,
-            "\n## Heat\n\nSteady state with {:.0} C around the device: {:.0} C air inside, {hottest:.0} C at the hottest spot of the board.\n",
-            t.ambient_c, t.inside_c
+            "\n## Heat\n\nSteady state with {:.0} C around the device{}: {:.0} C air inside, {hottest:.0} C at the hottest spot of the board.\n",
+            t.ambient_c,
+            if p.winds.is_empty() { "" } else { " in the scenarios with still air" },
+            t.inside_c
         );
         if t.copper_watts > 0.0 {
             let _ = writeln!(s, "Currents make {} of heat in the copper of the board.\n", si(t.copper_watts, Unit::Watt));
@@ -472,6 +528,9 @@ fn physics(d: &Design, p: &PhysicsReport, s: &mut String) {
         if let Some(line) = while_it_lasts(d, p) {
             let _ = writeln!(s, "\nThe {line}.");
         }
+        for line in by_air(d, p) {
+            let _ = writeln!(s, "\nThe heat was {line}.");
+        }
         for x in &p.seldom {
             let Some(h) = x.thermal.parts.iter().max_by(|a, b| a.junction_c.total_cmp(&b.junction_c)) else { continue };
             let [seconds, every] = [x.seconds, x.every].map(|t| si(t, Unit::Second));
@@ -483,12 +542,26 @@ fn physics(d: &Design, p: &PhysicsReport, s: &mut String) {
             );
         }
     }
-    if !p.rails.is_empty() {
+    if !p.rails.is_empty() || p.said_of_ground.is_some() {
         s.push_str("\n## Supplies\n\n| net | current | lost in copper | at | densest |\n|---|---|---|---|---|\n");
-        for x in &p.rails {
+        let said = p.said_of_ground.iter().map(|x| (&x.rail, " as the source states"));
+        for (x, by) in p.rails.iter().map(|x| (x, "")).chain(said) {
             let (net, at) = (&d.nets[x.net].name, d.pin_path(x.at));
             let (amps, lost) = (si(x.amps, Unit::Ampere), si(x.worst_volts, Unit::Volt));
-            let _ = writeln!(s, "| {net} | {amps} | {lost} | {at} | {} per mm |", si(x.amps_per_mm, Unit::Ampere));
+            let _ = writeln!(s, "| {net} | {amps}{by} | {lost} | {at} | {} per mm |", si(x.amps_per_mm, Unit::Ampere));
+        }
+        if let Some(x) = &p.said_of_ground {
+            let seen = match x.seen_amps {
+                0.0 => "no more than any track carries".to_string(),
+                amps => format!("only {}", si(amps, Unit::Ampere)),
+            };
+            let _ = writeln!(
+                s,
+                "\nThe scenarios bring {seen} to {}. The board is laid out and judged for up to {}, which follow from `amps` in the source; the \
+                 table has the way that warms the copper most.",
+                d.nets[x.rail.net].name,
+                si(x.amps, Unit::Ampere)
+            );
         }
     }
     if !p.shunts.is_empty() {
@@ -743,8 +816,11 @@ mod tests {
             runs: vec![run, again],
             physics: PhysicsReport {
                 seldom: Vec::new(),
+                winds: Vec::new(),
+                calms: Vec::new(),
                 thermal: Some(ThermalReport {
                     ambient_c: 50.0,
+                    air: 0.0,
                     inside_c: 54.2,
                     copper_watts: 0.0,
                     sinks: Vec::new(),
@@ -776,6 +852,7 @@ mod tests {
                     second_solved_kelvin: None,
                     paths: Paths::Fed,
                 }],
+                said_of_ground: None,
                 shunts: Vec::new(),
                 stated: Vec::new(),
                 from_nowhere: Vec::new(),
@@ -885,6 +962,41 @@ mod tests {
         assert!(text.contains("\n1 attack was not judged: no scenario would notice, or it could not be simulated.\n"), "{text}");
     }
 
+    /// Whoever builds the device has to know that it was judged in a wind.
+    #[test]
+    fn a_wind_is_named() {
+        let c = compile(&Project::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/sentinel").as_ref()).unwrap());
+        let d = c.design.unwrap();
+        let mut r = results(&d);
+        assert!(by_air(&d, &r.physics).is_empty());
+        let still = r.physics.thermal.clone().unwrap();
+        let hot = |by: f64, air: f64| {
+            let parts = still.parts.iter().map(|p| PartHeat { junction_c: p.junction_c + by, ..*p }).collect();
+            ThermalReport { parts, air, ..still.clone() }
+        };
+        let ldo = d.part_by_path("usb.ldo").unwrap();
+        let wind = |soon: Option<f64>| Wind {
+            air: 5.0,
+            scenarios: vec!["turbo".into()],
+            thermal: hot(10.0, 5.0),
+            lasting: None,
+            endurance: None,
+            seldom: Vec::new(),
+            without: hot(80.0, 0.0),
+            until: Endurance { parts: soon.map(|s| (ldo, s)).into_iter().collect(), board: None },
+        };
+        r.physics.winds = vec![wind(Some(192.0))];
+        let line = "judged in air of 5m/s along the board, as `turbo` says it is: usb.ldo at 79 C. Without it usb.ldo would get 149 C, \
+                    and usb.ldo is too hot 3.2 min after the air has stopped. Nobody has computed or measured that air";
+        assert_eq!(by_air(&d, &r.physics), [line]);
+        let (few, all) = (short(&d, &r), full(&d, &r, &Diags::default()));
+        assert!(few.contains("heat      usb.ldo at 79 C inside, with 50 C around the device and air of 5m/s along the board\n"), "{few}");
+        assert!(few.contains(line) && all.contains(&format!("\nThe heat was {line}.\n")), "{all}");
+        assert!(all.contains("Steady state with 50 C around the device in the scenarios with still air: 54 C air inside"), "{all}");
+        r.physics.winds = vec![wind(None)];
+        assert!(by_air(&d, &r.physics)[0].contains("would get 149 C, which nothing suffers from. Nobody"));
+    }
+
     #[test]
     fn what_the_designer_answers_for() {
         let c = compile(&Project::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/sentinel").as_ref()).unwrap());
@@ -943,6 +1055,19 @@ mod tests {
         // What a busy second leads to is said where it is more than usual.
         assert!(!text.contains("lasting"));
         let mut r = r;
+        // Ground carries what the source states, where no scenario brings as much, and the report tells which of the two it is.
+        let rail = RailDrop { net: d.ground, amps: 2.0, amps_per_mm: 1.0, ..r.physics.rails[0] };
+        for (seen_amps, words) in [(0.0, "no more than any track carries"), (0.6, "only 600mA")] {
+            r.physics.said_of_ground = Some(SaidOfGround { amps: 3.0, rail, seen_amps });
+            let text = full(&d, &r, &Diags::default());
+            for line in [
+                "| GND | 2A as the source states | 2.1mV | mcu.PD4 | 1A per mm |",
+                &format!("\nThe scenarios bring {words} to GND. The board is laid out and judged for up to 3A, "),
+            ] {
+                assert!(text.contains(line), "{line}\n{text}");
+            }
+        }
+        r.physics.said_of_ground = None;
         let hotter = |more: [f64; 2]| {
             let mut t = r.physics.thermal.clone().unwrap();
             t.parts.iter_mut().zip(more).for_each(|(p, more)| p.junction_c += more);

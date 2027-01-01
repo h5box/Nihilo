@@ -2,6 +2,7 @@
 
 use crate::apart;
 use crate::hits::solids_and_skins;
+use crate::made_by::SKINS;
 use nihilo_ir::assembly::AssemblySpec;
 use nihilo_ir::machine::Machine;
 use nihilo_ir::math::Exact as _;
@@ -75,7 +76,7 @@ impl Wardrobe {
                 wanted.push(s);
             }
         }
-        let kept = bodies.map_or_else(Kept::nowhere, |b| Kept::new(&b.project, "skins"));
+        let kept = bodies.map_or_else(Kept::nowhere, |b| Kept::made_by(b.project.build_dir(), "skins", SKINS));
         let made: Vec<Option<(Skin, f64)>> = std::thread::scope(|s| {
             let kept = &kept;
             let one = move |spec: &SolidSpec| {

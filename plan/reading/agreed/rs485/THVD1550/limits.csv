@@ -10,6 +10,9 @@ all,absolute,R,-,-,-
 all,operating,VCC,4.5V,5.5V,7
 all,operating,A,-15V,15V,7
 all,operating,B,-15V,15V,7
+all,operating,D,0V,-,7
+all,operating,DE,0V,-,7
+all,operating,nRE,0V,-,7
 all,max,R,-,8mA,7
 all,max,A,-,60mA,7
 all,max,B,-,60mA,7
@@ -18,7 +21,4 @@ THVD1550DR,theta-ja,,-,112.4C/W,7
 all,junction,,-40C,150C,7
 all,ambient,,-40C,125C,7
 all,esd-hbm,,-,8kV,6
-all,operating,D,?,-,7
-all,operating,DE,?,-,7
-all,operating,nRE,?,-,7
 THVD1550DGKR,theta-ja,,-,151.7C/W,7

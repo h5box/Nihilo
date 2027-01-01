@@ -18,7 +18,7 @@ all,unit_load,-,1x,-,-,14
 all,bus_current,-,-,1mA,vbus=12V,6
 all,bus_current,-,-,0.8mA,vbus=-7V,6
 all,current_both,-,42mA,70mA,-,5
-all,current_receiver,-,?,?,-,5
+all,current_receiver,-,-,-,-,5
 all,current_off,-,-,-,-,-
 all,input_high,2V,-,-,pin=D vcc=4.75V..5.25V,4
 all,input_high,2V,-,-,pin=DE vcc=4.75V..5.25V,4
@@ -31,9 +31,9 @@ all,input_fall,-,-,-,-,-
 all,input_ohms,-,3kohm,-,pin=D,15
 all,input_ohms,-,8kohm,-,pin=DE,15
 all,input_ohms,-,8kohm,-,pin=nRE,15
-all,input_pull,-,?,-,pin=D,15
-all,input_pull,-,?,-,pin=DE,15
-all,input_pull,-,?,-,pin=nRE,15
+all,input_pull,-,up,-,pin=D,15
+all,input_pull,-,up,-,pin=DE,15
+all,input_pull,-,up,-,pin=nRE,15
 all,input_current,-,-,400uA,pin=D,5
 all,input_current,-,-,100uA,pin=DE,6
 all,input_current,-,-,100uA,pin=nRE,6

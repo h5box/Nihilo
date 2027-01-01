@@ -1,0 +1,4 @@
+[device]
+name = "air"
+version = "1.0.0"
+firmware = ["fw/main.c", "fw/air.c", "fw/screen.c", "fw/lamp.c", "fw/glyphs.c"]

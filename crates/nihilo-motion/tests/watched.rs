@@ -135,8 +135,7 @@ fn c_and_rust_agree_to_the_bit() {
             ours.push([torque, s.amps, s.body, s.copper, f64::from(u8::from(s.believable(&joint, 23.0)))]);
         }
         let main = "#include \"nh_watched.h\"\n#include <stddef.h>\n#include <stdio.h>\nextern const nh_watched joint;\nint main(void) {\n    static nh_watched_state s;\n    nh_order o;\n    int told;\n    double a, v, u;\n    while (scanf(\"%d %lf %lf %lf %lf %lf %lf %lf %lf %lf\", &told, &o.position, &o.speed, &o.torque, &o.limit, &o.kp, &o.kd, &a, &v, &u) == 10) {\n        double t = nh_watched_step(&joint, &s, told ? &o : NULL, a, v, u, 23, 1e-3);\n        printf(\"%.17g %.17g %.17g %.17g %d\\n\", t, s.amps, s.body, s.copper, nh_watched_believable(&joint, &s, 23));\n    }\n    return 0;\n}\n";
-        let cache = std::env::var_os("NIHILO_CACHE").map_or(Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache"), PathBuf::from);
-        let cc = Cc::new(&cache).unwrap();
+        let cc = Cc::shared(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache")).unwrap();
         let mut files: Vec<(&str, String)> = WATCHED.iter().map(|(n, t)| (*n, t.to_string())).collect();
         files.extend([("main.c", main.to_string()), ("joint.c", joint.table("joint"))]);
         let at = cc.directory(files).unwrap();

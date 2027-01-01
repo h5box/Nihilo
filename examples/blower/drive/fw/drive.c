@@ -249,9 +249,10 @@ static float allowed(const drive *d, float speed) {
 }
 
 /* The loop of the speed alone lets the wheel run 3 % too fast when all of the air is gone at once. Above the greatest
- * speed the current therefore ends within a few parts in a thousand: all of it at 1.002, none at 1.006. */
-#define OVER_GAIN 250.0f
-#define OVER_ENDS (1.006f * OVER_GAIN)
+ * speed the current therefore ends within two parts in a thousand. When it ended between 1.002 and 1.006 the wheel got
+ * past 27 000 turns with a clock that is 1.5 % too fast (test/control.c). */
+#define OVER_GAIN 500.0f
+#define OVER_ENDS (1.002f * OVER_GAIN)
 
 /* The current for the next period. */
 static void lead(drive *d) {

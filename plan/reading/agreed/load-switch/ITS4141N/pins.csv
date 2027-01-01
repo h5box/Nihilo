@@ -1,0 +1,5 @@
+part,pad,name,kind
+all,1,OUT,power-out
+all,2,GND,ground
+all,3,IN,input
+all,4,Vbb,power-in

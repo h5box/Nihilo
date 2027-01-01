@@ -261,7 +261,7 @@ int main(void) {{
 }}
 "
     );
-    let cc = Cc::new(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache")).unwrap();
+    let cc = Cc::shared(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("cache")).unwrap();
     let mut files: Vec<(&str, String)> = [ENGINE, MATH, SERVO].iter().flat_map(|f| f.iter()).map(|(n, t)| (*n, t.to_string())).collect();
     files.extend([("main.c", main), ("machine.c", bodies.table("machine")), ("servo.c", servo.table("servo"))]);
     let at = cc.directory(files).unwrap();

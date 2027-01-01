@@ -12,16 +12,16 @@ ISO1540DR,current_1,-,3.1mA,7.2mA,rate=-,11
 all,current_2,-,2.3mA,6.8mA,rate=-,11
 all,common_mode,25kV/us,50kV/us,-,-,10
 all,isolation,-,2500V,-,-,8
-all,working_voltage,-,300V,?,-,9
+all,working_voltage,-,300V,-,-,9
 all,creepage,4mm,-,-,-,8
 all,input_high,0.7xVCC,-,-,pin=SDA1 vcc=-,6
 all,input_high,0.7xVCC,-,-,pin=SCL1 vcc=-,6
 all,input_high,0.7xVCC,-,-,pin=SDA2 vcc=-,6
-ISO1540DR,input_high,?,-,-,pin=SCL2 vcc=-,6
+ISO1540DR,input_high,0.7xVCC,-,-,pin=SCL2 vcc=-,6
 all,input_low,-,-,0.5V,pin=SDA1 vcc=-,6
 all,input_low,-,-,0.5V,pin=SCL1 vcc=-,6
 all,input_low,-,-,0.3xVCC,pin=SDA2 vcc=-,6
-ISO1540DR,input_low,-,-,?,pin=SCL2 vcc=-,6
+ISO1540DR,input_low,-,-,0.3xVCC,pin=SCL2 vcc=-,6
 all,input_ohms,-,-,-,-,-
 all,input_pull,-,-,-,-,-
 all,input_current,-,0.01uA,10uA,pin=SDA1,10

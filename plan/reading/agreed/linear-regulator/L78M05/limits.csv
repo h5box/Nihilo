@@ -1,0 +1,10 @@
+part,what,pin,low,high,page
+all,absolute,INPUT,-,35V,5
+all,absolute,OUTPUT,-,-,-
+all,operating,INPUT,7V,20V,8
+all,amps,,-,500mA,1
+all,watts,,-,-,-
+all,theta-ja,,-,100C/W,5
+all,junction,,-40C,125C,5
+all,ambient,,-,-,-
+all,esd-hbm,,-,-,-

@@ -3,7 +3,7 @@ all,topology,-,switching,-,-,16
 all,cells,1x,-,3x,-,8
 all,charge_voltage,-,4.2V,-,-,8
 all,current_constant,-,-,-,-,-
-all,charge_current,?,-,?,rset=10mohm,7
+all,charge_current,0.6A,-,2.5A,rset=10mohm,7
 all,slow_threshold,2.87V,2.9V,2.93V,-,9
 all,slow_current,-,10%,-,rset=-,8
 all,end_current,-,10%,-,rset=-,9
@@ -13,12 +13,12 @@ all,dropout,-,-,-,-,-
 all,regulation_temperature,-,120C,-,-,10
 all,timer,1h,-,10h,-,11
 all,supply_current,-,15mA,-,-,8
-all,standby_current,-,?,?,-,8
+all,standby_current,-,2.5mA,5mA,-,8
 all,battery_drain,-,-,15uA,-,8
 all,cold_threshold,72.5%,73.5%,74.5%,-,10
 all,hot_threshold,44.2%,44.7%,45.2%,-,10
 all,status_low,-,-,0.5V,isink=5mA,12
-all,feeds_system,-,?,-,-,5
+all,feeds_system,-,yes,-,-,5
 all,input_capacitor,10uF,20uF,-,-,6
 all,output_capacitor,-,20uF,2200uF,-,29
 all,enable_high,-,-,-,-,-

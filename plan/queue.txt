@@ -1,4 +1,1 @@
-5 parts-registry-1 part 036d546e5483a03baedf07714a6d377b9bee4fcf packages 1
-5 parts-registry-2 part 8602ae4565d04b002fa667933fb98039411dfff1 packages 2
-5 parts-registry-3 part 8602ae4565d04b002fa667933fb98039411dfff1 packages 3
-5 parts-registry-4 part 8602ae4565d04b002fa667933fb98039411dfff1 packages 4
+3 m-duck judge ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 examples/duck/board fab --effort 4

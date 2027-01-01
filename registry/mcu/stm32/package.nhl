@@ -17,6 +17,10 @@ part Stm32g431cb {
     // The one of 32.768 kHz at PC14 and PC15, for the calendar and what else is to run from it; the drivers of this
     // package do without. 0Hz without one.
     param lse frequency 0Hz
+    // What a computer knows the device by, with `usbfs`. These numbers are for trials only
+    // (https://pid.codes/1209/0001/): whoever sells a device needs numbers of their own.
+    param usb-vendor number 4617
+    param usb-product number 1
     // 1: the operational amplifiers are in the circuit, for those with their output at a pin. One that a converter
     // inside listens to works without; the simulation is slower with them, for it solves all pins that they can reach
     // together.
@@ -321,6 +325,10 @@ part Stm32g431cb {
         cflags "-Os" "-DSTM32G431"
         // Through SWDIO and SWCLK: https://github.com/stlink-org/stlink
         program "st-flash --reset write {image} 0x08000000" "STLINK-V3MINIE"
+        // It stops the core before the first instruction of what is in the flash, and writes the RAM, two registers of the
+        // core, VTOR and bits of DBGMCU: https://openocd.org
+        ram-script "fw/g431xb-ram.ld"
+        ram-program "openocd -f interface/stlink.cfg -f target/stm32g4x.cfg -c \"init; reset halt; load_image {{image}} 0x20000000 bin; verify_image {{image}} 0x20000000 bin; mww 0xe000ed08 0x20000000; reg msp [mrw 0x20000000]; resume [mrw 0x20000004]; shutdown\"" "STLINK-V3MINIE"
     }
 
     source {
@@ -396,6 +404,10 @@ part Stm32g474rb {
     // The one of 32.768 kHz at PC14 and PC15, for the calendar and what else is to run from it; the drivers of this
     // package do without. 0Hz without one.
     param lse frequency 0Hz
+    // What a computer knows the device by, with `usbfs`. These numbers are for trials only
+    // (https://pid.codes/1209/0001/): whoever sells a device needs numbers of their own.
+    param usb-vendor number 4617
+    param usb-product number 1
     // 1: the operational amplifiers are in the circuit, for those with their output at a pin. One that a converter
     // inside listens to works without; the simulation is slower with them, for it solves all pins that they can reach
     // together.

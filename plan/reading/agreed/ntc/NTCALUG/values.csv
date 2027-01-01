@@ -1,0 +1,8 @@
+part,item,least,typical,most,condition,page
+all,resistance,-,10000ohm,-,t=25C,2
+all,tolerance,-1%,-,1%,-,2
+all,beta,-,3984C,-,between=25C/85C,2
+all,beta_tolerance,-0.5%,-,0.5%,-,2
+all,ratio,-,-,-,-,-
+all,dissipation,-,5mW/C,-,-,1
+all,time_constant,-,2.5s,-,-,1

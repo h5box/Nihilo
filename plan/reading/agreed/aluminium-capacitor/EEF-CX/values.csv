@@ -1,0 +1,23 @@
+part,item,least,typical,most,condition,page
+all,kind,-,polymer,-,-,1
+EEFCX0J221R,capacitance,-,220uF,-,-,2
+all,tolerance,-20%,-,20%,-,1
+EEFCX0J221R,esr,-,-,15mohm,f=100kHz t=20C,2
+EEFCX0J101R,esr,-,-,15mohm,f=100kHz t=20C,2
+all,esr_cold,-,-,-,-,-
+all,loss,-,-,0.06x,f=120Hz,1
+EEFCX0J221R,ripple,-,5100mA,-,f=100kHz t=45C,2
+EEFCX0J101R,ripple,-,5100mA,-,f=100kHz t=45C,2
+all,ripple_low,-,-,-,-,-
+all,ripple_factor,-,-,-,-,-
+EEFCX0J221R,leakage,-,-,138.6uA,after=2min,1
+all,surge,-,?,-,-,1
+all,life,-,2000h,-,t=105C,1
+all,diameter,-,-,-,-,-
+all,vent,-,no,-,-,1
+EEFCX0J151XR,capacitance,-,150uF,-,-,2
+EEFCX0J151XR,esr,-,-,12mohm,f=100kHz t=20C,2
+EEFCX0J151XR,ripple,-,5600mA,-,f=100kHz t=45C,2
+EEFCX0J151XR,leakage,-,-,94.5uA,after=2min,1
+EEFCX0J101R,capacitance,-,100uF,-,-,2
+EEFCX0J101R,leakage,-,-,63uA,after=2min,1

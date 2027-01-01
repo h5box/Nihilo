@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,SN74HCT08 Quadruple 2-Input Positive-AND Gates,-,-,-,-,1
+all,document,SCLS063,-,-,-,-,1
+all,revision,?,-,-,-,-,1
+all,date,AUGUST 2024,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/sn74hct08.pdf,-,-,-,-,-
+all,sha256,0f62c7c1242c4a6d17e0f1ea34e8a5b1ed10a4c9479949632b15457d890e9710,-,-,-,-,-
+all,pages,27,-,-,-,-,-
+all,number,SN74HCT08DR,SOIC-14,-40C..85C,reel 2500,-,11
+all,number,SN74HCT08D,SOIC-14,-40C..85C,?,-,11
+all,number,SN74HCT08DT,SOIC-14,-40C..85C,reel 250,-,1

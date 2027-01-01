@@ -47,8 +47,11 @@ pub enum What {
     /// What somebody has ordered, in hexadecimal; it is in `sent`, too.
     Order {
         send: String,
-        taken: bool,
+        /// `None`: the board has not answered.
+        taken: Option<bool>,
     },
+    /// A sign that the button is held came too late, and it has stopped by itself.
+    Stopped,
     Restarted,
     /// It says nothing any more, or the port cannot be used.
     Gone,
@@ -125,7 +128,7 @@ impl What {
     /// Orders are kept with what was ordered, and that the board does not say.
     pub fn of(news: &News) -> Option<What> {
         Some(match news {
-            News::Here { channels, program, right, starts } => What::Here {
+            News::Here { channels, program, right, starts, .. } => What::Here {
                 program: *program,
                 right: *right,
                 starts: *starts,
@@ -135,6 +138,7 @@ impl What {
                 What::Row { seconds: *seconds, values: values.iter().map(|v| v.is_finite().then_some(*v)).collect() }
             }
             News::Text(bytes) => What::Text(hex(bytes)),
+            News::Stopped => What::Stopped,
             News::Restarted => What::Restarted,
             News::Gone | News::Stranger(_) => What::Gone,
             News::Order { .. } => return None,
@@ -181,8 +185,9 @@ mod tests {
             What::Here { program: 7, right: true, starts: false, channels: vec![Name { name: "volts A".into(), unit: "V".into() }] },
             What::Row { seconds: 1.25, values: vec![Some(0.1), None] },
             What::Sent("003f".into()),
-            What::Order { send: "31".into(), taken: true },
+            What::Order { send: "31".into(), taken: Some(true) },
             What::Text("0a".into()),
+            What::Stopped,
             What::Restarted,
             What::Gone,
         ];
@@ -199,7 +204,7 @@ mod tests {
         assert_eq!(paths, [dir.join("1.jsonl"), dir.join("2.jsonl")]);
         assert_eq!(read(&text).unwrap().unwrap(), wanted);
         // Torn off in the middle of a line, and spoilt in the middle.
-        assert_eq!(read(&text[..text.len() - 3]).unwrap().unwrap(), wanted[..6]);
+        assert_eq!(read(&text[..text.len() - 3]).unwrap().unwrap(), wanted[..wanted.len() - 1]);
         assert!(read(&text.replace("0.1,", "?")).unwrap().is_err());
         assert!(read(&text.replacen(":1,", ":2,", 1)).unwrap().is_err_and(|d| d.message.contains("version 2")));
         assert!(read("edge 157\n").is_none() && read("").is_none());

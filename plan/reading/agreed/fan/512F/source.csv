@@ -2,7 +2,7 @@ part,item,value,case,ambient,packing,differs,page
 all,maker,ebm-papst,-,-,-,-,1
 all,title,DC axial compact fan,-,-,-,-,1
 all,document,-,-,-,-,-,-
-all,revision,?,-,-,-,-,1
+all,revision,-,-,-,-,-,-
 all,date,2016-06-22,-,-,-,-,1
 all,address,https://img.ebmpapst.com/products/datasheets/DC-axial-fan-512F-ENU.pdf,-,-,-,-,-
 all,sha256,58e7fb0f72263fd017ede7007a1fa4b307d5f00f3e3385ffa27da38cd312f809,-,-,-,-,-

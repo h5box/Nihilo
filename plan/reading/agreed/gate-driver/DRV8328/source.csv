@@ -10,4 +10,4 @@ all,pages,58,-,-,-,-,-
 all,number,DRV8328ARUYR,WQFN-28,-40C..125C,reel 5000,-,51
 all,number,DRV8328BRUYR,WQFN-28,-40C..125C,reel 5000,control=one,51
 all,number,DRV8328CRUYR,WQFN-28,-40C..125C,reel 5000,dead_time=-,51
-all,number,DRV8328DRUYR,WQFN-28,-40C..125C,reel 5000,?,51
+all,number,DRV8328DRUYR,WQFN-28,-40C..125C,reel 5000,control=one,51

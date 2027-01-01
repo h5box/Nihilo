@@ -10,6 +10,8 @@
  * A supply of more than 1000 V is a circuit without a solution. */
 #include "fake.h"
 
+#include "nh_math.h"
+
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -43,7 +45,7 @@ typedef struct node {
 /* `until`: everything before is counted. */
 typedef struct meter {
     nh_time until;
-    double min, max, volt_seconds, rises, falls;
+    double min, max, volt_seconds, rises, falls, before;
 } meter;
 
 typedef struct part_meter {
@@ -220,8 +222,8 @@ static void offer_pins(const nh_circuit *c, node *all, const node *before) {
 static line chord(const nh_injection *s, nh_time now) {
     double step = 1e12 / s->hertz / 64, w = 6.283185307179586e-12 * s->hertz;
     nh_time end = (nh_time)(ceil((floor((double)now / step) + 1) * step)) + 1;
-    return (line){s->volts + s->amplitude * sin(w * (double)now), s->volts + s->amplitude * sin(w * (double)end), now,
-                  end};
+    return (line){s->volts + s->amplitude * nh_sin(w * (double)now), s->volts + s->amplitude * nh_sin(w * (double)end),
+                  now, end};
 }
 
 static void offer_injections(const nh_circuit *c, node *all) {
@@ -681,6 +683,10 @@ void nh_circuit_lean(nh_circuit *c, nh_time t, int param, double by) {
     }
 }
 
+double nh_circuit_given(const nh_circuit *c, nh_time t, int param) {
+    return at(outside_of(c) + param, t);
+}
+
 void nh_circuit_ambient(nh_circuit *c, nh_time t, double celsius, nh_time end) {
     turn(&c->ambient, t, celsius, end);
 }
@@ -698,6 +704,14 @@ bool nh_circuit_level(const nh_circuit *c, int pin) {
 
 double nh_circuit_volts(const nh_circuit *c, nh_time t, int net) {
     return volts_at(c, net, t);
+}
+
+double nh_circuit_volt_seconds(nh_circuit *c, nh_time t, int pin) {
+    int net = fake_pins[pin].net;
+    if (net < 0)
+        return 0;
+    measure(c, t);
+    return meters_of(c)[net].before + meters_of(c)[net].volt_seconds;
 }
 
 bool nh_circuit_is_small(void) {
@@ -783,7 +797,7 @@ void nh_circuit_reset_stats(nh_circuit *c, nh_time t) {
     measure(c, t);
     for (int i = 0; i < fake_net_count; i++) {
         double v = volts_at(c, i, t);
-        meters_of(c)[i] = (meter){t, v, v, 0, 0, 0};
+        meters_of(c)[i] = (meter){t, v, v, 0, 0, 0, meters_of(c)[i].before + meters_of(c)[i].volt_seconds};
     }
     for (int i = 0; i < fake_pin_count; i++) {
         const fake_pin *p = &fake_pins[i];
@@ -946,6 +960,17 @@ void nh_circuit_trace(nh_circuit *c, nh_time t, int net, bool on) {
 void nh_circuit_rest(const nh_circuit *c, nh_time t, int net, void (*point)(void *to, nh_time t, double volts),
                      void *to) {
     point(to, t, nh_circuit_volts(c, t, net));
+}
+
+/* It has no transistors. */
+int nh_circuit_strained(void) {
+    return 0;
+}
+
+void nh_circuit_strains(const nh_circuit *c, nh_time t, nh_strain *out) {
+    (void)c;
+    (void)t;
+    (void)out;
 }
 
 /* All of it costs next to nothing. */

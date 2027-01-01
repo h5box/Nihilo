@@ -59,7 +59,9 @@ body diode runs from drain to source.
 
 ```
 target = ramp · (volts + line (vin - volts))
-io     = max(0, min((target - vout)/out_ohms, (vin - dropout_volts - vout)/dropout_ohms, most))
+io     = max(0, min((target - vout)/out_ohms, (vin - dropout_volts - vout)/dropout_ohms, most,
+                    limit · (vin - 0.5 V) / (wakes - 0.5 V)  with iq above 0))
+wakes  = clamp(0.9 en_volts, 0.55 V, 1 V)                       en_volts = 0: 0.9 V
 iin    = io + iq · clamp(2 vin / 1 V - 1, 0, 1)
 most   = limit                                                  short = 0
        = short + (limit - short) · clamp(vout / volts, 0, 1)    otherwise
@@ -69,7 +71,8 @@ most   = limit                                                  short = 0
 
 `ramp` rises linearly from 0 to 1 in `soft_start` seconds while enabled and is 0
 otherwise. Enabled means `ven > en_volts` or, where that is 0, `vin > 1 V`, with 10 %
-hysteresis. Up to 0.5 V no chip conducts, so the 0.2 V of a meter see none.
+hysteresis. Up to 0.5 V no chip that lives on its input conducts, whatever its enable pin says, and it can give its limit
+from where one whose enable pin hangs at its input is on: so the 0.2 V of a meter see none, and one whose lost supply is fed through the diode of its enable pin stands still.
 Corners are rounded by at most 1 mA; `io` is below 1 µA at `vout ≥ target`. The
 loop itself is ideal: no load-step undershoot beyond `out_ohms`, no thermal
 shutdown.
@@ -150,7 +153,7 @@ What the motor induces is left out of that. All of them are taken to have the sa
 Within a round the current goes no further than to the next bend of `vm(i)`, which falls
 everywhere. Without that two rounds can send each other from one side of a steep piece to the other.
 
-**pair** Two n-channel transistors whose driver says how they switch (`nh_half_bridge()`) become such
+**pair** Two n-channel transistors whose driver says how they switch (`nh_half_bridge()`), and at whose shunt nobody else measures, become such
 a bridge as well, whose switches, edges and diodes are those of the transistors. The gates stay low
 and the capacitances at the middle are left out of the circuit; what they do is part of the edges.
 For each edge, with `I` the current at that edge out of the ripple (`i - r` or `i + r`), positive if
@@ -277,7 +280,8 @@ formula could get wrong, so they do not make steps shorter.
 
 What a cluster took from a net and what the net was told of it are compared whenever the two meet again. Where a net of
 1 µF or more is off by more than 0.3 V for that, at a current of more than 1 mA, the simulation ends and says so (S020).
-What stays below is made up for in the next steps. A signal cluster that slept for 0.15 s behind 62 Ω and a diode was seen
+What stays below is made up for in the next steps: what is older than the last point of the supplies over as long a time as it took to
+gather, where at once would be out of all proportion, and else within the step in which it is found. A signal cluster that slept for 0.15 s behind 62 Ω and a diode was seen
 to be off by 1.2 µC when its supply went: the last half millivolt counts for all of its sleep.
 
 What remains falls apart into **signal clusters** that share no free node. They see
@@ -385,6 +389,16 @@ One of more than 10 ns also ends where protection starts or stops to conduct, be
 no parabola goes round such a corner. The rule for diodes and transistors, too, is for
 steps of more than 10 ns.
 
+A model that would look at a voltage again and again asks `nh_circuit_eye()` to be told when it has moved by so
+much, for some 1 ns; no step is made for that, only the moment is looked for on the way that the net goes anyhow. A
+signal sees its supplies `band` too high or too low, so nobody is promised less than that, and in `Exact` nobody
+is promised anything: there every model looks for itself. Nor is anybody promised anything about a net that is under
+way, by so much within 10 ns: its curve may lead a millivolt past where it ends, and a comparator that was called there
+turned for nothing.
+
+`nh_circuit_volt_seconds()` is the integral of a voltage since the start, for converters that gather all through a
+conversion. What a step ends at is right to its tolerance, and so is this.
+
 Newton iterates until every node moves by less than 10 µV, and every sixth time goes half the
 way, so that no two points can send it to each other for ever. What is inside a capacitor whose
 capacitance depends on its voltage stops at 0 before it goes to the other side: from there the
@@ -458,6 +472,11 @@ low-pass of 1 µs: no rating is about the picosecond in which a contact discharg
 few picofarads. A peak may be told up to 0.2 % too low: what cannot exceed the last one by
 more than that is not looked at.
 
+**Volts and amperes at once.** Of each field-effect transistor that is a part of its own the joules are summed that its channel turns into heat, and those
+joules times the volts from drain to source: over a step both go by the trapezium. For windows of 0.1, 0.2, 0.4 .. 102.4 ms both sums are kept at the edges of the last 64
+slices of a window, and of each width the window with most joules counts, with its volts averaged by the joules. A window begins at an edge, so it may miss
+up to 1/128 of its width at either end of a pulse. While a bridge stands for its mean (above) nothing is summed.
+
 ## The small form
 
 `small.c` stands in the place of `circuit.c` when many finished boards are played together. It has the same tables, the same solvers and the
@@ -467,6 +486,8 @@ each of these has a reason why nobody at a plug, no input of the firmware, no ey
 | what | why it may |
 |---|---|
 | A cluster without coil, battery, amplifier and contact that may draw an arc and with less than 1 nF, no capacitor of which takes more than 2 us through the resistors beside it, is where it comes to rest, 1 ns after a change | With a pull-up of 10 kohm that is 10 us of a rise that ends at the same voltage. Its inputs still hear of the edge when the rise gets to their level, for a controller of a bus waits for that: one step of 100 ns tells the time constant of each node, once for each solution that is kept. Below 10 ns they hear at once. What its capacitances take is not counted. A line that has been let go comes to its rest in a millisecond; who pulls it before is heard by the time constant of that pull, counted from where the line was let go |
+| A bus on which many boards hang may have 1 nF for every eight supplies that it touches | 60 m with 61 transceivers have 7.6 nF, and between two resistors of 120 ohm they are over in half a microsecond. Of a node that seems to take more than 20 us a second step of 20 us says whether it does: on such a line some stand still at first while the others go up and down |
+| What a board has behind capacitors of 10 uF is solved apart from the line that more than three boards hang on (`is_long_line` in `src/circuit/plan.rs`) | Whenever one of 60 controllers woke at a byte, the volts of all boards were solved anew |
 | It keeps its last four solutions by the state of its pins | Nothing else in it has changed, or they are forgotten |
 | Whoever reads the volts of such a cluster gets where they are on their way there. One of whose nodes takes more than 20 us goes in steps from then on | The first number of a converter behind a foil or a pull-up is another one than the next |
 | While a source is on a ramp such a cluster is solved 64 times | Its currents bend where a diode begins to conduct, and the two ends of a surge say nothing of that |
@@ -490,7 +511,7 @@ each of these has a reason why nobody at a plug, no input of the firmware, no ey
 | What a converter looks at, the supplies of that, and what else hangs on these with capacitors of 1 % of theirs and more, and what an input hears is solved to 1 mV and 1 ‰, everything else to 25 mV and 5 % | One of 10 bits has steps of 3 mV. A filter beside it that nobody reads gives back a charge, and the supply misses it if the filter is wrong |
 | An input hears nothing while its chip has no supply | In full it does neither, and what a line does then says nothing of anybody |
 | A chip that asks for its own supply gets the line through the step, but not one that has just read an input | It wants to know what it takes. A converter compares both, and gets both solved |
-| Behind a pin with a slow capacitor, such as the enable pin of a module, a node is solved to 0.2 mV and 0.2 ‰, and to 60 uV and 0.06 ‰ if nothing but that is in its cluster | When it turns decides when all begins that the module does. The reset of a controller behind 100 nF comes 4 us for each millivolt, and a turn of its firmware begins with that |
+| Behind a pin with a slow capacitor, such as the enable pin of a module, a node is solved to 0.2 mV and 0.2 ‰, and to 60 uV and 0.06 ‰ if nothing but that is in its cluster, or if it is an input for high and low that lies beside supplies | When it turns decides when all begins that the module does. The reset of a controller behind 100 nF comes 4 us for each millivolt, and a turn of its firmware begins with that; a button that turns 10 us early may be seen a whole turn early |
 | Who asks to hear when a pin has moved gets a new step from that moment on, and is refused while the pin is still on its way to where the circuit has it already | The step ahead was made for nobody: a comparator behind 10 kohm and 10 nF was 50 us late. And one whose supply fell from 12 V to 6 V at once was never called |
 | A bridge that goes by the means of its pulses, and a motor, go on in steps of up to 1/32 of an electrical turn | The equations are those of `circuit.c` (`nh_bridges.h`), and between two changes of the pulses nothing jumps |
 | The coil of a converter is solved with its output and its input, and so is a node that a capacitor and a resistor lead to a supply | Over 40 mohm a millivolt by which the coil has not yet heard of its output is 25 mA, all the time to one side, and a capacitor would hand on each jump by which a load hears of its supply |

@@ -1,31 +1,117 @@
-# Nihilo
+<p align="center"><img src="docs/pictures/hero.webp" width="100%" alt="nihilo：面向 AI 智能体的硬件编译器。画面是一台双足机器人在仿真中行走，外壳透明，旁边是髋、膝、踝的关节角"></p>
 
-给 AI 智能体用的硬件编译器。一台设备，或者由几块板、几个电机和几个关节组成的一台机器，全都写成文本：电路、电路板、外壳、连杆、线束、固件，还有它必须做到的事。`nihilo` 把文本变成两样东西：
+<h3 align="center">面向 AI 智能体的硬件编译器</h3>
 
-- **一个能跑的程序**，行为和成品一样。真实固件跑在仿真电路上，电机会转，胳膊会动；每条要求都是一个会失败的测试。
-- **一个交给工厂的文件夹**：电路板文件、物料和贴片清单、外壳和结构件、固件、测试治具和检验报告。
+<p align="center">
+  电路、PCB、结构件、固件与验收条件，写在同一份文本源里。<br>
+  编译得到一台可执行的仿真设备，和一套完整的生产资料。
+</p>
 
-没有画图界面。智能体改文本、看诊断、再编译；人看结果，决定要不要花钱下单。
+<p align="center">
+  <a href="https://github.com/h5box/nihilo/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/h5box/nihilo/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="LICENSE"><img alt="Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-ee8423"></a>
+  <img alt="Linux, macOS, Windows" src="https://img.shields.io/badge/Linux%20%C2%B7%20macOS%20%C2%B7%20Windows-22272e">
+  <img alt="Rust 1.89" src="https://img.shields.io/badge/Rust-1.89%2B-5b8db8">
+</p>
 
-![温湿度监测仪、机器人关节的驱动板、六轴机械臂](docs/pictures/front.jpg)
+<p align="center">
+  <a href="#快速开始"><b>快速开始</b></a> ·
+  <a href="docs/LANGUAGE.md">语言</a> ·
+  <a href="examples/README.md">参考设计</a> ·
+  <a href="docs/ARCHITECTURE.md">架构</a> ·
+  <a href="#文档">文档</a> ·
+  <a href="README.en.md">English</a>
+</p>
 
-从左到右：温湿度监测仪、一个机器人关节的驱动板、六轴机械臂。三张图是 `nihilo view` 和 `nihilo motion` 从文本画出来的，不是照片，还没有一件做成实物。
+## 概览
 
-> **In English.** Nihilo turns a text that describes an electronic device or a robot into a program that behaves like the finished thing, with its real firmware running in it, and into the files a factory needs to build it.
-> No board made with it has been through a factory yet. How to install it, a walk through it and all commands: [README.en.md](README.en.md).
+<img src="docs/pictures/flow.webp" width="100%" alt="左：源文件 hw/main.nhl；中：nihilo sim，I²C 总线波形和逐条通过的验收条件；右：nihilo fab，四层电路板的铜皮">
 
-## 什么是真的，什么只在电脑里
+```text
+hw/main.nhl ─┐             ┌─► check                    static rules, in milliseconds
+fw/*.c      ─┼─► netlist ──┼─► sim · redteam · faults   real firmware on the solved circuit
+registry/   ─┘             ├─► fab                      Gerber, BOM, STEP, STL, firmware, test jig
+                           ├─► motion                   MJCF, URDF
+                           └─► dev · step · mcp         browser, controllers, agents
+```
 
-| | |
+## 核心能力
+
+| 特性 | 说明 |
 |---|---|
-| 在真芯片上跑过 | ESP32-C3，一块买来的开发板：32 份记录；六次长跑，一共 14.1 小时，固件不全是同一版。还有一块 RP2040 小板（26 日，程序只进它的内存）：67 段短指令，头一次有 51 段和仿真一拍不差，照它的回答改过模型以后 67 段全对；它的驱动（延时、PWM、串口、半双工、SPI、USB 串口）第一次上真芯片就没有错一个字节。机械臂控制板的固件在上面回答了 27 个问题，和仿真一个字节不差。真芯片也查出过一个仿真里全对、实际却丢数据的驱动，见 [docs/TRUTH.md](docs/TRUTH.md) |
-| 在真电脑上跑过 | Linux（x86-64），和一台 Windows 11：试了 13 步，包括一次完整的 `fab`、实时运行、带空格和中文的文件夹名，写出的 201 个文件和 Linux 上一个字节不差（那时有 3 份报告的最后几位数字不同，原因后来去掉了）。这 13 步里没有带 Arm 芯片（STM32、RP2350）的设备。在 GitHub 的机器上，八台示例在 Windows、macOS（ARM）和两种 Linux（x86-64、ARM）上各跑了一遍，带 Arm 芯片的板子和六轴臂都在内：668 个文件，四种系统一个字节不差。macOS 只在 GitHub 的机器上跑过 |
-| 和别人的东西对过 | 电路对 ngspice，指令对 QEMU，电路板对 KiCad，三维零件对 OpenCASCADE，手臂对 MuJoCo，还有别人公布的实测。ODrive、moteus、KRC 三家电机控制器公开发布的固件，还有雅特力给 AT32M412 写的电机程序，一个字不改就能让仿真里的电机转起来；机器人软件 LeRobot 一个字不改就能带动仿真手臂 |
-| **还没有过** | **没有一块我们自己的板子进过工厂。** CH32V003、RP2354A、四种 STM32 和两种 AT32 的固件没有在真芯片上跑过；电机、手臂和整机只在仿真里动过 |
+| **固件在环** | 未经修改的 C 固件，运行在逐元件求解的电路上。支持 11 种 MCU，可多机联合仿真 |
+| **可执行规格** | 需求写成 `expect`，与源码一起版本化；每一条都是会失败的测试 |
+| **静态检查** | 电平、电流、引脚复用、总线冲突、急停通路，毫秒级给出诊断码、位置与修改建议 |
+| **故障注入** | 电源跌落、静电、高低温、断电、误接线、单元件失效，自动遍历并给出判定 |
+| **物理后端** | 自研布局布线、DRC、热与压降分析，外壳与测试治具直接输出 STEP / STL |
+| **机器人** | 无刷电机、总线舵机、连杆与线束整机仿真；对接 MuJoCo、LeRobot、Gymnasium |
+| **确定性构建** | 相同输入产生逐字节相同的输出，与线程数无关 |
+| **零 EDA 依赖** | 运行时只需要 clang。ngspice、QEMU、KiCad、MuJoCo、OpenCASCADE 仅在测试中用作对照 |
 
-没有建模的写在 [docs/LIMITS.md](docs/LIMITS.md)，估计的数字写在 [docs/ESTIMATES.md](docs/ESTIMATES.md)，试过什么、没试过什么写在 [docs/STATUS.md](docs/STATUS.md)。下单前请先读。
+## 参考设计
 
-## 装
+<table>
+<tr>
+<td width="33%" align="center" valign="top"><a href="examples/duck"><img src="docs/pictures/examples/duck.webp" alt="duck"></a><br><a href="examples/duck"><code>duck</code></a><br><sub>双足机器人 · 14 自由度 · 总线舵机</sub></td>
+<td width="33%" align="center" valign="top"><a href="examples/arm6"><img src="docs/pictures/examples/arm.webp" alt="arm6"></a><br><a href="examples/arm6"><code>arm6</code></a><br><sub>六轴机械臂 · CAN FD · 四块控制板</sub></td>
+<td width="33%" align="center" valign="top"><a href="examples/blower"><img src="docs/pictures/examples/blower.webp" alt="blower"></a><br><a href="examples/blower"><code>blower</code></a><br><sub>无刷手持风机 · 无感驱动 · 3S 锂电</sub></td>
+</tr>
+<tr>
+<td width="33%" align="center" valign="top"><a href="examples/blind/gripper-board"><img src="docs/pictures/examples/gripper.webp" alt="gripper-board"></a><br><a href="examples/blind/gripper-board"><code>gripper-board</code></a><br><sub>夹爪控制器 · 双总线舵机</sub></td>
+<td width="33%" align="center" valign="top"><a href="examples/blind/turtle-car"><img src="docs/pictures/examples/car.webp" alt="turtle-car"></a><br><a href="examples/blind/turtle-car"><code>turtle-car</code></a><br><sub>差速小车底盘 · STM32G4 · USB-C</sub></td>
+<td width="33%" align="center" valign="top"><a href="examples/blind/busbar-thermometer"><img src="docs/pictures/examples/thermo.webp" alt="busbar-thermometer"></a><br><a href="examples/blind/busbar-thermometer"><code>busbar-thermometer</code></a><br><sub>母线测温节点 · CH32V003 · Modbus RTU</sub></td>
+</tr>
+<tr>
+<td width="33%" align="center" valign="top"><a href="examples/sentinel"><img src="docs/pictures/examples/sentinel.webp" alt="sentinel"></a><br><a href="examples/sentinel"><code>sentinel</code></a><br><sub>温湿度监测 · CH32V003 · OLED</sub></td>
+<td width="33%" align="center" valign="top"><a href="examples/blind/window-reminder"><img src="docs/pictures/examples/reminder.webp" alt="window-reminder"></a><br><a href="examples/blind/window-reminder"><code>window-reminder</code></a><br><sub>CO₂ 监测 · STM32G0 · 温湿度 · OLED</sub></td>
+<td width="33%" align="center" valign="top"><a href="examples/blind/light-bar"><img src="docs/pictures/examples/lightbar.webp" alt="light-bar"></a><br><a href="examples/blind/light-bar"><code>light-bar</code></a><br><sub>USB 灯条 · ESP32-C3 · 12 × WS2812B</sub></td>
+</tr>
+</table>
+
+<p align="center"><sub>以上均为 Nihilo 由源文件直接渲染，尚未制成实物。<a href="examples/README.md">各设计的验证状态 →</a></sub></p>
+
+## 快速开始
+
+安装 clang（版本与各平台命令见下方“安装”），然后：
+
+```bash
+cargo install --locked --path crates/nihilo
+```
+
+以 `sentinel` 为模板新建工程：
+
+```bash
+nihilo init monitor --from sentinel
+cd monitor
+nihilo dev     # 浏览器实时预览，保存即重新编译
+nihilo sim     # 运行全部场景，逐条核对验收条件
+nihilo fab     # 全部检查通过后，输出生产资料到 build/fab
+```
+
+```text
+$ nihilo sim boot
+boot         passed   2.5 s simulated, 23 times real time
+  ok    expect volts V3V3 3.2V..3.4V from 400ms  3.301V
+  ok    expect term "sentinel 0.1.0" by 1s       at 170.07ms
+  ok    expect term "T=23.0" by 2s               at 260.112ms
+  ok    expect lit oled 200..                    1084 pixels
+  ok    expect term never "ERR"                  not received
+  firmware  9016 of 16384 bytes flash, 728 of 2048 bytes RAM (448 of them stack)
+```
+
+把传感器误接到 5 V，编译器会指出它抬高了总线电平，超出屏幕的耐压：
+
+```text
+error[C009]: these cannot share the bus bus: env.SDA needs 3.5V for a high level, oled.SDA survives 3.6V
+  --> hw/main.nhl:47:9
+    |
+ 47 |     mcu.i2c(bus) -- env.i2c
+    |         ^^^
+  help: supply them alike, or give one of them a bus of its own
+```
+
+<details>
+<summary><b>安装</b></summary>
 
 固件和仿真程序都用 clang 编译，先装 18 以上的 clang 和 lld：
 
@@ -33,21 +119,24 @@
 |---|---|
 | Ubuntu 24.04 | `sudo apt install clang lld` |
 | Windows 10、11 | `winget install LLVM.LLVM` |
-| macOS | `brew install llvm lld`；Xcode 自带的 clang 编不了单片机的固件 |
+| macOS | `brew install llvm lld`；Xcode 自带的 clang 不支持单片机目标 |
 
-装在别处的，用环境变量 `NIHILO_CLANG` 指过去。
+安装在其他位置时，用环境变量 `NIHILO_CLANG` 指定。
 
-再装 `nihilo` 本身。[发行页](../../releases)上有对应系统的压缩包时，下载、解开就能用。没有就把这个仓库克隆下来，在它的目录里自己编译。需要 Rust 1.89 以上，在 Windows 上还要 Visual Studio 生成工具里的 C++ 部分，Rust 的安装程序会带你装：
+`nihilo` 可从[发行页](../../releases)下载对应平台的压缩包（如有）；也可克隆本仓库自行编译，需要 Rust 1.89 或更高版本，Windows 上另需 Visual Studio 生成工具的 C++ 组件：
 
 ```bash
 cargo install --locked --path crates/nihilo
 ```
 
-编译要几分钟。`nihilo` 是一个单独的程序，元件库和文档都在里面。
+编译需要几分钟。产物是单个可执行文件，内含元件库与全部文档。
 
-## 走一遍
+</details>
 
-照着一台现成的样例建一个项目。它是 USB-C 供电的温湿度监测仪，带屏幕、蜂鸣器、按键和串口：
+<details>
+<summary><b>完整示例</b></summary>
+
+以 `sentinel` 为模板新建工程：USB-C 供电的温湿度监测仪，带 OLED、蜂鸣器、按键与串口。
 
 ```bash
 nihilo init monitor --from sentinel
@@ -57,13 +146,13 @@ nihilo init monitor --from sentinel
 cd monitor
 ```
 
-静态检查，几十毫秒：
+静态检查，耗时几十毫秒：
 
 ```bash
 nihilo check
 ```
 
-真实固件跑在仿真电路上，逐条核对要求。第一次要先编译仿真程序，等半分钟：
+运行仿真并核对验收条件。首次运行需先编译仿真程序，约半分钟：
 
 ```bash
 nihilo sim
@@ -83,15 +172,15 @@ too-hot      passed   5 s simulated, 5.4 times real time
   ...
 ```
 
-边改边看用这一条。它打印一个本机地址，用浏览器打开；以后每存一次盘，它就检查、编译、从刚才的状态接着跑，网页不用刷新，调过的温度、按过的开关都还在。写错了，上一个能用的版本接着跑，毛病直接写在画面上：
+实时预览。命令打印一个本机地址，在浏览器中打开；此后每次保存都会触发检查、编译与热重载，并保留当前状态（温度设定、开关位置等）。编译失败时，上一个可用版本继续运行，诊断信息直接显示在页面上：
 
 ```bash
 nihilo dev
 ```
 
-外面的程序走同一个地址，比如给机器人当“脑子”的那个，见 [docs/DEV.md](docs/DEV.md)。它不下判断，判断的是 `sim` 和下面的 `fab`。
+外部控制器使用同一地址接入，见 [docs/DEV.md](docs/DEV.md)。仅支持串口的程序（如 LeRobot）可用 `nihilo dev --ports`，将仿真串口映射为本机端口。`dev` 不做判定，判定由 `sim` 与 `fab` 完成。
 
-布局布线、外壳、攻击测试、产线测试，全部通过才会写出工厂文件；没有场景能看出结果的攻击，记作 `not judged`（未判定），不算失败。小板子要几分钟，机器人的板子要几个小时：
+布局布线、外壳、攻击测试与产线测试规划。全部通过后才会写出生产资料；没有场景可以判定结果的攻击记为 `not judged`，不计为失败。小型电路板需要几分钟，机器人控制板需要数小时：
 
 ```bash
 nihilo fab
@@ -115,107 +204,114 @@ cost      5.73 USD per device at 100 pieces, the work of printing, shipping and 
 build/fab: 48 files; order.md says how to order, `nihilo deploy` prepares it
 ```
 
-只想先看看，用 `nihilo fab --draft`。小板子不到一分钟就有电路板的图、尺寸和价格；接着算产线测试能查出多少装配错误；估计要一分钟以上时不算，那要等 `nihilo fab`。
+需要快速预估时使用 `nihilo fab --draft`：小型电路板不到一分钟即可得到版图、尺寸与成本；产线测试覆盖率预计超过一分钟时略过，由完整的 `nihilo fab` 给出。
 
-看结果。这一条生成一个网页 `build/view.html`，里面有三维的板子和外壳、波形、成本，以及没有人验证过的地方：
+生成结果报告 `build/view.html`，包含三维视图、波形、成本，以及尚未验证的项目：
 
 ```bash
 nihilo view
 ```
 
-想从别的样子开始：不带 `--from` 是一盏会闪的灯，`battery` 是锂电池供电、带屏的温湿度计（仿真全过，但 `fab` 现在还不给它工厂文件：有人在电池座上接了 9 V 或 12 V，稳压芯片会烧掉），`wifi` 是联网的灯（`check` 会提醒：无线模块的厂家不再推荐新设计用它），`lever` 是两块板、一根线、一个关节的小机器。
+其他模板：不带 `--from` 为 LED 闪烁最小工程；`battery` 为锂电池供电的温湿度计（仿真全部通过，但 `fab` 目前拒绝输出：电池座误接 9 V 或 12 V 时稳压芯片会损坏）；`wifi` 为联网灯（`check` 会提示其无线模块已不推荐用于新设计）；`lever` 为两块板、一条线缆、一个关节的最小机器。
 
-## 命令
+</details>
 
-| 命令 | 做什么 |
+<details>
+<summary><b>命令参考</b></summary>
+
+| 命令 | 说明 |
 |---|---|
-| `init` | 新建项目：一台已经能跑的小设备，加一份写给智能体的说明 |
-| `parts` | 按能力找元件：`nihilo parts "transistor volts>=60V amps>=20A"` |
-| `add` | 从元件库加一个元件，电源和总线按电气类型自动接好 |
-| `check` | 静态检查：电压、电流、总线、引脚、尺寸，还有按下急停以后有没有什么还可能带电 |
-| `sim` | 真实固件跑在仿真电路上，逐条核对要求；`--live` 按真实时间跑，串口能接别的程序 |
-| `dev` | 边改边跑：存一次盘，就检查、编译、从刚才的状态接着跑；网页和外面的程序看着、操作着同一台设备 |
-| `small` | 把一块仿真过的板子自动变成跑得快的小模型：固件不动，只把电路算粗；每个情景完整地、用小模型各跑一遍，列出哪里不一样 |
-| `evolve` | 在允许的范围里换元件、换数值，列出没有被别的方案全面胜过的那些 |
-| `redteam` | 攻击仿真设备：电源波动、静电、冷热、断电、总线干扰、接错线、开机 49.7 天后时钟归零；对整机还有断线、松脱、卡住关节、按急停 |
-| `faults` | 让每个零件各坏一次，看 `safety` 里的承诺破没破、有没有人被告知 |
-| `firmware` | 只编译固件，写出镜像和烧录命令：给手上已经有的板子用 |
-| `fab` | 从布局到治具全部做完、全部检查，然后写出工厂文件 |
-| `deploy` | 核对工厂文件确实是检查过的那一份，并准备下单说明；下单由人来做 |
-| `view` | 给人看的网页；`view --page` 是能上手玩的那种：设备跑的是真固件和自动化简的电路，机器的关节能拉能摆，按钮、插头、旋钮、屏幕、灯和声音都从源文件里认出来；一个文件，不联网，手机也能开 |
-| `diff` | 比较一个项目的两个版本：承诺、价格、尺寸、元件、接线、固件各变了什么；`--measured` 再把两边都仿真一遍，对比实测数字 |
-| `solids` | 把支架、连杆、外壳做成 STEP 和 STL |
-| `motion` | 算出每个关节要扛多大的力，并把机器写成 MuJoCo 和 URDF 文件 |
-| `step` | 让外面的程序按步推进仿真，训练和闭环控制用；`python/nihilo_gym` 用它做成 Gymnasium 环境 |
-| `fit` | 从机器人的运行记录反推关节的刚度、摩擦、惯量、延时，并给出不确定度 |
-| `compare` | 把真设备在串口上说的话和仿真逐行对比，列出不一致的 |
-| `replay` | 把真机“黑匣子”的记录放给仿真设备重演，指出从哪一刻、哪个量开始不一样，以及设计里哪个数字最能解释 |
-| `decompile` | 把一块现有电路板的工厂文件还原成项目 |
-| `import` | 用 KiCad 的符号和封装、SPICE 的 `.model` 起一个新元件包，并说出还缺什么 |
-| `explain` | 查诊断代码、元件、语言里的词、固件头文件、命令和文档 |
-| `mcp` | 供智能体调用的 MCP 服务 |
+| `init` | 新建工程：可直接运行的最小设备，附智能体说明 `AGENTS.md` |
+| `parts` | 按参数检索元件：`nihilo parts "transistor volts>=60V amps>=20A"` |
+| `add` | 添加元件，并按电气类型自动连接电源与总线 |
+| `check` | 静态检查：电压、电流、总线、引脚、尺寸，以及急停后是否仍可能带电 |
+| `sim` | 在仿真电路上运行真实固件，逐条核对验收条件；`--live` 以实时速度运行并开放串口 |
+| `dev` | 实时预览：保存即检查、编译并保留状态热重载；浏览器与外部程序共享同一台设备 |
+| `small` | 自动生成电路板的快速模型：固件不变，仅简化电路；逐场景对比完整模型并列出差异 |
+| `evolve` | 在允许范围内搜索元件与参数，输出帕累托前沿 |
+| `redteam` | 攻击测试：电源、静电、温度、断电、总线干扰、误接线、49.7 天计时回绕；整机另含断线、松脱、关节卡滞与急停 |
+| `faults` | 单点失效分析：逐个元件注入故障，检查 `safety` 约束是否被破坏、是否有告警 |
+| `firmware` | 仅编译固件，输出镜像与烧录命令，用于已有的电路板 |
+| `fab` | 完成布局至治具的全部步骤与检查，输出生产资料 |
+| `deploy` | 校验生产资料与已验证版本一致，并准备订单说明；下单由人工完成 |
+| `view` | 生成结果报告；`view --page` 生成可交互的单文件网页，设备运行真实固件与简化电路，可离线使用，支持手机 |
+| `diff` | 比较工程的两个版本：验收条件、成本、尺寸、元件、连接、固件；`--measured` 另对比仿真实测值 |
+| `solids` | 将支架、连杆与外壳输出为 STEP 和 STL |
+| `motion` | 计算各关节载荷，并输出 MJCF 与 URDF |
+| `step` | 单步推进仿真，用于训练与闭环控制；`python/nihilo_gym` 据此提供 Gymnasium 环境 |
+| `fit` | 由运行记录辨识关节的刚度、摩擦、惯量与延时，并给出不确定度 |
+| `compare` | 逐行对比真实设备与仿真的串口输出 |
+| `replay` | 在仿真中重放真实设备的运行记录，定位首个偏差的时刻与变量，以及最能解释偏差的设计参数 |
+| `decompile` | 将现有电路板的生产资料还原为工程 |
+| `import` | 由 KiCad 符号与封装、SPICE `.model` 建立元件包，并列出缺失信息 |
+| `explain` | 查询诊断码、元件、语言关键字、固件头文件、命令与文档 |
+| `mcp` | MCP 服务器，供智能体调用 |
 
-每个命令加上 `--help` 说明用法，加上 `--json` 就输出一个 JSON 对象。
+`--help` 查看用法，`--json` 输出单个 JSON 对象。
 
-## 交给智能体
+</details>
 
-`nihilo init` 会在项目里写一份 `AGENTS.md`，说明怎样从一句话走到工厂文件。智能体可以直接用命令行，也可以通过 MCP，除了 `step`，每个命令都是一个工具：
+<details>
+<summary><b>规格与限制</b></summary>
 
-```json
-{ "mcpServers": { "nihilo": { "command": "nihilo", "args": ["mcp"] } } }
-```
+- **MCU**：CH32V003、ESP32-C3、STM32G031、STM32G431、STM32G474、STM32F103、STM32F405、AT32M412、AT32M416、RP2040、RP2354A。单台设备可含多颗，各自运行固件。ESP32-C3 的片上无线未建模，联网使用自带固件的外接模块
+- **电路板**：2 / 4 / 6 层，生产资料遵循嘉立创（JLCPCB）规则；4、6 层价格为估算，尚无实际订单
+- **结构件**：3D 打印或机加工，输出 STEP / STL
+- **元件库**：1310 个可直接订购的型号，均注明数据手册出处与价格日期；另有仅用于仿真的 USB 主机、串口终端、路由器与负载，以及 RS-485、CAN、3.3 V 电源等可复用电路模块。扩展方法见 `nihilo explain packages` 与 `nihilo explain model`
+- **仿真速度**：小型设备快于实时。整机仿真 1 秒的单核耗时：六轴机械臂约 100 秒，单关节 15 秒，舵机控制板 2 秒
+- **急停分析**：搜索急停后仍可能带电的路径。未找到路径不构成安全证明，不能替代功能安全工程师。首次上电时人员应远离，并可随时切断电源
+- **网络**：离线运行。价格与库存以元件包标注日期为准，不会自动下单
+- **代码执行**：工程内的元件模型为 C 代码，仿真时在本机编译并执行。运行他人的工程前请先审阅
+- **不支持**：市电输入
 
-先读 `nihilo explain workflow`，再读 `nihilo explain language`；库里没有的元件要自己写，先读 `nihilo explain packages`。
+项目目标见 [CHARTER.md](CHARTER.md)。
 
-## 机器人和整机的例子
+</details>
 
-没有一台做成过实物。急停按下以后，没有东西托住手臂：六轴的那台由继电器把电机变成刹车，慢慢沉下来；桌面的那台会倒下来。
-
-| | 是什么 | 做到哪一步 |
-|---|---|---|
-| [arm-driver](examples/arm-driver) | 桌面机械臂 SO-101 的控制板：六只总线舵机，USB 接电脑，急停不靠固件 | 27 日整套 `fab` 跑完，工厂文件齐了：576 次攻击扛住 572 次，另 4 次没有情景能判。急停有两路，各有自己的触点、驱动和开关管：单个零件的 596 种坏法，没有一种让急停失灵，其中 153 种没有情景看得出来，2 种没试成。出厂测试查得出 56 % 的装配错误。急停按钮要两组常闭触点，四根线 |
-| [joint24](examples/joint24) | 24 V 的关节：无刷电机、磁编码器、CAN FD，持续 10 A，四层板 | `check`、`sim` 全过。没有供电或不许动的时候，两只继电器把电机的三根线接在一起，关节就慢慢沉下来，不会自由落下。277 种攻击里 240 种毫无影响，34 种过后恢复工作，3 种判不了，没有一种造成损坏。加继电器以前的那一版写出过工厂文件；加上以后 `fab` 拒过一次：三处是仿真算错（比如触点断开时没有电弧，算出 1100 伏），一处是板子的真毛病（三根信号线电平偏低），都已经改好，但改好以后还没有从头跑完。先不要下单。做好的板子由 `test.py` 测，好的全都放过，888 种装配错误查得出 56 %；它从不让电机转，也不碰急停：电机、总线和急停，每块板都要人亲手试 |
-| [arm6](examples/arm6) | 六轴机械臂：三个上面那种关节、三只舵机、一块集线板 | `check` 通过，`sim` 跑的是整条手臂：四块板和固件、电机、连杆、线。按下急停后，底座 0.1 秒内停住，手臂慢慢沉下来，手碰到桌面时每秒 0.25 到 0.6 米；没有继电器时是每秒 4 米。底座、大臂、小臂按下以后会不会还有电，`check` 现在说它判断不了（J024）；手腕可能还会推一会儿。集线板的 `fab` 没有跑完过 |
-| [brain](examples/brain) | 主控板：载一块树莓派 CM5，两路 CAN FD、USB、惯性传感器、急停，24 V 供电 | `check`、`sim` 全过，CM5 本身只是由仿真扮演。355 种攻击里没有一种打坏零件，30 种判不了：姿态传感器的读数没有场景在看。每个零件各坏一次，有一种会让急停失灵：急停插座的两只脚碰在一起。整包还没有跑完过，先不要下单 |
-| [walker](examples/walker) | 十个总线舵机的双足：MuJoCo 管身体和地面，舵机、总线、板子和固件在这里跑 | 仿真里 8 秒走 0.42 米，没有摔倒。没有可以照着做的文件 |
-| [duck](examples/duck) | 会走路的鸭子：十四只总线舵机，公开项目 Open Duck Mini v2 的打印骨架，自己的主板和 49 件打印外壳 | `check` 通过：零件都装得到位，每个关节单独转遍全程互不相碰。穿着外壳、由自己的主板带着，仿真里走了一分钟，5.6 米，还能原地转圈，没有摔倒。站着松开关节它会嘴朝下倒，要先让它自己躺下。主板的整套 `fab` 27 日跑完，工厂文件齐了，可以下单：674 次攻击，没有一次弄坏不该坏的东西，其中 61 次没有情景能判；出厂测试查得出多少装配错误还在算。外壳没有打印过，也没有人照着装过一只 |
-| [busbars](examples/busbars) | 套在一起的机器：六十只母线测温模块分三排，接在一根 60 米的线上，柜门上一块显示板轮流读它们 | `check` 把 62 块板当一台机器查，全过。跑过仿真的只有同样接法的四块模块；六十块一起还没有跑过 |
-| [blower](examples/blower) | 手持小风机：2306 无刷电机带一只 52 毫米的风轮，电机背后一块圆板不用传感器就让它转；手柄里一块板管三节电池、USB-C 充电、按键和五盏灯 | 两块板都布通了，`check` 把整机当一台机器查，全过。整机里跑过的只有一个场景：按一下按键，0.6 秒后风轮到约 8000 转。手柄板的 53 个场景全部通过（充电、短路、断线、电芯接反、电机板上一只管子坏了一半）；电机板的还没有全部跑完。两块板的整套 `fab` 都没有跑过，先不要下单。风有多大没有人量过 |
-
-一套控制程序在整条手臂上表现如何，见 [docs/CONTROLLER.md](docs/CONTROLLER.md)。
-
-## 能做什么，不能做什么
-
-- 单片机十种：CH32V003、ESP32-C3、STM32G031、STM32G431、STM32G474、STM32F405、AT32M412、AT32M416、RP2040、RP2354A。一台设备里可以有几颗，各跑各的固件。ESP32-C3 自己的无线不用，联网靠外接一个自带固件的模块。不做市电。
-- 电路板两层、四层或六层；外壳和结构件 3D 打印或机加工。工厂文件按嘉立创（JLCPCB）的规则做；四层和六层的价格是估计，还没有人用这些文件订过。
-- 元件库有 971 个能直接下单的型号，每个写明手册出处和哪一天的价格：电源、电池、电机、舵机、减速器、驱动、编码器、传感器、逻辑、通信、存储、接插件；还有只在仿真里出现的 USB 主机、串口终端、路由器、负载。常用的整段电路（RS-485、CAN、3.3 V 供电等）一行就能用。缺的可以在项目里自己写，先读 `nihilo explain packages`，仿真模型怎么写见 `nihilo explain model`。
-- 急停：Nihilo 会找按下以后还有没有办法让什么东西继续带电；找不到，就只说没有找到。这不能代替懂安全的人。会动的机器第一次通电，人离远一点，手放在电源开关上。
-- 整机仿真比现实慢：六轴机械臂的一秒，一个核大约要算 100 秒，一个关节 15 秒，一块舵机控制板 2 秒。
-- 不联网：价格和库存是元件包里写明日期的那一天的，下单也不会自动发生。
-- 项目就是程序：项目里自带的元件模型是 C 代码，仿真时在你的电脑上编译并运行。别人的项目，看过再跑。
-
-整个项目要去哪里，写在 [CHARTER.md](CHARTER.md)。
-
-## 仓库里有什么
+<details>
+<summary><b>仓库结构与测试</b></summary>
 
 | 目录 | 内容 |
 |---|---|
-| `crates/` | 编译器本身，分工见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| `crates/` | 编译器源码，结构见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | `registry/` | 元件包：电气类型、封装、价格、仿真模型、固件驱动 |
-| `examples/` | 上面的机器；`sentinel`（上面走一遍的那台）、`wifi-lamp`（服务器开关的灯）和 `room-climate`（用 MQTT 报室温）、`lever`（两块板、一个关节）；`blocks`（用现成的整段电路拼成的小设备）；`truth`（在真芯片上自己测自己的程序，和真芯片的回答）；[`blind`](examples/blind)（没见过 Nihilo 的智能体照一段话做出来、再由别的智能体判过的设备） |
-| `python/` | 给训练用的 Python 接口 |
-| `docs/` | [语言](docs/LANGUAGE.md)、[元件包](docs/PACKAGES.md)、架构、[工厂规则](docs/FAB.md)、[物理模型](docs/PHYSICS.md)、[诊断代码](docs/DIAGNOSTICS.md)、现状、没有建模的、估计的数字、真芯片的测量（英文） |
+| `examples/` | [参考设计](examples/README.md)；另有入门工程 `sentinel`、`wifi-lamp`、`room-climate`（MQTT）、`lever`、`gripper`、`arm`、`two-legs`（`--from walker`），电路模块示例 `blocks`，真实芯片测量程序 `truth`，以及由需求文字生成的 [`blind`](examples/blind) |
+| `python/` | 训练接口 |
+| `docs/` | [语言](docs/LANGUAGE.md)、[元件包](docs/PACKAGES.md)、架构、[工厂规则](docs/FAB.md)、[物理模型](docs/PHYSICS.md)、[诊断代码](docs/DIAGNOSTICS.md)、现状、模型边界、估算值、真实芯片测量（英文） |
 
-只想用 Nihilo 的人不用跑测试。改代码的人：
+使用 Nihilo 无需运行测试。参与开发时：
 
 ```bash
 cargo test --workspace
 ```
 
-四核电脑上编译约八分钟，测试要几个小时；平时用 `-p` 和 `--test` 只跑有关的那一个。ngspice、QEMU、KiCad、MuJoCo、gerbv 和 OpenCASCADE 只在测试里当裁判，`tools/setup.sh` 在 Ubuntu 上装好它们；没有装的，相应的测试会说明并跳过（加上 `-- --show-output` 能看到）。
+四核机器上编译约八分钟，全部测试需数小时；日常开发用 `-p` 与 `--test` 运行相关部分。ngspice、QEMU、KiCad、MuJoCo、gerbv 与 OpenCASCADE 仅在测试中用作对照，可由 `tools/setup.sh` 在 Ubuntu 上安装；缺失时相应测试会说明并跳过（`-- --show-output` 可见）。
+
+</details>
+
+## 智能体接入
+
+命令行支持 `--json` 输出，并内置 MCP 服务器：
+
+```json
+{ "mcpServers": { "nihilo": { "command": "nihilo", "args": ["mcp"] } } }
+```
+
+`nihilo init` 会在工程中生成 `AGENTS.md`，描述从需求到生产资料的完整流程。建议智能体先读取 `nihilo explain workflow` 与 `nihilo explain language`；扩展元件库见 `nihilo explain packages`。
+
+## 文档
+
+| 文档 | 内容 |
+|---|---|
+| [参考设计](examples/README.md) | 各设计的规格与验证状态；[由一段需求文字生成的九台设备](examples/blind) |
+| [语言](docs/LANGUAGE.md) · [元件包](docs/PACKAGES.md) · [诊断代码](docs/DIAGNOSTICS.md) | 语法、元件包规范、全部诊断码 |
+| [实时预览](docs/DEV.md) · [单步接口](docs/STEP.md) · [控制器](docs/CONTROLLER.md) | 浏览器界面、外部控制器、真实设备、训练环境 |
+| [工厂规则](docs/FAB.md) · [物理模型](docs/PHYSICS.md) · [架构](docs/ARCHITECTURE.md) | 设计规则、热与电的计算方法、内部结构 |
+| [现状](docs/STATUS.md) · [模型边界](docs/LIMITS.md) · [真实芯片对照](docs/TRUTH.md) | 已验证与未验证的范围。**下单或上电前请先阅读** |
+| [愿景](CHARTER.md) | 项目目标 |
 
 ## 许可证
 
-Nihilo 用 [Apache License 2.0](LICENSE)：谁都可以免费使用、修改、拿去做生意；转发时带上许可证和 [NOTICE](NOTICE)，改过的文件注明改过。作者不提供任何担保。来自别人的部分和它们各自的许可证，逐条写在 NOTICE 里。
+[Apache License 2.0](LICENSE)。可自由使用、修改与商用；再分发时需附带许可证与 [NOTICE](NOTICE)，并标注修改过的文件。不提供任何担保。第三方内容及其许可证列于 NOTICE。
 
-你用它做的设备不必因此公开：设备的源文件和工厂文件怎么处理由你决定。固件里会编进 `registry/` 的驱动，它们也是 Apache-2.0，发布固件时附上许可证和 NOTICE。
+使用 Nihilo 制作的设备归您所有，没有义务公开其源文件或生产资料。固件会包含 `registry/` 中的驱动（Apache-2.0），发布固件时请附带许可证与 NOTICE。

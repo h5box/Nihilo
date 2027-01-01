@@ -1,0 +1,19 @@
+part,item,least,typical,most,condition,page
+all,contacts,-,2x,-,-,3
+all,rows,-,1x,-,-,1
+all,mount,-,through,-,-,1
+all,facing,-,side,-,-,1
+all,first,-,right,-,-,1
+all,mates,-,105307,-,-,5
+all,crimp,-,105300,-,-,B4
+all,wire,20AWG,-,26AWG,-,B4
+all,ratings,-,4A,-,norm=ul v=250V,B4
+all,ratings,-,4A,-,norm=csa v=250V,B4
+all,contact_ohms,-,-,10mohm,-,B7
+all,withstand,-,-,-,-,-
+1053131102,cycles,-,25x,-,-,B6
+all,torque,-,-,-,-,-
+all,strip,-,-,-,-,-
+all,edge,-,-,-,-,-
+all,mated_height,-,-,-,-,-
+1053131202,cycles,-,50x,-,-,B6

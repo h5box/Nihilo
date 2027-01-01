@@ -38,6 +38,10 @@ mod jig_sheet;
 mod known;
 mod labels;
 mod live;
+/// Sums over the text of the crates that work something out, see `build.rs`.
+mod made_by {
+    include!(concat!(env!("OUT_DIR"), "/made_by.rs"));
+}
 pub mod mcp;
 mod motion;
 mod openings;
@@ -119,6 +123,8 @@ macro_rules! commands {
 
             pub fn run(&self, ctx: &mut Context) -> Outcome {
                 nihilo_lab::kept::begins();
+                nihilo_native::session::keep_answers();
+                nihilo_native::session::give_up_with(Some(ctx.cancel.clone()));
                 let done = match self {
                     $(Command::$name(c) => c.run(ctx),)*
                 };

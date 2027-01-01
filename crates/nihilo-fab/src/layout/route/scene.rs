@@ -9,6 +9,9 @@ use crate::layout::pairs::Laid;
 use nihilo_geom::{Point, Shape, classes, place};
 use nihilo_ir::*;
 
+/// How far copper on the other side reaches beyond a pad that leads its heat there: about as far as a board is thick. More would take
+/// more away from the ground, and vias of the ground have to stay outside.
+const ISLAND_MM: f64 = 1.5;
 /// Between a via and a pad of its own net: solder must not run into the hole.
 pub const VIA_TO_OWN_PAD: f64 = 0.1;
 /// Beyond exact contact with a keep-out, where touching would count as inside.
@@ -88,6 +91,8 @@ pub struct Scene<'a> {
     pub supplies: Vec<NetId>,
     /// Set aside on the layers outside for the areas of nets that carry much.
     pub rooms: Vec<Room>,
+    /// Around vias that lead the heat of a chip to the other side: what the net has there, if nothing else of it is there.
+    pub islands: Vec<(NetId, Copper, Shape)>,
     /// Where sparks come in and what takes them.
     pub sparks: Vec<Struck>,
     /// Where the raster lies.
@@ -114,6 +119,8 @@ pub struct Terminal {
     /// None: connected to nothing.
     pub net: Option<NetId>,
     pub part: PartId,
+    /// None: no pin, or its part does not say which.
+    pub pin: Option<usize>,
     pub shape: Shape,
     pub at: Point,
     /// In the pad's own frame, which is turned by `rot_deg`.
@@ -231,6 +238,7 @@ impl<'a> Scene<'a> {
             poured: None,
             supplies: Vec::new(),
             rooms: Vec::new(),
+            islands: Vec::new(),
             sparks: Vec::new(),
             lines: Lines { pitch: 0.0, first: [0.0; 2] },
         };
@@ -260,6 +268,9 @@ impl<'a> Scene<'a> {
             s.supplies = (0..d.nets.len()).filter(|n| d.nets[*n].kind == NetKind::Power && count[*n] > 1).collect();
             s.supplies.sort_by_key(|n| (count[*n], *n));
         }
+        // Ground lies there anyway, and an area for supplies on the way takes the heat as well.
+        s.islands =
+            std::mem::take(&mut s.islands).into_iter().filter(|(net, ..)| s.poured != Some(*net) && !s.supplies.contains(net)).collect();
         s.rooms = rooms(d, &s, care);
         s.sparks = sparks::of(d, &s);
         s.lines = Lines::new(&s);
@@ -274,6 +285,7 @@ impl<'a> Scene<'a> {
             self.pads.push(Terminal {
                 net: Some(t.net),
                 part,
+                pin: None,
                 shape: Shape::stroke(t.from, t.to, t.width_mm),
                 at: ((t.from.0 + t.to.0) / 2.0, (t.from.1 + t.to.1) / 2.0),
                 size: ((dx * dx + dy * dy).sqrt() + t.width_mm, t.width_mm),
@@ -297,6 +309,7 @@ impl<'a> Scene<'a> {
             self.pads.push(Terminal {
                 net: Some(v.net),
                 part,
+                pin: None,
                 shape: Shape::disc(at, v.diameter_mm),
                 at,
                 size: (v.diameter_mm, v.diameter_mm),
@@ -311,6 +324,12 @@ impl<'a> Scene<'a> {
             let keep = Some(self.board.rules.hole_clearance_mm);
             self.holes.push(Drill { shape: Shape::disc(at, v.drill_mm), plated: true, net: Some(v.net), keep });
         }
+    }
+
+    /// What is set aside for areas of other nets than the one that fills what is left.
+    pub fn set_aside(&self) -> impl Iterator<Item = (NetId, Copper, &Shape)> {
+        let rooms = self.rooms.iter().flat_map(|room| room.areas.iter().map(|(layer, s)| (room.net, *layer, s)));
+        rooms.chain(self.islands.iter().map(|(net, layer, s)| (*net, *layer, s))).filter(|(net, ..)| self.poured != Some(*net))
     }
 
     /// Whether the net that fills what is left does so in this layer.
@@ -333,6 +352,7 @@ impl<'a> Scene<'a> {
                 self.pads.push(Terminal {
                     net: d.pad_net(p.part, pad),
                     part: p.part,
+                    pin: d.pad_pin(p.part, pad).map(|r| r.pin),
                     shape: place::pad(p, pad),
                     at,
                     size: (pad.w, pad.h),
@@ -390,6 +410,7 @@ impl<'a> Scene<'a> {
             let own = place::pad(p, pad);
             let (s, c) = sin_cos_deg(rot_deg);
             let (across, along) = (steps(pad.w - r.via_mm), steps(pad.h - r.via_mm));
+            let before = self.pads.len();
             // Pins of their own that touch the pad need their solder; its windows are a part of it.
             let pins: Vec<Shape> = p
                 .pads(fp)
@@ -429,6 +450,7 @@ impl<'a> Scene<'a> {
                 self.pads.push(Terminal {
                     net: Some(net),
                     part: p.part,
+                    pin: None,
                     shape,
                     at: to,
                     size: (r.via_mm, r.via_mm),
@@ -441,6 +463,10 @@ impl<'a> Scene<'a> {
                     arm: None,
                 });
                 self.holes.push(Drill { shape: drill, plated: true, net: Some(net), keep: Some(r.hole_clearance_mm) });
+            }
+            if self.pads.len() > before {
+                let other = if p.face == Face::Top { Face::Bottom } else { Face::Top };
+                self.islands.push((net, d.board.copper(other), own.grown(ISLAND_MM)));
             }
         }
     }

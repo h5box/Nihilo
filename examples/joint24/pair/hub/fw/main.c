@@ -113,6 +113,14 @@ static bool is(const char *line, const char *word) {
     return true;
 }
 
+static float whole(const char *c) {
+    const bool below_0 = *c == '-';
+    float x = 0;
+    for (c += below_0; *c >= '0' && *c <= '9'; c++)
+        x = x * 10 + (float)(*c - '0');
+    return below_0 ? -x : x;
+}
+
 static void say_which(const char *what, uint32_t which) {
     say(what);
     say(which == 3 ? " both\n" : which == 2 ? " bus 2\n" : which == 1 ? " bus 1\n" : " none\n");
@@ -128,15 +136,16 @@ static void obey(const char *line) {
                 which |= 1u << bus;
         say_which("started", which);
     } else if (is(line, "go ")) {
-        const char *c = line + 3;
-        const bool back = *c == '-';
-        float degrees = 0;
-        for (c += back; *c >= '0' && *c <= '9'; c++)
-            degrees = degrees * 10 + (float)(*c - '0');
+        const float degrees = whole(line + 3);
         float to[BUSES][JOINT_GROUP_MOST] = {{0}};
-        to[0][0] = to[1][0] = (back ? -degrees : degrees) * 0.017453293f;
+        to[0][0] = to[1][0] = degrees * 0.017453293f;
         say_which("go", joint_buses_go(&all, (const float(*)[JOINT_GROUP_MOST])to, 0, (uint8_t)(beat.number + 8)));
         arrived = false;
+    } else if (is(line, "bear ")) {
+        /* Nm that the right joint has to give for what it carries. A real machine knows it from masses and angles,
+         * firmware/arm-weight. */
+        all.bus[1].group.feed[0] = whole(line + 5);
+        say("bears it\n");
     } else {
         say("what?\n");
     }

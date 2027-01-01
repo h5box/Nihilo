@@ -5,7 +5,7 @@ use crate::dressed::Wardrobe;
 use crate::hits::Hits;
 use crate::live::{self, Lived, live};
 use crate::sees;
-use crate::stages::{Played, Sound, building, built, by_name, keep_currents, left_behind, played, running, write_all};
+use crate::stages::{Played, Sound, building, built, by_name, keep_currents, left_behind, means, played, running, write_all};
 use crate::view::runs::played_by;
 use crate::warmth::Boards;
 use crate::{Context, Done, picture};
@@ -140,7 +140,8 @@ impl Sim {
         };
         let usual = self.late(&mut s)?;
         let d = &s.design;
-        let there: Vec<&str> = d.scenarios.iter().map(|s| s.name.as_str()).collect();
+        let stories: Vec<&Scenario> = d.stories().collect();
+        let there: Vec<&str> = stories.iter().map(|s| s.name.as_str()).collect();
         if there.is_empty() && self.live.is_none() {
             let help = "write a `scenario`: what happens, and what has to be true; `nihilo explain language` shows how";
             return Err(Diag::error("E040", "the device has no scenario, so there is nothing to simulate").help(help).into());
@@ -166,7 +167,11 @@ impl Sim {
             Err(diags) => return Ok(s.outcome(diags)),
         };
         if let Some(seconds) = self.live {
-            let sc = self.alone(&chosen)?.map(|i| &d.scenarios[i]);
+            let sc = self.alone(&chosen)?.map(|i| stories[i]);
+            if let Some(sc) = sc.filter(|sc| !sc.cuts.is_empty()) {
+                let e = Diag::error("T002", format!("a pin comes off in `{}`, which does not run live", sc.name));
+                return Err(e.help("play it without `--live`").into());
+            }
             let folder = s.project.build_dir().join("live");
             let mut run = || {
                 let mut session = live::device(&image, d, sc, self.fidelity())?;
@@ -179,7 +184,7 @@ impl Sim {
             let (text, result) = told(&lived);
             return Ok(crate::Outcome { text, result, ..s.outcome(found) });
         }
-        let scenarios: Vec<&Scenario> = chosen.iter().map(|&i| &d.scenarios[i]).collect();
+        let scenarios: Vec<&Scenario> = chosen.iter().map(|&i| stories[i]).collect();
         let fidelity = self.fidelity();
         let mut options = RunOptions { waves: waves.clone(), frames_every: self.frames.then_some(LOOK_EVERY), ..RunOptions::default() };
         if fidelity != Fidelity::Fast {
@@ -211,6 +216,9 @@ impl Sim {
         let images = shown(&files);
         found.extend(findings(d, &runs));
         found.extend(nihilo_physics::overloaded_contacts(d, &runs));
+        if fidelity == Fidelity::Fine {
+            found.extend(means(&s, &image, &runs, &mut ctx.watch()).unwrap_or_else(|why| why));
+        }
         write_runs(&s.project.build_dir(), &runs, &files)?;
         s.answered(&runs, false);
         text += &left_behind(&s.project);
@@ -904,8 +912,13 @@ pub fn together(
             ..p.report
         };
         r.nodes.iter_mut().for_each(|n| only_changes(&mut n.frames));
-        let by = |c: &&CheckResult| sc.expects.iter().any(|e| e.text == c.text && matches!(e.check, MachineExpectation::MotionBy { .. }));
-        diags.0.extend(r.checks.iter().filter(by).filter_map(|c| from_the_start(&r, c)));
+        let since = |c: &CheckResult| {
+            sc.expects.iter().filter(|e| e.text == c.text).find_map(|e| match e.check {
+                MachineExpectation::MotionBy { from, .. } => Some(from),
+                _ => None,
+            })
+        };
+        diags.0.extend(r.checks.iter().filter_map(|c| from_the_start(&r, c, since(c)?)));
         runs.push(r);
         more.push(Moved { open, cut, joints: travels(m, &stand.moving, &p.motion) });
         tables.push(motion_table(m, &stand.moving, &p.motion));
@@ -1125,8 +1138,15 @@ pub fn digest(d: &Design, runs: &[SimReport]) -> Vec<Value> {
         };
         let battery = |b: &BatteryUse| json!({ "part": d.parts[b.part].path, "used": b, "lasts_seconds": b.lasts() });
         let batteries: Vec<Value> = n.batteries.iter().map(battery).collect();
+        // One that is open or shut bears what each of its limits says for itself.
+        let partly = n.strains.iter().filter(|s| s.volts > 1.0 && s.joules / s.seconds > 1.0);
+        let strain = |s: &Strain| {
+            json!({ "part": d.parts[s.part].path, "seconds": s.seconds, "joules": s.joules, "volts": s.volts,
+                    "amps": s.joules / s.seconds / s.volts, "at": s.from })
+        };
+        let strains: Vec<Value> = partly.map(strain).collect();
         json!({
-            "consoles": consoles, "console_files": files, "log": n.log, "supply": n.supply, "batteries": batteries, "firmware": n.firmware,
+            "consoles": consoles, "console_files": files, "strains": strains, "log": n.log, "supply": n.supply, "batteries": batteries, "firmware": n.firmware,
             "parts": parts, "nets": nets, "waves": waves, "frames": n.frames.iter().map(frame).collect::<Vec<_>>(),
         })
     };
@@ -1171,6 +1191,10 @@ mod tests {
             consoles: [("term".to_string(), "sentinel\nT=23.0\n".to_string())].into(),
             supply: SupplyUse { avg_amps: 0.0123456, peak_amps: 0.05, peak_at: 0.155, joules: 0.1, ..SupplyUse::default() },
             waves: vec![Wave::new(rail, vec![(0.0, 0.0), (0.1, 3.3), (1.0, 3.3)])],
+            // One that conducts partly, and one that is open.
+            strains: [(0.02, 12.0), (0.01, 0.1)]
+                .map(|(joules, volts)| Strain { part: 0, element: 0, seconds: 1e-3, joules, volts, from: 0.2 })
+                .into(),
             frames,
             ..NodeReport::default()
         };
@@ -1253,6 +1277,9 @@ mod tests {
         assert_eq!(node["console_files"]["term"], "build/sim/boot/term.txt");
         assert_eq!(excerpt("a\r\n\tb", "x"), "a\r\n\tb");
         assert_eq!(digest[0]["nodes"][0]["frames"].as_array().unwrap().len(), 4);
+        let strains = node["strains"].as_array().unwrap();
+        assert!(strains.len() == 1 && strains[0]["part"] == d.parts[0].path.as_str(), "{strains:?}");
+        assert!((strains[0]["amps"].as_f64().unwrap() - 20.0 / 12.0).abs() < 1e-9, "{strains:?}");
 
         // On a slow machine, and with a display that is off in the end.
         let mut slow = runs;

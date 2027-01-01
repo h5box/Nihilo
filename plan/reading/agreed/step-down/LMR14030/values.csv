@@ -34,7 +34,7 @@ all,discharge_ohms,-,-,-,-,-
 all,enable_high,-,-,-,-,-
 all,enable_low,-,-,-,-,-
 all,enable_rise,1.05V,1.20V,1.38V,-,5
-all,enable_fall,?,?,?,-,5
+all,enable_fall,1.05V,1.20V,1.38V,-,5
 all,enable_active,-,high,-,-,3
 all,enable_open,-,on,-,-,3
 all,enable_ohms,-,-,-,-,-

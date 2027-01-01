@@ -1,11 +1,11 @@
 part,item,least,typical,most,condition,page
 19-237/R6GHBHC-A01/2T:blue,colour,-,blue,-,-,1
 19-237/R6GHBHC-A01/2T:blue,wavelength,-,470nm,-,if=20mA,4
-19-237/R6GHBHC-A01/2T:blue,forward,?,3.3V,?,if=20mA,4
-19-237/R6GHBHC-A01/2T:green,forward,?,3.3V,?,if=20mA,4
+19-237/R6GHBHC-A01/2T:blue,forward,2.7V,3.3V,3.6V,if=20mA,4
+19-237/R6GHBHC-A01/2T:green,forward,2.7V,3.3V,3.6V,if=20mA,4
 19-237/R6GHBHC-A01/2T:blue,forward_curve,-,2.69V,-,if=1mA,7
 19-237/R6GHBHC-A01/2T:blue,forward_curve,-,2.90V,-,if=5mA,7
-19-237/R6GHBHC-A01/2T:blue,forward_curve,-,?,-,if=20mA,7
+19-237/R6GHBHC-A01/2T:blue,forward_curve,-,3.24V,-,if=20mA,7
 19-237/R6GHBHC-A01/2T:blue,intensity,28.5mcd,50mcd,-,if=20mA,4
 all,angle,-,120deg,-,-,4
 all,pulse_duty,-,10%,-,-,3
@@ -17,8 +17,8 @@ all,pulse_duty,-,10%,-,-,3
 19-237/R6GHBHC-A01/2T:green,intensity,112mcd,180mcd,-,if=20mA,4
 19-237/R6GHBHC-A01/2T:red,colour,-,red,-,-,1
 19-237/R6GHBHC-A01/2T:red,wavelength,-,624nm,-,if=20mA,4
-19-237/R6GHBHC-A01/2T:red,forward,?,2.0V,2.4V,if=20mA,4
-19-237/R6GHBHC-A01/2T:red,forward_curve,-,?,-,if=1mA,5
-19-237/R6GHBHC-A01/2T:red,forward_curve,-,?,-,if=5mA,5
+19-237/R6GHBHC-A01/2T:red,forward,1.7V,2.0V,2.4V,if=20mA,4
+19-237/R6GHBHC-A01/2T:red,forward_curve,-,1.79V,-,if=1mA,5
+19-237/R6GHBHC-A01/2T:red,forward_curve,-,1.83V,-,if=5mA,5
 19-237/R6GHBHC-A01/2T:red,forward_curve,-,2.01V,-,if=20mA,5
 19-237/R6GHBHC-A01/2T:red,intensity,72mcd,100mcd,-,if=20mA,4

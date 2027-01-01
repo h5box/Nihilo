@@ -23,7 +23,7 @@ all,saturation,-,-,0.3V,if=8mA ic=2.4mA,3
 all,dark_current,-,0.001uA,0.08uA,vce=48V,2
 all,rise_time,-,2us,-,rl=100ohm,4
 all,fall_time,-,3us,-,rl=100ohm,4
-all,fall_time_weak,-,?,-,-,7
+all,fall_time_weak,-,-,-,-,7
 all,delay_on,-,-,-,-,-
 all,delay_off,-,-,-,-,-
 all,peak_current,-,-,-,-,-

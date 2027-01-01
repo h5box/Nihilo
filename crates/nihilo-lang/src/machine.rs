@@ -3,7 +3,9 @@
 use crate::parser::{Arg, Instance, Node as Syntax, StmtKind, Value, Word, parse};
 use crate::project::{Found, MachineProject, Project};
 use crate::read::{Args, Words, closest, each_node, once, quantity, range, said_once, unknown, with_beginnings, with_files, wrong};
-use crate::scenario::{device_expects, device_step, find_net, find_part, moment, setting, source_text, stimulus, takes_text};
+use crate::scenario::{
+    Frame, alone_at, device_expects, device_step, find_net, find_part, moment, setting, source_text, stimulus, takes_text, window,
+};
 use crate::{Compiled, compile};
 use nihilo_ir::machine::*;
 use nihilo_ir::solid::{Form, Pose};
@@ -1993,6 +1995,7 @@ impl Builder<'_> {
         each_node(block, "a scenario of a machine", &known, &mut found, |x, span, _| {
             let mut a = Args::new(x);
             match x.head.text.as_str() {
+                "air" => return Err(no_wind(&x.head.span)),
                 "ambient" => {
                     s.ambient_c = a.quantity(Measure::Celsius)?;
                     a.done()?;
@@ -2004,7 +2007,7 @@ impl Builder<'_> {
                     a.done()?;
                 }
                 "at" => {
-                    let at = moment(&mut a, duration)?;
+                    let at = moment(&mut a, Frame::whole(duration))?;
                     match &x.block {
                         Some(b) => {
                             a.done()?;
@@ -2012,6 +2015,12 @@ impl Builder<'_> {
                                 let StmtKind::Node(m) = &stmt.kind else {
                                     return Err(Diag::error("E020", "expected an action").at(&stmt.span));
                                 };
+                                if m.head.text == "expect" {
+                                    let frame = Frame { start: at, end: duration };
+                                    let (check, text) = (self.expect(m, frame)?, frame.told(text(&stmt.span)));
+                                    s.expects.push(MachineExpect { check, text, origin: Some(stmt.span.clone()) });
+                                    continue;
+                                }
                                 s.steps.push(self.step(at, m)?);
                             }
                         }
@@ -2019,12 +2028,15 @@ impl Builder<'_> {
                             let word = a.next("an action")?;
                             let text = word.word().ok_or_else(|| wrong(word, "an action"))?.into();
                             let m = Syntax { head: Word { text, span: word.span.clone() }, args: x.args[2..].to_vec(), block: None };
+                            if m.head.text == "expect" {
+                                return Err(alone_at(&m.head.span));
+                            }
                             s.steps.push(self.step(at, &m)?);
                         }
                     }
                 }
                 "expect" => {
-                    let check = self.expect(x, duration)?;
+                    let check = self.expect(x, Frame::whole(duration))?;
                     s.expects.push(MachineExpect { check, text: text(span), origin: Some(span.clone()) });
                 }
                 word if ACTIONS.contains(&word) => s.steps.push(self.step(0.0, x)?),
@@ -2066,6 +2078,7 @@ impl Builder<'_> {
             }
         };
         let action = match n.head.text.as_str() {
+            "air" => return Err(no_wind(&n.head.span)),
             "block" => MachineAction::Block { joint: joint(&mut a)?.0, hold: hold(&mut a)? },
             "release" => MachineAction::Release { joint: joint(&mut a)?.0 },
             // load elbow -2Nm for 300ms
@@ -2224,14 +2237,10 @@ impl Builder<'_> {
         Ok(Some((unit, inner)))
     }
 
-    fn expect(&self, n: &Syntax, duration: f64) -> Result<MachineExpectation, Diag> {
+    fn expect(&self, n: &Syntax, frame: Frame) -> Result<MachineExpectation, Diag> {
         let mut a = Args::new(n);
         let first = a.next("what to expect")?;
-        let window = |a: &mut Args| -> Result<(f64, f64), Diag> {
-            let from = if a.eat("from") { moment(a, duration)? } else { 0.0 };
-            let to = if a.eat("to") { moment(a, duration)? } else { duration };
-            if from < to { Ok((from, to)) } else { Err(Diag::error("E070", "this window is empty").at(&n.head.span)) }
-        };
+        let window = |a: &mut Args| window(n, a, frame);
         // expect eye sees cup by 2s; expect head/eye sees cup from 1s
         let slash = n.args.get(1).is_some_and(|x| x.value == Value::Sym("/"));
         if n.args.get(if slash { 3 } else { 1 }).and_then(Arg::word) == Some("sees") {
@@ -2269,7 +2278,7 @@ impl Builder<'_> {
             let seen = place(&all, a.next("a link that it sees")?, "a link")?;
             let what = seen.checked_sub(self.m.links.len()).map_or(Seen::Link(seen), Seen::Still);
             let check = if a.eat("by") {
-                MachineExpectation::SeesBy { unit, part, what, by: moment(&mut a, duration)? }
+                MachineExpectation::SeesBy { unit, part, what, from: frame.start, by: moment(&mut a, frame)? }
             } else {
                 let (from, to) = window(&mut a)?;
                 MachineExpectation::Sees { unit, part, what, from, to }
@@ -2299,7 +2308,7 @@ impl Builder<'_> {
                 if !a.eat("by") && !a.eat("from") {
                     return Err(missing(&first.span, "by when does it have to stand still?".into(), "`expect rest by 1.2s`"));
                 }
-                let by = moment(&mut a, duration)?;
+                let by = moment(&mut a, frame)?;
                 a.done()?;
                 return Ok(MachineExpectation::Rest { joint, by });
             }
@@ -2315,7 +2324,7 @@ impl Builder<'_> {
                 let link = place(&self.links(), arg, "a link")?;
                 let range = if what == Stance::Tilt { radians(a.range(Measure::Degree)?) } else { a.range(Measure::Metre)? };
                 let check = if a.eat("by") {
-                    MachineExpectation::StandsBy { link, what, range, by: moment(&mut a, duration)? }
+                    MachineExpectation::StandsBy { link, what, range, from: frame.start, by: moment(&mut a, frame)? }
                 } else {
                     let (from, to) = window(&mut a)?;
                     MachineExpectation::Stands { link, what, range, from, to }
@@ -2356,7 +2365,7 @@ impl Builder<'_> {
                         |k| format!("did you mean `{k}`?"),
                     )));
                 };
-                return Ok(MachineExpectation::Unit { unit, check: device_expects(&inner, self.m.design(unit), duration)? });
+                return Ok(MachineExpectation::Unit { unit, check: device_expects(&inner, self.m.design(unit), frame)? });
             }
         };
         let arg = a.next("a joint")?;
@@ -2375,7 +2384,7 @@ impl Builder<'_> {
         let read = a.range(what.measure(j.kind))?;
         let range = if what == Motion::Angle { radians(read) } else { read };
         let check = if a.eat("by") {
-            MachineExpectation::MotionBy { joint, what, range, by: moment(&mut a, duration)? }
+            MachineExpectation::MotionBy { joint, what, range, from: frame.start, by: moment(&mut a, frame)? }
         } else {
             let (from, to) = window(&mut a)?;
             MachineExpectation::Motion { joint, what, range, from, to }
@@ -2388,6 +2397,12 @@ impl Builder<'_> {
 const ACTIONS: &[&str] = &[
     "block", "release", "load", "push", "pinch", "cut", "stop", "ambient", "set", "pulse", "press", "send", "fill", "hang", "go", "follow",
 ];
+
+/// `air 5m/s`, which only a scenario of a device may say.
+fn no_wind(at: &Span) -> Diag {
+    let e = Diag::error("E070", "in a machine the air does not go everywhere alike: the heat of its boards is judged in still air").at(at);
+    e.help("write `air` into a scenario of the device whose board lies in the wind")
+}
 
 /// No further argument; the block is read by the caller.
 fn finished(a: &Args) -> Result<(), Diag> {

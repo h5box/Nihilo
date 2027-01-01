@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TL07xx Low-Noise, FET-Input Operational Amplifiers",-,-,-,-,1
+all,document,?,-,-,-,-,1
+all,revision,?,-,-,-,-,1
+all,date,JULY 2025,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tl072.pdf,-,-,-,-,-
+all,sha256,e884f5ddb351d5652c811182d05e696dc57f101c3c7a40b63f23d072e3b9136a,-,-,-,-,-
+all,pages,89,-,-,-,-,-
+all,number,TL072HIDR,SOIC-8,-40C..125C,reel 3000,-,38

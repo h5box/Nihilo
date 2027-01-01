@@ -2,7 +2,7 @@
 
 use crate::check::checked_machine;
 use crate::sim::{stand, told_from_here};
-use crate::stages::{attacked, built, left_behind, sound, write_all};
+use crate::stages::{attacked, built, left_behind, sound, torn_left_out, write_all};
 use crate::{Context, Done, Outcome, picture};
 use nihilo_ir::machine::Machine;
 use nihilo_ir::*;
@@ -71,6 +71,7 @@ impl Redteam {
         text += &left_behind(&s.project);
         let (result, mut found) = (digest(&s.design, &report), findings(&report));
         found.extend(not_there(&report, "device"));
+        found.0.extend(torn_left_out(&s.design));
         Ok(Outcome { text, result, ..s.outcome(found) })
     }
 
@@ -299,7 +300,9 @@ impl Cause {
             let _ = write!(f.message, "; the same goes for {}", listed(&harmed, 4));
         }
         if !others.is_empty() {
-            let _ = write!(f.message, " (also {})", listed(&others, 2));
+            // Of those that nobody has judged each is to be done again.
+            let most = if f.code == "R007" { others.len() } else { 2 };
+            let _ = write!(f.message, " (also {})", listed(&others, most));
         }
         f.subject.extend(harmed);
         if let Value::Object(data) = &mut f.data {
@@ -593,13 +596,15 @@ mod tests {
             of("serial a", vec![deep(2100), lost("OUT1", "0.0123")]),
             of("serial b", vec![deep(2300), lost("OUT1", "1.5e-05")]),
             of("serial c", vec![deep(2200), lost("OUT2", "0.0123")]),
+            of("serial d", vec![lost("OUT1", "0.0123")]),
+            of("serial e", vec![lost("OUT1", "0.0123")]),
         ]));
         let texts: Vec<_> = found.0.iter().map(|f| f.message.as_str()).collect();
         assert_eq!(
             texts,
             [
                 "serial b: the stack runs into the data: 500 bytes of stack and 1800 of data in 2048 bytes of RAM (also `serial a`, `serial c`)",
-                "serial a: could not be simulated: the circuit around OUT1 has no solution after 0.0123 s: its equations (also `serial b`)",
+                "serial a: could not be simulated: the circuit around OUT1 has no solution after 0.0123 s: its equations (also `serial b`, `serial d`, `serial e`)",
                 "serial c: could not be simulated: the circuit around OUT2 has no solution after 0.0123 s: its equations",
             ]
         );

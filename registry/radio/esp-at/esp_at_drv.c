@@ -18,7 +18,28 @@ static bool begins(const esp_at *m, const char *with) {
     return !*with;
 }
 
+/* `0,CONNECT`: the digit of the connection stands first if the module may have several. */
+static bool is_of_link(esp_at *m, const char *what) {
+    if (!m->serves || m->line[0] < '0' || m->line[0] > '4' || m->line[1] != ',')
+        return false;
+    for (int i = 0; what[i] || m->line[2 + i]; i++)
+        if (what[i] != m->line[2 + i])
+            return false;
+    return true;
+}
+
 static word meaning(esp_at *m) {
+    if (is_of_link(m, "CONNECT")) {
+        m->link = m->line[0];
+        m->open = true;
+        m->waits = false;
+        return NOTHING;
+    }
+    if (is_of_link(m, "CLOSED")) {
+        if (m->line[0] == m->link)
+            m->open = false;
+        return NOTHING;
+    }
     if (begins(m, "OK"))
         return GOOD;
     if (begins(m, "ERROR"))
@@ -29,7 +50,7 @@ static word meaning(esp_at *m) {
         return UNSENT;
     if (begins(m, "ready")) {
         /* Not always because of esp_at_start(): a dip of the supply may have hit the module alone. */
-        m->joined = m->open = m->waits = m->online = false;
+        m->joined = m->open = m->waits = m->online = m->serves = false;
         return READY;
     }
     if (begins(m, "+MQTTPUB:OK"))
@@ -177,6 +198,14 @@ static void put_number(esp_at *m, uint32_t n) {
     hal_uart_puts(m->port, at);
 }
 
+/* Which connection, in front of what else a command wants to know. */
+static void put_link(esp_at *m) {
+    if (m->serves) {
+        hal_uart_write(m->port, &m->link, 1);
+        hal_uart_puts(m->port, ",");
+    }
+}
+
 static void put_quoted(esp_at *m, const char *text) {
     hal_uart_puts(m->port, "\"");
     for (; *text; text++) {
@@ -238,6 +267,7 @@ int esp_at_send(esp_at *m, const void *data, size_t n) {
         if (!m->open)
             return ESP_AT_ECLOSED;
         hal_uart_puts(m->port, "AT+CIPSEND=");
+        put_link(m);
         put_number(m, some);
         hal_uart_puts(m->port, "\r\n");
         int e = expect(m, PROMPT, 1000);
@@ -287,6 +317,7 @@ int esp_at_receive(esp_at *m, void *data, size_t room) {
     /* What comes while the module answers is announced again, so this is not cleared afterwards. */
     m->waits = false;
     hal_uart_puts(m->port, "AT+CIPRECVDATA=");
+    put_link(m);
     put_number(m, room);
     hal_uart_puts(m->port, "\r\n");
     int count = bytes(m, data, room);
@@ -295,8 +326,33 @@ int esp_at_receive(esp_at *m, void *data, size_t room) {
     return count;
 }
 
+int esp_at_serve(esp_at *m, uint16_t port) {
+    static const char *const settings[] = {"AT+CIPMUX=1", "AT+CIPRECVTYPE=5,1", "AT+CIPSERVERMAXCONN=1"};
+    if (m->open || m->waits)
+        esp_at_close(m);
+    int e = 0;
+    for (size_t i = 0; e == 0 && i < sizeof settings / sizeof *settings; i++)
+        e = command(m, settings[i], 1000);
+    if (e)
+        return e;
+    /* Somebody may come before the module has said OK. */
+    m->serves = true;
+    m->link = '0';
+    hal_uart_puts(m->port, "AT+CIPSERVER=1,");
+    put_number(m, port);
+    e = command(m, "", 1000);
+    if (e)
+        m->serves = false;
+    return e;
+}
+
 int esp_at_close(esp_at *m) {
-    int e = command(m, "AT+CIPCLOSE", 1000);
+    hal_uart_puts(m->port, "AT+CIPCLOSE");
+    if (m->serves) {
+        hal_uart_puts(m->port, "=");
+        hal_uart_write(m->port, &m->link, 1);
+    }
+    int e = command(m, "", 1000);
     m->open = m->waits = false;
     return e;
 }

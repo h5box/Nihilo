@@ -17,12 +17,12 @@ all,softstart_time,-,-,-,-,-
 all,softstart_current,-,-,-,-,-
 all,quiescent_current,-,2.5mA,5mA,-,5
 all,shutdown_current,-,85uA,200uA,-,5
-all,light_load,-,?,-,-,1
+all,light_load,-,fixed,-,-,1
 all,control,-,-,-,-,-
 all,compensation,-,inside,-,-,1
 all,amplifier_gm,-,-,-,-,-
 all,power_gm,-,-,-,-,-
-all,overload,-,?,-,-,1
+all,overload,-,foldback,-,-,1
 all,hiccup_wait,-,-,-,-,-
 all,good_rise,-,-,-,-,-
 all,good_fall,-,-,-,-,-

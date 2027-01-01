@@ -2,7 +2,7 @@ part,item,value,case,ambient,packing,differs,page
 all,maker,Littelfuse,-,-,-,-,1
 all,title,RXEF Series Radial Leaded,-,-,-,-,1
 all,document,-,-,-,-,-,-
-all,revision,?,-,-,-,-,1
+all,revision,GD,-,-,-,-,1
 all,date,07/16/21,-,-,-,-,1
 all,address,https://www.allelcoelec.in/datasheets.e4/RXEF010.pdf,-,-,-,-,-
 all,sha256,e05c9b1cfee374c0ff817eb653f0bcc5f87f5fc1d923155f17695f79bacc42ca,-,-,-,-,-

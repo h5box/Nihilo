@@ -1,0 +1,68 @@
+part,item,least,typical,most,condition,page
+all,switches,-,1x,-,-,1
+all,ways,-,8x,-,-,1
+all,common,-,Z,-,-,4
+all,chooses,-,Y0/Y1/Y2/Y3/Y4/Y5/Y6/Y7,-,-,5
+all,enable_active,-,low,-,-,4
+all,on_ohms,-,100ohm,270ohm,vcc=4.5V,8
+all,on_ohms,-,90ohm,240ohm,vcc=6.0V,8
+all,on_ohms,-,70ohm,195ohm,vcc=9.0V,8
+all,on_ohms_flat,-,-,-,-,-
+all,off_leakage,-,-,1.0uA,-,11
+all,off_capacitance,-,-,-,-,-
+all,on_capacitance,-,-,-,-,-
+all,on_time,-,18ns,77ns,vcc=9.0V,15
+all,off_time,-,18ns,72ns,vcc=9.0V,15
+all,break_time,-,-,-,-,-
+all,charge,-,-,-,-,-
+all,bandwidth,-,?,-,-,19
+all,signal_low,0V,-,-,-,6
+all,signal_high,-,-,0V,-,6
+all,supply_current,-,-,320.0uA,-,11
+all,input_high,1.5V,-,-,pin=nE vcc=2.0V,10
+all,input_high,1.5V,-,-,pin=S0 vcc=2.0V,10
+all,input_high,1.5V,-,-,pin=S1 vcc=2.0V,10
+all,input_high,1.5V,-,-,pin=S2 vcc=2.0V,10
+all,input_high,3.15V,-,-,pin=nE vcc=4.5V,10
+all,input_high,3.15V,-,-,pin=S0 vcc=4.5V,10
+all,input_high,3.15V,-,-,pin=S1 vcc=4.5V,10
+all,input_high,3.15V,-,-,pin=S2 vcc=4.5V,10
+all,input_high,4.2V,-,-,pin=nE vcc=6.0V,10
+all,input_high,4.2V,-,-,pin=S0 vcc=6.0V,10
+all,input_high,4.2V,-,-,pin=S1 vcc=6.0V,10
+all,input_high,4.2V,-,-,pin=S2 vcc=6.0V,10
+all,input_high,6.3V,-,-,pin=nE vcc=9.0V,10
+all,input_high,6.3V,-,-,pin=S0 vcc=9.0V,10
+all,input_high,6.3V,-,-,pin=S1 vcc=9.0V,10
+all,input_high,6.3V,-,-,pin=S2 vcc=9.0V,10
+all,input_low,-,-,0.5V,pin=nE vcc=2.0V,10
+all,input_low,-,-,0.5V,pin=S0 vcc=2.0V,10
+all,input_low,-,-,0.5V,pin=S1 vcc=2.0V,10
+all,input_low,-,-,0.5V,pin=S2 vcc=2.0V,10
+all,input_low,-,-,1.35V,pin=nE vcc=4.5V,10
+all,input_low,-,-,1.35V,pin=S0 vcc=4.5V,10
+all,input_low,-,-,1.35V,pin=S1 vcc=4.5V,10
+all,input_low,-,-,1.35V,pin=S2 vcc=4.5V,10
+all,input_low,-,-,1.8V,pin=nE vcc=6.0V,10
+all,input_low,-,-,1.8V,pin=S0 vcc=6.0V,10
+all,input_low,-,-,1.8V,pin=S1 vcc=6.0V,10
+all,input_low,-,-,1.8V,pin=S2 vcc=6.0V,10
+all,input_low,-,-,2.7V,pin=nE vcc=9.0V,10
+all,input_low,-,-,2.7V,pin=S0 vcc=9.0V,10
+all,input_low,-,-,2.7V,pin=S1 vcc=9.0V,10
+all,input_low,-,-,2.7V,pin=S2 vcc=9.0V,10
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,-,-,-,-
+all,input_pull,-,-,-,-,-
+all,input_current,-,-,2.0uA,pin=nE,11
+all,input_current,-,-,2.0uA,pin=S0,11
+all,input_current,-,-,2.0uA,pin=S1,11
+all,input_current,-,-,2.0uA,pin=S2,11
+all,theta_jb,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,-,-,-
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,-,-,-,-

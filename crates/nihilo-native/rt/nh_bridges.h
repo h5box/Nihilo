@@ -214,9 +214,9 @@ static bool has_mean(const nh_circuit *c, int pair, nh_time t, const nh_half *ho
     return leads && both <= 1 + 1e-9 && !(still && both > 0 && both < 1);
 }
 
-/* A mean begins with its middle where it belongs, and the upper gate as far above it as before. Else
- * whatever has a capacitance there would be charged at once, with hundreds of amperes through the
- * shunt for a picosecond, which are of no bridge. */
+/* A mean begins with its middle where it belongs, and the upper gate and the supply of its driver as far above it as
+ * before. Else whatever has a capacitance there would be charged at once, with hundreds of amperes through the shunt
+ * for a picosecond, which are of no bridge. */
 static void begin_even(nh_circuit *c, const nh_pair_def *d, const nh_half *how) {
     const nh_element_def *e = &nh_design.element[d->bridge], *high = &nh_design.element[d->fet[0]];
     double share = (1 + how->on[0] - how->on[1]) / 2, *x = x_of(c);
@@ -227,8 +227,8 @@ static void begin_even(nh_circuit *c, const nh_pair_def *d, const nh_half *how) 
         pin = r->at[0] == gate ? r->at[1] : r->at[0];
     }
     const nh_cluster_def *own = &nh_design.cluster[e->cluster];
-    const int moves[] = {e->at[1], gate, pin};
-    for (int i = 0; i < 3; i++)
+    const int moves[] = {e->at[1], gate, pin, d->boots < 0 ? -1 : nh_design.element[d->boots].at[1]};
+    for (int i = 0; i < 4; i++)
         if (moves[i] >= own->at && moves[i] < own->at + own->nodes)
             x[moves[i]] += by;
 }
@@ -389,6 +389,13 @@ static void part_contacts(nh_circuit *c, const nh_element_def *e, nh_time t, dou
         return;
     q->arc = smaller(ARC_VOLTS, most);
     q->since = seconds(0, t);
+}
+
+static void say_leads_both_ways(nh_circuit *c, const nh_element_def *e, double warmer) {
+    fail(c,
+         "a diode in %s leads in both directions at %.4g C: its `tc_v` takes away more than drops across it. Give one "
+         "that stands for an ideal diode `tc_v 0`",
+         nh_design.part[e->part].name, 25 + warmer);
 }
 
 #endif

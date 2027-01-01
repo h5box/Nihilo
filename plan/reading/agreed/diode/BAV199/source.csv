@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Nexperia,-,-,-,-,1
+all,title,Low-leakage double diode,-,-,-,-,1
+all,document,?,-,-,-,-,8
+all,revision,3,-,-,-,-,8
+all,date,1 September 2020,-,-,-,-,1
+all,address,https://img.quarktwin.com/product/pdf/0ff499dec55689b5052d1e84e6655b88.pdf,-,-,-,-,-
+all,sha256,47f363136236a0d1086fe732be5d3733b6c3dfdc0144b9cc737ec6e45da7b75e,-,-,-,-,-
+all,pages,10,-,-,-,-,-
+all,number,"BAV199,215",SOT23,-65C..150C,-,-,2

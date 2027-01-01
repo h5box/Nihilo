@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"1.5A, 24V, 17MHz POWER OPERATIONAL AMPLIFIER",-,-,-,-,1
+all,document,SBOS372E,-,-,-,-,1
+all,revision,E,-,-,-,-,1
+all,date,JANUARY 2011,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/opa564.pdf,-,-,-,-,-
+all,sha256,0698ac3751a2e8cef47db14c890dddb68f24b90f1388bcd0ff132c7f15539b21,-,-,-,-,-
+all,pages,39,-,-,-,-,-
+all,number,OPA564AIDWPR,HSOP-20-DWP,-40C..85C,reel 2000,-,30
+all,number,OPA564AIDWP,HSOP-20-DWP,-40C..85C,?,-,30

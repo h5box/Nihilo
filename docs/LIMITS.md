@@ -22,8 +22,10 @@ No factory has made a board from these files. The ten most important things, and
 5. **What switches fast gets hotter than the report says.** Losses at the edges are left out, and coils do not saturate. Take a coil that bears the
    peak current, stay well below the limits of heat, and measure the first piece.
 6. **A transistor that opens slowly dies.** It is judged by its highest current and the heat of its worst second, not by the volts and amps that its
-   datasheet allows at once: one in a SOT-23 that turns up to 75 W into heat for 2 ms passes. Hold soft starts and load switches against the diagram
-   "safe operating area".
+   datasheet allows at once: one in a SOT-23 that turns up to 75 W into heat for 2 ms passes. A note (S051) names those that turn ten times as much into heat
+   within 20 ms as they get rid of for good; whether they bear it nobody judges. `strains` in what `nihilo sim --json` prints has, for windows
+   of 0.1, 0.2, 0.4 .. 102.4 ms, the volts and amps of the worst one of each transistor that turned more than 1 W into heat at more than 1 V, but not of one in a bridge that is
+   computed by its mean, nor in the small form of a machine. Hold these, soft starts and load switches against the diagram "safe operating area".
 7. **The worst case was never played.** Parts, contacts and copper are judged by what the scenarios reach. State `amps` and `volts` at the nets, and
    write scenarios for the full load, a stalled motor, and an alarm that does not end.
 8. **A measured voltage is wrong.** No analog input notices that a source is too weak for its sampling time: a divider of large resistors reads right
@@ -74,6 +76,11 @@ No factory has made a board from these files. The ten most important things, and
   reading, by less than 0.1 A from the second on, and nothing can be said of a reading for which the low side is on for 2.5 us alone. With a load that changes its widths all the time (`examples/blower/drive`, at 200 ms) a supply stays within 0.1 V of the run with `--exact`. A peak that such a jump makes may be 5 % off, and where the firmware
   switches off at a current that lies between, the two runs end differently: of `examples/joint24` with its firmware of 26 December, whose duties came a period late, `--fine` says in `nobody-takes-it-back` that
   the joint lets go, and `--exact` that it brakes and lifts VBUS to 30 V. For firmware whose duties miss the period that they were meant for, only `--exact` counts.
+  Drivers with a bootstrap capacitor (`gate-driver/half-bridge` and the packages with a high side on `model/gate-driver`) do the same if the diode of the capacitor is all that charges it and the bridge has a coil behind it.
+  On the bench of a DRV8300D with three phases and jumps by up to 40 % of a period the current is off by up to 0.45 A at the first two readings, by 0.13 A at the third and by less than 0.1 A from the fifth on. The capacitor stands within 0.1 V, at those two within 0.25 V, of the
+  run with `--exact`; the peak of the current that charges it is not known to the mean.
+  Where another part than the driver measures at the shunt below a bridge, through whatever resistors, there is no mean, and such a run is as slow as with
+  every pulse: a controller looks there while the lower transistor conducts, and the mean of the whole period has 0.29 A where 0.64 A flow.
 - **A step-down converter whose diode is a part of its own** gets hotter than plain `sim` and `fab` say: the mean gives the diode next to no heat, and
   chip and diode together 21 to 47 % less than `--exact` at full load (a TPS54331 0.53 W, not 0.91 W), 37 to 69 % less in a short circuit. Whoever
   wants their heat runs `sim --exact`.
@@ -132,10 +139,16 @@ were written from the same documents: where both misread one, no test shows it.
 | STM32G431, STM32G474 | Standby, Shutdown, the detectors of VDDA (PVM1 and PVM2), pins that TAMP watches (its backup registers are there), LSCO, MCO above 100 MHz, timestamps, summer time and corrections of the calendar, option bytes, UCPD, an amplifier with a pin at its inverting input while its output stays inside, its calibration, converters that take turns, I2C as a target, SMBus, SPI with a single data line, receiving only or with a CRC; HRTIM1, SPI4, FMC and QUADSPI of the G474 | an amplifier whose output stays inside follows at once, where a real one takes 0.2 us at a gain of 16; the offset of comparators, up to 9 mV, and the linearity and drift of the converters are missing; a comparator sees a voltage that has rested and jumps up to 1 us late; asleep an input that hangs costs nothing; random numbers are the same in each run, and in two chips of one device |
 | STM32G031 | LPTIM1, LPTIM2, oversampling, pins that TAMP watches, PA9 and PA10 at the pins of PA11 and PA12; it has no `hal_motor.h` | loops that jump about take longer on the chip; one that was never programmed starts its boot loader until its supply has been off once |
 | STM32F405 | USB as a host, OTG_HS, Standby, what a battery at VBAT holds up, option bytes, SMBus, the break that a master of LIN sends, SPI with a single data line, receiving only or with a CRC, converters that take turns (interleaved, or by alternate triggers) | the converters are exact; a miss of the flash caches, DMA and the 4 cycles for each word of the CRC unit cost the core no time; our firmware leaves the brown-out detector off: with a supply that falls slowly the chip runs on below the 2.7 V that 168 MHz need (`redteam` warns), and it uses no crystal for the calendar; its random numbers are the same in each run |
+| STM32F103 | USB, CAN, the calendar and the registers that VBAT holds up, Stop and Standby, programming and erasing the flash and its option bytes, MCO, EVENTOUT, two converters that work together, SMBus, the break that a master of LIN sends, SPI with a single data line, receiving only or with a CRC; it has no `hal_motor.h`, `hal_pulses.h`, `hal_can.h`, `hal_store.h` and `hal_sleep.h`, since nobody has written these drivers | the converters are exact; what the errata sheet ES096 says of I2C does not happen here, and our driver goes round it; a jump costs the same with and without the buffer that reads ahead; DMA costs the core no time |
 | AT32M412, AT32M416 | of CAN: communication by a time table (TTCAN), time stamps, receiving frames with errors (RBALL), the bit that a node of CAN FD in trouble sends (ESI), the draft of CAN FD before ISO 11898-1, a transmission that is lost to another node (ALIF); of the amplifiers: inputs that a timer switches (TMR1EN), a pin at the inverting input while the output stays inside, a calibration voltage without CALEN; Standby, the voltage monitor (so also the false event of ES 1.1.1), CLKOUT (ES 1.2.3), alarms and corrections of the calendar, the user system data, the protected library and the checksum of the flash, the generator and the synchronisation of the DMA, start from the RAM or the boot loader, RS485, swapped pins and the time-out of USART, modes 8 to 13 of the timers, converters that work together in other ways than one after the other, SMBus | the converters are exact; what a clock at HEXT costs in Deepsleep (ES 1.2.1) stands without a number in the errata sheet and is missing; that a wake-up within three periods of LICK blocks the clocks while a debugger holds DEEPSLEEP_DEBUG (ES 1.1.3) does not happen here, and our driver waits those periods; DMA costs the core no time; an amplifier that has its output at a pin is there only with `amplifiers: 1`; the comparators have no offset, up to 15 mV, and see a voltage that has rested and jumps up to 1 us late; a value of the DAC is there at once; a frame of CAN FD on the bus of an AT32M412 is destroyed, where a real one ignores it, and the log says so; hal_dac.h is missing, for the DAC has 6 bits behind 68 kohm |
 | RP2040 | the second core, the interpolators, the RTC, USB as a host, the counters and the streaming of XIP and the flash without its cache, interrupts and DMA of the SSI and DDR, commands to the flash but those that read, SLEEP and DORMANT, the reference of SysTick, the tables of the ROM for floating point and whatever else stands in it but its functions; its `hal.h` has no `hal_motor.h`, no sleep, no supply voltage | the flash beside the chip is part of its model: what stands there comes from the firmware, and the wires to it are shown at rest, so a fault in them is not found by a run; two that want the same bank of RAM do not wait, so a block that the DMA moves while the core polls comes up to 15% too soon; an LDM from SIO is a cycle too quick for each of its words; units take a word some 5 to 10 cycles sooner than a real chip; which of two lines of the cache of the flash goes for a new one differs on a real chip from run to run, and here it is always the one that was used least recently; TIME of the watchdog reads 1000000 for ever after a start from the RAM, as on a real chip, though the watchdog bites in time, and for a program in the flash it counts as the datasheet says, which nobody has compared; a PIO that listens at the pin of the chip's own serial port or SPI hears nothing of it; DMA, PIO and the other units draw no current of their own; where the ROM shows itself as a drive to take a program the chip only says so and stands; the converter is exact and takes no current, where a real one shows 77 of 4096 at a pin that only its own resistor holds low, and 172 less than all at one that it holds high; an open pin that nothing holds falls to low within microseconds, by the greatest leakage of the datasheet, and a real one kept its level for 10 ms. Its second stage has not run on a real chip yet |
 | RP2354A | the second core, USB as a host, HSTX, OTP, random numbers, SHA-256, the RISC-V cores, states of low power, programs that run from RAM, images that name their entry (ENTRY_POINT) | the converter is exact; the ripple of the core supply is missing; a change of clock takes no time, and DMA costs the core none; an old line of the cache after an erase is not noticed; the two cycles until the core sees what a pad does are left out |
 
+- **A program in the RAM of an STM32G431** begins in the simulation right at the end of the reset, with stack, first address and VTOR from its own vectors. The milliseconds of the debugger that puts
+  it there, its breakpoints and the bits that it sets in DBGMCU are left out, and what lay in the flash is not known. After another reset the simulated chip stands still. The command that `nihilo firmware` prints for it was
+  never run on a chip.
+- **A program in the RAM of an STM32F103** begins in the simulation as the boot loader of the chip leaves it by the command Go: what AN3155 and AN2606 say of that, and VTOR at 0. The boot loader itself is not there,
+  so a reset ends such a program for good. `nihilo dev --load` was tried with one that was written after the same two notes; no real chip has taken a program from it yet.
 - **Processor.** Time is counted, not measured, on every chip but the ESP32-C3. On the CH32V003 what the chip has fetched ahead is not counted: 5 and
   9 instructions of 4 bytes take 10 and 18 cycles here, 8 and 16 on a real one (github.com/CaiB/CH32V003-Architecture-Exploration). The Arm cores
   follow Arm's manuals; by CoreMark the M4 is up to a quarter slower here than Arm says. Let a timer decide wherever time matters.
@@ -185,12 +198,14 @@ were written from the same documents: where both misread one, no test shows it.
 - **Lines** are judged by their levels and one time constant. Nothing is reflected: a missing resistor at the end of an RS-485 line shows only if the
   levels suffer. Transceivers have typical values.
 - **USB** was tried with `world/computer`, which follows the standard but is ours too, and with one real computer on an ESP32-C3. The simulated one
-  knows no hubs, and notices every reset at once, which the real one did not. The firmware of the STM32G4 gives the computer ST's vendor number 0483,
-  that of the RP2040, the RP2354A and the STM32F405 a number for trials unless `usb-vendor` names another. To sell a device you need your own.
+  knows no hubs, and notices every reset at once, which the real one did not. The firmware of the STM32G4, the STM32F405, the RP2040
+  and the RP2354A gives the computer a number for trials unless `usb-vendor` names another. To sell a device you need your own.
 
 **Wireless network.** `radio/esp-at` is the module with the ESP32-C3 and Espressif's firmware ESP-AT. The model follows the published guide and was
 compared neither with that firmware nor with a module. TLS, UDP, HTTP, Bluetooth and sleep are faults with their name, so what is sent goes out in the
-clear. The network, `world/wlan`, is our own: no distance, no neighbours, no losses, and no way to a real one. The module comes without that firmware,
+clear. The network, `world/wlan`, is our own: no distance, no neighbours, no losses, and no way to a real one but a port of this computer (`WlanDoor`), through which `nihilo dev --device` looks at a simulated device.
+What a radio does to it, `delay` and `held`, somebody has to say; how often a real one does nobody has measured. As a server the module lets in one computer; what the firmware itself gives a second one with
+`AT+CIPSERVERMAXCONN=1` its guide does not say, nor whether `AT+CIPRECVTYPE` holds for connections that come later, as the driver expects. The module comes without that firmware,
 and Nihilo neither brings nor writes it; the test of finished boards notices only if a scenario expects what the server hears. No
 module of the kind that is ordered, ESP32-C3-MINI-1-N4X, has been compared with it: what was measured on an ESP32-C3 was measured on revision 0.4 of the
 chip, and this one has 1.1. Espressif calls the hardware the same; the functions in the ROM have other addresses. The simulated chip says that it is
@@ -245,7 +260,7 @@ chip, and this one has 1.1. Espressif calls the hardware the same; the functions
 - **`firmware/foc`** has run on no real chip and with no motor. It has no field weakening, and an encoder that repeats one valid angle looks like a
   blocked rotor. **`firmware/motion`** plans joints, not a line in space, and knows no limit of place or torque. After a fault each joint of
   **`firmware/joint-group`** brakes for itself, so an arm leaves its way. **`firmware/joint-buses`** has moved 32 played joints, and with motors
-  only two, one on each bus of a chip on a bench (`examples/joint24/pair`). What happens there when a cable is torn off is tried with played joints alone. When the first of its two chips fails, the second says that it is alone, but nobody takes over the first one's joints. **`firmware/arm-weight`** knows links in a chain on a base that stands level, by
+  only two, one on each bus of a chip on a bench (`examples/joint24/pair`). When the first of its two chips fails, the second says that it is alone, but nobody takes over the first one's joints. **`firmware/arm-weight`** knows links in a chain on a base that stands level, by
   the numbers of a table that somebody types off the source: not what the hand carries, and nothing that speeding up takes.
 - **`nihilo fit`** finds its uncertainty too small, and the rotors of one simulated arm 14 to 20 % too light.
 - **Bodies** know no cables that pull, nothing soft and no air. The hardest pose is searched from 65 starts, and a worse one may remain.
@@ -256,6 +271,9 @@ chip, and this one has 1.1. Espressif calls the hardware the same; the functions
   the field until somebody comes.
 - **How seldom something happens** nobody checks: `once in 10min` in a scenario is what its designer says, and `check` and the report list it. Within
   such a scenario its average heat is judged, and its worst second gives a warning only. P002, P003 and P012 take it for something that goes on.
+- **Moving air** (`air 5m/s` in a scenario) is the word of its author: no fan, inlet or duct is computed, and nobody asks whether the air gets there. It goes
+  along both faces of a bare board from an unknown side, and what parts do to it is left out. An `enclosure` and the scenario of a machine refuse it, so
+  the boards of a machine are judged in still air. So are `expect temperature`, tracks (P003), attacks and faults.
 - **What a part bears inside** is judged where its package names `junction`. With `ambient` alone only what surrounds it is, and P015 tells of it
   when its own heat goes beyond that. Of coils (`Inductor`) some makers mean the air as well, Murata does; `fab` counts their own heat, on the
   safe side.
@@ -300,6 +318,8 @@ How far each number can be trusted stands in [PHYSICS.md](PHYSICS.md).
 - **Somebody was told**, it says, as soon as a line, a lamp, a sound or a picture differs from those without the fault. What it means nobody checks.
 - **Pins at the bridge of a switching converter** that open after another fault or beside it are left out where the circuit with the switches of both is
   too slow, for each pulse has to be played then, and any two faults whose switches alone break a promise. H010 names them.
+  Alone such a pin is tried, but a story of more than half a second is hardly ever decided (H008): `buck.SW open` in `examples/joint24` gave up after 52 minutes of
+  a processor, at 0.56 s of `stop-brakes`. In `faults` with nothing named, this holds up all others in its row: name them, and `buck` in a run of its own.
 - **What is overloaded only on the average** of a longer time than the fault is played is neither broken nor named.
 - **A quantity counts as at rest** when it comes nearer to its limit by less than a hundredth of the way in 10 s. One that is faster counts as well if the sound device
   creeps the same way and was watched until it came to rest, no net and no temperature on the board goes another way than there, and the limit is more than ten minutes away at that
@@ -346,6 +366,10 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   something. Plug a finished device into its real cable once: an open wire of RS-485 may stay unseen.
 - **No jig has held a board**, and `test.py` was tried with simulated boards only. Its limits come from assumed tolerances, and the diodes in all
   chips are held against one model: a step that fails at every board may be a wrong limit. Its contacts suit a jig, not a machine with flying probes.
+- **`NIHILO_FEW_BOARDS=1`** starts only a few good boards and their opposites when a test is planned (22 of 512), which takes a fraction of the
+  time, and asks for twice what they lie apart. Use it to look at a plan, not to order by: its limits let pass a sensor that is 5 degrees off, a
+  good board beyond a threshold of the firmware that none of the few gets to is refused, `Q013` and `Q014` are told less often.
+  `NIHILO_EVERY_BOARD=1` has all start and tells where the few would refuse one (`Q016`). Without either all start.
 - **CAN FD in the production test** through an adapter that is a serial port (slcan) has 2 or 5 Mbit/s for the data and no other rate; `test.py` says
   so when it begins. An adapter that Linux shows as a network has all.
 - **Pairs** get their impedance from a computed field, within 1 % of published solutions; no test strip was measured.
@@ -386,7 +410,10 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   no price: `check` and `fab` add up the boards.
 - **A machine in a machine** is checked as one whole, and scenarios of the inner one are not played. What a level takes from
   outside is the sum of the `supply-current` of its units, as if all took it at once; losses in cables are not in it. All its boards are
-  played in full, which takes hours for dozens of them: `examples/busbars` with its 62 has been checked and not simulated.
+  played in full, which takes hours for dozens of them: `examples/busbars` with its 62 has been checked and never played in full. On 28 December its
+  scenario passed in the small form of the whole machine, which no command makes yet, 66 to 87 s for its 6 in five runs on one quiet core: all sixty are read after 2.6 s and
+  the hottest is named. For four of the modules that form agrees with the full circuit
+  (`boards_on_one_line_answer_as_in_full` in nihilo-native).
 - **Shapes in the page of a machine** have at most 25,000 triangles each. A finer one, such as a skin from a scanner, is drawn with fewer, and `nihilo view` says which and by how
   much it is beside the full shape at most; a closed shell stays closed. Only the picture is that rough: files for the factory, weights and what touches what come from the full shape.
 - **The page of a machine, `nihilo view --page`,** shows how it moves and says nothing of whether anything passes. In it no firmware runs, no message is lost, nothing gets in the way of a joint, what falls lies on two balls within each longer
@@ -463,8 +490,8 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   which bytes are numbers: a state that a program tells as a number may be off by 1 behind a reading that is another one, and nobody says so.
 - `nihilo view --page` simulates in its page whatever device has a small form, one at a time. It says when a supply, a plug, the
   air or anything that one sets leaves the range in which its simplified circuit was held against the whole one, when that differs in a scenario,
-  and when nobody has held it. Each is watched on its own: values that were all tried, but never together, are not told. The light, the ground and the timbre of a
-  sounder are for show, and so is how bright a lamp looks; whether it shines, in what colour, and how high a tone is are computed. A tone is heard
+  and when nobody has held it, as in a scenario longer than 60 s. Each is watched on its own: values that were all tried, but never together, are not told. The light, the ground and the timbre of a
+  sounder are for show, and so is how bright a lamp looks, and that a pale piece up to 3 mm thick that lies before it shines in its place; whether it shines, in what colour, and how high a tone is are computed. A tone is heard
   at the pins of a controller that drive the sounder; what an amplifier with a chip of its own plays is not heard yet. What a package or a design
   says about itself stands on the page in its own words, also where the page speaks Chinese. The pace is that of the machine that shows the page:
   below that of the clock the page says so and names what takes the time.

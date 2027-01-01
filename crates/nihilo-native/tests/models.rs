@@ -45,7 +45,7 @@ impl Rig {
         project.overlay.insert(project.manifest.device.hardware.clone(), include_str!("models/parts.nhl").into());
         let compiled = nihilo_lang::compile(&project);
         let design = compiled.design.unwrap_or_else(|| panic!("the test device does not compile: {:?}", compiled.diags));
-        let cc = Cc::new(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("models")).unwrap();
+        let cc = Cc::shared(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("models")).unwrap();
         Rig { project, design, cc }
     }
 

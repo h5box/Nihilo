@@ -4,11 +4,11 @@ use crate::dressed;
 use crate::known::take;
 use crate::openings::{self, Behind};
 use crate::solids::Made;
-use crate::view::Around;
+use crate::view::{self, Around, Beside};
 use nihilo_geom::place;
-use nihilo_ir::assembly::{AssemblySpec, PIECES, Put, Step};
-use nihilo_ir::solid::{Material, SolidSpec};
-use nihilo_ir::{Design, Diag, Diags, Face, Layout, NetId, PadKind, Plastic};
+use nihilo_ir::assembly::{AssemblySpec, Fast, PIECES, Put, Step};
+use nihilo_ir::solid::{Material, Pose, SolidSpec};
+use nihilo_ir::{Design, Diag, Diags, Face, Layout, NetId, PadKind, Plastic, Side};
 use nihilo_mech::{Enclosure, Solid as Printed, placed};
 use nihilo_motion::film::Skin;
 use nihilo_solid::{Assembled, First, Mesh, Piece, Solid, device};
@@ -54,6 +54,7 @@ impl Placed<'_> {
             ("lid", Some(e)) => one(&e.lid),
             ("doors", Some(e)) => e.doors.iter().map(|p| part(&p.name, p)).collect(),
             ("buttons", Some(e)) => e.plungers.iter().map(|p| part(&p.name, p)).collect(),
+            ("stand", Some(e)) => e.stand.iter().flat_map(one).collect(),
             _ => Vec::new(),
         }
     }
@@ -118,7 +119,8 @@ pub fn apart(specs: &[AssemblySpec], d: &Design) -> Option<Diag> {
 
 /// What is wrong with the pieces, whatever place the parts get.
 fn missing(specs: &[AssemblySpec], d: &Design) -> Diags {
-    let lacks = |p: &&Put| d.enclosure.is_none() && ["base", "lid", "buttons", "doors"].iter().any(|x| p.what.ends_with(&format!(".{x}")));
+    let lacks =
+        |p: &&Put| d.enclosure.is_none() && ["base", "lid", "buttons", "doors", "stand"].iter().any(|x| p.what.ends_with(&format!(".{x}")));
     let one = |p: &Put| {
         Diag::error("E030", format!("there is no {}: the device has no enclosure", p.what))
             .at_opt(p.span.as_ref())
@@ -192,9 +194,9 @@ pub fn enclosure(d: &Design, l: &Layout, found: &mut Diags) -> Option<Enclosure>
 }
 
 /// What the last assembly with the device in it puts beside it, for the page.
-pub fn around(together: &[Assembled], all: &[Made], specs: &[AssemblySpec]) -> Vec<Around> {
-    let Some((whole, beside)) = together.iter().rev().find_map(|a| Some((a, a.around_device()?))) else { return Vec::new() };
-    let ways = ways(whole, all, specs, beside.iter().filter(|b| b.1.is_some()).count());
+pub fn around(together: &[Assembled], all: &[Made], specs: &[AssemblySpec], there: &Placed) -> Beside {
+    let Some((whole, beside)) = together.iter().rev().find_map(|a| Some((a, a.around_device()?))) else { return Beside::default() };
+    let (ways, pieces) = ways(whole, all, specs, there, beside.iter().filter(|b| b.1.is_some()).count()).unzip();
     let mut ways = ways.map(|w| w.into_iter());
     // Screws go with what was put in last before them.
     let mut last = Vec::new();
@@ -213,28 +215,139 @@ pub fn around(together: &[Assembled], all: &[Made], specs: &[AssemblySpec]) -> V
         Around {
             mesh: nihilo_mech::Mesh { vertices: mesh.corners.iter().map(|c| c.map(|v| v as f32)).collect(), triangles: mesh.triangles },
             metal: solid.and_then(|i| all.get(i)).is_none_or(|m| Plastic::named(&m.spec.material).is_none()),
+            colour: solid.and_then(|i| all.get(i)).map(|m| m.spec.color.clone()).filter(|c| !c.is_empty()),
             coarse,
             out,
         }
     };
-    beside.into_iter().map(one).collect()
+    Beside { solids: beside.into_iter().map(one).collect(), pieces: pieces.unwrap_or_default() }
 }
 
-/// How each of the solids beside the device goes away from it, in the axes of its board. None if they are not `count`, or have no way.
-fn ways(whole: &Assembled, all: &[Made], specs: &[AssemblySpec], count: usize) -> Option<Vec<Vec<[f64; 3]>>> {
-    let device: BTreeSet<&str> = of_device(specs).map(|p| p.what.as_str()).collect();
+/// The assemblies with the screws of the device, and with the device itself as one: closed it leaves in one piece as well, and comes apart outside.
+fn with_screws(specs: &[AssemblySpec], device: &str, stands: Option<Side>) -> Vec<AssemblySpec> {
+    // From above or below as the board lies there, a stand from the side that it is on.
+    let towards = |axis: usize, up: bool| {
+        [0, 1, 2].map(|i| {
+            if i != axis {
+                0.0
+            } else if up {
+                1.0
+            } else {
+                -1.0
+            }
+        })
+    };
+    let put_from = |piece: &str, places: Vec<Pose>, (axis, up): (usize, bool)| Put {
+        name: piece.into(),
+        what: format!("{device}.{piece}"),
+        device: true,
+        askew: Some(places[0].direction(towards(axis, up))),
+        places,
+        from: (axis, up),
+        bends: Vec::new(),
+        swung: None,
+        tilted: false,
+        fast: Fast::Loose,
+        span: None,
+    };
+    let put = |piece: &str, places: Vec<Pose>, up: bool| put_from(piece, places, (2, up));
+    let stand = |places: Vec<Pose>| {
+        let from = match stands? {
+            Side::Left => (0, false),
+            Side::Right => (0, true),
+            Side::Bottom => (1, false),
+            Side::Top => (1, true),
+        };
+        Some(Step::Put(put_from("stand", places, from)))
+    };
+    let here = || vec![Pose::default()];
+    let closed = [put("base", here(), true), put("board", here(), true), put("lid", here(), true), put("screws", here(), false)];
+    let closed = AssemblySpec {
+        name: device.into(),
+        brief: String::new(),
+        steps: closed.map(Step::Put).into_iter().chain(stand(here())).collect(),
+        skin: None,
+        span: None,
+    };
+    let base = format!("{device}.base");
+    let one = |a: &AssemblySpec| {
+        let mut steps = a.steps.clone();
+        let at = steps.iter().rposition(|s| matches!(s, Step::Put(p) if p.device && !p.what.ends_with(".stand")));
+        let has = steps.iter().any(|s| matches!(s, Step::Put(p) if p.device && p.what.ends_with(".stand")));
+        let places = steps.iter().find_map(|s| if let Step::Put(p) = s { (p.what == base).then(|| p.places.clone()) } else { None });
+        if let Some((at, places)) = at.zip(places) {
+            steps.insert(at + 1, Step::Put(put("screws", places.clone(), false)));
+            steps.extend(stand(places).filter(|_| !has));
+        }
+        AssemblySpec { steps, ..a.clone() }
+    };
+    std::iter::once(closed).chain(specs.iter().map(one)).collect()
+}
+
+/// The room that a piece of the device takes, with all that goes with it.
+fn room(there: &Placed, piece: &str, buttons_alone: bool) -> Option<crate::apart::Ends> {
+    let e = there.enclosure;
+    let printed: Vec<&Printed> = match (piece, e) {
+        ("base", Some(e)) => {
+            let doors = e.doors.iter().filter(|p| !view::in_lid(p));
+            [&e.base].into_iter().chain(e.plungers.iter().filter(|p| view::below(p))).chain(doors).collect()
+        }
+        ("lid", Some(e)) => {
+            let buttons = e.plungers.iter().filter(|p| !buttons_alone && !view::below(p));
+            [&e.lid].into_iter().chain(buttons).chain(e.doors.iter().filter(|p| view::in_lid(p))).collect()
+        }
+        ("buttons", Some(e)) => e.plungers.iter().filter(|p| !view::below(p)).collect(),
+        ("stand", Some(e)) => e.stand.iter().collect(),
+        _ => Vec::new(),
+    };
+    let join =
+        |a: ([f64; 3], [f64; 3]), b: ([f64; 3], [f64; 3])| ([0, 1, 2].map(|i| a.0[i].min(b.0[i])), [0, 1, 2].map(|i| a.1[i].max(b.1[i])));
+    match (piece, e) {
+        ("board", _) => device("board", there.piece("board")).bounds(),
+        // Their heads lie in the floor or below it. As far as they are in the way of the case, they begin in its middle.
+        ("screws", Some(e)) => {
+            let all = view::screws(&there.design.board.holes, e);
+            let (low, high) = all.iter().filter_map(Printed::bounds).reduce(join)?;
+            Some(([low[0], low[1], (low[2] + high[2]) / 2.0], high))
+        }
+        _ => printed.into_iter().filter_map(Printed::bounds).reduce(join),
+    }
+}
+
+/// How something goes away from the board, in the axes of the board.
+type Way = Vec<[f64; 3]>;
+
+/// How each of the solids beside the device goes away from its board, and how its own pieces do, by the order in which all of them were put
+/// together. None if the solids are not `count`, or have no way.
+fn ways(
+    whole: &Assembled,
+    all: &[Made],
+    specs: &[AssemblySpec],
+    there: &Placed,
+    count: usize,
+) -> Option<(Vec<Way>, BTreeMap<String, Way>)> {
+    // As the source calls it, which need not be the name of the project.
+    let name = of_device(specs).next()?.what.split('.').next()?;
+    let own = format!("{name}.");
+    let buttons_alone = of_device(specs).any(|p| p.what.ends_with(".buttons"));
     // Finer than anybody sees when it is apart.
     const ERROR_MM: f64 = 0.2;
-    let shape = |name: &str| match device.contains(name) {
-        // As far as it has solid walls, the case is around the board.
-        true => whole.device_bounds().map(crate::apart::box_of),
-        false => {
+    let shape = |name: &str| match name.strip_prefix(&own) {
+        Some(piece) => room(there, piece, buttons_alone).map(crate::apart::box_of),
+        None => {
             let mesh = all.iter().find(|m| m.spec.name == name)?.solid.mesh(ERROR_MM).ok()?;
             Some(mesh.triangles.iter().map(|t| t.map(|i| mesh.corners[i as usize])).collect::<Vec<_>>().into())
         }
     };
-    let found = crate::apart::ways_from(&|n| device.contains(n), &whole.name, specs, &shape).filter(|w| w.len() == count)?;
-    Some(found.into_iter().map(|w| w.into_iter().filter_map(|v| whole.way_of_device(v)).collect()).collect())
+    let (solids, pieces) = crate::apart::ways_from(
+        &|n| n.starts_with(&own),
+        &whole.name,
+        &with_screws(specs, name, there.design.enclosure.as_ref().and_then(|e| e.stands_on)),
+        &shape,
+    )?;
+    let turned = |w: Way| w.into_iter().filter_map(|v| whole.way_of_device(v)).collect::<Way>();
+    let pieces = pieces.into_iter().map(|(name, w)| (name[own.len()..].to_string(), turned(w))).collect();
+    (solids.len() == count).then(|| (solids.into_iter().map(turned).collect(), pieces))
 }
 
 /// The solids that this picture does not show.

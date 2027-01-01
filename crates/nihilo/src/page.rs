@@ -33,6 +33,7 @@ use nihilo_ir::machine::{JointKind, Machine, Unit};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use nihilo_lang::{Found, MachineProject};
+use nihilo_motion::Turn;
 use nihilo_motion::model::Solid;
 use nihilo_motion::space::Pose;
 use nihilo_native::{Image, build_firmware, page};
@@ -141,22 +142,28 @@ pub fn run(words: &Words, ctx: &mut Context) -> Done {
             Ok((page, out)) => (m.root.clone(), page, out),
             Err(out) => return Ok(out),
         },
-        Found::Device(p) => match device(words, ctx)? {
+        Found::Device(p) => match device(words, &p.root, ctx)? {
             Ok((page, out)) => (p.root.clone(), page, out),
             Err(out) => return Ok(out),
         },
     };
-    let html = document(&page, LINK);
+    let bytes = write(&root, &page, words)?;
+    out.diags.extend(words.missing());
+    let size = bytes as f64 / 1e6;
+    out.text = format!("build/{FILE}: open it in a browser; it is one file of {size:.1} MB and fetches nothing\n") + &out.text;
+    out.result = json!({ "page": format!("build/{FILE}"), "bytes": bytes, "what": page.data["what"] });
+    Ok(out)
+}
+
+/// Returns how many bytes the page has.
+fn write(root: &Path, page: &Page, words: &Words) -> Result<usize, Diag> {
+    let html = document(page, LINK);
     let (dir, file) = (root.join("build"), root.join("build").join(FILE));
     let failed = |e| Diag::error("T001", format!("cannot write {}: {e}", file.display()));
     std::fs::create_dir_all(&dir).map_err(failed)?;
     nihilo_lang::replace_file(&file, html.as_bytes()).map_err(failed)?;
     nihilo_lang::replace_file(&dir.join("words.csv"), words.csv().as_bytes()).map_err(failed)?;
-    out.diags.extend(words.missing());
-    let size = html.len() as f64 / 1e6;
-    out.text = format!("build/{FILE}: open it in a browser; it is one file of {size:.1} MB and fetches nothing\n") + &out.text;
-    out.result = json!({ "page": format!("build/{FILE}"), "bytes": html.len(), "what": page.data["what"] });
-    Ok(out)
+    Ok(html.len())
 }
 
 /// The page as one file that needs nothing else. `link`: where it may look for the program that serves it, usually [`LINK`].
@@ -213,24 +220,42 @@ fn spoken(words: &Words, said: &[String]) -> Value {
 
 // ---------------------------------------------------------------- a device
 
-pub(crate) fn device(words: &Words, ctx: &mut Context) -> Result<Result<(Page, Outcome), Outcome>, Diags> {
+/// Comparing the small form with the device in full takes many times as long as everything else. So the page is written into `root` before
+/// that already, and says that nobody has compared yet. A form that is too slow is not compared for a page, and the page goes on saying so.
+fn device(words: &Words, root: &Path, ctx: &mut Context) -> Result<Result<(Page, Outcome), Outcome>, Diags> {
     let mut s = match running(ctx)? {
         Ok(s) => s,
         Err(outcome) => return Ok(Err(outcome)),
     };
     let mut found = Diags::default();
-    let moves = moving(&s, &mut found, ctx)?;
+    let made = playable(&s, &mut found, ctx)?;
     let mut k = Known::new(&s.design);
-    k.simulate(&s, Fidelity::Fast, &mut ctx.watch());
+    k.simulate_draft(&s, &mut ctx.watch());
     k.lay_out(&s, &LayoutOptions::default(), &mut ctx.watch());
     s.answered(&k.runs, k.physics.is_some());
     if k.layout.is_none() {
         return Ok(Err(s.outcome(k.found)));
     }
+    let moves = match made {
+        Some((wasm, image)) => {
+            let (first, done) = small::known(&s, &image);
+            let moves = (wasm, first);
+            let slow = if done { None } else { small::hardly_worth_it(&s, &image)? };
+            if done || slow.is_some() {
+                found.0.extend(slow);
+                Some(moves)
+            } else {
+                write(root, &quick(words, &s, &k, true, Some(&moves))?, words)?;
+                ctx.watch().say(format!("build/{FILE} can be opened already; it is written again once the small form has been compared"));
+                Some((moves.0, small::tried(&s, &image, ctx)?))
+            }
+        }
+        None => None,
+    };
     let page = quick(words, &s, &k, true, moves.as_ref())?;
     // What the board still lacks for the factory is no matter of the page.
-    k.found.0.retain(Diag::is_error);
-    for x in &mut k.found.0 {
+    k.found.0.retain(|x| x.is_error() || x.code == "S050");
+    for x in k.found.0.iter_mut().filter(|x| x.is_error()) {
         x.severity = Severity::Warning;
     }
     found.extend(k.found);
@@ -241,8 +266,19 @@ pub(crate) fn device(words: &Words, ctx: &mut Context) -> Result<Result<(Page, O
 /// What moves in the page of a device. None where that cannot be made, with the reason among what was found: one can look at a device whose
 /// firmware does not run yet.
 pub(crate) fn moving(s: &Sound, found: &mut Diags, ctx: &mut Context) -> Result<Option<Moves>, Diags> {
+    let Some((wasm, image)) = playable(s, found, ctx)? else { return Ok(None) };
+    let (known, done) = small::known(s, &image);
+    if !done && let Some(slow) = small::hardly_worth_it(s, &image)? {
+        found.0.push(slow);
+        return Ok(Some((wasm, known)));
+    }
+    Ok(Some((wasm, small::tried(s, &image, ctx)?)))
+}
+
+/// [`compiled`], or what is wrong with it among what was found.
+fn playable(s: &Sound, found: &mut Diags, ctx: &mut Context) -> Result<Option<(Vec<u8>, Image)>, Diags> {
     match compiled(s, ctx) {
-        Ok((wasm, image)) => Ok(Some((wasm, small::tried(s, &image, ctx)?))),
+        Ok(made) => Ok(Some(made)),
         Err(e) if e.0.iter().any(|d| d.code == "T011") => Err(e),
         Err(e) => {
             found.extend(Diags(e.0.into_iter().map(|d| Diag { severity: Severity::Warning, ..d }).collect()));
@@ -316,7 +352,7 @@ pub(crate) fn of_device(words: &Words, s: &Scene, shown: Shown, moves: Option<&M
         },
         "words": spoken(words, &said),
         "scene": {
-            "links": [{ "name": d.name, "parent": null, "moves": "Not", "pose": Pose::NONE, "stands": Pose::NONE }],
+            "links": [{ "name": d.name, "parent": null, "moves": "Not", "pose": Pose::NONE, "stands": standing(d) }],
             "shapes": [],
             "models": model.into_iter().collect::<Vec<_>>(),
             "boards": boards,
@@ -407,6 +443,20 @@ fn parts(d: &Design, does: &BTreeSet<PartId>, board: usize, before: &str, dir: &
     out
 }
 
+/// How a device stands in the picture: on the side that its case stands on, with the lid to whoever looks, or else flat.
+fn standing(d: &Design) -> Pose {
+    let half = std::f64::consts::FRAC_1_SQRT_2;
+    // About the upright axis until the side is in front, then that side goes down.
+    let (c, s) = match d.enclosure.as_ref().and_then(|e| e.stands_on) {
+        None => return Pose::NONE,
+        Some(Side::Bottom) => (1.0, 0.0),
+        Some(Side::Left) => (half, half),
+        Some(Side::Top) => (0.0, 1.0),
+        Some(Side::Right) => (half, -half),
+    };
+    Pose { turn: Turn([half * c, half * c, -half * s, half * s]), ..Pose::NONE }
+}
+
 // ---------------------------------------------------------------- a machine
 
 /// `own`: with a simulation in the page, if there is a joints.toml for it.
@@ -478,7 +528,7 @@ fn models(ready: &machine_page::Ready, m: &Machine, ctx: &mut Context) -> (Vec<O
     let mut one = |(i, used): (usize, &nihilo_lang::Used)| {
         let mut units = m.units.iter().filter(|u| u.design == i && has_board(&m.designs[i])).peekable();
         units.peek()?;
-        let alone = units.all(|u| u.mount.is_none());
+        let (alone, none) = (units.all(|u| u.mount.is_none()), view::Beside::default());
         let mut progress = |line: &str| (ctx.progress)(&format!("{}: {line}", used.place));
         let mut inner = Context { dir: used.project.root.clone(), progress: &mut progress, cancel: ctx.cancel.clone() };
         let (mut k, mut routed) = (Known::default(), false);
@@ -491,7 +541,8 @@ fn models(ready: &machine_page::Ready, m: &Machine, ctx: &mut Context) -> (Vec<O
             found.push(Diag::warning("E011", text).help(format!("`nihilo fab -C {}` says why", used.place)));
             return None;
         };
-        let mut model = json!(view::bodies(&s.design, layout, k.enclosure.as_ref().filter(|_| alone), if alone { &k.around } else { &[] }));
+        let mut model =
+            json!(view::bodies(&s.design, layout, k.enclosure.as_ref().filter(|_| alone), if alone { &k.around } else { &none }));
         model["routed"] = json!(routed);
         Some(model)
     };
@@ -614,6 +665,22 @@ fn what_machine(m: &Machine, ready: &machine_page::Ready, boards: &[Value]) -> V
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The side that is meant goes down, and the lid looks at whoever sees the page, who stands where y is least.
+    #[test]
+    fn a_device_stands_as_it_is_used() {
+        let mut d = Design::default();
+        let near = |a: [f64; 3], b: [f64; 3]| (0..3).all(|k| (a[k] - b[k]).abs() < 1e-12);
+        d.enclosure = Some(EnclosureSpec::default());
+        assert!(near(standing(&d).apply([0.0, 0.0, 1.0]), [0.0, 0.0, 1.0]));
+        for (side, out) in
+            [(Side::Left, [-1.0, 0.0, 0.0]), (Side::Right, [1.0, 0.0, 0.0]), (Side::Top, [0.0, 1.0, 0.0]), (Side::Bottom, [0.0, -1.0, 0.0])]
+        {
+            d.enclosure = Some(EnclosureSpec { stands_on: Some(side), ..EnclosureSpec::default() });
+            let stands = standing(&d);
+            assert!(near(stands.apply(out), [0.0, 0.0, -1.0]) && near(stands.apply([0.0, 0.0, 1.0]), [0.0, -1.0, 0.0]), "{side:?}");
+        }
+    }
 
     #[test]
     fn empty_flash_is_left_out() {

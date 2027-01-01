@@ -1,0 +1,15 @@
+part,what,pin,low,high,page
+all,absolute,IN,-0.3V,40V,2
+all,absolute,LX,-0.3V,40V,2
+all,absolute,FB,-0.3V,40V,2
+all,absolute,EN,-0.3V,40V,2
+all,absolute,FS,-0.3V,40V,2
+all,absolute,BS,-,-,-
+all,over-supply,BS,-,4V,2
+all,operating,IN,4.5V,40V,2
+all,amps,,-,3A,1
+all,watts,,-,2W,2
+all,theta-ja,,-,60.2C/W,2
+all,junction,,-,150C,2
+all,ambient,,-40C,105C,2
+all,esd-hbm,,-,-,-

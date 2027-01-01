@@ -31,9 +31,9 @@ all,enable_low,-,-,-,-,-
 all,enable_rise,-,-,1.8V,-,6
 all,enable_fall,0.9V,-,-,-,6
 all,enable_active,-,high,-,-,6
-all,enable_open,-,?,-,-,32
+all,enable_open,-,on,-,-,32
 all,enable_ohms,-,-,-,-,-
-all,enable_current,-,?,?,-,6
+all,enable_current,-,-,-,-,6
 all,lockout_rise,3.54V,3.73V,4.2V,-,6
 all,lockout_fall,-,-,-,-,-
 all,lockout_hysteresis,-,110mV,-,-,6

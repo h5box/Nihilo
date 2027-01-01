@@ -10,7 +10,6 @@ all,pages,36,-,-,-,-,-
 all,number,DRV5057A1QDBZR,SOT-23-3,-40C..125C,reel 3000,-,25
 all,number,DRV5057A1QDBZT,SOT-23-3,-40C..125C,-,-,25
 all,number,DRV5057A2QDBZR,SOT-23-3,-40C..125C,reel 3000,?,25
-all,number,DRV5057A2QDBZT,SOT-23-3,-40C..125C,-,range=42mT,25
 all,number,DRV5057A3QDBZR,SOT-23-3,-40C..125C,reel 3000,?,25
 all,number,DRV5057A3QDBZT,SOT-23-3,-40C..125C,-,?,25
 all,number,DRV5057A4QDBZR,SOT-23-3,-40C..125C,reel 3000,?,25

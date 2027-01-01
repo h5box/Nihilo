@@ -1,0 +1,36 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Panasonic,-,-,-,-,1
+all,title,Aluminum Electrolytic Capacitors Radial Lead Type FR-A series,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,01-Sep-25,-,-,-,-,1
+all,address,https://industrial.panasonic.com/cdbs/www-data/pdf/RDF0000/ABA0000C1259.pdf,-,-,-,-,-
+all,sha256,47cf18461482e03270f72e475f855080e11e2154e3f343f735e5cb0e61e27df7,-,-,-,-,-
+all,pages,13,-,-,-,-,-
+all,number,EEUFR1V471L,D8L20,-40C..105C,-,-,5
+all,number,EEUFR1V102,D12.5L20,-40C..105C,-,capacitance=1000uF volts=35V esr=0.018ohm ripple=2600mA life=10000h,5
+all,number,EEUFR1J471,D12.5L25,-40C..105C,-,capacitance=470uF volts=63V esr=0.027ohm ripple=1995mA life=10000h,6
+all,number,EEUFR1H471,D12.5L20,-40C..105C,-,capacitance=470uF volts=50V esr=0.022ohm ripple=2260mA life=10000h,6
+all,number,EEUFR0J152L,D8L20,-40C..105C,-,capacitance=1500uF volts=6.3V esr=0.030ohm ripple=1560mA,3
+all,number,EEUFR0J392,D12.5L20,-40C..105C,-,capacitance=3900uF volts=6.3V esr=0.018ohm ripple=2600mA life=10000h,3
+all,number,EEUFR0J472,D12.5L25,-40C..105C,-,capacitance=4700uF volts=6.3V esr=0.015ohm ripple=3190mA life=10000h,3
+all,number,EEUFR1A152L,D8L20,-40C..105C,-,capacitance=1500uF volts=10V esr=0.030ohm ripple=1560mA,4
+all,number,EEUFR1A332,D12.5L20,-40C..105C,-,capacitance=3300uF volts=10V esr=0.018ohm ripple=2600mA life=10000h,4
+all,number,EEUFR1A392,D12.5L25,-40C..105C,-,capacitance=3900uF volts=10V esr=0.015ohm ripple=3190mA life=10000h,4
+all,number,EEUFR1C102L,D8L20,-40C..105C,-,capacitance=1000uF volts=16V esr=0.030ohm ripple=1560mA,4
+all,number,EEUFR1C222,D12.5L20,-40C..105C,-,capacitance=2200uF volts=16V esr=0.018ohm ripple=2600mA life=10000h,4
+all,number,EEUFR1C272,D12.5L25,-40C..105C,-,capacitance=2700uF volts=16V esr=0.015ohm ripple=3190mA life=10000h,4
+all,number,EEUFR1E471L,D8L20,-40C..105C,-,capacitance=470uF volts=25V esr=0.030ohm ripple=1560mA,5
+all,number,EEUFR1E561L,D8L20,-40C..105C,-,capacitance=560uF volts=25V esr=0.030ohm ripple=1560mA,5
+all,number,EEUFR1E681L,D8L20,-40C..105C,-,capacitance=680uF volts=25V esr=0.030ohm ripple=1560mA,5
+all,number,EEUFR1E152,D12.5L20,-40C..105C,-,capacitance=1500uF volts=25V esr=0.018ohm ripple=2600mA life=10000h,5
+all,number,EEUFR1E182,D12.5L25,-40C..105C,-,capacitance=1800uF volts=25V esr=0.015ohm ripple=3190mA life=10000h,5
+all,number,EEUFR1V391L,D8L20,-40C..105C,-,capacitance=390uF volts=35V esr=0.030ohm ripple=1560mA,5
+all,number,EEUFR1V122,D12.5L25,-40C..105C,-,capacitance=1200uF volts=35V esr=0.015ohm ripple=3190mA life=10000h,5
+all,number,EEUFR1H181L,D8L20,-40C..105C,-,capacitance=180uF volts=50V esr=0.033ohm ripple=1430mA,6
+all,number,EEUFR1H561,D12.5L25,-40C..105C,-,capacitance=560uF volts=50V esr=0.018ohm ripple=2660mA life=10000h,6
+all,number,EEUFR1J121L,D8L20,-40C..105C,-,capacitance=120uF volts=63V esr=0.050ohm ripple=930mA,6
+all,number,EEUFR1J151L,D8L20,-40C..105C,-,capacitance=150uF volts=63V esr=0.050ohm ripple=930mA,6
+all,number,EEUFR1J271,D12.5L20,-40C..105C,-,capacitance=270uF volts=63V esr=0.033ohm ripple=1582mA life=10000h,6
+all,number,EEUFR1J331,D12.5L20,-40C..105C,-,capacitance=330uF volts=63V esr=0.033ohm ripple=1582mA life=10000h,6
+all,number,EEUFR1J391,D12.5L25,-40C..105C,-,capacitance=390uF volts=63V esr=0.027ohm ripple=1995mA life=10000h,6

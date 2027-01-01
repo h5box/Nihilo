@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,TLV62569 2-A High Efficiency Synchronous Buck Converter in SOT Package,-,-,-,-,1
+all,document,SLVSDG1C,-,-,-,-,1
+all,revision,C,-,-,-,-,1
+all,date,DECEMBER 2016–REVISED OCTOBER 2017,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tlv62569.pdf,-,-,-,-,-
+all,sha256,09b7433e90311c1814d60cae392ea1f18cd93f4a355d7d6c10ca41187af9f93f,-,-,-,-,-
+all,pages,31,-,-,-,-,-
+all,number,TLV62569DBVR,SOT-23-5,-40C..125C,reel 3000,-,16
+all,number,TLV62569DBVT,SOT-23-5,-40C..125C,reel 250,-,16

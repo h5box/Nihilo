@@ -25,7 +25,7 @@ finished, and pass on what concerns yours.
 7. **The test of finished boards finds a part of the mistakes** that an assembly line can make: 81 % on `sentinel`, 22 % on `examples/brain`, whose
    board runs no firmware of ours. `report.md` says how many on yours, and names the others.
 8. **Mechanics are rigid bodies.** Links pass through each other, gears lose and give what the source says, and their life is a formula. Heat goes
-   through still air.
+   through still air, or along a board through air whose speed a scenario states and nobody computes.
 9. **Prices are those of one day**, which the package names. Four and six layers and assembly are estimates. Machined parts, cables, screws and your
    time are not in them.
 10. **It is slow where motors turn.** A small device runs several times faster than the clock, a machine of six motors about 100 times slower.
@@ -35,10 +35,10 @@ finished, and pass on what concerns yours.
 - **Protect you from a project.** The models in a project's own packages are C. Whatever simulates a device compiles them and runs them with your
   rights; `check` runs nothing of them. Read the project of a stranger before you run it.
 - **Order.** `deploy` prepares an order and checks that it is what was verified. It tells no factory, and nobody has sent such an order.
-- **Other chips.** Ten controllers can be simulated: CH32V003, ESP32-C3, STM32G031, STM32G431, STM32G474, STM32F405, AT32M412, AT32M416, and one
+- **Other chips.** Eleven controllers can be simulated: CH32V003, ESP32-C3, STM32G031, STM32G431, STM32G474, STM32F103, STM32F405, AT32M412, AT32M416, and one
   of the two cores of the RP2040 and the RP2354A. There is no FPGA, and no radio but a module that brings its firmware along. A computer with Linux, as on `examples/brain`, is replaced by
   something that writes registers.
-- **Some kinds of parts.** The registry has 905 packages. It has no laser that measures a distance, no reader for NFC, no codec,
+- **Some kinds of parts.** The registry has more than a thousand packages. It has no laser that measures a distance, no reader for NFC, no codec,
   no cellular module and no bare radio chip for WLAN or Bluetooth. `nihilo parts` finds what there is. A part of
   your own goes into the project, see [PACKAGES.md](PACKAGES.md).
 - **Other boards** than flat, stiff ones with two, four or six layers and holes that go all the way through.
@@ -251,9 +251,10 @@ Of two records of the real ESP32-C3 `nihilo replay` finds one that differs in no
 Of ten defects hidden in simulated devices it names four, and none of the five in a small one at the first try. It explains two wrongly, one of them
 without saying that something is left. `nihilo fit` met records of simulated machines only.
 
-`nihilo dev --device` looks at a board on a serial port beside the simulated one, if its firmware uses `firmware/live`. The two ends talk to each other over the simulated port, with a cable that is pulled at every
+`nihilo dev --device` looks at a board on a serial port, or at an address, beside the simulated one, if its firmware uses `firmware/live`. The two ends talk to each other over the simulated port, with a cable that is pulled at every
 byte and with spoilt bytes, and over a pseudo terminal of Linux. **No real board has spoken so far**, and on macOS and Windows no more was tried than that a port that is not there is told of. Orders
 go to it only while a person holds a button on the page; that the lamp of the board goes out without one was tried at the simulated board, with a page that hangs and a cable that is pulled, never at a machine that moves.
+Through a network it is only looked at, over TCP: tried through the simulated network and module, `radio/esp-at`, and a port of the same computer, never through the air.
 What such a board has said and been told is kept, and `nihilo compare` holds it against a simulated one. The records that it was tried with come from simulated boards: how far a real one is off nobody has seen.
 
 ### Speed
@@ -280,7 +281,7 @@ remains in its history.
 What helps most comes first.
 
 1. **Build something and measure it.**
-   - A board with an STM32G431 from its maker (NUCLEO-G431RB): `examples/truth` asks a chip about itself. The joints run on this one.
+   - A board with an STM32G431 from its maker (NUCLEO-G431RB): `examples/truth` asks a chip about itself, `stm32g431-live` there joins `nihilo dev` from the RAM. The joints run on this one.
    - A CH32V003 with its programmer, then five pieces of `sentinel`. Write down whether each part sits the right way round, whether it works at once,
      how warm it gets and what it draws.
    - One STS3215 for 12 V on a driver board from a shop: `nihilo fit` on its record, instead of our estimates.

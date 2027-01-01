@@ -4,8 +4,6 @@ use nihilo_geom::{Shape, place};
 use nihilo_ir::*;
 use std::collections::{BTreeMap, BTreeSet};
 
-/// Two things that touch, ohm. The same as in the mistakes of an assembly line.
-pub const TOUCH_OHMS: f64 = 0.05;
 /// Solder and splinters of metal bridge so much bare board between two pads, mm.
 const REACH_MM: f64 = 1.4;
 /// A torn resistor has so many times its value, and at least so much, ohm: a gate behind it keeps its
@@ -154,7 +152,7 @@ impl Maker<'_> {
     fn elements(&mut self, part: PartId) {
         let (d, p) = (self.d, &self.d.parts[part]);
         let def = d.def(part);
-        for e in &p.elements {
+        for e in p.elements.iter().filter(|e| !e.is_left_out()) {
             let stated: Vec<&WayToFail> = def.fails.iter().filter(|f| f.of == e.name).collect();
             let modes: Vec<(FailureMode, Option<f64>, &str)> = if !stated.is_empty() {
                 stated.iter().map(|f| (f.mode, f.share, f.source.as_str())).collect()

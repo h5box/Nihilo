@@ -2,5 +2,5 @@ part,pad,name,kind
 all,1,SIG,passive
 all,M1,SHELL,ground
 all,M2,SHELL,ground
-all,2,?,?
-all,3,?,?
+all,2,GND,ground
+all,3,GND,ground

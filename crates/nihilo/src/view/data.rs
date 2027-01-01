@@ -184,7 +184,7 @@ fn facts(s: &Scene) -> Facts {
         peak_amps: worst(|u| u.peak_amps),
         limit_amps: d.limits.supply_amps,
     });
-    let thermal = s.physics.and_then(|p| p.thermal.as_ref());
+    let thermal = s.physics.and_then(|p| p.warmest());
     let hottest = thermal.and_then(|t| heat_fact(t, |h| h.junction_c));
     let over = |h: &PartHeat| h.limit_c.map_or(f64::NEG_INFINITY, |l| h.judged_c() - l);
     let tightest =
@@ -265,7 +265,7 @@ pub struct Warmth {
 
 fn parts<'a>(s: &Scene<'a>) -> Vec<PartText<'a>> {
     let d = s.design;
-    let warm: BTreeMap<PartId, Warmth> = (s.physics.and_then(|p| p.thermal.as_ref()).iter())
+    let warm: BTreeMap<PartId, Warmth> = (s.physics.and_then(|p| p.warmest()).iter())
         .flat_map(|t| &t.parts)
         .map(|h| (h.part, Warmth { watts: h.watts, board_c: h.board_c, chip_c: h.junction_c, limit_c: h.limit_c }))
         .collect();
@@ -356,6 +356,9 @@ pub struct NetText<'a> {
 #[derive(Serialize)]
 pub struct Heat {
     pub ambient_c: f64,
+    /// Speed of the air along the board, m/s, where a scenario says that it moves.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub air: Option<f64>,
     pub inside_c: f64,
     pub board_c: f64,
     pub limit_c: Option<f64>,
@@ -374,7 +377,7 @@ pub struct Heat {
 const STEP_C: f64 = 0.05;
 
 fn heat(s: &Scene) -> Option<Heat> {
-    let t = s.physics?.thermal.as_ref()?;
+    let t = s.physics?.warmest()?;
     let cells = || t.board_c.iter().map(|c| f64::from(*c));
     let (low, high) = cells().fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), c| (a.min(c), b.max(c)));
     let (low, high) = if low.is_finite() { (low, high) } else { (t.inside_c, t.inside_c) };
@@ -384,6 +387,7 @@ fn heat(s: &Scene) -> Option<Heat> {
     parts.sort_by(|a, b| b.junction_c.total_cmp(&a.junction_c).then(a.part.cmp(&b.part)));
     Some(Heat {
         ambient_c: t.ambient_c,
+        air: (t.air > 0.0).then_some(t.air),
         inside_c: t.inside_c,
         board_c: high,
         limit_c: s.design.limits.board_c,
@@ -720,7 +724,7 @@ fn gaps<'a>(s: &Scene<'a>, missing: &[&'static str], test: Option<&Test>) -> Vec
     if !s.unseen.is_empty() {
         out.push(Gap::Unseen { names: s.unseen.join(", ") });
     }
-    let coarse: Vec<&str> = s.around.iter().filter_map(|a| a.coarse.as_deref()).collect();
+    let coarse: Vec<&str> = s.around.solids.iter().filter_map(|a| a.coarse.as_deref()).collect();
     if !coarse.is_empty() {
         out.push(Gap::Coarse { names: coarse.join(", ") });
     }
@@ -757,7 +761,7 @@ pub fn missing(s: &Scene) -> Vec<&'static str> {
 }
 
 fn unplayed<'a>(s: &Scene<'a>) -> Vec<&'a str> {
-    let all = s.design.scenarios.iter().map(|x| x.name.as_str());
+    let all = s.design.stories().map(|x| x.name.as_str());
     all.filter(|name| s.runs.iter().all(|r| r.scenario != *name)).collect()
 }
 

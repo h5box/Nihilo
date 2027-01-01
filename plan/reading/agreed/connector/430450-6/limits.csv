@@ -1,0 +1,5 @@
+part,what,pin,low,high,page
+430450600,amps,,-,?,B1
+all,volts,,-,250V,B1
+all,ambient,,-40C,105C,B3
+430451200,amps,,-,?,B1

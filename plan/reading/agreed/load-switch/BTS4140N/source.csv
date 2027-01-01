@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Infineon,-,-,-,-,1
+all,title,Smart High-Side Power Switch BTS4140N,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,?,-,-,-,-,1
+all,date,2007-05-29,-,-,-,-,1
+all,address,https://www.infineon.com/assets/row/public/documents/10/49/infineon-bts4140n-ds-en.pdf,-,-,-,-,-
+all,sha256,d7485ba1409217f3db8633d79abbac0cfb818cbb0a14df73ba5bc98e91899082,-,-,-,-,-
+all,pages,20,-,-,-,-,-
+all,number,BTS4140N,PG-SOT-223,-,-,-,1

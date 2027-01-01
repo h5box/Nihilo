@@ -1,0 +1,13 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Diodes Incorporated,-,-,-,-,1
+all,title,Precision Adjustable Current-Limited Power Switches,-,-,-,-,1
+all,document,DS35404,-,-,-,-,1
+all,revision,?,-,-,-,-,1
+all,date,August 2019,-,-,-,-,1
+all,address,https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/6507/AP2553W6-7.pdf,-,-,-,-,-
+all,sha256,2ca439b19c1154c8218b9b5adacee5c9c61e9bbc9ca5f86acde072bffdd6f339,-,-,-,-,-
+all,pages,17,-,-,-,-,-
+all,number,AP2553W6-7,SOT26,-40C..85C,reel 3000,-,12
+all,number,AP2552W6-7,SOT26,-40C..85C,reel 3000,enable_active=low,12
+all,number,AP2552AW6-7,SOT26,-40C..85C,reel 3000,enable_active=low,12
+all,number,AP2553AW6-7,SOT26,-40C..85C,reel 3000,-,12

@@ -221,7 +221,9 @@ but have no motor. With 500 beats a second, and all crystals exactly alike:
 
 What a real joint adds is not in that: it looks at its commands once in each period of its current, so up to 50 us of its own come on top.
 `examples/joint24/pair` has two of them, whole boards with motors and firmware on a bus each: sent 23 degrees with one beat, they are never more than
-0.03 mrad apart on the way, which at their 1.6 rad/s are some 20 us. Alike as they are they show the time of the buses and not what motors differ in. Nobody has
+0.03 mrad apart on the way, which at their 1.6 rad/s are some 20 us. Alike as they are they show the time of the buses. With 3 Nm on one of them it is up to 34 mrad behind, and
+7 mrad when the hub knows of the load and gives it as `feed`: the spring `kp` bears what nobody has told, and what the friction of the gear keeps. So several buses keep one time far
+better than joints keep one place, and whoever wants them closer has to know the weights (`firmware/arm-weight`). Nobody has
 measured that on real chips. With clocks that run 100 millionths apart and main loops that ask every 1 to 10 us, the beats of both chips lie within 10 us
 (`cargo test -p nihilo-native --test group`).
 
@@ -282,10 +284,21 @@ would pass from 40 C to the 70 C at which the firmware begins to take the curren
 warm the spot below one transistor gets in that time nobody has calculated. For good the thermistor would come to 49 K above the room,
 so 20 A do not last. The motor turns 27 W into heat meanwhile, and its winding has a limit of its own.
 
-Of 277 attacks, sparks, wrong wires, a plug that bounces, supplies that sag and ripple, heat, a supply cut at any moment, 240 leave the joint as it was
-and after 34 it works again, some of them after its supply was off and on. None does damage, and 3, about the angle of the encoder, no scenario
-can judge. A motor that somebody turns at 120 turns a second, 8 behind a gear of 15:1, sends 25 A through the closed contacts of the relays and up to
-76 A when they open; their datasheet allows 25 A, so nobody can promise that they still open afterwards. One is called harmless only because it is short: a supply with 2.4 V of ripple at 10 kHz drives some 3.9 A through each of the three
+Of 278 attacks, sparks, wrong wires, a plug that bounces, supplies that sag and ripple, heat, a supply cut at any moment, firmware gone mad, 240 leave the
+joint as it was and after 35 it works again, some of them after its supply was off and on. None does damage, and 3, about the angle of the encoder, no scenario
+can judge. A motor that somebody turns at 120 turns a second, 8 behind a gear of 15:1, sends more through the closed contacts of the
+relays than they are made for. By flux, resistance and inductance of the motor the shorted wires carry 86 A at the peaks, 61 A effective, where the sheet allows 25 A to switch and
+30 A for good. 25 A effective are there from 17 turns a second on, 7 rad/s of the joint, and 30 A from 21, 9 rad/s. At 120 the winding turns some 540 W into heat and warms by some 13 K in
+each second, and a closed contact of 3.6 mohm, as the model of the relay reckons, 13 W: seconds, not minutes, and no document says how many. The run of that attack only reports when its mean passes 25 A. **Do not
+turn the joint from outside for good, not faster than 7 rad/s**; it takes 13 Nm to do so. The contacts do not open under that current: the joint waits until it is slower. Until 28 December 2026 they did,
+under 80 A, because the firmware took a shaft that turned faster than some 118 times a second for one at rest; `spun-fast` keeps it from coming back.
+What no datasheet promises, and what comes of it: at 14.4 V of supply, or 5 V by mistake, one piece of the transistor `enough` conducts and another does not, so the relays may still hold or
+have let go; the bridge is off by then, and either is a joint that is off. With the minus of its own plug open the ground of the board climbs by volts against pin 4, and with it goes the line of the stop:
+the bridge lets go within 5 ms and the hub reads fault 10. Which level `edge`, `falls`, `PC13` and the enable of `let_in` see later is up to the piece, but not whether
+the joint moves: it stays off. Firmware gone mad that drives the pins on which the transceiver and the encoder
+answer pushes 22 mA against outputs that their sheets rate for 2, until the watchdog or the supply ends it. Nobody promises that they bear it. To hold that down to 2 mA takes
+1.8 kohm in each of these lines, which makes them some 20 ns slower by estimate. That is not done: look at both chips when a joint has run firmware that you do not trust.
+One is called harmless only because it is short: a supply with 2.4 V of ripple at 10 kHz drives some 3.9 A through each of the three
 capacitors at the supply, by hand from the voltage of a run, where they bear 2.6 A for good. The program does not know that they bear less there
 than at 100 kHz.
 
@@ -407,7 +420,9 @@ just before the stop of a joint that is turned; what makes no difference to the 
 All rows but the last two were counted in three scenarios. `nihilo faults` of the example now hits the stop and turns the joint at the end of each of its 23.
 The relays, their diodes and transistors, `halt` and `falls` were counted there again: of 56 circuits the same ten take all of the brake or half of it.
 The table is that of the board with both transistors below the coils. With one at each end, `COIL_END` or `COIL_MIDDLE` joined with ground leaves the whole brake, as two
-scenarios in `crates/nihilo/tests/joint.rs` show; everything else has yet to be counted again.
+scenarios in `crates/nihilo/tests/joint.rs` show. The board as it is now, with 24 stories, is being counted again. The 153 circuits of the coils and relays
+are done, each fault alone, and so are 218 of the 965 of the whole board: none takes the brake away. Of the 218, 116 are noticed, 87 do no harm, 10 no story shows, 3 took too long
+and 2 cannot be played. That was the program before it learnt to find a shaft that spins when it wakes up.
 
 | parts | the brake is there | half of it | none |
 |---|---|---|---|
@@ -420,6 +435,16 @@ scenarios in `crates/nihilo/tests/joint.rs` show; everything else has yet to be 
 | the transceiver of the bus | 33 circuits, 27 of them noticed | none | none |
 
 For the controller each fault was put in at one moment of each of the 23 stories only, the first.
+
+Ten faults of the whole board were shown by no story then. The scenario `motor-too-hot` was written for the two that concern the thermistor of the motor, and they were played in it by hand:
+
+- `PA5` open: the joint says fault 8, no thermometer, and lets go.
+- `PA4` joined with `PA5`: **the joint does not notice it.** It sees one temperature for board and motor, somewhere between both, so with a motor of 82 C on a cool board it goes on pushing.
+  What it reckons for the winding starts from that temperature and is too low as well. Nothing in the firmware tells this from two parts that are equally warm.
+
+With `CAL` of the driver on ground the joint in that scenario works as before, while `PB1` gives 66 mA where 20 mA are its limit, as long as it holds `CAL` high. The crystal has no circuit in
+the simulation, so a shorted capacitor beside it changes nothing there and says nothing about a real board. Not looked at again: `PB1` open, `cmotor` open, `PA14` or `PB8` on ground, the
+pull-up of the USB.
 
 *A contact at rest that has become bad* shows in how the joint sinks. Each time it is let go the joint measures its speed three times
 within 0.3 s, reckons which speed that leads to, and compares: the torque that it carried just before, `kt` and the resistance of the

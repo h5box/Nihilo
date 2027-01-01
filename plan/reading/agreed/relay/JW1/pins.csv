@@ -1,6 +1,6 @@
 part,pad,name,kind
-all,1,?,passive
-all,2,?,passive
-all,3,?,passive
-all,4,?,passive
-all,5,?,passive
+all,1,COIL1,passive
+all,2,NC,passive
+all,3,NO,passive
+all,4,COM,passive
+all,5,COIL2,passive

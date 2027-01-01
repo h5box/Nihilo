@@ -64,13 +64,22 @@ pub fn endurance(d: &Design, l: &Layout, before: &Heats, then: &Heats, lasting: 
     if by_others.is_empty() && open.is_empty() && !board {
         return out;
     }
-    let (mut m, cell_mm) = rested(d, l, before, then, lasting.ambient_c);
-    crossings(&mut m, cell_mm, lasting, named(open), board, &mut out);
-    // What only the others heat is looked at without its own heat, one after the other.
-    for x in named(by_others) {
-        m.silent = Some(x.0);
-        m.start(before, then);
-        crossings(&mut m, cell_mm, lasting, vec![x], false, &mut out);
+    let cell_mm = cell(d);
+    let still = Model::new(d, l, before.watts, lasting.ambient_c + KELVIN, cell_mm / 2.0);
+    // What only the others heat is looked at without its own heat, each by itself.
+    let mut looks = vec![(None, named(open), board)];
+    looks.extend(named(by_others).into_iter().map(|x| (Some(x.0), vec![x], false)));
+    let look = |(silent, open, board): &(Option<PartId>, Vec<(PartId, f64)>, bool)| {
+        let (mut m, mut found) = (Model { silent: *silent, ..still.clone() }, Endurance::default());
+        if !open.is_empty() || *board {
+            m.start(before, then);
+            crossings(&mut m, cell_mm, lasting, open.clone(), *board, &mut found);
+        }
+        found
+    };
+    for found in share::each(&looks, look) {
+        out.parts.extend(found.parts);
+        out.board = out.board.or(found.board);
     }
     out
 }
@@ -78,9 +87,6 @@ pub fn endurance(d: &Design, l: &Layout, before: &Heats, then: &Heats, lasting: 
 /// Follows the load until each of `open`, and the board if it is asked about, is as warm as its limit.
 fn crossings(m: &mut Model, cell_mm: f64, lasting: &ThermalReport, mut open: Vec<(PartId, f64)>, mut board: bool, out: &mut Endurance) {
     let (ambient_c, board_limit_c) = (lasting.ambient_c, board_limit_c(m.d));
-    if open.is_empty() && !board {
-        return;
-    }
     let look = |m: &Model| -> (Vec<f64>, f64) {
         let r = m.report(ambient_c, cell_mm, 0.0);
         (r.parts.iter().map(|p| p.junction_c).collect(), r.board_c.iter().fold(f32::MIN, |a, b| a.max(*b)).into())

@@ -2,7 +2,7 @@ part,item,least,typical,most,condition,page
 all,diodes,-,1x,-,-,1
 all,arrangement,-,single,-,-,1
 all,amps_temperature,-,25C,-,where=ambient,2
-all,surge_time,-,?,-,-,2
+all,surge_time,-,1.0s,-,-,2
 all,forward,-,-,0.715V,if=1.0mA,2
 all,forward,-,-,0.855V,if=10mA,2
 all,forward,-,-,1.0V,if=50mA,2

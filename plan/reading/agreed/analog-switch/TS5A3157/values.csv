@@ -1,6 +1,9 @@
 part,item,least,typical,most,condition,page
 all,switches,-,1x,-,-,1
 all,ways,-,2x,-,-,1
+all,common,-,COM,-,-,3
+all,chooses,-,NC/NO,-,-,14
+all,enable_active,-,-,-,-,-
 all,on_ohms,-,140ohm,180ohm,vcc=1.65V,6
 all,on_ohms,-,35ohm,50ohm,vcc=2.3V,6
 all,on_ohms,-,12ohm,20ohm,vcc=3V,6

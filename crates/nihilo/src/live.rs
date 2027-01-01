@@ -1,6 +1,7 @@
 //! `nihilo sim --live`: the device keeps pace with the clock on the wall, and every serial cable
 //! that ends at a computer ends at a pseudo terminal of this one, which programs of others open like
-//! the port of a USB adapter. One more takes what a scenario would do. Windows has none, so there it ends at a port of TCP.
+//! the port of a USB adapter. One more takes what a scenario would do. Windows has none, so there it ends at a port of TCP. So does everywhere a computer of
+//! the simulated network that calls the device, `WlanDoor` of world/wlan.
 
 use nihilo_ir::machine::MachineScenario;
 use nihilo_ir::*;
@@ -13,15 +14,13 @@ use std::time::{Duration, Instant};
 
 #[path = "live/control.rs"]
 mod control;
+#[path = "live/tcp.rs"]
+mod tcp;
 #[cfg(unix)]
 #[path = "live/terminal.rs"]
-mod end;
-#[cfg(windows)]
-#[path = "live/tcp.rs"]
-mod end;
+mod terminal;
 use control::Control;
 pub use control::Runs;
-use end::End;
 
 /// The device is never further behind without an answer to what has been typed, s. Also how much
 /// is typed ahead into a terminal.
@@ -49,6 +48,64 @@ const FAREWELL: Duration = Duration::from_millis(200);
 pub fn length(text: &str) -> Result<f64, String> {
     let seconds = text.parse().ok().filter(|s| *s > 0.0 && *s <= LONGEST);
     seconds.ok_or_else(|| format!("it takes seconds, more than 0 and at most {LONGEST}"))
+}
+
+/// The stimulus of a part that somebody calls: 1 as long as a program is connected to its port.
+const CALLED: &str = "called";
+
+/// Where a cable ends.
+enum End {
+    #[cfg(unix)]
+    Terminal(terminal::End),
+    Tcp(tcp::End),
+}
+
+/// The same of either.
+macro_rules! each {
+    ($end:expr, $e:ident => $what:expr) => {
+        match $end {
+            #[cfg(unix)]
+            End::Terminal($e) => $what,
+            End::Tcp($e) => $what,
+        }
+    };
+}
+
+impl End {
+    /// As a serial port, where this computer has something like it.
+    fn open(baud: Option<u32>) -> Result<End, Diag> {
+        #[cfg(unix)]
+        return Ok(End::Terminal(terminal::End::open(baud)?));
+        #[cfg(windows)]
+        {
+            let _ = baud;
+            Ok(End::Tcp(tcp::End::open()?))
+        }
+    }
+
+    fn name(&self) -> String {
+        each!(self, e => e.name())
+    }
+
+    fn leave(&self, at: &Path) -> std::io::Result<()> {
+        each!(self, e => e.leave(at))
+    }
+
+    fn baud(&self) -> Option<u32> {
+        match self {
+            #[cfg(unix)]
+            End::Terminal(e) => e.baud(),
+            End::Tcp(_) => None,
+        }
+    }
+
+    fn read(&mut self, to: &mut [u8]) -> Result<usize, Diag> {
+        each!(self, e => e.read(to))
+    }
+
+    fn write(&mut self, bytes: &[u8]) -> Result<(), Diag> {
+        each!(self, e => e.write(bytes))
+    }
 }
 
 /// How it went.
@@ -82,13 +139,26 @@ pub struct Port {
     /// Bits per second as others have set them, where they can.
     baud: Option<u32>,
     own_baud: Option<u32>,
+    /// Of one that is called: whether the device has been told that a program is connected.
+    called: Option<bool>,
+}
+
+/// Whether that part calls the device for a program that comes from outside, and no cable is between them.
+pub fn is_called(d: &Design, part: PartId) -> bool {
+    d.def(part).stimuli.iter().any(|s| s.name == CALLED)
+}
+
+/// Somebody is connected at such a part now, or not any more.
+pub fn call(s: &mut Session, part: PartId, yes: bool) -> Result<(), Diag> {
+    s.stimulus(None, part, CALLED, f64::from(u8::from(yes)), 0.0)
 }
 
 impl Port {
     /// `folder` gets a link to it.
     pub fn open(d: &Design, part: PartId, folder: &Path) -> Result<Port, Diag> {
         let own_baud = baud(d, part);
-        let end = End::open(own_baud)?;
+        let called = is_called(d, part).then_some(false);
+        let end = if called.is_some() { End::Tcp(tcp::End::open()?) } else { End::open(own_baud)? };
         let at = link(folder, &d.parts[part].path, &end)?;
         Ok(Port {
             part,
@@ -99,6 +169,7 @@ impl Port {
             rate: own_baud.map_or(USB, |b| f64::from(b) / 10.0),
             free: 0.0,
             own_baud,
+            called,
         })
     }
 
@@ -106,8 +177,31 @@ impl Port {
         &self.path
     }
 
+    /// What a program opens.
     pub fn place(&self) -> String {
-        self.at.display().to_string()
+        if self.called.is_some() { self.end.name() } else { self.at.display().to_string() }
+    }
+
+    /// What people are to know of it.
+    fn says(&self) -> String {
+        let (path, name, at) = (&self.path, self.end.name(), self.at.display());
+        match self.called {
+            Some(_) => format!(
+                "`{path}` is a computer in the network of the device, for one program at a time: `nihilo dev --device {name}`; {at} has the address"
+            ),
+            None => format!("`{path}` is {name}, also {at}"),
+        }
+    }
+
+    /// Tells the device if a program has come or gone.
+    pub fn calls(&mut self, s: &mut Session) -> Result<(), Diag> {
+        let (Some(told), End::Tcp(end)) = (&mut self.called, &mut self.end) else { return Ok(()) };
+        end.turns_away();
+        if *told != end.is_connected() {
+            *told = !*told;
+            call(s, self.part, *told)?;
+        }
+        Ok(())
     }
 
     /// Whether that part of another device can be at the end of the same cable.
@@ -124,9 +218,10 @@ impl Port {
         Ok(())
     }
 
-    /// No byte is on the wire.
+    /// No byte is on the wire, and the device knows of nobody.
     pub fn begins_anew(&mut self) {
         self.free = 0.0;
+        self.called = self.called.map(|_| false);
     }
 
     pub fn hears(&mut self, bytes: &[u8]) -> Result<(), Diag> {
@@ -189,7 +284,9 @@ pub fn device(image: &Image, d: &Design, sc: Option<&Scenario>, fidelity: Fideli
         chain: None,
         judge: false,
         seldom: None,
+        air: Vec::new(),
         steps: Vec::new(),
+        cuts: Vec::new(),
         expects: Vec::new(),
         origin: None,
     };
@@ -199,6 +296,7 @@ pub fn device(image: &Image, d: &Design, sc: Option<&Scenario>, fidelity: Fideli
         return Err(Diag::error("T002", text).at_opt(sc.origin.as_ref()).help("choose a scenario with one device, or none"));
     }
     let mut s = Session::start(image, d, &SessionOptions { fidelity, nodes: 1, chain: None })?;
+    s.keep_nothing()?;
     s.begin(d, &sc, &RunOptions::default())?;
     Ok(s)
 }
@@ -216,6 +314,7 @@ pub fn machine(stand: &Stand, sc: Option<&MachineScenario>, fidelity: Fidelity) 
     };
     let sc = MachineScenario { duration: LONGEST, expects: Vec::new(), ..sc.unwrap_or(&still).clone() };
     let mut s = stand.start(fidelity)?;
+    s.keep_nothing()?;
     s.begin_moving(&stand.whole.design, &stand.whole.scenario(&sc)?, &RunOptions::default(), &stand.moves(&sc))?;
     Ok(s)
 }
@@ -234,7 +333,7 @@ pub fn live(
     let mut ports = s.terminals().into_iter().map(|p| Port::open(d, p, folder)).collect::<Result<Vec<_>, _>>()?;
     let mut lived = Lived { seconds: 0.0, on_the_wall: 0.0, ports: Vec::new(), control: PathBuf::new() };
     for p in &ports {
-        w.say(format!("`{}` is {}, also {}", p.path, p.end.name(), p.at.display()));
+        w.say(p.says());
         lived.ports.push((p.path.clone(), p.at.clone()));
     }
     if ports.is_empty() {
@@ -268,6 +367,7 @@ pub fn live(
         lost += (due - s.now() - PATIENCE).max(0.0);
         for p in &mut ports {
             let bytes = p.typed(s.now())?;
+            p.calls(s)?;
             if !bytes.is_empty() {
                 s.send(None, p.part, &bytes)?;
             }

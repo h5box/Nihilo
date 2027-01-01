@@ -11,8 +11,8 @@ all,9,FB,analog
 all,10,BAT,power-out
 all,11,GND,ground
 all,12,GND,ground
-all,13,SW,?
-all,14,SW,?
+all,13,SW,power-out
+all,14,SW,power-out
 all,15,BTST,analog
 all,16,PMID,?
 all,EP,EP,ground

@@ -132,6 +132,9 @@ pub struct PartDef {
     /// Why nobody can count on that order: those who sell the part do not agree.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plug_varies: Option<String>,
+    /// Pins that a contact inside leads on, or that an amplifier or a sensor inside listens to, also if the circuit has those only for who asks.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub analog: Vec<usize>,
     /// What one piece weighs.
     #[serde(default)]
     pub mass_g: Option<f64>,
@@ -924,6 +927,9 @@ pub struct McuInfo {
     /// The same for a program that is loaded into the RAM, on a chip that can take one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ram_script: Option<String>,
+    /// Who in the chip puts such a program there, through a serial port.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rom_loader: Option<RomLoader>,
     /// The number of its family in files of the format UF2, which such a chip takes as a USB drive:
     /// https://github.com/microsoft/uf2
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -939,6 +945,18 @@ pub struct McuInfo {
     pub program: Option<String>,
     /// What that tool needs beside a computer, by the name under which it is sold.
     pub programmer: Option<String>,
+    /// The same two for a program that is loaded into the RAM.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ram_program: Option<(String, Option<String>)>,
+}
+
+/// The boot loader that ST has put into a chip, as AN3155 describes it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RomLoader {
+    /// The number of the chip in its answer to Get ID.
+    pub chip: u32,
+    /// The RAM into which it writes.
+    pub ram: MemoryRange,
 }
 
 // ---------------------------------------------------------------------------

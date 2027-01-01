@@ -1,0 +1,5 @@
+part,what,pin,low,high,page
+SPZ1VM101E08O00RAXXX,volts,,-,35V,4
+all,ambient,,-55C,105C,1
+SPZ1HM221G12O00RAXXX,volts,,-,50V,4
+SPZ1JM221G15O00RAXXX,volts,,-,63V,5

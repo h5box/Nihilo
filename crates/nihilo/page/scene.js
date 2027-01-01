@@ -33,6 +33,11 @@ const AIM_MS = 24;
 const TABLE_PIXELS = 256;
 /** Lights of the device that shine on what is around them. */
 const GLOWS = 4;
+/** What light comes through: a pale piece no thicker and no wider than this, so far above the lamp at most, millimetres. An estimate: no source says
+ *  of a plastic how much it lets through. */
+const LENS_MM = { thick: 3, wide: 40, over: 15, pale: 0.35 };
+/** How many places around a lamp are looked at to see how much of it is hidden. */
+const LOOKS = 24;
 /** How much one still sees of what fades. */
 const FADED = 0.13;
 
@@ -152,6 +157,7 @@ uniform vec3 ramp[5];
 uniform vec4 tint;        // the colour that this body gets here, if any
 uniform vec4 mark;        // over all that, how much of what
 uniform vec4 section;     // what is beyond this plane is cut off
+uniform vec3 shines;      // light of a lamp behind this body, which comes through everywhere alike
 uniform bool open_;
 uniform vec4 glow[${GLOWS}];     // place and strength of the lights of the device
 uniform vec3 hue[${GLOWS}];
@@ -247,13 +253,15 @@ void main() {
   vec3 mirrored = studio(reflect(-toEye, n), rough) * (own * share.x + share.y) * open;
 
   vec4 state = texelFetch(parts, ivec2(max(part - 3, 0), 0), 0);
+  bool through = shines != vec3(0.);
   for (int i = 0; i < ${GLOWS}; i++) {
-    if (glow[i].w == 0.) continue;
+    if (glow[i].w == 0. || through) continue;
     vec3 to = glow[i].xyz - spot;
     float far = dot(to, to);
     c += base * hue[i] * glow[i].w * (max(dot(n, to) / sqrt(far), 0.) + .15) / (1. + .22 * far);
   }
   c += mirrored;
+  if (through) c += shines * (1.6 + base);
   if ((flags & 2) != 0) c += state.rgb * (2.2 + base);
   if (heat > 0. && (kind == 1 || part >= 3)) {
     vec3 tint = warm(part >= 3 ? state.a : texture(warmth, own.xy / board.xy).r) * (bright * .75 + .2);
@@ -314,7 +322,7 @@ void main() {
   result.a = shadow + drawn * (1. - shadow);
 }`;
 
-/** Flat things in space: what a display shows, and the shine around a light. */
+/** Flat things in space: what a display shows. */
 const FLAT_VERTEX = `#version 300 es
 precision highp float;
 uniform mat4 lens;
@@ -328,13 +336,41 @@ const FLAT = `#version 300 es
 precision highp float;
 in vec2 uv;
 uniform sampler2D picture;
-uniform vec4 halo;
+out vec4 result;
+void main() { result = vec4(texture(picture, vec2(uv.x, 1. - uv.y)).rgb, 0.); }`;
+
+/** The shine around a lamp. It arises in the eye and not in space, so nothing cuts it: it is as bright as the lamp is free to be seen. */
+const HALO_VERTEX = `#version 300 es
+precision highp float;
+uniform mat4 lens;
+uniform vec3 middle, right, up;    // of the shine, and how far it goes
+uniform vec3 along, across;        // of the lamp, half of its size
+uniform vec3 nearer;               // a little towards the eye, so that a lamp does not hide itself
+uniform highp sampler2D depth;
+out vec2 uv;
+flat out float seen;
+void main() {
+  uv = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.;
+  ivec2 size = textureSize(depth, 0);
+  float free = 0.;
+  for (int i = 0; i < ${LOOKS}; i++) {
+    float far = sqrt((float(i) + .5) / ${LOOKS}.), turn = 2.39996 * float(i);
+    vec4 p = lens * vec4(middle + nearer + far * (cos(turn) * along + sin(turn) * across), 1.);
+    vec3 at = p.xyz / p.w * .5 + .5;
+    free += step(at.z, texelFetch(depth, clamp(ivec2(at.xy * vec2(size)), ivec2(0), size - 1), 0).r);
+  }
+  seen = free / ${LOOKS}.;
+  gl_Position = lens * vec4(middle + right * uv.x + up * uv.y, 1.);
+}`;
+const HALO = `#version 300 es
+precision highp float;
+in vec2 uv;
+flat in float seen;
+uniform vec4 halo;      // colour, and how much brighter its middle is
 out vec4 result;
 void main() {
-  float r = length(uv * 2. - 1.);
-  float s = max(1. - r, 0.);
-  if (halo.a > 0.) result = vec4(halo.rgb * halo.a * (s * s * .55 + .8 * exp(-26. * r * r)), 0.);
-  else result = vec4(texture(picture, vec2(uv.x, 1. - uv.y)).rgb, 0.);
+  float r = length(uv), s = max(1. - r, 0.);
+  result = vec4(halo.rgb * .85 * seen * (s * s * .55 + halo.a * exp(-26. * r * r)), 0.);
 }`;
 
 const WHOLE = `#version 300 es
@@ -387,7 +423,7 @@ void main() {
   result = vec4(accent, 1.) * around * (1. - texture(mask, at).r);
 }`;
 
-/** A program and the places of what one can set in it. */
+/** A program and the places of what one can set in it. The card works at it while the page goes on: whether all is well is asked when it is first used. */
 function program(gl, vertex, fragment) {
   const p = gl.createProgram();
   for (const [kind, text] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
@@ -397,10 +433,17 @@ function program(gl, vertex, fragment) {
     gl.attachShader(p, s);
   }
   gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) {
-    throw new Error([gl.getProgramInfoLog(p), ...gl.getAttachedShaders(p).map((s) => gl.getShaderInfoLog(s))].join("\n"));
-  }
-  return { p, at: once((name) => gl.getUniformLocation(p, name)) };
+  let tried = false;
+  return {
+    get p() {
+      if (!tried && !gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) {
+        throw new Error([gl.getProgramInfoLog(p), ...gl.getAttachedShaders(p).map((s) => gl.getShaderInfoLog(s))].join("\n"));
+      }
+      tried = true;
+      return p;
+    },
+    at: once((name) => gl.getUniformLocation(p, name)),
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -532,9 +575,11 @@ export class Scene {
   /** `scene`: what src/page.rs has written. `tell` has `picked(hit)`, `hovered(hit, x, y)`, `takes(hit)`: whether a hand on this body
    *  does something to it instead of turning the view, then `pulled(to)` and `left()`. */
   constructor(canvas, scene, tell) {
-    Object.assign(this, { canvas, tell, poses: [], pressed: new Set(), screens: new Map(), lamps: new Map(), hidden: new Set(), apart: 0, apartTo: 0 });
+    Object.assign(this, { canvas, tell, poses: [], pressed: new Set(), screens: new Map(), lamps: new Map(), hidden: new Set(), lenses: new Set(), apart: 0, apartTo: 0 });
     Object.assign(this, { chosen: new Set(), alone: false, marks: new Map(), held: null, heat: null, traced: null, cut: null, busy: 0 });
     Object.assign(this, { frames: 0, scale: 1, pace: 16, round: 0, motions: new Map() });
+    // First of all: while the card works at its programs the bodies are put together.
+    this.programme();
     this.take_in(scene);
     this.eye = { ...HOME, near: 1, shift: [0, 0], aim: [0, 0, 0] };
     /** Where one begins, if not there; and whether there are lines on the ground. */
@@ -542,7 +587,7 @@ export class Scene {
     this.frame_ = this.framing();
     this.start();
     canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); this.gl = null; });
-    canvas.addEventListener("webglcontextrestored", () => this.start());
+    canvas.addEventListener("webglcontextrestored", () => (this.programme(), this.start()));
     new ResizeObserver(() => { this.frame_ = this.framing(); this.redraw(); }).observe(canvas);
     this.inSight = true;
     new IntersectionObserver((seen) => { this.inSight = seen.at(-1).isIntersecting; this.unhurried = 0; this.tick(); }, { rootMargin: "120px" }).observe(canvas);
@@ -572,15 +617,15 @@ export class Scene {
   /** Another device in the place of this one, seen from where one stood. */
   swap(scene) {
     this.take_in(scene);
-    this.chosen.clear(), this.hidden.clear(), this.screens.clear(), this.lamps.clear();
+    this.chosen.clear(), this.hidden.clear(), this.screens.clear(), this.lamps.clear(), this.lenses.clear();
     // They belong to the boards that are gone.
     this.heat = this.traced = null;
     this.frame_ = this.framing();
     if (this.gl) this.start();
   }
 
-  /** Everything the graphics card needs; again when it has lost it all. */
-  start() {
+  /** What the graphics card draws with; again when it has lost it all. */
+  programme() {
     const gl = this.canvas.getContext("webgl2", { antialias: false, depth: false, powerPreference: "high-performance" });
     if (!gl) throw new Error("no WebGL 2");
     this.gl = gl;
@@ -593,8 +638,13 @@ export class Scene {
     this.single = !!drawer && /swiftshader/i.test(gl.getParameter(drawer.UNMASKED_RENDERER_WEBGL));
     this.programs = {
       body: program(gl, VERTEX, BODY), shade: program(gl, SHADE_VERTEX, NOTHING), tableLight: program(gl, TABLE_VERTEX, TABLE_LIGHT), table: program(gl, TABLE_VERTEX, TABLE),
-      flat: program(gl, FLAT_VERTEX, FLAT), copy: program(gl, WHOLE, COPY), smooth: program(gl, WHOLE, SMOOTH), sky: program(gl, WHOLE, SKY), mask: program(gl, VERTEX, MASK), outline: program(gl, WHOLE, OUTLINE),
+      flat: program(gl, FLAT_VERTEX, FLAT), halo: program(gl, HALO_VERTEX, HALO), copy: program(gl, WHOLE, COPY), smooth: program(gl, WHOLE, SMOOTH), sky: program(gl, WHOLE, SKY), mask: program(gl, VERTEX, MASK), outline: program(gl, WHOLE, OUTLINE),
     };
+  }
+
+  /** And what it draws. */
+  start() {
+    const { gl } = this;
     this.bodies = gl.createVertexArray();
     gl.bindVertexArray(this.bodies);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -730,19 +780,18 @@ export class Scene {
       const wide = Math.max(own.high[0] - own.low[0], own.high[1] - own.low[1]);
       const down = -0.3 * wide - 0.4 * height(base);
       const middle = [0, 1].map((k) => (own.low[k] + own.high[k]) / 2);
-      return { lift: [0, 0.42 * wide + 0.6 * height(lid), down, down - 0.24 * wide], wide, middle };
+      const steps = Math.max(1, ...all.flatMap((g) => g.some.map((o) => o.out?.length ?? 0)));
+      return { steps, lift: [0, 0.42 * wide + 0.6 * height(lid), down, down - 0.24 * wide], wide, middle };
     });
-    const { lift, wide, middle } = this.ways[b.board], s = this.apart;
-    if (b.group === 4 && b.out) {
-      const steps = Math.max(1, ...this.shape.bodies.filter((o) => o.board === b.board && o.group === 4).map((o) => o.out?.length ?? 0));
-      return b.out.reduce((sum, v, i) => v3.add(sum, v, clamp(s * steps - i, 0, 1)), [0, 0, 0]);
-    }
+    const { steps, lift, wide, middle } = this.ways[b.board], s = this.apart;
+    const pressed = b.kind === "plunger" && this.pressed.has(b.part) ? -TRAVEL : 0;
+    // An assembly says of all that it puts where it goes, of the case as well.
+    if (b.out) return b.out.reduce((sum, v, i) => v3.add(sum, v, clamp(s * steps - i, 0, 1)), [0, 0, mix(b.group === 1 ? SEAM : 0, 0, s) + pressed]);
     if (b.group === 4) {
       // What stands around it goes outwards.
       const way = [b.middle[0] - middle[0], b.middle[1] - middle[1]], far = Math.hypot(...way) || 1;
       return [(way[0] / far) * wide * s * 0.9, (way[1] / far) * wide * s * 0.9, 0];
     }
-    const pressed = b.kind === "plunger" && this.pressed.has(b.part) ? -TRAVEL : 0;
     return [0, 0, mix(b.group === 1 ? SEAM : 0, lift[b.group], s) + pressed];
   }
 
@@ -787,7 +836,7 @@ export class Scene {
       }
       const mark = this.held && this.held.link === b.link ? [...this.accent(), 0.25] : this.marks.get(this.place[b.link]) ?? [0, 0, 0, 0];
       const tint = b.board !== undefined ? [0, 0, 0, 0] : [...channels(b.colour ?? tones[this.deep[b.link] % 2]), 1];
-      const last = lots.at(-1), key = `${b.link} ${b.board} ${here} ${off} ${tint} ${mark} ${b.kind === "skin" ? b.id : ""}`;
+      const last = lots.at(-1), key = `${b.link} ${b.board} ${here} ${off} ${tint} ${mark} ${b.kind === "skin" || this.lenses.has(b.id) ? b.id : ""}`;
       if (last?.key === key && last.first + last.count === b.first) (last.count += b.count), last.bodies.push(b);
       else {
         const pose = filmMath.then(on, b.pose), rows = filmMath.rows(pose.turn), at = v3.add(pose.at, off);
@@ -968,9 +1017,22 @@ export class Scene {
     // of which there is no root: one light that is no number makes everything black that it shines on.
     const level = own ? Math.sqrt(top) * 1.2 : amps > 2e-6 ? Math.min((amps / 5e-3) ** 0.4, 1.5) : 0;
     const hue = (own ? own.map((v) => linear(v / (top || 1))) : channels(colour).map(linear)).map((v) => v * level);
-    this.lamps.set(`${board} ${i}`, { board, part, at, size, hue, level });
+    const before = this.lamps.get(`${board} ${i}`)?.lens, lens = before === undefined ? this.disc_of(board, part, at) : before;
+    this.lamps.set(`${board} ${i}`, { board, part, at, size, hue, level, lens });
     this.states();
     this.freshen();
+  }
+  /** The piece through which the light of a lamp comes, if one lies before it: a disc in the hole of a lid. Null: none does; undefined: the lamp is not there to be asked. */
+  disc_of(board, part, at) {
+    const p = this.placed(board, part, at);
+    if (!p) return undefined;
+    const { up } = p.item, over = (b) => (up > 0 ? b.low[2] - p.own[2] : p.own[2] - b.high[2]);
+    const covers = (b) => [0, 1].every((k) => b.low[k] < p.own[k] && p.own[k] < b.high[k] && b.high[k] - b.low[k] < LENS_MM.wide);
+    const all = this.shape.bodies.filter((b) => b.board === board && b.kind === "solid" && b.pale > LENS_MM.pale && b.high[2] - b.low[2] < LENS_MM.thick && covers(b) && over(b) > -0.5 && over(b) < LENS_MM.over);
+    const lens = all.sort((a, b) => over(a) - over(b))[0] ?? null;
+    // From now on it is drawn by itself.
+    if (lens && !this.lenses.has(lens.id)) this.lenses.add(lens.id), (this.lots_ = null);
+    return lens;
   }
   states() {
     const { gl } = this;
@@ -1120,13 +1182,15 @@ export class Scene {
     const picture = (format) => { const t = this.texture(gl.LINEAR); gl.texStorage2D(gl.TEXTURE_2D, 1, format, ...size); return t; };
     const target = (attach) => { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); attach(); return f; };
     const flat = (t) => target(() => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0));
-    const [colours, depths] = [layer(gl.RGBA8), layer(gl.DEPTH_COMPONENT24)], [fresh, sum, mask] = [picture(gl.RGBA8), picture(this.fine), picture(gl.R8)];
+    const [colours, depths] = [layer(gl.RGBA8), layer(gl.DEPTH_COMPONENT24)], [fresh, sum, mask, depth] = [picture(gl.RGBA8), picture(this.fine), picture(gl.R8), picture(gl.DEPTH_COMPONENT24)];
+    for (const side of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, side, gl.NEAREST);
     this.frame = {
       scene: target(() => { gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, colours); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depths); }),
       fresh: flat(fresh), sum: flat(sum), mask: flat(mask),
+      depth: target(() => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depth, 0)),
     };
-    [this.fresh, this.sum, this.mask] = [fresh, sum, mask];
-    [this.layers, this.pictureLayers] = [[colours, depths], [fresh, sum, mask]];
+    [this.fresh, this.sum, this.mask, this.depth] = [fresh, sum, mask, depth];
+    [this.layers, this.pictureLayers] = [[colours, depths], [fresh, sum, mask, depth]];
   }
 
   /** What is on the canvas now stays below the next pictures for a moment. */
@@ -1197,6 +1261,7 @@ export class Scene {
     let board = null;
     const dress = (lot) => {
       gl.uniform4fv(at("tint"), lot.tint);
+      gl.uniform3fv(at("shines"), this.through(lot.bodies[0]));
       gl.uniform4fv(at("mark"), [...lot.mark.slice(0, 3).map(linear), lot.mark[3]]);
       if (lot.board === board) return;
       board = lot.board;
@@ -1341,15 +1406,28 @@ export class Scene {
     gl.uniform1i(at("shades"), 0);
   }
 
-  /** The lamps that shine at the moment, brightest first. A lid that is on has a hole for them. */
+  /** What comes through a body of the lamps behind it. */
+  through(b) {
+    const out = [0, 0, 0];
+    if (this.lenses.has(b.id) && this.apart < 0.1) for (const l of this.lamps.values()) if (l.lens === b) l.hue.forEach((v, k) => (out[k] += v));
+    return out;
+  }
+
+  /** The lamps that shine at the moment, brightest first. A lid that is on has a hole for them, or a piece that shines in their place. */
   glows() {
     const all = [];
     for (const l of this.lamps.values()) {
       if (l.level < 0.05) continue;
       const p = this.placed(l.board, l.part, [l.at[0], l.at[1], l.at[2] + 0.2]);
       if (!p) continue;
-      const over = this.lid[l.board] - p.own[2];
-      all.push({ at: this.apart < 0.1 && over > 0 ? v3.add(p.at, p.lot.rows.map((r) => r[2]), over + 0.3) : p.at, hue: l.hue, size: Math.max(l.size, 1.5) });
+      const { up } = p.item, axis = (k) => p.lot.rows.map((r) => r[k]), shut = this.apart < 0.1, lens = shut && !this.hidden.has(l.lens?.id) ? l.lens : null;
+      if (lens) {
+        const middle = [...lens.middle.slice(0, 2), up > 0 ? lens.high[2] + 0.3 : lens.low[2] - 0.3], half = (k) => (lens.high[k] - lens.low[k]) / 2;
+        all.push({ at: v3.add(p.lot.at, forth(p.lot.rows, middle)), hue: l.hue, size: Math.max(l.size, 1.4 * Math.max(half(0), half(1))), axes: [0, 1].map((k) => axis(k).map((v) => v * half(k) * 0.7)), core: 0 });
+        continue;
+      }
+      const over = this.lid[l.board] - p.own[2], size = Math.max(l.size, 1.5);
+      all.push({ at: shut && over > 0 ? v3.add(p.at, axis(2), over + 0.3) : p.at, hue: l.hue, size, axes: [0, 1].map((k) => axis(k).map((v) => (v * l.size) / 2)), core: 0.8 });
     }
     return all.sort((a, b) => Math.max(...b.hue) - Math.max(...a.hue));
   }
@@ -1366,7 +1444,6 @@ export class Scene {
     gl.blendFunc(gl.ONE, gl.ONE);
     gl.depthMask(false);
     const draw = (corner, along, across) => { gl.uniform3fv(at("corner"), corner); gl.uniform3fv(at("along"), along); gl.uniform3fv(at("across"), across); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
-    gl.uniform4f(at("halo"), 0, 0, 0, 0);
     for (const s of this.screens.values()) {
       const o = this.placed(s.board, s.part, s.corner);
       if (!o) continue;
@@ -1374,13 +1451,31 @@ export class Scene {
       gl.bindTexture(gl.TEXTURE_2D, s.texture);
       draw(o.at, to(s.lit[0], 0), to(0, s.lit[1]));
     }
-    for (const l of glows) {
-      const wide = 5 * l.size;
-      gl.uniform4f(at("halo"), ...l.hue, 0.85);
-      draw(v3.add(v3.add(l.at, lens.right, -wide / 2), lens.up, -wide / 2), lens.right.map((v) => v * wide), lens.up.map((v) => v * wide));
-    }
+    if (glows.length) this.halos(lens, glows);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
+  }
+
+  halos(lens, glows) {
+    const { gl } = this, { p, at } = this.programs.halo, [w, h] = this.size;
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.frame.scene);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.frame.depth);
+    gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.DEPTH_BUFFER_BIT, gl.NEAREST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.frame.scene);
+    gl.useProgram(p);
+    gl.uniformMatrix4fv(at("lens"), false, lens.matrix);
+    gl.bindTexture(gl.TEXTURE_2D, this.depth);
+    gl.uniform1i(at("depth"), 1);
+    gl.uniform3fv(at("nearer"), lens.back.map((v) => v * 0.3));
+    gl.disable(gl.DEPTH_TEST);
+    for (const l of glows) {
+      const far = 2.5 * l.size;
+      gl.uniform4f(at("halo"), ...l.hue, l.core);
+      gl.uniform3fv(at("middle"), l.at);
+      for (const [name, v] of [["right", lens.right.map((v) => v * far)], ["up", lens.up.map((v) => v * far)], ["along", l.axes[0]], ["across", l.axes[1]]]) gl.uniform3fv(at(name), v);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+    gl.enable(gl.DEPTH_TEST);
   }
 
   /** A line around what is chosen, also where something stands before it. */

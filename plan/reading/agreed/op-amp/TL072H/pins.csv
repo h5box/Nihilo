@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,1OUT,analog
+all,2,1IN-,analog
+all,3,1IN+,analog
+all,4,VCC-,power-in
+all,5,2IN+,analog
+all,6,2IN-,analog
+all,7,2OUT,analog
+all,8,VCC+,power-in

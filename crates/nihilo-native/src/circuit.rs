@@ -74,6 +74,14 @@ pub fn fed_at(d: &Design, part: PartId) -> Option<usize> {
     })
 }
 
+/// Whether what a part takes at this pin counts as its current: at the pin above, and at every other supply pin that hangs on the same net. A
+/// sensor may have one for its lamp and one for the rest.
+pub fn takes_at(d: &Design, part: PartId, pin: usize) -> bool {
+    let pins = &d.parts[part].pins;
+    let beside = |fed: usize| d.def(part).pins[pin].kind == PinKind::PowerIn && pins[pin].is_some() && pins[pin] == pins[fed];
+    fed_at(d, part).is_some_and(|fed| fed == pin || beside(fed))
+}
+
 /// Of a step-down converter whose sheet says how much it gives: the element between its switches and its coil, through which
 /// all of that flows. What it takes is less, as much as its output is below its input. One that steps up gives less than
 /// flows there, so of that nothing is said.

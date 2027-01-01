@@ -2,7 +2,7 @@ part,item,value,case,ambient,packing,differs,page
 all,maker,FAULHABER,-,-,-,-,1
 all,title,DC-Micromotors Graphite Commutation Series 2237 ... CXR,-,-,-,-,1
 all,document,-,-,-,-,-,-
-all,revision,?,-,-,-,-,1
+all,revision,-,-,-,-,-,-
 all,date,2026 Jul. 28,-,-,-,-,1
 all,address,https://www.faulhaber.com/fileadmin/Import/Media/EN_2237_CXR_DFF.pdf,-,-,-,-,-
 all,sha256,4e32c91b75753d7fe3f0d354a8621aab07d205d9695ba7b9fb05982c406f77b2,-,-,-,-,-

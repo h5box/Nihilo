@@ -2,7 +2,7 @@ part,item,least,typical,most,condition,page
 all,diodes,-,1x,-,-,1
 all,arrangement,-,single,-,-,1
 MURS320T3G,amps_temperature,-,-,140C,where=lead,2
-all,surge_time,-,?,-,-,2
+all,surge_time,-,8.3ms,-,-,2
 MURS320T3G,forward,-,-,0.875V,if=3.0A,2
 MURS320T3G,forward,-,-,0.89V,if=4.0A,2
 MURS320T3G,forward_curve,-,0.69V,-,if=300mA,3

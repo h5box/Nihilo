@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,STMicroelectronics,-,-,-,-,1
+all,title,Ultrafast recovery diode,-,-,-,-,1
+all,document,DocID12359,-,-,-,-,1
+all,revision,3,-,-,-,-,1
+all,date,April 2014,-,-,-,-,1
+all,address,https://docs.rs-online.com/24cf/0900766b8151fe93.pdf,-,-,-,-,-
+all,sha256,553c63f695652d6e5f19a90d0eea0a327e9b742144eeaa6e011928192e99745d,-,-,-,-,-
+all,pages,9,-,-,-,-,-
+all,number,STTH3R02S,SMC,-,reel 2500,-,8

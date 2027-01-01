@@ -11,5 +11,5 @@ all,operating,VDD,1.6V,5.5V,3
 all,watts,,-,-,-
 all,theta-ja,,-,220.7C/W,6
 all,junction,,-,150C,3
-all,ambient,,-40C,?,6
+all,ambient,,-40C,85C,6
 all,esd-hbm,,-,4kV,3

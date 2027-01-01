@@ -10,8 +10,6 @@ all,input_capacitance,-,6800pF,9520pF,vds=20V,4
 all,output_capacitance,-,1900pF,2660pF,vds=20V,4
 all,reverse_capacitance,-,160pF,320pF,vds=20V,4
 all,gate_ohms,-,0.8ohm,1.6ohm,-,4
-all,gate_charge,-,?,?,vgs=0V..10V vds=20V id=50A,4
-all,gate_charge,-,?,?,vgs=0V..4.5V vds=20V id=50A,4
 all,gate_source_charge,-,16nC,-,vds=20V id=50A,4
 all,gate_drain_charge,-,15nC,21nC,vds=20V id=50A,4
 all,plateau,-,2.4V,-,-,4
@@ -22,5 +20,5 @@ all,case_amps_package,-,-,-,-,-
 all,theta_jc,-,0.5C/W,0.9C/W,-,3
 all,theta_jl,-,-,-,-,-
 all,gate_diode,-,no,-,-,1
-all,gate_charge,-,?,?,vgs=10V vds=20V id=50A,4
-all,gate_charge,-,?,?,vgs=4.5V vds=20V id=50A,4
+all,gate_charge,-,95nC,133nC,vgs=10V vds=20V id=50A,4
+all,gate_charge,-,49nC,69nC,vgs=4.5V vds=20V id=50A,4

@@ -228,7 +228,8 @@ Elements with their terminals and parameters; `=` gives the default:
 - `capacitor` a b: `farads`, `esr=0`; `v_half=0`: voltage that leaves half of the capacitance, 0 for constant; `floor=0`: share that stays
   at any voltage, `v_half` then halves the rest
 - `inductor` a b: `henries`, `dcr=0`
-- `diode` anode cathode: `is`, `n=1`, `rs=0`, `cj=0`, `bv=0` (none), `rbv=1`, `tc_v=-2mV`
+- `diode` anode cathode: `is`, `n=1`, `rs=0`, `cj=0`, `bv=0` (none), `rbv=1`, `tc_v=-2mV` for each kelvin; one that stands for an ideal diode, with `n`
+  far below 1, has not that much to lose and needs `tc_v 0`
 - `nmos`, `pmos` drain gate source: `vto`, `kp`, `lambda=0`, `rds=0`, `cgs=0`, `cgd=0`, `cds=0`, `body_is=1e-12`, `body_n=1`, `body_rs=0.01`
 - `npn`, `pnp` collector base emitter: `is`, `bf`, `br=1`, `vaf=0` (none), `rb=0`, `cbe=0`, `cbc=0`, `tc_v=-2mV`
 
@@ -267,7 +268,7 @@ team turns it to both ends of the range, a sensor for a while, any other part fr
   nothing is tried (`R007`).
 - START is a number or a `param` above it: `stimulus level volts 0V..100V` begins at 24 V in `Adapter(24V)`.
 - `connected` on a harness part is a plug, pulled and put back. `turned` on a cell: what comes out of it the wrong way round, the full
-  voltage if omitted.
+  voltage if omitted. Where a package says neither, the red team makes both wires change places, with all that the part has inside.
 
 - `passing`: somebody in the harness does it now and then and undoes it; afterwards the device works again. So is an `off-board` battery.
 - `instrument`: set on an instrument of the harness; the red team turns it between the values that scenarios set (`R018`). A short that it
@@ -311,7 +312,7 @@ says `use model/regmap`, brings `registers.csv` and has `#include "model/regmap/
 
 **`mcu { .. }`** makes the part a processor: `isa rv32ec; flash 16KiB at 0x0; ram 2KiB at 0x20000000; startup "a.c" "b.c"; linker-script
 "x.ld"; include "fw"; cflags "-Os"; program "tool flash {image}" "programmer"`, the command that flashes a finished board and what to buy for
-it. `isa` is `rv32i` or `rv32e` with extensions, `cortex-m0plus`, or `cortex-m4` or `cortex-m33` with floating point. Of these three, start-up
+it. `isa` is `rv32i` or `rv32e` with extensions, `cortex-m0plus`, `cortex-m3`, or `cortex-m4` or `cortex-m33` with floating point. Of these four, start-up
 code includes `cortex.h` and the linker script ends with `INCLUDE cortex.ld`; both say what to add.
 
 - `startup` may name files of a package behind `use`, for chips that share drivers: `mcu/rp2040` starts with some of `mcu/rp2350`. What such a
@@ -319,8 +320,12 @@ code includes `cortex.h` and the linker script ends with `INCLUDE cortex.ld`; bo
 - the linker gets the files of the program behind the drivers, as `program-000.o`, `program-001.o` and so on. A linker script that puts the drivers
   first, then the constants of the program, then its code and `main()` last leaves everything else where it was when `main()` grows, and what has not
   moved is not translated again. `cortex.ld` does so.
-- `ram-script "fw/x-ram.ld"`: the linker script of a program that lies in the RAM alone, which `memory = "ram"` in `nihilo.toml` asks for. The
+- `ram-script "fw/x-ram.ld"`: the linker script of a program that lies in the RAM alone, which `memory = "ram"` in `nihilo.toml` asks for. `ram-program` is for it what `program` is for the flash. A command of OpenOCD has `{{image}}` in it: its braces hold a path with blanks together. The
   model finds where it begins in `nh_firmware.loaded_base`.
+- `rom-loader 0x410 19968B at 0x20000200`: the maker has put a boot loader into the chip that takes such a program through a serial port as ST's application
+  note AN3155 says. The first number is the chip in its answer to Get ID, then comes the RAM into which it
+  writes: the rest it needs itself.
+  `nihilo dev --device PORT --load` speaks to it.
 - `uf2 3834380118`: the number of the family in a UF2 file, for chips that appear as a drive. `nihilo firmware` then writes one.
 - `native`: start-up code and drivers can also be compiled for the computer that plays the device, where a call takes the time that it has on
   the chip. `nh_native.h` says what the package defines for it. The small form of a device with a bridge is made so.

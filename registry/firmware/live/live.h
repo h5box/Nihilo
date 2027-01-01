@@ -19,8 +19,12 @@
  *     }
  *
  * What is ordered counts only while a person at the computer holds a button and the cable is whole: 0.3 s after the
- * last sign of that live_ordered() is false, or after `silence_ms` if the machine needs another time. This is no
- * emergency stop, which has a wire of its own.
+ * last sign of that live_ordered() is false, or after `silence_ms` if the machine needs another time. It stays false
+ * until the button has been let go and pressed once more, also if the signs go on, and the computer is told that the
+ * machine has stopped by itself. This is no emergency stop, which has a wire of its own.
+ *
+ * Through a network instead of a cable: `look_only` = true. Whoever is in the network can read then what the device
+ * says, but nobody moves it. radio/esp-at/test/live is such a program.
  *
  * Nothing here waits, if `at_once` is right. What finds no room is left out and counted. Not for interrupts: all of it
  * from the main loop.
@@ -47,6 +51,8 @@ enum {
 
 typedef struct {
     const live_channel *channels;
+    const char *unit; /* live_takes() */
+    int32_t least, most;
     void (*put)(void *to, const uint8_t *bytes, size_t n);
     void *to;
     uint8_t *room;
@@ -55,9 +61,11 @@ typedef struct {
     uint16_t size, first, used;
     uint16_t sum; /* of the frame that goes into the room */
     uint8_t count, at_once, rows;
-    uint8_t says; /* what is told next of who this is: 0 all, then the channels; more than `count` is nothing */
+    uint8_t says; /* what is told next of who this is: 0 all, then the channels, then what it takes */
     uint8_t length, left, order_length, order_read, last;
-    bool fresh, damaged, zero, alive, has_last, answers, taken;
+    bool look_only; /* set it after live_begin(): no order is ever taken, whoever holds what */
+    uint8_t press;  /* number of the one that the last sign was of */
+    bool fresh, damaged, zero, alive, late, tells_late, has_last, answers, taken;
     uint8_t in[LIVE_ORDER + 5];
     uint8_t order[LIVE_ORDER];
 } live;
@@ -82,6 +90,10 @@ bool live_text(live *l, const void *text, size_t n);
 /* Next byte of an order, or -1. The computer gets to know that it has been taken; the next one is only when all of it
  * has been read. */
 int live_get(live *l);
+/* An order is a number from `least` to `most`, in `unit`, at most 16 characters: the page says so, and the computer
+ * sends no other number. What is no number goes on as before. It may change while the program runs. The program looks
+ * all the same whether a number is one that it may do: this is the second look, not the first. */
+void live_takes(live *l, const char *unit, int32_t least, int32_t most);
 /* Whether somebody who may says what to do. */
 bool live_ordered(live *l);
 /* Rows and texts for which there was no room. */

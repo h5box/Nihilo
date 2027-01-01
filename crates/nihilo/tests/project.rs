@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 #[test]
 fn templates_start_clean() {
     let dir = Dir::new("templates");
-    for from in ["blank", "battery", "wifi", "sentinel", "lever"] {
+    for from in ["blank", "battery", "wifi", "sentinel", "lever", "gripper", "arm", "walker"] {
         let made = nihilo(&dir.0, &["init", from, "--from", from]);
         assert_eq!(made["ok"], true, "{made:#}");
         let project = dir.0.join(from);
@@ -20,6 +20,11 @@ fn templates_start_clean() {
         // And its plug has to be measured before it is connected: shops fit it either way round.
         let told: &[&str] = match from {
             "battery" => &["C082", "C069"],
+            // Where the heads of the screws are sunk, the printer needs a little support.
+            "gripper" => &["M006"],
+            "arm" => &["M006", "M006", "M006"],
+            // Both feet of the walker are turned together, so they pass each other; one alone would not at every angle of its ankle.
+            "walker" => &["M006", "M006", "M006", "J028"],
             _ => &[],
         };
         assert_eq!(codes(&found), told);
@@ -78,13 +83,26 @@ fn every_example_passes_its_check() {
 #[test]
 fn templates_keep_their_promises() {
     let dir = Dir::new("promises");
-    for from in ["blank", "battery", "wifi"] {
+    for from in ["blank", "battery", "wifi", "gripper", "arm", "walker"] {
         assert_eq!(nihilo(&dir.0, &["init", "my-own", "--name", "my own", "--from", from])["ok"], true, "{from}");
         let ran = nihilo(&dir.0.join("my-own"), &["sim"]);
         assert_eq!(ran["ok"], true, "{from}: {ran:#}");
         assert!(ran["result"]["runs"].as_array().is_some_and(|r| !r.is_empty()), "{from}: {ran:#}");
         std::fs::remove_dir_all(dir.0.join("my-own")).unwrap();
     }
+}
+
+/// Windows and a page give a program 1 MB of stack where Linux gives eight. Bodies that lean on something take the most of it.
+#[cfg(unix)]
+#[test]
+fn a_megabyte_of_stack_is_enough() {
+    let dir = Dir::new("stack");
+    assert_eq!(nihilo(&dir.0, &["init", "grip", "--from", "gripper"])["ok"], true);
+    // The program itself is a part of it, and more than anything it plays needs.
+    let command = format!("ulimit -s 1024 && exec {} --json sim holds_a_cube", env!("CARGO_BIN_EXE_nihilo"));
+    let ran = std::process::Command::new("sh").current_dir(dir.0.join("grip")).args(["-c", &command]).output().unwrap();
+    let said = String::from_utf8_lossy(&ran.stdout);
+    assert!(ran.status.success(), "{said}\n{}", String::from_utf8_lossy(&ran.stderr));
 }
 
 #[test]
@@ -222,7 +240,8 @@ fn what_a_solid_holds() {
     let device = std::fs::read_to_string(&main).unwrap();
     let solids = |text: &str| {
         std::fs::write(&main, format!("{device}\n{text}")).unwrap();
-        nihilo(&dir.0, &["solids"])
+        // Looked into below, so it is no other's, whatever the environment names.
+        nihilo_with(&dir.0, &["solids"], &[("NIHILO_CACHE", dir.0.join("build/cache").to_str().unwrap())])
     };
     let shelf =
         "solid Shelf { material \"PLA\"; box b from 0mm 0mm 0mm to 60mm 20mm 4mm\nhold b.left\nload jar 30N along back z on b.right }\n";
@@ -1722,6 +1741,19 @@ fn a_draft_after_a_run_by_hand_knows_the_currents() {
     }
 }
 
+/// `--fine` takes the mean of the pulses of a bridge as `fab` does, and says as `fab` does by how much that is off. Who counts every pulse, or has no
+/// bridge, has nothing to say of it.
+#[test]
+fn a_run_by_the_mean_of_pulses_says_so() {
+    for (device, how, says) in [(STEP_DOWN, "--fine", true), (STEP_DOWN, "--exact", false), (STRIP, "--fine", false)] {
+        let dir = Dir::new(&format!("means{how}{says}"));
+        assert_eq!(with_hardware(&dir, device)["ok"], true);
+        let r = nihilo(&dir.0, &["sim", how]);
+        let codes: Vec<&str> = r["diagnostics"].as_array().unwrap().iter().filter_map(|d| d["code"].as_str()).collect();
+        assert_eq!(codes.contains(&"S026"), says, "{how}: {codes:?}");
+    }
+}
+
 /// 24 V to 5 V with a bridge whose pulses `fab` takes the mean of.
 const STEP_DOWN: &str = "use connector/screw-terminal
 use world/bench-supply
@@ -1789,7 +1821,7 @@ fn headers_are_explained_by_name() {
     assert_eq!(codes(&v), ["E001"]);
     assert!(v["diagnostics"][0]["help"].as_str().unwrap().contains("in the directory of a project"), "{v:#}");
     nihilo(&dir.0, &["init", "--name", "thing"]);
-    let sim = nihilo(&dir.0, &["sim"]);
+    let sim = nihilo_with(&dir.0, &["sim"], &[("NIHILO_COMPILED", dir.0.join("build/cache").to_str().unwrap())]);
     assert_eq!(sim["ok"], true, "{sim:#}");
     let shown = text("board.h");
     assert!(shown.contains("#define BOARD_NAME \"thing\""), "{shown}");
@@ -2364,7 +2396,7 @@ fn what_stays_on_the_disk_is_told() {
     nihilo(&dir.0, &["init", "--name", "thing"]);
     let sim = |cache: Option<&std::path::Path>| {
         let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo"));
-        command.current_dir(&dir.0).arg("sim").env_remove("NIHILO_CACHE");
+        command.current_dir(&dir.0).arg("sim").env_remove("NIHILO_CACHE").env_remove("NIHILO_CACHE_MB");
         if let Some(cache) = cache {
             command.env("NIHILO_CACHE", cache);
         }
@@ -2386,6 +2418,32 @@ fn what_stays_on_the_disk_is_told() {
     let other = dir.0.join("other");
     large(&other);
     assert!(sim(Some(&other)).contains(&format!("{} holds 3", other.display())));
+}
+
+/// Two devices that are alike share what clang has made of them, and each is played: a result that another has computed proves nothing here.
+#[test]
+fn what_is_compiled_is_shared_and_no_result() {
+    let dir = Dir::new("compiled");
+    let made = dir.0.join("made");
+    let files = |at: &std::path::Path| {
+        std::fs::read_dir(at).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect::<std::collections::BTreeSet<_>>()
+    };
+    let objects = |at: &std::path::Path| files(at).into_iter().filter(|f| f.ends_with(".o")).collect::<std::collections::BTreeSet<_>>();
+    let mut first = None;
+    for name in ["one", "two"] {
+        let at = dir.0.join(name);
+        std::fs::create_dir_all(&at).unwrap();
+        nihilo(&at, &["init", "--name", "thing"]);
+        let mut sim = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo"));
+        let said = sim.current_dir(&at).arg("sim").env("NIHILO_COMPILED", &made).env_remove("NIHILO_CACHE").output().unwrap();
+        let said = String::from_utf8(said.stderr).unwrap();
+        assert!(said.contains(" passed after "), "{name} has not been played: {said}");
+        let own = at.join("build/cache");
+        assert!(own.join("runs").is_dir() && objects(&own).is_empty(), "{:?}", files(&own));
+        assert!(!made.join("runs").exists() && !objects(&made).is_empty(), "{:?}", files(&made));
+        let had = first.get_or_insert_with(|| objects(&made));
+        assert_eq!(*had, objects(&made), "{name} has compiled something once more");
+    }
 }
 
 /// The package can be ordered long before the test of finished boards is known, and whoever is in a hurry stops there.

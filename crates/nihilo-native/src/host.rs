@@ -4,6 +4,7 @@
 //! that belongs to the system, `ucrtbase.dll`, has all that is needed; its declarations are in
 //! `rt/windows/`, the names it exports below.
 
+use crate::build::Unit;
 use crate::cc::{Built, Cc, HOST_FLAGS, Key};
 use nihilo_ir::{Diag, Diags};
 use std::io;
@@ -31,6 +32,7 @@ const WEB: &[(&str, &str)] = &[
     ("signal.h", include_str!("../rt/windows/signal.h")),
     ("print.h", include_str!("../rt/web/print.h")),
     ("base.c", include_str!("../rt/web/base.c")),
+    ("floats.c", include_str!("../rt/web/floats.c")),
 ];
 
 /// The page has no standard output, no standard input and nothing to begin with but what it asks for.
@@ -283,6 +285,15 @@ const MUSL: &[(&str, &str)] = &[
     ("tanh.c", include_str!("../rt/web/musl/tanh.c")),
 ];
 
+/// The files of musl with what each of them is compiled with.
+fn musl(cc: &Cc, flags: &[String]) -> Result<Vec<Unit>, Diags> {
+    let files = MUSL.iter().map(|(name, text)| (format!("musl/{name}"), *text));
+    let dir = cc.directory(files.chain([("print.h".into(), PRINT)]))?.join("musl");
+    let own = ["-w".into(), format!("-I{}", dir.display()), "-include".into(), dir.join("own.h").display().to_string()];
+    let flags = [flags, &own].concat();
+    Ok(MUSL.iter().filter(|(name, _)| name.ends_with(".c")).map(|(name, _)| (dir.join(name), flags.clone())).collect())
+}
+
 /// So often something is tried that the system refuses for now, and so long later each time: 1.4 s in all.
 const TRIES: u32 = 8;
 const PAUSE: Duration = Duration::from_millis(50);
@@ -298,7 +309,7 @@ pub(crate) fn taken_help(e: &io::Error, at: &Path) -> Option<String> {
     let dir = at.parent().unwrap_or(at).display();
     (cfg!(windows) && is_taken(e)).then(|| {
         format!(
-            "a scanner for viruses may hold what was just compiled: exclude {dir}, or let NIHILO_CACHE name a directory that is excluded"
+            "a scanner for viruses may hold what was just compiled: exclude {dir}, or let NIHILO_COMPILED name a directory that is excluded"
         )
     })
 }
@@ -341,6 +352,31 @@ impl Host {
         Ok(flags)
     }
 
+    /// The same program with mathematics of our own in place of that of the C library, which each computer and each version of the
+    /// library may round in its own way.
+    pub fn link_alike(self, cc: &Cc, objects: &[PathBuf]) -> Result<PathBuf, Diags> {
+        // Not the headers of the system: it has a `features.h` too.
+        let web = cc.directory(WEB.iter().copied())?;
+        let mut flags = self.flags(cc)?;
+        // Or the libraries of the system would be offered them as well, and their names stood in the program.
+        flags.push("-fvisibility=hidden".into());
+        if self != Host::Windows {
+            flags.extend(["-nostdlibinc".into(), format!("-I{}", web.display())]);
+        }
+        let mut library = musl(cc, &flags)?;
+        // What has one result only is taken from the system as before.
+        library.retain(|(path, _)| path.file_name().is_none_or(|name| name != "fmt_fp.c" && name != "round.c"));
+        flags.push("-fno-builtin".into());
+        library.push((web.join("floats.c"), flags));
+        let mut all = objects.to_vec();
+        all.extend(cc.objects(&library, Key::Path)?.into_iter().map(|b| b.path));
+        match self {
+            // Without the names of what lies in it, so that those of what it asks for are left.
+            Host::Linux => cc.link(&all, &["-O2", "-fuse-ld=lld", "-lm", "-Wl,--gc-sections,--strip-all"], "exe"),
+            _ => self.link(cc, &all),
+        }
+    }
+
     /// Links objects to a program.
     pub fn link(self, cc: &Cc, objects: &[PathBuf]) -> Result<PathBuf, Diags> {
         match self {
@@ -349,22 +385,9 @@ impl Host {
             Host::Mac => cc.link(objects, &["-O2", "-lm"], "exe"),
             Host::Web => {
                 let own = cc.directory(WEB.iter().copied())?;
-                let musl =
-                    cc.directory(MUSL.iter().map(|(name, text)| (format!("musl/{name}"), *text)).chain([("print.h".into(), PRINT)]))?;
                 let flags = self.flags(cc)?;
-                let foreign: Vec<String> = [
-                    &flags[..],
-                    &[
-                        "-w".into(),
-                        format!("-I{}", musl.join("musl").display()),
-                        "-include".into(),
-                        musl.join("musl/own.h").display().to_string(),
-                    ],
-                ]
-                .concat();
-                let of_musl =
-                    MUSL.iter().filter(|(name, _)| name.ends_with(".c")).map(|(name, _)| (musl.join("musl").join(name), foreign.clone()));
-                let library: Vec<_> = of_musl.chain([(own.join("base.c"), flags.clone())]).collect();
+                let mut library = musl(cc, &flags)?;
+                library.extend(["base.c", "floats.c"].map(|name| (own.join(name), flags.clone())));
                 let mut all = objects.to_vec();
                 all.extend(cc.objects(&library, Key::Path)?.into_iter().map(|b| b.path));
                 let linker = cc.wasm_linker()?.map_err(|what| Diag::error("T010", format!("clang {what}")).help(NO_WEB))?;

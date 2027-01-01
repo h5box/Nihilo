@@ -37,7 +37,7 @@ for (const [make, how] of Object.entries(MAKES)) {
     const { name, open, shut } = await page.evaluate(() => {
       const s = nihilo.stage(), { gl, canvas, eye } = s, shut = [];
       const red = () => {
-        s.unlit(), s.fit(true, performance.now()), s.draw(0, true);
+        s.fit(true, performance.now()), s.draw(0, true);
         const px = new Uint8Array(canvas.width * canvas.height * 4);
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, px);
@@ -45,6 +45,8 @@ for (const [make, how] of Object.entries(MAKES)) {
         for (let i = 0; i < px.length; i += 4) if (px[i] > px[i + 1] + 12) n++;
         return n;
       };
+      // Whoever walks around casts no shadow anew: the page does not either, and it takes ten times as long as the picture.
+      s.unlit();
       for (const tilt of [0.05, 0.5, 1.1]) for (let k = 0; k < 360; k += 6) Object.assign(eye, { tilt, turn: (k * Math.PI) / 180 }), shut.push([red(), k, tilt]);
       // Without the box it is there: the test has eyes.
       s.hide([0], true);

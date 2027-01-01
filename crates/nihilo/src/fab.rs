@@ -382,6 +382,9 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
     let drawn = drawn.map(|paths| paths.iter().map(|p| p.display().to_string()).collect::<Vec<_>>().join("  "));
     w.say(format!("{text}{}", drawn.as_deref().unwrap_or_default()));
     tell(&k.found, &mut k.told, w);
+    if own_warmth(&s, l, &mut k.found, &mut b, &mut text, w) {
+        tell(&k.found, &mut k.told, w);
+    }
     match worth(&s, l, &mut k.found, w) {
         Ok(c) => {
             text.push_str(&report::found_by_test(&s.design, &c, None));
@@ -398,7 +401,7 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
         }
     }
     text.push_str(
-        "nothing but a draft: no promise was held against the device, nothing was attacked or packed, and heat, voltage drop and radiation of the copper are not looked at\n",
+        "nothing but a draft: no promise was held against the device, nothing was attacked or packed, and how hot parts get, voltage drop and radiation of the copper are not judged\n",
     );
     if let Some(paths) = drawn {
         let _ = writeln!(text, "{paths}");
@@ -439,6 +442,33 @@ fn unnamed_text(d: &Design, l: &Layout) -> String {
     let more = if all.len() > SHOWN { format!(" and {} more", all.len() - SHOWN) } else { String::new() };
     if all.is_empty() { String::new() } else { format!("no room for the names of {}{more}\n", all[..all.len().min(SHOWN)].join(", ")) }
 }
+/// What a thermometer feels of its own device is asked before the last track is laid. The scenarios are played as for a page, which takes
+/// seconds and is kept. False if there is no thermometer for the air.
+fn own_warmth(s: &Sound, l: &Layout, found: &mut Diags, b: &mut Value, text: &mut String, w: &mut Watch) -> bool {
+    let d = &s.design;
+    if !nihilo_physics::has_thermometer(d) || d.stories().next().is_none() {
+        return false;
+    }
+    let mut played = Known::default();
+    played.simulate_draft(s, w);
+    if played.runs.is_empty() {
+        let why = played.found.0.iter().find(|x| x.is_error()).map_or("no scenario is short enough", |x| &x.message);
+        let _ = writeln!(text, "warmth    not looked at: {why}");
+        return false;
+    }
+    found.0.extend(played.found.0.into_iter().filter(|x| x.code == "S050"));
+    let all = nihilo_physics::own_warmth(d, l, &played.runs);
+    let told = report::own_warmth(d, &all);
+    w.say(told.trim_end());
+    text.push_str(&told);
+    let of = |x: &nihilo_physics::OwnWarmth| {
+        let rises: Vec<_> = x.rises.iter().map(|(name, k)| json!({ "scenario": name, "kelvin": k })).collect();
+        json!({ "part": d.parts[x.part].path, "rises": rises })
+    };
+    b["own_warmth"] = json!(all.iter().map(of).collect::<Vec<_>>());
+    true
+}
+
 /// Whoever asks for a draft wants to see the board, not to wait for its test.
 const DRAFT_SECONDS: f64 = 60.0;
 
@@ -530,6 +560,7 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
         solids: solids::bodies(&s.solids, &r.assembled),
         untested: r.test.is_none(),
         unfound: r.test.as_ref().map(|t| report::unfound(d, &t.coverage)).unwrap_or_default(),
+        air: report::by_air(d, &r.physics).into_iter().map(|line| format!("The heat was {line}.")).collect(),
         untried: r.faults.as_ref().map(|f| f.open()).unwrap_or_default(),
     };
     for (name, bytes) in nihilo_fab::factory_files_with(d, l, &beside).into_iter().chain(nihilo_fab::kicad_project(&r.laid, l)) {

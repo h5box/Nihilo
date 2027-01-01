@@ -10,7 +10,7 @@ mod told;
 pub(crate) mod watch;
 
 use crate::Watch;
-use crate::crew::Clock;
+use crate::crew::{Clock, UnderWay};
 use crate::kept::{self, Kept};
 use crate::redteam::bench::Bench;
 use crate::redteam::device::Surface;
@@ -19,7 +19,7 @@ use list::{Case, Fault};
 use moments::{Moment, moments};
 use nihilo_ir::*;
 use nihilo_lang::Project;
-use nihilo_native::{Firmware, Snapshot, build_firmware, build_with};
+use nihilo_native::{Firmware, Image, Snapshot, build_firmware, build_with, text_of_models};
 use play::{Beyond, Creeps, NOT_NOW, NOT_PLAYED, Player, Script, Seen, Sound, Story};
 pub use report::{FaultsReport, Row, Verdict};
 use std::collections::{BTreeMap, BTreeSet};
@@ -86,6 +86,14 @@ struct Crew<'a> {
     base: String,
 }
 
+/// The cases of an image that were asked for, and the device for them once it has been played sound.
+struct Place<'a> {
+    cases: Vec<usize>,
+    /// Until it is needed.
+    waits: Option<Prepared>,
+    rig: Option<Rig<'a>>,
+}
+
 /// A part that breaks because of what broke before it, and in which of its ways.
 #[derive(Clone, Copy, Debug)]
 struct Link {
@@ -144,18 +152,20 @@ impl Known {
 
 /// The report of an earlier run about the same source, if there is one.
 pub fn known(p: &Project, d: &Design, o: &FaultsOptions, store: &Kept) -> Result<Option<FaultsReport>, Diags> {
-    Ok(store.get(&whole(d, &build_firmware(p, d)?, o)))
+    let safety = d.safety.clone().unwrap_or_default();
+    Ok(FaultsReport::kept(store, &whole(p, d, &build_firmware(p, d)?, o), &safety))
 }
 
 /// Of a whole report: with the places in the source, to which its findings point.
-fn whole(d: &Design, firmware: &[Firmware], o: &FaultsOptions) -> String {
+fn whole(p: &Project, d: &Design, firmware: &[Firmware], o: &FaultsOptions) -> String {
     let source = serde_json::to_string(d).expect("a design is plain data");
-    kept::name(&[&source, &base(d, firmware, o), &o.rounds.to_string()])
+    kept::name(&[&source, &base(p, d, firmware), &o.rounds.to_string(), &format!("{:?}", o.only)])
 }
 
-fn base(d: &Design, firmware: &[Firmware], o: &FaultsOptions) -> String {
+/// Not which faults were asked for: what is found of one by itself is good for all of them, on another machine as well.
+fn base(p: &Project, d: &Design, firmware: &[Firmware]) -> String {
     let flashed: Vec<&str> = firmware.iter().map(|f| f.sha256.as_str()).collect();
-    kept::name(&[&kept::device(&kept::circuit(d)), &flashed.join(" "), &format!("{:?}", o.only)])
+    kept::name(&[&kept::device(&kept::circuit(d)), &text_of_models(p, d), &flashed.join(" ")])
 }
 
 /// Plays the faults of a device. Its promises are those of its `safety` block, which it has.
@@ -172,12 +182,12 @@ pub fn faults(p: &Project, d: &Design, o: &FaultsOptions, store: &Kept, w: &mut 
     let player = Player { d, safety, lines: &lines, step: watch::step(&lines), senses: &senses };
     w.say("building the device");
     let firmware = build_firmware(p, d)?;
-    let name = whole(d, &firmware, o);
-    if let Some(r) = store.get(&name) {
+    let name = whole(p, d, &firmware, o);
+    if let Some(r) = FaultsReport::kept(store, &name, safety) {
         w.say("nothing has changed since an earlier run, so it was not repeated");
         return Ok(r);
     }
-    let base = base(d, &firmware, o);
+    let base = base(p, d, &firmware);
     let mut crew = Crew {
         p,
         d,
@@ -198,14 +208,14 @@ pub fn faults(p: &Project, d: &Design, o: &FaultsOptions, store: &Kept, w: &mut 
     crew.watch_sound(w, &surface)?;
     let wanted: Vec<usize> = (0..cases.len()).filter(|c| o.only.is_empty() || o.only.contains(c)).collect();
     let cannot = |c: &usize| cases[*c].faults.iter().any(|f| excluded.contains_key(f));
-    let (last, first): (Vec<usize>, Vec<usize>) = wanted.iter().copied().partition(cannot);
+    let (last, first): (Vec<usize>, Vec<usize>) = (0..cases.len()).partition(cannot);
     let mut known: BTreeMap<usize, Known> = wanted.iter().map(|c| (*c, Known::default())).collect();
-    crew.rounds(&first, o.rounds, &excluded, &mut known, w)?;
+    crew.rounds(&first, &first, o.rounds, &excluded, &mut known, w)?;
     if o.rounds >= ROUNDS {
-        crew.rounds(&last, o.rounds, &excluded, &mut known, w)?;
+        crew.rounds(&last, &first, o.rounds, &excluded, &mut known, w)?;
     }
     let report = crew.report(o, &known, &excluded);
-    store.put(&name, &report);
+    report.keep(store, &name);
     Ok(report)
 }
 
@@ -224,7 +234,8 @@ impl<'a> Crew<'a> {
     }
 
     fn bench(&self, design: Design) -> Result<Bench<'a>, Diags> {
-        let image = build_with(self.p, &design, &self.firmware)?;
+        // Every look at a fault is a whole report, a thousand times for each second of a device: what is kept is what comes of a fault.
+        let image = Image { answers: None, ..build_with(self.p, &design, &self.firmware)? };
         Ok(Bench::new(design, image, 1, None, self.cancel))
     }
 
@@ -234,13 +245,15 @@ impl<'a> Crew<'a> {
         let outputs = moments::outputs(self.d);
         let (this, stories) = (&*self, self.stories);
         w.say(format!("watching the sound device in {} stories", stories.len()));
-        let runs = w.each(
+        let runs = w.each_named(
+            "the sound device",
             stories,
+            |story| story.sc.name.clone(),
             |story| {
                 let (sound, _) = this.player.sound(&bench, story, &[], None)?;
                 Ok::<_, Diag>((sound, moments::waves(&bench, story, &outputs, surface)?))
             },
-            |_, _| None,
+            |_, _, _| None,
         )?;
         let runs = runs.into_iter().collect::<Result<Vec<_>, Diag>>().map_err(|e| Diags(vec![e]))?;
         let mut diags = Diags::default();
@@ -280,7 +293,7 @@ impl<'a> Crew<'a> {
     /// The sound device in all stories to which the moments belong, and in `more`. Or why no fault is judged by it: its switches make it
     /// slow, and it has done as much `at_once` as it may, or with them it does not keep its promises.
     fn rig(&self, prepared: Prepared, moments: &[usize], more: &[usize], at_once: f64) -> Result<Result<Rig<'a>, Diag>, Diags> {
-        let name = kept::name(&[&self.base, &format!("slow {:?} {:?} {moments:?} {more:?} {at_once}", prepared.cases, prepared.switches)]);
+        let name = kept::name(&[&self.base, &format!("slow {:?} {moments:?} {more:?} {at_once}", prepared.switches)]);
         if let Some(why) = self.store.get::<Diag>(&name) {
             return Ok(Err(why));
         }
@@ -323,6 +336,7 @@ impl<'a> Crew<'a> {
             let (mut sound, kept) =
                 self.player.sound(&bench, &self.stories[i], &times, Some((self.pace, at_once))).map_err(|e| Diags(vec![e]))?;
             sound.creeps = self.creeps(i)?.into_iter().collect();
+            sound.ends = prepared.ends();
             sounds.insert(i, sound);
             states.extend(here.into_iter().zip(kept));
         }
@@ -356,64 +370,116 @@ impl<'a> Crew<'a> {
         self.cases[case].ways.iter().enumerate().map(one).collect()
     }
 
-    fn rounds(
-        &self,
-        cases: &[usize],
-        rounds: usize,
-        excluded: &BTreeMap<usize, &Exclusion>,
-        known: &mut BTreeMap<usize, Known>,
-        w: &mut Watch,
-    ) -> Result<(), Diags> {
-        if cases.is_empty() || self.moments.is_empty() {
-            return Ok(());
-        }
+    /// The images of all these cases, whichever of them somebody asked for: with other switches beside it a fault would come out
+    /// otherwise in the last digits, and what one machine has found would be of no use to another.
+    fn dealt(&self, cases: &[usize]) -> Vec<Prepared> {
         let mine: Vec<Case> = cases.iter().map(|c| self.cases[*c].clone()).collect();
         let mut images = deal(self.d, &mine);
         // From places in `mine` to places in the whole list.
         images.iter_mut().flat_map(|i| &mut i.cases).for_each(|c| *c = cases[*c]);
-        w.say(format!("{} circuits in {} images", cases.len(), images.len()));
-        let all: Vec<usize> = (0..self.moments.len()).collect();
-        let used = if rounds == 1 { &all[..1] } else { &all[..] };
-        let images: Vec<std::sync::Mutex<Option<Prepared>>> = images.into_iter().map(|i| std::sync::Mutex::new(Some(i))).collect();
-        let build = |i: &std::sync::Mutex<Option<Prepared>>| {
-            let prepared = i.lock().unwrap_or_else(|e| e.into_inner()).take().expect("each image is built once");
-            let cases = prepared.cases.clone();
-            Ok((cases, self.rig(prepared, used, &[], self.work[0])?))
-        };
-        let mut rigs: Vec<Rig> = Vec::new();
-        for made in w.each(&images, build, |_, _| None)?.into_iter().collect::<Result<Vec<_>, Diags>>()? {
-            match made {
-                (_, Ok(rig)) => rigs.push(rig),
-                (cases, Err(why)) => {
-                    for case in cases {
-                        let seen = Seen { failed: Some(why.clone()), ..Seen::default() };
-                        known.get_mut(&case).expect("it was asked for").add(self.moments_of(case)[0], Vec::new(), seen);
+        images
+    }
+
+    /// An image played sound. Where its switches break a promise of the sound device it is dealt out again by halves, until none suffers from the
+    /// switch of another. With each part goes why nothing can be judged with it, if so.
+    #[allow(clippy::type_complexity)]
+    fn raise(
+        &self,
+        prepared: Prepared,
+        used: &[usize],
+        wanted: &BTreeSet<usize>,
+    ) -> Result<Vec<(Vec<usize>, Result<Rig<'a>, Diag>)>, Diags> {
+        let (cases, switches) = (prepared.cases.clone(), prepared.switches.len());
+        let asked: Vec<usize> = cases.iter().copied().filter(|c| wanted.contains(c)).collect();
+        if asked.is_empty() {
+            return Ok(Vec::new());
+        }
+        let rig = self.rig(prepared, used, &[], self.work[0])?;
+        if switches > 0 && cases.len() > 1 && rig.as_ref().is_err_and(|why| why.code != TOO_LONG) {
+            let (some, others) = cases.split_at(cases.len() / 2);
+            let mut out = Vec::new();
+            for part in self.dealt(some).into_iter().chain(self.dealt(others)) {
+                out.extend(self.raise(part, used, wanted)?);
+            }
+            return Ok(out);
+        }
+        Ok(vec![(asked, rig)])
+    }
+
+    /// The first two rounds for those cases of `all` that are in `known`.
+    fn moments(&self, all: &[usize], rounds: usize, known: &mut BTreeMap<usize, Known>, w: &mut Watch) -> Result<(), Diags> {
+        let wanted: BTreeSet<usize> = all.iter().copied().filter(|c| known.contains_key(c)).collect();
+        if wanted.is_empty() || self.moments.is_empty() {
+            return Ok(());
+        }
+        let asked = |i: &Prepared| i.cases.iter().copied().filter(|c| wanted.contains(c)).collect::<Vec<_>>();
+        let places = self.dealt(all).into_iter().map(|i| Place { cases: asked(&i), waits: Some(i), rig: None });
+        let mut places: Vec<Place> = places.filter(|p| !p.cases.is_empty()).collect();
+        w.say(format!("{} circuits in {} images", wanted.len(), places.len()));
+        let every: Vec<usize> = (0..self.moments.len()).collect();
+        let used = if rounds == 1 { &every[..1] } else { &every[..] };
+        let mut lost: BTreeSet<usize> = BTreeSet::new();
+        for round in 1..=rounds.min(2) {
+            let now = |case: usize| {
+                let of = self.moments_of(case);
+                if round == 1 { of[..1].to_vec() } else { of[1..].to_vec() }
+            };
+            let open = wanted.iter().filter(|c| !lost.contains(c) && !known[c].dangerous());
+            let mut jobs: Vec<(usize, usize)> = open.flat_map(|c| now(*c).into_iter().map(|m| (m, *c))).collect();
+            jobs.sort();
+            let name = |(m, case): &(usize, usize)| format!("one {case} {m}");
+            let mut found: BTreeMap<(usize, usize), Vec<Seen>> = BTreeMap::new();
+            for job in &jobs {
+                found.extend(self.store.get(&kept::name(&[&self.base, &name(job)])).map(|seen| (*job, seen)));
+            }
+            jobs.retain(|j| !found.contains_key(j));
+            // Only for what nobody has played yet does the sound device have to be played in its image.
+            let missing: BTreeSet<usize> = jobs.iter().map(|j| j.1).collect();
+            let (needed, idle): (Vec<Place>, Vec<Place>) =
+                places.into_iter().partition(|p| p.rig.is_none() && p.cases.iter().any(|c| missing.contains(c)));
+            places = idle;
+            let needed: Vec<std::sync::Mutex<Option<Prepared>>> = needed.into_iter().map(|p| std::sync::Mutex::new(p.waits)).collect();
+            let build = |i: &std::sync::Mutex<Option<Prepared>>| {
+                let prepared = i.lock().unwrap_or_else(|e| e.into_inner()).take().expect("each image is built once");
+                self.raise(prepared, used, &wanted)
+            };
+            for made in w.each(&needed, build, |_, _| None)?.into_iter().collect::<Result<Vec<_>, Diags>>()?.into_iter().flatten() {
+                match made {
+                    (cases, Ok(rig)) => places.push(Place { cases, waits: None, rig: Some(rig) }),
+                    (cases, Err(why)) => {
+                        for case in cases {
+                            let seen = Seen { failed: Some(why.clone()), ..Seen::default() };
+                            let k = known.get_mut(&case).expect("it was asked for");
+                            *k = Known::default();
+                            k.add(self.moments_of(case)[0], Vec::new(), seen);
+                            lost.insert(case);
+                        }
                     }
                 }
             }
-        }
-        for round in 1..=rounds.min(2) {
-            let mut jobs: Vec<(&Rig, usize, usize)> = Vec::new();
-            for rig in &rigs {
-                for case in &rig.prepared.cases {
-                    let of = self.moments_of(*case);
-                    let now = if round == 1 { &of[..1] } else { &of[1..] };
-                    jobs.extend(now.iter().filter(|_| !known[case].dangerous()).map(|m| (rig, *case, *m)));
-                }
-            }
-            jobs.sort_by_key(|(_, case, m)| (*m, *case));
-            let done =
-                self.each(w, round, &jobs, |(rig, case, m)| self.once(&format!("one {case} {m}"), || self.try_at(rig, *case, *m)))?;
-            for ((_, case, m), seen) in jobs.iter().zip(done) {
-                let k = known.get_mut(case).expect("it was asked for");
+            found.retain(|(_, case), _| !lost.contains(case));
+            let rigs: BTreeMap<usize, &Rig> = places
+                .iter()
+                .filter_map(|p| Some((p, p.rig.as_ref()?)))
+                .flat_map(|(p, rig)| p.cases.iter().map(move |c| (*c, rig)))
+                .collect();
+            jobs.retain(|(_, case)| !lost.contains(case));
+            let done = self.each(w, round, &jobs, |job| job.1, |job| self.once(&name(job), || self.try_at(rigs[&job.1], job.1, job.0)))?;
+            found.extend(jobs.into_iter().zip(done));
+            for ((m, case), seen) in found {
+                let k = known.get_mut(&case).expect("it was asked for");
                 for s in seen {
-                    k.add(*m, Vec::new(), s);
+                    k.add(m, Vec::new(), s);
                 }
             }
-            let hot: Vec<usize> = cases.iter().copied().filter(|c| self.goes_on(&known[c])).collect();
-            let chains = self.each(w, round, &hot, |c| {
-                self.once(&format!("chain {round} {c}"), || self.chain(*c, &known[c]).map_err(|e| e.0)).map_err(Diags)
-            })?;
+            let hot: Vec<usize> = wanted.iter().copied().filter(|c| self.goes_on(&known[c])).collect();
+            let chains = self.each(
+                w,
+                round,
+                &hot,
+                |c| *c,
+                |c| self.once(&format!("chain {round} {c}"), || self.chain(*c, &known[c]).map_err(|e| e.0)).map_err(Diags),
+            )?;
             for (case, chain) in hot.iter().zip(chains) {
                 let (runs, slow) = chain?;
                 let k = known.get_mut(case).expect("it was asked for");
@@ -421,13 +487,37 @@ impl<'a> Crew<'a> {
                 k.slow.extend(slow);
             }
         }
+        Ok(())
+    }
+
+    /// All rounds for those cases of `all` that are in `known`. `usual` are the ones that nobody excludes.
+    fn rounds(
+        &self,
+        all: &[usize],
+        usual: &[usize],
+        rounds: usize,
+        excluded: &BTreeMap<usize, &Exclusion>,
+        known: &mut BTreeMap<usize, Known>,
+        w: &mut Watch,
+    ) -> Result<(), Diags> {
+        self.moments(all, rounds, known, w)?;
         if rounds < 3 {
             return Ok(());
         }
-        let quiet: Vec<usize> = cases.iter().copied().filter(|c| self.unnoticed(&known[c])).collect();
-        let seconds = self.each(w, 3, &quiet, |c| {
-            self.once(&format!("second {c}"), || self.second(*c, known, excluded).map_err(|e| e.0)).map_err(Diags)
-        })?;
+        let quiet: Vec<usize> = all.iter().copied().filter(|c| known.get(c).is_some_and(|k| self.unnoticed(k))).collect();
+        // Which second fault is tried depends on what each of its neighbours does alone, whether somebody asked for that one or not.
+        let near: BTreeSet<usize> = quiet.iter().flat_map(|c| self.near(*c, excluded)).map(|(c, _)| c).collect();
+        let mut others: BTreeMap<usize, Known> =
+            near.into_iter().filter(|c| !known.contains_key(c)).map(|c| (c, Known::default())).collect();
+        self.moments(usual, rounds, &mut others, w)?;
+        let both: BTreeMap<usize, &Known> = known.iter().chain(&others).map(|(c, k)| (*c, k)).collect();
+        let seconds = self.each(
+            w,
+            3,
+            &quiet,
+            |c| *c,
+            |c| self.once(&format!("second {c}"), || self.second(*c, &both, excluded).map_err(|e| e.0)).map_err(Diags),
+        )?;
         for (case, found) in quiet.iter().zip(seconds) {
             let found = found?;
             let k = known.get_mut(case).expect("it was asked for");
@@ -439,10 +529,22 @@ impl<'a> Crew<'a> {
         Ok(())
     }
 
-    fn each<J: Sync, R: Send>(&self, w: &mut Watch, round: usize, jobs: &[J], f: impl Fn(&J) -> R + Sync) -> Result<Vec<R>, Diags> {
+    /// `case` is what a job is about.
+    fn each<J: Sync, R: Send>(
+        &self,
+        w: &mut Watch,
+        round: usize,
+        jobs: &[J],
+        case: impl Fn(&J) -> usize,
+        f: impl Fn(&J) -> R + Sync,
+    ) -> Result<Vec<R>, Diags> {
         let mut clock = Clock::new(jobs.len());
         let total = jobs.len();
-        w.each(jobs, f, |done, _| clock.strikes(done, 50).then(|| format!("round {round}: {done}/{total}{}", clock.left(done))))
+        let name = |j: &J| self.faults[self.cases[case(j)].faults[0]].name.clone();
+        let news = |done: usize, _: &R, under: &UnderWay| {
+            clock.strikes(done, 50).then(|| format!("round {round}: {done}/{total}{}", clock.left(done, under)))
+        };
+        w.each_named(&format!("round {round}"), jobs, name, f, news)
     }
 
     /// Whether something may break next because of what broke.
@@ -553,7 +655,7 @@ impl<'a> Crew<'a> {
 
     /// Nobody was told of a case. Is somebody at the next start? And if not, which second fault is
     /// dangerous with it?
-    fn second(&self, case: usize, known: &BTreeMap<usize, Known>, excluded: &BTreeMap<usize, &Exclusion>) -> Result<Seconds, Diags> {
+    fn second(&self, case: usize, known: &BTreeMap<usize, &Known>, excluded: &BTreeMap<usize, &Exclusion>) -> Result<Seconds, Diags> {
         let moment = self.moments_of(case)[0];
         let place = self.moments[moment].story;
         let accidents: Vec<usize> = (0..self.stories.len()).filter(|s| self.stories[*s].accident).collect();
@@ -642,18 +744,25 @@ impl<'a> Crew<'a> {
         Ok(out)
     }
 
-    /// Faults of parts one or two nets away which alone are not dangerous: first those of which
-    /// somebody was told, for what told of them may be what is broken now.
-    fn partners(&self, case: usize, known: &BTreeMap<usize, Known>, excluded: &BTreeMap<usize, &Exclusion>) -> Vec<usize> {
+    /// Faults of parts one or two nets away, and how far.
+    fn near(&self, case: usize, excluded: &BTreeMap<usize, &Exclusion>) -> Vec<(usize, usize)> {
         let part = |c: usize| self.faults[self.cases[c].faults[0]].part;
         let far = self.distances(part(case));
-        let mut out: Vec<usize> = (0..self.cases.len())
+        (0..self.cases.len())
             .filter(|c| part(*c) != part(case) && far[part(*c)] <= 2 && !self.cases[*c].faults.iter().any(|f| excluded.contains_key(f)))
-            .filter(|c| known.get(c).is_some_and(|k| !k.runs.is_empty() && !k.dangerous() && !k.undecided()))
-            .collect();
-        out.sort_by_key(|c| (!known[c].told(), far[part(*c)], self.name(*c)));
+            .map(|c| (c, far[part(c)]))
+            .collect()
+    }
+
+    /// Those of them which alone are not dangerous: first those of which
+    /// somebody was told, for what told of them may be what is broken now.
+    fn partners(&self, case: usize, known: &BTreeMap<usize, &Known>, excluded: &BTreeMap<usize, &Exclusion>) -> Vec<usize> {
+        let usable = |k: &&Known| !k.runs.is_empty() && !k.dangerous() && !k.undecided();
+        let mut out: Vec<(usize, usize)> =
+            self.near(case, excluded).into_iter().filter(|(c, _)| known.get(c).is_some_and(usable)).collect();
+        out.sort_by_key(|(c, far)| (!known[c].told(), *far, self.name(*c)));
         out.truncate(PARTNERS);
-        out
+        out.into_iter().map(|(c, _)| c).collect()
     }
 
     /// Nets between two parts, supplies left aside: all hang on those.
@@ -683,4 +792,32 @@ const TOO_LONG: &str = "S023";
 /// Whether a fault could not be put in at all.
 fn left_out(k: &Known) -> bool {
     !k.runs.is_empty() && k.runs.iter().all(|r| r.2.failed.as_ref().is_some_and(|f| f.code == NOT_PLAYED))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A device has a model in a package of its own. What was found out of its faults holds until the model does something else.
+    #[test]
+    fn another_model_is_another_device() {
+        let named = |model: &str, brief: &str| {
+            let mut p = Project::detached();
+            let part = format!(
+                "package \"1.0.0\"\nbrief \"{brief}\"\npart Own {{\n class harness\n brief \"Own\"\n pin 1 A passive\n pin 2 G ground\n \
+                 behavior \"own.c\" {{ symbol own }}\n}}\n"
+            );
+            let files = [("package.nhl", part.as_str()), ("own.c", model), ("own.h", "#define ONE 1\n")];
+            let files = files.map(|(name, text)| (name.to_string(), text.as_bytes().to_vec().into())).into();
+            p.registry.insert(nihilo_lang::Package { path: "lab/own".into(), files });
+            let source = "use lab/own\ndevice Own1 {\n    net GND ground\n    net A\n    harness {\n        u: Own\n        u.A -- A\n        u.G -- GND\n    }\n}\n";
+            p.overlay.insert(p.manifest.device.hardware.clone(), source.into());
+            let compiled = nihilo_lang::compile(&p);
+            let d = compiled.design.unwrap_or_else(|| panic!("{}", compiled.diags.render(&Default::default())));
+            base(&p, &d, &[])
+        };
+        let one = named("#include \"own.h\"\nint one = ONE;\n", "One");
+        assert_eq!(one, named("#include \"own.h\"\nint one = ONE;\n", "Another word about it"));
+        assert_ne!(one, named("#include \"own.h\"\nint one = ONE + 1;\n", "One"));
+    }
 }

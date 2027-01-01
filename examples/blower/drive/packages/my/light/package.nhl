@@ -1,0 +1,30 @@
+package "0.1.0"
+brief "Yellowish green indicator light for a board of up to 100 C"
+
+// ROHM, "SML-D12x8(C) Series", Rev.009, 2020.9. Page 1: ratings, drawing, solder pattern. Page 2, Fig.1, the curve of the green ones:
+// 1.90 V at 1 mA, 2.09 V at 10 mA, 2.20 V at 20 mA; the model is within 4 mV of it between 1 mA and 20 mA.
+// Price from the page of the part at jlcpcb.com on 2026-12-28.
+part SmlD12m8 {
+    class led
+    brief "SML-D12M8WT86C, yellowish green, 20 mA, 0603, up to 100 C"
+    pin 1 K passive
+    pin 2 A passive
+    through A K
+    assumes "`peak-amps` holds for a duty cycle of 10 % at 1 kHz."
+    assumes "It gives 25 mcd at 20 mA; how bright it looks is not computed."
+    model { diode d A K is 1.628e-21A n 1.796 rs 8.664ohm }
+    rating { watts 54mW; volts 5V; amps 20mA; peak-amps 100mA; ambient -40C..100C }
+    source {
+        maker "ROHM"; mpn "SML-D12M8WT86C"; lcsc "C5336708"
+        cpl 0deg guessed
+        price 0.1832USD; price 0.1421USD from 50; price 0.1244USD from 150; price 0.1023USD from 500
+        as-of "2026-12-28"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/21fa00d4bc7bea6e3a81cc81c5524890.pdf"
+    }
+    footprint "0603" {
+        pad 1 rect 0.8mm x 0.8mm at -0.825mm 0mm
+        pad 2 rect 0.8mm x 0.8mm at 0.825mm 0mm
+        pin1 -1.6mm 0mm
+    }
+    body 1.6mm x 0.8mm x 0.55mm color "#d9d2b0"
+    opening light 2mm x 2mm at 0mm 0mm 0.55mm
+}

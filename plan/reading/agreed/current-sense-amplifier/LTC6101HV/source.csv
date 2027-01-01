@@ -1,0 +1,44 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Linear Technology,-,-,-,-,1
+all,title,"High Voltage, High-Side Current Sense Amplifier in SOT-23",-,-,-,-,1
+all,document,?,-,-,-,-,1
+all,revision,?,-,-,-,-,22
+all,date,0312,-,-,-,-,22
+all,address,https://www.farnell.com/datasheets/1692550.pdf,-,-,-,-,-
+all,sha256,a0dfe8db389143a1eda3c32aebd46e4cca92c1402b5c7752aa7f1dbf839e52f1,-,-,-,-,-
+all,pages,22,-,-,-,-,-
+all,number,LTC6101HVBCS5#TRMPBF,TSOT-23-5,0C..70C,?,-,3
+all,number,LTC6101HVBCS5#TRPBF,TSOT-23-5,0C..70C,-,-,3
+all,number,LTC6101HVACS5#TRMPBF,TSOT-23-5,0C..70C,reel 500,offset=300uV,3
+all,number,LTC6101HVACS5#TRPBF,TSOT-23-5,0C..70C,-,offset=300uV,3
+all,number,LTC6101HVAIS5#TRMPBF,TSOT-23-5,-40C..85C,reel 500,offset=300uV,3
+all,number,LTC6101HVAIS5#TRPBF,TSOT-23-5,-40C..85C,-,offset=300uV,3
+all,number,LTC6101HVAHS5#TRMPBF,TSOT-23-5,-40C..125C,reel 500,offset=300uV,3
+all,number,LTC6101HVAHS5#TRPBF,TSOT-23-5,-40C..125C,-,offset=300uV,3
+all,number,LTC6101HVBIS5#TRMPBF,TSOT-23-5,-40C..85C,reel 500,-,3
+all,number,LTC6101HVBIS5#TRPBF,TSOT-23-5,-40C..85C,-,-,3
+all,number,LTC6101HVBHS5#TRMPBF,TSOT-23-5,-40C..125C,reel 500,-,3
+all,number,LTC6101HVBHS5#TRPBF,TSOT-23-5,-40C..125C,-,-,3
+all,number,LTC6101HVCCS5#TRMPBF,TSOT-23-5,0C..70C,reel 500,offset=800uV,3
+all,number,LTC6101HVCCS5#TRPBF,TSOT-23-5,0C..70C,-,offset=800uV,3
+all,number,LTC6101HVCIS5#TRMPBF,TSOT-23-5,-40C..85C,reel 500,offset=800uV,3
+all,number,LTC6101HVCIS5#TRPBF,TSOT-23-5,-40C..85C,-,offset=800uV,3
+all,number,LTC6101HVCHS5#TRMPBF,TSOT-23-5,-40C..125C,reel 500,offset=800uV,3
+all,number,LTC6101HVCHS5#TRPBF,TSOT-23-5,-40C..125C,-,offset=800uV,3
+all,number,LTC6101ACS5,TSOT-23-5,0C..70C,-,common_high=60V offset=300uV offset_drift=1uV/C,2
+all,number,LTC6101AIS5,TSOT-23-5,-40C..85C,-,common_high=60V offset=300uV offset_drift=1uV/C,2
+all,number,LTC6101AHS5,TSOT-23-5,-40C..125C,-,common_high=60V offset=300uV offset_drift=1uV/C,2
+all,number,LTC6101BCS5,TSOT-23-5,0C..70C,-,common_high=60V,2
+all,number,LTC6101CCS5,TSOT-23-5,0C..70C,-,common_high=60V offset=800uV offset_drift=5uV/C,2
+all,number,LTC6101BIS5,TSOT-23-5,-40C..85C,-,common_high=60V,2
+all,number,LTC6101CIS5,TSOT-23-5,-40C..85C,-,common_high=60V offset=800uV offset_drift=5uV/C,2
+all,number,LTC6101BHS5,TSOT-23-5,-40C..125C,-,common_high=60V,2
+all,number,LTC6101CHS5,TSOT-23-5,-40C..125C,-,common_high=60V offset=800uV offset_drift=5uV/C,2
+all,number,LTC6101HVACS5,TSOT-23-5,0C..70C,-,offset=300uV offset_drift=1uV/C,2
+all,number,LTC6101HVAIS5,TSOT-23-5,-40C..85C,-,offset=300uV offset_drift=1uV/C,2
+all,number,LTC6101HVAHS5,TSOT-23-5,-40C..125C,-,offset=300uV offset_drift=1uV/C,2
+all,number,LTC6101HVCCS5,TSOT-23-5,0C..70C,-,offset=800uV offset_drift=5uV/C,2
+all,number,LTC6101HVBIS5,TSOT-23-5,-40C..85C,-,-,2
+all,number,LTC6101HVCIS5,TSOT-23-5,-40C..85C,-,offset=800uV offset_drift=5uV/C,2
+all,number,LTC6101HVBHS5,TSOT-23-5,-40C..125C,-,-,2
+all,number,LTC6101HVCHS5,TSOT-23-5,-40C..125C,-,offset=800uV offset_drift=5uV/C,2

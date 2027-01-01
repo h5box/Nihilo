@@ -4,6 +4,7 @@
 //! share no unknown. Everything that touches a supply net sees it as a fixed
 //! voltage, see `rt/analog.md`; the supply nets themselves form the first clusters.
 
+use super::solver::WRITTEN_OUT;
 use crate::number::Numbers;
 use nihilo_ir::bus::{PIN_FARADS, TRACE_FARADS_PER_PIN};
 use nihilo_ir::{Design, Element, ElementKind, Interface, NetKind, Node, PartClass, PartId, PinDef, PinKind, PinRef};
@@ -38,6 +39,8 @@ pub struct Plan<'d> {
     pub stacks: Vec<[usize; 2]>,
     /// In the order of the clusters as well.
     pub gates: Vec<Gate>,
+    /// Transistors whose heat is looked at window by window, by number, in the order of the clusters.
+    pub strains: Vec<usize>,
     pub meters: Vec<Meter>,
     /// Supply nodes that others draw from.
     pub taps: Vec<NodeId>,
@@ -143,6 +146,8 @@ pub struct PlacedElement {
     /// It stands for these two transistors while their driver says how they switch, and is in no
     /// design.
     pub pair: Option<usize>,
+    /// Of a diode that charges the floating supply of a driver: the bridge, by number, whose middle that supply stands on.
+    pub boots: Option<usize>,
 }
 
 /// To both rails and to both of the other phases. `NH_CONTACTS` in `rt/circuit_tables.h`.
@@ -325,6 +330,9 @@ impl Groups {
 /// A net with so much to ground hardly moves within a step, whatever draws from it, F.
 const FIRM: f64 = 10e-6;
 
+/// So many boards on one line are solved with it, as those of any machine are.
+const FEW_BOARDS: usize = 3;
+
 /// s. What a coil with its resistance and the capacitor at its end take less than to settle is one with that end.
 const TIED: f64 = 1e-3;
 
@@ -408,6 +416,7 @@ impl<'d> Plan<'d> {
             pairs: Vec::new(),
             stacks: Vec::new(),
             gates: Vec::new(),
+            strains: Vec::new(),
             meters: Vec::new(),
             supplies: 1,
             taps: Vec::new(),
@@ -488,9 +497,12 @@ impl<'d> Plan<'d> {
     fn fed_at(&self, part: PartId) -> Option<usize> {
         super::fed_at(self.design, part)
     }
-    /// Current into this end of an element enters its part at the supply pin.
+    fn takes_at(&self, part: PartId, pin: usize) -> bool {
+        super::takes_at(self.design, part, pin)
+    }
+    /// Current into this end of an element enters its part at a supply pin.
     pub fn is_supply_terminal(&self, e: &PlacedElement, terminal: usize) -> bool {
-        e.pair.is_none() && self.fed_at(e.part).is_some_and(|pin| self.definition(e).nodes[terminal] == Node::Pin(pin))
+        e.pair.is_none() && matches!(self.definition(e).nodes[terminal], Node::Pin(pin) if self.takes_at(e.part, pin))
     }
 
     /// The elements whose currents together are that of a part without a supply pin, see [`PlacedElement::counted`]: all
@@ -589,6 +601,7 @@ impl<'d> Plan<'d> {
                     mate: None,
                     beside,
                     pair: None,
+                    boots: None,
                 });
             }
         }
@@ -612,17 +625,29 @@ impl<'d> Plan<'d> {
                 continue;
             }
             let Some(shunt) = self.shunt_of(source) else { continue };
-            if (shunt.is_some() && at(source, 2).len() != 1) || self.is_charged(middle) || self.is_counted(middle) {
+            let boots = self.boots(middle);
+            if (shunt.is_some() && at(source, 2).len() != 1) || (boots.is_none() && self.is_charged(middle)) || self.is_counted(middle) {
                 continue;
             }
             let own = [high, low].iter().any(|i| self.behaviour_supply(self.elements[*i].part).is_some());
             let Some((pins, resistors)) = self.gate_driver([high, low]) else { continue };
-            let Some([contacts, series]) = self.contacts_at([rail, middle, source]) else { continue };
+            let own_parts = [pins[0].part, self.elements[high].part, self.elements[low].part];
+            if shunt.is_some_and(|i| self.is_measured(source, &[&own_parts[..], &[self.elements[i].part]].concat())) {
+                continue;
+            }
+            let Some([contacts, series]) = self.contacts_at([rail, middle, source], pins[0]) else { continue };
             if !own {
-                found.push((Pair { bridge: 0, fets: [high, low], pins, resistors, shunt, contacts, series }, vec![rail, middle, source]));
+                found.push((
+                    Pair { bridge: 0, fets: [high, low], pins, resistors, shunt, contacts, series },
+                    vec![rail, middle, source],
+                    boots,
+                ));
             }
         }
-        for (pair, nodes) in found {
+        for (pair, nodes, boots) in found {
+            if let Some(diode) = boots {
+                self.elements[diode].boots = Some(self.elements.len());
+            }
             self.elements.push(PlacedElement {
                 part: self.elements[pair.fets[0]].part,
                 index: usize::MAX,
@@ -641,17 +666,20 @@ impl<'d> Plan<'d> {
                 behind: None,
                 mate: None,
                 pair: Some(self.pairs.len()),
+                boots: None,
             });
             self.pairs.push(Pair { bridge: self.elements.len() - 1, ..pair });
         }
     }
 
     /// The ripple is that of one coil. Others are allowed behind contacts that are open, and so is anything that hangs
-    /// on a contact at the middle itself. Returns these contacts, and those that lie between the middle and its coil.
-    fn contacts_at(&self, bridge: [NodeId; 3]) -> Option<[[Option<usize>; CONTACTS]; 2]> {
+    /// on a contact at the middle itself. What the driver holds the upper gate down with, from its pin `gate` to the middle, is none. Returns these contacts, and those that lie between the middle and its coil.
+    fn contacts_at(&self, bridge: [NodeId; 3], gate: PinRef) -> Option<[[Option<usize>; CONTACTS]; 2]> {
         let list = |of: Vec<usize>| (of.len() <= CONTACTS).then(|| std::array::from_fn(|i| of.get(i).copied()));
         let (coils, mut contacts) = self.coils_and_contacts(bridge);
-        contacts.extend(self.switches_at(bridge[1]));
+        let gate_node = self.numbers.net(gate);
+        let holds = |i: &usize| self.elements[*i].part == gate.part && self.elements[*i].nodes.contains(&gate_node);
+        contacts.extend(self.switches_at(bridge[1]).filter(|i| !holds(i)));
         let mut series = Vec::new();
         if let ([], Some((node, _, between))) = (&coils[..], self.behind_contacts(bridge)) {
             contacts.extend(self.coils_and_contacts([bridge[0], node, bridge[2]]).1);
@@ -812,6 +840,63 @@ impl<'d> Plan<'d> {
         if let [one] = found[..] { Some(Some(one)) } else { None }
     }
 
+    /// Somebody but these parts, the bridge and its driver, looks at the shunt below it, through whatever resistors: an amplifier, or a chip that measures while the
+    /// lower transistor conducts. The mean of a period has the mean of that shunt, in which the upper half counts as nothing. A driver
+    /// that measures there itself asks for the current with `nh_half_bridge_now`.
+    fn is_measured(&self, shunt: NodeId, own: &[PartId]) -> bool {
+        use ElementKind::*;
+        let mut nodes = vec![shunt];
+        let mut next = 0;
+        while let Some(n) = nodes.get(next).copied() {
+            next += 1;
+            for e in self.elements.iter().filter(|e| !own.contains(&e.part) && e.nodes.contains(&n)) {
+                match e.kind {
+                    Opamp | Sense => return true,
+                    Resistor => {
+                        let fed = |n: NodeId| self.design.nets.get(n).is_some_and(|n| n.kind != NetKind::Signal);
+                        let more: Vec<NodeId> =
+                            e.nodes.iter().copied().filter(|n| !fed(*n) && *n != self.ground && !nodes.contains(n)).collect();
+                        nodes.extend(more);
+                    }
+                    _ => {}
+                }
+            }
+        }
+        let looks =
+            |part: PartId| (0..self.design.parts[part].pins.len()).any(|pin| nodes.contains(&self.numbers.net(PinRef { part, pin })));
+        (0..self.design.parts.len()).any(|part| !own.contains(&part) && self.design.def(part).behavior.is_some() && looks(part))
+    }
+
+    /// The diode that charges a floating supply on this node. Nothing but that may hang on the node through capacitors, and at the other end
+    /// of those nothing but the diode, and what one part, the driver, has between there, the gate and the node. Then the supply goes up
+    /// and down with the node, and the diode sees both ends of it while the lower transistor conducts.
+    fn boots(&self, middle: NodeId) -> Option<usize> {
+        use ElementKind::*;
+        let on = |n: NodeId| self.elements.iter().enumerate().filter(move |(_, e)| e.nodes.contains(&n));
+        let far = |e: &PlacedElement| e.nodes.iter().copied().find(|n| *n != middle);
+        let mut tops: Vec<NodeId> = on(middle).filter(|(_, e)| e.kind == Capacitor).filter_map(|(_, e)| far(e)).collect();
+        tops.dedup();
+        let [top] = tops[..] else { return None };
+        if top == self.ground || self.design.nets.get(top).is_some_and(|n| n.kind != NetKind::Signal) {
+            return None;
+        }
+        // Another capacitor behind a resistor is one that follows every edge.
+        let behind = on(middle).filter(|(_, e)| e.kind == Resistor).filter_map(|(_, e)| far(e));
+        if behind.filter(|n| *n != self.ground).any(|n| on(n).any(|(_, e)| e.kind == Capacitor)) {
+            return None;
+        }
+        let mut diodes = on(top).filter(|(_, e)| e.kind == Diode);
+        let (diode, e) = diodes.next()?;
+        if diodes.next().is_some() || e.nodes[1] != top || e.nodes[0] == middle {
+            return None;
+        }
+        let mut others = on(top).filter(|(i, e)| *i != diode && e.kind != Capacitor);
+        let driver = others.clone().map(|(_, e)| e.part).next()?;
+        let within = others.all(|(_, e)| e.part == driver && matches!(e.kind, Switch | Load | Resistor));
+        let capacitors = on(top).filter(|(_, e)| e.kind == Capacitor).all(|(_, e)| e.nodes.contains(&middle));
+        (within && capacitors).then_some(diode)
+    }
+
     /// A capacitor follows this node, directly or behind a resistor that leads to no coil.
     fn is_charged(&self, node: NodeId) -> bool {
         use ElementKind::*;
@@ -889,7 +974,7 @@ impl<'d> Plan<'d> {
                     net: self.numbers.net(r),
                     high,
                     low: ground_net(d, &self.numbers, r),
-                    enters: supply.is_some() && supply == self.fed_at(part),
+                    enters: supply.is_some_and(|s| self.takes_at(part, s)),
                     volts: nominal.unwrap_or(3.3),
                     guard: if def.is_virtual() { Guard::None } else { guard(q) },
                     lenient: lenient.contains(&r),
@@ -1028,6 +1113,13 @@ impl<'d> Plan<'d> {
         self.clusters = all.map(|nodes| Cluster { nodes, ..Cluster::default() }).collect();
     }
 
+    /// For the small form: whether the wires of a machine lead one supply to many boards, none of which holds it at its plug.
+    fn is_long_line(&self, within: &BTreeSet<NodeId>) -> bool {
+        let wires = self.elements.iter().filter(|e| self.small && self.is_cable(e)).flat_map(|e| e.carrying());
+        let plugs = wires.filter(|n| *n < self.numbers.net_count() && within.contains(n) && self.holds_alone(*n) < LOOSE);
+        plugs.collect::<BTreeSet<_>>().len() > FEW_BOARDS
+    }
+
     /// What holds the voltage of a net against ground, F: its capacitors, and a source that no switch cuts off.
     fn holds_alone(&self, n: NodeId) -> f64 {
         let on = |e: &&PlacedElement| e.nodes.contains(&n) && e.nodes.contains(&self.ground) && !self.is_cable(e);
@@ -1077,8 +1169,12 @@ impl<'d> Plan<'d> {
         }
         let firm: BTreeSet<NodeId> = supply.iter().copied().filter(|n| self.holds_alone(*n) >= FIRM).collect();
         let mut together = Groups((0..self.names.len()).collect());
+        // The boards on a long line meet in its signals, too, and through those what each of them has behind its capacitors would be
+        // solved with the line and with all others whenever a controller wakes.
+        let long = self.is_long_line(within);
         let mut join = |nodes: Vec<NodeId>| {
-            let nodes: Vec<NodeId> = nodes.into_iter().filter(|n| *n != self.ground && !firm.contains(n)).collect();
+            let is_free = |n: &NodeId| *n != self.ground && !firm.contains(n) && (!long || within.contains(n));
+            let nodes: Vec<NodeId> = nodes.into_iter().filter(is_free).collect();
             for w in nodes.windows(2) {
                 together.join(w[0], w[1]);
             }
@@ -1406,6 +1502,12 @@ impl<'d> Plan<'d> {
         self.find_watches();
         self.find_rails();
         self.gates = (0..self.elements.len()).filter_map(|i| self.loose_gate(i)).collect();
+        // A chip looks after those that it has inside.
+        let strained = |e: &PlacedElement| {
+            let transistor = self.design.def(e.part).class == PartClass::Transistor;
+            transistor && !e.harness && e.cluster.is_some() && matches!(e.kind, ElementKind::Nmos | ElementKind::Pmos)
+        };
+        self.strains = (0..self.elements.len()).filter(|i| strained(&self.elements[*i])).collect();
         self.find_meters();
         let mut at = 1;
         for c in &mut self.clusters {
@@ -1443,6 +1545,9 @@ impl<'d> Plan<'d> {
             p.shunt = p.shunt.map(now);
             p.contacts = p.contacts.map(|c| c.map(now));
             p.series = p.series.map(|c| c.map(now));
+        }
+        for e in &mut self.elements {
+            e.boots = e.boots.map(now);
         }
         for (k, c) in self.clusters.iter_mut().enumerate() {
             c.elements = range_of(&self.elements, |e| e.cluster == Some(k));
@@ -1588,7 +1693,9 @@ impl<'d> Plan<'d> {
                 self.ties.push(Tie { cluster: k, kind: TieKind::Load, pin: Some(l.pin), from: l.from, to: l.to });
             }
         }
-        let joint: BTreeSet<(NodeId, NodeId)> = (self.supplies..self.clusters.len()).flat_map(|k| self.connected_supplies(k)).collect();
+        // The small form knows nothing of them, and all the grounds of many boards on one line would meet each other there.
+        let paths = if self.small { 0..0 } else { self.supplies..self.clusters.len() };
+        let joint: BTreeSet<(NodeId, NodeId)> = paths.flat_map(|k| self.connected_supplies(k)).collect();
         let home = |n: NodeId| self.home[n].map(|(k, _)| k);
         let within = joint.into_iter().filter_map(|(from, to)| Some((home(from).filter(|k| home(to) == Some(*k))?, from, to)));
         let joint: Vec<Tie> = within.map(|(cluster, from, to)| Tie { cluster, kind: TieKind::Joint, pin: None, from, to }).collect();
@@ -1599,13 +1706,18 @@ impl<'d> Plan<'d> {
         }
     }
 
-    /// Every pair of supply nodes between which current can flow through a cluster.
-    fn connected_supplies(&self, k: usize) -> Vec<(NodeId, NodeId)> {
+    /// The supply nodes that something of a cluster touches.
+    fn met_supplies(&self, k: usize) -> BTreeSet<NodeId> {
         let c = &self.clusters[k];
         let elements = self.elements[c.elements.clone()].iter().flat_map(|e| e.carrying());
         let pins = c.pins.iter().flat_map(|p| self.pins[*p].high.into_iter().chain([self.pins[*p].low]));
         let ties = self.ties.iter().filter(|t| t.cluster == k).flat_map(|t| [t.from, t.to]);
-        let met: BTreeSet<NodeId> = elements.chain(pins).chain(ties).filter(|n| self.is_supply(*n)).collect();
+        elements.chain(pins).chain(ties).filter(|n| self.is_supply(*n)).collect()
+    }
+
+    /// Every pair of supply nodes between which current can flow through a cluster.
+    fn connected_supplies(&self, k: usize) -> Vec<(NodeId, NodeId)> {
+        let met = self.met_supplies(k);
         met.iter().flat_map(|a| met.range(a + 1..).map(|b| (*a, *b))).collect()
     }
 
@@ -1625,7 +1737,8 @@ impl<'d> Plan<'d> {
             }
         };
         for e in &self.elements[c.elements.clone()] {
-            meet(e.carrying().filter(mine).collect(), e.bends());
+            let bridge = e.boots.iter().flat_map(|b| &self.elements[*b].nodes[1..]).copied();
+            meet(e.carrying().chain(bridge).filter(mine).collect(), e.bends());
         }
         for t in &self.ties[c.ties.clone()] {
             meet([t.from, t.to].into_iter().filter(mine).collect(), false);
@@ -1641,8 +1754,16 @@ impl<'d> Plan<'d> {
             let (mut near, bent) = self.neighbours(k);
             let mut order = Vec::new();
             let mut linear = None;
+            // Many boards on one line are a chain. From its ends to its middle every node would wait for the one before it, and what a
+            // supply does would go half through the chain. Every other one first, and again of what is left, that is a few steps long.
+            let foreign = |n: &NodeId| self.home[*n].is_some_and(|(home, _)| home != k);
+            let long = self.met_supplies(k).iter().filter(|n| foreign(n)).count() > WRITTEN_OUT;
+            let mut level: BTreeMap<NodeId, usize> = BTreeMap::new();
             loop {
-                let least = |all: &mut dyn Iterator<Item = (&NodeId, &BTreeSet<NodeId>)>| all.map(|(n, s)| (s.len(), *n)).min();
+                let rank = |n: &NodeId, met: usize| if long { (met.max(CROWD), level.get(n).copied().unwrap_or(0)) } else { (0, 0) };
+                let least = |all: &mut dyn Iterator<Item = (&NodeId, &BTreeSet<NodeId>)>| {
+                    all.map(|(n, s)| (rank(n, s.len()), s.len(), *n)).min().map(|(_, met, n)| (met, n))
+                };
                 let straight = least(&mut near.iter().filter(|(n, _)| !bent.contains(n)));
                 let n = match straight.filter(|(met, _)| linear.is_none() && (*met <= CROWD || bent.is_empty())) {
                     Some((_, n)) => n,
@@ -1654,7 +1775,10 @@ impl<'d> Plan<'d> {
                 };
                 order.push(n);
                 let around = near.remove(&n).unwrap();
+                let next = level.get(&n).copied().unwrap_or(0) + 1;
                 for a in &around {
+                    let after = level.entry(*a).or_default();
+                    *after = next.max(*after);
                     let s = near.get_mut(a).unwrap();
                     s.remove(&n);
                     s.extend(around.iter().filter(|b| *b != a));
@@ -1840,7 +1964,7 @@ impl<'d> Plan<'d> {
             for pin in self.ties[c.ties.clone()].iter().filter(|t| t.kind == TieKind::Load).filter_map(|t| t.pin) {
                 let p = &self.pins[pin];
                 kinds.insert(MeterKind::Heat(p.r.part));
-                if self.fed_at(p.r.part) == Some(p.r.pin) {
+                if self.takes_at(p.r.part, p.r.pin) {
                     kinds.insert(MeterKind::Amps(p.r.part));
                 }
             }
@@ -1856,7 +1980,7 @@ impl<'d> Plan<'d> {
         }
         for i in 0..self.loads.len() {
             let (part, pin) = (self.loads[i].part, self.pins[self.loads[i].pin].r.pin);
-            let kinds = [(self.fed_at(part) == Some(pin)).then_some(MeterKind::Amps(part)), Some(MeterKind::Heat(part))];
+            let kinds = [self.takes_at(part, pin).then_some(MeterKind::Amps(part)), Some(MeterKind::Heat(part))];
             let tie = self.ties.iter().find(|t| t.kind == TieKind::Load && t.pin == Some(self.loads[i].pin));
             let found = match tie.map(|t| t.cluster) {
                 Some(k) => kinds.map(|kind| self.meter(k, kind?)),

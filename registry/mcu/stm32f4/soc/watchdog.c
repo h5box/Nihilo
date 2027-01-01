@@ -9,9 +9,12 @@
 #ifndef SAY_IWDG
 #define SAY_IWDG "IWDG"
 #define SAY_WWDG "WWDG"
-#define SAY_IWDG_KEY "a register of IWDG is written without the key 0x5555 before it (RM 21.3.2): it keeps its value"
+#define SAY_IWDG_KEY                                                                                                   \
+    "a register of IWDG is written without the key 0x5555 before it (RM " SECTION("21.3.2",                            \
+                                                                                  "17.3.2") "): it keeps its value"
 #define SAY_IWDG_BUSY                                                                                                  \
-    "a register of IWDG is written while IWDG_SR says that it is still taking over the value before (RM 21.4.2)"
+    "a register of IWDG is written while IWDG_SR says that it is still taking over the value before (RM " SECTION(     \
+        "21.4.2", "17.4.2") ")"
 #endif
 
 enum { IWDG_KR = 0x00, IWDG_PR = 0x04, IWDG_RLR = 0x08, IWDG_SR = 0x0c, IWDG_WINR = 0x10 };

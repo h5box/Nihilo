@@ -3,6 +3,7 @@
 use super::play::Seen;
 use super::told::Told;
 use super::{Crew, FaultsOptions, Known, ROUNDS, left_out};
+use crate::kept::Kept;
 use nihilo_ir::*;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -144,7 +145,7 @@ impl Crew<'_> {
             simulated: known.values().map(|k| k.simulated).sum(),
             diags: Diags::default(),
         };
-        out.diags = self.diags(&out);
+        out.diags = out.found(self.player.safety);
         out
     }
 
@@ -228,10 +229,26 @@ impl Crew<'_> {
             origin: self.d.parts[f.part].origin.clone(),
         }
     }
+}
 
-    fn diags(&self, r: &FaultsReport) -> Diags {
+impl FaultsReport {
+    /// Kept with the places of its rows in the source, which nobody prints.
+    pub(super) fn keep(&self, store: &Kept, name: &str) {
+        store.put(name, &(self, self.rows.iter().map(|r| &r.origin).collect::<Vec<_>>()));
+    }
+
+    /// One that was kept, with all that it finds.
+    pub(super) fn kept(store: &Kept, name: &str, safety: &Safety) -> Option<FaultsReport> {
+        let (mut r, origins): (FaultsReport, Vec<Option<Span>>) = store.get(name)?;
+        r.rows.iter_mut().zip(origins).for_each(|(row, origin)| row.origin = origin);
+        r.diags = r.found(safety);
+        Some(r)
+    }
+
+    fn found(&self, safety: &Safety) -> Diags {
+        let r = self;
         let mut out = Diags::default();
-        let after_start = self.player.safety.second_fault_after_start;
+        let after_start = safety.second_fault_after_start;
         for row in r.rows.iter().filter(|r| r.excluded.is_none()) {
             let said = |text: String| Diag::warning("H008", text).at_opt(row.origin.as_ref());
             match row.verdict {
@@ -263,7 +280,7 @@ impl Crew<'_> {
                 _ => {}
             }
         }
-        for x in &self.player.safety.exclude {
+        for x in &safety.exclude {
             let needs = |r: &&Row| r.excluded.as_deref() == Some(&x.reason) && r.verdict < Verdict::Noticed;
             let mine = r.rows.iter().filter(|r| r.excluded.as_deref() == Some(&x.reason)).count();
             if mine > 0 && r.rounds >= ROUNDS && !r.rows.iter().any(|r| needs(&r)) {

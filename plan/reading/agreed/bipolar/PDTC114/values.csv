@@ -1,0 +1,24 @@
+part,item,least,typical,most,condition,page
+all,polarity,-,npn,-,-,1
+all,transistors,-,1x,-,-,1
+all,darlington,-,no,-,-,2
+"PDTC114ET,215",base_ohms,7kohm,10kohm,13kohm,-,7
+"PDTC114ET,215",shunt_ohms,-,10kohm,-,-,1
+all,collector_base,-,-,50V,-,3
+"PDTC114ET,215",gain,30x,-,-,ic=5mA vce=5V,7
+"PDTC114ET,215",saturation,-,-,150mV,ic=10mA ib=0.5mA,7
+all,base_saturation,-,-,-,-,-
+all,base_voltage,-,-,-,-,-
+all,transition,-,230MHz,-,ic=10mA,7
+all,output_capacitance,-,-,2.5pF,vcb=10V,7
+all,input_capacitance,-,-,-,-,-
+all,theta_jc,-,-,-,-,-
+all,theta_jl,-,-,-,-,-
+"PDTC143ZT,215",base_ohms,3.3kohm,4.7kohm,6.1kohm,-,7
+"PDTC143ZT,215",shunt_ohms,-,47kohm,-,-,1
+"PDTC143ZT,215",gain,100x,-,-,ic=10mA vce=5V,7
+"PDTC143ZT,215",saturation,-,-,100mV,ic=5mA ib=0.25mA,7
+"PDTC124ET,215",base_ohms,15.4kohm,22kohm,28.6kohm,-,8
+"PDTC124ET,215",shunt_ohms,-,22kohm,-,-,2
+"PDTC124ET,215",gain,60x,-,-,ic=5mA vce=5V,8
+"PDTC124ET,215",saturation,-,-,?,ic=10mA ib=0.5mA,8

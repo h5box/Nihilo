@@ -13,6 +13,7 @@
  *   volts <net> .. | level <pin> | temperature | coulombs <part> | count <net>
  *   open <slot> <net> | close <slot> | trace <net> <0|1> | reset | stats | end
  *   look: asks for the next moment, as somebody does who comes in between
+ *   memory: the most the program has held so far, in the unit of its system
  *
  * Arguments: the fidelity, `fast` or `exact`, then any of
  *   slice=<seed>  advances in pieces of random length
@@ -177,6 +178,20 @@ static bool execute(nh_time t, char *text) {
         printf("\n");
     } else if (!strcmp(verb, "level") && sscanf(args, "%d", &index) == 1) {
         printf("level %llu %d %d\n", (unsigned long long)t, index, nh_circuit_level(circuit, index));
+    } else if (!strcmp(verb, "eye") && sscanf(args, "%d %lf", &index, &x) == 2) {
+        printf("eye %llu %d %d\n", (unsigned long long)t, index, nh_circuit_eye(circuit, t, index, x));
+    } else if (!strcmp(verb, "strains")) {
+        nh_strain *s = calloc((size_t)nh_circuit_strained() + 1, sizeof *s);
+        nh_circuit_strains(circuit, t, s);
+        for (int i = 0; i < nh_circuit_strained(); i++)
+            for (int w = 0; w < NH_WIDTHS; w++)
+                printf("strain %llu %d %d %.12g %.12g %.12g\n", (unsigned long long)t, s[i].part, w,
+                       s[i].worst[w].joules, s[i].worst[w].volts, (double)s[i].worst[w].from * 1e-12);
+        free(s);
+    } else if (!strcmp(verb, "memory")) {
+        struct rusage u;
+        getrusage(RUSAGE_SELF, &u);
+        printf("memory %llu 0 %ld\n", (unsigned long long)t, u.ru_maxrss);
     } else if (!strcmp(verb, "temperature")) {
         printf("temperature %llu %.12g\n", (unsigned long long)t, nh_circuit_ambient_now(circuit, t));
     } else if (!strcmp(verb, "coulombs") && sscanf(args, "%d", &index) == 1) {
@@ -363,7 +378,9 @@ int main(int argc, char **argv) {
         nh_event e;
         while (nh_circuit_event(circuit, &e)) {
             events++;
-            if (!timed)
+            if (e.kind == NH_EV_MOVED)
+                printf("moved %llu %d 1\n", (unsigned long long)t, e.index);
+            else if (!timed)
                 printf("event %llu %s %d %d\n", (unsigned long long)t, e.kind == NH_EV_POWER ? "power" : "edge",
                        e.index, e.high);
             react(&e, t);

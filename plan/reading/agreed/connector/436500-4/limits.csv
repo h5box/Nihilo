@@ -1,0 +1,4 @@
+part,what,pin,low,high,page
+all,amps,,-,8.5A,B2
+all,volts,,-,600V,B2
+all,ambient,,-40C,105C,B2

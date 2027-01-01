@@ -11,7 +11,7 @@ all,delay_falling,-,300ns,-,overdrive=ttl,7
 all,delay_falling,-,1000ns,-,overdrive=5mV,7
 all,delay_rising,-,300ns,-,overdrive=ttl,7
 all,delay_rising,-,1000ns,-,overdrive=5mV,7
-all,output_low,-,110mV,?,isink=4mA,6
+all,output_low,-,110mV,550mV,isink=4mA,6
 all,output_high,-,-,-,-,-
 all,supply_current,-,400uA,800uA,-,6
 all,supply_current_of,-,all,-,-,6

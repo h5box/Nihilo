@@ -15,6 +15,9 @@ pub const NUMBERS: f64 = 0.05;
 /// only holds when it begins at the right moment proves nothing.
 pub const OFFSETS: [f64; 4] = [0.0, 0.137, 0.529, 0.863];
 
+/// Whether a device says something by itself now and then is listened to for as long as the scenario takes, but at least and at most so long, s.
+const LISTENS: [f64; 2] = [60.0, 300.0];
+
 /// A scenario that can begin again and again.
 #[derive(Clone, Debug)]
 pub struct Proof {
@@ -224,6 +227,32 @@ impl Proof {
         }
     }
 
+    /// Whether it promises for a part of its time that a word does not come.
+    pub fn times_a_silence(&self) -> bool {
+        self.timed_silences().any(|t| t.is_some())
+    }
+
+    /// For each promise the part and the word of such a one.
+    fn timed_silences(&self) -> impl Iterator<Item = Option<(PartId, &str)>> {
+        self.promises().map(|e| match e {
+            Expectation::NotReceived { part, text, from, to } if *from > 0.0 || *to < self.seconds() => Some((*part, text.as_str())),
+            _ => None,
+        })
+    }
+
+    /// Which promises an undisturbed device at work keeps wherever the scenario begins, by what it said while nothing happened to it: a
+    /// word that comes by itself now and then stays away for a while by chance only.
+    pub fn never_by_chance(&self, d: &Design, run: &mut Run) -> Result<Vec<bool>, Diag> {
+        let seconds = self.seconds().clamp(LISTENS[0], LISTENS[1]);
+        put(run, &self.rest, &[])?;
+        run.s.begin(d, &self.quiet(seconds), &RunOptions::default())?;
+        run.wait(seconds)?;
+        let r = run.s.finish()?;
+        let said =
+            |(part, text): (PartId, &str)| r.nodes.iter().any(|n| n.consoles.get(&d.parts[part].path).is_some_and(|c| c.contains(text)));
+        Ok(self.timed_silences().map(|t| !t.is_some_and(said)).collect())
+    }
+
     /// The whole scenario, with nothing but what an attack that goes on has set.
     pub fn run(&self, d: &Design, run: &mut Run, attack: &[(f64, Move)]) -> Result<SimReport, Diag> {
         self.begin(d, run, None, attack)?;
@@ -404,7 +433,7 @@ pub fn subject(e: &Expectation) -> Option<String> {
 /// The same, even if a dead device would do.
 pub fn about(e: &Expectation) -> Option<String> {
     Some(match e {
-        Expectation::Received { part, .. } => format!("text {part}"),
+        Expectation::Received { part, .. } | Expectation::Stays { part, .. } => format!("text {part}"),
         Expectation::NotReceived { .. } => return None,
         Expectation::Fault { part, .. } => format!("fault {part}"),
         Expectation::Volts { net, .. } => format!("volts {net}"),
@@ -412,7 +441,8 @@ pub fn about(e: &Expectation) -> Option<String> {
         Expectation::Busy { part, .. } => format!("busy {part}"),
         Expectation::Temperature { part, .. } => format!("temperature {part}"),
         Expectation::Frequency { net, .. } | Expectation::Pulses { net, .. } => format!("edges {net}"),
-        Expectation::Lit { part, .. }
+        Expectation::Blinks { part, .. }
+        | Expectation::Lit { part, .. }
         | Expectation::LitThroughout { part, .. }
         | Expectation::Color { part, .. }
         | Expectation::ColorThroughout { part, .. } => format!("light {part}"),
@@ -429,7 +459,7 @@ pub fn edges(e: &Expectation) -> Option<NetId> {
 
 /// What a terminal received that is promised a text.
 fn heard<'r>(d: &Design, e: &Expectation, n: &'r NodeReport) -> Option<&'r str> {
-    let Expectation::Received { part, .. } = e else { return None };
+    let (Expectation::Received { part, .. } | Expectation::Stays { part, .. }) = e else { return None };
     n.consoles.get(&d.parts[*part].path).map(String::as_str)
 }
 
@@ -444,7 +474,7 @@ fn says_so(d: &Design, e: &Expectation, c: &CheckResult, n: &NodeReport, share: 
 fn excused(d: &Design, stay: &[NetId], e: &Expectation, c: &CheckResult, n: &NodeReport) -> bool {
     match e {
         // It says something else, and only its scenarios could tell whether that is right.
-        Expectation::Received { .. } => heard(d, e, n).is_some_and(|h| !h.trim().is_empty()),
+        Expectation::Received { .. } | Expectation::Stays { .. } => heard(d, e, n).is_some_and(|h| !h.trim().is_empty()),
         // Something that the device says when it has reason to.
         Expectation::NotReceived { text, .. } => wanted_somewhere(d, text),
         Expectation::Volts { net, .. } => !stay.contains(net),
@@ -456,6 +486,7 @@ fn excused(d: &Design, stay: &[NetId], e: &Expectation, c: &CheckResult, n: &Nod
         | Expectation::Busy { .. }
         | Expectation::Frequency { .. }
         | Expectation::Pulses { .. }
+        | Expectation::Blinks { .. }
         | Expectation::LitThroughout { .. }
         | Expectation::ColorThroughout { .. } => true,
     }

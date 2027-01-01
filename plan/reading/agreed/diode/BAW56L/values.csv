@@ -2,7 +2,7 @@ part,item,least,typical,most,condition,page
 all,diodes,-,2x,-,-,1
 all,arrangement,-,common-anode,-,-,1
 all,amps_temperature,-,-,-,-,-
-all,surge_time,-,?,-,-,1
+all,surge_time,-,16.7ms,-,-,1
 all,forward,-,-,715mV,if=1.0mA,2
 all,forward,-,-,855mV,if=10mA,2
 all,forward,-,-,1000mV,if=50mA,2

@@ -581,16 +581,16 @@ pub enum MachineExpectation {
     Unit { unit: UnitId, check: Expectation },
     /// At every moment of the window.
     Motion { joint: JointId, what: Motion, range: Range, from: f64, to: f64 },
-    /// At some moment until then.
-    MotionBy { joint: JointId, what: Motion, range: Range, by: f64 },
+    /// At some moment between them.
+    MotionBy { joint: JointId, what: Motion, range: Range, from: f64, by: f64 },
     /// At every moment of the window.
     Stands { link: LinkId, what: Stance, range: Range, from: f64, to: f64 },
-    /// At some moment until then.
-    StandsBy { link: LinkId, what: Stance, range: Range, by: f64 },
+    /// At some moment between them.
+    StandsBy { link: LinkId, what: Stance, range: Range, from: f64, by: f64 },
     /// At every moment of the window the middle of the link is in the picture of the camera, and nothing stands before it.
     Sees { unit: UnitId, part: PartId, what: Seen, from: f64, to: f64 },
-    /// At some moment until then.
-    SeesBy { unit: UnitId, part: PartId, what: Seen, by: f64 },
+    /// At some moment between them.
+    SeesBy { unit: UnitId, part: PartId, what: Seen, from: f64, by: f64 },
     /// °C of a part.
     Temperature { unit: UnitId, part: PartId, range: Range, from: f64, to: f64 },
     /// From then until the end no joint, or not this one, is faster than [`REST_SPEED`].

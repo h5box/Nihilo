@@ -10,11 +10,11 @@ all,pull_in,-,-,75%,-,7
 all,drop_out,10%,-,-,-,7
 all,coil_most,-,-,150%,-,7
 all,contact_ohms,-,-,75mohm,-,8
-all,switch_dc,-,2A,-,v=?,8
-all,switch_ac,-,0.5A,-,v=?,8
+all,switch_dc,-,2A,-,v=30V,8
+all,switch_ac,-,0.5A,-,v=125V,8
 all,operate_time,-,-,4ms,-,8
 all,release_time,-,-,4ms,-,8
-all,load_least,?,10uA,-,v=?,8
+all,load_least,10uA,10uA,-,v=10mV,8
 all,cycles_loaded,100000x,-,-,-,8
 all,cycles_free,100000000x,-,-,-,8
 TQ2SA-3V,coil_voltage,-,3V,-,-,7

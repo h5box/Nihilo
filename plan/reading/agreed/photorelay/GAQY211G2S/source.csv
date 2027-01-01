@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,SUPSiC,-,-,-,-,1
+all,title,1 Form A GAQY211G2S SOP-4 Load Voltage:40V Load Current:2.5A,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,?,-,-,-,-,1
+all,date,"Dec, 2016",-,-,-,-,1
+all,address,https://datasheet.lcsc.com/datasheet/pdf/3ab42950ecb619e48497e5726b6b29f9.pdf,-,-,-,-,-
+all,sha256,3897d6639003375e1fb379fae50301f7e4b4cbc319d2589394572f9c41868657,-,-,-,-,-
+all,pages,6,-,-,-,-,-
+all,number,GAQY211G2S,SOP-4,-40C..85C,reel 2000,-,1

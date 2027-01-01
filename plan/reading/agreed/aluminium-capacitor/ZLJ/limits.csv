@@ -1,0 +1,5 @@
+part,what,pin,low,high,page
+63ZLJ220M10X16,volts,,-,63V,3
+all,ambient,,-40C,105C,1
+100ZLJ100M10X20,volts,,-,100V,4
+80ZLJ100M10X16,volts,,-,80V,3

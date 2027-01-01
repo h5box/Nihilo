@@ -1,5 +1,5 @@
 part,what,pin,low,high,page
-all,amps,,-,?,3
+all,amps,,-,-,3
 all,absolute,SEL,-0.5V,6V,3
 all,absolute,VDD,-0.5V,6V,3
 all,absolute,S1,-0.5V,-,3

@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Rubycon Corporation,-,-,-,-,1
+all,title,ZLJ Series Radial Lead Aluminum Electrolytic Capacitors,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://www.farnell.com/datasheets/2321359.pdf,-,-,-,-,-
+all,sha256,7ec2830cbe76fff2b43782455a2c3ba95c093bbe99dc6fde02ed23b28de6d021,-,-,-,-,-
+all,pages,4,-,-,-,-,-
+all,number,63ZLJ220M10X16,D10x16,-40C..105C,-,-,3
+all,number,100ZLJ100M10X20,D10x20,-40C..105C,-,capacitance=100uF volts=100V esr=0.084ohm ripple=1430mA,4
+all,number,80ZLJ100M10X16,D10x16,-40C..105C,-,capacitance=100uF volts=80V esr=0.11ohm ripple=1040mA,3

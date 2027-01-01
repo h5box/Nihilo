@@ -41,6 +41,21 @@ fn every_fault_by_its_name() {
     }
 }
 
+/// A STM32G431 brings operational amplifiers that are in the circuit for those who ask for them. What is not there cannot break.
+#[test]
+fn what_is_not_in_the_circuit_does_not_break() {
+    let p = Project::load(&PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../examples/joint24")).unwrap();
+    let c = compile(&p);
+    let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+    let mcu = d.parts.iter().find(|x| x.path == "mcu").unwrap();
+    assert!(mcu.elements.iter().any(|e| e.name == "op1-feedback" && e.is_left_out()));
+    let all = list::faults(&d);
+    let of: Vec<&str> = all.iter().map(|f| f.name.as_str()).filter(|n| n.starts_with("mcu.op")).collect();
+    assert!(of.is_empty(), "{of:?}");
+    // The pull-up of its USB is.
+    assert!(all.iter().any(|f| f.name == "mcu.usb-pull stays-closed"));
+}
+
 /// A device whose servos and cells stand beside the board, so that no pads lie side by side.
 #[test]
 fn a_whole_robot_arm() {
@@ -141,7 +156,8 @@ fn what_only_begins_as_ever_is_watched() {
 fn a_sound_device_that_its_switches_break() {
     let with = played("heavy-load", &["plug.P1 open", "rbleed double"], 1);
     let said: Vec<&str> = with.diags.0.iter().filter(|d| d.code == "H008").map(|d| d.message.as_str()).collect();
-    assert!(with.rows.iter().all(|r| r.verdict == Undecided), "{:#?}", with.rows);
+    assert_eq!(row(&with, "plug.P1 open").verdict, Undecided, "{:#?}", with.rows);
+    assert!(![Dangerous, Undecided].contains(&row(&with, "rbleed double").verdict), "{:#?}", with.rows);
     assert!(
         !said.is_empty() && said.iter().all(|m| m.contains("even the sound device breaks `volts VIN 11.428V.. within 50ms`")),
         "{said:?}"
@@ -241,7 +257,8 @@ fn a_thermal_fuse() {
         assert_eq!(row(&r, name).verdict, Noticed, "{name}");
     }
     let stuck = row(&r, "pad stuck at 1");
-    assert_eq!((stuck.verdict, stuck.partner.as_deref()), (Untold, Some("`q always-on`")));
+    // The wire to the drain touches ground: the nearest of those that do the same as `q always-on`.
+    assert_eq!((stuck.verdict, stuck.partner.as_deref()), (Untold, Some("`mat.P2 to mat.P4`")));
 }
 
 /// Each switch is tried before each heating, but both believe one sensor.
@@ -426,11 +443,44 @@ fn the_same_report_however_it_was_made() {
             cancel.store(heard > stop_after, std::sync::atomic::Ordering::Relaxed);
         };
         let mut w = Watch { progress: &mut progress, cancel: &cancel };
-        faults::faults(&p, &d, &FaultsOptions::default(), store, &mut w).map(|r| serde_json::to_string(&r).unwrap())
+        faults::faults(&p, &d, &FaultsOptions::default(), store, &mut w)
+            .map(|r| (serde_json::to_string(&r).unwrap(), format!("{:?}", r.diags)))
     };
     let one = play(&Kept::nowhere(), usize::MAX).unwrap();
+    assert!(one.1.contains("Error"), "it finds nothing: {}", one.1);
     assert!(play(&store, 4).is_err(), "it was not stopped");
     assert!(std::fs::read_dir(&dir).unwrap().count() > 0, "nothing was kept");
     assert_eq!(play(&store, usize::MAX).unwrap(), one);
+    // Not played again, and what it finds is not forgotten.
+    assert_eq!(play(&store, 2).unwrap(), one);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// Two machines play half of the faults each. Whoever has the results of both plays none again and reports to the byte what one would have
+/// found that played them all. The names dealt out in turn, so that each image and each second fault needs what the other half has.
+#[test]
+fn halves_from_two_machines_are_a_whole() {
+    let (p, d) = device("stop-two-channels");
+    let cases = list::cases(&d, &list::faults(&d)).len();
+    let dir = std::env::temp_dir().join(format!("nihilo-halves-{}", std::process::id()));
+    let play = |store: &Kept, only: BTreeSet<usize>| {
+        let mut w = Watch { progress: &mut |_| {}, cancel: &AtomicBool::new(false) };
+        let r = faults::faults(&p, &d, &FaultsOptions { only, ..FaultsOptions::default() }, store, &mut w).unwrap();
+        serde_json::to_string_pretty(&r).unwrap()
+    };
+    let one = play(&Kept::nowhere(), BTreeSet::new());
+    let both = dir.join("both");
+    std::fs::create_dir_all(&both).unwrap();
+    for half in 0..2 {
+        let mine = dir.join(half.to_string());
+        play(&Kept::at(&mine), (0..cases).filter(|c| c % 2 == half).collect());
+        for f in std::fs::read_dir(&mine).unwrap().flatten() {
+            std::fs::copy(f.path(), both.join(f.file_name())).unwrap();
+        }
+    }
+    let count = || std::fs::read_dir(&both).unwrap().count();
+    let before = count();
+    assert_eq!(play(&Kept::at(&both), BTreeSet::new()), one);
+    assert_eq!(count(), before + 1, "beside the report something was played again");
     std::fs::remove_dir_all(&dir).unwrap();
 }

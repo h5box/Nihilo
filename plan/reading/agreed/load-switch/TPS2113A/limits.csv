@@ -8,8 +8,8 @@ all,absolute,VSNS,-0.3V,6V,2
 all,absolute,ILIM,-0.3V,6V,2
 all,absolute,OUT,-0.3V,6V,2
 all,absolute,STAT,-0.3V,6V,2
-all,operating,IN1,?,5.5V,3
-all,operating,IN2,?,5.5V,3
+all,operating,IN1,1.5V,5.5V,3
+all,operating,IN2,1.5V,5.5V,3
 all,operating,nEN,0V,5.5V,3
 all,operating,VSNS,0V,5.5V,3
 all,max,STAT,-,2mA,4

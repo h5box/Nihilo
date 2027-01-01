@@ -327,7 +327,8 @@ A driver's voltage is too high or too low for the input it is wired to.
 The factory needs to touch supplies, the programming pin and the serial port. The leads of a connector
 serve as well, but two contacts of a jig stand 2.4 mm apart: of two leads that are closer it touches one,
 and the net of the other gets a test point. Say
-`test-points none` in `board` to do without, and lose the electrical test.
+`test-points none` in `board` to do without, and lose the electrical test, or `test-points top`
+to have them on the component side, where a connector covers its own leads.
 
 ### I006 - Took finer tracks, gaps and vias
 
@@ -647,7 +648,7 @@ on, less the thickness of the board.
 ### C035 - Two fixed parts are in each other's way
 
 Or one stands on a screw, or does not fit inside the edge. A part needs its courtyard on its
-own side and room around its plated holes on both. Bodies may overlap where 0.3 mm of air
+own side and room around its plated holes on both: of two that stand on two sides of the board the help names the holes that come out below the other. Bodies may overlap where 0.3 mm of air
 remains between them, as under a display on a pin header, unless the lower one needs an
 opening in the lid; beside each other they need 0.3 mm as well, because parts are not made more
 exactly. In an enclosure the plugs of two sockets, grips included, need room side by side, and
@@ -1644,6 +1645,8 @@ message names some nets of the part of the circuit where that happens, and the p
 currents do not settle: look at these first. Usual causes are two ideal sources against each other, or an
 element with an absurd value. It also ends when a model tells the circuit of something later than its own
 moment and the next one is earlier: "asked to go back". That is a mistake of the model or of Nihilo.
+"A diode leads in both directions" at a temperature: it stands for an ideal one, and the 2 mV that a junction loses for each
+kelvin are more than drops across it. Write `tc_v 0` in its package.
 "The currents at ... do not add up" is always a mistake of Nihilo: parts of the circuit that are solved at their own
 pace disagree on the charge that went from one to the other, and rather than show voltages that no device has it stops.
 Below 1 uF to ground, 0.3 V at the net, or 1 mA in the mean nothing is said. The session answers nothing else from then on, but it can go
@@ -1658,6 +1661,8 @@ ended and the end of its standard error. The usual cause is a mistake in a model
 callback that never returns, a wild pointer, a pin that does not exist. If something
 outside has killed the simulation, it was most likely the system because memory ran out.
 The session is over. A new one can go on from a snapshot that was taken before.
+Silent for too long is 60 s without any sign, or 60 s of its own processor time without an answer: a computer
+that has little left for it makes it slow, and that alone is no verdict.
 
 ### S022 - The simulation was asked for something impossible
 
@@ -1699,7 +1704,7 @@ through resistors and switches only and says nothing where a diode, a transistor
 
 ### S026 - The mean of a bridge and its pulses
 
-`fab`, `redteam` and `evolve` take the mean of a period where a converter or the bridge of a motor drives a coil: a second
+`fab`, `redteam`, `evolve` and `sim --fine` take the mean of a period where a converter or the bridge of a motor drives a coil: a second
 of a converter is half a million pulses, and to compute each would take a quarter of an hour. Whether the mean is good
 enough for this circuit is looked at in two short stretches of the scenario that takes most from the supply: the one in which the last supply
 comes up, and the one with the heaviest load. Both are computed from the same state once by the mean and once pulse by
@@ -1773,7 +1778,8 @@ an `expect speed` or `expect angle` before that moment tells. If the machine is 
 `expect angle hinge 10deg..21deg by 2.5s` asks that something comes until then, and in a scenario that begins at 20
 degrees it is there already: a device that does nothing keeps this promise too. Take a range that the start lies outside
 of, let the scenario begin somewhere else, or say `from .. to ..` if it shall stay as it is. The same holds of `by` with
-the pixels and the colours of a display, which is dark when the scenario begins.
+the pixels and the colours of a display, which is dark when the scenario begins. Of a promise in `at 3s { press sw; expect lit oled 200.. by 1s }`
+the beginning is the press: what was lit before it does not show what the press does.
 
 ### S034 - A serial input listens at another rate
 
@@ -1944,7 +1950,8 @@ first, `hal_pin_mode(.., HAL_OUT)`. The level may come before that, so that the 
 such write.
 
 Not noticed are a level that the register holds anyway after a reset, which is low, a write that changes several pins at once, for so do
-operating systems when they start, and on the CH32V003 a level that chooses the pull of an input or belongs to the debugger.
+operating systems when they start, on the CH32V003 and the STM32F103 a level that chooses the pull of an input,
+and on the CH32V003 one that belongs to the debugger.
 
 ### S048 - The full joint does not do what its numbers did
 
@@ -1958,7 +1965,41 @@ The machine was moved with joints of a few numbers each, and this is what such a
 a joint that nobody can play alone, a cable that is cut, or an expectation that holds by less than those numbers may be off, 10 mm and 2 degrees for how a machine stands and for a joint what its numbers were
 measured to be off. The scenario has not failed, and nobody says that it passes. `--whole` plays all boards in full.
 
+### S050 - A page was made without its long scenarios
+
+`view` without a package and `view --page` play the scenarios of up to 60 s before they write the page. A longer one is not played for it: the page has no record of it, lists it under
+"Not run", and on the page of `view --page` plays it live when it is chosen, with the simplified circuit, and says that nobody has compared this with the full one in that
+scenario. `nihilo sim` and `nihilo fab` play it to its end and judge it; `nihilo small` compares the two forms in all scenarios, and the page knows of that afterwards.
+
+### S051 - Nobody has judged what a transistor bears at once
+
+A transistor that opens slowly, into a short circuit or in front of a large capacitor has volts across it and amperes through it at the same time. How many of both it bears, and for
+how long, says the diagram "safe operating area" of its datasheet and no number that a package has: its highest current, its volts and the heat of a second may each be kept while it dies
+within a millisecond. This note names a transistor that turned more than ten times as much into heat within 20 ms as it gets rid of in that time for good. It says neither that it
+bears this nor that it does not. Look for the volts and for the time in the diagram; the current at so many volts is there for a case at 25 °C, and a warm one bears less. For a bridge
+that switches often the heat of its edges is missing without `--exact`.
+
+### S052 - Scenarios in which a pin comes off were left out
+
+`cut u.PIN` in a scenario needs a switch at that pin, so `sim` and `fab` compile a program of its own for such scenarios, play them and judge them. Whoever goes by all scenarios
+of the device as it is built, `redteam`, `faults`, `evolve` and `small`, leaves them out and names them here. What they promise is not judged under attack. `faults` breaks each
+pin by itself anyway.
+
+### S053 - The same simulation gives two answers
+
+What a simulation has answered once is kept and not worked out again. With `NIHILO_ANSWERS=check` some of it is asked again all the same, and
+something came out that is not what was kept. The message names the question, the moment and the simulation. This is a fault of Nihilo and never of the
+device, or somebody has changed files below `build/cache/answers`: please report it. The new answer is kept in place of the old one, and
+`NIHILO_ANSWERS=off` uses none.
+
 ## Layout, enclosure, physics
+
+### S054 - The simplified circuit of a page was not compared
+
+`nihilo view --page`, and `view` without a package, put a simplified circuit into the page and hold it against the full one first. This takes about six times as long as playing all
+scenarios. If the simplified circuit reaches less than five times the clock, that is many minutes, so the page is made without: whoever plays it reads
+that the simplified circuit has not been validated against the full one. `nihilo small` compares the two, and the next page uses
+what it has found. The pace is counted in the first three seconds of the first scenario, or fewer if they are much work, and not timed, so it is the same on every computer.
 
 ### F001 - The parts do not fit on the board
 
@@ -2198,6 +2239,15 @@ there. Leave more room around the part, or ask for fewer: `docs/FAB.md` has how 
 A part through which the current of a net with `amps` flows on into ground gets as many ground vias as that current needs without being asked, as
 far as there is room.
 
+### F035 - Ground says nothing of its current
+
+A net with `amps` hands its current on to ground through a part, such as a shunt or a transistor, the source says no current of ground, and no
+scenario that has run brings as much: either none has, or the motors run only in the scenarios of a machine. The board is then laid out and
+judged for what follows from the nets beside ground: each part that hands current on, to each plug, as much as both bear, and all of them at
+once. `report.md` has that current in its table of supplies, with the word that it is the source's. Write `net GND ground amps 12A` if you know
+better. Where the current of a scenario is larger, that one counts and this note is gone. If the current has no way that can be told, as with
+a single plug, the message asks for `amps`: a draft may leave ground a neck between the areas of the others.
+
 ### F040 - The package is not what was verified
 
 `nihilo deploy` found no package, a file that differs from the manifest, a source that was
@@ -2243,6 +2293,10 @@ The message names the place, the help says what to change and by how much. The r
 - A part stands where the case needs a screw post, the ring around a screw head or a wall.
 - A `text` or a `magnet` runs into an opening, a screw or the edge, the letters are smaller than a printer can make them (4.8 mm), or the magnet
   reaches into a part or the board: `below` or `above` makes room.
+- `beside` a part there is no room for its `text`.
+- `feet` find no room in a corner of the floor, are wider than a printer spans (9.5 mm), or the floor is too thin for their seats.
+- Something looks out of the side that the case `stands` on, or its openings leave too little of the slot; the help names the free
+  sides. `stands` goes neither with `feet` nor with `ears`.
 - A `door` runs into a wall, a screw or an opening, is narrower than its own tabs, or its screws reach the board or a part: `below` or
   `above` makes room.
 - `ears` have a hole that no usual screw fits, find no room between the corners, or lie where a plug goes in:
@@ -2481,6 +2535,12 @@ link that carries the camera is told, with its share of the picture, the side at
 a camera on a hand is to see its fingers; a warning when more than half of the picture is closed. Other links, which move, are not judged, nor
 a link that is only a `box`, nor the boards. A camera on a cable stands where its device does, which must have nothing else in it.
 
+### M022 - An opening cannot have this size
+
+`opens rgb 8mm` in `enclosure` gives the opening above one part another size. It is refused where the package has no `opening` upwards or
+several, for the socket of a plug, whose size is that of the plug, for a round one with two numbers, and where it would be smaller than the
+package says: a display would lose its edge, a button would stick. One line for each part is enough.
+
 ### P001 - Too hot
 
 A part or the board gets hotter than its limit in the warmest room that `ambient` in
@@ -2572,6 +2632,10 @@ enclosure, leave no copper below it on either side of the board, and cut slots a
 left the firmware can take off, by as much as a finished device reads too high beside a good
 thermometer after an hour.
 
+`nihilo fab --draft` tells it for each scenario by itself, before anything is judged: `warmth  env reads too high .. left-alone 4.0 K`. Whoever
+wrote the scenarios knows which of them is an ordinary day. They are played as fast as for a page; those of more than 60 s and those that are
+`seldom` are left out, and the air stands still.
+
 A thermometer that is there for the heat of a part, such as the one of a heated bed or of a transistor, is told by
 `place SENSOR feels PART`. Then nothing is said, as long as that part gives off heat in some scenario.
 
@@ -2657,6 +2721,14 @@ Its package names the air that the part bears, `ambient`, and no limit for its i
 it hotter inside than that air may be. The coil of a relay may be: that of a GRK gets 140 C in air of 85 C, and its maker has counted
 it. A chip in a small case may not. Look into its datasheet for the largest temperature of the chip or the winding, or for the class of its
 insulation (B is 130 C, F is 155 C), and write `rating { junction ..150C }` into the package: P001 judges by that from then on.
+
+### P016 - Only its wind saves this board
+
+A scenario says that air goes along the board, `air 5m/s`, and with that air nothing gets too hot. Without it something would, under the same load: the message
+says what comes first, how warm it would get and how long that takes after the air has stopped. So long the program has to
+notice that the fan is stuck, the inlet is covered or a wire is off. No scenario shows that it does. Write one in which the air stops under
+the full load, `at 1s air 0m/s`, with what the board can feel of it: the thermometer that gets warmer, the current of
+the fan, its speed. If the program switches off in time this warning goes, and if it does not P001 says so.
 
 ## Reading boards back
 
@@ -2850,6 +2922,11 @@ the contact to ground, right at the connector, takes the spark: `diode/esd5z5v0`
 resistor behind it keeps the rest away from the chip. `data.value` and `data.limit` are the
 two numbers.
 
+An output for a motor or a valve has diodes of its own, to ground and to its supply, and a spark finds its way through them, whatever the
+`absolute` volts of the table. It is judged like a protected pin, by the current and the charge in these diodes, less what the load
+sends through them anyhow. A resistor would be in the way of the motor: between the screw and the output belongs a ferrite bead or a
+coil that carries the current of the load, such as `inductor/ilhb1206`, beside the clamp at the screw.
+
 ### R003 - An attack drives something beyond its rating
 
 As S003, but only while somebody does what connectors allow: a contact on ground or on a
@@ -2857,6 +2934,10 @@ supply, a foreign or reversed supply, a hot day. The message names what is overl
 much, whose limit it is, and what helps. An event of less than a second gives its heat and its
 average current over a whole one, because parts need time to get hot; a state in which the
 device is used, such as the hottest day, counts as if it lasted.
+
+A signal with nothing but resistors on its net may be beyond its volts for an instant, as when the zero of an electronic fuse jumps to
+-24 V with a reversed supply and the pins behind 10 kohm follow 0.1 us later. That is no damage if the resistors let no more current and
+no more charge through than the `esd-hbm` that the package names. A part whose package names none is not spared.
 
 A cable that is plugged in with the voltage already on it swings against ceramic capacitors, up to
 twice the supply. The cable is taken for 1 uH, an estimate. From 12 V on this counts as damage. At 5 V
@@ -2875,6 +2956,10 @@ whatever other scenarios had done to it. `data.symptoms` tells in what
 state it is: supplies that are missing, bus lines that stay low, whether the firmware runs.
 `data.power_cut_helps` tells whether it works again once its supply was gone for 2 seconds.
 In the field somebody has to go there.
+
+A promise that holds only because the scenario begins at a certain moment is not among them. `expect term never "good" to 9s` of a device that
+says so every 30 s by itself holds after power-up, and is judged there only: what the device says while nothing happens to it is listened to once,
+for as long as the scenario takes, at least a minute and at most five.
 
 A button, a text that the device understands or a sensor may put it into another mode on
 purpose: an alarm that sounds until somebody presses the button, a lamp that stays on. Redteam
@@ -3447,7 +3532,8 @@ measured. Move the test point, or give the net another one.
 Spring contacts reach most nets from the solder side, but the one named only from the
 component side, usually because the source has a test point of its own and does not say where
 it goes. The jig then needs a second plate that comes down on the board, which costs more
-and takes the operator longer. `place NAME bottom` brings the test point to the others.
+and takes the operator longer. `place NAME bottom` brings the test point to the others. With
+`test-points top` it is the other way round: the net named is reached only from the solder side.
 
 ### Q010 - The test takes something for granted
 
@@ -3511,9 +3597,9 @@ is left out (Q005).
 ### Q014 - A test point would be worth its place
 
 No contact of the jig gets to this net: it has no test point, no round hole and no place for a spot of
-bare copper on the solder side. With one the test would find at least three mistakes more, which it
-now lets pass. Give the net a test point (`tp: TestPoint`, `tp.P --` the net, `place tp bottom`), or
-leave more room around its tracks. The test is right without it, and finds less.
+bare copper on the side that the jig touches. With one the test would find at least three mistakes more, which it
+now lets pass. Give the net a test point (`tp: TestPoint`, `tp.P --` the net, `place tp bottom` unless
+the board says `test-points top`), or leave more room around its tracks. The test is right without it, and finds less.
 
 ### Q015 - Nobody presses a button in the test
 
@@ -3522,6 +3608,12 @@ is none: no contact of the jig gets to its net, so nothing can be measured while
 that is left asks for it. A board whose button is broken or not soldered passes. Give its net a test
 point (`tp: TestPoint`, `tp.P --` the net), or write a scenario that presses it, `at 1s press sw`, and then
 expects what the device says or shows.
+
+### Q016 - A few good boards do not speak for all
+
+Only where `NIHILO_EVERY_BOARD=1` is set. `NIHILO_FEW_BOARDS=1` has the limits of the test come from a few good boards and their opposites from
+the firmware on. Here all boards start, and one of them reads something that the limits of the few would refuse. The message names the step
+and the reading. Nothing is wrong with the device: plan its test with all boards, as without either word.
 
 ## Bodies and joints
 
@@ -3745,13 +3837,25 @@ among the programs that run, end it, and begin anew.
 
 An order for a board on a cable was not sent, and nothing keeps it for later. A board that says how it is with `firmware/live` is only looked at until three things
 hold together: it answers, it runs the program that this source makes, and a person holds the button. Only one order is on its way at a time. Whoever lets go of the button, pulls the cable or
-resets the board has to press it once more. None of this is an emergency stop: that has a wire of its own.
+resets the board has to press it once more. So has whoever holds it when a sign of that, which goes to the board ten times a second, came more than 0.3 s behind the last one: the board has stopped by itself
+then, and a machine that has stopped does not go on by itself. None of this is an emergency stop: that has a wire of its own.
 
-### T020 - A serial port cannot be used
+If the message says that the board has not answered, the order was sent, and it may have been taken or not: no answer came within a second, or the cable was pulled or the board
+began anew before it. Look at the board and at what it says before the next one.
+
+A program that says which numbers it takes, `live_takes()`, is sent no other: order one between the two that the message names.
+
+A board that is reached through a network, `--device 192.168.3.112:3333`, is never moved, and neither is one whose program sets `look_only` of `firmware/live`: everybody in that network could be the one who
+orders, and a radio is late now and then. Whoever wants to move it plugs its cable in.
+
+### T020 - A real board cannot be reached
 
 `nihilo dev --device PORT` could not open the port, or it broke: a wrong name, a cable that is not plugged in, a port that another program has, such as a serial monitor, or one that you may not use.
 On Linux whoever may is in a group, mostly `dialout`. The help lists the ports that are there. The device is simulated all the same, and the port is tried again each second, so a cable may be plugged in
 later. The board has to run a firmware with `firmware/live`, or the port opens and nobody says who is there.
+
+With an address instead of a port, `192.168.3.112:3333`, nobody answered there, or the connection has ended: the board is off or in another network, its program waits at another port, or another computer
+looks at it, for it takes one at a time. This, too, is tried again each second.
 
 ### T021 - The page cannot be arranged like that
 
@@ -3782,3 +3886,21 @@ apart = 0                             # 1 taken apart
 
 The sheets are `run`, `plots`, `explode`, `parts`, `signals`, `board`, `heat`, `checks` and `played`; one that has nothing to show is not there. The names of things are those of the first line of
 `nihilo step`, docs/STEP.md, and the mode has them all. A mistake costs only the line that it stands in, and the message says which. If the file cannot be read at all, the page arranges itself.
+
+### T022 - A program does not get into the RAM of a board
+
+`nihilo dev --device PORT --load` hands the program of the source to the boot loader that the maker has put into the chip, and that one writes it into the RAM and starts it: nothing gets into the
+flash, and with the supply the program is gone. It says what the boot loader has answered and what helps. A board whose BOOT0 is low, or whose reset nobody has pressed since BOOT0 is high, answers
+nothing at all.
+
+
+### T023 - What becomes of answers cannot be read
+
+`NIHILO_ANSWERS` says what becomes of what simulations answer. `keep` is the usual: whoever asks the same again hears it from
+`build/cache/answers`. `off` asks everything anew. `check` keeps them, too, but asks again in one of twenty talks with a device and compares; `check=7` in one of seven.
+
+### T024 - What was kept is not what comes out now
+
+A layout, what the rules find on it and what the scenarios do to it are kept and not worked out again as long as nothing changes that they
+follow from. With `NIHILO_ANSWERS=check` one of twenty of them is worked out all the same, `check=1` all, and something else came out. This is a
+fault of Nihilo and never of the device: please report it. The new result is kept in place of the old one.

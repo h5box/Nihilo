@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,IN-,analog
+all,2,GND,ground
+all,3,REF2,analog
+all,4,NC,ground
+all,5,OUT,analog
+all,6,VS,power-in
+all,7,REF1,analog
+all,8,IN+,analog

@@ -1,7 +1,7 @@
 part,item,value,case,ambient,packing,differs,page
 all,maker,Omron,-,-,-,-,1
 all,title,形G5LE パワーリレー,-,-,-,-,1
-all,document,?,-,-,-,-,1
+all,document,CSM_G5LE_DS_J_1_10,-,-,-,-,1
 all,revision,04,-,-,-,-,4
 all,date,0812(0207)(O),-,-,-,-,4
 all,address,https://omronfs.omron.com/ja_JP/ecb/products/pdf/g5le.pdf,-,-,-,-,-

@@ -54,6 +54,7 @@ enum { IRQ_ADC = 18, IRQ_BEAT = 55 };
     U(SPI1, 0x40013000, RCC_APB2ENR, APB2_HERTZ, 12)                                                                   \
     U(SPI2, 0x40003800, RCC_APB1ENR, APB1_HERTZ, 14)                                                                   \
     U(SPI3, 0x40003c00, RCC_APB1ENR, APB1_HERTZ, 15)
+#define I2C_BUSES(U) U(I2C1, 0x40005400, 21) U(I2C2, 0x40005800, 22) U(I2C3, 0x40005c00, 23)
 /* Half the clock of its bus is the most that a port makes, and no more than DS8626 table 55 allows. */
 #define SPI_HERTZ_MAX APB2_HERTZ
 

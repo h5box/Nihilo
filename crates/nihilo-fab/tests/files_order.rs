@@ -462,6 +462,47 @@ fn both_sides() {
     assert!(!s.has("What you buy and solder yourself"), "the assembler fits everything, and there is no enclosure");
 }
 
+/// What parts do not bear, as whoever solders and cleans the board has to hear it.
+#[test]
+fn what_parts_do_not_bear() {
+    let (d, l) = lantern_board();
+    let step = "Switch on the assembly";
+    let factory = |d: &Design, face| (0..d.parts.len()).filter(|p| d.fitted_by_factory(*p) && d.face_of(*p) == face).collect::<Vec<_>>();
+    let (top, bottom) = (factory(d, Face::Top), factory(d, Face::Bottom));
+    let mut d = d.clone();
+    let name = |p: usize| lantern_board().0.parts[p].refdes.clone();
+    d.parts[bottom[0]].source.handling = vec![Handling::Once, Handling::NoWash, Handling::LeaveCover];
+    d.parts[bottom[1]].source.handling = vec![Handling::Last];
+    // It would like to be last, too, and cannot: C046 says so, and the sheet does not promise it.
+    d.parts[top[0]].source.handling = vec![Handling::Last, Handling::NoWash];
+    let s = Read::new(order_sheet(&d, l, 5));
+    let told = s.flat(step);
+    let (a, b, c) = (name(bottom[0]), name(bottom[1]), name(top[0]));
+    let last = format!(
+        "Please solder the bottom side last: {a} bears the reflow oven only once; {b} must not go through the oven before the last pass."
+    );
+    assert!(told.contains(&last), "{told}");
+    assert!(
+        told.contains("Please do not wash the boards") && told.contains(&format!("Please leave the cover or membrane on {a} where")),
+        "{told}"
+    );
+    assert!(!told.contains("Leave the remark for the assembly empty"), "{told}");
+    let wet = told.split("ultrasound away from ").nth(1).unwrap().split('.').next().unwrap();
+    assert!(wet.split(", ").collect::<Vec<_>>().len() == 2 && wet.contains(&a) && wet.contains(&c), "{wet}");
+    let home = s.flat("When the boards arrive");
+    assert!(home.contains("must not go in again") && home.contains("Do not wash the boards"), "{home}");
+    // On one side nothing has to be last.
+    let (d, l) = sentinel_board();
+    let mut d = d.clone();
+    d.parts.iter_mut().for_each(|p| p.source.handling.clear());
+    let chip = factory(&d, Face::Top)[0];
+    d.parts[chip].source.handling = vec![Handling::Last];
+    assert!(!Read::new(order_sheet(&d, l, 5)).flat(step).contains("last"));
+    d.parts[chip].source.handling = vec![Handling::Once];
+    let told = Read::new(order_sheet(&d, l, 5)).flat(step);
+    assert!(told.contains(&format!("{} bears the reflow oven only once.", d.parts[chip].refdes)) && !told.contains("side last"), "{told}");
+}
+
 /// The bill of the sheet is the one of the cost, less what the factory has nothing to do
 /// with.
 #[test]

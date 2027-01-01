@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Silergy,-,-,-,-,1
+all,title,"Application Note: SY6280/SY6280A 5.5V, 2A Low Loss Power Distribution Switch",-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,?,-,-,-,-,1
+all,date,2018,-,-,-,-,1
+all,address,https://static.chipdip.ru/lib/008/DOC013008826.pdf,-,-,-,-,-
+all,sha256,cf79e56d5b13e99c8b7dc8341fafef31c0e36ad417306c2936526b3a0308c537,-,-,-,-,-
+all,pages,10,-,-,-,-,-
+all,number,SY6280AAC,SOT-23-5,-40C..85C,reel 3000,-,1
+all,number,SY6280AAAC,SOT-23-5,-40C..85C,reel 3000,?,1

@@ -58,24 +58,32 @@ impl Stretch {
 pub type Creep = Vec<Stretch>;
 
 /// Whether nothing on the board goes another way than in the sound device: a capacitor that nobody fills any more, a part that grows too
-/// hot. What is promised may look the same until one of them is there. `ours` and `theirs` are the same two stretches.
-fn all_as_ever(ours: [&Stretch; 2], theirs: [&Stretch; 2], window: f64) -> bool {
+/// hot. What is promised may look the same until one of them is there. `ours` and `theirs` are the same two stretches. `ends`: the nets of
+/// which the loose ends in this image are a part as long as nobody cuts them.
+fn all_as_ever(ours: [&Stretch; 2], theirs: [&Stretch; 2], ends: &[NetId], window: f64) -> bool {
     // By how much all three went the same way: what only blinks at another beat goes nowhere.
     let went = |a: &[f64; 3], b: &[f64; 3], c: &[f64; 3], d: &[f64; 3]| {
         let by = [0, 1, 2].map(|k| (b[k] - a[k]) - (d[k] - c[k]));
         let one_way = by.iter().all(|x| *x > 0.0) || by.iter().all(|x| *x < 0.0);
         if one_way { by.into_iter().map(f64::abs).fold(f64::INFINITY, f64::min) } else { 0.0 }
     };
-    let still = |of: fn(&Stretch) -> &Vec<[f64; 3]>, least: f64| {
+    let still = |of: fn(&Stretch) -> &Vec<[f64; 3]>, ends: &[NetId], least: f64| {
         let [a, b, c, d] = [ours[0], ours[1], theirs[0], theirs[1]].map(of);
-        (0..b.len()).all(|i| {
-            // The loose end of what is cut is a net of its own, behind those of the sound device. It has to stand still.
-            let (c, d) = c.get(i).zip(d.get(i)).unwrap_or((&b[i], &b[i]));
+        let like = |i: usize, c: &[f64; 3], d: &[f64; 3]| {
             let size = [&a[i], &b[i], c, d].into_iter().flatten().fold(least, |m, v| m.max(v.abs()));
             went(&a[i], &b[i], c, d) * (10.0 / window) <= CREEPS * size
+        };
+        (0..b.len()).all(|i| match c.get(i).zip(d.get(i)) {
+            Some((c, d)) => like(i, c, d),
+            // The loose end of what may be cut is a net of its own, behind those of the sound device. It goes as the rest of its net does there, or
+            // stands still.
+            None => {
+                let whole = ends.get(i - c.len()).and_then(|net| c.get(*net).zip(d.get(*net)));
+                like(i, &b[i], &b[i]) || whole.is_some_and(|(c, d)| like(i, c, d))
+            }
         })
     };
-    still(|s| &s.nets, 1.0) && still(|s| &s.warm, 25.0)
+    still(|s| &s.nets, ends, 1.0) && still(|s| &s.warm, &[], 25.0)
 }
 
 /// That of a story, and of what follows when somebody does the act of a `when` behind it.
@@ -135,10 +143,10 @@ impl Story {
         for e in &mut sc.expects {
             let look = (end - 0.01).max(0.0);
             let same = match &e.check {
-                Expectation::Lit { part, range, by: None } => {
+                Expectation::Lit { part, range, by: None, .. } => {
                     Expectation::LitThroughout { part: *part, range: *range, from: look, to: end }
                 }
-                Expectation::Color { part, range, by: None } => {
+                Expectation::Color { part, range, by: None, .. } => {
                     Expectation::ColorThroughout { part: *part, range: *range, from: look, to: end }
                 }
                 _ => continue,
@@ -258,6 +266,8 @@ pub struct Sound {
     pub before: BTreeSet<usize>,
     /// How it came to rest behind each stretch, if somebody had the patience to see it.
     pub creeps: BTreeMap<Phase, Creep>,
+    /// Of which nets the loose ends in this image are a part.
+    pub ends: Vec<NetId>,
 }
 
 /// What happens to the device.
@@ -512,11 +522,12 @@ impl Stage<'_, '_, '_> {
     fn moving(&self, seen: &Creep, window: f64, phase: Phase, asked: Option<(usize, f64)>) -> Option<Breach> {
         let [.., before, now] = seen.as_slice() else { return None };
         // The sound device in the same two stretches, and in its last.
+        let ends = self.sound.map_or(&[][..], |x| &x.ends);
         let sound = self.sound.and_then(|x| x.creeps.get(&phase)).and_then(|c| {
             let k = seen.len() - 1;
             Some([c.get(k - 1)?, c.get(k)?, c.last()?])
         });
-        let sound = sound.filter(|[a, b, _]| all_as_ever([before, now], [a, b], window));
+        let sound = sound.filter(|[a, b, _]| all_as_ever([before, now], [a, b], ends, window));
         for (s, (low, high)) in &now.span {
             let line = &self.p.lines[s.0];
             if !self.holds(line, self.now(), asked) {
@@ -628,6 +639,7 @@ impl<'a> Player<'a> {
                     nearest: stage.watcher.nearest,
                     before: stage.watcher.before,
                     creeps: BTreeMap::new(),
+                    ends: Vec::new(),
                 },
                 kept,
             ))

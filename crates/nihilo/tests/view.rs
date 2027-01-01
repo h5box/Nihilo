@@ -99,9 +99,10 @@ fn browse(check: &str, dir: &Dir, job: &Value) {
     let _alone = timed.then(|| TIMED.write().unwrap_or_else(PoisonError::into_inner));
     let _beside = (!timed).then(|| TIMED.read().unwrap_or_else(PoisonError::into_inner));
     let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/view/browser.js");
+    let begin = std::time::Instant::now();
     let out = Command::new("node").arg(script).arg(check).arg(dir.write("job.json", &job.to_string())).output().unwrap();
     let said: Value = serde_json::from_slice(&out.stdout).unwrap_or_else(|_| panic!("{}", String::from_utf8_lossy(&out.stderr)));
-    println!("{check}: {}", said["numbers"]);
+    println!("{check}: {:.0} s, {}", begin.elapsed().as_secs_f64(), said["numbers"]);
     let problems: Vec<&str> = said["problems"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
     assert!(problems.is_empty(), "{}", problems.join("\n"));
 }
@@ -515,6 +516,7 @@ fn plungers_go_with_their_half() {
         screws: Screws { count: 0, thread_mm: 2.5, length_mm: 8.0 },
         doors: vec![block("base-door", -8.0, -6.0), block("lid-door-2", 6.0, 8.0)],
         door_screws: None,
+        stand: None,
         notes: Default::default(),
     });
     let page = data(&page(&s.scene()));

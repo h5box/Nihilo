@@ -1,6 +1,9 @@
 part,item,least,typical,most,condition,page
 all,switches,-,2x,-,-,1
 all,ways,-,2x,-,-,1
+all,common,-,D+/D-,-,-,2
+all,chooses,-,HSD1+ HSD1-/HSD2+ HSD2-,-,-,2
+all,enable_active,-,low,-,-,2
 all,on_ohms,-,4.5ohm,7.5ohm,vcc=2.4V,3
 all,on_ohms,-,3.9ohm,6.5ohm,vcc=3.0V,3
 all,on_ohms_flat,-,-,-,-,-

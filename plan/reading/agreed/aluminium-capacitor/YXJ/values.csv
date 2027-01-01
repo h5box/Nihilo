@@ -19,6 +19,7 @@ all,ripple_factor,-,1.00x,-,f=100kHz..,8
 35YXJ470M10x16,surge,-,44V,-,-,4
 35YXJ1000M12.5X20,surge,-,44V,-,-,4
 35YXJ470M10x16,life,-,10000h,-,t=105C,6
+35YXJ1000M12.5X20,life,-,10000h,-,t=105C,6
 35YXJ470M10x16,diameter,-,10mm,10.5mm,-,9
 35YXJ470M10x16,vent,-,yes,-,-,3
 35YXJ1000M12.5X20,vent,-,yes,-,-,3
@@ -28,7 +29,6 @@ all,ripple_factor,-,1.00x,-,f=100kHz..,8
 35YXJ1000M12.5X20,esr_cold,-,-,0.14ohm,f=100kHz t=-10C,10
 35YXJ1000M12.5X20,ripple,-,1900mA,-,f=100kHz t=105C,10
 35YXJ1000M12.5X20,leakage,-,-,350uA,after=?,4
-35YXJ1000M12.5X20,life,?,10000h,?,t=105C,6
 35YXJ1000M12.5X20,diameter,-,12.5mm,13.0mm,-,9
 25YXJ100M5X11,capacitance,-,100uF,-,-,10
 25YXJ100M5X11,esr,-,-,0.40ohm,f=100kHz t=20C,10

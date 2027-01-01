@@ -1,4 +1,4 @@
-//! Bare copper on the solder side for the contacts of a jig: a test finds only what it can touch.
+//! Bare copper for the contacts of a jig, on the side that the source says: a test finds only what it can touch.
 //! Nothing that is laid moves for them. A spot stands beside a via or on a track of its net or, where
 //! no room is there, at the end of a short track of its own. One that breaks any rule goes again.
 
@@ -11,7 +11,7 @@ use nihilo_geom::place::{self, Footing};
 use nihilo_geom::surface::ink;
 use nihilo_geom::{Grid, Point, Rect, Shape, contains, copper, grow, intersect, subtract, union};
 use nihilo_ir::*;
-use nihilo_mech::obstacle;
+use nihilo_mech::Reach;
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet, BinaryHeap};
 
@@ -51,14 +51,12 @@ pub(super) struct Place {
 
 /// Gives every net a spot that has no place for a contact, wants one and has room for it.
 pub fn add(d: &Design, l: &mut Layout) {
-    if !d.board.spots || !l.unrouted.is_empty() {
-        return;
-    }
+    let Some(side) = d.board.spots.filter(|_| l.unrouted.is_empty()) else { return };
     let known: BTreeSet<String> = drc(d, l).0.into_iter().map(|x| x.message).collect();
     let mut found: Vec<Place> = Vec::new();
-    let mut finder = Finder::new(d, l);
+    let mut finder = Finder::new(d, l, side);
     let mut hard = Vec::new();
-    for net in wanted(d, l) {
+    for net in wanted(d, l, &Reach::new(d, l), side) {
         match finder.place(net) {
             Some(place) => {
                 finder.take(&place);
@@ -231,7 +229,7 @@ impl Place {
 /// Nets without a contact, those with more pins first. What a needle and a stub would disturb is left
 /// alone: pairs, crystals, and the nodes between a switch and its coil. So is what has to keep more than the
 /// usual distance from ground: nobody shall find bare copper with a high voltage there.
-fn wanted(d: &Design, l: &Layout) -> Vec<NetId> {
+fn wanted(d: &Design, l: &Layout, reach: &Reach, side: Face) -> Vec<NetId> {
     let class = |r: &PinRef| d.def(r.part).class;
     let paired: BTreeSet<NetId> = d.pairs.iter().flat_map(|p| p.nets).collect();
     let apart = Apart::new(d);
@@ -240,7 +238,7 @@ fn wanted(d: &Design, l: &Layout) -> Vec<NetId> {
         let pins: Vec<PinRef> = d.pins_on(net).map(|(r, _)| r).filter(|r| !d.def(r.part).is_virtual()).collect();
         let has = |c: PartClass| pins.iter().any(|r| class(r) == c);
         let coil_end = d.nets[net].kind == NetKind::Signal && has(PartClass::Inductor);
-        let touched = d.nets[net].kind == NetKind::Ground || contact(d, l, net).next().is_some();
+        let touched = d.nets[net].kind == NetKind::Ground || contact(d, l, reach, net, side).next().is_some();
         if pins.len() > 1 && !apart.is_high(net) && !touched && !paired.contains(&net) && !has(PartClass::Crystal) && !coil_end {
             all.push((pins.len(), net));
         }
@@ -249,22 +247,22 @@ fn wanted(d: &Design, l: &Layout) -> Vec<NetId> {
     all.into_iter().map(|(_, net)| net).collect()
 }
 
-/// Where a jig touches this net already.
-fn contact<'a>(d: &'a Design, l: &'a Layout, net: NetId) -> impl Iterator<Item = Point> + 'a {
-    let below = |p: &Placement, pad: &Pad| match pad.kind {
-        PadKind::Smd => d.def(p.part).class == PartClass::TestPoint && p.face == Face::Bottom,
-        PadKind::Tht => p.face == Face::Top && pad.drill.is_some_and(|(w, h)| w == h),
+/// Where a jig touches this net already, from this side.
+fn contact<'a>(d: &'a Design, l: &'a Layout, reach: &'a Reach, net: NetId, side: Face) -> impl Iterator<Item = Point> + 'a {
+    let shows = move |p: &Placement, pad: &Pad| match pad.kind {
+        PadKind::Smd => d.def(p.part).class == PartClass::TestPoint && p.face == side,
+        PadKind::Tht => p.face != side && pad.drill.is_some_and(|(w, h)| w == h),
         PadKind::Via | PadKind::Npth => false,
     };
     let places = l.placements.iter().flat_map(move |p| {
         let pads = d.footprint(p.part).pads.iter();
-        pads.filter(move |pad| d.pad_net(p.part, pad) == Some(net) && below(p, pad)).map(|pad| p.apply((pad.x, pad.y)))
+        pads.filter(move |pad| d.pad_net(p.part, pad) == Some(net) && shows(p, pad)).map(|pad| p.apply((pad.x, pad.y)))
     });
-    places.filter(move |at| obstacle(d, l, &probe(net, *at)).is_none())
+    places.filter(move |at| reach.is_free(&probe(net, *at, side)))
 }
 
-fn probe(net: NetId, at_mm: Point) -> Probe {
-    Probe { name: "the contact".into(), net, at_mm, from_below: true }
+fn probe(net: NetId, at_mm: Point, side: Face) -> Probe {
+    Probe { name: "the contact".into(), net, at_mm, from_below: side == Face::Bottom }
 }
 
 /// A place on the raster on which ways are looked for.
@@ -295,7 +293,12 @@ enum Before {
 pub(super) struct Finder<'a> {
     d: &'a Design,
     l: &'a Layout,
+    /// Where the spots go, their layer of copper, and the one on the other side.
+    side: Face,
+    here: Copper,
+    there: Copper,
     scene: Scene<'a>,
+    reach: Reach<'a>,
     /// By layer what is laid, with its net; the pads are in the scene.
     laid: Vec<Vec<(NetId, Shape)>>,
     near: Vec<Grid>,
@@ -308,7 +311,7 @@ pub(super) struct Finder<'a> {
 }
 
 impl<'a> Finder<'a> {
-    pub fn new(d: &'a Design, l: &'a Layout) -> Finder<'a> {
+    pub fn new(d: &'a Design, l: &'a Layout, side: Face) -> Finder<'a> {
         let laid = |layer: Copper| -> Vec<(NetId, Shape)> {
             let pieces = copper::pieces(d, l, layer).into_iter().filter(|p| !matches!(p.origin, copper::Origin::Pad(..)));
             pieces.filter_map(|p| p.net.map(|n| (n, p.shape))).collect()
@@ -322,18 +325,23 @@ impl<'a> Finder<'a> {
             g
         };
         let near = laid.iter().map(grid).collect();
-        let points = l.placements.iter().filter(|p| d.def(p.part).class == PartClass::TestPoint && p.face == Face::Bottom);
+        let points = l.placements.iter().filter(|p| d.def(p.part).class == PartClass::TestPoint && p.face == side);
         let points = points.map(|p| (p.x_mm, p.y_mm));
-        let contacts = (0..d.nets.len()).filter_map(|n| contact(d, l, n).next()).chain(points).collect();
+        let reach = Reach::new(d, l);
+        let contacts = (0..d.nets.len()).filter_map(|n| contact(d, l, &reach, n, side).next()).chain(points).collect();
         Finder {
             d,
             l,
+            side,
+            here: d.board.copper(side),
+            there: d.board.copper(if side == Face::Bottom { Face::Top } else { Face::Bottom }),
+            reach,
             scene: Scene::new(d, &l.placements, &Care::default()),
             near,
             laid,
             holes: copper::holes(d, l).into_iter().map(|h| h.shape).collect(),
-            floor: l.placements.iter().flat_map(|p| Footing::new(d, p).floor(Face::Bottom).to_vec()).collect(),
-            ink: ink(d, l, Face::Bottom).iter().map(|i| i.shape()).collect(),
+            floor: l.placements.iter().flat_map(|p| Footing::new(d, p).floor(side).to_vec()).collect(),
+            ink: ink(d, l, side).iter().map(|i| i.shape()).collect(),
             contacts,
         }
     }
@@ -349,15 +357,14 @@ impl<'a> Finder<'a> {
         self.contacts.extend(p.spot.map(|s| (s.x_mm, s.y_mm)));
     }
 
-    /// The first place that is free: on a track, beside a via or a track below, and last with a via
-    /// of its own on a track above.
+    /// The first place that is free: on a track, beside a via or a track on the side of the spots, and last with a via
+    /// of its own on a track of the other side.
     fn place(&self, net: NetId) -> Option<Place> {
-        let below = self.d.board.copper(Face::Bottom);
         let on = |layer: Copper| {
             let own = self.l.tracks.iter().filter(move |t| t.net == net && t.layer == layer);
             own.flat_map(|t| along(t.from, t.to).map(move |at| (at, t.width_mm))).collect::<Vec<_>>()
         };
-        let tracks = on(below);
+        let tracks = on(self.here);
         let vias: Vec<Point> = self.l.vias.iter().filter(|v| v.net == net).map(|v| (v.x_mm, v.y_mm)).collect();
         for (at, _) in &tracks {
             if let Some(p) = self.free(net, *at, None, None) {
@@ -368,7 +375,7 @@ impl<'a> Finder<'a> {
         for away in AWAY_MM {
             for from in vias.iter().chain(tracks.iter().map(|(at, _)| at)) {
                 for at in around(*from, away) {
-                    let track = Track { net, layer: below, width_mm: width, from: *from, to: at };
+                    let track = Track { net, layer: self.here, width_mm: width, from: *from, to: at };
                     if let Some(p) = self.free(net, at, Some(track), None) {
                         return Some(p);
                     }
@@ -379,14 +386,14 @@ impl<'a> Finder<'a> {
             return None;
         }
         let r = &self.d.board.rules;
-        for (at, _) in on(Copper::TOP) {
+        for (at, _) in on(self.there) {
             let via = Via { net, x_mm: at.0, y_mm: at.1, drill_mm: r.via_drill_mm, diameter_mm: r.via_mm };
             if !self.via_fits(&via) {
                 continue;
             }
             for away in AWAY_MM {
                 for to in around(at, away) {
-                    let track = Track { net, layer: below, width_mm: width, from: at, to };
+                    let track = Track { net, layer: self.here, width_mm: width, from: at, to };
                     if let Some(p) = self.free(net, to, Some(track), Some(via)) {
                         return Some(p);
                     }
@@ -396,11 +403,11 @@ impl<'a> Finder<'a> {
         None
     }
 
-    /// The shortest way, in steps on a raster, from the copper of a net to where a spot has room: below, or above as far as
-    /// a hole and below from there.
+    /// The shortest way, in steps on a raster, from the copper of a net to where a spot has room: on its side, or on the other
+    /// as far as a hole.
     fn lead(&self, net: NetId) -> Option<Place> {
         let r = &self.d.board.rules;
-        let below = self.d.board.copper(Face::Bottom);
+        let (here, there) = (self.here, self.there);
         let fits = |layer: Copper, from: Point, to: Point| self.copper_fits(net, &Shape::stroke(from, to, r.track_mm), layer);
         let hole = |(x_mm, y_mm): Point| Via { net, x_mm, y_mm, drill_mm: r.via_drill_mm, diameter_mm: r.via_mm };
         // Ways are counted in micrometres: whole numbers have one order on every machine.
@@ -415,16 +422,16 @@ impl<'a> Finder<'a> {
             }
         };
         for v in self.l.vias.iter().filter(|v| v.net == net) {
-            begin(below, (v.x_mm, v.y_mm), 0, false);
-            begin(Copper::TOP, (v.x_mm, v.y_mm), 0, false);
+            begin(here, (v.x_mm, v.y_mm), 0, false);
+            begin(there, (v.x_mm, v.y_mm), 0, false);
         }
         for t in self.l.tracks.iter().filter(|t| t.net == net) {
             for p in along(t.from, t.to) {
-                if t.layer == below || t.layer == Copper::TOP {
+                if t.layer == here || t.layer == there {
                     begin(t.layer, p, 0, false);
                 }
-                if t.layer != below && self.via_fits(&hole(p)) {
-                    begin(below, p, HOLE_UM, true);
+                if t.layer != here && self.via_fits(&hole(p)) {
+                    begin(here, p, HOLE_UM, true);
                 }
             }
         }
@@ -432,21 +439,21 @@ impl<'a> Finder<'a> {
             if best[&n].0 < cost {
                 continue;
             }
-            if n.layer == below {
+            if n.layer == here {
                 let (tracks, via) = self.drawn(net, n, &best);
                 if let Some(mut place) = self.free(net, n.at(), None, via) {
                     place.tracks = tracks;
                     return Some(place);
                 }
-                // A hole nearer to the spot costs as little as a way below, so that each node has its own: from there a
+                // A hole nearer to the spot costs as little as a way on this side, so that each node has its own: from there a
                 // straight track leads on.
                 if let Some(v) = via.filter(|v| far((v.x_mm, v.y_mm), n.at()) < RASTER_MM) {
                     let from = (v.x_mm, v.y_mm);
-                    let above = tracks.into_iter().filter(|t| t.layer != below).collect::<Vec<_>>();
+                    let others = tracks.into_iter().filter(|t| t.layer != here).collect::<Vec<_>>();
                     for to in AWAY_MM.into_iter().flat_map(|away| around(from, away)) {
-                        let last = Track { net, layer: below, width_mm: r.track_mm, from, to };
+                        let last = Track { net, layer: here, width_mm: r.track_mm, from, to };
                         if let Some(mut place) = self.free(net, to, Some(last), Some(v)) {
-                            place.tracks.extend(above);
+                            place.tracks.extend(others);
                             return Some(place);
                         }
                     }
@@ -461,10 +468,10 @@ impl<'a> Finder<'a> {
                     open.push(Reverse((cost, next)));
                 }
             }
-            let (under, cost) = (Node { layer: below, ..n }, cost + HOLE_UM);
-            if n.layer != below && best.get(&under).is_none_or(|b| cost < b.0) && self.via_fits(&hole(n.at())) {
-                best.insert(under, (cost, Before::Node(n)));
-                open.push(Reverse((cost, under)));
+            let (through, cost) = (Node { layer: here, ..n }, cost + HOLE_UM);
+            if n.layer != here && best.get(&through).is_none_or(|b| cost < b.0) && self.via_fits(&hole(n.at())) {
+                best.insert(through, (cost, Before::Node(n)));
+                open.push(Reverse((cost, through)));
             }
         }
         None
@@ -509,23 +516,23 @@ impl<'a> Finder<'a> {
     }
 
     fn free(&self, net: NetId, at: Point, track: Option<Track>, via: Option<Via>) -> Option<Place> {
-        let spot = Spot { net, face: Face::Bottom, x_mm: at.0, y_mm: at.1, diameter_mm: SPOT_MM };
+        let spot = Spot { net, face: self.side, x_mm: at.0, y_mm: at.1, diameter_mm: SPOT_MM };
         let disc = Shape::disc(at, SPOT_MM);
         let open = disc.grown(self.d.board.rules.mask_margin_mm);
-        let below = self.d.board.copper(Face::Bottom);
+        let here = self.here;
         // As squares: read back from its files a spot is a test point, whose courtyard is one.
         let far = |a: &Point| (a.0 - at.0).abs().max((a.1 - at.1).abs()) >= CONTACTS_APART_MM + ROUND_MM;
         let yard = Shape::rect(at, (CONTACTS_APART_MM, CONTACTS_APART_MM), 0.0, 0.0);
         let drilled = via.map(|v| Shape::disc((v.x_mm, v.y_mm), v.drill_mm));
         let fits = self.contacts.iter().all(far)
-            && self.floor.iter().all(|f| f.distance(&yard) >= ROUND_MM)
+            && self.floor.iter().all(|f| keeps(f, &yard, ROUND_MM))
+            && self.holes.iter().chain(&drilled).all(|h| keeps(h, &open, DAM_MM))
+            && self.ink.iter().all(|i| keeps(i, &open, nihilo_geom::surface::INK_GAP_MM))
+            && self.scene.pads.iter().filter(|p| p.on.has(here.index())).all(|p| keeps(&p.shape, &open, PAD_MM))
+            && self.copper_fits(net, &disc, here)
+            && track.is_none_or(|t| self.copper_fits(net, &Shape::stroke(t.from, t.to, t.width_mm), here))
             && place::takes_yard(self.d, &yard.grown(ROUND_MM))
-            && self.holes.iter().chain(&drilled).all(|h| h.distance(&open) >= DAM_MM)
-            && self.ink.iter().all(|i| i.distance(&open) >= nihilo_geom::surface::INK_GAP_MM)
-            && self.scene.pads.iter().filter(|p| p.on.has(below.index())).all(|p| p.shape.distance(&open) >= PAD_MM)
-            && self.copper_fits(net, &disc, below)
-            && track.is_none_or(|t| self.copper_fits(net, &Shape::stroke(t.from, t.to, t.width_mm), below))
-            && obstacle(self.d, self.l, &probe(net, at)).is_none();
+            && self.reach.is_free(&probe(net, at, self.side));
         fits.then(|| Place { net, spot: Some(spot), tracks: track.into_iter().collect(), via })
     }
 
@@ -543,8 +550,8 @@ impl<'a> Finder<'a> {
                 let (other, s) = &self.laid[i][k];
                 *other == net || s.distance(shape) >= gap(Some(*other))
             })
-            && self.scene.pads.iter().filter(|p| p.on.has(i) && p.net != Some(net)).all(|p| p.shape.distance(shape) >= gap(p.net))
-            && self.scene.holes.iter().filter(|h| h.net != Some(net)).all(|h| h.shape.distance(shape) >= h.keep.unwrap_or(0.0) + ROUND_MM)
+            && self.scene.pads.iter().filter(|p| p.on.has(i) && p.net != Some(net)).all(|p| keeps(&p.shape, shape, gap(p.net)))
+            && self.scene.holes.iter().filter(|h| h.net != Some(net)).all(|h| keeps(&h.shape, shape, h.keep.unwrap_or(0.0) + ROUND_MM))
             && self.scene.closed.iter().filter(|c| c.tracks && c.on.has(i)).all(|c| c.area.distance(shape) > CLEAR_OF_KEEPOUT)
             && self.scene.gaps.iter().all(|(on, g)| *on != layer || g.distance(shape) > 0.0)
     }
@@ -557,6 +564,11 @@ impl<'a> Finder<'a> {
             && self.scene.pads.iter().all(|p| p.shape.distance(&hole) >= DAM_MM)
             && self.scene.closed.iter().filter(|c| c.vias).all(|c| c.area.distance(&disc) > CLEAR_OF_KEEPOUT)
     }
+}
+
+/// Whether two shapes are so far apart. Most are much farther, and their boxes say so at once.
+fn keeps(a: &Shape, b: &Shape, gap: f64) -> bool {
+    !a.bounds().grown(gap).touches(&b.bounds()) || a.distance(b) >= gap
 }
 
 /// Places on a track, its ends among them.
@@ -688,7 +700,7 @@ mod tests {
     #[test]
     fn a_way_leads_out_of_a_passage_and_no_farther_than_said() {
         let (d, l, net) = passage(5.0, false);
-        let finder = Finder::new(&d, &l);
+        let finder = Finder::new(&d, &l, Face::Bottom);
         assert!(finder.place(net).is_none(), "the test is of what is hard");
         let place = finder.lead(net).expect("there is room behind the end");
         let at = place.spot.expect("it leads to a spot");
@@ -701,13 +713,13 @@ mod tests {
         let known: BTreeSet<String> = drc(&d, &l).0.into_iter().map(|x| x.message).collect();
         assert_eq!(kept(&d, &l, &known, &[place]).len(), 1);
         let (d, l, net) = passage(9.0, false);
-        assert!(Finder::new(&d, &l).lead(net).is_none(), "9 mm are too far");
+        assert!(Finder::new(&d, &l, Face::Bottom).lead(net).is_none(), "9 mm are too far");
     }
 
     #[test]
     fn a_way_above_goes_to_where_a_hole_has_room() {
         let (d, l, net) = passage(9.0, true);
-        let finder = Finder::new(&d, &l);
+        let finder = Finder::new(&d, &l, Face::Bottom);
         assert!(finder.place(net).is_none(), "no hole fits into the passage");
         let place = finder.lead(net).expect("above nothing is in the way");
         let via = place.via.expect("it has to go down");

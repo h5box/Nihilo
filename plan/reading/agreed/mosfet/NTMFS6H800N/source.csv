@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,onsemi,-,-,-,-,1
+all,title,"MOSFET - Power, Single, N-Channel",-,-,-,-,1
+all,document,NTMFS6H800N/D,-,-,-,-,1
+all,revision,3,-,-,-,-,1
+all,date,"September, 2023",-,-,-,-,1
+all,address,https://www.onsemi.com/download/data-sheet/pdf/ntmfs6h800n-d.pdf,-,-,-,-,-
+all,sha256,c1c7727acb5683284cab903556b3700dfe8f92aebe366bb091fd665168e30deb,-,-,-,-,-
+all,pages,7,-,-,-,-,-
+all,number,NTMFS6H800NT1G,DFN5,-,reel 1500,-,5

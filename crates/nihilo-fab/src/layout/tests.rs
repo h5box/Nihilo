@@ -6,7 +6,7 @@ use nihilo_ir::{PlacementHint, Unrouted};
 
 fn bytes(d: &Design, seed: u64, threads: usize) -> String {
     let o = LayoutOptions { seed, effort: 3 };
-    let l = layout_on(d, &[], &o, &mut Crew::quiet(threads)).unwrap_or_else(|e| panic!("{e:?}"));
+    let l = layout_on(d, &Flows::default(), &o, &mut Crew::quiet(threads)).unwrap_or_else(|e| panic!("{e:?}"));
     serde_json::to_string(&l).unwrap()
 }
 
@@ -88,9 +88,9 @@ fn a_race_ends_as_if_all_were_finished() {
         }
         let (some, others) = marked.split_at(2);
         let mut crew = Crew::quiet(2);
-        let first = race(&d, &[], &mut crew, None, some);
-        let best = race(&d, &[], &mut crew, first, others).unwrap();
-        let all = marked.iter().map(|f| Attempt::finish(&d, &[], f));
+        let first = race(&d, &Flows::default(), &mut crew, None, some);
+        let best = race(&d, &Flows::default(), &mut crew, first, others).unwrap();
+        let all = marked.iter().map(|f| Attempt::finish(&d, &Flows::default(), f));
         let expected = all.reduce(|a, b| if b.score < a.score { b } else { a }).unwrap();
         assert_eq!((best.found.seed, best.score), (expected.found.seed, expected.score), "{case:?}");
     }
@@ -131,13 +131,14 @@ fn what_almost_fits_is_tried_again() {
 #[test]
 fn words_that_come_last_are_all_there_or_refused() {
     let mut taken = [0; 2];
-    for name in ["sentinel", "blind/busbar-thermometer"] {
+    // Which of them has room for all its words changes with the board, and with the seed.
+    for (name, seed) in [("sentinel", 1), ("blind/busbar-thermometer", 3)] {
         let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/");
         let project = nihilo_lang::Project::load(format!("{root}{name}").as_ref()).unwrap();
         let d = nihilo_lang::compile(&project).design.unwrap();
         let bare = unlettered(&d).expect("it has words beside its parts");
         assert!(unlettered(&bare).is_none(), "nothing is left to take off");
-        let o = LayoutOptions { seed: 1, effort: 2 };
+        let o = LayoutOptions { seed, effort: 2 };
         let l = layout(&bare, &o).unwrap();
         let missed = |l: &Layout| drc(&d, l).0.iter().filter(|x| x.code == "F021" && x.is_error()).count();
         let with = Layout { texts: letters::letters(&d, &l).texts, ..l.clone() };

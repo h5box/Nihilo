@@ -105,10 +105,10 @@ pub(crate) fn compile_with(project: &Project, given: BTreeMap<String, Vec<parser
                 for n in all {
                     let text = |s: &nihilo_ir::Span| scenario::source_text(&sources, s);
                     if let Some(s) = scenario::scenario(&n, &d, text, &mut e.diags) {
-                        if d.scenarios.iter().any(|x| x.name == s.name) {
+                        if d.stories().any(|x| x.name == s.name) {
                             e.diags.push(Diag::error("E041", format!("scenario {} is defined twice", s.name)).at_opt(s.origin.as_ref()));
                         }
-                        d.scenarios.push(s);
+                        if s.cuts.is_empty() { &mut d.scenarios } else { &mut d.torn }.push(s);
                     }
                 }
                 device::lasting(&d, &mut e.diags);

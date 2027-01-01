@@ -28,12 +28,12 @@ fn python() -> Option<String> {
     None
 }
 
-/// What the program says of its walk, and the way.
-fn walked(python: &str, duck: &Path, args: &[&str]) -> (Value, String) {
+/// What the program says of its walk of so many seconds, and the way.
+fn walked(python: &str, duck: &Path, seconds: &str, args: &[&str]) -> (Value, String) {
     let walk = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/duck/computer/walk.py");
     let way = duck.join("way.csv");
     let mut c = Command::new(python);
-    c.arg(walk).arg(duck).args(["--seconds", "2", "--nihilo", env!("CARGO_BIN_EXE_nihilo"), "--way"]).arg(&way).args(args);
+    c.arg(walk).arg(duck).args(["--seconds", seconds, "--nihilo", env!("CARGO_BIN_EXE_nihilo"), "--way"]).arg(&way).args(args);
     let out = c.env("PYTHONDONTWRITEBYTECODE", "1").output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let said = serde_json::from_slice(&out.stdout).unwrap();
@@ -41,7 +41,7 @@ fn walked(python: &str, duck: &Path, args: &[&str]) -> (Value, String) {
     (said, std::fs::read_to_string(way).unwrap())
 }
 
-fn over_the_wire(python: &str, duck: &Path, args: &[&str]) -> (Value, String) {
+fn over_the_wire(python: &str, duck: &Path, seconds: &str, args: &[&str]) -> (Value, String) {
     let mut c = Command::new(env!("CARGO_BIN_EXE_nihilo"));
     let _dev = Dev(c.current_dir(duck).args(["dev", "--bare"]).args(args).stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap());
     let wire = duck.join("build/dev/wire");
@@ -51,7 +51,7 @@ fn over_the_wire(python: &str, duck: &Path, args: &[&str]) -> (Value, String) {
         }
         std::thread::sleep(Duration::from_millis(100));
     }
-    walked(python, duck, &["--wire"])
+    walked(python, duck, seconds, &["--wire"])
 }
 
 /// By steps it is the walk that `nihilo step` gives, to the last digit. By the clock nobody waits for the network, and it keeps on its feet all the same.
@@ -63,18 +63,19 @@ fn a_network_walks_the_duck_over_the_wire() {
     let [pipe, steps, clock] = std::thread::scope(|s| {
         let python = &python;
         let all = [
-            s.spawn(|| walked(python, &ducks[0], &[])),
-            s.spawn(|| over_the_wire(python, &ducks[1], &["--steps"])),
-            s.spawn(|| over_the_wire(python, &ducks[2], &[])),
+            s.spawn(|| walked(python, &ducks[0], "2", &[])),
+            s.spawn(|| over_the_wire(python, &ducks[1], "2", &["--steps"])),
+            s.spawn(|| over_the_wire(python, &ducks[2], "4", &[])),
         ];
         all.map(|t| t.join().unwrap())
     });
     assert_eq!(pipe, steps);
     let number = |v: &Value, name: &str| v[name].as_f64().unwrap_or_else(|| panic!("{name}: {v}"));
-    for (said, _) in [&pipe, &clock] {
+    // It is asked for 0.1 m/s and begins from rest. By the clock what it is told comes as late as the machine is busy, so there is a longer walk to see that
+    // it gets on: in two seconds it came 0.044 m far on a busy one, and 0.116 m by steps.
+    for ((said, _), most) in [(&pipe, 0.2), (&clock, 0.4)] {
         assert!(said["fell_after_s"].is_null() && said["answers_missing"] == 0, "{said}");
-        // It is asked for 0.1 m/s for two seconds, and begins from rest.
-        assert!((0.05..0.2).contains(&number(said, "metres_ahead")) && number(said, "most_tilt_deg") < 15.0, "{said}");
+        assert!((0.05..most).contains(&number(said, "metres_ahead")) && number(said, "most_tilt_deg") < 15.0, "{said}");
     }
     assert!(pipe.0["pace"].is_null() && (0.0..=1.05).contains(&number(&clock.0, "pace")), "{}", clock.0);
 }

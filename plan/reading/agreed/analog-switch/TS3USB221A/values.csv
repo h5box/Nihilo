@@ -14,7 +14,7 @@ all,off_time,-,-,12ns,vcc=2.97V..3.63V,6
 all,break_time,-,-,-,-,-
 all,charge,-,-,-,-,-
 all,bandwidth,-,0.9GHz,-,-,6
-all,signal_low,?,?,-,-,4
+all,signal_low,0V,-,-,-,4
 all,signal_high,-,-,-,-,-
 all,supply_current,-,-,30uA,-,5
 all,input_high,0.46xVCC,-,-,pin=S vcc=2.3V..2.7V,4

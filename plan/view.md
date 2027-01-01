@@ -110,6 +110,8 @@ Measured on 28 December 2026 with a browser that draws without a graphics card, 
 | `examples/blower`, 186,000 triangles, 3.1 MB | 17 | 33 | 27 | 1.6 to 2.0 s | 3.5 s |
 
 So the body of 32 joints misses its 60 on a wide window, and the blower everything but the 30 of a narrow one. Nobody has measured a real phone or a graphics card.
+Measured again later that day with the processor slowed 4 times, seven openings each: the blower had its first picture after 3.2 s, and after 2.8 s since its bodies are put
+together without an array for each vertex while the programs of the card are compiled. Two seconds are still missed there; most of the rest is the card that is not there.
 
 The bodies are moved by `rt/nh_bodies.c`, ours as well, in the page as in the simulation. What it lacks for scenes, whole shapes that touch and a cup that is gripped, comes there and is held against
 MuJoCo.
@@ -206,7 +208,7 @@ Until always means 17:30 UTC. The last column is as of 27 December, 21:30 UTC.
 | 30 December | `now.png` and `notes.json`; `crates/nihilo/templates/blank/AGENTS.md` tells the agent to work so; a blind trial with it: is it faster, and is it better? | boards, coordinator | AGENTS.md is written and waits for the trial |
 | 30 December | a brain in Python walks a machine over the wire, by the clock and by steps; the arm of `examples/arm6` by LeRobot as before, now with the page beside it | robots, chips | a brain walks the duck over the wire, at one twentieth of the clock; LeRobot moves the arm of `examples/arm-driver` beside the page, `nihilo dev --ports`. That of `examples/arm6` speaks no language of LeRobot |
 | 31 December | `view.toml`, and the mode in which one arranges the panel; cameras in the scene, their pictures at the brain | boards, robots | there |
-| from 1 January | the library for firmware, first over USB; then WLAN; things that are gripped | chips, simulation | |
+| from 1 January | the library for firmware, first over USB; then WLAN; things that are gripped | chips, simulation | over USB: simulated, waits for a real board. WLAN: there for looking, simulated, see plan/wlan.md |
 
 What was promised for these days stays: boards without a motor as fast as the clock on the 28th, sixty modules on one line on the 30th; the kit of the duck, promised for the 31st, went out on the
 27th. Where both do not fit, the one says so here.

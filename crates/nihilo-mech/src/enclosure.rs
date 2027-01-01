@@ -11,6 +11,7 @@ mod marks;
 mod openings;
 mod plugs;
 mod screws;
+mod stand;
 
 use crate::Solid;
 use crate::device::{self, Block, Item, away, meets, show, spot, tenth};
@@ -33,6 +34,8 @@ pub struct Enclosure {
     /// `base-door`, `lid-door-2`: the number is that of the door in the source.
     pub doors: Vec<Solid>,
     pub door_screws: Option<Screws>,
+    /// `stand`: what a case that stands on one of its sides stands in.
+    pub stand: Option<Solid>,
     /// It can be made so, but somebody may want it otherwise.
     pub notes: Diags,
 }
@@ -40,7 +43,7 @@ pub struct Enclosure {
 impl Enclosure {
     /// Everything that is printed.
     pub fn printed(&self) -> impl Iterator<Item = &Solid> {
-        [&self.base, &self.lid].into_iter().chain(&self.plungers).chain(&self.doors)
+        [&self.base, &self.lid].into_iter().chain(&self.plungers).chain(&self.doors).chain(&self.stand)
     }
 }
 
@@ -101,6 +104,8 @@ pub fn enclosure(d: &Design, l: &Layout) -> Result<Option<Enclosure>, Diags> {
     case.break_edges(&ears);
     let (doors, door_screws) = case.doors();
     case.marks();
+    case.feet();
+    let stand = case.stand();
     if !case.found.has_errors() {
         case.inspect(&plungers);
     }
@@ -108,7 +113,7 @@ pub fn enclosure(d: &Design, l: &Layout) -> Result<Option<Enclosure>, Diags> {
     let plungers = plungers.into_iter().map(|p| p.solid).collect();
     match screws {
         Some(screws) if !case.found.has_errors() => {
-            Ok(Some(Enclosure { base: case.base.solid, lid: case.lid.solid, plungers, screws, doors, door_screws, notes }))
+            Ok(Some(Enclosure { base: case.base.solid, lid: case.lid.solid, plungers, screws, doors, door_screws, stand, notes }))
         }
         _ => Err(case.found),
     }
@@ -141,6 +146,7 @@ fn wrong_sizes(d: &Design, s: &EnclosureSpec) -> Vec<Trouble> {
     let round = format!("with corners of {} mm the wall gets too thin around those of the board", s.corner_mm);
     need(s.corner_mm.min(half_width(d, s)) <= widest + 1e-9, other, round, "corner", (widest * 10.0).floor() / 10.0);
     out.extend(marks::troubles(s));
+    out.extend(stand::troubles(d, s));
     out.extend(doors::troubles(d, s));
     for (part, side, by) in d.out_of_walls_mm() {
         if !d.looks_out(part) && !s.stands_out.contains(&part) {

@@ -1,8 +1,8 @@
 part,item,value,case,ambient,packing,differs,page
 all,maker,Microchip,-,-,-,-,1
 all,title,"250 mA, 16V, Low Quiescent Current LDO Regulator",-,-,-,-,1
-all,document,?,-,-,-,-,1
-all,revision,?,-,-,-,-,25
+all,document,DS22049,-,-,-,-,1
+all,revision,E,-,-,-,-,25
 all,date,November 2010,-,-,-,-,25
 all,address,https://belchip.by/sitedocs/17540.pdf,-,-,-,-,-
 all,sha256,97522085502094a34b93237bc9b6d42c90af202dd4e0ed5179f95dedf4d8af74,-,-,-,-,-
