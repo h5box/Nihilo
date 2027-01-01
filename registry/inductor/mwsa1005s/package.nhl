@@ -1,0 +1,29 @@
+package "1.0.0"
+brief "10 uH, 8.0 A, MWSA1005S; and 5 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: Sunlord, 2023/09/13.
+part Mwsa1005s {
+    class inductor
+    brief "MWSA1005S, 10 uH, 8.0 A, MWSA1005S; and 5 more"
+    param value inductance
+    param amps current at-least 1mA
+    catalog "mwsa1005s.csv"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "Its resistance is the highest that the document has, at 25 C."
+    assumes "The simulated coil keeps its inductance whatever flows; the real one has lost 30 % at `peak-amps`, which is therefore judged as a limit."
+    assumes "Read by one person only so far, where all else was read by two: ambient (page 4), body across (page 5), resistance (page 18), amps (page 18), peak-amps (page 18)."
+    model {
+        inductor l A B henries value dcr dcr
+    }
+    rating { volts 30V; amps amps; peak-amps peak-amps; ambient -55C..125C }
+    source {
+        maker "Sunlord"; datasheet "https://www.alfatec.de/fileadmin/productfiles/datasheets/sunlord_mwsa_s_series.pdf"
+    }
+    footprint "MWSA1005S" {
+        dual 2 pitch 1mm span 9.5mm pad 4.1mm x 4.1mm rect
+        pin1 -7.3mm 0mm
+    }
+    body 11.5mm x 10mm x 5mm color "#303034"
+}

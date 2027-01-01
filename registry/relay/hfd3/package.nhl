@@ -1,0 +1,63 @@
+package "1.0.0"
+brief "Relay, coil 5 V 178 ohm, two contacts that change over, 2 A at 30 V DC, HFD3-THT-8"
+
+use model/relay
+
+// Written by tools/parts from the tables that were read from its datasheet: Hongfa, revision 3.00, 2026.
+part Hfd3 {
+    class switch
+    brief "HFD3/5, relay, coil 5 V 178 ohm, two contacts that change over, 2 A at 30 V DC, HFD3-THT-8"
+    param coil-volts voltage 5V
+    param pull-in voltage 3.75V
+    param drop-out voltage 500mV
+    param releases voltage 500mV
+    param coil-most voltage 10V
+    param operate time 4ms
+    param release time 4ms
+    param closed-ohms resistance 100mohm
+    param metal-ohms resistance 5mohm
+    param breaks current 2A
+    param breaks-volts voltage 30V
+    pin 1 COIL1 passive
+    pin 3 NC1 passive
+    pin 4 COM1 passive
+    pin 5 NO1 passive
+    pin 8 NO2 passive
+    pin 9 COM2 passive
+    pin 10 NC2 passive
+    pin 12 COIL2 passive
+    param contacts text "COM1 NO1: COIL1 COIL2; COM2 NO2: COIL1 COIL2"
+    assumes "It is the worst relay of its kind: slow, hard to start and hard to stop, with the most that its contact may have. Left out: that it bounces, that a contact welds, and that a warm coil has more resistance and needs more voltage."
+    assumes "What its contacts switch is direct current with a resistive load; for alternating current the document allows other numbers, which nothing here checks, nor that some contacts want a least current, or film stays on them."
+    assumes "The document has no inductance of the coil: 3 ms of current that goes on, times its resistance, are an estimate."
+    assumes "That of the resistance of a closed contact at most 5 mohm belong to terminals and springs is an estimate. The rest gets less with the current, as the spot grows on which it touches."
+    assumes "Read by one person only so far, where all else was read by two: drop out (page 2), case x (page 5), case y (page 5)."
+    model {
+        inductor coil COIL1 COIL2 henries 534mH dcr 178ohm
+        switch no COM1 NO1 ron 100mohm roff 1Gohm arc 30V
+        switch nc COM1 NC1 ron 100mohm roff 1Gohm closed 1 arc 30V
+        switch no2 COM2 NO2 ron 100mohm roff 1Gohm arc 30V
+        switch nc2 COM2 NC2 ron 100mohm roff 1Gohm closed 1 arc 30V
+    }
+    behavior "model/relay/relay.c" { symbol relay_model }
+    rating { amps 2A; ambient -40C..85C }
+    source {
+        maker "Hongfa"; mpn "HFD3/5"; lcsc "C36460"
+        by-hand
+        datasheet "https://www.hongfa.com/Product/PreviewPdfFile?file=%2Fmedia%2Fproducts%2F433%2Fpdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    // No opening: its contacts are in a case of their own.
+    footprint "HFD3-THT-8" {
+        pad 1 tht rect 1.7mm x 1.7mm at -2.54mm 5.08mm drill 1.1mm
+        pad 3 tht oval 1.7mm x 1.7mm at -2.54mm 0mm drill 1.1mm
+        pad 4 tht oval 1.7mm x 1.7mm at -2.54mm -2.54mm drill 1.1mm
+        pad 5 tht oval 1.7mm x 1.7mm at -2.54mm -5.08mm drill 1.1mm
+        pad 8 tht oval 1.7mm x 1.7mm at 2.54mm -5.08mm drill 1.1mm
+        pad 9 tht oval 1.7mm x 1.7mm at 2.54mm -2.54mm drill 1.1mm
+        pad 10 tht oval 1.7mm x 1.7mm at 2.54mm 0mm drill 1.1mm
+        pad 12 tht oval 1.7mm x 1.7mm at 2.54mm 5.08mm drill 1.1mm
+        pin1 -4.09mm 5.08mm
+    }
+    body 7.5mm x 15mm x 9mm at 0mm -1.27mm 0mm leads 3.3mm color "#3a3f45"
+}

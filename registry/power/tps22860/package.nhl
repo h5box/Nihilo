@@ -38,7 +38,8 @@ part Tps22860 {
     behavior "model/ldo/low.c" { symbol ldo_low; supply VIN on 0.5V off 0.4V }
     rating { watts 0.42W; amps 200mA; peak-amps 400mA; theta-ja 235.2C/W; theta-jb 82.5C/W; junction ..125C; ambient -40C..85C; esd-hbm 2000V }
     source {
-        maker "Texas Instruments"; mpn "TPS22860DBVR"
+        maker "Texas Instruments"; mpn "TPS22860DBVR"; lcsc "C132005"
+        cpl 180deg guessed
         datasheet "https://www.ti.com/lit/ds/symlink/tps22860.pdf"
     }
     footprint "SOT-23-6" {

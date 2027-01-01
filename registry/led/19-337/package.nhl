@@ -1,0 +1,43 @@
+package "1.0.0"
+brief "Green, red and blue, 25 mA each, SMD-1616-6"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Everlight, DSE-0019438, revision 3, 17-Jul-2018.
+part N19337 {
+    class led
+    brief "19-337C/RSBHGHC-M03/2T, green, red and blue, 25 mA each, SMD-1616-6"
+    pin 1 GK passive
+    pin 2 GA passive
+    pin 3 RK passive
+    pin 4 RA passive
+    pin 5 BK passive
+    pin 6 BA passive
+    assumes "`peak-amps` is that of the one which bears least; another bears 100 mA."
+    assumes "The document has a power for each colour, 95 mW green, 60 mW red, 95 mW blue: `watts` is what they make together, and one alone is held by its current."
+    assumes "`peak-amps` holds for a duty cycle of 10%."
+    assumes "Two points leave a choice: that 30 % of the rise is resistance is an estimate."
+    assumes "Two points leave a choice: that its junction has `n` 2, and the rest of the rise is resistance, is an estimate."
+    model {
+        diode green GA GK is 5.605e-29A n 1.851 rs 8.25ohm
+        diode red RA RK is 1.35e-33A n 1 rs 2.099ohm
+        diode blue BA BK is 1.013e-25A n 2 rs 11.7ohm
+    }
+    rating { watts 250mW; volts 5V; amps 25mA; peak-amps 60mA; ambient -40C..85C; esd-hbm 150V }
+    source {
+        maker "Everlight"; mpn "19-337C/RSBHGHC-M03/2T"; lcsc "C605456"
+        cpl 0deg guessed
+        datasheet "https://static.chipdip.ru/lib/230/DOC013230267.pdf"
+    }
+    footprint "SMD-1616-6" {
+        pad 1 rect 0.55mm x 0.4mm at -0.675mm -0.725mm
+        pad 2 rect 0.55mm x 0.4mm at 0.675mm -0.725mm
+        pad 3 rect 0.7mm x 0.5mm at -0.75mm 0mm
+        pad 4 rect 0.7mm x 0.5mm at 0.75mm 0mm
+        pad 5 rect 0.55mm x 0.4mm at -0.675mm 0.725mm
+        pad 6 rect 0.55mm x 0.4mm at 0.675mm 0.725mm
+        pin1 -1.65mm -0.725mm
+    }
+    body 1.6mm x 1.6mm x 0.5mm color "#202020"
+    opening light 2mm x 2mm at 0mm 0mm 0.5mm
+}

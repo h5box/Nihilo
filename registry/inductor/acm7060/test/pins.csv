@@ -1,0 +1,5 @@
+part,pad,name,kind
+Acm7060,1,1A,passive
+Acm7060,2,2A,passive
+Acm7060,3,2B,passive
+Acm7060,4,1B,passive

@@ -544,6 +544,8 @@ fn a_machine_that_goes_away_stays_on_the_picture() {
     link crate { box 200mm x 200mm x 200mm; material PETG }
     link arm { box 20mm x 20mm x 200mm at 0mm 0mm 100mm; material aluminium }
     joint swing from crate to arm { hinge y; at 0mm 0mm 100mm; endless }
+    // Around the axis of the joint: its length is the same at every angle.
+    rod stay from crate at 0mm -80mm 100mm to arm at 0mm -80mm 250mm { round 12mm; material 304; force 1kN }
     scene { friction 0.6; link shelf { box 100mm x 100mm x 300mm; at 0mm 200mm 0mm } }
 }
 ";

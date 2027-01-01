@@ -1339,7 +1339,7 @@ block,family,name,maker,numbers,why
 56,h-bridge,TB6612FNG,Toshiba,TB6612FNG,"two small motors, everywhere"
 56,h-bridge,TB67H451,Toshiba,TB67H451FNG,"3.5 A, cheap"
 56,h-bridge,TB67H400A,Toshiba,TB67H400AFTG,two times 4 A
-56,brushless,MAXON-339285,maxon,339285,"EC 45 flat, 70 W"
+56,brushless,MAXON-339285,maxon,339285,"EC 45 flat, 50 W"
 56,brushless,MAXON-323772,maxon,323772,"EC 90 flat, 90 W"
 56,brushless,MAXON-339268,maxon,339268,"EC 32 flat, 15 W"
 57,brushless,AK60-6,CubeMars,AK60-6_KV80,a joint with its gear
@@ -1347,10 +1347,10 @@ block,family,name,maker,numbers,why
 57,brushless,AK10-9,CubeMars,AK10-9_KV60,a hip
 57,brushless,DB57L01,Nanotec,DB57L01,strong
 57,brushless,DF32M,Nanotec,DF32M024027-A,"flat, small"
-57,brushless,DB33S,Nanotec,DB33S024035-A,slim
+57,brushless,DB33S,Nanotec,DB33S01,slim
 57,motor,37D-70,Pololu,4754,"gear of 70, encoder"
-57,motor,37D-131,Pololu,4755,"gear of 131, encoder"
-57,motor,20D-63,Pololu,3490,"gear of 63, encoder"
+57,motor,37D-100,Pololu,4755,"gear of 100, encoder"
+57,motor,20D-100,Pololu,3490,"gear of 100, shaft for an encoder"
 57,motor,MICRO-HPCB-6V,Pololu,3077,"N20, 6 V"
 57,motor,99-1-25D-MP,Pololu,4867,"gear of 99, encoder"
 57,motor,MAXON-110117,maxon,110117,A-max 22

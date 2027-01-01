@@ -1,0 +1,18 @@
+part,item,least,typical,most,condition,page
+all,contacts,-,2x,-,-,1
+all,rows,-,1x,-,-,2
+all,mount,-,through,-,-,2
+all,facing,-,up,-,-,1
+all,first,-,-,-,-,-
+all,mates,-,-,-,-,-
+all,crimp,-,-,-,-,-
+all,wire,16AWG,-,26AWG,-,2
+all,ratings,-,-,10A,norm=ul v=300V,1
+all,ratings,-,-,17.5A,norm=iec v=320V,1
+all,contact_ohms,-,-,20mohm,-,1
+all,withstand,-,1600V,-,-,1
+all,cycles,-,-,-,-,-
+all,torque,-,-,-,-,-
+all,strip,-,11mm,-,-,2
+all,edge,-,-,-,-,-
+all,mated_height,-,-,-,-,-

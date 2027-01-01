@@ -1,0 +1,62 @@
+package "1.0.0"
+brief "Step-up, 4 A in its switch, SOT-23-6"
+
+use model/boost
+use model/step-down
+use model/step-up
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Suosemi Corporation, a document without number
+// or date.
+part Sx1308 {
+    class regulator
+    brief "SX1308, step-up, 4 A in its switch, SOT-23-6"
+    pin 1 SW analog absolute -0.3V..30V required
+    pin 2 GND ground
+    pin 3 FB analog absolute -0.3V..6V required
+    pin 4 EN input vih 1.5V vil 400mV absolute -0.3V..26V required
+    pin 5 IN power-in operating 2V..24V absolute -0.3V..26V
+    pin 6 NC no-connect
+    param feedback voltage 600mV
+    param hertz frequency 1.2MHz
+    param gain number 71.5
+    param lag time 147us
+    param coil inductance 4.7uH
+    param rise time 1ms
+    param stop voltage 3000.4V
+    param quiet current 100uA
+    param rest_amps current 100nA
+    param edge time 10ns
+    param most current 4A
+    param least current 160mA
+    param widest number 0.9
+    need decoupling IN 22uF within 5mm
+    need diode SW
+    assumes "Its document names no voltage at which it stops, so an open FB lets the output rise without end."
+    assumes "It has no pin that measures the output, so every pulse is computed, which takes longer than an average."
+    assumes "Left out: that it switches off at 155 C."
+    assumes "How long its soft start takes is an estimate, 1 ms."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 71.5 A, which makes the loop cross at 11 kHz with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times output voltage and current)."
+    assumes "The smallest pulse is an estimate, a twenty-fifth of its limit."
+    assumes "How warm it gets is an estimate, 200 K for each watt: the document has no number for it."
+    model {
+        bridge stage NOTHING HALF GND hertz 1.2MHz ron_high 1Mohm ron_low 75mohm vf 3V on 0
+        supply apart HALF PART volts 0V ohms 1mohm
+        capacitor nothing NOTHING GND farads 10pF esr 1kohm
+        resistor sense SW PART ohms 5mohm
+        capacitor node SW GND farads 60pF esr 100ohm
+        load self IN GND amps 100nA volts_min 600mV
+    }
+    behavior "model/step-up/diode.c" { symbol step_up_model; supply IN on 1.98V off 1.88V }
+    rating { theta-ja 200C/W; junction ..160C; ambient -40C..85C }
+    source {
+        maker "Suosemi Corporation"; mpn "SX1308"; lcsc "C78162"
+        cpl 180deg guessed
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/ca6631222b4c4b5b8b141bcac3260cdd.pdf"
+    }
+    footprint "SOT-23-6" {
+        dual 6 pitch 0.95mm span 2.6mm pad 1.2mm x 0.6mm rect
+        pin1 -2.4mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

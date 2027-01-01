@@ -1,0 +1,20 @@
+part,item,least,typical,most,condition,page
+all,chemistry,-,li-ion,-,-,1
+all,nominal_voltage,-,3.6V,-,-,1
+all,capacity,2700mAh,2800mAh,-,rate=0.2C,1
+all,charge_voltage,-,4.2V,-,-,1
+all,charge_current,-,2.7A,-,-,1
+all,cutoff_voltage,-,2.0V,-,-,1
+all,ac_ohms,-,-,-,-,-
+all,dc_ohms,-,-,-,-,-
+all,discharge_curve,-,4.18V,-,used=0% rate=0.2C,1
+all,discharge_curve,-,3.94V,-,used=20% rate=0.2C,1
+all,discharge_curve,-,3.75V,-,used=40% rate=0.2C,1
+all,discharge_curve,-,3.59V,-,used=60% rate=0.2C,1
+all,discharge_curve,-,3.36V,-,used=80% rate=0.2C,1
+all,discharge_curve,-,2.0V,-,used=100% rate=0.2C,1
+all,charge_ambient,-,-,-,-,-
+all,cycles,-,-,-,-,-
+all,mass,-,46.7g,-,-,1
+all,protection,-,no,-,-,1
+all,plug,-,-,-,-,-

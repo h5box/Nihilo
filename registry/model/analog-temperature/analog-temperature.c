@@ -5,6 +5,9 @@
  *   points           how many of the pairs below there are, from the coldest on
  *   t1 v1 .. t8 v8   degrees and volts
  *   starts takes     time from the supply to the first voltage, current that it takes
+ *
+ * One that an input nSHUTDOWN or T_ON switches off has a switch `joins` besides, between `level` and its output, and
+ * the param `rests`, the current that it takes while that is low.
  */
 #include "nh_model.h"
 #include <math.h>
@@ -21,6 +24,12 @@
 #define PIN_SUPPLY PIN_VP
 #else
 #define PIN_SUPPLY PIN_VIN
+#endif
+
+#if defined(PIN_NSHUTDOWN)
+#define PIN_ENABLE PIN_NSHUTDOWN
+#elif defined(PIN_T_ON)
+#define PIN_ENABLE PIN_T_ON
 #endif
 
 /* Air and board take seconds to get warmer. */
@@ -47,16 +56,42 @@ static void follow(nh_part *p) {
     nh_tune(p, ELEM_LEVEL_VOLTS, fmin(fmax(volts, 0.0), nh_volts(p, PIN_SUPPLY)));
 }
 
+static void begin(nh_part *p) {
+    nh_load(p, PIN_SUPPLY, nh_param(p, PARAM_TAKES));
+    nh_wake_at(p, nh_now(p) + (nh_time)(nh_param(p, PARAM_STARTS) * 1e9) * NH_NS);
+}
+
+#ifdef PIN_ENABLE
+static void edge(nh_part *p, void *state, int pin, bool high) {
+    if (pin != PIN_ENABLE)
+        return;
+    ((thermometer *)state)->runs = false;
+    nh_tune(p, ELEM_LEVEL_VOLTS, 0);
+    nh_tune(p, ELEM_JOINS_CLOSED, high);
+    if (high)
+        begin(p);
+    else
+        nh_load(p, PIN_SUPPLY, nh_param(p, PARAM_RESTS));
+}
+#endif
+
 static void power(nh_part *p, void *state, bool on) {
     ((thermometer *)state)->runs = false;
     nh_tune(p, ELEM_LEVEL_VOLTS, 0);
     if (!on)
         return;
-    nh_load(p, PIN_SUPPLY, nh_param(p, PARAM_TAKES));
-    nh_wake_at(p, nh_now(p) + (nh_time)(nh_param(p, PARAM_STARTS) * 1e9) * NH_NS);
+#ifdef PIN_ENABLE
+    edge(p, state, PIN_ENABLE, nh_level(p, PIN_ENABLE));
+#else
+    begin(p);
+#endif
 }
 
 static void wake(nh_part *p, void *state) {
+#ifdef PIN_ENABLE
+    if (!nh_level(p, PIN_ENABLE))
+        return;
+#endif
     ((thermometer *)state)->runs = true;
     follow(p);
     nh_wake_at(p, nh_now(p) + LOOK);
@@ -72,6 +107,9 @@ const nh_model analog_temperature_model = {
     .name = "analog-temperature",
     .state_size = sizeof(thermometer),
     .power = power,
+#ifdef PIN_ENABLE
+    .edge = edge,
+#endif
     .wake = wake,
     .stimulus = stimulus,
 };

@@ -1,0 +1,21 @@
+// C004
+// A tenth more than its supply pin bears.
+use passive
+use logic/txs0104e
+use world/bench-supply
+
+device Wrong {
+    net MAIN 5.06V
+    net GND ground
+    u: Txs0104e
+    u.VCCA -- MAIN
+    u.VCCB -- MAIN
+    u.GND -- GND
+    u.OE -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

@@ -1,0 +1,10 @@
+# Suosemi Corporation, a document without number or date
+part,what,pin,low,high,page
+Sx1308,absolute,SW,-0.3V,30V,2
+Sx1308,absolute,FB,-0.3V,6V,2
+Sx1308,absolute,EN,-0.3V,26V,2
+Sx1308,absolute,IN,-0.3V,26V,2
+Sx1308,operating,IN,2V,24V,3
+Sx1308,junction,,,160C,2
+Sx1308,ambient,,-40C,85C,2
+Sx1308,theta-ja,,,,-

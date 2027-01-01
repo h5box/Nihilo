@@ -1,0 +1,9 @@
+part,pad,name,kind
+Max485,1,RO,output
+Max485,2,RE,input
+Max485,3,DE,input
+Max485,4,DI,input
+Max485,5,GND,ground
+Max485,6,A,analog
+Max485,7,B,analog
+Max485,8,VCC,power-in

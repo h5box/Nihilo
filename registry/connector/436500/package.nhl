@@ -13,7 +13,8 @@ part N436500N0436500200 {
     assumes "The document draws no edge of the board: half a millimetre before the pads is an estimate."
     rating { volts 600V; amps 8.5A; ambient -40C..105C }
     source {
-        maker "Molex"; mpn "0436500200"
+        maker "Molex"; mpn "0436500200"; lcsc "C192562"
+        by-hand
         datasheet "https://static.chipdip.ru/lib/741/DOC011741213.pdf"
     }
     // Copper around the holes is an estimate: the document draws none.
@@ -39,7 +40,8 @@ part N436500N0436500300 {
     assumes "The document draws no edge of the board: half a millimetre before the pads is an estimate."
     rating { volts 600V; amps 8.5A; ambient -40C..105C }
     source {
-        maker "Molex"; mpn "0436500300"
+        maker "Molex"; mpn "0436500300"; lcsc "C503478"
+        by-hand
         datasheet "https://static.chipdip.ru/lib/741/DOC011741213.pdf"
     }
     // Copper around the holes is an estimate: the document draws none.

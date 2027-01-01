@@ -3,7 +3,7 @@
 import math
 from case import case_name
 from linear_regulator import in_shares, level_words, levels
-from package import Part, call, derived_watts, lockout, words
+from package import Part, call, derived_watts, lockout, words, assumed_theta
 from sheet import Missing, Product, number, plain, si
 
 GROUP = "power"
@@ -212,6 +212,7 @@ def finish(part, has, pins):
     if part.product.value("shutdown_temperature"):
         part.notes.append("Left out: that it switches off at %s C." % plain(part.product.value("shutdown_temperature")))
     part.rate_as_read("theta-ja", "junction", "ambient", "esd-hbm")
+    assumed_theta(part)
     if "theta-ja" not in part.ratings:
         raise Missing("limits theta-ja")
     part.to_board("theta_jc_bottom", "theta_jb")

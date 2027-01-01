@@ -1,5 +1,5 @@
 // A crate that goes 6 m in 4 s with an arm on it, as `motion --play` writes it: at every moment, played or jumped to, the links stand where the
-// table has them, a click finds them there, and the machine is large and near the middle of the picture. `node film.mjs PAGE`.
+// table has them, a click finds them there and the rod between them, and the machine is large and near the middle of the picture. `node film.mjs PAGE`.
 import { createRequire } from "node:module";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
@@ -29,11 +29,12 @@ for (const [locale, slow] of [["en-US", false], ["zh-CN", true]]) {
       const s = nihilo.stage(), at = (name) => s.scene.links.findIndex((l) => l.name === name), of = s.poses[at("crate")].at, arm = s.poses[at("arm")];
       const [w, x, y, z] = arm.turn, end = [2 * (x * z + w * y), 2 * (y * z - w * x), 1 - 2 * (x * x + y * y)].map((v, k) => arm.at[k] + 200 * v);
       const middle = s.project(of), top = s.project([of[0], of[1], of[2] + 100]), low = s.project([of[0], of[1], of[2] - 100]), hit = s.pick(...s.project(end.map((v, k) => arm.at[k] + 0.9 * (v - arm.at[k]))));
-      return { at: nihilo.now.row.at, of, end, middle, high: Math.hypot(top[0] - low[0], top[1] - low[1]), hit: hit && s.scene.links[hit.body.link].name, size: [s.canvas.clientWidth, s.canvas.clientHeight] };
+      return { at: nihilo.now.row.at, of, end, middle, high: Math.hypot(top[0] - low[0], top[1] - low[1]), hit: hit && s.scene.links[hit.body.link].name, rod: s.pick(...s.project([end[0], end[1] - 80, end[2]]))?.body.name, size: [s.canvas.clientWidth, s.canvas.clientHeight] };
     });
     if (t !== null && Math.abs(seen.at - t) > 1e-9) wrong("asked for", t, "and got", seen.at);
     if (!near(seen.of, crate(seen.at), 1) || !near(seen.end, tip(seen.at), 1.2)) wrong("at", seen.at, "the crate is at", seen.of, "and the tip at", seen.end);
     if (seen.hit !== "arm") wrong("at", seen.at, "a click on the arm finds", seen.hit);
+    if (seen.rod !== "stay") wrong("at", seen.at, "a click on the rod beside the arm finds", seen.rod);
     farthest = Math.max(farthest, Math.abs(seen.middle[0] / seen.size[0] - 0.5)), smallest = Math.min(smallest, seen.high / seen.size[1]);
     return seen.at;
   };

@@ -1,0 +1,42 @@
+package "1.0.0"
+brief "Push button, 980 mN, B3F-6x6-H4.3"
+
+use passive
+use switch/ts1187a
+
+// Written by tools/parts from the tables that were read from its datasheet: OMRON Corporation, A070-E1-08, revision 08,
+// 1014(0207)(O).
+part B3f {
+    class switch
+    brief "B3F-1000, push button, 980 mN, B3F-6x6-H4.3"
+    param newtons number 0.98
+    param presses number 1000000
+    pin 1 2 A passive
+    pin 3 4 B passive
+    stimulus pressed 0 0..1 "a finger on the button"
+    stimulus bounce 5ms 0ms..10ms bench 0ms..10ms "longest time the contact bounces"
+    through A B
+    assumes "Joined inside: 1 with 2 and 3 with 4."
+    assumes "How large the opening for its key is, is an estimate: as large as its case, for the tables do not have its key."
+    model {
+        switch contact A B ron 100mohm roff 100Mohm
+    }
+    behavior "switch/ts1187a/contact.c" { symbol button }
+    driver "switch/ts1187a/button.c" "switch/ts1187a/button.h"
+    rating { volts 24V; amps 50mA; ambient -25C..70C }
+    source {
+        maker "OMRON Corporation"; mpn "B3F-1000"; lcsc "C93157"
+        by-hand
+        datasheet "https://docs.rs-online.com/5010/0900766b80dbe05c.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    footprint "B3F-6x6-H4.3" {
+        pad 1 tht rect 1.7mm x 1.7mm at -2.25mm -3.25mm drill 1.1mm
+        pad 2 tht oval 1.7mm x 1.7mm at -2.25mm 3.25mm drill 1.1mm
+        pad 3 tht oval 1.7mm x 1.7mm at 2.25mm -3.25mm drill 1.1mm
+        pad 4 tht oval 1.7mm x 1.7mm at 2.25mm 3.25mm drill 1.1mm
+        pin1 -3.8mm -3.25mm
+    }
+    body 6mm x 6mm x 4.5mm leads 3.5mm color "#b8bcc0"
+    opening button 6mm x 6mm at 0mm 0mm 4.5mm
+}

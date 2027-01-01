@@ -1551,7 +1551,7 @@ Pins: both supplies `power-in`, both grounds `ground`, inputs `input`, outputs `
 ### cell
 
 Batteries of one cell, and small packs with a plug. Pins `PLUS` `power-out`, `MINUS` `passive`; pads are `1` and `2`. `case.csv`: a round
-cell has its length as `body_across` and its diameter as `body_along` and `height`; a flat one length, width and thickness in this order. No
+cell has its length as `body_across` and its diameter as `body_along` and `height`; a coin lies flat, its diameter as `body_across` and `body_along`; a flat one length, width and thickness in this order. No
 `lands.csv`.
 
 | limit | which number |
@@ -1580,7 +1580,7 @@ cell has its length as `body_across` and its diameter as `body_along` and `heigh
 ### motor
 
 Motors with brushes, with or without a gear, also vibration motors. Pins `M1`, `M2` `passive`, an encoder with the names of the document;
-pads are counted in the order in which the document lists the wires. No `lands.csv`. In `case.csv` the frame or the diameter stands both as `body_across` and as `body_along`, the length without the shaft as `height`, and as `pads` the wires or contacts.
+pads are counted in the order in which the document lists the wires. No `lands.csv`. `differs` takes the names of `values.csv`: `nominal_voltage=6V gear_ratio=99 stall_current=3A`. Torques in kg·mm are written in `kgcm`, a tenth of the number. Where the gear and the motor have two diameters, the larger one counts; the `pitch` is that of the terminals, or of the plug at the end of the wires. In `case.csv` the frame or the diameter stands both as `body_across` and as `body_along`, the length without the shaft as `height` (added up where it is drawn in pieces, and `notes.md` says from what), and as `pads` the wires or contacts.
 
 | limit | which number |
 |---|---|
@@ -1599,7 +1599,7 @@ pads are counted in the order in which the document lists the wires. No `lands.c
 | rated_current | A | | |
 | stall_torque | Nm, N | | |
 | stall_current | A | | |
-| torque_most | Nm, N | | highest lasting torque of the gear, if printed |
+| torque_most | Nm, N | | highest torque the gear may be loaded with, the lasting one if both are printed |
 | resistance | ohm | | between the terminals |
 | inductance | H | | |
 | torque_constant | Nm/A | | |
@@ -1618,7 +1618,7 @@ pads are counted in the order in which the document lists the wires. No `lands.c
 
 ### brushless
 
-Motors with three wires. Pins `U`, `V`, `W` `passive`, Hall sensors with the names of the document. No `lands.csv`. In `case.csv` the frame or the diameter stands both as `body_across` and as `body_along`, the length without the shaft as `height`, and as `pads` the wires or contacts.
+Motors with three wires. Pins `U`, `V`, `W` `passive`, Hall sensors with the names of the document. No `lands.csv`. In `case.csv` the frame or the diameter stands both as `body_across` and as `body_along`, the length without the shaft as `height` (added up where it is drawn in pieces, and `notes.md` says from what), and as `pads` the wires or contacts.
 
 | limit | which number |
 |---|---|
@@ -2159,7 +2159,7 @@ Chips that ask a USB-C plug for power or give it there. Pins: what touches the b
 
 ### stepper
 
-Stepper motors. Pins `A+ A- B+ B-` `passive`, in this order, whatever the colours of the wires. No `lands.csv`. In `case.csv` the frame or the diameter stands both as `body_across` and as `body_along`, the length without the shaft as `height`, and as `pads` the wires or contacts.
+Stepper motors. Pins `A+ A- B+ B-` `passive`, in this order, whatever the colours of the wires. No `lands.csv`. In `case.csv` the frame or the diameter stands both as `body_across` and as `body_along`, the length without the shaft as `height` (added up where it is drawn in pieces, and `notes.md` says from what), and as `pads` the wires or contacts.
 A motor whose wires can be joined in more than one way is read for the coils of a phase in series, if the table has it, else for the first way.
 
 | limit | which number |
@@ -2176,7 +2176,7 @@ A motor whose wires can be joined in more than one way is read for the coils of 
 | resistance | ohm | | of one phase |
 | inductance | H | | of one phase |
 | rotor_inertia | gcm2, kgm2 | | |
-| pull_out_curve | Nm | each speed; v i curve 5% | highest torque over the speed in turns a minute, at the speeds that the curve marks: `speed=300rpm v=24V` |
+| pull_out_curve | Nm | each speed; v i curve 5% | highest torque over the speed in turns a minute, at the speeds that the curve marks: `speed=300rpm v=24V`; of several curves the first of the legend |
 | gear_ratio | x | | |
 | lead | mm | | a spindle: way for one turn |
 | wires | x | | |

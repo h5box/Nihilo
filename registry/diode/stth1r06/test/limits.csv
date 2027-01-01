@@ -1,0 +1,7 @@
+# STMicroelectronics, Doc ID 10203, revision 5, October 2009
+part,what,pin,low,high,page
+Stth1r06,volts,,,600V,2
+Stth1r06,amps,,,1A,2
+Stth1r06,junction,,,175C,2
+Stth1r06,ambient,,,,-
+Stth1r06,peak-amps,,,20A,2

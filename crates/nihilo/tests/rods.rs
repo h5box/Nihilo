@@ -32,6 +32,36 @@ fn feet_go_where_their_cranks_send_them() {
     let v = nihilo(&at, &["sim"]);
     let runs = v["result"]["runs"].as_array().unwrap();
     assert!(v["ok"] == true && runs.len() == 3 && runs.iter().all(|r| r["passed"] == true), "{v:#}");
+    for r in runs {
+        let rods = r["rods"].as_array().unwrap();
+        assert!(rods.len() == 4 && rods.iter().all(|r| r["force"] == 300.0 && r["pushed"].as_f64().unwrap() > 1.0), "{rods:#?}");
+        let table = std::fs::read_to_string(at.join(format!("build/sim/{}/motion.csv", r["scenario"].as_str().unwrap()))).unwrap();
+        assert!(table.lines().next().unwrap().contains(",rod left_out.force,"));
+    }
+}
+
+/// A rod that bears less than a scenario asks of it fails the scenario, and the film shows all four of them.
+#[test]
+fn a_rod_that_is_too_weak() {
+    let (_dir, at) = ankles("rods-weak", |s| {
+        const LEFT: &str = "to left_foot at -24mm 35mm 0mm { round 3mm; material 304; force ";
+        assert!(s.contains(&format!("{LEFT}300N")));
+        // It still holds the foot while all stands still: that alone is for `check`.
+        s.replace(&format!("{LEFT}300N"), &format!("{LEFT}3N"))
+            + "scenario kicked for 500ms {\nat 200ms push left_foot 0N 0N 60N at 25mm 50mm -30mm for 100ms\nexpect rod left_out -1N..1N\n}\n"
+    });
+    let v = nihilo(&at, &["sim", "--frames", "kicked"]);
+    let all = said(&v, "J049");
+    assert!(
+        matches!(&all[..], [one] if one.starts_with("kicked: at ") && one.contains("`rod left_out` has to bear ") && one.ends_with(", and bears 3N")),
+        "{v:#}"
+    );
+    let run = &v["result"]["runs"][0];
+    assert!(run["passed"] == false && run["checks"][0]["passed"] == false, "{run:#}");
+    let page = std::fs::read_to_string(at.join("build/sim/kicked/film.html")).unwrap();
+    for name in ["left_out", "left_in", "right_in", "right_out"] {
+        assert!(page.contains(&format!("{{\"name\":\"{name}\",\"link\":[")), "{name} is not in the film");
+    }
 }
 
 #[test]

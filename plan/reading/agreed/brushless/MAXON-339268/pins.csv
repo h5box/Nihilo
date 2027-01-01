@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,VHall,power-in
+all,2,Hall sensor 3,output
+all,3,Hall sensor 1,output
+all,4,Hall sensor 2,output
+all,5,GND,ground
+all,6,W,passive
+all,7,V,passive
+all,8,U,passive

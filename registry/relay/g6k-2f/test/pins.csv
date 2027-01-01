@@ -1,0 +1,9 @@
+part,pad,name,kind
+G6k2f,1,COIL1,passive
+G6k2f,2,NC1,passive
+G6k2f,3,COM1,passive
+G6k2f,4,NO1,passive
+G6k2f,5,NO2,passive
+G6k2f,6,COM2,passive
+G6k2f,7,NC2,passive
+G6k2f,8,COIL2,passive

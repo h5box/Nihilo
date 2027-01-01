@@ -120,6 +120,40 @@ fn the_links_stand_where_the_joints_say() {
     assert!(std::fs::read(at.join("machine.step")).unwrap() == first, "the same source gives another file");
 }
 
+/// A rod that is round stands between its two balls, in the file of the machine and in the table of its bones. One of which nobody knows how
+/// thick it is has no solid.
+#[test]
+fn rods_reach_from_ball_to_ball() {
+    let dir = Dir::new("rods");
+    let rods = "link lever { body Lever; mass 3.62g; centre 20.5mm 0mm 2.5mm; inertia 3.8e-8kgm2 1.07e-6kgm2 1.09e-6kgm2 }
+    rod stay from foot at 40mm 0mm 25mm to lever at 30mm 0mm 5mm { round 4mm; material 304; force 100N }
+    rod tube from foot at 40mm 0mm 25mm to lever at 30mm 0mm 5mm { stiffness 1MN/m; mass 2g; force 100N }";
+    let (before, after) = MACHINE.split_once("    link lever").unwrap();
+    let v = dir.run(&format!("{before}    {rods}{}", &after[after.find('\n').unwrap()..]), "solids");
+    assert_eq!(v["ok"], true, "{v:#}");
+    let at = dir.0.join("build/solids");
+    let bones: Value = serde_json::from_slice(&std::fs::read(at.join("bones/bones.json")).unwrap()).unwrap();
+    // The lever points along y.
+    let long = (40.0f64 * 40.0 + 30.0 * 30.0 + 31.0 * 31.0).sqrt();
+    assert_eq!(
+        bones["rods"][0]["ends"],
+        json!([{ "link": "foot", "at_mm": [40.0, 0.0, 25.0] }, { "link": "lever", "at_mm": [0.0, 30.0, 56.0] }])
+    );
+    assert!((bones["rods"][0]["length_mm"].as_f64().unwrap() - long).abs() < 0.01 && bones["rods"][1]["round_mm"].is_null(), "{bones:#}");
+    if let Some(r) = read(&at.join("machine.step")) {
+        assert_eq!((&r["valid"], &r["solids"]), (&json!(true), &json!(4)));
+        let disc = |d: f64, h: f64| std::f64::consts::FRAC_PI_4 * d * d * h;
+        let volume = 20_000.0 - disc(3.3, 12.0) + 3000.0 - disc(4.5, 5.0) + disc(10.0, 1.0) - disc(5.3, 1.0) + disc(4.0, long);
+        assert!((r["volume"].as_f64().unwrap() - volume).abs() < 1e-3, "{r}");
+        // How far its round ends reach beside the balls.
+        let beside = |way: f64| 2.0 * (1.0 - (way / long) * (way / long)).sqrt();
+        let corners = [-10.0, -10.0, 0.0, 40.0 + beside(40.0), 50.0, 56.0 + beside(31.0)];
+        for (i, want) in corners.iter().enumerate() {
+            assert!((r["box"][i].as_f64().unwrap() - want).abs() < 1e-3, "{i}: {want} mm, {r}");
+        }
+    }
+}
+
 /// The page in another language, from a table: what it does not have is counted, not passed over.
 #[test]
 fn the_steps_are_told_in_another_language() {

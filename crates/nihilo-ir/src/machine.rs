@@ -358,6 +358,23 @@ pub struct Rod {
     pub origin: Option<Span>,
 }
 
+impl Rod {
+    /// Where it is while the links stand there, from the ball of its first end up along its z, millimetres.
+    pub fn stands(&self, links: &[Pose]) -> Pose {
+        let [a, b] = self.ends.map(|e| links[e.link].point(e.at_mm));
+        let turned = Pose::towards([0, 1, 2].map(|i| b[i] - a[i])).unwrap_or_default();
+        Pose { at_mm: a, ..turned }
+    }
+
+    /// The push in N under which a full round one bends aside, both ends free to turn (Euler). `None` if nobody says what it is made of.
+    pub fn bends(&self) -> Option<f64> {
+        let round = self.round_mm.filter(|_| self.material.is_some())?;
+        // E I / l2 from its stiffness: E A / l, and I / A = d2 / 16.
+        let across = std::f64::consts::PI * round;
+        Some(across * across * self.stiffness / (16.0 * self.length_mm) * 1e-3)
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct RodEnd {
     pub link: LinkId,
@@ -693,6 +710,10 @@ pub enum MachineExpectation {
     Touch { of: [Object; 2], range: Option<Range>, from: f64, to: f64 },
     /// At some moment between them.
     TouchBy { of: [Object; 2], range: Option<Range>, from: f64, by: f64 },
+    /// At every moment of the window so much draws at the rod, N; less than 0 where it is pushed.
+    Bears { rod: usize, range: Range, from: f64, to: f64 },
+    /// At some moment between them.
+    BearsBy { rod: usize, range: Range, from: f64, by: f64 },
     /// °C of a part.
     Temperature { unit: UnitId, part: PartId, range: Range, from: f64, to: f64 },
     /// From then until the end no joint, or not this one, is faster than [`REST_SPEED`].
@@ -987,11 +1008,13 @@ impl MachineExpectation {
             | MachineExpectation::Stands { from, to, .. }
             | MachineExpectation::Sees { from, to, .. }
             | MachineExpectation::Touch { from, to, .. }
+            | MachineExpectation::Bears { from, to, .. }
             | MachineExpectation::Temperature { from, to, .. } => Some((*from, *to)),
             MachineExpectation::MotionBy { .. }
             | MachineExpectation::StandsBy { .. }
             | MachineExpectation::SeesBy { .. }
             | MachineExpectation::TouchBy { .. }
+            | MachineExpectation::BearsBy { .. }
             | MachineExpectation::Rest { .. } => None,
         }
     }

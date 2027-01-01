@@ -1,0 +1,16 @@
+# Lite-On, 10/27/2016
+part,what,pin,low,high,page
+Ltv217Tp1CG,max,A,,50mA,7
+Ltv217Tp1CG,max,C,,50mA,7
+Ltv217Tp1CG,volts,,,80V,7
+Ltv217Tp1CG,watts,,,200mW,7
+Ltv217Tp1CG,junction,,,125C,7
+Ltv217Tp1CG,ambient,,-55C,110C,7
+Ltv217Tp1CG,esd-hbm,,,8000V,2
+Ltv217BG,max,A,,50mA,7
+Ltv217BG,max,C,,50mA,7
+Ltv217BG,volts,,,80V,7
+Ltv217BG,watts,,,200mW,7
+Ltv217BG,junction,,,125C,7
+Ltv217BG,ambient,,-55C,110C,7
+Ltv217BG,esd-hbm,,,8000V,2

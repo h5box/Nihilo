@@ -577,7 +577,7 @@ pub(crate) fn machine(
         "arranged": arranged,
         "about": { "kind": "machine", "name": m.name, "brief": m.brief, "version": m.version, "package": ran.package, "doubts": ran.doubts },
         "words": spoken(words, &said),
-        "scene": { "links": links, "whole": film.whole, "around": film.around, "shapes": film.shapes, "models": used, "boards": boards },
+        "scene": { "links": links, "whole": film.whole, "rods": film.rods, "around": film.around, "shapes": film.shapes, "models": used, "boards": boards },
         "what": what,
         "own": own,
         "found": [],
