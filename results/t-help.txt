@@ -1,0 +1,80 @@
+test 87558d174dd5ef774a96121f3a835e054fd5d5ad -p nihilo --lib --test words --test writing --test project
+failed, code 101, 1105 s
+
+test explain::tests::every_command_that_is_named_exists ... FAILED
+thread 'explain::tests::every_command_that_is_named_exists' (3206) panicked at crates/nihilo/src/explain.rs:767:9:
+673 seen, [
+    "/opt/nihilo-worker/tree/crates/nihilo/../../docs/PROMISES.md: nihilo update",
+]
+test result: FAILED. 142 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 111.74s
+error: test failed, to rerun pass `-p nihilo --lib`
+test each_scenario_is_told_when_it_is_over ... ok
+test currents_of_a_run_move_the_board_and_nothing_else ... ok
+test a_part_is_explained_by_its_name ... ok
+test a_mistyped_word_leads_to_the_right_one ... ok
+test help_begins_with_what_everybody_needs ... ok
+test how_long_a_battery_lasts ... ok
+test loads_are_judged ... ok
+test metal_keeps_away_from_contacts ... ok
+test every_command_is_explained_by_its_help has been running for over 60 seconds
+test every_example_passes_its_check has been running for over 60 seconds
+test headers_are_explained_by_name has been running for over 60 seconds
+test mistakes_have_codes ... ok
+test names_of_all_scripts ... ok
+test names_without_room_are_told ... ok
+test no_package_with_an_empty_chip ... ok
+test only_files_of_the_project ... ok
+test own_packages_change_without_a_word ... ok
+test screws_that_go_nowhere ... ok
+test solids_are_put_together ... ok
+test solids_are_written ... ok
+test headers_are_explained_by_name ... ok
+test every_command_is_explained_by_its_help ... ok
+test the_first_steps_are_told_from_where_one_stands ... ok
+test the_lamp_of_the_guide_bears_a_spark ... ok
+test the_sample_takes_another_name ... ok
+test templates_keep_their_promises has been running for over 60 seconds
+test templates_start_clean has been running for over 60 seconds
+test the_size_has_what_stands_out_of_the_case ... ok
+test the_size_is_that_of_the_whole ... ok
+test templates_start_clean ... ok
+test templates_keep_their_promises ... ok
+test the_size_with_the_plug_in ... ok
+test two_adds_at_once_both_count ... ok
+test what_a_part_forgets_is_told ... ok
+test what_a_solid_holds ... ok
+test what_is_compiled_is_shared_and_no_result ... ok
+test the_test_of_the_boards_can_wait ... ok
+test what_is_printed_lies_on_its_best_side ... ok
+test what_stands_in_the_way_of_a_fixed_part_is_known_before_the_layout ... ok
+test what_stays_on_the_disk_is_told ... ok
+test what_the_source_makes_too_large_or_too_dear_is_said_first ... ok
+test what_updates_the_lock_file_says_so ... ok
+test the_weight_has_a_limit has been running for over 60 seconds
+test who_takes_the_current ... ok
+test what_is_drawn_is_ordered ... ok
+test the_weight_has_a_limit ... ok
+test every_example_passes_its_check ... ok
+test result: ok. 87 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 677.22s
+     Running tests/words.rs (/opt/nihilo-worker/target/debug/build/nihilo/d042042e9032d0db/out/words-d042042e9032d0db)
+running 2 tests
+test an_archive_has_every_first_page ... ok
+test commands_that_are_named_exist ... FAILED
+failures:
+---- commands_that_are_named_exist stdout ----
+thread 'commands_that_are_named_exist' (7006) panicked at crates/nihilo/tests/words.rs:60:13:
+/opt/nihilo-worker/tree/crates/nihilo/../../docs/PROMISES.md: `nihilo update` is no command
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+failures:
+    commands_that_are_named_exist
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+error: test failed, to rerun pass `-p nihilo --test words`
+     Running tests/writing.rs (/opt/nihilo-worker/target/debug/build/nihilo/fa9dcd28ead410e6/out/writing-fa9dcd28ead410e6)
+running 3 tests
+test half_a_project ... ok
+test lines_that_end_with_a_return ... ok
+test a_limit_for_files ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.41s
+error: 2 targets failed:
+    `-p nihilo --lib`
+    `-p nihilo --test words`
