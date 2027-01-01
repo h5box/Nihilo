@@ -1,6 +1,6 @@
-arm-bears-lab: test e1b47893b987faaeb39aef593158066a4fba3979 -p nihilo-lab
-test odd::a_scenario_that_pulls_the_plug ... ok
-test odd::a_story_that_is_too_long_for_every_knob ... ok
-test odd::a_supply_that_a_stop_takes_away ... ok
-test odd::a_step_that_was_missed ... ok
-test odd::a_supply_that_nobody_can_turn ... ok
+t-page-hold: test e79430d965f96b7a088a9a7be9924ca98ab9f787 -p nihilo --test duck_wire --test duck --test walker --test arm --test few
+     Running tests/duck.rs (/opt/nihilo-worker/target/debug/build/nihilo/d63670830b8872dd/out/duck-d63670830b8872dd)
+running 2 tests
+test the_skin_passes_and_seven_spoilt_copies_do_not has been running for over 60 seconds
+test the_whole_duck_goes_together has been running for over 60 seconds
+test the_whole_duck_goes_together ... ok
