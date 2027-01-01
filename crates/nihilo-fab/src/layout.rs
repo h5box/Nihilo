@@ -243,9 +243,9 @@ fn layout_on(d: &Design, flows: &Flows, o: &LayoutOptions, crew: &mut Crew) -> R
         crew.say(&format!("{}; trying other places, {first} to {last} of {all}", best.warmest.as_deref().unwrap_or_default()));
         let own = |i: usize| seed(effort * (ROOMIER.len() + 2) + k * BATCH + i);
         let found = crew.all(PLACING, BATCH, |i| placer.search(own(i)));
-        if let Some(other) =
-            race(d, flows, crew, None, &found).map(|other| other.cooler(d, flows, crew)).filter(|other| other.score < best.score)
-        {
+        // One that lacks a connection cannot win over this one, which lacks none.
+        let complete = race(d, flows, crew, None, &found).filter(|other| other.score.unrouted == 0);
+        if let Some(other) = complete.map(|other| other.cooler(d, flows, crew)).filter(|other| other.score < best.score) {
             best = other;
             show(crew, &best);
         }
