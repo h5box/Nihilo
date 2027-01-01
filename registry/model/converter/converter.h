@@ -581,9 +581,10 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
     bool closed = s->switches && amps > 5e-3 && nh_volts(p, PIN_SW) > in / 2;
     bool empty = s->switches && !closed && nh_volts(p, PIN_SW) > -0.1;
     double mean = converter_mean(s->share, in);
-    if (!s->switches && s->share > 0 && mean > -0.05 && nh_volts(p, PIN_SW) < mean / 2 - 0.1) {
+    if (!s->switches && s->share > 0 && mean > -0.05 && amps < 5e-3 && nh_volts(p, PIN_SW) < mean / 2 - 0.1) {
         /* An average is at that mean. Between two pulses the diode has SW below ground, or the coil is empty and SW
-         * where the output is. */
+         * where the output is, and no current is seen; with amperes in it an average of a small share is below ground
+         * too. */
         s->switches = true;
         /* What was learned while the pulses were taken for an average is wrong by a multiple. */
         s->ratio = s->still;
