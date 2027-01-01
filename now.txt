@@ -1,6 +1,6 @@
-pp-361: judge 1c71a549f57c7aa9aa204c6fcefd25fe5552de6e examples/blower/drive faults --rounds 1 ha
-the sound device: 4 of 21 runs after 9 min, waiting for `turbo` (9 min so far), `full-cells` (7 min so far), `blown-when-empty` (2 min so far) and 1 more
-the sound device: 4 of 21 runs after 10 min, waiting for `turbo` (10 min so far), `full-cells` (8 min so far), `blown-when-empty` (2 min so far) and 1 more
-the sound device: 4 of 21 runs after 10 min, waiting for `turbo` (10 min so far), `full-cells` (8 min so far), `blown-when-empty` (3 min so far) and 1 more
-the sound device: 4 of 21 runs after 11 min, waiting for `turbo` (11 min so far), `full-cells` (9 min so far), `blown-when-empty` (3 min so far) and 1 more
-the sound device: 4 of 21 runs after 11 min, waiting for `turbo` (11 min so far), `full-cells` (9 min so far), `blown-when-empty` (4 min so far) and 1 more
+pp-packages-13: part 4d3ea9b83b8606179aef04795312f79b5f9da766 packages 1
+test limits::what_the_two_readers_can_differ_in ... ok
+test limits::two_readers_agree_about_the_limits ... ok
+test every_order_belongs_to_one_package ... ok
+test devices_do_what_their_datasheets_say has been running for over 60 seconds
+test limits_do_not_contradict_each_other ... ok
