@@ -16,9 +16,7 @@ part Bulk470u25 {
     source {
         maker "KNSCHA"; mpn "FZ470UF25V90RV0113"; lcsc "C3445246"
         cpl 0deg; look-for "the dark part of the top, which is minus, away from the end with the dot"
-        price 0.1711USD from 5; price 0.1402USD from 50; price 0.1247USD from 150
-        price 0.1052USD from 500; price 0.0959USD from 2500; price 0.0913USD from 5000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/7045a4025212d80235f9929b1c8f7065.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/7045a4025212d80235f9929b1c8f7065.pdf"
     }
     // The maker's land pattern for 10 mm: pads of 4 mm x 2.5 mm with 4 mm between them.
     footprint "CAP-10x10.5" {

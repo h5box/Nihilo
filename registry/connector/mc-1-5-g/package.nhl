@@ -15,9 +15,7 @@ part Mc15GN1803277 {
     source {
         maker "Phoenix Contact"; mpn "1803277"; lcsc "C480537"
         by-hand
-        price 0.4737USD; price 0.3672USD from 10; price 0.323USD from 30
-        price 0.2656USD from 250; price 0.241USD from 500; price 0.2246USD from 1000
-        as-of "2026-10-18"; datasheet "https://www.farnell.com/datasheets/2632914.pdf"
+        datasheet "https://www.farnell.com/datasheets/2632914.pdf"
     }
     // Copper around the holes is an estimate: the document draws none.
     footprint "MC-1.5-2G" {
@@ -43,9 +41,7 @@ part Mc15GN1803280 {
     source {
         maker "Phoenix Contact"; mpn "1803280"; lcsc "C480530"
         by-hand
-        price 1.0081USD; price 0.8048USD from 10; price 0.7032USD from 30
-        price 0.5918USD from 250; price 0.5311USD from 500; price 0.5USD from 1000
-        as-of "2026-10-18"; datasheet "https://www.farnell.com/datasheets/2632914.pdf"
+        datasheet "https://www.farnell.com/datasheets/2632914.pdf"
     }
     // Copper around the holes is an estimate: the document draws none.
     footprint "MC-1.5-3G" {

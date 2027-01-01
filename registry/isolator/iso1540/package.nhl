@@ -71,9 +71,7 @@ part Iso1540dr {
     source {
         maker "Texas Instruments"; mpn "ISO1540DR"; lcsc "C179739"
         cpl 270deg guessed
-        price 0.9573USD; price 0.7967USD from 10; price 0.6852USD from 30
-        price 0.5918USD from 100; price 0.5623USD from 500; price 0.5442USD from 1000
-        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/iso1540.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/iso1540.pdf"
     }
     footprint "SOIC-8" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
@@ -141,9 +139,7 @@ part Iso1541dr {
     source {
         maker "Texas Instruments"; mpn "ISO1541DR"; lcsc "C143028"
         cpl 270deg guessed
-        price 6.4925USD; price 5.886USD from 10; price 5.5271USD from 30
-        price 5.1616USD from 100; price 4.9944USD from 500; price 4.9173USD from 1000
-        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/iso1540.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/iso1540.pdf"
     }
     footprint "SOIC-8" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect

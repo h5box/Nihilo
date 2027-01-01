@@ -33,9 +33,7 @@ part Xc6220 {
     source {
         maker "Torex Semiconductor Ltd."; mpn "XC6220B331MR-G"; lcsc "C86534"
         cpl 180deg guessed
-        price 0.477USD; price 0.3738USD from 10; price 0.3311USD from 30
-        price 0.2771USD from 100; price 0.2377USD from 500; price 0.223USD from 1000
-        as-of "2026-10-15"; datasheet "https://static.chipdip.ru/lib/125/DOC044125861.pdf"
+        datasheet "https://static.chipdip.ru/lib/125/DOC044125861.pdf"
     }
     // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
     footprint "SOT-25" {

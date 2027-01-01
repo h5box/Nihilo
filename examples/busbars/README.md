@@ -8,7 +8,9 @@ It is an example of a machine that consists of machines: `row` is one of its own
 
 - `four` is the same line with four modules. Its scenarios play every board in full: all are read, a wire is torn, two have the same address.
 - `reader` alone is tested against a model of sixty modules, `packages/my/line`, that answers by the documents of Modbus.
-- `nihilo sim` plays all sixty down to the last capacitor of each board, which takes hours, and nobody has waited for it. In the small form of a machine, which no
-  command makes yet, the scenario passed on 28 December: 66 to 87 s for its 6 in five runs on one quiet core, all sixty read after 2.6 s and the hottest named. For `four` that form agrees with the full one.
+- `nihilo sim` plays all sixty with every board in its small form, which was the same as the board in full in the 18 scenarios of the modules and the reader and in three
+  more with what they meet here: the 29 mA that a module takes from its 3.3 V, instead of 12 alone, while it drives the long line, the voltage and the load at the reader. All sixty are read after 2.6 s and the
+  hottest is named; with a wire torn 20 are left, and two with one address are both missing. 4 min 52 s on four cores on 1 January 2027, 5 s when nothing has changed since.
+  `nihilo sim --whole` plays them down to the last capacitor of each board, which takes hours, and nobody has waited for it.
 - Two cables share each plug, in ferrules for two wires. That they hold 0.5 mm2 each is an estimate; the maker of the plug says nothing of it.
 - The weights are estimates.

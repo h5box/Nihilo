@@ -27,9 +27,7 @@ part Ltr303 {
     source {
         maker "Lite-On"; mpn "LTR-303ALS-01"; lcsc "C364577"
         cpl 0deg; look-for "the marked corner at pin 1"
-        price 0.531USD; price 0.4188USD from 10; price 0.371USD from 30
-        price 0.31USD from 100; price 0.277USD from 500; price 0.2606USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/e082d25eee9d8954f5ed8e86defb8a71.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/e082d25eee9d8954f5ed8e86defb8a71.pdf"
         bake
     }
     footprint "LTR-303ALS" {

@@ -18,9 +18,7 @@ part Wslp2512 {
     source {
         maker "Vishay"; mpn "WSLP25121L000FEA"; lcsc "C844705"
         cpl 0deg guessed
-        price 0.3688USD; price 0.3213USD from 10; price 0.3016USD from 30
-        price 0.2754USD from 100; price 0.2656USD from 500; price 0.259USD from 1000
-        as-of "2026-10-22"; datasheet "https://www.vishay.com/docs/30122/wslp.pdf"
+        datasheet "https://www.vishay.com/docs/30122/wslp.pdf"
     }
     footprint "2512" {
         dual 2 pitch 1mm span 4.32mm pad 3.05mm x 3.68mm rect

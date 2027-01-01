@@ -10,7 +10,9 @@ GROUP = "motor-driver"
 TITLE = "Full bridge"
 NEAR = 0.03
 # What model/h-bridge/bridge.c knows.
-KNOWN = {"VM", "VCC", "OUT1", "OUT2", "GND", "PGND", "EP", "IN1", "IN2", "PH", "EN", "NSLEEP", "MODE", "IN1_PH", "IN2_EN", "ISEN", "VREF", "ILIM", "IPROPI", "NFAULT"}
+KNOWN = {"VM", "VBB", "VCC", "OUT1", "OUT2", "GND", "PGND", "EP", "IN1", "IN2", "PH", "EN", "NSLEEP", "MODE", "IN1_PH", "IN2_EN", "ISEN", "LSS", "RS", "VREF", "ILIM", "IPROPI", "NFAULT"}
+# And model/h-bridge/pair.c, beside VM, GND, VREF, NFAULT and NSLEEP.
+PAIRED = {"PGNDA", "PGNDB", "VINT"} | {side + name for side in "AB" for name in ("IN1", "IN2", "OUT1", "OUT2", "ISEN", "IPROPI")}
 # Which level of the phase drives from OUT1 to OUT2, and the page of the document that says so: makers have it either way.
 FORWARD = {"DRV8838": ("low", 13), "DRV8212": ("high", 14)}
 # Volts that the limits of the bench count from.
@@ -23,30 +25,37 @@ def build(sheet, row):
     p = Product(sheet, row)
     pins = p.pins()
     names = [name for name, kind, _ in pins if kind != "no-connect"]
-    strange = [name for name in names if name.upper() not in KNOWN]
+    sides = ["A", "B"] if int(p.value("bridges", default=1)) == 2 and "AIN1" in names and "BIN1" in names else [""]
+    strange = [name for name in names if name.upper() not in KNOWN | (PAIRED if len(sides) == 2 else set())]
     if strange:
         raise Missing("a model for the pin " + strange[0])
+    # Makers have other names for the supply of the motor and for the shunt.
+    vm = next((name for name in ("VM", "VBB") if name in names), "VM")
+    isen = next((name for name in (sides[0] + "ISEN", "LSS", "RS") if name in names), None)
+    mirrors = sides[0] + "IPROPI" in names
     phase = "PH" in names
     mode = "MODE" in names
-    ins = ["PH", "EN"] if phase else ["IN1_PH", "IN2_EN"] if mode else ["IN1", "IN2"]
+    ins = ["PH", "EN"] if phase else ["IN1_PH", "IN2_EN"] if mode else [sides[0] + "IN1", sides[0] + "IN2"]
     ahead = p.text("phase_forward") or next((level for name, (level, _) in FORWARD.items() if p.number.startswith(name)), None)
     if (phase or mode) and ahead not in ("low", "high"):
         raise Missing("phase_forward, the level of the phase that drives from OUT1 to OUT2")
     sleep = next((name for name in names if name.upper() == "NSLEEP"), None)
-    if int(p.value("bridges", default=1)) != 1 or any(name not in names for name in ins + ["VM", "OUT1", "OUT2"]) or phase and not sleep:
+    if int(p.value("bridges", default=1)) != len(sides) or any(name not in names for name in ins + [vm] + [side + out for side in sides for out in ("OUT1", "OUT2")]) or phase and not sleep:
         raise Missing("a model for these names of pins: it knows one bridge with IN1 and IN2, with PH, EN and nSLEEP, or with IN1/PH, IN2/EN and MODE")
-    bottom = next((name for name in ("ISEN", "PGND", "GND") if name in names), None)
+    bottom = next((name for name in (isen, "PGND", "GND") if name in names), None)
     grounds = [name for name, kind, _ in pins if kind == "ground"]
     if not grounds or not bottom:
         raise Missing("a ground")
-    kind = "ISEN" if "ISEN" in names else "ILIM" if "ILIM" in names else "IPROPI" if "IPROPI" in names else None
+    kind = "ISEN" if isen else "ILIM" if "ILIM" in names else "IPROPI" if mirrors else None
     # A shunt against a voltage inside.
     fixed = kind == "ISEN" and "VREF" not in names and p.lines("limit_constant")
     if kind in ("ISEN", "IPROPI") and "VREF" not in names and not fixed or "VREF" in names and kind is None:
         raise Missing("a model for these pins of a limit of the current")
-    supply = "VCC" if "VCC" in names else "VM"
+    if len(sides) == 2 and (kind not in ("ISEN", "IPROPI") or fixed or "NFAULT" not in [name.upper() for name in names]):
+        raise Missing("a model for two bridges without a limit against VREF at each, or without a pin that tells of a fault")
+    supply = "VCC" if "VCC" in names else vm
     spans = {}
-    for name in dict.fromkeys(("VM", supply)):
+    for name in dict.fromkeys((vm, supply)):
         low, top, page = p.limit("operating", name)
         if not low or not top:
             raise Missing("limits operating " + name)
@@ -54,7 +63,7 @@ def build(sheet, row):
     peak = p.limit("peak-amps")[1] or p.limit("amps")[1]
     if not peak:
         raise Missing("limits peak-amps")
-    part = Part(p, "other", "%s, full bridge for peaks of %s at %s%s, %s" % (p.number, words(peak), words(spans["VM"][1]), ", with a limit of the current" if kind else "", case_name(p)))
+    part = Part(p, "other", "%s, %s for %s%s at %s%s, %s" % (p.number, "two full bridges" if len(sides) == 2 else "full bridge", "peaks of " if p.limit("peak-amps")[1] else "", words(peak), words(spans[vm][1]), ", with a limit of the current" if kind else "", case_name(p)))
     part.uses = ["passive", "model/h-bridge", "model/ignored", "motor-driver/h-bridge"]
 
     # Heat is a promise, so the switches have the most that one piece may have.
@@ -125,19 +134,19 @@ def build(sheet, row):
     for name, what, pads in pins:
         text = part.absolute(name)
         if "over-supply" in text:
-            text = " supply VM" + text
+            text = " supply %s" % vm + text
         if name in spans:
             low, top, page = spans[name]
             part.limits.append(("operating", name, low, top, page))
-            most = [number(line.most) for line in p.lines("supply_current") if line.most] if name == "VM" else []
+            most = [number(line.most) for line in p.lines("supply_current") if line.most] if name == vm else []
             text = ("draws %s " % si(max(most), "A") if most else "") + "operating %s..%s" % (low, top) + text
         elif what == "input":
             del part.limits[len(part.limits) - text.count(" absolute") - text.count(" over-supply"):]
             text = input_words(p, part, name, supply, (number(spans[supply][0]), number(spans[supply][1])), {name: "down"})
-            if supply == "VM":
+            if supply == vm:
                 # Its levels are volts, and no motor supply belongs at an input.
-                text = text.replace("supply VM ", "")
-        elif name in ("ISEN", "VREF", "ILIM", "IPROPI"):
+                text = text.replace("supply %s " % vm, "")
+        elif name in ("VREF", "ILIM", isen) or name in [side + one for side in sides for one in ("ISEN", "IPROPI")]:
             text += " required"
         elif name.upper() == "NFAULT":
             line = (p.lines("fault_low") or [None])[0]
@@ -156,11 +165,11 @@ def build(sheet, row):
     if kind == "ILIM":
         part.notes.append("The resistor from ILIM to ground sets the limit: %s over its ohms." % words(si(factor, "V")))
     elif fixed:
-        part.notes.append("The current stops growing when the voltage at ISEN is %s." % words(si(factor, "V")))
+        part.notes.append("The current stops growing when the voltage at %s is %s." % (isen, words(si(factor, "V"))))
     elif kind == "ISEN":
-        part.notes.append("The current stops growing when the voltage at ISEN is VREF over %s." % plain(factor))
+        part.notes.append("The current stops growing when the voltage at %s is VREF over %s." % (" or ".join(side + isen[len(sides[0]):] for side in sides), plain(factor)))
     elif kind:
-        part.notes.append("The current stops growing when the voltage at IPROPI, %s of the current through a resistor to ground, reaches VREF." % words(si(factor, "A", 4) + "/A"))
+        part.notes.append("The current stops growing when the voltage at %s, %s of the current through a resistor to ground, reaches VREF." % (" or ".join(side + "IPROPI" for side in sides), words(si(factor, "A", 4) + "/A")))
     part.needs = ["need decoupling %s 100nF within 5mm" % name for name in spans]
     part.estimate("The capacitor of 100 nF beside each supply is an estimate; the motor asks for a larger one on the board.")
 
@@ -172,50 +181,88 @@ def build(sheet, row):
     else:
         series = 0.086
         part.estimate("Its diodes, 0.8 V at 1 A, are an estimate.")
-    for i in ("1", "2"):
-        part.model += ["switch h%s VM OUT%s ron high_ohms roff 100Mohm" % (i, i), "switch l%s OUT%s %s ron low_ohms roff 100Mohm" % (i, i, bottom),
-                       "diode dh%s OUT%s VM is 1e-12A rs %s" % (i, i, si(series, "ohm")), "diode dl%s %s OUT%s is 1e-12A rs %s" % (i, bottom, i, si(series, "ohm"))]
+    for side in sides:
+        foot = bottom if len(sides) == 1 else side + "ISEN" if kind == "ISEN" else "GND"
+        for i in ("1", "2"):
+            one, out = side.lower() + i, side + "OUT" + i
+            part.model += ["switch h%s %s %s ron high_ohms roff 100Mohm" % (one, vm, out), "switch l%s %s %s ron low_ohms roff 100Mohm" % (one, out, foot),
+                           "diode dh%s %s %s is 1e-12A rs %s" % (one, out, vm, si(series, "ohm")), "diode dl%s %s %s is 1e-12A rs %s" % (one, foot, out, si(series, "ohm"))]
     if kind == "ILIM":
         part.model.append("supply ilim ILIM %s volts 1V ohms 10kohm" % grounds[0])
     if kind == "IPROPI":
-        part.model.append("load mirror VM IPROPI amps 0A")
+        part.model += ["load mirror%s VM %sIPROPI amps 0A" % ("_" + side.lower() if side else "", side) for side in sides]
+    inside = next((name for name, what, _ in pins if what == "power-out"), None)
+    if inside:
+        volts = p.value("inner_voltage")
+        if not volts:
+            raise Missing("inner_voltage, what it makes at " + inside)
+        part.extra.append("param inside voltage %s" % si(volts, "V"))
+        part.model.append("supply inside %s GND volts 0V ohms 100ohm" % inside)
+        part.estimate("The 100 ohm behind %s are an estimate." % inside)
+        cap = p.lines("inner_capacitor")
+        if not cap:
+            raise Missing("inner_capacitor, what hangs at " + inside)
+        part.needs.append("need decoupling %s %s within 4mm" % (inside, part.capacitor(cap[0].typical or cap[0].least)))
     begins, stops = lockout(part, number(spans[supply][0]))
-    part.behavior = ['behavior "model/h-bridge/bridge.c" { symbol h_bridge_model; supply %s on %s off %s }' % (supply, si(begins, "V"), si(min(stops, 0.99 * begins), "V"))]
+    part.behavior = ['behavior "model/h-bridge/%s" { symbol %s; supply %s on %s off %s }' % (*(("pair.c", "h_bridge_pair_model") if len(sides) == 2 else ("bridge.c", "h_bridge_model")), supply, si(begins, "V"), si(min(stops, 0.99 * begins), "V"))]
     if p.value("shutdown_temperature", ("typical", "least", "most")):
         part.notes.append("Left out: that it switches off at %s C." % plain(p.value("shutdown_temperature", ("typical", "least", "most"))))
     part.rate_as_read("amps", "peak-amps", "theta-ja", "junction", "ambient", "esd-hbm")
+    watts = p.high("watts")
     if "theta-ja" not in part.ratings:
-        raise Missing("limits theta-ja")
+        if not watts:
+            raise Missing("limits theta-ja")
+        # On the maker's board, at 25 C.
+        part.ratings["theta-ja"] = part.atom("theta_ja", si((p.high("junction") - 25) / watts, "C/W", 3))
+        part.notes.append("How warm it gets follows from the %s W that the document lets it lose at 25 C." % plain(watts))
     derived_watts(part)
     part.to_board("theta_jc_bottom", "theta_jb")
+    part.guess_board()
     part.draw([one[0] for one in part.table])
-    low, top = (number(one) for one in spans["VM"][:2])
+    low, top = (number(one) for one in spans[vm][:2])
     volts = next((one for one in (12.0, 5.0, 24.0) if 1.1 * low <= one <= 0.95 * top), None)
     if volts is None:
         raise Missing("a bench for a motor supply that is not 12, 5 or 24 V")
     fault = next((name for name in names if name.upper() == "NFAULT"), None)
     if fault:
         part.notes.append("Left out: that %s is low as well while its supply is too low or the chip too hot." % fault)
-    part.told = dict(retry=number(dict((a, c) for a, _, c in params)["retry"]), fixed=bool(fixed), fault=fault, grounds=grounds, ins=ins, phase=phase, ahead=ahead == "high", mode=mode, sleep=sleep, kind=kind, factor=factor, volts=volts, vcc=supply == "VCC", peak=number(peak), ohms=ohms, awake=awake, asleep=asleep,
-                     asleep_line=p.lines("sleep_current")[0], wake=number(dict((a, c) for a, _, c in params)["wake"]), rests=rests, absolute=p.limit("absolute", "VM")[1])
+    part.told = dict(bears=bool(p.limit("peak-amps")[1]), sides=sides, inside=inside and (inside, cap[0].typical or cap[0].least), vm=vm, pin=isen if kind == "ISEN" else sides[0] + kind if kind == "IPROPI" else kind, retry=number(dict((a, c) for a, _, c in params)["retry"]), fixed=bool(fixed), fault=fault, grounds=grounds, ins=ins, phase=phase, ahead=ahead == "high", mode=mode, sleep=sleep, kind=kind, factor=factor, volts=volts, vcc=supply == "VCC", peak=number(peak), ohms=ohms, awake=awake, asleep=asleep,
+                     asleep_line=p.lines("sleep_current")[0], wake=number(dict((a, c) for a, _, c in params)["wake"]), rests=rests, absolute=p.limit("absolute", vm)[1])
     return part
 
 
 def around(name, group, part, u, n, limit, winding):
     """One bridge with a winding between its outputs, and its limit at so many amperes."""
     t = part.told
-    device = ["%s: %s" % (u, call(name, group, part)), "%s.VM -- MOTOR%s" % (u, n)] + ["%s.%s -- GND" % (u, one) for one in t["grounds"]] + (["%s.VCC -- V33" % u] if t["vcc"] else [])
+    a = t["sides"][0]
+    device = ["%s: %s" % (u, call(name, group, part)), "%s.%s -- MOTOR%s" % (u, t["vm"], n)] + ["%s.%s -- GND" % (u, one) for one in t["grounds"]] + (["%s.VCC -- V33" % u] if t["vcc"] else [])
     device += ["%s.%s -- A%s" % (u, t["ins"][0], n), "%s.%s -- B%s" % (u, t["ins"][1], n)] + (["%s.%s -- S%s" % (u, t["sleep"], n)] if t["sleep"] else [])
     if t["fault"]:
         device += ["net %sF" % u, "%s.%s -- %sF -- up_%s: Res(10k) -- V33" % (u, t["fault"], u, u)]
-    device += ["net %sP" % u, "net %sN" % u, "net %sW" % u, "%s.OUT1 -- %sP" % (u, u), "%s.OUT2 -- %sN" % (u, u)]
+    device += ["net %sP" % u, "net %sN" % u, "net %sW" % u, "%s.%sOUT1 -- %sP" % (u, a, u), "%s.%sOUT2 -- %sN" % (u, a, u)]
+    if t["inside"]:
+        device.append("%s.%s -- c_%s: Cap(%s) -- GND" % (u, t["inside"][0], u, t["inside"][1]))
     # A millisecond, forty times the pause of a limit, so that the current hardly falls in it.
     harness = ["coil_%s: BenchCoil(%s, ohms: 1mohm)" % (u, si(winding * 1e-3, "H")), "coil_%s.A -- %sP" % (u, u), "coil_%s.B -- %sW" % (u, u),
                "ohms_%s: BenchOhms(%s)" % (u, si(winding, "ohm", 4)), "ohms_%s.A -- %sW" % (u, u), "ohms_%s.B -- %sN" % (u, u)]
     sense = {"ISEN": t["factor"] / limit if t["fixed"] else REFERENCE / (t["factor"] or 1) / limit, "IPROPI": REFERENCE / (t["factor"] or 1) / limit, "ILIM": (t["factor"] or 1) / limit}.get(t["kind"])
     if sense:
-        device += ["net %sR" % u, "%s.%s -- %sR" % (u, t["kind"], u)] + (["%s.VREF -- VREF" % u] if t["kind"] != "ILIM" and not t["fixed"] else [])
+        device += ["net %sR" % u, "%s.%s -- %sR" % (u, t["pin"], u)] + (["%s.VREF -- VREF" % u] if t["kind"] != "ILIM" and not t["fixed"] else [])
         harness += ["sense_%s: BenchOhms(%s)" % (u, si(sense, "ohm", 4)), "sense_%s.A -- %sR" % (u, u), "sense_%s.B -- GND" % u]
+    return device, harness, sense if t["kind"] == "ISEN" else 0.0
+
+
+def second(t, u):
+    """The other bridge of a pair, which has nothing to do."""
+    return ["%s.%s%s -- GND" % (u, side, one) for side in t["sides"][1:] for one in ("IN1", "IN2", t["kind"])]
+
+
+def beside(t, u, x, n, limit, winding):
+    """The other bridge of a pair at the same inputs, with a winding and a limit of its own."""
+    b, sense = t["sides"][1], REFERENCE / t["factor"] / limit
+    device = ["net %s%s" % (x, one) for one in "PNWR"] + ["%s.%sIN1 -- A%s" % (u, b, n), "%s.%sIN2 -- B%s" % (u, b, n), "%s.%sOUT1 -- %sP" % (u, b, x), "%s.%sOUT2 -- %sN" % (u, b, x), "%s.%s%s -- %sR" % (u, b, t["kind"], x)]
+    harness = ["coil_%s: BenchCoil(%s, ohms: 1mohm)" % (x, si(winding * 1e-3, "H")), "coil_%s.A -- %sP" % (x, x), "coil_%s.B -- %sW" % (x, x), "ohms_%s: BenchOhms(%s)" % (x, si(winding, "ohm", 4)), "ohms_%s.A -- %sW" % (x, x),
+               "ohms_%s.B -- %sN" % (x, x), "sense_%s: BenchOhms(%s)" % (x, si(sense, "ohm", 4)), "sense_%s.A -- %sR" % (x, x), "sense_%s.B -- GND" % x]
     return device, harness, sense if t["kind"] == "ISEN" else 0.0
 
 
@@ -223,6 +270,7 @@ def shorted(name, group):
     """Its first output meets ground for longer than it bears: both let go, and the pin says so until it tries again."""
     t = group[0].told
     lines, more, _ = around(name, group, group[0], "u", "", 0.45 * t["peak"], t["volts"] / (0.3 * t["peak"]))
+    lines += second(t, "u")
     nets = {"MOTOR": si(t["volts"], "V"), "V33": "3.3V", "A": "", "B": "", **({"S": ""} if t["sleep"] else {}), **({"VREF": ""} if t["kind"] and not t["fixed"] else {})}
     device = ["net GND ground"] + [("net %s %s" % one).strip() for one in nets.items()] + lines
     harness = more + [line for net in nets for line in ("s%s: BenchSupply" % net, "s%s.P -- %s" % (net, net), "s%s.N -- GND" % net)]
@@ -278,7 +326,7 @@ def bench(names):
             if t["kind"]:
                 # The other one is held by its limit, whatever the winding would take: what stands behind its coil tells its current.
                 x = "x" + n
-                a, b, foot2 = around(name, group, part, x, n, 0.15 * t["peak"], winding)
+                a, b, foot2 = beside(t, u, x, n, 0.15 * t["peak"], winding) if len(t["sides"]) == 2 else around(name, group, part, x, n, 0.15 * t["peak"], winding)
                 device, harness = device + a, harness + b
                 held = 0.15 * t["peak"] * winding
                 steps.append("expect volts %sW %s..%s %s" % (x, si(0.9 * held, "V", 4), si(1.03 * held * (1 + (t["ohms"][1] + foot2) / winding), "V", 4), span(seen)))
@@ -295,7 +343,7 @@ def bench(names):
             now = seen + 1e-3
             steps += put(now, False, False) + (["at %sms set s%s.volts 0V" % (ms(now), n)] if t["sleep"] else [])
             seen = now + t["rests"] + 1e-3
-            line, many = t["asleep_line"], 2 if t["kind"] else 1
+            line, many = t["asleep_line"], 2 if t["kind"] and len(t["sides"]) == 1 else 1
             top = number(line.most) if line.most else 1.2 * t["asleep"]
             # Beside it what the open switches leak.
             leak = 4 * v / 100e6
@@ -311,11 +359,12 @@ def bench(names):
     if t["absolute"] and 2.2 * number(t["absolute"]) <= 50:
         high = 1.1 * number(t["absolute"])
         lines, more, _ = around(name, group, group[0], "u", "", 0.45 * t["peak"], high / (0.3 * t["peak"]))
+        lines += second(t, "u")
         lines = (["u.MODE -- GND"] if t["mode"] else []) + ["net GND ground", "net MOTOR %s" % si(high, "V", 4), "net V33 3.3V", "net A", "net B", "A -- GND", "B -- GND"] + (["net S", "S -- GND"] if t["sleep"] else []) + (
             ["net VREF"] if t["kind"] else []) + lines
         more += ["m: BenchSupply", "m.P -- MOTOR", "m.N -- GND", "v33: BenchSupply", "v33.P -- V33", "v33.N -- GND"] + (["vref: BenchSupply", "vref.P -- VREF", "vref.N -- GND"] if t["kind"] else [])
         files["wrong/too-high.nhl"] = "// C004\n// A tenth more than its motor supply bears.\nuse passive\nuse world/bench-supply\nuse world/bench-parts\nuse %s\n\ndevice Wrong {\n%s    harness {\n%s    }\n    board { test-points none }\n}\n" % (
             group[0].path, "".join("    %s\n" % line for line in lines), "".join("        %s\n" % line for line in more))
-    if t["fault"] and not t["mode"]:
+    if t["fault"] and not t["mode"] and t["bears"]:
         files["wrong/shorted.nhl"] = shorted(name, group)
     return files

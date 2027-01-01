@@ -40,9 +40,7 @@ part Tc4427a {
     source {
         maker "Microchip Technology Inc."; mpn "TC4427ACOA713"; lcsc "C144234"
         cpl 270deg guessed
-        price 1.1687USD; price 0.9409USD from 10; price 0.8262USD from 30
-        price 0.7131USD from 100; price 0.6459USD from 500; price 0.6114USD from 1000
-        as-of "2026-10-16"; datasheet "https://static.chipdip.ru/lib/186/DOC027186967.pdf"
+        datasheet "https://static.chipdip.ru/lib/186/DOC027186967.pdf"
     }
     footprint "SOIC-8" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect

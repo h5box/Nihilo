@@ -61,9 +61,7 @@ part Drv8838 {
     source {
         maker "Texas Instruments"; mpn "DRV8838DSGR"; lcsc "C86667"
         cpl 270deg guessed
-        price 1.0458USD; price 0.836USD from 10; price 0.7311USD from 30
-        price 0.6278USD from 100; price 0.5655USD from 500; price 0.5328USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/drv8838.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/drv8838.pdf"
     }
     footprint "WSON-8" {
         dual 8 pitch 0.5mm span 1.9mm pad 0.5mm x 0.25mm rect

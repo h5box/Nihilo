@@ -369,7 +369,7 @@ impl Server {
         let (sc, moves) = match &self.stand {
             Some(s) => {
                 let sc = s.whole.machine.scenarios.iter().find(|x| x.name == name).ok_or_else(none)?;
-                (s.whole.scenario(sc)?, s.moves(sc))
+                (s.whole.scenario(sc)?, s.moves(sc)?)
             }
             None => {
                 let sc = self.design.scenarios.iter().find(|x| x.name == name && x.nodes == 1).ok_or_else(none)?;

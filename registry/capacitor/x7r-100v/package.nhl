@@ -13,7 +13,7 @@ part Cap100v {
     through A B
     model { capacitor c A B farads value esr esr v_half half }
     rating { volts 100V; ambient -55C..125C }
-    source { maker "Samsung Electro-Mechanics"; cpl 0deg; as-of "2026-12-24" }
+    source { maker "Samsung Electro-Mechanics"; cpl 0deg }
     // 3.2 x 1.6 mm and 2 x 1.25 mm, the ends 0.5 mm long; IPC-7351, nominal.
     footprint "1206" {
         pad 1 rect 1.15mm x 1.8mm at -1.475mm 0mm

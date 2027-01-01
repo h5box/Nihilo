@@ -54,9 +54,7 @@ part Max98357a {
     source {
         maker "Maxim Integrated"; mpn "MAX98357AETE+T"; lcsc "C910544"
         cpl 0deg; look-for "the dot at pin 1"
-        price 1.2585USD; price 1.0917USD from 10; price 0.9348USD from 30
-        price 0.8176USD from 100; price 0.7697USD from 500; price 0.7465USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/9dd365a93d191d8d6f09766b0e3ea172.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/9dd365a93d191d8d6f09766b0e3ea172.pdf"
     }
     // The sheet names land pattern 90-0031 and does not show it. These follow from the drawing 21-0136: leads of
     // 0.25 mm x 0.4 mm that end with the body of 3 mm.

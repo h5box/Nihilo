@@ -24,9 +24,7 @@ part MicroSd {
     source {
         maker "Korean Hroparts Elec"; mpn "TF-01A"; lcsc "C91145"
         cpl 0deg
-        price 0.1942USD from 5; price 0.1546USD from 50; price 0.1353USD from 150
-        price 0.1135USD from 1000; price 0.1087USD from 2000; price 0.1059USD from 5000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/7650eac21a54674b08ad4ba21e17fceb.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/7650eac21a54674b08ad4ba21e17fceb.pdf"
     }
     // "Pattern Side" of the drawing, with the mouth down. The shell pad beside CD is 0.1 mm narrower
     // than there, so that 0.25 mm stay between the two.

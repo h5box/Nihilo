@@ -18,7 +18,7 @@ part PowerInductor {
     // 20 % either way. It bears 30 V between its ends: a converter for a bus of 48 V
     // needs another.
     rating { amps amps; peak-amps isat; volts 30V; ambient -55C..125C }
-    source { maker "cjiang"; cpl 0deg; as-of "2026-12-24" }
+    source { maker "cjiang"; cpl 0deg }
     footprint "FXL0630" {
         pad 1 rect 2.35mm x 3.5mm at -3.025mm 0mm
         pad 2 rect 2.35mm x 3.5mm at 3.025mm 0mm

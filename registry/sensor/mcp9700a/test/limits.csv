@@ -1,0 +1,10 @@
+# Microchip Technology Inc., DS20001942, revision L, February 2024
+part,what,pin,low,high,page
+Mcp9700a,absolute,VDD,,6.0V,3
+Mcp9700a,operating,VDD,2.3V,5.5V,3
+Mcp9700a,max,OUT,,100uA,4
+Mcp9700a,theta-ja,,,308C/W,4
+Mcp9700a,junction,,,150C,3
+Mcp9700a,ambient,,-40C,125C,4
+Mcp9700a,esd-hbm,,,2kV,3
+Mcp9700a,watts,,,,-

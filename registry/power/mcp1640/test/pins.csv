@@ -1,0 +1,7 @@
+part,pad,name,kind
+Mcp1640,1,SW,analog
+Mcp1640,2,GND,ground
+Mcp1640,3,EN,input
+Mcp1640,4,VFB,analog
+Mcp1640,5,VOUT,power-out
+Mcp1640,6,VIN,power-in

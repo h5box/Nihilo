@@ -61,9 +61,7 @@ part Tps62160dsgr {
     source {
         maker "Texas Instruments"; mpn "TPS62160DSGR"; lcsc "C324077"
         cpl 270deg guessed
-        price 0.877USD; price 0.7016USD from 10; price 0.6147USD from 30
-        price 0.5278USD from 100; price 0.4754USD from 500; price 0.4475USD from 1000
-        as-of "2026-10-17"; datasheet "https://www.ti.com/lit/ds/symlink/tps62160.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps62160.pdf"
     }
     footprint "WSON-8" {
         dual 8 pitch 0.5mm span 1.9mm pad 0.5mm x 0.25mm rect
@@ -127,9 +125,7 @@ part Tps62162dsgr {
     source {
         maker "Texas Instruments"; mpn "TPS62162DSGR"; lcsc "C40256"
         cpl 270deg guessed
-        price 1.1933USD; price 0.9835USD from 10; price 0.877USD from 30
-        price 0.7737USD from 100; price 0.6229USD from 500; price 0.5918USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/tps62160.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps62160.pdf"
     }
     footprint "WSON-8" {
         dual 8 pitch 0.5mm span 1.9mm pad 0.5mm x 0.25mm rect

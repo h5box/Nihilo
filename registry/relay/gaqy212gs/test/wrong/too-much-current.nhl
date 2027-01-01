@@ -1,0 +1,41 @@
+// S002
+// A tenth more through its switch than it carries for good.
+use passive
+use world/bench-supply
+use world/bench-load
+use relay/gaqy212gs
+
+device Wrong {
+    net V5 5V
+    net IN
+    net RAIL 12V
+    net OUT
+    net GND ground
+    k: Gaqy212gs
+    V5 -- k.A
+    k.K -- IN
+    k.S1 -- RAIL
+    k.S2 -- OUT
+    harness {
+        s: BenchSupply
+        s.P -- V5
+        s.N -- GND
+        t: BenchSupply
+        t.P -- RAIL
+        t.N -- GND
+        l: BenchLoad
+        l.P -- IN
+        l.N -- GND
+        d: BenchLoad
+        d.P -- OUT
+        d.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario heats for 201ms {
+    set s.volts 5V
+    set t.volts 12V
+    set l.amps 10mA
+    at 2.55ms set d.amps 880mA
+}

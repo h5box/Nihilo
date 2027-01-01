@@ -16,9 +16,7 @@ part Hybrid100u50 {
     source {
         maker "Rubycon"; mpn "50PFV100M10X10.5"; lcsc "C2162061"
         cpl 0deg; look-for "the dark part of the top, which is minus, away from the end with the dot"
-        price 0.9871USD; price 0.8085USD from 10; price 0.7192USD from 30
-        price 0.6316USD from 100; price 0.5787USD from 500; price 0.5506USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/58fd7ab221a7b466705abfb490b7eb5c.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/58fd7ab221a7b466705abfb490b7eb5c.pdf"
     }
     // The bulletin has no land pattern. The terminals are 1.1 mm wide and reach from 2.25 mm to 5.45 mm: 0.25 mm
     // more inside, 0.55 mm outside, 0.7 mm on each side.

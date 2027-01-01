@@ -32,9 +32,7 @@ part Tlv74333pdbvr {
     source {
         maker "Texas Instruments"; mpn "TLV74333PDBVR"; lcsc "C408972"
         cpl 180deg guessed
-        price 0.0869USD; price 0.0714USD from 100; price 0.0636USD from 300
-        price 0.0546USD from 3000; price 0.0499USD from 6000; price 0.0476USD from 9000
-        as-of "2026-10-18"; datasheet "https://www.ti.com/lit/ds/symlink/tlv743p.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tlv743p.pdf"
     }
     footprint "SOT-23-5" {
         sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
@@ -70,9 +68,7 @@ part Tlv74318pdbvr {
     source {
         maker "Texas Instruments"; mpn "TLV74318PDBVR"; lcsc "C485152"
         cpl 180deg guessed
-        price 0.0686USD; price 0.0555USD from 50; price 0.0487USD from 150
-        price 0.0432USD from 500; price 0.0412USD from 3000; price 0.0399USD from 6000
-        as-of "2026-10-18"; datasheet "https://www.ti.com/lit/ds/symlink/tlv743p.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tlv743p.pdf"
     }
     footprint "SOT-23-5" {
         sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect

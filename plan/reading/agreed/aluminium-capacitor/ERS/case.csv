@@ -5,7 +5,7 @@ ERS1KM101G16OT,pitch,4.5mm,5.0mm,5.5mm,1
 all,span,-,-,-,-
 all,span_along,-,-,-,-
 all,lead_length,-,-,-,-
-ERS1JM221G16OT,lead_width,?,0.6mm,?,1
+ERS1JM221G16OT,lead_width,-,0.6mm,-,1
 ERS1KM101G16OT,lead_width,?,0.6mm,?,1
 ERS1JM221G16OT,body_across,-,10mm,10.5mm,1
 ERS1KM101G16OT,body_across,-,10mm,10.5mm,1

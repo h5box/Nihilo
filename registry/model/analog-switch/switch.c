@@ -23,8 +23,9 @@
 static const int address[] = {
 #if SWITCHES == 3
     PIN_A,
-/* S0 first: where the address is S0 S1 S2, the ways can be A0 A1 .. */
-#elif defined PIN_S0
+/* S0 first: where the address is S0 S1 S2, the ways can be A0 A1 .. An S3 beside A0 is a way, for no address is so
+ * long. */
+#elif defined PIN_S0 && !(defined PIN_A0 && defined PIN_S3)
     PIN_S0,
 #ifdef PIN_S1
     PIN_S1,

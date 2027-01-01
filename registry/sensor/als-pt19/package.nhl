@@ -29,9 +29,7 @@ part AlsPt19 {
         maker "Everlight"; mpn "ALS-PT19-315C/L177/TR8"; lcsc "C146233"
         // Page 7: a week out of its bag.
         cpl 0deg guessed; bake
-        price 0.111USD; price 0.0874USD from 50; price 0.0756USD from 150
-        price 0.0668USD from 500; price 0.0577USD from 2500; price 0.0541USD from 4000
-        as-of "2026-10-16"; datasheet "https://en.everlight.com/wp-content/plugins/ItemRelationship/product_files/pdf/ALS-PT19-315C-L177-TR8_V8.pdf"
+        datasheet "https://en.everlight.com/wp-content/plugins/ItemRelationship/product_files/pdf/ALS-PT19-315C-L177-TR8_V8.pdf"
     }
     footprint "ALS-PT19" {
         pad 1 rect 0.8mm x 0.8mm at -0.75mm 0mm

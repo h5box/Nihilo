@@ -41,9 +41,7 @@ part Tlp2361 {
     source {
         maker "Toshiba"; mpn "TLP2361(TPL,E"; lcsc "C107626"
         cpl 0deg guessed
-        price 0.5344USD; price 0.4164USD from 10; price 0.3574USD from 30
-        price 0.3066USD from 100; price 0.2607USD from 500; price 0.2525USD from 1000
-        as-of "2026-10-15"; datasheet "https://uploadcdn.oneyac.com/attachments/files/brand_pdf/toshiba/33/45/TLP2361TPLET.pdf"
+        datasheet "https://uploadcdn.oneyac.com/attachments/files/brand_pdf/toshiba/33/45/TLP2361TPLET.pdf"
     }
     // Nothing of either side belongs between the rows of pads.
     footprint "SO6" {

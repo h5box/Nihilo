@@ -35,9 +35,7 @@ part Sn74aup1g08 {
     source {
         maker "Texas Instruments"; mpn "SN74AUP1G08DBVR"; lcsc "C139409"
         cpl 180deg guessed
-        price 0.3363USD; price 0.2741USD from 50; price 0.2474USD from 150
-        price 0.2141USD from 500; price 0.1879USD from 3000; price 0.179USD from 6000
-        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/sn74aup1g08.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/sn74aup1g08.pdf"
     }
     footprint "SOT-23-5" {
         sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect

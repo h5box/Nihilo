@@ -129,9 +129,7 @@ part Bq76940 {
     source {
         maker "Texas Instruments"; mpn "BQ7694003DBTR"; lcsc "C368606"
         cpl 270deg
-        price 4.2773USD; price 3.7955USD from 10; price 3.5104USD from 30
-        price 3.0335USD from 100; price 2.9007USD from 500; price 2.8401USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/bq76940.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/bq76940.pdf"
     }
     // The maker's land pattern DBT0044A.
     footprint "TSSOP-44" {

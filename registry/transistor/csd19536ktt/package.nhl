@@ -27,9 +27,7 @@ part Csd19536ktt {
     source {
         maker "Texas Instruments"; mpn "CSD19536KTT"; lcsc "C2687963"
         cpl 0deg guessed
-        price 3.7405USD; price 3.1881USD from 10; price 2.8586USD from 30
-        price 2.5259USD from 100; price 2.3718USD from 500; price 2.303USD from 1000
-        as-of "2026-11-16"; datasheet "https://www.ti.com/lit/ds/symlink/csd19536ktt.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/csd19536ktt.pdf"
     }
     footprint "TO-263-2" {
         pad 1 rect 3.82mm x 1.05mm at -5.15mm 2.54mm

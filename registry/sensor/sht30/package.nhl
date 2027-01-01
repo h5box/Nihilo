@@ -34,9 +34,7 @@ part Sht30 {
         maker "Sensirion"; mpn "SHT30-DIS-B10KS"; lcsc "C2687423"
         cpl 0deg; look-for "turned by half a turn it covers its pads as well, only the dot tells"
         handling last no-wash // Sensirion, Handling Instructions SHTxx 8.3, pages 4 and 5
-        price 2.5512USD; price 2.2272USD from 10; price 1.9993USD from 30
-        price 1.7909USD from 100; price 1.6949USD from 500; price 1.6558USD from 1000
-        as-of "2026-12-24"; datasheet "https://sensirion.com/media/documents/213E6A3B/6B29480F/Sensirion_Datasheet_SHT3x-DIS_EN.pdf"
+        datasheet "https://sensirion.com/media/documents/213E6A3B/6B29480F/Sensirion_Datasheet_SHT3x-DIS_EN.pdf"
     }
     footprint "DFN-8-2.5x2.5" {
         dual 8 pitch 0.5mm span 2.35mm pad 0.55mm x 0.25mm

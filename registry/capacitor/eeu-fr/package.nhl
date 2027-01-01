@@ -23,9 +23,7 @@ part EeuFr {
     source {
         maker "Panasonic"; mpn "EEUFR1V471L"; lcsc "C178716"
         by-hand
-        price 0.3394USD; price 0.2757USD from 50; price 0.2485USD from 150
-        price 0.2146USD from 500; price 0.1994USD from 2500; price 0.1903USD from 5000
-        as-of "2026-10-16"; datasheet "https://industrial.panasonic.com/cdbs/www-data/pdf/RDF0000/ABA0000C1259.pdf"
+        datasheet "https://industrial.panasonic.com/cdbs/www-data/pdf/RDF0000/ABA0000C1259.pdf"
     }
     // Holes and copper are estimates: 0.25 mm more than the thickest wire, and a ring around it.
     footprint "D8L20" {

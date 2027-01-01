@@ -431,8 +431,7 @@ fn refused(s: Sound, mut found: Diags) -> Outcome {
 
 /// Parts whose name found no room on the board, by name.
 fn unnamed<'d>(d: &'d Design, l: &Layout) -> Vec<&'d str> {
-    let parts = l.placements.iter().zip(nihilo_fab::named_already(d, l)).filter(|(_, named)| !named);
-    parts.map(|(p, _)| &d.parts[p.part].refdes[..]).filter(|name| !l.texts.iter().any(|t| t.text == *name)).collect()
+    nihilo_fab::unnamed(d, l).into_iter().map(|p| &d.parts[p.part].refdes[..]).collect()
 }
 
 fn unnamed_text(d: &Design, l: &Layout) -> String {
@@ -469,9 +468,6 @@ fn own_warmth(s: &Sound, l: &Layout, found: &mut Diags, b: &mut Value, text: &mu
     true
 }
 
-/// Whoever asks for a draft wants to see the board, not to wait for its test.
-const DRAFT_SECONDS: f64 = 60.0;
-
 /// Why nobody can say what a test would find, and how much work it is where that is the reason.
 struct Unknown {
     why: String,
@@ -491,7 +487,8 @@ fn worth(s: &Sound, l: &Layout, found: &mut Diags, w: &mut Watch) -> Result<Cove
     out_of_reach(d, l, &firmware, found, w);
     if !crate::stages::tested_before(s, &image, l, &firmware) {
         let work = nihilo_lab::starts(&s.project, d, l, &firmware, w).map_err(first)?;
-        if work.seconds > DRAFT_SECONDS {
+        // Whoever asks for a draft wants to see the board, not to wait for its test.
+        if work.is_long() {
             return Err(Unknown { why: "it takes long, and `nihilo fab` does it".into(), work: Some(work) });
         }
     }

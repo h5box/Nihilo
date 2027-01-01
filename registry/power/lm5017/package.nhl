@@ -1,0 +1,86 @@
+package "1.0.0"
+brief "Step-down, 100 V, 600 mA, SO-PowerPAD-8"
+
+use model/converter
+use model/step-down
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SNVS783K, revision K, August
+// 2021.
+part Lm5017 {
+    class regulator
+    brief "LM5017MRX/NOPB, step-down, 100 V, 600 mA, SO-PowerPAD-8"
+    pin 1 RTN ground
+    pin 2 VIN power-in operating 7.5V..100V absolute -0.3V..100V
+    pin 3 EN input vih 1.26V vil 320mV absolute -0.3V..100V required
+    pin 4 RON analog absolute -0.3V..100V required
+    pin 5 FB analog absolute -0.3V..5V required
+    pin 6 VCC power-out operating 6.25V..8.55V absolute -0.3V..13V
+    pin 7 BST analog supply SW absolute -0.3V.. over-supply 13V required
+    pin 8 SW power-out required
+    pin EP EP ground
+    param feedback voltage 1.225V
+    param hertz frequency 225kHz
+    param gain number 16.9
+    param lag time 159us
+    param coil inductance 220uH
+    param most current 1.02A
+    param most_after current 0A
+    param least current 0A
+    param rise time 1ms
+    param patience time 0s
+    param rest time 0s
+    param shortest time 100ns
+    param widest number 0.968
+    param good_fall number 0.9
+    param good_rise number 0.93
+    param quiet current 1.75mA
+    param rest_amps current 50uA
+    param edge time 10ns
+    param charge number 2.4e-09
+    param high resistance 800mohm
+    param low resistance 450mohm
+    param set_ohms resistance 499kohm
+    param set_volts voltage 10V
+    param slowest frequency 75kHz
+    param fastest frequency 1MHz
+    need decoupling VIN 2.2uF within 5mm
+    need decoupling BST to SW 10nF within 5mm
+    need decoupling VCC 1uF within 4mm
+    assumes "EN is what the document calls UVLO."
+    assumes "Left out: that it lowers its limit or its frequency in a short."
+    assumes "A resistor from RON to ground sets the frequency: 225 kHz for 499 kohm at an output of 10 V, and the other way round for others."
+    assumes "The lowest voltage of SW is left out: the lower switch carries the current of the coil below ground between two pulses."
+    assumes "Nor is its highest here, 0.3 V above VIN."
+    assumes "Left out: that it switches off at 165 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "How long its soft start takes is an estimate, 1 ms."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 16.9 A, which makes the loop cross at a fifteenth of its frequency with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times input voltage and current, and 2.4 nC)."
+    assumes "How slow it can be set is an estimate, a third of the frequency of the table."
+    assumes "That the frequency goes with the inverse of that resistance and with the output is an estimate from the one line of the table, and so is the voltage at RON."
+    assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    assumes "At which input it starts is an estimate, a twentieth below the lowest."
+    assumes "Read by one person only so far, where all else was read by two: over-supply (page 4), counts from (page 4), input capacitor (page 17), lockout rise (page 5), lockout hysteresis (page 5), inner voltage (page 5)."
+    model {
+        bridge stage VIN HALF RTN hertz 225kHz ron_high 795mohm ron_low 445mohm vf 0.8V on 0
+        resistor sense HALF SW ohms 5mohm
+        capacitor node SW RTN farads 100pF esr 200ohm
+        load self VIN RTN amps 50uA volts_min 1V
+        supply timer RON RTN volts 0.5V ohms 499kohm
+        ldo inner VIN VCC RTN VIN volts 7.6V dropout_ohms 20ohm limit 40mA iq 0A en_volts 1V out_ohms 1ohm
+        resistor boot BST SW ohms 1Mohm
+    }
+    behavior "model/step-down/buck.c" { symbol step_down_model; supply VIN on 7.12V off 6.6V }
+    rating { watts 2.4W; amps 600mA; theta-ja 41.1C/W; theta-jb 2.4C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "LM5017MRX/NOPB"; lcsc "C34355"
+        cpl 270deg guessed
+        datasheet "https://www.ti.com/lit/ds/symlink/lm5017.pdf"
+    }
+    footprint "SO-PowerPAD-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        thermal EP 2.95mm x 4.9mm vias
+        pin1 -3.975mm 1.905mm
+    }
+    body 3.9mm x 4.9mm x 1.7mm color "#202020"
+}

@@ -23,9 +23,7 @@ part Mmbta42l {
     source {
         maker "onsemi"; mpn "MMBTA42LT1G"; lcsc "C94389"
         cpl 180deg guessed
-        price 0.0407USD; price 0.032USD from 100; price 0.0278USD from 300
-        price 0.0228USD from 3000; price 0.0202USD from 6000; price 0.0189USD from 9000
-        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/mmbta42lt1-d.pdf"
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/mmbta42lt1-d.pdf"
     }
     footprint "SOT-23" {
         sot 3 pitch 0.95mm span 1.95mm pad 0.95mm x 0.56mm rect

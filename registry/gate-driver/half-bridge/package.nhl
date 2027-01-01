@@ -36,9 +36,7 @@ part Ir2104s {
     source {
         maker "Infineon"; mpn "IR2104STRPBF"; lcsc "C2960"
         cpl 0deg
-        price 0.8057USD; price 0.684USD from 10; price 0.5969USD from 30
-        price 0.5262USD from 100; price 0.4259USD from 500; price 0.4111USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/83853e88e8c345b4835d1624a5e180f8.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/83853e88e8c345b4835d1624a5e180f8.pdf"
     }
     // The datasheet draws the case and no land pattern: this is IPC-7351 for its leads.
     footprint "SOIC-8" {
@@ -107,9 +105,7 @@ part Fd6288q {
     source {
         maker "Fortior"; mpn "FD6288Q"; lcsc "C328453"
         cpl 0deg
-        price 2.1127USD; price 1.6392USD from 10; price 1.4024USD from 30
-        price 1.1673USD from 100; price 1.0276USD from 500; price 0.9536USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/c997ad73c96978c51e3956a1eb913532.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/c997ad73c96978c51e3956a1eb913532.pdf"
     }
     // The datasheet draws the case and no land pattern: this one is for the same case and pitch from
     // TI's drawing RGE0024B, with a thermal pad of 2.7 mm.
@@ -207,9 +203,7 @@ part Eg2134 {
     source {
         maker "EG Micro"; mpn "EG2134"; lcsc "C480661"
         cpl 0deg
-        price 0.5762USD; price 0.462USD from 10; price 0.404USD from 30
-        price 0.3461USD from 100; price 0.3097USD from 500; price 0.2914USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/7720a0327dc7a8cc8c0c28d574cc2478.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/7720a0327dc7a8cc8c0c28d574cc2478.pdf"
     }
     // The datasheet draws the case and no land pattern: this is IPC-7351 for its leads.
     footprint "TSSOP-20" {
@@ -286,9 +280,7 @@ part Drv8300d {
     source {
         maker "Texas Instruments"; mpn "DRV8300DRGER"; lcsc "C3655801"
         cpl 0deg
-        price 0.7607USD; price 0.6194USD from 10; price 0.5488USD from 30
-        price 0.4781USD from 100; price 0.4354USD from 500; price 0.4141USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/drv8300.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/drv8300.pdf"
     }
     // Land pattern RGE0024B (4219013/A). The windows in the paste are ours: 81 %.
     footprint "VQFN-24 4x4" {
@@ -358,9 +350,7 @@ part Ucc27211a {
     source {
         maker "Texas Instruments"; mpn "UCC27211ADRMR"; lcsc "C1848363"
         cpl 0deg
-        price 1.6741USD; price 1.3803USD from 10; price 1.2195USD from 30
-        price 0.9881USD from 100; price 0.906USD from 500; price 0.8699USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/9f80baf00e3f5869444cbea49ced8d41.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/9f80baf00e3f5869444cbea49ced8d41.pdf"
     }
     // Land pattern DRM (4208313/A).
     footprint "VSON-8 4x4" {
@@ -404,9 +394,7 @@ part Ucc27524 {
     source {
         maker "Texas Instruments"; mpn "UCC27524DSDR"; lcsc "C2676911"
         cpl 0deg
-        price 1.3089USD; price 1.1299USD from 10; price 1.0297USD from 30
-        price 0.9181USD from 100; price 0.8688USD from 500; price 0.8474USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/da4c11f4f12ae7192097040fbcd2e9f2.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/da4c11f4f12ae7192097040fbcd2e9f2.pdf"
     }
     // The datasheet draws the case and no land pattern: this is IPC-7351 for its pads, and the
     // thermal pad as large as that of the case.

@@ -1,68 +1,86 @@
 # Written by nihilo. Commit it; do not edit it.
 
+format = 1
+
 [packages."connector/usb-c"]
 version = "1.0.0"
-sha256 = "3805b3028b606441524ce6beaeb05f19dd4b46f642b48f4645717f4d0afe5821"
+sha256 = "8f385287a8dafdb5354dc88516c0ff25f5f06133f6aed47ead0ca44bb6bc73dd"
+from = "nihilo 0.1.0"
 
 [packages."diode/m7"]
 version = "1.0.0"
-sha256 = "58d42d8ff52e6f3ddbe51791d6441c75adcb996e3da0a3fc3c86d7dfbe017802"
+sha256 = "8c999c42f4f52b47b6de5ae6e6961d14b15291f8174ebfa558a72e34589948e4"
+from = "nihilo 0.1.0"
 
 [packages."diode/smf5v0a"]
 version = "1.0.0"
-sha256 = "d0418e9585d071ea273b65cacde759a0ab37c3a91dc4781ffaaa4ba2638bc981"
+sha256 = "30ff8f4e857ee4b774426f5b4a284b45110350a02d973062203eb1cf47e3f1d7"
+from = "nihilo 0.1.0"
 
 [packages."led/ws2812b"]
 version = "1.0.0"
-sha256 = "6eb5508bbe4a8ccc3fd7bdebe6ea008a2ea0a89cd986415fe37490fa9da2b667"
+sha256 = "0e70477763cd209f39e1531125344fc06ccf6c274f12b6e365e6bcff79f01358"
+from = "nihilo 0.1.0"
 
 [packages."mcu/esp32c3"]
 version = "1.0.0"
-sha256 = "21505bb50062e2479282c27474cf9275d004a97d32b13e701affe692cea23fb3"
+sha256 = "bdb55cc724d0536df84988ff8fa6da5b034bc302b1b0c0b72dc127ec91bd1117"
+from = "nihilo 0.1.0"
 
 [packages."monitor/tlv803"]
 version = "1.0.0"
-sha256 = "0594558817e5ee2bb912acb64d78979bdecd48a3b7d225992db04748497d68da"
+sha256 = "ebbb93cfbfe00432b92c4371cb4141f3264bda0bd8dfadde4f102b817a65ff16"
+from = "nihilo 0.1.0"
 
 [packages."monitor/tps3823"]
 version = "1.0.0"
-sha256 = "315322891c3252538fe15c494c0ceb084218538b20100d17c643315cf84a5499"
+sha256 = "7a6845a8e2467a007767c9694395b87a15dc2351589117e475b13d8cb7e20ace"
+from = "nihilo 0.1.0"
 
 [packages."my/boot-key"]
 version = "1.0.0"
 sha256 = "4ae97e5d8b0561f32cea6d557401f7a01a1db200f9165e4f0036ad250ec99dd5"
+from = "project"
 
 [packages."my/radio-load"]
 version = "1.0.0"
 sha256 = "dbaa03ee80a73234ac2c090fd788ade4aedfd451c28b1cc6154a7272aa193ab7"
+from = "project"
 
 [packages."my/tps2553"]
 version = "1.0.0"
 sha256 = "8e423d8183706c71468c03f64ba26cfd41223d208c98a90a53947b7d15d4e512"
+from = "project"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+sha256 = "3290e2973ea2ce4498f32bc37b2c7284b2066062752f6b6a7ba94ea02715f788"
+from = "nihilo 0.1.0"
 
 [packages."power/ap2112k"]
 version = "1.0.0"
-sha256 = "db2a9a012b301e2b844f29c40cf30b62135cda76a95dd9f34e9afe4877802b8c"
+sha256 = "3d6a176a17822067c1ccfe57ecffc6a847b715580ed57848b3ef5abcb70c5092"
+from = "nihilo 0.1.0"
 
 [packages."protection/tpd2s701"]
 version = "1.0.0"
-sha256 = "b90f44059e4373e168bb749a815469dac7e48920ddcd5f4c769914c244cfc2e3"
+sha256 = "65766bc595a11721564e727d0e36ee3f7cf2626c0e51fda34798799ba3b8db79"
+from = "nihilo 0.1.0"
 
 [packages."world/bench-load"]
 version = "1.0.0"
 sha256 = "290ddc6f95030f9a109b885a816aa7032cb2733d80063af7d170c4fbf22a70b8"
+from = "nihilo 0.1.0"
 
 [packages."world/computer"]
 version = "1.0.0"
 sha256 = "233a7e1a6c61defa0328265c212df6526abf126d3c52d2b04c1462d1f22b5d96"
+from = "nihilo 0.1.0"
 
 [packages."world/usb-host"]
 version = "1.0.0"
 sha256 = "6cd9c620c4c11b01f393bd418638f9fbe4dd6946dbe8596c96f1eab6baae556a"
+from = "nihilo 0.1.0"
 
 [pins]
 "mcu.lamps_on" = ["IO3"]

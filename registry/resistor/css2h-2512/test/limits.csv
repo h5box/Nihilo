@@ -1,0 +1,4 @@
+# Bourns, 06/17/20
+part,what,pin,low,high,page
+Css2h2512,watts,,,5W,1
+Css2h2512,ambient,,-55C,170C,1

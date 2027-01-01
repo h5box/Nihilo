@@ -23,9 +23,7 @@ part Sfn1407 {
     driver "sounder/mlt8530/buzzer.c" "sounder/mlt8530/buzzer.h"
     source {
         maker "S&S"; mpn "SFN-1407PA7.6"; lcsc "C360603"; cpl 0deg; look-for "either way round is right"
-        price 0.0742USD from 10; price 0.0591USD from 100; price 0.0548USD from 300
-        price 0.0491USD from 1000; price 0.0446USD from 5000; price 0.0423USD from 10000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/4b6cd311700849711aac0cf69de09f3f.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/4b6cd311700849711aac0cf69de09f3f.pdf"
     }
     // Legs of 0.7 to 0.9 mm, 7.6 mm apart.
     footprint "PIEZO-14" {
@@ -82,9 +80,7 @@ part Max3232 {
     behavior "max3232.c" { symbol max3232; supply VCC on 2.7V off 2.5V }
     source {
         maker "UMW"; mpn "MAX3232ESE"; lcsc "C2904738"; cpl 270deg
-        price 0.3258USD from 5; price 0.2448USD from 50; price 0.2053USD from 150
-        price 0.17USD from 500; price 0.1603USD from 2500; price 0.1545USD from 5000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/69791818d1d89621c631877f78eac9b5.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/69791818d1d89621c631877f78eac9b5.pdf"
     }
     footprint "SOP-16" { dual 16 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -2.7mm 5.4mm }
     body 3.9mm x 9.9mm x 1.8mm color "#202020"

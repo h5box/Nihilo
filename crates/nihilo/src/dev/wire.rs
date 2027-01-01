@@ -19,6 +19,7 @@ use crate::sight::Camera;
 use crate::sim::short;
 use crate::step::{Curve, Heard, PROTOCOL, Place, Ready, Request, Server, Turn, unhex};
 use nihilo_ir::{Diag, Diags, Frame, Lens, PartId, PictureMode};
+use nihilo_motion::space::Pose;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -226,8 +227,22 @@ struct Client {
     /// Those who want to know how things are now, and whether the files have been looked at since.
     asks: Vec<(Option<Value>, bool)>,
     rows: Vec<Rows>,
+    /// Pictures that have been taken and are not there yet.
+    on_the_way: Vec<Taken>,
     given: u16,
     listens: bool,
+}
+
+/// A picture of a camera: where everything was. It is drawn when it arrives.
+struct Taken {
+    /// Simulated s.
+    at: f64,
+    due: f64,
+    /// For which rows, and which of their cameras.
+    rows: u16,
+    camera: usize,
+    mode: usize,
+    poses: Arc<Vec<Pose>>,
 }
 
 /// A device that has just been built and gets what the one before it got.
@@ -568,8 +583,9 @@ impl Wire<'_> {
         let Some(server) = &mut self.server else { return Ok(()) };
         let rows = self.clients.values().flat_map(|c| c.rows.iter().map(|r| r.next));
         let waits = self.clients.values().filter_map(|c| c.waits.as_ref().map(|w| w.until));
+        let arrives = self.clients.values().flat_map(|c| c.on_the_way.iter().map(|p| p.due));
         // One that has just come is not waited for once more.
-        let next = rows.chain(waits).filter(|t| !server.session.has_come(*t)).fold(server.session.now() + STRIDE, f64::min);
+        let next = rows.chain(waits).chain(arrives).filter(|t| !server.session.has_come(*t)).fold(server.session.now() + STRIDE, f64::min);
         server.session.run_until(next.min(due))?;
         let heard = server.hears()?;
         if let Some(ports) = &mut self.ports {
@@ -891,6 +907,7 @@ impl Wire<'_> {
             c.waits.iter_mut().for_each(|w| w.until += now - was);
             // Who has only what it sees to go by sees where it is now.
             c.rows.iter_mut().for_each(|r| r.next = if r.sees.is_some() { now } else { r.after(now) });
+            c.on_the_way.clear();
         }
     }
 
@@ -1005,7 +1022,7 @@ impl Wire<'_> {
             lens.modes.iter().map(one).collect()
         };
         let links = server.links();
-        let camera = |c: &Camera| (c.name.clone(), json!({ "on": links[c.link], "modes": modes(c.lens) }));
+        let camera = |c: &Camera| (c.name.clone(), json!({ "on": links[c.link], "late": c.late, "modes": modes(c.lens) }));
         hello["cameras"] = Value::Object(server.cameras().iter().map(camera).collect());
         Some(hello)
     }
@@ -1054,8 +1071,22 @@ impl Wire<'_> {
                 guest.tell(hello.to_string());
                 let (heard, since, waits) = (None, None, None);
                 let (asked, rows) = (VecDeque::new(), Vec::new());
-                self.clients
-                    .insert(who, Client { guest, asked, heard, lost: 0, since, waits, asks: Vec::new(), rows, given: 0, listens: false });
+                self.clients.insert(
+                    who,
+                    Client {
+                        guest,
+                        asked,
+                        heard,
+                        lost: 0,
+                        since,
+                        waits,
+                        asks: Vec::new(),
+                        rows,
+                        on_the_way: Vec::new(),
+                        given: 0,
+                        listens: false,
+                    },
+                );
                 self.terminal.tell(&json!({ "told": "came", "who": who }), &format!("guest {who} has come"));
             }
             Event::Said(who, text) => {
@@ -1602,8 +1633,11 @@ impl Wire<'_> {
     /// The pictures whose time is now.
     fn sees(&mut self) -> Result<(), Diag> {
         let Some(server) = &self.server else { return Ok(()) };
-        let is_due = |r: &Rows| r.sees.is_some() && server.session.has_come(r.next);
-        if !self.clients.values().any(|c| c.rows.iter().any(is_due)) {
+        let is_due = |c: &Client| {
+            let arrives = c.on_the_way.iter().any(|p| server.session.has_come(p.due));
+            arrives || c.rows.iter().any(|r| r.sees.is_some() && server.session.has_come(r.next))
+        };
+        if !self.clients.values().any(is_due) {
             return Ok(());
         }
         match self.scene() {
@@ -1619,26 +1653,35 @@ impl Wire<'_> {
         let (Some(server), Some((_, brush))) = (&mut self.server, &self.brush) else { return Ok(()) };
         let now = server.session.now();
         let (poses, at) = server.poses()?;
-        let at = at.to_vec();
+        let (poses, at) = (Arc::new(poses), at.to_vec());
         let cameras = server.cameras();
         let mut gone = Vec::new();
         for (who, c) in &mut self.clients {
             for r in &mut c.rows {
                 let Some((mode, _)) = r.sees.filter(|_| server.session.has_come(r.next)) else { continue };
                 r.next = r.after(now);
-                for (i, name) in r.of.iter().enumerate() {
-                    let Some(camera) = cameras.iter().find(|c| c.name == *name) else { continue };
-                    let eye = Eye::of(camera, &poses[at[camera.link]], &camera.lens.modes[mode]);
-                    let bytes = head([3, 3], r.number, i as u16, now, eye.size, brush.sees(&poses, &eye));
-                    // By the clock a picture that nobody has fetched in time is worth nothing.
-                    let mut sent = c.guest.picture(&bytes);
-                    while self.steps && sent == Sent::Full {
-                        std::thread::sleep(NAP);
-                        sent = c.guest.picture(&bytes);
-                    }
-                    if sent == Sent::Gone {
-                        gone.push(*who);
-                    }
+                for (camera, name) in r.of.iter().enumerate() {
+                    let Some(late) = cameras.iter().find(|c| c.name == *name).map(|c| c.late) else { continue };
+                    c.on_the_way.push(Taken { at: now, due: now + late, rows: r.number, camera, mode, poses: poses.clone() });
+                }
+            }
+            let mut here: Vec<Taken> = c.on_the_way.extract_if(.., |p| server.session.has_come(p.due)).collect();
+            here.sort_by(|a, b| a.due.total_cmp(&b.due));
+            for p in here {
+                // Who has said `stop` meanwhile does not get it.
+                let Some(r) = c.rows.iter().find(|r| r.number == p.rows) else { continue };
+                let Some(camera) = cameras.iter().find(|c| c.name == r.of[p.camera]) else { continue };
+                let eye = Eye::of(camera, &p.poses[at[camera.link]], &camera.lens.modes[p.mode]);
+                let bytes = head([3, 3], r.number, p.camera as u16, p.at, eye.size, brush.sees(&p.poses, &eye));
+                // By the clock a picture that nobody has fetched in time is worth nothing.
+                let mut sent = c.guest.picture(&bytes);
+                while self.steps && sent == Sent::Full {
+                    std::thread::sleep(NAP);
+                    sent = c.guest.picture(&bytes);
+                }
+                if sent == Sent::Gone {
+                    gone.push(*who);
+                    break;
                 }
             }
         }

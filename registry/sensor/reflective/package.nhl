@@ -26,9 +26,7 @@ part Tcrt5000l {
     source {
         maker "Vishay"; mpn "TCRT5000L"; lcsc "C24085"
         cpl 0deg; look-for "the peg beside E must lie on its hole, and the lenses must look up"
-        price 1.3713USD; price 1.151USD from 10; price 0.952USD from 50
-        price 0.8156USD from 100; price 0.7547USD from 450; price 0.7268USD from 900
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/219beec426f54c0592ef72355728eea4.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/219beec426f54c0592ef72355728eea4.pdf"
     }
     // Page 5: holes of 1 mm for the leads and one peg, two of 2.5 mm for the clips.
     footprint "TCRT5000L" {

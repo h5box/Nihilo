@@ -17,7 +17,7 @@ part F0505s1wr3 {
     pin 1 PVin power-in operating 4.5V..5.5V
     pin 2 NVin ground
     pin 5 NVout ground required
-    pin 7 PVout power-out absolute -0.3V..8V
+    pin 7 PVout power-out against NVout absolute -0.3V..8V
     need decoupling PVin 2.2uF within 10mm
     assumes "Its numbers hold from 10 % of its load on; with less its output climbs further than here."
     assumes "Left out: the ripple of 30 mV; that it takes a moment to start; that more than 2.4 mF at its output may keep it from starting."
@@ -44,9 +44,7 @@ part F0505s1wr3 {
     source {
         maker "EVISUN"; mpn "F0505S-1WR3"; lcsc "C7465182"
         by-hand
-        price 1.0704USD; price 0.872USD from 10; price 0.7737USD from 30
-        price 0.6754USD from 100; price 0.6164USD from 500; price 0.5852USD from 1000
-        as-of "2026-09-21"; datasheet "https://www.evisun.cn/wp-content/uploads/2024/11/F_S-1WR3.pdf"
+        datasheet "https://www.evisun.cn/wp-content/uploads/2024/11/F_S-1WR3.pdf"
     }
     // Copper around the holes is an estimate: the document draws none.
     // Nothing of one side belongs near the other, below it either.

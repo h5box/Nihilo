@@ -44,7 +44,7 @@ nihilo -C monitor fab      # 布局布线、检查、生产资料
 
 ### 兼容性
 
-源文件、元件包、锁文件、固件接口与九个日常命令自本版起保持兼容，细则见[版本承诺](https://github.com/h5box/nihilo/blob/main/docs/PROMISES.md)。
+源文件、元件包、锁文件、固件接口与十个日常命令自本版起保持兼容，细则见[版本承诺](https://github.com/h5box/nihilo/blob/main/docs/PROMISES.md)。
 
 ---
 
@@ -68,6 +68,6 @@ Firmware and simulator are compiled with clang and lld, version 18 or later, whi
 
 - **No board made with it has been through a factory yet.** Read [Status](https://github.com/h5box/nihilo/blob/main/docs/STATUS.md) before you order anything, and order five pieces first.
 - Firmware has run on two real chips, an ESP32-C3 and an RP2040 ([Truth](https://github.com/h5box/nihilo/blob/main/docs/TRUTH.md)); for all others there is only the simulation. What is not modelled stands in [Limits](https://github.com/h5box/nihilo/blob/main/docs/LIMITS.md). The analysis of the emergency stop is no proof of safety.
-- Sources, packages, lock files, the interface of firmware and nine commands stay compatible from this version on: [What stays](https://github.com/h5box/nihilo/blob/main/docs/PROMISES.md).
+- Sources, packages, lock files, the interface of firmware and ten commands stay compatible from this version on: [What stays](https://github.com/h5box/nihilo/blob/main/docs/PROMISES.md).
 
 The program is not signed. If macOS cannot verify its developer after a download by hand, `xattr -d com.apple.quarantine nihilo` takes off the mark. `SHA256SUMS` has the sums of the four archives, and the installers compare them.

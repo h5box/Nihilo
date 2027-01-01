@@ -294,6 +294,30 @@ pub fn resistor(d: &mut Design, name: &str, a: NetId, b: NetId, ohms: f64) {
     wire(d, PinRef { part, pin: 1 }, b);
 }
 
+/// Holds a net at so many volts against ground, from behind so many ohms, by something that stands beside the board and that no source mentions.
+pub fn hold(d: &mut Design, net: NetId, volts: f64, ohms: f64) {
+    beside(d, "~hold", ElementKind::Supply, net, [("volts", volts), ("ohms", ohms)]);
+}
+
+/// Takes so many amperes from a net to ground as soon as it has so many volts, and in proportion less below.
+/// Returns the part that does.
+pub fn load(d: &mut Design, net: NetId, amps: f64, volts: f64) -> PartId {
+    // At the end of a lead: what stands on the net itself counts as the board's own, not as taken from it.
+    let end = add_net(d, format!("~end{}", d.nets.len()));
+    resistor(d, "~lead", net, end, BRIDGE_OHMS);
+    beside(d, "~load", ElementKind::Load, end, [("amps", amps), ("volts_min", volts)])
+}
+
+fn beside(d: &mut Design, name: &str, kind: ElementKind, net: NetId, params: [(&str, f64); 2]) -> PartId {
+    let pins = vec![PinDef::new("P", "1", PinKind::Passive), PinDef::new("N", "2", PinKind::Passive)];
+    let params = params.map(|(p, v)| (p.to_string(), v)).into();
+    let e = Element { name: "e".into(), kind, nodes: vec![Node::Pin(0), Node::Pin(1)], params, bind: BTreeMap::new() };
+    let (part, ground) = (add_part(d, name, extra_def(name, pins), vec![e]), d.ground);
+    wire(d, PinRef { part, pin: 0 }, net);
+    wire(d, PinRef { part, pin: 1 }, ground);
+    part
+}
+
 /// Adds a part behind all others, so that no number changes. Its pins are free.
 pub fn add_part(d: &mut Design, path: &str, def: PartDef, elements: Vec<Element>) -> PartId {
     let pins = vec![None; def.pins.len()];

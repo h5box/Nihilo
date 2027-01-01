@@ -89,9 +89,7 @@ part Bq25895 {
     source {
         maker "Texas Instruments"; mpn "BQ25895RTWR"; lcsc "C80200"
         cpl 90deg
-        price 1.8114USD; price 1.529USD from 10; price 1.3533USD from 30
-        price 1.1726USD from 100; price 1.0675USD from 500; price 1.0314USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/bq25895.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/bq25895.pdf"
     }
     // The maker's land pattern: 0.5 mm apart, 3.1 to 4.8 mm; the metal below is 2.7 mm square.
     footprint "WQFN-24" {

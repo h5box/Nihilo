@@ -24,9 +24,7 @@ part Bsc070n10ns5 {
     source {
         maker "Infineon"; mpn "BSC070N10NS5"; lcsc "C534364"
         cpl 0deg guessed
-        price 0.6508USD; price 0.5311USD from 10; price 0.4721USD from 30
-        price 0.3541USD from 100; price 0.3197USD from 500; price 0.3USD from 1000
-        as-of "2026-10-19"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/85672115bc80b2ab20a76143a9527c0c.pdf?productCode=C534364"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/85672115bc80b2ab20a76143a9527c0c.pdf?productCode=C534364"
     }
     footprint "PG-TDSON-8" {
         pad 1 rect 0.925mm x 0.5mm at -2.8628mm 1.905mm

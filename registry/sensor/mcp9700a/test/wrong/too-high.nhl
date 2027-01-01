@@ -1,0 +1,22 @@
+// C004
+// A tenth more than its supply pin bears.
+use passive
+use world/bench-supply
+use sensor/mcp9700a
+
+device Wrong {
+    net MAIN 6.6V
+    net R
+    net GND ground
+    u: Mcp9700a
+    u.VDD -- MAIN
+    u.GND -- GND
+    u.OUT -- R
+    R -- r: Res(100k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

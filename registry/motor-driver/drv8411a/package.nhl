@@ -1,0 +1,86 @@
+package "1.0.0"
+brief "Two full bridges for peaks of 4 A at 11 V, with a limit of the current, HTSSOP-16-EP"
+
+use model/h-bridge
+use model/ignored
+use motor-driver/h-bridge
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSGI9B, revision B, JULY
+// 2024.
+part Drv8411a {
+    class other
+    brief "DRV8411APWPR, two full bridges for peaks of 4 A at 11 V, with a limit of the current, HTSSOP-16-EP"
+    pin 1 VREF analog absolute 0.3V..5.75V required
+    pin 2 AOUT1 passive
+    pin 3 PGNDA ground
+    pin 4 AOUT2 passive
+    pin 5 BOUT2 passive
+    pin 6 PGNDB ground
+    pin 7 BOUT1 passive
+    pin 8 nFAULT open-drain absolute 0.3V..5.75V drive 60ohm max 5mA
+    pin 9 BIN1 input vih 1.45V vil 400mV pull 100kohm absolute -0.3V..5.75V
+    pin 10 BIN2 input vih 1.45V vil 400mV pull 100kohm absolute -0.3V..5.75V
+    pin 11 BIPROPI analog supply VM absolute -0.3V..5.75V over-supply 0.3V required
+    pin 12 VM power-in draws 4mA operating 1.65V..11V absolute -0.5V..12V
+    pin 13 GND ground
+    pin 14 AIPROPI analog supply VM absolute -0.3V..5.75V over-supply 0.3V required
+    pin 15 AIN2 input vih 1.45V vil 400mV pull 100kohm absolute -0.3V..5.75V
+    pin 16 AIN1 input vih 1.45V vil 400mV pull 100kohm absolute -0.3V..5.75V
+    pin EP EP ground
+    param high_ohms resistance 200mohm
+    param low_ohms resistance 200mohm
+    param trip current 4A
+    param deglitch time 4.2us
+    param retry time 1.6ms
+    param dead time 400ns
+    param delay time 600ns
+    param blank time 1.8us
+    param off time 20us
+    param wake time 100us
+    param awake current 2.3mA
+    param asleep current 4nA
+    param sleeps_after time 1.5ms
+    param mirror number 0.0002
+    need decoupling VM 100nF within 5mm
+    assumes "The document has no highest resistance of the switches: here they have the typical one, and a warm or a bad piece loses more."
+    assumes "The current stops growing when the voltage at AIPROPI or BIPROPI, 200 uA/A of the current through a resistor to ground, reaches VREF."
+    assumes "Left out: that it switches off at 153 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "Left out: that nFAULT is low as well while its supply is too low or the chip too hot."
+    assumes "At which current it takes an output for shorted is an estimate, 4 A: the document has the least."
+    assumes "The capacitor of 100 nF beside each supply is an estimate; the motor asks for a larger one on the board."
+    model {
+        switch ha1 VM AOUT1 ron high_ohms roff 100Mohm
+        switch la1 AOUT1 GND ron low_ohms roff 100Mohm
+        diode dha1 AOUT1 VM is 1e-12A rs 607mohm
+        diode dla1 GND AOUT1 is 1e-12A rs 607mohm
+        switch ha2 VM AOUT2 ron high_ohms roff 100Mohm
+        switch la2 AOUT2 GND ron low_ohms roff 100Mohm
+        diode dha2 AOUT2 VM is 1e-12A rs 607mohm
+        diode dla2 GND AOUT2 is 1e-12A rs 607mohm
+        switch hb1 VM BOUT1 ron high_ohms roff 100Mohm
+        switch lb1 BOUT1 GND ron low_ohms roff 100Mohm
+        diode dhb1 BOUT1 VM is 1e-12A rs 607mohm
+        diode dlb1 GND BOUT1 is 1e-12A rs 607mohm
+        switch hb2 VM BOUT2 ron high_ohms roff 100Mohm
+        switch lb2 BOUT2 GND ron low_ohms roff 100Mohm
+        diode dhb2 BOUT2 VM is 1e-12A rs 607mohm
+        diode dlb2 GND BOUT2 is 1e-12A rs 607mohm
+        load mirror_a VM AIPROPI amps 0A
+        load mirror_b VM BIPROPI amps 0A
+    }
+    behavior "model/h-bridge/pair.c" { symbol h_bridge_pair_model; supply VM on 1.6V off 1.3V }
+    rating { watts 2.7W; peak-amps 4A; theta-ja 45.1C/W; theta-jb 4.9C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "DRV8411APWPR"; lcsc "C22428260"
+        cpl 0deg guessed
+        datasheet "https://www.ti.com/lit/ds/symlink/drv8411a.pdf"
+    }
+    footprint "HTSSOP-16-EP" {
+        dual 16 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm rect
+        thermal EP 3.4mm x 5mm vias
+        pin1 -4.15mm 2.275mm
+    }
+    body 4.4mm x 5mm x 1.2mm color "#202020"
+}

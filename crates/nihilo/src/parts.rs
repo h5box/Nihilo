@@ -366,7 +366,10 @@ fn tell(found: &[Product], silent: usize, conditions: &[Condition], count: u32) 
         let _ = writeln!(s, "{silent} more do not say one of these numbers");
     }
     if !found.is_empty() {
-        let _ = writeln!(s, "\nprices are for {count}, as the packages have them; `nihilo explain <package>` shows one");
+        let _ = writeln!(
+            s,
+            "\nprices are for {count}, as the registry has them; `nihilo explain <package>` shows a part and the day of its price"
+        );
         if shown.iter().any(|p| p.feeder) {
             let _ = writeln!(
                 s,

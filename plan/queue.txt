@@ -1,6 +1,5 @@
 1 m-grip3 judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blower/grip fab --effort 4
 2 m-walks judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blind/turtle-car/walks fab --effort 4
-3 m-joint24 judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/joint24 fab --effort 4
 4 m-duck-every judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/duck/board NIHILO_EVERY_BOARD=1 fab --effort 4
 2 t-page-hold-native test e79430d965f96b7a088a9a7be9924ca98ab9f787 -p nihilo-native
 2 t-page-hold-motion test e79430d965f96b7a088a9a7be9924ca98ab9f787 -p nihilo-motion

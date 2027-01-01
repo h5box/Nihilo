@@ -23,9 +23,7 @@ part Stps2l40 {
     source {
         maker "STMicroelectronics"; mpn "STPS2L40U"; lcsc "C169095"
         cpl 0deg guessed
-        price 0.1974USD; price 0.1535USD from 50; price 0.1348USD from 150
-        price 0.1113USD from 500; price 0.1009USD from 2500; price 0.0946USD from 5000
-        as-of "2026-10-16"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/bac64d9e2edf41958659e80bff1ea3bc.pdf?productCode=C169095"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/bac64d9e2edf41958659e80bff1ea3bc.pdf?productCode=C169095"
     }
     footprint "SMB" {
         dual 2 pitch 1mm span 4.22mm pad 1.62mm x 2.18mm rect

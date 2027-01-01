@@ -5,8 +5,8 @@ all,span,?,2.80mm,?,14
 all,span_along,-,-,-,-
 all,lead_length,?,?,?,14
 all,lead_width,?,-,?,14
-all,body_across,?,1.60mm,?,14
-all,body_along,?,2.90mm,?,14
+all,body_across,1.50mm,1.60mm,1.70mm,14
+all,body_along,2.80mm,2.90mm,3.00mm,14
 all,height,0.90mm,-,1.45mm,14
 all,leads_down,-,-,-,-
 all,below_across,-,-,-,-
@@ -14,11 +14,11 @@ all,below_along,-,-,-,-
 all,tab_width,-,-,-,-
 all,tab_length,-,-,-,-
 all,land_pitch,-,0.95mm,-,14
-all,land_centres,?,?,?,14
+all,land_centres,2.55mm,2.60mm,2.65mm,14
 all,land_outer,?,?,?,14
-all,land_inner,?,-,-,24
-all,land_length,?,?,?,14
-all,land_width,?,?,?,14
+all,land_inner,-,-,-,24
+all,land_length,0.98mm,1.00mm,1.02mm,14
+all,land_width,0.64mm,0.66mm,0.68mm,14
 all,land_below_across,-,-,-,-
 all,land_below_along,-,-,-,-
 all,land_tab_width,-,-,-,-

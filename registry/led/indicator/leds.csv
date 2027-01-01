@@ -1,8 +1,8 @@
 # The makers rate the green one at 20 mA, red, yellow and yellow-green at 25 mA, white and blue at 30 mA; the package allows all 20 mA.
-color,is,n,rs,watts,maker,mpn,lcsc,usd,basic,datasheet,as_of,cpl
-green,2.935e-10A,6.0058,14.682ohm,70mW,Hubei KENTO Elec,KT-0603G,C12624,50:0.012 500:0.0094 1500:0.0079 4000:0.007 24000:0.0062 48000:0.0058,0,https://datasheet.lcsc.com/datasheet/pdf/8d9a5978c65a41f9aa8608494a1f3063.pdf,2026-12-23,0deg seen
-red,1.807e-22A,1.6599,5.693ohm,40mW,Hubei KENTO Elec,KT-0603R,C2286,100:0.0077 1000:0.0059 4000:0.0046 8000:0.004 48000:0.0038 100000:0.0036,1,https://datasheet.lcsc.com/datasheet/pdf/011ec3e8cb1e825f6961d29bc4db4c7a.pdf,2026-12-23,0deg seen
-white,8e-15A,4.01,7.68ohm,100mW,Hubei KENTO Elec,KT-0603W,C2290,50:0.0123 500:0.0095 1500:0.0083 4000:0.0066 24000:0.0062 48000:0.006,0,https://datasheet.lcsc.com/datasheet/pdf/8238ae278d43fbd59fd57ef71ae67c27.pdf,2026-12-24,0deg
-yellow,3.681e-23A,1.6233,0.656ohm,40mW,Hubei KENTO Elec,KT-0603Y,C2287,1:0.0104 500:0.0082 1500:0.0069 4000:0.0062 24000:0.0055 48000:0.0052,0,https://datasheet.lcsc.com/datasheet/pdf/ba7b73648918210433b88ee1f2fd7ebf.pdf,2026-10-15,0deg guessed
-yellow-green,4.082e-28A,1.307,0.943ohm,40mW,Hubei KENTO Elec,KT-0603YG,C2289,1:0.0104 500:0.0082 1500:0.0069 4000:0.0062 24000:0.0055 48000:0.0052,0,https://datasheet.lcsc.com/datasheet/pdf/26e5131f4b051119ebc8b24acf5eb4fa.pdf,2026-10-15,0deg guessed
-blue,2.612e-17A,3.2403,8.142ohm,100mW,Hubei KENTO Elec,KT-0603B,C2288,1:0.0104 500:0.0081 1500:0.0069 4000:0.0061 24000:0.0055 48000:0.0051,0,https://datasheet.lcsc.com/datasheet/pdf/1096dc34dcf507e4677a7d79542be828.pdf,2026-10-15,0deg guessed
+color,is,n,rs,watts,maker,mpn,lcsc,basic,datasheet,cpl
+green,2.935e-10A,6.0058,14.682ohm,70mW,Hubei KENTO Elec,KT-0603G,C12624,0,https://datasheet.lcsc.com/datasheet/pdf/8d9a5978c65a41f9aa8608494a1f3063.pdf,0deg seen
+red,1.807e-22A,1.6599,5.693ohm,40mW,Hubei KENTO Elec,KT-0603R,C2286,1,https://datasheet.lcsc.com/datasheet/pdf/011ec3e8cb1e825f6961d29bc4db4c7a.pdf,0deg seen
+white,8e-15A,4.01,7.68ohm,100mW,Hubei KENTO Elec,KT-0603W,C2290,0,https://datasheet.lcsc.com/datasheet/pdf/8238ae278d43fbd59fd57ef71ae67c27.pdf,0deg
+yellow,3.681e-23A,1.6233,0.656ohm,40mW,Hubei KENTO Elec,KT-0603Y,C2287,0,https://datasheet.lcsc.com/datasheet/pdf/ba7b73648918210433b88ee1f2fd7ebf.pdf,0deg guessed
+yellow-green,4.082e-28A,1.307,0.943ohm,40mW,Hubei KENTO Elec,KT-0603YG,C2289,0,https://datasheet.lcsc.com/datasheet/pdf/26e5131f4b051119ebc8b24acf5eb4fa.pdf,0deg guessed
+blue,2.612e-17A,3.2403,8.142ohm,100mW,Hubei KENTO Elec,KT-0603B,C2288,0,https://datasheet.lcsc.com/datasheet/pdf/1096dc34dcf507e4677a7d79542be828.pdf,0deg guessed

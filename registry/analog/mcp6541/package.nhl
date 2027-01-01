@@ -32,9 +32,7 @@ part Mcp6541 {
     source {
         maker "Microchip"; mpn "MCP6541T-I/OT"; lcsc "C80839"
         cpl 180deg guessed
-        price 0.4672USD; price 0.3705USD from 10; price 0.3295USD from 30
-        price 0.2771USD from 100; price 0.2541USD from 500; price 0.241USD from 1000
-        as-of "2026-10-15"; datasheet "https://docs.rs-online.com/9d06/A700000014206529.pdf"
+        datasheet "https://docs.rs-online.com/9d06/A700000014206529.pdf"
     }
     footprint "SOT-23-5" {
         sot 5 pitch 0.95mm span 2.8mm pad 1.1mm x 0.6mm rect

@@ -61,9 +61,7 @@ part Tps25200 {
     source {
         maker "Texas Instruments"; mpn "TPS25200DRVR"; lcsc "C128401"
         cpl 270deg guessed
-        price 0.4229USD; price 0.3295USD from 10; price 0.2885USD from 30
-        price 0.2394USD from 100; price 0.2164USD from 500; price 0.2033USD from 1000
-        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/tps25200.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps25200.pdf"
     }
     footprint "WSON-6" {
         dual 6 pitch 0.65mm span 1.95mm pad 0.45mm x 0.3mm rect

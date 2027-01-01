@@ -1,5 +1,5 @@
-mpn,lcsc,cpl,as_of,usd,full,full-over,empty,empty-over,current,short,charging,full-spread,empty-spread,current-spread,full-late,empty-late,current-late,short-late,charging-late,quiet,asleep,bears
-HY2120-CB,C116509,180deg guessed,2026-10-15,1:0.2423 50:0.1969 150:0.1775 500:0.1531 3000:0.1238 6000:0.1172,4.28V,4.08V,2.9V,3V,200mV,1V,210mV,25mV,80mV,30mV,1s,110ms,10ms,250us,7ms,5uA,100nA,-24.39V..
-HY2120-AB,C168776,180deg guessed,2026-10-16,1:0.2226 50:0.1771 150:0.1577 500:0.1333 3000:0.1102 6000:0.1038,4.35V,4.15V,2.3V,3V,300mV,1V,210mV,25mV,80mV,30mV,1s,110ms,10ms,250us,7ms,5uA,100nA,-24.25V..
-HY2120-DB,C168777,180deg guessed,2026-10-16,1:0.2169 50:0.1715 150:0.152 500:0.1277 3000:0.1169 6000:0.1104,4.28V,4.08V,2.25V,2.95V,200mV,1V,210mV,25mV,80mV,30mV,1s,110ms,10ms,250us,7ms,5uA,100nA,-24.39V..
-HY2120-LB,C168778,180deg guessed,2026-10-16,1:0.1962 50:0.1533 150:0.1348 500:0.1118 3000:0.1017 6000:0.0954,4.25V,4.05V,2.8V,3V,200mV,1V,210mV,25mV,80mV,30mV,1s,110ms,10ms,250us,7ms,5uA,100nA,-24.45V..
+mpn,lcsc,cpl,full,full-over,empty,empty-over,current,short,charging,full-spread,empty-spread,current-spread,full-late,empty-late,current-late,short-late,charging-late,quiet,asleep,bears
+HY2120-CB,C116509,180deg guessed,4.28V,4.08V,2.9V,3V,200mV,1V,210mV,25mV,80mV,30mV,1s,110ms,10ms,250us,7ms,5uA,100nA,-24.39V..
+HY2120-AB,C168776,180deg guessed,4.35V,4.15V,2.3V,3V,300mV,1V,210mV,25mV,80mV,30mV,1s,110ms,10ms,250us,7ms,5uA,100nA,-24.25V..
+HY2120-DB,C168777,180deg guessed,4.28V,4.08V,2.25V,2.95V,200mV,1V,210mV,25mV,80mV,30mV,1s,110ms,10ms,250us,7ms,5uA,100nA,-24.39V..
+HY2120-LB,C168778,180deg guessed,4.25V,4.05V,2.8V,3V,200mV,1V,210mV,25mV,80mV,30mV,1s,110ms,10ms,250us,7ms,5uA,100nA,-24.45V..

@@ -15,9 +15,7 @@ part Sj3523 {
     source {
         maker "Same Sky"; mpn "SJ-3523-SMT-TR"; lcsc "C4991872"
         cpl 0deg guessed
-        price 1.2179USD; price 1.0032USD from 10; price 0.8852USD from 30
-        price 0.7508USD from 100; price 0.6917USD from 500; price 0.6655USD from 1000
-        as-of "2026-12-20"; datasheet "https://www.sameskydevices.com/product/resource/sj-352x-smt.pdf"
+        datasheet "https://www.sameskydevices.com/product/resource/sj-352x-smt.pdf"
     }
     footprint "SJ-3523-SMT" {
         pad 1 rect 2.2mm x 2.8mm at -4.7mm 0mm

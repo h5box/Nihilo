@@ -38,9 +38,7 @@ part Opa188 {
     source {
         maker "Texas Instruments"; mpn "OPA188AIDBVR"; lcsc "C140312"
         cpl 180deg guessed
-        price 1.1589USD; price 1.031USD from 10; price 0.9097USD from 30
-        price 0.8212USD from 100; price 0.7835USD from 500; price 0.7655USD from 1000
-        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/opa188.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/opa188.pdf"
     }
     footprint "SOT-23-5" {
         sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect

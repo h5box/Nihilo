@@ -43,9 +43,7 @@ part Irs21867 {
     source {
         maker "International Rectifier"; mpn "IRS21867STRPBF"; lcsc "C52290"
         cpl 270deg guessed
-        price 1.254USD; price 1.1179USD from 10; price 0.9901USD from 30
-        price 0.895USD from 100; price 0.7245USD from 500; price 0.7049USD from 1000
-        as-of "2026-10-15"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/c6bde61a7bfb4561bfae9c68d235cef9.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/c6bde61a7bfb4561bfae9c68d235cef9.pdf"
     }
     footprint "SOIC-8" {
         dual 8 pitch 1.27mm span 4.68mm pad 1.78mm x 0.72mm rect

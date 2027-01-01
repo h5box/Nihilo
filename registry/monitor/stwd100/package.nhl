@@ -32,9 +32,7 @@ part Stwd100 {
     source {
         maker "STMicroelectronics"; mpn "STWD100NYWY3F"; lcsc "C46043"
         cpl 180deg guessed
-        price 0.3918USD; price 0.3016USD from 10; price 0.2574USD from 30
-        price 0.218USD from 100; price 0.2082USD from 500; price 0.2017USD from 1000
-        as-of "2026-10-15"; datasheet "https://media.distrelec.com/Web/Downloads/_t/ds/STWD100_eng_tds.pdf"
+        datasheet "https://media.distrelec.com/Web/Downloads/_t/ds/STWD100_eng_tds.pdf"
     }
     // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
     footprint "SOT23-5" {

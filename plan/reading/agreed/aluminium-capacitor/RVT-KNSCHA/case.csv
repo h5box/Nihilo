@@ -21,10 +21,10 @@ all,tab_length,-,-,-,-
 all,land_pitch,-,-,-,-
 all,land_centres,-,-,-,-
 all,land_outer,-,-,-,-
-RVT100UF35V67RV0034,land_inner,-,?,-,9
+RVT100UF35V67RV0034,land_inner,-,2.1mm,-,9
 RVT100UF35V67RV0034,land_length,-,3.5mm,-,9
 RVE100UF35V67RV0072,land_length,-,3.5mm,-,9
-RVT100UF35V67RV0034,land_width,-,?,-,9
+RVT100UF35V67RV0034,land_width,-,1.6mm,-,9
 all,land_below_across,-,-,-,-
 all,land_below_along,-,-,-,-
 all,land_tab_width,-,-,-,-

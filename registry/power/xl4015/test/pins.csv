@@ -1,0 +1,7 @@
+part,pad,name,kind
+Xl4015,1,GND,ground
+Xl4015,2,FB,analog
+Xl4015,3,SW,power-out
+Xl4015,EP,SW,power-out
+Xl4015,4,VC,power-out
+Xl4015,5,VIN,power-in

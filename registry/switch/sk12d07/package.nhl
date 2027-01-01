@@ -27,9 +27,7 @@ part SlideSwitchBig {
     source {
         maker "SHOU HAN"; mpn "SK12D07VG4"; lcsc "C393937"
         cpl 0deg
-        price 0.034USD from 20; price 0.0269USD from 200; price 0.023USD from 600
-        price 0.0206USD from 2000; price 0.0185USD from 10000; price 0.0174USD from 20000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/5efda4f74811bd25842c9cfb24f2264f.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/5efda4f74811bd25842c9cfb24f2264f.pdf"
     }
     // The drawing shows the holes from below, without their sizes: these are for legs of
     // 0.5 x 0.3 mm and a frame of 1.2 x 0.4 mm. Seen from above, with the lever down.

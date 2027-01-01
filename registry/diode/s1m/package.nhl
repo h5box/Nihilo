@@ -20,9 +20,7 @@ part S1m {
     source {
         maker "onsemi"; mpn "S1M"; lcsc "C232826"
         cpl 0deg guessed
-        price 0.0946USD; price 0.0736USD from 50; price 0.0633USD from 150
-        price 0.0555USD from 500; price 0.0445USD from 2500; price 0.0414USD from 7500
-        as-of "2026-10-17"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/s1m-d.pdf"
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/s1m-d.pdf"
     }
     footprint "SMA" {
         dual 2 pitch 1mm span 4.3mm pad 2.65mm x 1.75mm rect

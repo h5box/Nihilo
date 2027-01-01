@@ -51,9 +51,7 @@ part El817s {
     source {
         maker "Everlight"; mpn "EL817S1(C)(TU)-F"; lcsc "C2912100"
         cpl 0deg guessed
-        price 0.0463USD; price 0.0368USD from 100; price 0.032USD from 300
-        price 0.0261USD from 2000; price 0.0248USD from 4000; price 0.0238USD from 10000
-        as-of "2026-11-19"; datasheet "https://www.everlighteurope.com/custom/files/datasheets/DPC-0000046.pdf"
+        datasheet "https://www.everlighteurope.com/custom/files/datasheets/DPC-0000046.pdf"
     }
     // Nothing of either side belongs between the rows of pads.
     footprint "DIP-4-S1" {

@@ -18,9 +18,7 @@ part Css2h3920 {
     source {
         maker "Bourns"; mpn "CSS2H-3920R-L500F"; lcsc "C4306358"
         cpl 0deg guessed
-        price 0.6459USD; price 0.5246USD from 10; price 0.4656USD from 30
-        price 0.4065USD from 100; price 0.3705USD from 500; price 0.3525USD from 1000
-        as-of "2026-12-09"; datasheet "https://static.chipdip.ru/lib/305/DOC012305292.pdf"
+        datasheet "https://static.chipdip.ru/lib/305/DOC012305292.pdf"
     }
     footprint "3920-H1.27" {
         dual 2 pitch 1mm span 8.3mm pad 2.7mm x 6.2mm rect

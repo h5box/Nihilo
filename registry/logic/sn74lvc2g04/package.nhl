@@ -35,9 +35,7 @@ part Sn74lvc2g04 {
     source {
         maker "Texas Instruments"; mpn "SN74LVC2G04DBVR"; lcsc "C10428"
         cpl 180deg guessed
-        price 0.4505USD; price 0.3631USD from 50; price 0.3256USD from 150
-        price 0.2789USD from 500; price 0.258USD from 3000; price 0.2456USD from 6000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/sn74lvc2g04.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/sn74lvc2g04.pdf"
     }
     footprint "SOT-23-6" {
         dual 6 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect

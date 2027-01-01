@@ -39,9 +39,7 @@ part Tp4056 {
     source {
         maker "Top Power ASIC"; mpn "TP4056-42-ESOP8"; lcsc "C16581"
         cpl 270deg
-        price 0.1848USD from 5; price 0.1459USD from 50; price 0.127USD from 150
-        price 0.11USD from 500; price 0.0901USD from 2500; price 0.0873USD from 4000
-        as-of "2026-12-24"; datasheet "https://www.lcsc.com/datasheet/C16581.pdf"
+        datasheet "https://www.lcsc.com/datasheet/C16581.pdf"
     }
     // Eight leads 1.27 mm apart, 5.8 to 6.2 mm from tip to tip; IPC-7351, nominal. The metal below is
     // 3.30 by 2.41 mm.

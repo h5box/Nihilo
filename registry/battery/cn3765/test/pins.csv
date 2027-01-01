@@ -1,0 +1,11 @@
+part,pad,name,kind
+Cn3765,1,VG,power-out
+Cn3765,2,GND,ground
+Cn3765,3,CHRG,open-drain
+Cn3765,4,DONE,open-drain
+Cn3765,5,COM,analog
+Cn3765,6,FB,analog
+Cn3765,7,BAT,analog
+Cn3765,8,CSP,analog
+Cn3765,9,VCC,power-in
+Cn3765,10,DRV,passive

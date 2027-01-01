@@ -1,0 +1,9 @@
+part,pad,name,kind
+Lm66200,1,GND,ground
+Lm66200,5,GND,ground
+Lm66200,2,VOUT,power-out
+Lm66200,7,VOUT,power-out
+Lm66200,3,VIN1,power-in
+Lm66200,4,ON,input
+Lm66200,6,VIN2,power-in
+Lm66200,8,ST,open-drain

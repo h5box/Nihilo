@@ -48,6 +48,7 @@ part Lmr33640addar {
     assumes "Left out: that PG also tells an output that is too high."
     assumes "Left out: that it switches off at 165 C."
     assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The document draws this case twice, as DDA0008J and as DDA0008B, with the same lands. Case and limits are those of the first; the pad below may be 0.3 mm longer and 0.1 mm wider in the second."
     assumes "What surely switches it off is an estimate, four fifths of the least that switches it on."
     assumes "Estimates: how strongly it answers (one volt missing at FB asks for 48.7 A, which makes the loop cross at a fifteenth of its frequency with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times input voltage and current, and 16 nC)."
     assumes "That its inner supply has 5 V is an estimate."
@@ -64,9 +65,7 @@ part Lmr33640addar {
     source {
         maker "Texas Instruments"; mpn "LMR33640ADDAR"; lcsc "C2836966"
         cpl 270deg guessed
-        price 2.9127USD; price 2.5603USD from 10; price 2.339USD from 30
-        price 2.1145USD from 100; price 2.0112USD from 500; price 1.967USD from 1000
-        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/lmr33640.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/lmr33640.pdf"
     }
     footprint "SO-PowerPAD-8" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
@@ -133,9 +132,7 @@ part Lmr33640dddar {
     source {
         maker "Texas Instruments"; mpn "LMR33640DDDAR"; lcsc "C1852154"
         cpl 270deg guessed
-        price 2.7898USD; price 2.3718USD from 10; price 2.1096USD from 30
-        price 1.8408USD from 100; price 1.7195USD from 500; price 1.667USD from 1000
-        as-of "2026-11-05"; datasheet "https://www.ti.com/lit/ds/symlink/lmr33640.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/lmr33640.pdf"
     }
     footprint "SO-PowerPAD-8" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect

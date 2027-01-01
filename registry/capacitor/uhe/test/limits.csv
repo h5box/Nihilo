@@ -1,0 +1,5 @@
+# Nichicon, a document without number or date
+part,what,pin,low,high,page
+Uhe,volts,,,35V,4
+Uhe,amps,,,1400mA,4
+Uhe,ambient,,-40C,105C,1

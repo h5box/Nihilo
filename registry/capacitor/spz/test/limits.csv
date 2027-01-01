@@ -1,0 +1,5 @@
+# AISHI, a document without number or date
+part,what,pin,low,high,page
+Spz,volts,,,35V,4
+Spz,amps,,,2350mA,4
+Spz,ambient,,-55C,105C,1

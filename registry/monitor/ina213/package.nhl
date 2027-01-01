@@ -33,9 +33,7 @@ part Ina213aidckr {
     source {
         maker "Texas Instruments"; mpn "INA213AIDCKR"; lcsc "C129346"
         cpl 180deg guessed
-        price 0.654USD; price 0.4967USD from 10; price 0.4295USD from 30
-        price 0.3459USD from 100; price 0.3082USD from 500; price 0.2853USD from 1000
-        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/ina213.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/ina213.pdf"
     }
     // No opening: it measures voltages at its pins.
     footprint "SC70-6" {
@@ -73,9 +71,7 @@ part Ina214aidckr {
     source {
         maker "Texas Instruments"; mpn "INA214AIDCKR"; lcsc "C105240"
         cpl 180deg guessed
-        price 0.8098USD; price 0.6622USD from 10; price 0.5885USD from 30
-        price 0.5147USD from 100; price 0.4721USD from 500; price 0.4492USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/ina213.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/ina213.pdf"
     }
     // No opening: it measures voltages at its pins.
     footprint "SC70-6" {

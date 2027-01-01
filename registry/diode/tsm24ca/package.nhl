@@ -22,9 +22,7 @@ part Tsm24ca {
     source {
         maker "Texas Instruments"; mpn "TSM24CADBZR"; lcsc "C37061920"
         cpl 180deg guessed
-        price 0.2966USD; price 0.2369USD from 50; price 0.2077USD from 150
-        price 0.1817USD from 500; price 0.1744USD from 3000; price 0.1702USD from 6000
-        as-of "2026-10-09"; datasheet "https://www.ti.com/lit/ds/symlink/tsm24ca.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tsm24ca.pdf"
     }
     footprint "SOT-23" {
         sot 3 pitch 0.95mm span 2.1mm pad 1.3mm x 0.6mm rect

@@ -1497,10 +1497,55 @@ fn moved(m: &Machine, out: &mut Diags) {
     }
 }
 
+/// What rods bear while the machine stands still: against their `force`, and against the load under which a slender one bends aside (Euler, both ends free
+/// to turn). One without a `force` is a note.
+fn pulled(m: &Machine, bodies: &nihilo_motion::Bodies, out: &mut Diags) {
+    for ((r, [draws, pushes]), i) in m.rods.iter().zip(bodies.most_borne()).zip(0..) {
+        let newton = |v: f64| format_si(v, Unit::Newton);
+        let d = |d: Diag| d.at_opt(r.origin.as_ref()).about(&r.name);
+        let most = draws.max(pushes);
+        match r.force {
+            Some(force) if most > force => {
+                let text =
+                    format!("`rod {}` has to bear {} while the machine stands still, and bears {}", r.name, newton(most), newton(force));
+                out.push(d(Diag::error("J049", text)).help("a stronger rod and ends, a longer lever where it ends, or less weight"));
+            }
+            Some(_) => {}
+            None => {
+                let text =
+                    format!("nobody says what `rod {}` bears: {} while the machine stands still, more when it moves", r.name, newton(most));
+                out.push(d(Diag::note("J049", text)).help("say its `force`, that of its ends as their maker gives it"));
+            }
+        }
+        // E I / l2 from the stiffness of a full round one: E A / l, and I / A = d2 / 16.
+        let Some(round) = r.round_mm.filter(|_| r.material.is_some()) else { continue };
+        let length = bodies.rods[i].length;
+        let across = std::f64::consts::PI * round * 1e-3;
+        let euler = across * across * r.stiffness / (16.0 * length);
+        let meant = pushes.max(r.force.unwrap_or(0.0));
+        if euler < meant {
+            let whose = if pushes > euler { "which it gets while the machine stands still" } else { "less than its `force`" };
+            let text = format!("`rod {}` bends aside under {}, {whose}", r.name, newton(euler));
+            let help = "a thicker or a shorter one; a tube is stiffer than a full one of the same weight, and may say its own `stiffness`";
+            let sort = if pushes > euler { Diag::error("J049", text) } else { Diag::warning("J049", text) };
+            out.push(d(sort).help(help));
+        }
+    }
+}
+
 fn held(m: &Machine, out: &mut Diags) -> Vec<Hold> {
     let mut all = Vec::new();
     let (Moving { bodies, .. }, light) = Moving::new(m, |d| rotor(m, d));
     out.extend(light);
+    if !m.rods.is_empty() {
+        let mut start = bodies.at_start();
+        let held = vec![false; start.len()];
+        if let Err(apart) = bodies.close(&mut start, &held) {
+            out.push(bodies.stuck(&apart, "no place within the ranges of the joints").at_opt(m.rods[apart[0].rod].origin.as_ref()));
+            return all;
+        }
+        pulled(m, &bodies, out);
+    }
     for mut h in bodies.hardest() {
         // What sines and cosines leave of nothing.
         if h.torque < 1e-9 {

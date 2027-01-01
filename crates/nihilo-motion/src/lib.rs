@@ -3,6 +3,7 @@
 //! See docs/ARCHITECTURE.md.
 #![deny(clippy::disallowed_methods)]
 
+pub mod chain;
 pub mod film;
 pub mod identify;
 pub mod machine;
@@ -21,6 +22,7 @@ pub mod watched;
 mod write;
 pub mod xml;
 
+pub use chain::Apart;
 pub use film::{Film, Quantity};
 pub use model::*;
 pub use reach::{Found, Goal, Hold, Reach, Way};

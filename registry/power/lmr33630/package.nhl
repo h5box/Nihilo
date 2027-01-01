@@ -42,11 +42,10 @@ part Lmr33630 {
     source {
         maker "Texas Instruments"; mpn "LMR33630ADDAR"; lcsc "C841384"
         cpl 270deg
-        price 0.6145USD; price 0.5094USD from 10; price 0.4338USD from 30
-        price 0.3714USD from 100; price 0.3533USD from 500; price 0.3418USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/lmr33630.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/lmr33630.pdf"
     }
     // The maker's land pattern: rows 5.4 mm apart. The metal below is 2.6 by 3.1 mm where solder comes.
+    // The document draws this case twice, on pages 54 and 57, with the same lands; the pad below may be 0.3 mm longer and 0.1 mm wider in the second.
     footprint "HSOIC-8" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
         pad 9 rect 2.6mm x 3.1mm at 0mm 0mm

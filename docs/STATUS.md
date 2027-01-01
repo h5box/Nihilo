@@ -22,7 +22,7 @@ finished, and pass on what concerns yours.
    drivers take the simulated time to 1 % in 141 of 153 values. That is one chip of each kind. For all others the cycles come from manuals, and nobody has compared them.
 6. **The attacks are a list, not everything.** Not on it are mains, surge and burst, a charger that gives 9 to 20 V unasked, vibration, damp and a
    radio nearby. Two faults at the same moment are not played.
-7. **The test of finished boards finds a part of the mistakes** that an assembly line can make: 81 % on `sentinel`, 22 % on `examples/brain`, whose
+7. **The test of finished boards finds a part of the mistakes** that an assembly line can make: 81 % on `sentinel`, 49 % on `examples/brain`, whose
    board runs no firmware of ours. `report.md` says how many on yours, and names the others.
 8. **Mechanics are rigid bodies.** Links pass through each other, gears lose and give what the source says, and their life is a formula. Heat goes
    through still air, or along a board through air whose speed a scenario states and nobody computes.
@@ -38,7 +38,7 @@ finished, and pass on what concerns yours.
 - **Other chips.** Eleven controllers can be simulated: CH32V003, ESP32-C3, STM32G031, STM32G431, STM32G474, STM32F103, STM32F405, AT32M412, AT32M416, and one
   of the two cores of the RP2040 and the RP2354A. There is no FPGA, and no radio but a module that brings its firmware along. A computer with Linux, as on `examples/brain`, is replaced by
   something that writes registers.
-- **Some kinds of parts.** The registry has 993 packages. It has no laser that measures a distance, no reader for NFC, no codec,
+- **Some kinds of parts.** The registry has 1087 packages. It has no laser that measures a distance, no reader for NFC, no codec,
   no cellular module and no bare radio chip for WLAN or Bluetooth. `nihilo parts` finds what there is. A part of
   your own goes into the project, see [PACKAGES.md](PACKAGES.md).
 - **Other boards** than flat, stiff ones with two, four or six layers and holes that go all the way through.
@@ -117,9 +117,15 @@ the discs: write `differs` at a stimulus if every promise is to hold at both end
 
 24 packages, drawn by lot, were read against their datasheets once more. All had the right pins and pads. Several did not ask for a part that the
 datasheet demands, or forgave what the chip does not. Their own scenarios noticed 21 of 106 small changes made to them on purpose, so a green test of
-a package says little about its numbers. Of some 840 of the 993 packages the pins and limits were read a second time.
-402 of them were written by a program, `tools/parts`, from tables that two readers had filled in from the same datasheet without seeing each other's;
+a package says little about its numbers. Of some 890 of the 1087 packages the pins and limits were read a second time.
+647 of them were written by a program, `tools/parts`, from tables that two readers had filled in from the same datasheet without seeing each other's;
 where the two differed a third one read it, or the document was looked up (`plan/reading`); a cell that only one person has read is named in the package. Nobody has held their curves against a real part.
+Thirty of these, drawn by lot on 1 January 2027, were read once more, ten numbers of each, by readers who had seen neither the tables nor the packages.
+Of the 300 numbers 269 came out the same. One of the other 31 was wrong in its package: pad 1 of the BQ2970 is 0.8 mm long in the maker's pattern, and not
+0.7 mm like the other five; its table says so now. None of the rest is a number that was misread: 14 only write a condition or a tolerance in another way,
+in 6 the same crystal is measured after a quarter turn, 4 are points of curves, which two people read up to 5 % apart, 2 take another line of the same table,
+and 4 measure another lead or give a pin another kind. The readers of this check are programs of the same make as those before them: what all of them
+misunderstand in the same way it cannot show.
 199 parts of the registry have a symbol in the library of KiCad 7, 73 of them written from tables: no pin of ours stands at another pad there, only the
 count differs for the IPT015N10N5, all of whose source pads are number 2 in KiCad. The comparison names three pins of the CD4053B: A, B and C are
 its common pins in KiCad and its addresses here and in the datasheet, and each stands at the same pad.
