@@ -1,0 +1,75 @@
+part 4d3ea9b83b8606179aef04795312f79b5f9da766 packages 2
+failed, code 101, 1942 s
+
+test devices_do_what_their_datasheets_say ... FAILED
+successes:
+    every_capacitor_with_a_plus_says_so
+    every_converter_with_a_diode_outside_asks_for_it
+    every_land_pattern_can_be_made
+    every_order_belongs_to_one_package
+    limits::two_readers_agree_about_the_limits
+    limits::what_the_two_readers_can_differ_in
+    limits_do_not_contradict_each_other
+    models_compile_for_windows
+    numbers_have_a_source
+    pads_run_counter_clockwise
+    prices_lie_beside_the_packages
+    tables_become_packages
+    the_page_shows_a_package_as_it_is
+    two_readers_agree_about_the_pins
+    what_is_counted_from_the_supply_has_a_floor
+    what_is_rated_is_the_first_element
+    what_is_switched_off_takes_something
+    what_looks_and_listens_gets_an_opening
+    what_nobody_can_order_is_refused
+    what_the_two_readers_can_differ_in
+    which_way_round_pads_run
+failures:
+---- devices_do_what_their_datasheets_say stdout ----
+1644 s  battery/bq25895
+1171 s  battery/ip5306
+908 s  gate-driver/drv8323
+809 s  block/buck-3a
+322 s  power/tps62130
+219 s  power/tps54360b
+192 s  power/lmr16030
+165 s  power/tps54331
+132 s  power/lmr14050
+132 s  power/tps563201
+120 s  power/tps61040
+90 s  block/brushed-motor
+90 s  power/xl1509
+81 s  model/stepper
+74 s  mcu/stm32
+68 s  battery/bq76940
+58 s  fan/9ga0412p6g001
+56 s  analog/load-cell
+53 s  battery/cn3791
+52 s  motor-driver/tmc2240
+51 s  power/tps62160
+50 s  power/lm5164
+40 s  battery/bq79616
+38 s  motor-driver/three-phase
+33 s  mcu/rp2350
+33 s  battery/cn3765
+31 s  block/stop-two-channels
+28 s  amplifier/max98357a
+28 s  battery/bq27220
+25 s  block/shaft-encoder
+25 s  battery/bq76920
+23 s  imu/six-axis
+22 s  battery/tp5000
+22 s  firmware/foc
+21 s  power/lmr14050-q1
+thread 'devices_do_what_their_datasheets_say' (8659) panicked at crates/nihilo/tests/packages.rs:211:5:
+1 of 1132 devices:
+power/lm5164-q1/test
+    main.nhl:65: S001 `converts`: expected volts O11 11.738V..12.262V from 12.2ms to 13.2ms; seen: 11.62V..11.66V (`nihilo sim converts --wave O11` shows what it does, and when)
+    main.nhl:66: S001 `converts`: expected current s11 734.6mA..908.8mA from 12.2ms to 13.2ms; seen: 724.2mA (`nihilo sim converts --wave V11` shows the voltage at `s11`, and when)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+failures:
+    devices_do_what_their_datasheets_say
+test result: FAILED. 31 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1937.13s
+error: test failed, to rerun pass `-p nihilo --test packages`
+error: 1 target failed:
+    `-p nihilo --test packages`
