@@ -1,6 +1,6 @@
 router-copper-n8: test a222d1d40aedb27cd53fbbce697a8c713b88d0a3 -p nihilo
-     Running tests/duck.rs (/opt/nihilo-worker/target/debug/build/nihilo/dcefe93a491a64db/out/duck-dcefe93a491a64db)
+     Running tests/examples.rs (/opt/nihilo-worker/target/debug/build/nihilo/6fc7655e1897bffa/out/examples-6fc7655e1897bffa)
 running 2 tests
-test the_skin_passes_and_seven_spoilt_copies_do_not has been running for over 60 seconds
-test the_whole_duck_goes_together has been running for over 60 seconds
-test the_whole_duck_goes_together ... ok
+test every_blind_example_still_plays has been running for over 60 seconds
+test no_example_has_errors has been running for over 60 seconds
+test no_example_has_errors ... ok
