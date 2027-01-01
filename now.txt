@@ -1,6 +1,6 @@
 m-walks: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blind/turtle-car/walks fab --effort 4
-attacks: 437 of 488 runs after 1.6 h, waiting for `operator sright hammered` (87 min so far), `stimulus frb.gain at 1` (5 min so far), `stimulus frb.gain at 8` (5 min so far) and 1 more
-438/488 attacks, `operator sright hammered` is under way for 87 min, last stimulus frb.gain at 1
-attacks: 438 of 488 runs after 1.6 h, waiting for `operator sright hammered` (87 min so far), `stimulus frb.gain at 8` (5 min so far), `stimulus imu.gyro_bias at -1` (3 min so far) and 1 more
-439/488 attacks, `operator sright hammered` is under way for 88 min, last stimulus frb.gain at 8
-440/488 attacks, `operator sright hammered` is under way for 88 min, last stimulus imu.noise at 0
+attacks: 487 of 488 runs after 1.9 h, waiting for `operator sright hammered` (1.8 h so far)
+attacks: 487 of 488 runs after 1.9 h, waiting for `operator sright hammered` (1.8 h so far)
+attacks: 487 of 488 runs after 1.9 h, waiting for `operator sright hammered` (1.8 h so far)
+attacks: 487 of 488 runs after 1.9 h, waiting for `operator sright hammered` (1.8 h so far)
+attacks: 487 of 488 runs after 1.9 h, waiting for `operator sright hammered` (1.8 h so far)
