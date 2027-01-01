@@ -1,6 +1,6 @@
 cortex-open-rest: test 72e923ba86079058241cc8500d6b034a81d12186 -p nihilo-lang -p nihilo-ir -p nihilo-check -p nihilo-physics -p nihilo-lab -p nihilo-fab
-test both_ends_face_each_other has been running for over 60 seconds
-test joint::is_routed_and_kicad_has_nothing_against_it has been running for over 60 seconds
-test through_the_board_and_back ... ok
-test what_cannot_be_a_pair ... ok
-test both_ends_face_each_other ... ok
+test a_divider_under_load ... ok
+test a_tenth_of_the_simulations ... ignored, takes a minute of processor time
+test alone ... ignored, only to be compared with
+test a_small_budget ... ok
+test exact_values_are_not_enough ... ok
