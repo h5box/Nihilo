@@ -1,0 +1,46 @@
+judge 8ef6523e32f342319384d012316b31645d65a43e examples/door-sign fab
+failed, code 1, 139 s
+
+   Compiling nihilo-lang v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lang)
+   Compiling nihilo-lab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lab)
+   Compiling nihilo-native v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-native)
+   Compiling nihilo-decompile v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-decompile)
+   Compiling nihilo v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo)
+    Finished `release` profile [optimized] target(s) in 2m 16s
+error[C004]: ldo.VOUT may get 3.366V from ldo.VOUT and does not survive that (with SYS, BAT, LEADS at the lower end)
+  --> hw/main.nhl:95:5
+    |
+ 95 |     ldo: Xc6206p332
+    |     ^^^
+  help: its absolute maximum is 3.3V
+warning[C024]: below 3V at SYS charger no longer holds BAT: its 3V go down with it (with SYS, BAT, LEADS at the lower end)
+  --> hw/main.nhl:67:5
+    |
+ 67 |     charger: Bq25185
+    |     ^^^^^^^
+  help: whatever hangs on BAT has to work with less, or stop in time; a converter that steps up and down holds it
+warning[C024]: below 3.3V at SYS ldo no longer holds V3V3: its 3.3V go down with it (with SYS, BAT, LEADS at the lower end)
+  --> hw/main.nhl:95:5
+    |
+ 95 |     ldo: Xc6206p332
+    |     ^^^
+  help: whatever hangs on V3V3 has to work with less, or stop in time; a converter that steps up and down holds it
+warning[C024]: below 3.3V at SYS power no longer holds VRADIO: its 3.3V go down with it (with SYS, BAT, LEADS at the lower end)
+  --> hw/main.nhl:100:5
+     |
+ 100 |     power: Rt901333
+     |     ^^^^^
+  help: whatever hangs on VRADIO has to work with less, or stop in time; a converter that steps up and down holds it
+warning[C002]: net PAPER_MISO ends at mcu.PB4
+  --> hw/main.nhl:121:9
+     |
+ 121 |     mcu.spi(paper).sck -- paper.spi.sck
+     |         ^^^
+  help: wire its other end or remove it
+warning[C022]: paper.r_sense dissipates 1.367W as long as what is in series with it conducts, its rating is 100mW
+  --> door/epaper42/package.nhl:190:13
+     |
+ 190 |     RESE -- r_sense: Res(2.2) -- gnd
+     |             ^^^^^^^
+  help: use a larger package or a higher value, unless it is only for moments
+nothing is built from a device with errors
