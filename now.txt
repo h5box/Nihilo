@@ -1,6 +1,6 @@
 exact-hub: judge 04cc420f23180d3dbc1bd896b4b76a501359a9ce examples/arm6/hub sim --exact
-wakes 0.8 of 0.8 s, moves 0.8 of 3.0 s, into-a-short 0.4 of 0.7 s, shorted 0.1 of 2.0 s
-wakes 0.8 of 0.8 s, moves 0.8 of 3.0 s, into-a-short 0.4 of 0.7 s, shorted 0.1 of 2.0 s
-wakes 0.8 of 0.8 s, moves 0.8 of 3.0 s, into-a-short 0.4 of 0.7 s, shorted 0.1 of 2.0 s
-wakes 0.8 of 0.8 s, moves 0.8 of 3.0 s, into-a-short 0.4 of 0.7 s, shorted 0.1 of 2.0 s
-wakes 0.8 of 0.8 s, moves 0.8 of 3.0 s, into-a-short 0.4 of 0.7 s, shorted 0.1 of 2.0 s
+moves 0.8 of 3.0 s, into-a-short 0.6 of 0.7 s, shorted 0.1 of 2.0 s, stops 0.1 of 3.0 s
+moves 0.8 of 3.0 s, into-a-short 0.6 of 0.7 s, shorted 0.1 of 2.0 s, stops 0.1 of 3.0 s
+moves 0.8 of 3.0 s, into-a-short 0.6 of 0.7 s, shorted 0.1 of 2.0 s, stops 0.1 of 3.0 s
+moves 0.8 of 3.0 s, into-a-short 0.6 of 0.7 s, shorted 0.1 of 2.0 s, stops 0.1 of 3.0 s
+moves 0.8 of 3.0 s, into-a-short 0.6 of 0.7 s, shorted 0.1 of 2.0 s, stops 0.1 of 3.0 s
