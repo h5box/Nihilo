@@ -9,6 +9,6 @@ all,operating,nRESET,0V,6V,5
 all,max,nRESET,-,5mA,5
 all,watts,,-,-,-
 all,theta-ja,,-,193.5C/W,5
-all,junction,,?,?,5
+all,junction,,-40C,125C,5
 all,ambient,,-40C,125C,5
 all,esd-hbm,,-,2000V,5

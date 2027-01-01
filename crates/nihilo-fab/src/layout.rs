@@ -25,11 +25,10 @@ pub use demands::{Most, Shown};
 pub use reads::reads;
 pub use remarks::remarks;
 pub use route::route;
-pub use spots::add as add_spots;
 pub use vias::{pierced, silent_ground, unpierced};
 pub use warm::said_of_ground;
 
-use crate::drc::drc;
+use crate::drc::{Judge, drc};
 use crew::{Crew, news};
 use nihilo_ir::{BoardSpec, BoardText, Design, Diags, Layout, NetId, Placement, TextPlace, Track, Unit, format_si};
 use place::{Found, Placer, Random};
@@ -60,6 +59,23 @@ pub fn layout(d: &Design, o: &LayoutOptions) -> Result<Layout, Diags> {
 /// The same with room for currents that a run has shown where the source states
 /// none. `say` hears of them, and why it takes longer than usual.
 pub fn layout_for(d: &Design, shown: &Shown, o: &LayoutOptions, say: &mut dyn FnMut(&str)) -> Result<Layout, Diags> {
+    layout_heard(d, shown, o, &mut |heard| {
+        if let Heard::Word(what) = heard {
+            say(what);
+        }
+    })
+}
+
+/// What somebody hears who waits for a layout.
+pub enum Heard<'a> {
+    Word(&'a str),
+    /// The best board so far. Others are still tried, so connections may be missing, and it is none to be made.
+    Board(&'a Layout),
+}
+
+/// The same for somebody who wants to look at the board long before it is the best that can be found.
+pub fn layout_heard(d: &Design, shown: &Shown, o: &LayoutOptions, hear: &mut dyn FnMut(Heard)) -> Result<Layout, Diags> {
+    let say = &mut |what: &str| hear(Heard::Word(what));
     let with = shown.laid_for(d);
     if !shown.nets.is_empty() {
         let each = shown.nets.iter().map(|(n, amps)| format!("{} {}", d.nets[*n].name, format_si(*amps, Unit::Ampere)));
@@ -77,7 +93,7 @@ pub fn layout_for(d: &Design, shown: &Shown, o: &LayoutOptions, say: &mut dyn Fn
         let each = shown.volts.iter().map(|(n, volts)| format!("{} {}", d.nets[*n].name, format_si(*volts, Unit::Volt)));
         say(&format!("distance for voltages that the scenarios showed: {}", each.collect::<Vec<_>>().join(", ")));
     }
-    layout_on(&with, &flows, o, &mut Crew::new(threads(), say))
+    layout_on(&with, &flows, o, &mut Crew::new(threads(), hear))
 }
 
 /// The design without the words that belong to parts and pins, if it has any: they need no room of their own before all else has.
@@ -113,6 +129,11 @@ const BATCH: usize = 4;
 const PLACING: &str = "placing the parts";
 const ROUTING: &str = "laying the tracks";
 
+/// Gives every net of a finished layout a spot that has no place for a contact, wants one and has room for it.
+pub fn add_spots(d: &Design, l: &mut Layout) {
+    spots::add(d, &mut Judge::default(), l);
+}
+
 /// The number of threads changes the time it takes and nothing else.
 fn layout_on(d: &Design, flows: &Flows, o: &LayoutOptions, crew: &mut Crew) -> Result<Layout, Diags> {
     let mut placer = Placer::new(d)?;
@@ -140,6 +161,14 @@ fn layout_on(d: &Design, flows: &Flows, o: &LayoutOptions, crew: &mut Crew) -> R
         }
     }
     let mut best = race(d, flows, crew, None, &first).expect("one of them has no clashes");
+    let mut seen = best.score;
+    let mut show = |crew: &mut Crew, best: &Attempt| {
+        if best.score != seen {
+            crew.show(&best.layout);
+            seen = best.score;
+        }
+    };
+    crew.show(&best.layout);
     // Parts that stand as close as the length of their wires wants may leave no way for them.
     // Where many are missing that is not the reason, and every attempt takes long.
     let pads = d.nets.iter().enumerate().filter(|(n, _)| *n != d.ground).map(|(_, n)| n.pins.len()).sum::<usize>();
@@ -160,7 +189,9 @@ fn layout_on(d: &Design, flows: &Flows, o: &LayoutOptions, crew: &mut Crew) -> R
             placer = other;
         }
         // Only then: it takes several times as long as other places for the parts.
+        show(crew, &best);
         best = best.insisting(d, flows, crew);
+        show(crew, &best);
     }
     for (k, times) in ROOMIER.into_iter().enumerate() {
         if best.score.unrouted == 0 || best.score.unrouted * FEW > pads {
@@ -176,10 +207,12 @@ fn layout_on(d: &Design, flows: &Flows, o: &LayoutOptions, crew: &mut Crew) -> R
         if best.score < before {
             placer = roomy;
         }
+        show(crew, &best);
     }
     // Which arrangement leaves room for the copper of a large current shows only afterwards.
     if best.score.unrouted == 0 {
         best = best.cooler(d, flows, crew);
+        show(crew, &best);
     }
     for k in 0..COOLER {
         if best.score.unrouted > 0 || best.score.warm == 0.0 {
@@ -193,6 +226,7 @@ fn layout_on(d: &Design, flows: &Flows, o: &LayoutOptions, crew: &mut Crew) -> R
             race(d, flows, crew, None, &found).map(|other| other.cooler(d, flows, crew)).filter(|other| other.score < best.score)
         {
             best = other;
+            show(crew, &best);
         }
     }
     // The others start from what came out best.
@@ -201,8 +235,9 @@ fn layout_on(d: &Design, flows: &Flows, o: &LayoutOptions, crew: &mut Crew) -> R
     let done = last.cooler(d, flows, crew).layout;
     Ok(crew.one("adding vias where much flows, and contacts for the jig", || {
         let mut done = done.clone();
-        vias::add(d, &flows.most, &mut done);
-        spots::add(d, &mut done);
+        let mut judge = Judge::default();
+        vias::add(d, &flows.most, &mut judge, &mut done);
+        spots::add(d, &mut judge, &mut done);
         done
     }))
 }

@@ -1,0 +1,77 @@
+// The example of the maker: it comes up, carries a third and nine tenths of what this example can, and is switched off.
+use passive
+use world/bench-supply
+use world/bench-load
+use world/bench-parts
+use power/tps61170
+
+device Test {
+    net GND ground
+    net V11 5.04V
+    net O11 12V
+    net X11
+    net E11
+    u11: Tps61170
+    u11.VIN -- V11
+    u11.EN -- E11
+    u11.GND -- GND
+    u11.EP -- GND
+    u11.SW -- X11
+    net C11
+    net CC11
+    u11.COMP -- C11
+    net F11
+    u11.FB -- F11
+    harness {
+        s11: BenchSupply
+        s11.P -- V11
+        s11.N -- GND
+        e11: BenchSupply
+        e11.P -- E11
+        e11.N -- GND
+        l11: BenchCoil(10uH, ohms: 20mohm)
+        c11: BenchFarads(4.7uF)
+        c11.A -- O11
+        c11.B -- GND
+        a11: BenchLoad
+        a11.P -- O11
+        a11.N -- GND
+        l11.A -- V11
+        l11.B -- X11
+        q_11: BenchOhms(3.8kohm)
+        q_11.A -- C11
+        q_11.B -- CC11
+        z_11: BenchFarads(11.8nF)
+        z_11.A -- CC11
+        z_11.B -- GND
+        u_11: BenchOhms(876.4kohm)
+        u_11.A -- O11
+        u_11.B -- F11
+        d_11: BenchOhms(100kohm)
+        d_11.A -- F11
+        d_11.B -- GND
+        k11: BenchSchottky
+        k11.A -- X11
+        k11.K -- O11
+    }
+    board { test-points none }
+}
+
+scenario converts for 15.42757ms {
+    set s11.volts 0V
+    at 0ms set s11.volts 5.04V over 1ms
+    set e11.volts 0V
+    at 1.3ms set e11.volts 4V
+    expect volts O11 4.341V..5.04V from 1.1ms to 1.28ms
+    expect volts O11 11.612V..12.628V from 12.1345ms to 12.4345ms
+    at 12.4345ms set a11.amps 105mA
+    expect volts O11 11.612V..12.388V from 13.0345ms to 13.3345ms
+    expect current s11 257.2mA..324.5mA from 13.0345ms to 13.3345ms
+    at 13.3345ms set a11.amps 285mA
+    expect volts O11 11.612V..12.388V from 13.9345ms to 14.2345ms
+    expect current s11 716.3mA..906mA from 13.9345ms to 14.2345ms
+    at 14.2345ms set e11.volts 0V
+    at 14.92757ms set a11.amps 0A
+    expect volts O11 4.081V..5.456V from 15.02757ms to 15.42757ms
+    expect current s11 -1.5uA..1.84mA from 15.22757ms to 15.42757ms
+}

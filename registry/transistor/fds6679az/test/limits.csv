@@ -1,0 +1,10 @@
+# onsemi, FDS6679AZ/D, revision 2, October-2017
+part,what,pin,low,high,page
+Fds6679az,volts,,,30V,2
+Fds6679az,gate,,,25V,2
+Fds6679az,theta-ja,,,50C/W,2
+Fds6679az,junction,,-55C,150C,2
+Fds6679az,ambient,,,,-
+Fds6679az,watts,,,2.5W,2
+Fds6679az,amps,,,13A,2
+Fds6679az,peak-amps,,,65A,2

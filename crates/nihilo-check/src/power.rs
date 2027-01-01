@@ -306,6 +306,14 @@ fn origin_of(f: &Facts, id: NetId) -> Option<(f64, NetId, Vec<PartId>)> {
     None
 }
 
+/// The voltage in front of a linear regulator, by the pin that it makes its own at.
+fn fed_with(f: &Facts, out: PinRef) -> Option<f64> {
+    let p = &f.d.parts[out.part];
+    let makes = |e: &&Element| e.kind == ElementKind::Ldo && matches!(e.nodes[1], Node::Pin(o) if o == out.pin);
+    let Node::Pin(input) = p.elements.iter().find(makes)?.nodes[0] else { return None };
+    f.d.nets[p.pins[input]?].volts
+}
+
 fn voltages(f: &Facts, out: &mut Diags) {
     for (id, net) in f.d.nets.iter().enumerate() {
         let maker = kept_at(f, id);
@@ -319,7 +327,10 @@ fn voltages(f: &Facts, out: &mut Diags) {
             // All that a document says is counted from the part's own ground.
             let floor = stands_at(f, r.part);
             let v = v - floor;
+            // No linear regulator makes more than it gets. C024 tells when that is too little.
+            let gets = maker.and_then(|(from, _)| fed_with(f, from)).map_or(f64::INFINITY, |x| x - floor);
             let maker = maker.map(|(from, made)| (from, Range { min: made.min - floor, max: made.max - floor }));
+            let v = if maker.is_some_and(|(from, _)| from == *r) { v.min(gets) } else { v };
             let show = |x| format_si(x, Unit::Volt);
             // At its own supply it goes up with that.
             let over = def.absolute_over_supply.filter(|o| *o < 0.0 || f.d.supply_net(*r) != Some(id));
@@ -327,7 +338,7 @@ fn voltages(f: &Facts, out: &mut Diags) {
                 .into_iter()
                 .flatten()
                 .fold(f64::INFINITY, f64::min);
-            let most = maker.map_or(v, |(_, made)| made.max.max(v));
+            let most = maker.map_or(v, |(_, made)| made.max.min(gets).max(v));
             if v <= ceiling && most > ceiling {
                 let (from, _) = maker.expect("it is what makes more than the nominal voltage");
                 let text = format!("{name} may get {} from {} and does not survive that", show(most), f.d.pin_path(from));

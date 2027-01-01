@@ -1,14 +1,14 @@
 :root {
   color-scheme: light dark;
-  --page: light-dark(#ffffff, #17181a); --ink: light-dark(#16181b, #eceef0); --soft: light-dark(#5b626a, #a2a9b1); --line: light-dark(#e2e5e8, #303338); --fill: light-dark(#f2f4f6, #222428);
+  --page: light-dark(#ffffff, #17181a); --ink: light-dark(#16181b, #eceef0); --soft: light-dark(#5b626a, #a2a9b1); --line: light-dark(#e2e5e8, #303338); --fill: light-dark(#f2f4f6, #222428); --track: light-dark(#d9dde2, #3b4046);
   --accent: light-dark(#1a6fd0, #6fb0f7); --on: light-dark(#ffffff, #10151b); --series: light-dark(#257de0, #4b9bf0); --limit: light-dark(#c2571a, #f0935a);
   --warn: light-dark(#8a5a00, #f3bd4e); --warn-fill: light-dark(#fff4da, #33290f); --bad: light-dark(#b3261e, #ff8f86); --bad-fill: light-dark(#fdeceb, #381b1a); --glass: light-dark(#ffffffe0, #1c1e21e0);
   --shadow: .5;
 }
 /* What is drawn on a canvas asks for these by name and needs them plain. */
-:root { --sky: #f7f9fa; --ground: #d9dee3; --mark: #1a6fd0; --lines: #16181b }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --sky: #2b2f34; --ground: #121416; --shadow: .85; --mark: #6fb0f7; --lines: #eceef0 } }
-:root[data-theme="dark"] { color-scheme: dark; --sky: #2b2f34; --ground: #121416; --shadow: .85; --mark: #6fb0f7; --lines: #eceef0 }
+:root { --sky: #f7f9fa; --ground: #d9dee3; --mark: #1a6fd0; --lines: #16181b; --faint: .2 }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --sky: #3a4047; --ground: #1f2327; --shadow: .7; --faint: .22; --mark: #6fb0f7; --lines: #eceef0 } }
+:root[data-theme="dark"] { color-scheme: dark; --sky: #3a4047; --ground: #1f2327; --shadow: .7; --faint: .22; --mark: #6fb0f7; --lines: #eceef0 }
 :root[data-theme="light"] { color-scheme: light }
 
 * { box-sizing: border-box; min-width: 0 }
@@ -135,7 +135,12 @@ section > p.small { margin-bottom: 10px }
 .knob output { font-weight: 600 }
 .knob small { color: var(--soft); font-size: 13px; line-height: 1.4 }
 .knob .out { color: var(--warn) }
-input[type="range"] { width: 100%; height: 36px; margin: 0; accent-color: var(--accent); touch-action: pan-y }
+/* Each browser draws its own slider, and no two alike: this one is the same everywhere. Its button is 20 wide, and its middle goes from 10 to 10 before the end. */
+input[type="range"] { appearance: none; width: 100%; height: 36px; margin: 0; background: none; cursor: pointer; touch-action: pan-y; --bar: linear-gradient(90deg, var(--track) calc(10px + var(--from, 0) * (100% - 20px)), var(--accent) 0 calc(10px + var(--to, 0) * (100% - 20px)), var(--track) 0) }
+input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: var(--bar) }
+input[type="range"]::-moz-range-track { height: 4px; border-radius: 2px; background: var(--bar) }
+input[type="range"]::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; margin-top: -8px; border: 0; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--page), 0 1px 4px 2px #0003 }
+input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border: 0; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--page), 0 1px 4px 2px #0003 }
 .tick { display: flex; align-items: center; gap: 12px; min-height: 44px }
 .tick input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent) }
 .tick .num { margin-left: auto; color: var(--soft) }
@@ -144,7 +149,7 @@ details.more > summary { min-height: 44px; display: flex; align-items: center; c
 details.more > summary::-webkit-details-marker { display: none }
 details.more > summary::before { content: ""; width: 7px; height: 7px; margin: 0 11px 2px 3px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(-45deg); transition: transform .15s }
 details.more[open] > summary::before { transform: rotate(45deg) }
-.said { max-height: 220px; overflow: auto; padding: 10px 12px; border-radius: 10px; background: var(--fill); font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere }
+.said { height: 156px; overflow: auto; padding: 10px 12px; border-radius: 10px; background: var(--fill); font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere }
 .write { display: flex; gap: 8px; margin-top: 8px }
 .write input { flex: 1; height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--page) }
 
@@ -187,7 +192,13 @@ p code, .found code { font: 1em/1 ui-monospace, SFMono-Regular, Menlo, Consolas,
 .warm li { padding: 0 }
 .warm button { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 2px 14px; padding: 9px 8px; border-radius: 9px; text-align: left }
 .warm button:hover, .warm button[aria-current="true"] { background: var(--fill) }
-.warm meter { grid-column: 1 / -1; width: 100%; height: 8px }
+.warm meter { grid-column: 1 / -1; appearance: none; width: 100%; height: 4px; margin: 4px 0 2px; border: 0; border-radius: 2px; background: var(--track); overflow: hidden }
+.warm meter::-webkit-meter-inner-element { display: block; height: 100% }
+.warm meter::-webkit-meter-bar { height: 100%; border: 0; border-radius: 0; background: var(--track) }
+.warm meter::-webkit-meter-optimum-value { background: var(--series) }
+.warm meter::-webkit-meter-suboptimum-value, .warm meter::-webkit-meter-even-less-good-value { background: var(--limit) }
+.warm meter::-moz-meter-bar { background: var(--series) }
+.warm meter:-moz-meter-sub-optimum::-moz-meter-bar, .warm meter:-moz-meter-sub-sub-optimum::-moz-meter-bar { background: var(--limit) }
 .over { color: var(--bad); font-weight: 600 }
 .mark { flex: none; font-size: 13px }
 .mark.good { color: var(--soft) }

@@ -1,5 +1,5 @@
 part,item,least,typical,most,condition,page
-all,data_rate,?,?,-,-,1
+all,data_rate,5Mbit/s,-,-,-,1
 all,modes,-,standby,-,-,1
 all,dominant_h,2.75V,3.5V,4.5V,-,4
 all,dominant_l,0.5V,1.5V,2.25V,-,4

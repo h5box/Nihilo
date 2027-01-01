@@ -671,9 +671,9 @@ fn not_zero(a: &mut Args, what: &str, unit: Measure) -> Result<f64, Diag> {
     }
 }
 
-/// Of a slide whose shaft has no lead.
 /// As many as the engine has room for.
 const BELT_OVER: usize = 2;
+/// Of a slide whose shaft has no lead.
 const FAR: &str = "how far does one turn move this slide?";
 const LEAD: &str = "`lead 8mm` after the shaft";
 

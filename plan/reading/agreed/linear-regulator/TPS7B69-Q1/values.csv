@@ -18,7 +18,7 @@ all,input_capacitor,0.1uF,10uF,-,-,12
 all,output_capacitor,2.2uF,4.7uF,100uF,-,4
 all,output_esr,0.001ohm,-,2ohm,-,4
 all,discharge_ohms,-,-,-,-,-
-all,reverse,-,?,-,-,10
+all,reverse,-,diode,-,-,10
 all,enable_high,-,-,-,-,-
 all,enable_low,-,-,-,-,-
 all,enable_rise,-,-,-,-,-

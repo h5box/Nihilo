@@ -12,7 +12,7 @@ Fourteen servos, a main board, a very small computer and {pieces} printed parts.
 |---|---|---|
 | 1 | **Buy.** First one servo and a few screws; the rest after "one shank first" below | [What to buy](buy.html) |
 | 2 | **Print.** One shank first, then everything: {beds} beds, some {hours} hours of one printer | [Printing](print.html) |
-| 3 | **The main board.** A factory makes it; somebody who knows electronics writes its program once and tries it on the table | [The board](board.html) |
+| 3 | **The main board.** A factory makes it; somebody who knows electronics writes its program once and tries it on the table{test} | [The board](board.html) |
 | 4 | **Numbers for the servos, the card of the small computer.** Both before anything goes together: later no hand gets there | [First steps](first.html#1-numbers-and-middles), 1 and 2 |
 | 5 | **Put it together.** {steps} steps on {pictures} pictures; it works on a telephone, and remembers what is ticked | [Steps](steps.html) |
 | 6 | **Try the joints, put the legs right, press LEVEL, walk** | [First steps](first.html#3-are-all-fourteen-there), 3 to 7 |

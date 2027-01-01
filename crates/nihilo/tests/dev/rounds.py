@@ -153,9 +153,9 @@ if len(sys.argv) > 3:
     while (told := looks.wait("page", 300))["round"] < number or told["lacks"]:
         had |= set(told["has"])
         lacked.append(told["lacks"])
-    # It moves by the wire alone, so nobody waits for another simulation.
+    # It moves by the wire alone, so nobody waits for another simulation. A board may be finished before the next change, and that page lacks nothing.
     had |= set(told["has"])
-    assert {"scene", "what"} <= had and not {"own", "module"} & had and set(map(tuple, lacked)) <= {("layout",)}, (had, lacked, told)
+    assert {"scene", "what"} <= had and not {"own", "module"} & had and set(map(tuple, lacked)) <= {("layout",), ()}, (had, lacked, told)
     own = at.replace("ws:", "http:").removesuffix("wire")
     with urllib.request.urlopen(own) as page:
         text = page.read().decode()

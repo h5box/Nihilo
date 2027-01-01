@@ -43,7 +43,7 @@ def build(sheet, row):
         raise Missing("a model for one that sleeps between two looks")
     if p.text("axis") != "through":
         raise Missing("a model for a field along the case")
-    pins = p.pins(("VCC", "OUT", "GND"))
+    pins, notes = p.called(p.pins(("VCC", "OUT", "GND")), OUT=("OUTPUT", "VOUT"), VCC=("VDD", "VS"))
     of = {what: [name for name, k, _ in pins if k == what] for what in ("power-in", "open-drain", "ground")}
     if [name for name, _, _ in pins if name not in ("VCC", "OUT", "GND")] or any(len(names) != 1 for names in of.values()):
         raise Missing("a model for its pins: it knows VCC, OUT and GND")
@@ -100,6 +100,7 @@ def build(sheet, row):
     volts = number(least)
     part.behavior = ['behavior "model/hall/hall.c" { symbol hall_model; supply VCC on %s off %s }' % (si(0.95 * volts, "V"), si(0.9 * volts, "V"))]
     part.estimate("The supply at which it begins to work is an estimate, a twentieth below the lowest.")
+    part.notes += notes
     part.notes.append("Left out: the short pulse with which its output tells after the start that it is valid, its limit of the current, noise, and that the points of one piece move with the temperature.")
     part.rate_as_read("theta-ja", "junction", "ambient", "esd-hbm")
     part.to_board("theta_jc_bottom", "theta_jb")

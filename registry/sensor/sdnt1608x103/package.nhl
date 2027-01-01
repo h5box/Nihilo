@@ -1,0 +1,40 @@
+package "1.0.0"
+brief "Thermistor, 10 kohm at 25 C, 1 %, B 3950 K, 1608"
+
+use model/ntc
+
+// Written by tools/parts from the tables that were read from its datasheet: Shenzhen Sunlord Electronics Co., Ltd.,
+// SDNT1102230000, revision 01.
+part Sdnt1608x103 {
+    class sensor
+    brief "SDNT1608X103F3950FTF, thermistor, 10 kohm at 25 C, 1 %, B 3950 K, 1608"
+    param ohms resistance 10kohm
+    param beta number 3950
+    param bend number 0
+    param twist number 0
+    pin 1 A passive
+    pin 2 B passive
+    stimulus temperature 25C -40C..125C "temperature where it stands"
+    stimulus deviation 0 -0.01..0.01 "share by which the resistance of this piece is off; above 0 it has too much, and seems colder than it is"
+    through A B
+    assumes "With a `bend` and a `twist` of 0 no table was at hand: its resistance follows its B value from 25 to 50 C, which is less true the farther it is from there."
+    assumes "Left out: that its B value is off by up to 1 %; that its own current warms it, by one degree for each 1 mW; that it follows the air slowly, with 5 s."
+    model {
+        resistor r A B ohms 10kohm
+    }
+    behavior "model/ntc/ntc.c" { symbol ntc_model }
+    rating { watts 100mW; amps 0.33mA; ambient -40C..125C }
+    source {
+        maker "Shenzhen Sunlord Electronics Co., Ltd."; mpn "SDNT1608X103F3950FTF"; lcsc "C279936"
+        cpl 0deg guessed
+        price 0.022USD; price 0.0174USD from 200; price 0.0154USD from 600
+        price 0.0139USD from 4000; price 0.0133USD from 8000; price 0.0129USD from 20000
+        as-of "2026-10-17"; datasheet "https://www.alfatec.de/fileadmin/productfiles/datasheets/sunlord_sdnt_series.pdf"
+    }
+    // No opening: it has the temperature of the board, or of what its case or its leads touch.
+    footprint "1608" {
+        dual 2 pitch 1mm span 1.4mm pad 0.7mm x 0.7mm rect
+        pin1 -1.55mm 0mm
+    }
+    body 1.6mm x 0.8mm x 0.95mm color "#2c2c30"
+}

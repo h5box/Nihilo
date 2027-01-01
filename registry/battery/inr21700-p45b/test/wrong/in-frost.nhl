@@ -1,0 +1,36 @@
+// S002
+// A gentle current, but colder than its maker allows.
+use passive
+use world/bench-supply
+use world/bench-load
+use battery/inr21700-p45b
+
+device Wrong {
+    net GND ground
+    net CELL 3.6V
+    net HIGH 5V
+    cell: Inr21700P45b
+    cell.PLUS -- CELL
+    cell.MINUS -- GND
+    CELL -- r: Res(100k) -- GND
+    HIGH -- idle: Res(10k) -- GND
+    harness {
+        load: BenchLoad
+        load.P -- CELL
+        load.N -- GND
+        high: BenchSupply
+        high.P -- HIGH
+        high.N -- GND
+        fill: BenchLoad
+        fill.P -- HIGH
+        fill.N -- CELL
+    }
+    board { test-points none }
+}
+
+scenario fill for 0.5s {
+    set high.volts 5V
+    set cell.charge 0.5
+    ambient -10C
+    set fill.amps 1.35A
+}

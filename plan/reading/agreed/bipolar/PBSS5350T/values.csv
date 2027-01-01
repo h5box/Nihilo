@@ -22,4 +22,4 @@ all,transition,100MHz,-,-,ic=100mA,4
 all,output_capacitance,-,-,35pF,vcb=10V,4
 all,input_capacitance,-,-,-,-,-
 all,theta_jc,-,-,-,-,-
-all,theta_jl,-,?,-,-,3
+all,theta_jl,-,75K/W,-,-,3

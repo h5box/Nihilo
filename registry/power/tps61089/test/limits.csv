@@ -1,0 +1,20 @@
+# Texas Instruments, SLVSD38C, revision C, NOVEMBER 2015 – REVISED AUGUST 2021
+part,what,pin,low,high,page
+Tps61089,absolute,FSW,-0.3V,14.5V,5
+Tps61089,absolute,VCC,-0.3V,7V,5
+Tps61089,operating,VCC,,,-
+Tps61089,absolute,FB,-0.3V,3.6V,5
+Tps61089,absolute,COMP,-0.3V,7V,5
+Tps61089,absolute,VOUT,-0.3V,14.5V,5
+Tps61089,absolute,EN,-0.3V,7V,5
+Tps61089,absolute,ILIM,-0.3V,3.6V,5
+Tps61089,absolute,VIN,-0.3V,14.5V,5
+Tps61089,operating,VIN,2.7V,12V,5
+Tps61089,absolute,BOOT,-0.3V,,5
+Tps61089,over-supply,BOOT,,7V,5
+Tps61089,absolute,SW,-0.3V,14.5V,5
+Tps61089,theta-ja,,,53.4C/W,5
+Tps61089,junction,,-40C,125C,5
+Tps61089,ambient,,-40C,125C,26
+Tps61089,esd-hbm,,,2000V,5
+Tps61089,watts,,,,-

@@ -1194,6 +1194,38 @@ Bridges for motors that are controlled by pins alone. Pins: motor and logic supp
 | diode_voltage | V | if | of the diodes at the outputs |
 | fault_low | V | isink | low level of the fault pin |
 
+### three-phase: enable, lockout, inputs, chip
+
+Three half bridges with their transistors in one case, whether the firmware switches them or the chip turns the motor by itself. Pins: motor and logic supply `power-in`, outputs and the sources of the
+lower transistors `passive`, outputs of its own supplies `power-out`, measured currents and set pins `analog`, fault and speed `open-drain` or `output`.
+
+| limit | which number |
+|---|---|
+| amps | lasting output current of one phase (RMS) |
+| peak-amps | highest output current of one phase |
+
+| item | unit | at | which number |
+|---|---|---|---|
+| control | text | | `six/three/hall/sensorless/i2c/spi`: by six or by three inputs, by Hall sensors, by itself; those that it understands |
+| commutation | word: none block sine field | | what the chip does by itself |
+| high_ohms | ohm | | one upper switch, 25 °C, highest supply |
+| low_ohms | ohm | | |
+| both_ohms | ohm | | of both together, if that is what is printed |
+| current_gain | V/A | each gain | of the measured current at its pin: `gain=` the name of the setting, `gain=-` if there is one |
+| current_error | % | | |
+| sense_gain | V/V | each gain | of an amplifier for a shunt outside |
+| trip_current | A | | overcurrent protection; the lowest setting |
+| trip_delay | s | | |
+| retry_time | s | | |
+| dead_time | s | | |
+| input_delay | s | | |
+| pwm_most | Hz | | |
+| speed_most | Hz | | highest electrical frequency of a chip that turns the motor by itself |
+| wake_time | s | | |
+| supply_current | A | | motor supply, on, outputs not switching |
+| sleep_current | A | | |
+| fault_low | V | isink | |
+
 ### charger: enable, lockout, chip
 
 Chargers for lithium cells that need no firmware. Pins: input `power-in`, cell `power-out` (also a pin that both charges and feeds), system
@@ -1911,3 +1943,304 @@ A light that closes a MOSFET switch across an isolation (solid state relays with
 | derating | A/C | | by how much `amps` falls for each degree above 25 °C |
 | isolation | V | | test voltage for a minute, rms: `least`, wherever it stands |
 | creepage | mm | | |
+
+### bus-sensor: inputs, chip
+
+Chips that feel something and are asked for it over a bus: motion, angle, pressure, distance, light, warmth, moisture, force. Pins: supplies `power-in`, the
+lines of the bus as they drive (`SDA` `open-drain` if only I2C uses it, `bidir` if SPI does, too), interrupts as the document says, electrodes and bridges `analog`. A sensor on a small
+board with a plug is read here, too; its pads are the contacts of the plug in their order, and it has no `lands.csv`.
+
+What is felt is named by `what`: `acceleration` (unit `x`, multiples of the earth's pull), `rotation` (`deg/s`), `field` (`T`, `G`), `angle` (`deg`), `pressure` (`Pa`, `bar`), `distance` (`mm`), `light` (`lx`),
+`temperature` (`C`), `humidity` (`%`), `force` (`N`), `voltage` (`V`), `current` (`A`), `gas` (`ppm`).
+
+| item | unit | at | which number |
+|---|---|---|---|
+| bus | text | | the buses it speaks, in this order, with a stroke between them: `i2c/i3c/spi/uart/ssi/abz/pwm/can` |
+| address | text | | its addresses for I2C, of seven bits, hexadecimal, the lowest first: `0x6a/0x6b`; `-` without I2C |
+| identity | text | | register that tells which chip it is, and what stands in it: `0x0f=0x70` |
+| bus_clock | Hz | each bus | highest clock: `bus=i2c` |
+| range | x, deg/s, T, G, deg, Pa, bar, mm, lx, C, %, N, V, A, ppm | each what | the widest range that can be chosen: both ends, without a sign if it is the same both ways |
+| resolution | bit | each what | |
+| sensitivity | x, deg/s, T, G, deg, Pa, mm, lx, C, %, N, V, A, T/x | each what; range | what one step means, at the narrowest range |
+| error | x, deg/s, T, G, deg, Pa, mm, lx, C, %, N, V, A, ppm | each what; range | accuracy, or the error at zero if only that is printed (say which behind `;`) |
+| noise | x, deg/s, T, G, deg, Pa, mm, lx, C, %, N, V, A, x/Hz, ppm | each what; rate | as a number of its own (rms); densities are for `noise_density` |
+| noise_density | text | each what | as printed, with its unit: `60ug/rtHz`, `0.004dps/rtHz` |
+| rate | Hz | each what | highest rate of new values |
+| supply_current | A | each mode | the lines of the table for the normal, the low power and the sleeping mode: `mode=normal`, `mode=low`, `mode=sleep`; with several sensors inside all of them on |
+| startup_time | s | | from the supply to the first value or to the first answer |
+| field_of_view | deg | | of what looks |
+| cable | text | | order number or name of the plug at a sensor on a board |
+
+### adc: inputs, chip
+
+Converters from a voltage to a number, also those for a bridge of strain gauges. Pins: supplies `power-in`, inputs and references `analog`.
+
+| item | unit | at | which number |
+|---|---|---|---|
+| bus | text | | as `bus-sensor` |
+| address | text | | as `bus-sensor` |
+| bus_clock | Hz | each bus | |
+| channels | x | | inputs against ground; if it has only pairs, the pairs |
+| pairs | word: yes no | | it can take the difference of two inputs |
+| bits | bit | | |
+| rate | Hz | | highest and lowest rate of samples |
+| gain | x | | lowest and highest gain |
+| range | V | gain | widest range at the input |
+| reference_voltage | V | | of the reference inside |
+| reference_drift | ppm/C | | |
+| noise | V | gain rate | noise at the input (rms) at the highest gain and the lowest rate |
+| offset | V | gain | |
+| gain_error | % | gain | |
+| linearity | %, x, ppm | | integral error; counts are `x` |
+| input_ohms | ohm | gain | |
+| input_current | A | | |
+| bridge_supply | V | | voltage that it gives to a bridge |
+| supply_current | A | each mode | `mode=normal`, `mode=sleep` |
+| startup_time | s | | |
+
+### force-sensor
+
+Load cells, beams, buttons and films that change with a force; without a chip. Pins: `E+ E- S+ S-` `passive` and in this order, whatever the colours of the wires, the shield as `SHIELD`; a film
+has `P1` and `P2`. No `lands.csv`; of `case.csv` length, width and height as with a cell.
+
+| limit | which number |
+|---|---|
+| volts | highest supply of the bridge |
+| ambient | |
+
+| item | unit | at | which number |
+|---|---|---|---|
+| kind | word: bridge film | | |
+| rated | N, g, kg, Nm | | rated load; kilograms are `kg` |
+| sensitivity | V/V | | output at the rated load for each volt of supply |
+| zero | V/V, % | | output without load |
+| linearity | % | | |
+| hysteresis | % | | |
+| repeatability | % | | |
+| creep | % | t | |
+| zero_drift | %/C | | |
+| span_drift | %/C | | |
+| supply | V | | recommended supply |
+| input_ohms | ohm | | |
+| output_ohms | ohm | | |
+| insulation_ohms | ohm | | |
+| safe_load | % | | of the rated load |
+| breaking_load | % | | |
+| film_curve | ohm | each force; curve 10% | resistance of a film over the force, for each force that the table prints or the curve marks |
+| colours | text | | colours of the wires of `E+ E- S+ S-`: `red/black/green/white` |
+| cable_length | m | | |
+| mass | g | | |
+
+### display
+
+Panels of glass and modules with a cable or a plug. Pins: the contacts of its cable in their order, supplies `power-in`, pins for the capacitors and coils of its own supplies `analog`, the lights behind it
+`passive`. `case.csv`: `pitch` is that of its contacts, `body_across` the height of the glass seen upright as the document draws it, `body_along` its width, `height` the thickness. No `lands.csv`; `plug` names what goes on the board.
+
+| limit | which number |
+|---|---|
+| absolute | each supply |
+| operating | each `power-in` |
+| ambient | operating temperature |
+
+| item | unit | at | which number |
+|---|---|---|---|
+| technology | word: paper oled tft segment memory | | |
+| diagonal | in, mm | | |
+| columns | x | | pixels side by side |
+| rows | x | | pixels one above the other |
+| colours | x | | black and white is 2; paper with red or yellow 3 or 4 |
+| controller | text | | the chip on the glass |
+| bus | text | | `spi/i2c/parallel/rgb/mipi`, those that come out |
+| bus_clock | Hz | each bus | |
+| view_across | mm | | active area, across as `body_across` |
+| view_along | mm | | |
+| contacts | x | | of the cable |
+| plug | text | | socket for the board that the document names |
+| cable_length | mm | | from the edge of the glass to the end of the cable |
+| supply_current | A | each mode | the lines of the table: `mode=normal`, `mode=update` for paper, `mode=sleep` |
+| update_time | s | each mode | paper: for a whole picture `mode=full`, for a part `mode=part`, quickly `mode=fast` |
+| update_energy | J | | paper, if printed |
+| retention | h | | how long paper keeps its picture, or after what time a new one is asked for |
+| light_forward | V | if | voltage of the light behind it, all lamps as they come out |
+| light_amps | A | | |
+| brightness | cd/m2 | | |
+| contrast | x | | |
+| view_angle | deg | | |
+| life | h | | until half of its brightness, or updates |
+| mass | g | | |
+
+### memory: inputs, chip
+
+Flash, EEPROM, FRAM, static and pseudostatic RAM with a serial bus.
+
+| item | unit | at | which number |
+|---|---|---|---|
+| technology | word: nor nand eeprom fram sram psram | | |
+| size | bit | | `Mbit` is 1048576 bit in a memory: write `128x` and behind `;` the unit that the document prints |
+| bus | text | | `i2c/spi/dual/quad/octal/wire` |
+| address | text | | as `bus-sensor` |
+| identity | text | | what it answers to the question who it is, hexadecimal: `ef4018` |
+| bus_clock | Hz | each bus; vcc | highest clock, `bus=spi` for the slow way to read (command 03) and `bus=quad` for the fastest |
+| page | x | | bytes that are written at once |
+| sector | x | | bytes that are erased at once, the smallest |
+| write_time | s | | a page |
+| erase_time | s | | a sector |
+| chip_erase_time | s | | |
+| endurance | x | | |
+| retention | h | | years as they are printed behind `;`, 20 years are `175200` |
+| wake_time | s | | |
+| supply_current | A | each mode | `mode=read`, `mode=write`, `mode=standby`, `mode=sleep` |
+
+### audio-amplifier: enable, chip
+
+| item | unit | at | which number |
+|---|---|---|---|
+| channels | x | | |
+| class | word: ab d g | | |
+| input | word: analog differential i2s pdm | | |
+| bridge | word: yes no | | both ends of the speaker are driven |
+| power | W | each load; vcc thd | for each line of the table with the highest distortion up to 10 %: `load=4ohm vcc=5V thd=10%` |
+| gain | dB | each gain | for each that can be chosen: `gain=` the name of the setting, `gain=-` if there is one |
+| load_least | ohm | | |
+| input_ohms | ohm | | |
+| input_full | V | | input for the full output, if printed |
+| noise | V | | at the output, without signal |
+| signal_to_noise | dB | | |
+| distortion | % | f | the first line |
+| efficiency | % | load | |
+| supply_rejection | dB | f | |
+| offset | V | | at the output |
+| switching_frequency | Hz | | |
+| sample_rate | Hz | | both ends |
+| supply_current | A | vcc | on, without signal and load |
+| shutdown_current | A | | |
+| startup_time | s | | |
+| trip_current | A | | |
+
+### microphone: inputs, chip
+
+| item | unit | at | which number |
+|---|---|---|---|
+| output | word: analog pdm i2s tdm | | |
+| sensitivity | dB, V/Pa | | at 94 dB and 1 kHz, as printed |
+| signal_to_noise | dB | | |
+| overload | dB | | sound at which the distortion reaches 10 % |
+| clock | Hz | each mode | both ends, `mode=normal`, `mode=low` |
+| output_ohms | ohm | | |
+| bandwidth | Hz | | both ends of the flat part, if printed |
+| sound_port | word: top bottom | | |
+| supply_current | A | each mode | `mode=normal`, `mode=low`, `mode=sleep` |
+| startup_time | s | | |
+
+### usb-power: inputs, chip
+
+Chips that ask a USB-C plug for power or give it there. Pins: what touches the bus `power-in` or `power-out`, `CC1` and `CC2` `analog`, gates of transistors outside `passive`.
+
+| item | unit | at | which number |
+|---|---|---|---|
+| role | word: sink source dual | | |
+| delivery | word: yes no | | it speaks Power Delivery, and not only reads the resistors |
+| profile | V | | highest voltage that it can ask for or offer |
+| profile_amps | A | | highest current that it can ask for or offer |
+| watts_most | W | | as printed |
+| programmable | word: yes no | | it takes the programmable supply (PPS) |
+| chosen_by | word: pins resistor bus memory fixed | | how one says which voltage |
+| bus | text | | as `bus-sensor` |
+| address | text | | |
+| cc_withstand | V | | what `CC1` and `CC2` bear |
+| gate_voltage | V | | how far it lifts the gate of a transistor above the bus |
+| good_low | V | isink | low level of the pin that tells of success |
+| supply_current | A | each mode | `mode=normal`, `mode=sleep` |
+| dead_battery | word: yes no | | a sink that gets its power from the bus without any other supply |
+
+### stepper
+
+Stepper motors. Pins `A+ A- B+ B-` `passive`, in this order, whatever the colours of the wires. No `lands.csv`.
+
+| limit | which number |
+|---|---|
+| amps | rated current of one phase |
+| ambient | |
+
+| item | unit | at | which number |
+|---|---|---|---|
+| step | deg | | |
+| phases | x | | |
+| holding_torque | Nm | | |
+| detent_torque | Nm | | |
+| resistance | ohm | | of one phase |
+| inductance | H | | of one phase |
+| rotor_inertia | gcm2, kgm2 | | |
+| pull_out_curve | Nm | each speed; v i curve 5% | highest torque over the speed in turns a minute, at the speeds that the curve marks: `speed=300rpm v=24V` |
+| gear_ratio | x | | |
+| lead | mm | | a spindle: way for one turn |
+| wires | x | | |
+| colours | text | | colours of the wires of `A+ A- B+ B-` |
+| frame | mm | | edge of the square |
+| length | mm | | without the shaft |
+| shaft_diameter | mm | | |
+| shaft_length | mm | | |
+| holes | mm | | from one screw to the next along the edge |
+| mass | g | | |
+
+### stepper-driver: enable, lockout, inputs, chip
+
+| limit | which number |
+|---|---|
+| amps | lasting current of one phase (RMS) |
+| peak-amps | highest current of one phase |
+
+| item | unit | at | which number |
+|---|---|---|---|
+| control | text | | `step/uart/spi/phase`, those that it understands |
+| microsteps | x | | finest step, of one whole |
+| high_ohms | ohm | | one upper switch, 25 °C |
+| low_ohms | ohm | | |
+| both_ohms | ohm | | of both together, if that is what is printed |
+| limit_constant | V | | K of I = K / R, for a limit set by a resistor; the formula behind `;` in a few signs |
+| sense_voltage | V | | highest voltage of the shunt |
+| chop_frequency | Hz | | |
+| step_rate | Hz | | highest rate of steps at its pin |
+| step_high | s | | shortest pulse |
+| step_low | s | | |
+| direction_setup | s | | from the change of the direction to the step |
+| trip_current | A | | |
+| wake_time | s | | |
+| supply_current | A | each mode | `mode=normal`, `mode=sleep` |
+| stall | word: yes no | | it feels that the motor is blocked |
+| fault_low | V | isink | |
+
+### servo
+
+Drives with motor, gear, sensor and electronics in one case. Pins: the contacts of its plug in their order. No `lands.csv`.
+
+| limit | which number |
+|---|---|
+| operating | its supply |
+| amps | highest lasting current, if printed |
+| peak-amps | current while it is blocked |
+| ambient | |
+
+| item | unit | at | which number |
+|---|---|---|---|
+| bus | text | | `pwm/ttl/rs485/can`, those that it understands |
+| baud | bit/s | | lowest and highest |
+| stall_torque | Nm | each v | for each supply that is printed |
+| free_speed | rpm, deg/s | each v | |
+| free_current | A | each v | |
+| stall_current | A | each v | |
+| rated_torque | Nm | | for good |
+| rated_speed | rpm | | |
+| rated_current | A | | |
+| torque_curve | rpm | each torque; v curve 5% | speed over the torque, at the torques that the curve marks: `torque=1Nm v=12V` |
+| current_curve | A | each torque; v curve 5% | current over the torque, in the same way |
+| angle | deg | | how far it turns; for ever is `360` |
+| resolution | deg, x | | steps of a turn are `x` |
+| play | deg | | |
+| gear_ratio | x | | |
+| pulse | s | | PWM: both ends |
+| plug | text | | order number or name of its plug |
+| mass | g | | |
+| length | mm | | the three sides of its case, the longest first |
+| width | mm | | |
+| depth | mm | | |

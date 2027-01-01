@@ -1,0 +1,6 @@
+part,pad,name,kind
+Mcp6541,1,OUT1,output
+Mcp6541,2,GND,ground
+Mcp6541,3,IN1P,analog
+Mcp6541,4,IN1N,analog
+Mcp6541,5,VCC,power-in

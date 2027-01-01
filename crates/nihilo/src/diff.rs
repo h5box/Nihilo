@@ -491,6 +491,10 @@ fn built(m: &machine::Machine) -> Vec<(String, Said)> {
             let part = format!("{}/{}", m.units[t.unit].name, m.design(t.unit).parts[t.part].path);
             of.extend(said(vec![("turns", part), ("turns by", t.ratio.to_string()), ("that shaft at 0", t.zero.to_string())]));
         }
+        if let Some(t) = &j.turns {
+            let part = format!("{}/{}", m.units[t.unit].name, m.design(t.unit).parts[t.part].path);
+            of.extend(said(vec![("turns", part), ("turns by", t.ratio.to_string()), ("that shaft at 0", t.zero.to_string())]));
+        }
         all.push((format!("joint {}", j.name), of));
     }
     for r in &m.rods {

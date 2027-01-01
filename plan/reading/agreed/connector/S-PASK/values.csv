@@ -13,7 +13,7 @@ all,withstand,-,800V,-,-,1
 all,cycles,-,-,-,-,-
 all,torque,-,-,-,-,-
 all,strip,-,-,-,-,-
-all,edge,-,?,-,-,3
+all,edge,-,8.2mm,-,-,3
 all,mated_height,-,-,-,-,-
 S04B-PASK-2(LF)(SN),contacts,-,4x,-,-,6
 S04B-PASK-2(LF)(SN),mates,-,PAP-04V-S,-,-,2

@@ -1,0 +1,26 @@
+package "1.0.0"
+brief "The button of a stop with two contacts, at the end of 5 m of cable"
+
+// `world/stop-button` has an act for each contact. Here one act opens both, as a hand does, and what has welded stays closed: so `safety` can say
+// what the hand gets, whatever one fault has done.
+part Mushroom {
+    class harness
+    brief "Two contacts that open when the button is pressed; each can have welded"
+    pin 1 A1 passive
+    pin 2 A2 passive
+    pin 3 B1 passive
+    pin 4 B2 passive
+    stimulus released 1 0..1 passing "0 while it is pressed"
+    stimulus first_welded 0 0..1 passing "whether the first contact stays closed"
+    stimulus second_welded 0 0..1 passing "whether the second contact stays closed"
+    // 0.25 mm2: 0.07 ohm/m there and back and 1 uH/m, 100 pF/m between wires, as in `world/stop-button`.
+    model {
+        inductor there A1 X henries 5uH dcr 0.7ohm
+        switch first X A2 ron 50mohm roff 1Gohm closed released
+        switch weld_first X A2 ron 50mohm roff 1Gohm closed first_welded
+        inductor other B1 Y henries 5uH dcr 0.7ohm
+        switch second Y B2 ron 50mohm roff 1Gohm closed released
+        switch weld_second Y B2 ron 50mohm roff 1Gohm closed second_welded
+        capacitor c A2 B2 farads 500pF
+    }
+}

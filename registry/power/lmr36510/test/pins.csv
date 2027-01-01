@@ -1,0 +1,10 @@
+part,pad,name,kind
+Lmr36510,1,PGND,ground
+Lmr36510,2,VIN,power-in
+Lmr36510,3,EN,input
+Lmr36510,4,PG,open-drain
+Lmr36510,5,FB,analog
+Lmr36510,6,VCC,power-out
+Lmr36510,7,BOOT,analog
+Lmr36510,8,SW,power-out
+Lmr36510,EP,EP,ground

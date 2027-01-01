@@ -1,0 +1,31 @@
+package "1.0.0"
+brief "2 contacts, 5 mm, from above, 20 A"
+
+// Written by tools/parts from the tables that were read from its datasheet: Amass, revision 2021V1.
+part Xt30aw {
+    class connector
+    brief "XT30AW-M.G.Y, 2 contacts, 5 mm, from above, 20 A"
+    pin 1 P1 passive max 20A
+    pin 2 P2 passive max 20A
+    plug "XT30UW-F"
+    assumes "Takes XT30UW-F."
+    assumes "The document marks no contact 1: look at the part beside the drawing before you wire it."
+    assumes "How far its leads reach down is an estimate, 3 mm."
+    assumes "Where its body lies over its contacts is taken for the middle, an estimate."
+    rating { volts 600V; amps 20A; ambient -20C..120C }
+    source {
+        maker "Amass"; mpn "XT30AW-M.G.Y"; lcsc "C19268026"
+        by-hand
+        price 0.4197USD; price 0.3951USD from 10; price 0.3311USD from 500
+        price 0.318USD from 1000
+        as-of "2026-09-30"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/1ae9dea928b50851941573ac93dbd439.pdf?productCode=C19268026"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    footprint "XT30AW-M" {
+        pad 1 tht rect 2.5mm x 2.5mm at -2.5mm 0mm drill 1.9mm
+        pad 2 tht oval 2.5mm x 2.5mm at 2.5mm 0mm drill 1.9mm
+        pin1 -4.45mm 0mm
+    }
+    body 10.2mm x 5.6mm x 10.7mm leads 3mm color "#e8e4d4"
+    opening window 11.2mm x 6.85mm at 0mm 0mm 10.7mm
+}

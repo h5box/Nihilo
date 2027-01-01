@@ -7,9 +7,9 @@ all,joined,-,-,-,-,-
 all,closes,-,1-2,-,-,1
 SKRKAEE020,force,?,1.57N,?,-,B2
 SKRKAEE020,travel,?,0.13mm,?,-,B2
-SKRKAEE020,bounce,-,-,?,-,B2
+SKRKAEE020,bounce,-,-,-,-,B2
 SKRKAEE020,contact_ohms,-,-,100mohm,-,B1
-SKRKAEE020,open_ohms,?,-,-,-,B1
+SKRKAEE020,open_ohms,-,-,-,-,B1
 all,load_least,10uA,-,-,v=1V,1
 all,cycles,-,200000x,-,-,B3
 all,pulses,-,-,-,-,-

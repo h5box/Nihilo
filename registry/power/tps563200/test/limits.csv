@@ -1,0 +1,15 @@
+# Texas Instruments, SLVSCB0, revision E, MAY 2023
+part,what,pin,low,high,page
+Tps563200,absolute,SW,,19V,5
+Tps563200,absolute,VIN,-0.3V,19V,5
+Tps563200,operating,VIN,4.5V,17V,5
+Tps563200,absolute,VFB,-0.3V,6.5V,5
+Tps563200,absolute,EN,-0.3V,19V,5
+Tps563200,absolute,VBST,-0.3V,25V,5
+Tps563200,over-supply,VBST,,6.5V,5
+Tps563200,amps,,,3A,1
+Tps563200,theta-ja,,,87.9C/W,6
+Tps563200,junction,,-40C,150C,5
+Tps563200,ambient,,-40C,85C,5
+Tps563200,esd-hbm,,,2000V,5
+Tps563200,watts,,,,-

@@ -1,0 +1,4 @@
+[device]
+name = "inr21700-p50b-test"
+version = "0.1.0"
+hardware = "main.nhl"

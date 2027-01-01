@@ -3,6 +3,7 @@
 
 use super::super::demands::contact_mm2;
 use super::model::{Item, Pose, at_origin};
+use super::near::{Grid, Set};
 use super::room::{Block, blocks};
 use nihilo_geom::place::{self, Claim};
 use nihilo_geom::{Point, classes};
@@ -67,6 +68,15 @@ pub struct Piece {
     faces: [bool; 2],
 }
 
+/// From stop to stop.
+pub struct Way {
+    pub pieces: Vec<Piece>,
+    /// What its length costs, and how the stops stand along it.
+    pub long: f64,
+    /// Around all pieces.
+    around: Block,
+}
+
 impl Lanes {
     /// Of all items; nothing flows through letters, and they are in nobody's way.
     pub fn new(d: &Design, items: &[Item]) -> Lanes {
@@ -85,9 +95,8 @@ impl Lanes {
         self.of.get(item).is_some_and(|l| l.contains(&lane))
     }
 
-    /// The shortest tree from stop to stop, or the row in which a pair passes them, and what its
-    /// length costs and how they stand along it.
-    pub fn way(&self, lane: usize, poses: &[Pose]) -> (Vec<Piece>, f64) {
+    /// The shortest tree from stop to stop, or the row in which a pair passes them.
+    pub fn way(&self, lane: usize, poses: &[Pose]) -> Way {
         let lane = &self.lanes[lane];
         let at: Vec<Point> = lane.stops.iter().map(|s| shifted(s.at[poses[s.item].turn], &poses[s.item])).collect();
         let mut cost = 0.0;
@@ -101,12 +110,22 @@ impl Lanes {
             }
             Piece { from: at[from], to: at[to], faces: if both == [false; 2] { [true; 2] } else { both } }
         });
-        (pieces.collect(), cost)
+        let pieces: Vec<Piece> = pieces.collect();
+        let around = pieces.iter().map(Piece::bounds).reduce(Block::around).unwrap_or_default();
+        Way { pieces, long: cost, around }
+    }
+
+    /// Adds all items that may take something of a way, and some more.
+    pub fn beside(&self, lane: usize, way: &Way, grid: &Grid, into: &mut Set) {
+        way.pieces.iter().for_each(|w| grid.gather(&w.bounds(), self.lanes[lane].half, into));
     }
 
     /// What an item costs that stands beside or in the way.
-    pub fn taken(&self, lane: usize, way: &[Piece], item: usize, p: &Pose, hull: &Block) -> f64 {
+    pub fn taken(&self, lane: usize, way: &Way, item: usize, p: &Pose, hull: &Block) -> f64 {
         let lane = &self.lanes[lane];
+        if hull.apart(&way.around) >= lane.half {
+            return 0.0;
+        }
         let stance = &lane.others[item][p.turn];
         let near = |w: &&Piece| hull.apart(&w.bounds()) < lane.half;
         let missing = |w: &Piece| {
@@ -117,7 +136,7 @@ impl Lanes {
             };
             (0..2).filter(|f| w.faces[*f]).map(on).fold(f64::INFINITY, f64::min)
         };
-        lane.price * way.iter().filter(near).map(missing).sum::<f64>()
+        lane.price * way.pieces.iter().filter(near).map(missing).sum::<f64>()
     }
 }
 

@@ -1,0 +1,27 @@
+// C004
+// A tenth more than its supply pin bears.
+use passive
+use analog/ada4528-1
+use world/bench-supply
+
+device Wrong {
+    net MAIN 6.6V
+    net IN
+    net GND ground
+    MAIN -- a: Res(100k) -- IN -- b: Res(10k) -- GND
+    u: Ada45281
+    u.VCC -- MAIN
+    u.VEE -- GND
+    u.IN1P -- IN
+    u.OUT1 -- u.IN1N
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board {
+        test-points none
+        // The pads of the part leave no more.
+        rules { clearance 0.1495mm }
+    }
+}

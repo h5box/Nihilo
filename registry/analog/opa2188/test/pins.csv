@@ -1,0 +1,9 @@
+part,pad,name,kind
+Opa2188,1,OUTA,analog
+Opa2188,2,INAN,analog
+Opa2188,3,INAP,analog
+Opa2188,4,VEE,power-in
+Opa2188,5,INBP,analog
+Opa2188,6,INBN,analog
+Opa2188,7,OUTB,analog
+Opa2188,8,VCC,power-in

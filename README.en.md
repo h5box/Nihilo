@@ -220,22 +220,30 @@ Other beginnings: without `--from` a light that blinks, `battery` a thermometer 
 <details>
 <summary><b>Command reference</b></summary>
 
+**Every day**, stable from the first preview on ([what stays](docs/PROMISES.md)):
+
 | Command | What it does |
 |---|---|
 | `init` | Start a project: a small device that works, and instructions for the agent |
-| `parts` | Find parts by what they can do: `nihilo parts "transistor volts>=60V amps>=20A"` |
 | `add` | Bring a part in; supply and buses are wired by their electrical types |
+| `dev` | Work on a device while it runs: whatever is saved is checked, compiled and running again where it was, and pages and other programs look at one and the same device and operate it |
 | `check` | Static checks: voltages, currents, buses, pins, sizes, and whether anything can stay alive after the emergency stop |
 | `sim` | Run the real firmware on the simulated circuit, scenario by scenario. `--live` keeps pace with the clock, and other programs can talk to its serial ports |
-| `dev` | Work on a device while it runs: whatever is saved is checked, compiled and running again where it was, and pages and other programs look at one and the same device and operate it |
+| `view` | The page for people. `view --page` is one to try things on: the real firmware on the simplified circuit, or a machine whose joints one pulls and moves, with its buttons, plugs, knobs, screens, lamps and sounds found in the source. One file, no network, on a phone too |
+| `fab` | From the layout to the test jig: make it, check it, write the files for the factory |
+| `deploy` | Make sure that the files are those that were checked, and prepare the order; a person places it |
+| `explain` | Look up a diagnostic code, a part, a word of the language, a header for firmware, a command or a document |
+
+**More**, and these may still change:
+
+| Command | What it does |
+|---|---|
+| `parts` | Find parts by what they can do: `nihilo parts "transistor volts>=60V amps>=20A"` |
 | `small` | Make a small model out of a board that has been simulated: the firmware stays as it is, only its circuit is solved more coarsely, so that it runs many times faster. Plays every scenario in full and small, and says what differs |
 | `evolve` | Try other parts and values where the source allows it; list the variants that no other beats |
 | `redteam` | Attack the simulated device: supply, sparks, heat and cold, power cuts, disturbed buses, wrong wiring, the clock that begins anew after 49.7 days; for a machine also cut cables, loose joints, blocked joints and the emergency stop |
 | `faults` | Break every part once: does a promise of `safety` break, and is anybody told? |
 | `firmware` | Compile the firmware alone and say which command writes it into the chip, for a board that you have |
-| `fab` | From the layout to the test jig: make it, check it, write the files for the factory |
-| `deploy` | Make sure that the files are those that were checked, and prepare the order; a person places it |
-| `view` | The page for people. `view --page` is one to try things on: the real firmware on the simplified circuit, or a machine whose joints one pulls and moves, with its buttons, plugs, knobs, screens, lamps and sounds found in the source. One file, no network, on a phone too |
 | `diff` | What changed between two states of a project: promises, price, size, parts, connections, firmware. `--measured` simulates both and compares the numbers |
 | `solids` | Write brackets, links and housings as STEP and STL |
 | `motion` | What every joint has to hold, and the machine as a file for MuJoCo and as URDF |
@@ -244,7 +252,6 @@ Other beginnings: without `--from` a light that blinks, `battery` a thermometer 
 | `compare` | Lay what a real device wrote to its serial port beside what the simulated one writes |
 | `replay` | Play the record of a real black box to the simulated device: when the two part, in what, and which number of the design explains it best |
 | `decompile` | Turn the factory files of an existing board into a project |
-| `explain` | Look up a diagnostic code, a part, a word of the language, a header for firmware, a command or a document |
 | `mcp` | Serve the commands to an agent |
 
 Every command has `--help`, and `--json` prints one JSON object instead of text.
@@ -305,7 +312,7 @@ Every command prints JSON with `--json`, and an MCP server is built in:
 | [Language](docs/LANGUAGE.md) · [Packages](docs/PACKAGES.md) · [Diagnostics](docs/DIAGNOSTICS.md) | Syntax, part packages, every diagnostic code |
 | [Live preview](docs/DEV.md) · [Step interface](docs/STEP.md) · [Controllers](docs/CONTROLLER.md) | Browser UI, external controllers, real devices, training |
 | [Factory rules](docs/FAB.md) · [Physics](docs/PHYSICS.md) · [Architecture](docs/ARCHITECTURE.md) | Design rules, thermal and electrical methods, internals |
-| [Status](docs/STATUS.md) · [Limits](docs/LIMITS.md) · [Measured on real chips](docs/TRUTH.md) | What is verified and what is not. **Read before ordering or powering anything** |
+| [Status](docs/STATUS.md) · [Limits](docs/LIMITS.md) · [Measured on real chips](docs/TRUTH.md) · [What stays](docs/PROMISES.md) | What is verified and what is not. **Read before ordering or powering anything** |
 | [Charter](CHARTER.md) | Goals of the project |
 
 ## Licence

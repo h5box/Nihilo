@@ -1,0 +1,36 @@
+package "1.0.0"
+brief "Aluminium electrolytic, 220 uF, 50 V, 844 mohm, 10x10"
+
+// Written by tools/parts from the tables that were read from its datasheet: Nichicon, CAT.8100N, revision N. The case is
+// drawn in Aluminum Electrolytic Capacitors - Guidelines, Land Size & Packaging.
+part Uwt {
+    class capacitor
+    brief "UWT1H221MNL1GS, aluminium electrolytic, 220 uF, 50 V, 844 mohm, 10x10"
+    param hours number 1000
+    pin 1 PLUS passive
+    pin 2 MINUS passive
+    through PLUS MINUS
+    need polarity PLUS MINUS
+    assumes "The document has no series resistance. This is what its dissipation factor makes at 120 Hz: at higher frequencies it is less, in the cold several times as much."
+    assumes "`amps` is the ripple current at 120 Hz and 105 C."
+    assumes "At 50 Hz it may be only 0.7 times that."
+    assumes "`hours` is how long it lasts at 105 C with that ripple."
+    assumes "It has a vent that needs room above it."
+    assumes "Left out: that a piece is off by up to 20 %, its leakage, and that it dries out."
+    model {
+        capacitor c PLUS MINUS farads 220uF esr 844mohm
+    }
+    rating { volts 50V; amps 220mA; ambient -55C..105C }
+    source {
+        maker "Nichicon"; mpn "UWT1H221MNL1GS"; lcsc "C125977"
+        cpl 0deg guessed
+        price 0.2233USD; price 0.1749USD from 50; price 0.1512USD from 150
+        price 0.1302USD from 500; price 0.1243USD from 2500; price 0.1209USD from 5000
+        as-of "2026-10-16"; datasheet "https://www.nichicon.co.jp/english/series_items/catalog_pdf/e-uwt.pdf"
+    }
+    footprint "10x10" {
+        dual 2 pitch 1mm span 8mm pad 4mm x 2.5mm rect
+        pin1 -6.5mm 0mm
+    }
+    body 10.3mm x 10.3mm x 10.5mm color "#c8ccd0"
+}

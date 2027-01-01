@@ -3,7 +3,7 @@
 
 use super::fault::Owner;
 use nihilo_geom::copper::{self, Hole, Origin};
-use nihilo_geom::{Grid, Point, Rect, Shape, TOLERANCE_MM, edges, point_segment, union};
+use nihilo_geom::{Grid, Indexed, Point, Rect, Shape, TOLERANCE_MM, point_segment, union};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 
@@ -37,7 +37,7 @@ pub enum What {
 
 pub enum Form<'a> {
     Solid(Shape),
-    Area(Area<'a>),
+    Area(Indexed<'a>),
 }
 
 pub struct Copper<'a> {
@@ -45,15 +45,6 @@ pub struct Copper<'a> {
     pub what: What,
     pub form: Form<'a>,
     pub bounds: Rect,
-}
-
-/// A polygon that finds quickly what of it is near.
-pub struct Area<'a> {
-    pub polygon: &'a Polygon,
-    pub edges: Vec<(Point, Point)>,
-    grid: Grid,
-    /// Beyond this nothing of it is.
-    right: f64,
 }
 
 pub struct Scene<'a> {
@@ -82,7 +73,7 @@ impl<'a> Scene<'a> {
             let pours = l.pours.iter().enumerate().filter(|(_, p)| p.layer == layer);
             let areas = pours.flat_map(|(i, p)| p.polygons.iter().enumerate().map(move |(k, x)| (i, k, p.net, x)));
             let areas = areas.map(|(i, k, net, polygon)| {
-                let area = Area::new(polygon);
+                let area = Indexed::new(polygon);
                 let bounds = Rect::around(polygon.outer.iter().copied()).expect("areas without points are left out");
                 Copper { net: Some(net), what: What::Area(i, k), bounds, form: Form::Area(area) }
             });
@@ -93,14 +84,7 @@ impl<'a> Scene<'a> {
 
     /// All copper of one net on one layer, as areas that do not overlap.
     pub fn of_net(&self, layer: nihilo_ir::Copper, net: NetId) -> Vec<Polygon> {
-        let (mut solid, mut poured): (Vec<Polygon>, Vec<Polygon>) = (Vec::new(), Vec::new());
-        for c in self.copper[layer.index()].iter().filter(|c| c.net == Some(net)) {
-            match &c.form {
-                Form::Solid(s) => solid.push(s.polygon(TOLERANCE_MM).into()),
-                Form::Area(a) => poured.push(a.polygon.clone()),
-            }
-        }
-        union(&solid, &poured)
+        joined(&self.copper[layer.index()].iter().filter(|c| c.net == Some(net)).collect::<Vec<_>>())
     }
 
     /// Pads of one pin are one thing, connected or not.
@@ -179,6 +163,18 @@ impl<'a> Scene<'a> {
     }
 }
 
+/// Copper of one net on one layer, as areas that do not overlap.
+pub fn joined(own: &[&Copper]) -> Vec<Polygon> {
+    let (mut solid, mut poured): (Vec<Polygon>, Vec<Polygon>) = (Vec::new(), Vec::new());
+    for c in own {
+        match &c.form {
+            Form::Solid(s) => solid.push(s.polygon(TOLERANCE_MM).into()),
+            Form::Area(a) => poured.push(a.polygon.clone()),
+        }
+    }
+    union(&solid, &poured)
+}
+
 /// `mcu.PD4`, or the part alone for a pad without a pin.
 pub fn pad_path(d: &Design, part: PartId, i: usize) -> String {
     d.pad_pin(part, &d.footprint(part).pads[i]).map_or_else(|| d.parts[part].path.clone(), |pin| d.pin_path(pin))
@@ -192,37 +188,6 @@ pub fn pad_name(d: &Design, part: PartId, i: usize) -> String {
         d.footprint(part).pads.iter().filter(|x| pads.contains(&x.num)).count() == 1
     });
     if alone { format!("pad {path}") } else { format!("pad {num} of {path}") }
-}
-
-impl Area<'_> {
-    pub fn new(polygon: &Polygon) -> Area<'_> {
-        let edges: Vec<(Point, Point)> = edges(std::slice::from_ref(polygon)).collect();
-        let grid = grid(edges.iter().map(|(a, b)| Rect::around([*a, *b]).expect("two points")));
-        let right = polygon.outer.iter().map(|p| p.0).fold(f64::NEG_INFINITY, f64::max);
-        Area { polygon, edges, grid, right }
-    }
-
-    /// Whether the point is inside or on the rim.
-    pub fn contains(&self, p: Point) -> bool {
-        // On its way to the right a ray from inside crosses the rim an odd number of times.
-        let ray = Rect { min: p, max: (self.right.max(p.0), p.1) };
-        let mut inside = false;
-        for (s, t) in self.near(&ray) {
-            if point_segment(p, s, t) < 1e-9 {
-                return true;
-            }
-            if (s.1 > p.1) != (t.1 > p.1) {
-                let left = (t.0 - s.0) * (p.1 - s.1) - (t.1 - s.1) * (p.0 - s.0) > 0.0;
-                inside ^= left == (t.1 > s.1);
-            }
-        }
-        inside
-    }
-
-    /// Edges that come near a box.
-    pub fn near(&self, r: &Rect) -> impl Iterator<Item = (Point, Point)> + '_ {
-        self.grid.near(r).into_iter().map(|i| self.edges[i])
-    }
 }
 
 /// Where two things are closest to each other, and how close: 0 if they touch.
@@ -240,7 +205,7 @@ impl Copper<'_> {
         }
         match (&self.form, &other.form) {
             (Form::Solid(a), Form::Solid(b)) => shape_gap(a, b, limit),
-            (Form::Area(a), Form::Solid(s)) | (Form::Solid(s), Form::Area(a)) => a.gap(s, limit),
+            (Form::Area(a), Form::Solid(s)) | (Form::Solid(s), Form::Area(a)) => gap_of(a, s, limit),
             (Form::Area(a), Form::Area(b)) => area_gap(a, b, limit),
         }
     }
@@ -249,7 +214,7 @@ impl Copper<'_> {
     pub fn gap_to(&self, s: &Shape, limit: f64) -> Option<Gap> {
         match &self.form {
             Form::Solid(own) => shape_gap(own, s, limit),
-            Form::Area(a) => a.gap(s, limit),
+            Form::Area(a) => gap_of(a, s, limit),
         }
     }
 
@@ -262,16 +227,15 @@ impl Copper<'_> {
     }
 }
 
-impl Area<'_> {
-    fn gap(&self, s: &Shape, limit: f64) -> Option<Gap> {
-        let near: Vec<(Point, Point)> = self.near(&s.bounds().grown(limit)).collect();
-        let mm = near.iter().map(|(a, b)| s.distance_to_segment(*a, *b)).fold(f64::INFINITY, f64::min);
-        let middle = middle(s);
-        if mm > 0.0 && self.contains(middle) {
-            return Some(Gap { mm: 0.0, at: middle });
-        }
-        (mm < limit).then(|| Gap { mm, at: between(&near, &outline(s)) })
+/// The gap between an area and a shape.
+fn gap_of(a: &Indexed, s: &Shape, limit: f64) -> Option<Gap> {
+    let near: Vec<(Point, Point)> = a.near(&s.bounds().grown(limit)).collect();
+    let mm = near.iter().map(|(a, b)| s.distance_to_segment(*a, *b)).fold(f64::INFINITY, f64::min);
+    let middle = middle(s);
+    if mm > 0.0 && a.contains(middle) {
+        return Some(Gap { mm: 0.0, at: middle });
     }
+    (mm < limit).then(|| Gap { mm, at: between(&near, &outline(s)) })
 }
 
 /// The middle of a shape. All shapes are symmetric to it, so it is that of the box.
@@ -288,7 +252,7 @@ pub fn shape_gap(a: &Shape, b: &Shape, limit: f64) -> Option<Gap> {
     (mm < limit).then(|| Gap { mm, at: between(&outline(a), &outline(b)) })
 }
 
-fn area_gap(a: &Area, b: &Area, limit: f64) -> Option<Gap> {
+fn area_gap(a: &Indexed, b: &Indexed, limit: f64) -> Option<Gap> {
     let mut best: Option<Gap> = None;
     for (p, q) in &a.edges {
         let around = Rect::around([*p, *q]).expect("two points").grown(limit);
@@ -301,7 +265,7 @@ fn area_gap(a: &Area, b: &Area, limit: f64) -> Option<Gap> {
         }
     }
     if best.is_none() {
-        let inside = |a: &Area, b: &Area| b.polygon.outer.first().copied().filter(|p| a.contains(*p));
+        let inside = |a: &Indexed, b: &Indexed| b.polygon.outer.first().copied().filter(|p| a.contains(*p));
         best = inside(a, b).or_else(|| inside(b, a)).map(|at| Gap { mm: 0.0, at });
     }
     best

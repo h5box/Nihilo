@@ -11,7 +11,7 @@ all,high_ohms,-,0.9ohm,-,-,4
 all,switch_limit,600mA,850mA,-,rset=-,4
 all,limit_kind,-,peak,-,-,4
 all,limit_by_resistor,-,no,-,-,4
-all,on_time_least,-,?,-,-,11
+all,on_time_least,-,100ns,-,-,11
 all,off_time_least,-,-,-,-,-
 all,duty_most,88%,90%,-,-,4
 all,softstart_time,-,750us,-,-,4
@@ -27,8 +27,8 @@ all,compensation,-,inside,-,-,13
 all,amplifier_gm,-,-,-,-,-
 all,power_gm,-,-,-,-,-
 all,inductor,-,4.7uH,-,-,2
-all,input_capacitor,4.7uF,?,-,-,16
-all,output_capacitor,10uF,?,100uF,-,16
+all,input_capacitor,4.7uF,-,-,-,16
+all,output_capacitor,10uF,-,100uF,-,16
 all,enable_high,0.9xVCC,-,-,-,4
 all,enable_low,-,-,0.2xVCC,-,4
 all,enable_rise,-,-,-,-,-

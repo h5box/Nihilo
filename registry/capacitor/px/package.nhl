@@ -1,0 +1,36 @@
+package "1.0.0"
+brief "Aluminium electrolytic, 470 uF, 35 V, 395 mohm, D10x12.5"
+
+// Written by tools/parts from the tables that were read from its datasheet: Rubycon, a document without number or date.
+part Px {
+    class capacitor
+    brief "35PX470MEFC10X12.5, aluminium electrolytic, 470 uF, 35 V, 395 mohm, D10x12.5"
+    param hours number 2000
+    pin 1 PLUS passive
+    pin 2 MINUS passive
+    through PLUS MINUS
+    need polarity PLUS MINUS
+    assumes "The document has no series resistance. This is what its dissipation factor makes at 120 Hz: at higher frequencies it is less, in the cold several times as much."
+    assumes "`amps` is the ripple current at 120 Hz and 105 C."
+    assumes "At 50 Hz it may be only 0.8 times that."
+    assumes "`hours` is how long it lasts at 105 C with that ripple."
+    assumes "Left out: that a piece is off by up to 20 %, its leakage, and that it dries out."
+    model {
+        capacitor c PLUS MINUS farads 470uF esr 395mohm
+    }
+    rating { volts 35V; amps 525mA; ambient -55C..105C }
+    source {
+        maker "Rubycon"; mpn "35PX470MEFC10X12.5"; lcsc "C127917"
+        by-hand
+        price 0.1958USD; price 0.1571USD from 50; price 0.1405USD from 150
+        price 0.1002USD from 500; price 0.091USD from 2500; price 0.0854USD from 5000
+        as-of "2026-10-16"; datasheet "https://pajenicko.cz/index.php?route=product/product/get_file&file=Rubycon-PX-series-C239311.pdf"
+    }
+    // Holes and copper are estimates: 0.25 mm more than the thickest wire, and a ring around it.
+    footprint "D10x12.5" {
+        pad 1 tht rect 1.6mm x 1.6mm at -2.5mm 0mm drill 0.9mm
+        pad 2 tht oval 1.6mm x 1.6mm at 2.5mm 0mm drill 0.9mm
+        pin1 -4mm 0mm
+    }
+    body 10mm x 10mm x 14mm leads 3.5mm color "#c8ccd0"
+}
