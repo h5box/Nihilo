@@ -1,0 +1,73 @@
+judge d79018313155920cb8c5a7652728db1f664145c9 examples/arm-driver sim
+passed, code 0, 295 s
+
+all-blocked  passed   4 s simulated, 0.4 times real time
+  ok    expect pc "board holding" by 3500ms      at 1.823738s
+  ok    expect volts VSERVO 10V..12V from 700ms  11.1V..11.99V
+  slow      90 % of the work on circuits is that around V3V3: about 1.3 s of a processor for a second
+wire-cut     passed   3 s simulated, 0.5 times real time
+  ok    expect pc "board holding: servo 3 answers no more" by 2500ms  at 1.725705s
+  slow      90 % of the work on circuits is that around V3V3: about 1.1 s of a processor for a second
+reversed     passed   0.3 s simulated, 3.5 times real time
+  ok    expect volts VSERVO -0.3V..0.1V  -440.9uV..0V
+  ok    expect volts V3V3 -0.3V..3.5V    -1.716uV..3.301V
+sags         passed   3 s simulated, 0.4 times real time
+  ok    expect pc never "board holding" to 2300ms            not received
+  ok    expect pc "board holding: supply too low" by 2800ms  at 2.522738s
+  slow      89 % of the work on circuits is that around V3V3: about 1.3 s of a processor for a second
+too-high     passed   2 s simulated, 0.9 times real time
+  ok    expect volts VSERVO -0.1V..16V              -2.19uV..15.2V
+  ok    expect volts VSERVO -0.1V..12V from 1700ms  2.629V..2.979V
+hot          passed   2 s simulated, 0.6 times real time
+  ok    expect pc "board holding: servo 2 is hot" by 1900ms  at 920.705ms
+worn-cable   passed   4 s simulated, 0.4 times real time
+  ok    expect volts LINE ..5.5V                           0V..5.079V
+  ok    expect volts V3V3 3.2V..3.4V from 300ms            3.301V
+  ok    expect pc "board holding" by 1700ms                at 1.429705s
+  ok    expect pc never "board running" from 1300ms to 2s  not received
+  ok    expect pc "board running" from 2s                  at 2.022738s
+  ok    expect pc "is silent" from 1300ms to 1900ms        at 1.32s
+  ok    expect pc never "is silent" from 2100ms            not received
+  slow      90 % of the work on circuits is that around V3V3: about 1.3 s of a processor for a second
+stop-at-12V  passed   1.5 s simulated, 0.6 times real time
+  ok    expect volts HELD ..5V                   0V..3.556V
+  ok    expect volts V3V3 3.2V..3.4V from 300ms  3.301V
+monitor-stuck passed   2.5 s simulated, 0.9 times real time
+  ok    expect pc "board holding: no monitor" by 1600ms  at 1.020705s
+  ok    expect pc never "board answers late"             not received
+unplugged    passed   4 s simulated, 0.4 times real time
+  ok    expect volts VSERVO 11.5V..12.2V from 700ms             11.94V..11.99V
+  ok    expect pc "board holding: computer gone" from 2s to 3s  at 2.22205s
+  ok    expect pc never "board running" from 1600ms to 3s       not received
+  ok    expect pc "board running" from 3s                       at 3.12205s
+  slow      90 % of the work on circuits is that around V3V3: about 1.3 s of a processor for a second
+restarted    passed   4 s simulated, 0.6 times real time
+  ok    expect volts VSERVO -0.1V..4V from 2500ms to 3s    419mV..531.8mV
+  ok    expect pc "board off: started anew" by 1600ms      at 1.520705s
+  ok    expect pc never "board running" from 1600ms to 3s  not received
+  ok    expect pc "board running" from 3s                  at 3.124501s
+gives-up     passed   3 s simulated, 0.9 times real time
+  ok    expect volts VSERVO -0.1V..4V from 1700ms               55.1mV..215.7mV
+  ok    expect pc "board off: the supply broke down" by 1800ms  at 1.620705s
+plug-out     passed   5 s simulated, 0.7 times real time
+  ok    expect pc never "supply broke down"                          not received
+  ok    expect pc "board holding: supply too low" from 2s to 2500ms  at 2.224401s
+  ok    expect volts VSERVO 11.5V..12.2V from 2500ms                 11.97V..11.99V
+  ok    expect pc never "board running" from 1600ms to 4s            not received
+  ok    expect pc "board running" from 4s                            at 4.024301s
+  slow      89 % of the work on circuits is that around V3V3: about 1.0 s of a processor for a second
+grips        passed   8 s simulated, 0.5 times real time
+  ok    expect pc never "board holding"                  not received
+  ok    expect current gripper 0.4A..0.7A from 4s to 6s  458.5mA
+  slow      89 % of the work on circuits is that around V3V3: about 1.1 s of a processor for a second
+most         passed   3 s simulated, 0.6 times real time
+  ok    expect volts VSERVO 10.5V..12.8V from 1s  11.54V
+  ok    expect current shunt 7.5A..8A from 1s     7.782A
+  ok    expect pc never "board holding"           not received
+loaded-at-the-start passed   4 s simulated, 0.7 times real time
+  ok    expect pc "board off: short circuit" by 1s   at 520.705ms
+  ok    expect volts VSERVO -0.1V..4V from 1s to 3s  2.961mV..7.687mV
+  ok    expect volts VSERVO 11V..12.7V from 3500ms   11.99V
+shorted      passed   2 s simulated, 0.7 times real time
+  ok    expect volts VSERVO -0.1V..1V from 1202ms       287.3pV..1.709uV
+  ok    expect pc "board off: short circuit" by 1500ms  at 1.220705s
