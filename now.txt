@@ -1,6 +1,6 @@
 arm-driver2: judge b3b4e741e921cdd2ca45ba31d1831eece0a1d76f examples/arm-driver fab --effort 4
-round 1: 314/582, `monitor.VBUS open` is under way for 6 min
-round 1: 314 of 582 runs after 40 min, waiting for `monitor.VBUS open` (6 min so far), `pan.SIGNAL open` (3 min so far), `pan.VCC open` (3 min so far) and 1 more
-round 1: 315/582, `monitor.VBUS open` is under way for 7 min
-round 1: 316 of 582 runs after 42 min, waiting for `pan.SIGNAL open` (4 min so far), `power unplugged` (2 min so far), `power.MINUS open` (53 s so far) and 1 more
-round 1: 316 of 582 runs after 42 min, waiting for `pan.SIGNAL open` (5 min so far), `power unplugged` (2 min so far), `power.MINUS open` (83 s so far) and 1 more
+round 1: 334 of 582 runs after 50 min, waiting for `qarm.G open` (7 min so far), `qempty.G open` (6 min so far), `qfull.G open` (5 min so far) and 1 more
+round 1: 334 of 582 runs after 51 min, waiting for `qarm.G open` (8 min so far), `qempty.G open` (7 min so far), `qfull.G open` (6 min so far) and 1 more
+round 1: 335/582, `qempty.G open` is under way for 7 min
+round 1: 336 of 582 runs after 51 min, waiting for `qempty.G open` (7 min so far), `qfull.G open` (6 min so far), `qpolarity.D to qpolarity.S` (32 s so far) and 1 more
+round 1: 336 of 582 runs after 52 min, waiting for `qempty.G open` (8 min so far), `qfull.G open` (7 min so far), `qpolarity.D to qpolarity.S` (62 s so far) and 1 more
