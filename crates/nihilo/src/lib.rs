@@ -215,7 +215,7 @@ pub enum Top {
 }
 
 /// What everybody needs, in the order in which it is needed. These stay as they are from the first preview on.
-pub const DAILY: [&str; 9] = ["init", "add", "dev", "check", "sim", "view", "fab", "deploy", "explain"];
+pub const DAILY: [&str; 10] = ["init", "add", "update", "dev", "check", "sim", "view", "fab", "deploy", "explain"];
 
 /// The command line with a help that begins with what everybody needs.
 pub fn command_line() -> clap::Command {
