@@ -8,3 +8,6 @@
 2 arm-m3 stop arm-few
 2 arm-all test 3ffa3880dee01f63b151bfc8437928939900d576 -p nihilo-lab
 5 arm-heat test 3922d3d26e3485d1855feaff45549422c7e25061 -p nihilo-fab --test joint
+3 arm-joint24b judge 346d298738d1f3b236b63900518e0207fd63c7ef examples/joint24 fab --effort 4
+5 arm-rods-nihilo test 346d298738d1f3b236b63900518e0207fd63c7ef -p nihilo
+2 arm-rods-lab test 346d298738d1f3b236b63900518e0207fd63c7ef -p nihilo-lab
