@@ -1,6 +1,6 @@
 router-copper-fab: test a222d1d40aedb27cd53fbbce697a8c713b88d0a3 -p nihilo-fab
-test the_last_connections_are_made_one_by_one ... ok
-test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 82.11s
-     Running tests/drc.rs (/opt/nihilo-worker/target/debug/build/nihilo-fab/0bdd89be8d7733aa/out/drc-0bdd89be8d7733aa)
-running 3 tests
-test campaign ... ignored, a campaign: NIHILO_KEEP=dir NIHILO_MUTANTS=300 cargo test --test drc -- --ignored campaign
+test through_a_protector_that_stands_across ... ok
+test three_pairs_of_a_camera ... ok
+test usb_on_four_layers ... ok
+test through_the_board_and_back ... ok
+test what_cannot_be_a_pair ... ok
