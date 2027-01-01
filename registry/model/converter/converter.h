@@ -556,6 +556,8 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
     if (!s->switches && s->share * in > 1 && nh_volts(p, PIN_SW) < -0.1) {
         /* An average of that share is above ground. */
         s->switches = true;
+        /* What was learned while the pulses were taken for an average is wrong by a multiple. */
+        s->ratio = s->still;
         s->unseen = s->share;
         s->share = -1;
     } else if (s->switches && s->share >= 0) {
