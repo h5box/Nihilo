@@ -49,7 +49,11 @@ fn laid(dir: &Path, cache: &Path) -> Option<String> {
         Err(why) => return Some(format!("has no board: {}", why.0[0].message)),
     };
     let errors = drc(d, &l).0.iter().filter(|x| x.is_error()).count();
-    let length: f64 = l.tracks.iter().map(|t| ((t.to.0 - t.from.0).powi(2) + (t.to.1 - t.from.1).powi(2)).sqrt()).sum();
+    let length = |t: &Track| {
+        let (x, y) = (t.to.0 - t.from.0, t.to.1 - t.from.1);
+        (x * x + y * y).sqrt()
+    };
+    let length: f64 = l.tracks.iter().map(length).sum();
     let places = said.iter().filter(|what| what.contains("trying other places")).count();
     Some(format!(
         "{}: {} missing, {:.1} K too warm, {errors} errors, {length:.0} mm of track, {} vias; {places} times other places; {played} s played, {} s laid out",
