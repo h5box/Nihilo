@@ -93,7 +93,7 @@ board, such as a cell, and `mpn` where a number of the tables has `_` for a blan
 - A package that was written by hand is never overwritten.
 
 Another family is a file beside `tools/parts/diode.py` with two functions, `build` for one order number and `bench` for the test.
-[tools/parts/README.md](../tools/parts/README.md) has the work step by step, and which tables still wait.
+The page that lies in [tools/parts](../tools/parts) has the work step by step, and which tables still wait.
 
 ## Pins
 

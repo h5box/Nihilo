@@ -458,7 +458,7 @@ fn which_way_round_pads_run() {
 fn a_limit_belongs_to_the_resistor_outside() {
     let registry = registry();
     let mut wrong = Vec::new();
-    for package in ["power/lm5069", "power/sy6280", "power/tps26600"] {
+    for package in ["power/lm5069", "power/tps2553", "power/tps26600"] {
         let mut project = Project::load(&root().join(package).join("test")).unwrap();
         project.registry = registry.clone();
         project.registry.add_dir(&project.root.join("packages"));

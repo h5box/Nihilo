@@ -66,7 +66,6 @@ const GROUPS: &[(&str, &[&str])] = &[
             "power/lmr33630",
             "power/mp1584",
             "power/mt3608l",
-            "power/sy8089",
             "power/tlv62569",
             "power/tps54202",
             "power/tps5430",

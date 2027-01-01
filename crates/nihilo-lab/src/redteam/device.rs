@@ -670,8 +670,8 @@ mod tests {
     #[test]
     fn a_switch_is_no_regulator() {
         let mut p = nihilo_lang::Project::detached();
-        let device = "use power/sy6280\nuse power/ap2112k\nuse world/bench-supply\ndevice X {\n net VIN 5V\n net VOUT\n net V3V3 3.3V\n \
-             net GND ground\n sw: Sy6280\n sw.IN -- VIN\n sw.GND -- GND\n sw.EN -- VIN\n sw.ISET -- set: Res(6.8k) -- GND\n \
+        let device = "use power/tps2553\nuse power/ap2112k\nuse world/bench-supply\ndevice X {\n net VIN 5V\n net VOUT\n net V3V3 3.3V\n \
+             net GND ground\n sw: Tps2553dbvr\n sw.IN -- VIN\n sw.GND -- GND\n sw.EN -- VIN\n sw.ILIM -- set: Res(27k) -- GND\n \
              sw.OUT -- VOUT\n VOUT -- load: Res(1k) -- GND\n ldo: Ap2112k33\n ldo.VIN -- VIN\n ldo.EN -- VIN\n ldo.GND -- GND\n \
              ldo.VOUT -- V3V3\n harness { b: BenchSupply; b.P -- VIN; b.N -- GND }\n}\n\
              scenario on for 1ms { expect volts V3V3 0V..3.4V }\n";
