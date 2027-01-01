@@ -11,3 +11,6 @@
 3 arm-joint24b judge 346d298738d1f3b236b63900518e0207fd63c7ef examples/joint24 fab --effort 4
 5 arm-rods-nihilo test 346d298738d1f3b236b63900518e0207fd63c7ef -p nihilo
 2 arm-rods-lab test 346d298738d1f3b236b63900518e0207fd63c7ef -p nihilo-lab
+2 arm-m4 stop arm-rods-lab
+7 arm-small test 4ce6ea9bbe8cc6e56b4ea1eb770f28134c6fb24e -p nihilo-native --test small
+7 arm-rods-lab7 test 4ce6ea9bbe8cc6e56b4ea1eb770f28134c6fb24e -p nihilo-lab
