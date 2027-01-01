@@ -89,6 +89,13 @@ Work goes on since 1 January 2027, 12:14 UTC, and on 4 January a first preview g
 5. **The main computer.** The lines for Linux in `examples/brain` have run on no module. [its README, "What nobody has checked"]
 6. **Two grounds**, for buses on long cables. It touches every crate. [OLD/later.md, 12]
 
+7. **The world of a robot's brain**, where the work of 1 January stopped. Pictures have noise and exposure; blur, lamps that flicker, light from a side and a camera that hangs a little crooked are not begun
+   (docs/LIMITS.md, "What a camera sees"). `examples/so101` is led by LeRobot as it is, in ten runs: play it some hundred times at random places, as `examples/fetch/trials.py` does, and let LeRobot record
+   and learn. By the clock it needs a computer that does nothing else. Linux on `examples/brain` and a learned gait are not begun.
+8. **`arm-driver` and a gripper that squeezes.** Led by LeRobot, its guard did not lower the torque of the gripper within 1.8 s, though `GRIP_MS` is 1 s, and when the servo then reported too much current it stopped the
+   whole arm, for only the report of an overload is let pass (`about_servo` in `fw/guard.c`). Seen with the jaw sent 14 degrees too far into a block; the scenario `grips` has no such traffic on the bus. The cause of the
+   first is not known. [examples/so101/README.md, "What to know"]
+
 ## 4. The search behind an emergency stop
 
 1. J021 means that no way past the button was found. Readers fooled it more than forty times. `plan/stop/tools/judge.sh PROGRAM REGISTRY`, 17 minutes, asks it about 84

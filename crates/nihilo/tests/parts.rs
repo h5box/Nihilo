@@ -78,7 +78,7 @@ fn words_meet_whatever_names_a_part() {
     assert_eq!(of("ss34", "mpn"), ["SS34"]);
     assert_eq!(of("C8678", "mpn"), ["SS34"]);
     // As people write it: a kind of part with its hyphen, the short word for a linear regulator, a value.
-    assert!(of("load-switch", "package").contains(&"power/sy6280".to_string()));
+    assert!(of("load-switch", "package").contains(&"power/tps22918".to_string()));
     assert!(of("ldo", "package").contains(&"power/ap2112k".to_string()));
     let large = of("capacitor 22uF", "package");
     assert!(large.contains(&"passive".to_string()), "{large:?}");

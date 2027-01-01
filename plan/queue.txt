@@ -11,3 +11,10 @@
 6 t-hub-firmware test e387b5d84d619784ead64a7aba1048d534a7920f -p nihilo-native --test hub --test group
 6 t-hub-arm test e387b5d84d619784ead64a7aba1048d534a7920f -p nihilo --test arm --test project
 5 router-neck-fab test b7515d497a725ed39941698854256785e4e3aadb -p nihilo-fab
+10 make-sign-6 judge fd0db19a2bdb928881c6ee4f18cc32697ce9ec86 examples/door-sign fab
+5 t-world-rest test ea0de47a0aaf210745977a2bb059e65e7caf2e65 -p nihilo-lang --test machine --test guide
+5 t-world-check test ea0de47a0aaf210745977a2bb059e65e7caf2e65 -p nihilo-check --test rules examples_are_sound
+5 t-world-program test ea0de47a0aaf210745977a2bb059e65e7caf2e65 -p nihilo --test dev --test so101 --test fetch --test words --test writing
+10 make-sign-6-stop stop make-sign-6
+10 make-sign-7 judge c5d22d00fe73cd6c65fd2d81b20a71e57d2a92e4 examples/door-sign fab
+10 make-cell-light-6 judge c5d22d00fe73cd6c65fd2d81b20a71e57d2a92e4 examples/blocks/cell-light fab

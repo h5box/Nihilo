@@ -49,6 +49,10 @@ typedef struct world {
     double turns;                             /* a minute, before the start */
     double calm_at, blows_at, blow;           /* s: all of the air is gone; from outside comes a torque, Nm */
     double gone_at, jams_at, stops_at;        /* s: the pack; something in the blades; `v 0` */
+    double sags_at, sags_to;                  /* s, V: the cells give no more than that, all at once */
+    double later_at, later;                   /* s, turns a minute: another level */
+    double farads;                            /* that are left of the six capacitors at 12 V */
+    bool one_way;                             /* the cells take nothing back */
     double rpm, seconds;                      /* that is asked for, and how long */
     /* From `breaks_at` on one transistor of phase `leg` lets current through all the time: so many ohms across the
      * upper or across the lower one, 0: that one is sound. */
@@ -62,12 +66,13 @@ typedef struct world {
 #define USUAL                                                                                                          \
     .ohms = 0.0285, .henries = 5e-6, .flux = 3.083e-4, .inertia = 4.14e-6, .air = 3.06e-9, .cells = 11.1,              \
     .noise = 0.1, .cools = 1, .calm_at = EVER, .blows_at = EVER, .gone_at = EVER, .jams_at = EVER, .stops_at = EVER,   \
-    .breaks_at = EVER, .rpm = 20000, .seconds = 1.6
+    .breaks_at = EVER, .sags_at = EVER, .later_at = EVER, .farads = 70e-6, .rpm = 20000, .seconds = 1.6
 
 typedef struct found {
     double rpm, top;    /* at the end, and the most */
     double low, high;   /* A in the motor after 1.2 s */
     double volts, amps; /* the most there was */
+    double charges;     /* A into the cells, smoothed over 20 ms: the most there was */
     double off;         /* share by which the speed that it tells is wrong in the end, by its own clock */
     int error;
     double astray;       /* A, the sum of the three currents as the drive smooths it: the most there was */
@@ -88,8 +93,8 @@ static double noise(void) {
 static found play(world w) {
     enum { STEPS = 50 };
     const double period = 1 / ((double)CONFIG.hertz * (1 + w.clock)), h = period / STEPS;
-    /* The pack: 71 mohm and 0.3 uH; six capacitors of 22 uF, of which some 70 uF are left at 12 V. */
-    const double pack_ohms = 0.071, pack_henries = 0.3e-6, farads = 70e-6;
+    /* The pack: 71 mohm and 0.3 uH */
+    const double pack_ohms = 0.071, pack_henries = 0.3e-6;
     double a = 0, b = 0, volts = w.cells, seen = w.cells, flows = 0, angle = 1, speed = w.turns * TURNS;
     float duty[3] = {0}, next[3] = {0};
     bool on = false;
@@ -104,7 +109,9 @@ static found play(world w) {
     int looks = 0;
     for (long n = 0; n < (long)(w.seconds / period); n++) {
         const double t = (double)n * period;
-        drive_wants(&d, t < 0.02 || t >= w.stops_at ? 0 : (float)w.rpm);
+        drive_wants(&d, t < 0.02 || t >= w.stops_at ? 0 : (float)(t < w.later_at ? w.rpm : w.later));
+        if (t >= w.sags_at)
+            w.cells = w.sags_to;
         if (t > 0.9) {
             w.ohms *= w.cools;
             w.cools = 1;
@@ -158,8 +165,10 @@ static found play(world w) {
             angle += speed * h;
 
             flows = t >= w.gone_at ? 0 : flows + (w.cells - pack_ohms * flows - volts) / pack_henries * h;
-            volts += (flows - drawn - leaks - 0.03) / farads * h;
+            flows = w.one_way ? most(flows, 0) : flows;
+            volts += (flows - drawn - leaks - 0.03) / w.farads * h;
             gives += (flows - gives) * h / 0.02;
+            f.charges = most(f.charges, -gives);
             seen += (volts - seen) * h / 18e-6;
             f.volts = t > 0.02 ? fmax(f.volts, volts) : 0;
 
@@ -238,6 +247,17 @@ static void ends(const char *what, world w, int error, double top, double volts)
     bad += !good;
     printf("%s %s: error %d (%d), at most %.0f turns (%.0f), %.2f V (%.1f)\n", good ? "ok  " : "FAIL", what, f.error,
            error, f.top, top, f.volts, volts);
+}
+
+/* Something drives the wheel while the drive has nothing to do with it: an error soon, and until then no more charge
+ * for the cells than they take for a moment. */
+static void blown(double cells, double blow) {
+    const found f = play((world){USUAL, .rpm = 8000, .cells = cells, .blows_at = 0.47, .blow = blow, .seconds = 1.2});
+    const bool good = f.error == DRIVE_FAST && f.charges < 6;
+    all++;
+    bad += !good;
+    printf("%s air from outside, %.0f mNm, cells of %.1f V: error %d (%d), at most %.1f A into the cells (6)\n",
+           good ? "ok  " : "FAIL", 1000 * blow, cells, f.error, DRIVE_FAST, f.charges);
 }
 
 /* A transistor that lets through what it should not while the motor runs, at five levels with three voltages. The drive
@@ -353,6 +373,26 @@ int main(void) {
     ends("no air from the start", (world){USUAL, .rpm = 30000, .cells = 12.6, .calm_at = 0}, 0, 26640, 13.5);
     ends("air from outside",
          (world){USUAL, .rpm = 8000, .cells = 12.6, .blows_at = 0.47, .blow = 0.08, .seconds = 0.65}, 6, 32000, 13.5);
+    static const double cells[4] = {9, 9.6, 11.1, 12.6};
+    for (int k = 0; k < 8; k++)
+        blown(cells[k % 4], k < 4 ? 0.08 : 0.05);
+    /* Nobody drives the wheel here, it is only faster than the bridge has voltage for, and gives current back until it
+     * is not: no error. */
+    for (int k = 0; k < 3; k++) {
+        static const double air[3] = {3.06e-9, 0.5e-9, 0};
+        const world fast = {USUAL, .rpm = 30000, .cells = 11.1, .air = air[k], .seconds = 2.2};
+        world w = fast;
+        w.sags_at = 1.4, w.sags_to = 9.2;
+        ends("cells that sag at full speed", w, 0, 26640, 13.5);
+        w = fast;
+        w.cells = 9.6, w.later_at = 1.4, w.later = 8000;
+        ends("from full speed down to the lowest level", w, 0, 26640, 13.5);
+        w.inertia = 9e-6;
+        ends("the same with much inertia", w, 0, 26640, 13.5);
+    }
+    /* What a start and a stop put back stays in the capacitors, and they may have a fifth less than they say. */
+    ends("cells that take nothing back", (world){USUAL, .cells = 12.6, .stops_at = 1, .farads = 56e-6, .one_way = true},
+         0, 20200, 13.1);
     ends("the pack gone at 8000 turns", (world){USUAL, .rpm = 8000, .gone_at = 1}, 4, 8100, 13.5);
     ends("the pack gone at full speed", (world){USUAL, .rpm = 30000, .cells = 12.6, .gone_at = 1.4}, 4, 26640, 13.5);
     ends("something in the blades", (world){USUAL, .jams_at = 1, .seconds = 3}, 2, 20200, 13.5);

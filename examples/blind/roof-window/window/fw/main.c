@@ -5,8 +5,8 @@
  * centimetres, which it goes in short pushes with a look after each of them. When it lies on its frame it takes the
  * gear off once more and looks whether something springs up beneath it.
  *
- * NO_HAND, NO_THIN, NO_SPRING, NO_TIMEOUT, NO_END, NO_MAGNET, NO_FIELD, NO_SLIP, NO_STUCK, NO_WAY and NO_REACH take one
- * protection out each; they exist to see the scenarios fail. */
+ * NO_HAND, NO_THIN, NO_SPRING, NO_TIMEOUT, NO_END, NO_MAGNET, NO_FIELD, NO_SLIP, NO_STUCK, NO_WAY, NO_REACH and
+ * NO_FOREIGN take one protection out each; they exist to see the scenarios fail. */
 #include "as5600_drv.h"
 #include "board.h"
 #include "hal.h"
@@ -66,6 +66,11 @@ enum {
     /* With all that the bridge gives, a motor that turns freely takes 150 mA, in the cold up to 270, and one that is
      * held takes 600 and more, on the hottest day too. */
     HELD_MA = 450,
+    /* The bridge itself ends at 0.94 A, 1.05 with the worst pieces. More than this comes from another supply that
+     * touches a wire of the motor. */
+    FOREIGN_MA = 1400,
+    /* A motor that is shorted stands within some 20 ms, so after this the bridge may let go of it. */
+    STANDS_MS = 200,
     ASK_MS = 8,
     /* Nobody asks a window at rest to move again for less than this. */
     SLACK = STEPS(12),
@@ -154,6 +159,12 @@ static int32_t sought; /* so far the set-up run has come */
 static bool shown_done;
 static uint32_t recalled_at;
 
+static bool pulled;       /* since it was shorted the last time */
+static bool shorted;      /* the motor, until it stands */
+static uint32_t short_at; /* since then */
+static int32_t stood;     /* the angle then */
+static bool foreign;      /* the last pull ended because another supply touched the motor */
+
 static int kick;         /* the way in which a motion has just begun, or 0 */
 static bool kick_strong; /* what it goes on with */
 static uint32_t kick_at;
@@ -162,6 +173,10 @@ static void pull(int way, bool strong) {
     /* Released, the divider allows 0.94 A; held low, 0.39 A. */
     full = strong;
     asking = false;
+    if (way) {
+        pulled = true;
+        foreign = false;
+    }
     hal_pin_write(BOARD_GENTLE, strong);
     hal_pin_write(BOARD_PULL_OPEN, way >= 0);
     hal_pin_write(BOARD_PULL_SHUT, way <= 0);
@@ -181,16 +196,33 @@ static void ease(uint32_t now) {
     }
 }
 
-/* Shorts the motor: it stands within some 20 ms, and the wind has a harder time. */
-static void brake(void) {
-    kick = 0;
-    pull(0, true);
-}
-
 static void let_go(void) {
     kick = 0;
     hal_pin_write(BOARD_PULL_OPEN, false);
     hal_pin_write(BOARD_PULL_SHUT, false);
+}
+
+/* Shorts the motor until it stands. Then the gear holds the window, and the bridge lets go: a wire of 3.3 or 5 V that
+ * touches a screw of the motor would find a way to ground through it, with 4 A and more. If the wind turns the gear all
+ * the same, the motor is shorted again, but not while such a wire may still be there: a motor that was let go of runs
+ * on by half a degree. */
+static void brake(void) {
+    uint32_t now = hal_millis();
+    int32_t gone = angle - stood;
+    if (pulled || gone >= NOTICEABLE || gone <= -NOTICEABLE) {
+        pulled = false;
+        shorted = true;
+        short_at = now;
+        stood = angle;
+    }
+    if (foreign || now - short_at >= STANDS_MS)
+        shorted = false;
+    if (shorted) {
+        kick = 0;
+        pull(0, true);
+    } else {
+        let_go();
+    }
 }
 
 static void rest(uint8_t why) {
@@ -598,6 +630,16 @@ static void act(uint32_t now) {
         interrupted = false;
         set_off(BACKING, now);
     }
+#ifndef NO_FOREIGN
+    if (amps_ma > FOREIGN_MA) {
+        foreign = true;
+        let_go();
+        shown_done = shown_done || moving == SHOWN;
+        moving = REST;
+        fault = LINK_STUCK;
+        return;
+    }
+#endif
 #ifndef NO_TIMEOUT
     /* Going back from a hand is the one motion that it ends without the wall: 5 degrees by its own measure. */
     if (moving != BACKING && (!heard_ever || now - heard_at > LINK_LOST_MS)) {
@@ -833,6 +875,9 @@ int main(void) {
     hal_watchdog_start(200);
     hal_sleep_ms(2 * AS5600_START_MS);
     recall();
+    /* Nothing has turned yet, so there is nothing to short. */
+    measure(hal_millis());
+    stood = angle;
 
     for (;;) {
         uint32_t now = hal_millis();

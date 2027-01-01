@@ -234,7 +234,7 @@ fn each<T: Send>(count: usize, one: impl Fn(usize) -> T + Sync) -> Vec<T> {
     all.into_iter().map(|x| x.1).collect()
 }
 
-fn linear(v: f64) -> f64 {
+pub fn linear(v: f64) -> f64 {
     if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf_(2.4) }
 }
 fn painted(rgb: [u8; 3]) -> V {

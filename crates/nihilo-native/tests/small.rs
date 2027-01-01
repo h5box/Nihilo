@@ -1039,7 +1039,7 @@ fn an_arc_goes_out_as_in_full() {
 #[test]
 fn converters_are_as_in_full() {
     let cases = [
-        ("power/sy8089", &["little", "sag"][..]),
+        ("power/tlv62569", &["little", "sag"][..]),
         ("power/tps54202", &["stepped", "slow-rise"]),
         ("power/ap63205", &["efficient"]),
         ("power/mp1584", &["loads", "sag"]),
