@@ -1,0 +1,16 @@
+test e744cc560d308c46e4c96c97bfc0b6655751b5d8 -p nihilo --lib explain
+passed, code 0, 130 s
+
+   Compiling nihilo v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo)
+    Finished `test` profile [optimized + debuginfo] target(s) in 30.52s
+     Running unittests src/lib.rs (/opt/nihilo-worker/target/debug/build/nihilo/779f9a00ca25b370/out/nihilo-779f9a00ca25b370)
+running 7 tests
+test explain::tests::codes_are_listed_by_their_beginning ... ok
+test explain::tests::no_text_points_to_a_file_that_users_do_not_have ... ok
+test explain::tests::status_names_the_two_other_pages ... ok
+test explain::tests::every_code_is_documented ... ok
+test explain::tests::every_command_that_is_named_exists ... ok
+test explain::tests::finished_circuits_come_before_parts ... ok
+test explain::tests::words_are_explained_by_the_passages_that_use_them has been running for over 60 seconds
+test explain::tests::words_are_explained_by_the_passages_that_use_them ... ok
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 136 filtered out; finished in 96.06s
