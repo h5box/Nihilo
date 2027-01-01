@@ -951,6 +951,18 @@ static void answers(const nh_link *l, const nh_bodies *b, const coming *c, doubl
     *acceleration = l->ratio * (c->v[driven] - c->n.v[driven]) / h - b->link[k].motor / *inertia;
 }
 
+/* N m at the shaft that bring joint k to rest within the step and are no load of its gears. Of `inertia`, which its
+ * motor feels, a part is none but the slope of what rubs: dry friction adds it to one place of the matrix, and so to
+ * what answers there. A hand takes the blow of the link besides. Once the joint rests nothing of this is left. */
+static double blow(const nh_link *l, const nh_link_state *s, const coming *c, double h, int k, double inertia) {
+    int d = c->n.first[k];
+    double slope = 0;
+    if (c->rub[k] >= 0 && !elastic(l))
+        answer(&c->rows[c->rub[k]], c->v[d], &slope);
+    double stands = slope > 0 && s->block > 0 ? inertia : h * slope / (l->ratio * l->ratio);
+    return stands * l->ratio * (c->v[d] - c->n.v[d]) / h;
+}
+
 /* `out` is for lending and may be NULL. */
 static void feel(const nh_machine *m, const nh_bodies *b, double h, double *inertia, double *acceleration,
                  nh_lent *out) {
@@ -978,7 +990,9 @@ static void feel(const nh_machine *m, const nh_bodies *b, double h, double *iner
             leans[k] = true;
             rests += stop->side * stop->start > 0 ? stop->start / l->ratio : 0;
         }
-        out[k].load_inertia = inertia[k], out[k].load = leans[k] ? rests : inertia[k] * acceleration[k] + rests;
+        out[k].load_inertia = inertia[k];
+        out[k].load =
+            leans[k] ? rests : inertia[k] * acceleration[k] - blow(l, &b->link[k], &c, h, k, inertia[k]) + rests;
     }
     /* What leans on something answers as if nothing were there, and pushes besides with what it leans on, which `load`
      * has. */
@@ -989,7 +1003,8 @@ static void feel(const nh_machine *m, const nh_bodies *b, double h, double *iner
         foresee(m, b, h, k, &c);
         factor(&c.n);
         answers(&m->link[k], b, &c, h, k, &load, &pace);
-        out[k].load_inertia = load, out[k].load += load * pace;
+        out[k].load_inertia = load;
+        out[k].load += load * pace - blow(&m->link[k], &b->link[k], &c, h, k, load);
     }
 }
 
