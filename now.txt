@@ -1,6 +1,4 @@
-t-packages-2: part 1a3c939f050297a24a1cf4d626482a441891603b packages 2
-test what_nobody_can_order_is_refused ... ok
-test what_the_two_readers_can_differ_in ... ok
-test which_way_round_pads_run ... ok
-test tables_become_packages ... ok
-test models_compile_for_windows ... ok
+arm-grip: test d79018313155920cb8c5a7652728db1f664145c9 -p nihilo --test walker
+   Compiling nihilo-lang v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lang)
+   Compiling nihilo-lab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lab)
+   Compiling nihilo v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo)
