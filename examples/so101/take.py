@@ -49,8 +49,8 @@ class Arm:
             time.sleep(0.05)
         # A servo rests where the weight of the arm and friction hold it, up to 2 degrees beside its goal, for LeRobot leaves it no integral part: 6 mm at the fingers. So each that
         # is too far off is told to go further, until it does. Not the jaw: that is to press no harder.
-        for _ in range(12 if exact else 0):
-            beside = [b - a if abs(b - a) > 0.6 else 0 for a, b in zip(self.rests(), to)][:-1]
+        for _ in range(30 if exact else 0):
+            beside = [b - a if abs(b - a) > 0.3 else 0 for a, b in zip(self.rests(), to)][:-1]
             if not any(beside):
                 break
             self.sends([a + b for a, b in zip(self.at, [*beside, 0])])

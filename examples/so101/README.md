@@ -18,18 +18,18 @@ as LeRobot's image server does. Other programs of LeRobot find the arm the same 
 
 ## What has been seen
 
-On a computer with four processors and nothing else to do, on 1 January 2027: LeRobot connected, looked, took the block and stood it into the tray, each time in some 28 s: three times of three with the
+On a computer with four processors and nothing else to do, on 1 January 2027: LeRobot connected, looked, took the block and stood it into the tray, each time in some 30 s: five times of five with the
 block where the source puts it, 4 mm beside the middle of the tray (`cargo test -p nihilo --test so101` with `NIHILO_LEROBOT` repeats one), and at five other places, once each:
 
 | Block, mm | Turned by | Seen at | Turned by | In the tray, beside its middle |
 |---|---|---|---|---|
-| 230, 20 | 30 degrees | 231, 20 | 29 degrees | 3 mm |
-| 280, 90 | 10 degrees | 280, 88 | 8 degrees | 5 mm |
-| 240, 90 | 80 degrees | 240, 88 | 81 degrees | 6 mm |
-| 290, -40 | 0 | 289, -40 | 0 | 3 mm |
-| 220, 50 | 60 degrees | 221, 49 | 60 degrees | 6 mm |
+| 230, 20 | 30 degrees | 230, 20 | 29 degrees | 2 mm |
+| 280, 90 | 10 degrees | 280, 88 | 9 degrees | 5 mm |
+| 240, 90 | 80 degrees | 240, 88 | 81 degrees | 5 mm |
+| 290, -40 | 0 | 289, -40 | 0 | 2 mm |
+| 220, 50 | 60 degrees | 221, 49 | 61 degrees | 4 mm |
 
-That is eight runs and no rate of success. At 300, 0 mm the hand cannot point straight down above the block any more, and the program says so and stops. Another light, a block that is hidden in part, and places
+That is ten runs and no rate of success. At 300, 0 mm the hand cannot point straight down above the block any more, and the program says so and stops. Another light, a block that is hidden in part, and places
 near the other block have not been tried. With a compiler running beside it LeRobot lost servos or pictures and gave up, as the next section says.
 
 ## What to know
