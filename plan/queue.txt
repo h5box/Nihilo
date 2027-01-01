@@ -54,3 +54,4 @@
 8 arm-m22 stop arm-joint24g
 7 arm-m23 stop arm-start3-check
 7 arm-m24 stop arm-start3-nihilo
+8 arm-driver3 judge d9c0208287261b1598303676cf50b77db9a5f7ba examples/arm-driver fab --effort 4
