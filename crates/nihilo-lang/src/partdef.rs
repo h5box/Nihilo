@@ -1645,6 +1645,22 @@ fn need(a: &mut Args, def: &PartDef, params: &[Param]) -> Result<Need, Diag> {
             let (pin, to) = two_pins(a, def)?;
             Need::Tie { pin, to }
         }
+        // need series DP none
+        // need series USB_DP 22ohm..33ohm
+        "series" => {
+            let pin = pin_arg(a.next("a pin")?, &def.pins)?;
+            let ohms = if a.eat("none") {
+                None
+            } else {
+                let at = a.peek();
+                let range = a.range(Unit::Ohm)?;
+                if let Some(at) = at.filter(|_| range.min < 0.0 || range.max.is_infinite()) {
+                    return Err(wrong(at, "the least and the most of them").help("for example `22ohm..33ohm`, or `none`"));
+                }
+                Some(range)
+            };
+            Need::Series { pin, ohms }
+        }
         // need idle A B 200mV
         "idle" => Need::Idle { pins: two_pins(a, def)?, volts: a.positive(Unit::Volt)? },
         // need limit IN OUT by ISET 5100V..8500V
@@ -1686,7 +1702,7 @@ fn need(a: &mut Args, def: &PartDef, params: &[Param]) -> Result<Need, Diag> {
         _ => {
             return Err(wrong(
                 arg,
-                "decoupling, pull-up, pull-down, load, crystal, polarity, tie, idle, limit, diode, least-load, most-load, access or magnet",
+                "decoupling, pull-up, pull-down, load, crystal, polarity, tie, series, idle, limit, diode, least-load, most-load, access or magnet",
             ));
         }
     })
@@ -2825,9 +2841,9 @@ mod tests {
         assert_eq!(t.def.screen, Some((122, 250)));
         assert_eq!(template(&glass.replace("screen 122 x 250", ""), &[]).0.def.screen, None);
         for (old, new, code) in [
-            ("122 x 250", "122", "E020"),
+            ("122 x 250", "122", "E021"),
             ("122 x 250", "0 x 250", "E021"),
-            ("122 x 250", "122 x 250 x 2", "E020"),
+            ("122 x 250", "122 x 250 x 2", "E021"),
             ("122 x 250", "122 x 250\nscreen 1 x 1", "E041"),
             ("class display", "class sensor", "E022"),
         ] {

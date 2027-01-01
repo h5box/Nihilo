@@ -1021,3 +1021,14 @@ load-switch/VN7140,values,+ item=sense_fault_volts,least=5V most=6.6V,11,once
 load-switch/VN7140,values,+ item=clamp,least=41V typical=46V most=52V,9,once
 load-switch/BTS7004-1EPP,case,item=land_centres,typical=5.7mm,50,once
 load-switch/TPS1H100-Q1,limits,what=absolute pin=VS,high=48V,4,once
+linear-regulator/ME6206,values,item=dropout condition=iout=80mA,most=360mV->-,5,once
+linear-regulator/ME6206,values,item=dropout condition=iout=200mA,most=760mV->-,5,once
+linear-regulator/ME6206,values,item=short_current,most=60mA->-,5,once
+linear-regulator/ME6206,values,item=quiescent_current,most=15uA->-,5,once
+linear-regulator/ME6206,values,item=line_regulation,most=0.2%/V->-,5,once
+linear-regulator/ME6206,values,item=load_regulation,most=28mV->-,5,once
+linear-regulator/ME6206,values,item=junction_most,most=150C->-,4,once
+linear-regulator/ME6206,limits,what=watts,high=0.54W->0.3W,2,once
+linear-regulator/ME6206,limits,what=theta-ja,high=230C/W->-,4,once
+linear-regulator/ME6206,limits,what=junction,low=-40C->- high=150C->-,4,once
+linear-regulator/ME6206,limits,what=ambient,low=-40C->-25C,2,once

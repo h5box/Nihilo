@@ -384,6 +384,11 @@ fn need(d: &PartDef, n: &Need) -> String {
         }
         Need::Polarity { pins: (a, b), .. } => format!("{} never below {}", d.pins[a].name, d.pins[b].name),
         Need::Tie { pin, to } => format!("{} on the net of {}, straight or through a resistor", d.pins[pin].name, d.pins[to].name),
+        Need::Series { pin, ohms: None } => format!("nothing between {} and the plug, no resistor either", d.pins[pin].name),
+        Need::Series { pin, ohms: Some(r) } => {
+            let (least, most) = (format_si(r.min, Unit::Ohm), format_si(r.max, Unit::Ohm));
+            format!("{least} to {most} in the line from {} to the plug", d.pins[pin].name)
+        }
         Need::Idle { pins: (a, b), volts } => {
             format!("{} at least {} above {} while nobody sends", d.pins[a].name, format_si(volts, Unit::Volt), d.pins[b].name)
         }

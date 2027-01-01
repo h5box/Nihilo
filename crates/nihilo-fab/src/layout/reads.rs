@@ -94,6 +94,7 @@ fn def(def: &PartDef) -> PartDef {
         fails: _,
         tells_temperature: _,
         lens: _,
+        screen: _,
         span: _,
     } = def;
     // Only that there is a model.

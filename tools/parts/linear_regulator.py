@@ -2,7 +2,7 @@
 
 import re
 from case import case_name
-from package import Part, call, derived_watts, no_lockout, words
+from package import Part, call, derived_theta, derived_watts, no_lockout, words
 from sheet import Missing, Product, ends, number, plain, si, split
 
 GROUP = "power"
@@ -277,8 +277,9 @@ def make(p, reference=False):
         part.notes.append("Left out: that it switches off at %s C." % plain(p.value("shutdown_temperature")))
 
     part.rate_as_read("amps", "theta-ja", "junction", "ambient", "esd-hbm")
+    derived_theta(part)
     if "theta-ja" not in part.ratings:
-        raise Missing("limits theta-ja")
+        raise Missing("limits theta-ja or watts")
     derived_watts(part)
     part.to_board("theta_jc_bottom", "theta_jb")
     part.draw([line[0] for line in part.table])

@@ -42,7 +42,9 @@ part Ch343p {
     pin 14 DSR input cell in
     pin 15 CTS input cell in
     pin 16 RI input cell in
-    // 12 Mbit/s: nothing may stand in these wires, no resistors either.
+    // 12 Mbit/s: no resistors in these wires, the manual forbids them on page 2.
+    need series DP none
+    need series DM none
     port usb usbfs { dp DP; dm DM }
     // As the controller sees it: its TX leads to RXD.
     port uart uart { tx RXD; rx TXD }
@@ -119,7 +121,9 @@ part Ch9102f {
     pin 22 DSR input cell in
     pin 23 DTR output cell out
     pin 24 DCD input cell in
-    // 12 Mbit/s: nothing may stand in these wires, no resistors either.
+    // 12 Mbit/s: no resistors in these wires, the manual forbids them on page 2.
+    need series DP none
+    need series DM none
     port usb usbfs { dp DP; dm DM }
     // As the controller sees it: its TX leads to RXD.
     port uart uart { tx RXD; rx TXD }

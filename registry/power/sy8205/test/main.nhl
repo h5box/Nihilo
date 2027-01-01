@@ -19,7 +19,7 @@ device Test {
     net F11
     u11.FB -- F11
     net B11
-    u11.BS -- B11
+    u11.BS -- B11 -- cb11: Cap(100nF, volts: 50V) -- X11
     u11.SS -- cs11: Cap(4.7nF) -- GND
     harness {
         s11: BenchSupply

@@ -328,6 +328,8 @@ def bench(names):
                 x = "x" + n
                 a, b, foot2 = beside(t, u, x, n, 0.15 * t["peak"], winding) if len(t["sides"]) == 2 else around(name, group, part, x, n, 0.15 * t["peak"], winding)
                 device, harness = device + a, harness + b
+                # Without the capacitor that the package asks for, the supply falls for less than a nanosecond each time the other one switches.
+                device.append("MOTOR%s -- beside_%s: Cap(%s) -- GND" % (n, u, part.capacitor("100nF")))
                 held = 0.15 * t["peak"] * winding
                 steps.append("expect volts %sW %s..%s %s" % (x, si(0.9 * held, "V", 4), si(1.03 * held * (1 + (t["ohms"][1] + foot2) / winding), "V", 4), span(seen)))
             else:

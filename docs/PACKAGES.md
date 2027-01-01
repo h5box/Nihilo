@@ -388,6 +388,8 @@ names the pin whose voltage a converter compares with (C069).
 - `decoupling PIN 100nF within 3mm`, between two pins `decoupling CP to CN 100nF`. Behind the value: `at-most 10uF` for all capacitors between
   the two ends, `esr 5mohm..200mohm` with which it does not swing, `volts 16V`, the rating asked for, twice the voltage of its nets if omitted
 - `pull-up PIN 10k`, `pull-down PIN 10k`; `tie TEST GND`, straight or through a resistor; `access PIN`, a contact to reach it
+- `series DP none`: the line from this pin to the plug has no resistor, bead or coil in it, only guards against sparks, chokes for both wires
+  of a pair and switches of chips; `series USB_DP 22ohm..33ohm`: it has so much. A pin with `usbfs` among others counts while it is that (C085)
 - `load X1 X2 12pF`: of a crystal, the capacitance at which it swings at its frequency
 - `crystal XI XO hse`, with `param hse frequency 0Hz`: once `hse: 8MHz` is given, the pins need such a crystal and take no function
 

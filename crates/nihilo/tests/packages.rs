@@ -6,12 +6,12 @@
 
 use nihilo_ir::{
     Design, DesignRules, Diag, Element, ElementKind, Face, Fidelity, Footprint, Layout, Need, Net, NetKind, Pad, PadKind, PartClass,
-    PartDef, PinDef, PinKind, PinRef, Placement, Range, Severity, Sourcing,
+    PartDef, PinDef, PinKind, PinRef, Placement, Range, Severity, SimReport, Sourcing,
 };
 use nihilo_lang::{PackageInfo, Project, Registry, TESTS, compile, describe};
 use nihilo_native::build::build_for;
 use nihilo_native::cc::Cc;
-use nihilo_native::{Host, RunOptions, Session, SessionOptions, SimReport, build_firmware, build_with, findings, run_scenario};
+use nihilo_native::{Host, RunOptions, Session, SessionOptions, build_firmware, build_with, findings, run_scenario};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;

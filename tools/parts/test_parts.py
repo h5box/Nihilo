@@ -25,6 +25,7 @@ import lacking  # noqa: E402
 import ntc  # noqa: E402
 import parts  # noqa: E402
 import step_down  # noqa: E402
+import witness  # noqa: E402
 from logic import level, line_through  # noqa: E402
 from package import cheapest_first, lockout, stocked  # noqa: E402
 from sheet import Missing, Open, Product, Sheet, Trouble, fill, number, si  # noqa: E402
@@ -89,6 +90,13 @@ class Tables(unittest.TestCase):
             with self.subTest(name + " " + told), Changed(name, file, old, new) as home:
                 with self.assertRaisesRegex(kind, told):
                     written(home)
+
+    def test_a_dissipation_stands_for_a_thermal_resistance(self):
+        # Half a watt lifts the junction from 25 C to its 125 C.
+        with Changed("linear-regulator/REG89", "limits.csv", "all,theta-ja,,-,180C/W", "all,theta-ja,,-,-") as home:
+            text = written(home)["package.nhl"]
+        self.assertIn("theta-ja 200C/W", text)
+        self.assertIn("has no thermal resistance, only that it takes 0.5W", text)
 
     def test_a_doubt_that_no_number_hangs_on_is_told_and_does_no_harm(self):
         with Changed("mosfet/COOL60", "source.csv", "May 2024", "?") as home:
@@ -1338,6 +1346,28 @@ class Tables(unittest.TestCase):
             written(home)
         with Changed("motor/SPIN", "pins.csv", "all,2,M2,passive", "all,2,M2,passive\nall,3,A,output") as home, self.assertRaisesRegex(Missing, "more than two wires"):
             written(home)
+
+
+class AWitness(unittest.TestCase):
+    """What witness.py takes for the number that two readers have, and what not."""
+
+    def test_a_number_is_known_by_its_looks(self):
+        for cell, printed in (
+            ("130mV", "typ 0.13 V"), ("0.13V", "130 mV"), ("4.242V", "4.2 \u00b1 1 %"), ("6.35mm", "0.250 in"), ("12.60mm", "12.80\u00b10.20"),
+            ("94uF", "2 x 47 uF"), ("7890rpm", "7 890 rpm"), ("0.0138A", "0,0138"), ("191C/W", "(SOT23-5)......191"), ("-40C", "\u221240 to 85"),
+            ("1e6Hz", "1,000,000"), ("21600s", "6 h"),
+        ):  # fmt: skip
+            with self.subTest(cell):
+                self.assertTrue(witness.stands(cell, witness.numbers(printed)))
+
+    def test_another_number_is_not(self):
+        for cell, printed in (("3.8V", "3.6 V"), ("150C", "0.15"), ("4.4V", "4.1 \u00b1 0.2"), ("230C/W", "300 mW"), ("60mA", "30 mA")):
+            with self.subTest(cell):
+                self.assertFalse(witness.stands(cell, witness.numbers(printed)))
+
+    def test_what_is_no_number_is_not_asked_for(self):
+        for cell in ("-", "?", "0V", "high", "20000x"):
+            self.assertTrue(witness.stands(cell, set()))
 
 
 if __name__ == "__main__":
