@@ -7,7 +7,7 @@ use diode/1n4148w
 use diode/bav199
 use diode/esd5z5v0
 use diode/smaj
-use display/oled-096
+use display/oled-091
 use imu/six-axis
 use inductor/fnr
 use logic/sn74hc00
@@ -70,7 +70,7 @@ device SolderPen {
     mcu: Stm32g031g8
     mcu.VDD -- V3V3
     mcu.VSS -- GND
-    screen: Oled096
+    screen: Oled091
     screen.VCC -- V3V3
     screen.GND -- GND
     mcu.i2c(bus) -- screen.i2c

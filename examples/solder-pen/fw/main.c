@@ -1,11 +1,11 @@
-/* A soldering iron: it heats while somebody holds it, waits at 150 C when it has lain still for a minute, and is off
- * after five. */
+/* A soldering iron: it heats while somebody holds it, waits at 150 C when it has lain still for half a minute, and is
+ * off two minutes later. */
 #include "board.h"
 #include "button.h"
 #include "hal_store.h"
 #include "heat.h"
 #include "lis2dw12_drv.h"
-#include "oled.h"
+#include "oled32.h"
 
 enum {
     COLDEST = 150, /* the lead-free solders melt at 217 C; less than this no solder does */
@@ -102,7 +102,7 @@ int main(void) {
     hal_init();
     hal_i2c_init(BOARD_BUS, 400000);
     hal_sleep_ms(20); /* the display comes out of its reset */
-    oled_init(BOARD_BUS, BOARD_SCREEN_ADDRESS);
+    oled32_init(BOARD_BUS, BOARD_SCREEN_ADDRESS);
     lis2dw12_start(BOARD_BUS, BOARD_MOTION_ADDRESS);
     button_init(&more, BOARD_MORE, HAL_IN_PULLUP);
     button_init(&less, BOARD_LESS, HAL_IN_PULLUP);
