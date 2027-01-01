@@ -1,0 +1,82 @@
+judge 82063a68123c982336929cddf285363b0c957001 examples/door-sign fab
+failed, code 1, 1243 s
+
+warning[S041]: radio is supplied in `empty` and takes no current at all, and `expect current power ..10uA from 17s to 69s` counts on it: no chip takes nothing
+error[F023]: USB_DP and USB_DM run as a pair of 90 ohm for 3 of 20 mm
+error[F025]: USB_DP is 18.59 mm long from usb to r_dp and r_dm and USB_DM 11.37 mm
+warning[P005]: PAPER_SCK may radiate up to 55 dBuV/m at 35.75MHz, homes allow 40 dBuV/m
+warning[P005]: PAPER_CS may radiate up to 55 dBuV/m at 35.75MHz, homes allow 40 dBuV/m
+warning[P005]: PAPER_MOSI may radiate up to 55 dBuV/m at 35.75MHz, homes allow 40 dBuV/m
+warning[P005]: PAPER_DC may radiate up to 49 dBuV/m at 35.75MHz, homes allow 40 dBuV/m
+warning[P005]: paper.VGH may radiate up to 43 dBuV/m at 35.13MHz, homes allow 40 dBuV/m
+warning[P005]: paper.SWITCHED may radiate up to 44 dBuV/m at 74.66MHz, homes allow 40 dBuV/m
+looking for the moments at which an attack hurts most
+bringing the device to the moments at which the attacks begin
+8 attacks that are cheap and often deadly; scenario `button`, 60 s long, is the judge of most
+3/8 attacks, last esd +8kV on usb.CC2 at rest
+8/8 attacks, last miswire usb.CC1 to GND for 1s
+bringing the device to the moments at which the attacks begin
+warning[C002]: net PAPER_MISO ends at mcu.PB4
+  --> hw/main.nhl:126:9
+     |
+ 126 |     mcu.spi(paper).sck -- paper.spi.sck
+     |         ^^^
+  help: wire its other end or remove it
+warning[C022]: paper.r_sense dissipates 1.367W as long as what is in series with it conducts, its rating is 100mW
+  --> door/epaper42/package.nhl:190:13
+     |
+ 190 |     RESE -- r_sense: Res(2.2) -- gnd
+     |             ^^^^^^^
+  help: use a larger package or a higher value, unless it is only for moments
+warning[S041]: radio is supplied in `empty` and takes no current at all, and `expect current power ..10uA from 17s to 69s` counts on it: no chip takes nothing
+  --> hw/main.nhl:115:5
+     |
+ 115 |     radio: EspAtC3Mini1
+     |     ^^^^^
+  help: the package of EspAtC3Mini1 does not say what is left when it is switched off: add what its datasheet calls shutdown or standby current to what the scenario shows, and write it into the `model` of the package
+note[S046]: mcu goes 305.8ms without a rest in `charge`, from 328.7ms on, and else at most 688us
+  --> hw/main.nhl:112:5
+     |
+ 112 |     mcu: Stm32g031g8
+     |     ^^^
+  help: whatever its loop looks after has waited as long; cut the work into pieces with `hal_idle()` between them, or let an interrupt do what cannot wait
+error[F023]: USB_DP and USB_DM run as a pair of 90 ohm for 3 of 20 mm
+  --> hw/main.nhl:42:5
+    |
+ 42 |     pair USB_DP USB_DM 90ohm
+    |     ^^^^
+  help: let their pads face each other with room between, or lay them 0.27 mm wide and 0.15 mm apart; without `pair` they are two signals like others, which slow edges allow
+error[F025]: USB_DP is 18.59 mm long from usb to r_dp and r_dm and USB_DM 11.37 mm
+  --> hw/main.nhl:42:5
+    |
+ 42 |     pair USB_DP USB_DM 90ohm
+    |     ^^^^
+  help: make a detour in the shorter one, or let their pads face each other; `within` behind `pair` says how much they may differ
+warning[P005]: PAPER_SCK may radiate up to 55 dBuV/m at 35.75MHz, homes allow 40 dBuV/m
+  help: keep its track short and over unbroken ground, slow its edges with a resistor at the driver, or filter what leaves the board
+warning[P005]: PAPER_CS may radiate up to 55 dBuV/m at 35.75MHz, homes allow 40 dBuV/m
+  help: keep its track short and over unbroken ground, slow its edges with a resistor at the driver, or filter what leaves the board
+warning[P005]: PAPER_MOSI may radiate up to 55 dBuV/m at 35.75MHz, homes allow 40 dBuV/m
+  help: keep its track short and over unbroken ground, slow its edges with a resistor at the driver, or filter what leaves the board
+warning[P005]: PAPER_DC may radiate up to 49 dBuV/m at 35.75MHz, homes allow 40 dBuV/m
+  help: keep its track short and over unbroken ground, slow its edges with a resistor at the driver, or filter what leaves the board
+warning[P005]: paper.VGH may radiate up to 43 dBuV/m at 35.13MHz, homes allow 40 dBuV/m
+  help: keep its track short and over unbroken ground, slow its edges with a resistor at the driver, or filter what leaves the board
+warning[P005]: paper.SWITCHED may radiate up to 44 dBuV/m at 74.66MHz, homes allow 40 dBuV/m
+  help: keep its track short and over unbroken ground, slow its edges with a resistor at the driver, or filter what leaves the board
+note[R009]: contacts that were not struck: paper.socket.P8, paper.socket.P17, usb.GND, usb.SHELL (on ground); paper.socket.P1, paper.socket.P4, paper.socket.P6, paper.socket.P7, paper.socket.TAB1, paper.socket.TAB2, usb.SBU1, usb.SBU2 (not connected); paper.socket.P2, paper.socket.P3, paper.socket.P5, paper.socket.P9, paper.socket.P10, paper.socket.P11, paper.socket.P12, paper.socket.P13, paper.socket.P14, paper.socket.P15, paper.socket.P16, paper.socket.P18, paper.socket.P19, paper.socket.P20, paper.socket.P21, paper.socket.P22, paper.socket.P23, paper.socket.P24 (in the housing of the connec
+  help: no spark and no wrong wire was tried there: if hands or cables reach them, say `class connector` in the package; a spark into ground lifts the whole device, which only a measurement on the finished one can judge
+note[R020]: esd +8kV on usb.CC1 at rest: r_cc1 has 7.27kV across it while a spark strikes, and is made for 75V: whether it survives that nobody has told; the same goes for `r_cc2` (also `esd +8kV on usb.CC2 at rest`)
+  --> hw/main.nhl:49:23
+    |
+ 49 |     usb.CC1 -- CC1 -- r_cc1: Res(5.1k) -- GND
+    |                       ^^^^^
+  help: a clamp right at the contact takes the spark before it, or several resistors in series, or a part that its maker has tested for sparks
+no package: a factory gets nothing that is known to fail
+attacked so far only with the 8 that are cheapest, 0 of them do harm: all others wait for a board without errors
+heat      charger at 67 C inside, with 40 C around the device
+          busiest second lasting: charger at 85 C after ten minutes, 86 C for good
+build/view.html shows a draft: nothing is verified before `nihilo fab` has made a package
+missing in it: attacks, plan, coverage
+taken over from earlier runs: 110417 of 1745050 answers of simulations (28 had to start)
+/opt/nihilo-worker/cache-82063a68123c holds 771 MB, so that the next run is short, and may be deleted: results take up to 8192 MB (NIHILO_CACHE_MB), what was compiled goes 30 days after its last use
