@@ -164,6 +164,89 @@ fn the_page_is_there_before_the_comparison() {
     assert!(!String::from_utf8_lossy(&again.stderr).contains("build/page.html"));
 }
 
+/// The reasons why something was not judged are sentences of the stages, and the page says them in the language of the reader. If one is written anew the page has to know it.
+#[test]
+fn what_nobody_has_judged() {
+    let src = |file: &str| std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(file)).unwrap();
+    let (verdict, report, physics) = (src("src/verdict.rs"), src("src/report.rs"), src("../nihilo-physics/src/judge.rs"));
+    let (stages, faults) = (src("src/stages.rs"), src("../nihilo-lab/src/faults/report.rs"));
+    let groups = [
+        "Contacts of plugs that are loose or soldered together",
+        "Capacitors that are missing or not soldered, which others beside them hide",
+        "Parts against surges that are missing, turned around or not soldered",
+        "Mistakes that no instrument shows, for the board works with them",
+        "Solder between two leads",
+        "Leads that are not soldered",
+        "Other parts that are missing or turned around",
+    ];
+    // Where it is written, a piece of it as it stands there, one such sentence, and what of it is the same in every language.
+    let mut all = vec![
+        (&verdict, "no scenario would notice what it does", "no scenario would notice what it does".to_string(), vec![]),
+        (
+            &verdict,
+            "its package names no temperature that it bears",
+            "its package names no temperature that it bears, so nobody has judged how warm it gets".into(),
+            vec![],
+        ),
+        (
+            &verdict,
+            "what happens when one of its parts breaks: the source has no `safety`",
+            "what happens when one of its parts breaks: the source has no `safety`, which says what has to hold then".into(),
+            vec!["safety"],
+        ),
+        (
+            &verdict,
+            "how a finished board is tested: that was not worked out yet",
+            "how a finished board is tested: that was not worked out yet".into(),
+            vec![],
+        ),
+        (
+            &verdict,
+            "{path} carries the pulses of {}, of which these runs have only the mean",
+            "catch carries the pulses of buck, of which these runs have only the mean: its current was counted in buck, and how hot it gets was not judged".into(),
+            vec!["catch", "buck"],
+        ),
+        (
+            &physics,
+            "{net} is made for {made}, and {seen} is the most that any scenario brings (`{scenario}`)",
+            "V5 is made for 3 A, and 1.2 A is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that".into(),
+            vec!["V5", "3 A", "1.2 A", "works"],
+        ),
+        (
+            &physics,
+            "{net} is made for {made}, and no scenario tells what flows in it",
+            "V5 is made for 3 A, and no scenario tells what flows in it: P001, P002 and P003 have not judged it".into(),
+            vec!["V5", "3 A"],
+        ),
+        (
+            &physics,
+            "{pin} feeds {net} with up to {amps} and touches no contact of the board",
+            "bat.P1 feeds VBAT with up to 2 A and touches no contact of the board: where it comes in nobody can tell, so P002 and P003 have not judged VBAT".into(),
+            vec!["bat.P1", "VBAT", "2 A"],
+        ),
+        (
+            &physics,
+            "{path} makes {} and gets {:.0} C inside. Its package names the air that it bears, {limit:.0} C, and what is around it gets {around:.0} C",
+            "coil makes 1.5 W and gets 131 C inside. Its package names the air that it bears, 85 C, and what is around it gets 60 C: whether its inside bears its own heat was not judged".into(),
+            vec!["coil", "1.5 W", "131", "85", "60"],
+        ),
+        (&stages, "off in {}: not played here", "pins come off in `a`, `b`: not played here".into(), vec!["a", "b"]),
+        (&faults, "scenario `{s}`: it has several devices", "scenario `pair`: it has several devices".into(), vec!["pair"]),
+    ];
+    for group in groups {
+        let said = format!("the test does not find: {group}: 3 possible mistakes. Look at U2, D2 and 4 more.");
+        all.push((&report, group, said, vec!["3", "U2, D2"]));
+    }
+    for (file, piece, ..) in &all {
+        assert!(file.contains(piece), "{piece:?} is said in other words now: page/panels/judged.js has to know them");
+    }
+    let sentences = json!(all.iter().map(|(_, _, why, names)| json!({ "why": why, "names": names })).collect::<Vec<_>>()).to_string();
+    let page = made("lever").at.join("build/page.html");
+    if let Some(told) = seen("judged.mjs", &[page.as_os_str(), sentences.as_ref()]) {
+        println!("{told:#}");
+    }
+}
+
 /// Who has opened the page before the board was finished need not open it again.
 #[test]
 fn a_draft_becomes_the_page() {

@@ -22,8 +22,9 @@ use crate::known::Known;
 use crate::setup::{self, Setup};
 use crate::sim::{has_board, simply};
 use crate::small;
-use crate::stages::{Seen, Sound, building, keep_report, report_of, running};
+use crate::stages::{Seen, Sound, building, keep_report, report_by, report_of, running};
 use crate::things::{self, How, Meter, control, lamps, meters, thing};
+use crate::verdict::{self, Boards};
 use crate::view::{self, Scene, escaped, fill};
 use crate::watch::page as machine_page;
 use crate::words::Words;
@@ -74,6 +75,7 @@ const FILES: &[File] = &[
     ("page/panels/parts.js", include_str!("../page/panels/parts.js")),
     ("page/panels/board.js", include_str!("../page/panels/board.js")),
     ("page/panels/heat.js", include_str!("../page/panels/heat.js")),
+    ("page/panels/judged.js", include_str!("../page/panels/judged.js")),
     ("page/panels/checks.js", include_str!("../page/panels/checks.js")),
     ("page/panels/played.js", include_str!("../page/panels/played.js")),
     ("page/panels/signals.js", include_str!("../page/panels/signals.js")),
@@ -154,6 +156,8 @@ pub(crate) struct Shown<'a> {
     /// The project, whose `view.toml` arranges the page.
     pub root: Option<&'a Path>,
     pub report: Value,
+    /// What its package says, and what nobody has judged.
+    pub judged: Value,
     pub stand: Stand,
     /// All that the full simulation has recorded, to be played again.
     pub runs: bool,
@@ -366,10 +370,14 @@ pub(crate) fn quick(words: &Words, s: &Sound, k: &Known, stand: Stand, moves: Op
     let mut report = view::told(&scene);
     if k.runs.is_empty() {
         report = report_of(&s.project).unwrap_or(report);
+    } else if let Some(whole) = report_by(&s.project, Seen::Whole) {
+        // `fab` has looked at more of the same source than a page does.
+        report = whole;
     } else if stand == Stand::Done {
         keep_report(&s.project, Seen::Draft, &report);
     }
-    of_device(words, &scene, Shown { root: Some(&s.project.root), report, stand, runs: false }, moves)
+    let judged = verdict::of_device(&s.project);
+    of_device(words, &scene, Shown { root: Some(&s.project.root), report, judged, stand, runs: false }, moves)
 }
 
 /// A device without a board has only its parts and what they do.
@@ -422,6 +430,7 @@ pub(crate) fn of_device(words: &Words, s: &Scene, shown: Shown, moves: Option<&M
         "own": own,
         "found": [],
         "report": [shown.report],
+        "judged": shown.judged,
         "played": (shown.runs && !s.runs.is_empty()).then(|| view::runs::played(s)),
     });
     let wasm = moves.map(|m| m.0.clone()).unwrap_or_default();
@@ -573,6 +582,7 @@ pub(crate) fn machine(
         "own": own,
         "found": [],
         "played": ran.played,
+        "judged": verdict::of_machine(&m, &Boards::all(&ready.c, &m)),
         "report": boards.iter().map(|b| b["unit"].as_u64().and_then(|u| reports[m.units[u as usize].design].clone())).collect::<Vec<_>>(),
     });
     let still = if ran.still.is_empty() { format!("<h1>{}</h1><p>{NO_SCRIPTS}</p>", escaped(&m.name)) } else { ran.still };
