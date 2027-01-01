@@ -1,6 +1,6 @@
 cortex-open-native: test 72e923ba86079058241cc8500d6b034a81d12186 -p nihilo-native
-test a_computer_knows_a_device_by_the_numbers_of_its_source ... ok
 test every_function_has_a_case ... ok
 test settings_stay_where_an_older_program_has_left_them has been running for over 60 seconds
 test a_clock_that_begins_anew_disturbs_no_driver ... ok
 test settings_stay_where_an_older_program_has_left_them ... ok
+test a_watchdog_that_bites_again_and_again_is_told ... ok
