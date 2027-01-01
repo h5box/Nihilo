@@ -25,7 +25,7 @@ build/fab/
 An error at any stage, a scenario that fails, an attack that is not tolerated: no package. An attack on what no scenario looks at counts as
 `not judged` and stops none (R022). The board is written as soon as it has passed. `test/` takes longest and comes last; until then the
 report, the page, `manifest.json` and `nihilo deploy` say what is lacking. With it `order.md`, "When the boards arrive", names the three
-largest groups of mistakes that the test does not find, and the parts to look at.
+largest groups of mistakes that the test does not find, and the parts to look at; and the places of the parts whose names found no room on the board.
 
 ## Board files
 
@@ -276,7 +276,7 @@ instrument shows, only a look at the solder, are counted apart.
 
 Five printed parts hold the finished board on the contacts, without screws: `jig-foot`, a frame for the wires; `jig-bed`, in which the board
 lies on pins through its screw holes; `jig-clamp`, which presses it down; `jig-key-1` and `jig-key-2`, bars that hold the clamp.
-`test/jig.md` tells how to print, assemble, wire and use it, and what to buy.
+`test/jig.md` tells how to print, assemble, wire and use it, what to buy, and what is left of the test with a multimeter and nothing else.
 
 - **Contacts** are P75 in receptacles R75, pressed in until they are flush with the rings around them: 2.6 mm below what the contact
   touches, 3 mm beside something high. Two on the same side need 2.4 mm from middle to middle.

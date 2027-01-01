@@ -431,8 +431,7 @@ fn refused(s: Sound, mut found: Diags) -> Outcome {
 
 /// Parts whose name found no room on the board, by name.
 fn unnamed<'d>(d: &'d Design, l: &Layout) -> Vec<&'d str> {
-    let parts = l.placements.iter().zip(nihilo_fab::named_already(d, l)).filter(|(_, named)| !named);
-    parts.map(|(p, _)| &d.parts[p.part].refdes[..]).filter(|name| !l.texts.iter().any(|t| t.text == *name)).collect()
+    nihilo_fab::unnamed(d, l).into_iter().map(|p| &d.parts[p.part].refdes[..]).collect()
 }
 
 fn unnamed_text(d: &Design, l: &Layout) -> String {
