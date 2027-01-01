@@ -1,6 +1,6 @@
 m-duck-every: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/duck/board NIHILO_EVERY_BOARD=1 fab --effort 4
-616/638 attacks, about 4 min left, last stimulus senses.turn_x at 2k
-620/638 attacks, about 3 min left, last stimulus senses.pace at 0
-628/638 attacks, about 2 min left, last stimulus wornL.touches at 1
-attacks: 636 of 638 runs after 2.2 h, waiting for `stimulus slipped.touches at 1` (76 s so far), `stimulus zero.quack at 1` (38 s so far)
-637/638 attacks, last stimulus slipped.touches at 1
+240/1632 runs, about 86 min left
+260/1632 runs, about 79 min left
+280/1632 runs, about 73 min left
+300/1632 runs, about 69 min left
+firmware gone mad: 2 of 102 runs after 32 s, waiting for `speaker_wire` (32 s so far)
