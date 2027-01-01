@@ -10,3 +10,4 @@
 2 t-packages-2 part 1a3c939f050297a24a1cf4d626482a441891603b packages 2
 6 t-hub-firmware test e387b5d84d619784ead64a7aba1048d534a7920f -p nihilo-native --test hub --test group
 6 t-hub-arm test e387b5d84d619784ead64a7aba1048d534a7920f -p nihilo --test arm --test project
+5 router-neck-fab test b7515d497a725ed39941698854256785e4e3aadb -p nihilo-fab
