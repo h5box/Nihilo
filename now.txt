@@ -1,6 +1,6 @@
 m-grip3: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blower/grip fab --effort 4
-attacks: 404 of 523 runs after 2.2 h, waiting for `operator sw pressed for good` (2 min so far), `operator sw hammered` (2 min so far), `operator sw bounces for 20ms` (60 s so far) and 1 more
-405/523 attacks, about 38 min left, last operator sw bounces for 20ms
-attacks: 406 of 523 runs after 2.2 h, waiting for `operator sw pressed for good` (3 min so far), `operator sw hammered` (3 min so far), `operator sw bounces for 10ms` (55 s so far) and 1 more
-attacks: 406 of 523 runs after 2.2 h, waiting for `operator sw pressed for good` (4 min so far), `operator sw hammered` (4 min so far), `operator sw bounces for 10ms` (85 s so far) and 1 more
-407/523 attacks, about 38 min left, last operator sw pressed for good while drive takes 240W
+435/523 attacks, about 28 min left, last tolerance resistors low capacitors low chips low supply high
+attacks: 436 of 523 runs after 2.4 h, waiting for `tolerance resistors low capacitors low chips low supply low` (4 min so far), `tolerance resistors high capacitors high chips high supply low` (85 s so far), `tolerance resistors low capacitors high chips low supply high` (30 s so far) and 1 more
+437/523 attacks, `tolerance resistors low capacitors low chips low supply low` is under way for 4 min, tolerance resistors high capacitors high chips high supply low has failed: R005 the device has to work all the time here: `levels` missed expect drive "runs 8000" by 1.7s (seen: not received), expe
+438/523 attacks, `tolerance resistors low capacitors low chips low supply low` is under way for 4 min, last tolerance resistors low capacitors high chips low supply high
+attacks: 439 of 523 runs after 2.4 h, waiting for `tolerance resistors low capacitors low chips low supply low` (5 min so far), `tolerance resistors low capacitors low chips high supply high` (31 s so far), `tolerance resistors high capacitors low chips high supply high` (31 s so far) and 1 more
