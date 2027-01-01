@@ -1,6 +1,6 @@
 make-sign-5: judge 4a998850cfdad3cdf873cdfdb650e0b747d9a07c examples/door-sign fab
-118/308 attacks, about 18 min left, last miswire usb.DP1 to VBRIDGE (4.2V) for 1s
-120/308 attacks, about 18 min left, last miswire usb.DP1 to V3V3 (3.3V) for good
-124/308 attacks, about 18 min left, last miswire usb.DN1 to GND for 1s
-130/308 attacks, about 17 min left, last miswire usb.DN1 to VBUS (5V) without supply
-135/308 attacks, about 17 min left, last miswire usb.DN1 to V3V3 (3.3V) without supply
+attacks: 222 of 308 runs after 22 min, waiting for `operator free pressed for good while charger takes 430mW` (52 s so far), `operator free hammered while charger takes 430mW` (38 s so far), `operator take pressed for good while charger takes 430mW` (35 s so far) and 1 more
+attacks: 222 of 308 runs after 22 min, waiting for `operator free pressed for good while charger takes 430mW` (82 s so far), `operator free hammered while charger takes 430mW` (68 s so far), `operator take pressed for good while charger takes 430mW` (65 s so far) and 1 more
+attacks: 222 of 308 runs after 23 min, waiting for `operator free pressed for good while charger takes 430mW` (2 min so far), `operator free hammered while charger takes 430mW` (2 min so far), `operator take pressed for good while charger takes 430mW` (2 min so far) and 1 more
+223/308 attacks, `operator free hammered while charger takes 430mW` is under way for 2 min, last operator free pressed for good while charger takes 430mW
+226/308 attacks, `operator free hammered while charger takes 430mW` is under way for 2 min, last second-blow at 50C, meanwhile cell away and back
