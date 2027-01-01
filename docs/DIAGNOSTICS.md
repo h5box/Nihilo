@@ -120,17 +120,19 @@ on the page is as usual. `nihilo fab -C DIR`, with the directory of that device,
 
 ### E012 - A package changed
 
-The device was judged with the packages that `nihilo.lock` names, each by its version and the hash of its content, and
-this program brings others. That is usual after the program was renewed. Nothing is wrong with the device; but a part may have
-another limit, footprint or model now, so what was found before does not hold, and Nihilo takes no other package by itself.
+After a new version of Nihilo this is usual, and nothing is broken. The device was judged with the packages that `nihilo.lock`
+names, each by its version and the hash of its content, and this program brings others. A part may have another limit, footprint
+or model now, so what was found before does not hold, and Nihilo takes no other package by itself. One message names them all.
 
 1. `nihilo update --show` lists which are different, and writes nothing.
 2. `nihilo update` takes them into `nihilo.lock`. The pins that it chose for the board stay.
 3. Judge anew: `check`, `sim`, `redteam`, `fab`. `nihilo diff OLD` with a copy from before says what became different in the device.
 
-To order the board once more exactly as it was, use the program of before; the file says which one brought each package, as in
-`from = "nihilo 0.1.0"`. New prices change no package. Packages of the project itself, below `packages/`, change without a
-message, for whoever edits them knows it.
+To keep the old content, or to order the board once more exactly as it was, install the program of before again: the file says which one
+brought each package, as in `from = "nihilo 0.1.0"`, and `NIHILO_VERSION=0.1.0` tells `install.sh` and `install.ps1` to fetch that one.
+
+New prices change no package. Packages of the project itself, below `packages/`, change without a message, for whoever edits them
+knows it.
 
 ### E013 - The lock file is out of date
 

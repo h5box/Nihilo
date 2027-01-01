@@ -65,14 +65,22 @@ pub struct Compiled {
 
 /// Packages that are not those with which the device was judged, all in one message: after a new program they may be many.
 fn strangers(all: &[String]) -> Option<Diag> {
-    const NAMED: usize = 5;
-    let (first, more) = (all.iter().take(NAMED).cloned().collect::<Vec<_>>().join(", "), all.len().saturating_sub(NAMED));
-    let more = if more > 0 { format!(" and {more} more") } else { String::new() };
-    let what = if all.len() == 1 { "a package is not the one" } else { "packages are not those" };
-    let help = "this comes with another program than the one that wrote the file, and results from before do not hold for these. \
-                1. `nihilo update --show` lists what is different and writes nothing. 2. `nihilo update` takes it; the pins stay. \
-                3. judge anew: check, sim, redteam, fab. To keep what you had, go on with the program of before";
-    (!all.is_empty()).then(|| Diag::error("E012", format!("{what} of {LOCK_FILE}: {first}{more}")).help(help))
+    const NAMED: usize = 10;
+    let mut text =
+        format!("{} that {LOCK_FILE} names:", if all.len() == 1 { "a package is not the one" } else { "packages are not those" });
+    for one in all.iter().take(NAMED) {
+        text += &format!("\n    {one}");
+    }
+    if all.len() > NAMED {
+        text += &format!("\n    and {} more", all.len() - NAMED);
+    }
+    let help = "after a new version of nihilo this is usual, and nothing is broken; but what was judged before does not hold for these.\n    \
+                1. `nihilo update --show` lists what is different and writes nothing\n    \
+                2. `nihilo update` takes it; the pins stay\n    \
+                3. judge anew: check, sim, redteam, fab\n  \
+                To keep the old content, install the version of nihilo that the lock file names under `from` again: \
+                NIHILO_VERSION tells install.sh and install.ps1 which";
+    (!all.is_empty()).then(|| Diag::error("E012", text).help(help))
 }
 
 /// Compiles a project's hardware source.
@@ -158,4 +166,21 @@ pub(crate) fn compile_with(project: &Project, given: BTreeMap<String, Vec<parser
     }
     let device = e.device_name.map(|w| w.text);
     Compiled { design, solids, gears, assemblies, device, diags: e.diags, sources: e.sources, lock }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A new program brings dozens of other packages, and that is one thing to know and to do.
+    #[test]
+    fn one_message_names_all_packages_that_are_others() {
+        let all: Vec<String> = (0..17).map(|i| format!("sensor/s{i} (1.0.0 of nihilo 0.1.0, now 1.1.0)")).collect();
+        assert!(strangers(&[]).is_none());
+        for (many, lines, last) in [(1, 2, "    sensor/s0 ("), (10, 11, "    sensor/s9 ("), (17, 12, "    and 7 more")] {
+            let told = strangers(&all[..many]).unwrap();
+            let text: Vec<&str> = told.message.lines().collect();
+            assert!(text.len() == lines && text[lines - 1].starts_with(last), "{}", told.message);
+        }
+    }
 }
