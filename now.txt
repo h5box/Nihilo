@@ -1,6 +1,6 @@
-t-repairs: test 58aab894e62ce5d0d1c7599de3fa215de289247c -p nihilo --test brain --test fetch --test dev --test duck_wire --test packages
-test what_nobody_can_order_is_refused ... ok
-test what_the_two_readers_can_differ_in ... ok
-test which_way_round_pads_run ... ok
-test tables_become_packages ... ok
-test models_compile_for_windows ... ok
+make-sign-3: judge 82063a68123c982336929cddf285363b0c957001 examples/door-sign fab
+hour 1806.7 of 3600.0 s
+hour 1899.8 of 3600.0 s
+hour 2045.0 of 3600.0 s
+hour 2190.6 of 3600.0 s
+hour 2333.2 of 3600.0 s
