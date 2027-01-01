@@ -1,6 +1,6 @@
 m-grip3: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blower/grip fab --effort 4
-watching whether the device stays at work while `levels` moves its supplies
-watching whether the device stays at work while `off-and-on` moves its supplies
-watching whether the device stays at work while `turbo` moves its supplies
-watching whether the device stays at work while `drawer` moves its supplies
-watching whether the device stays at work while `switches-on-softly` moves its supplies
+watching whether the device stays at work while `short-of-100-mohm` moves its supplies
+watching whether the device stays at work while `half-broken-transistor` moves its supplies
+watching whether the device stays at work while `short-of-1-ohm` moves its supplies
+watching whether the device stays at work while `short-that-comes-and-goes` moves its supplies
+watching whether the device stays at work while `short-with-the-button-held` moves its supplies
