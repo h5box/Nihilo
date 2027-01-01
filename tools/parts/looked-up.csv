@@ -1021,3 +1021,30 @@ load-switch/VN7140,values,+ item=sense_fault_volts,least=5V most=6.6V,11,once
 load-switch/VN7140,values,+ item=clamp,least=41V typical=46V most=52V,9,once
 load-switch/BTS7004-1EPP,case,item=land_centres,typical=5.7mm,50,once
 load-switch/TPS1H100-Q1,limits,what=absolute pin=VS,high=48V,4,once
+crystal/NX2016SA,case,item=body_across,least=1.9mm typical=2.0mm most=2.1mm,1,once
+crystal/NX2016SA,case,item=body_along,least=1.5mm typical=1.6mm most=1.7mm,1,once
+connector/5051100692,case,item=body_across,typical=5.25mm,B7,once
+connector/1050170001,lands,pad=M3,x=-1.9 drill=0.60x1.30->-,B1,once
+connector/1050170001,lands,+ pad=M3,x=-2.2 y=-2.675 width=- height=- drill=0.60x1.30,B1,once
+connector/1050170001,lands,pad=M4,x=4.5 drill=-,B1,once
+connector/1050170001,lands,+ pad=M4,x=4.8 y=-2.675 width=- height=- drill=0.60x1.30,B1,once
+connector/1050170001,lands,pad=M5,x=0.3,B1,once
+connector/1050170001,lands,pad=M6,x=2.3 width=1.50 drill=-,B1,once
+mosfet/FDBL0150N80,case,item=body_along,least=9.80mm most=10.00mm,7,once
+mosfet/NTMFS6H800N,lands,pad=EP,x=1.905 y=3.735 width=4.56 height=4.53,6,once
+mosfet/NTMFS6H800N,lands,+ pad=EP,x=-0.625 y=2.345 width=0.50 height=0.91 drill=-,6,once
+mosfet/NTMFS6H800N,lands,+ pad=EP,x=4.435 y=2.345 width=0.50 height=0.91 drill=-,6,once
+analog-switch/ADG1419,values,item=on_ohms condition=vcc=±15V,typical=2.1ohm most=3.2ohm,3
+analog-switch/ADG1419,values,item=on_ohms condition=vcc=30V,typical=2.1ohm most=3.2ohm,3
+analog-switch/ADG1419,values,item=on_ohms condition=vcc=±5V,typical=4.5ohm most=7ohm,5,once
+analog-switch/ADG1419,values,item=on_ohms condition=vcc=10V,typical=4.5ohm most=7ohm,5,once
+mosfet/NVMFS6H800NL,lands,pad=EP,x=1.905 y=3.495 width=4.56 height=4.05,7
+mosfet/NVMFS6H800NL,lands,+ pad=EP,x=0 y=5.76 width=0.75 height=0.48 drill=-,7
+mosfet/NVMFS6H800NL,lands,+ pad=EP,x=3.81 y=5.76 width=0.75 height=0.48 drill=-,7
+mosfet/NVMFS6H800NL,lands,+ pad=EP,x=-0.625 y=2.345 width=0.50 height=0.91 drill=-,7
+mosfet/NVMFS6H800NL,lands,+ pad=EP,x=4.435 y=2.345 width=0.50 height=0.91 drill=-,7
+mosfet/AOD413A,lands,pad=EP,x=2.286 y=6.6 width=6.25 height=6.80,B1
+step-down/LT8610,values,item=lockout_rise,typical=2.9V most=3.4V,2
+connector/BM-GHS,case,item=height,typical=4.2mm,3,once
+varistor/V30MLA1210,values,item=curve condition=i=1A,most=62V,5
+varistor/V30MLA1210,values,item=curve condition=i=10A,most=70V,5

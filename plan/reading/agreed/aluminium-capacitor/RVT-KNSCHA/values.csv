@@ -7,13 +7,13 @@ RVT100UF35V67RV0034,esr,-,-,-,-,-
 189RV0038,esr,-,-,-,-,-
 all,esr_cold,-,-,-,-,-
 RVT100UF35V67RV0034,loss,-,-,0.16x,f=120Hz,3
-RVT100UF35V67RV0034,ripple,-,?,-,f=120Hz t=105C,3
+RVT100UF35V67RV0034,ripple,-,87mA,-,f=120Hz t=105C,3
 RVT100UF35V67RV0034,ripple_low,-,?,-,f=120Hz t=105C,3
-RVT100UF35V67RV0034,ripple_factor,-,?,-,f=50Hz,11
+RVT100UF35V67RV0034,ripple_factor,-,0.7x,-,f=50Hz,11
 RVT100UF35V67RV0034,ripple_factor,-,1.0x,-,f=120Hz,11
-RVT100UF35V67RV0034,ripple_factor,-,?,-,f=300Hz,11
-RVT100UF35V67RV0034,ripple_factor,-,?,-,f=1kHz,11
-RVT100UF35V67RV0034,ripple_factor,-,?,-,f=10kHz,11
+RVT100UF35V67RV0034,ripple_factor,-,1.17x,-,f=300Hz,11
+RVT100UF35V67RV0034,ripple_factor,-,1.36x,-,f=1kHz,11
+RVT100UF35V67RV0034,ripple_factor,-,1.5x,-,f=10kHz,11
 RVT100UF35V67RV0034,leakage,-,-,35uA,after=2min,3
 RVE100UF35V67RV0072,leakage,-,-,35uA,after=2min,3
 RVT100UF35V67RV0034,surge,-,?,-,-,5
@@ -21,7 +21,6 @@ all,life,-,2000h,-,t=105C,5
 RVT100UF35V67RV0034,diameter,5.8mm,6.3mm,6.8mm,-,7
 RVE100UF35V67RV0072,diameter,5.8mm,6.3mm,6.8mm,-,7
 all,vent,-,no,-,-,1
-RVT100UF35V67RV0034,ripple_factor,-,?,-,f=60Hz,1
 RVE100UF35V67RV0072,esr,-,-,0.6ohm,f=100kHz t=20C,B2
 RVE100UF35V67RV0072,loss,-,-,0.12x,f=120Hz,B2
 RVE100UF35V67RV0072,ripple,-,230mA,-,f=100kHz t=105C,B2

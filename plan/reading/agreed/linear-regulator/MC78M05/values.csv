@@ -13,7 +13,7 @@ all,shutdown_current,-,-,-,-,-
 all,line_regulation,-,3.0mV,50mV,vin=7.0V..25V,2
 all,load_regulation,-,20mV,100mV,iout=5.0mA..500mA,2
 all,startup_time,-,-,-,-,-
-all,input_capacitor,?,?,-,-,9
+all,input_capacitor,-,0.33uF,-,-,9
 all,output_capacitor,-,-,-,-,-
 all,output_esr,-,-,-,-,-
 all,discharge_ohms,-,-,-,-,-

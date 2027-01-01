@@ -1,6 +1,6 @@
 part,item,least,typical,most,page
 all,pads,-,3x,-,3
-all,pitch,-,?,-,3
+all,pitch,-,1.3mm,-,3
 all,span,-,-,-,-
 all,span_along,-,-,-,-
 all,lead_length,-,-,-,-
@@ -8,7 +8,7 @@ all,lead_width,-,0.38mm,?,3
 all,body_across,-,?,-,3
 all,body_along,-,?,-,3
 all,height,-,3.0mm,-,3
-all,leads_down,-,?,-,3
+all,leads_down,-,14.61mm,-,3
 all,below_across,-,-,-,-
 all,below_along,-,-,-,-
 all,tab_width,-,-,-,-
