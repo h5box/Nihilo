@@ -1,6 +1,6 @@
-pp-g2-lab: part 74004a8f09e2459815fba3eb7c917303d575a8f9 attacks and production test
-test odd::an_instrument_that_shorts_the_supply ... ok
-test odd::damage_that_comes_later ... ok
-test odd::cells_the_wrong_way_round ... ok
-test odd::no_mode_is_an_excuse ... ok
-test odd::a_silence_that_holds_by_chance ... ok
+pp-g2-sim2: part 74004a8f09e2459815fba3eb7c917303d575a8f9 simulator 2
+test loops_that_wait ... ok
+test noise_campaign ... ignored, takes a long time
+test noise_for_a_program ... ok
+test random_programs ... ok
+test waits_campaign ... ignored, takes a long time
