@@ -86,7 +86,7 @@ fn runs(lines: &[Line]) -> Result<Vec<Run<'_>>, Diag> {
                     None => early.push((*at, bytes)),
                 }
             }
-            What::Order { taken, send } => {
+            What::Order { taken, send, .. } => {
                 if let Some(run) = out.last_mut() {
                     run.orders += usize::from(*taken == Some(true));
                     // Without an answer it may have got there or not.
@@ -546,8 +546,8 @@ mod tests {
             line(2.1, sent()),
             line(2.2, here(false)),
             line(2.3, row(0.1)),
-            line(2.4, What::Order { send: "31".into(), taken: Some(true) }),
-            line(2.4, What::Order { send: "31".into(), taken: Some(false) }),
+            line(2.4, What::Order { send: "31".into(), numbers: None, taken: Some(true) }),
+            line(2.4, What::Order { send: "31".into(), numbers: None, taken: Some(false) }),
             line(3.0, What::Gone),
             line(3.5, here(true)),
             line(3.6, row(0.2)),
@@ -571,7 +571,7 @@ mod tests {
             all
         };
         let said = |at: f64, bytes: &[u8]| line(at, What::Sent(hex(bytes)));
-        let answer = |at: f64, taken| line(at, What::Order { send: "31".into(), taken });
+        let answer = |at: f64, taken| line(at, What::Order { send: "31".into(), numbers: None, taken });
         let told = |seconds: f64| line(1.0 + seconds, row(seconds));
         let start = || {
             vec![line(1.0, here(true)), told(0.1), said(1.12, &order(1, false)), answer(1.13, None), told(0.29), said(1.3, &order(2, true))]
@@ -604,7 +604,7 @@ mod tests {
         let both = [&order[..], &sign].concat();
         let mut lines = vec![line(1.0, here(true)), told(0.1), said(1.11, &sign), told(0.4), said(1.407, &both)];
         lines.extend([
-            line(1.408, What::Order { send: "31".into(), taken: Some(true) }),
+            line(1.408, What::Order { send: "31".into(), numbers: None, taken: Some(true) }),
             told(0.41),
             told(0.7),
             line(1.705, What::Stopped),

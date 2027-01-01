@@ -88,8 +88,8 @@ export function Log({ of, empty }) {
   return node;
 }
 /** A line to write. */
-export function Prompt({ on, label }) {
-  const input = h("input", { type: "text", "aria-label": label, placeholder: label });
+export function Prompt({ on, label, number = false }) {
+  const input = h("input", { type: number ? "number" : "text", step: number && "any", "aria-label": label, placeholder: label });
   const go = (e) => { e.preventDefault(); if (input.value) on(input.value), (input.value = ""); };
   return h("form", { class: "write", onSubmit: go }, input, h("button", { class: "act quiet" }, T("send")));
 }

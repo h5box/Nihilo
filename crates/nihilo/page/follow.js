@@ -15,7 +15,7 @@ export const secretary = cell(null);
 /** Writes `view.toml` for whoever arranges the page, and returns why it did not go, or null. */
 export const clerk = cell(null);
 
-/** The button for the board on the cable, on the computer that has it: `hold(yes)`, and `order(text)` while it is held. */
+/** The button for the board on the cable, on the computer that has it: `hold(yes)`, and while it is held `order(text)` and `sets({ name: number })`. */
 export const button = cell(null);
 /** Milliseconds between two signs that somebody holds it. After 250 without one `nihilo dev` lets go. */
 const SIGNS = 100;
@@ -75,7 +75,7 @@ export function follow() {
     document.addEventListener("visibilitychange", () => document.hidden && lets_go());
     addEventListener("pagehide", lets_go), addEventListener("blur", lets_go);
     const hex = (text) => [...new TextEncoder().encode(text)].map((b) => b.toString(16).padStart(2, "0")).join("");
-    button.set({ hold: (yes) => (yes ? holds() : lets_go()), order: (text) => ask({ do: "order", send: hex(text) }).then(unsent) });
+    button.set({ hold: (yes) => (yes ? holds() : lets_go()), order: (text) => ask({ do: "order", send: hex(text) }).then(unsent), sets: (numbers) => ask({ do: "order", numbers }).then(unsent) });
   }
   const HEARS = {
     real,

@@ -16,7 +16,7 @@ enum {
     SILENT_MS = 3000,
 };
 
-static const live_channel SAID[] = {{"volts VSENSE", "V", 1000}, {"volts V3V3", "V", 1000}, {"callers", "", 1}};
+static const live_channel SAYS[] = {{"volts VSENSE", "V", 1000}, {"volts V3V3", "V", 1000}, {"callers", "", 1}};
 static uint8_t room[512];
 static live on_air;
 static esp_at radio;
@@ -36,10 +36,15 @@ static void starts(void) {
 
 int main(void) {
     hal_uart_init(BOARD_RADIO, 115200);
-    if (!live_begin(&on_air, SAID, 3, room, sizeof room, 0, 128, put, 0))
-        return 1;
     /* Everybody in the network can come. */
-    on_air.look_only = true;
+    if (!live_begin(&on_air, &(live_setup){.says = SAYS,
+                                           .channels = 3,
+                                           .look_only = true,
+                                           .room = room,
+                                           .bytes = sizeof room,
+                                           .at_once = 128,
+                                           .put = put}))
+        return 1;
     bool open = false;
     int32_t callers = 0;
     uint32_t next = 0, heard = 0;

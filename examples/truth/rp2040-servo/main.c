@@ -39,11 +39,14 @@ enum {
 #define TO_THE_RIGHT BIT(19)
 enum { FUNCTION_PIO1 = 7 };
 
-static const live_channel SAID[] = {
+static const live_channel SAYS[] = {
     {"pulse", "s", 1000000}, {"target", "s", 1000000}, {"orders", "", 1}, {"refused", "", 1}, {"lost", "", 1}};
-enum { CHANNELS = sizeof SAID / sizeof *SAID };
+enum { CHANNELS = sizeof SAYS / sizeof *SAYS };
 
-static const char REFUSED[] = "refused: us in my range, free, wide, narrow, or a colour\n";
+/* What it takes now. */
+static live_number takes[] = {{"pulse", "us", 1, NARROW_LEAST, NARROW_MOST}};
+
+static const char REFUSED[] = "refused: free, wide, narrow, or a colour\n";
 
 static uint8_t room[1024];
 static live on_cable;
@@ -85,36 +88,22 @@ static void pulse(int32_t us) {
 }
 
 typedef struct {
-    int32_t least, most; /* what it takes now */
-    int32_t at;          /* the last pulse, or the one that would come first */
-    int32_t target;      /* 0: none, and the servo is free */
+    int32_t at;     /* the last pulse, or the one that would come first */
+    int32_t target; /* 0: none, and the servo is free */
     int32_t orders, refused;
     ws2812_color colour; /* of the whole ring, if there is no pulse */
 } motion;
 
-static void takes(motion *m, int32_t least, int32_t most) {
-    m->least = least;
-    m->most = most;
-    live_takes(&on_cable, "us", least, most);
+static void reaches(int32_t least, int32_t most) {
+    takes[0].least = least;
+    takes[0].most = most;
+    live_changed(&on_cable, 0);
 }
 
 static bool is(const char *text, const char *word) {
     while (*word && *text == *word)
         text++, word++;
     return !*text && !*word;
-}
-
-/* -1: it is no number */
-static int32_t number(const char *text) {
-    int32_t n = 0;
-    if (!*text)
-        return -1;
-    for (; *text; text++) {
-        if (*text < '0' || *text > '9' || n > 99999)
-            return -1;
-        n = 10 * n + *text - '0';
-    }
-    return n;
 }
 
 /* What the ring is told, in uA. */
@@ -178,16 +167,13 @@ static bool is_colour(const char *order, ws2812_color *c) {
 }
 
 static void obeys(motion *m, const char *order) {
-    int32_t us = number(order);
     if (is(order, "free")) {
         m->target = 0;
-    } else if (us >= m->least && us <= m->most) {
-        m->target = us;
     } else if (is(order, "wide")) {
-        takes(m, WIDE_LEAST, WIDE_MOST);
+        reaches(WIDE_LEAST, WIDE_MOST);
     } else if (is(order, "narrow")) {
         m->target = 0;
-        takes(m, NARROW_LEAST, NARROW_MOST);
+        reaches(NARROW_LEAST, NARROW_MOST);
     } else if (is_colour(order, &m->colour)) {
         m->target = 0;
     } else {
@@ -212,9 +198,16 @@ int main(void) {
     pulses_begin();
     hal_usb_init(BOARD_HOST);
     ws2812_show(BOARD_LIGHT, &(ws2812_color){0, 0, 0}, 1, 12);
-    if (!live_begin(&on_cable, SAID, CHANNELS, room, sizeof room, 0, AT_ONCE, put, 0))
+    if (!live_begin(&on_cable, &(live_setup){.says = SAYS,
+                                             .channels = CHANNELS,
+                                             .takes = takes,
+                                             .numbers = 1,
+                                             .text = true,
+                                             .room = room,
+                                             .bytes = sizeof room,
+                                             .at_once = AT_ONCE,
+                                             .put = put}))
         return 1;
-    takes(&servo, NARROW_LEAST, NARROW_MOST);
     char order[LIVE_ORDER + 1];
     size_t length = 0;
     bool lit = false;
@@ -229,6 +222,8 @@ int main(void) {
             length = 0;
             obeys(&servo, order);
         }
+        if (live_told(&on_cable, 0, &servo.target))
+            servo.orders++;
         /* Nobody holds the button any more, and whoever presses it again has to say anew where to. */
         if (!live_ordered(&on_cable)) {
             servo.target = 0;

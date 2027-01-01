@@ -43,7 +43,7 @@ assert first["is"] == "closed" and first["error"][0]["code"] == "T020" and "agai
 board = plugged()
 here = until("here")
 assert here["right"] is True and here["error"] is None, here
-assert here["channels"] == [{"name": "volts VSENSE", "unit": "V"}, {"name": "volts V3V3", "unit": "V"}, {"name": "lit", "unit": ""}], here
+assert here["channels"] == [{"name": "volts VSENSE", "unit": "V"}, {"name": "volts V3V3", "unit": "V"}, {"name": "lit", "unit": ""}, {"name": "left", "unit": "rad/s"}, {"name": "right", "unit": "rad/s"}], here
 
 # The supply of the simulated one stands at another voltage than that of the board on the table.
 assert "error" not in g.ask(do="step", seconds=0.1, set={"main.volts": 3.3})

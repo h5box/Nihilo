@@ -156,6 +156,18 @@ def shines():
     assert lit()
 
 
+def wheels():
+    """What the board itself says that it has been told."""
+    return other.ask(do="now")["real"]["values"][3:5]
+
+
+def drives(**numbers):
+    got = brain.ask(do="order", numbers=numbers)
+    assert "error" not in got, got
+    hears(lambda: got["order"] in orders and wheels() == list(numbers.values()))
+    assert orders[got["order"]]["taken"] is True, orders
+
+
 def is_dark():
     assert not lit()
 
@@ -167,6 +179,8 @@ code, why = brain.refused(do="order", send="31")
 assert code == "T019" and "nobody holds the button" in why, why
 assert brain.refused(do="hold", hand="0" * 32, press=1)[0] == "T016"
 assert now["held"] is False
+wheel = {"unit": "rad/s", "least": -5, "most": 5}
+assert now["hears"] is True and now["takes"] == [{"name": "left", **wheel}, {"name": "right", **wheel}], now
 
 # While somebody holds it the one who commands may, and only that one.
 def commands():
@@ -175,6 +189,13 @@ def commands():
     assert other.refused(do="hold", hand=word, press=9)[1] == "somebody holds the button on another page"
     time.sleep(0.6)
     assert lit(), "as long as it is held"
+    # By their names, and both or none.
+    drives(left=1.5, right=-1.25)
+    for wrong, why in [({"left": 0, "right": 5.01}, "-5 to 5 rad/s for `right`"), ({"middle": 1}, "no number `middle`"), ({}, "has no number")]:
+        code, said = brain.refused(do="order", numbers=wrong)
+        assert code == "T019" and why in said, (wrong, said)
+    assert brain.refused(do="order", numbers={"left": 0}, send="30")[0] == "T016"
+    assert wheels() == [1.5, -1.25]
 
 
 finger = pressed(commands)

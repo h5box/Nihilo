@@ -3850,7 +3850,8 @@ then, and a machine that has stopped does not go on by itself. None of this is a
 If the message says that the board has not answered, the order was sent, and it may have been taken or not: no answer came within a second, or the cable was pulled or the board
 began anew before it. Look at the board and at what it says before the next one.
 
-A program that says which numbers it takes, `live_takes()`, is sent no other: order one between the two that the message names.
+A program is sent the numbers that it takes, `takes` of `firmware/live`, and no others: order one that the message names, between its two limits. Of an order with several numbers none is sent then.
+It gets words only if it says that it reads them, `text`.
 
 A board that is reached through a network, `--device 192.168.3.112:3333`, is never moved, and neither is one whose program sets `look_only` of `firmware/live`: everybody in that network could be the one who
 orders, and a radio is late now and then. Whoever wants to move it plugs its cable in.

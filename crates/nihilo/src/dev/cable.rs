@@ -7,6 +7,7 @@ use super::{Event, wire::wrong};
 use nihilo_ir::Diag;
 use serde_json::{Value, json};
 use serial2::SerialPort;
+use std::collections::BTreeMap;
 use std::io::{Error, ErrorKind, Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
 use std::path::{Path, PathBuf};
@@ -48,7 +49,7 @@ pub enum Said {
 }
 
 /// The number of an order at the board, the one that [`Cable::orders`] gave it, and its bytes.
-type Unanswered = (u8, u64, Vec<u8>);
+type Unanswered = (u8, u64, Vec<u8>, Option<BTreeMap<String, f64>>);
 
 /// The button: how often it has been pressed, and the last sign that it still is.
 #[derive(Clone, Copy, Default)]
@@ -70,9 +71,15 @@ pub struct Cable {
     over: Arc<AtomicBool>,
     thread: Option<JoinHandle<()>>,
     grip: Arc<Mutex<Grip>>,
-    orders: Sender<(u64, Vec<u8>)>,
+    orders: Sender<(u64, Order)>,
     given: u64,
     pub now: Now,
+}
+
+/// What somebody orders: in words of its program, or numbers by their names.
+pub enum Order {
+    Words(Vec<u8>),
+    Numbers(BTreeMap<String, f64>),
 }
 
 /// What is known of the board.
@@ -83,7 +90,8 @@ pub struct Now {
     program: Option<u32>,
     right: bool,
     look_only: bool,
-    takes: Option<Takes>,
+    texts: bool,
+    takes: Vec<Takes>,
     row: Option<Row>,
     text: Vec<u8>,
     /// The file for all that, beginning at the project.
@@ -242,10 +250,10 @@ impl Cable {
     }
 
     /// An order on its way; [`Said::Order`] tells what has become of it.
-    pub fn orders(&mut self, bytes: Vec<u8>) -> u64 {
+    pub fn orders(&mut self, order: Order) -> u64 {
         self.given += 1;
         // If the thread is gone it is over.
-        let _ = self.orders.send((self.given, bytes));
+        let _ = self.orders.send((self.given, order));
         self.given
     }
 
@@ -296,10 +304,10 @@ impl Cable {
             Said::News(all) => {
                 for n in all {
                     match n {
-                        News::Here { channels, program, right, look_only, takes, .. } => {
+                        News::Here { channels, program, right, look_only, texts, takes, .. } => {
                             now.row = now.row.take().filter(|_| now.channels == channels);
                             (now.is, now.channels, now.program) = (Is::Here, channels, Some(program));
-                            (now.right, now.look_only, now.takes) = (right, look_only, takes);
+                            (now.right, now.look_only, now.texts, now.takes) = (right, look_only, texts, takes);
                             out.push(told(now, now.who()));
                         }
                         News::Stranger(version) => {
@@ -420,7 +428,8 @@ impl Now {
             "right": self.right,
             "look_only": self.look_only || address(port).is_some(),
             "far": address(port).is_some(),
-            "takes": self.takes.as_ref().map(|t| json!({ "unit": t.unit, "least": t.least, "most": t.most })),
+            "hears": self.texts,
+            "takes": self.takes.iter().map(|t| json!({ "name": t.name, "unit": t.unit, "least": t.least(), "most": t.most() })).collect::<Vec<_>>(),
             "held": self.held,
             "stopped": self.stopped,
             "record": self.kept,
@@ -441,7 +450,7 @@ struct Holds {
     over: Arc<AtomicBool>,
     events: Sender<Event>,
     grip: Arc<Mutex<Grip>>,
-    ordered: Receiver<(u64, Vec<u8>)>,
+    ordered: Receiver<(u64, Order)>,
     keeps: PathBuf,
 }
 
@@ -526,8 +535,8 @@ impl Holds {
                 }
                 Err(e) => e,
             };
-            if let Some((_, order, bytes)) = waits.take() {
-                pen.keeps(&self, begun.elapsed().as_secs_f64(), Some(What::Order { send: hex(&bytes), taken: None }));
+            if let Some((_, order, bytes, numbers)) = waits.take() {
+                pen.keeps(&self, begun.elapsed().as_secs_f64(), Some(What::Order { send: hex(&bytes), numbers, taken: None }));
                 self.tells(Said::Order(order, Ok(None)));
             }
             pen.keeps(&self, begun.elapsed().as_secs_f64(), Some(What::Gone));
@@ -597,9 +606,13 @@ impl Holds {
                 // If it may not be, the orders say why.
                 let _ = board.presses(now);
             }
-            for (order, bytes) in self.ordered.try_iter() {
-                match board.orders(now, &bytes) {
-                    Ok(number) => *waits = Some((number, order, bytes)),
+            for (order, what) in self.ordered.try_iter() {
+                let sent = match what {
+                    Order::Words(bytes) => board.orders(now, &bytes).map(|number| (number, order, bytes, None)),
+                    Order::Numbers(all) => board.sets(now, &all).map(|(number, bytes)| (number, order, bytes, Some(all))),
+                };
+                match sent {
+                    Ok(sent) => *waits = Some(sent),
                     Err(d) => self.tells(Said::Order(order, Err(d))),
                 }
             }
@@ -623,9 +636,9 @@ impl Holds {
             for n in &news {
                 pen.keeps(self, now, What::of(n));
                 if let News::Order { number, taken } = n
-                    && let Some((_, order, bytes)) = waits.take_if(|(mine, ..)| mine == number)
+                    && let Some((_, order, bytes, numbers)) = waits.take_if(|(mine, ..)| mine == number)
                 {
-                    pen.keeps(self, now, Some(What::Order { send: hex(&bytes), taken: *taken }));
+                    pen.keeps(self, now, Some(What::Order { send: hex(&bytes), numbers, taken: *taken }));
                     self.tells(Said::Order(order, Ok(*taken)));
                 }
             }

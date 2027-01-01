@@ -501,7 +501,7 @@ fn what_it_has_written(dir: &Path) {
     let v = compare(&[]);
     let r = &v["result"];
     let all: Vec<&str> = r["real"].as_array().unwrap_or_else(|| panic!("{v:#}")).iter().map(|x| x["name"].as_str().unwrap()).collect();
-    assert_eq!(all, ["lit", "volts V3V3", "volts VSENSE"]);
+    assert_eq!(all, ["left", "lit", "right", "volts V3V3", "volts VSENSE"]);
     let runs = r["runs"].as_array().unwrap();
     assert!(
         v["ok"] == true && runs.len() == 2 && runs.iter().all(|r| r["from_start"] == true) && runs[0]["orders"].as_u64() > Some(8),
@@ -529,7 +529,7 @@ fn what_it_has_written(dir: &Path) {
     std::fs::write(&source, bent).unwrap();
     let v = compare(&[]);
     assert_eq!(wrong(&v), ["volts VSENSE"], "{v:#}");
-    let worst = &v["result"]["real"][2]["worst"];
+    let worst = &v["result"]["real"][4]["worst"];
     // 9.1 k below 10 k of 3.3 V.
     assert!((worst["simulated"].as_f64().unwrap() - 3.3 * 9.1 / 19.1).abs() < 0.02, "{v:#}");
 }

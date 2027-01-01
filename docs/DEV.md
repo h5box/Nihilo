@@ -226,14 +226,16 @@ and none that erases, writes a flash or changes a protection. It needs `memory =
 - What a board says is what its program believes; nobody has measured it. A sensor that is mounted wrong agrees with itself.
 - `record` is the file into which all of it goes, see below.
 
-**Orders.** `{"do":"order","send":"31"}` sends up to 64 bytes in hexadecimal to the board, which gets them from `live_get()`. It goes out only if three things hold at that moment:
+**Orders.** `{"do":"order","numbers":{"speed left":1.5,"speed right":-1.5}}` sends up to 12 numbers to the board by their names, which get to its program at one moment, `live_told()`.
+`{"do":"order","send":"31"}` sends up to 64 bytes in hexadecimal instead, words that only this program knows, `live_get()`. Either goes out only if three things hold at that moment:
 
 1. A person holds the button on the page, on the computer that has the cable. No program can press it: the page gets a word for it that is not in `build/dev/wire` nor in any message, and none that comes from another
    computer gets it. That keeps mistakes away, not a program of this computer that means to deceive: it could play the page.
 2. The guest commands, see "Who commands". If it says nothing for a second it does so no longer, and the button has to be pressed once more, too.
 3. The board answers, and runs the program of this source.
 
-If its program says which numbers it takes, `live_takes()`, no other number is sent, and the page says between which they lie: `takes` in `real` has `unit`, `least` and `most`. The program looks at each of them itself all the same.
+The program says which numbers it takes, `takes` of `live_setup`: `real` has a list `takes` of them with `name`, `unit`, `least` and `most`, which may change while it runs, and `hears`, whether it takes words. No other name and
+no number beyond its limits is sent, and then none of the others in that order either. The board looks at each of them once more before its program gets it.
 
 If one of them does not hold the answer is `T019` with the reason, and nothing is kept for later. Else it has the number of the `order`, and a line `real-order` tells whoever listens whether the board has `taken`
 it, and if not the `error` with the reason, which the page shows. An answer is waited for up to a second, and meanwhile the order is said again every 0.2 s as long as the button is held, for something on the line may have spoiled it: the board does one that comes twice once. If none comes, or the cable is pulled or the board starts anew before it, `taken` is `null`: the order may have been taken or not. The next order goes out only after that. `held` in `real` says whether the board counts the button as held, and `stopped` that a sign of it came too late and the board has stopped by itself; it is
@@ -258,7 +260,7 @@ starts a simulated board, sends it the same bytes when its own clock is where th
 - Both sides are what the *program* believes. That they agree says that the model of the device is right as far as its own sensors can see, and no more.
 - Text for people is written down, and not compared.
 - Each line of the record is one of JSON with `at`, seconds of this computer, and one of `here` (`program`, the sum that the board says over itself, `right`, `starts` and the names and units of its numbers),
-  `row` (`seconds` of the clock of the board, `values`), `sent`, `order`, `text` (bytes in hexadecimal), `stopped`, `restarted` and `gone`. The first line says what it is. After 512 MiB no more is written, and that is said.
+  `row` (`seconds` of the clock of the board, `values`), `sent`, `order` (`send`, with `numbers` if it had names), `text` (bytes in hexadecimal), `stopped`, `restarted` and `gone`. The first line says what it is. After 512 MiB no more is written, and that is said.
 
 **Without a cable.** `nihilo dev --device 192.168.3.112:3333` looks at a board that waits in the same network for a connection of TCP. The frames are those of the cable, and so are the numbers on the page, the
 record and `nihilo compare`. Three things are different:
