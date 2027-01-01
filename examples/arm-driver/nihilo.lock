@@ -89,7 +89,7 @@ from = "nihilo 0.1.0"
 
 [packages."mcu/esp32c3"]
 version = "1.0.0"
-sha256 = "bdb55cc724d0536df84988ff8fa6da5b034bc302b1b0c0b72dc127ec91bd1117"
+sha256 = "de91602e7ba5d7c15bb71517c4c030b7054b073ce8c64c2958c9a3a1cb6d9a56"
 from = "nihilo 0.1.0"
 
 [packages."model/regmap"]

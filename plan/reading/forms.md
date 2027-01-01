@@ -273,7 +273,8 @@ Fill that pair; the other one is `-`.
 ### lockout
 
 Undervoltage lockout: the supply (of a converter its input, of a driver the main or motor supply) at which the part starts and stops by
-itself.
+itself. Of several supplies it is the one that the current of the load comes from, and not the one of the logic: IN beside VDD, VM beside VCC,
+VCC2 beside VCC1 of an isolated driver.
 
 | item | unit | at | which number |
 |---|---|---|---|
@@ -295,7 +296,7 @@ line for the whole range.
 | input_fall | V, xVCC | each pin vcc | threshold with falling voltage |
 | input_ohms | ohm | each pin | resistor inside the part at this pin |
 | input_pull | word: up down | each pin | where that resistor, or a current source inside, pulls the open pin |
-| input_current | A | each pin | input current (leakage), the highest that the table prints for this pin |
+| input_current | A | each pin | input current (leakage), the highest that the table prints for this pin, under `most`; the other columns are `-` if there is a MAX. The leak of an `open-drain` pin that is off counts, too |
 
 ## 10. Families
 
@@ -490,8 +491,8 @@ Switches that watch current and voltage and open by themselves. Pins: input `pow
 | item | unit | at | which number |
 |---|---|---|---|
 | on_ohms | ohm | | on-resistance; 25 °C for `typical`, whole range for `most` |
-| quiescent_current | A | | own current while on |
-| shutdown_current | A | | own current while off |
+| quiescent_current | A | | own current while on, into the pin where the current of the load comes in; that of a second supply goes into `notes.md` |
+| shutdown_current | A | | the same while off |
 | limit_constant | V | | K of I = K / R, amperes times ohms, only if the formula has this form |
 | limit_set | A | each rset | limit for each resistor that the table prints |
 | limit_open | A | | limit with the set pin open; `-` if not printed |
@@ -1039,7 +1040,9 @@ Fuses that reset themselves. Pins `A`, `B`, `passive`.
 
 Wire to board, board to board, flat cable, terminals, power, USB, sockets for cards, coins and cells. Contacts are `passive`; a contact that
 the document calls ground is `ground`; solder tabs and pegs are `no-connect`; the shell of a USB socket is `SHELL`, `passive`. `lands.csv`
-is needed.
+is needed. Two things are reckoned here, and `notes.md` says from what: a length that the document prints as a formula of the number of contacts, and, where no
+whole `height` is printed, the sum of the steps that are drawn one above the other from the board to the top, a latch included. Contacts in two rows that bear no numbers are counted to and
+fro: 1 and 2 face each other.
 
 | limit | which number |
 |---|---|
@@ -1136,7 +1139,7 @@ return is `over-supply`.
 | item | unit | at | which number |
 |---|---|---|---|
 | outputs | x | | |
-| arrangement | word: half-bridge three-phase low-side high-side | | |
+| arrangement | word: half-bridge three-phase low-side high-side isolated | | `isolated`: each output has a ground of its own, across an isolation |
 | control | word: two one | | each output has an input, or one input drives both sides |
 | inverted | word: none low all | | which outputs are high while their input is low |
 | interlock | word: yes no | | the document promises that both sides are never on together |
@@ -1548,7 +1551,7 @@ Pins: both supplies `power-in`, both grounds `ground`, inputs `input`, outputs `
 ### cell
 
 Batteries of one cell, and small packs with a plug. Pins `PLUS` `power-out`, `MINUS` `passive`; pads are `1` and `2`. `case.csv`: a round
-cell has its length as `body_across` and its diameter as `body_along` and `height`; a flat one length, width and thickness in this order. No
+cell has its length as `body_across` and its diameter as `body_along` and `height`; a coin lies flat, its diameter as `body_across` and `body_along`; a flat one length, width and thickness in this order. No
 `lands.csv`.
 
 | limit | which number |
@@ -1577,7 +1580,7 @@ cell has its length as `body_across` and its diameter as `body_along` and `heigh
 ### motor
 
 Motors with brushes, with or without a gear, also vibration motors. Pins `M1`, `M2` `passive`, an encoder with the names of the document;
-pads are counted in the order in which the document lists the wires. No `lands.csv`.
+pads are counted in the order in which the document lists the wires. No `lands.csv`. `differs` takes the names of `values.csv`: `nominal_voltage=6V gear_ratio=99 stall_current=3A`. Torques in kg·mm are written in `kgcm`, a tenth of the number. Where the gear and the motor have two diameters, the larger one counts; the `pitch` is that of the terminals, or of the plug at the end of the wires. In `case.csv` the frame or the diameter stands both as `body_across` and as `body_along`, the length without the shaft as `height` (added up where it is drawn in pieces, and `notes.md` says from what), and as `pads` the wires or contacts.
 
 | limit | which number |
 |---|---|
@@ -1596,7 +1599,7 @@ pads are counted in the order in which the document lists the wires. No `lands.c
 | rated_current | A | | |
 | stall_torque | Nm, N | | |
 | stall_current | A | | |
-| torque_most | Nm, N | | highest lasting torque of the gear, if printed |
+| torque_most | Nm, N | | highest torque the gear may be loaded with, the lasting one if both are printed |
 | resistance | ohm | | between the terminals |
 | inductance | H | | |
 | torque_constant | Nm/A | | |
@@ -1615,7 +1618,7 @@ pads are counted in the order in which the document lists the wires. No `lands.c
 
 ### brushless
 
-Motors with three wires. Pins `U`, `V`, `W` `passive`, Hall sensors with the names of the document.
+Motors with three wires. Pins `U`, `V`, `W` `passive`, Hall sensors with the names of the document. No `lands.csv`. In `case.csv` the frame or the diameter stands both as `body_across` and as `body_along`, the length without the shaft as `height` (added up where it is drawn in pieces, and `notes.md` says from what), and as `pads` the wires or contacts.
 
 | limit | which number |
 |---|---|
@@ -1951,22 +1954,23 @@ lines of the bus as they drive (`SDA` `open-drain` if only I2C uses it, `bidir` 
 board with a plug is read here, too; its pads are the contacts of the plug in their order, and it has no `lands.csv`.
 
 What is felt is named by `what`: `acceleration` (unit `x`, multiples of the earth's pull), `rotation` (`deg/s`), `field` (`T`, `G`), `angle` (`deg`), `pressure` (`Pa`, `bar`), `distance` (`mm`), `light` (`lx`),
-`temperature` (`C`), `humidity` (`%`), `force` (`N`), `voltage` (`V`), `current` (`A`), `gas` (`ppm`).
+`temperature` (`C`), `humidity` (`%`), `force` (`N`), `voltage` (`V`), `current` (`A`), `gas` (`ppm`). A chip has a `what` for everything that it gives as a value of its own: also the
+temperature that it measures beside, and an angle that it reckons out of the field.
 
 | item | unit | at | which number |
 |---|---|---|---|
 | bus | text | | the buses it speaks, in this order, with a stroke between them: `i2c/i3c/spi/uart/ssi/abz/pwm/can` |
 | address | text | | its addresses for I2C, of seven bits, hexadecimal, the lowest first: `0x6a/0x6b`; `-` without I2C |
-| identity | text | | register that tells which chip it is, and what stands in it: `0x0f=0x70` |
+| identity | text | | register that tells which chip it is, and what stands in it after the start: `0x0f=0x70`. If some of its bits are open, the register of the maker; `-` if that is open, too, or missing |
 | bus_clock | Hz | each bus | highest clock: `bus=i2c` |
-| range | x, deg/s, T, G, deg, Pa, bar, mm, lx, C, %, N, V, A, ppm | each what | the widest range that can be chosen: both ends, without a sign if it is the same both ways |
+| range | x, deg/s, T, G, deg, Pa, bar, mm, lx, C, %, N, V, A, ppm | each what | the widest range that can be chosen: both ends, `least` and `most`, of a turn 0 and 360; a single number stands under `most` alone, also one that is the same both ways (`±80 mT`) |
 | resolution | bit | each what | |
-| sensitivity | x, deg/s, T, G, deg, Pa, mm, lx, C, %, N, V, A, T/x | each what; range | what one step means, at the narrowest range |
-| error | x, deg/s, T, G, deg, Pa, mm, lx, C, %, N, V, A, ppm | each what; range | accuracy, or the error at zero if only that is printed (say which behind `;`) |
-| noise | x, deg/s, T, G, deg, Pa, mm, lx, C, %, N, V, A, x/Hz, ppm | each what; rate | as a number of its own (rms); densities are for `noise_density` |
+| sensitivity | text | each what; range | what one step means, at the narrowest range, as printed with its unit, whichever way round: `0.061mg/LSB`, `820LSB/mT` |
+| error | x, deg/s, T, G, deg, Pa, mm, lx, C, %, N, V, A, ppm | each what; range | accuracy, or the error at zero if only that is printed (say which behind `;`); of the field the error of the sensitivity; `-5` and `5` by rule 4 |
+| noise | x, deg/s, T, G, deg, Pa, mm, lx, C, %, N, V, A, x/Hz, ppm | each what; rate | as a number of its own (rms); densities are for `noise_density`. `rate` only if the same line names it, else `-` |
 | noise_density | text | each what | as printed, with its unit: `60ug/rtHz`, `0.004dps/rtHz` |
 | rate | Hz | each what | highest rate of new values |
-| supply_current | A | each mode | the lines of the table for the normal, the low power and the sleeping mode: `mode=normal`, `mode=low`, `mode=sleep`; with several sensors inside all of them on |
+| supply_current | A | each mode | the lines of the table for the normal, the low power and the sleeping mode: `mode=normal`, `mode=low`, `mode=sleep`; with several sensors inside all of them on. `low` is the mode that measures now and then, and of several lines the first that is printed |
 | startup_time | s | | from the supply to the first value or to the first answer |
 | field_of_view | deg | | of what looks |
 | cable | text | | order number or name of the plug at a sensor on a board |
@@ -2155,7 +2159,8 @@ Chips that ask a USB-C plug for power or give it there. Pins: what touches the b
 
 ### stepper
 
-Stepper motors. Pins `A+ A- B+ B-` `passive`, in this order, whatever the colours of the wires. No `lands.csv`.
+Stepper motors. Pins `A+ A- B+ B-` `passive`, in this order, whatever the colours of the wires. No `lands.csv`. In `case.csv` the frame or the diameter stands both as `body_across` and as `body_along`, the length without the shaft as `height` (added up where it is drawn in pieces, and `notes.md` says from what), and as `pads` the wires or contacts.
+A motor whose wires can be joined in more than one way is read for the coils of a phase in series, if the table has it, else for the first way.
 
 | limit | which number |
 |---|---|
@@ -2171,11 +2176,11 @@ Stepper motors. Pins `A+ A- B+ B-` `passive`, in this order, whatever the colour
 | resistance | ohm | | of one phase |
 | inductance | H | | of one phase |
 | rotor_inertia | gcm2, kgm2 | | |
-| pull_out_curve | Nm | each speed; v i curve 5% | highest torque over the speed in turns a minute, at the speeds that the curve marks: `speed=300rpm v=24V` |
+| pull_out_curve | Nm | each speed; v i curve 5% | highest torque over the speed in turns a minute, at the speeds that the curve marks: `speed=300rpm v=24V`; of several curves the first of the legend |
 | gear_ratio | x | | |
 | lead | mm | | a spindle: way for one turn |
 | wires | x | | |
-| colours | text | | colours of the wires of `A+ A- B+ B-` |
+| colours | text | | colours of the wires of `A+ A- B+ B-`, English words in full: `black/green/red/blue` |
 | frame | mm | | edge of the square |
 | length | mm | | without the shaft |
 | shaft_diameter | mm | | |

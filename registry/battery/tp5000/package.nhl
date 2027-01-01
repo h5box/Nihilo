@@ -54,8 +54,8 @@ part Tp5000 {
     assumes "The voltage of VREG is an estimate, 3.3 V behind 100 ohm."
     assumes "Read by one person only so far, where all else was read by two: frequency (page 5), duty most (page 5), slow hysteresis (page 5), sleep enter (page 5), sleep leave (page 5), input floor (page 5), other voltage (page 5), filter time (page 5), thermistor counts (page 5), slow ohms (page 8), amps (page 1)."
     model {
-        load self VIN GND amps 180uA volts_min 1V
         switch high VIN LX ron 260mohm roff 1Gohm
+        load self VIN GND amps 180uA volts_min 1V
         supply inner VREG GND volts 3.3V ohms 100ohm
         resistor cs_up VREG CS ohms 1Mohm
         resistor cs_down CS GND ohms 1Mohm

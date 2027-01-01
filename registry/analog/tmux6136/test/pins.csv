@@ -1,0 +1,17 @@
+part,pad,name,kind
+Tmux6136,1,SEL1,input
+Tmux6136,2,S1A,analog
+Tmux6136,3,D1,analog
+Tmux6136,4,S1B,analog
+Tmux6136,5,VSS,ground
+Tmux6136,6,GND,ground
+Tmux6136,7,NC1,no-connect
+Tmux6136,8,NC2,no-connect
+Tmux6136,9,SEL2,input
+Tmux6136,10,S2A,analog
+Tmux6136,11,D2,analog
+Tmux6136,12,S2B,analog
+Tmux6136,13,VCC,power-in
+Tmux6136,14,NC3,no-connect
+Tmux6136,15,NC4,no-connect
+Tmux6136,16,NC5,no-connect

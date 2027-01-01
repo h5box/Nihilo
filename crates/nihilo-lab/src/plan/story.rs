@@ -79,7 +79,12 @@ pub fn stages(d: &Design, terminal: Option<PartId>, sc: &Scenario) -> Vec<Stage>
                 stages[i].texts.push((text.clone(), to - starts[i]));
             }
             // Whoever is to read it is asked whether anything stands there.
-            Expectation::Received { part, .. } | Expectation::Stays { part, .. } if d.def(*part).class == PartClass::Display => {
+            Expectation::Received { part, .. }
+            | Expectation::Stays { part, .. }
+            | Expectation::Shows { part, .. }
+            | Expectation::ShowsThroughout { part, .. }
+                if d.def(*part).class == PartClass::Display && !e.check.suits_the_dead() =>
+            {
                 stages[i].sees.push(Expectation::Lit {
                     part: *part,
                     range: Range::new(1.0, f64::INFINITY),
@@ -190,7 +195,10 @@ fn window(e: &Expectation, end: f64) -> (f64, f64) {
     match e {
         Expectation::Received { from, by, .. } => (if *from > 0.0 { *from } else { *by }, *by),
         Expectation::Lit { from, by: Some(by), .. } | Expectation::Color { from, by: Some(by), .. } if *from > 0.0 => (*from, *by),
-        Expectation::Lit { by, .. } | Expectation::Color { by, .. } => (by.unwrap_or(end), by.unwrap_or(end)),
+        Expectation::Shows { from, by: Some(by), .. } if *from > 0.0 => (*from, *by),
+        Expectation::Lit { by, .. } | Expectation::Color { by, .. } | Expectation::Shows { by, .. } => {
+            (by.unwrap_or(end), by.unwrap_or(end))
+        }
         _ => e.window().unwrap_or((0.0, end)),
     }
 }

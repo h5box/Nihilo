@@ -1,0 +1,68 @@
+package "1.0.0"
+brief "3 times 1 of 2, 70 ohm, 2.0 V to 10.0 V, SO16"
+
+use model/analog-switch
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Nexperia, 74HC_HCT4053, 9 February 2023.
+part N74hc4053 {
+    class logic
+    brief "74HC4053D,653, 3 times 1 of 2, 70 ohm, 2.0 V to 10.0 V, SO16"
+    pin 1 2Y1 analog leakage 1uA max 25mA
+    pin 2 2Y0 analog leakage 1uA max 25mA
+    pin 3 3Y1 analog leakage 1uA max 25mA
+    pin 4 3Z analog leakage 1uA max 25mA
+    pin 5 3Y0 analog leakage 1uA max 25mA
+    pin 6 E input supply VCC vih 0.686 128mV vil 0.314 -129mV  leakage 2uA required
+    pin 7 VEE ground
+    pin 8 GND ground
+    pin 9 C input supply VCC vih 0.686 128mV vil 0.314 -129mV  leakage 2uA required
+    pin 10 B input supply VCC vih 0.686 128mV vil 0.314 -129mV  leakage 2uA required
+    pin 11 A input supply VCC vih 0.686 128mV vil 0.314 -129mV  leakage 2uA required
+    pin 12 1Y0 analog leakage 1uA max 25mA
+    pin 13 1Y1 analog leakage 1uA max 25mA
+    pin 14 1Z analog leakage 1uA max 25mA
+    pin 15 2Z analog leakage 1uA max 25mA
+    pin 16 VCC power-in draws 320uA operating 2.0V..10.0V absolute -0.5V..11.0V
+    param volts_1 voltage 4.5V
+    param ron_1 resistance 100ohm
+    param volts_2 voltage 6V
+    param ron_2 resistance 90ohm
+    param volts_3 voltage 9V
+    param ron_3 resistance 70ohm
+    param on time 47ns
+    param off time 44ns
+    param quiet current 320uA
+    param enable number 0
+    need decoupling VCC 100nF within 5mm
+    assumes "A is what the document calls S1."
+    assumes "B is what the document calls S2."
+    assumes "C is what the document calls S3."
+    assumes "What it chooses at address 0, 1 and so on, 1Z: 1Y0, 1Y1; 2Z: 2Y0, 2Y1; 3Z: 3Y0, 3Y1."
+    assumes "Its resistance is the typical one of the document over the whole range of the signal; between the supplies of the table it goes with 1 / V. Left out: that it goes with the signal, and the charge that it injects."
+    assumes "The levels of its inputs are straight lines over the supply that lie inside what the document guarantees. Its times are the longest at the highest supply; at a lower one it is slower, here it is not."
+    assumes "Its lower supply is at ground here, where the document allows it to be below."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: lead length (page 21), lead width (page 21), lead length (page 22), height (page 22)."
+    model {
+        switch x0 1Y0 1Z ron 90ohm roff 1Gohm
+        switch x1 1Y1 1Z ron 90ohm roff 1Gohm
+        switch y0 2Y0 2Z ron 90ohm roff 1Gohm
+        switch y1 2Y1 2Z ron 90ohm roff 1Gohm
+        switch z0 3Y0 3Z ron 90ohm roff 1Gohm
+        switch z1 3Y1 3Z ron 90ohm roff 1Gohm
+    }
+    behavior "model/analog-switch/switch.c" { symbol analog_switch_model; supply VCC on 1.9V off 1.8V }
+    rating { ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Nexperia"; mpn "74HC4053D,653"; lcsc "C5647"
+        cpl 0deg guessed
+        datasheet "https://download.mikroe.com/documents/datasheets/74HC4053datasheet.pdf"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "SO16" {
+        dual 16 pitch 1.27mm span 5.8mm..6.2mm lead 0.4mm..1mm x 0.36mm..0.49mm
+        pin1 -4mm 4.445mm
+    }
+    body 3.9mm x 9.9mm x 1.75mm color "#202020"
+}

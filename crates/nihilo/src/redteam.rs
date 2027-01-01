@@ -2,10 +2,11 @@
 
 use crate::check::checked_machine;
 use crate::sim::{stand, told_from_here};
-use crate::stages::{attacked, built, left_behind, sound, torn_left_out, write_all};
-use crate::{Context, Done, Outcome, picture};
+use crate::stages::{attacked, built, left_behind, share, sound, torn_left_out, write_all};
+use crate::{Context, Done, Outcome, picture, verdict};
 use nihilo_ir::machine::Machine;
 use nihilo_ir::*;
+use nihilo_lab::kept::order::{self, Order};
 use nihilo_lab::{FIRST, Listed, RedteamOptions, assault, attacks_on};
 use nihilo_lang::{CompiledMachine, Found, MachineProject};
 use serde_json::{Value, json};
@@ -22,7 +23,8 @@ pub struct Redteam {
     /// Attacks or kinds of attacks to run, by the names an earlier run printed; everything when nothing is named.
     /// `first` stands for those that are cheap and often deadly and are always made first: a spark into each
     /// contact, wires that slip to the contact beside, a supply the wrong way round.
-    /// Up to three attacks show waves, which are in build/redteam as tables
+    /// Up to three attacks show waves, which are in build/redteam as tables.
+    /// In a machine `tip1/esd` is the sparks into the board of the unit `tip1`, and `tip1` everything that is done to it
     #[serde(default)]
     attacks: Vec<String>,
     /// Chooses the random moments and values; the same seed gives the same attacks
@@ -86,7 +88,13 @@ impl Redteam {
             out.text = "nothing is built from a machine with errors\n".into();
             return Ok(out);
         };
+        let board = |names: &[String], ctx: &mut Context| Redteam { attacks: names.to_vec(), ..self.clone() }.run(ctx);
         if m.scenarios.is_empty() && m.stops.is_empty() {
+            if !self.attacks.is_empty() && self.attacks.iter().all(|name| verdict::of_unit(m, name).is_some()) {
+                let asked = verdict::asked(m, &self.attacks).unwrap_or_default();
+                out.result = json!({ "boards": verdict::each_board(&c, m, &asked, ctx, &mut out, board)? });
+                return Ok(out);
+            }
             let help = "write a `scenario` in which it moves; `nihilo explain language`, Machines, shows how";
             return Err(Diag::error("E040", "the machine has no scenario and no stop, so there is nothing to attack").help(help).into());
         }
@@ -99,11 +107,23 @@ impl Redteam {
             }
         };
         out.diags.extend(stand.notes.clone());
+        // What is no attack on the machine, and names a unit, is one on the board of that.
+        let all = match self.attacks.is_empty() && !self.list {
+            true => Ok(Vec::new()),
+            false => attacks_on(&stand, &mut ctx.watch()),
+        };
+        let own = |name: &&String| all.iter().flatten().any(|a| a.name == **name || a.kind == **name);
+        let (mine, rest): (Vec<String>, Vec<String>) =
+            self.attacks.iter().cloned().partition(|name| own(&name) || verdict::of_unit(m, name).is_none());
+        let options = RedteamOptions { only: mine, ..options };
         if self.list {
-            match attacks_on(&stand, &mut ctx.watch()) {
+            match all {
                 Ok(all) => {
                     out.text = catalog("machine", &all);
                     out.result = json!({ "attacks": all });
+                    let asked = verdict::asked(m, &[]).unwrap_or_default();
+                    let boards = verdict::each_board(&c, m, &asked, ctx, &mut out, board)?;
+                    out.result["boards"] = json!(boards);
                 }
                 Err(wrong) => {
                     out.diags.extend(wrong);
@@ -112,10 +132,30 @@ impl Redteam {
             }
             return Ok(out);
         }
-        match assault(&stand, &options, &mut ctx.watch()) {
+        if !rest.is_empty() {
+            let asked = verdict::asked(m, &rest).map_err(|name| verdict::no_unit(m, &name, "esd"))?;
+            out.result = json!({ "boards": verdict::each_board(&c, m, &asked, ctx, &mut out, board)? });
+            if options.only.is_empty() {
+                return Ok(out);
+            }
+        }
+        let order = Order::of(&project.root.join("build"), &["attacks", &stand.whole.design.name]);
+        let made = assault(&stand, &options, &mut ctx.watch());
+        made.iter().flat_map(|r| &r.attacks).for_each(|a| order::judged(&a.name, !a.survived(), share(&a.findings)));
+        drop(order);
+        match made {
             Ok(report) => {
-                out.text = text(&report, !self.attacks.is_empty());
+                let asked = out.result["boards"].take();
+                out.text += &text(&report, !self.attacks.is_empty());
                 out.result = digest(&stand.whole.design, &report);
+                if self.attacks.is_empty() {
+                    let boards = verdict::Boards::all(&c, m);
+                    out.text += "what was judged of each board alone, and counts here:\n";
+                    boards.iter().for_each(|b| out.text.extend(["  ", &b.line(), "\n"]));
+                    out.result["boards"] = json!(boards);
+                } else if !asked.is_null() {
+                    out.result["boards"] = asked;
+                }
                 out.diags.extend(not_there(&report, "machine"));
                 let mut found = findings(&report);
                 for x in &mut found.0 {

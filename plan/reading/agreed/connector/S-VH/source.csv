@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,JST,-,-,-,-,1
+all,title,VH CONNECTOR,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://www.jst.com/wp-content/uploads/2025/06/eVH.pdf,-,-,-,-,-
+all,sha256,28b1d7884cfbd74914cf8e026a6d048d422fe45fa12b0a65148fde914497bfa9,-,-,-,-,-
+all,pages,5,-,-,-,-,-
+all,number,S2P-VH,VH-S2P,-25C..85C,box 1000,-,3

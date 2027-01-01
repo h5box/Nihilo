@@ -27,6 +27,7 @@ mod mates;
 mod measure;
 mod power;
 mod safety;
+mod series;
 mod signal;
 mod sparks;
 mod stop;
@@ -103,6 +104,7 @@ fn at_one_end(d: &Design) -> Diags {
     magnet::check(&f, &mut out);
     camera::check(&f, &mut out);
     loose::check(&f, &mut out);
+    series::check(&f, &mut out);
     gates::check(&f, &mut out);
     cell::check(&f, &mut out);
     board::check(&f, &mut out);

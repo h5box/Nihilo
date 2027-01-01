@@ -147,14 +147,16 @@ def build(sheet, row):
         part.rate("peak-amps", peak[1], peak[2])
         if time and 1e-3 <= number(time) <= 0.02:
             part.ratings["surge"] = part.atom("surge", time)
+    jl = p.text("theta_jl") or p.text("theta_jl", "most")
     if "theta-ja" in part.ratings:
         derived_watts(part)
     else:
         part.rate_as_read("watts")
         if "watts" not in part.ratings:
-            raise Missing("limits theta-ja or watts")
-    jl = p.text("theta_jl") or p.text("theta_jl", "most")
-    if jl and "theta-ja" in part.ratings:
+            if not jl:
+                raise Missing("limits theta-ja or watts, or theta_jl")
+            part.notes.append("The document has its thermal resistance to the leads alone: how hot it gets is judged with the copper of the board, and not before there is one.")
+    if jl and ("theta-ja" in part.ratings or "watts" not in part.ratings):
         part.ratings["theta-jb"] = part.atom("theta_jb", jl)
     leaks = points(p, "reverse_curve", "tj")
     if len(leaks) > 1 and leaks[0][0] < 40 and 85 <= leaks[-1][0] <= 125:

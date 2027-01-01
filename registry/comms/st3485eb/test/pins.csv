@@ -1,0 +1,9 @@
+part,pad,name,kind
+St3485eb,1,RO,output
+St3485eb,2,RE,input
+St3485eb,3,DE,input
+St3485eb,4,DI,input
+St3485eb,5,GND,ground
+St3485eb,6,A,analog
+St3485eb,7,B,analog
+St3485eb,8,VCC,power-in

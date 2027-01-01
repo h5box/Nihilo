@@ -56,7 +56,8 @@ part Tps631000 {
     behavior "model/four-switch/four.c" { symbol four_switch_model; supply VIN on 1.55V off 1.45V }
     rating { watts 0.75W; theta-ja 132.7C/W; theta-jb 27.3C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 1000V }
     source {
-        maker "Texas Instruments"; mpn "TPS631000DRLR"
+        maker "Texas Instruments"; mpn "TPS631000DRLR"; lcsc "C5219190"
+        cpl 180deg guessed
         datasheet "https://www.ti.com/lit/ds/symlink/tps631000.pdf"
     }
     footprint "SOT-5X3-8" {

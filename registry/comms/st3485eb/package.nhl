@@ -1,0 +1,66 @@
+package "1.0.0"
+brief "RS-485 up to 15 Mbit/s, 3 V to 3.6 V, SO8"
+
+use comms/rs485
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: STMicroelectronics, DocID9102, revision 11,
+// October 2017.
+part St3485eb {
+    class logic
+    brief "ST3485EBDR, RS-485 up to 15 Mbit/s, 3 V to 3.6 V, SO8"
+    pin 1 RO output supply VCC drive 50ohm max 4mA absolute -0.3V.. over-supply 0.3V
+    pin 2 RE input supply VCC vih 2V vil 800mV required absolute -0.3V..7V
+    pin 3 DE input supply VCC vih 2V vil 800mV required absolute -0.3V..7V
+    pin 4 DI input supply VCC vih 2V vil 800mV required absolute -0.3V..7V
+    pin 5 GND ground
+    pin 6 A analog absolute -14V..14V capacitance 15pF required
+    pin 7 B analog absolute -14V..14V capacitance 15pF required
+    pin 8 VCC power-in draws 2.2mA operating 3V..3.6V absolute ..7V
+    param send time 18ns
+    param receive time 30ns
+    param on time 19ns
+    param off time 19ns
+    param awake time 4us
+    param rises voltage 0V
+    param falls voltage -70mV
+    param amps_both current 1.3mA
+    param amps_driver current 1.3mA
+    param amps_receiver current 1.2mA
+    param amps_off current 2nA
+    param pulls number 0
+    port line uart { tx DI; rx RO }
+    port bus rs485 { a A; b B }
+    need decoupling VCC 100nF within 5mm
+    assumes "The document has the lowest voltage of its driver only, and so has the model."
+    assumes "Left out: the current of its driver while characters pass."
+    assumes "That it needs 4 us out of shutdown, and that the driver alone draws as much as both, are estimates."
+    assumes "The capacitance of its bus pins, 15 pF, and the resistance of RO, 50 ohm, are estimates."
+    assumes "Below which supply it stops is an estimate, 15 % under the lowest that it is made for."
+    assumes "How warm it gets is an estimate, 170 K for each watt: the document has no number for it."
+    model {
+        diode up_a VCC UP_A is 1uA n 0.05 tc_v 0
+        switch high_a UP_A A ron 31.9ohm
+        switch low_a A DOWN_A ron 31.9ohm
+        diode down_a DOWN_A GND is 1uA n 0.05 tc_v 0
+        diode up_b VCC UP_B is 1uA n 0.05 tc_v 0
+        switch high_b UP_B B ron 31.9ohm
+        switch low_b B DOWN_B ron 31.9ohm
+        diode down_b DOWN_B GND is 1uA n 0.05 tc_v 0
+        resistor in_a A GND ohms 24kohm
+        resistor in_b B GND ohms 24kohm
+    }
+    behavior "comms/rs485/rs485.c" { symbol rs485_transceiver; supply VCC on 2.65V off 2.55V }
+    rating { theta-ja 170C/W; junction ..125C; ambient -40C..85C; esd-hbm 2kV; esd-bus 8kV }
+    source {
+        maker "STMicroelectronics"; mpn "ST3485EBDR"; lcsc "C75809"
+        cpl 0deg guessed
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/226e90b726aff0c7e0db7b3223ae03a5.pdf"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "SO8" {
+        dual 8 pitch 1.27mm span 5.8mm..6.2mm lead 0.4mm..1.27mm x 0.28mm..0.48mm
+        pin1 -4mm 1.905mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}

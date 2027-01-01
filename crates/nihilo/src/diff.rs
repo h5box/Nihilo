@@ -210,6 +210,7 @@ impl Promise {
         use When::*;
         let part = |p: &PartId| d.parts[*p].path.clone();
         let net = |n: &NetId| d.nets[*n].name.clone();
+        let shown = |p: &PartId, x: &nihilo_ir::Picture| format!("{} {}", part(p), x.file);
         let (what, of, when, time) = match check {
             Expectation::Received { part: p, text, from, by } => ("receives", format!("{} {text}", part(p)), Sometime, (*from, *by)),
             Expectation::NotReceived { part: p, text, from, to } => ("never", format!("{} {text}", part(p)), Throughout, (*from, *to)),
@@ -225,6 +226,10 @@ impl Promise {
             Expectation::Lit { part: p, from, by: Some(by), .. } => ("lit", part(p), Sometime, (*from, *by)),
             Expectation::Lit { part: p, by: None, .. } => ("lit", part(p), Alone, (0.0, 0.0)),
             Expectation::LitThroughout { part: p, from, to, .. } => ("lit", part(p), Throughout, (*from, *to)),
+            // Two pictures are two promises; how many points may differ is a limit.
+            Expectation::Shows { part: p, picture, from, by: Some(by), .. } => ("shows", shown(p, picture), Sometime, (*from, *by)),
+            Expectation::Shows { part: p, picture, by: None, .. } => ("shows", shown(p, picture), Alone, (0.0, 0.0)),
+            Expectation::ShowsThroughout { part: p, picture, from, to, .. } => ("shows", shown(p, picture), Throughout, (*from, *to)),
             Expectation::Color { part: p, .. } | Expectation::ColorThroughout { part: p, .. } => ("color", part(p), Alone, (0.0, 0.0)),
         };
         let subject = format!("{} {what} {of}", node.unwrap_or_default());
@@ -264,6 +269,8 @@ impl Promise {
                 let range = range.unwrap_or(Range::new(0.0, f64::INFINITY));
                 (format!("{} touches {} by", m.called(*a), m.called(*b)), When::Sometime, (*from, *by), range)
             }
+            Of::Bears { rod, range, from, to } => (format!("rod {}", m.rods[*rod].name), When::Throughout, (*from, *to), *range),
+            Of::BearsBy { rod, range, from, by } => (format!("rod {} by", m.rods[*rod].name), When::Sometime, (*from, *by), *range),
             Of::Rest { joint: j, by } => {
                 let all = Range::new(0.0, machine::REST_SPEED);
                 (format!("rest {}", j.as_ref().map_or("", |j| joint(j).as_str())), When::Throughout, (*by, f64::INFINITY), all)

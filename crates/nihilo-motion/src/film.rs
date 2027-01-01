@@ -14,6 +14,8 @@ pub struct Film {
     pub every: f64,
     pub pictures: usize,
     pub links: Vec<Shown>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rods: Vec<Tie>,
     pub around: Vec<Solid>,
     /// What the links wear, each shape once. May stand beside several films instead.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -37,6 +39,33 @@ pub struct Shown {
     pub solids: Vec<Solid>,
     /// Its real shape, see [`Film::dress`].
     pub skins: Vec<Worn>,
+}
+
+/// What reaches from a place on one link to one on another and goes with both: its middle lies between them, its z along the line.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Tie {
+    pub name: String,
+    /// `None`: the world.
+    pub link: [Option<usize>; 2],
+    /// In the frame of each.
+    pub at: [V3; 2],
+    pub shape: Shape,
+}
+
+/// m: so thick is a rod drawn of which nobody has said it.
+const THIN: f64 = 1e-3;
+
+impl Tie {
+    pub fn new(r: &Rod) -> Tie {
+        let shape = Shape::Cylinder { radius: r.radius.unwrap_or(THIN), half: r.length / 2.0 };
+        Tie { name: r.name.clone(), link: r.link, at: r.at, shape }
+    }
+
+    /// Where it is while the links stand there.
+    pub fn pose(&self, links: &[Pose]) -> Pose {
+        let [a, b] = [0, 1].map(|i| self.link[i].and_then(|l| links.get(l)).map_or(self.at[i], |l| l.apply(self.at[i])));
+        Pose { at: scale(add(a, b), 0.5), turn: unit(sub(b, a)).map_or(Turn::NONE, Turn::z_to) }
+    }
 }
 
 /// A shape that a link has somewhere.
@@ -224,6 +253,7 @@ impl Film {
             every,
             pictures: pictures.len(),
             links,
+            rods: b.rods.iter().map(Tie::new).collect(),
             around: b.around.clone(),
             shapes: Vec::new(),
             whole: false,

@@ -1,0 +1,36 @@
+package "1.0.0"
+brief "32 MHz, 10 pF, NX2016SA"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: NDK, 2018/03/26. The case is drawn in
+// SPECIFICATION Crystal Unit NX2016SA 25.000 MHz.
+part Nx2016sa {
+    class crystal
+    brief "NX2016SA-32M-EXS00A-CS06465, 32 MHz, 10 pF, NX2016SA"
+    param hertz frequency 32MHz
+    pin 1 X1 passive
+    pin 2 4 GND ground
+    pin 3 X2 passive
+    need load X1 X2 10pF
+    assumes "It does not swing here, but is the capacitance between its ends. Whether a chip starts it depends on its resistance: it has 50 ohm and bears 100 uW."
+    assumes "It may be off by 10 ppm at 25 C, 30 ppm more over its range of temperature, 3 ppm more in the first year."
+    assumes "Read by one person only so far, where all else was read by two: body across (page 1), body along (page 1)."
+    model {
+        capacitor c0 X1 X2 farads 0.6pF
+    }
+    rating { ambient -40C..85C }
+    source {
+        maker "NDK"; mpn "NX2016SA-32M-EXS00A-CS06465"; lcsc "C1986260"
+        cpl 0deg guessed
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/0f4a170f8b3efa2349190a8115e046dc.pdf?productCode=C1986260"
+    }
+    footprint "NX2016SA" {
+        pad 1 rect 0.75mm x 0.85mm at -0.525mm 0.675mm
+        pad 2 rect 0.75mm x 0.85mm at -0.525mm -0.675mm
+        pad 3 rect 0.75mm x 0.85mm at 0.525mm -0.675mm
+        pad 4 rect 0.75mm x 0.85mm at 0.525mm 0.675mm
+        pin1 -1.6mm 0.675mm
+    }
+    body 1.6mm x 2mm x 0.5mm color "#c8c8cc"
+}

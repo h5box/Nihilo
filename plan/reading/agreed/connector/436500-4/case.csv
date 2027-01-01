@@ -7,7 +7,7 @@ all,lead_length,-,-,-,-
 all,lead_width,-,0.64mm,-,1
 all,body_across,-,9.90mm,-,1
 all,body_along,-,15.65mm,-,1
-all,height,-,?,-,1
+all,height,-,-,-,1
 all,leads_down,-,3.18mm,-,1
 all,below_across,-,-,-,-
 all,below_along,-,-,-,-

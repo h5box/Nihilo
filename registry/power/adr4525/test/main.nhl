@@ -1,0 +1,32 @@
+// At rest, at full load and back to what the maker allows at both.
+use passive
+use world/bench-supply
+use world/bench-load
+use power/adr4525
+
+device Test {
+    net GND ground
+    net IN_U11 5.5V
+    net OUT_U11 2.5V
+    u11: Adr4525
+    u11.VIN -- IN_U11
+    u11.VOUT -- OUT_U11
+    u11.GND -- GND
+    harness {
+        s_u11: BenchSupply
+        s_u11.P -- IN_U11
+        s_u11.N -- GND
+        l_u11: BenchLoad
+        l_u11.P -- OUT_U11
+        l_u11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario loaded for 30ms {
+    set s_u11.volts 5.5V
+    at 20ms set l_u11.amps 10mA
+    expect volts OUT_U11 2.4995V..2.5005V from 12ms to 19ms
+    expect volts OUT_U11 2.4992V..2.5005V from 19ms
+    expect current s_u11 630uA..770.77uA from 15ms to 19ms
+}

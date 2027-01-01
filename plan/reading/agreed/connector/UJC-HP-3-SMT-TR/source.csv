@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Same Sky,-,-,-,-,1
+all,title,USB RECEPTACLE,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,1.03,-,-,-,-,4
+all,date,08/31/2026,-,-,-,-,1
+all,address,https://www.sameskydevices.com/product/resource/ujc-hp-3-smt-tr.pdf,-,-,-,-,-
+all,sha256,7ce5e91e4155065ead898a79b7a334129ab4c94b31d2de6d15ceb136cb195363,-,-,-,-,-
+all,pages,4,-,-,-,-,-
+all,number,UJC-HP-3-SMT-TR,UJC-HP-3,-40C..80C,reel 1000,-,3

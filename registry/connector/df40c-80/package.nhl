@@ -185,6 +185,6 @@ part Df40c80 {
         pad M4 rect 0.66mm x 0.35mm at 1.355mm 8.275mm
         pin1 -2.385mm 7.8mm
     }
-    body 17.52mm x 1.85mm x 1.29mm color "#e8e4d4"
+    body 1.85mm x 17.52mm x 1.29mm color "#e8e4d4"
     // No opening: it joins two boards.
 }

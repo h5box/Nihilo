@@ -1,0 +1,3 @@
+mpn,lcsc,cpl,coil-volts,pull-in,drop-out,releases,coil-most,operate,release,closed-ohms,metal-ohms,breaks,breaks-volts,henries,coil-ohms
+JW1FSN-DC5V,,,5V,3.5V,500mV,500mV,6.5V,15ms,5ms,100mohm,5mohm,10A,30V,141mH,47ohm
+JW1FSN-DC12V,C15333,0deg guessed,12V,8.4V,1.2V,1.2V,15.6V,15ms,5ms,100mohm,5mohm,10A,30V,810mH,270ohm

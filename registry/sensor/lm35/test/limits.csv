@@ -1,0 +1,11 @@
+# Texas Instruments, SNIS159H, revision H, December 2017
+part,what,pin,low,high,page
+Lm35,absolute,OUT,-1V,6V,4
+Lm35,max,OUT,,1mA,8
+Lm35,absolute,PVS,-0.2V,35V,4
+Lm35,operating,PVS,4V,30V,4
+Lm35,theta-ja,,,220C/W,4
+Lm35,junction,,,150C,4
+Lm35,ambient,,0C,100C,4
+Lm35,esd-hbm,,,2500V,4
+Lm35,watts,,,,-

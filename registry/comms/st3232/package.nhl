@@ -1,0 +1,74 @@
+package "1.0.0"
+brief "RS-232, two drivers and two receivers, up to 400 kbit/s, 3 V to 5.5 V, SO16"
+
+use model/rs232
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: STMicroelectronics, DocID7454, revision 12,
+// January 2016.
+part St3232 {
+    class logic
+    brief "ST3232CDR, RS-232, two drivers and two receivers, up to 400 kbit/s, 3 V to 5.5 V, SO16"
+    pin 1 C1P analog
+    pin 2 VP analog absolute ..7V
+    pin 3 C1N analog
+    pin 4 C2P analog
+    pin 5 C2N analog
+    pin 6 VN analog absolute -7V..0.3V
+    pin 7 T2OUT analog absolute -13.2V..13.2V
+    pin 8 R2IN input supply VCC vih 2.4V vil 0.6V absolute -25V..25V
+    pin 9 R2OUT output supply VCC drive 100ohm max 1.6mA absolute -0.3V.. over-supply 0.3V
+    pin 10 T2IN input supply VCC vih 0.235 1.226V vil 800mV required absolute -0.3V..6V
+    pin 11 T1IN input supply VCC vih 0.235 1.226V vil 800mV required absolute -0.3V..6V
+    pin 12 R1OUT output supply VCC drive 100ohm max 1.6mA absolute -0.3V.. over-supply 0.3V
+    pin 13 R1IN input supply VCC vih 2.4V vil 0.6V absolute -25V..25V
+    pin 14 T1OUT analog absolute -13.2V..13.2V
+    pin 15 GND ground
+    pin 16 VCC power-in draws 1mA operating 3V..5.5V absolute -0.3V..6V
+    param send time 1us
+    param receive time 200ns
+    param quiet current 300uA
+    param pumped voltage 5.5V
+    param middle voltage 1.3V
+    param flies capacitance 100nF
+    port one uart { tx T1IN; rx R1OUT }
+    need decoupling VCC 100nF within 5mm
+    need decoupling VP 100nF within 5mm
+    need decoupling VN 100nF within 5mm
+    need decoupling C1P to C1N 100nF within 5mm
+    need decoupling C2P to C2N 100nF within 5mm
+    assumes "An edge on the line has the 30 V/us that the standard allows at most."
+    assumes "Its document has the capacitors of the pump, 100 nF each, for a supply of 3 V to 3.6V. For a higher one it wants others: read them there."
+    assumes "The volts of its pump do not follow the supply. Left out: their ripple, and that a driver without supply lets go of its line: here it holds it at ground."
+    assumes "What its pump makes, 0.1 V more than a driver leaves at 3 kohm, is an estimate."
+    assumes "That a driver takes 1 us and the pump 100 us until the line has its volts, and the 100 ohm of the outputs to the controller, are estimates."
+    assumes "Below which supply it stops is an estimate, 15 % under the lowest that it is made for."
+    assumes "Read by one person only so far, where all else was read by two: delay receive (page 6)."
+    model {
+        supply up VP GND volts 0V ohms 1ohm
+        supply down VN GND volts 0V ohms 1ohm
+        supply want1 w1 GND volts 0V ohms 100ohm
+        opamp send1 w1 T1OUT T1OUT VP VN gbw 100MHz slew 3e+07 ohms 55.6ohm amps 60mA
+        resistor in1 R1IN GND ohms 5kohm
+        supply want2 w2 GND volts 0V ohms 100ohm
+        opamp send2 w2 T2OUT T2OUT VP VN gbw 100MHz slew 3e+07 ohms 55.6ohm amps 60mA
+        resistor in2 R2IN GND ohms 5kohm
+        supply push1 C1P GND volts 0V ohms 10ohm
+        supply push2 C2P GND volts 0V ohms 10ohm
+        resistor pull1 C1N GND ohms 10kohm
+        resistor pull2 C2N GND ohms 10kohm
+    }
+    behavior "model/rs232/rs232.c" { symbol rs232_model; supply VCC on 2.65V off 2.55V }
+    rating { ambient 0C..70C }
+    source {
+        maker "STMicroelectronics"; mpn "ST3232CDR"; lcsc "C165465"
+        cpl 0deg guessed
+        datasheet "https://static.chipdip.ru/lib/174/DOC028174741.pdf"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "SO16" {
+        dual 16 pitch 1.27mm span 5.8mm..6.2mm lead 0.5mm..1.27mm x 0.35mm..0.46mm
+        pin1 -4mm 4.445mm
+    }
+    body 3.9mm x 9.9mm x 1.75mm color "#202020"
+}

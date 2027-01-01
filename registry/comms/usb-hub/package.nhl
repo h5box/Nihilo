@@ -54,7 +54,17 @@ part Ch334f {
     // 0.5 V at 1 mA when high, and at 4 mA when low.
     pin 24 PWREN output supply VDD33 absolute -0.4V..4.3V drive 500ohm max 4mA
     pin 25 EP ground
-    // 480 Mbit/s: nothing may stand in these wires, no resistors either.
+    // 480 Mbit/s: no resistors in these wires. USB 2.0, 7.1.1.1: 45 ohm with 10 %, and the chip has them.
+    need series DPU none
+    need series DMU none
+    need series DP1 none
+    need series DM1 none
+    need series DP2 none
+    need series DM2 none
+    need series DP3 none
+    need series DM3 none
+    need series DP4 none
+    need series DM4 none
     port up usbfs { dp DPU; dm DMU }
     port down1 usbfs { dp DP1; dm DM1 }
     port down2 usbfs { dp DP2; dm DM2 }

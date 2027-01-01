@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Samtec,-,-,-,-,2
+all,title,FINE PITCH SELF MATING CONNECTORS,-,-,-,-,1
+all,document,F-224,-,-,-,-,1
+all,revision,20NOV24,-,-,-,-,1
+all,date,20NOV24,-,-,-,-,1
+all,address,https://suddendocs.samtec.com/catalog_english/lshm.pdf,-,-,-,-,-
+all,sha256,260dfe5d5e3e7707adfdf84f2645042c9568cbf8fe801982545d5abf27f26da0,-,-,-,-,-
+all,pages,2,-,-,-,-,-
+all,number,LSHM-120-02.5-L-DV-A-S-K-TR,LSHM-DV-S-20,-55C..125C,-,-,2

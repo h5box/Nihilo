@@ -1,0 +1,9 @@
+part,pad,name,kind
+Max4080,1,RSP,analog
+Max4080,2,VCC,power-in
+Max4080,3,NC1,no-connect
+Max4080,4,GND,ground
+Max4080,5,OUT,analog
+Max4080,6,NC2,no-connect
+Max4080,7,NC3,no-connect
+Max4080,8,RSN,analog

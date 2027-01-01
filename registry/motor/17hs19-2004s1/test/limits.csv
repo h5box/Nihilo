@@ -1,0 +1,4 @@
+# StepperOnline, A0842, revision 0, 8.1.2025
+part,what,pin,low,high,page
+N17hs192004s1,amps,,,2.00A,1
+N17hs192004s1,ambient,,-10C,50C,1

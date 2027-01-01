@@ -541,11 +541,12 @@ class Body(Fourteen):
     """The same, and its servos carry the duck: weights and shells of look c in ../walk/links.json, motors and friction of `Servos` in ../walk/walk.py. A hand holds
     the trunk in the air until `put_down`. `wrong`: degrees by which each joint in truth stands further than its servo says, by number."""
 
-    def __init__(self, at=(), wrong=None):
+    def __init__(self, at=(), wrong=None, volts=11.1):
         super().__init__(at=at)
         import walk
 
-        self.motor = walk.Servos(volts=11.1, joints=program.Joints())
+        self.motor = walk.Servos(volts=volts, joints=program.Joints())
+        self.state["battery"] = volts
         self.model = mujoco.MjModel.from_xml_string(with_shells(self.motor.body(json.loads((ROOT / "plan/duck/walk/links.json").read_text()), "c")))
         self.model.opt.timestep = 1e-3
         for n in program.JOINTS:  # the shells stop a joint, not the frame
@@ -886,6 +887,48 @@ def stopped(name, key, later):
 
 @unittest.skipUnless(mujoco, "no mujoco: nobody has looked whether it falls")
 class TheDuckWithItsBody(unittest.TestCase):
+    def test_a_full_battery_pulls_no_harder(self):
+        """Told of its battery the program gets the torque out of the servos that it wants, whatever they are supplied with."""
+        off = np.full(14, 0.02)
+        for volts in (9.6, 11.1, 12.6):
+            body = Body(volts=volts)
+            p = program.Program(None, None, None, battery=lambda: volts)  # noqa: B023
+            p.weigh()
+            goals = p.joints.goals(program.HOME + off, program.HOME, np.zeros(14))
+            pull = (goals - program.HOME) / program.STEP // 1 * program.STEP * p.joints.GAIN * body.motor.of["gain"] * volts * body.motor.of["kt"] / body.motor.of["ohms"]
+            wanted = p.joints.WANT * off + p.joints.RUB * np.tanh(p.joints.WANT * off / 0.3)
+            np.testing.assert_allclose(pull, wanted, atol=0.04)  # a step of the encoder
+
+    def test_it_reckons_with_the_mean_of_its_battery(self):
+        """It sags by half a volt with each step of 0.54 s, and is asked every 20 ms."""
+        said = iter(12.0 - 0.5 * (i % 27 < 9) for i in range(1000))
+        p = program.Program(None, None, None, battery=lambda: next(said))
+        for _ in range(900):
+            p.weigh()
+        self.assertAlmostEqual(p.volts, 12.0 - 0.5 / 3, delta=0.05)
+        alone = program.Program(None, None, None)
+        alone.weigh()
+        self.assertEqual(alone.joints.stiff, program.Joints(11.1).stiff)
+        self.assertEqual(program.Joints(0.0).stiff, program.Joints(9.0).stiff)
+
+    def test_it_leans_no_more_on_a_full_battery(self):
+        import walk
+
+        links = json.loads((ROOT / "plan/duck/walk/links.json").read_text())
+        network = program.Network(ROOT / "plan/duck/walk/BEST_WALK_ONNX.onnx")
+
+        def leans(volts, reckons):
+            most = []
+            for ahead in (0.14, 0.145, 0.15, 0.155, 0.16, 0.165, 0.17):
+                motor = walk.Servos(volts=volts, joints=program.Joints(reckons))
+                model = mujoco.MjModel.from_xml_string(motor.body(links, "a"))
+                most.append(walk.walk(model, network, motor, ahead, seconds=7.0, straight=2.0)["worst"])
+            return np.mean(most)
+
+        usual = leans(11.1, 11.1)
+        self.assertGreater(leans(12.3, 11.1), 1.15 * usual)  # what it did before it was told
+        self.assertLess(leans(12.3, 12.3), 1.1 * usual)
+
     def test_the_words_of_try_are_true(self):
         """Each joint of the standing duck goes a little further, and MuJoCo says where toes, foot, bill and crown go. Axes: x ahead, y to the left of the duck, z
         up."""

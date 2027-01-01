@@ -1037,7 +1037,9 @@ impl Parser<'_> {
             Tok::Str(s) => {
                 let s = s.clone();
                 self.advance();
-                if self.eat("..") { Value::Between(s, self.text()?) } else { Value::Str(s) }
+                // `"busy.png" ..20` is a text and a range of its own.
+                let goes_on = !matches!(self.peek_at(1), Tok::Num(..)) && self.eat("..");
+                if goes_on { Value::Between(s, self.text()?) } else { Value::Str(s) }
             }
             Tok::Word(_) => Value::Path(self.path()?),
             Tok::Sym("[") => {

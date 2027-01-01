@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"UCC27211A 120V, 3.7A/4.5A Half-Bridge Driver with 8V UVLO",-,-,-,-,1
+all,document,SLUSBL4D,-,-,-,-,1
+all,revision,D,-,-,-,-,1
+all,date,JULY 2024,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/ucc27211a.pdf,-,-,-,-,-
+all,sha256,ab109580a777149569a481650e81aa530e5d8b369c266dd73c082df45095eb0a,-,-,-,-,-
+all,pages,31,-,-,-,-,-
+all,number,UCC27211ADRMR,VSON-8,-40C..150C,reel 3000,-,24

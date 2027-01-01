@@ -37,7 +37,8 @@ part G5le {
     behavior "model/relay/relay.c" { symbol relay_model }
     rating { amps 8A; ambient -25C..85C }
     source {
-        maker "Omron"; mpn "G5LE-1 DC5"
+        maker "Omron"; mpn "G5LE-1 DC5"; lcsc "C152704"
+        by-hand
         datasheet "https://omronfs.omron.com/ja_JP/ecb/products/pdf/g5le.pdf"
     }
     // Copper around the holes is an estimate: the document draws none.

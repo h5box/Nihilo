@@ -1,0 +1,10 @@
+part,pad,name,kind
+Adm7150,1,VREG,analog
+Adm7150,2,VOUT,power-out
+Adm7150,3,BYP,analog
+Adm7150,4,GND,ground
+Adm7150,5,REF_SENSE,analog
+Adm7150,6,REF,analog
+Adm7150,7,EN,input
+Adm7150,8,VIN,power-in
+Adm7150,EP,EP,ground

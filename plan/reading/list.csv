@@ -1129,27 +1129,23 @@ block,family,name,maker,numbers,why
 45,mosfet,FDS6679AZ,onsemi,FDS6679AZ,"P, 30 V, SO-8"
 46,bus-sensor,TMAG5273,Texas Instruments,TMAG5273A1QDBVR,"magnet along three axes, angle of a joint"
 46,bus-sensor,TMAG5170,Texas Instruments,TMAG5170A1QDGKR,"the same over SPI, fast"
-46,bus-sensor,AS5600,ams OSRAM,AS5600-ASOM,"angle, the one everybody knows"
-46,bus-sensor,AS5047P,ams OSRAM,AS5047P-ATSM,"angle of a motor, SPI and ABI"
-46,bus-sensor,AS5048A,ams OSRAM,AS5048A-HTSP-500,"angle, 14 bit"
-46,bus-sensor,AS5147U,ams OSRAM,AS5147U-HTSM,angle at high speed
+46,bus-sensor,TMP117,Texas Instruments,TMP117AIDRVR,temperature: 0.1 degree
+46,bus-sensor,INA228,Texas Instruments,INA228AIDGSR,current and charge: cells
 46,bus-sensor,AS5311,ams OSRAM,AS5311-ATSU,place along a magnetic strip
-46,bus-sensor,MA732,Monolithic Power Systems,MA732GQ-Z,angle of a motor
-46,bus-sensor,MA330,Monolithic Power Systems,MA330GQ-Z,angle beside the shaft
-46,bus-sensor,MA600A,Monolithic Power Systems,MA600AGQ-Z,angle with little noise
-46,bus-sensor,MA782,Monolithic Power Systems,MA782GGU-Z,angle from a battery
+46,bus-sensor,AAS33001,Allegro MicroSystems,AAS33001LLEATR-DD,angle by magnet: motor axle
+46,bus-sensor,A1339,Allegro MicroSystems,A1339LLETR-T,angle by magnet: fast
+46,bus-sensor,MLX90395,Melexis,MLX90395KDC-BBA-101-RE,field in three directions: knob and joint
 46,bus-sensor,MT6701,MagnTek,MT6701QT-STD,"angle, cheap"
 46,bus-sensor,MT6835,MagnTek,MT6835GT-STD,"angle, 21 bit"
 46,bus-sensor,MT6816,MagnTek,MT6816CT-STD,"angle, common in drives"
 46,bus-sensor,A1335,Allegro MicroSystems,A1335LLETR-T,angle
-46,bus-sensor,A31301,Allegro MicroSystems,A31301EEJATR-45-I2C,magnet along three axes
-46,bus-sensor,MLX90393,Melexis,MLX90393SLW-ABA-011-RE,magnet along three axes
-46,bus-sensor,MLX90382,Melexis,MLX90382LGO-AAA-000-RE,angle beside the shaft
-46,bus-sensor,AEAT-8800-Q24,Broadcom,AEAT-8800-Q24,"angle, 16 bit"
+46,bus-sensor,A31301,Allegro MicroSystems,A31301EEJASR-XYZ-IC-06,magnet along three axes
+46,bus-sensor,MLX90393,Melexis,MLX90393ELW-ABA-011-RE,magnet along three axes
+46,bus-sensor,MLX90382,Melexis,MLX90382LGO-BAA-000-RE,angle beside the shaft
 46,bus-sensor,AMT102-V,Same Sky,AMT102-V,encoder that slips on a shaft
 46,bus-sensor,AMT212B-V,Same Sky,AMT212B-V,"absolute encoder, RS-485"
 46,bus-sensor,AMT232B-V,Same Sky,AMT232B-V,"absolute encoder, SSI"
-46,bus-sensor,BMI088,Bosch Sensortec,0330.SB3.400,motion of what shakes
+46,bus-sensor,BMI088,Bosch Sensortec,BMI088,motion of what shakes
 46,bus-sensor,BMI323,Bosch Sensortec,BMI323,motion
 46,bus-sensor,BMA456,Bosch Sensortec,BMA456,steps and knocks
 47,bus-sensor,BMA400,Bosch Sensortec,BMA400,"knocks, from a battery"
@@ -1159,7 +1155,6 @@ block,family,name,maker,numbers,why
 47,bus-sensor,BMP390,Bosch Sensortec,BMP390,height
 47,bus-sensor,BMP585,Bosch Sensortec,BMP585,"height, in water too"
 47,bus-sensor,BME690,Bosch Sensortec,BME690,air
-47,bus-sensor,ICM-42688-P,TDK InvenSense,ICM-42688-P,motion with little noise
 47,bus-sensor,KX132-1211,ROHM,KX132-1211,acceleration
 47,bus-sensor,FXLS8974CF,NXP Semiconductors,FXLS8974CFR3,"acceleration, from a battery"
 47,bus-sensor,MMC5983MA,MEMSIC,MMC5983MA,compass
@@ -1171,14 +1166,11 @@ block,family,name,maker,numbers,why
 47,bus-sensor,VCNL4040,Vishay,VCNL4040M3OE,something is near
 47,bus-sensor,VCNL4200,Vishay,VCNL4200,"something is near, to 1.5 m"
 47,bus-sensor,VCNL36826S,Vishay,VCNL36826S,"something is near, small"
-47,bus-sensor,PAA5100JE,PixArt,PAA5100JE-Q,way over the floor
-47,bus-sensor,PMW3901,PixArt,PMW3901MB-TXQT,way over the ground from above
-47,bus-sensor,ABP2,Honeywell,ABP2DANT001PG2A3XX,pressure of a gripper
-47,bus-sensor,MPR,Honeywell,MPRLS0025PA00001A,"pressure, small"
+47,bus-sensor,MPL3115A2,NXP,MPL3115A2R1,pressure: height
 47,bus-sensor,SDP810-500PA,Sensirion,SDP810-500PA,"difference of pressure, flow"
-47,bus-sensor,SDP31,Sensirion,SDP31-500PA,difference of pressure on a board
+47,bus-sensor,SDP31,Sensirion,SDP31,difference of pressure on a board
 48,bus-sensor,SHT45,Sensirion,SHT45-AD1B-R2,"moisture, exact"
-48,bus-sensor,STS40,Sensirion,STS40-AD1B-R2,warmth
+48,bus-sensor,STS40,Sensirion,STS40-AD1B-R3,warmth
 48,bus-sensor,SGP41,Sensirion,SGP41-D-R4,air
 48,bus-sensor,SCD41,Sensirion,SCD41-D-R2,carbon dioxide
 48,bus-sensor,SEN55,Sensirion,SEN55-SDN-T,dust and air
@@ -1189,11 +1181,11 @@ block,family,name,maker,numbers,why
 48,bus-sensor,TMP102,Texas Instruments,TMP102AIDRLR,warmth
 48,bus-sensor,TMP1075,Texas Instruments,TMP1075DSGR,"warmth, cheap"
 48,bus-sensor,TMP119,Texas Instruments,TMP119AIYBGR,"warmth, exact"
-48,bus-sensor,TMP126,Texas Instruments,TMP126DBVR,warmth over SPI
+48,bus-sensor,TMP126,Texas Instruments,TMP126DCKR,warmth over SPI
 48,bus-sensor,TMP114,Texas Instruments,TMP114NAIYMTR,"warmth, very thin"
 48,bus-sensor,TMP421,Texas Instruments,TMP421AIDCNR,warmth of a transistor outside
 48,bus-sensor,LM75B,NXP Semiconductors,LM75BDP,"warmth, everywhere"
-48,bus-sensor,MLX90632,Melexis,MLX90632SLD-BCB-000-RE,warmth from afar
+48,bus-sensor,MLX90632,Melexis,MLX90632SLD-DCB-000-RE,warmth from afar
 48,bus-sensor,MLX90640,Melexis,MLX90640ESF-BAA-000-TU,a picture of warmth
 48,bus-sensor,OPT3001,Texas Instruments,OPT3001DNPR,light as the eye sees it
 48,bus-sensor,OPT4001,Texas Instruments,OPT4001DTSR,"light, fast"
@@ -1218,71 +1210,35 @@ block,family,name,maker,numbers,why
 49,adc,ADS1015,Texas Instruments,ADS1015IDGSR,"four channels, 12 bit"
 49,adc,ADS122C04,Texas Instruments,ADS122C04IPWR,the same over I2C
 49,adc,ADS1232,Texas Instruments,ADS1232IPWR,scales
-49,adc,ADS1235,Texas Instruments,ADS1235IRHMR,"bridges, fast"
+49,adc,ADS1235,Texas Instruments,ADS1235IRHBR,"bridges, fast"
 49,adc,ADS131M08,Texas Instruments,ADS131M08IPBSR,"eight channels at once, skin"
 49,adc,ADS7138,Texas Instruments,ADS7138IRTER,"eight channels, 12 bit"
 49,adc,ADS7830,Texas Instruments,ADS7830IPWR,"eight channels, 8 bit"
 49,adc,ADS7953,Texas Instruments,ADS7953SBDBTR,sixteen channels
 49,adc,ADS8688,Texas Instruments,ADS8688IDBTR,10 V both ways
 49,adc,ADS8354,Texas Instruments,ADS8354IPWR,"two at once, currents of a motor"
-49,adc,HX711,Avia Semiconductor,HX711,scales
+49,adc,ADS1220,Texas Instruments,ADS1220IPWR,"24 bit: bridge, thermocouple"
 49,adc,NAU7802,Nuvoton,NAU7802SGI,scales over I2C
-50,adc,MCP3008,Microchip,MCP3008-I/SL,"eight channels, everywhere"
+50,adc,ADS7828,Texas Instruments,ADS7828E/250,eight inputs by I2C
 50,adc,AMC1306M25,Texas Instruments,AMC1306M25DWVR,current across an isolation
 50,force-sensor,FSR402,Interlink Electronics,30-81794,finger tip
 50,force-sensor,FSR400,Interlink Electronics,34-00015,"finger tip, small"
 50,force-sensor,FSR406,Interlink Electronics,34-00011,palm and sole
-50,force-sensor,FSS,Honeywell,FSS015WNGT,button that weighs
-50,force-sensor,FSG,Honeywell,FSG020WNPB,button that weighs
-50,force-sensor,TAL220B,HT Sensor Technology,TAL220B-5KG,"beam, 5 kg"
-50,force-sensor,TAL221,HT Sensor Technology,TAL221-500G,"beam, 500 g"
-50,force-sensor,TAS606,HT Sensor Technology,TAS606-200KG,"button, 200 kg"
-50,force-sensor,LSB205,Futek,FSH03871,load cell of a wrist
-50,force-sensor,LLB130,Futek,FSH03880,button of a load cell
-50,display,GDEY0154D67,Good Display,GDEY0154D67,"paper, 1.54 inch"
-50,display,GDEY0213B74,Good Display,GDEY0213B74,"paper, 2.13 inch"
-50,display,GDEY0266T90,Good Display,GDEY0266T90,"paper, 2.66 inch"
-50,display,GDEY029T94,Good Display,GDEY029T94,"paper, 2.9 inch: the door sign"
-50,display,GDEY029T71H,Good Display,GDEY029T71H,"paper, 2.9 inch, finer"
-50,display,GDEY037T03,Good Display,GDEY037T03,"paper, 3.7 inch: the door sign"
-50,display,GDEY042T81,Good Display,GDEY042T81,"paper, 4.2 inch: the door sign"
-50,display,GDEY042Z98,Good Display,GDEY042Z98,"paper with red, 4.2 inch"
-50,display,GDEY0579T93,Good Display,GDEY0579T93,"paper, 5.79 inch"
-50,display,GDEY075T7,Good Display,GDEY075T7,"paper, 7.5 inch"
-50,display,GDEM035F51,Good Display,GDEM035F51,"paper in four colours, 3.5 inch"
-50,display,WAVESHARE-2IN9,Waveshare,2.9inch_e-Paper_Module,"paper on a board, 2.9 inch"
-50,display,E2290KS0F1,Pervasive Displays,E2290KS0F1,"paper, 2.9 inch"
-51,display,E2417PS0D1,Pervasive Displays,E2417PS0D1,"paper, 4.17 inch"
-51,display,WAVESHARE-1IN3-OLED,Waveshare,1.3inch_OLED_HAT,"small, bright"
-51,display,WAVESHARE-1IN5-RGB,Waveshare,1.5inch_RGB_OLED_Module,"small, in colour"
-51,display,WAVESHARE-1IN28,Waveshare,1.28inch_LCD_Module,"round: the iron's knob, an eye"
-51,display,WAVESHARE-1IN3-LCD,Waveshare,1.3inch_LCD_HAT,"small, in colour"
-51,display,WAVESHARE-2INCH,Waveshare,2inch_LCD_Module,"colour, 2 inch"
-51,display,WAVESHARE-0IN96,Waveshare,0.96inch_LCD_Module,"colour, very small: the iron"
-51,display,NHD-0.96-12864KZB,Newhaven Display,NHD-0.96-12864KZBX,OLED with a cable
+50,audio-amplifier,TAS5760M,Texas Instruments,TAS5760MDCAR,I2S
+50,charger,BQ25895,Texas Instruments,BQ25895RTWR,"5 A, lifts to 5 V"
+50,display,NHD-0420H1Z,Newhaven Display,NHD-0420H1Z-FSW-GBW-33V3,four lines of text
 51,display,NHD-1.5-128128ASC3,Newhaven Display,NHD-1.5-128128ASC3,OLED in colour
 51,display,NHD-2.8-25664UCB2,Newhaven Display,NHD-2.8-25664UCB2,"OLED, a strip"
-51,display,NHD-2.4-240320CF,Newhaven Display,NHD-2.4-240320CF-CTXI#-F,"colour, touched: the printer"
+51,display,NHD-2.4-240320CF,Newhaven Display,NHD-2.4-240320CF-CTXI#-F,colour: the printer
 51,display,NHD-3.5-320240MF,Newhaven Display,NHD-3.5-320240MF-ATXL#-1,"colour, 3.5 inch: the printer"
 51,display,NHD-4.3-480272EF,Newhaven Display,NHD-4.3-480272EF-ATXL#-T,"colour, 4.3 inch"
 51,display,NHD-C12864A1Z,Newhaven Display,NHD-C12864A1Z-FSW-FBW-HTT,glass that sleeps on little
-51,display,LS013B7DH03,Sharp,LS013B7DH03,"memory in each pixel, lives on a button cell"
-51,display,LS027B7DH01,Sharp,LS027B7DH01,"the same, 2.7 inch"
-51,memory,W25Q16JV,Winbond,W25Q16JVSSIQ,2 MB for an RP2040
-51,memory,W25Q32JV,Winbond,W25Q32JVSSIQ,4 MB
-51,memory,W25Q64JV,Winbond,W25Q64JVSSIQ,8 MB
-51,memory,W25Q128JV,Winbond,W25Q128JVSIQ,16 MB
-51,memory,W25Q256JV,Winbond,W25Q256JVEIQ,32 MB
-51,memory,W25Q80DV,Winbond,W25Q80DVSSIG,1 MB
-51,memory,W25N01GV,Winbond,W25N01GVZEIG,128 MB
-51,memory,GD25Q16C,GigaDevice,GD25Q16CSIG,"2 MB, cheap"
-51,memory,GD25Q64C,GigaDevice,GD25Q64CSIG,"8 MB, cheap"
-52,memory,GD25LQ128D,GigaDevice,GD25LQ128DSIG,16 MB at 1.8 V
+51,memory,AT25SF321B,Renesas,AT25SF321B-SSHB-T,4 MB
+51,memory,AT25SF641B,Renesas,AT25SF641B-SHB-T,8 MB
+51,memory,AT25SF128A,Renesas,AT25SF128A-SHB-T,16 MB
 52,memory,MX25L6433F,Macronix,MX25L6433FM2I-08G,8 MB
 52,memory,MX25R6435F,Macronix,MX25R6435FM2IL0,"8 MB, from a battery"
-52,memory,IS25LP064A,ISSI,IS25LP064A-JBLE,8 MB
 52,memory,AT25SF081B,Renesas,AT25SF081B-SSHB-T,1 MB
-52,memory,IS66WVS4M8BLL,ISSI,IS66WVS4M8BLL-104NLI,memory for pictures
 52,memory,CAT24C02,onsemi,CAT24C02WI-GT3,"256 bytes, settings"
 52,memory,CAT24C256,onsemi,CAT24C256WI-GT3,32 kB
 52,memory,CAT25256,onsemi,CAT25256VI-GT3,"32 kB, SPI"
@@ -1291,9 +1247,8 @@ block,family,name,maker,numbers,why
 52,memory,MR25H40,Everspin,MR25H40CDF,"forgets nothing, writes at once"
 52,memory,MR25H10,Everspin,MR25H10CDF,"the same, small"
 52,memory,MB85RC256V,RAMXEED,MB85RC256VPNF-G-JNERE1,32 kB without waiting
-52,memory,24LC256,Microchip,24LC256-I/SN,"32 kB, everywhere"
-52,memory,23LC1024,Microchip,23LC1024-I/SN,128 kB that forgets
-52,memory,APS6404L-3SQR,AP Memory,APS6404L-3SQR-SN,8 MB beside an ESP32
+52,memory,CAT24C512,onsemi,CAT24C512WI-GT3,512 kbit by I2C
+52,memory,N01S830,onsemi,N01S830HAT22I,1 Mbit of SRAM by SPI
 52,audio-amplifier,TAS2505,Texas Instruments,TAS2505IRGER,"speaker over I2S, 2 W"
 52,audio-amplifier,TAS2562,Texas Instruments,TAS2562YFPR,"speaker over I2S, knows its current"
 52,audio-amplifier,TAS5805M,Texas Instruments,TAS5805MPWPR,"23 W, I2S"
@@ -1306,24 +1261,16 @@ block,family,name,maker,numbers,why
 53,audio-amplifier,TPA3118D2,Texas Instruments,TPA3118D2DAPR,two times 30 W
 53,audio-amplifier,TPA6132A2,Texas Instruments,TPA6132A2RTER,headphones
 53,audio-amplifier,TPA6211A1,Texas Instruments,TPA6211A1DGNR,"3 W, class AB"
-53,audio-amplifier,PAM8403,Diodes Incorporated,PAM8403DR-H,"two times 3 W, cheap"
+53,audio-amplifier,TPA2012D2,Texas Instruments,TPA2012D2RTJR,two times 2 W
 53,audio-amplifier,NCP2820,onsemi,NCP2820FCT1G,2.65 W
 53,audio-amplifier,BD28623MUV,ROHM,BD28623MUV-E2,two times 20 W
-53,microphone,SPH0645LM4H-B,Knowles,SPH0645LM4H-B,I2S
-53,microphone,SPH0641LU4H-1,Knowles,SPH0641LU4H-1,"PDM, hears bats"
-53,microphone,SPK0838HT4H-B,Knowles,SPK0838HT4H-B,PDM
-53,microphone,SPW2430HR5H-B,Knowles,SPW2430HR5H-B,analog
-53,microphone,SPH8878LR5H-1,Knowles,SPH8878LR5H-1,"analog, little noise"
+53,microphone,CMM-2718AT-42316-TR,Same Sky,CMM-2718AT-42316-TR,analog
 53,microphone,CMM-4030D-261-I2S-TR,Same Sky,CMM-4030D-261-I2S-TR,I2S
 53,microphone,CMM-4030DT-26154-TR,Same Sky,CMM-4030DT-26154-TR,PDM
 53,microphone,CMM-2718AB-38308-TR,Same Sky,CMM-2718AB-38308-TR,analog
-53,microphone,ICS-43432,TDK InvenSense,ICS-43432,I2S
-53,microphone,INMP441,TDK InvenSense,INMP441ACEZ-R7,"I2S, on many boards"
-53,microphone,T5838,TDK InvenSense,MMICT5838-00-012,"PDM, wakes by sound"
+53,microphone,CMM-4737DT-26186-TR,Same Sky,CMM-4737DT-26186-TR,PDM
 53,usb-power,FUSB303B,onsemi,FUSB303BTMX,which way the plug is in
-53,usb-power,CH224K,WCH,CH224K,9 to 20 V by a resistor: the iron
-53,usb-power,CH224Q,WCH,CH224Q,"the same, 28 V, I2C"
-53,usb-power,IP2721,Injoinic,IP2721_MAX20,20 V by a pin
+53,usb-power,FUSB302B,onsemi,FUSB302BMPX,asks by I2C what the firmware says
 53,usb-power,TPS25730,Texas Instruments,TPS25730SRSMR,sink chosen by resistors
 53,usb-power,TPS25750,Texas Instruments,TPS25750DRJKR,both ways
 53,usb-power,TPS25751,Texas Instruments,TPS25751DREFR,"both ways, 28 V"
@@ -1331,19 +1278,14 @@ block,family,name,maker,numbers,why
 54,usb-power,TPS25810,Texas Instruments,TPS25810RVCR,source of 15 W
 54,usb-power,TUSB320,Texas Instruments,TUSB320IRWBR,which way the plug is in
 54,usb-power,PTN5110,NXP Semiconductors,PTN5110NHQZ,Power Delivery by the firmware
-54,usb-power,AP33772S,Diodes Incorporated,AP33772SDKZ-13-FA01,"sink over I2C, 28 V"
+54,usb-power,FUSB307B,onsemi,FUSB307BMPX,a port controller
 54,stepper,17HS19-2004S1,StepperOnline,17HS19-2004S1,the printer's axes
-54,stepper,17HS15-1504S-X1,StepperOnline,17HS15-1504S-X1,shorter
 54,stepper,17HS08-1004S,StepperOnline,17HS08-1004S,"flat, a feeder"
 54,stepper,14HS17-0504S,StepperOnline,14HS17-0504S,small
 54,stepper,23HS22-2804S,StepperOnline,23HS22-2804S,strong
-54,stepper,23HS30-2804S,StepperOnline,23HS30-2804S,stronger
-54,stepper,ST2818S1006,Nanotec,ST2818S1006-A,NEMA 11
 54,stepper,ST4118M1404,Nanotec,ST4118M1404-A,NEMA 17 with its curve
 54,stepper,ST4118D3004,Nanotec,ST4118D3004-A,"NEMA 17, long, with its curve"
-54,stepper,ST5918L3008,Nanotec,ST5918L3008-A,NEMA 23 with its curve
 54,stepper,ST3518M1004,Nanotec,ST3518M1004-A,NEMA 14 with its curve
-54,stepper,LGA421S14,Nanotec,LGA421S14-A-TJBA,with a spindle
 54,stepper-driver,DRV8825,Texas Instruments,DRV8825PWPR,on every small printer board once
 54,stepper-driver,DRV8424,Texas Instruments,DRV8424PWPR,needs no shunts
 54,stepper-driver,DRV8426,Texas Instruments,DRV8426PWPR,"needs no shunts, 1.5 A"
@@ -1356,38 +1298,37 @@ block,family,name,maker,numbers,why
 55,stepper-driver,DRV8711,Texas Instruments,DRV8711DCPR,transistors outside
 55,stepper-driver,A4988,Allegro MicroSystems,A4988SETTR-T,the first of them
 55,stepper-driver,A5984,Allegro MicroSystems,A5984GLPTR-T,quiet decay
-55,stepper-driver,TB67S109A,Toshiba,"TB67S109AFTG,EL",4 A
-55,stepper-driver,TB67S249,Toshiba,"TB67S249FTG,EL",sets its current itself
-55,stepper-driver,TB67S128,Toshiba,"TB67S128FTG,EL",5 A
-55,stepper-driver,TB67S581,Toshiba,"TB67S581FNG,EL",2.5 A
-55,stepper-driver,MP6500,Monolithic Power Systems,MP6500GF-Z,needs no shunts
-55,stepper-driver,LV8729V,onsemi,LV8729V-TLM-H,1/128 of a step
+55,stepper-driver,TB67S109A,Toshiba,TB67S109AFTG,4 A
+55,stepper-driver,TB67S249,Toshiba,TB67S249FTG,sets its current itself
+55,stepper-driver,TB67S128,Toshiba,TB67S128FTG,5 A
+55,stepper-driver,TB67S581,Toshiba,TB67S581FNG,2.5 A
+55,stepper-driver,A4982,Allegro MicroSystems,A4982SLPTR-T,"2 A, step and direction"
 55,three-phase,DRV8313,Texas Instruments,DRV8313PWPR,gimbal
 55,three-phase,DRV8311,Texas Instruments,DRV8311HRRWR,finger of a hand
-55,three-phase,DRV8316,Texas Instruments,DRV8316CRRGFR,"wrist, measures its currents"
+55,three-phase,DRV8316,Texas Instruments,DRV8316RRGFR,"wrist, measures its currents"
 55,three-phase,DRV8317,Texas Instruments,DRV8317HREER,"5 A, measures its currents"
-55,three-phase,MCF8316D,Texas Instruments,MCF8316D1VRGFR,turns a fan without firmware
-55,three-phase,MCF8315C,Texas Instruments,MCF8315C1VRGFR,"the same, 4 A"
-55,three-phase,MCT8316Z,Texas Instruments,MCT8316ZRRGFR,by Hall sensors
-55,three-phase,MCT8315Z,Texas Instruments,MCT8315ZRRGFR,"by Hall sensors, 4 A"
+55,three-phase,MCF8316D,Texas Instruments,MCF8316DVRGFR,turns a fan without firmware
+55,three-phase,MCF8315C,Texas Instruments,MCF8315C1VRRYR,"the same, 4 A"
+55,three-phase,MCT8316Z,Texas Instruments,MCT8316Z0RRGFR,by Hall sensors
+55,three-phase,MCT8315Z,Texas Instruments,MCT8315Z0HRRYR,"by Hall sensors, 4 A"
 55,three-phase,DRV10983,Texas Instruments,DRV10983PWPR,fan
-55,three-phase,MP6540,Monolithic Power Systems,MP6540GU-Z,"50 V, measures its currents"
-55,three-phase,MP6543,Monolithic Power Systems,MP6543GL-Z,"22 V, small"
-55,three-phase,TB67B001A,Toshiba,"TB67B001AFTG,EL",fan
+55,three-phase,DRV8312,Texas Instruments,DRV8312DDWR,"50 V, 6.5 A"
+55,three-phase,DRV10987,Texas Instruments,DRV10987SPWPR,"fan, turns by itself"
+55,three-phase,TB67B001A,Toshiba,TB67B001AFTG,fan
 55,three-phase,BD63015EFV,ROHM,BD63015EFV-E2,by Hall sensors
 55,gate-driver,DRV8350,Texas Instruments,DRV8350HRTVR,100 V
 55,gate-driver,DRV8353,Texas Instruments,DRV8353SRTAR,"100 V, measures its currents"
 56,gate-driver,DRV8300,Texas Instruments,DRV8300DPWR,"100 V, cheap"
 56,gate-driver,DRV8161,Texas Instruments,DRV8161DGSR,one phase with its current
 56,gate-driver,DRV8334,Texas Instruments,DRV8334PHPR,"60 V, over SPI"
-56,gate-driver,UCC27211A,Texas Instruments,UCC27211ADDAR,"120 V, 4 A"
+56,gate-driver,UCC27211A,Texas Instruments,UCC27211ADRMR,"120 V, 4 A"
 56,gate-driver,UCC27301A,Texas Instruments,UCC27301ADRCR,"120 V, switched on by a pin"
 56,gate-driver,UCC21520,Texas Instruments,UCC21520DWR,isolated
 56,gate-driver,UCC21222,Texas Instruments,UCC21222DR,"isolated, 265 V"
 56,gate-driver,UCC5350,Texas Instruments,UCC5350MCDR,"isolated, one"
 56,gate-driver,NCP5183,onsemi,NCP5183DR2G,"600 V, 4 A"
 56,gate-driver,A4919,Allegro MicroSystems,A4919GLPTR-3-T,three phases
-56,gate-driver,MP6530,Monolithic Power Systems,MP6530GR-Z,"three phases, 60 V"
+56,gate-driver,DRV8323R,Texas Instruments,DRV8323RSRGZR,three-phase with its own converter
 56,h-bridge,DRV8243-Q1,Texas Instruments,DRV8243HQRXYRQ1,12 A
 56,h-bridge,DRV8245-Q1,Texas Instruments,DRV8245HQRXZRQ1,32 A
 56,h-bridge,DRV8220,Texas Instruments,DRV8220DRLR,"1.7 A, small"
@@ -1395,35 +1336,24 @@ block,family,name,maker,numbers,why
 56,h-bridge,DRV8876,Texas Instruments,DRV8876PWPR,"3.5 A, tells its current"
 56,h-bridge,DRV8847,Texas Instruments,DRV8847PWPR,two small motors
 56,h-bridge,DRV8256,Texas Instruments,DRV8256EPWPR,6.4 A
-56,h-bridge,TB6612FNG,Toshiba,"TB6612FNG,C,8,EL","two small motors, everywhere"
-56,h-bridge,TB67H451,Toshiba,"TB67H451FNG,EL","3.5 A, cheap"
-56,h-bridge,TB67H400A,Toshiba,"TB67H400AFTG,EL",two times 4 A
-56,brushless,MAXON-339285,maxon,339285,"EC 45 flat, 70 W"
+56,h-bridge,TB6612FNG,Toshiba,TB6612FNG,"two small motors, everywhere"
+56,h-bridge,TB67H451,Toshiba,TB67H451FNG,"3.5 A, cheap"
+56,h-bridge,TB67H400A,Toshiba,TB67H400AFTG,two times 4 A
+56,brushless,MAXON-339285,maxon,339285,"EC 45 flat, 50 W"
 56,brushless,MAXON-323772,maxon,323772,"EC 90 flat, 90 W"
-56,brushless,MAXON-339268,maxon,339268,EC 20 flat
-56,brushless,MAXON-305015,maxon,305015,EC-i 40
+56,brushless,MAXON-339268,maxon,339268,"EC 32 flat, 15 W"
 57,brushless,AK60-6,CubeMars,AK60-6_KV80,a joint with its gear
 57,brushless,AK80-9,CubeMars,AK80-9_KV100,a knee
 57,brushless,AK10-9,CubeMars,AK10-9_KV60,a hip
-57,brushless,AK70-10,CubeMars,AK70-10_KV100,an elbow
-57,brushless,AK80-64,CubeMars,AK80-64_KV80,strong and slow
-57,brushless,GL40,CubeMars,GL40_KV70,gimbal
-57,brushless,GL60,CubeMars,GL60_KV25,gimbal
-57,brushless,RI50,CubeMars,RI50_KV100,ring without a case
-57,brushless,RI80,CubeMars,RI80_KV75,ring without a case
 57,brushless,DB57L01,Nanotec,DB57L01,strong
-57,brushless,DF32S,Nanotec,DF32S024032-A,"flat, small"
-57,brushless,DFA68S,Nanotec,DFA68S024027-A,"flat, runs outside"
-57,brushless,DB43C024035-A,Nanotec,DB43C024035-A,NEMA 17
-57,brushless,DB33S,Nanotec,DB33S024035-A,slim
+57,brushless,DF32M,Nanotec,DF32M024027-A,"flat, small"
+57,brushless,DB33S,Nanotec,DB33S01,slim
 57,motor,37D-70,Pololu,4754,"gear of 70, encoder"
-57,motor,37D-131,Pololu,4755,"gear of 131, encoder"
-57,motor,20D-63,Pololu,3490,"gear of 63, encoder"
+57,motor,37D-100,Pololu,4755,"gear of 100, encoder"
+57,motor,20D-100,Pololu,3490,"gear of 100, shaft for an encoder"
 57,motor,MICRO-HPCB-6V,Pololu,3077,"N20, 6 V"
 57,motor,99-1-25D-MP,Pololu,4867,"gear of 99, encoder"
-57,motor,MAXON-118746,maxon,118746,RE 25
 57,motor,MAXON-110117,maxon,110117,A-max 22
-57,motor,MAXON-444040,maxon,444040,RE 16
 57,motor,1524T-SR,Faulhaber,1524T012SR,finger
 57,motor,2342S-CR,Faulhaber,2342S024CR,wrist
 57,motor,1331T-SR,Faulhaber,1331T012SR,finger
@@ -1435,49 +1365,29 @@ block,family,name,maker,numbers,why
 58,servo,SM40BL,Feetech,SM40BL,"shoulder, RS-485"
 58,servo,FS90R,Feetech,FS90R,turns for ever
 58,servo,FS5103R,Feetech,FS5103R,"turns for ever, strong"
-58,servo,XL330-M077-T,ROBOTIS,XL330-M077-T,finger
-58,servo,XL330-M288-T,ROBOTIS,XL330-M288-T,wrist
-58,servo,XL430-W250-T,ROBOTIS,XL430-W250-T,elbow
-58,servo,XM430-W350-R,ROBOTIS,XM430-W350-R,shoulder
-58,servo,XM540-W270-R,ROBOTIS,XM540-W270-R,"shoulder, strong"
-58,servo,MG996R,Tower Pro,MG996R,"PWM, metal gear"
-58,servo,MG90S,Tower Pro,MG90S,"PWM, metal gear, small"
-58,connector,5034802400,Molex,5034802400,paper of 24 contacts
-58,connector,5051104091,Molex,5051104091,picture of 40 contacts
-58,connector,XF2M-2415-1A,Omron,XF2M-2415-1A,"paper, closes from both sides"
-58,connector,BM-SHLD,JST,BM04B-SHLDS-TF,"thin, locks"
-58,connector,BM-ACHSS,JST,BM02B-ACHSS-GAN-TF,a small cell
-58,connector,SM-ACHSS,JST,SM02B-ACHSS-GAN-TF,"a small cell, lying"
+58,connector,SM-SHLS,JST,SM02B-SHLS-TF,"1 mm, thin, lying"
+58,connector,BM-ACHSS,JST,BM02B-ACHSS-GAN-ETF,a small cell
 58,connector,S-ZR-SM4A,JST,S4B-ZR-SM4A-TF,"1.5 mm, lying"
 58,connector,B-ZR-SM4,JST,B4B-ZR-SM4-TF,"1.5 mm, on the surface"
 58,connector,B-PHDSS,JST,B10B-PHDSS,"2 mm, two rows"
 58,connector,S-PHDSS,JST,S10B-PHDSS,"2 mm, two rows, lying"
 59,connector,S-XASK,JST,S04B-XASK-1,"2.5 mm, locks, lying"
-59,connector,B-EH-A,JST,B4B-EH-A(LF)(SN),"2.5 mm, low"
-59,connector,S-EH,JST,S4B-EH(LF)(SN),"2.5 mm, lying"
-59,connector,B-NV,JST,B2P3-NV,"5 mm, 10 A"
-59,connector,S-VH,JST,S2P-VH(LF)(SN),"3.96 mm, lying"
-59,connector,B-VL,JST,B02P-VL-1,"6.2 mm, 15 A"
+59,connector,B-EH-A,JST,B4B-EH-A,"2.5 mm, low"
+59,connector,S-EH,JST,S4B-EH,"2.5 mm, lying"
+59,connector,B-NV,JST,B02P-NV,"5 mm, 10 A"
+59,connector,S-VH,JST,S2P-VH,"3.96 mm, lying"
+59,connector,B-VL,JST,B02P-VL,"6.2 mm, 15 A"
 59,connector,B-JWPF,JST,B04B-JWPF-SK-R,against water
 59,connector,SMP-BC,JST,SMP-02V-BC,cable to cable
 59,connector,ELP,JST,ELP-02V,"cable to cable, 10 A"
 59,connector,BM-NSHSS,JST,BM04B-NSHSS-TBT,"1 mm, locks"
-59,connector,BM-LEASS,JST,BM02B-LEASS-TFT,lights
-59,connector,M20-9990445,Harwin,M20-9990445,row of four pins
-59,connector,M20-7820442,Harwin,M20-7820442,row of four sockets
-59,connector,M20-9980546,Harwin,M20-9980546,two rows of five
-59,connector,M50-3500542,Harwin,M50-3500542,"1.27 mm, two rows of five"
-59,connector,M50-4300545,Harwin,M50-4300545,"1.27 mm, sockets"
-59,connector,G125-MH10605L1P,Harwin,G125-MH10605L1P,"shaken joints, locks"
-59,connector,M80-5000642,Harwin,M80-5000642,"shaken joints, 2 mm"
-59,connector,S1751-46R,Harwin,S1751-46R,point to measure at
+59,connector,SM-LEASS,JST,SM02B-LEASS-TF,lights
 59,connector,TMM-105,Samtec,TMM-105-01-L-D,"2 mm, two rows"
 59,connector,SSW-105,Samtec,SSW-105-01-G-D,sockets for a shield
 59,connector,ESQ-120,Samtec,ESQ-120-33-G-D,sockets for a Raspberry Pi
 59,connector,LSHM-120,Samtec,LSHM-120-02.5-L-DV-A-S-K-TR,"board to board, 0.5 mm"
 59,connector,UJ20-C-H-G-SMT-4-P16-TR,Same Sky,UJ20-C-H-G-SMT-4-P16-TR,"USB-C, 16 contacts"
 59,connector,UJC-HP-3-SMT-TR,Same Sky,UJC-HP-3-SMT-TR,USB-C for power alone
-60,connector,UJ2-AH-1-TH,Same Sky,UJ2-AH-1-TH,USB-A
 60,connector,UJ2-BH-1-TH,Same Sky,UJ2-BH-1-TH,USB-B: the printer
 60,connector,PJ-002A,Same Sky,PJ-002A,"round plug, 2.0 mm"
 60,connector,PJ-063AH,Same Sky,PJ-063AH,"round plug, 8 A"
@@ -1486,44 +1396,17 @@ block,family,name,maker,numbers,why
 60,connector,MSD-1-A,Same Sky,MSD-1-A,memory card
 60,connector,TBP02R1-381,Same Sky,TBP02R1-381-02BE,terminal that pulls off
 60,connector,TB002-500,Same Sky,TB002-500-02BE,terminal with screws
-60,connector,WAGO-2601,WAGO,2601-3102,"terminal with a lever, 3.5 mm"
-60,connector,WAGO-2604,WAGO,2604-1102,"terminal with a lever, 32 A"
-60,connector,WAGO-2059,WAGO,2059-302/998-403,"terminal, very flat"
-60,connector,WAGO-233,WAGO,233-502,"terminal, 2.5 mm"
-60,connector,WAGO-221,WAGO,221-413,joins three wires
-60,connector,KEYSTONE-1043,Keystone,1043,two cells 18650
-60,connector,KEYSTONE-54,Keystone,54,clip for an 18650
-60,connector,KEYSTONE-2468,Keystone,2468,two cells AAA
-60,connector,KEYSTONE-2460,Keystone,2460,one cell AA
-60,connector,KEYSTONE-3568,Keystone,3568,fuse for cars
-60,connector,KEYSTONE-3517,Keystone,3517,clip for a fuse of 5 mm
-60,connector,KEYSTONE-1287,Keystone,1287,tab of 6.35 mm
-60,connector,KEYSTONE-7701,Keystone,7701,terminal with a screw M4
-60,connector,XT60PW-M,Amass,XT60PW-M,"at the edge of a board, 30 A"
-60,connector,XT30PW-M,Amass,XT30PW-M,"at the edge of a board, 15 A"
-60,connector,MR30PW-M,Amass,MR30PW-M,"motor, three contacts"
-61,connector,MR60PW-M,Amass,MR60PW-M,"motor, three contacts, 30 A"
-61,connector,MT60PW-M,Amass,MT60PW-M,"motor, three contacts, lying"
-61,connector,1723100002,Molex,1723100002,"Ultra-Fit, 14 A"
-61,connector,768290002,Molex,768290002,"Mega-Fit, 23 A"
-61,connector,5055680471,Molex,5055680471,Micro-Lock Plus
-61,connector,2053380002,Molex,2053380002,"Micro-Lock Plus, 2 mm"
-61,connector,47219-2001,Molex,472192001,"memory card, hinge"
-61,connector,HR911105A,HanRun,HR911105A,Ethernet with its transformers
+60,connector,TB006-508,Same Sky,TB006-508-02BE,"5.08 mm, screws"
+60,connector,TBL009V-500,Same Sky,TBL009V-500-02GY-2GY,"5 mm, spring"
 61,charger,BQ25896,Texas Instruments,BQ25896RTWR,3 A and back
-61,charger,BQ25792,Texas Instruments,BQ25792RQMR,one to four cells from USB-C
+61,charger,BQ25628E,Texas Instruments,BQ25628ERYKR,"2 A, I2C"
 61,charger,BQ25798,Texas Instruments,BQ25798RQMR,the same with the sun
 61,charger,BQ25703A,Texas Instruments,BQ25703ARSNR,"one to four cells, transistors outside"
 61,charger,BQ25180,Texas Instruments,BQ25180YBGR,"tiny, over I2C"
 61,charger,BQ24195,Texas Instruments,BQ24195RGER,a power bank
-61,cell,INR18650-30Q,Samsung SDI,INR18650-30Q,"3 Ah, 15 A"
-61,cell,INR21700-50E,Samsung SDI,INR21700-50E,5 Ah
-61,cell,INR21700-40T,Samsung SDI,INR21700-40T,"4 Ah, 35 A"
-61,cell,NCR18650B,Panasonic,NCR18650B,3.4 Ah
+61,cell,US18650VTC5D,Murata,US18650VTC5D,18650 for much current
+61,cell,US21700VTC6A,Murata,US21700VTC6A,21700 for much current
 61,cell,US18650VTC6,Murata,US18650VTC6,"3 Ah, 30 A"
 61,cell,CR2032,Energizer,CR2032,the door sign for half a year
-61,cell,CR2450,Energizer,CR2450,larger
-61,cell,E92,Energizer,E92,AAA
-61,cell,LR03,Duracell,MN2400,AAA
 61,efuse,TPS26631,Texas Instruments,TPS26631RGER,"60 V, 6 A"
-61,efuse,TPS25984,Texas Instruments,TPS259841ARZRR,70 A: a humanoid's rail
+61,efuse,TPS25984,Texas Instruments,TPS259841RZJR,70 A: a humanoid's rail

@@ -11,6 +11,7 @@ use inductor/fnr
 // page 34. Its controller is an SSD1683. The maker wants a new picture within 24 hours and no sun.
 part Epaper42 {
     class display
+    screen 400 x 300
     off-board
     mass 16.1g
     brief "Waveshare 4.2inch e-Paper V2, 400 x 300 pixels in black and white, SPI, 3 s for a picture, bare glass with a tail of 24 contacts"
@@ -187,6 +188,8 @@ module DoorPaper {
     q.S -- RESE
     GDR -- r_off: Res(10k) -- gnd
     // The document has 3 ohm, which the assembly line has not: less lets more current through the coil.
+    // 1.4 W for a microsecond at a time while the voltages rise (C022), 2.5 mW in the mean of the hottest 10 ms, both simulated. Later the document has 5.6 mA at VCI: if all
+    // of its 18 mW went into this resistor, it would bear them five times.
     RESE -- r_sense: Res(2.2) -- gnd
     SWITCHED -- d_up: B5819w -- VGH
     SWITCHED -- c_fly: Cap(1uF, volts: 50V) -- FLYING

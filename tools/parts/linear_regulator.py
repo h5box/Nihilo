@@ -2,7 +2,7 @@
 
 import re
 from case import case_name
-from package import Part, call, derived_watts, no_lockout, words
+from package import Part, call, derived_theta, derived_watts, no_lockout, words, capacitor_above
 from sheet import Missing, Product, ends, number, plain, si, split
 
 GROUP = "power"
@@ -229,6 +229,11 @@ def make(p, reference=False):
         if abs(number(farads) / 330e-9 - 1) < 0.01 and not found[0].most:
             part.notes.append("The document has %s at %s; no such capacitor is in the registry: 1 uF is the next for which there are some that bear enough volts." % (words(farads), pin))
             farads = "1uF"
+        elif not found[0].typical and capacitor_above(number(farads)) and capacitor_above(number(farads)) > 1.01 * number(farads):
+            more = si(capacitor_above(number(farads)), "F")
+            if not found[0].most or number(more) <= number(found[0].most):
+                part.notes.append("The document wants at least %s at %s; no such capacitor is in the registry, and %s is the next." % (words(farads), pin, words(more)))
+                farads = more
         text = "decoupling %s %s within 4mm" % (pin, farads)
         if found[0].most and item == "output_capacitor":
             text += " at-most " + found[0].most
@@ -277,14 +282,20 @@ def make(p, reference=False):
         part.notes.append("Left out: that it switches off at %s C." % plain(p.value("shutdown_temperature")))
 
     part.rate_as_read("amps", "theta-ja", "junction", "ambient", "esd-hbm")
+    derived_theta(part)
     if "theta-ja" not in part.ratings:
-        raise Missing("limits theta-ja")
+        raise Missing("limits theta-ja or watts")
     derived_watts(part)
     part.to_board("theta_jc_bottom", "theta_jb")
     part.draw([line[0] for line in part.table])
     top_volts = ends(p.limit("operating", vin)[1])[1]
     window = (low_out, high_out, sagged)
-    part.told = dict(set_by=set_by, others=others, vin=vin, vout=vout, gnd=gnd, grounds=of["ground"], enable=enable, shares=goes, high=number(si(high, "V")) if enable else 0.0, volts=volts, amps=amps, window=window, drop=(drop_amps, typical, most),
+    out, esr = p.lines("output_capacitor"), p.lines("output_esr")
+    # 100 uF with 320 mohm, capacitor/vzh; what a ceramic one has is less than 10.
+    wet = bool(out and esr and esr[0].least and esr[0].most and number(esr[0].least) > 0.01)
+    if wet and not (number(esr[0].least) <= 0.32 <= number(esr[0].most) and number(out[0].typical or out[0].least) <= 100e-6):
+        raise Missing("a capacitor for its bench with so much in series")
+    part.told = dict(wet=wet, set_by=set_by, others=others, vin=vin, vout=vout, gnd=gnd, grounds=of["ground"], enable=enable, shares=goes, high=number(si(high, "V")) if enable else 0.0, volts=volts, amps=amps, window=window, drop=(drop_amps, typical, most),
                      iq=iq, rest=rest, top=top_volts, start=start or 0.0, least=number(p.limit("operating", vin)[0] or "0V"),
                      absolute=p.limit("absolute", vin)[1], iq_line=p.lines("quiescent_current")[0], rest_line=(p.lines("shutdown_current") or [None])[0])
     return part
@@ -328,14 +339,20 @@ def near(line, value):
 
 def bench(names):
     """Each version at no load, at full load, with too little at its input, and switched off."""
-    device, harness, sets, first, last = [], [], [], [], []
+    device, harness, sets, first, last, beside = [], [], [], [], [], []
     for g, (name, group) in enumerate(names):
         for i, part in enumerate(group[:3]):
             t, u = part.told, "u%d%d" % (g + 1, i + 1)
             vin, vout = "IN_" + u.upper(), "OUT_" + u.upper()
-            up = min(max(t["volts"] + 1, t["volts"] + 1.5 * number(t["drop"][1] or t["drop"][2]), t["least"]), t["top"])
+            # Enough for its whole load, where the document has the dropout at a part of it.
+            needs = number(t["drop"][1] or t["drop"][2])
+            up = min(max(t["volts"] + 1, t["volts"] + 1.5 * needs, t["volts"] + 1.2 * needs * t["amps"] / t["drop"][0], t["least"]), t["top"])
             device += ["net %s %s" % (vin, si(up, "V", 4)), "net %s %s" % (vout, si(t["volts"], "V", 5)), "%s: %s" % (u, call(name, group, part)),
                        "%s.%s -- %s" % (u, t["vin"], vin), "%s.%s -- %s" % (u, t["vout"], vout)] + ["%s.%s -- GND" % (u, one) for one in t["grounds"]]
+            if t["wet"]:
+                # A ceramic one has too little in series.
+                device += ["%s -- w_%s: Vzh(100uF) -- GND" % (vout, u)]
+                beside.append((u, t["vout"]))
             if t["set_by"]:
                 device += ["%s -- a_%s: Res(%s) -- %s.FB -- b_%s: Res(%s) -- GND" % (vout, u, si(t["set_by"], "ohm"), u, u, si(FOOT, "ohm"))] + ["%s.%s -- GND" % (u, one) for one in t["others"]]
             harness += ["s_%s: BenchSupply" % u, "s_%s.P -- %s" % (u, vin), "s_%s.N -- GND" % u, "l_%s: BenchLoad" % u, "l_%s.P -- %s" % (u, vout), "l_%s.N -- GND" % u]
@@ -365,11 +382,15 @@ def bench(names):
                                                                        si(short - 0.05 * load - drop * load / at * (1 - NEAR), "V", 5))]
             if t["enable"] and t["rest"]:
                 a, b = near(t["rest_line"], t["rest"])
+                # One that takes the most of its table takes the leaks of its pins besides, a thousandth at most.
+                b = max(b, 1.001 * t["rest"])
                 last += ["at 15ms set l_%s.amps 0A" % u, "at 15ms set e_%s.volts 0V" % u, "at 15ms set s_%s.volts %s" % (u, si(up, "V", 4)),
                          "expect current s_%s %s..%s from 35ms" % (u, si(a, "A", 4), si(b + (1e-8 if t["set_by"] else 0.0), "A", 4))]
-    text = "// At rest, at full load and back to what the maker allows at both.\nuse passive\nuse world/bench-supply\nuse world/bench-load\nuse %s\n\n" % names[0][1][0].path
+    wet = "use capacitor/vzh\n" if any(part.told["wet"] for _, group in names for part in group[:3]) else ""
+    text = "// At rest, at full load and back to what the maker allows at both.\nuse passive\n" + wet + "use world/bench-supply\nuse world/bench-load\nuse %s\n\n" % names[0][1][0].path
     text += "device Test {\n    net GND ground\n" + "".join("    %s\n" % line for line in device) + "    harness {\n" + "".join("        %s\n" % line for line in harness)
-    text += "    }\n    board { test-points none }\n}\n\n"
+    places = "".join("place w_%s near %s.%s; " % (u, u, pin) for u, pin in beside)
+    text += "    }\n    board { %stest-points none }\n}\n\n" % places
     text += "scenario loaded for 30ms {\n" + "".join("    %s\n" % line for line in sets + first) + "}\n"
     if last:
         text += "\n// Too little at the input: the output follows it, less the dropout. Then off.\n"
@@ -388,7 +409,7 @@ def device_of(name, group, vin, scenario, load, code, why):
     return """// %s
 // %s
 use passive
-use %s
+%suse %s
 use world/bench-supply
 use world/bench-load
 
@@ -399,16 +420,16 @@ device Wrong {
     u: %s
     u.%s -- MAIN
 %s%s    u.%s -- OUT
-%s%s    harness {
+%s%s%s    harness {
         main: BenchSupply
         main.P -- MAIN
         main.N -- GND
 %s    }
-    board { test-points none }
+    board { %stest-points none }
 }
-%s""" % (code, why, part.path, vin, si(t["volts"], "V", 5), call(name, group, part), t["vin"], enable, "".join("    u.%s -- GND\n" % g for g in t["grounds"]),
-         t["vout"], "    OUT -- a: Res(%s) -- u.FB -- b: Res(%s) -- GND\n" % (si(t["set_by"], "ohm"), si(FOOT, "ohm")) + "".join("    u.%s -- GND\n" % one for one in t["others"]) if t["set_by"] else "", "" if load else "    OUT -- r: Res(10k) -- GND\n",
-         "        load: BenchLoad\n        load.P -- OUT\n        load.N -- GND\n" if load else "", scenario)
+%s""" % (code, why, "use capacitor/vzh\n" if t["wet"] else "", part.path, vin, si(t["volts"], "V", 5), call(name, group, part), t["vin"], enable, "".join("    u.%s -- GND\n" % g for g in t["grounds"]),
+         t["vout"], "    OUT -- a: Res(%s) -- u.FB -- b: Res(%s) -- GND\n" % (si(t["set_by"], "ohm"), si(FOOT, "ohm")) + "".join("    u.%s -- GND\n" % one for one in t["others"]) if t["set_by"] else "", "" if load else "    OUT -- r: Res(10k) -- GND\n", "    OUT -- w: Vzh(100uF) -- GND\n" if t["wet"] else "",
+         "        load: BenchLoad\n        load.P -- OUT\n        load.N -- GND\n" if load else "", "place w near u.%s; " % t["vout"] if t["wet"] else "", scenario)
 
 
 def too_high(name, group):

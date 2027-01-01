@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Same Sky,-,-,-,-,1
+all,title,DC POWER JACK,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,1.10,-,-,-,-,3
+all,date,03/11/2025,-,-,-,-,1
+all,address,https://www.sameskydevices.com/product/resource/pj-002a.pdf,-,-,-,-,-
+all,sha256,9c6e119b397a3710f1e484b1bd743e9104cc77de7f212e5fcf72a27146dd7359,-,-,-,-,-
+all,pages,3,-,-,-,-,-
+all,number,PJ-002A,PJ-002A,-40C..85C,-,-,1

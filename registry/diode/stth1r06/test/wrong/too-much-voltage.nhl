@@ -1,0 +1,129 @@
+// S003
+// A tenth more than it blocks.
+use passive
+use diode/stth1r06
+use world/bench-supply
+
+device Wrong {
+    net V1 30V
+    net V2 60V
+    net V3 90V
+    net V4 120V
+    net V5 150V
+    net V6 180V
+    net V7 210V
+    net V8 240V
+    net V9 270V
+    net V10 300V
+    net V11 330V
+    net V12 360V
+    net V13 390V
+    net V14 420V
+    net V15 450V
+    net V16 480V
+    net V17 510V
+    net V18 540V
+    net V19 570V
+    net V20 600V
+    net V21 630V
+    net V22 660V
+    net LOW
+    net GND ground
+    d: Stth1r06
+    d.K -- V22
+    d.A -- LOW -- r: Res(1k) -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        s2: BenchSupply
+        s2.P -- V2
+        s2.N -- V1
+        s3: BenchSupply
+        s3.P -- V3
+        s3.N -- V2
+        s4: BenchSupply
+        s4.P -- V4
+        s4.N -- V3
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- V4
+        s6: BenchSupply
+        s6.P -- V6
+        s6.N -- V5
+        s7: BenchSupply
+        s7.P -- V7
+        s7.N -- V6
+        s8: BenchSupply
+        s8.P -- V8
+        s8.N -- V7
+        s9: BenchSupply
+        s9.P -- V9
+        s9.N -- V8
+        s10: BenchSupply
+        s10.P -- V10
+        s10.N -- V9
+        s11: BenchSupply
+        s11.P -- V11
+        s11.N -- V10
+        s12: BenchSupply
+        s12.P -- V12
+        s12.N -- V11
+        s13: BenchSupply
+        s13.P -- V13
+        s13.N -- V12
+        s14: BenchSupply
+        s14.P -- V14
+        s14.N -- V13
+        s15: BenchSupply
+        s15.P -- V15
+        s15.N -- V14
+        s16: BenchSupply
+        s16.P -- V16
+        s16.N -- V15
+        s17: BenchSupply
+        s17.P -- V17
+        s17.N -- V16
+        s18: BenchSupply
+        s18.P -- V18
+        s18.N -- V17
+        s19: BenchSupply
+        s19.P -- V19
+        s19.N -- V18
+        s20: BenchSupply
+        s20.P -- V20
+        s20.N -- V19
+        s21: BenchSupply
+        s21.P -- V21
+        s21.N -- V20
+        s22: BenchSupply
+        s22.P -- V22
+        s22.N -- V21
+    }
+    board { test-points none }
+}
+
+scenario blocks for 10ms {
+    set s1.volts 30V
+    set s2.volts 30V
+    set s3.volts 30V
+    set s4.volts 30V
+    set s5.volts 30V
+    set s6.volts 30V
+    set s7.volts 30V
+    set s8.volts 30V
+    set s9.volts 30V
+    set s10.volts 30V
+    set s11.volts 30V
+    set s12.volts 30V
+    set s13.volts 30V
+    set s14.volts 30V
+    set s15.volts 30V
+    set s16.volts 30V
+    set s17.volts 30V
+    set s18.volts 30V
+    set s19.volts 30V
+    set s20.volts 30V
+    set s21.volts 30V
+    set s22.volts 30V
+}

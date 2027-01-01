@@ -1500,7 +1500,7 @@ fn moved(m: &Machine, out: &mut Diags) {
 /// What rods bear while the machine stands still: against their `force`, and against the load under which a slender one bends aside (Euler, both ends free
 /// to turn). One without a `force` is a note.
 fn pulled(m: &Machine, bodies: &nihilo_motion::Bodies, out: &mut Diags) {
-    for ((r, [draws, pushes]), i) in m.rods.iter().zip(bodies.most_borne()).zip(0..) {
+    for (r, [draws, pushes]) in m.rods.iter().zip(bodies.most_borne()) {
         let newton = |v: f64| format_si(v, Unit::Newton);
         let d = |d: Diag| d.at_opt(r.origin.as_ref()).about(&r.name);
         let most = draws.max(pushes);
@@ -1517,11 +1517,7 @@ fn pulled(m: &Machine, bodies: &nihilo_motion::Bodies, out: &mut Diags) {
                 out.push(d(Diag::note("J049", text)).help("say its `force`, that of its ends as their maker gives it"));
             }
         }
-        // E I / l2 from the stiffness of a full round one: E A / l, and I / A = d2 / 16.
-        let Some(round) = r.round_mm.filter(|_| r.material.is_some()) else { continue };
-        let length = bodies.rods[i].length;
-        let across = std::f64::consts::PI * round * 1e-3;
-        let euler = across * across * r.stiffness / (16.0 * length);
+        let Some(euler) = r.bends() else { continue };
         let meant = pushes.max(r.force.unwrap_or(0.0));
         if euler < meant {
             let whose = if pushes > euler { "which it gets while the machine stands still" } else { "less than its `force`" };

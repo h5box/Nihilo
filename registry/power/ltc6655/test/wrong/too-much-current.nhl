@@ -1,0 +1,31 @@
+// S003 "average current"
+// A tenth more than its rating, for as long as it takes to get hot.
+use passive
+use power/ltc6655
+use world/bench-supply
+use world/bench-load
+
+device Wrong {
+    net MAIN 3.5V
+    net OUT 2.5V
+    net GND ground
+    u: Ltc6655(mpn: "LTC6655BHMS8-2.5#PBF")
+    u.VIN -- MAIN
+    u.nSHDN -- MAIN
+    u.GND -- GND
+    u.VOUT_F -- OUT
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- OUT
+        load.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario carries for 1200ms {
+    set main.volts 3.5V
+    at 5ms set load.amps 5.5mA
+}

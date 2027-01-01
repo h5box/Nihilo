@@ -1,0 +1,30 @@
+package "1.0.0"
+brief "Common-mode choke, 700 ohm at 100 MHz, 4 A, ACM7060; and 1 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: TDK, cmf_commercial_power_acm7060_en, 20241101.
+part Acm7060 {
+    class inductor
+    brief "ACM7060, common-mode choke, 700 ohm at 100 MHz, 4 A, ACM7060; and 1 more"
+    param impedance resistance
+    param amps current at-least 1mA
+    catalog "acm7060.csv"
+    pin 1 1A passive
+    pin 2 2A passive
+    pin 3 2B passive
+    pin 4 1B passive
+    assumes "One wire goes from 1A to 1B, the other from 2A to 2B. Only the resistance of each is here, the largest one: neither what it does against noise on both wires at once nor the little that it does to the signal between them."
+    assumes "Read by one person only so far, where all else was read by two: pitch (page 3), land pitch (page 3), land width (page 3), body across (page 3)."
+    model {
+        resistor wire1 "1A" "1B" ohms ohms
+        resistor wire2 "2A" "2B" ohms ohms
+    }
+    rating { volts 80V; amps amps; ambient -40C..85C }
+    source {
+        maker "TDK"; datasheet "https://robu-prod-media.s3.ap-south-1.amazonaws.com/uploads/2025/06/C78246.pdf"
+    }
+    footprint "ACM7060" {
+        dual 4 pitch 3mm span 6.5mm pad 2.5mm x 1.5mm rect
+        pin1 -5mm 1.5mm
+    }
+    body 7mm x 6mm x 3.5mm color "#404048"
+}

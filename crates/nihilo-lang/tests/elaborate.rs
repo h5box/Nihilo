@@ -1090,6 +1090,104 @@ fn a_memory_that_is_filled() {
     assert!(error("fill mem 5").starts_with("E021 "));
 }
 
+/// A picture that a display is compared with is read once, and travels with the promise.
+#[test]
+fn a_picture_that_a_display_shows() {
+    let dir = std::env::temp_dir().join(format!("nihilo-pictures-{}", std::process::id()));
+    std::fs::create_dir_all(dir.join("test")).unwrap();
+    let write = |name: &str, color: png::ColorType, depth: png::BitDepth, palette: Option<Vec<u8>>, data: &[u8]| {
+        let mut out = Vec::new();
+        let mut e = png::Encoder::new(&mut out, 2, 2);
+        e.set_color(color);
+        e.set_depth(depth);
+        palette.into_iter().for_each(|p| e.set_palette(p));
+        e.write_header().unwrap().write_image_data(data).unwrap();
+        std::fs::write(dir.join("test").join(name), out).unwrap();
+    };
+    use png::{BitDepth::*, ColorType::*};
+    write("grey.png", Grayscale, Eight, None, &[255, 0, 127, 128]);
+    // As the program for this writes them that knows that two colours are enough: a bit for each point, rows begin anew.
+    write("bits.png", Indexed, One, Some(vec![0, 0, 0, 255, 255, 255]), &[0b1000_0000, 0b0100_0000]);
+    write("red.png", Rgb, Eight, None, &[255, 0, 0, 0, 255, 0, 0, 0, 255, 9, 9, 9]);
+    write("solid.png", Rgba, Eight, None, &[255; 16]);
+    write("glass.png", Rgba, Eight, None, &[[255; 15].as_slice(), &[254]].concat());
+    std::fs::write(dir.join("test/text.png"), "no picture").unwrap();
+    let good = std::fs::read(dir.join("test/red.png")).unwrap();
+    std::fs::write(dir.join("test/half.png"), &good[..good.len() / 2]).unwrap();
+
+    // Three times as large, a point that is off in the second, and one row too many.
+    let enlarged = |name: &str, height: u32, spot: Option<usize>| {
+        let mut all: Vec<u8> = (0..height as usize * 6).map(|i| if i / 6 / 3 % 2 == i % 6 / 3 { 255 } else { 0 }).collect();
+        spot.into_iter().for_each(|i| all[i] = 9);
+        let mut out = Vec::new();
+        let mut e = png::Encoder::new(&mut out, 6, height);
+        e.set_color(Grayscale);
+        e.write_header().unwrap().write_image_data(&all).unwrap();
+        std::fs::write(dir.join("test").join(name), out).unwrap();
+    };
+    enlarged("large.png", 6, None);
+    enlarged("spot.png", 6, Some(7));
+    enlarged("high.png", 9, None);
+
+    let source =
+        device("oled: Panel\nV3 -- oled.VDD\nGND -- oled.VSS\nsign: Sign\nV3 -- sign.VDD\nGND -- sign.VSS\nV3 -- r: Res(1k) -- GND");
+    let with = |line: &str| {
+        let mut p = Project::detached();
+        p.registry = Registry::default();
+        p.registry.add_dir(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/registry"));
+        p.root = dir.clone();
+        p.overlay.insert("hw/main.nhl".into(), format!("{source}\nscenario s for 5s {{ {line} }}"));
+        compile(&p)
+    };
+    let check = |line: &str| {
+        let c = with(line);
+        assert!(!c.diags.has_errors(), "{line}: {:?}", c.diags);
+        c.design.unwrap().scenarios[0].expects[0].clone()
+    };
+    let e = check("expect oled shows \"test/grey.png\" by 3s");
+    assert_eq!(e.text, "expect oled shows \"test/grey.png\" by 3s");
+    let Expectation::Shows { picture, differ, from: 0.0, by: Some(3.0), .. } = e.check else { panic!("{e:?}") };
+    assert_eq!((picture.file.as_str(), picture.width, picture.height, picture.lit()), ("test/grey.png", 2, 2, 2));
+    assert!(differ.contains(0.0) && !differ.contains(1.0));
+    let of = |file: &str| match check(&format!("expect oled shows \"test/{file}\" from 1s")).check {
+        Expectation::ShowsThroughout { picture, from: 1.0, to: 5.0, .. } => picture,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(nihilo_ir::base64::decode(&of("red.png").pixels).unwrap(), [255, 0, 0, 0, 255, 0, 0, 0, 255, 9, 9, 9]);
+    assert_eq!((of("bits.png").lit(), of("solid.png").lit()), (2, 4));
+    // Where the package says how many points there are a picture may be an enlargement, as `nihilo sim` writes them, and nothing else.
+    let Expectation::Shows { picture, .. } = check("expect sign shows \"test/large.png\" by 3s").check else { panic!() };
+    assert_eq!((picture.width, picture.height, picture.lit()), (2, 2, 2));
+    assert_eq!(nihilo_ir::base64::decode(&picture.pixels).unwrap(), [[255; 3], [0; 3], [0; 3], [255; 3]].concat());
+    assert_eq!(of("large.png").width, 6);
+    // Each of the three colours is as bright as any.
+    assert_eq!(of("red.png").lit(), 3);
+    assert!(
+        matches!(check("expect oled shows \"test/red.png\" ..20").check, Expectation::Shows { differ, by: None, .. } if differ.max == 20.0)
+    );
+
+    let error = |line: &str| {
+        let c = with(line);
+        let all: Vec<String> = c.diags.0.iter().filter(|d| d.is_error()).map(|d| format!("{} {}", d.code, d.message)).collect();
+        all.join("; ")
+    };
+    assert_eq!(
+        error("expect oled shows \"test/no.png\""),
+        format!("T001 {}", "cannot read test/no.png: No such file or directory (os error 2)")
+    );
+    assert!(error("expect oled shows \"test/text.png\"").starts_with("E072 test/text.png is no picture"));
+    assert!(error("expect oled shows \"test/half.png\"").ends_with("it is damaged"));
+    assert!(error("expect sign shows \"test/spot.png\"").ends_with("it is 3 times as large as the display, and no plain enlargement"));
+    assert!(error("expect sign shows \"test/high.png\"").ends_with("it has 6 x 9 points, and the display 2 x 2"));
+    assert!(error("expect oled shows \"test/glass.png\"").ends_with("transparent"));
+    assert!(error("expect r shows \"test/red.png\"").starts_with("E021 "));
+    assert!(error("expect oled shows red").starts_with("E021 "));
+    assert!(error("expect oled shows \"test/red.png\" 5..").starts_with("E070 a display that shows just this picture"));
+    // So many may differ that one that is dark will do.
+    assert!(error("expect oled shows \"test/red.png\" ..3 by 3s").starts_with("E070 everything is dark at the start"));
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
 #[test]
 fn places_from_another_part() {
     let parts = "V3 -- a: Res(1k) -- GND\nV3 -- b: Res(1k) -- GND\nV3 -- c: Res(1k) -- GND\n";

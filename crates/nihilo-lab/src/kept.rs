@@ -1,7 +1,7 @@
 //! Results of earlier runs. Whatever is simulated or laid out here can be repeated to
 //! the last digit, so nobody has to wait for the same thing twice.
 
-use nihilo_ir::{BoardSpec, Design, Diag, PartId, SearchSpace, SimReport};
+use nihilo_ir::{BoardSpec, Design, Diag, PartId, SearchSpace, SimReport, Sourcing};
 use nihilo_lang::{Project, touch};
 use nihilo_native::cc::{hash, sealed, unsealed};
 use serde::Serialize;
@@ -24,6 +24,8 @@ const STEP: Duration = Duration::from_secs(1);
 /// For smaller ones room is made when the next command begins: of these there are thousands, and
 /// each would have to look at all others.
 const LARGE_BYTES: usize = 1 << 20;
+
+pub mod order;
 
 mod made_by {
     include!(concat!(env!("OUT_DIR"), "/made_by.rs"));
@@ -261,8 +263,19 @@ pub fn name(from: &[&str]) -> String {
 /// parts stand.
 pub fn circuit(d: &Design) -> Design {
     let (board, enclosure, search, notes) = (BoardSpec::default(), None, SearchSpace::default(), Vec::new());
-    let mut d = Design { board, enclosure, search, notes, ..d.clone() };
+    let mut d = Design { board, enclosure, search, notes, ..unpriced(d) };
     d.parts.iter_mut().for_each(|p| p.hints.clear());
+    d
+}
+
+/// A design without what its parts cost, who makes and sells them, and the numbers and words of its packages: nobody who plays or measures a
+/// board gets to see that.
+pub fn unpriced(d: &Design) -> Design {
+    let mut d = Design { version: String::new(), brief: String::new(), ..d.clone() };
+    d.parts.iter_mut().for_each(|p| p.source = Sourcing::default());
+    for def in &mut d.defs {
+        (def.version, def.brief) = (String::new(), String::new());
+    }
     d
 }
 
@@ -378,6 +391,35 @@ mod tests {
         let nowhere = Kept::nowhere();
         nowhere.put("a", &1);
         assert_eq!(nowhere.get::<i32>("a"), None);
+    }
+
+    /// What a part costs, who sells it and how its package is numbered is asked by no attack and no broken part.
+    #[test]
+    fn a_price_is_nothing_about_a_circuit() {
+        let p = Project::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/lever/tip")).unwrap();
+        let d = nihilo_lang::compile(&p).design.unwrap();
+        let under = |change: &dyn Fn(&mut Design)| {
+            let mut d = d.clone();
+            change(&mut d);
+            device(&circuit(&d))
+        };
+        let as_it_is = under(&|_| ());
+        let board = |d: &Design| device(&unpriced(d));
+        let larger = Design { board: BoardSpec { width_mm: d.board.width_mm + 1.0, ..d.board.clone() }, ..d.clone() };
+        assert!(board(&larger) != board(&d) && device(&circuit(&larger)) == as_it_is);
+        let same: [&dyn Fn(&mut Design); 4] = [
+            &|d| d.parts[0].source.price_usd = vec![(1, 12.34)],
+            &|d| d.parts[0].source.mpn = "ANOTHER".into(),
+            &|d| d.defs[0].version = "9.9.9".into(),
+            &|d| d.version = "9.9.9".into(),
+        ];
+        assert!(same.iter().all(|change| under(change) == as_it_is));
+        let other: [&dyn Fn(&mut Design); 3] = [
+            &|d| d.parts[0].params = [("volts".to_string(), nihilo_ir::Quantity::parse("123V").unwrap())].into(),
+            &|d| d.defs[0].ratings.volts = Some(123.0),
+            &|d| d.parts[0].path = "another".into(),
+        ];
+        assert!(other.iter().all(|change| under(change) != as_it_is));
     }
 
     /// Another program at the same place, as large and as old as the one before, has other results.

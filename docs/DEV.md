@@ -123,7 +123,7 @@ These are only here:
 | Request | What it does |
 |---|---|
 | `{"do":"listen"}` | from now on this guest is told without asking, see below |
-| `{"do":"rows","of":["volts hub/V5","angle pivot"],"every":0.01}` | from now on a row of numbers every 0.01 simulated seconds, at the least every 0.005. The answer has the number of these `rows` and what stands in their `columns` |
+| `{"do":"rows","of":["volts hub/V5","angle pivot"],"every":0.01}` | from now on a row of numbers every 0.01 simulated seconds, at the least every 0.005. With `"now":true` there is one more at once, and after each `back`, which says what is now, also if time stands still. The answer has the number of these `rows` and what stands in their `columns` |
 | `{"do":"shows","of":["oled"],"every":0.05}` | from now on a picture of a display, or of a lamp with a chip of its own, whenever it shows something else, looked at every 0.05 simulated seconds at the least. The first one comes at once. The answer has a number as that of `rows` |
 | `{"do":"sees","of":["eye"],"mode":1,"one_in":5}` | from now on every fifth picture of a camera, see "Cameras". Without `mode` it is its first one, without `one_in` every picture. The answer has a number as that of `rows` |
 | `{"do":"stop","rows":1}` | no more of these rows or pictures |
@@ -252,7 +252,7 @@ it, and if not the `error` with the reason, which the page shows. An answer is w
 `false` again once the button has been pressed anew.
 
 When one of the three ends, the board is told so at once: `live_ordered()` is false from then on, and its firmware does what it does without orders, which it has to do by itself. If the page, this program or the computer hangs, the last sign is
-missing: the page is waited for 0.25 s, this program 0.3 s by the board, unless its source says otherwise. **After that, and after a reset or a pulled cable, the button has to be let go and pressed once more.** That holds for a single
+missing: the page is waited for 0.25 s, this program 0.3 s by the board, unless its source says otherwise. **After that, and after a reset, a board that has lost its supply, a pulled cable or a broken connection of the page, the button has to be let go and pressed once more**, also if the finger has stayed where it was. The next sign of a press that counts no more is refused with `T019`, and the page says so. That holds for a single
 late sign, too, whatever held it up: the board says that it has stopped by itself, the page shows it, and an order is refused with `T019` until then. What had been ordered before is not done again. The simulated device gets nothing of all this. **This is no emergency stop**: a machine that can hurt somebody has one with a wire of its own, which works when everything here has failed.
 
 **The record.** From the moment a board has said who it is, all that it says and all that goes to it is written to `build/dev/real/1.jsonl`, the next time to `2.jsonl`, whatever its program is. Then
@@ -263,6 +263,8 @@ starts a simulated board, sends it the same bytes when its own clock is where th
 `nihilo.toml`, a line such as `volts* 1%` or `angle pivot 0.02`; without one nothing may.
 
 - When an order got to the board is known to a few hundredths of a second only. So a number counts as the same if the simulated board says it, within the tolerance, at most 0.05 s earlier or later.
+  The record has the answers of the board among its numbers, in their order: what it has answered before a number it has done before that number, and so does the simulated one. Letting go of the button
+  has no answer. If an order and the end of it lie between the same two numbers, or if the button is let go a few milliseconds before one, the two boards may differ in that one.
 - Where the board has stopped by itself, for a sign of the button came too late, the simulated one is made to stop at the same moment: what the computer sent then gets there only afterwards. It is taken that the
   board waits 0.3 s, as `firmware/live` does if its program says nothing else. If the two still stop a different number of times there is a warning.
 - Each start of the board in the record is compared with a start of the simulated one. If the record begins while the board has been running already, there is a warning: what had been done to it before is in no

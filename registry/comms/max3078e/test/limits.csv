@@ -1,0 +1,18 @@
+# Maxim Integrated, 19-2668, revision 4, 1/16
+part,what,pin,low,high,page
+Max3078e,max,RO,,1mA,3
+Max3078e,absolute,RO,-0.3V,,2
+Max3078e,over-supply,RO,,0.3V,2
+Max3078e,absolute,RE,-0.3V,6V,2
+Max3078e,absolute,DE,-0.3V,6V,2
+Max3078e,absolute,DI,-0.3V,6V,2
+Max3078e,absolute,A,-8V,13V,2
+Max3078e,absolute,B,-8V,13V,2
+Max3078e,operating,VCC,2.97V,3.63V,2
+Max3078e,absolute,VCC,,6V,2
+Max3078e,watts,,,,-
+Max3078e,theta-ja,,,170C/W,2
+Max3078e,junction,,,150C,2
+Max3078e,ambient,,-40C,85C,2
+Max3078e,esd-hbm,,,15kV,3
+Max3078e,esd-bus,,,6kV,16

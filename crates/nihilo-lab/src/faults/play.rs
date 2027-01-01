@@ -149,6 +149,9 @@ impl Story {
                 Expectation::Color { part, range, by: None, .. } => {
                     Expectation::ColorThroughout { part: *part, range: *range, from: look, to: end }
                 }
+                Expectation::Shows { part, picture, differ, by: None, .. } => {
+                    Expectation::ShowsThroughout { part: *part, picture: picture.clone(), differ: *differ, from: look, to: end }
+                }
                 _ => continue,
             };
             e.check = same;

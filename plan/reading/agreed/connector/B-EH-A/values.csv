@@ -1,0 +1,17 @@
+part,item,least,typical,most,condition,page
+all,contacts,-,4x,-,-,4
+all,rows,-,1x,-,-,4
+all,mount,-,through,-,-,2
+all,facing,-,up,-,-,4
+all,first,-,left,-,-,2
+all,mates,-,EHR-4,-,-,3
+all,crimp,-,SEH-001T-P0.6,-,-,2
+all,wire,22AWG,-,32AWG,-,1
+all,ratings,-,-,-,-,-
+all,contact_ohms,-,-,10mohm,-,1
+all,withstand,-,800V,-,-,1
+all,cycles,-,-,-,-,-
+all,torque,-,-,-,-,-
+all,strip,-,-,-,-,-
+all,edge,-,-,-,-,-
+all,mated_height,-,-,-,-,-

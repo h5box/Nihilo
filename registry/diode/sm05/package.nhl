@@ -1,0 +1,29 @@
+package "1.0.0"
+brief "2 lines, 5 V stand-off, clamps 1 A at 9.8 V, SOT-23; and 1 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, SM05T1/D, revision 12, September, 2026.
+part Sm05 {
+    class diode
+    brief "SM05, 2 lines, 5 V stand-off, clamps 1 A at 9.8 V, SOT-23; and 1 more"
+    catalog "sm05.csv"
+    pin 1 K1 passive
+    pin 2 K2 passive
+    pin 3 A passive
+    assumes "It begins at the highest breakdown voltage of the table, and goes through 9.8 V at 1 A."
+    assumes "The document has no forward voltage: 0.8 V at 10 mA are an estimate."
+    assumes "How steep it is forwards is an estimate; it goes through the voltage of the table."
+    assumes "It begins at the highest breakdown voltage of the table, and goes through 19 V at 1 A."
+    model {
+        diode d1 A K1 is 8.7e-14A n 1.2 rs rs cj cj bv bv rbv rbv
+        diode d2 A K2 is 8.7e-14A n 1.2 rs rs cj cj bv bv rbv rbv
+    }
+    rating { watts 225mW; peak-amps peak-amps; theta-ja 556C/W; junction -55C..150C; ambient -55C..150C; esd-contact 26kV; standoff standoff }
+    source {
+        maker "onsemi"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/sm05t1-d.pdf"
+    }
+    footprint "SOT-23" {
+        sot 3 pitch 0.95mm span 1.95mm pad 0.95mm x 0.56mm rect
+        pin1 -1.95mm 0.95mm
+    }
+    body 1.3mm x 2.9mm x 1.11mm color "#202020"
+}

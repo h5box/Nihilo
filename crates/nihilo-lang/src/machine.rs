@@ -2815,6 +2815,20 @@ impl Builder<'_> {
                 a.done()?;
                 return Ok(MachineExpectation::Rest { joint, by });
             }
+            // expect rod left -50N..200N from 1s
+            "rod" => {
+                let all: Vec<&str> = self.m.rods.iter().map(|r| r.name.as_str()).collect();
+                let rod = place(&all, a.next("a rod")?, "a rod")?;
+                let range = a.range(Measure::Newton)?;
+                let check = if a.eat("by") {
+                    MachineExpectation::BearsBy { rod, range, from: frame.start, by: moment(&mut a, frame)? }
+                } else {
+                    let (from, to) = window(&mut a)?;
+                    MachineExpectation::Bears { rod, range, from, to }
+                };
+                a.done()?;
+                return Ok(check);
+            }
             // expect height trunk 150mm.. from 1s; expect ahead trunk 300mm.. by 8s
             "height" | "tilt" | "ahead" | "aside" => {
                 let what = match first.word().unwrap_or("") {
@@ -2852,6 +2866,7 @@ impl Builder<'_> {
                         "tilt",
                         "ahead",
                         "aside",
+                        "rod",
                         "temperature",
                         "rest",
                     ];

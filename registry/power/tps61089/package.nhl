@@ -101,7 +101,7 @@ part Tps61089 {
         pad 9 rect 0.25mm x 0.55mm at -0.25mm 1.175mm
         pad 10 rect 0.25mm x 0.55mm at -0.75mm 1.175mm
         pad 11 rect 1.1mm x 1.1mm at -0.7mm 0mm
-        pin1 -1.575mm -1.175mm
+        pin1 -0.75mm -2.15mm
     }
-    body 2.5mm x 2mm x 1mm color "#202020"
+    body 2mm x 2.5mm x 1mm color "#202020"
 }

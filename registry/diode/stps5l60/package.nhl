@@ -1,0 +1,34 @@
+package "1.0.0"
+brief "60 V, 5 A, SMC"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: STMicroelectronics, DS2741, revision 5, January
+// 2020.
+part Stps5l60 {
+    class diode
+    brief "STPS5L60S, 60 V, 5 A, SMC"
+    pin 1 K passive
+    pin 2 A passive
+    through A K
+    assumes "Through the highest forward voltages, which are all that the document has: a typical piece loses less."
+    assumes "Left out: its capacitance, which the document does not tell."
+    assumes "The document has its thermal resistance to the leads alone: how hot it gets is judged with the copper of the board, and not before there is one."
+    assumes "One forward voltage says nothing of the curve: `n` and `rs` are estimates."
+    assumes "It breaks down at 1.2 times the rated voltage, an estimate."
+    assumes "Read by one person only so far, where all else was read by two: height (page 11)."
+    model {
+        diode d A K is 1.62e-07A n 1.05 rs 10.4mohm bv 72V rbv 1ohm
+    }
+    rating { volts 60V; amps 5A; peak-amps 100A; surge 10ms; theta-jb 15C/W; junction ..150C; ambient ..150C; leaks 11uA..3.1mA }
+    source {
+        maker "STMicroelectronics"; mpn "STPS5L60S"; lcsc "C140620"
+        cpl 0deg guessed
+        datasheet "https://docs.rs-online.com/b682/A700000008302944.pdf"
+    }
+    footprint "SMC" {
+        dual 2 pitch 1mm span 6.65mm pad 1.54mm x 3.14mm rect
+        pin1 -4.595mm 0mm
+    }
+    body 6.875mm x 5.9mm x 2.65mm color "#202020"
+}

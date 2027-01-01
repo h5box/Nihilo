@@ -421,6 +421,10 @@ impl Board {
         if self.held.is_some() { self.button } else { Button::Free }
     }
 
+    pub fn has_stopped(&self) -> bool {
+        self.stopped
+    }
+
     pub fn is_held(&self) -> bool {
         self.held.is_some()
     }

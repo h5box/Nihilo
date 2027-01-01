@@ -35,7 +35,8 @@ part G5nb {
     behavior "model/relay/relay.c" { symbol relay_model }
     rating { amps 3A; ambient -40C..85C }
     source {
-        maker "OMRON Corporation"; mpn "G5NB-1A-E DC5"
+        maker "OMRON Corporation"; mpn "G5NB-1A-E DC5"; lcsc "C48746"
+        by-hand
         datasheet "https://www.farnell.com/datasheets/3329634.pdf"
     }
     // Copper around the holes is an estimate: the document draws none.

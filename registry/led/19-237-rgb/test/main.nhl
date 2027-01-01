@@ -1,0 +1,45 @@
+// The largest current of the table through each colour in turn.
+use passive
+use world/bench-source
+use led/19-237-rgb
+
+device Test {
+    net GND ground
+    d11: N19237Rgb
+    net A11
+    d11.A -- A11
+    net B11
+    d11.B -- B11
+    net G11
+    d11.G -- G11
+    net R11
+    d11.R -- R11
+    A11 -- ga11: Res(1ohm) -- GND
+    harness {
+        red11: BenchSource(5000ohm)
+        red11.P -- R11
+        red11.N -- GND
+        green11: BenchSource(5000ohm)
+        green11.P -- G11
+        green11.N -- GND
+        blue11: BenchSource(5000ohm)
+        blue11.P -- B11
+        blue11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario shines for 5ms {
+    set red11.volts 0V
+    at 1ms set red11.volts -102V
+    expect volts R11 -2.412V..-1.7V from 1.5ms to 2ms
+    at 2ms set red11.volts 0V
+    set green11.volts 0V
+    at 2ms set green11.volts -103.3V
+    expect volts G11 -3.618V..-2.7V from 2.5ms to 3ms
+    at 3ms set green11.volts 0V
+    set blue11.volts 0V
+    at 3ms set blue11.volts -103.3V
+    expect volts B11 -3.618V..-2.7V from 3.5ms to 4ms
+    at 4ms set blue11.volts 0V
+}

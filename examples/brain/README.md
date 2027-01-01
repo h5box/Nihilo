@@ -72,28 +72,35 @@ and `spi3` of the harness speak on its wires. The scenarios write into the regis
 what a driver writes. With `nihilo sim --live` they wait for a program on your computer: one line of
 hexadecimal bytes is one transfer, and the answer is another line.
 
-## What `nihilo fab` said
+## What is known of this board
 
-On 24 December 2026 it wrote the files:
+On 1 January 2027, as it stands here:
 
 | | |
 |---|---|
-| Board | 100 x 80 mm, 4 layers, 91 parts |
-| Time | 1 h 50 min on four cores that had other work beside it: the fine simulation of the converter and of the 40 MHz clock is slow. `nihilo sim` takes seconds |
-| Scenarios, attacks | 7 of 7 pass, 311 of 311 are survived |
-| KiCad on the board | no violation, no open connection, no wrong footprint |
-| Test at the factory | finds 22 % of 791 mistakes of the assembly (counted again on 25 December 2026 by `nihilo fab --draft`, with the repaired model of the fuse `Tps26600`; before that 19 % of 783) |
-| Price of a device | 135.39 USD if five are made, 115.63 USD if fifty are |
+| Board | 100 x 80 mm, 4 layers, 111 parts; `nihilo fab --draft` lays it out with no connection missing |
+| Scenarios | 10 of 10 pass |
+| Attacks | 397, none damages a part, 30 no scenario can judge (`nihilo redteam`) |
+| Faults around the stop | 94 ways to break a part, each at all moments (`nihilo faults --rounds 2 halt allows ..`): 31 are noticed and safe, 57 do no harm, of 6 no scenario tells what they do, among them `pull` open. None is dangerous, and none stayed undecided |
+| Price of a device | 137.72 USD if five are made |
 
-99.35 USD of each price are the module with 2 GB (92.50) and its cooler (6.85), which you buy and put on yourself; the factory's
-board is the rest: 36.04 or 16.28 USD. Not in it: shipping, taxes, what gold on the pads may cost more, the supply of
-24 V, cables and their plugs, a case, a button for `halt`. The bare boards for fifty are an estimate from a price of 2024.
+99.35 USD of the price are the module with 2 GB (92.50) and its cooler (6.85), which you buy and put on yourself. Not in it: shipping, taxes, what gold on the pads
+may cost more, the supply of 24 V, cables and their plugs, a case, a button for `halt`.
 
-Since then the stop has got a buffer, clamps and a second way of its own, and the console 1 kohm and a diode in front of each transistor: 111 parts.
-`nihilo fab --draft` of 1 January 2027 lays the board out with no connection missing, at 137.72 USD for one of five. The 22 % were counted before
-these changes, and nobody has counted since.
+**There is no package for the factory of this board.** `nihilo fab` has not come to its end with it. These are still open:
 
-`nihilo redteam` of 1 January 2027: 397 attacks, none damages a part, 30 no scenario can judge. What it found before, and what came of it:
+- The whole of `fab` with the 111 parts: the fine simulation, the board in KiCad, the files.
+- What the test at the factory finds. It was 22 % of 791 mistakes of the assembly on 25 December 2026, with 91 parts, and nobody has counted since.
+- Faults in the rest of the board with the new stop, and two at once.
+- `buck.SW`, `gate.RTN` or `low.GND` open, `OSC1` of each of the two CAN controllers at ground, and `osc.GND` at `osc.OUT`: on 29 December they took too long to be judged.
+
+`nihilo fab` has come to its end once, on 24 December 2026, with the board of then: 91 parts, without the buffer, the clamps and the second way of the stop. It took
+1 h 50 min on four cores that had other work beside it, 7 of 7 scenarios passed, 311 of 311 attacks were survived, and KiCad found no violation, no open connection and no wrong
+footprint. A device cost 135.39 USD if five are made and 115.63 USD if fifty are, the bare boards for fifty by an estimate from a price of 2024.
+
+### What was found, and what came of it
+
+Attacks of 1 January:
 
 - 24 V on a contact of `halt` went through 15 pF of `qstop` to the gates that three transistors share: 16 V there, and 9.0 V at the buffer
   `ears`, which bears 6.5 V. That was the board. 10 nF, `cfence`, hold the gates.
@@ -103,17 +110,9 @@ these changes, and nobody has counted since.
   Contact 4 goes to ground through 10 kohm, `rback`, and a diode holds the wire, `uallow`.
 - `mistake` closed with 24 V, though it stands for a pin of the module. It is one now, with the 3.3 V that the module has.
 
-`nihilo fab` of 29 December 2026 broke each part once and found one fault that is dangerous: a bridge between the two contacts of `halt`, which then
+Faults of 29 December: of all that `nihilo fab` broke once, one was dangerous, a bridge between the two contacts of `halt`, which then
 were all there were. Pressed, the button opened nothing, and STOP stayed at 3.0 V where 0.8 V after 1 ms are promised. Hence the second contact.
-
-- Two contacts in a row, all four ends at the plug, did not do: a cable has four wires, and where the first touches the last it bridges both.
-- As it is now, all that stands around the stop was broken again on 1 January 2027, 94 ways at all moments (`nihilo faults --rounds 2 halt allows ..`): 31 are
-  noticed and safe, 57 do no harm, of 6 no scenario tells what they do, among them `pull` open. None is dangerous, and none stayed undecided.
-- Not judged on 29 December, for they took too long: `buck.SW`, `gate.RTN` or `low.GND` open, `OSC1` of each of the two CAN controllers at ground, and `osc.GND` at `osc.OUT`.
-- Second faults and the rest of the board were not tried with the new stop.
-
-**There is no package for the factory yet.** `nihilo fab` has not come to its end with this board; the table above is about the board of
-24 December.
+Two contacts in a row, all four ends at the plug, did not do: a cable has four wires, and where the first touches the last it bridges both.
 
 The warnings that stand are printed at each run; the ones that matter are below.
 
@@ -137,10 +136,10 @@ The warnings that stand are printed at each run; the ones that matter are below.
 - Copper with 33 V between it lies 0.15 mm apart at six places, where 0.3 mm are advised (P011). The factory can make it, but a
   hole in the mask and dirt could join it.
 - What a long cable does when it is plugged in under voltage. The fuse, the clamp and the switch behind the plug are there for it.
-- The test of the factory found 22 % of the mistakes that assembly makes, for no program of ours runs on the board. Put a
+- The test of the factory finds few of the mistakes that assembly makes, for no program of ours runs on the board. Put a
   module on each one and let Linux speak to both buses and the sensor before it goes into a robot.
 - What Linux does with the other pins. `nihilo redteam mad` needs a firmware of ours and does not run on this board; the
-  scenario `overruled` drives the one pin that listens to the stop. Two faults at once were not tried.
+  scenario `overruled` drives the one pin that listens to the stop.
 - No joint listens to the stop of this board in a simulation: that takes the whole machine.
 
 ## A brain that looks
