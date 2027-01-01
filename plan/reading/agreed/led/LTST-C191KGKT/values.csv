@@ -1,10 +1,10 @@
 part,item,least,typical,most,condition,page
 all,colour,-,green,-,-,2
-all,wavelength,?,?,?,if=20mA,5
-all,forward,?,?,2.4V,if=20mA,5
+all,wavelength,567.5nm,-,576.5nm,if=20mA,5
+all,forward,1.9V,-,2.4V,if=20mA,5
 all,forward_curve,-,1.95V,-,if=1mA,7
 all,forward_curve,-,1.96V,-,if=5mA,7
 all,forward_curve,-,1.99V,-,if=20mA,7
-all,intensity,18.0mcd,?,71.0mcd,if=20mA,5
+all,intensity,18.0mcd,-,71.0mcd,if=20mA,5
 all,angle,-,130deg,-,-,5
 all,pulse_duty,-,10%,-,-,3

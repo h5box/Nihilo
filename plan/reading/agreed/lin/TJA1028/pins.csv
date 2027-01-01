@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,VBAT,power-in
+all,2,EN,input
+all,3,GND,ground
+all,4,LIN,open-drain
+all,5,RXD,output
+all,6,TXD,input
+all,7,RSTN,open-drain
+all,8,VCC,power-out

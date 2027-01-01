@@ -2,7 +2,7 @@ part,item,value,case,ambient,packing,differs,page
 all,maker,onsemi,-,-,-,-,1
 all,title,"Power Rectifiers, Ultra-fast Recovery",-,-,-,-,1
 all,document,MURS320T3/D,-,-,-,-,1
-all,revision,?,-,-,-,-,1
+all,revision,22,-,-,-,-,1
 all,date,"November, 2025",-,-,-,-,1
 all,address,https://www.onsemi.com/download/data-sheet/pdf/murs320t3-d.pdf,-,-,-,-,-
 all,sha256,6ca76a127b17f7aaf36abdff100415f1d8bbf29562f81e215a62d0b5184938ad,-,-,-,-,-

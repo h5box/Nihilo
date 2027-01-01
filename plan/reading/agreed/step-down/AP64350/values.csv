@@ -50,7 +50,7 @@ all,shutdown_release,-,135C,-,-,12
 all,shutdown_hysteresis,-,25C,-,-,5
 all,counts_from,-,SW,-,pin=BST,4
 all,counts_from,-,VIN,-,pin=SW,4
-AP64351SP-13,frequency,?,?,?,rt=200kohm,B6
+AP64351SP-13,frequency,450kHz,500kHz,550kHz,rt=200kohm,B6
 AP64351SP-13,frequency_range,100kHz,-,2200kHz,-,6
 AP64351SP-13,softstart_time,-,2ms,-,-,6
-AP64351SP-13,softstart_current,-,?,-,-,B3
+AP64351SP-13,softstart_current,-,-,-,-,B3

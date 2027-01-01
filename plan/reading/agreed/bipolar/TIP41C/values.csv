@@ -1,0 +1,17 @@
+part,item,least,typical,most,condition,page
+all,polarity,-,npn,-,-,1
+all,transistors,-,1x,-,-,1
+all,darlington,-,no,-,-,1
+all,base_ohms,-,-,-,-,-
+all,shunt_ohms,-,-,-,-,-
+all,collector_base,-,-,100V,-,3
+all,gain,30x,-,-,ic=0.3A vce=4V,4
+all,gain,15x,-,75x,ic=3A vce=4V,4
+all,saturation,-,-,1.5V,ic=6A ib=0.6A,4
+all,base_saturation,-,-,-,-,-
+all,base_voltage,-,-,2V,ic=6A vce=4V,4
+all,transition,-,-,-,-,-
+all,output_capacitance,-,-,-,-,-
+all,input_capacitance,-,-,-,-,-
+all,theta_jc,-,-,-,-,-
+all,theta_jl,-,-,-,-,-

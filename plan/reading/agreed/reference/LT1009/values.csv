@@ -12,7 +12,7 @@ all,dropout,-,-,-,-,-
 all,short_current,-,-,-,-,-
 all,quiescent_current,-,-,-,-,-
 all,shutdown_current,-,-,-,-,-
-all,cathode_least,?,?,-,-,4
+all,cathode_least,-,-,-,-,4
 all,dynamic_ohms,-,0.3ohm,1.4ohm,-,4
 all,output_capacitor,-,-,-,-,-
 all,startup_time,-,-,-,-,-

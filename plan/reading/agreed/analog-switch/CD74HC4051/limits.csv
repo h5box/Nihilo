@@ -33,4 +33,3 @@ all,theta-ja,,-,-,-
 all,junction,,-,150C,6
 all,ambient,,-55C,125C,7
 all,esd-hbm,,-,500V,6
-all,absolute,A,?,?,6

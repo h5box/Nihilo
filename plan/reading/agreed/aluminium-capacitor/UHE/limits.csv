@@ -1,0 +1,6 @@
+part,what,pin,low,high,page
+UHE1V471MPD1TD,volts,,-,35V,4
+all,ambient,,-40C,105C,1
+UHE1J471MHD6,volts,,-,63V,6
+UHE2A101MPD,volts,,-,100V,6
+UHE1H471MHD6CV,volts,,-,50V,5

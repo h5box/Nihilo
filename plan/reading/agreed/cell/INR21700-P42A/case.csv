@@ -5,9 +5,9 @@ all,span,-,-,-,-
 all,span_along,-,-,-,-
 all,lead_length,-,-,-,-
 all,lead_width,-,-,-,-
-all,body_across,-,-,?,1
-all,body_along,-,-,?,1
-all,height,-,-,?,1
+all,body_across,-,-,70.15mm,1
+all,body_along,-,-,21.55mm,1
+all,height,-,-,21.55mm,1
 all,leads_down,-,-,-,-
 all,below_across,-,-,-,-
 all,below_along,-,-,-,-

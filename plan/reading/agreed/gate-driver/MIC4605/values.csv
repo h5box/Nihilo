@@ -55,4 +55,3 @@ MIC4605-2YM-TR,input_ohms,50kohm,130kohm,250kohm,pin=PWM,4
 MIC4605-2YM-TR,input_pull,-,down,-,pin=PWM,4
 MIC4605-2YM-TR,input_high,2.2V,-,-,pin=PWM vcc=-,3
 MIC4605-2YM-TR,input_low,-,-,0.8V,pin=PWM vcc=-,3
-MIC4605-2YM-TR,counts_from,-,?,-,pin=PWM,3

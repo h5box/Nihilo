@@ -18,7 +18,7 @@ all,boot_lockout_rise,-,-,-,-,-
 all,boot_lockout_fall,-,-,-,-,-
 all,boot_lockout_hysteresis,-,-,-,-,-
 all,boot_operating,-,-,-,-,-
-all,supply_current,-,?,?,-,8
+all,supply_current,-,-,300uA,-,8
 all,boot_current,-,0.1uA,10uA,-,8
 all,boot_diode,-,no,-,-,7
 all,boot_diode_voltage,-,-,-,-,-

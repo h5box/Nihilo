@@ -2,12 +2,12 @@ part,item,least,typical,most,condition,page
 all,kind,-,shunt,-,-,1
 all,output_voltage,-,1.233V,-,-,9
 all,accuracy,?,-,0.5%,-,1
-all,drift,-,?,100ppm/C,-,9
+all,drift,-,20ppm/C,100ppm/C,-,9
 all,adjust_range,1.225V,-,10V,-,1
 all,reference_current,-,60nA,120nA,-,9
 all,sink_current,-,-,-,-,-
-all,load_regulation,-,?,?,iout=..1mA,9
-all,line_regulation,-,?,?,vin=-,9
+all,load_regulation,-,0.7mV,2mV,iout=..1mA,9
+all,line_regulation,?,?,?,vin=-,9
 all,dropout,-,-,-,-,-
 all,short_current,-,-,-,-,-
 all,quiescent_current,-,-,-,-,-

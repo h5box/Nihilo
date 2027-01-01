@@ -2,14 +2,14 @@ part,item,least,typical,most,condition,page
 all,kind,-,omnipolar,-,-,1
 all,output,-,open-drain,-,-,1
 all,active,-,low,-,-,1
-all,operate,?,30G,45G,-,4
-all,release,?,20G,40G,-,4
+all,operate,15G,30G,45G,-,4
+all,release,10G,20G,40G,-,4
 all,hysteresis,5G,10G,-,-,4
 all,axis,-,through,-,-,1
 all,output_low,-,0.1V,0.3V,isink=1mA,3
 all,period,-,75ms,125ms,-,3
 all,rate,-,-,-,-,-
-all,supply_current,-,?,40uA,vcc=2.5V..5.5V,3
+all,supply_current,-,-,40uA,vcc=2.5V..5.5V,3
 all,supply_peak,-,3mA,12mA,-,3
 all,startup_time,-,150ms,-,-,3
 all,theta_jb,-,-,-,-,-

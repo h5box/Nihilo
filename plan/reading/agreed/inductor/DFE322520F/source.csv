@@ -1,0 +1,18 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Murata,-,-,-,-,1
+all,title,Product Search Data Sheet DFE322520FD-2R2M#,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,05/18/2021,-,-,-,-,1
+all,address,https://www.farnell.com/datasheets/3215537.pdf,-,-,-,-,-
+all,sha256,cb47a1db553c2fec7f13d161f2947a2a470aed6745c72d3c02a1ca3f135dbc94,-,-,-,-,-
+all,pages,5,-,-,-,-,-
+all,title_b,Product Search Data Sheet DFE322520FD-1R0M#,-,-,-,-,B1
+all,document_b,-,-,-,-,-,-
+all,revision_b,-,-,-,-,-,-
+all,date_b,02/11/2023,-,-,-,-,B1
+all,address_b,https://www.farnell.com/datasheets/3919533.pdf,-,-,-,-,-
+all,sha256_b,d9b88ab9dccf1f75613c06a51b78ae13e6a80179a9d60cf357fcb19c51b4b8e4,-,-,-,-,-
+all,pages_b,5,-,-,-,-,-
+all,number,DFE322520FD-2R2M=P2,3225,-40C..125C,reel 2000,-,1
+all,number,DFE322520FD-1R0M=P2,3225,-40C..125C,reel 2000,inductance=1uH,B1

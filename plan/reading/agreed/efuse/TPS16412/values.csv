@@ -7,8 +7,8 @@ all,limit_set,0.024A,0.032A,0.039A,rset=332kohm,8
 all,limit_set,0.918A,0.987A,1.035A,rset=10kohm,8
 all,limit_set,1.671A,1.77A,1.881A,rset=5.49kohm,8
 all,limit_open,-,-,-,-,-
-all,fast_trip,-,?,-,-,8
-all,fast_delay,-,?,-,-,9
+all,fast_trip,-,1.9x,-,-,8
+all,fast_delay,-,5.65us,-,-,9
 all,overload,-,limit,-,-,4
 all,after_fault,-,retry,-,-,4
 all,retry_time,-,620ms,-,-,22

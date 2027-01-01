@@ -1,6 +1,9 @@
 part,item,least,typical,most,condition,page
 all,switches,-,1x,-,-,1
 all,ways,-,2x,-,-,1
+all,common,-,D,-,-,2
+all,chooses,-,S1/S2,-,-,20
+all,enable_active,-,-,-,-,-
 all,on_ohms,-,1.8ohm,4.9ohm,vcc=4.5V..5.5V,4
 all,on_ohms,-,3.7ohm,9.8ohm,vcc=2.97V..3.63V,5
 all,on_ohms,-,40ohm,80ohm,vcc=1.62V..1.98V,7
@@ -9,7 +12,7 @@ all,on_ohms_flat,-,0.85ohm,1.6ohm,vcc=4.5V..5.5V,4
 all,off_leakage,-,0.005nA,0.9nA,-,4
 all,off_capacitance,-,6pF,-,-,5
 all,on_capacitance,-,20pF,-,-,5
-all,on_time,-,?,?,vcc=4.5V..5.5V,5
+all,on_time,-,12ns,19ns,vcc=4.5V..5.5V,5
 all,off_time,-,-,-,-,-
 all,break_time,1ns,8ns,-,-,5
 all,charge,-,-6pC,-,-,5

@@ -4,9 +4,9 @@ all,rows,-,1x,-,-,4
 all,mount,-,through,-,-,4
 all,facing,-,up,-,-,4
 all,first,-,left,-,-,2
-B2B-ZR(LF)(SN),mates,-,?,-,-,3
+B2B-ZR(LF)(SN),mates,-,02ZR-3H-P,-,-,3
 all,crimp,-,SZH-003T-P0.5,-,-,3
-all,wire,?,-,?,-,1
+all,wire,28AWG,-,30AWG,-,1
 all,ratings,-,-,-,-,-
 all,contact_ohms,-,-,20mohm,-,1
 all,withstand,-,500V,-,-,1
@@ -16,4 +16,4 @@ all,strip,-,-,-,-,-
 all,edge,-,-,-,-,-
 all,mated_height,-,-,-,-,-
 B4B-ZR(LF)(SN),contacts,-,4x,-,-,4
-B4B-ZR(LF)(SN),mates,-,?,-,-,3
+B4B-ZR(LF)(SN),mates,-,04ZR-3H-P,-,-,3

@@ -3,7 +3,7 @@ all,1,VBUS,power-in
 all,2,REGN,power-out
 all,3,STAT,open-drain
 all,4,ICHG,analog
-all,5,POL,?
+all,5,POL,no-connect
 all,6,nEN,input
 all,7,TS,analog
 all,8,NC,no-connect

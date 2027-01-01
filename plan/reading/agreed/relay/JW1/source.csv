@@ -2,7 +2,7 @@ part,item,value,case,ambient,packing,differs,page
 all,maker,Panasonic,-,-,-,-,1
 all,title,JW RELAYS,-,-,-,-,1
 all,document,ASCTB190E,-,-,-,-,2
-all,revision,?,-,-,-,-,2
+all,revision,202607,-,-,-,-,2
 all,date,2026.7,-,-,-,-,1
 all,address,https://industry.panasonic.com/ac/cdn/e/control/relay/power/catalog/mech_eng_jw.pdf,-,-,-,-,1
 all,sha256,8b45ef78b25f30e5f68894398070b795a0f49a118c2a1778ea6f1f03249ba023,-,-,-,-,1

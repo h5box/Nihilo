@@ -9,7 +9,7 @@ all,delay,-,-,-,-,-
 all,glitch,-,-,-,-,-
 all,output_low,-,-,-,-,-
 all,output_high,-,-,-,-,-
-NCP303LSN29T1G,valid_from,-,?,0.80V,-,5
+NCP303LSN29T1G,valid_from,-,0.55V,0.80V,-,5
 all,manual_reset,-,no,-,-,1
 all,manual_ohms,-,-,-,-,-
 all,watchdog_time,-,-,-,-,-
@@ -28,7 +28,7 @@ all,junction_most,-,-,150C,-,2
 all,shutdown_temperature,-,-,-,-,-
 all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,-,-,-,-
-all,counts_from,-,?,-,pin=CD,2
+all,counts_from,-,INPUT,-,pin=CD,2
 NCP303LSN30T1G,threshold,2.91V,3.00V,3.09V,-,5
 NCP303LSN30T1G,hysteresis,0.09V,0.15V,0.21V,-,5
 NCP303LSN30T1G,valid_from,-,0.55V,0.80V,-,5

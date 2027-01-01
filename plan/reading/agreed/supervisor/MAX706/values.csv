@@ -9,7 +9,7 @@ MAX706SESA+T,delay,140ms,200ms,280ms,ct=-,2
 all,glitch,-,-,-,-,-
 MAX706SESA+T,output_low,-,-,0.3V,isink=1.2mA vcc=?,2
 MAX706SESA+T,output_high,0.8xVCC,-,-,isource=500uA vcc=?,2
-all,valid_from,?,-,?,-,2
+all,valid_from,1.2V,-,-,-,2
 all,manual_reset,-,yes,-,-,1
 all,manual_ohms,-,-,-,-,-
 all,watchdog_time,1.00s,1.60s,2.25s,-,3

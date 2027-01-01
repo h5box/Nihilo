@@ -1,0 +1,17 @@
+part,item,least,typical,most,condition,page
+all,contacts,-,2x,-,-,2
+all,rows,-,1x,-,-,3
+all,mount,-,through,-,-,3
+all,facing,-,up,-,-,3
+all,first,-,?,-,-,3
+all,mates,-,-,-,-,-
+all,crimp,-,-,-,-,-
+all,wire,8AWG,-,12AWG,-,2
+all,ratings,-,30A,-,norm=ul v=?,2
+all,contact_ohms,-,0.40mohm,-,-,2
+all,withstand,-,-,-,-,-
+all,cycles,-,100x,-,-,2
+all,torque,-,-,-,-,-
+all,strip,-,-,-,-,-
+all,edge,-,-,-,-,-
+all,mated_height,-,-,-,-,-

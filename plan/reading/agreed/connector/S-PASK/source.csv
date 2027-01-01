@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,JST,-,-,-,-,1
+all,title,PA FAMILY/PA•PAF•PAL CONNECTORS (2.0 mm pitch/Wire-to-board (Crimp style/IDC style) / Wire-to-wire (Crimp style/IDC style)),-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://uploadcdn.oneyac.com/attachments/files/brand_pdf/jst/BC/BE/ePA-F.pdf,-,-,-,-,-
+all,sha256,5fa0161ee1b54940b7e0153c98dd31e815542644e7219bdeb3c073f29933e933,-,-,-,-,-
+all,pages,15,-,-,-,-,-
+all,number,S02B-PASK-2(LF)(SN),PA-2P-SIDE-2BOSS,-25C..85C,box 1000,-,6
+all,number,S04B-PASK-2(LF)(SN),PA-4P-SIDE-2BOSS,-25C..85C,box 500,contacts=4,6

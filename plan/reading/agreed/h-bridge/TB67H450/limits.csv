@@ -4,7 +4,7 @@ all,peak-amps,,-,-,-
 all,absolute,IN2,-0.4V,6.0V,11
 all,absolute,IN1,-0.4V,6.0V,11
 all,absolute,VREF,0V,5.5V,11
-all,absolute,VM,-0.4V,?,11
+all,absolute,VM,-0.4V,50V,11
 all,absolute,OUT1,-,50V,11
 all,absolute,RS,-,-,-
 all,absolute,OUT2,-,50V,11

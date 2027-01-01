@@ -2,7 +2,7 @@ part,item,value,case,ambient,packing,differs,page
 all,maker,Molicel,-,-,-,-,1
 all,title,Product Data Sheet Model INR-18650-P28A,-,-,-,-,1
 all,document,-,-,-,-,-,-
-all,revision,?,-,-,-,-,1
+all,revision,1.3,-,-,-,-,1
 all,date,-,-,-,-,-,-
 all,address,https://www.molicel.com/wp-content/uploads/INR18650P28A_1.3_Product-Data-Sheet-of-INR-18650-P28A-80093.pdf,-,-,-,-,-
 all,sha256,e28806c54e366fd5959a416f2f64d545fcfa4e8151d3b0182cc580af1268ab8d,-,-,-,-,-

@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Diodes Incorporated,-,-,-,-,1
+all,title,SBR10U45SP5 10A SBR SUPER BARRIER RECTIFIER POWERDI,-,-,-,-,1
+all,document,DS31371,-,-,-,-,1
+all,revision,?,-,-,-,-,1
+all,date,June 2015,-,-,-,-,1
+all,address,https://docs.rs-online.com/cdb5/0900766b814a37ff.pdf,-,-,-,-,-
+all,sha256,e5e8f8a900689313d34375136b4765e8f13439bc05ad206e1c525095af30399f,-,-,-,-,-
+all,pages,6,-,-,-,-,-
+all,number,SBR10U45SP5-13,POWERDI5,-,reel 5000,-,1

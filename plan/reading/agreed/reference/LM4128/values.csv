@@ -14,7 +14,7 @@ all,quiescent_current,-,60uA,100uA,-,5
 all,shutdown_current,-,3uA,7uA,-,5
 all,cathode_least,-,-,-,-,-
 all,dynamic_ohms,-,-,-,-,-
-all,output_capacitor,?,-,10uF,-,12
+all,output_capacitor,-,-,10uF,-,12
 all,startup_time,-,33.2us,-,-,12
 all,enable_high,0.65xVCC,-,-,-,5
 all,enable_low,-,-,0.35xVCC,-,5

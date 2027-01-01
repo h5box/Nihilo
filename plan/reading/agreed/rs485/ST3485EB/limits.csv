@@ -9,8 +9,8 @@ all,absolute,nRE,-0.3V,7V,5
 all,absolute,RO,-0.3V,-,5
 all,over-supply,RO,-,0.3V,5
 all,operating,VCC,3V,3.6V,6
-all,operating,A,?,?,7
-all,operating,B,?,?,7
+all,operating,A,-7V,12V,7
+all,operating,B,-7V,12V,7
 all,max,RO,-,4mA,7
 all,watts,,-,-,-
 all,theta-ja,,-,-,-

@@ -1,0 +1,30 @@
+part,item,least,typical,most,condition,page
+all,kind,-,electrolyte,-,-,1
+35PX470MEFC10X12.5,capacitance,-,470uF,-,-,2
+50PX470MEFC10X20,capacitance,-,470uF,-,-,2
+all,tolerance,-20%,-,20%,-,1
+all,esr,-,-,-,-,-
+all,esr_cold,-,-,-,-,-
+35PX470MEFC10X12.5,loss,-,-,0.14x,f=120Hz,1
+35PX470MEFC10X12.5,ripple,-,525mA,-,f=120Hz t=105C,2
+35PX470MEFC10X12.5,ripple_low,-,525mA,-,f=120Hz t=105C,2
+all,ripple_factor,-,0.80x,-,f=50Hz,1
+all,ripple_factor,-,0.80x,-,f=60Hz,1
+all,ripple_factor,-,1.00x,-,f=120Hz,1
+all,ripple_factor,-,1.10x,-,f=500Hz,1
+all,ripple_factor,-,1.15x,-,f=1kHz,1
+all,ripple_factor,-,1.20x,-,f=10kHz,1
+35PX470MEFC10X12.5,leakage,-,-,164.5uA,after=2min,1
+all,surge,-,-,-,-,-
+all,life,-,2000h,-,t=105C,1
+all,diameter,-,10mm,10.5mm,-,1
+all,vent,-,no,-,-,1
+50PX220MEFC10X12.5,capacitance,-,220uF,-,-,2
+50PX220MEFC10X12.5,loss,-,-,0.12x,f=120Hz,1
+50PX470MEFC10X20,loss,-,-,0.12x,f=120Hz,1
+50PX220MEFC10X12.5,ripple,-,360mA,-,f=120Hz t=105C,2
+50PX220MEFC10X12.5,ripple_low,-,360mA,-,f=120Hz t=105C,2
+50PX220MEFC10X12.5,leakage,-,-,110uA,after=2min,1
+50PX470MEFC10X20,ripple,-,600mA,-,f=120Hz t=105C,2
+50PX470MEFC10X20,ripple_low,-,600mA,-,f=120Hz t=105C,2
+50PX470MEFC10X20,leakage,-,-,235uA,after=2min,1

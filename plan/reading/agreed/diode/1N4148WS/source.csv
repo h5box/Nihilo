@@ -2,7 +2,7 @@ part,item,value,case,ambient,packing,differs,page
 all,maker,Diodes Incorporated,-,-,-,-,1
 all,title,1N4148WS / BAV16WS SURFACE MOUNT FAST SWITCHING DIODE,-,-,-,-,1
 all,document,DS30097,-,-,-,-,1
-all,revision,?,-,-,-,-,1
+all,revision,27 - 2,-,-,-,-,1
 all,date,December 2014,-,-,-,-,1
 all,address,https://docs.rs-online.com/d982/0900766b814cadff.pdf,-,-,-,-,-
 all,sha256,728642f3bc5fbf58762e6848faf477c499f1b015d4584e2c3ea446151c176d62,-,-,-,-,-

@@ -1,12 +1,12 @@
 part,item,least,typical,most,condition,page
-all,output_voltage,?,?,?,-,5
+all,output_voltage,-,-,-,-,5
 all,feedback_voltage,0.775V,0.795V,0.815V,-,5
 all,feedback_current,-,-,200nA,-,5
 all,output_range,3.3V,-,28V,-,4
 all,start_voltage,-,-,-,-,-
 all,frequency,850kHz,1050kHz,1250kHz,rt=-,5
 all,low_ohms,-,450mohm,-,-,5
-all,rectifier,-,?,-,-,8
+all,rectifier,-,diode,-,-,8
 all,high_ohms,-,-,-,-,-
 all,switch_limit,680mA,980mA,1250mA,rset=-,5
 all,limit_kind,-,peak,-,-,5

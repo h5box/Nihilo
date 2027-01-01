@@ -1,0 +1,5 @@
+part,what,pin,low,high,page
+all,watts,,-,4mW,1
+all,amps,,-,-,-
+all,volts,,-,-,-
+all,ambient,,-50C,300C,1

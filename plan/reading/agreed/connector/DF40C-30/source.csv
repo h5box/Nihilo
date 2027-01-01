@@ -7,4 +7,4 @@ all,date,Jan. 2025,-,-,-,-,1
 all,address,https://www.armdesigner.com/download/DF40_datasheet.pdf,-,-,-,-,-
 all,sha256,b924c940dd62007a6d65b55ccd603ef14ff744e0ca8f4e2904d102faca14eb84,-,-,-,-,-
 all,pages,25,-,-,-,-,-
-all,number,DF40C-30DS-0.4V(51),DF40C-30DS,?,reel 5000,-,8
+all,number,DF40C-30DS-0.4V(51),DF40C-30DS,-55C..85C,reel 5000,-,8

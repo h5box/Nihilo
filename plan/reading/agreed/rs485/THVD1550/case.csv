@@ -16,7 +16,7 @@ all,tab_length,-,-,-,-
 THVD1550DR,land_pitch,-,1.27mm,-,29
 THVD1550DR,land_centres,-,5.4mm,-,29
 all,land_outer,-,-,-,-
-THVD1550DR,land_inner,-,?,-,29
+THVD1550DR,land_inner,-,3.85mm,-,29
 THVD1550DR,land_length,-,1.55mm,-,29
 THVD1550DR,land_width,-,0.6mm,-,29
 all,land_below_across,-,-,-,-

@@ -1,0 +1,17 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Alpha & Omega Semiconductor,-,-,-,-,1
+all,title,AOTL66608 60V N-Channel AlphaSGT MOSFET,-,-,-,-,1
+all,document,-,-,-,-,-,1
+all,revision,1.1,-,-,-,-,1
+all,date,July 2025,-,-,-,-,1
+all,address,https://www.aosmd.com/sites/default/files/res/datasheets/AOTL66608.pdf,-,-,-,-,-
+all,sha256,b2edeaca742f1458aa429754b76bcc704b77db5747a000d45c0d9a371fd0ea09,-,-,-,-,-
+all,pages,6,-,-,-,-,1
+all,title_b,TOLLA PACKAGE OUTLINE,-,-,-,-,B1
+all,document_b,PO-00272,-,-,-,-,B1
+all,revision_b,F,-,-,-,-,B1
+all,date_b,-,-,-,-,-,-
+all,address_b,https://www.aosmd.com/sites/default/files/res/packaging_information/TOLLA.pdf,-,-,-,-,-
+all,sha256_b,34cf2401384f2be419783e46ca214a3ff1a55052fc6c678d9fb73734bcf14502,-,-,-,-,-
+all,pages_b,1,-,-,-,-,B1
+all,number,AOTL66608,TOLLA,-,reel 2000,-,1

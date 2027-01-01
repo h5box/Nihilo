@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Monolithic Power Systems,-,-,-,-,1
+all,title,"3A, 4.5V-55V Input, Frequency Programmable, Fully Integrated Synchronous, Step-Down Converter",-,-,-,-,1
+all,document,-,-,-,-,-,1
+all,revision,1.01,-,-,-,-,1
+all,date,1/4/2017,-,-,-,-,1
+all,address,https://www.farnell.com/datasheets/3161504.pdf,-,-,-,-,-
+all,sha256,f0f6443c2b1b2b2be7cab34950df191c044485987910e4008f31a9e6a09104d1,-,-,-,-,-
+all,pages,22,-,-,-,-,-
+all,number,MP4570GF-Z,TSSOP-20EP,-,-,-,3
+all,number,MP4570GF,TSSOP-20EP,-,-,-,3

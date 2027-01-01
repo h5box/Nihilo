@@ -1,6 +1,6 @@
 part,item,least,typical,most,condition,page
 all,speed,-,fast,-,-,1
-all,volts_ac,-,?,?,-,1
+all,volts_ac,-,-,32V,-,1
 0467001.NRHF,cold_ohms,-,0.0700ohm,-,-,1
 0467001.NRHF,melting,-,0.0212A2s,-,-,1
 0467001.NRHF,breaking,-,50A,-,v=32Vac,1

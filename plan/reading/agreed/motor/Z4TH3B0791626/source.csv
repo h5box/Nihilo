@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,KOTL,-,-,-,-,-
+all,title,Cylindrical DC motor,-,-,-,-,1
+all,document,KOTL-B-417,-,-,-,-,1
+all,revision,0,-,-,-,-,3
+all,date,2008.12.20,-,-,-,-,1
+all,address,https://datasheet.lcsc.com/datasheet/pdf/de9596951cd1b0d80f072415f6f3d5ed.pdf,-,-,-,-,-
+all,sha256,ace9f76138eda7b63bb9c2368cd755451ef9a879f8671103b62791bfe3bd7539,-,-,-,-,-
+all,pages,9,-,-,-,-,-
+all,number,Z4TH3B0791626,Z4TH3B,-30C..70C,tray 50,-,1

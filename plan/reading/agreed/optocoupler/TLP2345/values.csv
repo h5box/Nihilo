@@ -21,5 +21,5 @@ all,supply_voltage,4.5V,-,30V,-,3
 all,supply_current,-,2.1mA,3mA,-,4
 all,common_mode,30kV/us,50kV/us,-,-,5
 all,isolation,3750V,-,-,-,4
-all,working_voltage,-,-,?,-,13
+all,working_voltage,-,-,-,-,-
 all,creepage,5.0mm,-,-,-,2

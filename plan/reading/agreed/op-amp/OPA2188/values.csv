@@ -6,7 +6,7 @@ all,offset_drift,-,0.03uV/C,0.085uV/C,-,5
 all,bias_current,-,160pA,850pA,-,5
 all,common_low,0V,-,-,-,5
 all,common_high,-,-,-1.5V,-,5
-all,gain,?,136dB,-,rl=10kohm,5
+all,gain,120dB,136dB,-,rl=10kohm,5
 all,bandwidth,-,2MHz,-,-,5
 all,slew,-,0.8V/us,-,-,5
 all,swing_low,-,6mV,15mV,rl=open,6

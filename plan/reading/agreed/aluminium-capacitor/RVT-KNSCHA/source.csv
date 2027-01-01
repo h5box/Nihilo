@@ -1,0 +1,19 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,KNSCHA,-,-,-,-,1
+all,title,Specification for approval - RVT100UF35V67RV0034,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,2015-07-01,-,-,-,-,2
+all,address,https://xonstorage.z8.web.core.windows.net/pdf/knscha_rvt100uf35v67rv0034_apr22_xonlink.pdf,-,-,-,-,-
+all,sha256,1383eb1274c317e667259e944832cc5252c86be86c0056f334a88efa07386883,-,-,-,-,-
+all,pages,17,-,-,-,-,-
+all,title_b,Specification For Approval - RVE100UF35V67RV0072,-,-,-,-,B1
+all,document_b,-,-,-,-,-,-
+all,revision_b,-,-,-,-,-,-
+all,date_b,2026.2.3,-,-,-,-,B1
+all,address_b,https://datasheet.lcsc.com/datasheet/pdf/2a2e14abd3666289f90d1a942d658f0c.pdf?productCode=C2836437,-,-,-,-,-
+all,sha256_b,b41826b3dca71b3e1cf3fb871c11167a1f024907123151025813aa7a4783244c,-,-,-,-,-
+all,pages_b,13,-,-,-,-,-
+all,number,RVT100UF35V67RV0034,6.3x7.7,-55C..105C,reel 1000,-,1
+all,number,RVE100UF35V67RV0072,6.3x7.7,-55C..105C,reel 1000,esr=0.6ohm ripple=230mA,B1
+all,number,189RV0038,10x10.5,-55C..105C,reel 500,capacitance=220uF volts=63V ripple=225mA,1

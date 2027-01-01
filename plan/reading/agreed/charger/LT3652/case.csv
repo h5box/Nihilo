@@ -15,7 +15,7 @@ all,tab_width,-,-,-,-
 all,tab_length,-,-,-,-
 LT3652EMSE#PBF,land_pitch,-,0.65mm,-,24
 all,land_centres,-,-,-,-
-LT3652EMSE#PBF,land_outer,?,-,-,24
+LT3652EMSE#PBF,land_outer,5.10mm,-,-,24
 LT3652EMSE#PBF,land_inner,3.20mm,-,3.45mm,24
 LT3652EMSE#PBF,land_length,0.762mm,0.889mm,1.016mm,24
 LT3652EMSE#PBF,land_width,0.382mm,0.42mm,0.458mm,24

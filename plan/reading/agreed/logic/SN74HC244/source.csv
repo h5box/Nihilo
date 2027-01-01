@@ -1,0 +1,18 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,SNx4HC244 Octal Buffers and Line Drivers With 3-State Outputs,-,-,-,-,1
+all,document,?,-,-,-,-,1
+all,revision,?,-,-,-,-,1
+all,date,FEBRUARY 2026,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/sn74hc244.pdf,-,-,-,-,-
+all,sha256,11ee705157f0fba2302c8be198d23eb4c98f7f62b6ec391727f82fb683408f87,-,-,-,-,-
+all,pages,42,-,-,-,-,-
+all,number,SN74HC244DWR,SOIC-20-DW,-40C..85C,reel 2000,-,22
+all,number,SN74HC244PWR,TSSOP-20,-40C..85C,reel 2000,-,22
+all,number,SN74HC244APWR,TSSOP-20,-40C..85C,reel 2000,-,22
+all,number,SN74HC244PW,TSSOP-20,-40C..85C,-,-,22
+all,number,SN74HC244PWT,TSSOP-20,-40C..85C,?,-,22
+all,number,SN74HC244QDWRG4Q1,SOIC-20-DW,?,reel 2000,-,22
+all,number,SN74HC244APWLE,TSSOP-20,-40C..85C,-,-,15
+all,number,SN74HC244DW,SOIC-20,-40C..85C,-,-,16
+all,number,SN74HC244PWLE,TSSOP-20,-40C..85C,-,-,16

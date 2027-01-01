@@ -22,8 +22,8 @@ all,operating,nFLT,0V,18V,4
 all,operating,dVdT,0V,3V,4
 all,operating,ILIM,0V,3V,4
 all,operating,IMON,0V,6V,4
-all,max,PGOOD,-,?,6
-all,max,nFLT,-,?,6
+all,max,PGOOD,-,10mA,4
+all,max,nFLT,-,10mA,4
 all,watts,,-,-,-
 all,theta-ja,,-,38.1C/W,4
 all,junction,,-40C,125C,4

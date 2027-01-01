@@ -1,5 +1,5 @@
 part,item,least,typical,most,page
-all,pads,-,?,-,B1
+all,pads,-,3x,-,B1
 all,pitch,-,2.286mm,-,B1
 all,span,9.398mm,10.033mm,10.500mm,B1
 all,span_along,-,-,-,-
@@ -13,7 +13,7 @@ all,below_across,5.210mm,5.249mm,5.480mm,B1
 all,below_along,4.318mm,4.826mm,5.230mm,B1
 all,tab_width,4.953mm,5.340mm,5.500mm,B1
 all,tab_length,0.889mm,1.016mm,1.270mm,B1
-all,land_pitch,-,?,-,B1
+all,land_pitch,-,2.286mm,-,B1
 all,land_centres,-,6.60mm,-,B1
 all,land_outer,-,-,-,-
 all,land_inner,-,-,-,-

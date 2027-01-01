@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Semtech,-,-,-,-,1
+all,title,SRV05-4 RailClamp Low Capacitance TVS Diode Array,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,?,-,-,-,-,1
+all,date,01/18/2008,-,-,-,-,1
+all,address,https://docs.rs-online.com/1e31/0900766b81385d71.pdf,-,-,-,-,-
+all,sha256,eaaebd66badd1364962fafc1bc3ed00d1ea95bdd8738b82fab1c1ba9bfea631f,-,-,-,-,-
+all,pages,13,-,-,-,-,-
+all,number,SRV05-4.TCT,SOT-23-6,-,reel 3000,-,13

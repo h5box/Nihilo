@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,SIT,-,-,-,-,1
+all,title,"SIT1044 5V Power Supply, 5Mbps CAN FD Transceiver with Standby Mode",-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,1.9,-,-,-,-,1
+all,date,October 2026,-,-,-,-,1
+all,address,https://en.sitcores.com/uploadfile/2026/1208/20261208025037770.pdf,-,-,-,-,-
+all,sha256,dbd25d7b1807b740ada52b69d325bc43ab899aaa603106be6d1d2a11f164cede,-,-,-,-,-
+all,pages,23,-,-,-,-,-
+all,number,SIT1044TK/3,DFN3x3-8,-40C..125C,reel 5000,-,20
+all,number,SIT1044T/3,SOP-8,-40C..125C,reel 2500,-,20
+all,number,SIT1044T,SOP-8,-40C..125C,reel 2500,-,20

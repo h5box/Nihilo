@@ -3,7 +3,7 @@ all,switches,-,1x,-,-,4
 all,on_ohms,-,?,?,vin=3.3V..5V,8
 all,quiescent_current,-,75uA,95uA,vin=5.5V,8
 all,shutdown_current,-,0.5uA,5uA,vin=5.5V,8
-all,leakage,-,?,?,vin=5.5V,8
+all,leakage,-,-,1uA,vin=5.5V,8
 all,limit_current,?,?,?,-,8
 all,limit_constant,-,-,-,-,-
 all,limit_set,-,-,-,-,-
@@ -33,8 +33,8 @@ all,lockout_hysteresis,-,75mV,-,-,9
 all,theta_jb,-,37.8C/W,-,-,7
 all,theta_jc_bottom,-,-,-,-,-
 all,junction_most,-,-,125C,-,7
-all,shutdown_temperature,?,?,-,-,9
-all,shutdown_release,?,?,-,-,9
+all,shutdown_temperature,135C,-,-,-,9
+all,shutdown_release,125C,-,-,-,9
 all,shutdown_hysteresis,-,10C,-,-,9
 all,counts_from,-,-,-,-,-
 all,on_ohms,-,?,?,vin=5V,8

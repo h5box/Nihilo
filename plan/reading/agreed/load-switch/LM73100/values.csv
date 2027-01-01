@@ -5,11 +5,11 @@ all,on_ohms,-,-,44.85mohm,vin=2.7V..23V,6
 all,quiescent_current,-,459uA,612uA,vin=23V,6
 all,shutdown_current,-,4.6uA,8.2uA,vin=12V,6
 all,leakage,-,-,-,-,-
-all,limit_current,-,?,-,-,6
+all,limit_current,-,21.9A,-,-,6
 all,limit_constant,-,-,-,-,-
 all,limit_set,-,-,-,-,-
 all,short_current,-,-,-,-,-
-all,limit_delay,-,?,-,-,7
+all,limit_delay,-,500ns,-,-,7
 all,on_delay,-,0.11ms,-,vin=23V,8
 all,rise_time,-,0.40ms,-,vin=23V ct=0F,8
 all,off_delay,-,23.02us,-,vin=23V,8

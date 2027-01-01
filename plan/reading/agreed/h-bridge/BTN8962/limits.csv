@@ -3,7 +3,7 @@ all,amps,,-,27A,6
 all,peak-amps,,-,63A,6
 all,absolute,IN,-0.3V,5.3V,6
 all,absolute,INH,-0.3V,5.3V,6
-all,absolute,OUT,-,?,6
+all,absolute,OUT,-,40V,6
 all,absolute,SR,-0.3V,1.0V,6
 all,absolute,IS,-20V,40V,6
 all,over-supply,IS,-,0.3V,6

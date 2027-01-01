@@ -11,7 +11,7 @@ all,limit_set,590mA,647mA,710mA,rset=150kohm,4
 all,limit_set,40mA,83mA,130mA,rset=1100kohm,4
 all,limit_open,-,-,-,-,-
 all,fast_trip,-,-,-,-,-
-all,fast_delay,-,?,-,-,6
+all,fast_delay,-,3.5us,-,-,6
 all,overload,-,limit,-,-,12
 all,after_fault,-,retry,-,-,12
 all,retry_time,-,-,-,-,-

@@ -1,0 +1,4 @@
+part,what,pin,low,high,page
+all,watts,,-,1W,7
+all,amps,,-,-,-
+all,ambient,,-55C,170C,7

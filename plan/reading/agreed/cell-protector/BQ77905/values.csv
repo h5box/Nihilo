@@ -17,7 +17,7 @@ all,on_ohms,-,-,-,-,-
 all,supply_current,-,6uA,9uA,-,7
 all,empty_current,-,-,0.5uA,-,7
 all,flat_charging,-,no,-,-,26
-all,output_high_ohms,?,?,?,-,22
+all,output_high_ohms,15ohm,-,20ohm,-,21
 all,output_low_ohms,-,0.5kohm,-,-,8
 all,theta_jb,-,49.3C/W,-,-,7
 all,theta_jc_bottom,-,-,-,-,-

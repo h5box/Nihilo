@@ -1,7 +1,7 @@
 part,item,value,case,ambient,packing,differs,page
 all,maker,Omron,-,-,-,-,10
 all,title,G6K Surface Mounting Relay,-,-,-,-,1
-all,document,?,-,-,-,-,10
+all,document,K106-E1,-,-,-,-,10
 all,revision,11,-,-,-,-,10
 all,date,0118(0207)(O),-,-,-,-,10
 all,address,https://omronfs.omron.com/en_US/ecb/products/pdf/en-g6k.pdf,-,-,-,-,-

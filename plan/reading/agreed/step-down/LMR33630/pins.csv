@@ -1,0 +1,10 @@
+part,pad,name,kind
+all,1,PGND,ground
+all,2,VIN,power-in
+all,3,EN,input
+all,4,PG,open-drain
+all,5,FB,analog
+all,6,VCC,power-out
+all,7,BOOT,analog
+all,8,SW,power-out
+all,EP,AGND,ground

@@ -1,0 +1,17 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Analog Devices,-,-,-,-,1
+all,title,LT3080 Adjustable 1.1A Single Resistor Low Dropout Regulator,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,?,-,-,-,-,1
+all,date,10/23,-,-,-,-,28
+all,address,https://static.chipdip.ru/lib/498/DOC049498522.pdf,-,-,-,-,-
+all,sha256,c548d356f315706f987818403e898ad4f11d7bc7771b67aa3d3507a0788536ec,-,-,-,-,-
+all,pages,28,-,-,-,-,-
+all,number,LT3080EDD#TRPBF,DFN-8,-40C..125C,-,-,3
+all,number,LT3080EDD#PBF,DFN-8,-40C..125C,-,-,3
+all,number,LT3080IDD#PBF,DFN-8,-40C..125C,-,-,3
+all,number,LT3080IDD#TRPBF,DFN-8,-40C..125C,-,-,3
+all,number,LT3080EDD,DFN-8-3x3,-40C..125C,-,-,3
+all,number,LT3080EDD#TR,DFN-8-3x3,-40C..125C,-,-,3
+all,number,LT3080IDD,DFN-8-3x3,-40C..125C,-,-,3
+all,number,LT3080IDD#TR,DFN-8-3x3,-40C..125C,-,-,3

@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Diodes,-,-,-,-,1
+all,title,"3.8V TO 40V INPUT, 5A LOW IQ SYNCHRONOUS BUCK WITH PROGRAMMABLE FREQUENCY",-,-,-,-,1
+all,document,DS41979,-,-,-,-,1
+all,revision,5 - 2,-,-,-,-,1
+all,date,December 2024,-,-,-,-,1
+all,address,https://www.diodes.com/assets/Datasheets/AP64500.pdf,-,-,-,-,-
+all,sha256,d3bcdc7dd4ca44cb36ef893d3dbfabbd1742dfc736557777868f6ead5d0a98e8,-,-,-,-,-
+all,pages,26,-,-,-,-,-
+all,number,AP64500SP-13,SO-8EP,-40C..85C,reel 4000,-,24

@@ -1,0 +1,6 @@
+part,pad,name,kind
+all,1,IN,input
+all,2,Vbb,power-in
+all,3,OUT,power-out
+all,EP,Vbb,?
+all,4,?,?

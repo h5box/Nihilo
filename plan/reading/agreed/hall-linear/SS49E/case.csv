@@ -25,8 +25,8 @@ all,land_tab_width,-,-,-,-
 all,land_tab_length,-,-,-,-
 SS39ET,pitch,-,0.95mm,-,5
 SS39ET,span,-,2.80mm,-,5
-SS39ET,lead_width,-,?,-,5
+SS39ET,lead_width,-,0.40mm,-,5
 SS39ET,body_across,-,1.60mm,-,5
 SS39ET,body_along,-,2.90mm,-,5
-SS39ET,height,-,?,?,5
+SS39ET,height,-,-,1.40mm,5
 SS39ET,leads_down,-,-,-,-

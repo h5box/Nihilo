@@ -14,7 +14,7 @@ all,short_delay,125us,250us,375us,-,8
 all,charge_trip,-,4mV,-,-,3
 all,charge_delay,5.6ms,8ms,10.5ms,-,8
 all,on_ohms,-,-,-,-,-
-all,supply_current,-,?,?,-,6
+all,supply_current,-,5uA,8uA,-,6
 all,empty_current,-,-,0.1uA,-,6
 all,flat_charging,-,yes,-,-,3
 all,output_high_ohms,-,-,-,-,-

@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Amass,-,-,-,-,2
+all,title,XT30AW-M Product Specification,-,-,-,-,2
+all,document,-,-,-,-,-,-
+all,revision,2021V1,-,-,-,-,2
+all,date,-,-,-,-,-,-
+all,address,https://datasheet.lcsc.com/datasheet/pdf/1ae9dea928b50851941573ac93dbd439.pdf?productCode=C19268026,-,-,-,-,-
+all,sha256,1331b8b7501d6dbf9a4e9dd7d584d7e0f017f85230847895261b98350e64b545,-,-,-,-,-
+all,pages,2,-,-,-,-,-
+all,number,XT30AW-M.G.Y,XT30AW-M,-20C..120C,-,-,2

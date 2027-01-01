@@ -10,7 +10,7 @@ all,absolute,OVP,-,-,-
 all,over-supply,OVP,-,5V,5
 all,absolute,nSHDN,-,-,-
 all,over-supply,nSHDN,-,62V,5
-all,absolute,RTN,?,?,5
+all,absolute,RTN,-60V,0.3V,5
 all,absolute,ILIM,-,-,-
 all,over-supply,ILIM,-,5V,5
 all,absolute,dVdT,-,-,-

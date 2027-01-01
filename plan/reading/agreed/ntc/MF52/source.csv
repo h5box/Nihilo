@@ -1,0 +1,16 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Nanjing Shiheng,-,-,-,-,1
+all,title,MF52 Series Temp Measurement NTC Thermistor,-,-,-,-,1
+all,document,?,-,-,-,-,1
+all,revision,?,-,-,-,-,1
+all,date,2026-5-28,-,-,-,-,1
+all,address,https://datasheet.lcsc.com/datasheet/pdf/bab8b30aa5fbeaea47e1b0914dccea4a.pdf?productCode=C13879,-,-,-,-,-
+all,sha256,9a27be6a3fc770e4d9969bd9a2f4aebdc2eca09114d781c852cbf9ba68fc3baa,-,-,-,-,-
+all,pages,14,-,-,-,-,-
+all,title_b,MF52 Bead-type Temp Measurement NTC Thermistor,-,-,-,-,B1
+all,date_b,2017-07-20,-,-,-,-,B1
+all,address_b,https://datasheet.lcsc.com/datasheet/pdf/88508d42859d46ffbe2136c2752bcaf7.pdf?productCode=C123378,-,-,-,-,-
+all,sha256_b,499aae652b81aee511c5bc3677f0001e2e1edefc502d49eeb6b33794a2cfef46,-,-,-,-,-
+all,pages_b,8,-,-,-,-,-
+all,number,MF52A103F3950_(A1),RAD-2,?,-,-,1
+all,number,MF52A103J3950_(A1),RAD-2,-55C..125C,-,tolerance=-5%..5%,B2

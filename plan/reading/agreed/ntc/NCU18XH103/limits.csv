@@ -3,4 +3,4 @@ all,watts,,-,-,-
 all,amps,,-,-,-
 all,volts,,-,5V,12
 NCU18XH103F6SRB,ambient,,-40C,150C,12
-NCU18XH103F60RB,ambient,,-40C,?,B2
+NCU18XH103F60RB,ambient,,?,?,B2

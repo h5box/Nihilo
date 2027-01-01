@@ -1,0 +1,78 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,AISHI,-,-,-,-,1
+all,title,Conductive Polymer Aluminum Solid Capacitors PZ series,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://www.aishi.com/files/PZ.pdf,-,-,-,-,-
+all,sha256,9baf8b58168940f47eeeb557536b40d78d1c50377d57733ce1dad0b06dd95731,-,-,-,-,-
+all,pages,5,-,-,-,-,-
+all,number,SPZ1VM101E08O00RAXXX,D6.3x8,-55C..105C,-,-,4
+all,number,SPZ1HM221G12O00RAXXX,D10x12,-55C..105C,-,capacitance=220uF volts=50V esr=30mohm ripple=2700mA,4
+all,number,SPZ1JM221G15O00RAXXX,D10x15,-55C..105C,-,capacitance=220uF volts=63V esr=20mohm ripple=2650mA,5
+all,number,SPZ0JM331E08O00RAXXX,D6.3x8,-55C..105C,-,capacitance=330uF volts=6.3V esr=15mohm ripple=4000mA,2
+all,number,SPZ0JM471E08O00RAXXX,D6.3x8,-55C..105C,-,capacitance=470uF volts=6.3V esr=15mohm ripple=4400mA,2
+all,number,SPZ0JM561E08O00RAXXX,D6.3x8,-55C..105C,-,capacitance=560uF volts=6.3V esr=20mohm ripple=4800mA,2
+all,number,SPZ0JM152G12O00RAXXX,D10x12,-55C..105C,-,capacitance=1500uF volts=6.3V esr=10mohm ripple=5500mA,2
+all,number,SPZ0JM222G12O00RAXXX,D10x12,-55C..105C,-,capacitance=2200uF volts=6.3V esr=10mohm ripple=5800mA,2
+all,number,SPZ0CM271E08O00RAXXX,D6.3x8,-55C..105C,-,capacitance=270uF volts=6.8V esr=20mohm ripple=3900mA,2
+all,number,SPZ0CM561E08O00RAXXX,D6.3x8,-55C..105C,-,capacitance=560uF volts=6.8V esr=20mohm ripple=4500mA,2
+all,number,SPZ0QM471E08O00RAXXX,D6.3x8,-55C..105C,-,capacitance=470uF volts=7V esr=20mohm ripple=3800mA,2
+all,number,SPZ0QM561E08O00RAXXX,D6.3x8,-55C..105C,-,capacitance=560uF volts=7V esr=20mohm ripple=4000mA,2
+all,number,SPZ0AM561E08O00RAXXX,D6.3x8,-55C..105C,-,capacitance=560uF volts=7.5V esr=20mohm ripple=3900mA,2
+all,number,SPZ0AM222G12O00RAXXX,D10x12,-55C..105C,-,capacitance=2200uF volts=7.5V esr=12mohm ripple=5700mA,2
+all,number,SPZ1AM221E08O00RAXXX,D6.3x8,-55C..105C,-,capacitance=220uF volts=10V esr=15mohm ripple=3160mA,3
+all,number,SPZ1AM271E08O00RAXXX,D6.3x8,-55C..105C,-,capacitance=270uF volts=10V esr=20mohm ripple=3100mA,3
+all,number,SPZ1AM331E08O00RAXXX,D6.3x8,-55C..105C,-,capacitance=330uF volts=10V esr=20mohm ripple=3300mA,3
+all,number,SPZ1AM391E08O00RAXXX,D6.3x8,-55C..105C,-,capacitance=390uF volts=10V esr=20mohm ripple=3400mA,3
+all,number,SPZ1AM471E08O00RAXXX,D6.3x8,-55C..105C,-,capacitance=470uF volts=10V esr=20mohm ripple=3500mA,3
+all,number,SPZ1AM102G12O00RAXXX,D10x12,-55C..105C,-,capacitance=1000uF volts=10V esr=10mohm ripple=5300mA,3
+all,number,SPZ1AM122G12O00RAXXX,D10x12,-55C..105C,-,capacitance=1200uF volts=10V esr=10mohm ripple=5450mA,3
+all,number,SPZ1AM152G12O00RAXXX,D10x12,-55C..105C,-,capacitance=1500uF volts=10V esr=10mohm ripple=5500mA,3
+all,number,SPZ1AM222G15O00RAXXX,D10x15,-55C..105C,-,capacitance=2200uF volts=10V esr=10mohm ripple=6100mA,3
+all,number,SPZ1TM331E08O00RAXXX,D6.3x8,-55C..105C,-,capacitance=330uF volts=12V esr=20mohm ripple=3100mA,3
+all,number,SPZ1CM101E08O00RAXXX,D6.3x8,-55C..105C,-,volts=16V esr=20mohm ripple=2800mA,3
+all,number,SPZ1CM221E08O00RAXXX,D6.3x8,-55C..105C,-,capacitance=220uF volts=16V esr=20mohm ripple=2700mA,3
+all,number,SPZ1CM271E08O00RAXXX,D6.3x8,-55C..105C,-,capacitance=270uF volts=16V esr=20mohm ripple=2800mA,3
+all,number,SPZ1CM561G12O00RAXXX,D10x12,-55C..105C,-,capacitance=560uF volts=16V esr=11mohm ripple=3500mA,3
+all,number,SPZ1CM681G12O00RAXXX,D10x12,-55C..105C,-,capacitance=680uF volts=16V esr=11mohm ripple=3600mA,3
+all,number,SPZ1CM821G12O00RAXXX,D10x12,-55C..105C,-,capacitance=820uF volts=16V esr=11mohm ripple=3800mA,3
+all,number,SPZ1CM102G12O00RAXXX,D10x12,-55C..105C,-,capacitance=1000uF volts=16V esr=11mohm ripple=4000mA,3
+all,number,SPZ1CM122G15O00RAXXX,D10x15,-55C..105C,-,capacitance=1200uF volts=16V esr=12mohm ripple=4300mA,3
+all,number,SPZ1CM122G12O00RAXXX,D10x12,-55C..105C,-,capacitance=1200uF volts=16V esr=12mohm ripple=4200mA,3
+all,number,SPZ1CM152G12O00RAXXX,D10x12,-55C..105C,-,capacitance=1500uF volts=16V esr=12mohm ripple=4800mA,3
+all,number,SPZ1CM222G15O00RAXXX,D10x15,-55C..105C,-,capacitance=2200uF volts=16V esr=12mohm ripple=5500mA,3
+all,number,SPZ1DM121E08O00RAXXX,D6.3x8,-55C..105C,-,capacitance=120uF volts=20V esr=30mohm ripple=2300mA,3
+all,number,SPZ1DM471G12O00RAXXX,D10x12,-55C..105C,-,capacitance=470uF volts=20V esr=20mohm ripple=2900mA,3
+all,number,SPZ1DM561G12O00RAXXX,D10x12,-55C..105C,-,capacitance=560uF volts=20V esr=20mohm ripple=3100mA,4
+all,number,SPZ1DM681G15O00RAXXX,D10x15,-55C..105C,-,capacitance=680uF volts=20V esr=20mohm ripple=3300mA,4
+all,number,SPZ1EM101E08O00RAXXX,D6.3x8,-55C..105C,-,volts=25V esr=30mohm ripple=2500mA,4
+all,number,SPZ1EM121E08O00RAXXX,D6.3x8,-55C..105C,-,capacitance=120uF volts=25V esr=30mohm ripple=2500mA,4
+all,number,SPZ1EM221G12O00RAXXX,D10x12,-55C..105C,-,capacitance=220uF volts=25V esr=20mohm ripple=3500mA,4
+all,number,SPZ1EM331G12O00RAXXX,D10x12,-55C..105C,-,capacitance=330uF volts=25V esr=20mohm ripple=3800mA,4
+all,number,SPZ1EM471G12O00RAXXX,D10x12,-55C..105C,-,capacitance=470uF volts=25V esr=20mohm ripple=4000mA,4
+all,number,SPZ1EM561G12O00RAXXX,D10x12,-55C..105C,-,capacitance=560uF volts=25V esr=20mohm ripple=4000mA,4
+all,number,SPZ1EM681G15O00RAXXX,D10x15,-55C..105C,-,capacitance=680uF volts=25V esr=20mohm ripple=4300mA,4
+all,number,SPZ1EM681G12O00RAXXX,D10x12,-55C..105C,-,capacitance=680uF volts=25V esr=20mohm ripple=4100mA,4
+all,number,SPZ1EM821G12O00RAXXX,D10x12,-55C..105C,-,capacitance=820uF volts=25V esr=20mohm ripple=4100mA,4
+all,number,SPZ1VM221G12O00RAXXX,D10x12,-55C..105C,-,capacitance=220uF esr=30mohm ripple=2900mA,4
+all,number,SPZ1VM271G12O00RAXXX,D10x12,-55C..105C,-,capacitance=270uF esr=30mohm ripple=3000mA,4
+all,number,SPZ1VM331G12O00RAXXX,D10x12,-55C..105C,-,capacitance=330uF esr=30mohm ripple=3100mA,4
+all,number,SPZ1HM470E08O00RAXXX,D6.3x8,-55C..105C,-,capacitance=47uF volts=50V esr=35mohm ripple=2100mA,4
+all,number,SPZ1HM560E08O00RAXXX,D6.3x8,-55C..105C,-,capacitance=56uF volts=50V esr=35mohm ripple=2120mA,4
+all,number,SPZ1HM151G12O00RAXXX,D10x12,-55C..105C,-,capacitance=150uF volts=50V esr=30mohm ripple=2500mA,4
+all,number,SPZ1HM181G12O00RAXXX,D10x12,-55C..105C,-,capacitance=180uF volts=50V esr=30mohm ripple=2600mA,4
+all,number,SPZ1HM331G15O00RAXXX,D10x15,-55C..105C,-,capacitance=330uF volts=50V esr=20mohm ripple=3000mA,4
+all,number,SPZ1JM4R7E08O00RAXXX,D6.3x8,-55C..105C,-,capacitance=4.7uF volts=63V esr=60mohm ripple=1600mA,4
+all,number,SPZ1JM6R8E08O00RAXXX,D6.3x8,-55C..105C,-,capacitance=6.8uF volts=63V esr=60mohm ripple=1650mA,5
+all,number,SPZ1JM330E08O00RAXXX,D6.3x8,-55C..105C,-,capacitance=33uF volts=63V esr=30mohm ripple=1700mA,5
+all,number,SPZ1JM390E08O00RAXXX,D6.3x8,-55C..105C,-,capacitance=39uF volts=63V esr=30mohm ripple=1750mA,5
+all,number,SPZ1JM101G12O00RAXXX,D10x12,-55C..105C,-,volts=63V esr=30mohm ripple=2200mA,5
+all,number,SPZ1JM151G12O00RAXXX,D10x12,-55C..105C,-,capacitance=150uF volts=63V esr=30mohm ripple=2500mA,5
+all,number,SPZ1BM4R7E08O00RAXXX,D6.3x8,-55C..105C,-,capacitance=4.7uF volts=80V esr=60mohm ripple=1500mA,5
+all,number,SPZ1BM6R8E08O00RAXXX,D6.3x8,-55C..105C,-,capacitance=6.8uF volts=80V esr=60mohm ripple=1550mA,5
+all,number,SPZ1BM470G12O00RAXXX,D10x12,-55C..105C,-,capacitance=47uF volts=80V esr=35mohm ripple=1850mA,5
+all,number,SPZ1BM680G12O00RAXXX,D10x12,-55C..105C,-,capacitance=68uF volts=80V esr=35mohm ripple=1900mA,5
+all,number,SPZ1KM4R7E08O00RAXXX,D6.3x8,-55C..105C,-,capacitance=4.7uF volts=100V esr=120mohm ripple=1400mA,5
+all,number,SPZ1KM6R8E08O00RAXXX,D6.3x8,-55C..105C,-,capacitance=6.8uF volts=100V esr=120mohm ripple=1450mA,5
+all,number,SPZ1KM220G12O00RAXXX,D10x12,-55C..105C,-,capacitance=22uF volts=100V esr=35mohm ripple=1600mA,5

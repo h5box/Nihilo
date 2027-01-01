@@ -25,10 +25,10 @@ all,delay,0.9ns,5.2ns,10.3ns,vcc=1.4V..1.6V,7
 all,delay,0.5ns,4.2ns,8.2ns,vcc=1.65V..1.95V,7
 all,delay,0.5ns,3ns,5.5ns,vcc=2.3V..2.7V,7
 all,delay,0.5ns,2.4ns,4.3ns,vcc=3V..3.6V,7
-all,supply_current,-,?,0.9uA,vcc=0.8V..3.6V,7
-all,supply_current_step,-,?,50uA,vcc=3.3V,7
+all,supply_current,-,-,0.9uA,vcc=0.8V..3.6V,7
+all,supply_current_step,-,-,50uA,vcc=3.3V,7
 all,input_capacitance,-,1.5pF,-,-,7
-all,off_current,-,?,0.6uA,-,7
+all,off_current,-,-,0.6uA,-,7
 all,above_supply,-,yes,-,-,5
 all,input_high,1xVCC,-,-,pin=A vcc=0.8V,5
 all,input_high,1xVCC,-,-,pin=B vcc=0.8V,5

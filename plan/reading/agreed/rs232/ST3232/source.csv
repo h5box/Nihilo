@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,STMicroelectronics,-,-,-,-,1
+all,title,"3 to 5.5 V, low-power, up to 400 kbs RS-232 drivers and receivers",-,-,-,-,1
+all,document,DocID7454,-,-,-,-,1
+all,revision,12,-,-,-,-,1
+all,date,January 2016,-,-,-,-,1
+all,address,https://static.chipdip.ru/lib/174/DOC028174741.pdf,-,-,-,-,-
+all,sha256,79d2bcf4d7c82cdbd54e8c8e4a44eaee6c86d00c38f0fa65539e87ebca3bcf5c,-,-,-,-,-
+all,pages,19,-,-,-,-,-
+all,number,ST3232CDR,SO16,0C..70C,reel 2500,-,1
+all,number,ST3232BDR,SO16,-40C..85C,reel 2500,-,1

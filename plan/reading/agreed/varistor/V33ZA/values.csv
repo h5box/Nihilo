@@ -1,5 +1,5 @@
 part,item,least,typical,most,condition,page
-all,standoff_ac,-,?,?,-,2
+all,standoff_ac,-,-,20V,-,2
 all,varistor,29.7V,-,36.3V,it=1mA,2
 all,clamp,-,-,65V,ipp=1A,2
 all,energy,-,-,0.3J,pulse=10/1000us,2

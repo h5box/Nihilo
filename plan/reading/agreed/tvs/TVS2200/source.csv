@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,TVS2200 22-V Flat-Clamp Surge Protection Device,-,-,-,-,1
+all,document,SLVSED5C,-,-,-,-,1
+all,revision,C,-,-,-,-,1
+all,date,AUGUST 2023,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tvs2200.pdf,-,-,-,-,-
+all,sha256,9379eb8e99006741a825187fbbcc94c04ba95272d44c22c35fbdaec8962d4a26,-,-,-,-,-
+all,pages,21,-,-,-,-,-
+all,number,TVS2200DRVR,WSON-6,-40C..125C,reel 3000,-,14

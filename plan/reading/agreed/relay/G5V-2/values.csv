@@ -4,7 +4,7 @@ all,case_y,-,3.81mm,-,-,3
 all,contact_form,-,2c,-,-,1
 all,latching,-,no,-,-,1
 G5V-2-H1_DC5,coil_voltage,-,5V,-,-,1
-G5V-2-H1_DC5,coil_ohms,?,166.7ohm,?,-,1
+G5V-2-H1_DC5,coil_ohms,-,166.7ohm,-,-,1
 all,coil_power,-,150mW,-,-,1
 all,pull_in,-,-,75%,-,1
 all,drop_out,5%,-,-,-,1
@@ -18,4 +18,4 @@ all,load_least,-,10uA,-,v=10mV,1
 all,cycles_loaded,100000x,-,-,-,1
 all,cycles_free,15000000x,-,-,-,1
 G5V-2-H1_DC12,coil_voltage,-,12V,-,-,1
-G5V-2-H1_DC12,coil_ohms,?,960ohm,?,-,1
+G5V-2-H1_DC12,coil_ohms,-,960ohm,-,-,1

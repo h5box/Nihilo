@@ -6,7 +6,7 @@ all,inverted,-,none,-,-,6
 all,interlock,-,yes,-,-,6
 all,dead_time,-,-,-,-,-
 all,source_current,-,4A,-,-,10
-all,sink_current,-,?,-,-,10
+all,sink_current,-,5A,-,-,10
 all,pullup_ohms,-,1.0ohm,-,-,9
 all,pulldown_ohms,-,0.5ohm,-,-,9
 all,rise_time,-,-,-,-,-
