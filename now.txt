@@ -1,6 +1,6 @@
-t-boards: test df31f2e0389ed6fac2fca06d3e8350b33540b3fa -p nihilo --test chain --test project --test wifi_lamp
-test what_is_written_for_a_later_nihilo_says_so ... ok
-test what_stands_in_the_way_of_a_fixed_part_is_known_before_the_layout ... ok
-test what_stays_on_the_disk_is_told ... ok
-test what_the_source_makes_too_large_or_too_dear_is_said_first ... ok
-test who_takes_the_current ... ok
+m-walks2: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/turtle-car/walks fab --effort 4
+slippery 9.8 of 18.0 s, slipping-disc 3.4 of 5.9 s, wheel-test 4.7 of 18.0 s, twenty 3.1 of 43.0 s
+slippery 10.6 of 18.0 s, slipping-disc 4.0 of 5.9 s, wheel-test 5.5 of 18.0 s, twenty 4.3 of 43.0 s
+slippery 11.2 of 18.0 s, slipping-disc 4.5 of 5.9 s, wheel-test 6.2 of 18.0 s, twenty 5.0 of 43.0 s
+slippery 11.6 of 18.0 s, slipping-disc 5.2 of 5.9 s, wheel-test 7.0 of 18.0 s, twenty 5.5 of 43.0 s
+12/36: slipping-disc passed after 41.0 s
