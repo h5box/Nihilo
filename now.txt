@@ -1,6 +1,6 @@
 make-sign-5: judge 4a998850cfdad3cdf873cdfdb650e0b747d9a07c examples/door-sign fab
-20/308 attacks, `supply cell sags to 2.1V` is under way for 85 s, last supply host sags to 2.5V
-28/308 attacks, about 20 min left, last supply host behind 1Ω of cable
-37/308 attacks, about 18 min left, last supply paper.glass.VDD at 9V
-40/308 attacks, about 18 min left, last supply paper.glass.VDD sags to 0V (2)
-48/308 attacks, about 17 min left, last supply paper.glass.VDD behind 250mΩ of cable
+118/308 attacks, about 18 min left, last miswire usb.DP1 to VBRIDGE (4.2V) for 1s
+120/308 attacks, about 18 min left, last miswire usb.DP1 to V3V3 (3.3V) for good
+124/308 attacks, about 18 min left, last miswire usb.DN1 to GND for 1s
+130/308 attacks, about 17 min left, last miswire usb.DN1 to VBUS (5V) without supply
+135/308 attacks, about 17 min left, last miswire usb.DN1 to V3V3 (3.3V) without supply
