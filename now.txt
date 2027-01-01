@@ -1,6 +1,6 @@
 pp-packages-13: part 4d3ea9b83b8606179aef04795312f79b5f9da766 packages 1
-test limits::what_the_two_readers_can_differ_in ... ok
-test limits::two_readers_agree_about_the_limits ... ok
-test every_order_belongs_to_one_package ... ok
-test devices_do_what_their_datasheets_say has been running for over 60 seconds
-test limits_do_not_contradict_each_other ... ok
+test what_nobody_can_order_is_refused ... ok
+test what_the_two_readers_can_differ_in ... ok
+test which_way_round_pads_run ... ok
+test what_looks_and_listens_gets_an_opening ... ok
+test tables_become_packages ... ok
