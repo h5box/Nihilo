@@ -220,8 +220,8 @@ static inline void converter_next(nh_part *p, const converter_numbers *k, conver
     converter_later(p, s, n * period - early);
 }
 
-/* How much of what a period tells of the volts against the coil is believed at once. */
-#define CONVERTER_FOLLOWS 0.7
+/* Ohms by which the current may lower an average: more than the high side and the diode together, an estimate. */
+#define CONVERTER_LOWERS 0.1
 /* What is smaller is left as it is, for every change costs a new solution of the circuit: the error at
  * FB, as a share of its value, which is far less than the makers promise; the share of a period, and
  * that of the mean of many, which would swing about a small load with larger steps; what the converter
@@ -581,10 +581,10 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
     bool closed = s->switches && amps > 5e-3 && nh_volts(p, PIN_SW) > in / 2;
     bool empty = s->switches && !closed && nh_volts(p, PIN_SW) > -0.1;
     double mean = converter_mean(s->share, in);
-    if (!s->switches && s->share > 0 && mean > -0.05 && amps < 5e-3 && nh_volts(p, PIN_SW) < mean / 2 - 0.1) {
+    if (!s->switches && s->share > 0 && mean > -0.05 &&
+        nh_volts(p, PIN_SW) < mean / 2 - 0.1 - CONVERTER_LOWERS * amps) {
         /* An average is at that mean. Between two pulses the diode has SW below ground, or the coil is empty and SW
-         * where the output is, and no current is seen; with amperes in it an average of a small share is below ground
-         * too. */
+         * where the output is. Amperes in the coil bring also an average of a small share below ground. */
         s->switches = true;
         /* What was learned while the pulses were taken for an average is wrong by a multiple. */
         s->ratio = s->still;
@@ -639,15 +639,14 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
         /* While the input rises too, as behind a plug, that period had half of the rise. */
         climbs = s->switches ? 0 : in - s->fed;
 #endif
-        s->against += CONVERTER_FOLLOWS *
-                      (converter_mean(s->share, in - climbs / 2) - s->henries * (amps - s->amps) / step - s->against);
+        s->against +=
+            0.7 * (converter_mean(s->share, in - climbs / 2) - s->henries * (amps - s->amps) / step - s->against);
 #ifdef CONVERTER_DIODE
         /* That was so in the last period. While the output rises the coil has more against it in the next one, and
-         * would carry less than is asked for as long as that lasts; `against` lags a steady rise besides. The mean of
-         * SW is where the output is, but for what the coil drops. With a short behind it FB has next to nothing, and
-         * its share of a change tells nothing. */
+         * would carry less than is asked for as long as that lasts. The mean of SW is where the output is, but for what
+         * the coil drops. With a short behind it FB has next to nothing, and its share of a change tells nothing. */
         if (!s->switches && back > 0.1 * k->volts)
-            rises = nh_volts(p, PIN_SW) * (back - s->back) / back / CONVERTER_FOLLOWS;
+            rises = nh_volts(p, PIN_SW) * (back - s->back) / back;
 #endif
     }
     s->against = converter_between(s->against, 0, in);
