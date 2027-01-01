@@ -22,3 +22,8 @@
 7 arm-solid test 7d5aa811db2243c85055ba958d19672e33fbe1c5 -p nihilo-solid
 7 arm-fabjoint test 7d5aa811db2243c85055ba958d19672e33fbe1c5 -p nihilo-fab --test joint
 7 arm-chain test 7d5aa811db2243c85055ba958d19672e33fbe1c5 -p nihilo --test chain
+5 arm-m7 stop arm-rods-nihilo
+7 arm-m8 stop arm-rods-lab8
+5 arm-bears-nihilo test e1b47893b987faaeb39aef593158066a4fba3979 -p nihilo
+6 arm-bears-lab test e1b47893b987faaeb39aef593158066a4fba3979 -p nihilo-lab
+7 arm-bears-native test e1b47893b987faaeb39aef593158066a4fba3979 -p nihilo-native
