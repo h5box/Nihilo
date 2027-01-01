@@ -1,0 +1,12 @@
+# Maxim Integrated, 19-8728, revision 3, 12/19
+part,what,pin,low,high,page
+Max40200,absolute,VDD,-0.3V,6V,2
+Max40200,operating,VDD,1.5V,5.5V,2
+Max40200,absolute,EN,-0.3V,6V,2
+Max40200,absolute,OUT,-0.3V,6V,2
+Max40200,operating,OUT,,,-
+Max40200,amps,,,1.0A,2
+Max40200,theta-ja,,,255.90C/W,2
+Max40200,junction,,,150C,2
+Max40200,ambient,,-40C,125C,2
+Max40200,watts,,,,-

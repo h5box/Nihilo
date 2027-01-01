@@ -9,3 +9,7 @@ G5Q-1A DC12,6,"Two readers of its datasheet do not agree yet on the number and t
 LMR14030SDDAR,28,"The document has two sets of drawings of this case, pages 28 to 30 and 31 to 33. Case and lands are those of the first; the pad below may be 0.3 mm longer and wider in the second, and is soldered on these lands as well."
 LMR33630ADDAR,54,"The document draws this case twice, as DDA0008J and as DDA0008B, with the same lands. Case and limits are those of the first; the pad below may be 0.3 mm longer and 0.1 mm wider in the second."
 LMR33640ADDAR,38,"The document draws this case twice, as DDA0008J and as DDA0008B, with the same lands. Case and limits are those of the first; the pad below may be 0.3 mm longer and 0.1 mm wider in the second."
+DRV8848PWPR,13,"Left out: AIN1 or AIN2 left open makes one bridge of the two when it starts, so both have to be driven; and that its limit lets the current run down against the supply for a quarter of the time: here it runs down slowly all the time."
+MAX40200AUK+T,2,"Its resistance is what the table has between its ends at 1 A. Left out: that it holds some voltage there at small currents too, 32 mV at 100 mA."
+MAX40203AUK+T,5,"Its resistance is what the table has between its ends at 1 A. Left out: that it holds some voltage there at small currents too, 14 mV at 1 mA."
+MAX40200AUK+T,8,"Its document names the drawing of its case, 21-0057, and does not show it: the measures are those of the same drawing in the document of the MAX40203, page 4."

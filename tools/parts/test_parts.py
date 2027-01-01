@@ -1136,6 +1136,23 @@ class Tables(unittest.TestCase):
             with Changed("h-bridge/BRIDGE5", "values.csv", old, "") as home:
                 self.assertRaises(Missing, written, home)
 
+    def test_two_bridges_of_a_chip_have_their_own_shunts_and_one_sleep(self):
+        files = written(os.path.join(EXAMPLES, "h-bridge/BRIDGE6"))
+        for line in ("switch lb2 BOUT2 BISEN ron low_ohms", "switch ha1 VM AOUT1 ron high_ohms", "symbol h_bridge_pair_model", "supply inside VINT GND volts 0V", "need decoupling VINT 2.2uF within 4mm"):
+            self.assertIn(line, files["package.nhl"])
+        # One chip with a winding at each bridge, and in the wrong device the other bridge rests.
+        self.assertIn("u11.BOUT1 -- x11P", files["test/main.nhl"])
+        self.assertIn("u.BIN1 -- GND", files["test/wrong/shorted.nhl"])
+        for file, old in (("values.csv", "all,inner_voltage,-,3.3V,-,-,2\n"), ("pins.csv", "all,8,nFAULT,open-drain\n")):
+            with Changed("h-bridge/BRIDGE6", file, old, "") as home:
+                self.assertRaises(Missing, written, home)
+
+    def test_a_motor_supply_and_a_shunt_may_have_other_names(self):
+        with Changed("h-bridge/BRIDGE5", "pins.csv", "ISEN,passive", "LSS,passive") as home:
+            text = written(home)["package.nhl"]
+            self.assertIn("switch l1 OUT1 LSS ron low_ohms", text)
+            self.assertIn("when the voltage at LSS is 300 mV", " ".join(text.split()))
+
     def test_a_coupler_may_bring_out_its_base_and_promise_only_the_least(self):
         with Changed("optocoupler/LIGHT80", "values.csv", "LIGHT80-B,transfer,130%,-,260%,if=5mA vce=5V,3", "LIGHT80-B,transfer,130%,-,-,if=5mA vce=5V,3") as home:
             text = written(home)["package.nhl"]

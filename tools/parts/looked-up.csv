@@ -5,6 +5,31 @@
 sheet,table,at,is,page,read
 load-switch/TPS2553,values,item=on_delay,most=3ms,6
 load-switch/TPS2553,values,item=off_delay,most=3ms,6
+h-bridge/DRV8848,values,+ item=inner_voltage,typical=3.3V,5,once
+h-bridge/DRV8848,values,+ item=inner_capacitor,typical=2.2uF,3,once
+h-bridge/DRV8848,values,item=input_ohms condition=pin=AIN1,typical=170kohm,5,once
+h-bridge/DRV8848,values,item=input_ohms condition=pin=AIN2,typical=170kohm,5,once
+load-switch/AP2553,values,item=on_delay,most=3ms,5,once
+load-switch/AP2553,case,item=height,most=1.4mm,14,once
+load-switch/AP2553,values,item=off_delay,most=1ms,5,once
+load-switch/AP2553,values,item=limit_set condition=rset=49.9kohm,least=485mA typical=529mA,5,once
+load-switch/AP2553,values,item=limit_set condition=rset=0ohm,condition=rset=0ohm->- least=50mA typical=75mA most=100mA,5,once
+load-switch/MAX40200,values,+ item=on_ohms condition=vin=3.3V,typical=197mohm most=350mohm,2,once
+load-switch/MAX40203,values,+ item=on_ohms condition=vin=3.6V,typical=230mohm most=500mohm,5,once
+load-switch/MAX40200,case,item=pitch,typical=0.95mm,8,once
+load-switch/MAX40200,case,item=span,least=2.60mm typical=2.80mm most=3.00mm,8,once
+load-switch/MAX40200,case,item=lead_length,least=0.35mm typical=0.45mm most=0.60mm,8,once
+load-switch/MAX40200,case,item=lead_width,least=0.35mm typical=0.40mm most=0.50mm,8,once
+load-switch/MAX40200,case,item=body_across,least=1.50mm typical=1.625mm most=1.75mm,8,once
+load-switch/MAX40200,case,item=body_along,least=2.80mm typical=2.90mm most=3.00mm,8,once
+load-switch/MAX40200,case,item=height,least=0.90mm typical=1.25mm most=1.45mm,8,once
+load-switch/MAX40203,case,item=pitch,typical=0.95mm,4,once
+load-switch/MAX40203,case,item=span,least=2.60mm typical=2.80mm most=3.00mm,4,once
+load-switch/MAX40203,case,item=lead_length,least=0.35mm typical=0.45mm most=0.60mm,4,once
+load-switch/MAX40203,case,item=lead_width,least=0.35mm typical=0.40mm most=0.50mm,4,once
+load-switch/MAX40203,case,item=body_across,least=1.50mm typical=1.625mm most=1.75mm,4,once
+load-switch/MAX40203,case,item=body_along,least=2.80mm typical=2.90mm most=3.00mm,4,once
+load-switch/MAX40203,case,item=height,least=0.90mm typical=1.25mm most=1.45mm,4,once
 load-switch/TPS22810,limits,what=absolute pin=VOUT,high=20V,4
 load-switch/TPS22810,limits,what=over-supply pin=VOUT,high=0.3V,4
 load-switch/TPS22810,limits,what=operating pin=EN/UVLO,low=0V high=18V,4

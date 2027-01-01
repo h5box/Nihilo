@@ -1,0 +1,33 @@
+// S003 "average current"
+// A tenth more than its rating, for longer than a moment.
+use passive
+use power/max40200
+use world/bench-supply
+use world/bench-load
+
+device Wrong {
+    net MAIN 3.3V
+    net OUT
+    net ON
+    net GND ground
+    u: Max40200
+    u.VDD -- MAIN
+    u.EN -- ON -- top: Res(10k) -- MAIN
+    ON -- foot: Res(12kohm) -- GND
+    u.GND -- GND
+    u.OUT -- OUT
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        a: BenchLoad
+        a.P -- OUT
+        a.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario carries for 1200ms {
+    set main.volts 3.3V
+    at 50ms set a.amps 1.1A
+}
