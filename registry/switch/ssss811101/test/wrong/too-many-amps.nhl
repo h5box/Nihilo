@@ -1,0 +1,30 @@
+// S003
+// Half an ampere, where it bears 0.3 A.
+use passive
+use switch/ssss811101
+use world/bench-supply
+
+device Wrong {
+    net V5 5V
+    net GND ground
+    slide: Ssss811101
+    slide.THREE -- GND
+    slide.ONE -- V5
+    slide.COM -- load: PowerRes(10) -- GND
+    slide.FRAME -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- V5
+        supply.N -- GND
+    }
+    board {
+        size 40mm x 30mm
+        test-points none
+        place slide edge right
+    }
+}
+
+scenario carries for 900ms {
+    set supply.volts 5V
+    at 200ms set slide.position 1
+}
