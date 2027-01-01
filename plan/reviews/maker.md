@@ -105,8 +105,10 @@ What misled or did not help:
 - A step-down converter at 20 mA makes a minute of scenario two and a half minutes of waiting. The line `slow` says so, and by whom; that is good.
 - No maker says where the contacts of a TS100 tip lie, or what its thermocouple gives. What a designer knows from others' firmware is not a source here, rightly, and
   so two numbers of this iron are estimates until somebody holds a thermometer to it.
-- Two chargers hung at one socket in every scenario of mine but one, for `connected` of `world/usb-host` begins at 1. Nothing says that two sources feed one plug; only
-  the attack "supply plain with ripple" did, with 71 A.
+- The attack "supply plain with ripple" joins a second charger to the socket in which the first one is: 20 V on 5 V, 71 A, and the iron was to blame. `docs/LANGUAGE.md` says
+  that a socket takes one cable, and scenarios keep to it; the attack does not. I took the second charger out, for the first can play a weak one (`speaks 0`).
+- A stimulus of my own that means "no tip in the handle", 0 or 1, was mixed into `tolerance` as 0.93 of a missing tip. The cure, to set every such thing in every
+  scenario, is in `docs/LANGUAGE.md`, and no message names it; the help "let the device cope with it, or allow for it in the scenario" sent me to the circuit first.
 - `redteam` was my first look at the iron as a stranger treats it, and worth the two hours: a bus that is held once leaves the display dead, a spark at the contact of the tip
   reaches the fuse, and a comparator carries 6 mA of its 4 whenever the plug is pulled. None of that had shown in ten scenarios.
 

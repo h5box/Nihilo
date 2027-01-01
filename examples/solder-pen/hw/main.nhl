@@ -109,6 +109,8 @@ device SolderPen {
     VBUS -- r_ov1: Res(100k) -- TOO_MUCH -- r_ov2: Res(5.6k) -- GND
     net TOO_MUCH
     allow.OVLO -- TOO_MUCH
+    // What a spark at the tip leaves behind `heat` stays below the 28 V that the fuse bears.
+    HELD -- c_held: Cap(1uF, volts: 50V) -- GND
     // What leaks through an open switch goes here.
     HELD -- r_bleed: Res(47k) -- GND
     heat: Ao4485
@@ -267,8 +269,19 @@ device SolderPen {
     }
 }
 
+// A tip that is there, cold and at no joint.
+before whole {
+    set tip.away 0
+    set tip.solder 0
+    set tip.blind 0
+    set tip.broken 0
+    set tip.temperature 25C
+}
+
 // Plugged in and held: it is at 320 C in 18 s. Miniware has 15 s from 30 to 300 C at 19 V for its own iron.
 scenario heats for 22s {
+    before whole
+    set tip.begins 25C
     expect volts V3V3 3.2V..3.45V from 300ms
     expect screen "Heating" by 3s
     expect screen "Ready" by 18s
@@ -280,6 +293,8 @@ scenario heats for 22s {
 // Its program stands, at the worst moment: in the middle of a pulse that it has begun. The watchdog starts it again, and if that stood, too, the
 // circuit would end it.
 scenario hangs for 6s {
+    before whole
+    set tip.begins 25C
     at 3s hang mcu
     // The latch does it, for nobody else is there: the watchdog wakes the controller at 4 s.
     expect volts HELD ..1V from 3.5s to 3.9s
@@ -344,6 +359,7 @@ scenario broken for 7s {
 
 // A charger that gives 5 V and has never heard of more.
 scenario small-charger for 3s {
+    before whole
     set charger.speaks 0
     expect screen "Charger too weak" by 3s
     expect volts HELD ..1V from 2s
@@ -351,6 +367,8 @@ scenario small-charger for 3s {
 
 // On the table: 150 C after half a minute, and cold two minutes later. A hand that takes it up wakes it.
 scenario lies for 44s {
+    before whole
+    set tip.begins 25C
     expect screen "Waits: move it" from 30s to 32s
     // Cold enough by then to be told from a tip that has waited for nobody.
     expect temperature tip ..290C from 39s to 41s
