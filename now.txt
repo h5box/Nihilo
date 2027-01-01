@@ -1,6 +1,6 @@
 router-copper-n8: test a222d1d40aedb27cd53fbbce697a8c713b88d0a3 -p nihilo
-test a_body_of_32_joints_is_judged_by_its_hardest_seconds has been running for over 60 seconds
-test a_joint_that_has_warmed_up_is_judged_warm has been running for over 60 seconds
-test an_arm_that_is_too_weak_fails_by_its_full_joint has been running for over 60 seconds
-test a_joint_that_has_warmed_up_is_judged_warm ... ok
-test a_body_of_32_joints_is_judged_by_its_hardest_seconds ... ok
+test battery has been running for over 60 seconds
+test gripper has been running for over 60 seconds
+test lever has been running for over 60 seconds
+test lever ... ok
+test sentinel has been running for over 60 seconds
