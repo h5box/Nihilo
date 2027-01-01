@@ -1138,3 +1138,36 @@ relay/HFD3,values,item=drop_out part=HFD3/24,least=10%,2,once
 relay/HFD3,values,item=case_x,typical=6.35mm->2.54mm,5,once
 relay/HFD3,values,item=case_y,typical=2.54mm->-6.35mm,5,once
 gate-driver/NCP5183,limits,what=absolute pin=HB,low=-18.3V,3,once
+temperature-sensor/LM35,values,item=slope condition=range=0C..100C,typical=10mV/C least=9.8mV/C most=10.2mV/C,8,once
+temperature-sensor/LM35,values,item=slope condition=range=-,typical=10mV/C least=9.8mV/C most=10.2mV/C,8,once
+optocoupler/HCPL-0601,values,+ item=lit,typical=low,2,once
+optocoupler/HCPL-0601,values,item=saturation,typical=0.35V most=0.6V,16,once
+optocoupler/HCPL-0601,values,item=dark_current,typical=5.5uA most=100uA,16,once
+temperature-sensor/TMP235,pins,+ part=TMP235A4DCKR pad=1,name=NC kind=no-connect,3,once
+temperature-sensor/TMP235,pins,+ part=TMP235A4DCKR pad=2,name=GND kind=ground,3,once
+temperature-sensor/TMP235,pins,+ part=TMP235A4DCKR pad=3,name=VOUT kind=analog,3,once
+temperature-sensor/TMP235,pins,+ part=TMP235A4DCKR pad=4,name=VDD kind=power-in,3,once
+temperature-sensor/TMP235,pins,+ part=TMP235A4DCKR pad=5,name=NC kind=no-connect,3,once
+temperature-sensor/TMP235,values,item=error_room part=TMP235A2DBZR,least=- typical=0.5C most=-,5,once
+temperature-sensor/TMP235,values,item=error_room part=TMP235A2DCKR,least=- typical=0.5C most=-,5,once
+temperature-sensor/TMP235,values,item=error_room part=TMP235A4DBZR,least=- typical=1C most=-,5,once
+temperature-sensor/TMP235,values,item=error part=TMP235A2DBZR,typical=0.5C,5,once
+temperature-sensor/TMP235,values,item=error part=TMP235A2DCKR,typical=0.5C,5,once
+temperature-sensor/TMP235,values,item=error part=TMP235A4DBZR,typical=1C,5,once
+optocoupler/HCPL-0601,values,+ item=enable_current,typical=0.9mA most=1.6mA,16,once
+optocoupler/HCPL-0601,values,+ item=enable_high,least=2.0V,16,once
+optocoupler/HCPL-0601,values,+ item=enable_low,most=0.8V,16,once
+connector/XT60PB,case,item=height,typical=16mm,3,once
+connector/XT60PB,values,item=first,typical=-,3,once
+connector/XT60PB,values,item=mated_height,least=- typical=- most=-,3,once
+connector/XT90PB,values,item=first,typical=-,3,once
+connector/XT30UPB,case,item=pitch part=XT30UPB-M,typical=5mm,C3,once
+connector/XT30UPB,case,item=lead_width part=XT30UPB-M,typical=1.6mm,C3,once
+connector/XT30UPB,case,item=body_across part=XT30UPB-M,typical=5.6mm,10,once
+connector/XT30UPB,case,item=height part=XT30UPB-M,typical=10.7mm,10,once
+connector/XT30UPB,case,item=leads_down part=XT30UPB-M,typical=3mm,10,once
+connector/XT30UPB,lands,+ part=XT30UPB-M pad=1,x=0 y=0 drill=1.9,C3,once
+connector/XT30UPB,lands,+ part=XT30UPB-M pad=2,x=5 y=0 drill=1.9,C3,once
+connector/XT30UPB,values,item=contact_ohms part=XT30UPB-M,typical=1.20mohm,C2,once
+connector/XT30UPB,values,item=cycles part=XT30UPB-M,typical=100x,10,once
+connector/XT30UPB,values,item=wire part=XT30UPB-F30.G.Y,least=- most=-,10,once

@@ -1,0 +1,29 @@
+package "1.0.0"
+brief "2 contacts, 5 mm, from above, 20 A"
+
+// Written by tools/parts from the tables that were read from its datasheet: Amass, a document without number or date. The
+// case is drawn in Amass Product Specification - XT30UPB30-F.G.*.
+part Xt30upb {
+    class connector
+    brief "XT30UPB-M, 2 contacts, 5 mm, from above, 20 A"
+    pin 1 P1 passive max 20A
+    pin 2 P2 passive max 20A
+    assumes "The document marks no contact 1: look at the part beside the drawing before you wire it."
+    assumes "Pitch, pegs and holes are from the maker's own specification of this connector, https://datasheet.lcsc.com/datasheet/pdf/ba32a477f0fac99ad6765808470a63b9.pdf?productCode=C428721"
+    assumes "Where its body lies over its contacts is taken for the middle, an estimate."
+    assumes "Read by one person only so far, where all else was read by two: pitch (page C3), lead width (page C3), body across (page 10), height (page 10), leads down (page 10), the pads on the board (page C3), contact ohms (page C2), cycles (page 10), wire (page 10)."
+    rating { volts 500V; amps 20A; ambient -20C..120C }
+    source {
+        maker "Amass"; mpn "XT30UPB-M"; lcsc "C428721"
+        by-hand
+        datasheet "https://www.china-amass.com/public/upload/20261228/7217a7f728c18316c088b1f1b614f6ac.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    footprint "XT30UPB-M" {
+        pad 1 tht rect 2.6mm x 2.6mm at -2.5mm 0mm drill 2mm
+        pad 2 tht oval 2.6mm x 2.6mm at 2.5mm 0mm drill 2mm
+        pin1 -4.5mm 0mm
+    }
+    body 10.2mm x 5.6mm x 10.7mm leads 3mm color "#e8e4d4"
+    opening window 11.2mm x 6.85mm at 0mm 0mm 10.7mm
+}

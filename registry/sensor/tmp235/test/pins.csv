@@ -1,0 +1,12 @@
+part,pad,name,kind
+Tmp235a2dbzr,1,VDD,power-in
+Tmp235a2dbzr,2,OUT,analog
+Tmp235a2dbzr,3,GND,ground
+Tmp235a4dbzr,1,VDD,power-in
+Tmp235a4dbzr,2,OUT,analog
+Tmp235a4dbzr,3,GND,ground
+Tmp235a2dckr,1,NC1,no-connect
+Tmp235a2dckr,2,GND,ground
+Tmp235a2dckr,3,OUT,analog
+Tmp235a2dckr,4,VDD,power-in
+Tmp235a2dckr,5,NC2,no-connect
