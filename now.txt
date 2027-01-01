@@ -1,6 +1,6 @@
 m-duck-every: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/duck/board NIHILO_EVERY_BOARD=1 fab --effort 4
-381/638 attacks, `operator lvl pressed for good` is under way for 7 min, last operator lvl pressed for good while s9 takes 16W
-attacks: 381 of 638 runs after 72 min, waiting for `operator lvl pressed for good` (7 min so far), `operator lvl hammered` (7 min so far), `operator lvl hammered while pullL takes 79W` (2 min so far) and 1 more
-attacks: 381 of 638 runs after 73 min, waiting for `operator lvl pressed for good` (8 min so far), `operator lvl hammered` (8 min so far), `operator lvl hammered while pullL takes 79W` (3 min so far) and 1 more
-382/638 attacks, `operator lvl pressed for good` is under way for 8 min, last operator lvl hammered while pullL takes 79W
-attacks: 383 of 638 runs after 74 min, waiting for `operator lvl pressed for good` (9 min so far), `operator lvl hammered` (9 min so far), `operator lvl pressed for good while pullR takes 12W` (60 s so far) and 1 more
+401/638 attacks, `operator lvl pressed for good while pright takes 760mW` is under way for 4 min, last operator lvl hammered while s13 takes 3.3W
+407/638 attacks, `operator lvl pressed for good while pright takes 760mW` is under way for 4 min, last tolerance resistors low capacitors high chips high supply low
+413/638 attacks, `operator lvl pressed for good while pright takes 760mW` is under way for 5 min, last tolerance resistors low capacitors low chips high supply high
+attacks: 415 of 638 runs after 84 min, waiting for `operator lvl pressed for good while pright takes 760mW` (5 min so far), `operator lvl hammered while pright takes 760mW` (5 min so far), `tolerance resistors low capacitors low chips low supply low` (4 min so far) and 1 more
+attacks: 415 of 638 runs after 84 min, waiting for `operator lvl pressed for good while pright takes 760mW` (6 min so far), `operator lvl hammered while pright takes 760mW` (5 min so far), `tolerance resistors low capacitors low chips low supply low` (4 min so far) and 1 more
