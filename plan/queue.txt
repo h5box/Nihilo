@@ -6,3 +6,5 @@
 3 exact-brain-who judge 04cc420f23180d3dbc1bd896b4b76a501359a9ce examples/brain sim --exact --who SW --who V5 works
 3 t-boards test df31f2e0389ed6fac2fca06d3e8350b33540b3fa -p nihilo --test chain --test project --test wifi_lamp
 2 m-walks-stop stop m-walks
+2 t-packages-1 part 1a3c939f050297a24a1cf4d626482a441891603b packages 1
+2 t-packages-2 part 1a3c939f050297a24a1cf4d626482a441891603b packages 2
