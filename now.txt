@@ -1,6 +1,6 @@
 m-grip3: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blower/grip fab --effort 4
-291/523 attacks, `power-loss c2 at rest until BP is at 3.68V` is under way for 4 min, last power-loss c2 236.1us after power-up for 5ms
-attacks: 293 of 523 runs after 1.7 h, waiting for `power-loss c2 while the bus is busy until BP is at 3.68V` (4 min so far), `power-loss c2 320.5us after power-up for 20us` (45 s so far), `power-loss c2 629.1us after power-up for 500ms` (36 s so far) and 1 more
-294/523 attacks, `power-loss c2 while the bus is busy until BP is at 3.68V` is under way for 4 min, last power-loss c2 320.5us after power-up for 20us
-298/523 attacks, about 78 min left, last power-loss c2 4.066ms after power-up for 5ms
-300/523 attacks, about 77 min left, last power-loss c2 7.55ms after power-up for 1ms
+334/523 attacks, about 63 min left, last power-loss c3 90.61ms after power-up for 20ms
+338/523 attacks, about 61 min left, last power-loss c3 2.49s after power-up for 500ms
+340/523 attacks, about 60 min left, last power-loss fair at rest for 1s
+342/523 attacks, about 60 min left, last power-loss fair 10us after power-up for 1ms
+344/523 attacks, about 59 min left, power-loss fair 22.9us after power-up for 20us has failed: R007 could not be simulated: this takes too long: 5.9e-05 s of the device took about 13 s of a processor, and the circuit has more to come
