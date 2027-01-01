@@ -47,11 +47,31 @@ pub struct Words {
     /// Each with where it was asked for first.
     asked: RefCell<Vec<(String, String)>>,
     at: RefCell<String>,
+    /// Nobody has asked for this table, it only stands there.
+    found: bool,
+    /// Tables of which nobody has said which one it is to be.
+    open: Vec<String>,
 }
 
 impl Words {
     pub fn english() -> Words {
-        Words { lang: "en".into(), file: String::new(), table: BTreeMap::new(), asked: RefCell::default(), at: RefCell::default() }
+        let (table, asked, at, open) = (BTreeMap::new(), RefCell::default(), RefCell::default(), Vec::new());
+        Words { lang: "en".into(), file: String::new(), table, asked, at, found: false, open }
+    }
+
+    /// The table that somebody asks for, or else the only one that stands in this directory.
+    pub fn beside(dir: &Path, asked: Option<&Table>) -> Result<Words, Diag> {
+        if let Some(table) = asked {
+            return Words::read(dir, table);
+        }
+        let names = std::fs::read_dir(dir).into_iter().flatten().flatten().filter_map(|f| f.file_name().into_string().ok());
+        let mut all: Vec<Table> = names.filter(|n| n.starts_with("words.")).filter_map(|n| n.parse().ok()).collect();
+        all.sort_by(|a, b| a.file.cmp(&b.file));
+        match &all[..] {
+            [] => Ok(Words::english()),
+            [one] => Ok(Words { found: true, ..Words::read(dir, one)? }),
+            _ => Ok(Words { open: all.into_iter().map(|t| t.file).collect(), ..Words::english() }),
+        }
     }
 
     pub fn read(dir: &Path, from: &Table) -> Result<Words, Diag> {
@@ -71,7 +91,7 @@ impl Words {
                 table.insert(english.clone(), other.trim().to_string());
             }
         }
-        Ok(Words { lang: from.lang.clone(), file: from.file.clone(), table, asked: RefCell::default(), at: RefCell::default() })
+        Ok(Words { lang: from.lang.clone(), file: from.file.clone(), table, ..Words::english() })
     }
 
     /// From here on it is asked for the step of this name.
@@ -124,6 +144,10 @@ impl Words {
     pub fn missing(&self) -> Diags {
         let mut out = Diags::default();
         let asked = self.asked.borrow();
+        if !self.open.is_empty() {
+            let text = format!("the names stay English, for there are several tables of words: {}", self.open.join(", "));
+            out.push(Diag::note("M020", text).help("`--words` says which one it is to be"));
+        }
         if self.file.is_empty() {
             return out;
         }
@@ -137,7 +161,9 @@ impl Words {
         if !none.is_empty() {
             let text =
                 format!("{} of the {} sentences and names have no translation in {}: {}", none.len(), asked.len(), self.file, some(&none));
-            out.push(Diag::warning("M020", text).help("words.csv beside that page has all of them, with what is translated already"));
+            // Whoever asked for no translation is not warned of it.
+            let of = if self.found { Diag::note } else { Diag::warning };
+            out.push(of("M020", text).help("words.csv beside that page has all of them, with what is translated already"));
         }
         let loses = |a: &&(String, String)| self.table.get(&a.0).is_some_and(|t| holes(&a.0).iter().any(|h| !t.contains(h)));
         let lost: Vec<&(String, String)> = asked.iter().filter(loses).collect();
@@ -220,6 +246,27 @@ fn rows(text: &str) -> Result<Vec<(usize, Vec<String>)>, usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The only table beside a project is taken without a word; which of two somebody has to say.
+    #[test]
+    fn a_table_that_stands_there_is_taken() {
+        let dir = std::env::temp_dir().join(format!("nihilo-words-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let here = |asked: Option<&str>| Words::beside(&dir, asked.map(|f| f.parse().unwrap()).as_ref()).unwrap();
+        assert_eq!((&*here(None).lang, here(None).missing().0.len()), ("en", 0));
+        std::fs::write(dir.join("words.zh.csv"), "english,translation,first\nhub,主控板,\n").unwrap();
+        let w = here(None);
+        assert_eq!((&*w.lang, &*w.say("hub"), &*w.say("driver")), ("zh", "主控板", "driver"));
+        assert_eq!(w.missing().0[0].severity, nihilo_ir::Severity::Note);
+        std::fs::write(dir.join("words.de.csv"), "english,translation,first\nhub,Zentrale,\n").unwrap();
+        let w = here(None);
+        assert_eq!((&*w.say("hub"), w.missing().0.len()), ("hub", 1));
+        assert!(w.missing().0[0].message.ends_with("words.de.csv, words.zh.csv"));
+        let w = here(Some("words.de.csv"));
+        assert_eq!((&*w.say("hub"), &*w.say("driver")), ("Zentrale", "driver"));
+        assert_eq!(w.missing().0[0].severity, nihilo_ir::Severity::Warning);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn a_table_goes_out_and_comes_back() {
