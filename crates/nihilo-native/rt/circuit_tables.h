@@ -1093,7 +1093,7 @@ typedef struct nh_gauge_def {
 } nh_gauge_def;
 
 /* Most voltages that have a closed solution together. */
-#define NH_STATES 4
+#define NH_STATES 8
 
 typedef struct nh_cluster_def {
     nh_solver *solve;

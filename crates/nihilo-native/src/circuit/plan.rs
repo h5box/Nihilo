@@ -15,7 +15,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub type NodeId = usize;
 
 /// Most voltages that have a closed solution together, `NH_STATES` in `rt/circuit_tables.h`.
-pub const STATES: usize = 4;
+pub const STATES: usize = 8;
 
 pub struct Plan<'d> {
     pub design: &'d Design,
@@ -1011,10 +1011,8 @@ impl<'d> Plan<'d> {
                 }
             }
         }
-        let wire = |e: &&PlacedElement| {
-            let ohms = self.definition(e).params.get("ron");
-            e.kind == ElementKind::Switch && ohms.is_some_and(|ohms| *ohms <= WIRE_OHMS)
-        };
+        let ohms = |e: &PlacedElement| self.definition(e).params.get("ron").copied();
+        let wire = |e: &&PlacedElement| e.kind == ElementKind::Switch && ohms(e).is_some_and(|ohms| ohms <= WIRE_OHMS);
         let behind: Vec<NodeId> = self
             .elements
             .iter()

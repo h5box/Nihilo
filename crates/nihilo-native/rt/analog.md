@@ -294,7 +294,7 @@ the supply nets as fixed voltages.
 - An input whose datasheet gives one voltage for both directions goes low again 5 mV below
   it. The solver knows a net that moves to some 0.5 mV, and without that way the input would
   go on and off while the net passes.
-- Up to four voltages between which there are only resistors, switches and capacitors
+- Up to eight voltages between which there are only resistors, switches and capacitors
   without `v_half` are solved in the same way: each is a sum of as many exponentials.
   What is inside a capacitor with `esr` counts as a voltage of its own. A diode from one
   of them to ground is no more than its `cj` while it blocks: when neither `Is` nor one of
