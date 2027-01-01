@@ -1,6 +1,6 @@
 m-grip3: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blower/grip fab --effort 4
-154/523 attacks, about 2.4 h left, last miswire usb.CC2 to V33 (3.3V) for 1s
-attacks: 155 of 523 runs after 63 min, waiting for `miswire usb.CC2 to GND for good` (2 min so far), `miswire usb.CC2 to V33 (3.3V) for good` (87 s so far), `miswire usb.CC2 to V33 (3.3V) without supply` (56 s so far) and 1 more
-156/523 attacks, about 2.4 h left, last miswire usb.CC2 to V25 (2.5V) for 1s
-attacks: 158 of 523 runs after 65 min, waiting for `miswire usb.CC2 to V33 (3.3V) for good` (3 min so far), `miswire usb.CC2 to V25 (2.5V) for good` (59 s so far), `miswire usb.CC2 to V25 (2.5V) without supply` (34 s so far) and 1 more
-159/523 attacks, about 2.4 h left, last miswire usb.CC2 to V33 (3.3V) for good
+216/523 attacks, about 1.9 h left, serial drive line without end while chg takes 610mW has failed: R007 could not be simulated: `drive` is no terminal that takes text
+attacks: 216 of 523 runs after 83 min, waiting for `bus BUS_SDA low for 1s while chg takes 610mW` (5 min so far), `bus BUS_SCL low for 1s while chg takes 610mW` (5 min so far), `serial drive break of 100ms` (3 min so far) and 1 more
+attacks: 216 of 523 runs after 84 min, waiting for `bus BUS_SDA low for 1s while chg takes 610mW` (5 min so far), `bus BUS_SCL low for 1s while chg takes 610mW` (5 min so far), `serial drive break of 100ms` (3 min so far) and 1 more
+attacks: 216 of 523 runs after 84 min, waiting for `bus BUS_SDA low for 1s while chg takes 610mW` (6 min so far), `bus BUS_SCL low for 1s while chg takes 610mW` (6 min so far), `serial drive break of 100ms` (4 min so far) and 1 more
+attacks: 216 of 523 runs after 85 min, waiting for `bus BUS_SDA low for 1s while chg takes 610mW` (6 min so far), `bus BUS_SCL low for 1s while chg takes 610mW` (6 min so far), `serial drive break of 100ms` (4 min so far) and 1 more
