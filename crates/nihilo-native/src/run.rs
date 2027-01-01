@@ -396,9 +396,11 @@ pub fn run_scenario(s: &mut Session, d: &Design, sc: &Scenario, o: &RunOptions) 
 }
 
 /// Simulated seconds after which a run says where it is, while there is much to compute. A device that sleeps is over with them in no time and goes
-/// on in strides that are up to so many times as long.
+/// on in strides that are up to so many times as long, but none longer than this share of what is over: whoever ends a run is heard
+/// within a tenth of it, and an hour has some dozens of strides more for that.
 const STRIDE: f64 = 0.05;
 const LONGER: u64 = 20;
+const SHARE: u64 = 10;
 /// Work on circuits, as [`Session::worked`] counts it, after which the next stride is as long as this one or shorter: some tenths of a second,
 /// and a second. Counted and not timed, so that the same questions are asked each time and what has been answered is known.
 const MUCH: f64 = 2e7;
@@ -420,8 +422,10 @@ pub fn run_while(s: &mut Session, d: &Design, sc: &Scenario, o: &RunOptions, mov
         longer = match worked - before {
             ..MUCH => (longer * 2).min(LONGER),
             ..TOO_MUCH => longer,
-            _ => (longer / 2).max(1),
-        };
+            _ => longer / 2,
+        }
+        .min(done / SHARE)
+        .max(1);
     }
     seconds.last_look(s)?;
     let mut r = s.finish()?;
