@@ -45,6 +45,7 @@ Guessed: what a shop asks for the glass (its page, not a distributor), the time 
 Later, from the attacks and from the worker:
 - `nihilo redteam "one attack"` plays every scenario with moving supplies first. To see whether 22 ohm cure a spark took more than ten minutes for a device
   that sleeps an hour in one of them. The command that a finding names should play that attack alone.
+- What did help: the socket, the clamp and the bridge alone in a device of 40 lines. Five clamps in both directions in 40 seconds, and the one that holds without a resistor was among them.
 - A socket for a cell cannot pass: 9 V fit into it. Every device with a cell has to solder it in (`battery/cell-pads`) or to protect itself against three
   cells. `check` could say so in the first minute, when it sees a cell with a plug on a connector.
 - **`sim` prints a display of 400 x 300 as 45 KB of braille dots**, also without `--frames`. An agent that reads that has no memory left

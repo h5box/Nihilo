@@ -6,7 +6,7 @@ use battery/cell-pads
 use battery/cells
 use comms/usb-serial
 use connector/usb-c
-use diode/usblc6-2sc6
+use diode/srv05-4
 use door/epaper42
 use door/server
 use led/indicator
@@ -50,23 +50,22 @@ device DoorSign {
     usb.CC2 -- CC2 -- r_cc2: Res(5.1k) -- GND
     usb.DP1 -- USB_DP -- usb.DP2
     usb.DN1 -- USB_DM -- usb.DN2
-    clamp: Usblc6
-    clamp.VBUS -- VBUS
+    // Two of its lines for each wire: what a spark of 8 kV leaves for the bridge is less than its 5 kV of the human body model. With one line it was twice
+    // that, and a resistor is not allowed: the maker of the bridge wants nothing in these two wires.
+    clamp: Srv05
+    clamp.REF -- VBUS
     clamp.GND -- GND
-    clamp.IO1 -- USB_DP
-    clamp.IO2 -- USB_DM
+    clamp.IO1 -- USB_DP -- clamp.IO4
+    clamp.IO2 -- USB_DM -- clamp.IO3
     bridge: Ch343p
     bridge.VDD5 -- VBUS
     bridge.VBUS -- VBUS
     bridge.V3 -- V3USB -- bridge.VIO
     bridge.GND -- GND
-    // What the clamp leaves of a spark goes through these, and no more than the bridge bears.
-    net BRIDGE_DP
-    net BRIDGE_DM
-    USB_DP -- r_dp: Res(22) -- BRIDGE_DP
-    USB_DM -- r_dm: Res(22) -- BRIDGE_DM
-    bridge.DP -- BRIDGE_DP
-    bridge.DM -- BRIDGE_DM
+    // The same spark lifts this supply, whose regulator can only give.
+    V3USB -- r_sink: Res(10k) -- GND
+    bridge.DP -- USB_DP
+    bridge.DM -- USB_DM
 
     // 0.5 A from USB, 4.2 V; 0.25 A into the cell, half of what it holds in an hour. The cell has no thermistor.
     charger: Bq25185

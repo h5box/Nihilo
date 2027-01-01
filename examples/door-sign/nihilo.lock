@@ -24,9 +24,9 @@ sha256 = "3805b3028b606441524ce6beaeb05f19dd4b46f642b48f4645717f4d0afe5821"
 version = "1.0.0"
 sha256 = "ae94e9aa0e3c9b6c653109a23983629c7f81bd9bf8d7cf70da4c04aeea371d5e"
 
-[packages."diode/usblc6-2sc6"]
+[packages."diode/srv05-4"]
 version = "1.0.0"
-sha256 = "c19a17c8fc2a6677db8ba7aec7aa47ca52dcb4fc6440808e701aa003b533b794"
+sha256 = "b8656662734ddcafb134ec85b0700bfda23455467e49ad6b278f7f542f521079"
 
 [packages."door/epaper42"]
 version = "1.0.0"
@@ -46,7 +46,7 @@ sha256 = "3dd5ee6207bfec0cddd6260bd9430b096795a5ca16bbaa0f2e75daca1e25a0dd"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "aa23ae965504afa3fad6317743232a38a14321b5238922f57d47c2377428cc4a"
+sha256 = "bf4cf9f7a088e98ae57731175228203d26ca08287e5bf7db3ccb23bba837998e"
 
 [packages."model/spi"]
 version = "1.0.0"
