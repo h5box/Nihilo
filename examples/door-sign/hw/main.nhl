@@ -2,9 +2,9 @@
 // It fetches its page over WLAN when the server told it to, when somebody presses a button, and sleeps in between for half a year and
 // longer on a cell of 500 mAh. USB-C charges it, and tells it its network.
 use battery/bq25185
+use battery/cell-pads
 use battery/cells
 use comms/usb-serial
-use door/inner-lead
 use connector/usb-c
 use diode/usblc6-2sc6
 use door/epaper42
@@ -16,6 +16,7 @@ use power/rt9013
 use power/xc6206
 use radio/esp-at
 use switch/ts1187a
+use transistor/ao3401a
 use world/computer
 use world/usb-host
 use world/wlan
@@ -75,12 +76,20 @@ device DoorSign {
     charger."TS/MR" -- r_warm: Res(10k) -- GND
     // The leads of the cell are 0.1 uH. With 1 uF alone the charger would see 6.8 V when it is plugged in, and it bears 5.5 V.
     BAT -- c_cell: Cap(22uF) -- GND
-    lead: InnerLead
-    lead.P1 -- BAT
-    lead.P2 -- GND
+    // Soldered in, without a socket: into one goes a pack of 7.4 V, too, or a cell whose plug is wired the other way.
+    lead: CellPads
+    // Leads that were exchanged pull the source of this one below its gate, and it stays open. With a cable in the charger lifts BAT until it
+    // begins to conduct, and has 8 mA for what it takes for a dead cell.
+    net LEADS 3V..4.2V
+    lead.PLUS -- LEADS
+    turned: Ao3401a
+    turned.D -- LEADS
+    turned.S -- BAT
+    turned.G -- r_turned: Res(100k) -- GND
+    lead.MINUS -- GND
     cell: Lp503035
-    cell.PLUS -- lead.P1
-    cell.MINUS -- lead.P2
+    cell.PLUS -- lead.PLUS
+    cell.MINUS -- lead.MINUS
 
     // Always on, for the controller and the paper: it takes 1 uA itself.
     ldo: Xc6206p332
@@ -155,7 +164,9 @@ device DoorSign {
         // The antenna looks over the edge, 7 mm away from the glass and its metal.
         place radio edge top at 20mm
         place usb edge right at 5.8mm
-        place lead at 13mm 5mm rot 90deg
+        place lead at 58mm 34mm
+        text "+" near lead.PLUS
+        text "-" near lead.MINUS
         place take at 27mm 5mm
         place free at 55mm 5mm
         place felt at 41mm 5mm
@@ -169,7 +180,7 @@ device DoorSign {
         opens felt 4mm
     }
     // With its foot, which is 32 mm deep and 3 mm thick below it. The sign by itself, as it hangs on a door, is 98 x 113 x 13 mm.
-    limits { quantity 100; cost 45USD; ambient 5C..40C; size 100mm x 116mm x 32mm; mass 150g; lasts 6600h in shift }
+    limits { quantity 100; cost 45USD; ambient 5C..40C; size 100mm x 116mm x 32mm; mass 150g; lasts 6600h in hour }
 }
 
 // What everybody does first: plug it in, tell it its network, type `now`. `espressif` is what the simulated access point is called.
@@ -259,17 +270,17 @@ scenario troubles for 75s {
 
 // The access point loses its supply. One visit that fails changes nothing, after the second one the sign says that its page is old, and it goes
 // on asking until it gets an answer.
-scenario no-network for 1400s {
+scenario no-network for 1050s {
     at 0s send server "room Aurora\ntitle Free\nbelow until 15:00\nnext 15:00  Budget\nleft Book 30 min\nwait 60\nend\n"
     before told
     before hung
     at 20s set air.connected 0
     expect lit paper.glass 105000..118000 from 20s to 300s
     expect volts paper_reset 3.1V.. from 25s to 300s
-    expect pulses paper_reset 1 from 300s to 900s
-    at 900s set air.connected 1
-    expect server "sign 7 " from 900s to 1350s
-    expect pulses paper_reset 1 from 900s
+    expect pulses paper_reset 1 from 300s to 600s
+    at 600s set air.connected 1
+    expect server "sign 7 " from 900s to 1030s
+    expect pulses paper_reset 1 from 600s
 }
 
 // A sign that is nearly empty says so while it can, and leaves the radio off. A cable is enough to bring it back.
@@ -304,12 +315,12 @@ scenario charge for 5s {
     expect temperature any ..70C
 }
 
-// What `lasts` counts with: one visit and one new picture in four hours, which makes six a day.
-scenario shift for 14400s {
-    at 0s send server "room Aurora\ntitle Free\nbelow until 15:00\nnext 15:00  Budget\nleft Book 30 min\nwait 7200\nend\n"
+// What `lasts` counts with: a visit and a new picture in an hour, 24 a day. Somebody who asks for five a day has more than twice as long.
+scenario hour for 3600s {
+    at 0s send server "room Aurora\ntitle Free\nbelow until 15:00\nnext 15:00  Budget\nleft Book 30 min\nwait 1800\nend\n"
     before told
     before hung
-    at 1h send server "room Aurora\nbusy\ntitle Design review\nbelow until 14:30\nnext 15:00  Budget\nleft 30 min more\nright End now\nwait 14400\nend\n"
-    expect server "sign 7 " from 7000s to 7400s
-    expect pulses paper_reset 1 from 1h
+    at 1000s send server "room Aurora\nbusy\ntitle Design review\nbelow until 14:30\nnext 15:00  Budget\nleft 30 min more\nright End now\nwait 3600\nend\n"
+    expect server "sign 7 " from 1750s to 1850s
+    expect pulses paper_reset 1 from 1000s
 }
