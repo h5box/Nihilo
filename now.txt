@@ -1,6 +1,6 @@
 m-walks: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blind/turtle-car/walks fab --effort 4
-attacks: 385 of 488 runs after 74 min, waiting for `operator sright hammered` (66 min so far), `stimulus eyerr.gain at 500m` (5 min so far), `stimulus eyerr.gain at 2.1` (87 s so far) and 1 more
-attacks: 385 of 488 runs after 75 min, waiting for `operator sright hammered` (67 min so far), `stimulus eyerr.gain at 500m` (6 min so far), `stimulus eyerr.gain at 2.1` (2 min so far) and 1 more
-386/488 attacks, `operator sright hammered` is under way for 67 min, last stimulus eyerr.gain at 500m
-attacks: 386 of 488 runs after 75 min, waiting for `operator sright hammered` (67 min so far), `stimulus eyerr.gain at 2.1` (3 min so far), `stimulus eyerr.height at 5mm` (2 min so far) and 1 more
-attacks: 386 of 488 runs after 76 min, waiting for `operator sright hammered` (68 min so far), `stimulus eyerr.gain at 2.1` (3 min so far), `stimulus eyerr.height at 5mm` (3 min so far) and 1 more
+attacks: 396 of 488 runs after 84 min, waiting for `operator sright hammered` (76 min so far), `stimulus fla.gain at 1` (6 min so far), `stimulus flb.gain at 1` (3 min so far) and 1 more
+397/488 attacks, `operator sright hammered` is under way for 77 min, last stimulus fla.gain at 1
+400/488 attacks, `operator sright hammered` is under way for 77 min, last stimulus flb.blocked at 1
+attacks: 402 of 488 runs after 86 min, waiting for `operator sright hammered` (78 min so far), `stimulus flb.gain at 8` (2 min so far), `stimulus fra.gain at 1` (47 s so far) and 1 more
+attacks: 402 of 488 runs after 86 min, waiting for `operator sright hammered` (78 min so far), `stimulus flb.gain at 8` (2 min so far), `stimulus fra.gain at 1` (77 s so far) and 1 more
