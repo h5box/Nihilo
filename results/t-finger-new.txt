@@ -1,0 +1,73 @@
+judge 16cbe1ed99f70b3126e11e4b54dd32fa1bd94b88 examples/arm6 sim finger
+failed, code 1, 424 s
+
+   Compiling nihilo-motion v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-motion)
+   Compiling colorchoice v1.0.6
+   Compiling anstream v1.0.1
+   Compiling arris-io v0.15.0
+   Compiling arris-ops v0.15.0
+   Compiling errno v0.3.15
+   Compiling miniz_oxide v0.9.1
+   Compiling ref-cast-impl v1.0.27
+   Compiling serde_derive_internals v0.30.0
+   Compiling signal-hook v0.4.6
+   Compiling clap_lex v1.1.2
+   Compiling bitflags v2.13.2
+   Compiling strsim v0.11.1
+   Compiling rustix v1.1.7
+   Compiling heck v0.5.0
+   Compiling nihilo-lab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lab)
+   Compiling clap_derive v4.6.9
+   Compiling arris v0.15.0
+   Compiling clap_builder v4.6.10
+   Compiling schemars_derive v1.2.3
+   Compiling flate2 v1.1.11
+   Compiling signal-hook-registry v1.4.9
+   Compiling nihilo-check v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-check)
+   Compiling nihilo-native v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-native)
+   Compiling nihilo-physics v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-physics)
+   Compiling fdeflate v0.3.7
+   Compiling dyn-clone v1.0.20
+   Compiling nihilo v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo)
+   Compiling linux-raw-sys v0.12.1
+   Compiling schemars v1.2.3
+   Compiling png v0.18.1
+   Compiling nihilo-fab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-fab)
+   Compiling clap v4.6.10
+   Compiling nihilo-solid v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-solid)
+   Compiling nihilo-decompile v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-decompile)
+   Compiling serial2 v0.2.41
+    Finished `release` profile [optimized] target(s) in 4m 25s
+looks at everything that may fail while estop is pressed
+building the simulator
+building the simulator: 5 s so far, 166 files compiled
+building the simulator: 10 s so far, 233 files compiled
+building the simulator: 15 s so far, 240 files compiled
+building the simulator: 20 s so far, 241 files compiled
+building the simulator: 25 s so far, 246 files compiled
+building the simulator: 30 s so far, 250 files compiled
+building the simulator: 35 s so far, 257 files compiled
+building the simulator: 40 s so far, 266 files compiled
+building the simulator: 45 s so far, 273 files compiled
+building the simulator: 50 s so far, 283 files compiled
+building the simulator: 55 s so far, 287 files compiled
+finger 0.1 of 2.0 s
+finger 0.2 of 2.0 s
+finger 0.3 of 2.0 s
+finger 0.4 of 2.0 s
+finger 0.5 of 2.0 s
+finger 0.5 of 2.0 s
+finger 0.5 of 2.0 s
+finger 0.6 of 2.0 s
+1/1: finger broke down: the currents at hub/buck12.vin do not add up: 0.555 uC between 0.597786145 s and 0.597920753 s are not accounted for, which is 0.318 V there. This is a mistake of the simulation and none of the device
+warning[J005]: nobody says what j1, j2, j3 may draw from hub/V24, so its cables are not judged
+  help: give each device `limits { supply-current 2A }`; its own simulation holds it to that
+warning[J024]: nobody can tell whether estop cuts j1/drv.ENABLE: nothing limits how high j1/drv.ENABLE is after estop, from j1/dbrake; the same of j2/drv.ENABLE j2/drv.ENABLE j2/dbrake, j3/drv.ENABLE j3/drv.ENABLE j3/dbrake
+  --> hw/main.nhl:65:5
+    |
+ 65 |     stop estop { press hub/estop; cuts j1/drv.ENABLE -2V..0.8V; cuts j2/drv.ENABLE -2V..0.8V; cuts j3/drv.ENABLE -2V..0.8V; within 5ms }
+    |     ^^^^
+  help: the button interrupts nothing on this way: put its contact or a transistor that it turns off into it; only through what is inside of chips, what leaks or what somebody moves; so it may well cut it, and nothing is stopped. Look at it with whoever knows safety
+note[J026]: not judged: grip, of which nobody says what shape it has
+  help: give the link a `body`, a `box` or a `cylinder`, and `sim` tells what it hits
+error[S020]: scenario `finger`: the currents at hub/buck12.vin do not add up: 0.555 uC between 0.597786145 s and 0.597920753 s are not accounted for, which is 0.318 V there. This is a mistake of the simulation and none of the device
