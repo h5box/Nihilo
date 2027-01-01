@@ -66,6 +66,7 @@ const FILES: &[File] = &[
     ("page/recorded.js", include_str!("../page/recorded.js")),
     ("page/curves.js", include_str!("../page/curves.js")),
     ("page/follow.js", include_str!("../page/follow.js")),
+    ("page/renew.js", include_str!("../page/renew.js")),
     ("page/panels/run.js", include_str!("../page/panels/run.js")),
     ("page/panels/cable.js", include_str!("../page/panels/cable.js")),
     ("page/panels/plots.js", include_str!("../page/panels/plots.js")),
@@ -94,6 +95,10 @@ pub(crate) const LINK: &str = "ws://127.0.0.1:* ws://localhost:* http://127.0.0.
 const DEVICE: &str = concat!(include_str!("../page/simulator.js"), include_str!("../page/device.js"), include_str!("../page/host.js"));
 const MACHINE: &str = concat!(include_str!("../page/engine.js"), include_str!("../page/machine.js"), include_str!("../page/host.js"));
 const FILE: &str = "page.html";
+/// Beside a page that is written more than once: a picture as wide as the number of the draft that is there. The last page has none, and there it is twice as high.
+const STANDS: &str = "page-stand.svg";
+/// No draft has this number.
+const LAST: usize = 1000;
 pub(crate) const NO_SCRIPTS: &str = "JavaScript is required. 需要启用 JavaScript。";
 
 /// What is known of a machine beside its shape.
@@ -166,11 +171,28 @@ pub fn run(words: &Words, ctx: &mut Context) -> Done {
         },
     };
     let bytes = write(&root, &page, words)?;
+    // For the drafts that somebody has opened, of this run or of one that was ended.
+    if root.join("build").join(STANDS).is_file() {
+        write_stand(&root, LAST, 2)?;
+    }
     out.diags.extend(words.missing());
     let size = bytes as f64 / 1e6;
     out.text = format!("build/{FILE}: open it in a browser; it is one file of {size:.1} MB and fetches nothing\n") + &out.text;
     out.result = json!({ "page": format!("build/{FILE}"), "bytes": bytes, "what": page.data["what"] });
     Ok(out)
+}
+
+/// A page before the last one. It looks for the next by itself.
+fn write_draft(root: &Path, mut page: Page, words: &Words, number: usize) -> Result<(), Diag> {
+    page.data["draft"] = json!(number);
+    write(root, &page, words)?;
+    write_stand(root, number, 1)
+}
+
+fn write_stand(root: &Path, number: usize, height: usize) -> Result<(), Diag> {
+    let file = root.join("build").join(STANDS);
+    let picture = format!("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{number}\" height=\"{height}\"/>\n");
+    nihilo_lang::replace_file(&file, picture.as_bytes()).map_err(|e| Diag::error("T001", format!("cannot write {}: {e}", file.display())))
 }
 
 /// Returns how many bytes the page has.
@@ -189,8 +211,9 @@ pub(crate) fn document(p: &Page, link: &str) -> String {
     let script = bundle(FILES, "page/main.js");
     let (kept, blank) = without_blank(&p.wasm);
     // Nothing is fetched. `unsafe-eval` would be more than WebAssembly needs. The worker is a piece of this page.
+    let beside = if p.data["draft"].is_number() { " file:" } else { "" };
     let policy = format!(
-        "default-src 'none'; img-src data: blob:; style-src {}; script-src {} 'wasm-unsafe-eval' blob:; worker-src blob:; connect-src {link}; base-uri 'none'; form-action 'none'",
+        "default-src 'none'; img-src data: blob:{beside}; style-src {}; script-src {} 'wasm-unsafe-eval' blob:; worker-src blob:; connect-src {link}; base-uri 'none'; form-action 'none'",
         hashed(STYLE),
         hashed(&script)
     );
@@ -250,8 +273,10 @@ fn device(words: &Words, root: &Path, ctx: &mut Context) -> Result<Result<(Page,
     let made = playable(&s, &mut found, ctx)?;
     let mut first = Known::new(&s.design);
     let moves = made.as_ref().map(|(wasm, image)| (wasm.clone(), small::known(&s, image).0));
+    let mut drafts = 0;
     if first.in_rows(&s, &LayoutOptions::default()) {
-        write(root, &quick(words, &s, &first, Stand::Rows, moves.as_ref())?, words)?;
+        drafts += 1;
+        write_draft(root, quick(words, &s, &first, Stand::Rows, moves.as_ref())?, words, drafts)?;
         ctx.watch().say(format!("build/{FILE} can be opened already; it shows the parts in rows until the board is laid out"));
     }
     let mut k = Known::new(&s.design);
@@ -259,7 +284,8 @@ fn device(words: &Words, root: &Path, ctx: &mut Context) -> Result<Result<(Page,
     let mut failed = None;
     k.lay_out_early(&s, &LayoutOptions::default(), &mut ctx.watch(), &mut |k, w| {
         let page = quick(words, &s, k, Stand::Early, moves.as_ref());
-        match page.and_then(|page| write(root, &page, words)) {
+        drafts += 1;
+        match page.and_then(|page| write_draft(root, page, words, drafts)) {
             Ok(_) => w.say(format!("build/{FILE} shows the best board so far; others are still tried")),
             Err(e) => failed = Some(e),
         }
@@ -280,7 +306,7 @@ fn device(words: &Words, root: &Path, ctx: &mut Context) -> Result<Result<(Page,
                 found.0.extend(slow);
                 Some(moves)
             } else {
-                write(root, &quick(words, &s, &k, Stand::Done, Some(&moves))?, words)?;
+                write_draft(root, quick(words, &s, &k, Stand::Done, Some(&moves))?, words, drafts + 1)?;
                 ctx.watch().say(format!("build/{FILE} can be opened already; it is written again once the small form has been compared"));
                 Some((moves.0, small::tried(&s, &image, ctx)?))
             }

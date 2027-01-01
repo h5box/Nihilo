@@ -10,6 +10,7 @@ import { Eye, Picture, place, stage, string } from "./stage.js";
 import { Chosen } from "./panels/parts.js";
 import { Marks, goTo, nodesOf } from "./faults.js";
 import { clerk, follow } from "./follow.js";
+import { renew } from "./renew.js";
 import { ARRANGE, arranging, begins, follows, looksFrom, more, nameOf, plan, sheet, sheets } from "./arrangement.js";
 import "./panels/own.js";
 import { Arrange } from "./panels/arrange.js";
@@ -159,6 +160,7 @@ start();
 follows();
 turns();
 follow();
+renew();
 document.addEventListener("keydown", (e) => {
   if (e.key !== " " || e.target.closest("input, button, select, summary")) return;
   e.preventDefault();
