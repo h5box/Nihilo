@@ -1,6 +1,6 @@
 m-brain: judge bbdc4d44a4d45d1c5430b4c71bc98fab66065c9b examples/brain fab --effort 4
-round 1: 200/674, `buck.SW open` is under way for 66 s
-round 1: 250/674, `buck.SW open` is under way for 78 s
-round 1: 300/674, `buck.SW open` is under way for 2 min
-round 1: 350/674, about 2 min left
-round 1: 400/674, about 2 min left
+test plan: whether good boards come up: 252 of 256 runs
+test plan: whether good boards come up: 253 of 256 runs
+test plan: whether good boards come up: 254 of 256 runs
+test plan: whether good boards come up: 255 of 256 runs
+test plan: 16 of 257 good boards, about 6 min left
