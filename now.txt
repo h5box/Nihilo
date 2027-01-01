@@ -1,6 +1,6 @@
 m-duck-every: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/duck/board NIHILO_EVERY_BOARD=1 fab --effort 4
-test plan: 370 of 751 faulty boards, about 35 min left
-test plan: 375 of 751 faulty boards, about 34 min left
-test plan: 378 of 751 faulty boards, about 34 min left
-test plan: 380 of 751 faulty boards, about 35 min left
-test plan: 382 of 751 faulty boards, about 35 min left
+test plan: 470 of 751 faulty boards, about 26 min left
+test plan: 480 of 751 faulty boards, about 25 min left
+test plan: 490 of 751 faulty boards, about 24 min left
+test plan: 500 of 751 faulty boards, about 23 min left
+test plan: 510 of 751 faulty boards, about 21 min left
