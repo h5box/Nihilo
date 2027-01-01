@@ -1,0 +1,75 @@
+judge fd0db19a2bdb928881c6ee4f18cc32697ce9ec86 examples/door-sign fab
+stopped, code stopped, 2359 s
+
+warning[P005]: paper.VGH may radiate up to 43 dBuV/m at 35.13MHz, homes allow 40 dBuV/m
+warning[P005]: paper.SWITCHED may radiate up to 44 dBuV/m at 54.45MHz, homes allow 40 dBuV/m
+how pieces differ: 1 of 12 runs
+how pieces differ: 2 of 12 runs
+how pieces differ: 3 of 12 runs
+how pieces differ: 4 of 12 runs
+how pieces differ: 5 of 12 runs
+how pieces differ: 6 of 12 runs
+how pieces differ: 7 of 12 runs
+how pieces differ: 8 of 12 runs
+how pieces differ: 9 of 12 runs
+how pieces differ: 10 of 12 runs
+how pieces differ: 11 of 12 runs
+how pieces differ, the usual ones: 0 of 1 runs after 30 s, waiting for `empty` (30 s so far)
+how pieces differ: 0 of 3 runs after 30 s, waiting for `empty` (30 s so far)
+how pieces differ: 1 of 3 runs
+how pieces differ: 2 of 3 runs
+the undisturbed device: 1 of 9 runs
+the undisturbed device: 2 of 9 runs
+the undisturbed device: 3 of 9 runs
+the undisturbed device: 4 of 9 runs
+the undisturbed device: 5 of 9 runs
+the undisturbed device: 5 of 9 runs after 2 min, waiting for `no-network` (2 min so far), `empty` (46 s so far)
+the undisturbed device: 6 of 9 runs
+the undisturbed device: 7 of 9 runs
+the undisturbed device: 8 of 9 runs
+what the device does by itself when the world changes: 1 of 14 runs
+what the device does by itself when the world changes: 2 of 14 runs
+what the device does by itself when the world changes: 3 of 14 runs
+what the device does by itself when the world changes: 4 of 14 runs
+what the device does by itself when the world changes: 5 of 14 runs
+what the device does by itself when the world changes: 6 of 14 runs
+what the device does by itself when the world changes: 7 of 14 runs
+what the device does by itself when the world changes: 8 of 14 runs
+what the device does by itself when the world changes: 9 of 14 runs
+what the device does by itself when the world changes: 10 of 14 runs
+what the device does by itself when the world changes: 11 of 14 runs
+what the device does by itself when the world changes: 12 of 14 runs
+what the device does by itself when the world changes: 13 of 14 runs
+the device at other supplies: 1 of 6 runs
+the device at other supplies: 2 of 6 runs
+the device at other supplies: 3 of 6 runs
+the device at other supplies: 4 of 6 runs
+the device at other supplies: 5 of 6 runs
+the device at other supplies: 1 of 6 runs
+the device at other supplies: 2 of 6 runs
+the device at other supplies: 3 of 6 runs
+the device at other supplies: 4 of 6 runs
+the device at other supplies: 5 of 6 runs
+bringing the device to the moments at which the attacks begin
+watching the device long after its start
+the undisturbed device: 1 of 2 runs
+308 more attacks; scenario `button`, 60 s long, is the judge of most
+8/308 attacks, about 21 min left, last supply cell falls and rises slowly
+12/308 attacks, about 25 min left, last supply cell behind 3Ω of cable
+20/308 attacks, `supply cell sags to 2.1V` is under way for 80 s, last supply host sags to 2.5V
+29/308 attacks, about 18 min left, last supply host bounces while it is plugged in
+40/308 attacks, about 17 min left, last supply paper.glass.VDD sags to 0V (2)
+48/308 attacks, about 16 min left, last supply paper.glass.VDD behind 250mΩ of cable
+53/308 attacks, `supply paper.glass.VDD sags to 0V (5)` is under way for 71 s, last supply paper.glass.VDD with ripple of 100Hz
+attacks: 58 of 308 runs after 4 min, waiting for `supply cell sags to 2.1V while charger takes 430mW` (42 s so far), `supply paper.glass.VDD sags to 0V while charger takes 430mW` (36 s so far), `esd +4kV on usb.VBUS at rest` (35 s so far) and 1 more
+59/308 attacks, about 19 min left, last supply paper.glass.VDD sags to 0V while charger takes 430mW
+60/308 attacks, about 19 min left, last supply cell sags to 2.1V while charger takes 430mW
+71/308 attacks, about 17 min left, last esd +4kV on usb.DP1 at rest
+79/308 attacks, about 16 min left, last miswire usb.CC1 to VBUS (5V) without supply
+80/308 attacks, about 16 min left, last miswire usb.CC1 to SYS (3V) for 1s
+87/308 attacks, about 16 min left, last miswire usb.CC1 to VBRIDGE (4.2V) without supply
+94/308 attacks, about 15 min left, last miswire usb.CC2 to SYS (3V) for 1s
+98/308 attacks, about 16 min left, last miswire usb.CC2 to VBUS (5V) for good
+100/308 attacks, about 15 min left, last miswire usb.CC2 to VBRIDGE (4.2V) for 1s
+104/308 attacks, about 16 min left, last miswire usb.CC2 to V3V3 (3.3V) for good
+109/308 attacks, about 16 min left, last miswire usb.DP1 to GND for good
