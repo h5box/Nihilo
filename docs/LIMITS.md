@@ -87,7 +87,8 @@ No factory has made a board from these files. The ten most important things, and
   more (LMR14050, 0.15 W for 0.11 W). At some milliamperes, where the pulses come in groups, the diode has up to 10 % less, and the chip between
   25 % less (TPS54331) and 45 % more (TPS54360B), of 0.02 W. A diode behind more than 1 ohm or behind
   a contact, as in the runs in which its pins come off, is not seen, nor is the
-  body diode of a transistor in its place: there the chip stands for it, and its heat is missing.
+  body diode of a transistor in its place: there the chip stands for it, and its heat is missing. P017 names it where a package is made; behind
+  more than 1 ohm `check` refuses it (C074).
 - **Shorts.** A dead short is where plain `sim` is least exact: up to four times the energy that `--exact` finds in the parts. No attack shorts a
   supply inside the device for good; `nihilo faults` does.
 - **Two grounds.** A part may stand on two (`against` in its package), as `isolator/iso1540` does. What a steep edge between them does, and whether
