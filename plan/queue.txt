@@ -9,3 +9,5 @@
 3 exact-hub judge 04cc420f23180d3dbc1bd896b4b76a501359a9ce examples/arm6/hub sim --exact
 8 make-cell-light-4 judge b4e49639e44e66e00edba840254f43d5462a048d examples/blocks/cell-light fab
 10 make-sign-5 judge 4a998850cfdad3cdf873cdfdb650e0b747d9a07c examples/door-sign fab
+8 make-stop-cell-light-4 stop make-cell-light-4
+10 make-cell-light-5 judge b4e49639e44e66e00edba840254f43d5462a048d examples/blocks/cell-light fab
