@@ -1,6 +1,6 @@
 m-brain2: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/brain fab --effort 4
-GND carries 2.6A in the scenarios, and may have no neck
-distance for voltages that the scenarios showed: PLUG 33V, VIN24 33V, V24 33V
-placing the parts: 1 of 2 attempts done, 10 s so far
-placing the parts: 1 of 2 attempts done, 20 s so far
-laying the tracks: 30 s so far
+round 1: 650/674, `rfb1 half` is under way for 2 min
+round 1: 674/674
+round 1: 2 of 36 runs after 58 s, waiting for `coil short` (58 s so far), `buck.GND open` (58 s so far), `busy.N to busy.P` (58 s so far) and 1 more
+round 1: 3/36
+round 1: 6/36, about 5 min left
