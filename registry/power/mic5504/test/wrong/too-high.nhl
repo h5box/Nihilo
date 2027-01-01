@@ -1,0 +1,24 @@
+// C004
+// A tenth more than its input bears.
+use passive
+use power/mic5504
+use world/bench-supply
+use world/bench-load
+
+device Wrong {
+    net MAIN 6.6V
+    net OUT 3.3V
+    net GND ground
+    u: Mic5504
+    u.VIN -- MAIN
+    u.EN -- MAIN
+    u.GND -- GND
+    u.VOUT -- OUT
+    OUT -- r: Res(10k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

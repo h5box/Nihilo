@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,JST,-,-,-,-,1
+all,title,EL CONNECTOR,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://www.jst.com/wp-content/uploads/2025/06/eEL.pdf,-,-,-,-,-
+all,sha256,cdac5f2a24300825fee62850b77b8941eabc74ce03c9c21d51d70696420fef10,-,-,-,-,-
+all,pages,4,-,-,-,-,-
+all,number,ELP-02V,ELP-02V,-25C..90C,bag 500,-,3

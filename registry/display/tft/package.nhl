@@ -16,6 +16,7 @@ use display/oled-096
 
 part Tft096 {
     class display
+    screen 80 x 160
     brief "0.96 inch IPS screen, 80 x 160 pixels in colour, ST7735S, SPI, tail to be soldered"
     // The controller's share of the supply. Its own supply for the levels has no finger: it is taken to be VDD.
     cell in { supply VDD; vih 0.7; vil 0.3; over-supply 0.3V; absolute -0.3V..; leakage 1uA }
@@ -81,6 +82,7 @@ part Tft096 {
 
 part Tft114 {
     class display
+    screen 135 x 240
     brief "1.14 inch IPS screen, 135 x 240 pixels in colour, ST7789V, SPI, tail to be soldered"
     // The controller's share of the supply. Its own supply for the levels has no finger: it is taken to be VDD.
     cell in { supply VDD; vih 0.7; vil 0.3; over-supply 0.3V; absolute -0.3V..; leakage 1uA }

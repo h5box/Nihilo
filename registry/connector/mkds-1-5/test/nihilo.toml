@@ -1,0 +1,4 @@
+[device]
+name = "mkds-1-5-test"
+version = "0.1.0"
+hardware = "main.nhl"

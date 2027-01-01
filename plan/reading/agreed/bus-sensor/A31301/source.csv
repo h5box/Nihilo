@@ -1,0 +1,15 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Allegro MicroSystems,-,-,-,-,1
+all,title,"3D Linear Hall-Effect Sensor with SPI, I2C Interfaces, and Advanced Low-Power Management",-,-,-,-,1
+all,document,A31301-DS,-,-,-,-,1
+all,revision,2,-,-,-,-,1
+all,date,"March 2, 2026",-,-,-,-,1
+all,address,https://www.allegromicro.com/~/media/Files/Datasheets/A31301-Datasheet.pdf,-,-,-,-,-
+all,sha256,45604730a22dec3062ceefb6adc4c1fc0aea965711dde06b34f63d5ce2e5dcd0,-,-,-,-,-
+all,pages,39,-,-,-,-,-
+all,number,A31301EEJASR-XYZ-IC-06,DFN-10,-40C..85C,reel 6000,-,2
+all,number,A31301EEJASR-XYZ-IC-14,DFN-10,-40C..85C,reel 6000,range=1400G,2
+all,number,A31301EEJASR-XYZ-IC-20,DFN-10,-40C..85C,reel 6000,range=2000G,2
+all,number,A31301EEJASR-XYZ-SI-06,DFN-10,-40C..85C,reel 6000,bus=spi,2
+all,number,A31301EEJASR-XYZ-SI-14,DFN-10,-40C..85C,reel 6000,bus=spi range=1400G,2
+all,number,A31301EEJASR-XYZ-SI-20,DFN-10,-40C..85C,reel 6000,bus=spi range=2000G,2

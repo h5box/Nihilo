@@ -8,7 +8,7 @@ use crate::package::{Source, sha256, source_state};
 use crate::solids::{self, Made};
 use crate::{Context, Outcome, pieces};
 pub use judged::{checked_board, felt};
-pub use laid::{laid_before, laid_out, laid_out_early};
+pub use laid::{keep_board, laid_before, laid_out, laid_out_early, said_of_the_file};
 use nihilo_fab::Shown;
 use nihilo_ir::assembly::AssemblySpec;
 use nihilo_ir::*;
@@ -16,7 +16,7 @@ use nihilo_lab::faults::{self, FaultsOptions, FaultsReport};
 use nihilo_lab::kept::{self, Keep, Kept};
 use nihilo_lab::plan::good::Starts;
 use nihilo_lab::{RedteamOptions, Watch, coverage_kept, play, redteam_kept, shelf, test_plan_kept, text_of_jig};
-use nihilo_lang::{Project, closest};
+use nihilo_lang::{BOARD_FILE, COPPER_FILE, Project, closest};
 use nihilo_native::session::{Tally, tally};
 use nihilo_native::{Firmware, Image, Overload, RunOptions, Window, build_firmware, build_with, cc, final_word, name_places, windows};
 use serde_json::json;
@@ -391,17 +391,15 @@ fn compared(d: &Design, w: &Window) -> Option<Diag> {
 
 /// All that a run of one scenario reads of a design.
 fn circuit(d: &Design, sc: &Scenario) -> Design {
-    let (board, enclosure) = (BoardSpec::default(), None);
-    let (limits, search, notes) = (Limits::default(), SearchSpace::default(), Vec::new());
-    let mut d = Design { scenarios: vec![sc.clone()], board, enclosure, limits, search, notes, ..d.clone() };
-    d.parts.iter_mut().for_each(|p| p.hints.clear());
-    d
+    let d = Design { scenarios: vec![sc.clone()], limits: Limits::default(), ..d.clone() };
+    kept::circuit(&d)
 }
 
 /// What the attacks did, unless they were made before.
 pub fn attacked(s: &Sound, image: &Image, o: &RedteamOptions, w: &mut Watch) -> Result<RedteamReport, Diags> {
-    let (store, d) = (Kept::new(&s.project, "redteam"), &s.design);
-    let name = kept::name(&[&image.hash, &kept::device(&kept::circuit(d)), &format!("{o:?}"), &shelf(&s.project, d)]);
+    // They see no more of the device than stands in the name of what comes of it.
+    let (store, d) = (Kept::new(&s.project, "redteam"), &kept::circuit(&s.design));
+    let name = kept::name(&[&image.hash, &kept::device(d), &format!("{o:?}"), &shelf(&s.project, d)]);
     if let Some((mut r, whose)) = store.get::<(RedteamReport, Vec<Vec<Option<PartId>>>)>(&name) {
         r.attacks.iter_mut().zip(whose).for_each(|(a, whose)| kept::put_back(d, &mut a.findings, &whose));
         s.taken.add("attacks", (r.attacks.len(), r.attacks.len()));
@@ -430,9 +428,16 @@ pub fn broken(s: &Sound, w: &mut Watch) -> Result<Option<FaultsReport>, Diags> {
     faults::faults(&s.project, d, &first, &store, w).map(Some)
 }
 
-/// Currents by the state of the whole source: what flows is up to the firmware as well.
+/// The state of the whole source and of its board.
 fn of_source(p: &Project) -> Option<String> {
     let source = source_state(p).ok()?;
+    Some(kept::name(&source.iter().flat_map(|(file, hash)| [&file[..], &hash[..]]).collect::<Vec<_>>()))
+}
+
+/// Currents by the state of the source: what flows is up to the firmware as well, and not to where the parts stand.
+fn of_currents(p: &Project) -> Option<String> {
+    let mut source = source_state(p).ok()?;
+    [BOARD_FILE, COPPER_FILE].iter().for_each(|f| drop(source.remove(*f)));
     Some(kept::name(&source.iter().flat_map(|(file, hash)| [&file[..], &hash[..]]).collect::<Vec<_>>()))
 }
 
@@ -440,7 +445,7 @@ fn of_source(p: &Project) -> Option<String> {
 /// with the tolerances that it plays them with. Anything else would give another board.
 pub fn keep_currents(s: &Sound, fidelity: Fidelity, runs: &[SimReport]) {
     let as_fab = fidelity == final_word(&s.design) && runs.len() == s.design.stories().count();
-    if let Some(name) = of_source(&s.project).filter(|_| as_fab && !runs.is_empty()) {
+    if let Some(name) = of_currents(&s.project).filter(|_| as_fab && !runs.is_empty()) {
         Kept::of_this_program(&s.project, "currents").put(&name, &Shown::by(&s.design, runs));
     }
 }
@@ -477,7 +482,7 @@ pub fn unplayed(p: &Project, d: &Design) -> Option<String> {
 }
 
 pub fn currents_of(p: &Project) -> Option<Shown> {
-    Kept::of_this_program(p, "currents").get(&of_source(p)?)
+    Kept::of_this_program(p, "currents").get(&of_currents(p)?)
 }
 
 /// The test of finished boards, unless it was planned before for this circuit on this board.

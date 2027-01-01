@@ -68,6 +68,8 @@ part EspAtC3Mini1 {
     need access IO20
     need access IO21
 
+    assumes "Between 1 V and the 2.7 V at which its guard against a fading supply resets it, it takes 1 mA: an estimate, for the datasheet says only what it takes while it works, sleeps or is switched off by EN."
+    model { load held 3V3 GND amps 1mA volts_min 1V }
     rating { ambient -40C..85C; esd-hbm 2kV }
     behavior "esp_at.c" { symbol esp_at; supply 3V3 on 2.8V off 2.7V }
     driver "esp_at_drv.c" "esp_at_drv.h"

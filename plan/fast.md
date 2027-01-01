@@ -30,7 +30,7 @@ More machines do not help for long: the work grows with the project. So the rule
 | Faulty boards as switches in one image, from snapshots of the good one | arm | The files of the production test are the same, byte for byte, as before |
 | The long tests one by one: waiting for the clock, a browser for each, devices that are longer than they need | whoever owns them | No test, scenario or tolerance is loosened |
 
-Then, with the numbers of these in hand: a machine takes over the verdicts of the boards in it and judges what lies between them, for sixty equal boards are one.
+A machine takes over the verdicts of the boards in it, for sixty equal boards are one (docs/ARCHITECTURE.md, "The verdict of a board in its machine").
 
 ## Where the minutes of a judgement go
 

@@ -1,0 +1,41 @@
+package "1.0.0"
+brief "N-channel, 100 V, 7 A, 24.9 mohm at 4.5 V, WDFN8-3.3x3.3"
+
+use model/gate
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, FDMC86102L/D, revision 4, November,
+// 2026.
+part Fdmc86102l {
+    class transistor
+    brief "FDMC86102L, N-channel, 100 V, 7 A, 24.9 mohm at 4.5 V, WDFN8-3.3x3.3"
+    pin 1 2 3 S passive required
+    pin 4 G passive required
+    pin 5 6 7 8 EP D passive required
+    param least voltage 1V
+    param most voltage 3V
+    assumes "The capacitances of the gate take the charge that the document tells, which is what switching costs."
+    assumes "The slope of the current with the voltage (`lambda`) and that of the body diode (`body_n`, `body_rs`) are estimates; the diode goes through the voltage of the table."
+    model {
+        nmos n1 D G S vto 1.944V kp 46.1 lambda 0.01 rds 16.2mohm cgs 1.22nF cgd 46pF cds 170pF body_is 1.6e-10A body_n 1.2 body_rs 7.14mohm
+    }
+    behavior "model/gate/gate.c" { symbol gate_model }
+    rating { watts 2.3W; volts 100V; amps 7A; peak-amps 30A; gate 20V; hot 1.69; theta-ja 53C/W; theta-jb 3C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "onsemi"; mpn "FDMC86102L"; lcsc "C555493"
+        cpl 0deg guessed
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/fdmc86102l-d.pdf"
+    }
+    footprint "WDFN8-3.3x3.3" {
+        pad 1 rect 0.7mm x 0.42mm at -1.4mm 0.975mm
+        pad 2 rect 0.7mm x 0.42mm at -1.4mm 0.325mm
+        pad 3 rect 0.7mm x 0.42mm at -1.4mm -0.325mm
+        pad 4 rect 0.7mm x 0.42mm at -1.4mm -0.975mm
+        pad 5 rect 0.45mm x 0.42mm at 1.525mm -0.975mm
+        pad 6 rect 0.45mm x 0.42mm at 1.525mm -0.325mm
+        pad 7 rect 0.45mm x 0.42mm at 1.525mm 0.325mm
+        pad 8 rect 0.45mm x 0.42mm at 1.525mm 0.975mm
+        pad EP rect 1.7mm x 2.37mm at 0.45mm 0mm
+        pin1 -2.45mm 0.975mm
+    }
+    body 3.3mm x 3.3mm x 0.8mm color "#202020"
+}

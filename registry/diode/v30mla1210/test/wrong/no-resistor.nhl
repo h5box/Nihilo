@@ -1,0 +1,26 @@
+// C020
+// Nothing limits the current out of the supply, which stands above its voltage.
+use diode/v30mla1210
+use world/bench-supply
+
+device Wrong {
+    net V1 29.467V
+    net V2 58.933V
+    net V3 88.4V
+    net GND ground
+    d: V30mla1210
+    d.A -- V3
+    d.B -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        s2: BenchSupply
+        s2.P -- V2
+        s2.N -- V1
+        s3: BenchSupply
+        s3.P -- V3
+        s3.N -- V2
+    }
+    board { test-points none }
+}

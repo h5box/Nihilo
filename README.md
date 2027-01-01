@@ -305,7 +305,7 @@ cargo test --workspace
 { "mcpServers": { "nihilo": { "command": "nihilo", "args": ["mcp"] } } }
 ```
 
-`nihilo init` 会在工程中生成 `AGENTS.md`，描述从需求到生产资料的完整流程。建议智能体先读取 `nihilo explain workflow` 与 `nihilo explain language`；扩展元件库见 `nihilo explain packages`。
+`nihilo init` 会在工程中生成 `AGENTS.md`，描述从需求到生产资料的完整流程。建议智能体先读取 `nihilo explain workflow`、`nihilo explain example`（一个可照抄的完整器件）与 `nihilo explain language`；扩展元件库见 `nihilo explain packages`。
 
 ## 文档
 

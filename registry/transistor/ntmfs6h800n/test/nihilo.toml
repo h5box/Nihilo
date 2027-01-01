@@ -1,0 +1,4 @@
+[device]
+name = "ntmfs6h800n-test"
+version = "0.1.0"
+hardware = "main.nhl"

@@ -296,6 +296,7 @@ impl Builder<'_> {
             fails: Vec::new(),
             tells_temperature: false,
             lens: None,
+            screen: None,
             pins,
             ports: Vec::new(),
             functions: Vec::new(),
@@ -686,7 +687,9 @@ impl Whole {
             | Expectation::Lit { part, .. }
             | Expectation::LitThroughout { part, .. }
             | Expectation::Color { part, .. }
-            | Expectation::ColorThroughout { part, .. } => *part = self.there(unit, *part)?,
+            | Expectation::ColorThroughout { part, .. }
+            | Expectation::Shows { part, .. }
+            | Expectation::ShowsThroughout { part, .. } => *part = self.there(unit, *part)?,
             Expectation::Volts { net, .. } | Expectation::Frequency { net, .. } | Expectation::Pulses { net, .. } => {
                 *net = self.net(unit, *net)
             }

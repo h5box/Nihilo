@@ -1,0 +1,91 @@
+package "1.0.0"
+brief "Step-down, 42 V, 2.5 A, MSOP-16-EP"
+
+use model/converter
+use model/step-down
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Linear Technology, 10/13.
+part Lt8610 {
+    class regulator
+    brief "LT8610EMSE#PBF, step-down, 42 V, 2.5 A, MSOP-16-EP"
+    pin 1 SYNC input vih 1.06V vil 960mV absolute ..6V required
+    pin 2 TR_SS analog absolute ..4V optional
+    pin 3 RT analog absolute ..4V required
+    pin 4 EN input vih 1.06V vil 960mV absolute ..42V required
+    pin 5 6 VIN power-in operating 3.4V..42V absolute ..42V
+    pin 7 8 PGND ground
+    pin 9 10 11 SW power-out required
+    pin 12 BST analog supply SW absolute -0.3V.. over-supply 4V required
+    pin 13 INTVCC power-out operating 3.23V..3.57V absolute ..4V
+    pin 14 BIAS power-in absolute ..30V
+    pin 15 PG open-drain absolute ..42V optional
+    pin 16 FB analog absolute ..4V required
+    pin EP GND ground
+    param feedback voltage 970mV
+    param hertz frequency 210kHz
+    param gain number 21.3
+    param lag time 171us
+    param coil inductance 4.7uH
+    param most current 4.8A
+    param most_after current 3.3A
+    param least current 250mA
+    param rise time 1ms
+    param patience time 0s
+    param rest time 0s
+    param shortest time 50ns
+    param widest number 0.99
+    param good_fall number 0.9
+    param good_rise number 0.91
+    param quiet current 1.7uA
+    param rest_amps current 1uA
+    param edge time 10ns
+    param charge number 1e-08
+    param high resistance 120mohm
+    param low resistance 65mohm
+    param set_ohms resistance 221kohm
+    param set_volts voltage 0V
+    param slowest frequency 200kHz
+    param fastest frequency 2.2MHz
+    need decoupling VIN 4.7uF within 5mm
+    need decoupling BST to SW 100nF within 5mm
+    need decoupling INTVCC 1uF within 4mm
+    assumes "EN is what the document calls EN/UV."
+    assumes "A resistor from RT to ground sets the frequency: 210 kHz for 221 kohm, and the other way round for others."
+    assumes "The lowest voltage of SW is left out: the lower switch carries the current of the coil below ground between two pulses."
+    assumes "Left out: what SYNC changes; the levels named for it are those of EN."
+    assumes "Left out: what happens at TR_SS."
+    assumes "Left out: that PG also tells an output that is too high."
+    assumes "Left out: that it switches off at 150 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "How long its soft start takes is an estimate, 1 ms."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 21.3 A, which makes the loop cross at a fifteenth of its frequency with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times input voltage and current, and 10 nC)."
+    assumes "That the frequency goes with the inverse of that resistance is an estimate from the one line of the table, and so is the voltage at RT."
+    assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    assumes "The 100 pF between BST and SW, those of the driver within, are an estimate."
+    assumes "At which input it stops is an estimate, a twentieth below where it starts."
+    assumes "Read by one person only so far, where all else was read by two: inner voltage (page 2)."
+    model {
+        bridge stage VIN HALF PGND hertz 210kHz ron_high 115mohm ron_low 60mohm vf 0.8V on 0
+        resistor sense HALF SW ohms 5mohm
+        capacitor node SW PGND farads 100pF esr 200ohm
+        load self VIN PGND amps 1uA volts_min 1V
+        supply timer RT PGND volts 0.5V ohms 221kohm
+        ldo inner VIN INTVCC PGND VIN volts 3.4V dropout_ohms 20ohm limit 40mA iq 0A en_volts 1V out_ohms 1ohm
+        resistor boot BST SW ohms 1Mohm
+        capacitor driver BST SW farads 100pF
+    }
+    behavior "model/step-down/buck.c" { symbol step_down_model; supply VIN on 2.9V off 2.75V }
+    rating { watts 2.5W; amps 2.5A; theta-ja 40C/W; theta-jb 10C/W; junction -40C..125C; ambient -40C..125C }
+    source {
+        maker "Linear Technology"; mpn "LT8610EMSE#PBF"; lcsc "C459897"
+        cpl 270deg guessed
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/0e5eb278d9e7c59164fc5b75d8a6847a.pdf?productCode=C462619"
+    }
+    footprint "MSOP-16-EP" {
+        dual 16 pitch 0.5mm span 4.341mm pad 0.889mm x 0.305mm rect
+        thermal EP 1.651mm x 2.845mm vias
+        pin1 -3.115mm 1.75mm
+    }
+    body 3mm x 4.039mm x 1.1mm color "#202020"
+}

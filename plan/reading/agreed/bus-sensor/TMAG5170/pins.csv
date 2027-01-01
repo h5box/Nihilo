@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,SCK,input
+all,2,SDI,input
+all,3,SDO,output
+all,4,nCS,input
+all,5,VCC,power-in
+all,6,GND,ground
+all,7,TEST,ground
+all,8,nALERT,open-drain

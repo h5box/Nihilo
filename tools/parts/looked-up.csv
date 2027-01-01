@@ -452,6 +452,12 @@ mosfet/AOD409,case,item=land_below_along,least=-,B1,once
 mosfet/AOD4185,case,item=land_below_across,least=6.80mm->-,B1,once
 mosfet/AOD4185,case,item=land_below_along,least=6.25mm->-,B1,once
 supervisor/MAX809,case,item=pitch,least=0.889mm most=1.016mm,8,once
+supervisor/MAX809,limits,what=max pin=RESET part=MAX809TEUR+T,high=1.2mA->20mA,2,once
+supervisor/MAX809,limits,what=max pin=nRESET part=MAX809TEUR+T,high=1.2mA->20mA,2,once
+supervisor/MAX809,limits,what=max pin=RESET part=MAX809SEUR+T,high=1.2mA->20mA,2,once
+supervisor/MAX809,limits,what=max pin=nRESET part=MAX809SEUR+T,high=1.2mA->20mA,2,once
+supervisor/MAX809,limits,what=max pin=RESET part=MAX809LEUR+T,high=3.2mA->20mA,2,once
+supervisor/MAX809,limits,what=max pin=nRESET part=MAX809LEUR+T,high=3.2mA->20mA,2,once
 bipolar/MJD44H11,pins,pad=2,kind=passive->cut,9,once
 bipolar/MJD44H11,pins,pad=EP,kind=passive,9,once
 diode/MBRD835L,pins,pad=EP,kind=passive,6,once
@@ -1032,6 +1038,17 @@ load-switch/VN7140,values,+ item=sense_fault_volts,least=5V most=6.6V,11,once
 load-switch/VN7140,values,+ item=clamp,least=41V typical=46V most=52V,9,once
 load-switch/BTS7004-1EPP,case,item=land_centres,typical=5.7mm,50,once
 load-switch/TPS1H100-Q1,limits,what=absolute pin=VS,high=48V,4,once
+linear-regulator/ME6206,values,item=dropout condition=iout=80mA,most=360mV->-,5,once
+linear-regulator/ME6206,values,item=dropout condition=iout=200mA,most=760mV->-,5,once
+linear-regulator/ME6206,values,item=short_current,most=60mA->-,5,once
+linear-regulator/ME6206,values,item=quiescent_current,most=15uA->-,5,once
+linear-regulator/ME6206,values,item=line_regulation,most=0.2%/V->-,5,once
+linear-regulator/ME6206,values,item=load_regulation,most=28mV->-,5,once
+linear-regulator/ME6206,values,item=junction_most,most=150C->-,4,once
+linear-regulator/ME6206,limits,what=watts,high=0.54W->0.3W,2,once
+linear-regulator/ME6206,limits,what=theta-ja,high=230C/W->-,4,once
+linear-regulator/ME6206,limits,what=junction,low=-40C->- high=150C->-,4,once
+linear-regulator/ME6206,limits,what=ambient,low=-40C->-25C,2,once
 crystal/NX2016SA,case,item=body_across,least=1.9mm typical=2.0mm most=2.1mm,1,once
 crystal/NX2016SA,case,item=body_along,least=1.5mm typical=1.6mm most=1.7mm,1,once
 crystal/NX2016SA,case,part=NX2016SA-32M-EXS00A-CS06465 item=body_across,least=1.9mm typical=2.0mm most=2.1mm,1,once
@@ -1059,6 +1076,9 @@ analog-switch/ADG1419,values,item=on_ohms condition=vcc=±15V,typical=2.1ohm mos
 analog-switch/ADG1419,values,item=on_ohms condition=vcc=30V,typical=2.1ohm most=3.2ohm,3
 analog-switch/ADG1419,values,item=on_ohms condition=vcc=±5V,typical=4.5ohm most=7ohm,5,once
 analog-switch/ADG1419,values,item=on_ohms condition=vcc=10V,typical=4.5ohm most=7ohm,5,once
+analog-switch/ADG1419,values,item=on_ohms condition=vcc=13.5V..16.5V,condition=vcc=13.5V..16.5V->vcc=±13.5V..16.5V,3
+analog-switch/ADG1419,values,item=on_ohms condition=vcc=10.8V..13.2V,typical=4ohm most=6.2ohm,4,once
+analog-switch/ADG1419,values,item=on_ohms condition=vcc=4.5V..5.5V,condition=vcc=4.5V..5.5V->vcc=±4.5V..5.5V typical=4.5ohm most=7ohm,5,once
 mosfet/NVMFS6H800NL,lands,pad=EP,x=1.905 y=3.495 width=4.56 height=4.05,7
 mosfet/NVMFS6H800NL,lands,+ pad=EP x=0,y=5.76 width=0.75 height=0.48 drill=-,7
 mosfet/NVMFS6H800NL,lands,+ pad=EP x=3.81,y=5.76 width=0.75 height=0.48 drill=-,7
@@ -1068,6 +1088,19 @@ mosfet/AOD413A,lands,pad=1,x=0 y=0 width=1.50 height=3.00,B1
 mosfet/AOD413A,lands,pad=3,x=4.572 y=0 width=1.50 height=3.00,B1
 mosfet/AOD413A,lands,pad=EP,x=2.286 y=6.6 width=6.25 height=6.80,B1
 step-down/LT8610,values,item=lockout_rise,typical=2.9V most=3.4V,2
+step-down/LT8610,values,+ item=inner_voltage,least=3.23V typical=3.4V most=3.57V,2,once
 connector/BM-GHS,case,item=height,typical=4.2mm,3,once
 varistor/V30MLA1210,values,item=curve condition=i=1A,most=62V,5
 varistor/V30MLA1210,values,item=curve condition=i=10A,most=70V,5
+connector/430450-6,case,item=height,typical=8.77mm,1,once
+connector/436500-4,case,item=height,typical=5.57mm,1,once
+crystal/NX2016SA,case,part=NX2016SA-32M-EXS00A-CS06465 item=land_centres,typical=1.35mm,1
+efuse/TPS25984,values,item=quiescent_current,typical=0.4mA->3.2mA most=0.55mA->4.4mA,8,once
+efuse/TPS25984,values,item=shutdown_current,most=240uA->400uA,8,once
+connector/TMM-105,case,item=body_along,typical=10.00mm,1,once
+connector/TMM-105,case,item=height,typical=4.70mm,1,once
+connector/SSW-105,case,item=body_along,typical=13.21mm,1,once
+connector/ESQ-120,case,item=body_along,typical=51.31mm,1,once
+stepper/17HS19-2004S1,values,item=colours,typical=BLK|GRN|RED|BLU->black/green/red/blue,1
+stepper/17HS08-1004S,values,item=colours,typical=BLK|GRN|RED|BLU->black/green/red/blue,1
+stepper/14HS17-0504S,values,item=colours,typical=BLK|GRN|RED|BLU->black/green/red/blue,1

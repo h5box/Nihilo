@@ -1,0 +1,55 @@
+// Every address, with inputs 10 mV beyond their levels.
+use passive
+use world/bench-supply
+use analog/tmux6136
+
+device Test {
+    net GND ground
+    net V11 16.5V
+    u11: Tmux6136
+    u11.VCC -- V11
+    u11.VSS -- GND
+    u11.GND -- GND
+    net SEL1_11
+    u11.SEL1 -- SEL1_11
+    net SEL2_11
+    u11.SEL2 -- SEL2_11
+    net O11_1
+    u11.D1 -- O11_1 -- l11_1: Res(3.3kohm) -- GND
+    V11 -- r11_00: Res(10kohm) -- u11.S1B
+    V11 -- r11_01: Res(6.8kohm) -- u11.S1A
+    net O11_2
+    u11.D2 -- O11_2 -- l11_2: Res(3.3kohm) -- GND
+    V11 -- r11_10: Res(10kohm) -- u11.S2B
+    V11 -- r11_11: Res(6.8kohm) -- u11.S2A
+    harness {
+        v11: BenchSupply
+        v11.P -- V11
+        v11.N -- GND
+        cSEL1_11: BenchSupply
+        cSEL1_11.P -- SEL1_11
+        cSEL1_11.N -- GND
+        cSEL2_11: BenchSupply
+        cSEL2_11.P -- SEL2_11
+        cSEL2_11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario chooses for 4ms {
+    set v11.volts 16.5V
+    set cSEL1_11.volts 0V
+    set cSEL2_11.volts 0V
+    at 1ms set cSEL1_11.volts 790mV
+    at 1ms set cSEL2_11.volts 790mV
+    expect volts O11_1 4.0193V..4.0523V from 1.1ms to 1.9ms
+    expect volts O11_2 4.0193V..4.0523V from 1.1ms to 1.9ms
+    at 2ms set cSEL1_11.volts 2.01V
+    at 2ms set cSEL2_11.volts 790mV
+    expect volts O11_1 5.2741V..5.3071V from 2.1ms to 2.9ms
+    expect volts O11_2 4.0193V..4.0523V from 2.1ms to 2.9ms
+    at 3ms set cSEL1_11.volts 790mV
+    at 3ms set cSEL2_11.volts 2.01V
+    expect volts O11_1 4.0193V..4.0523V from 3.1ms to 3.9ms
+    expect volts O11_2 5.2741V..5.3071V from 3.1ms to 3.9ms
+}

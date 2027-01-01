@@ -1,0 +1,4 @@
+[device]
+name = "lm1117-test"
+version = "0.1.0"
+hardware = "main.nhl"

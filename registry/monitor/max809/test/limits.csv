@@ -1,0 +1,14 @@
+# Maxim Integrated Products, 19-0344, revision 11, 12/99
+part,what,pin,low,high,page
+Max809teurT,absolute,nRESET,-0.3V,,2
+Max809teurT,over-supply,nRESET,,0.3V,2
+Max809teurT,max,nRESET,,20mA,2
+Max809teurT,absolute,VCC,-0.3V,6.0V,2
+Max809teurT,operating,VCC,1.2V,5.5V,2
+Max809teurT,ambient,,-40C,105C,2
+Max809seurT,absolute,nRESET,-0.3V,,2
+Max809seurT,over-supply,nRESET,,0.3V,2
+Max809seurT,max,nRESET,,20mA,2
+Max809seurT,absolute,VCC,-0.3V,6.0V,2
+Max809seurT,operating,VCC,1.2V,5.5V,2
+Max809seurT,ambient,,-40C,105C,2

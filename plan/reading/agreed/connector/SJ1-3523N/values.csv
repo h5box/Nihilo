@@ -1,0 +1,17 @@
+part,item,least,typical,most,condition,page
+all,contacts,-,3x,-,-,2
+all,rows,-,-,-,-,-
+all,mount,-,through,-,-,2
+all,facing,-,side,-,-,2
+all,first,-,-,-,-,-
+all,mates,-,-,-,-,-
+all,crimp,-,-,-,-,-
+all,wire,-,-,-,-,-
+all,ratings,-,-,-,-,-
+all,contact_ohms,-,-,50mohm,-,1
+all,withstand,-,-,500V,-,1
+all,cycles,-,5000x,-,-,1
+all,torque,-,-,-,-,-
+all,strip,-,-,-,-,-
+all,edge,-,-,-,-,-
+all,mated_height,-,-,-,-,-

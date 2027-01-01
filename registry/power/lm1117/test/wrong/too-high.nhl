@@ -1,0 +1,25 @@
+// C004
+// A tenth more than its input bears.
+use passive
+use capacitor/vzh
+use power/lm1117
+use world/bench-supply
+use world/bench-load
+
+device Wrong {
+    net MAIN 22V
+    net OUT 3.3V
+    net GND ground
+    u: Lm1117
+    u.VIN -- MAIN
+    u.ADJ_GND -- GND
+    u.VOUT -- OUT
+    OUT -- r: Res(10k) -- GND
+    OUT -- w: Vzh(100uF) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { place w near u.VOUT; test-points none }
+}

@@ -1,0 +1,27 @@
+package "1.0.0"
+brief "2 contacts, 2 mm, from above, 3 A"
+
+// Written by tools/parts from the tables that were read from its datasheet: JST, a document without number or date.
+part BPask {
+    class connector
+    brief "B02B-PASK(LF)(SN), 2 contacts, 2 mm, from above, 3 A"
+    pin 1 P1 passive max 3A
+    pin 2 P2 passive max 3A
+    plug "PAP-02V-S"
+    assumes "Takes PAP-02V-S with contacts SPHD-001T-P0.5."
+    assumes "Where its body lies over its contacts is taken for the middle, an estimate."
+    rating { volts 100V; amps 3A; ambient -25C..85C; wires 0.081mm2..0.33mm2 }
+    source {
+        maker "JST"; mpn "B02B-PASK(LF)(SN)"; lcsc "C158050"
+        by-hand
+        datasheet "https://www.farnell.com/datasheets/4648553.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    footprint "B02B-PASK" {
+        pad 1 tht rect 1.4mm x 1.4mm at 1mm 0mm drill 0.8mm
+        pad 2 tht oval 1.4mm x 1.4mm at -1mm 0mm drill 0.8mm
+        pin1 2.4mm 0mm
+    }
+    body 6mm x 5.3mm x 7.7mm leads 3mm color "#e8e4d4"
+    opening window 7mm x 6.55mm at 0mm 0mm 7.7mm
+}

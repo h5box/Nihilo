@@ -1,0 +1,68 @@
+package "1.0.0"
+brief "4 contacts, 1.25 mm, from above, 1.0 A; and 1 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: JST, a document without number or date.
+part Bm04bGhsTbtLfSn {
+    class connector
+    brief "BM04B-GHS-TBT(LF)(SN), 4 contacts, 1.25 mm, from above, 1.0 A"
+    pin 1 P1 passive max 1.0A
+    pin 2 P2 passive max 1.0A
+    pin 3 P3 passive max 1.0A
+    pin 4 P4 passive max 1.0A
+    pin M1 TAB1 no-connect
+    pin M2 TAB2 no-connect
+    plug "GHR-04V-S"
+    assumes "Takes GHR-04V-S with contacts SSHL-002T-P0.2."
+    assumes "Read by one person only so far, where all else was read by two: height (page 3)."
+    rating { volts 50V; amps 1.0A; ambient -25C..85C; wires 0.051mm2..0.13mm2 }
+    source {
+        maker "JST"; mpn "BM04B-GHS-TBT(LF)(SN)"; lcsc "C161692"
+        cpl 0deg guessed
+        datasheet "https://www.jst-mfg.com/product/pdf/eng/eGH.pdf"
+    }
+    footprint "top-4" {
+        pad 1 rect 0.6mm x 1.7mm at 1.875mm 0mm
+        pad 2 rect 0.6mm x 1.7mm at 0.625mm 0mm
+        pad 3 rect 0.6mm x 1.7mm at -0.625mm 0mm
+        pad 4 rect 0.6mm x 1.7mm at -1.875mm 0mm
+        pad M1 rect 1mm x 2.8mm at 3.725mm -3.35mm
+        pad M2 rect 1mm x 2.8mm at -3.725mm -3.35mm
+        pin1 2.875mm 0mm
+    }
+    body 8.25mm x 4.25mm x 4.2mm color "#e8e4d4"
+    // No opening: it joins two boards.
+}
+
+part Bm06bGhsTbtLfSn {
+    class connector
+    brief "BM06B-GHS-TBT(LF)(SN), 6 contacts, 1.25 mm, from above, 1.0 A"
+    pin 1 P1 passive max 1.0A
+    pin 2 P2 passive max 1.0A
+    pin 3 P3 passive max 1.0A
+    pin 4 P4 passive max 1.0A
+    pin M1 TAB1 no-connect
+    pin M2 TAB2 no-connect
+    pin 5 P5 passive max 1.0A
+    pin 6 P6 passive max 1.0A
+    plug "GHR-06V-S"
+    assumes "Takes GHR-06V-S with contacts SSHL-002T-P0.2."
+    assumes "Read by one person only so far, where all else was read by two: height (page 3)."
+    rating { volts 50V; amps 1.0A; ambient -25C..85C; wires 0.051mm2..0.13mm2 }
+    source {
+        maker "JST"; mpn "BM06B-GHS-TBT(LF)(SN)"
+        datasheet "https://www.jst-mfg.com/product/pdf/eng/eGH.pdf"
+    }
+    footprint "top-6" {
+        pad 1 rect 0.6mm x 1.7mm at 3.125mm 0mm
+        pad 2 rect 0.6mm x 1.7mm at 1.875mm 0mm
+        pad 3 rect 0.6mm x 1.7mm at 0.625mm 0mm
+        pad 4 rect 0.6mm x 1.7mm at -0.625mm 0mm
+        pad M1 rect 1mm x 2.8mm at 4.975mm -3.35mm
+        pad 5 rect 0.6mm x 1.7mm at -1.875mm 0mm
+        pad 6 rect 0.6mm x 1.7mm at -3.125mm 0mm
+        pad M2 rect 1mm x 2.8mm at -4.975mm -3.35mm
+        pin1 4.125mm 0mm
+    }
+    body 10.75mm x 4.25mm x 4.2mm color "#e8e4d4"
+    // No opening: it joins two boards.
+}

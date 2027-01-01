@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,JST,-,-,-,-,1
+all,title,SHL CONNECTOR,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://www.jst.com/wp-content/uploads/2025/06/eSHL.pdf,-,-,-,-,-
+all,sha256,8c1f988192ce30b43ec373515169d9be37d95328f37b38e46c9efda5bcbf94af,-,-,-,-,-
+all,pages,4,-,-,-,-,-
+all,number,SM02B-SHLS-TF,SHL-2-side,-25C..85C,reel 4500,-,3

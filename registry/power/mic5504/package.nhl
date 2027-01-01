@@ -1,0 +1,39 @@
+package "1.0.0"
+brief "3.3 V, 300 mA, SOT-23-5"
+
+use model/ldo
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Micrel, Inc., April 20, 2015.
+part Mic5504 {
+    class regulator
+    brief "MIC5504-3.3YM5-TR, 3.3 V, 300 mA, SOT-23-5"
+    pin 1 VIN power-in operating 2.5V..5.5V absolute -0.3V..6V
+    pin 2 GND ground
+    pin 3 EN input vih 1.2V vil 200mV absolute -0.3V.. over-supply 0V
+    pin 4 NC no-connect
+    pin 5 VOUT power-out operating 3.201V..3.399V
+    need decoupling VIN 1uF within 4mm
+    need decoupling VOUT 1uF within 4mm
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "From output to input when the input collapses first: the diode of the pass transistor, whose resistance is an estimate."
+    model {
+        ldo reg VIN VOUT GND EN volts 3.3V dropout_ohms 533mohm limit 630mA iq 37.95uA en_volts 700mV out_ohms 26.7mohm line 0.00066 soft_start 50us
+        diode back VOUT VIN is 1e-12A rs 370mohm
+        resistor en_pull EN GND ohms 4Mohm
+        switch discharge VOUT GND ron 25ohm roff 1Gohm
+        load self VIN GND amps 50nA volts_min 1V
+    }
+    behavior "model/ldo/discharge.c" { symbol ldo_discharge; supply VIN on 1.3V off 1.2V }
+    rating { watts 0.39W; amps 300mA; theta-ja 253C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 3000V }
+    source {
+        maker "Micrel, Inc."; mpn "MIC5504-3.3YM5-TR"; lcsc "C88419"
+        cpl 180deg guessed
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/c98548f6fd360db5200b25efc9432615.pdf"
+    }
+    footprint "SOT-23-5" {
+        sot 5 pitch 0.95mm span 2.6mm pad 1mm x 0.66mm rect
+        pin1 -2.3mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

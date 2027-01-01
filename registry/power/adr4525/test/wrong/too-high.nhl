@@ -1,0 +1,23 @@
+// C004
+// A tenth more than its input bears.
+use passive
+use power/adr4525
+use world/bench-supply
+use world/bench-load
+
+device Wrong {
+    net MAIN 17.6V
+    net OUT 2.5V
+    net GND ground
+    u: Adr4525
+    u.VIN -- MAIN
+    u.GND -- GND
+    u.VOUT -- OUT
+    OUT -- r: Res(10k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

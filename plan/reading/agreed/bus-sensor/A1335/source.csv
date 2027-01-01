@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Allegro MicroSystems,-,-,-,-,1
+all,title,"Precision Hall-Effect Angle Sensor IC with I2C, SPI, and SENT Interfaces",-,-,-,-,1
+all,document,A1335-DS,-,-,-,-,1
+all,revision,12,-,-,-,-,1
+all,date,"November 6, 2025",-,-,-,-,1
+all,address,https://www.allegromicro.com/~/media/files/datasheets/a1335-datasheet.pdf,-,-,-,-,-
+all,sha256,8ac544e3d6bbaf5eda136dcf6a81df8753edf2101678c62ad635b28e15adb407,-,-,-,-,-
+all,pages,33,-,-,-,-,-
+all,number,A1335LLETR-T,TSSOP-14,-40C..150C,reel 4000,-,2

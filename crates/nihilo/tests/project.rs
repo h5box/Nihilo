@@ -686,6 +686,53 @@ fn the_lamp_of_the_guide_bears_a_spark() {
     assert!(!found["result"].is_null() && broken == 0, "{found:#}");
 }
 
+/// What `nihilo explain example` tells people to copy, put into the project that `init` makes, as it says there. Without the two
+/// resistors, or with the pin read by hand, it fails in the way that it warns of.
+#[test]
+fn the_example_to_copy_from_works_as_it_stands() {
+    let dir = Dir::new("example");
+    nihilo(&dir.0, &["init", "--name", "lamp"]);
+    let told = nihilo(&dir.0, &["explain", "example"])["result"]["text"].as_str().unwrap().to_string();
+    let block = |begins: &str| {
+        let from = told.find(begins).unwrap_or_else(|| panic!("no {begins} in {told}"));
+        &told[from..from + told[from..].find("\n```").unwrap()]
+    };
+    let (source, program) = (block("// Lamp:"), block("#include \"board.h\""));
+    let plays = |source: &str, program: &str| {
+        std::fs::write(dir.0.join("hw/main.nhl"), source).unwrap();
+        std::fs::write(dir.0.join("fw/main.c"), program).unwrap();
+        nihilo(&dir.0, &["sim"])
+    };
+    let good = plays(source, program);
+    assert_eq!((good["ok"].as_bool(), codes(&good)), (Some(true), vec![]), "{good:#}");
+    let attacked = nihilo(&dir.0, &["redteam", "miswire"]);
+    assert!(attacked["ok"] == true && !attacked["result"].is_null(), "{attacked:#}");
+
+    let wired = source.replace("rrx: Res(4.7k)", "rrx: Res(1)").replace("V3V3 -- rbleed: Res(3.3k) -- GND", "");
+    assert_ne!(wired, source);
+    let fed = plays(&wired, program);
+    assert!(fed["ok"] == false && fed["diagnostics"].to_string().contains("as `nihilo explain example` shows"), "{fed:#}");
+
+    let by_hand = program.replace("button_pressed(&key)", "!hal_pin_read(BOARD_KEY)");
+    assert_ne!(by_hand, program);
+    assert_eq!(plays(source, &by_hand)["ok"], false);
+
+    // `add` cannot know where the plug is to be, and says so.
+    let blank = Dir::new("example-add");
+    nihilo(&blank.0, &["init", "--name", "lamp"]);
+    let added = nihilo(&blank.0, &["add", "world/terminal", "--name", "term"]);
+    assert!(added["result"]["added"][0]["open"].to_string().contains("`nihilo explain example`"), "{added:#}");
+
+    // Words that people ask for first lead there, also several of them without quotes.
+    for asked in [&["serial"][..], &["printf"], &["serial", "port"]] {
+        let found = nihilo(&dir.0, &[&["explain"], asked].concat());
+        assert!(found["result"]["text"].as_str().is_some_and(|t| t.contains("`nihilo explain example`")), "{asked:?}: {found:#}");
+    }
+    let several = nihilo(&dir.0, &["explain", "press", "a", "button"]);
+    assert_eq!(codes(&several), ["E010"]);
+    assert!(several.to_string().contains("`nihilo explain press`, `nihilo explain button`"), "{several:#}");
+}
+
 /// What the gear of the guide does, and one that is asked for too much.
 #[test]
 fn a_gear_is_judged() {
@@ -1764,7 +1811,7 @@ fn help_begins_with_what_everybody_needs() {
         let list = help.split_once(from).unwrap_or_else(|| panic!("{help}")).1.split("\n\n").next().unwrap();
         list.lines().skip(1).map(|line| line.split_whitespace().next().unwrap().to_string()).collect()
     };
-    assert_eq!(names("\nEvery day:"), ["init", "add", "dev", "check", "sim", "view", "fab", "deploy", "explain"]);
+    assert_eq!(names("\nEvery day:"), ["init", "add", "update", "dev", "check", "sim", "view", "fab", "deploy", "explain"]);
     let more = names("\nMore, and these may still change:");
     assert!(more.len() > 10 && more.iter().all(|m| !nihilo::DAILY.contains(&m.as_str())), "{more:?}");
     for (name, ..) in nihilo::Command::all() {

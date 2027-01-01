@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,JST,-,-,-,-,1
+all,title,PHD CONNECTOR,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://www.jst.com/wp-content/uploads/2025/06/ePHD.pdf,-,-,-,-,-
+all,sha256,0e0ccc080b8f45dbdc1e234f3cd48db4749d2a48037ac0c1e9f7f8e6c48eeedf,-,-,-,-,-
+all,pages,4,-,-,-,-,-
+all,number,S10B-PHDSS,PHD-SIDE-10,-25C..85C,box 500,-,3
+all,number,S10B-PHDSS-B,PHD-SIDE-10,-25C..85C,box 500,-,3

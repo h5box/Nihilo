@@ -1,0 +1,43 @@
+// Every address, with inputs 10 mV beyond their levels.
+use passive
+use world/bench-supply
+use analog/adg1419
+
+device Test {
+    net GND ground
+    net V11 16.5V
+    u11: Adg1419
+    u11.VCC -- V11
+    u11.GND -- GND
+    u11.VSS -- GND
+    net IN_11
+    u11.IN -- IN_11
+    net O11_1
+    u11.D -- O11_1 -- l11_1: Res(3.3kohm) -- GND
+    V11 -- r11_00: Res(10kohm) -- u11.SA
+    V11 -- r11_01: Res(6.8kohm) -- u11.SB
+    harness {
+        v11: BenchSupply
+        v11.P -- V11
+        v11.N -- GND
+        cIN_11: BenchSupply
+        cIN_11.P -- IN_11
+        cIN_11.N -- GND
+    }
+    board {
+        test-points none
+        // The pads of the part leave no more.
+        rules { clearance 0.1495mm }
+    }
+}
+
+scenario chooses for 4ms {
+    set v11.volts 16.5V
+    set cIN_11.volts 0V
+    at 1ms set cIN_11.volts 790mV
+    expect volts O11_1 4.0745V..4.1115V from 1.1ms to 1.9ms
+    at 2ms set cIN_11.volts 2.01V
+    expect volts O11_1 5.3709V..5.4079V from 2.1ms to 2.9ms
+    at 3ms set cIN_11.volts 790mV
+    expect volts O11_1 4.0745V..4.1115V from 3.1ms to 3.9ms
+}

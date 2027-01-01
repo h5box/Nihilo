@@ -54,8 +54,8 @@ part Tp5100 {
     assumes "The voltage of VREG is an estimate, 3.3 V behind 100 ohm."
     assumes "Read by one person only so far, where all else was read by two: frequency (page 6), duty most (page 6), slow hysteresis (page 6), sleep enter (page 6), sleep leave (page 6), other voltage (page 6), filter time (page 7), thermistor counts (page 7), slow ohms (page 12)."
     model {
-        load self VIN GND amps 120uA volts_min 1V
         switch high VIN LX ron 170mohm roff 1Gohm
+        load self VIN GND amps 120uA volts_min 1V
         supply inner VREG GND volts 3.3V ohms 100ohm
         resistor cs_up VREG CS ohms 1Mohm
         resistor cs_down CS GND ohms 1Mohm

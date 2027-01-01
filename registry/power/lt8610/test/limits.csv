@@ -1,0 +1,20 @@
+# Linear Technology, 10/13
+part,what,pin,low,high,page
+Lt8610,absolute,SYNC,,6V,2
+Lt8610,absolute,TR_SS,,4V,2
+Lt8610,absolute,RT,,4V,2
+Lt8610,absolute,EN,,42V,2
+Lt8610,absolute,VIN,,42V,2
+Lt8610,operating,VIN,3.4V,42V,1
+Lt8610,absolute,BST,,,-
+Lt8610,over-supply,BST,,4V,2
+Lt8610,absolute,INTVCC,,4V,2
+Lt8610,operating,INTVCC,3.23V,3.57V,2
+Lt8610,absolute,BIAS,,30V,2
+Lt8610,absolute,PG,,42V,2
+Lt8610,absolute,FB,,4V,2
+Lt8610,amps,,,2.5A,1
+Lt8610,theta-ja,,,40C/W,2
+Lt8610,junction,,-40C,125C,2
+Lt8610,ambient,,-40C,125C,2
+Lt8610,watts,,,,-

@@ -1,0 +1,28 @@
+// C004
+// A tenth more at its inputs than they bear.
+use passive
+use monitor/max4080
+use world/bench-supply
+use world/bench-touch
+
+device Wrong {
+    net MAIN 5V
+    net HIGH 88V
+    net GND ground
+    u: Max4080
+    u.VCC -- MAIN
+    u.GND -- GND
+    u.RSP -- HIGH
+    u.RSN -- HIGH
+    net O0
+    u.OUT -- O0 -- r0: Res(100k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        high: Source
+        high.P -- HIGH
+        high.N -- GND
+    }
+    board { test-points none }
+}
