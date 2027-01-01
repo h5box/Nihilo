@@ -22,9 +22,7 @@ part N0466 {
     source {
         maker "Littelfuse"; mpn "0466002.NRHF"; lcsc "C3105"
         cpl 0deg guessed
-        price 0.0676USD; price 0.055USD from 100; price 0.0484USD from 300
-        price 0.0432USD from 1000; price 0.0397USD from 5000; price 0.0386USD from 10000
-        as-of "2026-10-15"; datasheet "https://static.chipdip.ru/lib/279/DOC060279741.pdf"
+        datasheet "https://static.chipdip.ru/lib/279/DOC060279741.pdf"
     }
     footprint "1206" {
         dual 2 pitch 1mm span 2.67mm pad 1.14mm x 2.03mm rect

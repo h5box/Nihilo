@@ -45,9 +45,7 @@ part Tps63802 {
     source {
         maker "Texas Instruments"; mpn "TPS63802DLAR"; lcsc "C2845237"
         cpl 270deg
-        price 0.9689USD; price 0.8184USD from 10; price 0.711USD from 30
-        price 0.6234USD from 100; price 0.5952USD from 500; price 0.5787USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tps63802.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps63802.pdf"
     }
     // The maker's land pattern, DLA0010A, 4223750/D.
     footprint "VSON-HR-10" {

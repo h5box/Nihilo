@@ -1,0 +1,74 @@
+// C085
+// The wires of USB straight to the chip, without the resistors that it wants.
+use crystal/yxc-3225
+use mcu/rp2350
+use led/indicator
+use passive
+use power/usb-c-3v3
+use world/computer
+use world/usb-host
+
+device Rp2350Usb {
+    brief "RP2354A as the serial port of a computer"
+
+    net VBUS 5V
+    net V3V3 3.3V
+    net V1V1 1.1V
+    net QUIET 3.3V
+    net DP
+    net DM
+    net GND ground
+
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3V3
+    usb.gnd -- GND
+
+    mcu: Rp2354a(crystal: 12MHz)
+    mcu.IOVDD_1 -- V3V3
+    mcu.IOVDD_11 -- V3V3
+    mcu.IOVDD_20 -- V3V3
+    mcu.IOVDD_30 -- V3V3
+    mcu.IOVDD_38 -- V3V3
+    mcu.IOVDD_45 -- V3V3
+    mcu.QSPI_IOVDD -- V3V3
+    mcu.USB_OTP_VDD -- V3V3
+    mcu.ADC_AVDD -- V3V3
+    mcu.VREG_VIN -- V3V3
+    mcu.VREG_AVDD -- QUIET -- filter: Res(47ohm) -- V3V3
+    mcu.VREG_LX -- coil: Rp2350Coil -- V1V1
+    mcu.VREG_FB -- V1V1
+    mcu.DVDD_6 -- V1V1
+    mcu.DVDD_23 -- V1V1
+    mcu.DVDD_39 -- V1V1
+    mcu.VREG_PGND -- GND
+    mcu.GND -- GND
+    y: Crystal3225(12MHz)
+    y.X1 -- mcu.XIN
+    y.X2 -- mcu.XOUT
+    y.GND -- GND
+    mcu.XIN -- c1: Cap(33pF) -- GND
+    mcu.XOUT -- c2: Cap(33pF) -- GND
+    mcu.out(lamp) -- rled: Res(1k) -- dled: Led(green) -- GND
+    // Datasheet, table 2, wants 27 ohm in each wire: the next that the registry has.
+    mcu.usbfs(host).dp -- DP
+    mcu.usbfs(host).dm -- DM
+    DP -- usb.j.DP1 -- usb.j.DP2
+    DM -- usb.j.DN1 -- usb.j.DN2
+
+    board {
+        size 45mm x 50mm
+        rules { edge 0.3mm; clearance 0.18mm }
+        place mcu at 22mm 20mm
+        place usb.j edge bottom at 22mm
+    }
+
+    harness {
+        source: UsbHost
+        source.cable -- usb.cable
+        pc: Computer
+        pc.GND -- GND
+        pc.DP -- usb.j.DP1
+        pc.DM -- usb.j.DN1
+    }
+}

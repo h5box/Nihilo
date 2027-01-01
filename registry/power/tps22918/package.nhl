@@ -35,9 +35,7 @@ part Tps22918 {
     source {
         maker "Texas Instruments"; mpn "TPS22918TDBVRQ1"; lcsc "C2653760"
         cpl 180deg
-        price 0.7338USD; price 0.6019USD from 10; price 0.5359USD from 30
-        price 0.4716USD from 100; price 0.432USD from 500; price 0.4123USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tps22918-q1.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps22918-q1.pdf"
     }
     // Six leads 0.95 mm apart, 2.6 to 3.0 mm from tip to tip; IPC-7351, nominal.
     footprint "SOT-23-6" {

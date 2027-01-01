@@ -6,7 +6,7 @@ use battery/cell-pads
 use battery/cells
 use comms/usb-serial
 use connector/usb-c
-use diode/usblc6-2sc6
+use diode/srv05-4
 use door/epaper42
 use door/server
 use led/indicator
@@ -50,23 +50,26 @@ device DoorSign {
     usb.CC2 -- CC2 -- r_cc2: Res(5.1k) -- GND
     usb.DP1 -- USB_DP -- usb.DP2
     usb.DN1 -- USB_DM -- usb.DN2
-    clamp: Usblc6
-    clamp.VBUS -- VBUS
+    // Two of its lines for each wire: what a spark of 8 kV leaves for the bridge is less than its 5 kV of the human body model. With one line it was twice
+    // that, and a resistor is not allowed: the maker of the bridge wants nothing in these two wires.
+    clamp: Srv05
+    clamp.REF -- VBUS
     clamp.GND -- GND
-    clamp.IO1 -- USB_DP
-    clamp.IO2 -- USB_DM
+    clamp.IO1 -- USB_DP -- clamp.IO4
+    clamp.IO2 -- USB_DM -- clamp.IO3
     bridge: Ch343p
-    bridge.VDD5 -- VBUS
-    bridge.VBUS -- VBUS
+    // A cable that is plugged in with its 5 V already on it swings to 8.8 V, and the bridge bears 6 V. Behind this it sees the slow part only. The charger
+    // bears 25 V by itself.
+    net VBRIDGE 4.2V..5.5V
+    VBUS -- r_calm: Res(22) -- VBRIDGE
+    bridge.VDD5 -- VBRIDGE
+    bridge.VBUS -- VBRIDGE
     bridge.V3 -- V3USB -- bridge.VIO
     bridge.GND -- GND
-    // What the clamp leaves of a spark goes through these, and no more than the bridge bears.
-    net BRIDGE_DP
-    net BRIDGE_DM
-    USB_DP -- r_dp: Res(22) -- BRIDGE_DP
-    USB_DM -- r_dm: Res(22) -- BRIDGE_DM
-    bridge.DP -- BRIDGE_DP
-    bridge.DM -- BRIDGE_DM
+    // The same spark lifts this supply, whose regulator can only give.
+    V3USB -- r_sink: Res(10k) -- GND
+    bridge.DP -- USB_DP
+    bridge.DM -- USB_DM
 
     // 0.5 A from USB, 4.2 V; 0.25 A into the cell, half of what it holds in an hour. The cell has no thermistor.
     charger: Bq25185
@@ -108,6 +111,9 @@ device DoorSign {
     power.VOUT -- VRADIO
     mcu.out(radio_on) -- power.EN
     power.EN -- r_off: Res(100k) -- GND
+    // Switched off, the regulator lets go of its output, and a module that has lost its clock takes next to nothing from the capacitors: they have to be empty
+    // before the next start, or it is no start.
+    VRADIO -- r_empty: Res(10k) -- GND
 
     mcu: Stm32g031g8
     mcu.VDD -- V3V3
@@ -123,10 +129,11 @@ device DoorSign {
     paper: DoorPaper
     paper.vcc -- V3V3
     paper.gnd -- GND
-    mcu.spi(paper).sck -- paper.spi.sck
-    mcu.spi(paper).mosi -- paper.spi.mosi
-    mcu.spi(paper).cs -- paper.spi.cs
-    mcu.out(paper_dc) -- paper.dc
+    // The controller's edges take nanoseconds, its wires are 5 cm long, and a home wants quiet. The driver of the paper sends at 4 MHz only.
+    mcu.spi(paper).sck -- r_sck: Res(1k) -- paper.spi.sck
+    mcu.spi(paper).mosi -- r_mosi: Res(1k) -- paper.spi.mosi
+    mcu.spi(paper).cs -- r_cs: Res(1k) -- paper.spi.cs
+    mcu.out(paper_dc) -- r_dc: Res(1k) -- paper.dc
     mcu.out(paper_reset) -- paper.reset
     mcu.in(paper_busy) -- paper.busy
 
@@ -169,6 +176,9 @@ device DoorSign {
         // The antenna looks over the edge, 7 mm away from the glass and its metal.
         place radio edge top at 20mm
         place usb edge right at 5.8mm
+        // In one line, so that the pair of USB has a straight way through its clamp to the bridge.
+        place clamp at 72mm 9.5mm rot 90deg
+        place bridge at 71.5mm 15.25mm
         place lead at 58mm 34mm
         text "+" near lead.PLUS
         text "-" near lead.MINUS

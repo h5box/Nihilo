@@ -60,9 +60,7 @@ part Tlv61225 {
     source {
         maker "Texas Instruments"; mpn "TLV61225DCKR"; lcsc "C316456"
         cpl 180deg guessed
-        price 1.0753USD; price 0.8868USD from 10; price 0.7917USD from 30
-        price 0.6983USD from 100; price 0.5901USD from 500; price 0.5606USD from 1000
-        as-of "2026-10-17"; datasheet "https://www.ti.com/lit/ds/symlink/tlv61225.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tlv61225.pdf"
     }
     footprint "SC-70-6" {
         dual 6 pitch 0.65mm span 2.2mm pad 0.9mm x 0.4mm rect

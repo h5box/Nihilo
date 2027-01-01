@@ -19,9 +19,7 @@ part Pmr10 {
     source {
         maker "ROHM"; mpn "PMR10EZPFV2L00"; lcsc "C510285"
         cpl 0deg guessed
-        price 0.1982USD; price 0.154USD from 50; price 0.1349USD from 150
-        price 0.1112USD from 500; price 0.1005USD from 2500; price 0.0943USD from 5000
-        as-of "2026-10-18"; datasheet "https://fscdn.rohm.com/en/products/databook/datasheet/passive/resistor/chip_resistor/pmr10-e.pdf"
+        datasheet "https://fscdn.rohm.com/en/products/databook/datasheet/passive/resistor/chip_resistor/pmr10-e.pdf"
     }
     footprint "PMR10-2m" {
         dual 2 pitch 1mm span 2.1mm pad 1.3mm x 1.3mm rect

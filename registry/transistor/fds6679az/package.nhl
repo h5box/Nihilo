@@ -23,9 +23,7 @@ part Fds6679az {
     source {
         maker "onsemi"; mpn "FDS6679AZ"; lcsc "C116730"
         cpl 270deg guessed
-        price 0.5803USD; price 0.4393USD from 10; price 0.3787USD from 30
-        price 0.3033USD from 100; price 0.2689USD from 500; price 0.2492USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/fds6679az-d.pdf"
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/fds6679az-d.pdf"
     }
     footprint "SO-8" {
         dual 8 pitch 1.27mm span 5.6mm pad 1.75mm x 0.65mm rect

@@ -1,0 +1,60 @@
+// C004
+// More cells in series than its pins bear, by a tenth.
+use passive
+use world/bench-supply
+use world/bench-parts
+use battery/tp5000
+
+device Wrong {
+    net GND ground
+    net V1 6.25V
+    net B1 9.9V
+    net X1
+    net S1
+    u1: Tp5000
+    u1.VIN -- V1
+    u1.VS -- S1
+    u1.BAT -- B1
+    u1.GND -- GND
+    u1.EP -- GND
+    net E1 9.9V
+    u1.LX -- X1
+    net R1
+    u1.VREG -- R1
+    R1 -- cr1: Cap(100nF) -- GND
+    u1.CS -- R1
+    u1.RTRICK -- GND
+    net T1
+    u1.TS -- T1
+    net L1_0
+    V1 -- r1_0: Res(10k) -- L1_0 -- u1.CHRG
+    net L1_1
+    V1 -- r1_1: Res(10k) -- L1_1 -- u1.STDBY
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        k1: BenchSchottky
+        k1.A -- GND
+        k1.K -- X1
+        l1: BenchCoil(8uH, ohms: 20mohm)
+        l1.A -- X1
+        l1.B -- S1
+        r1: BenchOhms(100mohm)
+        r1.A -- S1
+        r1.B -- B1
+        c1: BenchFarads(10uF)
+        c1.A -- B1
+        c1.B -- GND
+        i1: BenchOhms(200mohm)
+        i1.A -- B1
+        i1.B -- E1
+        b1: BenchSupply
+        b1.P -- E1
+        b1.N -- GND
+        t1: BenchSupply
+        t1.P -- T1
+        t1.N -- GND
+    }
+    board { test-points none }
+}

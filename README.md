@@ -225,6 +225,7 @@ nihilo view
 |---|---|
 | `init` | 新建工程：可直接运行的最小设备，附智能体说明 `AGENTS.md` |
 | `add` | 添加元件，并按电气类型自动连接电源与总线 |
+| `update` | 接受新版本元件包并更新 `nihilo.lock`；`--show` 仅列出差异 |
 | `dev` | 实时预览：保存即检查、编译并保留状态热重载；浏览器与外部程序共享同一台设备 |
 | `check` | 静态检查：电压、电流、总线、引脚、尺寸，以及急停后是否仍可能带电 |
 | `sim` | 在仿真电路上运行真实固件，逐条核对验收条件；`--live` 以实时速度运行并开放串口 |
@@ -264,7 +265,7 @@ nihilo view
 - **MCU**：CH32V003、ESP32-C3、STM32G031、STM32G431、STM32G474、STM32F103、STM32F405、AT32M412、AT32M416、RP2040、RP2354A。单台设备可含多颗，各自运行固件。ESP32-C3 的片上无线未建模，联网使用自带固件的外接模块
 - **电路板**：2 / 4 / 6 层，生产资料遵循嘉立创（JLCPCB）规则；4、6 层价格为估算，尚无实际订单
 - **结构件**：3D 打印或机加工，输出 STEP / STL
-- **元件库**：1310 个可直接订购的型号，均注明数据手册出处与价格日期；另有仅用于仿真的 USB 主机、串口终端、路由器与负载，以及 RS-485、CAN、3.3 V 电源等可复用电路模块。扩展方法见 `nihilo explain packages` 与 `nihilo explain model`
+- **元件库**：1501 个可直接订购的型号，均注明数据手册出处与价格日期；另有仅用于仿真的 USB 主机、串口终端、路由器与负载，以及 RS-485、CAN、3.3 V 电源等可复用电路模块。扩展方法见 `nihilo explain packages` 与 `nihilo explain model`
 - **仿真速度**：小型设备快于实时。整机仿真 1 秒的单核耗时：六轴机械臂约 100 秒，单关节 15 秒，舵机控制板 2 秒
 - **急停分析**：搜索急停后仍可能带电的路径。未找到路径不构成安全证明，不能替代功能安全工程师。首次上电时人员应远离，并可随时切断电源
 - **网络**：离线运行。价格与库存以元件包标注日期为准，不会自动下单
@@ -304,7 +305,7 @@ cargo test --workspace
 { "mcpServers": { "nihilo": { "command": "nihilo", "args": ["mcp"] } } }
 ```
 
-`nihilo init` 会在工程中生成 `AGENTS.md`，描述从需求到生产资料的完整流程。建议智能体先读取 `nihilo explain workflow` 与 `nihilo explain language`；扩展元件库见 `nihilo explain packages`。
+`nihilo init` 会在工程中生成 `AGENTS.md`，描述从需求到生产资料的完整流程。建议智能体先读取 `nihilo explain workflow`、`nihilo explain example`（一个可照抄的完整器件）与 `nihilo explain language`；扩展元件库见 `nihilo explain packages`。
 
 ## 文档
 

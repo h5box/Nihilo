@@ -1,0 +1,27 @@
+package "1.0.0"
+brief "2 contacts, 1.25 mm, from above, 0.8 A"
+
+// Written by tools/parts from the tables that were read from its datasheet: Molex, 533980000-SD, revision D, 2023/07/24. The
+// case is drawn in 1.25mm PITCH WIRE TO BOARD CONNECTOR.
+part N533980 {
+    class connector
+    brief "0533980271, 2 contacts, 1.25 mm, from above, 0.8 A"
+    pin 1 P1 passive max 0.8A
+    pin 2 P2 passive max 0.8A
+    pin M1 TAB1 no-connect
+    pin M2 TAB2 no-connect
+    rating { volts 125V; amps 0.8A; ambient -40C..85C; wires 0.032mm2..0.13mm2 }
+    source {
+        maker "Molex"; mpn "0533980271"
+        datasheet "https://static.chipdip.ru/lib/756/DOC042756777.pdf"
+    }
+    footprint "53398-2" {
+        pad 1 rect 0.8mm x 1.3mm at -0.625mm 0mm
+        pad 2 rect 0.8mm x 1.3mm at 0.625mm 0mm
+        pad M1 rect 2.1mm x 3mm at -3.175mm -2.75mm
+        pad M2 rect 2.1mm x 3mm at 3.175mm -2.75mm
+        pin1 -1.725mm 0mm
+    }
+    body 7.25mm x 3.7mm x 4.7mm color "#e8e4d4"
+    // No opening: it joins two boards.
+}

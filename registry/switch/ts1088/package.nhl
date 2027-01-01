@@ -20,9 +20,7 @@ part SmallButton {
     source {
         maker "XUNPU"; mpn "TS-1088-AR02016"; lcsc "C720477"
         cpl 0deg alike
-        price 0.051USD from 10; price 0.0408USD from 100; price 0.0355USD from 300
-        price 0.0312USD from 1000; price 0.0288USD from 4000; price 0.0278USD from 8000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/0475ac02febf455ca9ddcfb380b0df0d.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/0475ac02febf455ca9ddcfb380b0df0d.pdf"
     }
     footprint "SW-TS-1088" {
         pad 1 rect 1.05mm x 2mm at -2.225mm 0mm

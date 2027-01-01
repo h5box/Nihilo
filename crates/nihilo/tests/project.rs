@@ -686,6 +686,53 @@ fn the_lamp_of_the_guide_bears_a_spark() {
     assert!(!found["result"].is_null() && broken == 0, "{found:#}");
 }
 
+/// What `nihilo explain example` tells people to copy, put into the project that `init` makes, as it says there. Without the two
+/// resistors, or with the pin read by hand, it fails in the way that it warns of.
+#[test]
+fn the_example_to_copy_from_works_as_it_stands() {
+    let dir = Dir::new("example");
+    nihilo(&dir.0, &["init", "--name", "lamp"]);
+    let told = nihilo(&dir.0, &["explain", "example"])["result"]["text"].as_str().unwrap().to_string();
+    let block = |begins: &str| {
+        let from = told.find(begins).unwrap_or_else(|| panic!("no {begins} in {told}"));
+        &told[from..from + told[from..].find("\n```").unwrap()]
+    };
+    let (source, program) = (block("// Lamp:"), block("#include \"board.h\""));
+    let plays = |source: &str, program: &str| {
+        std::fs::write(dir.0.join("hw/main.nhl"), source).unwrap();
+        std::fs::write(dir.0.join("fw/main.c"), program).unwrap();
+        nihilo(&dir.0, &["sim"])
+    };
+    let good = plays(source, program);
+    assert_eq!((good["ok"].as_bool(), codes(&good)), (Some(true), vec![]), "{good:#}");
+    let attacked = nihilo(&dir.0, &["redteam", "miswire"]);
+    assert!(attacked["ok"] == true && !attacked["result"].is_null(), "{attacked:#}");
+
+    let wired = source.replace("rrx: Res(4.7k)", "rrx: Res(1)").replace("V3V3 -- rbleed: Res(3.3k) -- GND", "");
+    assert_ne!(wired, source);
+    let fed = plays(&wired, program);
+    assert!(fed["ok"] == false && fed["diagnostics"].to_string().contains("as `nihilo explain example` shows"), "{fed:#}");
+
+    let by_hand = program.replace("button_pressed(&key)", "!hal_pin_read(BOARD_KEY)");
+    assert_ne!(by_hand, program);
+    assert_eq!(plays(source, &by_hand)["ok"], false);
+
+    // `add` cannot know where the plug is to be, and says so.
+    let blank = Dir::new("example-add");
+    nihilo(&blank.0, &["init", "--name", "lamp"]);
+    let added = nihilo(&blank.0, &["add", "world/terminal", "--name", "term"]);
+    assert!(added["result"]["added"][0]["open"].to_string().contains("`nihilo explain example`"), "{added:#}");
+
+    // Words that people ask for first lead there, also several of them without quotes.
+    for asked in [&["serial"][..], &["printf"], &["serial", "port"]] {
+        let found = nihilo(&dir.0, &[&["explain"], asked].concat());
+        assert!(found["result"]["text"].as_str().is_some_and(|t| t.contains("`nihilo explain example`")), "{asked:?}: {found:#}");
+    }
+    let several = nihilo(&dir.0, &["explain", "press", "a", "button"]);
+    assert_eq!(codes(&several), ["E010"]);
+    assert!(several.to_string().contains("`nihilo explain press`, `nihilo explain button`"), "{several:#}");
+}
+
 /// What the gear of the guide does, and one that is asked for too much.
 #[test]
 fn a_gear_is_judged() {
@@ -1182,20 +1229,85 @@ fn add_inserts_lines_and_touches_nothing_else() {
     assert_eq!(std::fs::read_to_string(&main).unwrap(), tight);
 }
 
+/// The same lock file, but for the hash of the first package that did not come from the project.
+fn as_if_changed(lock: &Path) -> (String, String) {
+    let text = std::fs::read_to_string(lock).unwrap();
+    let at = text.find("sha256 = \"").unwrap() + 10;
+    let other = format!("{}{}{}", &text[..at], "0".repeat(64), &text[at + 64..]);
+    std::fs::write(lock, &other).unwrap();
+    (text, other)
+}
+
+/// A device was judged with the packages that its lock file names. Others are an error for every command, and only `update` takes them.
 #[test]
-fn what_updates_the_lock_file_says_so() {
+fn a_lock_file_locks() {
     let dir = Dir::new("lock");
     nihilo(&dir.0, &["init", "--name", "thing"]);
     assert_eq!(nihilo(&dir.0, &["check"])["ok"], true);
+    let lock = dir.0.join("nihilo.lock");
+    let (text, other) = as_if_changed(&lock);
+    assert!(text.contains("\nformat = 1\n") && text.contains(concat!("from = \"nihilo ", env!("CARGO_PKG_VERSION"), "\"")), "{text}");
+    for command in [&["check"][..], &["check", "--locked"], &["sim"], &["redteam"], &["fab"], &["view"]] {
+        let found = nihilo(&dir.0, command);
+        assert_eq!((found["ok"].clone(), &codes(&found)[..1]), (false.into(), &["E012"][..]), "{command:?}: {found:#}");
+        assert_eq!(std::fs::read_to_string(&lock).unwrap(), other, "{command:?}");
+    }
+    // Two states with other packages are compared, for that is what one wants to know.
+    assert_eq!(nihilo(&dir.0, &["diff", "."])["ok"], true);
+
+    let shown = nihilo(&dir.0, &["update", "--show"]);
+    let told = shown["result"]["packages"].as_array().unwrap();
+    assert!(told.len() == 1 && told[0].as_str().unwrap().contains(": another content under the same version "), "{shown:#}");
+    assert_eq!((&shown["result"]["written"], std::fs::read_to_string(&lock).unwrap()), (&false.into(), other));
+    let taken = nihilo(&dir.0, &["update"]);
+    assert_eq!((&taken["result"]["written"], &taken["result"]["packages"]), (&true.into(), &shown["result"]["packages"]));
+    assert_eq!(std::fs::read_to_string(&lock).unwrap(), text);
+    assert_eq!(nihilo(&dir.0, &["check", "--locked"])["ok"], true);
+    assert_eq!(nihilo(&dir.0, &["update"])["result"]["packages"], serde_json::json!([]));
+
+    // Where the device does not compile with them, nothing is written.
+    let (_, other) = as_if_changed(&lock);
     let main = dir.0.join("hw/main.nhl");
-    let text = std::fs::read_to_string(&main).unwrap();
-    std::fs::write(&main, &text[..text.find("scenario").unwrap()]).unwrap();
+    let source = std::fs::read_to_string(&main).unwrap();
+    std::fs::write(&main, source.replacen("    board {", "    x: Nothing\n    board {", 1)).unwrap();
+    let broken = nihilo(&dir.0, &["update"]);
+    assert_eq!((codes(&broken), &broken["result"]["written"]), (vec!["E030"], &false.into()), "{broken:#}");
+    assert_eq!(std::fs::read_to_string(&lock).unwrap(), other);
+}
+
+/// Which pins a board has stands in the same file, and stays when the packages change. That the file is older than its number
+/// does not matter to either.
+#[test]
+fn an_update_keeps_the_pins() {
+    let dir = Dir::new("lock-pins");
+    nihilo(&dir.0, &["init", "--name", "thing", "--from", "battery"]);
+    nihilo(&dir.0, &["check"]);
     let lock = dir.0.join("nihilo.lock");
     let text = std::fs::read_to_string(&lock).unwrap();
-    let at = text.find("sha256 = \"").unwrap() + 10;
-    std::fs::write(&lock, format!("{}{}{}", &text[..at], "0".repeat(64), &text[at + 64..])).unwrap();
-    assert_eq!(codes(&nihilo(&dir.0, &["fab"])), ["E012", "E040"]);
-    assert_eq!(std::fs::read_to_string(&lock).unwrap(), text);
+    let (before, pins) = text.split_once("[pins]").unwrap();
+    // The source names no pin for these: a row that is turned round has to stay turned round.
+    let mut rows: Vec<&str> = pins.trim().lines().collect();
+    let names: Vec<String> = rows.iter().map(|r| r.split(" = ").nth(1).unwrap().to_string()).collect();
+    let single: Vec<usize> = (0..rows.len()).filter(|i| !names[*i].contains(',')).collect();
+    let swapped: Vec<String> = match single[..] {
+        [a, b, ..] => {
+            let of = |i: usize, to: usize| format!("{} = {}", rows[i].split(" = ").next().unwrap(), names[to]);
+            vec![of(a, b), of(b, a)]
+        }
+        _ => Vec::new(),
+    };
+    if let [a, b] = &swapped[..] {
+        (rows[single[0]], rows[single[1]]) = (a, b);
+    }
+    let old = before.replace("format = 1\n", "").lines().filter(|l| !l.starts_with("from = ")).collect::<Vec<_>>().join("\n");
+    std::fs::write(&lock, format!("{old}\n[pins]\n{}\n", rows.join("\n"))).unwrap();
+    as_if_changed(&lock);
+    assert_eq!(codes(&nihilo(&dir.0, &["check"])), ["E012"]);
+    let done = nihilo(&dir.0, &["update"]);
+    assert_eq!((&done["result"]["written"], &done["result"]["pins"]), (&true.into(), &serde_json::json!([])), "{done:#}");
+    let now = std::fs::read_to_string(&lock).unwrap();
+    assert!(!swapped.is_empty() && swapped.iter().all(|row| now.contains(&**row)), "{swapped:?}\n{now}");
+    assert!(now.starts_with(before), "{now}");
 }
 
 /// A scenario that expects nothing passes whatever the device does.
@@ -1699,7 +1811,7 @@ fn help_begins_with_what_everybody_needs() {
         let list = help.split_once(from).unwrap_or_else(|| panic!("{help}")).1.split("\n\n").next().unwrap();
         list.lines().skip(1).map(|line| line.split_whitespace().next().unwrap().to_string()).collect()
     };
-    assert_eq!(names("\nEvery day:"), ["init", "add", "dev", "check", "sim", "view", "fab", "deploy", "explain"]);
+    assert_eq!(names("\nEvery day:"), ["init", "add", "update", "dev", "check", "sim", "view", "fab", "deploy", "explain"]);
     let more = names("\nMore, and these may still change:");
     assert!(more.len() > 10 && more.iter().all(|m| !nihilo::DAILY.contains(&m.as_str())), "{more:?}");
     for (name, ..) in nihilo::Command::all() {

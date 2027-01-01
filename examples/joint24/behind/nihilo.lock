@@ -1,0 +1,40 @@
+# Written by nihilo. Commit it; do not edit it.
+
+format = 1
+
+[packages."connector/jst-gh"]
+version = "1.0.0"
+sha256 = "68e01294b6b99e47cea761b153cb2ffb209baeee2ca8974365428600af192a7e"
+from = "nihilo 0.1.0"
+
+[packages."diode/1n4148w"]
+version = "1.0.0"
+sha256 = "b0d9b8ad01e739647610aad95648be6acfd2ef26235881792464c5704d65185f"
+from = "nihilo 0.1.0"
+
+[packages."diode/bus-clamp"]
+version = "1.0.0"
+sha256 = "1f5702c1e94465932a4d4e499d40ca87710793d9a0ec84e10b8d53df97bd9b89"
+from = "nihilo 0.1.0"
+
+[packages."encoder/magnetic"]
+version = "1.0.0"
+sha256 = "62b59df1845756b73965e5ffa43fb935ff1e02af2cd6db84d46adcfb0478fb2b"
+from = "nihilo 0.1.0"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "3290e2973ea2ce4498f32bc37b2c7284b2066062752f6b6a7ba94ea02715f788"
+from = "nihilo 0.1.0"
+
+[packages."power/ht75xx"]
+version = "1.0.0"
+sha256 = "1ab12936bc5b2e2eff2db883544a724b9b88e7851590a83cb29868692acf6f46"
+from = "nihilo 0.1.0"
+
+[packages.rig]
+version = "1.0.0"
+sha256 = "9877b0ca77e456aa198acd2b8f449deb37abddd3de94083fd59c8f5e58477018"
+from = "project"
+
+[pins]

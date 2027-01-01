@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Same Sky,-,-,-,-,1
+all,title,AMT10 Modular Incremental Encoder,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,1.16,-,-,-,-,8
+all,date,06/23/2026,-,-,-,-,1
+all,address,https://www.sameskydevices.com/product/resource/amt10-v.pdf,-,-,-,-,-
+all,sha256,257b568230b7a202c38a29fb44ed7a77896f1ae455cc22f97211e3629e0a1f5b,-,-,-,-,-
+all,pages,8,-,-,-,-,-
+all,number,AMT102-V,AMT102,-40C..100C,-,-,3

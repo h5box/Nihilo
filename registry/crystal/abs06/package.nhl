@@ -23,9 +23,7 @@ part Abs06 {
     source {
         maker "Abracon"; mpn "ABS06-32.768KHZ-9-1-T"; lcsc "C510776"
         cpl 0deg guessed
-        price 0.8852USD; price 0.7081USD from 10; price 0.6196USD from 30
-        price 0.5311USD from 100; price 0.4787USD from 500; price 0.4508USD from 1000
-        as-of "2026-10-18"; datasheet "https://abracon.com/Resonators/ABS06.pdf"
+        datasheet "https://abracon.com/Resonators/ABS06.pdf"
     }
     footprint "2.0x1.2mm" {
         dual 2 pitch 1mm span 1.45mm pad 0.75mm x 1.4mm rect

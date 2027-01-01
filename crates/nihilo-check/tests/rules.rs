@@ -410,6 +410,42 @@ fn signals() {
     assert_eq!(without("g.A -- ra: Res(10k) -- V3"), ["C011"]);
 }
 
+/// Chips with all of the 45 ohm inside forbid what others ask for.
+#[test]
+fn what_stands_in_a_line() {
+    let found = |need: &str, line: &str| {
+        let chip = format!(
+            "part Babbler {{ class other; pin 1 VCC power-in operating 3V..4V; pin 2 GND ground; pin 3 DP bidir supply VCC vih 2V vil 0.8V; pin 4 DM bidir supply VCC vih 2V vil 0.8V; {need}; footprint \"F\" {{ dual 4 pitch 1mm span 4mm pad 1mm x 0.5mm rect }}; body 3mm x 3mm x 1mm }}"
+        );
+        let choke = "part LineBoth { class inductor; pin 1 A passive; pin 2 B passive; pin 3 C passive; pin 4 D passive; model { resistor one A B ohms 0.3ohm; resistor other C D ohms 0.3ohm }; footprint \"F\" { dual 4 pitch 1mm span 4mm pad 1mm x 0.5mm rect }; body 3mm x 3mm x 1mm }";
+        let bead = "part Bead { class inductor; pin 1 A passive; pin 2 B passive; model { inductor l A B henries 1uH dcr 0.1ohm }; footprint \"F\" { dual 2 pitch 1mm span 4mm pad 1mm x 0.5mm rect }; body 3mm x 3mm x 1mm }";
+        let any = "part Any { class resistor; param ohms resistance; pin 1 A passive; pin 2 B passive; model { resistor r A B ohms ohms }; footprint \"F\" { dual 2 pitch 1mm span 4mm pad 1mm x 0.5mm rect }; body 3mm x 3mm x 1mm }";
+        let out = check(&format!(
+            "use checked\n{chip}\n{choke}\n{bead}\n{any}\ndevice T {{ {BASE}\nnet DP\nnet MID\nt: Babbler\nt.VCC -- V3\nt.GND -- GND\nplug: Jack\nplug.P -- DP\nplug.N -- GND\n{line}\n}}"
+        ));
+        out.0.into_iter().filter(|d| d.code == "C085").map(|d| d.message).collect::<Vec<_>>()
+    };
+    let (none, some) = ("need series DP none", "need series DP 22ohm..33ohm");
+    let straight = "t.DP -- DP";
+    let with = |ohms: &str| format!("r: Any(ohms: {ohms})\nt.DP -- r.A\nr.B -- DP");
+    assert_eq!(found(none, straight), Vec::<String>::new());
+    assert_eq!(found(none, "both: LineBoth\nt.DP -- both.A\nboth.B -- DP"), Vec::<String>::new());
+    // A resistor that pulls is beside the line, and not in it.
+    assert_eq!(found(none, "t.DP -- DP\nr: Any(ohms: 1.5k)\nDP -- r.A\nr.B -- V3"), Vec::<String>::new());
+    assert_eq!(
+        found(none, &with("22ohm")),
+        ["between t.DP and plug.P stands r (22Ω); the maker wants nothing at all there, no resistor either"]
+    );
+    assert_eq!(found(none, "bead: Bead\nt.DP -- bead.A\nbead.B -- DP").len(), 1);
+    assert_eq!(found(none, "both: LineBoth\nt.DP -- both.A\nboth.B -- MID\nr: Any(ohms: 22ohm)\nMID -- r.A\nr.B -- DP").len(), 1);
+    assert_eq!(found(some, &with("27ohm")), Vec::<String>::new());
+    assert_eq!(found(some, straight), ["between t.DP and plug.P stands nothing; the maker wants 22Ω to 33Ω there"]);
+    assert_eq!(found(some, &with("100ohm")).len(), 1);
+    // A line that leads nowhere, and a package that says nothing.
+    assert_eq!(found(none, "r: Any(ohms: 22ohm)\nt.DP -- r.A\nr.B -- MID"), Vec::<String>::new());
+    assert_eq!(found("need access DP", &with("22ohm")), Vec::<String>::new());
+}
+
 /// Some chips have a ground of their own beside that of the device, and inputs are set by tying them to it.
 #[test]
 fn what_a_chip_holds_itself() {

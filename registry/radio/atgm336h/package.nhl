@@ -54,9 +54,7 @@ part Atgm336h {
     source {
         maker "ZhongKe Microelectronics"; mpn "ATGM336H-5N31"; lcsc "C90770"
         cpl 0deg; look-for "pin 1 is at the lower right when the letters stand upright"
-        price 3.2608USD; price 2.8983USD from 10; price 2.6418USD from 30
-        price 1.9846USD from 100; price 1.8771USD from 500; price 1.8324USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/a8e35e0f413d91e4cb7a01a54db37dbc.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/a8e35e0f413d91e4cb7a01a54db37dbc.pdf"
     }
     // The manual's own pattern: 1.8 x 0.8 mm, half of it below the module.
     footprint "ATGM336H" {

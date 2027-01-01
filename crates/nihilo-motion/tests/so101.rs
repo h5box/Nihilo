@@ -38,7 +38,10 @@ fn the_machine_of_the_example_is_that_of_the_model() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/so101");
     let Ok(nihilo_lang::Found::Machine(project)) = nihilo_lang::Found::load(&dir) else { panic!("no machine in {}", dir.display()) };
     let c = nihilo_lang::compile_machine(&project);
-    let m = c.machine.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+    let m = c.machine.unwrap_or_else(|| {
+        let wrong = |d: &nihilo_ir::Diags| d.0.iter().filter(|d| d.severity == nihilo_ir::Severity::Error).cloned().collect::<Vec<_>>();
+        panic!("{:#?}\n{:#?}", wrong(&c.diags), c.devices.iter().map(|d| wrong(&d.compiled.diags)).collect::<Vec<_>>())
+    });
     let (ours, _) = machine::Moving::new(&m, |_| Some(0.0));
     let (ours, theirs) = (ours.bodies, mjcf::read("so101.xml", SO101).0.unwrap());
     let axes = |b: &nihilo_motion::model::Bodies| -> Vec<(String, usize)> { b.axes().map(|(i, a)| (a.name.clone(), i)).collect() };

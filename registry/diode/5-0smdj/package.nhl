@@ -1,0 +1,28 @@
+package "1.0.0"
+brief "24.0 V stand-off, clamps 129 A at 38.9 V, DO-214AB"
+
+// Written by tools/parts from the tables that were read from its datasheet: Littelfuse, 08/26/20.
+part N50smdj {
+    class diode
+    brief "5.0SMDJ24A, 24.0 V stand-off, clamps 129 A at 38.9 V, DO-214AB"
+    pin 1 K passive
+    pin 2 A passive
+    through K A
+    assumes "It begins at the highest breakdown voltage of the table, and goes through 38.9 V at 129 A."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "How steep it is forwards is an estimate; it goes through the voltage of the table."
+    model {
+        diode d A K is 3.98e-07A n 1.6 rs 42mohm cj 1.9nF bv 29.5V rbv 72.9mohm
+    }
+    rating { watts 1.6W; peak-amps 129.0A; theta-ja 75C/W; junction -65C..150C; ambient -65C..150C; esd-contact 30kV; standoff 24.0V }
+    source {
+        maker "Littelfuse"; mpn "5.0SMDJ24A"; lcsc "C413587"
+        cpl 0deg guessed
+        datasheet "https://www.marubun.co.jp/wp-content/uploads/a7ijkd000000vd38/a7ijkd000000vdh0.pdf"
+    }
+    footprint "DO-214AB" {
+        dual 2 pitch 1mm span 6.6mm pad 2.4mm x 3.3mm rect
+        pin1 -5mm 0mm
+    }
+    body 6.855mm x 5.905mm x 2.62mm color "#202020"
+}

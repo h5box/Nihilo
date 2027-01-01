@@ -72,6 +72,9 @@ pub struct Cutting {
     pub check: CheckResult,
 }
 
+/// Makes the image, in full or in the small form.
+type Builds = fn(&Project, &Design, &[Firmware], Option<&Driven>) -> Result<Image, Diags>;
+
 /// A [`Whole`] that is ready to run.
 pub struct Stand {
     pub whole: Whole,
@@ -293,6 +296,7 @@ impl Builder<'_> {
             fails: Vec::new(),
             tells_temperature: false,
             lens: None,
+            screen: None,
             pins,
             ports: Vec::new(),
             functions: Vec::new(),
@@ -359,11 +363,6 @@ impl Whole {
         Ok(Whole { machine: m.clone(), design, project, parts, nets, cables })
     }
 
-    /// All its boards with their circuits in the small form, see [`crate::small`]. Only `scenario()` can be played with it.
-    #[doc(hidden)]
-    pub fn small(&self, firmware: &[Firmware]) -> Result<Image, Diags> {
-        crate::small::build(&self.project, &self.design, firmware)
-    }
     pub fn part(&self, unit: UnitId, part: PartId) -> Option<PartId> {
         self.parts[unit][part]
     }
@@ -688,7 +687,9 @@ impl Whole {
             | Expectation::Lit { part, .. }
             | Expectation::LitThroughout { part, .. }
             | Expectation::Color { part, .. }
-            | Expectation::ColorThroughout { part, .. } => *part = self.there(unit, *part)?,
+            | Expectation::ColorThroughout { part, .. }
+            | Expectation::Shows { part, .. }
+            | Expectation::ShowsThroughout { part, .. } => *part = self.there(unit, *part)?,
             Expectation::Volts { net, .. } | Expectation::Frequency { net, .. } | Expectation::Pulses { net, .. } => {
                 *net = self.net(unit, *net)
             }
@@ -700,11 +701,21 @@ impl Whole {
 impl Stand {
     /// Compiles the firmware of all units and the simulator.
     pub fn build(m: &Machine, root: &Path, projects: &[&Project]) -> Result<Stand, Diags> {
+        Stand::with(m, root, projects, build_driven)
+    }
+
+    /// The same with the circuits of all boards in the small form, see [`crate::small`]: what it says is worth as much as the comparison of each
+    /// board with its own, and it says nothing of the parts, neither what flows in them nor how warm they get.
+    pub fn small(m: &Machine, root: &Path, projects: &[&Project]) -> Result<Stand, Diags> {
+        Stand::with(m, root, projects, crate::small::build_driven)
+    }
+
+    fn with(m: &Machine, root: &Path, projects: &[&Project], build: Builds) -> Result<Stand, Diags> {
         let whole = Whole::of(m, root, projects)?;
         let firmware = whole.firmware(projects)?;
         let (moving, notes) = Moving::new(m, |d| rotor(m, d));
         let driven = whole.driven(&moving)?;
-        let image = build_driven(&whole.project, &whole.design, &firmware, Some(&driven))?;
+        let image = build(&whole.project, &whole.design, &firmware, Some(&driven))?;
         Ok(Stand { whole, moving, image, notes })
     }
 
@@ -724,7 +735,7 @@ impl Stand {
         let own = whole.expects.len();
         let cutting = self.whole.cutting(sc);
         whole.expects.extend(cutting.iter().map(|(_, _, e)| e.clone()));
-        let mut report = run_while(s, &self.whole.design, &whole, o, &self.moves(sc), at)?;
+        let mut report = run_while(s, &self.whole.design, &whole, o, &self.moves(sc)?, at)?;
         let seen = report.checks.split_off(own.min(report.checks.len()));
         let motion = self.motion(s)?;
         let mut told = report.checks.iter().cloned();
@@ -765,10 +776,10 @@ impl Stand {
     }
 
     /// Where joints stand at the beginning of a scenario, and what it does to them, for [`Session::begin_moving`].
-    pub fn moves(&self, sc: &MachineScenario) -> Moves {
+    pub fn moves(&self, sc: &MachineScenario) -> Result<Moves, Diag> {
         let moves = |l: &usize| self.moving.bodies.links[*l].joint.axis().is_some();
-        let pose = self.moving.start(sc).into_iter().enumerate().filter(|(l, _)| moves(l)).collect();
+        let pose = self.moving.start(sc)?.into_iter().enumerate().filter(|(l, _)| moves(l)).collect();
         let places = self.moving.things.iter().copied().zip(self.moving.places(sc)).collect();
-        Moves { pose, places, acts: self.moving.acts(&self.whole.machine, sc) }
+        Ok(Moves { pose, places, acts: self.moving.acts(&self.whole.machine, sc) })
     }
 }

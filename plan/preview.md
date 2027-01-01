@@ -19,7 +19,9 @@ A line belongs here if changing it later would break what somebody has written (
 | 9 | **A real device gives and takes numbers by name**, several of them | `live_takes("speed", ..)`, a struct instead of nine arguments | chips, with page |
 | 10 | **Where a device keeps its settings in flash** is a promise, and the linker keeps the program out of there | `hal_store`, in docs | chips |
 | 11 | **The verdict of a board counts in the machine** that it sits in; names of boards in faults, attacks and pages with it | [tasks/judge.md](tasks/judge.md), 2 | judge |
-| 12 | **Nine commands for everybody**, the others under "more", where they may still change | `init add dev check sim view fab deploy explain` | coordinator |
+| 12 | **Ten commands for everybody**, the others under "more", where they may still change | `init add update dev check sim view fab deploy explain` | coordinator |
+
+On 1 January, 18:00 UTC, eleven of them are on the branch of the coordinator and being tested: 1 to 6 and 8 to 12. Missing is 7.
 
 ## What stays from then on
 

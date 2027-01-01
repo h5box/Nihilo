@@ -31,9 +31,7 @@ part Ucc27517 {
     source {
         maker "Texas Instruments"; mpn "UCC27517DBVR"; lcsc "C99395"
         cpl 180deg guessed
-        price 0.3226USD; price 0.2535USD from 50; price 0.2197USD from 150
-        price 0.1895USD from 500; price 0.1604USD from 3000; price 0.1554USD from 6000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/ucc27517.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/ucc27517.pdf"
     }
     footprint "SOT-23-5" {
         sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect

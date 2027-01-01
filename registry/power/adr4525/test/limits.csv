@@ -1,0 +1,10 @@
+# Analog Devices, revision 0, 4/12
+part,what,pin,low,high,page
+Adr4525,absolute,VIN,,16V,9
+Adr4525,operating,VIN,3V,15V,4
+Adr4525,operating,VOUT,,,-
+Adr4525,amps,,,10mA,4
+Adr4525,theta-ja,,,120C/W,9
+Adr4525,junction,,-65C,150C,9
+Adr4525,ambient,,-40C,125C,9
+Adr4525,watts,,,,-

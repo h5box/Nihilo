@@ -129,6 +129,19 @@ struct Known {
     told: bool,
 }
 
+/// The button that allows orders, as far as anybody knows at the computer.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Button {
+    #[default]
+    Free,
+    /// Somebody presses it, and the board has not said yet that it has heard of that.
+    Pressed,
+    /// It has said so.
+    Held,
+    /// It has not for longer than an answer takes.
+    Unanswered,
+}
+
 pub struct Board {
     /// The sums of the programs that this source makes, one for each of its controllers.
     programs: Vec<u32>,
@@ -141,6 +154,8 @@ pub struct Board {
     asked: Option<f64>,
     /// Somebody holds the button, and when the board was told so last.
     held: Option<f64>,
+    button: Button,
+    pressed: f64,
     /// So often it has been pressed, which goes with each sign; and whether the board has stopped by itself since.
     press: u8,
     stopped: bool,
@@ -271,6 +286,8 @@ impl Board {
             heard: None,
             asked: None,
             held: None,
+            button: Button::Free,
+            pressed: 0.0,
             press: 0,
             stopped: false,
             waits: None,
@@ -331,7 +348,10 @@ impl Board {
         }
         if self.held.is_some_and(|at| now - at >= HOLDS) {
             self.held = Some(now);
-            self.out.extend(framed(&[b'A', self.press]));
+            self.signs();
+        }
+        if self.button() == Button::Pressed && now - self.pressed > ANSWERS {
+            self.button = Button::Unanswered;
         }
         if self.waits.as_ref().is_some_and(|w| now - w.since > ANSWERS) {
             self.waits_no_more();
@@ -366,8 +386,17 @@ impl Board {
         self.stopped = false;
         // Whatever stands on the line before it ends with this zero, or it would take the first sign with it.
         self.out.push(0);
-        self.out.extend(framed(&[b'A', self.press]));
+        (self.button, self.pressed) = (Button::Pressed, now);
+        self.signs();
         Ok(())
+    }
+
+    /// It is held, and as long as nobody knows whether the board has heard of that it is asked.
+    fn signs(&mut self) {
+        self.out.extend(sign(self.press));
+        if self.button != Button::Held {
+            self.out.extend(framed(&[b'W', self.press]));
+        }
     }
 
     /// And lets go of it.
@@ -382,7 +411,18 @@ impl Board {
     pub(crate) fn sees_held(&mut self, now: f64, press: u8) {
         if press != self.press || !self.stopped {
             (self.press, self.held, self.stopped) = (press, Some(now), false);
+            // What the real one was asked goes to this one as well.
+            self.button = Button::Held;
         }
+    }
+
+    /// What the board has said of it. That it does not answer says nothing of what it does.
+    pub fn button(&self) -> Button {
+        if self.held.is_some() { self.button } else { Button::Free }
+    }
+
+    pub fn has_stopped(&self) -> bool {
+        self.stopped
     }
 
     pub fn is_held(&self) -> bool {
@@ -552,6 +592,7 @@ impl Board {
                 self.stopped = true;
                 self.news.push(News::Stopped);
             }
+            [b'W', press] if *press == self.press => self.button = Button::Held,
             [b'K', number, taken] => {
                 let mine = self.waits.take_if(|w| w.number == *number);
                 self.news.extend(mine.map(|_| News::Order { number: *number, taken: Some(*taken != 0) }));
@@ -692,6 +733,44 @@ mod tests {
         }
     }
 
+    /// Nobody may say that the button is held before the board has.
+    #[test]
+    fn the_button_counts_when_the_board_says_so() {
+        let mut b = board();
+        let asks = |b: &mut Board| b.says().windows(framed(b"W\0").len()).filter(|w| **w == framed(&[b'W', b.press])).count();
+        assert_eq!(b.button(), Button::Free);
+        b.presses(0.2).unwrap();
+        assert_eq!((b.button(), asks(&mut b)), (Button::Pressed, 1));
+        // Of an older press nobody needs to know.
+        b.hears(0.25, &framed(&[b'W', b.press.wrapping_sub(1)]));
+        b.passes(0.31);
+        assert_eq!((b.button(), asks(&mut b)), (Button::Pressed, 1), "the first question may have been lost");
+        b.hears(0.36, &framed(&[b'W', b.press]));
+        b.passes(0.47);
+        assert_eq!((b.button(), asks(&mut b)), (Button::Held, 0));
+        b.lets_go();
+        assert_eq!(b.button(), Button::Free);
+        // Late words of a button that nobody holds.
+        b.hears(0.5, &framed(&[b'W', b.press]));
+        assert_eq!(b.button(), Button::Free);
+
+        // It speaks and does not answer.
+        b.presses(1.0).unwrap();
+        for i in 0..=11 {
+            let now = 1.0 + 0.1 * f64::from(i);
+            b.hears(now, &framed(b"T"));
+            b.passes(now);
+            assert_eq!(b.button(), if now - 1.0 > ANSWERS { Button::Unanswered } else { Button::Pressed }, "{now}");
+        }
+        b.hears(2.2, &framed(&[b'W', b.press]));
+        assert_eq!(b.button(), Button::Held);
+        b.hears(2.3, &framed(&[b'S', b.press]));
+        assert_eq!(b.button(), Button::Free);
+        // The one before is no answer for this one.
+        b.presses(2.4).unwrap();
+        assert_eq!(b.button(), Button::Pressed);
+    }
+
     #[test]
     fn its_clock_goes_on() {
         let mut b = board();
@@ -747,7 +826,7 @@ mod tests {
         assert!(b.orders(0.2, b"1").unwrap_err().message.contains("nobody holds the button"));
         b.presses(0.2).unwrap();
         assert_eq!(b.orders(0.2, b"1").unwrap(), 1);
-        assert_eq!(b.says(), [&[0][..], &framed(b"A\x01"), &[0][..], &framed(b"O\x011")].concat());
+        assert_eq!(b.says(), [&[0][..], &framed(b"A\x01"), &framed(b"W\x01"), &[0][..], &framed(b"O\x011")].concat());
         assert!(b.orders(0.21, b"0").unwrap_err().message.contains("has not answered"));
         // The answer to another one is none.
         b.hears(0.22, &framed(b"K\x02\x01"));

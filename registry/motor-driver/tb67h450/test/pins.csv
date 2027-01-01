@@ -1,0 +1,10 @@
+part,pad,name,kind
+Tb67h450,1,GND,ground
+Tb67h450,2,IN2,input
+Tb67h450,3,IN1,input
+Tb67h450,4,VREF,analog
+Tb67h450,5,VM,power-in
+Tb67h450,6,OUT1,passive
+Tb67h450,7,RS,passive
+Tb67h450,8,OUT2,passive
+Tb67h450,EP,EP,no-connect

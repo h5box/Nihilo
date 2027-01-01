@@ -146,18 +146,16 @@ part Cm5Low {
     source {
         maker "Hirose"; mpn "DF40C-100DS-0.4V(51)"; lcsc "C597931"
         cpl 0deg; look-for "its two rows of contacts must lie on the pads; which way round makes no difference"
-        price 1.0006USD; price 0.8823USD from 10; price 0.7706USD from 30
-        price 0.6884USD from 100; price 0.6539USD from 500; price 0.6375USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/452775c3cc29bd1096285bb33b611d32.pdf?productCode=C2858577"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/452775c3cc29bd1096285bb33b611d32.pdf?productCode=C2858577"
     }
     // One of those without radio, which needs no SD card. Others fit as well.
     accessory "Raspberry Pi Compute Module 5, 2 GB RAM, 16 GB eMMC" {
-        maker "Raspberry Pi"; mpn "CM5002016"; by-hand; price 92.5USD; as-of "2026-12-24"
+        maker "Raspberry Pi"; mpn "CM5002016"; by-hand
         datasheet "https://datasheets.raspberrypi.com/cm5/cm5-datasheet.pdf"
     }
     // Its aluminium, 56 x 41 x 12.7 mm, is part of `body`. No document says how many kelvin per watt.
     accessory "cooler for the Raspberry Pi Compute Module 5, with screws and washers" {
-        maker "Raspberry Pi"; mpn "SC1752"; by-hand; price 6.85USD; as-of "2026-12-24"
+        maker "Raspberry Pi"; mpn "SC1752"; by-hand
         datasheet "https://pip-assets.raspberrypi.com/categories/1211-raspberry-pi-cooler/documents/RP-008184-DS-1-cooler-product-brief.pdf"
     }
 
@@ -358,9 +356,7 @@ part Cm5High {
     source {
         maker "Hirose"; mpn "DF40C-100DS-0.4V(51)"; lcsc "C597931"
         cpl 0deg; look-for "its two rows of contacts must lie on the pads; which way round makes no difference"
-        price 1.0006USD; price 0.8823USD from 10; price 0.7706USD from 30
-        price 0.6884USD from 100; price 0.6539USD from 500; price 0.6375USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/452775c3cc29bd1096285bb33b611d32.pdf?productCode=C2858577"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/452775c3cc29bd1096285bb33b611d32.pdf?productCode=C2858577"
     }
     footprint "CM5-HIGH" {
         pad 101 rect 0.2mm x 0.7mm at 9.8mm 1.54mm

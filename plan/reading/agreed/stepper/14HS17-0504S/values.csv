@@ -1,0 +1,19 @@
+part,item,least,typical,most,condition,page
+all,step,-,1.80deg,-,-,1
+all,phases,-,2x,-,-,1
+all,holding_torque,-,0.23Nm,-,-,1
+all,detent_torque,-,-,-,-,-
+all,resistance,-,15.00ohm,-,-,1
+all,inductance,-,26.00mH,-,-,1
+all,rotor_inertia,-,18.00gcm2,-,-,1
+all,pull_out_curve,-,-,-,-,-
+all,gear_ratio,-,-,-,-,-
+all,lead,-,-,-,-,-
+all,wires,-,4x,-,-,1
+all,colours,-,BLK GRN RED BLU,-,-,1
+all,frame,-,-,35.2mm,-,1
+all,length,-,-,42mm,-,1
+all,shaft_diameter,-,5mm,-,-,1
+all,shaft_length,-,24mm,-,-,1
+all,holes,-,26mm,-,-,1
+all,mass,-,-,-,-,-

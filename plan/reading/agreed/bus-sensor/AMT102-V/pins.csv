@@ -1,0 +1,6 @@
+part,pad,name,kind
+all,1,B,output
+all,2,5V,power-in
+all,3,A,output
+all,4,X,output
+all,5,G,ground

@@ -1,0 +1,29 @@
+package "1.0.0"
+brief "30.8 V stand-off, clamps 12 A at 49.9 V, SMB"
+
+// Written by tools/parts from the tables that were read from its datasheet: STMicroelectronics, DS0684, September 2024.
+part Sm6t {
+    class diode
+    brief "SM6T36A, 30.8 V stand-off, clamps 12 A at 49.9 V, SMB"
+    pin 1 K passive
+    pin 2 A passive
+    through K A
+    assumes "The document has no capacitance: here it has none."
+    assumes "It begins at the highest breakdown voltage of the table, and goes through 49.9 V at 12 A."
+    assumes "The document has no forward voltage: 0.8 V at 10 mA are an estimate."
+    assumes "How steep it is forwards is an estimate; it goes through the voltage of the table."
+    model {
+        diode d A K is 8.7e-14A n 1.2 rs 336mohm bv 37.8V rbv 1.01ohm
+    }
+    rating { peak-amps 12A; junction -55C..150C; ambient -55C..150C; esd-contact 30kV; standoff 30.8V }
+    source {
+        maker "STMicroelectronics"; mpn "SM6T36A"; lcsc "C118276"
+        cpl 0deg guessed
+        datasheet "https://biakom.com/pdf/en.CD00000725.pdf"
+    }
+    footprint "SMB" {
+        dual 2 pitch 1mm span 4.22mm pad 1.62mm x 2.18mm rect
+        pin1 -3.42mm 0mm
+    }
+    body 4.325mm x 3.625mm x 2.45mm color "#202020"
+}

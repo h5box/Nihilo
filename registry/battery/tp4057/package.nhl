@@ -1,0 +1,61 @@
+package "1.0.0"
+brief "4.2 V, 500 mA, SOT-23-6"
+
+use model/cell-charger
+use model/charger
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: NanJing Top Power ASIC Corp., revision REV_2.2.
+part Tp4057 {
+    class other
+    brief "TP4057-42-SOT26-R, 4.2 V, 500 mA, SOT-23-6"
+    pin 1 CHRG open-drain drive 60ohm absolute -0.3V..9V optional
+    pin 2 GND ground
+    pin 3 BAT power-out operating 0V..4.242V absolute -4.2V..7V
+    pin 4 VCC power-in operating 4.0V..9V absolute -0.3V..9V
+    pin 5 STDBY open-drain drive 60ohm  optional
+    pin 6 PROG analog supply VCC absolute -0.3V.. over-supply 0.3V required
+    param full voltage 4.2V
+    param again voltage 4.05V
+    param slow voltage 2.898V
+    param slow_share number 0.15
+    param end_share number 0.1
+    param amp_ohms number 1000
+    param prog_volts voltage 1V
+    param most_ohms resistance 100kohm
+    param least_ohms resistance 1.96kohm
+    param out_ohms resistance 30mohm
+    param theta number 200
+    param less_from number 140
+    param busy current 150uA
+    param idle current 40uA
+    need decoupling VCC 10uF within 10mm
+    need decoupling BAT 10uF within 10mm
+    assumes "Below which voltage of the cell it charges slowly is an estimate, 2.9 V: the document names the current alone."
+    assumes "How warm it gets is an estimate, 200 K for each watt: the document has no number for it."
+    assumes "From which temperature on it gives less is an estimate, 140 C, and nothing 10 K above."
+    assumes "The resistance of its transistor is an estimate, 0.5 ohm."
+    assumes "Estimates: 1 V at PROG with its full current, 30 mohm in its output, 0.1 V that the input has to be above the cell, and that the slow charge ends a fiftieth of the voltage higher than it begins."
+    assumes "A resistor at PROG of more than fifty times the smallest one counts as none, an estimate."
+    assumes "At which input it stops is an estimate, a twentieth below where it starts."
+    model {
+        ldo pass VCC BAT GND enable volts 4.2V dropout_ohms 500mohm limit 0.01A iq 0A en_volts 1V out_ohms 30mohm line 0
+        supply run enable GND volts 0V ohms 1kohm
+        supply prog PROG GND volts 0V ohms 1kohm
+        load rest VCC GND amps 40uA volts_min 0.5V
+        load leak BAT GND amps 1uA volts_min 0.5V
+    }
+    behavior "model/cell-charger/charge.c" { symbol cell_charger_model; supply VCC on 3.6V off 3.42V }
+    rating { amps 500mA; junction ..145C; ambient -40C..85C }
+    source {
+        maker "NanJing Top Power ASIC Corp."; mpn "TP4057-42-SOT26-R"; lcsc "C12044"
+        cpl 180deg guessed
+        datasheet "https://www.toppwr.com/uploadfile/file/20240913/66e3cef054ad8.pdf"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "SOT-23-6" {
+        dual 6 pitch 0.95mm span 2.65mm..2.95mm lead 0.3mm..0.6mm x 0.3mm..0.5mm
+        pin1 -2.375mm 0.95mm
+    }
+    body 1.6mm x 2.92mm x 1.25mm color "#202020"
+}

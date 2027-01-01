@@ -98,9 +98,7 @@ part Tps61088Q1 {
     source {
         maker "Texas Instruments"; mpn "TPS61088QRHLRQ1"; lcsc "C1850341"
         cpl 0deg guessed
-        price 3.4241USD; price 2.9193USD from 10; price 2.6193USD from 30
-        price 2.3161USD from 100; price 2.1751USD from 500; price 2.1128USD from 1000
-        as-of "2026-11-05"; datasheet "https://www.ti.com/lit/ds/symlink/tps61088-q1.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps61088-q1.pdf"
     }
     // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
     footprint "VQFN-20" {

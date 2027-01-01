@@ -1,0 +1,19 @@
+part,item,least,typical,most,condition,page
+all,step,-,1.8deg,-,-,1
+all,phases,-,2x,-,-,1
+all,holding_torque,-,0.8Nm,-,-,1
+all,detent_torque,-,2.8e-2Nm,-,-,1
+all,resistance,-,1.1ohm,-,-,1
+all,inductance,-,2.7mH,-,-,1
+all,rotor_inertia,-,1.02e-5kgm2,-,-,1
+all,pull_out_curve,-,-,-,-,-
+all,gear_ratio,-,-,-,-,-
+all,lead,-,-,-,-,-
+all,wires,-,4x,-,-,1
+all,colours,-,BRN ORG RED YEL,-,-,1
+all,frame,-,42.3mm,-,-,1
+all,length,-,60mm,-,-,1
+all,shaft_diameter,-,5mm,-,-,1
+all,shaft_length,-,24mm,-,-,1
+all,holes,-,31mm,-,-,1
+all,mass,-,0.5kg,-,-,1

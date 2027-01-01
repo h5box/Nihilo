@@ -1,2 +1,1 @@
-6 world-loose-program test 947dc4ec18d3a3a53c2fbb681851813f5a87ad97 -p nihilo
 6 world-fetch test 85458a64bc24f38d37235f2af8a00fcde5fd7d16 -p nihilo --test fetch --test templates --test examples --test project

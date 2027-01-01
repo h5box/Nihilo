@@ -10,7 +10,7 @@ use crate::words::{Table, Words};
 use crate::{Context, check, page};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::{Diag, Diags, Fidelity, Severity};
-use nihilo_lang::{Found, LOCK_FILE, MANIFEST_FILE, Project};
+use nihilo_lang::{BOARD_FILE, COPPER_FILE, Found, LOCK_FILE, MANIFEST_FILE, Project};
 use nihilo_native::Stand;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -123,14 +123,18 @@ impl Files {
     }
 }
 
-/// All files that somebody may have written: not what lies in `build` or `__pycache__` or begins with a dot, no log, and not the lock file, which
-/// commands write themselves.
+/// All files that somebody may have written: not what lies in `build` or `__pycache__` or begins with a dot, no log, and not the lock file or the
+/// board, which commands write themselves.
 fn below(dir: &Path, own: &[Same], into: &mut BTreeMap<PathBuf, (u64, Option<SystemTime>)>) {
     for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
         let name = e.file_name();
         let name = name.to_string_lossy();
         let Ok(kind) = e.file_type() else { continue };
-        if name.starts_with('.') || name.ends_with('~') || name.ends_with(".log") || name == LOCK_FILE {
+        if name.starts_with('.')
+            || name.ends_with('~')
+            || name.ends_with(".log")
+            || [LOCK_FILE, BOARD_FILE, COPPER_FILE].contains(&&name[..])
+        {
             continue;
         }
         if kind.is_dir() {
@@ -272,7 +276,7 @@ impl Round {
             Ok(Found::Machine(p)) => match check::checked_machine(&p, false, ctx.progress) {
                 Err(diags) => self.checked(false, diags, &BTreeMap::new()),
                 Ok((c, mut diags)) => {
-                    diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
+                    diags.0.retain(|x| x.severity > Severity::Note);
                     let Some(machine) = c.machine.as_ref().filter(|_| !diags.has_errors()) else {
                         self.checked(false, diags, &c.sources);
                         return Ok(());
@@ -405,6 +409,8 @@ mod tests {
         for unseen in [
             "build/view.html",
             "nihilo.lock",
+            "nihilo.board",
+            "nihilo.copper",
             ".git/index",
             "hw/.main.nhl.swp",
             "hw/main.nhl~",

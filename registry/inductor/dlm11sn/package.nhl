@@ -18,9 +18,7 @@ part Dlm11sn {
     source {
         maker "Murata"; mpn "DLM11SN900HZ2L"; lcsc "C521230"
         cpl 0deg guessed
-        price 0.0846USD; price 0.0673USD from 100; price 0.0586USD from 300
-        price 0.052USD from 1000; price 0.0455USD from 4000; price 0.0428USD from 8000
-        as-of "2026-10-19"; datasheet "https://agelectronica.lat/pdfs/textos/D/DLM11SN900HZ2L.PDF"
+        datasheet "https://agelectronica.lat/pdfs/textos/D/DLM11SN900HZ2L.PDF"
     }
     // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
     footprint "1210" {

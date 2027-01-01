@@ -1,0 +1,12 @@
+part,pad,name,kind
+all,1,VCC,power-in
+all,2,CSN/SA0,input
+all,3,GND,ground
+all,4,INT/SAMPLE,open-drain
+all,5,NC,no-connect
+all,6,MISO/SA1,bidir
+all,7,MOSI/SDA,bidir
+all,8,SCLK/SCL,input
+all,9,VCC_IO,power-in
+all,10,NC,no-connect
+all,EP,EP,ground

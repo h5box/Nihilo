@@ -1,0 +1,9 @@
+# Diodes Incorporated, DS30217, revision 21 - 2, April 2023
+part,what,pin,low,high,page
+N1n5819hw,volts,,,40V,2
+N1n5819hw,amps,,,1.0A,2
+N1n5819hw,theta-ja,,,225C/W,2
+N1n5819hw,junction,,-65C,150C,2
+N1n5819hw,ambient,,,,-
+N1n5819hw,peak-amps,,,25A,2
+N1n5819hw,watts,,,550mW,2

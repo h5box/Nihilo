@@ -47,8 +47,7 @@ part Ws2812Ring8 {
     driver "led/ws2812b-v1/ws2812.c" "led/ws2812b-v1/ws2812.h"
     source {
         maker "LED Light Hut"; mpn "LLH-WS2812B-8R"; supplier "LED Light Hut"
-        price 5.55USD; price 4.95USD from 10; price 4.55USD from 30; price 3.95USD from 50
-        as-of "2026-12-28"; datasheet "https://www.ledlightinghut.com/8-x-ws2812b-digital-5050-rgb-led-pixel-ring.html"
+        datasheet "https://www.ledlightinghut.com/8-x-ws2812b-digital-5050-rgb-led-pixel-ring.html"
     }
     // 28 mm outside and 16 mm inside, from the page of the seller below. Its height and its mass are estimates, after the ring of 24.
     body 28mm x 28mm x 3.2mm color "#202020"
@@ -81,8 +80,7 @@ part Ws2812Ring24 {
     driver "led/ws2812b-v1/ws2812.c" "led/ws2812b-v1/ws2812.h"
     source {
         maker "Adafruit"; mpn "1586"; supplier "Adafruit"
-        price 16.95USD
-        as-of "2026-12-28"; datasheet "https://www.adafruit.com/product/1586"
+        datasheet "https://www.adafruit.com/product/1586"
     }
     // 65.5 mm outside, 52.3 mm inside, 3.2 mm high and 6.5 g: the page of the seller below.
     body 65.5mm x 65.5mm x 3.2mm color "#202020"

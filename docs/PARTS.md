@@ -34,13 +34,33 @@ that can be trusted.
    copy one from KiCad, EasyEDA, SnapMagic or Ultra Librarian: their licences do not allow it.
 5. **Write the model** if a circuit relies on what the part does, or if something goes wrong when
    it is used wrongly. What it leaves out is said in the package.
-6. **Say where to buy it**, with the price and the day on which it was read.
+6. **Say where to buy it**, in the package, and what it costs with the day on which it was read, in `registry/prices.csv`.
 7. **Have pins and limits read again** by somebody who gets the datasheet and nothing else. Their tables are
    `test/pins.csv` and `test/limits.csv`. If the two disagree, the document decides, not the majority.
 8. **Write the tests**: an example that the datasheet works out, its limits, and one mistake that a
    beginner makes.
 
 A number that no document gives is an estimate. Say so where it stands, and why it is good enough.
+
+## What parts cost
+
+Prices change from day to day, and a part does not. In the package each new price would be another hash in `nihilo.lock`, so those of the
+registry stand beside the packages, in `registry/prices.csv`:
+
+    lcsc,maker,mpn,as_of,usd,note
+    C5248080,HS,HS96L03W2C03,2026-12-23,1:2.2312 10:1.831 30:1.6176 70:1.4241 490:1.3331 980:1.2967,
+    ,Feetech,STS3215-C018,2026-12-24,1:29.1,"27.25 EUR, at 1.0678 USD of the European Central Bank on 23 December"
+
+`usd` is the price of one piece from so many pieces on, and `as_of` the day on which somebody read it; `report.json` and the order name it.
+A part with a number at LCSC is looked up by that, every other one by maker and order number as the package writes them; `note` is for
+people. A number stands there once.
+
+A project may have such a table too, `packages/prices.csv`, for its own parts or with a later price for one of ours: its rows count
+before those of the registry. A `price` in a package, or a column `usd` of its catalog, counts before both, which is enough for a part that
+only one project has.
+
+Of the rows of a catalog that fit a request the cheapest stands first, for the first is taken. When another becomes cheaper the order stays:
+a device that is built again shall have the same part.
 
 ## Where the numbers may come from
 
@@ -156,7 +176,7 @@ every package has its turn. At its end the test says which ones took longer than
   `optional`, or a `need` that names it. A compensation that was forgotten otherwise looks like a pin
   that is not used. Write it now; the test is still switched off (`-- --ignored` runs it), and older packages
   stand in `crates/nihilo/tests/packages/pins.txt`;
-- refuses a part without maker, number, price, day or datasheet, numbers that nobody can order, and
+- refuses a part without maker, number, price, day or datasheet, a row of prices that no part has, numbers that nobody can order, and
   files with the mark of a library that may not be passed on.
 
 ## One whole package
@@ -171,6 +191,7 @@ use passive
 
 part Oled096 {
     class display
+    screen 128 x 64
     brief "0.96 inch OLED module, 128 x 64, SSD1315 (SSD1306 compatible), I2C"
     pin 1 GND ground
     // The module maker prints 3.3 V as the limit; the controller on it works up
@@ -194,16 +215,12 @@ part Oled096 {
         maker "HS"; mpn "HS96L03W2C03"; lcsc "C5248080"
         // Its polariser would not survive the oven.
         by-hand; fitting "The short ends of the pin header go through the module."
-        price 2.2312USD; price 1.831USD from 10; price 1.6176USD from 30
-        price 1.4241USD from 70; price 1.3331USD from 490; price 1.2967USD from 980
-        as-of "2026-12-23"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/4cfb1fe29ff7e4fbff30eb4e2a452c3a.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/4cfb1fe29ff7e4fbff30eb4e2a452c3a.pdf"
     }
     accessory "pin header 1x4, 2.54 mm" {
         maker "XFCN"; mpn "PZ254V-11-04P"; lcsc "C2691448"
         by-hand
-        price 0.0261USD from 20; price 0.0199USD from 200; price 0.0157USD from 1000
-        price 0.0137USD from 2000; price 0.0129USD from 10000; price 0.0123USD from 20000
-        as-of "2026-12-23"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/3b85a1cdf6ed945f2e278f00c1e42442.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/3b85a1cdf6ed945f2e278f00c1e42442.pdf"
     }
     footprint "OLED-0.96-4P" {
         pad 1 tht rect 1.7mm x 1.7mm at -3.81mm 12.46mm drill 1.1mm

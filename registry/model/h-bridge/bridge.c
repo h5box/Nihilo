@@ -14,6 +14,16 @@
  * outputs, the charge pump. */
 #include "motor-driver/h-bridge/h_bridge.h"
 
+/* Makers have other names for the supply of the motor and for the shunt. */
+#ifdef PIN_VBB
+#define PIN_VM PIN_VBB
+#endif
+#if defined PIN_LSS
+#define PIN_ISEN PIN_LSS
+#elif defined PIN_RS
+#define PIN_ISEN PIN_RS
+#endif
+
 #if defined PIN_PH && defined PIN_EN
 #define ONE PIN_PH
 #define TWO PIN_EN

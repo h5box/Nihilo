@@ -48,9 +48,7 @@ part Fusb302b {
     source {
         maker "onsemi"; mpn "FUSB302BMPX"; lcsc "C132291"
         cpl 90deg
-        price 0.8127USD; price 0.6872USD from 10; price 0.598USD from 30
-        price 0.5253USD from 100; price 0.4014USD from 500; price 0.3882USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.onsemi.com/pdf/datasheet/fusb302b-d.pdf"
+        datasheet "https://www.onsemi.com/pdf/datasheet/fusb302b-d.pdf"
     }
     // The maker's land pattern, MKT-MLP14Drev4, page 37.
     footprint "MLP-14" {

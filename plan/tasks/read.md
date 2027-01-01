@@ -9,6 +9,8 @@ it for the reading, and look yourself at what the two have differently. At most 
 
 1. **The last numbers**: 257 parts lack some three each; [reading/gaps.csv](../reading/gaps.csv) has them for seven readers, and `gaps.py` hands them out, checks and settles. One directory for each reader, outside of each other's sight. First those
    whose `then` is `yes`: 182 packages come of them. What is settled goes into `agreed/` by a program, and `parts-base` gets a letter for every fifty parts.
+   Done on 1 January: 231 of them are read by two, 91 of these become packages, and 140 do not, 114 because their documents do not say the number. Of 26 the
+   documents are out of reach. The title of commit c2e8b3ec1 says 257, which is wrong.
 2. **What is wrong already**: take thirty packages by lot of those that were written from tables, read ten numbers of each again with fresh eyes, and hold them against the package. How many were wrong goes into docs/STATUS.md as it is.
 3. **The next list**, four hundred parts that one would miss first, by what the devices in `examples`, the three of [make.md](make.md) and a humanoid need: sensors of place, force and distance, encoders, motor and gate drivers,
    USB-C and Power Delivery, displays and electronic paper with their connectors, cameras' connectors, memory, audio, protection, board-to-board and wire connectors, motors and servos whose maker publishes curves. Only parts in stock, with a public document. Chips with cores are

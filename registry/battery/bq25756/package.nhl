@@ -94,9 +94,7 @@ part Bq25756 {
     source {
         maker "Texas Instruments"; mpn "BQ25756RRVR"; lcsc "C19272232"
         cpl 90deg
-        price 5.1504USD; price 4.4335USD from 10; price 4.0083USD from 30
-        price 3.5781USD from 100; price 3.3787USD from 500; price 3.2897USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/bq25756.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/bq25756.pdf"
     }
     // The maker's land pattern, RRV0036A.
     footprint "VQFN-36-5x6" {

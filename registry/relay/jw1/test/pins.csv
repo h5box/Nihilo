@@ -1,0 +1,6 @@
+part,pad,name,kind
+Jw1,1,COIL1,passive
+Jw1,2,NC,passive
+Jw1,3,NO,passive
+Jw1,4,COM,passive
+Jw1,5,COIL2,passive

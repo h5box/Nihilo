@@ -1,23 +1,30 @@
 # Written by nihilo. Commit it; do not edit it.
 
+format = 1
+
 [packages.passive]
 version = "1.0.0"
-sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+sha256 = "3290e2973ea2ce4498f32bc37b2c7284b2066062752f6b6a7ba94ea02715f788"
+from = "nihilo 0.1.0"
 
 [packages."power/tps22918"]
 version = "1.0.0"
-sha256 = "4a9e332eac05d93539316d80fa140ace85cfa6e83664496f18d8d4c1ac9f3ed7"
+sha256 = "2093d4eba1c5cbff9832cea8c4df6313a4009e5970c3c337a396d70780971d3b"
+from = "nihilo 0.1.0"
 
 [packages."switch/np2-bs542"]
 version = "1.0.0"
-sha256 = "b93266151f7e4b0a864a77611b05588886762c609ac2e0af953c4763bd5c878a"
+sha256 = "975469412e948ab68c14d96a03a79179e65570ec3d0eb17b7ecb8f98f21bec17"
+from = "nihilo 0.1.0"
 
 [packages."switch/ts1187a"]
 version = "1.0.0"
-sha256 = "57c23be1b196b0d71873388773bc723361a335e86de3f8e293215d38357bdfb5"
+sha256 = "51375f030b62273a4eb4c6eeffd78ffd98eb25f856169421f507a85078865c7f"
+from = "nihilo 0.1.0"
 
 [packages."world/bench-supply"]
 version = "1.0.0"
 sha256 = "e1c13011bc1f298dfd8453691fe21b5020fc49d6d354d813fdf9099e3091b702"
+from = "nihilo 0.1.0"
 
 [pins]

@@ -1,0 +1,9 @@
+part,pad,name,kind
+Adr4525,1,NC1,no-connect
+Adr4525,2,VIN,power-in
+Adr4525,3,NC2,no-connect
+Adr4525,4,GND,ground
+Adr4525,5,NC3,no-connect
+Adr4525,6,VOUT,power-out
+Adr4525,7,NC4,no-connect
+Adr4525,8,TP,no-connect

@@ -6,8 +6,9 @@ use crate::fab::Fab;
 use crate::known::{Known, bodies, shown_by};
 use crate::package::{DIR, MANIFEST, Package, Source, changed, files_below, sha256, source_state};
 use crate::pieces::{self, Placed};
-use crate::sim::{Seen, together};
+use crate::sim::{How, Moved, Seen, together};
 use crate::stages::{Taken, currents_of, laid_out, sound};
+use crate::verdict::{self, Boards};
 use crate::view::IN_PACKAGE;
 use crate::view::machine::page;
 use crate::wiring::{self, Side};
@@ -16,7 +17,7 @@ use crate::{Context, Done, Outcome, beds, cables, frame, labels, prints, record,
 use nihilo_fab::{Job, MachineCost, machine_cost};
 use nihilo_ir::machine::{Cable, Machine, MachineScenario, StopId, Wire};
 use nihilo_ir::*;
-use nihilo_lang::{CompiledMachine, MANIFEST_FILE, MachineProject, Project, Used, read_file};
+use nihilo_lang::{BOARD_FILE, COPPER_FILE, CompiledMachine, MANIFEST_FILE, MachineProject, Project, Used, read_file};
 use nihilo_mech::enclosure;
 use nihilo_motion::machine::{Moving, rotor};
 use nihilo_native::{build_firmware, final_word};
@@ -37,7 +38,7 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
     options.words = None;
     let options = &options;
     let (c, mut diags) = checked_machine(project, false, ctx.progress)?;
-    diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
+    diags.0.retain(|x| x.severity > Severity::Note);
     let mut out = Outcome { diags, sources: c.sources.clone(), ..Outcome::default() };
     let doubts = doubts(&out.diags);
     let Some(m) = c.machine.as_ref().filter(|_| !out.diags.has_errors()) else {
@@ -64,7 +65,7 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
     let mut shown = None;
     let mut stops = Vec::new();
     if !options.draft {
-        let ran = match together(&project.root, &c, m, &scenarios, Seen::Told, None, true, ctx)? {
+        let ran = match together(&project.root, &c, m, &scenarios, Seen::Told, How { fidelity: None, loads: true, whole: false }, ctx)? {
             Ok(ran) => ran,
             Err(diags) => {
                 out.diags.extend(diags);
@@ -79,7 +80,7 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
                 (true, false) => "NOT JUDGED",
             };
             let _ = writeln!(out.text, "{:12} {verdict}", r.scenario);
-            played.push((r.scenario.clone(), more.open.clone(), more.cut.iter().map(|(_, text)| text.clone()).collect()));
+            played.push((r.scenario.clone(), more.clone()));
         }
         complete &= ran.runs.len() == scenarios.len();
         out.text += &ran.dressed.told();
@@ -109,8 +110,13 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
         out.failed |= !complete;
         return Ok(out);
     }
+    let boards = Boards::all(&c, m);
+    out.text += "what was judged of each board alone, and counts here:\n";
+    boards.iter().for_each(|b| out.text.extend(["  ", &b.line(), "\n"]));
     let now = state(project, &c)?;
-    let touched = changed(&source, &now);
+    // The boards of its devices were finished meanwhile.
+    let of_board = |f: &str| [BOARD_FILE, COPPER_FILE].iter().any(|own| f.ends_with(&format!("/{own}")));
+    let touched: Vec<&str> = changed(&source, &now).into_iter().filter(|f| !of_board(f)).collect();
     if !touched.is_empty() {
         let text = format!("the source changed while the package was made: {}", touched.join(", "));
         out.diags.push(Diag::error("F040", text).help("run `nihilo fab` again, and leave the source alone until it is done"));
@@ -122,7 +128,7 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
         return Ok(out);
     }
 
-    let mut p = Package::named(&m.name, &m.version, m.limits.quantity, &source);
+    let mut p = Package::named(&m.name, &m.version, m.limits.quantity, &now);
     for used in &c.devices {
         copy(used, &mut p)?;
     }
@@ -185,7 +191,12 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
         words.unwrap_or(&english).csv().into_bytes(),
     );
     out.diags.extend(words.map(Words::missing).unwrap_or_default());
-    p.add("order.md", "how to order and what is left to do", sheet(m, &cost, &images, &played, &doubts, &stops).into_bytes());
+    p.add("order.md", "how to order and what is left to do", sheet(m, &cost, &images, &played, &doubts, &stops, &boards).into_bytes());
+    p.add(
+        "report/boards.json",
+        "what was judged of each board alone, and from which package that is",
+        serde_json::to_vec_pretty(&boards).unwrap_or_default(),
+    );
     if let Some(ran) = &shown {
         // Behind the packages of its boards: it shows these as they were laid out and verified.
         match page(project, m, ran, &doubts, ctx)? {
@@ -207,7 +218,7 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
         total(&cost),
         files.len()
     );
-    out.result = json!({ "machine": m.name, "files": files, "pieces": pieces(m), "cost": cost });
+    out.result = json!({ "machine": m.name, "files": files, "pieces": pieces(m), "cost": cost, "boards": boards });
     Ok(out)
 }
 
@@ -277,16 +288,25 @@ fn in_a_name(defines: &BTreeMap<String, String>) -> String {
 /// Whether a device has a package that belongs to its source. An earlier one is as good as a new
 /// one: the same source makes the same.
 fn device(options: &Fab, used: &Used, ctx: &mut Context, out: &mut Outcome) -> Result<bool, Diags> {
-    let kept = !options.draft && options.usual() && verified(&used.project).is_ok_and(|(_, diags)| diags.0.is_empty());
+    // One of an earlier Nihilo does not say what nobody has judged.
+    let whole = || verified(&used.project).is_ok_and(|(_, diags)| diags.0.is_empty()) && verdict::taken(used).is_ok();
+    let kept = !options.draft && options.usual() && whole();
     if kept {
-        (ctx.progress)(&format!("{}: its package belongs to its source", used.place));
+        (ctx.progress)(&format!("{}: its package belongs to its source, and what it says of the board counts", used.place));
         return Ok(true);
     }
     let mut progress = |line: &str| (ctx.progress)(&format!("{}: {line}", used.place));
     let mut inner = Context { dir: used.project.root.clone(), progress: &mut progress, cancel: ctx.cancel.clone() };
     let made = options.run(&mut inner).unwrap_or_else(|diags| Outcome { refused: true, diags, ..Outcome::default() });
-    let there = |file: &str| used.project.root.join(file).exists();
     let good = !made.refused && !made.failed && !made.diags.has_errors();
+    let text = adopted(used, made, out);
+    let _ = write!(out.text, "{}\n{text}\n", used.place);
+    Ok(good)
+}
+
+/// Takes what was found out about a device into what is said of the machine, with the places as they are seen from there. Hands back its text.
+pub fn adopted(used: &Used, made: Outcome, out: &mut Outcome) -> String {
+    let there = |file: &str| used.project.root.join(file).exists();
     // What `check` said of it has been told already.
     let known = |d: &Diag| out.diags.0.iter().any(|x| x.code == d.code && x.message.ends_with(&d.message));
     let new: Vec<Diag> = made.diags.0.into_iter().filter(|d| !known(d)).collect();
@@ -299,8 +319,7 @@ fn device(options: &Fab, used: &Used, ctx: &mut Context, out: &mut Outcome) -> R
     }
     let own = made.sources.into_iter().filter(|(file, _)| there(file));
     out.sources.extend(own.map(|(file, text)| (format!("{}/{file}", used.place), text)));
-    let _ = write!(out.text, "{}\n{}\n", used.place, made.text);
-    Ok(good)
+    made.text
 }
 
 /// The source of the machine and of all its devices, by path below its directory.
@@ -543,8 +562,8 @@ fn total(c: &MachineCost) -> String {
     format!("The devices of {what} cost {:.2} USD{cables}, by prices of which the oldest is of {}", c.usd, c.as_of)
 }
 
-/// The name of a scenario, what nobody judged in it, and what its stops left of the nets that they cut.
-type Simulated = (String, Vec<String>, Vec<String>);
+/// The name of a scenario, and what its run has to tell.
+type Simulated = (String, Moved);
 
 /// What is said of the stops of which nobody can tell whether they cut.
 pub fn doubts(diags: &Diags) -> Vec<String> {
@@ -552,7 +571,15 @@ pub fn doubts(diags: &Diags) -> Vec<String> {
 }
 
 /// `order.md`. `stops`: what firmware gone mad could not do.
-fn sheet(m: &Machine, cost: &MachineCost, images: &[Image], played: &[Simulated], doubts: &[String], stops: &[String]) -> String {
+fn sheet(
+    m: &Machine,
+    cost: &MachineCost,
+    images: &[Image],
+    played: &[Simulated],
+    doubts: &[String],
+    stops: &[String],
+    boards: &[Boards],
+) -> String {
     let n = m.limits.quantity;
     let mut s = format!("# {} {}\n\n", m.name, m.version);
     if !m.brief.is_empty() {
@@ -635,12 +662,23 @@ fn sheet(m: &Machine, cost: &MachineCost, images: &[Image], played: &[Simulated]
         }
     }
 
+    s += &verdict::boards(m, boards);
+
     if !played.is_empty() {
         s += "\n## What was simulated\n\nAll units together with their own firmware, their cables and what their motors move:\n\n";
-        for (name, open, cut) in played {
-            let _ = writeln!(s, "- `{name}`{}", if open.is_empty() { " passed" } else { ", of which nobody judged:" });
-            open.iter().for_each(|text| s.extend(["  - `", text, "`\n"]));
-            cut.iter().for_each(|text| s.extend(["  - ", text, "\n"]));
+        for (name, more) in played {
+            let _ = writeln!(s, "- `{name}`{}", if more.open.is_empty() { " passed" } else { ", of which nobody judged:" });
+            more.open.iter().for_each(|text| s.extend(["  - `", text, "`\n"]));
+            more.cut.iter().for_each(|(_, text)| s.extend(["  - ", text, "\n"]));
+        }
+        let small: Vec<String> = played.iter().filter(|(_, more)| more.small).map(|(name, _)| format!("`{name}`")).collect();
+        if !small.is_empty() {
+            let _ = writeln!(
+                s,
+                "\nIn {} every board was in its small form, which had been compared with the board in full in all its own scenarios. There it was judged\n\
+                 what the boards say to each other and show, not what flows in single parts, how warm they get and how far two grounds are apart.",
+                small.join(", ")
+            );
         }
     }
 

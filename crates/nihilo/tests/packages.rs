@@ -6,7 +6,7 @@
 
 use nihilo_ir::{
     Design, DesignRules, Diag, Element, ElementKind, Face, Fidelity, Footprint, Layout, Need, Net, NetKind, Pad, PadKind, PartClass,
-    PartDef, PinDef, PinKind, PinRef, Placement, Range, Severity, Sourcing,
+    PartDef, PinDef, PinKind, PinRef, Placement, Range, Severity, SimReport, Sourcing,
 };
 use nihilo_lang::{PackageInfo, Project, Registry, TESTS, compile, describe};
 use nihilo_native::build::build_for;
@@ -76,6 +76,24 @@ fn shown(d: &Diag) -> String {
     format!("{at}{} {}{help}", d.code, d.message)
 }
 
+/// Every display whose model gives a picture says its size, and it is the one of the picture: `check` holds the pictures that
+/// a scenario expects against what the package says, before anything runs.
+fn screens(d: &Design, package: &str, played: &[SimReport]) -> Vec<String> {
+    let mut wrong = BTreeSet::new();
+    for (i, p) in d.parts.iter().enumerate() {
+        let def = &d.defs[p.def];
+        if def.package != package || def.class != PartClass::Display {
+            continue;
+        }
+        let seen: BTreeSet<_> =
+            played.iter().flat_map(|r| &r.nodes).flat_map(|n| &n.frames).filter(|f| f.part == i).map(|f| (f.width, f.height)).collect();
+        if seen != def.screen.into_iter().collect() {
+            wrong.insert(format!("{}: `screen` says {:?}, and its model gives {seen:?}", def.name, def.screen));
+        }
+    }
+    wrong.into_iter().collect()
+}
+
 /// A device to be built and played, and the codes that have to be found in it.
 struct Trial {
     package: String,
@@ -108,7 +126,8 @@ fn attempt(t: &Trial, registry: &Registry) -> Result<(), Vec<String>> {
     if project.root != t.dir {
         return Err(vec!["test/ has no nihilo.toml".into()]);
     }
-    // The packages of the disk, and those that the test brings itself.
+    // The packages of the disk, and those that the test brings itself. A lock file that somebody's run left here counts for the pins alone.
+    project.any_package = true;
     project.registry = registry.clone();
     project.registry.add_dir(&t.dir.join("packages"));
     let mut wanted = BTreeSet::new();
@@ -147,6 +166,10 @@ fn attempt(t: &Trial, registry: &Registry) -> Result<(), Vec<String>> {
             }
         }
         found.extend(findings(d, &played).0);
+        let wrong = screens(d, &t.package, &played);
+        if !wrong.is_empty() {
+            return Err(wrong);
+        }
     }
     // A test shows what a part does, also after its maker has given it up; whoever puts one into a device is told.
     // Any other part in the test has to be one that can be bought.
@@ -487,8 +510,9 @@ fn tables_become_packages() {
     registry.add_dir(&made);
     let mut wrong = Vec::new();
     let mut all = Vec::new();
-    for group in std::fs::read_dir(&made).unwrap() {
-        let group = group.unwrap();
+    // Beside the packages lies what the parts cost.
+    let groups = std::fs::read_dir(&made).unwrap().map(Result::unwrap).filter(|g| g.path().is_dir());
+    for group in groups {
         for one in std::fs::read_dir(group.path()).unwrap() {
             let package = format!("{}/{}", group.file_name().to_str().unwrap(), one.unwrap().file_name().to_str().unwrap());
             let dir = made.join(&package).join(TESTS);
@@ -990,6 +1014,7 @@ const NO_FLOOR: &[(&str, &str, &[&str], &str)] = &[
     ("encoder/magnetic", "As5047p", &[], "datasheet v2-00, page 5: the lowest voltage is left blank"),
     ("encoder/magnetic", "Mt6701", &[], "page 6 has VDD alone"),
     ("encoder/magnetic", "Mt6701qt", &[], "page 6 has VDD alone"),
+    ("encoder/magnetic", "Mt6701Board", &[], "the same chip, and its page 6 has VDD alone"),
     ("encoder/magnetic", "Mt6816", &["CSN"], "page 6 does not name the pin"),
     ("gate-driver/drv8301", "Drv8301", &["SDO"], "TI SLOS719F, page 6: a highest voltage alone"),
     ("imu/six-axis", "Lsm6ds3trc", &[], "page 29 prints 0.3 to Vdd_IO + 0.3, without a sign"),
@@ -1314,6 +1339,36 @@ fn numbers_have_a_source() {
         }
     }
     assert!(wrong.is_empty(), "{} complaints\n{}", wrong.len(), wrong.join("\n"));
+}
+
+/// A price in a package would be another hash in the lock file of whoever uses it, each time somebody looks it up. And a row that
+/// belongs to no part has a mistake in its number.
+#[test]
+fn prices_lie_beside_the_packages() {
+    let project = Project { registry: registry(), ..Project::detached() };
+    let (mut orders, mut wrong) = (BTreeSet::new(), Vec::new());
+    for (path, info) in nihilo_lang::describe_all(&project) {
+        let info = info.unwrap_or_else(|d| panic!("{path}: {:#?}", d.0));
+        for p in &info.parts {
+            let beside = p.def.accessories.iter().map(|a| &a.source).chain(p.def.mates.iter().map(|m| &m.source));
+            for s in std::iter::once(&p.source).chain(p.rows.iter().map(|(_, s)| s)).chain(beside) {
+                orders.extend(s.lcsc.clone());
+                orders.insert(format!("{} {}", s.maker, s.mpn));
+            }
+        }
+        for (name, bytes) in &project.registry.get(path).unwrap().files {
+            let text = String::from_utf8_lossy(bytes);
+            let says = |l: &str| l.split(['{', ';']).any(|s| ["price ", "as-of \""].iter().any(|w| s.trim_start().starts_with(w)));
+            let named = name.ends_with(".nhl") && text.lines().any(|l| says(l.split("//").next().unwrap()));
+            let column = name.ends_with(".csv") && text.lines().next().is_some_and(|l| l.split(',').any(|c| ["usd", "as_of"].contains(&c)));
+            if named || column {
+                wrong.push(format!("{path}/{name} has a price or its day: both belong into registry/prices.csv"));
+            }
+        }
+    }
+    let lost = project.registry.prices.orders().filter(|o| !orders.contains(o));
+    wrong.extend(lost.map(|o| format!("registry/prices.csv has a price for {o}, and no part has that order number")));
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
 /// Packages that have an order number in common, and why. Those of one kind are locked by devices under both names: whoever

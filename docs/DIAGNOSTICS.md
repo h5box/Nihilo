@@ -51,7 +51,7 @@ The language has no such symbol. Comments start with `//`.
 ### L010 - Something else was expected here
 
 The message names what would fit. Usually a missing `:` in `name: Type`, or a wire
-that ends with `--`.
+that ends with `--`. `mcu.uart(serial)` by itself is no statement either: a wire has two ends, `mcu.uart(serial).tx -- link.P2`.
 
 ### L011 - `}` without `{`
 
@@ -89,6 +89,8 @@ reference for all fields.
 Nobody should edit this file. Delete it and run `nihilo check`; Nihilo then assigns
 pins afresh, so compare the result with a board that already exists.
 
+"It has format 2" means that a newer program wrote it. Renew yours instead of deleting the file.
+
 ### E004 - The command line cannot be read
 
 An option or a command that does not exist, or a value it does not take. With `--json` the
@@ -125,9 +127,19 @@ on the page is as usual. `nihilo fab -C DIR`, with the directory of that device,
 
 ### E012 - A package changed
 
-Its content is not what `nihilo.lock` remembers. Simulation, layout and prices may
-differ from earlier results; run them again before relying on them. Packages of the
-project itself, below `packages/`, change without a message.
+After a new version of Nihilo this is usual, and nothing is broken. The device was judged with the packages that `nihilo.lock`
+names, each by its version and the hash of its content, and this program brings others. A part may have another limit, footprint
+or model now, so what was found before does not hold, and Nihilo takes no other package by itself. One message names them all.
+
+1. `nihilo update --show` lists which are different, and writes nothing.
+2. `nihilo update` takes them into `nihilo.lock`. The pins that it chose for the board stay.
+3. Judge anew: `check`, `sim`, `redteam`, `fab`. `nihilo diff OLD` with a copy from before says what became different in the device.
+
+To keep the old content, or to order the board once more exactly as it was, install the program of before again: the file says which one
+brought each package, as in `from = "nihilo 0.1.0"`, and `NIHILO_VERSION=0.1.0` tells `install.sh` and `install.ps1` to fetch that one.
+
+New prices change no package. Packages of the project itself, below `packages/`, change without a message, for whoever edits them
+knows it.
 
 ### E013 - The lock file is out of date
 
@@ -275,6 +287,13 @@ and of one with more ends and no supply pin what flows through the first element
 kind and has another way for a current beside that element, such as a contact that shorts it, and what flows there is not
 in the number: the promise may hold while everything goes the other way. Put a part with two ends in series, such as a
 resistor of a milliohm, and ask for the current of that.
+
+### E072 - This picture cannot be compared with a display
+
+`expect oled shows "test/busy.png"` wants a PNG with one point for each point of the display, width and height as the display has them, and without
+transparent points: nobody could say what is to be seen through them. The message says what is wrong with the file. Save it without transparency and in the size
+of the display. When such a promise is broken `nihilo sim` writes what was shown, as `..-seen.png` below `build/sim`, in just that size: look at it, and if
+it is what you want take it as the file.
 
 ### E080 - Nothing to vary
 
@@ -814,6 +833,14 @@ lid only. A warning. Reckoned as by a pinhole: a wide lens that bends what it sh
 A camera gives pictures of several sizes. One whose sides are in another proportion than those of the whole picture leaves something out,
 and where its document does not say what, a program that measures angles in it goes wrong. A note. That a mode of the same
 shape shows the whole picture is not known either, but nothing tells it.
+
+### C085 - What stands in a line is not what the chip wants there
+
+The outputs of USB at 12 Mbit/s have 28 to 44 ohm (USB 2.0, 7.1.1.1). Some chips have all of it inside, and their makers forbid a resistor in the line;
+others have a part of it and ask for the rest, 27 ohm for instance, close to the chip. Both look the same on a drawing, and a resistor
+copied from one to the other makes the edges too low or too steep. Counted is the way from the pin to the plug, or to the
+next chip that speaks the same: resistors, beads and coils. A guard against sparks, a choke for both wires of the pair and the switch of a chip count
+as nothing, and so does a bridge of 0 ohm. The package says what its maker wants (`need series`); where it says nothing, nothing is found.
 
 ### C069 - Measured against itself
 
@@ -1484,6 +1511,30 @@ What a robot carries needs a `pad` of a link under it.
 Something `loose` begins within a table, a link or another thing. The simulator would throw the two apart. `loose at` is the origin of the thing, on which a `cylinder` or a `box` stands:
 on a table whose `box` is 20 mm high and stands `at 300mm 0mm 190mm` a cup has its place at 210 mm.
 
+### J048 - Rods that do not let the joints stand like that
+
+A `rod` has its length, so joints that it ties together do not stand each where it likes. As an error: a scenario gives a `pose` to joints that cannot be together, or there is no
+place at all within the ranges; the message says by how much which rod is too long or too short. Leave out the `pose` of those that the rods move, and they follow: first those
+without a `drive`, and the others only if they must. As a warning: a joint does not come to the end of its `range`, for a rod holds it before. The stop of the source is then none that
+anything meets, and firmware that trusts in it drives the rod against its own length.
+
+### J049 - What a rod bears
+
+`check` lets the machine stand still in every pose that the rods allow and adds up what each rod bears under the weight: more than its `force` is an error. A rod with `round` and
+`material` also bends aside if it is pushed too hard (Euler's load, both ends free to turn): an error if the weight alone does it, a warning if it is less than the `force` that the source
+promises. Without a `force` a note says what the weight does. Blows and what motors push beyond the weight are not in these numbers.
+
+### J050 - A rod that cannot do anything
+
+Both ends of a `rod` are on one link, or on links that no joint moves against each other: then it holds what holds already. Or its ends are at the same place while all joints are
+at 0, and as its length is their distance there, it has none. Put the ends on links that move, or shift the 0 of a joint.
+
+### J051 - A belt that does not get there
+
+`over` behind a `drive` names a joint that does not lie between the link with the motor and the joint that the belt moves, or one whose axis goes another way. A belt
+runs between parallel axes. Say where the motor is mounted (`on shank at ..` in the block of its unit), name the joints on the way, or give the joint behind a corner
+a motor of its own.
+
 ## Firmware and simulation
 
 ### S001 - An expectation did not come true
@@ -1952,6 +2003,8 @@ A small form is known to be right for the voltages of supplies and plugs, the cu
 was compared with the device in full. It counts as tried up to 2 % and 10 mV, 5 % and 1 mA, and 1 °C more than that. The message says when the scenario went beyond that, where, and with what
 number. The scenario was then played in full from its start, and the verdict is that of the full run: nothing is wrong by this, it only took longer. To make the range wider, write a scenario that goes there and run `nihilo small`.
 
+In a large machine (S055) a board that meets more than in its own scenarios is first tried alone with just that. The message then says with what its small form was not the same as the board, or that no trial came so far.
+
 ### S046 - A program comes to its rest much later than it is used to
 
 Between two rests, `hal_idle()`, a sleep or any `wfi`, the firmware once worked for 10 ms or more, and for ten times as long as it does elsewhere in that
@@ -2021,6 +2074,21 @@ device, or somebody has changed files below `build/cache/answers`: please report
 scenarios. If the simplified circuit reaches less than five times the clock, that is many minutes, so the page is made without: whoever plays it reads
 that the simplified circuit has not been validated against the full one. `nihilo small` compares the two, and the next page uses
 what it has found. The pace is counted in the first three seconds of the first scenario, or fewer if they are much work, and not timed, so it is the same on every computer.
+
+### S055 - The boards of a large machine were played in their small form
+
+A machine without joints whose boards would take more than about ten minutes in full, counted as the seconds of all its programs together, is played by `sim`, `view` and `fab` with every
+board in its small form. Each board is judged alone, in full, by the faults, attacks and scenarios of its own; what is asked here is what the boards do to each other: who hears whom, what
+stands on a display, what happens when a wire is cut. Before that the small form of each device is compared with the device in full, in all its own scenarios (S043), once for each program. Where a board
+meets more in the machine than it has alone, such as the current of another board that it feeds, it is played alone once more, in full and in the small form, with that current, that voltage or that temperature. The
+message says in how many scenarios and trials the two were the same. Nothing is said of what flows in single parts in the machine, how warm that makes them (P001), what moments of a current are, which chip another board keeps half alive through a signal (S016), and how far the grounds of two boards are
+apart (S019): `nihilo sim --whole` plays every board in full, which may take hours. Where a unit has macros of its own, its small form was compared without them, and the message names the unit; what it meets (S045) is tried for it all the same.
+
+### S056 - A large machine was played in full
+
+The boards of this scenario could not be played in their small form, and the message says why: a device without a scenario of its own, one whose small form is not the same (S043) or does not
+exist (S042), a stop that is pressed, or a promise about volts, amperes, a temperature or a fault, which only the full circuit knows. The verdict is as good as any, it only takes long. What `nihilo small` says in
+the directory of the device is where to look.
 
 ### F001 - The parts do not fit on the board
 
@@ -2268,6 +2336,26 @@ judged for what follows from the nets beside ground: each part that hands curren
 once. `report.md` has that current in its table of supplies, with the word that it is the source's. Write `net GND ground amps 12A` if you know
 better. Where the current of a scenario is larger, that one counts and this note is gone. If the current has no way that can be told, as with
 a single plug, the message asks for `amps`: a draft may leave ground a neck between the areas of the others.
+
+### F036 - `nihilo.board` cannot be read
+
+The finished board of the device stands in this file, and something in it is not what Nihilo writes: a merge left its marks, somebody changed a
+line, or a newer version of Nihilo wrote it. Nothing is laid out instead, for that would be another board without a word. Take the file back
+from your version control, renew the program, or delete the file to have the board laid out anew.
+
+### F037 - The kept board no longer fits
+
+A note. `nihilo fab` writes a board that passed into `nihilo.board`, and from then on that is the board: neither a new version of Nihilo nor an
+empty cache moves anything on it. Where the source or the currents of the scenarios have changed, the rules judge it again, and as long as it
+passes it stays, with its texts set anew if need be. Here it does not: a part has no place on it, a connection is missing, or a rule is broken,
+which the message names. The board was laid out anew. `nihilo fab` writes the new one once it passes; until then the file keeps the old one.
+
+Most of the copper is poured into the room that parts, tracks and vias leave. It lies in `nihilo.copper`, which nobody needs to read. Where
+that file is missing or belongs to another `nihilo.board`, as after a track was changed by hand, the note says that the copper was poured
+anew: nothing else moves, and it may differ a little from that of boards which are made already. Keep both files in your version control.
+
+It also says so where nothing has changed and a newer version of Nihilo finds something wrong with the kept board. Then it is not touched:
+somebody may have ordered it. Delete the file to have another one.
 
 ### F040 - The package is not what was verified
 
@@ -2750,6 +2838,14 @@ says what comes first, how warm it would get and how long that takes after the a
 notice that the fan is stuck, the inlet is covered or a wire is off. No scenario shows that it does. Write one in which the air stops under
 the full load, `at 1s air 0m/s`, with what the board can feel of it: the thermometer that gets warmer, the current of
 the fan, its speed. If the program switches off in time this warning goes, and if it does not P001 says so.
+
+### P017 - How hot this diode gets was not judged
+
+A converter that switches one half itself has the other in a diode beside it. `fab` computes such a converter by the mean of its pulses, and there
+the current of the diode is counted in the chip: the report shows next to no heat in the diode and more than there is in the chip, or less than
+in both together (docs/LIMITS.md, "A step-down converter whose diode is a part of its own"). Whether the diode carries the current and blocks the voltage `check`
+judges by its datasheet (C074). `nihilo sim --exact --json NAME` computes every pulse of a scenario and says under `parts` how many
+watts the diode takes; multiply that by its `theta-ja`. Until then give it copper and room, and take one for more than it needs.
 
 ## Reading boards back
 

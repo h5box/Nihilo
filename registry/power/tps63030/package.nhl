@@ -62,9 +62,7 @@ part Tps63030dskr {
     source {
         maker "Texas Instruments"; mpn "TPS63030DSKR"; lcsc "C12462"
         cpl 270deg guessed
-        price 4.0404USD; price 3.4372USD from 10; price 3.0783USD from 30
-        price 2.716USD from 100; price 2.5488USD from 500; price 2.4751USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/tps63030.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps63030.pdf"
     }
     footprint "VSON-10" {
         dual 10 pitch 0.5mm span 2.3mm pad 0.6mm x 0.25mm rect
@@ -128,9 +126,7 @@ part Tps63031dskr {
     source {
         maker "Texas Instruments"; mpn "TPS63031DSKR"; lcsc "C15516"
         cpl 270deg guessed
-        price 1.0376USD; price 0.8589USD from 10; price 0.7606USD from 30
-        price 0.6098USD from 100; price 0.5606USD from 500; price 0.5377USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/tps63030.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps63030.pdf"
     }
     footprint "VSON-10" {
         dual 10 pitch 0.5mm span 2.3mm pad 0.6mm x 0.25mm rect

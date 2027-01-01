@@ -1,156 +1,196 @@
 # Written by nihilo. Commit it; do not edit it.
 
+format = 1
+
 [packages.bulk]
 version = "1.0.0"
 sha256 = "ffa407ad6526fdddf59de823bc767e3850fff515217433621875f6327dcbf117"
+from = "project"
 
 [packages."capacitor/x7r-50v"]
 version = "1.0.0"
-sha256 = "82f054e0edd29b9110237a65bfea114f6d96931ee4807774ad7c696ac391a31f"
+sha256 = "b2ffd11b7d55482d5c2472b0870d26c2d82b577096f7171b204716a089f6b68b"
+from = "nihilo 0.1.0"
 
 [packages."comms/can"]
 version = "1.0.0"
-sha256 = "83b6ca716feffcf8640e0cae9a5d14dd112f07728e84b8b929853e4c483f1081"
+sha256 = "e615bf2c2effac6a149b85efbbaf8fcba8848c0a69840fa31f9aaeee4864cd56"
+from = "nihilo 0.1.0"
 
 [packages."connector/amass"]
 version = "1.0.0"
-sha256 = "688182fc6d7927aeaefa2bc2c5fa94de77001f3189db6da416d4ef1fe3d7af7b"
+sha256 = "3abaac9ce93e3e9a574487816e9c5262d71e82b0d21ac91534713fc52f72d60d"
+from = "nihilo 0.1.0"
 
 [packages."connector/jst-gh"]
 version = "1.0.0"
-sha256 = "50a9d426e717439983051b809a852681118f5d2fa77888b83d590879f3398acf"
+sha256 = "68e01294b6b99e47cea761b153cb2ffb209baeee2ca8974365428600af192a7e"
+from = "nihilo 0.1.0"
 
 [packages."crystal/smd3225"]
 version = "1.0.0"
-sha256 = "5a36345a2251ce52b22c1c527770076d0bc256d74f549f5bae53eb56cf9ee924"
+sha256 = "8c7fed9bc55039e74b480aaa859031ffb13c9378db0383e52f936defc7b27d42"
+from = "nihilo 0.1.0"
 
 [packages."diode/1n4148w"]
 version = "1.0.0"
-sha256 = "7c4a03b9d33cc7cbe278af34195224a8800e859ccad39e55f2121257f24d06ca"
+sha256 = "b0d9b8ad01e739647610aad95648be6acfd2ef26235881792464c5704d65185f"
+from = "nihilo 0.1.0"
 
 [packages."diode/bus-clamp"]
 version = "1.0.0"
-sha256 = "cc8fb6ed851e9697f814f5be2d9061dea11e65e643ccac23223e5ca9a61a8063"
+sha256 = "1f5702c1e94465932a4d4e499d40ca87710793d9a0ec84e10b8d53df97bd9b89"
+from = "nihilo 0.1.0"
 
 [packages."diode/schottky"]
 version = "1.0.0"
-sha256 = "c46d24e12abbb647e24c5cef2406e87cb55ee1b207f69c12589b8ca49ee928ae"
+sha256 = "d26f68949a085f64350e9af0348f97b557923137b7d6606321f819e35d4e88e2"
+from = "nihilo 0.1.0"
 
 [packages."diode/smbj33a"]
 version = "1.0.0"
-sha256 = "17a17f6105dc325161a079c427953bb91a7c676b0890f84ab332f5b13fa9f176"
+sha256 = "fd82b8ee743e1a5cff8f997289fb6c60c8c98b79eb91cf54bcc0fe95d1002d37"
+from = "nihilo 0.1.0"
 
 [packages."diode/tvs-both"]
 version = "1.0.0"
-sha256 = "25d9c1cb0a6f091de4b5e782ef679ebafaa4a5e6d442909673c1e9dc5aa1f712"
+sha256 = "3f841a5bad43ae1296e05c80dd32d68973ce2ab9c521765c8ba72e387ee37dce"
+from = "nihilo 0.1.0"
 
 [packages."diode/zener"]
 version = "1.2.0"
-sha256 = "6789fdb5a918b193d41cc7dd8ef8ae8620877baf4c43d5fee7dba90ab631f631"
+sha256 = "a0608ae68c65e0836ed0d3e123f69d14cc46af3206dd27be6eb19239ef20fd22"
+from = "nihilo 0.1.0"
 
 [packages."encoder/magnetic"]
 version = "1.0.0"
-sha256 = "617483159daeb954ae20dc6dc0c79c5656ad694744bd66aedb7d6e8f225b0c81"
+sha256 = "62b59df1845756b73965e5ffa43fb935ff1e02af2cd6db84d46adcfb0478fb2b"
+from = "nihilo 0.1.0"
 
 [packages."firmware/foc"]
 version = "1.0.0"
 sha256 = "f0099832c69b6d6838c63e3f27b8de0b4afa5c3c0989c6cb0598da095eb076e6"
+from = "nihilo 0.1.0"
 
 [packages."firmware/joint-can"]
 version = "1.0.0"
 sha256 = "d462b4623021d0c8b488fcbfd07f7805c678cf85d1e239d143fd2a317076c76d"
+from = "nihilo 0.1.0"
 
 [packages."gate-driver/drv8323"]
 version = "1.0.0"
-sha256 = "38b2a5936f8504a63726a459b3ea0b2803fea0ce4de7146430884502777f5e64"
+sha256 = "977678a8a5c35aa38bd1d88391f7548f054019b9f5593a8821ba31ffbaecfbef"
+from = "nihilo 0.1.0"
 
 [packages."inductor/fxl0630"]
 version = "1.0.0"
-sha256 = "88687daaafd34089917a77e7a613519d0e26380415db84650863856e460d2e51"
+sha256 = "c0ab121b8cd3519ad50f237459bf18346bdff3b2c4bc46911ff220401695007d"
+from = "nihilo 0.1.0"
 
 [packages."led/indicator"]
 version = "1.0.0"
-sha256 = "3dd5ee6207bfec0cddd6260bd9430b096795a5ca16bbaa0f2e75daca1e25a0dd"
+sha256 = "5e5ed51e3767d0ab2baed5d5e01ffbd496258169d2dceaef748b8ae42ebd119a"
+from = "nihilo 0.1.0"
 
 [packages."logic/gate"]
 version = "1.0.0"
-sha256 = "fd7c9eb6cbecfeccc22a23823a397228f1a809928cdcf0aa9adb0056757db2e5"
+sha256 = "39fe31b20f438d7bc97bc1eefaa04de8a4fbc5ebdbe00d444496b368846a2a1b"
+from = "nihilo 0.1.0"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "aa23ae965504afa3fad6317743232a38a14321b5238922f57d47c2377428cc4a"
+sha256 = "507c06c074ed88c333735ca5cf5e0254fc626cdb800133027de5af5d7cf8501d"
+from = "nihilo 0.1.0"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "5fc950328deab542a04db62aa11b91ea01a5f92a24178ce12dfa16e16bf26bd8"
+sha256 = "7d94e5607066b3b6d1d565f17173792d82f168694e8a1faeeefd328d483d6a59"
+from = "nihilo 0.1.0"
 
 [packages."model/flying"]
 version = "1.0.0"
 sha256 = "7b8088cb22b6fd3a0d70c3881fb961b1982a38bdda42caeab818858a6fd50c0d"
+from = "nihilo 0.1.0"
 
 [packages."model/ignored"]
 version = "1.0.0"
 sha256 = "25a23e3839c91c99d1046ea5964e36d18824b464572828648ee61272a6e9c8b9"
+from = "nihilo 0.1.0"
 
 [packages."model/relay"]
 version = "1.0.0"
 sha256 = "c0ccd373fcc9e95215ddf91ec08af481abb170ddf8bbeac160e016a016022411"
+from = "nihilo 0.1.0"
 
 [packages."motor/brushless"]
 version = "1.0.0"
-sha256 = "12d619f3a7e963d3689583c25465d6704a242ebb3cd28f399fc379a0732a69bc"
+sha256 = "1d9189d9435ea0f3024b8ca253ebecf6f4e3f6a24553b471897aca33187c53a5"
+from = "nihilo 0.1.0"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+sha256 = "3290e2973ea2ce4498f32bc37b2c7284b2066062752f6b6a7ba94ea02715f788"
+from = "nihilo 0.1.0"
 
 [packages."passive/ntc"]
 version = "1.0.0"
-sha256 = "26c1aa40bd979d61b234bacf13fa07d86f3f01d649e257917a2ebe9f96dc52d2"
+sha256 = "6dde927286d2c89e987054f3bb860d391bb6ac347b239b2df60437f8454a8d4b"
+from = "nihilo 0.1.0"
 
 [packages."passive/shunt"]
 version = "1.0.0"
-sha256 = "2dbce187d2e67411337786b3e9468ad589bcdae8c6839efaf2b0979fb845aad8"
+sha256 = "785f3eac86de09ede295e1cd6efe8a7a291a7d4b0d96cf9a7263f10564c4c406"
+from = "nihilo 0.1.0"
 
 [packages."power/lm74502"]
 version = "1.0.0"
-sha256 = "36813694ea98b6296d267bb6bd7cb32ef6b05802183804497bd04527a8e62048"
+sha256 = "e06735d890bffa071dfad6c0f880ba76bc12f106329d58a2ae145da6bfb6b37d"
+from = "nihilo 0.1.0"
 
 [packages."power/lmr16030"]
 version = "1.0.0"
-sha256 = "bdf324b4bfecf79e974287645c1d5e782f15f0d974196e6ee05313e0e2e05d92"
+sha256 = "5c28377c2c08a2af725b3baa104538bbb9beeff1033b845d94141790ed043e0c"
+from = "nihilo 0.1.0"
 
 [packages."power/tlv702"]
 version = "1.0.0"
-sha256 = "e7802f852cce477a188ba6d26306f6363dcaeaef65dbe2f60620823902d85ac8"
+sha256 = "c51d13f0259687363ff52009ae263a53aaa7e947718b4d56e5576778ac597653"
+from = "nihilo 0.1.0"
 
 [packages."relay/grk"]
 version = "1.0.0"
-sha256 = "acee06b5af72fe415b937d3744156a8b217cef12ac793e418b97f3fea8e74ba0"
+sha256 = "6c6ad0e7e080b8a1d288ff4f1840bc127d225feb1527c04e3d26613671503047"
+from = "nihilo 0.1.0"
 
 [packages.rig]
 version = "1.0.0"
 sha256 = "6d24f65534d8788146e79af22fff6aa2c163f81ef9235b8212e3ce72bea27c2a"
+from = "project"
 
 [packages."switch/dip"]
 version = "1.0.0"
-sha256 = "377d7cc066e746a2cb6d16d7e4988c59e3f7fd10345af5c3e7d1f8646ec1e65d"
+sha256 = "ad3c6e30b61e11fd9d6434e36ed783bc79e2a905509b69214d64b1f2889af8c0"
+from = "nihilo 0.1.0"
 
 [packages."transistor/bipolar"]
 version = "1.0.0"
-sha256 = "81236cbac01b461d226b3ef924ff3b8351f82d3c7c56b9d6548a31b7b1e1f080"
+sha256 = "8c77e834e20ed6bcf8ccf04907e58ad8fe43df24d257f4e2d4a0dc9dce279555"
+from = "nihilo 0.1.0"
 
 [packages."transistor/mosfet"]
 version = "1.0.0"
-sha256 = "52f447418937dd22012c5283f14fba2877788dbff9aef45410b6c05e9e42ab8f"
+sha256 = "36774c2246d47be935ecf493a85ce83dec9c81e94a38f48644c55ec977329851"
+from = "nihilo 0.1.0"
 
 [packages."world/bench-supply"]
 version = "1.0.0"
 sha256 = "e1c13011bc1f298dfd8453691fe21b5020fc49d6d354d813fdf9099e3091b702"
+from = "nihilo 0.1.0"
 
 [packages."world/can-node"]
 version = "1.0.0"
 sha256 = "1bf1c1affba75ce3631f8eeb0b1366b2745ebd177c352e71cc943a2d625b3acd"
+from = "nihilo 0.1.0"
 
 [pins]
 "mcu.amps_u" = ["PA0"]
@@ -159,6 +199,9 @@ sha256 = "1bf1c1affba75ce3631f8eeb0b1366b2745ebd177c352e71cc943a2d625b3acd"
 "mcu.ask" = ["PB9"]
 "mcu.away_u" = ["PC15"]
 "mcu.away_w" = ["PB6"]
+"mcu.behind_cs" = ["PA7"]
+"mcu.behind_miso" = ["PB10"]
+"mcu.behind_sck" = ["PA5"]
 "mcu.board_ntc" = ["PA4"]
 "mcu.coil" = ["PC14"]
 "mcu.drive" = ["PA8", "PB13", "PA9", "PB14", "PA10", "PB15"]

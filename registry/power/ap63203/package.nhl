@@ -59,9 +59,7 @@ part Ap63203wu7 {
     source {
         maker "Diodes Incorporated"; mpn "AP63203WU-7"; lcsc "C780769"
         cpl 180deg guessed
-        price 1.2671USD; price 1.131USD from 10; price 1.0032USD from 30
-        price 0.9065USD from 100; price 0.8327USD from 500; price 0.813USD from 1000
-        as-of "2026-10-21"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/94820cc9e44613233ddcc1a15801eca3.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/94820cc9e44613233ddcc1a15801eca3.pdf"
     }
     footprint "TSOT26" {
         dual 6 pitch 0.95mm span 2.2mm pad 1mm x 0.7mm rect
@@ -122,9 +120,7 @@ part Ap63201wu7 {
     source {
         maker "Diodes Incorporated"; mpn "AP63201WU-7"; lcsc "C2071044"
         cpl 180deg guessed
-        price 1.2245USD; price 1.0245USD from 10; price 0.9147USD from 30
-        price 0.7901USD from 100; price 0.7016USD from 500; price 0.677USD from 1000
-        as-of "2026-11-08"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/94820cc9e44613233ddcc1a15801eca3.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/94820cc9e44613233ddcc1a15801eca3.pdf"
     }
     footprint "TSOT26" {
         dual 6 pitch 0.95mm span 2.2mm pad 1mm x 0.7mm rect

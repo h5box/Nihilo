@@ -88,6 +88,9 @@ enum More {
         /// Curves, as [`Server::curve`] knows them.
         of: Vec<String>,
         every: f64,
+        /// One more at once, and after each `back`: what is now, also if that is no multiple of `every` and time stands still.
+        #[serde(default)]
+        now: bool,
     },
     /// What displays show, whenever that is something else.
     Shows {
@@ -138,10 +141,13 @@ enum More {
     Arrange {
         text: String,
     },
-    /// A person holds the button for the real board, since they have pressed it for the `press`th time. `hand`: the word that only the page has.
+    /// A person holds the button for the real board, since they have pressed it for the `press`th time. `hand`: the word that only the page has. `begins`: this
+    /// is the press itself. Without it the button has been held on this connection before: a page that was cut off and comes back presses nothing.
     Hold {
         hand: String,
         press: u64,
+        #[serde(default)]
+        begins: bool,
     },
     LetGo,
     /// To the real board: these bytes in hexadecimal, or numbers by their names.
@@ -191,6 +197,8 @@ struct Note {
 struct Rows {
     number: u16,
     every: f64,
+    /// The first is of the moment in which they are asked for, or to which somebody has gone back.
+    begins: bool,
     next: f64,
     /// As they were asked for; another device may have them elsewhere.
     of: Vec<String>,
@@ -563,7 +571,8 @@ impl Wire<'_> {
         if !self.steps && self.commands.is_some_and(|(who, at)| at.elapsed() > SILENCE && !waits(&who)) {
             self.commander(None);
         }
-        // The first one for whoever has just asked.
+        // The first ones for whoever has just asked, also where time does not go on.
+        self.shows()?;
         self.sees()?;
         let wall = self.wall();
         let due = if self.steps { self.commanded().filter(|_| !self.waits_for_a_scene()) } else { Some(wall - self.apart) };
@@ -784,9 +793,8 @@ impl Wire<'_> {
     /// The board may be ordered as long as somebody holds the button, and until whoever commands falls silent.
     fn grips(&mut self) {
         let Some(real) = &self.real else { return };
-        self.holds.take_if(|(_, _, at)| at.elapsed() >= GRIP);
         match self.holds {
-            Some(_) if self.pressed.1 > self.lapsed => real.holds(self.pressed.1),
+            Some((_, _, at)) if self.pressed.1 > self.lapsed => real.holds(self.pressed.1, at),
             _ => real.lets_go(),
         }
     }
@@ -960,8 +968,8 @@ impl Wire<'_> {
         for c in self.clients.values_mut() {
             c.since = c.since.map(|t| t + (now - was)).filter(|t| *t >= 0.0);
             c.waits.iter_mut().for_each(|w| w.until += now - was);
-            // Who has only what it sees to go by sees where it is now.
-            c.rows.iter_mut().for_each(|r| r.next = if r.sees.is_some() { now } else { r.after(now) });
+            // Who has only the rows to go by learns where it is now, also if time stands still from here on.
+            c.rows.iter_mut().for_each(|r| r.next = if r.begins { now } else { r.after(now) });
             c.on_the_way.clear();
         }
     }
@@ -1454,8 +1462,8 @@ impl Wire<'_> {
     fn more(&mut self, who: u64, request: More) -> Result<Value, Diag> {
         match request {
             More::Arrange { text } => return self.arrange(&text),
-            More::Rows { of, every } => return self.rows(who, of, every, false),
-            More::Shows { of, every } => return self.rows(who, of, every, true),
+            More::Rows { of, every, now } => return self.rows(who, of, every, now, false),
+            More::Shows { of, every } => return self.rows(who, of, every, true, true),
             More::Sees { of, mode, one_in, light, noise, exposure } => {
                 let how =
                     Looks { mode, one_in: one_in.unwrap_or(1), light, noise: noise.unwrap_or(true), exposure: exposure.unwrap_or(true) };
@@ -1479,7 +1487,7 @@ impl Wire<'_> {
                     self.commander(None);
                 }
             }
-            More::Hold { hand, press } => {
+            More::Hold { hand, press, begins } => {
                 if !same(&hand, &self.hand) {
                     let help = "a person holds the button of the page on the computer that has the cable: a program cannot do that";
                     return Err(wrong("this is not the page with the button", help));
@@ -1489,7 +1497,20 @@ impl Wire<'_> {
                     return Err(wrong("somebody holds the button on another page", "one is enough"));
                 }
                 if self.pressed.0 != Some((who, press)) {
+                    if !begins {
+                        // Nobody knows whether the finger is still there.
+                        return Err(refused(
+                            "the button has not been pressed since this connection began",
+                            "let go of it and press it once more",
+                        ));
+                    }
                     self.pressed = (Some((who, press)), self.pressed.1 + 1);
+                } else if self.pressed.1 <= self.lapsed || self.real.as_ref().is_some_and(|real| real.is_spent(self.pressed.1)) {
+                    self.holds = None;
+                    return Err(refused(
+                        "the button counts as let go: a sign of it came too late, whoever commands fell silent, or the board began anew",
+                        "let go of it and press it once more",
+                    ));
                 }
                 self.holds = Some((who, press, Instant::now()));
                 self.active(who);
@@ -1570,7 +1591,7 @@ impl Wire<'_> {
         Ok(json!({ "round": round, "page": page }))
     }
 
-    fn rows(&mut self, who: u64, of: Vec<String>, every: f64, screens: bool) -> Result<Value, Diag> {
+    fn rows(&mut self, who: u64, of: Vec<String>, every: f64, begins: bool, screens: bool) -> Result<Value, Diag> {
         let (least, help) = match screens {
             true => (LOOKS, "at most 20 a second: write 0.05 or more"),
             false => (ROW, "at most 200 a second: write 0.005 or more"),
@@ -1580,7 +1601,17 @@ impl Wire<'_> {
         }
         self.gets(
             who,
-            Rows { number: 0, every, next: 0.0, of, curves: Vec::new(), wide: Vec::new(), screens: screens.then(Vec::new), sees: None },
+            Rows {
+                number: 0,
+                every,
+                begins,
+                next: 0.0,
+                of,
+                curves: Vec::new(),
+                wide: Vec::new(),
+                screens: screens.then(Vec::new),
+                sees: None,
+            },
         )
     }
 
@@ -1594,7 +1625,17 @@ impl Wire<'_> {
         if let Scene::Never(why) = self.scene() {
             return Err(*why);
         }
-        let rows = Rows { number: 0, every: 0.0, next: 0.0, of, curves: Vec::new(), wide: Vec::new(), screens: None, sees: Some(how) };
+        let rows = Rows {
+            number: 0,
+            every: 0.0,
+            begins: true,
+            next: 0.0,
+            of,
+            curves: Vec::new(),
+            wide: Vec::new(),
+            screens: None,
+            sees: Some(how),
+        };
         self.gets(who, rows)
     }
 
@@ -1611,8 +1652,8 @@ impl Wire<'_> {
         }
         c.given = c.given.wrapping_add(1);
         rows.number = c.given;
-        // A picture that never changes is seen all the same.
-        rows.next = if rows.screens.is_some() || rows.sees.is_some() { now } else { rows.after(now) };
+        // What never changes, or stands still just now, is seen all the same.
+        rows.next = if rows.begins { now } else { rows.after(now) };
         c.rows.push(rows);
         Ok(json!({ "rows": c.given, "columns": columns, "seconds": now }))
     }

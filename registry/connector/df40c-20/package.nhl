@@ -35,9 +35,7 @@ part Df40c20 {
     source {
         maker "Hirose"; mpn "DF40C-20DP-0.4V(51)"; lcsc "C424637"
         cpl 0deg guessed
-        price 0.3034USD; price 0.2435USD from 50; price 0.2179USD from 150
-        price 0.1858USD from 500; price 0.1525USD from 2500; price 0.1438USD from 5000
-        as-of "2026-10-18"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/1bc3798b3f2b73ba5fac135b6f4f3547.pdf?productCode=C424637"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/1bc3798b3f2b73ba5fac135b6f4f3547.pdf?productCode=C424637"
     }
     footprint "DF40C-20DP" {
         pad 1 rect 0.66mm x 0.23mm at -1.355mm 1.8mm

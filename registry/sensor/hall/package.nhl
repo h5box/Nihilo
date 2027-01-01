@@ -26,9 +26,7 @@ part Drv5055a3 {
     source {
         maker "TI"; mpn "DRV5055A3QDBZR"; lcsc "C266128"
         cpl 180deg
-        price 0.6586USD; price 0.5206USD from 10; price 0.4632USD from 30
-        price 0.3893USD from 100; price 0.3564USD from 500; price 0.3367USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/drv5055.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/drv5055.pdf"
     }
     // TI's land DBZ0003A.
     footprint "SOT-23" {
@@ -60,9 +58,7 @@ part Drv5032fa {
     source {
         maker "TI"; mpn "DRV5032FADBZR"; lcsc "C140921"
         cpl 180deg
-        price 0.1727USD from 5; price 0.1346USD from 50; price 0.1183USD from 150
-        price 0.098USD from 500; price 0.0889USD from 3000; price 0.0835USD from 6000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/drv5032.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/drv5032.pdf"
     }
     // TI's land DBZ0003A.
     footprint "SOT-23" {
@@ -102,12 +98,11 @@ part DoorSwitch {
     source {
         maker "TI"; mpn "DRV5032AJDBZR"; lcsc "C266120"
         cpl 180deg
-        price 0.3963USD; price 0.3089USD from 50; price 0.2714USD from 150; price 0.2247USD from 500
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/drv5032.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/drv5032.pdf"
     }
     // 0.50 EUR at 10 pieces, less the German VAT of 19 %, at 1.17 USD for a euro.
     accessory 1 "disc magnet NdFeB N42, 10 mm across, 3 mm high, magnetised through its height" {
-        maker "supermagnete"; mpn "S-10-03-N"; price 0.49USD; as-of "2026-12-24"
+        maker "supermagnete"; mpn "S-10-03-N"
         datasheet "https://www.supermagnete.de/eng/data_sheet_S-10-03-N.pdf"
     }
     // TI's land DBZ0003A.

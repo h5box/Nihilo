@@ -1,0 +1,4 @@
+[device]
+name = "eef-cx-test"
+version = "0.1.0"
+hardware = "main.nhl"

@@ -16,9 +16,7 @@ part Xt30aw {
     source {
         maker "Amass"; mpn "XT30AW-M.G.Y"; lcsc "C19268026"
         by-hand
-        price 0.4197USD; price 0.3951USD from 10; price 0.3311USD from 500
-        price 0.318USD from 1000
-        as-of "2026-09-30"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/1ae9dea928b50851941573ac93dbd439.pdf?productCode=C19268026"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/1ae9dea928b50851941573ac93dbd439.pdf?productCode=C19268026"
     }
     // Copper around the holes is an estimate: the document draws none.
     footprint "XT30AW-M" {

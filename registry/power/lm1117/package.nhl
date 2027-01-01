@@ -1,0 +1,33 @@
+package "1.0.0"
+brief "3.3 V, 800 mA, SOT-223"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SNOS412Q, revision Q, JANUARY
+// 2023.
+part Lm1117 {
+    class regulator
+    brief "LM1117MPX-3.3/NOPB, 3.3 V, 800 mA, SOT-223"
+    pin 1 ADJ_GND ground
+    pin 2 4 VOUT power-out operating 3.235V..3.365V
+    pin 3 VIN power-in operating 3.3V..15V absolute ..20V
+    need decoupling VIN 10uF within 4mm
+    need decoupling VOUT 10uF within 4mm esr 0.3ohm..22ohm
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "From output to input when the input collapses first: the diode of the pass transistor, whose resistance is an estimate."
+    model {
+        ldo reg VIN VOUT ADJ_GND VIN volts 3.3V dropout_ohms 1.5ohm limit 1.2A iq 5mA out_ohms 1.25mohm line 9.76e-05
+        diode back VOUT VIN is 1e-12A rs 1ohm
+    }
+    rating { watts 1.6W; amps 800mA; theta-ja 61.6C/W; theta-jb 10.4C/W; junction 0C..125C; ambient 0C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "LM1117MPX-3.3/NOPB"; lcsc "C9662"
+        cpl 180deg guessed
+        datasheet "https://www.ti.com/lit/ds/symlink/lm1117.pdf"
+    }
+    footprint "SOT-223" {
+        sot 4 pitch 2.3mm span 5.8mm pad 2.15mm x 0.95mm rect tab 3.25mm
+        pin1 -4.475mm 2.3mm
+    }
+    body 3.5mm x 6.5mm x 1.8mm color "#202020"
+}

@@ -1,0 +1,82 @@
+// The gain at each current of the table and the voltage while it is saturated, in pulses of 0.3 ms: most of it is too much heat to last.
+// Within 15 % of a typical gain, and always between the ends of the table.
+use passive
+use world/bench-supply
+use world/bench-bipolar
+use transistor/pbss5350t
+
+device Test {
+    net V24 24V
+    net GND ground
+    q11: Pbss5350t
+    harness {
+        main: BenchSupply
+        main.P -- V24
+        main.N -- GND
+        t11_1: BenchPnp
+        t11_1.E -- q11.E
+        t11_1.GND -- GND
+        t11_1.B -- q11.B
+        t11_1.C -- q11.C
+    }
+    board { test-points none }
+}
+
+scenario conducts for 30ms {
+    set main.volts 24V
+    at 1ms set t11_1.held 1
+    at 1ms set t11_1.volts 2V
+    at 1ms set t11_1.base 500uA
+    at 1.3ms set t11_1.held 0
+    at 1.3ms set t11_1.base 0A
+    at 3ms set t11_1.held 1
+    at 3ms set t11_1.volts 2V
+    at 3ms set t11_1.base 2.5mA
+    at 3.3ms set t11_1.held 0
+    at 3.3ms set t11_1.base 0A
+    at 5ms set t11_1.held 1
+    at 5ms set t11_1.volts 2V
+    at 5ms set t11_1.base 5mA
+    at 5.3ms set t11_1.held 0
+    at 5.3ms set t11_1.base 0A
+    at 7ms set t11_1.held 1
+    at 7ms set t11_1.volts 2V
+    at 7ms set t11_1.base 15.38mA
+    at 7.3ms set t11_1.held 0
+    at 7.3ms set t11_1.base 0A
+    at 9ms set t11_1.held 1
+    at 9ms set t11_1.volts 2V
+    at 9ms set t11_1.base 37.5mA
+    at 9.3ms set t11_1.held 0
+    at 9.3ms set t11_1.base 0A
+    at 11ms set t11_1.amps 500mA
+    at 11ms set t11_1.base 50mA
+    at 11.3ms set t11_1.amps 0A
+    at 11.3ms set t11_1.base 0A
+    at 13ms set t11_1.amps 1A
+    at 13ms set t11_1.base 50mA
+    at 13.3ms set t11_1.amps 0A
+    at 13.3ms set t11_1.base 0A
+    at 15ms set t11_1.amps 2A
+    at 15ms set t11_1.base 100mA
+    at 15.3ms set t11_1.amps 0A
+    at 15.3ms set t11_1.base 0A
+    at 17ms set t11_1.amps 2A
+    at 17ms set t11_1.base 200mA
+    at 17.3ms set t11_1.amps 0A
+    at 17.3ms set t11_1.base 0A
+    at 19ms set t11_1.amps 3A
+    at 19ms set t11_1.base 300mA
+    at 19.3ms set t11_1.amps 0A
+    at 19.3ms set t11_1.base 0A
+    expect current t11_1 99mA.. from 1.25ms to 1.29ms
+    expect current t11_1 495mA.. from 3.25ms to 3.29ms
+    expect current t11_1 990mA.. from 5.25ms to 5.29ms
+    expect current t11_1 1.98A.. from 7.25ms to 7.29ms
+    expect current t11_1 2.97A.. from 9.25ms to 9.29ms
+    expect volts q11.C 9.9091V..9.9955V from 11.25ms to 11.29ms
+    expect volts q11.C 9.8182V..9.991V from 13.25ms to 13.29ms
+    expect volts q11.C 9.6768V..9.984V from 15.25ms to 15.29ms
+    expect volts q11.C 9.7273V..9.9865V from 17.25ms to 17.29ms
+    expect volts q11.C 9.6061V..9.9805V from 19.25ms to 19.29ms
+}

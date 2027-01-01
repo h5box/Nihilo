@@ -1,0 +1,89 @@
+package "1.0.0"
+brief "Two full bridges for 1 A at 18 V, with a limit of the current, HTSSOP-16-EP"
+
+use model/h-bridge
+use model/ignored
+use motor-driver/h-bridge
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLLSEL7B, revision B, OCTOBER
+// 2014-REVISED APRIL 2024.
+part Drv8848 {
+    class other
+    brief "DRV8848PWPR, two full bridges for 1 A at 18 V, with a limit of the current, HTSSOP-16-EP"
+    pin 1 nSLEEP input vih 1.6V vil 700mV pull 500kohm absolute -0.3V..7V
+    pin 2 AOUT1 passive supply VM absolute -0.3V.. over-supply 0.6V
+    pin 3 AISEN passive absolute -0.6V..0.6V required
+    pin 4 AOUT2 passive supply VM absolute -0.3V.. over-supply 0.6V
+    pin 5 BOUT2 passive supply VM absolute -0.3V.. over-supply 0.6V
+    pin 6 BISEN passive absolute -0.6V..0.6V required
+    pin 7 BOUT1 passive supply VM absolute -0.3V.. over-supply 0.6V
+    pin 8 nFAULT open-drain absolute -0.3V..7V drive 100ohm max 5mA
+    pin 9 BIN1 input vih 1.6V vil 700mV pull 200kohm absolute -0.3V..7V
+    pin 10 BIN2 input vih 1.6V vil 700mV pull 200kohm absolute -0.3V..7V
+    pin 11 VREF analog absolute -0.3V..3.6V required
+    pin 12 VM power-in draws 1.5mA operating 4V..18V absolute -0.3V..20V
+    pin 13 EP GND ground
+    pin 14 VINT power-out absolute -0.3V..3.6V
+    pin 15 AIN2 input vih 1.6V vil 700mV required absolute -0.3V..7V
+    pin 16 AIN1 input vih 1.6V vil 700mV required absolute -0.3V..7V
+    param high_ohms resistance 550mohm
+    param low_ohms resistance 350mohm
+    param trip current 2A
+    param deglitch time 2.8us
+    param retry time 1.6ms
+    param dead time 200ns
+    param delay time 800ns
+    param blank time 1.8us
+    param off time 20us
+    param wake time 1ms
+    param awake current 1.35mA
+    param asleep current 1.2uA
+    param sense_gain number 6.6
+    param inside voltage 3.3V
+    need decoupling VM 100nF within 5mm
+    need decoupling VINT 2.2uF within 4mm
+    assumes "The document has no highest resistance of the switches: here they have the typical one, and a warm or a bad piece loses more."
+    assumes "The current stops growing when the voltage at AISEN or BISEN is VREF over 6.6."
+    assumes "Left out: that it switches off at 160 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "Left out: that nFAULT is low as well while its supply is too low or the chip too hot."
+    assumes "Left out: AIN1 or AIN2 left open makes one bridge of the two when it starts, so both have to be driven; and that its limit lets the current run down against the supply for a quarter of the time: here it runs down slowly all the time."
+    assumes "At which current it takes an output for shorted is an estimate, 2 A: the document has the least."
+    assumes "The capacitor of 100 nF beside each supply is an estimate; the motor asks for a larger one on the board."
+    assumes "Its diodes, 0.8 V at 1 A, are an estimate."
+    assumes "The 100 ohm behind VINT are an estimate."
+    assumes "Read by one person only so far, where all else was read by two: inner voltage (page 5), inner capacitor (page 3), input ohms (page 5)."
+    model {
+        switch ha1 VM AOUT1 ron high_ohms roff 100Mohm
+        switch la1 AOUT1 AISEN ron low_ohms roff 100Mohm
+        diode dha1 AOUT1 VM is 1e-12A rs 86mohm
+        diode dla1 AISEN AOUT1 is 1e-12A rs 86mohm
+        switch ha2 VM AOUT2 ron high_ohms roff 100Mohm
+        switch la2 AOUT2 AISEN ron low_ohms roff 100Mohm
+        diode dha2 AOUT2 VM is 1e-12A rs 86mohm
+        diode dla2 AISEN AOUT2 is 1e-12A rs 86mohm
+        switch hb1 VM BOUT1 ron high_ohms roff 100Mohm
+        switch lb1 BOUT1 BISEN ron low_ohms roff 100Mohm
+        diode dhb1 BOUT1 VM is 1e-12A rs 86mohm
+        diode dlb1 BISEN BOUT1 is 1e-12A rs 86mohm
+        switch hb2 VM BOUT2 ron high_ohms roff 100Mohm
+        switch lb2 BOUT2 BISEN ron low_ohms roff 100Mohm
+        diode dhb2 BOUT2 VM is 1e-12A rs 86mohm
+        diode dlb2 BISEN BOUT2 is 1e-12A rs 86mohm
+        supply inside VINT GND volts 0V ohms 100ohm
+    }
+    behavior "model/h-bridge/pair.c" { symbol h_bridge_pair_model; supply VM on 3V off 2.9V }
+    rating { watts 3.1W; amps 1A; theta-ja 40.3C/W; theta-jb 4.7C/W; junction -40C..150C; ambient -40C..85C; esd-hbm 4000V }
+    source {
+        maker "Texas Instruments"; mpn "DRV8848PWPR"; lcsc "C131079"
+        cpl 0deg guessed
+        datasheet "https://www.ti.com/lit/ds/symlink/drv8848.pdf"
+    }
+    footprint "HTSSOP-16-EP" {
+        dual 16 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm rect
+        thermal EP 3.4mm x 5mm vias
+        pin1 -4.15mm 2.275mm
+    }
+    body 4.4mm x 5mm x 1.2mm color "#202020"
+}

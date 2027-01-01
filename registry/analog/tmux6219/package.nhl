@@ -44,9 +44,7 @@ part Tmux6219 {
     source {
         maker "Texas Instruments"; mpn "TMUX6219DGKR"; lcsc "C2876423"
         cpl 270deg guessed
-        price 5.9762USD; price 5.0993USD from 10; price 4.578USD from 30
-        price 4.0519USD from 100; price 3.8077USD from 500; price 3.6995USD from 1000
-        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/tmux6219.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tmux6219.pdf"
     }
     footprint "VSSOP-8" {
         dual 8 pitch 0.65mm span 4.4mm pad 1.4mm x 0.45mm rect

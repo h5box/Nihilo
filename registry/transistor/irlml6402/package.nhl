@@ -24,9 +24,7 @@ part Irlml6402 {
     source {
         maker "International Rectifier"; mpn "IRLML6402TRPBF"; lcsc "C2593"
         cpl 180deg guessed
-        price 0.4951USD; price 0.3967USD from 10; price 0.3492USD from 30
-        price 0.3066USD from 100; price 0.2951USD from 500; price 0.2869USD from 1000
-        as-of "2026-10-15"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/cbb772034cd347699e04b0410a90a146.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/cbb772034cd347699e04b0410a90a146.pdf"
     }
     footprint "SOT-23" {
         sot 3 pitch 0.95mm span 1.77mm pad 0.972mm x 0.802mm rect

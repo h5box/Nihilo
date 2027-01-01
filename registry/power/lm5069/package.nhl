@@ -55,9 +55,7 @@ part Lm5069 {
     source {
         maker "Texas Instruments"; mpn "LM5069MM-2/NOPB"; lcsc "C111822"
         cpl 270deg
-        price 3.8527USD; price 3.2681USD from 10; price 2.9199USD from 30
-        price 2.5701USD from 100; price 2.4076USD from 500; price 2.3337USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/lm5069.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/lm5069.pdf"
     }
     // The maker's land pattern: 0.5 mm apart, rows 4.4 mm.
     footprint "VSSOP-10" {

@@ -114,9 +114,10 @@ pub(crate) fn build_page(p: &Project, d: &Design, firmware: &[Firmware], form: F
     Host::Web.link(&cc, &objects).map_err(|said| in_packages(d, said))
 }
 
-/// With the small form of the circuit, see [`crate::small`].
-pub(crate) fn build_small(p: &Project, d: &Design, firmware: &[Firmware], form: Form) -> Result<Image, Diags> {
-    assemble(p, d, &small_pieces(d, firmware, form)?)
+/// With the small form of the circuit, see [`crate::small`], and with the bodies of a machine.
+pub(crate) fn build_small(p: &Project, d: &Design, firmware: &[Firmware], form: Form, bodies: Option<&Driven>) -> Result<Image, Diags> {
+    let bodies = bodies.map(|b| b.source(d));
+    assemble(p, d, &Pieces { bodies, ..small_pieces(d, firmware, form)? })
 }
 
 fn small_pieces<'a>(d: &Design, firmware: &[Firmware], form: Form) -> Result<Pieces<'a>, Diags> {

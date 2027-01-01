@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,MagnTek,-,-,-,-,1
+all,title,MT6701 Hall Based Angle Position Encoder Sensor,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,1.8,-,-,-,-,1
+all,date,2022.12,-,-,-,-,1
+all,address,https://www.magntek.com.cn/upload/pdf/202407/MT6701_Rev.1.8.pdf,-,-,-,-,-
+all,sha256,6067e50ac81ad23f1b65f5fbcd4516f3e790a856c0299081896729559bf52e2a,-,-,-,-,-
+all,pages,37,-,-,-,-,-
+all,number,MT6701QT-STD,QFN-16,-40C..125C,reel 1000,-,5
+all,number,MT6701QT-ACD,QFN-16,-40C..125C,reel 1000,-,5

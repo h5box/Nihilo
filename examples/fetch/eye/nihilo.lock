@@ -1,11 +1,15 @@
 # Written by nihilo. Commit it; do not edit it.
 
+format = 1
+
 [packages.passive]
 version = "1.0.0"
-sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+sha256 = "3290e2973ea2ce4498f32bc37b2c7284b2066062752f6b6a7ba94ea02715f788"
+from = "nihilo 0.1.0"
 
 [packages."sensor/camera-module-3"]
 version = "1.0.0"
-sha256 = "15c3b1044d2d1a2ae78772f4826cec47f4c8f6ee85e79fa62854bb4c945c2cd7"
+sha256 = "8eb1604c6ccd8632b2bd0e622ef2b48efe4787978b2c3003008dd008d927e20f"
+from = "nihilo 0.1.0"
 
 [pins]

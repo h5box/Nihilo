@@ -14,6 +14,6 @@ all,ratio,0.3348kohm,0.3500kohm,0.3652kohm,t=125C,16
 all,ratio,0.1800kohm,0.1894kohm,0.1988kohm,t=150C,17
 all,ratio,0.06373kohm,0.06780kohm,0.07187kohm,t=200C,18
 all,ratio,0.02748kohm,0.02950kohm,0.03152kohm,t=250C,20
-all,dissipation,?,?,-,-,3
+all,dissipation,-,1.8mW/C,-,-,3
 all,time_constant,-,?,?,-,3
 all,beta,-,?,-,between=25C/85C,3

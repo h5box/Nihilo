@@ -72,6 +72,18 @@ against all. No test compares two operating systems.
 
 ## What is kept
 
+**The finished board** (`nihilo-fab/src/board.rs`, `nihilo/src/stages/laid.rs`) is no cache and belongs to the source: `nihilo fab` writes it
+into `nihilo.board` once it has passed, and every command takes it from there. Parts stand in it by their paths, nets by their names, every
+number in whole nanometres (`whole_nm`), which is what the factory gets. The areas lie in `nihilo.copper`, each corner as the way from the one
+before, with the sum over the board to which they belong: nine tenths of the bytes, and nobody reads them. Without that file `filled` pours
+them anew around what is on the board; `Layout::filling` keeps what they took their shape from besides, mostly tracks that they have replaced,
+and F037 says that it was done. Where the source says the same as then the file decides and nobody
+asks the rules whether the board may stay; what they find is told as ever. Where something is different (`Fit`) the copper of nets that are
+gone goes, texts are set anew, and then the rules decide: a finding, more heat than before or a case that no longer goes around it has the
+board laid out anew, with a word why (F037). `--seed` and `--effort` ask for another board and do not look at the file. So whoever changes the
+placer or the router moves no part on a board that was judged. Who changes what stands in the file counts `FORMAT` up and goes on reading
+the earlier ones.
+
 Three stores lie below `build/cache`, or where `NIHILO_CACHE` points.
 
 **What clang made** (`nihilo-native/src/cc.rs`). An object is kept under the hash of the version of clang, the flags and
@@ -92,8 +104,10 @@ before.
   Runs one after the other have one name, under which it says how far somebody has come from there.
 - A snapshot is a name as well. Its bytes are made when a process needs them for the first time.
 - Answers lie in packs below `answers/` and the name of the image, one for each program that added something. Of a pack
-  that is damaged counts what is whole before the damage. An answer of more than a megabyte, which is one with curves, is
+  that is damaged counts what is whole before the damage. An answer that takes more than a megabyte there, which is one with curves, is
   not kept: the run is played again for it.
+- Beside `PROTOCOL` in `session.rs` stands `FORMAT`, the sum of all lines on both sides that write or read a message. A test says what to write there when one has
+  changed, and two branches that both changed the format are a conflict there.
 - `NIHILO_ANSWERS=off` asks everything anew. `NIHILO_ANSWERS=check` asks again in one of twenty talks, `check=1` in all,
   and an answer that is another one than before is an error, S053. The library keeps nothing unless somebody says so
   (`session::keep_answers`), and a run without an end keeps nothing (`Session::keep_nothing`). Neither do `faults` and
@@ -237,6 +251,11 @@ With what a form has been tried is a `small::Range`: volts and amperes of the su
 were equal to the full ones. `RunOptions::within` hands it to the image, whose circuit notes the first moment beyond it (`nh_circuit_within`, `nh_circuit_left`); the
 ambient is known before. `nihilo small` writes it to `build/small/form.json` with the hash of the image, which is made of source, firmware, packages and program;
 `nihilo small --play` reads it, and plays in full what leaves it. That form is the one of the small image; the full circuit refuses a range.
+
+`between.rs` in `nihilo` plays a large machine without joints with every board in its small form (`Stand::small`), for `sim`, `view` and `fab` alike. Each device has its form compared in its own directory first, sixty
+equal boards once. After the runs of the machine `Between::void` compares where each board has been with where its form was tried. Whatever lies beyond is tried with that board alone, in full and in the small form, by
+something that touches its nets (`Form::stretch`). Where the two differ, or no trial comes as far, the scenario of the machine is played in full from its start.
+What the small form does not know is not asked of it: such scenarios are played in full as well (S056), and `Moved::small` marks the runs of which only the promises count.
 
 ### Messages and pulses
 
@@ -597,6 +616,17 @@ Files that somebody added to the old one, such as the results of tested boards, 
 every file in it and of every source file it was made from. `deploy` checks both and that nothing was added, and stops
 there: money is spent by people.
 
+### The verdict of a board in its machine
+
+`report/verdict.json` in the package of a board (`crates/nihilo/src/verdict.rs`) says what the board was asked alone: scenarios, attacks, broken parts, its test, and
+what the stages could not judge, which `report.md` lists as well. `fab` of a machine makes the packages of its boards first, takes one that is whole and belongs to its source
+without asking anything again, and takes its verdict over for every unit that is such a board: sixty equal boards are judged once. What a verdict rests on is the seal
+of the package, which covers the sources of the board, the sums of its part packages and all files; `report/boards.json` of the machine names it. A changed board so loses its own verdict
+and no other. Names become those of the machine by `in_unit`, `q.G` of the unit `tip1` is `tip1/q.G`, and `of_unit` leads back; nothing else builds such names.
+
+The machine judges what only the whole can do wrong, in its own scenarios and attacks, in full or, where that takes too long, with the small forms of its
+boards, which are tried with what they meet there (see "The small form of a board").
+
 ### Adding a stage
 
 1. Its report is a type in `nihilo-ir`; its function takes the `Design` and the results of earlier stages and gives the
@@ -615,7 +645,9 @@ there: money is spent by people.
 ## Everything that needs many runs
 
 `nihilo-lab` starts as many sessions side by side as there are processors, branches them from snapshots and puts the
-results in order before anyone sees them. A `Watch` hears how far they are and can end them.
+results in order before anyone sees them. A `Watch` hears how far they are and can end them. With `NIHILO_TIMES=1` a command says at its end
+where its time went (`times.rs`): each piece of work by the words in which it was told, how many processors had a job meanwhile, and the jobs that took most. That goes to whoever
+waits and into no result: what a report says hangs on work that is counted (`Session::worked`), never on a clock.
 
 ### evolve
 

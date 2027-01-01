@@ -1,0 +1,15 @@
+# Microchip Technology, DS20002234E, revision E, November 2021
+part,what,pin,low,high,page
+Mcp1640,absolute,SW,,6.5V,3
+Mcp1640,absolute,EN,-0.3V,6.5V,3
+Mcp1640,over-supply,EN,,0V,3
+Mcp1640,absolute,VFB,-0.3V,6.5V,3
+Mcp1640,over-supply,VFB,,0V,3
+Mcp1640,absolute,VOUT,,6.5V,3
+Mcp1640,absolute,VIN,,6.5V,3
+Mcp1640,operating,VIN,0.35V,5.5V,1
+Mcp1640,theta-ja,,,190.5C/W,4
+Mcp1640,junction,,-40C,125C,4
+Mcp1640,ambient,,-40C,85C,3
+Mcp1640,esd-hbm,,,3kV,3
+Mcp1640,watts,,,,-

@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Samtec,-,-,-,-,1
+all,title,THROUGH-HOLE LOW PROFILE HEADER,-,-,-,-,1
+all,document,F-226,-,-,-,-,1
+all,revision,-,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://suddendocs.samtec.com/catalog_english/tmm_th.pdf,-,-,-,-,-
+all,sha256,7b47a75c3eb8bdc8c39a1fe88369735712fbef82cb38fe5f967cb0b75417da4d,-,-,-,-,-
+all,pages,1,-,-,-,-,-
+all,number,TMM-105-01-L-D,HDR-2X5-2.00,-55C..125C,-,-,1

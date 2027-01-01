@@ -19,8 +19,8 @@
 
 /* A model whose part tells with an open drain that the output is good defines CONVERTER_GOOD as the
  * number of that pin before it reads this file, and one whose feedback is not called FB that of it as
- * CONVERTER_FB. CONVERTER_EN is the pin that switches it on, if that is not EN, and CONVERTER_EN_LEVEL is false
- * where a low level does.
+ * CONVERTER_FB. CONVERTER_ALWAYS is for a part without a pin that switches it. CONVERTER_EN is the pin that switches it
+ * on, if that is not EN, and CONVERTER_EN_LEVEL is false where a low level does.
  *
  * CONVERTER_DIODE is for a part that has no low side: the coil empties itself through a diode on the
  * board. An average knows nothing of that diode, so the low side of the bridge stands for its ohms, and it
@@ -125,9 +125,12 @@ typedef struct converter_state {
     double back;    /* volts at FB when `against` was last known */
     double amps;    /* in the coil at the last decision */
     double henries; /* of the coil */
-    double least;   /* amperes below which pulses were left out at the last decision */
-    bool first;     /* pulse after a pause, which began without current */
-    int pulses;     /* that still have to come before the next pause */
+#ifdef CONVERTER_DIODE
+    double unseen; /* share of a pulse that was taken for an average, before the one that tells the inductance */
+#endif
+    double least; /* amperes below which pulses were left out at the last decision */
+    bool first;   /* pulse after a pause, which began without current */
+    int pulses;   /* that still have to come before the next pause */
     double integral;
     double drawn;
     double fewest; /* amperes in the coil on the mean, with less of which it leaves out pulses */
@@ -487,12 +490,17 @@ static inline void converter_learn(const converter_numbers *k, converter_state *
 #ifdef CONVERTER_DIODE
 /* The diode is not in the part, which knows the current only while the high side is closed. In the middle of that it
  * is the mean, if the coil never empties itself. The first pulse after a pause begins with nothing and tells the
- * inductance. */
+ * inductance. The very first is taken for an average until it is over, so the next one finds a current in the coil. */
 static inline double converter_seen(const converter_numbers *k, converter_state *s, double in, bool empty) {
     double step = 1 / k->hertz;
-    if (s->first && s->share > 0 && s->seen > 5e-3 && in > s->against)
-        s->henries =
-            converter_between((in - s->against) * s->share * step / 2 / s->seen, k->henries / 10, k->henries * 10);
+    if (s->first && s->share > 0 && s->seen > 5e-3 && in > s->against) {
+        /* The volt-seconds of both pulses, without what the coil lost between them. */
+        double lost = s->unseen > 0 ? (s->against + CONVERTER_DROP) * (1 - (s->unseen + s->share) / 2) * step : 0,
+               gained = (in - s->against) * (s->unseen + s->share / 2) * step - lost;
+        if (gained > 0)
+            s->henries = converter_between(gained / s->seen, k->henries / 10, k->henries * 10);
+    }
+    s->unseen = 0;
     if (empty)
         return 0;
     double amps = s->seen + (converter_mean(s->share, in) - s->against) * step / 2 / s->henries;
@@ -537,6 +545,7 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
     if (!s->switches && s->share * in > 1 && nh_volts(p, PIN_SW) < -0.1) {
         /* An average of that share is above ground. */
         s->switches = true;
+        s->unseen = s->share;
         s->share = -1;
     } else if (s->switches && s->share >= 0) {
         double seen = converter_seen(k, s, in, empty);
@@ -860,16 +869,28 @@ static inline void converter_wake(nh_part *p, const converter_numbers *k, conver
         converter_later(p, s, s->since + (nh_time)(k->rest * (double)NH_S));
 }
 
+static inline bool converter_asked(nh_part *p) {
+#ifdef CONVERTER_ALWAYS
+    (void)p;
+    return true;
+#else
+    return nh_level(p, CONVERTER_EN) == CONVERTER_EN_LEVEL;
+#endif
+}
+
 static inline void converter_power(nh_part *p, const converter_numbers *k, converter_state *s, bool on) {
     if (!on)
         return;
     s->drawn = -1;
     converter_stop(p, k, s);
-    if (nh_level(p, CONVERTER_EN) == CONVERTER_EN_LEVEL)
+    if (converter_asked(p))
         converter_begin(p, k, s);
 }
 
 static inline void converter_edge(nh_part *p, const converter_numbers *k, converter_state *s, int pin, bool high) {
+#ifdef CONVERTER_ALWAYS
+    (void)p, (void)k, (void)s, (void)pin, (void)high;
+#else
     bool on = high == CONVERTER_EN_LEVEL;
     if (pin != CONVERTER_EN || on == (s->phase != CONVERTER_OFF))
         return;
@@ -877,6 +898,7 @@ static inline void converter_edge(nh_part *p, const converter_numbers *k, conver
         converter_begin(p, k, s);
     else
         converter_stop(p, k, s);
+#endif
 }
 
 #ifdef CONVERTER_SHARES
@@ -886,7 +908,7 @@ static inline void converter_edge(nh_part *p, const converter_numbers *k, conver
 /* Begins and ends with the supply, of which it needs `volts`, and with CONVERTER_EN. True if converter_wake() is due.
  */
 static inline bool converter_due(nh_part *p, const converter_numbers *k, converter_state *s, double volts) {
-    bool asked = nh_level(p, CONVERTER_EN) == CONVERTER_EN_LEVEL, runs = asked && nh_volts(p, PIN_VIN) > volts;
+    bool asked = converter_asked(p), runs = asked && nh_volts(p, PIN_VIN) > volts;
     if (runs && s->phase == CONVERTER_OFF) {
         converter_begin(p, k, s);
     } else if (!runs) {

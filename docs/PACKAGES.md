@@ -28,8 +28,8 @@ part Sht40 {
     driver "sht40_drv.c" "sht40_drv.h"
 
     source { maker "Sensirion"; mpn "SHT40-AD1B-R2"; lcsc "C2909890"; cpl 0deg
-             price 1.65USD; price 1.17USD from 100
-             as-of "2026-12-23"; datasheet "https://.." }
+             price 1.65USD; price 1.17USD from 100; as-of "2026-12-23"      // or in packages/prices.csv
+             datasheet "https://.." }
 
     footprint "DFN-4" {
         dual 4 pitch 0.8mm span 1.6mm pad 0.6mm x 0.4mm
@@ -41,8 +41,12 @@ part Sht40 {
 }
 ```
 
+What the parts of the registry cost stands in a table beside them, `registry/prices.csv`, not in the packages.
+
 `needs nihilo 1` below the first line says for which Nihilo the package is written, as `nihilo = 1` does in `nihilo.toml` (docs/LANGUAGE.md); without it it is 1.
 It stands before the first block: a later Nihilo may have blocks that an older one cannot read.
+
+What the parts of the registry cost stands in a table beside them, `registry/prices.csv`, not in the packages.
 
 `datasheet` leads to the document that the numbers were taken from: on the page of the maker, where there is one that says the same. A
 shop's copy stays where the maker has changed the numbers since, or does not let programs in.
@@ -64,7 +68,7 @@ Beside `part` may stand `module` (docs/LANGUAGE.md, "Modules"), `footprint`, `so
 Nobody has to write a package for a transistor, a linear regulator, a voltage reference, a diode, a bridge of
 diodes, a lamp, a connector, an inductor, a ferrite bead, a crystal, a supervisor, a load switch, a clamp, a Zener diode, a fuse, an
 operational amplifier, a gate, a transceiver for CAN, LIN, RS-232 or RS-485, a fan, a driver for gates, a full bridge for a motor, a shunt, an amplifier for its
-voltage, a thermistor, an aluminium capacitor, an optocoupler with a transistor, a logic output or a driver for a gate, an isolator for signals or for the two wires of a bus, a comparator, an analog switch, a level shifter, a round cell, a protector for one or two lithium cells, a brushless motor with Hall sensors, an oscillator, a push button, a slide or limit switch, an encoder with a knob, a relay, a photorelay, a varistor, a chip that tells the temperature as a voltage, an electronic fuse, a module that carries power across an isolation, a linear charger or a step-down, step-up or buck-boost converter whose loop lies inside: fill in the tables, and `tools/parts` writes it, with its test.
+voltage, a thermistor, an aluminium capacitor, an optocoupler with a transistor, a logic output or a driver for a gate, an isolator for signals or for the two wires of a bus, a comparator, an analog switch, a level shifter, a round cell, a protector for one or two lithium cells, a brushless motor with Hall sensors, an oscillator, a push button, a slide or limit switch, an encoder with a knob, a relay, a photorelay, a varistor, a chip that tells the temperature as a voltage, an electronic fuse, a module that carries power across an isolation, a linear or a step-down charger, or a step-down, step-up or buck-boost converter whose loop lies inside: fill in the tables, and `tools/parts` writes it, with its test.
 
     python3 tools/parts/parts.py write my-tables/ --to registry --shop shop.csv    # `packages` in a project of your own
     python3 tools/parts/parts.py check my-tables/                                  # what is missing, nothing is written
@@ -74,7 +78,7 @@ voltage, a thermistor, an aluminium capacitor, an optocoupler with a transistor,
 pads do not stand in equal rows, `lands.csv`. `tools/parts/examples/` has one of each family with invented numbers, and shows which
 numbers they want and at which condition. `shop.csv` says what
 no datasheet does: `number,maker,lcsc,cpl,basic,as_of,usd`, prices as `1:0.10 100:0.05`, and `supplier` for what is ordered beside the
-board, such as a cell, and `mpn` where a number of the tables has `_` for a blank.
+board, such as a cell, and `mpn` where a number of the tables has `_` for a blank. The prices go to `prices.csv` beside the packages.
 
 - **Nothing is guessed.** A number that is missing, or a `?` where two readers did not agree, gives a line that says which, and no package.
   What no document tells and a model still needs is an estimate and marked in the package.
@@ -137,7 +141,8 @@ other function straight. The `shaft` pin of a part that is soldered has a number
 ## Parts beside the board
 
 **`off-board`** is delivered with the device and wired, but not soldered to its board: a motor, a servo, a battery, a cable, a bearing. It
-stands in the device, not in `harness`, without footprint and place. Its `source` needs a `supplier`. Wire it to the nets of its connector.
+stands in the device, not in `harness`, without footprint and place. Its `source` needs a `supplier`. Wire it to the nets of its connector,
+or to holes of `class test-point`: then `order.md` tells whoever builds the device to solder its leads, and of a `class battery` how to do that without a fire.
 
 ```
 part Motor {
@@ -386,6 +391,8 @@ names the pin whose voltage a converter compares with (C069).
 - `decoupling PIN 100nF within 3mm`, between two pins `decoupling CP to CN 100nF`. Behind the value: `at-most 10uF` for all capacitors between
   the two ends, `esr 5mohm..200mohm` with which it does not swing, `volts 16V`, the rating asked for, twice the voltage of its nets if omitted
 - `pull-up PIN 10k`, `pull-down PIN 10k`; `tie TEST GND`, straight or through a resistor; `access PIN`, a contact to reach it
+- `series DP none`: the line from this pin to the plug has no resistor, bead or coil in it, only guards against sparks, chokes for both wires
+  of a pair and switches of chips; `series USB_DP 22ohm..33ohm`: it has so much. A pin with `usbfs` among others counts while it is that (C085)
 - `load X1 X2 12pF`: of a crystal, the capacitance at which it swings at its frequency
 - `crystal XI XO hse`, with `param hse frequency 0Hz`: once `hse: 8MHz` is given, the pins need such a crystal and take no function
 
@@ -515,6 +522,9 @@ lens {
 publish them; for a camera of the Raspberry Pi they stand in the tuning files of libcamera, and EMVA 1288 calls them saturation capacity and responsivity: a full pixel of 10500 electrons scatters by 1 / 10500^0.5.
 
 `check` holds the window of the part and the solids of the link that carries it against it (C083, M021). The pictures go over the wire of `nihilo dev` (DEV.md, "Cameras").
+
+**`screen 128 x 64`** in a part of `class display`: its pixels, across and then up, as one reads it, by its datasheet and as the `frame` of its
+model gives them. It may be left out; whoever holds a picture against the display is then told only when it runs that the sizes differ.
 
 **`mount { hole collar 22mm depth 2mm; hole screws 3.2mm through grid 2 x 2 by 16mm x 19mm }`** is what a solid must look like where the part sits:
 holes and forms as in docs/LANGUAGE.md, "Parts that carry load", without `in`, seen from outside, the middle of the part at 0 0, z out of the material.

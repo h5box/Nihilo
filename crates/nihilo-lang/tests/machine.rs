@@ -550,6 +550,7 @@ fn the_guide_has_every_word_of_machines() {
         whole("link a { box 1mm x 1mm x 1mm; material qqqqqqqq }\n", ""),
         whole(&ARM.replace("hinge y;", "hinge y; qqqqqqqq 1;"), ""),
         whole(&ARM.replace("safe brake", "safe qqqqqqqq"), ""),
+        whole(&format!("{ARM}rod r from base to arm at 0mm 0mm 9mm {{ qqqqqqqq 1 }}\n"), ""),
         whole(&ARM.replace("ratio 15", "qqqqqqqq 15"), ""),
         whole(&ARM.replace("mass 200g;", "mass 200g; qqqqqqqq 1;"), ""),
         whole(&ARM.replace("over turn", "over turn; qqqqqqqq 1"), ""),
@@ -567,6 +568,97 @@ fn the_guide_has_every_word_of_machines() {
         missing.extend(offered.into_iter().filter(|w| !words.contains(w)).map(str::to_string));
     }
     assert_eq!(missing, [""; 0]);
+}
+
+/// A rod is as long as its ends are apart; what it is made of says how much it gives and weighs.
+#[test]
+fn a_rod_closes_a_chain() {
+    const CHAIN: &str = "link crank { box 10mm x 10mm x 50mm; mass 20g }\n\
+        joint swing from base to crank { hinge y; at 100mm 0mm 50mm turn z 90deg; range -60deg..60deg }\n\
+        rod push from crank at 0mm 0mm 40mm to arm at 30mm 0mm 80mm { round 5mm; material 7075; force 1.5kN }\n";
+    let dir = project("rod");
+    let m = machine(&dir.0, &whole(&format!("{ARM}{CHAIN}"), ""));
+    let r = &m.rods[0];
+    // From 100 0 90 to 30 0 130, both above the base.
+    let length = 70f64.hypot(40.0);
+    assert!((r.length_mm - length).abs() < 1e-9, "{r:?}");
+    let area = std::f64::consts::PI * 2.5 * 2.5;
+    // 71.7 GPa and 2.81 g/cm3.
+    assert!((r.stiffness / (71.7e3 * area / (length * 1e-3)) - 1.0).abs() < 1e-9, "{r:?}");
+    assert!((r.mass_kg / (2.81e-6 * area * length) - 1.0).abs() < 1e-9, "{r:?}");
+    assert_eq!((r.force, r.round_mm, r.material.as_deref()), (Some(1500.0), Some(5.0), Some("7075")));
+    let ends = r.ends.map(|e| m.links[e.link].name.as_str());
+    assert_eq!(ends, ["crank", "arm"]);
+    // Half of it goes with each end.
+    let crank = m.links.iter().position(|l| l.name == "crank").unwrap();
+    assert!((m.mass(crank).kg - 0.02 - 0.5 * r.mass_kg).abs() < 1e-12);
+
+    let told = machine(&dir.0, &whole(&format!("{ARM}{}", CHAIN.replace("round 5mm; material 7075", "stiffness 2MN/m; mass 12g")), ""));
+    assert_eq!((told.rods[0].stiffness, told.rods[0].mass_kg), (2e6, 0.012));
+
+    let wrong = |old: &str, new: &str| {
+        assert!(CHAIN.contains(old), "{old}");
+        error(&dir.0, &whole(&format!("{ARM}{}", CHAIN.replacen(old, new, 1)), ""))
+    };
+    compare(
+        &[
+            ("from crank", wrong("push from crank", "push of crank"), "E022 `rod push` does not say what it joins"),
+            ("crank", wrong("from crank at", "from crunk at"), "E040 there is no link `crunk`; did you mean `crank`?"),
+            (
+                "material",
+                wrong("; material 7075", ""),
+                "E022 nobody knows how much `rod push` gives and weighs; `round 5mm; material 7075`",
+            ),
+            ("wood", wrong("material 7075", "material wood"), "one of PLA"),
+            ("one link", wrong("to arm", "to crank"), "J050 `rod push` holds what does not move"),
+            ("no length", wrong("to arm at 30mm 0mm 80mm", "to arm at 100mm 0mm 40mm"), "J050 `rod push` has no length"),
+            (
+                "two joints",
+                wrong("to crank {", "to arm {"),
+                "E042 `arm` hangs on two joints; the links make a tree; a `rod` closes a chain of them",
+            ),
+        ]
+        .map(|(name, got, want)| (name.to_string(), got, want)),
+    );
+}
+
+/// A motor at the shoulder turns the elbow by a belt: whatever the shoulder does turns its shaft as well.
+#[test]
+fn a_belt_runs_over_a_joint() {
+    let dir = project("belt");
+    let source = |shoulder: &str, belt: &str| {
+        let own = "drive m/motor.SHAFT ratio 15 zero -3deg efficiency 90% stiffness 500Nm/rad backlash 0.2deg; safe brake; ";
+        let arm = ARM.replace(own, "");
+        assert!(arm != ARM);
+        let more = format!(
+            "link fore {{ box 10mm x 10mm x 100mm; mass 100g }}\n\
+             joint elbow from arm to fore {{ {shoulder}; range -90deg..90deg; drive m/motor.SHAFT ratio 5 {belt}; safe damp }}\n"
+        );
+        whole(&format!("{more}{arm}"), "")
+    };
+    let over = |shoulder: &str, belt: &str| {
+        let m = machine(&dir.0, &source(shoulder, belt));
+        let elbow = m.joints.iter().find(|j| j.name == "elbow").unwrap();
+        let over = &elbow.drive.as_ref().unwrap().over;
+        over.iter().map(|o| (m.joints[o.joint].name.clone(), o.by)).collect::<Vec<_>>()
+    };
+    const BELT: &str = "stiffness 200Nm/rad backlash 0deg over turn";
+    const SAME: &str = "hinge y; at 0mm 0mm 100mm";
+    assert_eq!(over(SAME, BELT), [("turn".to_string(), 1.0)]);
+    // Turned half round about z its y goes the other way.
+    assert_eq!(over("hinge y; at 0mm 0mm 100mm turn z 180deg", BELT), [("turn".to_string(), -1.0)]);
+    assert_eq!(over(SAME, &format!("{BELT} by 0.5")), [("turn".to_string(), 0.5)]);
+    let wrong = |shoulder: &str, belt: &str| error(&dir.0, &source(shoulder, belt));
+    compare(
+        &[
+            ("corner", wrong("hinge x; at 0mm 0mm 100mm", BELT), "J051 `elbow` and `turn` do not turn about axes that go the same way"),
+            ("itself", wrong(SAME, &BELT.replace("over turn", "over elbow")), "J051 the belt of `elbow` does not pass `elbow`"),
+            ("nobody", wrong(SAME, &BELT.replace("over turn", "over town")), "E040 there is no joint `town`; it has elbow, turn"),
+            ("twice", wrong(SAME, &format!("{BELT} over turn")), "E041 the belt runs twice over `turn`"),
+            ("stiff", wrong(SAME, "backlash 0deg over turn"), "E022 how much does this belt give?; `stiffness 200Nm/rad`"),
+        ]
+        .map(|(name, got, want)| (name.to_string(), got, want)),
+    );
 }
 
 /// Numbers of a gear without its play are asked for, all joints at once. A shaft that is the joint itself has no gear.
@@ -705,6 +797,27 @@ fn a_machine_in_a_machine_is_the_same_as_written_out() {
     // What feeds a machine from outside is no news to the one around it.
     assert!(nested.fed.is_empty());
     assert_eq!(nested.parts().into_iter().collect::<Vec<_>>(), ["r1", "r2"]);
+}
+
+/// Rods and belts of a machine that stands in another one hold the links and run over the joints that they did.
+#[test]
+fn chains_in_a_machine_in_a_machine() {
+    let more = "link fore { box 10mm x 10mm x 100mm; mass 100g }\n\
+        joint elbow from lever to fore { hinge y; at 0mm 0mm 200mm turn z 180deg; range -90deg..90deg; drive low/motor.SHAFT ratio 5 stiffness 200Nm/rad backlash 0deg over turn; safe damp }\n\
+        low: Drive { on foot; mass 200g; without b }\n\
+        rod tie from foot at 50mm 0mm 0mm to fore at 0mm 0mm 50mm { stiffness 1MN/m; mass 10g }\n";
+    let rig = RIG.replacen("link lever", &format!("{more}link lever"), 1);
+    let dir = with_rig("chains", &rig);
+    let source = "use hub rig\nmachine Line {\nlink floor { box 2000mm x 1000mm x 100mm; material steel }\nmain: Hub\n\
+        repeat n 1..2 { r$n: Rig { on floor at $n*600mm-600mm 0mm 100mm; without hub/b }\n\
+        cable feed$n from main/out to r$n/hub/out { length 500mm; section 1mm2 } }\n}\n";
+    let m = machine(&dir.0, source);
+    let belts = m.joints.iter().filter_map(|j| j.drive.as_ref()).flat_map(|d| &d.over);
+    assert_eq!(belts.map(|o| (m.joints[o.joint].name.as_str(), o.by)).collect::<Vec<_>>(), [("r1/turn", -1.0), ("r2/turn", -1.0)]);
+    let rods = m.rods.iter().map(|r| (r.name.as_str(), r.ends.map(|e| m.links[e.link].name.as_str()), (r.length_mm * 1e6).round() / 1e6));
+    // The fore stands 250 above the foot, where the lever begins at 50 and is 200 long.
+    let length = (50f64.hypot(300.0) * 1e6).round() / 1e6;
+    assert_eq!(rods.collect::<Vec<_>>(), [("r1/tie", ["r1/foot", "r1/fore"], length), ("r2/tie", ["r2/foot", "r2/fore"], length)]);
 }
 
 /// Three levels: names get one more stroke with each, and a switch deep inside can be set from outside.

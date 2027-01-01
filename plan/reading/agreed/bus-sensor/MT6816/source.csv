@@ -1,0 +1,21 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,MagnTek,-,-,-,-,1
+all,title,高分辨率、高速磁性角度编码器IC,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,2.1,-,-,-,-,1
+all,date,2022.12,-,-,-,-,1
+all,address,https://www.magntek.com.cn/upload/pdf/202312/MT6816_Rev.2.1_%E4%B8%AD%E6%96%87%E7%89%88.pdf,-,-,-,-,-
+all,sha256,eaae0e53655427f8c1f215813b44ea31d1c931f3c3d28f91d9161457b3893912,-,-,-,-,-
+all,pages,30,-,-,-,-,-
+all,number,MT6816CT-STD,SOP-8,-40C..125C,tube 100,-,4
+all,number,MT6816CT-STT,SOP-8,-40C..125C,tube 100,-,4
+all,number,MT6816CT-AKD,SOP-8,-40C..125C,tube 100,-,4
+all,number,MT6816CT-AKH,SOP-8,-40C..125C,tube 100,-,4
+all,number,MT6816CT-ACD,SOP-8,-40C..125C,tube 100,-,4
+all,number,MT6816CT-ACE,SOP-8,-40C..125C,tube 100,-,4
+all,number,MT6816CT-A9D,SOP-8,-40C..125C,tube 100,-,4
+all,number,MT6816CT-A400,SOP-8,-40C..125C,tube 100,-,4
+all,number,MT6816CT-A200,SOP-8,-40C..125C,tube 100,-,4
+all,number,MT6816CT-A100,SOP-8,-40C..125C,tube 100,-,4
+all,number,MT6816CT-U7D,SOP-8,-40C..125C,tube 100,-,4
+all,number,MT6816CT-U5D,SOP-8,-40C..125C,tube 100,-,4

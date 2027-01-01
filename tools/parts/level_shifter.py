@@ -178,7 +178,7 @@ def build(sheet, row):
     if "theta-ja" in part.ratings:
         derived_watts(part)
     part.draw([one[0] for one in part.table])
-    volts = {"A": min(number(reach["A"][1]), 5.0 if single else 3.3), "B": min(number(reach["B"][1]), 5.0)}
+    volts = {"A": min(number(reach["A"][1]), max(5.0 if single else 3.3, 1.1 * number(reach["A"][0]))), "B": min(number(reach["B"][1]), 5.0)}
     if single:
         part.bench = bench
     part.told = dict(supplies=supplies, lines=lines, strong=strong, enable="OE" in controls, active=active, volts=volts, drive=drive, delay=delay, vih={s: at(vih[s], volts[s]) for s in "AB"}, vil={s: at(vil[s], volts[s]) for s in "AB"},

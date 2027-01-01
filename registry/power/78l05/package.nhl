@@ -24,9 +24,7 @@ part Ua78l05 {
     source {
         maker "UTC"; mpn "78L05G-AB3-R"; lcsc "C71136"
         cpl 180deg at -0.47mm 0mm
-        price 0.0779USD from 5; price 0.0629USD from 50; price 0.0552USD from 150
-        price 0.0489USD from 500; price 0.0445USD from 2500; price 0.043USD from 4000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/72d69b5153774747bd539241086237bc.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/72d69b5153774747bd539241086237bc.pdf"
     }
     // Three leads 1.5 mm apart on one side; the middle one is the metal under the body and the
     // tab on the other side, 3.94 to 4.4 mm from tip to tip.

@@ -27,9 +27,7 @@ part Skrp {
     source {
         maker "Alps Alpine"; mpn "SKRPABE010"; lcsc "C115360"
         cpl 0deg guessed
-        price 0.0756USD; price 0.0614USD from 100; price 0.0543USD from 300
-        price 0.0489USD from 1000; price 0.04USD from 4000; price 0.0379USD from 8000
-        as-of "2026-10-15"; datasheet "https://tech.alpsalpine.com/cms.media/product_spec_skrpabe010_en_c1c577738a.pdf"
+        datasheet "https://tech.alpsalpine.com/cms.media/product_spec_skrpabe010_en_c1c577738a.pdf"
     }
     footprint "SMD-4-4.2x3.2" {
         pad 1 rect 0.65mm x 1.05mm at -1.075mm -2.075mm

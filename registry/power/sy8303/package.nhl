@@ -1,0 +1,78 @@
+package "1.0.0"
+brief "Step-down, 40 V, 3 A, TSOT23-8"
+
+use model/converter
+use model/step-down
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Silergy, AN_SY8303, revision 0.9A.
+part Sy8303 {
+    class regulator
+    brief "SY8303AIC, step-down, 40 V, 3 A, TSOT23-8"
+    pin 1 FB analog absolute -0.3V..40V required
+    pin 2 FS analog absolute -0.3V..40V required
+    pin 3 4 GND ground
+    pin 5 IN power-in operating 4.5V..40V absolute -0.3V..40V
+    pin 6 LX power-out absolute ..40V required
+    pin 7 BS analog supply LX absolute -0.3V.. over-supply 4V required
+    pin 8 EN input vih 1.5V vil 600mV absolute -0.3V..40V required
+    param feedback voltage 600mV
+    param hertz frequency 500kHz
+    param gain number 38.4
+    param lag time 71.6us
+    param coil inductance 4.7uH
+    param most current 4A
+    param most_after current 0A
+    param least current 300mA
+    param rise time 1ms
+    param patience time 50us
+    param rest time 10ms
+    param shortest time 80ns
+    param widest number 0.94
+    param good_fall number 0.9
+    param good_rise number 0.93
+    param quiet current 18uA
+    param rest_amps current 1uA
+    param edge time 10ns
+    param charge number 1.2e-08
+    param high resistance 110mohm
+    param low resistance 70mohm
+    param set_ohms resistance 200kohm
+    param set_volts voltage 0V
+    param slowest frequency 500kHz
+    param fastest frequency 2.5MHz
+    need decoupling IN 4.7uF within 5mm
+    need decoupling BS to LX 10nF within 5mm
+    assumes "A resistor from FS to ground sets the frequency: 500 kHz for 200 kohm, and the other way round for others."
+    assumes "The lowest voltage of LX is left out: the lower switch carries the current of the coil below ground between two pulses."
+    assumes "Left out: that it switches off at 150 C."
+    assumes "The document names no coil, only how to choose one: a ripple of 40 % of its current. 4.7 uH is that for 5 V from 12 V, the next value made."
+    assumes "How long it rests after a short is an estimate, ten times its soft start."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 38.4 A, which makes the loop cross at a fifteenth of its frequency with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times input voltage and current, and 12 nC)."
+    assumes "That the frequency goes with the inverse of that resistance is an estimate from the one line of the table, and so is the voltage at FS."
+    assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    assumes "The 100 pF between BS and LX, those of the driver within, are an estimate."
+    assumes "Read by one person only so far, where all else was read by two: inductor (page 6)."
+    model {
+        bridge stage IN HALF GND hertz 500kHz ron_high 105mohm ron_low 65mohm vf 0.8V on 0
+        resistor sense HALF LX ohms 5mohm
+        capacitor node LX GND farads 100pF esr 200ohm
+        load self IN GND amps 1uA volts_min 1V
+        supply timer FS GND volts 0.5V ohms 200kohm
+        resistor boot BS LX ohms 1Mohm
+        capacitor driver BS LX farads 100pF
+    }
+    behavior "model/step-down/buck.c" { symbol step_down_model; supply IN on 4.35V off 4.15V }
+    rating { watts 2W; amps 3A; theta-ja 60.2C/W; junction ..150C; ambient -40C..105C }
+    source {
+        maker "Silergy"; mpn "SY8303AIC"; lcsc "C97054"
+        cpl 180deg guessed
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/e1a61b84c1934bfd84df3c719ade0020.pdf?productCode=C97054"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "TSOT23-8" {
+        dual 8 pitch 0.65mm span 2.6mm..3mm lead 0.3mm..0.6mm x 0.2mm..0.4mm
+        pin1 -2.4mm 0.975mm
+    }
+    body 1.6mm x 2.9mm x 1.1mm color "#202020"
+}

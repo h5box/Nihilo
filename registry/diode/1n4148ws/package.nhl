@@ -1,0 +1,32 @@
+package "1.0.0"
+brief "75 V, 150 mA, SOD-323"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Diodes Incorporated, DS30097, revision 27 - 2,
+// December 2014.
+part N1n4148ws {
+    class diode
+    brief "1N4148WS-7-F, 75 V, 150 mA, SOD-323"
+    pin 1 K passive
+    pin 2 A passive
+    through A K
+    assumes "Left out: that it conducts backwards for up to 4 ns after it has carried current."
+    assumes "The rated current holds up to 25 C at its ambient."
+    assumes "It breaks down at 1.2 times the rated voltage, an estimate."
+    assumes "Read by one person only so far, where all else was read by two: height (page 4)."
+    model {
+        diode d A K is 1.8e-09A n 1.755 rs 1.15ohm cj 2pF bv 90V rbv 1ohm
+    }
+    rating { watts 200mW; volts 75V; amps 150mA; peak-amps 1.0A; theta-ja 625C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "Diodes Incorporated"; mpn "1N4148WS-7-F"; lcsc "C60580"
+        cpl 0deg guessed
+        datasheet "https://docs.rs-online.com/d982/0900766b814cadff.pdf"
+    }
+    footprint "SOD-323" {
+        dual 2 pitch 1mm span 2.11mm pad 0.59mm x 0.45mm rect
+        pin1 -1.85mm 0mm
+    }
+    body 1.7mm x 1.3mm x 1.2mm color "#202020"
+}

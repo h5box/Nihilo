@@ -24,9 +24,7 @@ part Csd18540q5b {
     source {
         maker "Texas Instruments"; mpn "CSD18540Q5B"; lcsc "C86513"
         cpl 270deg guessed
-        price 2.3095USD; price 2.1145USD from 10; price 1.9768USD from 30
-        price 1.7211USD from 100; price 1.6637USD from 500; price 1.6391USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/csd18540q5b.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/csd18540q5b.pdf"
     }
     footprint "VSON-8" {
         pad 1 rect 1.372mm x 0.71mm at -2.77mm 1.905mm

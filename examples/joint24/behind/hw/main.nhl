@@ -1,0 +1,85 @@
+// Behind: tells a joint after power-up where it stands. It sits behind the gear, with a magnet on the axis of the joint in front of
+// its chip, and its cable goes to the plug `behind` of the board in the directory above, contact 1 to contact 1.
+
+use passive
+use encoder/magnetic
+use connector/jst-gh
+use diode/bus-clamp
+use diode/1n4148w
+use power/ht75xx
+use rig
+
+device Behind {
+    brief "Magnetic encoder for the axis behind a gear, 14 bits over three wires"
+
+    net V5 5V
+    net FED 4.3V
+    net V3V3 3.3V
+    net GND ground
+
+    out: Gh6
+    out.P1 -- V5
+    out.P2 -- GND
+    out.P6 -- GND
+
+    // The diode is for two wires changed over, and the regulator bears 30 V: whatever gets into this plug, 3.3 V come out of it. The
+    // resistor is for the moment in which the capacitors fill.
+    V5 -- rin: Res(10) -- din: Diode4148 -- FED -- ldo.VIN
+    ldo: Ht7533
+    ldo.GND -- GND
+    ldo.VOUT -- V3V3
+
+    chip: Mt6701
+    chip.VDD -- V3V3
+    chip.GND -- GND
+    // High: SSI on B, A and Z.
+    chip.MODE -- V3V3
+    // So much that no wire on another contact, 3.3 V and ground among them, brings a pin more than it bears: 2 mA where it drives.
+    chip.B -- rsck: Res(1k) -- out.P3
+    chip.A -- rmiso: Res(2.7k) -- out.P4
+    chip.Z -- rcs: Res(1k) -- out.P5
+
+    // A spark into the plug.
+    spark1: BusClamp("PESD2CAN")
+    spark1.L1 -- out.P3
+    spark1.L2 -- out.P4
+    spark1.COM -- GND
+    spark2: BusClamp("PESD2CAN")
+    spark2.L1 -- out.P5
+    spark2.L2 -- V5
+    spark2.COM -- GND
+
+    harness {
+        joint: Joint
+        joint.V5 -- out.P1
+        joint.GND -- out.P2
+        joint.SCK -- out.P3
+        joint.MISO -- out.P4
+        joint.CS -- out.P5
+    }
+
+    board {
+        size 28mm x 26mm
+        layers 2
+        screws "M2.5" inset 3.5mm
+        // Its sheet wants 20 to 100 mT at the chip, which this magnet gives from here, and names 0.5 to 2 mm of air without saying for which one.
+        magnet 6mm x 2.5mm N35 over chip gap 1.8mm..3mm
+        place chip at 14mm 16mm
+        place out edge bottom at 14mm
+    }
+}
+
+// 90 degrees are 4096 steps, 270 are 12288. The chip errs by a degree at the most, 45 steps, and its last bits flicker.
+scenario turns for 100ms {
+    set chip.angle 90deg
+    at 65ms set chip.angle 270deg
+    expect joint "40" by 45ms
+    expect joint "122" from 65ms to 75ms
+}
+
+// The magnet has come off.
+scenario without-magnet for 60ms {
+    set chip.angle 90deg
+    set chip.field 0
+    expect joint "magnet" by 45ms
+}

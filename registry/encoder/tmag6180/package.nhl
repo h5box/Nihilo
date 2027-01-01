@@ -63,9 +63,7 @@ part Tmag6180 {
     source {
         maker "Texas Instruments"; mpn "TMAG6180EDGKRQ1"; lcsc "C34855456"
         cpl 0deg guessed
-        price 3.2586USD; price 2.7947USD from 10; price 2.5046USD from 30
-        price 2.2063USD from 100; price 2.0719USD from 500; price 2.0145USD from 1000
-        as-of "2026-10-09"; datasheet "https://www.ti.com/lit/ds/symlink/tmag6180-q1.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tmag6180-q1.pdf"
     }
     // Page 35: the case DGK, 4.4 mm between the rows.
     footprint "VSSOP-8-DGK" {

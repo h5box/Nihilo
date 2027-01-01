@@ -52,9 +52,7 @@ part Sfh617a {
     source {
         maker "Vishay Semiconductors"; mpn "SFH617A-3X007T"; lcsc "C145231"
         cpl 0deg guessed
-        price 0.5246USD; price 0.4065USD from 10; price 0.3557USD from 30
-        price 0.2934USD from 100; price 0.2656USD from 500; price 0.2492USD from 1000
-        as-of "2026-10-16"; datasheet "https://www.vishay.com/docs/83740/sfh617a.pdf"
+        datasheet "https://www.vishay.com/docs/83740/sfh617a.pdf"
     }
     // Nothing of either side belongs between the rows of pads.
     footprint "SMD-4" {

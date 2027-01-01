@@ -32,9 +32,7 @@ part Sn74ahct1g08 {
     source {
         maker "Texas Instruments"; mpn "SN74AHCT1G08DBVR"; lcsc "C113521"
         cpl 180deg guessed
-        price 0.09USD; price 0.0727USD from 50; price 0.0638USD from 150
-        price 0.0566USD from 500; price 0.054USD from 3000; price 0.0523USD from 6000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/sn74ahct1g08.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/sn74ahct1g08.pdf"
     }
     footprint "SOT-23-5" {
         sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect

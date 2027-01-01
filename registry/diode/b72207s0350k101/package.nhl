@@ -23,9 +23,7 @@ part B72207s0350k101 {
     source {
         maker "TDK"; mpn "B72207S0350K101"; lcsc "C125499"
         by-hand
-        price 0.0505USD; price 0.0435USD from 50; price 0.04USD from 150
-        price 0.0374USD from 1000; price 0.0374USD from 2000; price 0.0374USD from 5000
-        as-of "2026-10-16"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/08ce19f6880280c2a7b33c4a2f720d70.pdf?productCode=C125499"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/08ce19f6880280c2a7b33c4a2f720d70.pdf?productCode=C125499"
     }
     // Holes and copper are estimates: 0.25 mm more than the thickest wire, and a ring around it.
     footprint "S07-3.9" {

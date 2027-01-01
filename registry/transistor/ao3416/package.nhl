@@ -23,9 +23,7 @@ part Ao3416 {
     source {
         maker "Alpha & Omega Semiconductor"; mpn "AO3416"; lcsc "C43307"
         cpl 180deg guessed
-        price 0.1092USD; price 0.0877USD from 50; price 0.0768USD from 150
-        price 0.0677USD from 500; price 0.0563USD from 3000; price 0.0541USD from 6000
-        as-of "2026-10-15"; datasheet "https://www.aosmd.com/sites/default/files/res/datasheets/AO3416.pdf"
+        datasheet "https://www.aosmd.com/sites/default/files/res/datasheets/AO3416.pdf"
     }
     footprint "SOT-23" {
         sot 3 pitch 0.95mm span 2.4mm pad 0.8mm x 0.8mm rect

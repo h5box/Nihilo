@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,JST,-,-,-,-,1
+all,title,NV CONNECTOR,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://www.jst.com/wp-content/uploads/2025/06/eNV.pdf,-,-,-,-,-
+all,sha256,6d1c312ceddac68af918c22daf9b65d4fa241d5059f02e2febcda70789204f17,-,-,-,-,-
+all,pages,3,-,-,-,-,-
+all,number,B02P-NV,NV-2P,-25C..85C,box 1000,-,2

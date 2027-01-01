@@ -1,0 +1,11 @@
+part,pad,name,kind
+Ts3a24159,1,VCC,power-in
+Ts3a24159,2,NO1,analog
+Ts3a24159,3,COM1,analog
+Ts3a24159,4,IN1,input
+Ts3a24159,5,NC1,analog
+Ts3a24159,6,GND,ground
+Ts3a24159,7,NC2,analog
+Ts3a24159,8,IN2,input
+Ts3a24159,9,COM2,analog
+Ts3a24159,10,NO2,analog

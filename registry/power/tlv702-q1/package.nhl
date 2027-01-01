@@ -29,9 +29,7 @@ part Tlv702Q1 {
     source {
         maker "Texas Instruments"; mpn "TLV70233QDBVRQ1"; lcsc "C2877825"
         cpl 180deg guessed
-        price 0.5328USD; price 0.4606USD from 10; price 0.4098USD from 30
-        price 0.3672USD from 100; price 0.3541USD from 500; price 0.3459USD from 1000
-        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/tlv702-q1.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tlv702-q1.pdf"
     }
     footprint "SOT-23-5" {
         sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect

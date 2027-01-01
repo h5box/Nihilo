@@ -11,38 +11,65 @@ const HEAD = 16, PICTURE_HEAD = 20;
 /** Of the messages that this page understands: another one is told of, and nothing of it is taken for something else. */
 export const PROTOCOL = 1;
 
+/** Milliseconds until a connection that is lost is tried once more: twice as many after each try, up to the most. */
+const SOON = 500, MOST = 8000;
+/** Does it then, and at once when somebody looks at the page again: a phone closes the connections of a page that nobody sees. Returns how to forget it. */
+export function later(tries, go) {
+  const forget = () => (clearTimeout(timer), document.removeEventListener("visibilitychange", now)), now = () => document.hidden || (forget(), go());
+  const timer = setTimeout(now, Math.min(SOON * 2 ** tries, MOST));
+  document.addEventListener("visibilitychange", now);
+  return forget;
+}
+
 const hex = (text) => [...new TextEncoder().encode(text)].map((b) => b.toString(16).padStart(2, "0")).join("");
 const bytes = (text) => Uint8Array.from(text.match(/../g) ?? [], (b) => parseInt(b, 16));
 
+/** The answer to whatever is asked while there is no connection. That there is none the page says by itself. */
+const CUT = { error: [] };
+
 export class WireSource {
   /** `at`: the address of the wire. `what` and `scene` give the blocks of the page as they are now. */
-  constructor(hear, { at, what, scene }) { Object.assign(this, { hear, at, what, scene, waiting: new Map(), count: 0, mine: new Map(), sights: new Map(), looking: new Set(), over: false, words: new Map(), stops: [], joints: [], goals: null, later: null, rows: null, shows: null, held: null, last: null }); }
+  constructor(hear, { at, what, scene }) { Object.assign(this, { hear, at, what, scene, waiting: new Map(), count: 0, mine: new Map(), sights: new Map(), looking: new Set(), over: false, words: new Map(), stops: [], joints: [], goals: null, later: null, rows: null, shows: null, held: null, last: null, hello: null, tries: 0, forget: null, until: 0 }); }
 
+  /** Until the connection stands, however long that takes; when it breaks it is made again. */
   open() {
-    return new Promise((done, not) => {
-      const wire = (this.wire = new WebSocket(this.at()));
-      wire.binaryType = "arraybuffer";
-      wire.onmessage = ({ data }) => {
-        if (typeof data !== "string") return this.numbers(new DataView(data));
-        const said = JSON.parse(data);
-        if (said.protocol) return said.protocol === PROTOCOL ? this.begun(said).then(done, not) : not(new Error(t("other_protocol", { ours: PROTOCOL, theirs: said.protocol })));
-        if (said.told) return this.told(said);
-        this.waiting.get(said.id)?.(said);
-        this.waiting.delete(said.id);
-      };
-      wire.onerror = () => not(new Error("no connection to nihilo dev"));
-      wire.onclose = () => { if (this.wire === wire) this.hear({ is: "broken", why: "nihilo dev has ended" }); };
-    });
+    return new Promise((done, not) => this.joins(done, not));
   }
-  close() { const { wire } = this; (this.wire = null), wire?.close(); }
+  joins(done, not) {
+    const wire = (this.wire = new WebSocket(this.at()));
+    wire.binaryType = "arraybuffer";
+    wire.onmessage = ({ data }) => {
+      if (typeof data !== "string") return this.numbers(new DataView(data));
+      const said = JSON.parse(data);
+      if (said.protocol) return said.protocol === PROTOCOL ? this.begun(said).then(done, not) : (this.close(), not(new Error(t("other_protocol", { ours: PROTOCOL, theirs: said.protocol }))));
+      if (said.told) return this.told(said);
+      this.waiting.get(said.id)?.(said);
+      this.waiting.delete(said.id);
+    };
+    wire.onclose = () => {
+      if (this.wire !== wire) return;
+      this.hear({ is: "cut", yes: true });
+      // Of what has been asked for nobody will ever say anything.
+      for (const answer of this.waiting.values()) answer(CUT);
+      this.waiting.clear();
+      this.forget = later(this.tries++, () => this.joins(done, not));
+    };
+  }
+  close() { const { wire } = this; (this.wire = null), this.forget?.(), wire?.close(); }
   /** The device follows the source by itself; only its curves have to be asked for again. */
   async again() { if (this.hello) await this.asks(); }
-  fails(said) { if (said.error) this.hear({ is: "fault", who: "nihilo dev", text: said.error.map((e) => e.message).join("; ") }); }
+  fails(said) { if (said.error?.length) this.hear({ is: "fault", who: "nihilo dev", text: said.error.map((e) => e.message).join("; ") }); }
 
   ask(request) {
-    return new Promise((done) => { const id = ++this.count; this.waiting.set(id, done), this.wire?.send(JSON.stringify({ ...request, id })); });
+    if (this.wire?.readyState !== 1) return Promise.resolve(CUT);
+    return new Promise((done) => { const id = ++this.count; this.waiting.set(id, done), this.wire.send(JSON.stringify({ ...request, id })); });
   }
   async begun(hello) {
+    // Rows and pictures are counted for each guest, and this is a new one.
+    (this.tries = 0), (this.rows = this.shows = null), this.sights.clear();
+    this.hear({ is: "cut", yes: false });
+    // Meanwhile somebody may have let everything begin anew.
+    if (hello.seconds < this.until) this.hear({ is: "back", at: hello.seconds, scenario: hello.plays?.scenario ?? null });
     this.knows(hello);
     await this.ask({ do: "listen" });
     await this.asks();
@@ -57,7 +84,7 @@ export class WireSource {
     this.stops = (hello.things ?? []).filter((x) => x.kind === "stop" && x.presses).map((x) => x.presses);
   }
   /** Asks for all that the page has curves for and the wire can tell. One after the other: what was asked for in between would never be ended. */
-  asks() { return (this.asking = (this.asking ?? Promise.resolve()).catch(() => {}).then(() => this.takes())); }
+  asks() { return (this.asking = (this.asking ?? Promise.resolve()).catch(() => {}).then(() => this.takes()).catch((e) => { if (this.wire?.readyState === 1) throw e; })); }
   async takes() {
     const all = this.hello.things ?? [], there = new Set(all.filter((x) => x.kind === "curve").map((x) => x.id)), things = this.what().things, of = (kind) => things.filter((x) => x.kind === kind);
     const curves = of("curve"), lamps = of("lamp").filter((x) => there.has(`light ${x.id}`)), sounds = of("sound").filter((x) => there.has(`sound ${x.id}`)), links = this.scene().links;
@@ -75,7 +102,7 @@ export class WireSource {
     this.rows = this.shows = null;
     for (const o of old) if (o) this.ask({ do: "stop", rows: o.number });
     if (wanted.length) {
-      const { rows } = await this.asked({ do: "rows", of: wanted.map(([id]) => id), every: ROWS });
+      const { rows } = await this.asked({ do: "rows", of: wanted.map(([id]) => id), every: ROWS, now: true });
       this.rows = { number: rows, goes: wanted.map(([, to]) => to), count: curves.length };
     }
     if (displays.length) {
@@ -108,7 +135,7 @@ export class WireSource {
   }
   async asked(request) {
     const said = await this.ask(request);
-    if (said.error) throw new Error(said.error[0].message);
+    if (said.error) throw new Error(said.error[0]?.message);
     return said;
   }
 
@@ -141,7 +168,7 @@ export class WireSource {
       else this.hear({ is: "show", id: to.sound, hertz: Number.isNaN(v) ? 0 : v, duty: 0.5 });
     }
     const poses = this.joints.length || free.size ? posed(this.scene().links, new Map(this.joints.map((j) => [j.link, values[j.curve] || 0])), free) : null;
-    this.last = poses, this.values = values;
+    (this.last = poses), (this.values = values), (this.until = at);
     if (this.held) this.pull();
     this.hear({ is: "row", at, values, poses });
   }
@@ -155,7 +182,7 @@ export class WireSource {
 
   /** Another beginning: `seconds` is an earlier time. */
   back({ seconds, world, plays }) {
-    this.over = false, this.goals = null;
+    (this.over = false), (this.goals = null), (this.until = seconds);
     this.words.clear();
     this.hear({ is: "back", at: seconds, scenario: plays?.scenario ?? null });
     this.stands(world);

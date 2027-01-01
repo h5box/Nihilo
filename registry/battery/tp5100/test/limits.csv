@@ -1,0 +1,8 @@
+# NanJing Top Power ASIC Corp., revision 2.4
+part,what,pin,low,high,page
+Tp5100,absolute,VIN,,18V,3
+Tp5100,operating,VIN,4.5V,12V,6
+Tp5100,absolute,BAT,0V,9V,3
+Tp5100,ambient,,-20C,85C,3
+Tp5100,junction,,,120C,3
+Tp5100,amps,,,1500mA,6

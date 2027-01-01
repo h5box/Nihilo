@@ -26,9 +26,7 @@ part Ncp15wf104 {
     source {
         maker "Murata"; mpn "NCP15WF104F03RC"; lcsc "C77130"
         cpl 0deg guessed
-        price 0.0218USD; price 0.0173USD from 200; price 0.0147USD from 600
-        price 0.0132USD from 2000; price 0.0119USD from 10000; price 0.0111USD from 20000
-        as-of "2026-10-15"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/19835ffd993c64ba41f6b845c9bdf2ab.pdf?productCode=C338240"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/19835ffd993c64ba41f6b845c9bdf2ab.pdf?productCode=C338240"
     }
     // No opening: it has the temperature of the board, or of what its case or its leads touch.
     footprint "0402" {

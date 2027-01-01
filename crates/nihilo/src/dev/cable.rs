@@ -1,7 +1,7 @@
 //! A board on a serial port of this computer, or at an address in a network. A thread of its own reads what it says, and opens the port again when it is back. Unless a person holds the button it
 //! sends only the question who is there.
 
-use super::port::{Board, Channel, News, STOPPED, Takes, far, look_only, refused, unanswered, untaken};
+use super::port::{Board, Button, Channel, News, STOPPED, Takes, far, look_only, refused, unanswered, untaken};
 use super::record::{Record, What, hex};
 use super::{Event, wire::wrong};
 use nihilo_ir::Diag;
@@ -40,8 +40,8 @@ pub enum Said {
     Open,
     Closed(Diag),
     News(Vec<News>),
-    /// Whether the board has been told that somebody holds the button.
-    Held(bool),
+    /// Somebody has pressed the button or let go of it, or the board has answered that.
+    Button(Button),
     /// What it says goes into this file, or not any more.
     Kept(Result<PathBuf, Diag>),
     /// What has become of an order, by the number that [`Cable::orders`] gave it. Without an answer of the board nobody knows.
@@ -56,6 +56,8 @@ type Unanswered = (u8, u64, Vec<u8>, Option<BTreeMap<String, f64>>);
 struct Grip {
     press: u64,
     at: Option<Instant>,
+    /// The last press that counts no more, though nobody has let go.
+    spent: u64,
 }
 
 impl Grip {
@@ -98,7 +100,7 @@ pub struct Now {
     kept: Option<String>,
     /// A row has come that nobody has been told of.
     untold: bool,
-    held: bool,
+    button: Button,
     /// The board has stopped by itself, and nobody has pressed the button since.
     stopped: bool,
 }
@@ -225,9 +227,15 @@ impl Cable {
         *self.programs.lock().expect("nobody panics with it") = programs;
     }
 
-    /// Somebody holds the button since they have pressed it for the `press`th time. To be said again and again.
-    pub fn holds(&self, press: u64) {
-        *self.grip.lock().expect("nobody panics with it") = Grip { press, at: Some(Instant::now()) };
+    /// Somebody holds the button since they have pressed it for the `press`th time, and the last sign of that came `at`. To be said again and again.
+    pub fn holds(&self, press: u64, at: Instant) {
+        let mut grip = self.grip.lock().expect("nobody panics with it");
+        (grip.press, grip.at) = (press, Some(at));
+    }
+
+    /// A sign of this press came too late, or the board has begun anew since.
+    pub fn is_spent(&self, press: u64) -> bool {
+        press <= self.grip.lock().expect("nobody panics with it").spent
     }
 
     pub fn lets_go(&self) {
@@ -275,10 +283,17 @@ impl Cable {
                 out.push(told(now, text));
             }
             // That it has stopped has been told already.
-            Said::Held(false) if now.stopped => now.held = false,
-            Said::Held(held) => {
-                (now.held, now.stopped) = (held, false);
-                let text = if held { "somebody holds the button: it may be ordered" } else { "nobody holds the button any more" };
+            Said::Button(Button::Free) if now.stopped => now.button = Button::Free,
+            Said::Button(button) => {
+                (now.button, now.stopped) = (button, false);
+                let text = match button {
+                    Button::Free => "nobody holds the button any more",
+                    Button::Pressed => "somebody presses the button, and it has not said yet that it knows",
+                    Button::Held => "somebody holds the button, and it knows: it may be ordered",
+                    Button::Unanswered => {
+                        "somebody holds the button, and it has not answered for a second: whether it knows nobody can say"
+                    }
+                };
                 out.push(told(now, text.into()));
             }
             Said::Kept(Ok(path)) => {
@@ -325,7 +340,7 @@ impl Cable {
                             out.push((json!({ "told": "real-heard", "heard": hex(&bytes) }), String::new()));
                         }
                         News::Stopped => {
-                            (now.held, now.stopped) = (false, true);
+                            (now.button, now.stopped) = (Button::Free, true);
                             out.push(told(now, format!("{STOPPED}: let go of the button and press it once more")));
                         }
                         News::Restarted => {
@@ -430,7 +445,13 @@ impl Now {
             "far": address(port).is_some(),
             "hears": self.texts,
             "takes": self.takes.iter().map(|t| json!({ "name": t.name, "unit": t.unit, "least": t.least(), "most": t.most() })).collect::<Vec<_>>(),
-            "held": self.held,
+            "held": self.button == Button::Held,
+            "button": match self.button {
+                Button::Free => "free",
+                Button::Pressed => "pressed",
+                Button::Held => "held",
+                Button::Unanswered => "unanswered",
+            },
             "stopped": self.stopped,
             "record": self.kept,
             "error": if let Is::Closed(d) = &self.is { json!([d]) } else { Value::Null },
@@ -583,7 +604,7 @@ impl Holds {
         let mut bytes = [0; 4096];
         // Whoever held the button before has to press it once more.
         let mut press = self.grip.lock().expect("nobody panics with it").press;
-        let mut held = false;
+        let mut button = Button::Free;
         while !self.is_over() {
             let programs = self.programs.lock().expect("nobody panics with it").clone();
             board.expects(programs);
@@ -598,7 +619,16 @@ impl Holds {
                 Err(e) if matches!(e.kind(), ErrorKind::TimedOut | ErrorKind::WouldBlock | ErrorKind::Interrupted) => {}
                 Err(e) => return e,
             }
-            let grip = *self.grip.lock().expect("nobody panics with it");
+            let grip = {
+                let mut grip = self.grip.lock().expect("nobody panics with it");
+                let late = grip.at.is_some() && !grip.is_fresh();
+                // A board that has stopped by itself says so until somebody lets go.
+                let anew = grip.press == press && !board.is_held() && !board.has_stopped();
+                if late || anew {
+                    grip.spent = grip.press;
+                }
+                *grip
+            };
             if !grip.is_fresh() {
                 board.lets_go();
             } else if grip.press != press {
@@ -647,9 +677,9 @@ impl Holds {
             }
             // Each time: people end this with Ctrl-C, and what was said last they want to compare as well.
             pen.flushes(self);
-            if board.is_held() != held {
-                held = board.is_held();
-                self.tells(Said::Held(held));
+            if board.button() != button {
+                button = board.button();
+                self.tells(Said::Button(button));
             }
         }
         ErrorKind::Interrupted.into()

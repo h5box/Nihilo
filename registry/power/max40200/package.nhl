@@ -1,0 +1,42 @@
+package "1.0.0"
+brief "5.5 V, 1.0 A, 197 mohm, SOT-23-5"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Maxim Integrated, 19-8728, revision 3, 12/19.
+part Max40200 {
+    class other
+    brief "MAX40200AUK+T, 5.5 V, 1.0 A, 197 mohm, SOT-23-5"
+    pin 1 VDD power-in operating 1.5V..5.5V absolute -0.3V..6V
+    pin 2 GND ground
+    pin 3 EN input vih 1.2V vil 600mV absolute -0.3V..6V required
+    pin 4 NC no-connect
+    pin 5 OUT power-out operating 0V..5.5V absolute -0.3V..6V
+    param open-while-low text "VDD OUT: EN"
+    need decoupling VDD 470nF within 4mm
+    assumes "The document has no slope of its output: here it comes at once."
+    assumes "Left out: that it waits 65 us before its output rises."
+    assumes "It has no current limit: here a short gets twenty times its rating, and S003 says so."
+    assumes "The document has 0.33 uF, several side by side or a size that `passive` lacks: here it is one of 470 nF."
+    assumes "Left out: that it switches off at 154 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "Its resistance is what the table has between its ends at 1 A. Left out: that it holds some voltage there at small currents too, 32 mV at 100 mA."
+    assumes "Its document names the drawing of its case, 21-0057, and does not show it: the measures are those of the same drawing in the document of the MAX40203, page 4."
+    assumes "Read by one person only so far, where all else was read by two: on ohms (page 2), pitch (page 8), span (page 8), lead length (page 8), lead width (page 8), body across (page 8), body along (page 8), height (page 8)."
+    model {
+        ldo pass VDD OUT GND EN volts 6.6V dropout_ohms 197mohm limit 20A iq 6.3uA en_volts 900mV out_ohms 0.1mohm line 0
+        load self VDD GND amps 700nA volts_min 0.8V
+    }
+    rating { watts 0.48W; amps 1.0A; theta-ja 255.90C/W; junction ..150C; ambient -40C..125C }
+    source {
+        maker "Maxim Integrated"; mpn "MAX40200AUK+T"; lcsc "C2649430"
+        cpl 180deg guessed
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/74e1011c60fe91a8da8545ab8c340ade.pdf?productCode=C2649430"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "SOT-23-5" {
+        sot 5 pitch 0.95mm span 2.6mm..3mm lead 0.35mm..0.6mm x 0.35mm..0.5mm
+        pin1 -2.4mm 0.95mm
+    }
+    body 1.625mm x 2.9mm x 1.45mm color "#202020"
+}

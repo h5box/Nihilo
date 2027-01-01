@@ -37,9 +37,7 @@ part Ina241b {
     source {
         maker "Texas Instruments"; mpn "INA241B1IDDFR"; lcsc "C7433256"
         cpl 180deg guessed
-        price 4.3961USD; price 3.7831USD from 10; price 3.4192USD from 30
-        price 3.052USD from 100; price 2.8816USD from 500; price 2.8062USD from 1000
-        as-of "2026-09-21"; datasheet "https://www.ti.com/lit/ds/symlink/ina241a.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/ina241a.pdf"
     }
     // No opening: it measures voltages at its pins.
     footprint "SOT-23-THIN-8" {

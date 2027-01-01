@@ -69,6 +69,8 @@ need the word as well. Nothing is encrypted, so whoever can listen to that netwo
 The address has to be the number of the computer, or `localhost`, and a page of another site is refused by its origin even if it knows the word. A
 page that was opened as a file gets in with the word.
 
+If the connection of a page breaks, as that of a phone does which nobody looks at, the page says so and connects again by itself, then fetches what has changed. Only `nihilo dev` started anew has another address.
+
 ## Two kinds of time
 
 By the clock nobody waits. The simulation keeps pace with the clock on the wall. If this computer is too slow for that, it falls behind and says so
@@ -121,7 +123,7 @@ These are only here:
 | Request | What it does |
 |---|---|
 | `{"do":"listen"}` | from now on this guest is told without asking, see below |
-| `{"do":"rows","of":["volts hub/V5","angle pivot"],"every":0.01}` | from now on a row of numbers every 0.01 simulated seconds, at the least every 0.005. The answer has the number of these `rows` and what stands in their `columns` |
+| `{"do":"rows","of":["volts hub/V5","angle pivot"],"every":0.01}` | from now on a row of numbers every 0.01 simulated seconds, at the least every 0.005. With `"now":true` there is one more at once, and after each `back`, which says what is now, also if time stands still. The answer has the number of these `rows` and what stands in their `columns` |
 | `{"do":"shows","of":["oled"],"every":0.05}` | from now on a picture of a display, or of a lamp with a chip of its own, whenever it shows something else, looked at every 0.05 simulated seconds at the least. The first one comes at once. The answer has a number as that of `rows` |
 | `{"do":"sees","of":["eye"],"mode":1,"one_in":5}` | from now on every fifth picture of a camera, see "Cameras". Without `mode` it is its first one, without `one_in` every picture; `"light":50` is another light, lx, and `"noise":false` and `"exposure":false` leave these out. The answer has a number as that of `rows` |
 | `{"do":"stop","rows":1}` | no more of these rows or pictures |
@@ -249,11 +251,11 @@ The program says which numbers it takes, `takes` of `live_setup`: `real` has a l
 no number beyond its limits is sent, and then none of the others in that order either. The board looks at each of them once more before its program gets it.
 
 If one of them does not hold the answer is `T019` with the reason, and nothing is kept for later. Else it has the number of the `order`, and a line `real-order` tells whoever listens whether the board has `taken`
-it, and if not the `error` with the reason, which the page shows. An answer is waited for up to a second, and meanwhile the order is said again every 0.2 s as long as the button is held, for something on the line may have spoiled it: the board does one that comes twice once. If none comes, or the cable is pulled or the board starts anew before it, `taken` is `null`: the order may have been taken or not. The next order goes out only after that. `held` in `real` says whether the board counts the button as held, and `stopped` that a sign of it came too late and the board has stopped by itself; it is
+it, and if not the `error` with the reason, which the page shows. An answer is waited for up to a second, and meanwhile the order is said again every 0.2 s as long as the button is held, for something on the line may have spoiled it: the board does one that comes twice once. If none comes, or the cable is pulled or the board starts anew before it, `taken` is `null`: the order may have been taken or not. The next order goes out only after that. `button` in `real` says how it stands: `free`, `pressed` as long as the board has not answered that it knows, `held` when it has, and `unanswered` when it has not for a second, and then nobody knows; `held` is `true` for the third of them alone. `stopped` says that a sign of it came too late and the board has stopped by itself; it is
 `false` again once the button has been pressed anew.
 
 When one of the three ends, the board is told so at once: `live_ordered()` is false from then on, and its firmware does what it does without orders, which it has to do by itself. If the page, this program or the computer hangs, the last sign is
-missing: the page is waited for 0.25 s, this program 0.3 s by the board, unless its source says otherwise. **After that, and after a reset or a pulled cable, the button has to be let go and pressed once more.** That holds for a single
+missing: the page is waited for 0.25 s, this program 0.3 s by the board, unless its source says otherwise. **After that, and after a reset, a board that has lost its supply, a pulled cable or a broken connection of the page, the button has to be let go and pressed once more**, also if the finger has stayed where it was. The next sign of a press that counts no more is refused with `T019`, and the page says so. That holds for a single
 late sign, too, whatever held it up: the board says that it has stopped by itself, the page shows it, and an order is refused with `T019` until then. What had been ordered before is not done again. The simulated device gets nothing of all this. **This is no emergency stop**: a machine that can hurt somebody has one with a wire of its own, which works when everything here has failed.
 
 **The record.** From the moment a board has said who it is, all that it says and all that goes to it is written to `build/dev/real/1.jsonl`, the next time to `2.jsonl`, whatever its program is. Then

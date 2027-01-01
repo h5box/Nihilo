@@ -5,11 +5,13 @@ use crate::family::Family;
 use crate::inspect::RowInfo;
 use crate::lands::PAD_SHAPES;
 use crate::parser::{Arg, Node as Syntax, Stmt, StmtKind, Value, Word};
+use crate::prices::Prices;
 use crate::read::{Args, Words, closest, each_node, interface, listed, lookup, mm, once, quantity, unit_ok, unknown, wrong};
 use crate::registry::{Package, Registry};
 use nihilo_ir::*;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
+use std::sync::Arc;
 
 #[derive(Clone, Debug)]
 pub struct PartTemplate {
@@ -27,6 +29,8 @@ pub struct PartTemplate {
     pub starts: Vec<(usize, String)>,
     /// What a solid must look like where the part sits, see `solid.rs`.
     pub mount: Option<Vec<Stmt>>,
+    /// Of what has none in its package.
+    pub prices: Arc<Prices>,
     /// There are complaints about its definition: what uses it adds none.
     pub broken: bool,
 }
@@ -137,6 +141,7 @@ const PART_ONCE: &[&str] = &[
     "through",
     "mount",
     "lens",
+    "screen",
 ];
 
 const PART_WORDS: &[&str] = &[
@@ -167,6 +172,7 @@ const PART_WORDS: &[&str] = &[
     "body",
     "opening",
     "lens",
+    "screen",
     "through",
     "driver",
     "fails",
@@ -320,6 +326,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
             fails: Vec::new(),
             tells_temperature: false,
             lens: None,
+            screen: None,
             span: Some(name.span.clone()),
         },
         params: Vec::new(),
@@ -330,6 +337,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
         differ_in: Rc::default(),
         starts: Vec::new(),
         mount: None,
+        prices: files.registry.prices.clone(),
         broken: false,
     };
     let before = diags.0.len();
@@ -610,6 +618,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                 def.body.openings.push(Opening { kind, at_mm, size_mm, plugged_mm });
             }
             "lens" => def.lens = crate::lens::lens(n, diags),
+            "screen" => def.screen = Some(crate::lens::pixels(&mut a)?),
             "through" => {
                 let left = pin_arg(a.next("the left pin")?, &def.pins)?;
                 let right = pin_arg(a.next("the right pin")?, &def.pins)?;
@@ -696,6 +705,11 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
             }
         }
     }
+    if t.catalog.rows.is_empty() {
+        t.prices.fill(&mut t.source);
+    }
+    let beside = t.def.accessories.iter_mut().map(|a| &mut a.source).chain(t.def.mates.iter_mut().map(|m| &mut m.source));
+    beside.for_each(|s| t.prices.fill(s));
     t.broken = wrong(diags);
     t
 }
@@ -753,6 +767,10 @@ fn finish(t: &mut PartTemplate, name: &Word, pins_at: &[Span], diags: &mut Diags
     if let Some(p) = def.pins.iter().find(|p| p.inside && def.class != PartClass::Connector) {
         let text = format!("pin {} is said to end inside a connector, and {} is none", p.name, def.name);
         diags.push(Diag::error("E022", text).at(&name.span).help("leave out `inside`, or say `class connector`"));
+    }
+    if def.screen.is_some() && def.class != PartClass::Display {
+        let text = format!("{} has a `screen` and is no display", def.name);
+        diags.push(Diag::error("E022", text).at(&name.span).help("say `class display`; what a camera takes stands in its `lens`"));
     }
     // A network in the air is there without a wire, and a bracket stands in its holes.
     let stands =
@@ -1306,7 +1324,7 @@ fn cell(column: &str, text: &str) -> ParamValue {
     }
 }
 
-fn csv_fields(line: &str) -> Result<Vec<String>, String> {
+pub fn csv_fields(line: &str) -> Result<Vec<String>, String> {
     let mut out = Vec::new();
     let mut field = String::new();
     let mut quoted = false;
@@ -1627,6 +1645,22 @@ fn need(a: &mut Args, def: &PartDef, params: &[Param]) -> Result<Need, Diag> {
             let (pin, to) = two_pins(a, def)?;
             Need::Tie { pin, to }
         }
+        // need series DP none
+        // need series USB_DP 22ohm..33ohm
+        "series" => {
+            let pin = pin_arg(a.next("a pin")?, &def.pins)?;
+            let ohms = if a.eat("none") {
+                None
+            } else {
+                let at = a.peek();
+                let range = a.range(Unit::Ohm)?;
+                if let Some(at) = at.filter(|_| range.min < 0.0 || range.max.is_infinite()) {
+                    return Err(wrong(at, "the least and the most of them").help("for example `22ohm..33ohm`, or `none`"));
+                }
+                Some(range)
+            };
+            Need::Series { pin, ohms }
+        }
         // need idle A B 200mV
         "idle" => Need::Idle { pins: two_pins(a, def)?, volts: a.positive(Unit::Volt)? },
         // need limit IN OUT by ISET 5100V..8500V
@@ -1668,7 +1702,7 @@ fn need(a: &mut Args, def: &PartDef, params: &[Param]) -> Result<Need, Diag> {
         _ => {
             return Err(wrong(
                 arg,
-                "decoupling, pull-up, pull-down, load, crystal, polarity, tie, idle, limit, diode, least-load, most-load, access or magnet",
+                "decoupling, pull-up, pull-down, load, crystal, polarity, tie, series, idle, limit, diode, least-load, most-load, access or magnet",
             ));
         }
     })
@@ -2389,6 +2423,7 @@ impl PartTemplate {
             }
             // `check_catalog` has been through every row.
             let _ = row_source(row, &mut source);
+            self.prices.fill(&mut source);
             if let Some(ParamValue::Text(name)) = row.get("footprint") {
                 footprint = self.def.footprints.iter().position(|f| f.name == *name).unwrap_or(0);
             }
@@ -2443,7 +2478,8 @@ impl PartTemplate {
     }
 
     /// The best row that satisfies every parameter: one still recommended by its
-    /// maker, stocked on the assembly line, cheap - in this order. Before all that comes whether it
+    /// maker, stocked on the assembly line, cheap by a column `usd`, the first - in this order. The table of prices has no say: with a new
+    /// price in it a board would have another part than before. Before all that comes whether it
     /// bears `hot` around it, in °C. If none does, those that bear the most are left, and `check` judges it.
     fn pick(&self, env: &Row, hot: Option<f64>, at: &Span) -> Result<usize, Diag> {
         let at_least = |k: &str| self.params.iter().any(|p| p.name == k && p.at_least);
@@ -2508,6 +2544,7 @@ impl PartTemplate {
             let mut s = self.source.clone();
             // `check_catalog` has complained about what cannot be read.
             let _ = row_source(row, &mut s);
+            self.prices.fill(&mut s);
             (*line, s)
         };
         self.catalog.rows.iter().zip(&self.catalog.lines).map(of).collect()
@@ -2629,8 +2666,8 @@ pub fn same(a: f64, b: f64) -> bool {
     (a - b).abs() <= 1e-9 * a.abs().max(b.abs())
 }
 
-/// `0.0012` or `100:0.0012 1000:0.0009`.
-fn price_breaks(text: &str) -> Result<Vec<(u32, f64)>, String> {
+/// `100:0.0012 1000:0.0009`.
+pub fn price_breaks(text: &str) -> Result<Vec<(u32, f64)>, String> {
     let mut out = Vec::new();
     for item in text.split_whitespace() {
         let (q, p) = item.split_once(':').ok_or_else(|| format!("`{item}` is not `quantity:price`"))?;
@@ -2638,7 +2675,16 @@ fn price_breaks(text: &str) -> Result<Vec<(u32, f64)>, String> {
         out.push((q.parse().map_err(|_| bad(()))?, p.parse().map_err(|_| bad(()))?));
     }
     out.sort_by_key(|(q, _)| *q);
+    is_price(&out)?;
     Ok(out)
+}
+
+/// Any limit of the cost holds with a price below zero, or with one that is no number.
+fn is_price(breaks: &[(u32, f64)]) -> Result<(), String> {
+    match breaks.iter().find(|(_, usd)| !(usd.is_finite() && *usd > 0.0)) {
+        Some((_, usd)) => Err(format!("{usd} USD is no price")),
+        None => Ok(()),
+    }
 }
 
 fn row_source(row: &Row, s: &mut Sourcing) -> Result<(), String> {
@@ -2661,10 +2707,7 @@ fn row_source(row: &Row, s: &mut Sourcing) -> Result<(), String> {
         Some(ParamValue::Text(t)) => s.price_usd = price_breaks(t)?,
         None => {}
     }
-    // Any limit of the cost holds with a price below zero, or with one that is no number.
-    if let Some((_, usd)) = s.price_usd.iter().find(|(_, usd)| !(usd.is_finite() && *usd > 0.0)) {
-        return Err(format!("{usd} USD is no price"));
-    }
+    is_price(&s.price_usd)?;
     match row.get("basic") {
         Some(ParamValue::Num(q)) if q.value == 0.0 || q.value == 1.0 => s.basic = q.value == 1.0,
         Some(v) => return Err(format!("the column `basic` says 1 or 0, not `{v}`")),
@@ -2785,6 +2828,31 @@ mod tests {
         assert_eq!(template(&bare, &[]).1.0.iter().map(|d| &d.message).collect::<Vec<_>>(), Vec::<&String>::new());
         let soldered = bare.replace("off-board", "");
         assert!(template(&soldered, &[]).1.0.iter().any(|d| d.message == "part Eye has no pins"));
+    }
+
+    #[test]
+    fn a_display_says_how_many_pixels_it_has() {
+        let glass = r#"part Glass {
+            class display
+            screen 122 x 250
+            pin 1 GND ground
+            source { cpl 0deg }
+            footprint "E" { pad 1 rect 1mm x 1mm at 0mm 0mm }
+        }"#;
+        let (t, d) = template(glass, &[]);
+        assert!(d.0.is_empty(), "{:#?}", d.0);
+        assert_eq!(t.def.screen, Some((122, 250)));
+        assert_eq!(template(&glass.replace("screen 122 x 250", ""), &[]).0.def.screen, None);
+        for (old, new, code) in [
+            ("122 x 250", "122", "E021"),
+            ("122 x 250", "0 x 250", "E021"),
+            ("122 x 250", "122 x 250 x 2", "E021"),
+            ("122 x 250", "122 x 250\nscreen 1 x 1", "E041"),
+            ("class display", "class sensor", "E022"),
+        ] {
+            let found = template(&glass.replace(old, new), &[]).1;
+            assert!(found.0.iter().any(|d| d.code == code), "{new}: {:#?}", found.0);
+        }
     }
 
     #[test]

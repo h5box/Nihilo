@@ -1,0 +1,32 @@
+package "1.0.0"
+brief "40 V, 1.0 A, SOD-123"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Diodes Incorporated, DS30217, revision 21 - 2,
+// April 2023.
+part N1n5819hw {
+    class diode
+    brief "1N5819HW-7-F, 40 V, 1.0 A, SOD-123"
+    pin 1 K passive
+    pin 2 A passive
+    through A K
+    assumes "Backwards it leaks what the curve has at 25 C, whatever its voltage; `n` and `rs` follow from that and from two points forwards."
+    assumes "The rated current holds up to 52 C at its ambient."
+    assumes "It breaks down at 1.2 times the rated voltage, an estimate."
+    assumes "Read by one person only so far, where all else was read by two: amps temperature (page 3)."
+    model {
+        diode d A K is 8.1e-06A n 1.148 rs 82.2mohm cj 50pF bv 48V rbv 1ohm
+    }
+    rating { watts 550mW; volts 40V; amps 1.0A; peak-amps 25A; surge 8.3ms; theta-ja 225C/W; junction -65C..150C; ambient -65C..150C; leaks 8.1uA..1.4mA }
+    source {
+        maker "Diodes Incorporated"; mpn "1N5819HW-7-F"; lcsc "C82544"
+        cpl 0deg guessed
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/7bb9c3647fd2ddce2e8a1ad67b5fa8bc.pdf?productCode=C82544"
+    }
+    footprint "SOD-123" {
+        dual 2 pitch 1mm span 3.15mm pad 0.9mm x 0.95mm rect
+        pin1 -2.525mm 0mm
+    }
+    body 2.65mm x 1.55mm x 1.35mm color "#202020"
+}

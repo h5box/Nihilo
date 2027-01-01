@@ -18,9 +18,7 @@ part Srp1038a {
     source {
         maker "Bourns"; mpn "SRP1038A-100M"; lcsc "C780184"
         cpl 0deg guessed
-        price 0.895USD; price 0.718USD from 10; price 0.6295USD from 30
-        price 0.5426USD from 100; price 0.4623USD from 500; price 0.4344USD from 1000
-        as-of "2026-10-21"; datasheet "https://media.distrelec.com/Web/Downloads/_t/ds/SRP1038A_eng_tds.pdf"
+        datasheet "https://media.distrelec.com/Web/Downloads/_t/ds/SRP1038A_eng_tds.pdf"
     }
     footprint "SRP1038A" {
         dual 2 pitch 1mm span 9.5mm pad 4.1mm x 3.5mm rect

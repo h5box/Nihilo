@@ -3,7 +3,6 @@ brief "Camera Module 3 of the Raspberry Pi, 12 megapixels, with the usual and wi
 
 // Raspberry Pi Ltd, "Raspberry Pi Camera Module 3", product brief, June 2024, pages 3 to 5. The axes are those of its drawing: the middle of the
 // board of 25 mm x 23.862 mm, whose face with the lens is at 0; the plug is on the other face, at the edge at +y. Lengths are good to 0.2 mm, says page 4.
-// The prices are those of products 5657 and 5658 of the shop, which had none of them on that day.
 // The brief names 480p120 too, but not how wide such a picture is.
 //
 // What light does to it is measured by Raspberry Pi and stands in libcamera, src/ipa/rpi/vc4/data/imx708.json and imx708_wide.json (github.com/raspberrypi/libcamera,
@@ -31,7 +30,7 @@ part Camera3 {
     rating { ambient 0C..50C }
     source {
         maker "Raspberry Pi"; mpn "Camera Module 3"; supplier "Adafruit"
-        price 29.25USD; as-of "2026-12-27"; datasheet "https://datasheets.raspberrypi.com/camera/camera-module-3-product-brief.pdf"
+        datasheet "https://datasheets.raspberrypi.com/camera/camera-module-3-product-brief.pdf"
         fitting "Its flat cable goes to the camera socket of the computer. Look at a picture before you fix it: it may be upside down."
     }
     body 25mm x 23.862mm x 6.98mm
@@ -58,7 +57,7 @@ part Camera3Wide {
     rating { ambient 0C..50C }
     source {
         maker "Raspberry Pi"; mpn "Camera Module 3 Wide"; supplier "Adafruit"
-        price 38.50USD; as-of "2026-12-27"; datasheet "https://datasheets.raspberrypi.com/camera/camera-module-3-product-brief.pdf"
+        datasheet "https://datasheets.raspberrypi.com/camera/camera-module-3-product-brief.pdf"
         fitting "Its flat cable goes to the camera socket of the computer. Look at a picture before you fix it: it may be upside down."
     }
     body 25mm x 23.862mm x 8.3mm

@@ -49,9 +49,7 @@ part Ucc27289 {
     source {
         maker "Texas Instruments"; mpn "UCC27289DRCR"; lcsc "C6581860"
         cpl 270deg guessed
-        price 1.3878USD; price 1.2413USD from 10; price 1.1031USD from 30
-        price 1.0006USD from 100; price 0.9583USD from 500; price 0.9371USD from 1000
-        as-of "2026-09-15"; datasheet "https://www.ti.com/lit/ds/symlink/ucc27289.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/ucc27289.pdf"
     }
     footprint "VSON-10" {
         dual 10 pitch 0.5mm span 2.8mm pad 0.6mm x 0.24mm rect

@@ -27,9 +27,7 @@ part Irlb3034 {
     source {
         maker "International Rectifier"; mpn "IRLB3034PBF"; lcsc "C144151"
         by-hand
-        price 1.0212USD; price 0.8442USD from 10; price 0.7475USD from 50
-        price 0.6377USD from 100; price 0.5885USD from 500; price 0.5655USD from 1000
-        as-of "2026-10-16"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/e1a3c8e80e9a49ecb8d7a202543e7ef4.pdf?productCode=C144151"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/e1a3c8e80e9a49ecb8d7a202543e7ef4.pdf?productCode=C144151"
     }
     // Holes and copper are estimates: 0.25 mm more than the widest lead, and a ring around it. Seen from its front lead 1 is on
     // the left; the tab is behind, in the air.

@@ -587,6 +587,7 @@ dependencies = [
  "nihilo-physics",
  "serde",
  "serde_json",
+ "toml",
 ]
 
 [[package]]
@@ -628,6 +629,7 @@ name = "nihilo-lang"
 version = "0.1.0"
 dependencies = [
  "nihilo-ir",
+ "png",
  "serde",
  "serde_json",
  "sha2",

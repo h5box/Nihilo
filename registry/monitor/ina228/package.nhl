@@ -39,9 +39,7 @@ part Ina228 {
     source {
         maker "Texas Instruments"; mpn "INA228AIDGSR"; lcsc "C2887910"
         cpl 270deg
-        price 5.6907USD; price 4.8989USD from 10; price 4.4274USD from 30
-        price 3.951USD from 100; price 3.7308USD from 500; price 3.6323USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/ina228.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/ina228.pdf"
     }
     // The maker's land pattern: 0.5 mm apart, rows 4.4 mm.
     footprint "VSSOP-10" {

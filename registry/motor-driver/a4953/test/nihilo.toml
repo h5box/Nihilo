@@ -1,0 +1,4 @@
+[device]
+name = "a4953-test"
+version = "0.1.0"
+hardware = "main.nhl"

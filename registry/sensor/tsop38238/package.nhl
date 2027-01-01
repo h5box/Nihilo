@@ -29,8 +29,7 @@ part IrReceiver {
     source {
         maker "Vishay"; mpn "TSOP38238"; lcsc "C141632"
         cpl 0deg; look-for "the round side looks to where the remote control is, pin 1 on the left"
-        price 0.6385USD; price 0.5095USD from 10; price 0.445USD from 30; price 0.3821USD from 250; price 0.3424USD from 500; price 0.3226USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.vishay.com/docs/82491/tsop382.pdf"
+        datasheet "https://www.vishay.com/docs/82491/tsop382.pdf"
     }
     // From above, the round side in front, which is below here. Leads of at most 0.7 x 0.5 mm, 0.86 mm across.
     footprint "VISHAY-MINICAST" {

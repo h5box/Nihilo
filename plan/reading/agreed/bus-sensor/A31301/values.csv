@@ -1,0 +1,51 @@
+part,item,least,typical,most,condition,page
+all,bus,-,i2c/spi,-,-,1
+all,address,-,0x60/0x61/0x62/0x63/0x64/0x65/0x66/0x67/0x68/0x69/0x6a/0x6b/0x6c/0x6d/0x6e/0x6f,-,-,20
+all,identity,-,-,-,-,-
+all,bus_clock,-,-,1000kHz,bus=i2c,7
+all,bus_clock,-,-,10MHz,bus=spi,8
+all,range,-,-,600G,what=field,9
+all,range,0deg,-,360deg,what=angle,1
+all,resolution,-,15bit,-,what=field,13
+all,resolution,-,15bit,-,what=angle,1
+all,resolution,-,12bit,-,what=temperature,13
+all,sensitivity,-,26.8LSB/G,-,what=field range=600G,9
+all,sensitivity,-,0.0109863deg/LSB,-,what=angle range=-,28
+all,error,-2.5%,-,2.5%,what=field range=600G,9
+all,error,-2.0deg,-,2.0deg,what=angle range=-,9
+all,noise,-,0.100G,-,what=field rate=-,9
+all,noise,-,0.020deg,-,what=angle rate=-,9
+all,noise_density,-,-,-,-,-
+all,rate,-,-,-,-,-
+all,supply_current,-,3.8mA,4.75mA,mode=normal,6
+all,supply_current,-,25uA,-,mode=low,6
+all,supply_current,-,2.5uA,-,mode=sleep,6
+all,startup_time,1ms,-,-,-,6
+all,field_of_view,-,-,-,-,-
+all,cable,-,-,-,-,-
+all,input_high,0.65xVCC,-,-,pin=CSN/SA0 vcc=-,8
+all,input_high,2.1V,-,-,pin=MOSI/SDA vcc=-,7
+all,input_high,2.1V,-,-,pin=SCLK/SCL vcc=-,7
+all,input_low,-,-,0.35xVCC,pin=CSN/SA0 vcc=-,8
+all,input_low,-,-,0.9V,pin=MOSI/SDA vcc=-,7
+all,input_low,-,-,0.9V,pin=SCLK/SCL vcc=-,7
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,0.8Mohm,1Mohm,1.2Mohm,pin=CSN/SA0,6
+all,input_ohms,0.8Mohm,1Mohm,1.2Mohm,pin=MISO/SA1,6
+all,input_pull,-,-,-,-,-
+all,input_current,-,-,1uA,pin=INT/SAMPLE,6
+all,input_current,-,-,1uA,pin=MOSI/SDA,7
+all,input_current,-,-,1uA,pin=SCLK/SCL,7
+all,theta_jb,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,165C,-,3
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,VCC,-,pin=VCC_IO,3
+all,counts_from,-,VCC_IO,-,pin=CSN/SA0,3
+all,counts_from,-,VCC_IO,-,pin=INT/SAMPLE,3
+all,counts_from,-,VCC_IO,-,pin=MISO/SA1,3
+all,counts_from,-,VCC_IO,-,pin=MOSI/SDA,3
+all,counts_from,-,VCC_IO,-,pin=SCLK/SCL,3

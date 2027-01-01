@@ -9,8 +9,11 @@ nihilo.toml        name, version, which files belong to it
 hw/main.nhl        the hardware, as text
 fw/*.c             the firmware
 packages/          the project's own packages (optional), such as packages/my/level/package.nhl
-nihilo.lock        package hashes and pins, written by Nihilo; commit it, and copy it with the sources: without it the pins
+nihilo.lock        the packages the device was judged with, and its pins, written by Nihilo; commit it, and copy it with the sources: without it the pins
                    are chosen anew, and a finished board needs the firmware that was made for its own
+nihilo.board       the finished board, written by `nihilo fab` once it passes; commit it: as long as it fits the source nothing
+                   on the board moves, whatever a later Nihilo would do. Delete it to have the board laid out anew
+nihilo.copper      what is poured on that board, for the program alone; commit it with the board. Where it is lost it is made anew
 build/             everything generated; do not commit it
 ```
 
@@ -225,7 +228,7 @@ values.
 
 - Of the rows that match, those that bear the `ambient` of the device and 25 K more come first, or its `board-temperature` if that is higher: with
   `board-temperature 120C` a capacitor of 22 uF is one of X7R in a larger case instead of X5R. Those whose `lifecycle` is not `active` come last; then those
-  stocked on the assembly line (`basic` is 1), then the cheapest. No row, no part: Nihilo does not invent components.
+  stocked on the assembly line (`basic` is 1), then the first, which was the cheapest when the catalog was written. No row, no part: Nihilo does not invent components.
 - Name a column to insist: `Cap(1uF, footprint: "0805")`, `Res(1k, mpn: "0603WAF1001T5E")`, or by the number alone `Schottky(mpn: "SS34")`.
   Without any `param` it is `Mosfet("AO3400A")`.
 
@@ -656,6 +659,7 @@ scenario too-hot for 4s {
     expect fault term "typed faster" by 2s             // else a fault fails the scenario
     expect oled "500 g" by 1s                          // it stands on the display
     expect oled always "g" from 2s to 3s               // at every look, every 10 ms
+    expect oled shows "test/busy.png" ..20 by 3s       // just this picture, but for 20 points at most
 }
 scenario loose for 4s {
     at 1s cut env.SDA for 5ms                          // its solder joint lets go
@@ -701,6 +705,14 @@ press. In a machine it is the same.
   is `°`. `sim` lists what was read
 - `DISPLAY always "text"`: it stands there at each look of the window
 - `PART never "text"`: it does not come, or never stands there
+- `DISPLAY shows "file.png"`, `.. shows "file.png" ..20`: what it shows is this picture, or differs from it in so many points at most, every 10 ms; without
+  a time at the end, `from 3s to 9s` at each look. The file is a PNG of the project with one point for each of the display and none that is transparent
+  (E072). On a display without colours a point is lit or not, and lit are, on the glass as in the file, those brighter than half of the brightest, of
+  red, green and blue the brightest counting. On one with colours a point differs when red, green or blue is more than a tenth of the full scale off,
+  once the brightest point of the display is made as bright as that of the picture: a display may be dimmed. One that was never on shows no picture, not even
+  a black one. `sim` says how many points differ and in which rectangle, and writes below `build/sim` what was
+  shown (`..-seen.png`, as large as the file has to be) and where it differs (`..-differs.png`, four times as large). What is right somebody has to say:
+  look at `..-seen.png` before you make it the promise
 - `fault PART "text"`: its model reports such a fault, or any without a text, for the first time; from the window on it fails nothing
 
 `hang mcu` stops program and interrupts until a reset; timers, converters and watchdogs go on.
@@ -788,6 +800,10 @@ has the time after `within` again. A mean is taken only of what comes after that
 `nihilo faults` breaks each part in each way at a few moments of every scenario: promises that fall (H003), faults of which nobody is
 told until a second one is dangerous (H004), all in `build/faults/faults.md`. `nihilo faults "q always-on"` plays one, `nihilo faults q` those
 of a part, `--list` names them, `--rounds 1` takes the first moment. `nihilo redteam mad` tries firmware gone mad (R021).
+
+In a machine a part is called `unit/part`, in a machine that stands in another `row2/m7/U3`, in scenarios as in faults, attacks and reports. There `nihilo faults` breaks the
+parts of each kind of board once, however many units are such a board; `nihilo faults tip1/q` and `nihilo redteam "tip1/esd"` ask one of them, `tip1` alone means all of its
+board. `nihilo redteam` without a name attacks the machine itself, and says what the package of each board tells of the attacks on that.
 
 `exclude` takes the path of a part for all its faults, or one of them; it is played last and reported:
 
@@ -933,6 +949,9 @@ like a `solid`: `link cup { body Cup; cylinder 70mm x 95mm; mass 120g; loose at 
 - `turns drive1/enc.SHAFT` names a shaft that goes along with the joint and does not move it, such as that of a sensor behind the gear: it sees the joint
   itself, with what the gear bends and its play. `ratio -1` if it turns against the joint, `lead 8mm` on a slide, `zero 20deg` where it stands when the joint is at 0. What it takes to turn it is
   left out. Here it has the angle of the joint, whatever its own device does on the bench.
+- `over shoulder` behind a `drive` whose motor is not on the link that carries the joint: its belt runs over the shoulder, on a pulley that turns freely there,
+  and whatever the shoulder does turns the shaft as well, as much as the driven joint would. `by 0.5` if the pulleys make it half as much. It may stand twice. The axes are parallel, the
+  motor sits on a link before these joints (J051), and a belt gives: say its `stiffness`.
 - A slide has `force 200N` for `torque`, `lead 8mm` a turn for `ratio`, friction in N, damping in Ns/m, stiffness in N/m.
 - `safe` says what a joint with a `drive` does without orders or supply or after a fault: `safe coast` turns freely, `safe damp` is slowed
   by the shorted motor, `safe hold` keeps its place and needs supply, `safe brake` has a brake.
@@ -940,6 +959,20 @@ like a `solid`: `link cup { body Cup; cylinder 70mm x 95mm; mass 120g; loose at 
 `check` holds `torque` or `force` against the weight in the hardest pose. `nihilo motion` tells it and writes MJCF and URDF to
 `build/motion`: there each drive has a motor that gives up to the `torque` of its joint, with the dry friction and damping that the package of
 the motor says.
+
+**Rods** close a chain of links, as at an ankle that two motors in the shank move:
+
+```
+joint crank from shank to crank { hinge y; at 0mm 30mm 200mm; range -60deg..60deg; drive left/motor.SHAFT ratio 10 backlash 0deg; safe damp }
+joint pitch from shank to foot  { hinge y; range -50deg..30deg }        // no `drive`: the rod moves it
+rod left from crank at 40mm 0mm 0mm to foot at 40mm 30mm 0mm { round 5mm; material 7075; force 1.5kN }
+```
+
+A rod has a ball at each end, `at` in the frame of its link, and turns about itself as it likes. Its length is not written: it is the distance of its ends while all joints are at 0.
+`round` and `material`, one of those of a `solid`, say how much it gives and weighs; `stiffness 2MN/m` and `mass 12g` count instead, with the ball ends. Half of its weight goes with each
+end. `force` is what it bears, drawn or pushed. Links and joints still make a tree, and a rod that holds nothing that moves is a mistake (J050). Play in the balls, how far
+they tilt, and what the rod hits are left out. A `pose` in a scenario puts the joints that have one there, and the others follow: those without a `drive` first, those with one
+only if they must (J048). `check` says what a rod bears under the weight (J049), and the motors hold that weight through it. `examples/two-legs/ankles` has four of them.
 
 **Cables** join two connectors. Without any `wire` contacts of the same name are joined, except `no-connect`.
 

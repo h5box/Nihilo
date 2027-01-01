@@ -1,0 +1,18 @@
+// C023
+// A tenth more voltage than it bears.
+use world/bench-supply
+use world/bench-load
+use world/bench-touch
+use capacitor/eef-cx
+
+device Wrong {
+    net GND ground
+    net TOP 6.93V
+    TOP -- c: EefCx -- GND
+    harness {
+        s: BenchSupply
+        s.P -- TOP
+        s.N -- GND
+    }
+    board { test-points none }
+}

@@ -22,7 +22,7 @@ all,control,-,peak-current,-,-,1
 all,compensation,-,inside,-,-,1
 all,amplifier_gm,-,-,-,-,-
 all,power_gm,-,-,-,-,-
-all,overload,-,?,-,-,16
+all,overload,-,limit,-,-,16
 all,hiccup_wait,-,-,-,-,-
 all,good_rise,88%,91.0%,94%,-,3
 all,good_fall,-,-,-,-,-
@@ -45,7 +45,7 @@ all,lockout_hysteresis,-,-,-,-,-
 all,theta_jb,-,-,-,-,-
 all,theta_jc_bottom,-,10C/W,-,-,2
 all,junction_most,-,-,125C,-,2
-all,shutdown_temperature,?,-,-,-,3
+all,shutdown_temperature,150C,-,-,-,3
 all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,-,-,-,-
 all,counts_from,-,SW,-,pin=BST,2

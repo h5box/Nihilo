@@ -1,0 +1,24 @@
+# XLSEMI, revision 2.7
+part,what,pin,low,high,page
+Xl2596s50e1,absolute,VIN,-0.3V,45V,5
+Xl2596s50e1,operating,VIN,4.5V,40V,7
+Xl2596s50e1,absolute,FB,-0.3V,,5
+Xl2596s50e1,over-supply,FB,,0V,5
+Xl2596s50e1,absolute,EN,-0.3V,,5
+Xl2596s50e1,over-supply,EN,,0V,5
+Xl2596s50e1,amps,,,3A,1
+Xl2596s50e1,theta-ja,,,30C/W,5
+Xl2596s50e1,junction,,-40C,125C,5
+Xl2596s50e1,esd-hbm,,,2000V,5
+Xl2596s50e1,watts,,,,-
+Xl2596sAdje1,absolute,VIN,-0.3V,45V,5
+Xl2596sAdje1,operating,VIN,4.5V,40V,7
+Xl2596sAdje1,absolute,FB,-0.3V,,5
+Xl2596sAdje1,over-supply,FB,,0V,5
+Xl2596sAdje1,absolute,EN,-0.3V,,5
+Xl2596sAdje1,over-supply,EN,,0V,5
+Xl2596sAdje1,amps,,,3A,1
+Xl2596sAdje1,theta-ja,,,30C/W,5
+Xl2596sAdje1,junction,,-40C,125C,5
+Xl2596sAdje1,esd-hbm,,,2000V,5
+Xl2596sAdje1,watts,,,,-

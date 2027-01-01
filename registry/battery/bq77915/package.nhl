@@ -86,8 +86,7 @@ part Bq77915 {
     source {
         maker "Texas Instruments"; mpn "BQ7791504PWR"; lcsc "C2873309"
         cpl 270deg
-        price 2.7109USD; price 1.177USD from 200; price 1.1429USD from 500; price 1.1261USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/bq77915.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/bq77915.pdf"
     }
     // The maker's land pattern, page 54.
     footprint "TSSOP-24" {

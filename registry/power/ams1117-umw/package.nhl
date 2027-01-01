@@ -25,9 +25,7 @@ part UmwAms1117_18 {
     source {
         maker "UMW"; mpn "AMS1117-1.8"; lcsc "C347220"
         cpl 180deg
-        price 0.0525USD from 10; price 0.0417USD from 100; price 0.0363USD from 300
-        price 0.0291USD from 2500; price 0.0259USD from 5000; price 0.0243USD from 10000
-        as-of "2026-12-24"; datasheet "https://www.lcsc.com/datasheet/C347220.pdf"
+        datasheet "https://www.lcsc.com/datasheet/C347220.pdf"
     }
     // Three leads 2.3 mm apart and the tab, 6.7 to 7.3 mm from tip to tip; IPC-7351, nominal.
     footprint "SOT-223" {
