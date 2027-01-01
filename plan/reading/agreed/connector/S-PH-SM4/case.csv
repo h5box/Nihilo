@@ -5,7 +5,7 @@ all,span,-,-,-,-
 all,span_along,-,-,-,-
 all,lead_length,-,1mm,-,1
 all,lead_width,-,-,-,-
-all,body_across,-,?,-,1
+all,body_across,-,7.6mm,-,1
 S2B-PH-SM4-TB(LF)(SN),body_along,-,7.9mm,-,3
 all,height,-,5.5mm,-,3
 all,leads_down,-,-,-,-

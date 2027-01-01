@@ -171,6 +171,11 @@ that a drawing gives as two numbers, body and gap below, which the collector add
 Each block has 25 parts. The first list ends with block 25: in ten blocks everybody of the readers 1 to 5 meets everybody once; then the same ten
 pairs come again. The second list, from block 26 on, belongs to the readers 6 and 7 alone: each of them reads all of it.
 
+The third list, blocks 46 to 61, is not read by guests but by pairs of helpers, a first (6) and a second (7), new ones for every part. It was written by what the devices of `examples`, a door sign of
+electronic paper, a soldering iron at USB-C, a small 3D printer's board and a humanoid need, and then thinned by who gives documents to a program: Infineon, STMicroelectronics, TE, Hirose, Amphenol and Analog Devices do
+not, so that TMC2209, TMC2226, CYPD3177, IM69D130, FX29, DF13, DF40C, DF52 and the sockets of a Raspberry Pi's camera are missing in it though one misses them. The list names them from memory, so an order number counts only when the
+readers have found it in the document; whether a shop has the part is not looked at here.
+
 | block | first | second | block | first | second | block | first | second |
 |---|---|---|---|---|---|---|---|---|
 | 1 | 1 | 2 | 16 | 1 | 3 | 31 | 6 | 7 |
@@ -188,6 +193,12 @@ pairs come again. The second list, from block 26 on, belongs to the readers 6 an
 | 13 | 5 | 1 | 28 | 6 | 7 | 43 | 6 | 7 |
 | 14 | 2 | 3 | 29 | 6 | 7 | 44 | 6 | 7 |
 | 15 | 4 | 5 | 30 | 6 | 7 | 45 | 6 | 7 |
+| 46 | 6 | 7 | 47 | 6 | 7 | 48 | 6 | 7 |
+| 49 | 6 | 7 | 50 | 6 | 7 | 51 | 6 | 7 |
+| 52 | 6 | 7 | 53 | 6 | 7 | 54 | 6 | 7 |
+| 55 | 6 | 7 | 56 | 6 | 7 | 57 | 6 | 7 |
+| 58 | 6 | 7 | 59 | 6 | 7 | 60 | 6 | 7 |
+| 61 | 6 | 7 | | | | | | |
 
 ## For those who collect
 

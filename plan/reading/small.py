@@ -208,10 +208,12 @@ def take(one, other, agreed, to, half):
                     count["patterns open"] += 1
                     continue
                 number, numbers = gaps.asked()[part][0]["number"], facts.LIST[part]["numbers"].split()
+                new = [dict(row, part="all" if len(numbers) == 1 else number) for row in new]
+                if [[row[name] for name in head] for row in new] == [[row[name] for name in head] for row in old]:
+                    continue
                 if len(numbers) > 1 and old:
                     opened.append([part, file, "all pads", "-", "-", "-", "-", "-", "several numbers"])
                     continue
-                new = [dict(row, part="all" if len(numbers) == 1 else number) for row in new]
                 count["filled"] += sum(cell != "-" for row in new for cell in row.values())
                 facts.write(path, [head] + [[row[name] for name in head] for row in new])
                 continue
