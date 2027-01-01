@@ -1,6 +1,6 @@
 make-sign-4: judge 825f0b3cb27d73c37f4b4b50bb7a613013939697 examples/door-sign fab
-how pieces differ, the usual ones: 0 of 1 runs after 30 s, waiting for `no-network` (30 s so far)
-how pieces differ: 0 of 3 runs after 30 s, waiting for `no-network` (30 s so far)
-how pieces differ: 1 of 3 runs
-how pieces differ: 2 of 3 runs
-no short scenario finds how some pieces differ, trying `hour`, 3600 s long
+74/296 attacks, about 12 min left, last esd -4kV on usb.DN1 at rest
+80/296 attacks, about 11 min left, last miswire usb.CC1 to SYS (3V) for 1s
+90/296 attacks, about 11 min left, last miswire usb.CC2 to VBUS (5V) for 1s
+94/296 attacks, about 11 min left, last miswire usb.CC2 to GND for good
+100/296 attacks, about 11 min left, last miswire usb.CC2 to cell (4.2V) without supply
