@@ -1,6 +1,6 @@
 router-copper-n8: test a222d1d40aedb27cd53fbbce697a8c713b88d0a3 -p nihilo
-test dressed::tests::a_whole_machine_comes_apart_as_it_was_put_together ... ok
-test firmware::tests::a_path_is_one_word ... ok
-test assumed::tests::every_name_means_a_part ... ok
-test jig_sheet::tests::contacts_that_only_a_cable_reaches ... ok
-test jig_sheet::tests::every_contact_has_its_wire ... ok
+     Running tests/chain.rs (/opt/nihilo-worker/target/debug/build/nihilo/7af886d6e72776be/out/chain-7af886d6e72776be)
+running 3 tests
+test room_for_what_is_kept ... ok
+test a_machine_is_packed_with_all_its_devices has been running for over 60 seconds
+test from_nothing_to_an_order_and_back has been running for over 60 seconds
