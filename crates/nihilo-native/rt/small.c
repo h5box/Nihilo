@@ -89,6 +89,10 @@
 #define OFF_BETWEEN 2e-2
 #define OFF_BETWEEN_AMPS 1e-5
 #define LEAST_BETWEEN 1e-3
+/* The same where a resistor fills a capacitor from it and an input there has not turned yet, as that of a reset. While
+ * a supply comes up in some ms each word is late by half of what is tolerated, all in the same direction, and the
+ * capacitor adds that up: 3 mV were 3 us by which the reset ended later. */
+#define TOLD_LATE 2e-4
 /* What goes in steps, such as the filter before a converter, hears after LATEST even of so many V: it adds up. */
 #define LEFT 1e-4
 /* The same where a pin tells microvolts apart, and at the other pins of its part, such as its reference: a bridge gives
@@ -228,6 +232,7 @@ typedef struct tap_state {
     double tight;   /* V that it may be off for somebody who wants to hear of little; 0: nobody does */
     double between; /* the same for what flows from one supply to another, see OFF_BETWEEN */
     bool slow;      /* some copy is in a cluster that goes in steps */
+    bool late;      /* and some in one whose input is meant to turn late, see TOLD_LATE */
     bool judged;    /* somebody turns at a voltage of it that is no share of a supply, see turns_at() */
     nh_time due;    /* when its cluster has to hear of its loads */
     nh_time tell;
@@ -909,6 +914,21 @@ static bool ends_there(const nh_circuit *c, int k) {
 static double band_of(double told) {
     return larger(TOLD, TOLD_SHARE * fabs(told));
 }
+/* Whether an input that a capacitor holds back gets its volts from here and is still low. */
+static bool waits_on(const nh_circuit *c, int tap) {
+    const nh_tap_def *d = &nh_design.tap[tap];
+    if (!tap_of(c)[tap].late)
+        return false;
+    for (int i = d->copies; i < d->copies + d->copy_count; i++) {
+        const nh_cluster_def *q = &nh_design.cluster[nh_design.cluster_of[nh_design.tap_copies[i]]];
+        for (int w = q->watches; w < q->watches + q->watch_count; w++) {
+            const nh_watch_def *f = &nh_design.watch[w];
+            if (f->kind == NH_CELL && care_of(c)[f->at] == LONE && !watch_of(c)[w].high)
+                return true;
+        }
+    }
+    return false;
+}
 /* V by which a supply may move before its copies hear of it. */
 static double band_at(const tap_state *q, double told) {
     double band = smaller(band_of(told), q->between > 0 ? q->between : INFINITY);
@@ -1094,6 +1114,8 @@ static void aim_tap(nh_circuit *c, int k, int i, nh_time t) {
     tap_state *q = &tap_of(c)[i];
     int p = nh_design.tap[i].at;
     double told = q->slow ? q->close : q->told, band = band_at(q, told);
+    if (band > TOLD_LATE && waits_on(c, i))
+        band = TOLD_LATE;
     double first = value_at(c, k, p, t) - told;
     /* On its way up it would tell every few nanoseconds: what is over within FIRST is over before anybody looks. But
      * one that is plugged in is below the volts at an input meanwhile, and takes amperes from there: then it waits half
@@ -2510,8 +2532,13 @@ static void find_care(nh_circuit *c) {
         const nh_watch_def *f = &nh_design.watch[w];
         const nh_cluster_def *q = f->cluster < 0 ? NULL : &nh_design.cluster[f->cluster];
         if (f->kind == NH_CELL && q && !cluster_of(c)[f->cluster].quick &&
-            ((q->taps == 0 && q->coils == 0) || is_slow_input(c, f)))
+            ((q->taps == 0 && q->coils == 0) || is_slow_input(c, f))) {
             care_of(c)[f->at] = LONE;
+            /* See LATE_STILL in plan.rs. */
+            for (int p = q->at + q->nodes + q->coils; p < q->at + q->nodes + q->coils + q->rails; p++)
+                if (q->still < NH_STILL)
+                    tap_of(c)[nh_design.tap_of[p]].late = true;
+        }
         /* The current of a regulator that starts grows with its voltage, so what is off at first is off 25 times as
          * much when the part behind it wakes up. */
         if (f->kind == NH_POWERED && q)

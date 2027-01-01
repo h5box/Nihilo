@@ -129,6 +129,8 @@ typedef struct converter_state {
     double coil;    /* H, as the circuit has it; 0 if it knows of none */
     double henries; /* of it, as the current rises */
 #ifdef CONVERTER_DIODE
+    double fed;    /* V at the input at the last decision */
+    double trough; /* V at FB in the middle of the last pulse */
     double unseen; /* share of a pulse that was taken for an average, before the one that tells the inductance */
 #endif
     double least; /* amperes below which pulses were left out at the last decision */
@@ -151,6 +153,9 @@ typedef struct converter_state {
     double lifted; /* and times how much `climb` did */
     double caught; /* amperes in the coil with which the switch has been open for a period */
     bool half;     /* the next look is into the middle of a pulse */
+#ifdef CONVERTER_DIODE
+    bool between; /* the next look is at the time before a pulse in which the coil may be empty */
+#endif
     double seen;   /* amperes there */
     double peak;   /* amperes when that pulse ended, */
     nh_time ended; /* and when that was */
@@ -232,14 +237,11 @@ static inline void converter_draw(nh_part *p, converter_state *s, double amps) {
     nh_tune(p, ELEM_SELF_AMPS, amps);
 }
 
-static inline void converter_share(nh_part *p, const converter_numbers *k, converter_state *s, double share) {
+static inline void converter_set(nh_part *p, const converter_numbers *k, converter_state *s, double share) {
 #ifndef CONVERTER_DIODE
     (void)k;
 #endif
-    double change = share - s->share, calm = s->switches ? CONVERTER_CALM_SHARE : CONVERTER_CALM_MEAN;
-    if (share != 0 && share != 1 && change < calm && change > -calm)
-        return;
-    if (change != 0) {
+    if (share != s->share) {
 #ifdef CONVERTER_DIODE
         /* The low side would begin a gap after the high side ends and end a gap before that begins. With gaps
          * as long as this it never closes; the hundredth is for the rounding. */
@@ -251,6 +253,12 @@ static inline void converter_share(nh_part *p, const converter_numbers *k, conve
 #endif
     }
     s->share = share;
+}
+
+static inline void converter_share(nh_part *p, const converter_numbers *k, converter_state *s, double share) {
+    double change = share - s->share, calm = s->switches ? CONVERTER_CALM_SHARE : CONVERTER_CALM_MEAN;
+    if (share == 0 || share == 1 || change >= calm || change <= -calm)
+        converter_set(p, k, s, share);
 }
 
 static inline void converter_tell(nh_part *p, const converter_numbers *k, converter_state *s, double back) {
@@ -361,7 +369,8 @@ static inline double converter_seconds(nh_time from, nh_time to) {
 }
 
 /* Amperes in the coil that show whether a diode takes them. With so few the voltage at SW does not get far, so while
- * the output comes up there is a second look with more. */
+ * the output comes up there is a second look with more. The first waits until the output is nearly there: before that a
+ * chip may have an eighth of its pulses, and a period without current took 20 mV from an output of 0.5 V. */
 #define CONVERTER_CAUGHT 0.1
 #define CONVERTER_CAUGHT_MORE 0.5
 
@@ -564,12 +573,15 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
                                  double back) {
     double step = k->every / k->hertz, amps = nh_amps(p, ELEMENT_SENSE);
     double swift = k->swift > 0 ? k->swift : 0.6;
+    double climbs = 0, rises = 0; /* V: the input and the output in a period, where an average has to know it */
 #ifdef CONVERTER_DIODE
     /* With a share of 1 the high side is still closed. */
     bool closed = s->switches && amps > 5e-3 && nh_volts(p, PIN_SW) > in / 2;
     bool empty = s->switches && !closed && nh_volts(p, PIN_SW) > -0.1;
-    if (!s->switches && s->share * in > 1 && nh_volts(p, PIN_SW) < -0.1) {
-        /* An average of that share is above ground. */
+    double mean = converter_mean(s->share, in);
+    if (!s->switches && s->share > 0 && mean > -0.05 && nh_volts(p, PIN_SW) < mean / 2 - 0.1) {
+        /* An average is at that mean. Between two pulses the diode has SW below ground, or the coil is empty and SW
+         * where the output is. */
         s->switches = true;
         /* What was learned while the pulses were taken for an average is wrong by a multiple. */
         s->ratio = s->still;
@@ -594,7 +606,8 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
 #endif
 #ifdef CONVERTER_DIODE
     bool again = s->caught < CONVERTER_CAUGHT_MORE && amps > CONVERTER_CAUGHT_MORE && back < 0.9 * k->volts;
-    if (!s->switches && s->share > 0 && (again || (s->caught == 0 && amps > CONVERTER_CAUGHT))) {
+    if (!s->switches && s->share > 0 &&
+        (again || (s->caught == 0 && amps > CONVERTER_CAUGHT && back > 0.75 * k->volts))) {
         s->caught = amps;
         s->amps = amps;
         converter_open(p, k, s, CONVERTER_WAITS);
@@ -620,8 +633,18 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
     else if (s->share >= 0 && !s->slept) {
 #ifdef CONVERTER_DIODE
         measured = true;
+        /* While the input rises too, as behind a plug, that period had half of the rise. */
+        climbs = s->switches ? 0 : in - s->fed;
 #endif
-        s->against += 0.7 * (converter_mean(s->share, in) - s->henries * (amps - s->amps) / step - s->against);
+        s->against +=
+            0.7 * (converter_mean(s->share, in - climbs / 2) - s->henries * (amps - s->amps) / step - s->against);
+#ifdef CONVERTER_DIODE
+        /* That was so in the last period. While the output rises the coil has more against it in the next one, and
+         * would carry less than is asked for as long as that lasts. The mean of SW is where the output is, but for what
+         * the coil drops. With a short behind it FB has next to nothing, and its share of a change tells nothing. */
+        if (!s->switches && back > 0.1 * k->volts)
+            rises = nh_volts(p, PIN_SW) * (back - s->back) / back;
+#endif
     }
     s->against = converter_between(s->against, 0, in);
 #ifdef CONVERTER_DIODE
@@ -702,7 +725,8 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
         peak = ripple / 2 + peak * peak / (2 * ripple);
     double share = peak < ripple && s->switches
                        ? converter_duty(s->against, in) * peak / ripple
-                       : converter_duty(s->against + swift * s->henries * (peak - ripple / 2 - amps) / step, in);
+                       : converter_duty(s->against + rises + swift * s->henries * (peak - ripple / 2 - amps) / step,
+                                        in + climbs / 2);
 #else
     asked = converter_between(asked, s->averaged ? 0 : least, most);
     double share = converter_duty(s->against + swift * s->henries * (asked - amps) / step, in);
@@ -749,7 +773,12 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
         return;
     }
 #endif
-    converter_share(p, k, s, converter_between(share, 0, k->widest));
+    /* A start against the limit lives on what little the limit leaves: the output stood still below the volts at which
+     * the pulses come faster. */
+    if (!s->switches && k->most > 0 && asked >= most)
+        converter_set(p, k, s, converter_between(share, 0, k->widest));
+    else
+        converter_share(p, k, s, converter_between(share, 0, k->widest));
     double carries = amps > 0 ? amps : 0;
     s->fewest = fewest;
 #ifdef CONVERTER_DIODE
@@ -786,7 +815,7 @@ static inline int converter_slower(double back, int slower) {
  * Until then both switches are open. */
 static inline void converter_paces(nh_part *p, const converter_numbers *k, converter_state *s) {
     nh_tune(p, ELEM_STAGE_HERTZ, k->hertz);
-    if (s->phase == CONVERTER_RUNS && !s->switches && s->caught > 0) {
+    if (s->phase == CONVERTER_RUNS && !s->switches && !s->first) {
         /* An average has no pulse to cut short. It holds the current until then, against what the output is now. */
         double in = nh_volts(p, PIN_VIN), out = converter_across(s, nh_volts(p, CONVERTER_FB));
         converter_share(p, k, s, converter_between(converter_duty(out, in), 0, k->widest));
@@ -841,8 +870,27 @@ static inline bool converter_sleeps(nh_part *p, const converter_numbers *k, conv
 #endif
 }
 
+/* The middle of the pulse of this period. The gaps push it out of the middle of the period. */
+static inline nh_time converter_middle(const converter_numbers *k, const converter_state *s, nh_time begins,
+                                       bool pulse) {
+    return begins + (nh_time)((0.75 - (pulse ? 0.25 * s->share : 0)) * (double)converter_period(k));
+}
+
 static inline void converter_wake(nh_part *p, const converter_numbers *k, converter_state *s) {
     nh_time now = nh_now(p);
+#ifdef CONVERTER_DIODE
+    if (s->between) {
+        s->between = false;
+        if (s->phase == CONVERTER_RUNS && s->switches) {
+            /* With nothing in the coil SW is where the output is, which tells what divides it for FB. */
+            double out = nh_volts(p, PIN_SW), back = nh_volts(p, CONVERTER_FB);
+            if (back > 0.01 * k->volts && out >= back && out < nh_volts(p, PIN_VIN) / 2)
+                s->ratio = out / back;
+            converter_later(p, s, converter_middle(k, s, now / converter_period(k) * converter_period(k), true));
+            return;
+        }
+    }
+#endif
     if (s->half) {
         s->half = false;
 #ifdef CONVERTER_COMP
@@ -855,6 +903,9 @@ static inline void converter_wake(nh_part *p, const converter_numbers *k, conver
             return;
         }
         s->seen = nh_amps(p, ELEMENT_SENSE);
+#ifdef CONVERTER_DIODE
+        s->trough = nh_volts(p, CONVERTER_FB);
+#endif
         double rest = s->share / k->hertz / 2,
                across = nh_volts(p, PIN_VIN) - converter_across(s, nh_volts(p, CONVERTER_FB));
         s->peak = s->seen + (across > 0 ? across * rest / s->henries : 0);
@@ -886,10 +937,20 @@ static inline void converter_wake(nh_part *p, const converter_numbers *k, conver
         if (!s->blocked && asked > (k->amplifier > 0 ? CONVERTER_NOTHING : s->least))
             converter_close(p, k, s, in, back);
     }
+    double level = back;
+#ifdef CONVERTER_DIODE
+    /* The amplifier answers to the mean: what the pulse has brought is there by now, and was not in its middle. */
+    if (s->phase == CONVERTER_RUNS && s->switches && s->share > 0)
+        level = (back + s->trough) / 2;
+#endif
     if (s->phase == CONVERTER_RUNS)
-        converter_run(p, k, s, aim - back, in, back);
-    if (s->phase == CONVERTER_RUNS)
+        converter_run(p, k, s, aim - level, in, back);
+    if (s->phase == CONVERTER_RUNS) {
         s->back = back;
+#ifdef CONVERTER_DIODE
+        s->fed = in;
+#endif
+    }
     converter_tell(p, k, s, back);
     bool pulse = s->phase == CONVERTER_RUNS && s->switches && s->share > 0;
 #ifdef CONVERTER_COMP
@@ -898,9 +959,14 @@ static inline void converter_wake(nh_part *p, const converter_numbers *k, conver
     if (pulse) {
 #endif
         s->half = true;
-        /* The gaps push the pulse out of the middle of the period. */
-        converter_later(
-            p, s, (now + early) / period * period + (nh_time)((0.75 - (pulse ? 0.25 * s->share : 0)) * (double)period));
+        nh_time begins = (now + early) / period * period;
+#ifdef CONVERTER_DIODE
+        s->between = pulse && s->ratio == 0 && back > 0.01 * k->volts && s->share < 0.3;
+        if (s->between)
+            converter_later(p, s, begins + period / 2);
+        else
+#endif
+            converter_later(p, s, converter_middle(k, s, begins, pulse));
     } else if (s->phase != CONVERTER_RESTS) {
         if (!converter_sleeps(p, k, s, aim - back, in))
             converter_next(p, k, s);
@@ -944,6 +1010,18 @@ static inline void converter_edge(nh_part *p, const converter_numbers *k, conver
 /* How often a converter that is wanted and has no supply looks whether that has come. */
 #define CONVERTER_LOOK (100 * NH_US)
 
+/* Whether something has moved by which one that sleeps has to wake. The other halves of the part are called at times of
+ * their own, and each call ends what was asked of the circuit: then it asks again, for what is left. */
+static inline bool converter_stirs(nh_part *p, const converter_numbers *k, const converter_state *s) {
+    if (!s->slept || s->phase != CONVERTER_RUNS)
+        return false;
+    double in = nh_volts(p, PIN_VIN) - s->input, back = nh_volts(p, CONVERTER_FB) - s->back,
+           left_in = CONVERTER_WAKES * s->input - (in < 0 ? -in : in),
+           left = CONVERTER_WAKES * k->volts - (back < 0 ? -back : back);
+    return left_in < 0.1 * CONVERTER_WAKES * s->input || left < 0.1 * CONVERTER_WAKES * k->volts ||
+           !nh_call_when(p, CONVERTER_FB, left) || !nh_call_when(p, PIN_VIN, left_in);
+}
+
 /* Begins and ends with the supply, of which it needs `volts`, and with CONVERTER_EN. True if converter_wake() is due.
  */
 static inline bool converter_due(nh_part *p, const converter_numbers *k, converter_state *s, double volts) {
@@ -955,7 +1033,7 @@ static inline bool converter_due(nh_part *p, const converter_numbers *k, convert
             converter_stop(p, k, s);
         s->due = asked ? nh_now(p) + CONVERTER_LOOK : NH_NEVER;
     }
-    return runs && s->due <= nh_now(p);
+    return runs && (s->due <= nh_now(p) || converter_stirs(p, k, s));
 }
 #endif
 
