@@ -576,6 +576,23 @@ fn strains(run: &Run, part: usize) -> Vec<[f64; 4]> {
     mine.map(|x| [1e-4 * 2f64.powi(x[0] as i32), x[1], x[2], x[3]]).collect()
 }
 
+/// Whoever asks every millisecond asks a hundred thousand times.
+#[test]
+fn a_question_leaves_nothing_behind() {
+    let mut b = Bench::new();
+    b.supply("V", 24.0);
+    b.source("host", "V", 24.0, 1e-3);
+    let pins =
+        vec![(pin("G", PinKind::Passive), Some("GND")), (pin("D", PinKind::Passive), Some("V")), (pin("S", PinKind::Passive), Some("GND"))];
+    b.assembly("off", PartClass::Transistor, &pins, &[(Nmos, &["D", "G", "S"], &STEADY)]);
+    let d = Device::of(&b);
+    let asked = |times: usize| "1000000000 strains\n".repeat(times) + "1000000000 memory\n";
+    let run = d.run(&(asked(100) + &asked(20_000) + "1000000000 end\n"), &["fast"]);
+    let held: Vec<f64> = run.answers("memory", 0).into_iter().map(|(_, x)| x[0]).collect();
+    // A copy of even this circuit has several kilobytes: twenty thousand of them would be many times what the program needs.
+    assert!(held.len() == 2 && held[1] < 1.5 * held[0], "{held:?}");
+}
+
 /// 24 V and 2 A for 2 ms: each window that fits in has 48 W, and each wider one all of the 96 mJ. A capacitor of 470 uF behind the same
 /// transistor gets 24 V at 2 A as well, which ends after 5.64 ms, and leaves C V^2 / 2 in the transistor as in any other.
 #[test]

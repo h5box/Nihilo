@@ -211,7 +211,34 @@ What the time goes to now, on arm-driver:
 
 - *Comparing the small form with the device in full*, 717 of 1138 s, and again after each change of the firmware. The page is there before it
   and says that nobody has compared yet. For this board the comparison itself says that the small form is hardly worth it (1.3 times the clock).
+  Since then a form below five times the clock is not compared for a page (S054). The numbers above are from before that.
 - *Laying out*, 287 s from nothing. One of four attempts looks for its last connection for 110 s after the others are done. A second way
   begun beforehand by idle processors shortens that where the first fails; the same board comes out.
 - *A moved part* costs more than the first layout, 598 s: this place leaves `guard.DP` without a way, and arrangements with more room are tried.
 - *Heat*, 56 s, whenever a scenario shows other currents.
+
+The tests `joint` and `pairs` of `nihilo-fab` took 713 and 281 s one after the other on four cores. Laying out one board keeps two of them busy at
+most, for the last attempt goes on alone, so both are one program now, and the joint asks for the least effort: 659 s. What is checked is the
+same. More optimisation by the compiler (`opt-level = 3` for `nihilo-fab` and `nihilo-geom`) gave 9 % for 38 s more of building: not done.
+
+### The same without a comparison of slow forms, 29 December 2026
+
+The boards' branch at `cfe31af80`, idle machine, one run each, everything compiled anew where it says "from nothing". Both boards are left
+without a comparison (S054), so what is told here is the whole wait.
+
+| Change | arm-driver | main board of the duck |
+|---|---|---|
+| From nothing | 373.4 | 1368.3 |
+| Nothing | 8.6 | 19.0 |
+| A line of firmware | 122.6 | not measured |
+| A scenario | not measured again | 149.5 |
+
+The duck had not finished within 4000 s before. Of its 1368 s nearly 900 go into laying it out twice: the texts of the source find no room the
+first time, and the second time starts from nothing.
+
+Afterwards three wastes went that a sample of its threads showed: ways of one net were solved one after the other while processors were idle, for
+work was only shared out at its beginning; the copper of each alarming way was solved twice; and the heat of a layout was worked out anew right
+after it was judged. A moved part on the duck: laying out takes 1210 instead of 1512 s, and the page is the same byte for byte.
+
+Where to go on: the board is still laid out twice where a text finds no room (duck, sentinel); "adding vias" asks the whole rule check again for
+each place that it tries; one attempt of the router often goes on alone for minutes; a new build of the program simulates everything again.

@@ -225,6 +225,10 @@ pub fn copper_heat_in(copper: &NetCopper, amps: &[(PinRef, f64)]) -> Vec<CopperH
     let Some(rail) = Rail::new(copper.d, copper.l, copper.net, amps) else { return Vec::new() };
     let mesh = Mesh::on(&rail, copper.cut());
     let volts = mesh.solve(&rail).0;
+    heat_of(&mesh, &volts)
+}
+
+fn heat_of(mesh: &Mesh, volts: &[Option<f64>]) -> Vec<CopperHeat> {
     let made = |a: usize, b: usize, g: f64| volts[a].zip(volts[b]).map_or(0.0, |(a, b)| g * (a - b) * (a - b));
     let mut watts: Vec<Vec<f64>> = mesh.sheets.iter().map(|s| vec![0.0; s.pieces.len()]).collect();
     for (layer, joint, links) in mesh.ways() {
@@ -279,10 +283,18 @@ pub fn rail_drop_at(d: &Design, l: &Layout, amps: &[(PinRef, f64)], cell_mm: f64
     supplies.filter_map(|net| Some(Rail::new(d, l, net, amps)?.report(cell_mm))).collect()
 }
 
-/// What [`rail_drop_at`] finds in this one net, if it is a supply.
-pub fn drop_in(copper: &NetCopper, amps: &[(PinRef, f64)]) -> Option<RailDrop> {
+/// What [`rail_drop_at`] finds in this one net, if it is a supply, and the heat of its copper if that is `wanted` by what came out.
+pub fn drop_in(
+    copper: &NetCopper,
+    amps: &[(PinRef, f64)],
+    wanted: impl Fn(&RailDrop) -> bool,
+) -> Option<(RailDrop, Option<Vec<CopperHeat>>)> {
     let rail = Rail::new(copper.d, copper.l, copper.net, amps).filter(|_| copper.d.nets[copper.net].is_supply())?;
-    Some(rail.report_on(&Mesh::on(&rail, copper.cut())))
+    let mesh = Mesh::on(&rail, copper.cut());
+    let (volts, flows) = mesh.solve(&rail);
+    let drop = rail.told(&mesh, &volts, &flows);
+    let heat = wanted(&drop).then(|| heat_of(&mesh, &volts));
+    Some((drop, heat))
 }
 
 /// The copper of a net, cut into cells once for all currents that somebody asks about.
@@ -400,6 +412,10 @@ impl<'a> Rail<'a> {
 
     fn report_on(&self, mesh: &Mesh) -> RailDrop {
         let (volts, flows) = mesh.solve(self);
+        self.told(mesh, &volts, &flows)
+    }
+
+    fn told(&self, mesh: &Mesh, volts: &[Option<f64>], flows: &[Vec<f64>]) -> RailDrop {
         let best = self.feeds.iter().filter_map(|r| volts[mesh.node(*r)]).fold(f64::NEG_INFINITY, f64::max);
         let drop = |r: PinRef| volts[mesh.node(r)].map_or(self.everything(), |v| best - v);
         let used = self.loads.iter().filter(|(_, a)| *a > 0.0);
@@ -411,7 +427,7 @@ impl<'a> Rail<'a> {
         let tightest = used.clone().map(|(r, _)| (*r, drop(*r))).filter(|x| spare(self.d, self.net, x).is_finite());
         let tightest = tightest.min_by(|a, b| spare(self.d, self.net, a).total_cmp(&spare(self.d, self.net, b)));
         let amps = used.map(|(_, a)| a).sum();
-        let (amps_per_mm, dense_at) = mesh.densest(&self.d.board, &flows);
+        let (amps_per_mm, dense_at) = mesh.densest(&self.d.board, flows);
         RailDrop {
             net: self.net,
             amps,
@@ -424,7 +440,7 @@ impl<'a> Rail<'a> {
             second_per_mm: 0.0,
             second_amps: 0.0,
             second_at: None,
-            via: mesh.busiest_via(self.d, self.l, &volts),
+            via: mesh.busiest_via(self.d, self.l, volts),
             second_via: None,
             solved_kelvin: None,
             second_solved_kelvin: None,

@@ -3,6 +3,7 @@
 use std::num::NonZero;
 use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock};
+use std::thread::ScopedJoinHandle;
 use std::time::Duration;
 
 /// Processors without work. Whoever asks is at work, so with one of them there is nobody else.
@@ -39,9 +40,19 @@ fn helper() -> Option<Held> {
     (idle().load(Ordering::Relaxed) >= 0).then_some(held)
 }
 
+/// How often somebody looks whether a processor has become idle.
+const LOOKS_EVERY: Duration = Duration::from_millis(50);
+
+/// What a thread has come to, or why it could not.
+fn joined<T>(thread: ScopedJoinHandle<'_, T>) -> T {
+    thread.join().unwrap_or_else(|why| std::panic::resume_unwind(why))
+}
+
 /// Calls `f` with each of them and returns the results in their order. This thread works as well, so it may be called within itself.
+/// Processors that become idle later help from then on: the last large piece of work would keep one busy and the others waiting.
 pub fn each<A: Sync, B: Send>(all: &[A], f: impl Fn(&A) -> B + Sync) -> Vec<B> {
     let next = AtomicUsize::new(0);
+    let left = || next.load(Ordering::Relaxed) < all.len();
     let work = || {
         let mut done = Vec::new();
         while let Some((i, one)) = Some(next.fetch_add(1, Ordering::Relaxed)).and_then(|i| Some((i, all.get(i)?))) {
@@ -49,20 +60,31 @@ pub fn each<A: Sync, B: Send>(all: &[A], f: impl Fn(&A) -> B + Sync) -> Vec<B> {
         }
         done
     };
+    let helping = |held: Held| {
+        let _held = held;
+        work()
+    };
     let mut done = std::thread::scope(|s| {
-        let helpers: Vec<_> = (1..all.len())
-            .map_while(|_| helper())
-            .map(|held| {
-                s.spawn(|| {
-                    let _held = held;
-                    work()
-                })
+        let helpers: Vec<_> = (1..all.len()).map_while(|_| helper()).map(|held| s.spawn(|| helping(held))).collect();
+        let later = (helpers.len() + 1 < all.len()).then(|| {
+            s.spawn(|| {
+                let mut helpers = Vec::new();
+                while left() {
+                    match helper() {
+                        Some(held) => helpers.push(s.spawn(|| helping(held))),
+                        None => std::thread::park_timeout(LOOKS_EVERY),
+                    }
+                }
+                helpers
             })
-            .collect();
+        });
         let mut done = work();
-        for h in helpers {
-            done.extend(h.join().unwrap_or_else(|why| std::panic::resume_unwind(why)));
-        }
+        let _held = waiting();
+        let later = later.map(|l| {
+            l.thread().unpark();
+            joined(l)
+        });
+        helpers.into_iter().chain(later.into_iter().flatten()).for_each(|h| done.extend(joined(h)));
         done
     });
     done.sort_unstable_by_key(|(i, _)| *i);
@@ -78,7 +100,7 @@ pub fn both<A: Send, B: Send>(a: impl FnOnce() -> A + Send, b: impl FnOnce() -> 
             a()
         });
         let b = b();
-        (a.join().unwrap_or_else(|why| std::panic::resume_unwind(why)), b)
+        (joined(a), b)
     })
 }
 
@@ -89,7 +111,6 @@ pub fn ahead<A, B: Send>(
     wanted: impl FnOnce(&A) -> bool,
     then: impl Fn(&Arc<AtomicBool>) -> B + Sync,
 ) -> (A, Option<B>) {
-    const LOOKS_EVERY: Duration = Duration::from_millis(50);
     let (stop, taken) = (Arc::new(AtomicBool::new(false)), AtomicBool::new(false));
     // Whoever is first does it, and nobody else.
     let mine = || !taken.swap(true, Ordering::Relaxed);
@@ -109,7 +130,7 @@ pub fn ahead<A, B: Send>(
         let own = mine().then(|| wanted.then(|| then(&stop))).flatten();
         beforehand.thread().unpark();
         let _held = waiting();
-        let other = beforehand.join().unwrap_or_else(|why| std::panic::resume_unwind(why));
+        let other = joined(beforehand);
         (a, own.or(other).filter(|_| wanted))
     })
 }
@@ -117,6 +138,7 @@ pub fn ahead<A, B: Send>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::Mutex;
 
     #[test]
     fn in_their_order_also_within_each_other() {
@@ -126,6 +148,28 @@ mod tests {
         assert_eq!(sums, right);
         assert!(each(&[] as &[u8], |x| *x).is_empty());
         assert_eq!(both(|| 1, || "two"), (1, "two"));
+    }
+
+    /// All processors are busy when the work begins, and idle soon after.
+    #[test]
+    fn who_becomes_idle_helps() {
+        let taken = Mutex::new((0..64).map(|_| busy()).collect::<Vec<_>>());
+        let begun = AtomicUsize::new(0);
+        let both = each(&[0, 1], |k| {
+            if begun.fetch_add(1, Ordering::Relaxed) == 1 {
+                return *k;
+            }
+            taken.lock().unwrap().clear();
+            // The other one is only done meanwhile if somebody else does it.
+            for _ in 0..400 {
+                if begun.load(Ordering::Relaxed) == 2 {
+                    return *k;
+                }
+                std::thread::sleep(Duration::from_millis(50));
+            }
+            panic!("nobody has helped");
+        });
+        assert_eq!(both, [0, 1]);
     }
 
     #[test]

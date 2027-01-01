@@ -5,14 +5,20 @@ use crate::{Context, Done, Outcome};
 use nihilo_ir::{Design, Diag, Diags, Fidelity, Scenario, SimReport, Unit, format_si};
 use nihilo_native::build::Image;
 use nihilo_native::small::{self, Numbers, Quiet, Range, Runs};
-use nihilo_native::{RunOptions, broken_promises, build_firmware, final_word, findings};
+use nihilo_native::{RunOptions, Session, SessionOptions, broken_promises, build_firmware, final_word, findings};
 use serde_json::json;
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
-/// Times the clock: a form that is slower is hardly worth the wait.
+/// Times the clock. A comparison plays all scenarios some six times over, in full and in the small form; below this the wait is that of many
+/// minutes, for a form with which the page cannot keep up with the clock on a processor half as fast that also draws.
 const WORTH_IT: f64 = 5.0;
+
+/// What a usual processor does in a second: work on circuits as `nh_circuit_work` counts it, and instructions of controllers. Measured on
+/// 29 December 2026 with the small forms of 38 scenarios of the examples: the pace that follows is off by a factor of 1.7 in the mean.
+const WORK_PER_SECOND: f64 = 1e7;
+const INSTRUCTIONS_PER_SECOND: f64 = 2e8;
 
 /// Runs without noise: in full and in the small form at each moment, those in full that measure, and the first in full with fine tolerances.
 type Hushed = (Vec<(SimReport, SimReport)>, Vec<SimReport>, Option<SimReport>);
@@ -134,6 +140,56 @@ pub fn known(s: &Sound, image: &Image) -> (Tried, bool) {
     let open = all.iter().filter(|sc| !form.as_ref().is_some_and(|f| compared(f, sc))).map(|sc| sc.name.clone()).collect();
     let (range, differs) = form.map(|f| (f.range, f.differs)).unwrap_or_default();
     (Tried { range, differs, open }, done)
+}
+
+/// What stands in build/small/pace.json.
+#[derive(serde::Serialize, serde::Deserialize)]
+struct Pace {
+    image: String,
+    times: f64,
+}
+
+/// About how many times the clock the small form reaches in the first scenario that is not [`too_long`]. Counted, not timed: two computers
+/// make the same page.
+fn pace(s: &Sound, image: &Image) -> Result<Option<f64>, Diag> {
+    /// Seconds of the device to look at, for what is slow often begins only after the start, and those of a processor to spend.
+    const LOOK: f64 = 3.0;
+    const SPEND: f64 = 2.0;
+    let file = s.project.build_dir().join("small").join("pace.json");
+    let before = std::fs::read_to_string(&file).ok().and_then(|text| serde_json::from_str::<Pace>(&text).ok());
+    if let Some(p) = before.filter(|p| p.image == image.hash) {
+        return Ok(Some(p.times));
+    }
+    let d = &s.design;
+    let Some(sc) = d.scenarios.iter().find(|sc| !too_long(sc)) else { return Ok(None) };
+    let how = SessionOptions { fidelity: Fidelity::Fast, nodes: sc.nodes, chain: sc.chain };
+    let mut session = Session::start(image, d, &how)?;
+    session.begin(d, sc, &RunOptions::default())?;
+    let (start, end) = (session.now(), sc.duration.min(LOOK));
+    let (mut at, mut spent) = (0.0, 0.0);
+    while at < end && spent < SPEND {
+        at = (at + 0.1).min(end);
+        session.run_until(start + at)?;
+        let instructions: u64 = session.report()?.iter().flat_map(|n| &n.firmware).map(|f| f.instructions).sum();
+        spent = session.worked()?.0 / WORK_PER_SECOND + instructions as f64 / INSTRUCTIONS_PER_SECOND;
+    }
+    let times = at / spent.max(1e-9);
+    let text = serde_json::to_string_pretty(&Pace { image: image.hash.clone(), times }).expect("a name and a number");
+    std::fs::create_dir_all(file.parent().expect("it lies in a directory"))
+        .and_then(|()| std::fs::write(&file, text + "\n"))
+        .map_err(|e| Diag::error("T001", format!("cannot write {}: {e}", file.display())))?;
+    Ok(Some(times))
+}
+
+/// Why a page is made without a comparison, if its small form is too slow for one.
+pub fn hardly_worth_it(s: &Sound, image: &Image) -> Result<Option<Diag>, Diag> {
+    Ok(pace(s, image)?.filter(|times| *times < WORTH_IT).map(|times| {
+        let text = format!(
+            "the simplified circuit of the page has not been compared with the full one: it reaches about {times:.1} times the clock, and below \
+             {WORTH_IT} the comparison takes too long to wait for"
+        );
+        Diag::note("S054", text).help("`nihilo small` compares them, and the next page uses what it finds; until then the page says that nobody has")
+    }))
 }
 
 /// The same after what nobody has compared yet was compared.

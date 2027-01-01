@@ -140,6 +140,23 @@ fn the_page_is_there_before_the_comparison() {
     assert!(late["tried"].is_array() && late["stories"][0]["open"] == false, "{late:#}");
 }
 
+/// A step-up converter that is computed pulse by pulse is slow in its small form, too. Nobody waits for a comparison of it, and whoever plays
+/// the page reads that there was none.
+#[test]
+fn a_slow_form_is_not_compared() {
+    let dir = Dir::new("page-slow");
+    let at = dir.0.join("valve-guard");
+    copy(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/blocks/valve-guard"), &at);
+    let out = Command::new(env!("CARGO_BIN_EXE_nihilo")).current_dir(&at).args(["view", "--page", "--json"]).output().unwrap();
+    assert!(!String::from_utf8_lossy(&out.stderr).contains("holding the small form"));
+    let v: Value = serde_json::from_slice(&out.stdout).unwrap();
+    let said = v["diagnostics"].as_array().unwrap().iter().find(|d| d["code"] == "S054").expect("nobody says that it was not compared");
+    assert!(v["ok"] == true && said["help"].as_str().unwrap().contains("`nihilo small`"), "{v:#}");
+    let Some(told) = seen_by("warned.mjs", &at) else { return };
+    let words = "The simplified circuit has not been validated against the full one.";
+    assert_eq!((&told["first"][0], &told["later"][0]), (&json!(words), &json!(words)), "{told:#}");
+}
+
 /// No edge cuts through the shine of a lamp below a cover: a white disc in its hole shines as a whole, with a ring around it that is as bright on all
 /// sides, from wherever one looks; through an open hole the lamp itself is seen. And nobody waits for a scenario of an hour.
 #[test]

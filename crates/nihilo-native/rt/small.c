@@ -192,6 +192,7 @@ typedef struct cluster_state {
     bool gently;          /* only a supply or a load has, and not by a jump */
     bool leant;           /* if not gently, it is only loads that have */
     bool rough;           /* the step ahead does not follow what moves in it, but ends where it ends */
+    bool there;           /* and all of it has been there for nearly all of that time */
     bool jumped;          /* a supply has moved: what hangs on it by resistors alone moves with it */
     bool moved;           /* a load is no longer what the step reckons with */
     double least;         /* LEFT or LEFT_FINE */
@@ -258,7 +259,7 @@ typedef struct regulator_state {
     nh_time since;
 } regulator_state;
 typedef struct net_state {
-    double min, max, integral, rises, falls, rises_ever, falls_ever;
+    double min, max, integral, integral_ever, rises, falls, rises_ever, falls_ever;
     nh_time counted;
     int windows;
     bool traced;
@@ -828,12 +829,13 @@ static void meter_tap(nh_circuit *c, int i, nh_time t) {
 }
 
 static void note(nh_circuit *c, int p, nh_time t, double was, double now, bool jumps) {
+    bool there = cluster_of(c)[nh_design.cluster_of[p]].there;
     int net = nh_design.net_of[p];
     if (net < 0)
         return;
     net_state *n = &net_of(c)[net];
     double h = seconds(n->counted, t);
-    n->integral += (jumps ? was : (was + now) / 2) * h;
+    n->integral += (jumps ? was : there ? now : (was + now) / 2) * h;
     n->counted = t;
     if (n->traced) {
         if (jumps)
@@ -2110,10 +2112,13 @@ static void go_ahead(nh_circuit *c, int k) {
         }
         double off = !solved ? 1e30 : error_of(c, k, h, &moves);
         s->rough = off > 1;
+        s->there = false;
         /* A shorter step that ends at the same voltages: they are where they come to rest long before its end. Whoever
          * looks meanwhile sees the line to there, so it is not for long. */
-        if (solved && off > 1 && tried && !s->rings && alike(c, k, other))
-            off = h <= SETTLED ? 1 : 1e3;
+        if (solved && off > 1 && tried && !s->rings && alike(c, k, other)) {
+            s->there = h <= SETTLED;
+            off = s->there ? 1 : 1e3;
+        }
         tried = solved;
         memcpy(other, y + d->at, sizeof(double) * (size_t)(first - d->at));
         /* What is over within that is over before anybody looks. But the inputs of a chip look at its supply, and one
@@ -3079,6 +3084,24 @@ void nh_circuit_count(const nh_circuit *c, int net, double *rises, double *falls
     *falls = known ? net_of(c)[net].falls_ever : 0;
 }
 
+/* V s since the last reset. */
+static double held(const nh_circuit *c, int net, nh_time t) {
+    const net_state *n = &net_of(c)[net];
+    int k = nh_design.net[net].cluster, p = nh_design.net[net].at;
+    double now = nh_circuit_volts(c, t, net), was = k < 0 || cluster_of(c)[k].quick ? now : x_of(c)[p];
+    if (k >= 0 && !cluster_of(c)[k].quick && cluster_of(c)[k].there && cluster_of(c)[k].end != NH_NEVER)
+        was = now = y_of(c)[p];
+    return n->integral + (was + now) / 2 * seconds(n->counted, t);
+}
+
+double nh_circuit_volt_seconds(nh_circuit *c, nh_time t, int pin) {
+    int net = nh_design.pin[pin].net;
+    if (net < 0 || nh_design.net[net].cluster < 0)
+        return 0;
+    read_at_rest(c, t, pin);
+    return net_of(c)[net].integral_ever + held(c, net, t);
+}
+
 void nh_circuit_reset_stats(nh_circuit *c, nh_time t) {
     catch_up(c, t);
     c->began = t;
@@ -3087,6 +3110,7 @@ void nh_circuit_reset_stats(nh_circuit *c, nh_time t) {
     for (int i = 0; i < nh_design.nets; i++) {
         net_state *n = &net_of(c)[i];
         n->min = n->max = nh_circuit_volts(c, t, i);
+        n->integral_ever += held(c, i, t);
         n->integral = n->rises = n->falls = 0;
         n->counted = t;
     }
@@ -3127,7 +3151,7 @@ void nh_circuit_stats(const nh_circuit *c, nh_time t, nh_net_stats *nets, nh_pin
         double v = nh_circuit_volts(c, t, i);
         nets[i] = (nh_net_stats){.min = smaller(n->min, v),
                                  .max = larger(n->max, v),
-                                 .volt_seconds = n->integral + v * seconds(n->counted, t),
+                                 .volt_seconds = held(c, i, t),
                                  .last = v,
                                  .held_min = smaller(n->min, v),
                                  .held_max = larger(n->max, v),

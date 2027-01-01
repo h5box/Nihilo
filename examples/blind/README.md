@@ -24,7 +24,7 @@ attacks in the table are those of the judged device.
 | `honey-scale` | shows whole grams while honey runs into a jar, green at 500 and red above 505; one button, one weight to calibrate it | 88.2 x 58.2 x 29.4 mm without its plate | 7.81 USD at 30, without the weighing bar | 18 scenarios, 235 attacks |
 | `roof-window` | opens the window in the roof of a greenhouse above 26 °C, closes it below 22 and stops at a hand: a box with a display by the door, one with the motor at the hinge, four thin wires between | 105 x 69 x 28 and 115 x 65 x 24 mm | 35.59 USD at 10, both boxes with their magnets | 27 scenarios of the whole machine, 19 of the boxes; 509 attacks on the boxes, none of them harmed one, 4 not judged |
 | `turtle-car` | a car for a table at school: put steps of 10 cm and turns of 90° into a row, press GO, and it walks them and stops at the edge of the table; six keys, a gyroscope, two geared motors | 100 x 120 mm, a bare board on wheels | 21.77 USD at 15, without motors and wheels | 1 scenario of the device and 36 on a table; 463 attacks, none of them harmed it, 117 not judged |
-| `window-reminder` | stands on a desk and says with a lamp when to open the window; a screen with carbon dioxide, temperature and humidity, a button that puts the lamp out for an hour | 76.8 x 46.8 x 18.9 mm | 33.20 USD at 10, without printing work, postage and cable | 16 scenarios; the judged version 293 attacks |
+| `window-reminder` | stands on a desk and says with a lamp when to open the window; a screen with carbon dioxide, temperature and humidity, a button that puts the lamp out for an hour | 76.8 x 46.8 x 18.9 mm | 33.20 USD at 10, without printing work, postage and cable | 16 scenarios, 304 attacks survived and 8 not judged |
 
 ## freezer-door: fit
 
@@ -184,3 +184,7 @@ The capacitor at the lamp is shorted: the lamp has no supply, and through its da
 that pin broke, until the regulator was at 278 C; a resistor of 330 ohm in the wire of the data ends that. The resistor before the
 capacitor had more heat than it bears in the same case, and had it burned through, the diode before it would have been at 133 C, where 125 C are
 promised; it is one of 1 W now, of 22 ohm instead of 33.
+
+Later on 29 December the whole `fab` has passed it, single faults, production test and order with it. Of the 175 circuits
+that single faults make of it none is dangerous, and in 72 of them something is broken that no scenario shows.
+The jig finds 61 % of what can go wrong when it is put together, and it lets a board pass without its sensor for carbon dioxide: look whether the lamp says so. No judge has seen this version.

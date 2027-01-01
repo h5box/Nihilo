@@ -187,6 +187,9 @@
 #define TRACE 1e-12
 /* ps by which a part may hear late that a pin has moved. */
 #define NEARLY 1000
+/* ps: a net that would go as far within that is on its way, and its curve may lead past where it ends by more than the
+ * millivolts that somebody asks for. */
+#define UNDER_WAY 10000
 /* A supply whose loads answer it with this share of what holds it needs to be asked
  * again and again. */
 #define TOUCHY 0.1
@@ -8698,6 +8701,25 @@ bool nh_circuit_is_small(void) {
     return false;
 }
 
+double nh_circuit_volt_seconds(nh_circuit *c, nh_time t, int pin) {
+    int net = nh_design.pin[pin].net, k = net < 0 ? -1 : nh_design.net[net].cluster;
+    if (k < 0)
+        return 0;
+    nh_circuit_changed();
+    catch_up(c, t);
+    if (is_supply(k))
+        settle_up(c, k, t);
+    set_clock(c, t);
+    const cluster_state *s = &cluster_of(c)[k];
+    if (!s->closed)
+        count_steps(c, k, earlier(t, s->end));
+    else
+        count_closed(c, k, t);
+    for (int form = 0; form < s->forms; form++)
+        settle_form(c, k, form);
+    return net_of(c)[net].integral_ever + net_of(c)[net].integral;
+}
+
 /* Every net is as good as the others here. */
 void nh_circuit_look_at(nh_circuit *c, int net) {
     (void)c, (void)net;
@@ -8714,6 +8736,10 @@ bool nh_circuit_eye(nh_circuit *c, nh_time t, int pin, double volts) {
         return false;
     pin_state *q = &pin_of(c)[pin];
     cluster_state *s = &cluster_of(c)[k];
+    int p = nh_design.net[d->net].at;
+    nh_time soon = !s->closed && !s->several && s->end != NH_NEVER ? earlier(s->end, t + UNDER_WAY) : t + UNDER_WAY;
+    if (soon > t && fabs(value_at(c, k, p, soon) - value_at(c, k, p, t)) * UNDER_WAY >= volts * (double)(soon - t))
+        return false;
     if (q->by == 0) {
         eyed_of(c)[c->eyes++] = pin;
         s->eyed++;
@@ -9014,6 +9040,7 @@ static void start_measuring(nh_circuit *c, nh_time t) {
         double v = net_volts(c, t, i);
         n->min = n->max = n->held_min = n->held_max = v;
         n->short_for = 0;
+        n->integral_ever += n->integral;
         n->integral = n->rise = n->fall = n->rises = n->falls = 0;
         n->settled_at = n->inside = NH_NEVER;
         n->lowest_high = ALWAYS;
@@ -9082,6 +9109,7 @@ void nh_circuit_strains(const nh_circuit *live, nh_time t, nh_strain *out) {
             out[i].worst[w].from = s->width[w].from;
         }
     }
+    free(c);
 }
 
 static double or_never(double x) {

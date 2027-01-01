@@ -71,7 +71,7 @@ def lines(me):
 
 def command(verb, commit, words, job):
     """The script of a piece of work. Words from the list go into it as arguments, never as text of the shell."""
-    tree = f"cd {TREE} && git checkout -q --detach {commit} && git checkout -q -- . && git clean -xdfq registry examples"
+    tree = f"cd {TREE} && git checkout -q --force --detach {commit} && git clean -xdfq registry examples"
     if verb == "part":
         return f"""{tree} && python3 .github/parts.py main main > {job}/parts.json &&
 run=$(python3 -I -c 'import json, sys; print(next(p["run"] for p in json.load(open(sys.argv[1]))["include"] if p["part"] == sys.argv[2]))' {job}/parts.json "$*") &&
@@ -134,7 +134,9 @@ def worth_reading(text):
         if re.search(r"^test result:|^error(\[|:)|^warning\[|not tried|not installed", r):
             keep.add(i)
         if re.search(r"\.\.\. FAILED|panicked at", r):
-            keep.update(range(i, min(i + 12, len(rows))))
+            # What Python was at stands above its error, and the error last: up to the next test.
+            end = next((k for k in range(i + 1, min(i + 80, len(rows))) if re.match(r"test \S+ \.\.\.|---- |failures:", rows[k])), i + 12)
+            keep.update(range(i, min(end, len(rows))))
     return "\n".join(rows[i][:600] for i in sorted(keep)[-1500:])
 
 
