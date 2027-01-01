@@ -1461,9 +1461,20 @@ air. Give the inner one the range that it will meet and check it alone: its devi
 
 ### J045 - Something in the scene that nothing can touch
 
-`sim` lets the machine go through what stands in its `scene`, but for a `pad`: a ball on a link that a `box` holds up. Without a pad on any link, or where the scene has a
-`cylinder`, the hand goes through. J026 says so for each scenario in which it happens, and cameras do not see through it either. This warning says it before.
-Where a machine has a camera, what no single joint takes it to (J028) may stand there to be seen, and gets no warning.
+`sim` lets the machine go through what is in its `scene`, but for a `pad`: a ball on a link that touches boxes, cylinders and the ground. Without a pad on any link the hand goes through.
+J026 says so for each scenario in which it happens, and cameras do not see through it either. This warning says it before.
+Where a machine has a camera, what stands still and no single joint takes it to (J028) may stand there to be seen, and gets no warning.
+
+### J046 - Something loose with nothing under it
+
+A link of the `scene` that says `loose` stands at the beginning over nothing: no table, no other thing and no `ground`, so that it falls for ever. Mostly a place was measured from
+another point: `loose at` is the origin of the thing, on which a `cylinder` or a `box` stands, in the world in which the base of the machine is at 0.
+What a robot carries needs a `pad` of a link under it.
+
+### J047 - Two things in the scene stand in each other
+
+Something `loose` begins within a table, a link or another thing. The simulator would throw the two apart. `loose at` is the origin of the thing, on which a `cylinder` or a `box` stands:
+on a table whose `box` is 20 mm high and stands `at 300mm 0mm 190mm` a cup has its place at 210 mm.
 
 ## Firmware and simulation
 
@@ -2540,7 +2551,7 @@ If the assembly is a thing of its own, nothing has to be done.
 
 `nihilo solids --words words.zh.csv` writes the page of the steps in another language as well, `steps.zh.html`. The table has three fields in each line, a sentence or a name in English,
 what it is in that language, and the first step that says it, which may be left out; `build/solids/words.csv` has all that this device needs, with what is translated already. For a machine it writes the labels and the wiring of its boards as well, and `nihilo fab --words` puts all of them into the package of the machine; that of a single device has none in another language. A warning counts what has no translation and stays English on that page, names the first eight and says where each is said first.
-`nihilo view --page --words words.zh.csv` puts the same kind of table on the page that people play with, with all that it needs in `build/words.csv`: the
+`nihilo view` and `nihilo dev` take a `words.zh.csv` beside `nihilo.toml` by themselves, or the one that `--words` names, and put the same kind of table on the page that people play with, with all that it needs in `build/words.csv`: the
 names of the device, its parts and its scenarios, and what the knobs do. The page is in Chinese or English, or in the language of the table, whichever
 the browser asks for first. Where a sentence about a knob has no translation the page leaves it out and shows the general name alone; a name stays as it is in the source.
 An error: a line has too few or too many fields, or a translation leaves out something in braces, such as `{n}`, where a number or a name is put.
@@ -3880,29 +3891,15 @@ looks at it, for it takes one at a time. This, too, is tried again each second.
 `nihilo dev` opens a mode in which one arranges it by hand and saves this file.
 
 ```toml
-tabs = ["Cockpit", "board", "heat"]   # in this order; all others stand under "More"
-theme = "dark"                        # or "light"; without it that of the system
-background = "#20242a"
-ground = false                        # no lines and no shadow below it
+tabs = ["Cockpit", "board"]           # sheets in this order; all others stand under "More"
 
 [[panel]]
-name = { en = "Cockpit", zh = "驾驶舱" }  # or one name for all: "Cockpit"
-show = [
-    "sw.pressed",                     # what it is the page knows: a button, a slider, a joint, a terminal
-    "volts V5",                       # a curve
-    { id = "current usb", as = "number", name = "Input" },
-]
-
-[[look]]                              # the page begins with the first one
-name = "Front"
-turn = 0                              # degrees around the vertical
-tilt = 20                             # 0 from the side, 90 straight from above
-near = 0.8                            # 1 shows all of it, 0.5 is twice as near
-apart = 0                             # 1 taken apart
+name = "Cockpit"
+show = ["sw.pressed", "volts V5"]     # a button and a curve
 ```
 
-The sheets are `run`, `plots`, `explode`, `parts`, `signals`, `board`, `heat`, `checks` and `played`; one that has nothing to show is not there. The names of things are those of the first line of
-`nihilo step`, docs/STEP.md, and the mode has them all. A mistake costs only the line that it stands in, and the message says which. If the file cannot be read at all, the page arranges itself.
+docs/LANGUAGE.md, "The page", says what else it may hold and what the things are called. A mistake costs only the line that it stands in, and the message says which. If the file cannot be read at all, the page
+arranges itself.
 
 ### T022 - A program does not get into the RAM of a board
 

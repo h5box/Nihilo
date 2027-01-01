@@ -4,10 +4,10 @@ all,pitch,-,-,-,-
 all,span,-,-,-,-
 all,span_along,-,-,-,-
 all,lead_length,-,-,-,-
-all,lead_width,?,?,?,2
-all,body_across,?,?,?,2
-all,body_along,?,?,?,2
-all,height,?,?,?,2
+all,lead_width,0.46mm,0.56mm,0.66mm,2
+all,body_across,4.0mm,4.1mm,4.5mm,2
+all,body_along,16.5mm,16.8mm,17.1mm,2
+all,height,4.0mm,4.1mm,4.5mm,2
 all,leads_down,42mm,45mm,48mm,2
 all,below_across,-,-,-,-
 all,below_along,-,-,-,-

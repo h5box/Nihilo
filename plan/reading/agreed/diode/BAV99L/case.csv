@@ -14,11 +14,11 @@ all,below_along,-,-,-,-
 all,tab_width,-,-,-,-
 all,tab_length,-,-,-,-
 all,land_pitch,-,0.95mm,-,3
-all,land_centres,-,?,-,3
+all,land_centres,-,2.0mm,-,3
 all,land_outer,-,?,-,5
 all,land_inner,-,-,-,-
-all,land_length,-,?,-,3
-all,land_width,-,?,-,3
+all,land_length,-,0.9mm,-,3
+all,land_width,-,0.8mm,-,3
 all,land_below_across,-,-,-,-
 all,land_below_along,-,-,-,-
 all,land_tab_width,-,-,-,-

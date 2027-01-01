@@ -825,7 +825,7 @@ static bool get_eyed(reader *r) {
     return true;
 }
 
-/* Where joints are put. */
+/* Where joints are put, and things. */
 static bool get_poses(reader *r) {
     uint32_t poses = get_u32(r);
     if (poses && !nh_moves) {
@@ -837,6 +837,22 @@ static bool get_poses(reader *r) {
         for (int i = 0; i < nh_nodes; i++) {
             if (r->bad || !isfinite(angle) || !nh_moves->place(nh_device_at(i), link, angle)) {
                 return refuse("there is no joint %d that could be put to %g", link, angle);
+            }
+        }
+    }
+    uint32_t things = get_u32(r);
+    if (things && !nh_moves) {
+        return refuse("there are no bodies");
+    }
+    for (; things; things--) {
+        int link = get_i32(r);
+        double pose[7];
+        for (int i = 0; i < 7; i++) {
+            pose[i] = get_f64(r);
+        }
+        for (int i = 0; i < nh_nodes; i++) {
+            if (r->bad || !nh_moves->put(nh_device_at(i), link, pose)) {
+                return refuse("there is nothing loose at %d that could stand there", link);
             }
         }
     }
@@ -1288,8 +1304,7 @@ static bool move(reader *r) {
     return get_poses(r) && get_acts(r, nh_device_at(0)->now, true) && complete(r);
 }
 
-/* Moments, each with angle, speed and torque of every link, and the force on what lies in its way. On demand all but
- * the last are forgotten then. */
+/* Moments as body.c records them. On demand all but the last are forgotten then. */
 static bool motion(reader *r) {
     bool forget = get_u8(r);
     if (!complete(r) || !nh_moves) {

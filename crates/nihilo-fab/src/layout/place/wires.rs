@@ -199,15 +199,16 @@ impl<'m> Wiring<'m> {
         for k in 0..t.nets.len() {
             good = good && more <= limit;
             if good {
-                more += CROSSING * f64::from(self.cross_net(k, &mut t));
+                let enough = |sum: u32| more + CROSSING * f64::from(sum) > limit;
+                more += CROSSING * f64::from(self.cross_net(k, &mut t, enough));
             }
         }
         self.trial = t;
         (good && more <= limit).then_some(more)
     }
 
-    /// With all untouched nets and the touched ones before it.
-    fn cross_net(&self, k: usize, t: &mut Trial) -> u32 {
+    /// With all untouched nets and the touched ones before it. Once there are `enough` to refuse the step nobody counts the rest.
+    fn cross_net(&self, k: usize, t: &mut Trial, enough: impl Fn(u32) -> bool) -> u32 {
         let (n, count) = (t.nets[k], self.nets.len());
         let own = &t.wires[t.first[k]..t.first[k + 1]];
         // Of a large net most wires stay, with all that crosses them.
@@ -233,6 +234,9 @@ impl<'m> Wiring<'m> {
             };
             t.crossed.push((n * count + o, c));
             sum += c;
+            if c > 0 && enough(sum) {
+                return sum;
+            }
         }
         for l in 0..k {
             let c = crossings(own, &t.bounds[k], &t.wires[t.first[l]..t.first[l + 1]], &t.bounds[l]);

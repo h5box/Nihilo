@@ -166,6 +166,7 @@ impl<'a> Control<'a> {
             duration: LONGEST,
             ambient_c: 25.0,
             pose: BTreeMap::new(),
+            places: BTreeMap::new(),
             steps,
             expects: Vec::new(),
             origin: None,

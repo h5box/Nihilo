@@ -1,0 +1,8 @@
+part,pad,name,kind
+Tps61170,1,FB,analog
+Tps61170,2,COMP,analog
+Tps61170,3,GND,ground
+Tps61170,4,SW,analog
+Tps61170,5,EN,input
+Tps61170,6,VIN,power-in
+Tps61170,EP,EP,ground

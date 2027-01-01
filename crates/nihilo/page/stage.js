@@ -98,6 +98,7 @@ function follow() {
     on = board;
     // Together, so that it is where one looks.
     if (view.apart.peek()) s.take(board === null ? view.apart.peek() : 0, true);
+    s.alone_(board);
     if (board === null) return void s.reset();
     s.face(board, 1);
   });
@@ -154,7 +155,7 @@ const hands = {
     const c = button(hit);
     if (c) return (held = { c }), set(c, 1), true;
     // Whoever takes it apart or looks for a part wants to turn it.
-    const { links } = scene.peek(), stands = links[hit.link]?.parent == null && !links.some((l) => l.moves === "Free");
+    const { links } = scene.peek(), stands = links[hit.link]?.parent == null && links[hit.link]?.moves !== "Free";
     if (!can("hold") || view.apart.peek() > 0.05 || !["run", "plots"].includes(view.tab.peek()) || stands) return false;
     held = { link: hit.link, point: hit.point };
     return true;
@@ -189,6 +190,19 @@ export function string() {
 
 // ------------------------------------------------------------------- the picture on the page
 
+/** Keeps what is looked at out from under the title and the bar, which are as high as their words. A short title in the corner of a wide picture is in nobody's way. What is told there now and then counts for nothing: the
+ *  picture would go up and down with it. */
+function clears(canvas) {
+  const room = canvas.parentElement, all = [".top header", ".bar"].map((name) => room.querySelector(name)).filter(Boolean);
+  const looks = () => {
+    const { top, bottom, left, width } = room.getBoundingClientRect(), [title, bar] = [".top header", ".bar"].map((name) => room.querySelector(name)?.getBoundingClientRect());
+    stage.peek().cover(title?.height && (width < 700 || title.right - left > width / 3) ? title.bottom - top : 0, bar?.height ? bottom - bar.top : 0);
+  };
+  const seen = new ResizeObserver(looks);
+  all.forEach((x) => seen.observe(x));
+  looks();
+}
+
 export function Picture() {
   const failed = cell(null), there = cell(false), name = () => t("canvas", { name: titled(about().name) });
   const canvas = h("canvas", { class: () => `scene ${there() ? "there" : ""} ${cursor()}`, tabindex: 0, role: "application", "aria-label": name });
@@ -196,6 +210,7 @@ export function Picture() {
   requestAnimationFrame(() => setTimeout(() => {
     try { stage.set(new Scene(canvas, scene.peek(), hands)); } catch (e) { return console.error(e), failed.set(e.message); }
     follow();
+    clears(canvas);
     place();
     [...now.shows.keys()].forEach(show);
     requestAnimationFrame(() => there.set(true));

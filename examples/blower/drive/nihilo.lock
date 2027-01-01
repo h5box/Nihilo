@@ -2,7 +2,7 @@
 
 [packages."firmware/foc"]
 version = "1.0.0"
-sha256 = "f5fd4132ae9178187df862167018622051d77ea1b42cfd8e6fd441dc50be995d"
+sha256 = "f0099832c69b6d6838c63e3f27b8de0b4afa5c3c0989c6cb0598da095eb076e6"
 
 [packages."gate-driver/drv8323"]
 version = "1.0.0"

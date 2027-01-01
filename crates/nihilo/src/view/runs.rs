@@ -326,9 +326,9 @@ fn done(m: &Machine, action: &MachineAction) -> Option<String> {
             let unit = if m.joints[*j].kind == JointKind::Slide { "N" } else { "Nm" };
             format!("{torque} {unit} on {}{}", joint(*j), long(hold))
         }
-        MachineAction::Push { link, newtons, hold, .. } => {
+        MachineAction::Push { of, newtons, hold, .. } => {
             let much = newtons.iter().map(|n| n * n).sum::<f64>().sqrt();
-            format!("{much:.1} N on {}{}", m.links[*link].name, long(hold))
+            format!("{much:.1} N on {}{}", m.called(*of), long(hold))
         }
         MachineAction::Pinch { joint: j, hold, .. } => format!("something is in the way of {}{}", joint(*j), long(hold)),
         MachineAction::Go { to } => format!("go {}", to.iter().map(|&(j, at)| place(j, at)).collect::<Vec<_>>().join(", ")),

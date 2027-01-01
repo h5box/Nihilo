@@ -312,19 +312,25 @@ impl Round {
         let failed = |d: Diag| Stopped("page", d.into());
         let mut k = Known::default();
         let routed = k.glance(&s, &LayoutOptions::default(), &mut ctx.watch());
-        let draws = |k: &Known, routed: bool| -> Result<(), Stopped> {
+        let draws = |k: &Known, stand: page::Stand| -> Result<(), Stopped> {
             if k.layout.is_some() {
-                let page = page::quick(words, &s, k, routed, None).map_err(failed)?;
+                let page = page::quick(words, &s, k, stand, None).map_err(failed)?;
                 self.arranged(s.diags.clone(), &page, s.sources());
-                self.drawn(page, if routed { &[] } else { &["layout"] });
+                self.drawn(page, if stand == page::Stand::Done { &[] } else { &["layout"] });
             }
             Ok(())
         };
-        draws(&k, routed)?;
+        draws(&k, if routed { page::Stand::Done } else { page::Stand::Rows })?;
         if !routed {
             k = Known::default();
-            k.lay_out(&s, &LayoutOptions::default(), &mut ctx.watch());
-            draws(&k, true)?;
+            let mut all = Ok(());
+            k.lay_out_early(&s, &LayoutOptions::default(), &mut ctx.watch(), &mut |k, _| {
+                if all.is_ok() {
+                    all = draws(k, page::Stand::Early);
+                }
+            });
+            all?;
+            draws(&k, page::Stand::Done)?;
         }
         Ok(())
     }
@@ -346,8 +352,7 @@ impl Round {
     }
 
     fn words(&self) -> Result<Words, Stopped> {
-        let read = |table: &Table| Words::read(&self.of.dir, table).map_err(|d| Stopped("page", d.into()));
-        self.of.words.as_ref().map_or_else(|| Ok(Words::english()), read)
+        Words::beside(&self.of.dir, self.of.words.as_ref()).map_err(|d| Stopped("page", d.into()))
     }
 
     fn checked(&self, ok: bool, diags: Diags, sources: &BTreeMap<String, String>) {

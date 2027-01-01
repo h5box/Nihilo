@@ -17,6 +17,10 @@ impl Set {
         if there { self.0[k / 64] |= bit } else { self.0[k / 64] &= !bit }
     }
 
+    pub fn clear(&mut self) {
+        self.0.fill(0);
+    }
+
     pub fn copy(&mut self, from: &Set) {
         self.0.copy_from_slice(&from.0);
     }

@@ -18,9 +18,9 @@ all,tab_length,-,-,-,-
 all,land_pitch,-,-,-,-
 all,land_centres,-,-,-,-
 all,land_outer,-,-,-,-
-EEHZK1V331P,land_inner,-,?,-,19
-EEHZK1V331P,land_length,-,?,-,19
-EEHZK1V331P,land_width,-,?,-,19
+EEHZK1V331P,land_inner,-,4.6mm,-,19
+EEHZK1V331P,land_length,-,4.1mm,-,19
+EEHZK1V331P,land_width,-,2.0mm,-,19
 EEHZK1V181P,land_width,-,?,-,19
 all,land_below_across,-,-,-,-
 all,land_below_along,-,-,-,-

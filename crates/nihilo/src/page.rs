@@ -125,13 +125,31 @@ pub(crate) struct Page {
 /// The simulation of a device for its page, and what that has been tried with.
 pub type Moves = (Vec<u8>, small::Tried);
 
+/// How far the board is that a page shows.
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum Stand {
+    /// Its parts stand in rows.
+    Rows,
+    /// The best so far: others are still tried.
+    Early,
+    Done,
+}
+
+impl Stand {
+    fn tell(self, model: &mut Value) {
+        model["routed"] = json!(self != Stand::Rows);
+        if self == Stand::Early {
+            model["early"] = json!(true);
+        }
+    }
+}
+
 /// What a page shows of a device beside its shape.
 pub(crate) struct Shown<'a> {
     /// The project, whose `view.toml` arranges the page.
     pub root: Option<&'a Path>,
     pub report: Value,
-    /// The board has its tracks.
-    pub routed: bool,
+    pub stand: Stand,
     /// All that the full simulation has recorded, to be played again.
     pub runs: bool,
 }
@@ -220,8 +238,9 @@ fn spoken(words: &Words, said: &[String]) -> Value {
 
 // ---------------------------------------------------------------- a device
 
-/// Comparing the small form with the device in full takes many times as long as everything else. So the page is written into `root` before
-/// that already, and says that nobody has compared yet. A form that is too slow is not compared for a page, and the page goes on saying so.
+/// Laying out a board takes minutes, and comparing the small form with the device in full takes many times as long as everything else. So
+/// the page is written into `root` before each of them already: first with the parts in rows, then with the board, and each time it says
+/// what is still missing. A form that is too slow is not compared for a page, and the page goes on saying so.
 fn device(words: &Words, root: &Path, ctx: &mut Context) -> Result<Result<(Page, Outcome), Outcome>, Diags> {
     let mut s = match running(ctx)? {
         Ok(s) => s,
@@ -229,9 +248,25 @@ fn device(words: &Words, root: &Path, ctx: &mut Context) -> Result<Result<(Page,
     };
     let mut found = Diags::default();
     let made = playable(&s, &mut found, ctx)?;
+    let mut first = Known::new(&s.design);
+    let moves = made.as_ref().map(|(wasm, image)| (wasm.clone(), small::known(&s, image).0));
+    if first.in_rows(&s, &LayoutOptions::default()) {
+        write(root, &quick(words, &s, &first, Stand::Rows, moves.as_ref())?, words)?;
+        ctx.watch().say(format!("build/{FILE} can be opened already; it shows the parts in rows until the board is laid out"));
+    }
     let mut k = Known::new(&s.design);
     k.simulate_draft(&s, &mut ctx.watch());
-    k.lay_out(&s, &LayoutOptions::default(), &mut ctx.watch());
+    let mut failed = None;
+    k.lay_out_early(&s, &LayoutOptions::default(), &mut ctx.watch(), &mut |k, w| {
+        let page = quick(words, &s, k, Stand::Early, moves.as_ref());
+        match page.and_then(|page| write(root, &page, words)) {
+            Ok(_) => w.say(format!("build/{FILE} shows the best board so far; others are still tried")),
+            Err(e) => failed = Some(e),
+        }
+    });
+    if let Some(e) = failed {
+        return Err(e.into());
+    }
     s.answered(&k.runs, k.physics.is_some());
     if k.layout.is_none() {
         return Ok(Err(s.outcome(k.found)));
@@ -245,14 +280,14 @@ fn device(words: &Words, root: &Path, ctx: &mut Context) -> Result<Result<(Page,
                 found.0.extend(slow);
                 Some(moves)
             } else {
-                write(root, &quick(words, &s, &k, true, Some(&moves))?, words)?;
+                write(root, &quick(words, &s, &k, Stand::Done, Some(&moves))?, words)?;
                 ctx.watch().say(format!("build/{FILE} can be opened already; it is written again once the small form has been compared"));
                 Some((moves.0, small::tried(&s, &image, ctx)?))
             }
         }
         None => None,
     };
-    let page = quick(words, &s, &k, true, moves.as_ref())?;
+    let page = quick(words, &s, &k, Stand::Done, moves.as_ref())?;
     // What the board still lacks for the factory is no matter of the page.
     k.found.0.retain(|x| x.is_error() || x.code == "S050");
     for x in k.found.0.iter_mut().filter(|x| x.is_error()) {
@@ -299,16 +334,16 @@ pub(crate) fn compiled(s: &Sound, ctx: &mut Context) -> Result<(Vec<u8>, Image),
 }
 
 /// The page while somebody works on the device: with what is known at the moment, and with no runs but those in the page itself.
-pub(crate) fn quick(words: &Words, s: &Sound, k: &Known, routed: bool, moves: Option<&Moves>) -> Result<Page, Diag> {
+pub(crate) fn quick(words: &Words, s: &Sound, k: &Known, stand: Stand, moves: Option<&Moves>) -> Result<Page, Diag> {
     let (d, found) = (&s.design, s.remarks(&k.found));
     let scene = k.scene(d, &found, false);
     let mut report = view::told(&scene);
     if k.runs.is_empty() {
         report = report_of(&s.project).unwrap_or(report);
-    } else {
+    } else if stand == Stand::Done {
         keep_report(&s.project, Seen::Draft, &report);
     }
-    of_device(words, &scene, Shown { root: Some(&s.project.root), report, routed, runs: false }, moves)
+    of_device(words, &scene, Shown { root: Some(&s.project.root), report, stand, runs: false }, moves)
 }
 
 /// A device without a board has only its parts and what they do.
@@ -324,7 +359,7 @@ pub(crate) fn of_device(words: &Words, s: &Scene, shown: Shown, moves: Option<&M
     let meters = meters(d);
     let model = s.layout.map(|l| {
         let mut model = json!(view::bodies(d, l, s.enclosure, s.around));
-        model["routed"] = json!(shown.routed);
+        shown.stand.tell(&mut model);
         model
     });
     // Whoever runs no scripts sees at least the board.
@@ -473,12 +508,11 @@ pub(crate) fn machine(
         Err((diags, sources)) => return Ok(Err(Outcome { refused: true, diags, sources, ..Outcome::default() })),
     };
     let m = ready.c.machine.clone().expect("`ready` gives only what has a machine");
-    let models = models(&ready, &m, ctx);
-    // What `fab` or a page of the board itself has found out. Whoever looks at a machine does not wait for it.
-    let reports: Vec<Option<Value>> = ready.c.devices.iter().map(|u| report_of(&u.project)).collect();
-    let (mut boards, plain) = boards(&m, &ready, &models.0);
+    let (known, without) = models(&ready, &m, ctx);
+    let (models, reports): (Vec<_>, Vec<_>) = known.into_iter().map(Option::unzip).unzip();
+    let (mut boards, plain) = boards(&m, &ready, &models);
     real_for_stand_ins(&m, &mut ready, &mut boards);
-    ready.diags.extend(models.1);
+    ready.diags.extend(without);
     for (link, solid) in plain {
         ready.film.links[link].solids.push(solid);
     }
@@ -501,7 +535,7 @@ pub(crate) fn machine(
         None if m.joints.iter().any(|j| j.kind != JointKind::Fixed) => (json!({ "kind": "pose", "can": ["joint"] }), "", Vec::new()),
         None => (Value::Null, "", Vec::new()),
     };
-    let used: Vec<&Value> = models.0.iter().flatten().collect();
+    let used: Vec<&Value> = models.iter().flatten().collect();
     let units: Vec<&str> = m.units.iter().map(|u| u.name.as_str()).collect();
     let (arranged, wrong) = arranged::read(&project.root, &what, &units);
     let data = json!({
@@ -522,8 +556,9 @@ pub(crate) fn machine(
 }
 
 /// The board of each design as it is laid out, and why some are missing. One that stands by itself has its case, one in a machine has
-/// that among the bodies of its link.
-fn models(ready: &machine_page::Ready, m: &Machine, ctx: &mut Context) -> (Vec<Option<Value>>, Diags) {
+/// that among the bodies of its link. With each comes what is known of it: what `fab` or a page of the board itself has found out, or else what
+/// the source says without a run. Whoever looks at a machine does not wait for more.
+fn models(ready: &machine_page::Ready, m: &Machine, ctx: &mut Context) -> (Vec<Option<(Value, Value)>>, Diags) {
     let mut found = Diags::default();
     let mut one = |(i, used): (usize, &nihilo_lang::Used)| {
         let mut units = m.units.iter().filter(|u| u.design == i && has_board(&m.designs[i])).peekable();
@@ -531,10 +566,12 @@ fn models(ready: &machine_page::Ready, m: &Machine, ctx: &mut Context) -> (Vec<O
         let (alone, none) = (units.all(|u| u.mount.is_none()), view::Beside::default());
         let mut progress = |line: &str| (ctx.progress)(&format!("{}: {line}", used.place));
         let mut inner = Context { dir: used.project.root.clone(), progress: &mut progress, cancel: ctx.cancel.clone() };
-        let (mut k, mut routed) = (Known::default(), false);
         let s = running(&inner).ok()?.ok();
-        if let Some(s) = &s {
-            routed = k.glance(s, &LayoutOptions::default(), &mut inner.watch());
+        let (mut k, mut stand) = (s.as_ref().map(|s| Known::new(&s.design)).unwrap_or_default(), Stand::Rows);
+        if let Some(s) = &s
+            && k.glance(s, &LayoutOptions::default(), &mut inner.watch())
+        {
+            stand = Stand::Done;
         }
         let Some((s, layout)) = s.as_ref().zip(k.layout.as_ref()) else {
             let text = format!("the board of {} could not be laid out: the page shows it as a plain plate", used.place);
@@ -543,8 +580,9 @@ fn models(ready: &machine_page::Ready, m: &Machine, ctx: &mut Context) -> (Vec<O
         };
         let mut model =
             json!(view::bodies(&s.design, layout, k.enclosure.as_ref().filter(|_| alone), if alone { &k.around } else { &none }));
-        model["routed"] = json!(routed);
-        Some(model)
+        stand.tell(&mut model);
+        let report = report_of(&used.project).unwrap_or_else(|| view::told(&k.scene(&s.design, &s.remarks(&k.found), false)));
+        Some((model, report))
     };
     let all = ready.c.devices.iter().enumerate().map(&mut one).collect();
     (all, found)

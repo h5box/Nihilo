@@ -170,6 +170,23 @@ fn a_supply_with_a_range() {
     assert_eq!(of("7V..8V").iter().filter(|x| x.starts_with("C004")).count(), 1);
 }
 
+/// A linear regulator whose input has sunk does not reach the upper end of what it makes: its output may go 0.3 V above the input.
+#[test]
+fn a_regulator_makes_no_more_than_it_gets() {
+    let of = |volts: &str| {
+        let base = BASE.replace("net VIN 5V", &format!("net VIN {volts}")).replace("Reg33", "Reg33Low");
+        let source = format!("use checked\ndevice T {{ {base}\n}}");
+        check(&source).0.iter().filter(|d| d.code == "C004").map(|d| d.message.clone()).collect::<Vec<_>>()
+    };
+    assert_eq!(of("3V..4.2V"), [""; 0]);
+    assert_eq!(of("2.7V..4.2V"), [""; 0]);
+    // Another supply may hold its output higher than it ever comes by itself.
+    let held = BASE.replace("net VIN 5V", "net VIN 4.3V").replace("net V3 3.3V", "net V3 5V").replace("Reg33", "Reg33Low");
+    let source = format!("use checked\nuse world/bench\ndevice T {{ {held}\nharness {{ b: Bench; b.P -- V3; b.N -- GND }} }}");
+    let told = check(&source).0;
+    assert!(told.iter().any(|d| d.code == "C004" && d.message.contains("reg.OUT")), "{told:?}");
+}
+
 /// A regulator keeps its output between two voltages, not at the one the net is named for.
 #[test]
 fn what_a_regulator_makes_of_3v3() {

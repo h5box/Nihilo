@@ -1,0 +1,136 @@
+package "1.0.0"
+brief "Step-up, 1 A in its switch, WSON-6; and 1 more"
+
+use model/boost
+use model/step-down
+use model/step-up
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSD88M, revision M, AUGUST
+// 2026.
+part Tps61099drvr {
+    class regulator
+    brief "TPS61099DRVR, step-up, 1 A in its switch, WSON-6"
+    pin 1 GND ground
+    pin 2 VOUT power-out absolute -0.3V..6.0V required
+    pin 3 FB analog absolute -0.3V..6.0V required
+    pin 4 EN input vih 1.2V vil 400mV absolute -0.3V..6.0V required
+    pin 5 SW analog absolute -0.3V..6.0V required
+    pin 6 VIN power-in operating 0.7V..5.5V absolute -0.3V..6.0V
+    pin EP EP ground
+    param feedback voltage 1V
+    param hertz frequency 1.894MHz
+    param gain number 41.3
+    param lag time 33.6us
+    param coil inductance 2.2uH
+    param rise time 1ms
+    param stop voltage 5.8V
+    param quiet current 400nA
+    param rest_amps current 500nA
+    param edge time 10ns
+    param most current 758mA
+    param shortest time 100ns
+    param least_off time 52.8ns
+    param stop_back voltage 100mV
+    param lowest voltage 2V
+    param skips number 1
+    param quiet_out current 600nA
+    param charge number 1e-09
+    need decoupling VIN 10uF within 5mm
+    need decoupling VOUT 10uF within 5mm
+    assumes "It has no clock: it keeps the ripple of its coil at 300 mA, whatever the voltages are. The model has the frequency with which that holds for an input of half the output and 2.2 uH, where it is highest; with other inputs its ripple is smaller than that of the chip and its pulses are more."
+    assumes "The maker's example has 20 uF at its output and a coil of 2.2 uH."
+    assumes "Left out: that it switches off at 150 C."
+    assumes "The document has 150 C for the air, more than its junction may have: here it is that of the junction."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "How long its soft start takes is an estimate, 1 ms."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 41.3 A, which makes the loop cross at 47 kHz with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times output voltage and current, and 1 nC)."
+    assumes "How much it lets through to an output below its input is an estimate, a tenth of its limit and a seventh more for each volt there."
+    assumes "Read by one person only so far, where all else was read by two: ripple current (page 10)."
+    model {
+        bridge stage INNER HALF GND hertz 1.894MHz ron_high 298mohm ron_low 249mohm vf 0.7V on 0
+        resistor sense SW HALF ohms 1mohm
+        resistor pass INNER VOUT ohms 1000Mohm
+        capacitor node SW GND farads 100pF esr 50ohm
+        load held VOUT GND amps 0A volts_min 0.5V
+        load self VIN GND amps 500nA volts_min 210mV
+    }
+    behavior "model/step-up/boost.c" { symbol step_up_model; supply VIN on 600mV off 400mV }
+    rating { watts 1.3W; theta-ja 71.7C/W; theta-jb 14.4C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS61099DRVR"; lcsc "C2842395"
+        cpl 270deg guessed
+        price 1.3326USD; price 1.1064USD from 10; price 0.9802USD from 30
+        price 0.8393USD from 100; price 0.777USD from 500; price 0.7491USD from 1000
+        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/tps61099.pdf"
+    }
+    footprint "WSON-6" {
+        dual 6 pitch 0.65mm span 1.95mm pad 0.45mm x 0.3mm rect
+        thermal EP 1mm x 1.6mm vias 1 x 1
+        pin1 -1.7mm 0.65mm
+    }
+    body 2mm x 2mm x 0.8mm color "#202020"
+}
+
+part Tps610995drvr {
+    class regulator
+    brief "TPS610995DRVR, step-up, 1 A in its switch, 3.6 V, WSON-6"
+    pin 1 GND ground
+    pin 2 VOUT power-out absolute -0.3V..6.0V required
+    pin 3 FB analog absolute -0.3V..6.0V required
+    pin 4 EN input vih 1.2V vil 400mV absolute -0.3V..6.0V required
+    pin 5 SW analog absolute -0.3V..6.0V required
+    pin 6 VIN power-in operating 0.7V..5.5V absolute -0.3V..6.0V
+    pin EP EP ground
+    param feedback voltage 3.6V
+    param hertz frequency 1.364MHz
+    param gain number 5.95
+    param lag time 46.7us
+    param coil inductance 2.2uH
+    param rise time 1ms
+    param stop voltage 5.8V
+    param quiet current 400nA
+    param rest_amps current 500nA
+    param edge time 10ns
+    param most current 758mA
+    param shortest time 100ns
+    param least_off time 73.3ns
+    param stop_back voltage 100mV
+    param lowest voltage 1.44V
+    param skips number 1
+    param quiet_out current 600nA
+    param charge number 1e-09
+    need decoupling VIN 10uF within 5mm
+    need decoupling VOUT 10uF within 5mm
+    assumes "It has no clock: it keeps the ripple of its coil at 300 mA, whatever the voltages are. The model has the frequency with which that holds for an input of half the output and 2.2 uH, where it is highest; with other inputs its ripple is smaller than that of the chip and its pulses are more."
+    assumes "The maker's example has 20 uF at its output and a coil of 2.2 uH."
+    assumes "Left out: that it switches off at 150 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "How long its soft start takes is an estimate, 1 ms."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 5.95 A, which makes the loop cross at 34 kHz with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times output voltage and current, and 1 nC)."
+    assumes "How much it lets through to an output below its input is an estimate, a tenth of its limit and a seventh more for each volt there."
+    assumes "Read by one person only so far, where all else was read by two: ripple current (page 10)."
+    model {
+        bridge stage INNER HALF GND hertz 1.364MHz ron_high 298mohm ron_low 249mohm vf 0.7V on 0
+        resistor sense SW HALF ohms 1mohm
+        resistor pass INNER VOUT ohms 1000Mohm
+        capacitor node SW GND farads 100pF esr 50ohm
+        load held VOUT GND amps 0A volts_min 0.5V
+        load self VIN GND amps 500nA volts_min 210mV
+    }
+    behavior "model/step-up/boost.c" { symbol step_up_model; supply VIN on 600mV off 400mV }
+    rating { watts 1.3W; theta-ja 71.7C/W; theta-jb 14.4C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS610995DRVR"; lcsc "C2071098"
+        cpl 270deg guessed
+        price 1.6473USD; price 1.3802USD from 10; price 1.2327USD from 30
+        price 0.9261USD from 100; price 0.8524USD from 500; price 0.818USD from 1000
+        as-of "2026-11-08"; datasheet "https://www.ti.com/lit/ds/symlink/tps61099.pdf"
+    }
+    footprint "WSON-6" {
+        dual 6 pitch 0.65mm span 1.95mm pad 0.45mm x 0.3mm rect
+        thermal EP 1mm x 1.6mm vias 1 x 1
+        pin1 -1.7mm 0.65mm
+    }
+    body 2mm x 2mm x 0.8mm color "#202020"
+}

@@ -24,6 +24,5 @@ all,shutdown_temperature,-,-,-,-,-
 all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,-,-,-,-
 all,counts_from,-,-,-,-,-
-all,swing_low,-,?,?,rl=-,6
 LM358BAIDR,offset,-,-,2.0mV,-,6
 LM358BAIDR,offset_hot,-,-,2.5mV,-,6

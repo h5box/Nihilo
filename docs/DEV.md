@@ -100,6 +100,10 @@ and there are no names.
 | `page` | the round that the page is of, or `null` |
 | `real` | the board on the cable or in the network, see "A real board", or `null` |
 
+`protocol` is the number of these messages, 1. It stays as long as whoever understands them today goes on understanding them: new fields, new lines `told`, new kinds of `things` and new requests come
+without another number, so leave alone what you do not know. Whoever is careful puts `"protocol": 1` into its first request: if `nihilo dev` speaks another one by then, the answer is an
+error that says so, and nothing has been done. The page does the same the other way round.
+
 All requests of `nihilo step` are understood. An `id` of any kind in a request stands in its answer. What cannot be done is answered with `{"error": [..]}`,
 nothing has changed then, and the next request is welcome.
 
@@ -184,6 +188,9 @@ programs take without being told: `connect(at, max_size=None)` with the `websock
   tells which. After something has been saved pictures begin again when its page is drawn.
 
 With `--bare` there are no pictures. If the machine that runs has no page, a listener is told `ended`.
+
+A person sees the same under "Camera" on the page, among what is running: whoever opens it asks for the smallest mode of that camera, five pictures a
+second, and whoever closes it asks for no more.
 
 ## Programs that only know of ports
 

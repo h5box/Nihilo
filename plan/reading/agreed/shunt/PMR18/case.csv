@@ -7,7 +7,7 @@ PMR18EZPFU10L0,lead_length,?,?,?,3
 all,lead_width,?,?,?,2
 all,body_across,3.05mm,3.20mm,3.35mm,3
 all,body_along,1.45mm,1.60mm,1.75mm,3
-PMR18EZPFU10L0,height,0.13mm,?,?,3
+PMR18EZPFU10L0,height,0.13mm,0.28mm,0.43mm,3
 all,leads_down,-,-,-,-
 all,below_across,-,-,-,-
 all,below_along,-,-,-,-

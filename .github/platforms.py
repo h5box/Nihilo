@@ -17,7 +17,7 @@ EXAMPLES = pathlib.Path(__file__).resolve().parent.parent / "examples"
 # All attacks on these, and the search for a test of their boards, take longer than the machines of GitHub are given here. So of
 # them only the draft is made and compared, what it says and the pictures of the board: no files for the factory, no attacks, no
 # firmware gone mad.
-DRAFTS = {"arm-driver", "brain", "joint24"}
+DRAFTS = {"arm-driver", "brain", "door-sign", "joint24"}
 # Of a machine whose `fab` takes as long, the devices that are no example of their own are drafted. The templates among them go through
 # all of `fab` in ci.yml.
 DEVICES = {"arm": ["board"], "arm6": ["hub"], "blower": ["drive", "grip"], "duck": ["board"], "gripper": ["board"], "two-legs": ["board"]}
@@ -59,8 +59,8 @@ TALK = [
     {"method": "notifications/initialized"},
     {"id": 2, "method": "tools/list"},
 ]
-# How long it took is another matter.
-TIMES = {"host_seconds"}
+# How long it took is another matter, and how much faster than the clock that was.
+TIMES = {"host_seconds", "pace"}
 # What is never the fault of an example: C that does not compile on this system, a simulation that died.
 SYSTEM = {"S010", "S021"}
 # So is how long a draft says that the rest would take on this computer.
@@ -95,6 +95,14 @@ def tell(nihilo, at, name, words, failed):
     return done.returncode
 
 
+def tidy(at):
+    """Takes away what belongs to this computer: what is kept, and where the boards of a machine lie that is judged in full."""
+    for cache in list(at.rglob("build/cache")):
+        shutil.rmtree(cache)
+    for lies in list(at.rglob("build/judge/*/nihilo.toml")):
+        lies.unlink()
+
+
 def first_hour(nihilo, out, failed):
     """What somebody does with a new program, in a directory of the kind that people have: every command has to work."""
     at = out / "\u65b0 Ger\u00e4t" / "first"
@@ -107,8 +115,6 @@ def first_hour(nihilo, out, failed):
     for words in FIRST:
         if tell(nihilo, at, words[0], words, failed):
             failed.append(f"in a new project `nihilo {' '.join(words)}` fails")
-    for cache in list(at.rglob("build/cache")):
-        shutil.rmtree(cache)
     # Archives of results have simple names.
     shutil.move(at, out / "first")
     at.parent.rmdir()
@@ -124,6 +130,7 @@ def run(out, group):
         first_hour(nihilo, out, failed)
         talk(nihilo, out, failed)
         no_board(nihilo, out, failed)
+        tidy(out / "first")
     examples = sorted(p.name for p in EXAMPLES.iterdir() if (p / "nihilo.toml").is_file() and p.name not in LATER)
     apart = {name for names in APART.values() for name in names}
     if missing := (DRAFTS | set(DEVICES) | apart) - set(examples):
@@ -143,8 +150,7 @@ def run(out, group):
             tell(nihilo, at, words[0], words, failed)
         for device in DEVICES.get(name, []):
             tell(nihilo, at / device, "fab", DRAFT, failed)
-        for cache in list(at.rglob("build/cache")):
-            shutil.rmtree(cache)
+        tidy(at)
     for name in set(examples) - set(mine):
         shutil.rmtree(out / name)
     sys.exit("\n".join(failed) or 0)

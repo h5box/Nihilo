@@ -12,17 +12,24 @@
 
 enum { COLUMNS = 128, ROWS = 64, PAGES = 8 };
 
+/* A module with another glass says so before it includes this file, as display/oled-091 does. */
+#ifndef GLASS_ROWS
+#define GLASS_ROWS 64
+/* What all pixels add to the current at this contrast. */
+#define WHITE_AMPS 25.6e-3
+#define WHITE_CONTRAST 207
+/* Volts that the datasheets give the charge pump at least. */
+#define PUMP_LEAST_1306 3.3
+#endif
+
 /* Resistor and capacitor of the module hold the controller in reset. */
 #define RESET_TIME (7600 * NH_US)
 /* From "display on" to the picture. */
 #define SWITCH_ON_TIME (100 * NH_MS)
 
 #define OFF_AMPS 3e-6
-/* On and black; and what all pixels add at a contrast of 207. In between it goes
- * with the contrast, and by assumption with the number of lit pixels. */
+/* On and black. Lit it goes with the contrast, and by assumption with the number of lit pixels. */
 #define BLACK_AMPS 0.18e-3
-#define WHITE_AMPS 25.6e-3
-#define WHITE_CONTRAST 207
 
 /* The datasheets show how a picture fades, but not in how many steps. */
 #define FADE_STEPS 16
@@ -120,11 +127,11 @@ static int segment(const controller *s, int column) {
 }
 
 /* The row of the memory that row y of the glass shows, -1 if nothing drives it.
- * Odd rows of this glass are wired to one half of the COM pins and even ones to
- * the other, so a wrong `da` tears the picture apart. */
+ * Odd rows of a glass with 64 are wired to one half of the COM pins and even ones to
+ * the other, and all of one with 32 to the same half, so a wrong `da` tears the picture apart. */
 static int row_shown(const controller *s, int y) {
-    int side = (y & 1) ^ (s->com_pins >> 5 & 1);
-    int com = ROWS - 1 - (s->com_pins & 0x10 ? (y & ~1) + side : y / 2 + ROWS / 2 * side);
+    int side = (GLASS_ROWS == ROWS ? y & 1 : 1) ^ (s->com_pins >> 5 & 1), place = GLASS_ROWS == ROWS ? y / 2 : y;
+    int com = ROWS - 1 - (s->com_pins & 0x10 ? 2 * place + side : place + ROWS / 2 * side);
     int row = ((s->from_below ? s->rows - 1 - com : com) + s->offset) & (ROWS - 1);
     if (row >= s->rows)
         return -1;
@@ -153,10 +160,10 @@ static void frame(nh_part *p, const void *state, nh_frame *out) {
         for (int page = 0; page < PAGES; page++)
             lit[page][x] = (uint8_t)(lit_rows(s, x) >> 8 * page);
     out->width = COLUMNS;
-    out->height = ROWS;
+    out->height = GLASS_ROWS;
     out->rgb = false;
     uint8_t *pixels = out->pixels;
-    for (int y = 0; y < ROWS; y++, pixels += COLUMNS) {
+    for (int y = 0; y < GLASS_ROWS; y++, pixels += COLUMNS) {
         int row = row_shown(s, y), bit = row < 0 ? 0 : 1 << row % 8;
         const uint8_t *page = lit[row < 0 ? 0 : row / 8];
         for (int x = 0; x < COLUMNS; x++)
@@ -166,7 +173,7 @@ static void frame(nh_part *p, const void *state, nh_frame *out) {
 
 static int count_lit(const controller *s) {
     int n = 0;
-    for (int y = 0; y < ROWS; y++) {
+    for (int y = 0; y < GLASS_ROWS; y++) {
         int row = row_shown(s, y);
         for (int x = 0; row >= 0 && x < COLUMNS; x++)
             n += lit_rows(s, x) >> row & 1;
@@ -177,13 +184,13 @@ static int count_lit(const controller *s) {
 static void set_load(nh_part *p, const controller *s) {
     double light = brightness(p, s) * 255 / WHITE_CONTRAST;
     if (light > 0)
-        light *= (double)count_lit(s) / (COLUMNS * ROWS);
+        light *= (double)count_lit(s) / (COLUMNS * GLASS_ROWS);
     nh_load(p, PIN_VCC, s->on ? BLACK_AMPS + WHITE_AMPS * light : OFF_AMPS);
 }
 
 /* The datasheets give the charge pump this much at least. */
 static void check_supply(nh_part *p, controller *s) {
-    double least = s->pump == 0x95 ? 3.8 : s->pump == 0x94 ? 3.6 : s->is_1306 ? 3.3 : 3.0;
+    double least = s->pump == 0x95 ? 3.8 : s->pump == 0x94 ? 3.6 : s->is_1306 ? PUMP_LEAST_1306 : 3.0;
     double volts = nh_volts(p, PIN_VCC);
     if (s->pump_runs && volts < least && first(s, LOW_SUPPLY))
         nh_note(p, "the charge pump set to 0x%02x needs %.1f V, it has %.2f V", s->pump, least, volts);

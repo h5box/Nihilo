@@ -214,9 +214,14 @@ chip, and this one has 1.1. Espressif calls the hardware the same; the functions
 ### Motors and mechanics
 
 - **Contact.** Links pass through each other, the table and the floor. `sim` of a machine tells afterwards which links would have hit each other or what stands in the `scene`
-  (J026). Only the pads of links push, against the `ground`, which is flat, and the boxes of the `scene`, and never edge against edge. A pad has one friction for all of them.
-  Nothing in a scene moves: no cup falls or is lifted. The page shows it, and in the page's own simulation links pass through it.
-  How stiff a pad is, is an estimate unless the source says it. `check` does not count what a leg has to bear when a loose machine
+  (J026). Only the pads of links push, and the corners of what is `loose` in the `scene`: against the `ground`, which is flat, and against boxes and cylinders, and never edge against edge. A cup
+  that lies across the edge of a table, or a plank across two rails, goes through, and J026 says so.
+- **A cylinder stands on eight points of each rim.** It tips over a little sooner than a round one, by 8 % of its radius in the worst direction, and rolls as an octagon.
+- **Friction of a pair** is one number, the same in all directions and at all speeds. Nothing holds against turning on the spot but the distance between points: one ball finger on each side lets a cup swing.
+  Nothing soft, no cloth, no water in a cup. Whether a real hand holds a real cup is not told by that.
+- **Of a large machine**, played with joints of a few numbers, a cup moves as in full, and what presses by newtons is judged with a tenth to spare, an estimate. The bench that plays a joint alone in full
+  knows the cup only as the load at its shaft. The page shows a cup where it begins, and in the page's own simulation links pass through it.
+- **How stiff a pad is**, is an estimate unless the source says it. `check` does not count what a leg has to bear when a loose machine
   stands on it: only a scenario shows that.
 - **Blows.** The end of a joint is as good as rigid and does not bounce, and the force of a blow depends on the step of time: take none for a design.
 - **Friction** is the same at rest and in motion, and at every temperature. A gear that passes on less than half its power locks itself, which a real

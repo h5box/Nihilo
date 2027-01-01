@@ -10,7 +10,7 @@ mod talk;
 pub(crate) mod wire;
 
 use crate::board;
-use crate::body::{Motion, Moves};
+use crate::body::{Motion, Moves, Recorded};
 use crate::build::Image;
 use crate::number::{Numbers, all_values};
 use crate::quiet::{Probe, listen};
@@ -829,11 +829,11 @@ impl Session {
 
     /// How bodies moved since the scenario began, or since they were asked with `forget`. `links`: how many there are;
     /// `loose`: nothing holds the first.
-    pub(crate) fn motion(&mut self, links: usize, loose: bool, forget: bool) -> Result<Motion, Diag> {
+    pub(crate) fn motion(&mut self, what: Recorded, forget: bool) -> Result<Motion, Diag> {
         let mut w = Writer::default();
         w.u8(forget as u8);
         let answer = self.ask(Request::Motion, &w)?;
-        Motion::read(&mut Reader(&answer), links, loose).ok_or_else(|| self.talk.distrust())
+        Motion::read(&mut Reader(&answer), what).ok_or_else(|| self.talk.distrust())
     }
 
     /// Parts at which a person or a program outside can type and read: the far ends of serial

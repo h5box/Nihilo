@@ -74,6 +74,19 @@ part Reg33 {
     body 1mm x 1mm x 1mm
 }
 
+// Its output bears little more than what feeds it.
+part Reg33Low {
+    class regulator
+    pin 1 IN power-in operating 2.5V..6V absolute -0.3V..6.5V
+    pin 2 GND ground
+    pin 3 OUT power-out operating 3.25V..3.35V supply IN over-supply 0.3V
+    model { ldo reg IN OUT GND IN volts 3.3V dropout_ohms 0.5ohm limit 600mA iq 60uA }
+    rating { theta-ja 180C/W; junction -40C..125C; ambient -40C..85C }
+    source { mpn "REG33L"; price 0.1USD }
+    footprint "sot23" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm; pin1 0mm 0mm }
+    body 1mm x 1mm x 1mm
+}
+
 // Passes on what it gets: the element aims at 9 V, where its output never comes.
 part Breaker {
     class other

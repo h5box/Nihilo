@@ -1,0 +1,13 @@
+# Texas Instruments, SLVS776B, revision B, JANUARY 2009–REVISED NOVEMBER 2014
+part,what,pin,low,high,page
+Tps61222,absolute,VIN,-0.3V,7.5V,3
+Tps61222,operating,VIN,0.7V,5.5V,4
+Tps61222,absolute,FB,-0.3V,7.5V,3
+Tps61222,absolute,VOUT,-0.3V,7.5V,3
+Tps61222,absolute,SW,-0.3V,7.5V,3
+Tps61222,absolute,EN,-0.3V,7.5V,3
+Tps61222,theta-ja,,,231.2C/W,4
+Tps61222,junction,,-40C,125C,4
+Tps61222,ambient,,-40C,85C,3
+Tps61222,esd-hbm,,,2kV,3
+Tps61222,watts,,,,-

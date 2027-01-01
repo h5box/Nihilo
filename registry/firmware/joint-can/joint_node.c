@@ -5,7 +5,7 @@
 /* ------------------------------------------------------------- parameters */
 
 /* The first five can be written, and so can what lies in a calibration. */
-typedef enum { FLOAT, BOOL, CHOICE, NODE, REST, LIVE, SHORT, SIGN, ANGLE, TIMES, SEEN } place;
+typedef enum { FLOAT, BOOL, CHOICE, WHOLE, NODE, REST, LIVE, SHORT, SIGN, ANGLE, TIMES, SEEN } place;
 
 typedef struct {
     uint16_t index;
@@ -20,7 +20,7 @@ typedef struct {
 #define FOUND(field) (uint16_t)(offsetof(joint, motor) + offsetof(joint_calibration, field))
 #define NOW(field) (uint16_t) offsetof(joint, field)
 
-#define WRITABLE 27
+#define WRITABLE 29
 #define BRAKE_WEAK 27
 /* Indices never change their meaning. */
 static const parameter ALL[] = {
@@ -51,6 +51,8 @@ static const parameter ALL[] = {
     {25, NODE, IN(wakes_at_rest), 0, 1, "", "wakes_at_rest"},
     {26, REST, IN(rest), -1000, 1000, "rad", "rest"},
     {BRAKE_WEAK, NODE, IN(brake_weak), 0, 1, "", "brake_weak"},
+    {28, WHOLE, OF(output), 0, 2, "", "output_encoder"},
+    {29, REST, IN(output_zero), -1, 1, "turn", "output_zero"},
     /* What a calibration has found. */
     {64, LIVE, FOUND(ohms), 0, 100, "ohm", "ohms"},
     {65, LIVE, FOUND(henries), 0, 1, "H", "henries"},
@@ -86,7 +88,7 @@ static bool is_found(const parameter *p) {
 
 static bool is_whole(const parameter *p) {
     return p->where == BOOL || p->where == CHOICE || p->where == SHORT || p->where == ANGLE || p->where == NODE ||
-           p->where == TIMES;
+           p->where == TIMES || p->where == WHOLE;
 }
 
 static float highest(const joint_node *n, const parameter *p) {
@@ -107,8 +109,9 @@ static uint32_t value(const joint_node *n, const parameter *p) {
     case NODE:
     case TIMES:
         return *(const uint32_t *)((const char *)n + p->offset);
+    case WHOLE:
+        return *(const uint32_t *)config;
     case REST:
-        return joint_can_bits(n->rest);
     case SEEN:
         return joint_can_bits(*(const float *)((const char *)n + p->offset));
     case SHORT:
@@ -148,8 +151,11 @@ static void set(joint_node *n, joint_config *c, const parameter *p, uint32_t bit
     case NODE:
         *(uint32_t *)((char *)n + p->offset) = bits;
         break;
+    case WHOLE:
+        *(uint32_t *)at = bits;
+        break;
     default:
-        n->rest = joint_can_number(bits);
+        *(float *)((char *)n + p->offset) = joint_can_number(bits);
         break;
     }
 }
@@ -285,10 +291,11 @@ static uint32_t act(joint_node *n, uint16_t what, uint32_t bits) {
         return joint_reference(j, at, n->zero_turn) ? 0 : JOINT_CAN_NOT_NOW;
     }
     case JOINT_CAN_ZERO_HERE:
-        if (!joint_reference(j, 0, j->reading)) {
+        if ((j->config.output && n->steady == 0) || !joint_reference(j, 0, j->reading)) {
             return JOINT_CAN_NOT_NOW;
         }
         n->zero_turn = j->reading;
+        n->output_zero = j->config.output ? foc_turns(n->output_turn) : -1;
         n->save = true;
         return 0;
     case JOINT_CAN_SAVE:
@@ -410,6 +417,59 @@ bool joint_node_speaks(joint_node *n, joint_can_frame *out) {
     return true;
 }
 
+/* ------------------------------------------------------- an encoder behind the gear */
+
+#define BLIND 10 /* readings in a row that are none */
+#define STEADY 4 /* that are, before they count after waking up */
+#define ASTRAY 3 /* that disagree with the encoder on the rotor */
+
+/* What the encoder behind the gear says, rad, within the range of the joint. */
+static float told(const joint_node *n) {
+    const joint_config *c = &n->joint->config;
+    int32_t turn = (int32_t)(n->output_turn - (uint32_t)(int64_t)(n->output_zero * 4294967296.0f));
+    float middle = (c->low + c->high) * 0.5f;
+    float at = foc_turns(turn) * FOC_TAU * (c->output == 2 ? -1.0f : 1.0f);
+    return at < middle - FOC_TAU / 2 ? at + FOC_TAU : at > middle + FOC_TAU / 2 ? at - FOC_TAU : at;
+}
+
+void joint_node_output(joint_node *n, bool ok, uint32_t turn) {
+    joint *j = n->joint;
+    const joint_config *c = &j->config;
+    n->output_turn = ok ? turn : n->output_turn;
+    n->steady = !ok ? 0 : n->steady < STEADY ? n->steady + 1 : STEADY;
+    n->blind = ok ? 0 : n->blind < BLIND ? n->blind + 1 : BLIND;
+    /* Before anybody has said where its 0 is, a joint may still lie on the bench, without a gear. */
+    if (!c->output || n->output_zero < 0 || j->state == JOINT_CALIBRATING) {
+        n->astray = 0;
+        return;
+    }
+    if (n->blind == BLIND) {
+        joint_doubt(j);
+    }
+    if (n->steady < STEADY || !j->seen || !j->motor.valid) {
+        return;
+    }
+    const float at = told(n);
+    const bool woke = !j->referenced;
+    /* In more than a turn there are two places that look the same from here. */
+    if (woke && (c->high - c->low > FOC_TAU || !joint_reference(j, at, n->zero_turn))) {
+        return;
+    }
+    float off = (j->position - at) / FOC_TAU;
+    off -= (float)(int32_t)(off + (off < 0 ? -0.5f : 0.5f));
+    /* The rotor says where the joint is within one of its turns: what is half of that off could as well be the next
+     * one, so a quarter is the most that can be believed. */
+    if (foc_abs(off) * c->ratio < 0.25f) {
+        n->astray = 0;
+        return;
+    }
+    j->referenced = !woke;
+    n->astray = n->astray < ASTRAY ? n->astray + 1 : ASTRAY;
+    if (n->astray == ASTRAY) {
+        joint_doubt(j);
+    }
+}
+
 /* ------------------------------------------------------------------- flash */
 
 /* CRC-32 of IEEE 802.3 over everything before `check`. */
@@ -451,7 +511,7 @@ void joint_node_store(const joint_node *n, joint_stored *out) {
 }
 
 bool joint_node_init(joint_node *n, joint *j, const joint_config *config, uint8_t number, const joint_stored *stored) {
-    *n = (joint_node){.joint = j, .made = *config, .number = number};
+    *n = (joint_node){.joint = j, .made = *config, .number = number, .output_zero = -1};
     joint_init(j, config, 0);
     if (!stored || stored->mark != MARK || stored->check != check(stored) || stored->used > WRITABLE) {
         return false;

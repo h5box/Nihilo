@@ -584,9 +584,11 @@ static void locks(const nh_link *l, const nh_link_state *s, double *up, double *
 
 /* ------------------------------------------------------------------ what touches */
 
-/* Behind the links in the state: three numbers for every pad and block. */
+/* Behind the links in the state for every pad and block: the force along the world, and how much of it is across. */
+#define NH_FORCES 4
+
 static const double *force_of(const nh_machine *m, const nh_bodies *b, int pad, int block) {
-    return (const double *)&b->link[m->links] + 3 * (pad * m->blocks + block);
+    return (const double *)&b->link[m->links] + NH_FORCES * (pad * m->blocks + block);
 }
 
 typedef struct {
@@ -596,12 +598,29 @@ typedef struct {
     double way[3][NH_DOFS]; /* speed of the pad against the block along these, for each joint */
 } contact;
 
+/* How deep a point stands in a cylinder about z, less than 0 outside, and the way out. */
+static double depth_round(const double half[3], const double in[3], double way[3]) {
+    double from_axis = nh_hypot(in[0], in[1]), side = from_axis - half[0], end = fabs(in[2]) - half[2];
+    double x = from_axis > 0 ? in[0] / from_axis : 1, y = from_axis > 0 ? in[1] / from_axis : 0;
+    double up = in[2] < 0 ? -1 : 1;
+    if (side > 0 || end > 0) {
+        double out = positive(side), over = positive(end), far = sqrt(out * out + over * over);
+        way[0] = x * out / far, way[1] = y * out / far, way[2] = up * over / far;
+        return -far;
+    }
+    bool through_end = end > side;
+    way[0] = through_end ? 0 : x, way[1] = through_end ? 0 : y, way[2] = through_end ? up : 0;
+    return through_end ? -end : -side;
+}
+
 /* How deep a pad stands in a block, and the way out. */
 static double depth(const nh_machine *m, const moment *n, int pad, int block, double out[3], double where[3]) {
     const nh_pad *p = &m->pad[pad];
     const nh_block *q = &m->block[block];
     double centre[3], at[3], turn[4], r[3][3], in[3], deep;
-    turned(centre, n->r[p->link], p->at);
+    memcpy(centre, p->at, sizeof centre);
+    if (p->link >= 0)
+        turned(centre, n->r[p->link], p->at);
     memcpy(at, q->at, sizeof at);
     memcpy(turn, q->turn, sizeof turn);
     if (q->link >= 0) {
@@ -610,7 +629,7 @@ static double depth(const nh_machine *m, const moment *n, int pad, int block, do
     }
     matrix_of(r, turn);
     for (int i = 0; i < 3; i++) {
-        centre[i] += n->at[p->link][i];
+        centre[i] += p->link >= 0 ? n->at[p->link][i] : 0;
         at[i] = centre[i] - at[i] - (q->link >= 0 ? n->at[q->link][i] : 0);
     }
     for (int i = 0; i < 3; i++)
@@ -618,6 +637,8 @@ static double depth(const nh_machine *m, const moment *n, int pad, int block, do
     double way[3] = {0, 0, 1};
     if (q->half[0] == 0 && q->half[1] == 0 && q->half[2] == 0) {
         deep = p->radius - in[2];
+    } else if (q->round) {
+        deep = p->radius + depth_round(q->half, in, way);
     } else {
         double off[3], far, near = INFINITY;
         int side = 0;
@@ -709,7 +730,8 @@ static bool touch(const nh_machine *m, const nh_bodies *b, const moment *n, doub
                 continue;
             double slope = h * pad->stiffness + (deep > 0 ? pad->damping : 0);
             rows[(*count)++] = (row){NH_WALL, 0, -1, 0, 0, pad->stiffness * deep, slope, 1, &c->way[0]};
-            double most = positive(pad->friction * dot(force_of(m, b, p, q), out));
+            double holds = m->friction ? m->friction[p * m->blocks + q] : pad->friction;
+            double most = positive(holds * dot(force_of(m, b, p, q), out));
             rows[(*count)++] = (row){.kind = NH_SLIP, .up = most, .way = &c->way[1]};
             (*touching)++;
         }
@@ -847,7 +869,7 @@ static bool foresee(const nh_machine *m, const nh_bodies *b, double h, int witho
 
     bool room = touch(m, b, n, h, c->contacts, &c->touching, rows, &count);
     for (int i = 0; i < c->touching; i++)
-        if (m->block[c->contacts[i].block].link >= 0) {
+        if (m->block[c->contacts[i].block].link >= 0 && m->pad[c->contacts[i].pad].link >= 0) {
             fill(n);
             break;
         }
@@ -862,15 +884,16 @@ void nh_bodies_step(const nh_machine *m, nh_bodies *b, double h) {
     const row *rows = c.rows;
 
     double *forces = (double *)&b->link[m->links];
-    memset(forces, 0, sizeof(double[3]) * (size_t)m->pads * (size_t)m->blocks);
+    memset(forces, 0, sizeof(double[NH_FORCES]) * (size_t)m->pads * (size_t)m->blocks);
     for (int i = 0; i < c.touching; i++) {
         const contact *t = &c.contacts[i];
-        double *force = forces + 3 * (t->pad * m->blocks + t->block);
+        double *force = forces + NH_FORCES * (t->pad * m->blocks + t->block);
         double sliding[2] = {along(t->way[1], v, c.n.dofs), along(t->way[2], v, c.n.dofs)}, held[2], unused[3];
         slip(&rows[t->first + 1], sliding, held, unused);
         double across = pushes(&rows[t->first], v, c.n.dofs);
         for (int x = 0; x < 3; x++)
             force[x] = across * t->axis[0][x] + held[0] * t->axis[1][x] + held[1] * t->axis[2][x];
+        force[3] = across;
     }
 
     for (int k = 0; k < m->links; k++) {
@@ -928,6 +951,18 @@ static void answers(const nh_link *l, const nh_bodies *b, const coming *c, doubl
     *acceleration = l->ratio * (c->v[driven] - c->n.v[driven]) / h - b->link[k].motor / *inertia;
 }
 
+/* N m at the shaft that bring joint k to rest within the step and are no load of its gears. Of `inertia`, which its
+ * motor feels, a part is none but the slope of what rubs: dry friction adds it to one place of the matrix, and so to
+ * what answers there. A hand takes the blow of the link besides. Once the joint rests nothing of this is left. */
+static double blow(const nh_link *l, const nh_link_state *s, const coming *c, double h, int k, double inertia) {
+    int d = c->n.first[k];
+    double slope = 0;
+    if (c->rub[k] >= 0 && !elastic(l))
+        answer(&c->rows[c->rub[k]], c->v[d], &slope);
+    double stands = slope > 0 && s->block > 0 ? inertia : h * slope / (l->ratio * l->ratio);
+    return stands * l->ratio * (c->v[d] - c->n.v[d]) / h;
+}
+
 /* `out` is for lending and may be NULL. */
 static void feel(const nh_machine *m, const nh_bodies *b, double h, double *inertia, double *acceleration,
                  nh_lent *out) {
@@ -955,7 +990,9 @@ static void feel(const nh_machine *m, const nh_bodies *b, double h, double *iner
             leans[k] = true;
             rests += stop->side * stop->start > 0 ? stop->start / l->ratio : 0;
         }
-        out[k].load_inertia = inertia[k], out[k].load = leans[k] ? rests : inertia[k] * acceleration[k] + rests;
+        out[k].load_inertia = inertia[k];
+        out[k].load =
+            leans[k] ? rests : inertia[k] * acceleration[k] - blow(l, &b->link[k], &c, h, k, inertia[k]) + rests;
     }
     /* What leans on something answers as if nothing were there, and pushes besides with what it leans on, which `load`
      * has. */
@@ -966,7 +1003,8 @@ static void feel(const nh_machine *m, const nh_bodies *b, double h, double *iner
         foresee(m, b, h, k, &c);
         factor(&c.n);
         answers(&m->link[k], b, &c, h, k, &load, &pace);
-        out[k].load_inertia = load, out[k].load += load * pace;
+        out[k].load_inertia = load;
+        out[k].load += load * pace - blow(&m->link[k], &b->link[k], &c, h, k, load);
     }
 }
 
@@ -992,7 +1030,7 @@ void nh_bodies_take(nh_bodies *b, double h, int link, const nh_lent *lent, doubl
 
 size_t nh_bodies_size(const nh_machine *m) {
     return sizeof(nh_bodies) + (size_t)m->links * sizeof(nh_link_state) +
-           sizeof(double[3]) * (size_t)m->pads * (size_t)m->blocks;
+           sizeof(double[NH_FORCES]) * (size_t)m->pads * (size_t)m->blocks;
 }
 
 static bool unit(const double *a, int n) {
@@ -1035,7 +1073,7 @@ const char *nh_bodies_check(const nh_machine *m) {
         return "less than no pads";
     for (int k = 0; k < m->pads; k++) {
         const nh_pad *p = &m->pad[k];
-        if (p->link < 0 || p->link >= m->links)
+        if (p->link < -1 || p->link >= m->links)
             return "a pad is on no link";
         if (!(p->radius >= 0 && p->friction >= 0 && p->stiffness > 0 && p->damping >= 0))
             return "a pad has a negative size or friction, or gives way without a force";
@@ -1049,6 +1087,8 @@ const char *nh_bodies_check(const nh_machine *m) {
         bool plane = q->half[0] == 0 && q->half[1] == 0 && q->half[2] == 0;
         if (!plane && !(q->half[0] > 0 && q->half[1] > 0 && q->half[2] > 0))
             return "a block has an edge without a length";
+        if (q->round && (plane || q->half[0] != q->half[1]))
+            return "a cylinder is not round";
     }
     return NULL;
 }
@@ -1059,6 +1099,16 @@ void nh_bodies_place(const nh_machine *m, nh_bodies *b, int link, double angle, 
         return;
     s->angle = s->rotor_angle = angle;
     s->speed = s->rotor_speed = speed;
+}
+
+void nh_bodies_put(const nh_machine *m, nh_bodies *b, int link, const double at[3], const double turn[4]) {
+    nh_link_state *s = &b->link[link];
+    if (m->link[link].joint != NH_FREE)
+        return;
+    memcpy(s->at, at, sizeof s->at);
+    memcpy(s->turn, turn, sizeof s->turn);
+    memset(s->velocity, 0, sizeof s->velocity);
+    memset(s->spin, 0, sizeof s->spin);
 }
 
 void nh_bodies_start(const nh_machine *m, nh_bodies *b) {
@@ -1136,6 +1186,10 @@ void nh_bodies_touch(const nh_machine *m, const nh_bodies *b, int pad, int block
     for (int q = block < 0 ? 0 : block; q < (block < 0 ? m->blocks : block + 1); q++)
         for (int i = 0; i < 3; i++)
             force[i] += force_of(m, b, pad, q)[i];
+}
+
+double nh_bodies_press(const nh_machine *m, const nh_bodies *b, int pad, int block) {
+    return force_of(m, b, pad, block)[3];
 }
 
 void nh_bodies_poses(const nh_machine *m, const nh_bodies *b, double (*at)[3], double (*turn)[4]) {

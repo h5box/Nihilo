@@ -17,9 +17,9 @@ all,land_pitch,-,1.27mm,-,11
 all,land_centres,-,-,-,-
 all,land_outer,-,-,-,-
 all,land_inner,-,-,-,-
-all,land_length,-,?,-,11
-all,land_width,-,?,-,11
-all,land_below_across,-,?,-,11
-all,land_below_along,-,?,-,11
+all,land_length,-,1.1mm,-,11
+all,land_width,-,0.5mm,-,11
+all,land_below_across,-,4.55mm,-,11
+all,land_below_along,-,4.41mm,-,11
 all,land_tab_width,-,-,-,-
 all,land_tab_length,-,-,-,-

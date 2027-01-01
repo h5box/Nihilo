@@ -2,7 +2,7 @@
 
 use crate::outside::{Outside, outside};
 use crate::pieces::{self, Placed};
-use crate::stages::{Played, Sound, built, checked_board, currents_of, felt, keep_currents, laid_before, laid_out, means, played};
+use crate::stages::{Played, Sound, built, checked_board, currents_of, felt, keep_currents, laid_before, laid_out_early, means, played};
 use crate::weight::{Weight, weight};
 use crate::{small, solids, view};
 use nihilo_fab::{Bodies, LayoutOptions, Shown};
@@ -30,6 +30,8 @@ pub struct Known {
     /// for them; whatever is kept under the name of the device goes by the source alone.
     pub shown: Shown,
     pub layout: Option<Layout>,
+    /// That is no board yet: its parts only stand in rows.
+    pub rows: bool,
     pub enclosure: Option<Enclosure>,
     /// All assemblies, also those with the device in them.
     pub assembled: Vec<Assembled>,
@@ -108,19 +110,34 @@ impl Known {
     /// The board as far as it is known without a wait: laid out before, or else with its parts in rows, see [`nihilo_fab::arranged`].
     /// Says whether it was laid out.
     pub fn glance(&mut self, s: &Sound, o: &LayoutOptions, w: &mut Watch) -> bool {
+        if self.in_rows(s, o) {
+            return false;
+        }
+        self.lay_out(s, o, w);
+        true
+    }
+
+    /// The parts in rows, unless the board was laid out before. Says whether they are.
+    pub fn in_rows(&mut self, s: &Sound, o: &LayoutOptions) -> bool {
         let shown = currents_of(&s.project).unwrap_or_default();
         if laid_before(&s.project, &s.design, &shown, o) {
-            self.lay_out(s, o, w);
-            return true;
+            return false;
         }
-        self.layout = Some(nihilo_fab::arranged(&s.design));
+        (self.layout, self.rows) = (Some(nihilo_fab::arranged(&s.design)), true);
         self.enclosure = self.layout.as_ref().and_then(|l| take(enclosure(&s.design, l), &mut self.found).flatten());
-        false
+        // At the least: parts on both sides and holes that are drilled otherwise only add to it.
+        self.cost = self.layout.as_ref().map(|l| priced(&s.design, l, &bodies(self.enclosure.as_ref(), &s.solids, &[])));
+        true
     }
 
     /// The board, what is made of plastic, what one device costs, and what the runs mean
     /// for this board.
     pub fn lay_out(&mut self, s: &Sound, o: &LayoutOptions, w: &mut Watch) {
+        self.lay_out_early(s, o, w, &mut |_, _| ());
+    }
+
+    /// The same. `early` sees what is known so far with each board that is better than the last one, while others are still tried.
+    pub fn lay_out_early(&mut self, s: &Sound, o: &LayoutOptions, w: &mut Watch, early: &mut dyn FnMut(&Known, &mut Watch)) {
         self.shown = match self.runs.is_empty() {
             true => currents_of(&s.project).unwrap_or_default(),
             false => shown_by(&s.design, &self.runs),
@@ -128,20 +145,28 @@ impl Known {
         self.found.extend(unsaid(&s.design, &self.shown).map(Diags::from).unwrap_or_default());
         self.found.extend(nihilo_fab::silent_ground(&s.design, &self.shown).map(Diags::from).unwrap_or_default());
         let d = &s.design;
-        self.layout = take(laid_out(&s.project, d, &self.shown, o, &s.taken, w), &mut self.found);
-        let layout = self.layout.as_ref();
-        if let Some(l) = layout {
+        let shown = self.shown.clone();
+        let mut see = |l: &Layout, w: &mut Watch| {
+            // What is wrong with a board that is not the last one is nobody's business.
+            let said = self.found.0.len();
+            self.dress(s, l.clone());
+            self.found.0.truncate(said);
+            early(self, w);
+        };
+        let laid = laid_out_early(&s.project, d, &shown, o, &s.taken, w, &mut see);
+        let laid = take(laid, &mut self.found);
+        if laid.is_none() {
+            self.undress();
+        }
+        if let Some(l) = laid {
             w.say("checking the board");
             // By what the source says itself. The rest is judged by the runs, below.
-            self.found.extend(checked_board(&s.project, d, &self.shown, l));
-            self.enclosure = take(enclosure(d, l), &mut self.found).flatten();
-            self.found.extend(self.enclosure.as_ref().map(|e| e.notes.clone()).unwrap_or_default());
+            self.found.extend(checked_board(&s.project, d, &self.shown, &l));
+            self.dress(s, l);
+        }
+        let layout = self.layout.as_ref();
+        if let Some(l) = layout {
             let there = Placed { design: d, layout: l, enclosure: self.enclosure.as_ref() };
-            self.assembled = pieces::finished(&s.assemblies, &s.solids, there, &s.diags, &mut self.found);
-            self.found.extend(pieces::apart(&s.assemblies, d).map(Diags::from).unwrap_or_default());
-            self.around = pieces::around(&self.assembled, &s.solids, &s.assemblies, &there);
-            self.unseen = pieces::unseen(&self.assembled, &s.solids);
-            self.outside = outside(&there, &self.assembled);
             self.found.extend(self.outside.as_ref().and_then(|o| o.too_large(d)).map(Diags::from).unwrap_or_default());
             let weight = weight(&there, &s.assemblies, &s.solids, &self.assembled);
             self.found.extend(weight.against(d.limits.mass_g).map(Diags::from).unwrap_or_default());
@@ -161,11 +186,33 @@ impl Known {
         self.physics = Some(physics);
     }
 
+    /// This board, and what stands around it.
+    fn dress(&mut self, s: &Sound, l: Layout) {
+        let d = &s.design;
+        self.rows = false;
+        let l = self.layout.insert(l);
+        self.enclosure = take(enclosure(d, l), &mut self.found).flatten();
+        self.found.extend(self.enclosure.as_ref().map(|e| e.notes.clone()).unwrap_or_default());
+        let there = Placed { design: d, layout: l, enclosure: self.enclosure.as_ref() };
+        self.assembled = pieces::finished(&s.assemblies, &s.solids, there, &s.diags, &mut self.found);
+        self.found.extend(pieces::apart(&s.assemblies, d).map(Diags::from).unwrap_or_default());
+        self.around = pieces::around(&self.assembled, &s.solids, &s.assemblies, &there);
+        self.unseen = pieces::unseen(&self.assembled, &s.solids);
+        self.outside = outside(&there, &self.assembled);
+    }
+
+    /// Nothing of a board that was seen before the last one failed.
+    fn undress(&mut self) {
+        (self.layout, self.enclosure, self.outside) = (None, None, None);
+        (self.assembled, self.around, self.unseen) = (Vec::new(), view::Beside::default(), Vec::new());
+    }
+
     /// `found` holds the warnings of `check`, too.
     pub fn scene<'a>(&'a self, d: &'a Design, found: &'a Diags, package: bool) -> view::Scene<'a> {
         view::Scene {
             design: d,
             layout: self.layout.as_ref(),
+            rows: self.rows,
             enclosure: self.enclosure.as_ref(),
             around: &self.around,
             unseen: &self.unseen,

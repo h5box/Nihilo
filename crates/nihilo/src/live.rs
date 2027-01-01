@@ -308,6 +308,7 @@ pub fn machine(stand: &Stand, sc: Option<&MachineScenario>, fidelity: Fidelity) 
         duration: LONGEST,
         ambient_c: 25.0,
         pose: BTreeMap::new(),
+        places: BTreeMap::new(),
         steps: Vec::new(),
         expects: Vec::new(),
         origin: None,

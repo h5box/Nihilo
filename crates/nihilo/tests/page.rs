@@ -89,6 +89,11 @@ fn seen_on(script: &str, page: &Path) -> Option<Value> {
 }
 
 #[test]
+fn a_pulse_does_not_press_a_curve_flat() {
+    seen_on("curves.mjs", Path::new("-"));
+}
+
+#[test]
 fn one_face_for_everything() {
     let dir = Dir::new("page");
     for (name, tabs) in [
@@ -113,31 +118,45 @@ fn one_face_for_everything() {
     }
 }
 
-/// Who makes a page for the first time gets it before the small form has been held against the device in full, and it says so.
+/// Who makes a page for the first time gets it before the board is laid out, and again before the small form has been held against the device
+/// in full, and each time it says so. Who makes it again waits for neither.
 #[test]
 fn the_page_is_there_before_the_comparison() {
     let dir = Dir::new("page-early");
     let at = dir.0.join("lens");
     copy(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/page/lens"), &at);
-    let setup = || {
+    let data = || {
         let page = std::fs::read_to_string(at.join("build/page.html")).unwrap();
         let data = page.split("id=\"data\"").nth(1).and_then(|t| t.split_once('>')).and_then(|t| t.1.split_once("</script>")).unwrap().0;
-        serde_json::from_str::<Value>(data).unwrap()["own"]["setup"].take()
+        serde_json::from_str::<Value>(data).unwrap()
     };
+    let routed = |page: &Value| page["scene"]["models"][0]["routed"].as_bool().unwrap();
     let mut run = Command::new(env!("CARGO_BIN_EXE_nihilo"));
     let mut run = run.current_dir(&at).args(["view", "--page"]).stdout(Stdio::null()).stderr(Stdio::piped()).spawn().unwrap();
-    let (mut early, mut compared) = (None, false);
+    let (mut before, mut best, mut compared) = (Vec::new(), Vec::new(), false);
     for line in BufReader::new(run.stderr.take().unwrap()).lines().map(Result::unwrap) {
         if line.contains("can be opened already") {
-            early = Some(setup());
+            before.push(data());
+        }
+        if line.contains("shows the best board so far") {
+            assert_eq!(before.len(), 1, "only where there is none yet");
+            best.push(data());
         }
         compared |= line.contains("holding the small form");
-        assert!(!compared || early.is_some(), "{line}");
+        assert!(!compared || before.len() == 2, "{line}");
+        assert!(!line.contains("placing and routing") || before.len() == 1, "{line}");
     }
     assert!(run.wait().unwrap().success() && compared);
-    let (early, late) = (early.unwrap(), setup());
+    let late = data();
+    let stands = |page: &Value| (routed(page), page["scene"]["models"][0]["early"] == true);
+    assert_eq!(before.iter().chain([&late]).map(stands).collect::<Vec<_>>(), [(false, false), (true, false), (true, false)]);
+    assert!(!best.is_empty() && best.iter().all(|page| stands(page) == (true, true) && page["own"]["kind"] == "own"));
+    assert!(before[0]["own"]["kind"] == "own", "it moves before there is a board");
+    let (early, late) = (&before[1]["own"]["setup"], &late["own"]["setup"]);
     assert!(early["tried"].is_null() && early["stories"].as_array().unwrap().iter().all(|s| s["open"] == true), "{early:#}");
     assert!(late["tried"].is_array() && late["stories"][0]["open"] == false, "{late:#}");
+    let again = Command::new(env!("CARGO_BIN_EXE_nihilo")).current_dir(&at).args(["view", "--page"]).output().unwrap();
+    assert!(!String::from_utf8_lossy(&again.stderr).contains("build/page.html"));
 }
 
 /// A step-up converter that is computed pulse by pulse is slow in its small form, too. Nobody waits for a comparison of it, and whoever plays
@@ -241,15 +260,28 @@ fn a_machine_knows_what_its_boards_have_shown() {
         let data = page.split("id=\"data\"").nth(1).and_then(|t| t.split_once('>')).and_then(|t| t.1.split_once("</script>")).unwrap().0;
         serde_json::from_str::<Value>(data).unwrap()["report"].clone()
     };
-    assert_eq!(reports(), json!([null, null]));
+    // What the source says alone is there at once. Nobody claims a run or a temperature, and what was not done is named.
+    let only_said = |r: &Value, name: &str, laid: bool| {
+        assert!(r["device"]["name"] == name && r["runs"] == json!([]) && r["heat"].is_null() && r["facts"]["promises"].is_null(), "{r:#}");
+        let missing = r["verdict"]["missing"].as_array().unwrap();
+        assert!(r["verdict"]["ready"] == false && ["runs", "physics"].iter().all(|m| missing.contains(&json!(m))), "{r:#}");
+        assert_eq!(missing.contains(&json!("layout")), !laid, "{r:#}");
+        assert!(r["facts"]["cost"]["each_usd"].as_f64().unwrap() > 0.0 && !r["parts"].as_array().unwrap().is_empty(), "{r:#}");
+    };
+    let before = reports();
+    let first = before[0]["device"]["name"].as_str().unwrap();
+    only_said(&before[0], first, false);
+    only_said(&before[1], "lever-tip", false);
     assert!(nihilo(&at.join("tip"), &["view", "--page"])["ok"] == true);
     let after = reports();
-    assert!(after[0].is_null() && after[1]["device"]["name"] == "lever-tip", "{after:#}");
+    only_said(&after[0], first, false);
+    assert!(after[1]["device"]["name"] == "lever-tip", "{after:#}");
     assert!(after[1]["runs"][0]["passed"] == true && after[1]["heat"]["board_c"].is_number(), "{after:#}");
     let source = at.join("tip/fw/main.c");
     let text = std::fs::read_to_string(&source).unwrap();
     std::fs::write(&source, text.replace("touched", "poked")).unwrap();
-    assert_eq!(reports(), json!([null, null]));
+    // Another program runs on the same board.
+    only_said(&reports()[1], "lever-tip", true);
 }
 
 /// Everything that a device can be asked or told is in the description, each once, and belongs to something of the tree.
@@ -314,6 +346,17 @@ fn a_machine_is_described_in_the_same_list() {
 fn what_comes_to_rest_keeps_its_light() {
     for name in ["sentinel", "arm6", "skeleton"] {
         if let Some(told) = seen_by("light.mjs", &made(name).at) {
+            println!("{name}: {told}");
+        }
+    }
+}
+
+/// The light goes from one side to the other on the way below a device and never jumps; a display that shows something else, or an arm that reaches
+/// farther, changes no dot of what stands still.
+#[test]
+fn no_light_changes_by_itself() {
+    for name in ["sentinel", "arm6", "skeleton"] {
+        if let Some(told) = seen_by("calm.mjs", &made(name).at) {
             println!("{name}: {told}");
         }
     }

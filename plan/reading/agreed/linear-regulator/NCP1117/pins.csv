@@ -1,5 +1,5 @@
 part,pad,name,kind
-all,1,?,ground
+all,1,Adjust/Ground,ground
 all,2,OUT,power-out
 all,3,IN,power-in
 all,4,OUT,power-out
