@@ -1,0 +1,13 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Pololu,-,-,-,-,1
+all,title,37D Metal Gearmotors,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,1.2,-,-,-,-,1
+all,date,January 2020,-,-,-,-,1
+all,address,https://www.pololu.com/file/0J1736/pololu-37d-metal-gearmotors-rev-1-2.pdf,-,-,-,-,-
+all,sha256,71172f074ecd6752d59863f04616bcd341d7bdca5588734de31d328a10735ba1,-,-,-,-,-
+all,pages,40,-,-,-,-,-
+all,number,4754,37D-ENC-L24,-,-,-,1
+all,number,4753,37D-ENC-L24,-,-,gear_ratio=50,1
+all,number,4693,37D-ENC-L24,-,-,nominal_voltage=24V gear_ratio=50,1
+all,number,4694,37D-ENC-L24,-,-,nominal_voltage=24V,1

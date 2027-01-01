@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Nanotec,-,-,-,-,1
+all,title,BRUSHLESS DC MOTOR,-,-,-,-,1
+all,document,DB33S01,-,-,-,-,1
+all,revision,1,-,-,-,-,1
+all,date,01.12.14,-,-,-,-,1
+all,address,https://www.nanotec.com/fileadmin/files/Datenblaetter/BLDC/DB33/DB33S01_Internal_Rotor_Motor_Nanotec.pdf?1656012532,-,-,-,-,-
+all,sha256,5e95e591122eae1e2e956576e8c64bb8483cd82631a38e6ece2f5806a5118b8b,-,-,-,-,-
+all,pages,1,-,-,-,-,-
+all,number,DB33S01,DB33,-10C..50C,-,-,1

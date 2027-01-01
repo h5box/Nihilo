@@ -1299,3 +1299,11 @@ choke/ACM7060,case,item=land_pitch,typical=3mm,3,once
 choke/ACM7060,case,item=land_width,typical=1.5mm,3,once
 choke/ACM12V,case,item=pitch,typical=5.2mm,3,once
 choke/ACM7060,case,item=body_across,least=6.8mm typical=7.0mm most=7.2mm,3,once
+motor/37D-70,values,item=length,typical=70.1mm,2,once
+motor/37D-70,case,item=height,typical=70.1mm,2,once
+motor/37D-100,values,item=length,typical=72.6mm,2,once
+motor/37D-100,case,item=height,typical=72.6mm,2,once
+motor/20D-100,values,item=length,typical=44.1mm,1,once
+motor/20D-100,case,item=height,typical=44.1mm,1,once
+bus-sensor/TMAG5273,values,item=sensitivity,typical=820LSB/mT condition=what=field|range=40mT,8,once
+bus-sensor/TMAG5170,values,item=sensitivity,typical=1308LSB/mT condition=what=field|range=25mT,6,once
