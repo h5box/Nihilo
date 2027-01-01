@@ -23,8 +23,7 @@ part Ss8050 {
     }
     rating { watts 300mW; volts 25V; amps 1.5A; base 5V; theta-ja 417C/W; junction -55C..150C; ambient -55C..150C }
     source {
-        maker "Jiangsu Changjing Electronics Technology Co., Ltd."; mpn "SS8050"; lcsc "C2150"
-        cpl 180deg guessed
+        maker "Jiangsu Changjing Electronics Technology Co., Ltd."; mpn "SS8050"
         datasheet "https://www.jscj-elec.com/pdf/6f1fd25e24a0de3e7f3974cfea176994.pdf"
     }
     footprint "SOT-23" {

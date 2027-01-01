@@ -931,8 +931,6 @@ relay/HF32FA,case,item=body_across,least=- most=-,2,once
 relay/HF32FA,case,item=body_along,least=- most=-,2,once
 relay/FTR-F3,values,item=case_x,typical=-2.67mm->2.45mm,4,once
 relay/FTR-F3,values,item=case_y,typical=2.45mm->2.67mm,4,once
-relay/HFD3,values,item=case_x,typical=6.35mm->2.54mm,5,once
-relay/HFD3,values,item=case_y,typical=2.54mm->-6.35mm,5,once
 shunt/CSS2H-2512,case,item=body_across,least=6.20mm typical=6.35mm most=6.50mm,2,once
 # What a charger that steps down does beside the lines of the form: its frequency, when it sleeps, what it holds its input at, and how its loop ends.
 charger/CN3791,values,item=charge_voltage,most=4.247V->4.242V,4,once
@@ -1133,3 +1131,10 @@ analog-switch/74HC4053,case,"item=lead_length part=74HC4053D,653",most=1.0mm,21,
 analog-switch/74HC4053,case,"item=lead_width part=74HC4053D,653",least=0.36mm most=0.49mm,21,once
 analog-switch/74HC4053,case,"item=lead_length part=74HC4053PW,118",least=0.50mm,22,once
 analog-switch/74HC4053,case,"item=height part=74HC4053PW,118",most=1.1mm,22,once
+relay/HF32FA,values,item=coil_most,most=170%,1,once
+relay/HFD3,values,item=drop_out part=HFD3/5,least=10%,2,once
+relay/HFD3,values,item=drop_out part=HFD3/12,least=10%,2,once
+relay/HFD3,values,item=drop_out part=HFD3/24,least=10%,2,once
+relay/HFD3,values,item=case_x,typical=6.35mm->2.54mm,5,once
+relay/HFD3,values,item=case_y,typical=2.54mm->-6.35mm,5,once
+gate-driver/NCP5183,limits,what=absolute pin=HB,low=-18.3V,3,once

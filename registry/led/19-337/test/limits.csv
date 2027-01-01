@@ -3,4 +3,6 @@ part,what,pin,low,high,page
 N19337,amps,,,25mA,2
 N19337,volts,,,5V,2
 N19337,peak-amps,,,60mA,2
+N19337,watts,,,,-
 N19337,ambient,,-40C,85C,2
+N19337,esd-hbm,,,150V,2

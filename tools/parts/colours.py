@@ -54,13 +54,14 @@ def build(sheet, row):
             part.rate(what, least[1], least[2])
             if max(ends)[0] > least[0]:
                 part.notes.append("`%s` is that of the one which bears least; another bears %s." % (what, words(max(ends)[1])))
-    part.ratings["watts"] = si(sum(number(text) for text in watts), "W", 4)
+    part.rate("watts", si(sum(number(text) for text in watts), "W", 4), None)
     part.notes.append("The document has a power for each colour, %s: `watts` is what they make together, and one alone is held by its current." % ", ".join(
         "%s %s" % (words(text), colour) for text, (colour, _, _, _) in zip(watts, each)))
     part.rate_as_read("junction", "ambient")
     worst = [one.limit("esd-hbm") for _, _, _, one in each]
     if all(text for _, text, _ in worst):
-        part.ratings["esd-hbm"] = min((text for _, text, _ in worst), key=number)
+        _, least, page = min(worst, key=lambda limit: number(limit[1]))
+        part.rate("esd-hbm", least, page)
     duty = p.text("pulse_duty")
     if "peak-amps" in part.ratings and duty:
         part.notes.append("`peak-amps` holds for a duty cycle of %s." % duty)

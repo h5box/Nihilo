@@ -14,7 +14,7 @@ part Ncp5183 {
     pin 3 GND ground
     pin 4 LO passive supply VCC absolute -0.3V.. over-supply 0.3V
     pin 5 VCC power-in draws 160uA operating 10V..17V absolute -0.3V..18V
-    pin 6 VS passive absolute -0.3V.. over-supply 0.3V required operating -1V..580V
+    pin 6 VS passive absolute -18.3V.. over-supply 0.3V required operating -1V..580V
     pin 7 HO passive supply VB absolute -0.3V.. over-supply 0.3V
     pin 8 VB passive absolute -0.3V..618V supply VS over-supply 18V required
     param on time 120ns
@@ -34,6 +34,7 @@ part Ncp5183 {
     assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
     assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
     assumes "The capacitors of 1 uF at its supply and of 100 nF at each floating one are estimates: what the gates take decides."
+    assumes "Read by one person only so far, where all else was read by two: absolute (page 3)."
     model {
         switch h_up VB HO ron 5.46ohm roff 100Mohm
         switch h_down HO VS ron 5.46ohm roff 100Mohm closed 1

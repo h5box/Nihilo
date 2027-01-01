@@ -10,6 +10,7 @@ Txs0104e,absolute,B4,-0.5V,6.5V,8
 Txs0104e,absolute,B3,-0.5V,6.5V,8
 Txs0104e,absolute,B2,-0.5V,6.5V,8
 Txs0104e,absolute,B1,-0.5V,6.5V,8
+Txs0104e,absolute,OE,,,-
 Txs0104e,operating,VCCA,1.65V,3.6V,9
 Txs0104e,operating,VCCB,2.3V,5.5V,9
 Txs0104e,theta-ja,,,120.1C/W,10

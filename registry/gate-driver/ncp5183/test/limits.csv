@@ -6,7 +6,7 @@ Ncp5183,absolute,LO,-0.3V,,3
 Ncp5183,over-supply,LO,,0.3V,3
 Ncp5183,operating,VCC,10V,17V,3
 Ncp5183,absolute,VCC,-0.3V,18V,3
-Ncp5183,absolute,VS,,,-
+Ncp5183,absolute,VS,-18.3V,,3
 Ncp5183,over-supply,VS,,0.3V,3
 Ncp5183,operating,VS,-1V,580V,3
 Ncp5183,absolute,HO,,,-

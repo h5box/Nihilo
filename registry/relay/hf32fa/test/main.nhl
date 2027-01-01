@@ -1,0 +1,36 @@
+// The voltages and the times of the table: at the first of them it has closed, just above the second it still holds, below it is gone.
+use passive
+use world/bench-supply
+use world/bench-load
+use relay/hf32fa
+
+device Test {
+    net GND ground
+    net V1 9.09V
+    k: Hf32fa
+    k.COIL1 -- V1
+    k.COIL2 -- GND
+    net V12 12V
+    k.COM -- V12
+    k.NO -- a0: Res(10k) -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        t: BenchSupply
+        t.P -- V12
+        t.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario moves for 93ms {
+    set t.volts 12V
+    set s1.volts 0V
+    at 20ms set s1.volts 9.09V
+    at 58ms set s1.volts 630mV
+    at 78ms set s1.volts 570mV
+    expect volts k.NO ..10mV to 20ms
+    expect volts k.NO 11.9V.. from 29ms to 78ms
+    expect volts k.NO ..10mV from 83ms
+}
