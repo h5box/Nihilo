@@ -1,0 +1,33 @@
+judge b597fbca44aba9742fbadc895fb3907727e1222e examples/solder-pen faults allow heat n_allow n_heat amp judge gates tip clips
+stopped, code stopped, 3000 s
+
+    Finished `release` profile [optimized] target(s) in 0.17s
+building the device
+watching the sound device in 10 stories
+the sound device: 0 of 10 runs after 30 s, waiting for `heats` (30 s so far), `hangs` (30 s so far), `gets-cold` (30 s so far) and 1 more
+the sound device: 0 of 10 runs after 60 s, waiting for `heats` (60 s so far), `hangs` (60 s so far), `gets-cold` (60 s so far) and 1 more
+the sound device: 0 of 10 runs after 2 min, waiting for `heats` (2 min so far), `hangs` (2 min so far), `gets-cold` (2 min so far) and 1 more
+the sound device: 0 of 10 runs after 2 min, waiting for `heats` (2 min so far), `hangs` (2 min so far), `gets-cold` (2 min so far) and 1 more
+the sound device: 1 of 10 runs after 3 min, waiting for `heats` (3 min so far), `gets-cold` (3 min so far), `no-tip` (3 min so far) and 1 more
+the sound device: 2 of 10 runs after 4 min, waiting for `gets-cold` (4 min so far), `no-tip` (4 min so far), `joint` (79 s so far) and 1 more
+the sound device: 2 of 10 runs after 4 min, waiting for `gets-cold` (4 min so far), `no-tip` (4 min so far), `joint` (2 min so far) and 1 more
+the sound device: 2 of 10 runs after 5 min, waiting for `gets-cold` (5 min so far), `no-tip` (5 min so far), `joint` (2 min so far) and 1 more
+the sound device: 2 of 10 runs after 5 min, waiting for `gets-cold` (5 min so far), `no-tip` (5 min so far), `joint` (3 min so far) and 1 more
+the sound device: 4 of 10 runs after 6 min, waiting for `gets-cold` (6 min so far), `joint` (4 min so far), `blind` (3 min so far) and 1 more
+the sound device: 4 of 10 runs after 7 min, waiting for `gets-cold` (7 min so far), `joint` (4 min so far), `blind` (4 min so far) and 1 more
+the sound device: 4 of 10 runs after 7 min, waiting for `gets-cold` (7 min so far), `joint` (5 min so far), `blind` (4 min so far) and 1 more
+the sound device: 4 of 10 runs after 8 min, waiting for `gets-cold` (8 min so far), `joint` (5 min so far), `blind` (5 min so far) and 1 more
+the sound device: 4 of 10 runs after 8 min, waiting for `gets-cold` (8 min so far), `joint` (6 min so far), `blind` (5 min so far) and 1 more
+the sound device: 4 of 10 runs after 9 min, waiting for `gets-cold` (9 min so far), `joint` (6 min so far), `blind` (6 min so far) and 1 more
+the sound device: 4 of 10 runs after 9 min, waiting for `gets-cold` (9 min so far), `joint` (7 min so far), `blind` (6 min so far) and 1 more
+the sound device: 4 of 10 runs after 10 min, waiting for `gets-cold` (10 min so far), `joint` (7 min so far), `blind` (7 min so far) and 1 more
+the sound device: 5 of 10 runs after 10 min, waiting for `gets-cold` (10 min so far), `blind` (7 min so far), `broken` (5 min so far) and 1 more
+the sound device: 5 of 10 runs after 11 min, waiting for `gets-cold` (11 min so far), `blind` (8 min so far), `broken` (5 min so far) and 1 more
+the sound device: 6 of 10 runs after 12 min, waiting for `gets-cold` (12 min so far), `blind` (9 min so far), `small-charger` (2 min so far) and 1 more
+the sound device: 7 of 10 runs after 12 min, waiting for `gets-cold` (12 min so far), `blind` (9 min so far), `lies` (74 s so far)
+the sound device: 7 of 10 runs after 13 min, waiting for `gets-cold` (13 min so far), `blind` (10 min so far), `lies` (2 min so far)
+the sound device: 7 of 10 runs after 13 min, waiting for `gets-cold` (13 min so far), `blind` (10 min so far), `lies` (2 min so far)
+the sound device: 7 of 10 runs after 14 min, waiting for `gets-cold` (14 min so far), `blind` (11 min so far), `lies` (3 min so far)
+the sound device: 8 of 10 runs after 15 min, waiting for `gets-cold` (15 min so far), `lies` (3 min so far)
+the sound device: 9 of 10 runs after 15 min, waiting for `gets-cold` (15 min so far)
+101 circuits in 6 images
