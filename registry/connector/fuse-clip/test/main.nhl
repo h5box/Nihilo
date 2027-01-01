@@ -1,0 +1,33 @@
+// Two clips hold a fuse between a supply and a lamp.
+use connector/fuse-clip
+use led/indicator
+use passive
+use world/bench-supply
+
+device Test {
+    net V5 5V
+    net BEHIND 5V
+    net GND ground
+    first: FuseClip5
+    second: FuseClip5
+    first.CLIP -- V5
+    second.CLIP -- BEHIND
+    BEHIND -- r: Res(1k) -- lamp: Led(green) -- GND
+    V5 -- bridge: Res(1ohm) -- BEHIND
+    harness {
+        supply: BenchSupply
+        supply.P -- V5
+        supply.N -- GND
+    }
+    board {
+        size 30mm x 20mm
+        place first at 7mm 10mm
+        place second at 22mm 10mm rot 180deg
+    }
+    limits { quantity 10 }
+}
+
+scenario on for 100ms {
+    set supply.volts 5V
+    expect volts BEHIND 4.9V..5V from 50ms
+}

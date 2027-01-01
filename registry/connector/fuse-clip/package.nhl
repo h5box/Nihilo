@@ -1,0 +1,30 @@
+package "1.0.0"
+brief "Spring clip for one end of a fuse of 5 x 20 mm, or for a rod of that thickness"
+
+// After "Fuses Specification" 9A.520SWG1 of XC Electronics (Xucheng), version 1.1 of 2023-10-26, pages 2 to 4. Two of them hold a fuse, their stops outwards:
+// 5 x 20 mm wants them 15 mm apart from middle to middle, for the caps of a fuse are 5 mm long.
+part FuseClip5 {
+    class connector
+    brief "Xucheng 9A.520SWG1, clip for fuses of 5.2 x 20 mm, tinned brass, 20 mohm at most"
+    // Both legs are one piece of brass.
+    pin 1 CLIP passive
+    // No document of it tells a current. 20 mohm are the most that one contact has after three fuses, page 4, and 40 mohm after a spray of salt: 0.2 W to 0.4 W
+    // at 3.3 A. The specification says -25 to 85 C.
+    rating { ambient -25C..85C }
+    source {
+        maker "Xucheng Elec"; mpn "5x20"; lcsc "C3130"
+        by-hand; fitting "Its legs go through the board. The small stop at one side keeps a fuse from sliding out, so it points away from the other clip."
+        price 0.0331USD from 20; price 0.0256USD from 200; price 0.0222USD from 600
+        as-of "2027-01-01"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/0c1ef92a18e8841a075d1672a74834b8.pdf"
+    }
+    // The document has no land pattern. A leg of 1.10 x 0.35 mm is 1.21 mm across its corners at the most: 1.4 mm, which also bears the 0.3 mm that
+    // their distance of 4.8 mm may be off.
+    footprint "FUSE-CLIP-5MM" {
+        pad 1 tht circle 2.4mm x 2.4mm at -2.4mm 0mm drill 1.4mm
+        pad 1 tht circle 2.4mm x 2.4mm at 2.4mm 0mm drill 1.4mm
+        courtyard 8mm x 8mm
+        pin1 -4.2mm 0mm
+    }
+    // The mark is at the side of the stop. Open it is 9 mm high. The middle of the fuse lies some 6 mm above the board, measured in the drawing.
+    body 4.8mm x 7.2mm x 9mm leads 3.4mm color "#c8c9c4"
+}

@@ -1,0 +1,6 @@
+# XC Electronics, 9A.520SWG1, XCRD-C Ver. 1.1, 2023-10-26
+part,what,pin,low,high,page
+# No current is told, only the resistance of the contact.
+FuseClip5,amps,,,,-
+FuseClip5,volts,,,,-
+FuseClip5,ambient,,-25C,85C,4
