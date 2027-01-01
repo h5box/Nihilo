@@ -94,6 +94,8 @@ before.
 - Answers lie in packs below `answers/` and the name of the image, one for each program that added something. Of a pack
   that is damaged counts what is whole before the damage. An answer that takes more than a megabyte there, which is one with curves, is
   not kept: the run is played again for it.
+- Beside `PROTOCOL` in `session.rs` stands `FORMAT`, the sum of all lines on both sides that write or read a message. A test says what to write there when one has
+  changed, and two branches that both changed the format are a conflict there.
 - `NIHILO_ANSWERS=off` asks everything anew. `NIHILO_ANSWERS=check` asks again in one of twenty talks, `check=1` in all,
   and an answer that is another one than before is an error, S053. The library keeps nothing unless somebody says so
   (`session::keep_answers`), and a run without an end keeps nothing (`Session::keep_nothing`). Neither do `faults` and

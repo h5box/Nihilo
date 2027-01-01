@@ -184,6 +184,10 @@ const FASTEST: f64 = 1e10;
 /// As many devices as a scenario may have.
 const NODES: usize = 64;
 const PROTOCOL: u32 = 20;
+/// The sum of all lines on both sides that write and read a message, see `tests`. It stands here so that a merge of two changes of the format
+/// is a conflict: once each of them had made the same next number, and nobody was told.
+#[cfg(test)]
+const FORMAT: &str = "afec10f084aee088";
 /// Until a scenario says something else.
 const AMBIENT: f64 = 25.0;
 
@@ -925,4 +929,57 @@ pub(crate) fn request_of(d: &Design, action: &Action) -> Result<Vec<u8>, Diag> {
 /// The request that begins this scenario.
 pub(crate) fn beginning_of(d: &Design, sc: &Scenario, o: &RunOptions) -> Result<Vec<u8>, Diag> {
     Ok(taking_all(d).scenario(sc, o, 0, &Moves::default())?.0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{FORMAT, PROTOCOL};
+    use sha2::{Digest, Sha256};
+
+    /// From the line that begins so to the one that closes it.
+    fn block<'a>(source: &'a str, begins: &str) -> Vec<&'a str> {
+        let mut lines = source.lines().skip_while(|l| !l.starts_with(begins)).peekable();
+        assert!(lines.peek().is_some(), "there is no `{begins}` any more: say here where it went");
+        lines.take_while(|l| !l.starts_with('}')).collect()
+    }
+
+    /// Each line with one of these in it.
+    fn with<'a>(source: &'a str, marks: &[&str]) -> Vec<&'a str> {
+        source.lines().filter(|l| marks.iter().any(|m| l.contains(m))).collect()
+    }
+
+    #[test]
+    fn who_changes_what_is_said_counts_the_protocol_on() {
+        const OURS: [&str; 9] = [".u8(", ".u16(", ".u32(", ".u64(", ".f64(", ".index(", ".text(", ".take(", "extend("];
+        let serve = include_str!("../rt/serve.c");
+        let circuit = include_str!("../rt/nh_circuit.h");
+        let (core, bodies) = (include_str!("../rt/core.h"), include_str!("../rt/body.c"));
+        let all = [
+            with(serve, &["put(", "put_", "get(", "get_", "enum { DONE"]),
+            block(serve, "enum {"),
+            block(circuit, "typedef struct nh_net_stats"),
+            block(circuit, "typedef struct nh_pin_stats"),
+            block(circuit, "typedef struct nh_part_stats"),
+            block(circuit, "typedef struct nh_supply_stats"),
+            block(core, "typedef struct nh_shot"),
+            with(bodies, &["nh_add(", "seen["]),
+            block(include_str!("session/link.rs"), "pub enum Request"),
+            with(include_str!("session.rs"), &OURS),
+            with(include_str!("session/link.rs"), &OURS),
+            with(include_str!("session/report.rs"), &OURS),
+            with(include_str!("session/snapshot.rs"), &OURS),
+            with(include_str!("session/story.rs"), &OURS),
+            with(include_str!("body.rs"), &OURS),
+        ];
+        // How a formatter breaks a line, and what is said about it, is no change.
+        let words = |l: &str| l.split("//").next().unwrap_or("").split("/*").next().unwrap_or("").split_whitespace().collect::<String>();
+        let text: Vec<String> = all.iter().flatten().map(|l| words(l)).collect();
+        assert!(text.len() > 300, "{} lines", text.len());
+        let sum: String = Sha256::digest(text.join("\n")).iter().take(8).map(|b| format!("{b:02x}")).collect();
+        assert!(
+            sum == FORMAT,
+            "a line has changed that writes or reads a message of the simulator. If a message is another one now, raise PROTOCOL from {PROTOCOL}, here \
+             and in rt/serve.c, above what every other branch has. In any case write FORMAT = \"{sum}\""
+        );
+    }
 }
