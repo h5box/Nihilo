@@ -6,7 +6,7 @@
 //! that a unit sees is right. How far that puts one ground above another is reckoned from the current in the cable
 //! after a run, see [`Whole::shifts`].
 
-use crate::body::{Driven, Motion, Moves, Recorded, Track};
+use crate::body::{Driven, Motion, Moves, Recorded, Track, Turned};
 use crate::build::{Image, build_driven};
 use crate::firmware::{Firmware, build_firmware};
 use crate::gather::Gathered;
@@ -554,25 +554,28 @@ impl Whole {
         })
     }
 
-    /// The link and the pin of each drive.
-    fn shafts(&self, moving: &Moving) -> Result<Vec<(usize, PinRef)>, Diag> {
-        let numbers = Numbers::of(&self.design);
-        let (mut out, mut used) = (Vec::new(), BTreeSet::new());
-        for (j, link) in self.machine.joints.iter().zip(&moving.joints) {
-            let Some(drive) = &j.drive else { continue };
-            let pin = PinRef { part: self.there(drive.unit, drive.part)?, pin: drive.pin };
-            if !used.insert(numbers.net(pin)) {
-                let text = format!("the shaft of {} moves two joints", self.machine.part_name(drive.unit, drive.part));
-                return Err(wrong(text).at_opt(j.origin.as_ref()).about(&j.name));
-            }
-            out.push((*link, pin));
-        }
-        Ok(out)
-    }
-
-    /// The bodies, and what on the boards moves them.
+    /// The bodies, what on the boards moves them, and what they move there.
     pub(crate) fn driven(&self, moving: &Moving) -> Result<Driven, Diag> {
-        Ok(Driven { bodies: moving.bodies.clone(), shafts: self.shafts(moving)? })
+        let numbers = Numbers::of(&self.design);
+        let (mut shafts, mut turned, mut used) = (Vec::new(), Vec::new(), BTreeSet::new());
+        for (j, link) in self.machine.joints.iter().zip(&moving.joints) {
+            let mut one = |unit, part, pin| {
+                let pin = PinRef { part: self.there(unit, part)?, pin };
+                if !used.insert(numbers.net(pin)) {
+                    let text =
+                        format!("the shaft of {} goes with two things: another joint, or the motor", self.machine.part_name(unit, part));
+                    return Err(wrong(text).at_opt(j.origin.as_ref()).about(&j.name).help("a shaft has one `drive` or one `turns`"));
+                }
+                Ok(pin)
+            };
+            if let Some(d) = &j.drive {
+                shafts.push((*link, one(d.unit, d.part, d.pin)?));
+            }
+            if let Some(t) = &j.turns {
+                turned.push(Turned { link: *link, pin: one(t.unit, t.part, t.pin)?, ratio: t.ratio, zero: t.zero });
+            }
+        }
+        Ok(Driven { bodies: moving.bodies.clone(), shafts, turned })
     }
 
     fn there(&self, unit: UnitId, part: PartId) -> Result<PartId, Diag> {

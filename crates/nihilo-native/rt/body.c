@@ -19,6 +19,8 @@
 #define STEP (500 * NH_US)
 /* What acts from outside does so to the microsecond: steps are not shorter. */
 #define SHORTEST NH_US
+/* kg m2: between two steps a shaft that goes along keeps its speed. */
+#define HEAVY 1e9
 
 /* Bytes of recorded motion, without what touches. When there are more, every second moment goes, again and again. */
 #define MOTION_KEPT ((size_t)32 << 20)
@@ -178,6 +180,14 @@ static void begin_step(nh_device *d) {
     for (int i = 0; i < nh_drive_count; i++) {
         const nh_lent *l = &lent_of(d)[nh_drives[i].link];
         nh_shaft_lend(d, nh_drives[i].net, l);
+    }
+    for (int i = 0; i < nh_turned_count; i++) {
+        const nh_turned_info *t = &nh_turned[i];
+        const nh_link_state *s = &b->link[t->link];
+        /* What sits on it cannot slow it down. */
+        nh_shaft_lend(
+            d, t->net,
+            &(nh_lent){.angle = s->angle * t->ratio + t->zero, .speed = s->speed * t->ratio, .inertia = HEAVY});
     }
     d->due[NH_BODIES] = next;
     nh_others_next(d);

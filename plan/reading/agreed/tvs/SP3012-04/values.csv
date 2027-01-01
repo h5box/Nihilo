@@ -2,8 +2,8 @@ part,item,least,typical,most,condition,page
 all,direction,-,one,-,-,1
 all,lines,-,4x,-,-,1
 all,breakdown,-,-,-,-,-
-all,clamp,-,6.6V,?,ipp=1A pulse=8/20us,2
-all,clamp,-,7.0V,?,ipp=2A pulse=8/20us,2
+all,clamp,-,6.6V,7.9V,ipp=1A pulse=8/20us,2
+all,clamp,-,7.0V,8.4V,ipp=2A pulse=8/20us,2
 all,pulse_power,-,-,-,-,-
 all,reverse,-,-,1.5uA,vr=5V,2
 all,capacitance,-,0.5pF,?,vr=0V,2

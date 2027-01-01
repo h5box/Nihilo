@@ -101,7 +101,7 @@ export class RecordedSource {
   }
   /** Where the machine is on its way, evened out over a second: a step to the side is no way. Null for one that stays. */
   walk() {
-    const { at, scene, run, recording: { moves } } = this, free = scene().links.find((l) => l.moves === "Free")?.name;
+    const { at, scene, run, recording: { moves } } = this, [first] = scene().links, free = first?.moves === "Free" && first.name;
     const of = free && [0, 1].map((k) => moves.find((m) => m.link === free && m.value === k)?.of);
     if (!free || !moves.length) return null;
     const reach = Math.min(0.5, at, run.seconds - at), moments = [-4, -3, -2, -1, 0, 1, 2, 3, 4].map((i) => at + (i * reach) / 4);

@@ -1,0 +1,16 @@
+part,pad,name,kind
+Tps61175,1,SW,analog
+Tps61175,2,SW,analog
+Tps61175,3,VIN,power-in
+Tps61175,4,EN,input
+Tps61175,5,SS,analog
+Tps61175,6,SYNC,input
+Tps61175,7,AGND,ground
+Tps61175,8,COMP,analog
+Tps61175,9,FB,analog
+Tps61175,10,FREQ,analog
+Tps61175,11,NC,ground
+Tps61175,12,PGND,ground
+Tps61175,13,PGND,ground
+Tps61175,14,PGND,ground
+Tps61175,EP,EP,ground

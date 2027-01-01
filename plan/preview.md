@@ -19,11 +19,11 @@ A line belongs here if changing it later would break what somebody has written (
 | 9 | **A real device gives and takes numbers by name**, several of them | `live_takes("speed", ..)`, a struct instead of nine arguments | chips, with page |
 | 10 | **Where a device keeps its settings in flash** is a promise, and the linker keeps the program out of there | `hal_store`, in docs | chips |
 | 11 | **The verdict of a board counts in the machine** that it sits in; names of boards in faults, attacks and pages with it | [tasks/judge.md](tasks/judge.md), 2 | judge |
-| 12 | **Eight commands for everybody**, the others under "more", where they may still change | `init add dev check sim view fab deploy` | coordinator |
+| 12 | **Nine commands for everybody**, the others under "more", where they may still change | `init add dev check sim view fab deploy explain` | coordinator |
 
 ## What stays from then on
 
-`docs/PROMISES.md` will say it to people (coordinator). In short: a source, a package, a lock, a `nihilo.board`, `hal.h`, `nh_model.h` and a brain's calls in Python that work with the preview work with what follows, or are told in plain words how to move on. The name of a part's type and
+[docs/PROMISES.md](../docs/PROMISES.md) says it to people. In short: a source, a package, a lock, a `nihilo.board`, `hal.h`, `nh_model.h` and a brain's calls in Python that work with the preview work with what follows, or are told in plain words how to move on. The name of a part's type and
 of its pins is what people write: new ones may come, none is renamed.
 
 **Not promised**, and said so: the last digits of a simulation, the length of its steps, snapshots, kept answers, the text of messages, the files below `build/`, and the inside of the crates. Boards of one machine exchange at agreed moments only, so that they may one day run side by side.

@@ -49,7 +49,7 @@ RULES = dict.fromkeys(("x", "y", "width", "height"), r"-?\d+(\.\d+)?")
 RULES.update(kind="|".join(KINDS), page=r"B?[1-9]\d*", drill=r"[\d.]+(x[\d.]+)?", packing=r"(reel|tube|tray|bag|cut|box) \d+")
 RULES.update(ambient=r"(-?\d+C)?\.\.(-?\d+C)?", address=r"https://\S+", sha256="[0-9a-f]{64}", pages=r"[1-9]\d*")
 PREFIX = {"p": 1e-12, "n": 1e-9, "u": 1e-6, "m": 1e-3, "k": 1e3, "M": 1e6, "G": 1e9}
-PLAIN = "V A W ohm F H Hz s m g C N Nm Pa J T lm cd sr deg bit Ah Wh A2s rpm AWG m2 m3 gm2 dB xVCC Vac Vdc".split()
+PLAIN = "V A W ohm F H Hz s m g C N Nm Pa J T lm lx cd sr deg bit Ah Wh A2s rpm AWG m2 m3 gm2 dB xVCC Vac Vdc".split()
 OTHERS = """x 1 |% 1e-2 |ppm 1e-6 |K 1 C|G 1e-4 T|S 1 A/V|mho 1 A/V|min 60 s|h 3600 s|cm 1e-2 m|in 0.0254 m|mil 2.54e-5 m
 mm2 1e-6 m2|cm2 1e-4 m2|l 1e-3 m3|CFM 4.719474432e-4 m3/s|bps 1 bit/s|bar 1e5 Pa|psi 6894.757293 Pa|mmH2O 9.80665 Pa
 inH2O 249.08891 Pa|mmHg 133.322387 Pa|gf 9.80665e-3 N|kgf 9.80665 N|Ncm 1e-2 Nm|kgcm 9.80665e-2 Nm|gcm 9.80665e-5 Nm

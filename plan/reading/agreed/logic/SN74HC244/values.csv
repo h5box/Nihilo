@@ -96,7 +96,7 @@ all,input_current,-,0.1nA,1000nA,pin=2A1,6
 all,input_current,-,0.1nA,1000nA,pin=2A2,6
 all,input_current,-,0.1nA,1000nA,pin=2A3,6
 all,input_current,-,0.1nA,1000nA,pin=2A4,6
-SN74HC244DWR,theta_jb,-,?,-,-,5
+SN74HC244DWR,theta_jb,-,77.6C/W,-,-,5
 all,theta_jc_bottom,-,-,-,-,-
 all,junction_most,-,-,150C,-,4
 all,shutdown_temperature,-,-,-,-,-

@@ -1,0 +1,13 @@
+# Texas Instruments, SLVSAF0A, revision A, MAY 2015
+part,what,pin,low,high,page
+Tlv61225,absolute,VIN,-0.3V,7.5V,3
+Tlv61225,operating,VIN,0.7V,3.3V,3
+Tlv61225,absolute,FB,-0.3V,7.5V,3
+Tlv61225,absolute,VOUT,-0.3V,7.5V,3
+Tlv61225,absolute,SW,-0.3V,7.5V,3
+Tlv61225,absolute,EN,-0.3V,7.5V,3
+Tlv61225,theta-ja,,,231.9C/W,4
+Tlv61225,junction,,-40C,125C,3
+Tlv61225,ambient,,-40C,85C,3
+Tlv61225,esd-hbm,,,2000V,3
+Tlv61225,watts,,,444mW,4

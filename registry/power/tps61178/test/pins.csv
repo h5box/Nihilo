@@ -1,0 +1,14 @@
+part,pad,name,kind
+Tps61178,1,FREQ_SYNC,analog
+Tps61178,2,AGND,ground
+Tps61178,3,ILIMIT,analog
+Tps61178,4,COMP,analog
+Tps61178,5,FB,analog
+Tps61178,6,PGND,ground
+Tps61178,7,SW,analog
+Tps61178,8,VOUT,power-out
+Tps61178,9,DISDRV,open-drain
+Tps61178,10,VCC,power-out
+Tps61178,11,EN,input
+Tps61178,12,VIN,power-in
+Tps61178,13,BST,analog

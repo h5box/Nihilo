@@ -126,6 +126,12 @@ const TOPICS: &[Topic] = &[
         text: include_str!("../../../docs/LIMITS.md"),
     },
     Topic {
+        name: "promises",
+        file: "docs/PROMISES.md",
+        about: "what stays as it is in later versions, and what may change",
+        text: include_str!("../../../docs/PROMISES.md"),
+    },
+    Topic {
         name: "estimates",
         file: "docs/ESTIMATES.md",
         about: "numbers of parts that nobody has published, and what was assumed",
