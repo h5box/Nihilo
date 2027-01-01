@@ -25,7 +25,12 @@ DEVICES = {"arm": ["board"], "arm6": ["hub"], "blower": ["drive", "grip"], "duck
 DRAFT = ["fab", "--draft", "--effort", "2"]
 # What a machine gets that has a part of its own, and `rest` is whatever is not named: the others, and the first hour with a new program.
 # One has 60 minutes, and that of Windows takes them for what a quicker one does in 40.
-APART = {"arms": ["arm6", "joint24"], "blower": ["blower"], "duck": ["duck"]}
+APART = {
+    "arms": ["arm6", "joint24"],
+    "blower": ["blower"],
+    "boards": ["brain", "door-sign", "room-climate", "sentinel"],
+    "duck": ["duck"],
+}
 # 62 boards at once take hours as long as each is played down to its last capacitor (plan/small.md), and they are those of
 # examples/blind, which is not copied here. `cargo test` checks it.
 LATER = {"busbars"}
