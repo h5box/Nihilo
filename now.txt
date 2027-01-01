@@ -1,6 +1,6 @@
 m-grip3: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blower/grip fab --effort 4
-152/1026 runs, about 35 min left
-160/1026 runs, about 35 min left
-180/1026 runs, about 32 min left
-200/1026 runs, `eighteen-amps` is under way for 37 s
-204/1026 runs, `eighteen-amps` is under way for 69 s
+756/1026 runs, about 10 min left
+760/1026 runs, about 9 min left
+780/1026 runs, about 9 min left
+firmware gone mad: 36 of 54 runs after 48 s, waiting for `plug-pulled-and-put-back` (47 s so far)
+793/1026 runs, `plug-pulled-and-put-back` is under way for 49 s
