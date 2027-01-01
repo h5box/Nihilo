@@ -1,6 +1,5 @@
-pp-g2-sim1: part 74004a8f09e2459815fba3eb7c917303d575a8f9 simulator 1
-test every_function_has_a_case ... ok
-test settings_stay_where_an_older_program_has_left_them has been running for over 60 seconds
-test a_computer_knows_a_device_by_the_numbers_of_its_source ... ok
-test settings_stay_where_an_older_program_has_left_them ... ok
-test a_watchdog_that_bites_again_and_again_is_told ... ok
+pp-g2-board1: part 74004a8f09e2459815fba3eb7c917303d575a8f9 board 1
+   Compiling nihilo-geom v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-geom)
+   Compiling nihilo-mech v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-mech)
+   Compiling nihilo-physics v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-physics)
+   Compiling nihilo-fab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-fab)
