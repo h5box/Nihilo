@@ -5,3 +5,6 @@
 9 m-cell-light judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blocks/cell-light fab --effort 4
 10 m-hub judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/arm6/hub fab --effort 4
 9 m-brain judge bbdc4d44a4d45d1c5430b4c71bc98fab66065c9b examples/brain fab --effort 4
+6 t-help test 87558d174dd5ef774a96121f3a835e054fd5d5ad -p nihilo --lib --test words --test writing --test project
+7 t-joint test 87558d174dd5ef774a96121f3a835e054fd5d5ad -p nihilo-native --test joint --test machine_drive --test host --test same_everywhere --test page
+8 t-lang test 87558d174dd5ef774a96121f3a835e054fd5d5ad -p nihilo-lang -p nihilo-check
