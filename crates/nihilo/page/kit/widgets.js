@@ -59,11 +59,12 @@ export function Slider({ of, on, range, text, label, note, doubt }) {
 
 /** Something that opens. `open` is a cell with the set of the names of all that are open. What is inside is made when it opens first. */
 export function More({ id, open, title, children }) {
-  const node = h("details", { class: "more", open: () => open().has(id), onToggle: () => {
-    if (open.peek().has(id) === node.open) return;
-    node.open ? open.peek().add(id) : open.peek().delete(id);
-    open.touch();
-  } }, h("summary", {}, title), () => open().has(id) && children.map((c) => (c?.lazy ? c.lazy() : c)));
+  const turn = (on) => { on ? open.peek().add(id) : open.peek().delete(id); open.touch(); };
+  // The browser would open it first and tell of it later. Until then it would stand there empty, and whatever draws it in between would shut it again.
+  const click = (e) => { e.preventDefault(); turn(!open.peek().has(id)); };
+  // Who searches the page for a word opens it without a click.
+  const node = h("details", { class: "more", open: () => open().has(id), onToggle: () => open.peek().has(id) !== node.open && turn(node.open) },
+    h("summary", { onClick: click }, title), () => open().has(id) && children.map((c) => (c?.lazy ? c.lazy() : c)));
   return node;
 }
 export const lazy = (f) => ({ lazy: f });
