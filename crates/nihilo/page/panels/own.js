@@ -5,7 +5,7 @@ import { Actions, Drawing, Note } from "../kit/widgets.js";
 import { shown } from "../kit/numbers.js";
 import { T } from "../kit/words.js";
 import { axis } from "../curves.js";
-import { live, titled, unitOf, valueOf } from "../store.js";
+import { live, called, unitOf, valueOf } from "../store.js";
 import { Control, Joint } from "../pieces.js";
 import { curveName } from "../names.js";
 import { nameOf, ownBy, plan, thing } from "../arrangement.js";
@@ -18,7 +18,7 @@ const isCurve = (x) => thing(x.id)?.kind === "curve" && x.as !== "number";
 function One({ of: x }) {
   const c = thing(x.id), name = x.name && (() => nameOf(x.name));
   // What only the full simulation knows is not there while another one runs.
-  if (!c) return h("div", { class: "row soft" }, h("span", {}, name ?? titled(x.id)), h("span", {}, "–"));
+  if (!c) return h("div", { class: "row soft" }, h("span", {}, name ?? called(x.id)), h("span", {}, "–"));
   if (c.kind === "curve") return x.as === "number"
     ? h("div", { class: "row" }, h("span", {}, name ?? (() => curveName(c))), h("span", { class: "num large" }, live(() => shown(valueOf(c.id), unitOf(c)))))
     : h(Curve, { of: c.id, name, mine: true });
