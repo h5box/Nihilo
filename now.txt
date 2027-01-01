@@ -1,6 +1,6 @@
 t-world-program: test ea0de47a0aaf210745977a2bb059e65e7caf2e65 -p nihilo --test dev --test so101 --test fetch --test words --test writing
-   Compiling arris-check v0.15.0
-   Compiling arris-mesh v0.15.0
-   Compiling nihilo-lang v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lang)
-   Compiling nihilo-motion v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-motion)
-   Compiling arris-io v0.15.0
+test the_page_follows has been running for over 60 seconds
+test the_page_is_arranged has been running for over 60 seconds
+test the_program_in_the_guide_runs has been running for over 60 seconds
+test the_page_follows ... ok
+test two_at_once has been running for over 60 seconds
