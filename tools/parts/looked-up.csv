@@ -810,3 +810,12 @@ step-up/TPS61222,values,item=limit_kind,typical=?->peak,12,once
 step-up/TPS61099,values,+ item=ripple_current,typical=300mA,10,once
 step-up/TPS61222,limits,what=ambient,high=?->85C,3,once
 step-up/TPS61170,values,+ item=enable_dims,typical=yes,11,once
+analog-switch/TMUX6136,values,item=on_time,typical=66ns most=117ns,6,once
+current-sense-amplifier/INA293,values,item=gain_error,typical=0.02%,6,once
+current-sense-amplifier/INA2180,values,item=gain_error,typical=0.1%,8,once
+current-sense-amplifier/INA4180,values,item=gain_error,typical=0.1%,8,once
+aluminium-capacitor/TZV,case,item=span,typical=7.2mm,2,once
+bridge/ABS210,case,item=height,least=1.20mm most=1.70mm,4,once
+diode/STPS5L60,case,item=height,least=1.95mm most=2.65mm,11,once
+diode/STTH1R06,case,item=height,least=1.95mm most=2.65mm,6,once
+diode/1N4148WS,case,item=height,least=1.0mm most=1.2mm,4,once

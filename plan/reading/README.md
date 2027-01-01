@@ -159,6 +159,13 @@ parts, who have not read it before; `gaps.py` hands them out. What stands above 
 - If the document does not say it, `-` is the right answer, and as good as a number. A number that was guessed is worse than none.
 - What you have pushed stays as it is when you see what somebody else has. Before each push open the documents of three numbers of your choice once more.
 
+Since 1 January, 13:30, one session collects, and its helpers are the two readers. They fill in **small forms**: the tables of forms.md with only the items that gaps.csv asks for,
+each item with all its lines, and one column more for the words beside the number. `small.py lay` makes them, `small.py check` finds their faults, and `small.py take` holds two of them side by
+side and puts what both have alike into `agreed/`. Each helper has a directory of its own with a copy of the document, the sections of forms.md that it needs and nothing that tells what
+others have read. What the two have differently, or against `agreed/`, the collector looks up alone: that goes into `tools/parts/looked-up.csv` with `once` behind it, and so does a height
+that a drawing gives as two numbers, body and gap below, which the collector adds. What both have alike and yet did not read, such as the first of several tolerances on offer, stands in
+[not-taken.csv](not-taken.csv) and stays open. Of a part with two documents, of which only the first could be had, a `-` is not taken either.
+
 ## Who reads which block
 
 Each block has 25 parts. The first list ends with block 25: in ten blocks everybody of the readers 1 to 5 meets everybody once; then the same ten
