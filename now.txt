@@ -1,6 +1,5 @@
-m-grip3: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blower/grip fab --effort 4
-756/1026 runs, about 10 min left
-760/1026 runs, about 9 min left
-780/1026 runs, about 9 min left
-firmware gone mad: 36 of 54 runs after 48 s, waiting for `plug-pulled-and-put-back` (47 s so far)
-793/1026 runs, `plug-pulled-and-put-back` is under way for 49 s
+m-grip4: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blower/grip fab --effort 4
+   Compiling nihilo-ir v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-ir)
+   Compiling nihilo-lang v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lang)
+   Compiling nihilo-lab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lab)
+   Compiling nihilo v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo)
