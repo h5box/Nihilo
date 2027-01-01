@@ -812,6 +812,8 @@ impl<'a> Sheet<'a> {
         for (id, all) in &leads {
             let (def, name) = (d.def(*id), &d.parts[*id].refdes);
             if def.class == PartClass::Battery {
+                // What protects a board from a cell the wrong way round may be fed by the cable and let it in.
+                todo.push("Pull every cable out of the board first.".into());
                 todo.push(format!(
                     "**{name} is always live. Never cut both leads at once:** the cutter joins them, and the cell can burn. Cut one lead and wrap \
                      its bare end in tape. Only then cut the other one."
