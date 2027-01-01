@@ -24,7 +24,7 @@
 #include <string.h>
 
 #define NH_DOFS (NH_LINKS * 2 + 6)
-#define NH_ROWS (NH_LINKS * 6 + NH_TOUCHING * 2)
+#define NH_ROWS (NH_LINKS * 6 + NH_TOUCHING * 2 + NH_TIES)
 #define NH_FEW 64 /* rounds of Newton's method before it is called a failure */
 
 /* ------------------------------------------------------------------ vectors */
@@ -104,6 +104,28 @@ static void add_mass(rigid *b, double mass, const double d[3]) {
         b->moment[k] += mass * d[k];
     b->i[0] += mass * (y * y + z * z), b->i[1] += mass * (x * x + z * z), b->i[2] += mass * (x * x + y * y);
     b->i[3] -= mass * x * y, b->i[4] -= mass * x * z, b->i[5] -= mass * y * z;
+}
+
+/* ------------------------------------------------------------------ belts */
+
+/* What the joints that a belt runs over add to the angle or the speed that its rotor sees. */
+static bool belted(const nh_link *l) {
+    for (int i = 0; i < NH_OVER; i++)
+        if (l->by[i] != 0)
+            return true;
+    return false;
+}
+static double over_angle(const nh_link *l, const nh_bodies *b) {
+    double sum = 0;
+    for (int i = 0; i < NH_OVER; i++)
+        sum += l->by[i] != 0 ? l->by[i] * b->link[l->over[i]].angle : 0;
+    return sum;
+}
+static double over_speed(const nh_link *l, const nh_bodies *b) {
+    double sum = 0;
+    for (int i = 0; i < NH_OVER; i++)
+        sum += l->by[i] != 0 ? l->by[i] * b->link[l->over[i]].speed : 0;
+    return sum;
 }
 
 /* ------------------------------------------------------------------ the tree */
@@ -673,6 +695,46 @@ static void carried(const moment *n, int link, double sign, const double where[3
     }
 }
 
+/* Behind the forces of the pads. */
+static size_t rods_at(const nh_machine *m) {
+    return sizeof(nh_bodies) + (size_t)m->links * sizeof(nh_link_state) +
+           sizeof(double[3]) * (size_t)m->pads * (size_t)m->blocks;
+}
+
+/* How much longer a rod is than it wants to be, m, and how fast each joint draws it out. */
+static double drawn(const nh_machine *m, const moment *n, int rod, double way[NH_DOFS]) {
+    const nh_rod *r = &m->rod[rod];
+    double end[2][3], out[3];
+    for (int e = 0; e < 2; e++) {
+        int k = r->link[e];
+        if (k >= 0)
+            turned(end[e], n->r[k], r->at[e]);
+        for (int i = 0; i < 3; i++)
+            end[e][i] = k >= 0 ? end[e][i] + n->at[k][i] : r->at[e][i];
+    }
+    for (int i = 0; i < 3; i++)
+        out[i] = end[1][i] - end[0][i];
+    double length = sqrt(dot(out, out));
+    memset(way, 0, sizeof(double[NH_DOFS]));
+    for (int i = 0; i < 3; i++)
+        out[i] = length > 0 ? out[i] / length : 0;
+    for (int e = 0; e < 2; e++) {
+        int k = r->link[e];
+        if (k < 0)
+            continue;
+        double arm[3], w[3];
+        for (int i = 0; i < 3; i++)
+            arm[i] = end[e][i] - n->origin[k][i];
+        for (int d = n->tip[k]; d >= 0; d = n->before[d]) {
+            cross(w, n->axis[d], arm);
+            for (int i = 0; i < 3; i++)
+                w[i] += n->axis[d][i + 3];
+            way[d] += (e ? 1 : -1) * dot(out, w);
+        }
+    }
+    return length - r->length;
+}
+
 /* Finds everything that touches, or will within the step; the rows say how it pushes. False if there is no room. */
 static bool touch(const nh_machine *m, const nh_bodies *b, const moment *n, double h, contact *all, int *touching,
                   row *rows, int *count) {
@@ -758,6 +820,8 @@ typedef struct {
     double turn_up[NH_LINKS], turn_down[NH_LINKS];                      /* and at its rotor */
     contact contacts[NH_TOUCHING];
     int touching;
+    double way[NH_TIES][NH_DOFS]; /* of belts and rods */
+    int ties, rods;               /* how many, and the first row of a rod */
 } coming;
 
 /* False if the equations were not solved to the end. The stops of the link `without`, and what lies in its way, are
@@ -767,6 +831,7 @@ static bool foresee(const nh_machine *m, const nh_bodies *b, double h, int witho
     double right[NH_DOFS], diag[NH_DOFS] = {0}, none[NH_DOFS] = {0};
     row *rows = c->rows;
     int count = 0, *rub = c->rub, *wall = c->wall, *gear = c->gear, *turn = c->turn, *thing = c->thing;
+    c->ties = 0;
     look(m, b, n);
     memcpy(c->v, n->v, sizeof(double) * (size_t)n->dofs);
     times(n, none, n->v, right);
@@ -796,17 +861,27 @@ static bool foresee(const nh_machine *m, const nh_bodies *b, double h, int witho
                 rows[count++] = (row){.kind = NH_RUB, .dof = d + 1, .less = -1, .up = rotor_up, .down = rotor_down};
             }
             /* The rotor ahead by more than half the play pushes the joint up, so the rotor down. */
-            double ahead = s->rotor_angle - s->angle, half = 0.5 * l->backlash;
+            double ahead = s->rotor_angle - s->angle - over_angle(l, b), half = 0.5 * l->backlash;
             double give = h * l->stiffness, slow = give + l->gear_damping;
             gear[k] = count;
+            const double(*way)[NH_DOFS] = NULL;
+            if (belted(l)) {
+                double *each = c->way[c->ties];
+                way = (const double(*)[NH_DOFS]) & c->way[c->ties++];
+                memset(each, 0, sizeof(double[NH_DOFS]));
+                each[d + 1] = 1, each[d] = -1;
+                for (int i = 0; i < NH_OVER; i++)
+                    if (l->by[i] != 0)
+                        each[n->first[l->over[i]]] -= l->by[i];
+            }
             if (half > 0) {
                 /* Before the teeth touch there is nothing to damp. */
-                rows[count++] = (row){
-                    NH_WALL, d + 1, d, 0, 0, -l->stiffness * (ahead - half), ahead > half ? slow : give, -1, NULL};
-                rows[count++] = (row){
-                    NH_WALL, d + 1, d, 0, 0, -l->stiffness * (ahead + half), ahead < -half ? slow : give, 1, NULL};
+                rows[count++] =
+                    (row){NH_WALL, d + 1, d, 0, 0, -l->stiffness * (ahead - half), ahead > half ? slow : give, -1, way};
+                rows[count++] =
+                    (row){NH_WALL, d + 1, d, 0, 0, -l->stiffness * (ahead + half), ahead < -half ? slow : give, 1, way};
             } else {
-                rows[count++] = (row){NH_WALL, d + 1, d, 0, 0, -l->stiffness * ahead, slow, 0, NULL};
+                rows[count++] = (row){NH_WALL, d + 1, d, 0, 0, -l->stiffness * ahead, slow, 0, way};
             }
         } else if (l->ratio != 0) {
             up += l->rotor_friction, down += l->rotor_friction;
@@ -851,6 +926,23 @@ static bool foresee(const nh_machine *m, const nh_bodies *b, double h, int witho
             fill(n);
             break;
         }
+    c->rods = count;
+    for (int i = 0; i < m->rods; i++) {
+        const nh_rod *r = &m->rod[i];
+        double *way = c->way[c->ties++], longer = drawn(m, n, i, way);
+        /* Where it is at the end of the step, as far as its ends go straight on. */
+        rows[count++] = (row){NH_WALL,
+                              0,
+                              -1,
+                              0,
+                              0,
+                              -r->stiffness * longer,
+                              h * r->stiffness + r->damping,
+                              0,
+                              (const double(*)[NH_DOFS])way};
+    }
+    if (m->rods > 0)
+        fill(n);
     return settle(n, diag, right, rows, count, h, c->v) && room;
 }
 
@@ -872,6 +964,10 @@ void nh_bodies_step(const nh_machine *m, nh_bodies *b, double h) {
         for (int x = 0; x < 3; x++)
             force[x] = across * t->axis[0][x] + held[0] * t->axis[1][x] + held[1] * t->axis[2][x];
     }
+
+    double *pulls = (double *)((char *)b + rods_at(m));
+    for (int i = 0; i < m->rods; i++)
+        pulls[i] = -pushes(&rows[c.rods + i], v, c.n.dofs);
 
     for (int k = 0; k < m->links; k++) {
         const nh_link *l = &m->link[k];
@@ -991,8 +1087,7 @@ void nh_bodies_take(nh_bodies *b, double h, int link, const nh_lent *lent, doubl
 /* ------------------------------------------------------------------ the rest */
 
 size_t nh_bodies_size(const nh_machine *m) {
-    return sizeof(nh_bodies) + (size_t)m->links * sizeof(nh_link_state) +
-           sizeof(double[3]) * (size_t)m->pads * (size_t)m->blocks;
+    return rods_at(m) + sizeof(double) * (size_t)m->rods;
 }
 
 static bool unit(const double *a, int n) {
@@ -1005,7 +1100,7 @@ static bool unit(const double *a, int n) {
 const char *nh_bodies_check(const nh_machine *m) {
     if (m->links < 0 || m->links > NH_LINKS)
         return "more links than there is room for";
-    int free = 0;
+    int free = 0, belts = 0;
     for (int k = 0; k < m->links; k++) {
         const nh_link *l = &m->link[k];
         if (l->parent < -1 || l->parent >= k)
@@ -1028,6 +1123,26 @@ const char *nh_bodies_check(const nh_machine *m) {
             return "a rotor behind an elastic gear has no inertia";
         if (moves(l) && l->lower < l->upper && !(l->stop_stiffness > 0 && l->stop_damping >= 0))
             return "a stop is not stiff";
+        belts += belted(l);
+        for (int i = 0; i < NH_OVER; i++) {
+            if (l->by[i] == 0)
+                continue;
+            int p = l->parent;
+            while (p >= 0 && p != l->over[i])
+                p = m->link[p].parent;
+            if (p < 0 || !moves(&m->link[p]) || !elastic(l) || !isfinite(l->by[i]))
+                return "a belt runs over a joint that does not carry the one it moves, or is rigid";
+        }
+    }
+    if (m->rods < 0 || m->rods + belts > NH_TIES)
+        return "more rods than there is room for";
+    for (int i = 0; i < m->rods; i++) {
+        const nh_rod *r = &m->rod[i];
+        for (int e = 0; e < 2; e++)
+            if (r->link[e] < -1 || r->link[e] >= m->links)
+                return "a rod is on no link";
+        if (r->link[0] == r->link[1] || !(r->length > 0 && r->stiffness > 0 && r->damping >= 0))
+            return "a rod holds a link on itself, or has no length or no stiffness";
     }
     if (free * 5 + m->links * 2 > NH_DOFS)
         return "more free links than there is room for";
@@ -1057,8 +1172,15 @@ void nh_bodies_place(const nh_machine *m, nh_bodies *b, int link, double angle, 
     nh_link_state *s = &b->link[link];
     if (!moves(&m->link[link]))
         return;
-    s->angle = s->rotor_angle = angle;
-    s->speed = s->rotor_speed = speed;
+    s->angle = angle;
+    s->speed = speed;
+    for (int k = link; k < m->links; k++) {
+        const nh_link *l = &m->link[k];
+        if (k != link && !belted(l))
+            continue;
+        b->link[k].rotor_angle = b->link[k].angle + over_angle(l, b);
+        b->link[k].rotor_speed = b->link[k].speed + over_speed(l, b);
+    }
 }
 
 void nh_bodies_start(const nh_machine *m, nh_bodies *b) {
@@ -1131,6 +1253,10 @@ void nh_bodies_shaft(const nh_machine *m, const nh_bodies *b, int link, double *
     *speed = b->link[link].rotor_speed * m->link[link].ratio;
 }
 
+double nh_bodies_rod(const nh_machine *m, const nh_bodies *b, int rod) {
+    return ((const double *)((const char *)b + rods_at(m)))[rod];
+}
+
 void nh_bodies_touch(const nh_machine *m, const nh_bodies *b, int pad, int block, double force[3]) {
     force[0] = force[1] = force[2] = 0;
     for (int q = block < 0 ? 0 : block; q < (block < 0 ? m->blocks : block + 1); q++)
@@ -1165,17 +1291,26 @@ int nh_bodies_acceleration(const nh_machine *m, const nh_bodies *b, double *out)
         if (!elastic(l))
             x[d] -= l->rotor_damping * s->speed;
         if (elastic(l)) {
-            double ahead = s->rotor_angle - s->angle, half = 0.5 * l->backlash, passed = 0;
+            double ahead = s->rotor_angle - s->angle - over_angle(l, b), half = 0.5 * l->backlash, passed = 0;
             double off = ahead > half ? ahead - half : ahead < -half ? ahead + half : 0;
             if (off != 0 || half == 0) {
-                passed = l->stiffness * off + l->gear_damping * (s->rotor_speed - s->speed);
+                passed = l->stiffness * off + l->gear_damping * (s->rotor_speed - s->speed - over_speed(l, b));
                 /* It pushes, but it does not stick. */
                 if (half > 0 && passed * off < 0)
                     passed = 0;
             }
             x[d] += passed;
+            for (int i = 0; i < NH_OVER; i++)
+                x[l->by[i] != 0 ? n.first[l->over[i]] : d] += l->by[i] * passed;
             x[d + 1] -= passed + l->rotor_damping * s->rotor_speed;
         }
+    }
+    for (int i = 0; i < m->rods; i++) {
+        const nh_rod *r = &m->rod[i];
+        double way[NH_DOFS], longer = drawn(m, &n, i, way);
+        double pull = r->stiffness * longer + r->damping * along(way, n.v, n.dofs);
+        for (int d = 0; d < n.dofs; d++)
+            x[d] -= pull * way[d];
     }
     factor(&n);
     solve(&n, x);
@@ -1196,6 +1331,10 @@ void nh_bodies_energy(const nh_machine *m, const nh_bodies *b, double *kinetic, 
             double out[3], where[3], deep = m->pad[p].link == m->block[q].link ? 0 : depth(m, &n, p, q, out, where);
             *potential += deep > 0 ? 0.5 * m->pad[p].stiffness * deep * deep : 0;
         }
+    for (int i = 0; i < m->rods; i++) {
+        double way[NH_DOFS], longer = drawn(m, &n, i, way);
+        *potential += 0.5 * m->rod[i].stiffness * longer * longer;
+    }
     for (int k = 0; k < m->links; k++) {
         const nh_link *l = &m->link[k];
         const nh_link_state *s = &b->link[k];
@@ -1205,7 +1344,7 @@ void nh_bodies_energy(const nh_machine *m, const nh_bodies *b, double *kinetic, 
         double off = s->angle - l->rest;
         *potential += 0.5 * l->spring * off * off;
         if (elastic(l)) {
-            double ahead = positive(fabs(s->rotor_angle - s->angle) - 0.5 * l->backlash);
+            double ahead = positive(fabs(s->rotor_angle - s->angle - over_angle(l, b)) - 0.5 * l->backlash);
             *potential += 0.5 * l->stiffness * ahead * ahead;
         }
     }

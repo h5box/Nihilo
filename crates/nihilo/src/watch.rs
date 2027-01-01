@@ -132,6 +132,11 @@ fn is_slide(m: &Machine, joint: usize) -> bool {
 
 pub fn set_up(root: &Path, c: &Read, told: &Told, names: &[String]) -> Result<Set, Diags> {
     let (m, moving) = (c.machine, c.moving);
+    let over = m.joints.iter().find(|j| j.drive.as_ref().is_some_and(|d| !d.over.is_empty())).map(|j| ("the belt of", &j.name));
+    if let Some((what, name)) = m.rods.first().map(|r| ("the rod", &r.name)).or(over) {
+        let help = "let `sim` play it in full: each joint here is one of a few numbers that stands alone, and none moves another";
+        return Err(wrong(format!("{what} `{name}` ties joints together, which this cannot calculate")).help(help).into());
+    }
     let (mut bodies, _) = moving.alone(m);
     lies_down(&mut bodies);
     let numbers = nihilo_check::numbers(m);

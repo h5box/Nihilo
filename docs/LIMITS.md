@@ -218,6 +218,9 @@ chip, and this one has 1.1. Espressif calls the hardware the same; the functions
   Nothing in a scene moves: no cup falls or is lifted. The page shows it, and in the page's own simulation links pass through it.
   How stiff a pad is, is an estimate unless the source says it. `check` does not count what a leg has to bear when a loose machine
   stands on it: only a scenario shows that.
+- **Rods.** A `rod` is a spring without play between two points. It is not drawn in the film, goes through everything, and its balls tilt as far as they like. `check` says what it
+  bears under the weight of a machine that stands still; what it bears in a scenario nobody adds up, and its ends are not among the parts that `fab` orders. `watch` and `sim --quick` do not
+  calculate a machine with rods or with a belt `over` a joint, and say so.
 - **Blows.** The end of a joint is as good as rigid and does not bounce, and the force of a blow depends on the step of time: take none for a design.
 - **Friction** is the same at rest and in motion, and at every temperature. A gear that passes on less than half its power locks itself, which a real
   one need not do.

@@ -14,7 +14,7 @@
  * the step. A joint that dry friction holds creeps by NH_CREEP at most.
  *
  * Pads that touch a block are springs of their own with dry friction. How hard they
- * hold sideways follows the force across of the step before. A step needs 450 KB of stack.
+ * hold sideways follows the force across of the step before. A step needs 500 KB of stack.
  */
 #ifndef NH_BODIES_H
 #define NH_BODIES_H
@@ -28,6 +28,10 @@
 #define NH_CREEP 1e-6
 /* Pads that touch something at the same time. */
 #define NH_TOUCHING 32
+/* Rods, and joints whose belt runs over others. */
+#define NH_TIES 40
+/* Joints that a belt runs over between its motor and the joint that it moves. */
+#define NH_OVER 2
 
 typedef enum { NH_FIXED, NH_HINGE, NH_SLIDE, NH_FREE } nh_joint;
 
@@ -62,7 +66,19 @@ typedef struct nh_link {
     /* Between rotor and joint, as seen at the joint. With stiffness 0 the gear is rigid
      * and has no play; otherwise the rotor moves by itself. */
     double stiffness, gear_damping, backlash; /* N m/rad; N m s; rad from end to end */
+    /* A belt that runs over other joints, of links that carry this one: they turn the shaft as well, each by `by` of
+     * what this joint would for the same angle. Only behind an elastic gear. 0: no such joint. */
+    int over[NH_OVER];
+    double by[NH_OVER];
 } nh_link;
+
+/* A ball on one link held at a distance from a ball on another: a spring that pushes and pulls. */
+typedef struct nh_rod {
+    int link[2];               /* -1: the world */
+    double at[2][3];           /* in the frame of each link */
+    double length;             /* m, when nothing pulls */
+    double stiffness, damping; /* N/m, N s/m */
+} nh_rod;
 
 /* What can touch: a ball on a link, or with radius 0 a corner. It gives way like a spring, and
  * is the only thing that does. */
@@ -88,6 +104,8 @@ typedef struct nh_machine {
     const nh_pad *pad;
     int blocks;
     const nh_block *block;
+    int rods;
+    const nh_rod *rod;
 } nh_machine;
 
 /* Something in the way of a joint, between its link and what carries that: a spring without a loss, which the joint
@@ -121,7 +139,7 @@ typedef struct nh_link_state {
 typedef struct nh_bodies {
     int links;
     uint32_t unsolved;    /* steps whose equations were not solved to the end, or with more than NH_TOUCHING contacts */
-    nh_link_state link[]; /* behind them the forces of the pads */
+    nh_link_state link[]; /* behind them the forces of the pads, then those of the rods */
 } nh_bodies;
 
 size_t nh_bodies_size(const nh_machine *m);
@@ -134,6 +152,9 @@ void nh_bodies_start(const nh_machine *m, nh_bodies *b);
 
 /* Moves on by some seconds, usually 1e-4 to 1e-3. */
 void nh_bodies_step(const nh_machine *m, nh_bodies *b, double seconds);
+
+/* N that pulled at a rod in the last step; less than 0: that pushed. */
+double nh_bodies_rod(const nh_machine *m, const nh_bodies *b, int rod);
 
 /* How long the next step may be, `longest` at most, to follow the blow on what lies in the way of a joint. */
 double nh_bodies_fine(const nh_machine *m, const nh_bodies *b, double longest);

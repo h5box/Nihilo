@@ -373,7 +373,7 @@ fn a_swing_in_a_snapshot() {
     let (stand, d) = (&SWING.stand, &SWING.stand.whole.design);
     let story = stand.whole.scenario(&sc).unwrap();
     let mut one = stand.start(Fidelity::Fast).unwrap();
-    one.begin_moving(d, &story, &Default::default(), &stand.moves(&sc)).unwrap();
+    one.begin_moving(d, &story, &Default::default(), &stand.moves(&sc).unwrap()).unwrap();
     one.run_until(0.123_456_7).unwrap();
     let there = one.snapshot().unwrap();
     one.run_until(sc.duration).unwrap();
@@ -406,7 +406,7 @@ fn a_hand_from_outside() {
     let load = |hold| MachineAction::Load { joint: 0, torque: -0.5, hold };
     let run = |sc: &MachineScenario| {
         let mut s = stand.start(Fidelity::Fast).unwrap();
-        s.begin_moving(d, &stand.whole.scenario(sc).unwrap(), &Default::default(), &stand.moves(sc)).unwrap();
+        s.begin_moving(d, &stand.whole.scenario(sc).unwrap(), &Default::default(), &stand.moves(sc).unwrap()).unwrap();
         s
     };
     let told = SWING.with("swings", &[(0.2, load(Some(0.1)))]);

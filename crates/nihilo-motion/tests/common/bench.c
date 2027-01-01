@@ -168,6 +168,8 @@ int main(void) {
                 printf("%.17g %.17g %.17g %.17g %.17g %.17g %.17g ", at[k][0], at[k][1], at[k][2], turn[k][0],
                        turn[k][1], turn[k][2], turn[k][3]);
             printf("\n");
+        } else if (!strcmp(what, "rod")) {
+            printf("%.17g\n", nh_bodies_rod(&machine, b, (int)number()));
         } else if (!strcmp(what, "touch")) {
             numbers(x, 1);
             nh_bodies_touch(&machine, b, (int)x[0], -1, x + 1);

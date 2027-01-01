@@ -87,6 +87,8 @@ struct Reach {
     /// Up to here nothing is in the way.
     free: f64,
     hit: Option<Block>,
+    /// A rod that does not let it go farther than `free`, if that ends its way.
+    short: Option<usize>,
 }
 
 struct Block {
@@ -315,7 +317,8 @@ impl<'a> Hits<'a> {
             for way in [-little, little] {
                 let mut angles = moving.bodies.at_start();
                 angles[link] += way;
-                hubs.extend(out.meetings(&out.joined, &out.places(&angles)).into_iter().map(|(pair, _)| pair));
+                let Ok(at) = out.following(&angles, &[link]) else { continue };
+                hubs.extend(out.meetings(&out.joined, &at).into_iter().map(|(pair, _)| pair));
             }
         }
         out.joined.retain(|p| !hubs.contains(p));
@@ -475,6 +478,16 @@ impl<'a> Hits<'a> {
         self.places_on(angles, None)
     }
 
+    /// The same with these links as they are and all others where the rods take them; the rod that does not let them stand like that.
+    fn following(&self, angles: &[f64], held: &[usize]) -> Result<Vec<Pose>, usize> {
+        let mut angles = angles.to_vec();
+        let held: Vec<bool> = (0..angles.len()).map(|i| held.contains(&i)).collect();
+        match self.moving.bodies.close(&mut angles, &held) {
+            Ok(()) => Ok(self.places(&angles)),
+            Err(apart) => Err(apart.first().map_or(0, |a| a.rod)),
+        }
+    }
+
     fn places_on(&self, angles: &[f64], base: Option<space::Pose>) -> Vec<Pose> {
         self.moving.bodies.poses_on(angles, base).iter().map(place).chain([Pose::default()]).collect()
     }
@@ -514,6 +527,7 @@ impl<'a> Hits<'a> {
         let all = reach(false);
         let mut out = self.at_rest();
         out.0.extend(turning.iter().zip(&all).filter_map(|(&j, reach)| self.promised(j, reach)));
+        out.0.extend(turning.iter().zip(&all).flat_map(|(&j, reach)| reach.iter().filter_map(move |r| self.tied(j, r))));
         let ends = |i: usize| all[i].each_ref().map(|r| (turning[i], r.free));
         let (mut seen, mut pairs) = (Vec::new(), Vec::new());
         for a in 0..turning.len() {
@@ -523,7 +537,8 @@ impl<'a> Hits<'a> {
                     for (j, value) in [first, second] {
                         angles[self.moving.joints[j]] = value;
                     }
-                    let at = self.places(&angles);
+                    // Where the rods do not let both be, nothing meets.
+                    let Ok(at) = self.following(&angles, &[first, second].map(|(j, _)| self.moving.joints[j])) else { continue };
                     let met = [&self.pairs, &self.joined]
                         .iter()
                         .flat_map(|p| self.meetings(p, &at))
@@ -591,7 +606,7 @@ impl<'a> Hits<'a> {
             None if self.m.joints[joint].kind == JointKind::Slide => from,
             None => way * std::f64::consts::PI,
         };
-        let mut reach = Reach { end, free: end, hit: None };
+        let mut reach = Reach { end, free: end, hit: None, short: None };
         // Only what is on different sides of the joint moves against each other.
         let links = &self.moving.bodies.links;
         // Behind them the world, which stands still.
@@ -599,7 +614,12 @@ impl<'a> Hits<'a> {
         for i in 0..links.len() {
             moved[i] = i == link || links[i].parent.is_some_and(|p| moved[p]);
         }
-        let across = |p: &&(usize, usize)| moved[self.things[p.0].link] != moved[self.things[p.1].link];
+        // With rods any link may go along.
+        let tied = !self.moving.bodies.rods.is_empty();
+        if tied {
+            moved[..links.len()].fill(true);
+        }
+        let across = |p: &&(usize, usize)| tied || moved[self.things[p.0].link] != moved[self.things[p.1].link];
         let pairs: Vec<(usize, usize)> = match scene {
             true => self.around.iter().filter(|p| moved[self.things[p.0].link]).copied().collect(),
             false => self.pairs.iter().chain(&self.joined).filter(across).copied().collect(),
@@ -607,14 +627,16 @@ impl<'a> Hits<'a> {
         let place = |value: f64| {
             let mut angles = start.clone();
             angles[link] = value;
-            self.places(&angles)
+            self.following(&angles, &[link])
         };
+        // It starts where all have their place.
+        let Ok(at_rest) = place(from) else { return reach };
         // Around the axis two shapes may lie in each other as far out as they do at rest, or as good as at rest.
-        let own = place(from)[link];
+        let own = at_rest[link];
         let along = links[link].joint.axis().map_or([0.0; 3], |a| own.direction(a.along));
         let axis = |radius_mm: f64| Bar { at_mm: own.at_mm, along, radius_mm };
         let little = if self.m.joints[joint].kind == JointKind::Slide { DRAWN_MM * 1e-3 } else { DRAWN_DEG.to_radians() };
-        let near = [-little, 0.0, little].map(|d| place(from + d));
+        let near: Vec<Vec<Pose>> = [-little, 0.0, little].into_iter().filter_map(|d| place(from + d).ok()).collect();
         let shared = |(a, b): (usize, usize), at: &[Pose]| {
             let (a, b) = (&self.things[a], &self.things[b]);
             a.hard.shared(&at[a.link], &b.hard, &at[b.link])
@@ -635,21 +657,39 @@ impl<'a> Hits<'a> {
         whole.retain(|l, _| moved[*l]);
         // How far a point goes at most for one radian or one metre, and so how many looks it takes.
         let small = 1e-3;
-        let fast = farthest(&whole, &place(from), &place(from + small)) / small;
+        let fast =
+            [small, -small].into_iter().find_map(|d| Some(farthest(&whole, &at_rest, &place(from + d).ok()?) / small)).unwrap_or(0.0);
         let steps = ((end - from).abs() * fast / STEP_MM).ceil().max(1.0) as usize;
-        if pairs.is_empty() && nested.is_empty() || end == from {
+        // Where a rod is stretched the others go faster than they do at rest.
+        let steps = if tied { steps.max(100) } else { steps };
+        if !tied && pairs.is_empty() && nested.is_empty() || end == from {
             return reach;
         }
         let mut last = from;
         for k in 1..=steps {
             let value = from + (end - from) * k as f64 / steps as f64;
-            let met = meeting(&place(value)).into_iter().max_by(|x, y| x.1.total_cmp(&y.1));
+            let at = match place(value) {
+                Ok(at) => at,
+                Err(rod) => {
+                    let (mut free, mut short) = (last, value);
+                    for _ in 0..30 {
+                        let middle = f64::midpoint(free, short);
+                        *(if place(middle).is_ok() { &mut free } else { &mut short }) = middle;
+                    }
+                    reach.short = Some(rod);
+                    if reach.hit.is_none() {
+                        reach.free = free;
+                    }
+                    break;
+                }
+            };
+            let met = meeting(&at).into_iter().max_by(|x, y| x.1.total_cmp(&y.1));
             match (&mut reach.hit, met) {
                 (None, Some((pair, deep))) => {
                     let (mut free, mut hit, mut first) = (last, value, pair);
                     for _ in 0..20 {
                         let middle = f64::midpoint(free, hit);
-                        match meeting(&place(middle)).first() {
+                        match place(middle).ok().and_then(|at| meeting(&at).first().copied()) {
                             Some(m) => (hit, first) = (middle, m.0),
                             None => free = middle,
                         }
@@ -669,6 +709,23 @@ impl<'a> Hits<'a> {
             last = value;
         }
         reach
+    }
+
+    /// J048, if a rod ends the way of a joint before its range does. Nobody sends a joint without a `drive` there, and its range may be that of a ball.
+    fn tied(&self, joint: usize, r: &Reach) -> Option<Diag> {
+        let (rod, j) = (&self.m.rods[r.short?], &self.m.joints[joint]);
+        j.drive.as_ref()?;
+        let text = format!(
+            "{} cannot go to {}: from {} on `rod {}` holds it",
+            j.name,
+            self.shown(joint, r.end),
+            self.shown(joint, r.free),
+            rod.name
+        );
+        let help =
+            "end its `range` there, where the stop of the source is then a real one; or a longer rod, or a wider `range` of what it moves";
+        let data = json!({ "joint": j.name, "end": r.end, "free": r.free, "rod": rod.name });
+        Some(Diag::warning("J048", text).at_opt(j.origin.as_ref()).about(&*j.name).about(&*rod.name).help(help).data(data))
     }
 
     /// The error, if one end or both cannot be reached.

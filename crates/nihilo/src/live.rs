@@ -315,7 +315,7 @@ pub fn machine(stand: &Stand, sc: Option<&MachineScenario>, fidelity: Fidelity) 
     let sc = MachineScenario { duration: LONGEST, expects: Vec::new(), ..sc.unwrap_or(&still).clone() };
     let mut s = stand.start(fidelity)?;
     s.keep_nothing()?;
-    s.begin_moving(&stand.whole.design, &stand.whole.scenario(&sc)?, &RunOptions::default(), &stand.moves(&sc))?;
+    s.begin_moving(&stand.whole.design, &stand.whole.scenario(&sc)?, &RunOptions::default(), &stand.moves(&sc)?)?;
     Ok(s)
 }
 

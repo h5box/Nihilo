@@ -40,6 +40,9 @@ pub struct Machine {
     pub links: Vec<Link>,
     /// They make a tree of the links.
     pub joints: Vec<Joint>,
+    /// They close chains of links, which the tree does not.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rods: Vec<Rod>,
     pub cables: Vec<Cable>,
     pub stops: Vec<Stop>,
     pub buses: Vec<Traffic>,
@@ -283,6 +286,43 @@ pub struct Drive {
     pub stiffness: Option<f64>,
     /// rad or m at the joint.
     pub backlash: f64,
+    /// Joints between the one that carries the motor and this one, over which its belt runs: they turn the shaft as well.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub over: Vec<Over>,
+}
+
+/// A joint over which a belt runs.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Over {
+    pub joint: JointId,
+    /// What it turns the shaft, as a share of what the driven joint does for the same angle. Negative if they turn about opposite axes.
+    pub by: f64,
+}
+
+/// Holds a place on one link at its distance from one on another, with a ball at each end. It turns about itself as it likes.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Rod {
+    pub name: String,
+    pub ends: [RodEnd; 2],
+    /// From ball to ball: how far the two places are apart while all joints are at 0.
+    pub length_mm: f64,
+    /// N/m from ball to ball.
+    pub stiffness: f64,
+    /// Half of it goes with each end.
+    pub mass_kg: f64,
+    /// The most that it bears, drawn or pushed, N; `None`: nobody has said it.
+    pub force: Option<f64>,
+    /// Of a full round rod, and what that is made of.
+    pub round_mm: Option<f64>,
+    pub material: Option<String>,
+    pub origin: Option<Span>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct RodEnd {
+    pub link: LinkId,
+    /// Middle of the ball in the frame of the link.
+    pub at_mm: [f64; 3],
 }
 
 /// A shaft that goes with a joint without turning it.
@@ -773,7 +813,7 @@ impl Machine {
     }
 
     /// Mass of a link, its centre and its inertia about it, with the units mounted on it, whose
-    /// mass is taken as a point where they are mounted.
+    /// mass is taken as a point where they are mounted, and half of each rod that ends on it, as a point in its ball.
     pub fn mass(&self, link: LinkId) -> Mass {
         let own = &self.links[link];
         let points = self.units.iter().filter_map(|u| {
@@ -781,6 +821,9 @@ impl Machine {
             let kg = u.mass_kg.filter(|_| *on == link)?;
             Some(Mass { kg, centre_mm: at.at_mm, inertia: [0.0; 6] })
         });
+        let ends =
+            (self.rods.iter()).flat_map(|r| r.ends.iter().map(|e| (e, 0.5 * r.mass_kg))).filter(|(e, kg)| e.link == link && *kg > 0.0);
+        let points = points.chain(ends.map(|(e, kg)| Mass { kg, centre_mm: e.at_mm, inertia: [0.0; 6] }));
         points.fold(Mass { kg: own.mass_kg, centre_mm: own.centre_mm, inertia: own.inertia }, |a, b| a.with(&b))
     }
 }

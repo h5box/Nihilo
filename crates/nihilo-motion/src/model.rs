@@ -7,6 +7,9 @@ use std::fmt::Write as _;
 
 /// What `rt/nh_bodies.h` has room for: `NH_LINKS`, and degrees of freedom beside two per link.
 const LINKS: usize = 64;
+/// `NH_TIES` and `NH_OVER`.
+const TIES: usize = 40;
+const OVER: usize = 2;
 
 /// The engine, C files for the simulator. It needs [`MATH`] beside it.
 pub const ENGINE: &[(&str, &str)] = &[
@@ -33,6 +36,24 @@ pub struct Bodies {
     pub pads: Vec<Pad>,
     #[serde(default)]
     pub blocks: Vec<Block>,
+    /// They close chains that the tree of the links leaves open.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rods: Vec<Rod>,
+}
+
+/// A ball on one link at a distance from a ball on another.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Rod {
+    pub name: String,
+    /// `None`: the world.
+    pub link: [Option<usize>; 2],
+    /// In the frame of each.
+    pub at: [V3; 2],
+    /// m, when nothing pulls.
+    pub length: f64,
+    /// N/m and N s/m.
+    pub stiffness: f64,
+    pub damping: f64,
 }
 
 /// A ball on a link, or with radius 0 a corner, that gives way like a spring.
@@ -129,6 +150,10 @@ pub struct Motor {
     pub servo: Option<Servo>,
     /// Seconds from a command to its torque. The engine leaves it to whoever drives it.
     pub delay: f64,
+    /// Joints that carry this one and over which its belt runs: each turns the shaft as well, by this share of what this joint does for the
+    /// same angle.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub over: Vec<(usize, f64)>,
 }
 
 /// A gear that gives way. All values as seen at the joint.
@@ -264,6 +289,7 @@ impl Default for Motor {
             gear: None,
             servo: None,
             delay: 0.0,
+            over: Vec::new(),
         }
     }
 }
@@ -323,10 +349,13 @@ impl Bodies {
         out.into_iter().map(|p| way.carry(p)).collect()
     }
 
-    /// All joints at 0 or at the end of their range that is nearest to it.
+    /// All joints at 0 or at the end of their range that is nearest to it, and then so that the rods have their length, if that can be.
     pub fn at_start(&self) -> Vec<f64> {
         let start = |l: &Link| l.joint.axis().and_then(|a| a.range).map_or(0.0, |(low, high)| 0f64.clamp(low, high));
-        self.links.iter().map(start).collect()
+        let mut all: Vec<f64> = self.links.iter().map(start).collect();
+        // If not, `check` says so.
+        _ = self.close(&mut all, &vec![false; self.links.len()]);
+        all
     }
 
     /// What each joint moves, seen from the world: the link and all that hangs on it.
@@ -405,6 +434,28 @@ impl Bodies {
                 said.push(wrong("has an elastic gear without a rotor or without stiffness".into(), "give both, or take a rigid gear"));
             }
         }
+        for (i, l) in self.links.iter().enumerate() {
+            let Some((a, m)) = l.joint.axis().and_then(|a| Some((a, a.motor.as_ref()?))) else { continue };
+            let carries = |k: usize| std::iter::successors(l.parent, |p| self.links[*p].parent).any(|p| p == k);
+            let fine = |&(k, by): &(usize, f64)| k < i && carries(k) && self.links[k].joint.axis().is_some() && by != 0.0 && by.is_finite();
+            if m.over.len() > OVER || !m.over.iter().all(fine) || !m.over.is_empty() && m.gear.is_none() {
+                let text = format!("joint `{}` has a belt that no engine can move", a.name);
+                let help = "it runs over one or two joints that carry this one, and gives like an elastic gear";
+                said.push(Diag::error("B005", text).about(&a.name).help(help));
+            }
+        }
+        for r in &self.rods {
+            let there = r.link.iter().flatten().all(|l| *l < self.links.len()) && r.link[0] != r.link[1];
+            if !there || !(r.length > 0.0 && r.stiffness > 0.0 && r.damping >= 0.0 && (r.length + r.stiffness + r.damping).is_finite()) {
+                let help = "a rod joins two links, has a length and a stiffness above 0 and no negative damping";
+                said.push(Diag::error("B005", format!("rod `{}` holds nothing", r.name)).about(&r.name).help(help));
+            }
+        }
+        let belts = self.axes().filter(|(_, a)| a.motor.as_ref().is_some_and(|m| !m.over.is_empty())).count();
+        if self.rods.len() + belts > TIES {
+            let text = format!("{} rods and belts over joints are more than the {TIES} there is room for", self.rods.len() + belts);
+            said.push(Diag::error("B005", text).help("leave out rods that hold what others hold already"));
+        }
         let help = "a pad needs a link, a stiffness above 0 and no negative values, a block three edges or none";
         for (i, p) in self.pads.iter().enumerate() {
             let Rubber { friction, stiffness, damping } = p.rubber;
@@ -424,6 +475,10 @@ impl Bodies {
             said.push(Diag::error("B005", format!("{} links are more than the {LINKS} there is room for", self.links.len())).help(help));
         }
         if !said.has_errors() {
+            let mut start = self.at_start();
+            if let Err(apart) = self.close(&mut start, &vec![false; self.links.len()]) {
+                said.push(self.stuck(&apart, "no place within the ranges of the joints"));
+            }
             for ((l, felt), angle) in self.links.iter().zip(self.felt(&self.at_start())).zip(self.at_start()) {
                 if let Some(a) = l.joint.axis().filter(|_| !(felt > 0.0 && angle.is_finite())) {
                     let help = "give the link a mass, or the joint the inertia of its rotor";
@@ -481,6 +536,11 @@ impl Bodies {
                         field("gear_damping", g.damping);
                         field("backlash", g.backlash);
                     }
+                    if !m.over.is_empty() {
+                        let joints = m.over.iter().map(|o| o.0.to_string()).collect::<Vec<_>>().join(", ");
+                        let shares: Vec<f64> = m.over.iter().map(|o| o.1).collect();
+                        let _ = write!(out, ", .over = {{{joints}}}, .by = {}", list(&shares));
+                    }
                 }
             }
             out.push_str("}, /* ");
@@ -506,11 +566,21 @@ impl Bodies {
             }
             out.push_str("};\n");
         }
+        if !self.rods.is_empty() {
+            let _ = writeln!(out, "\nstatic const nh_rod {symbol}_rod[] = {{");
+            for r in &self.rods {
+                let [a, b] = r.link.map(|l| l.map_or(-1, |l| l as i64));
+                let values = [r.length, r.stiffness, r.damping].map(number).join(", ");
+                let _ = writeln!(out, "    {{{{{a}, {b}}}, {{{}, {}}}, {values}}},", list(&r.at[0]), list(&r.at[1]));
+            }
+            out.push_str("};\n");
+        }
         let some = |what: &str, count: usize| if count > 0 { format!("{count}, {symbol}_{what}") } else { "0, 0".into() };
         let (pads, blocks) = (some("pad", self.pads.len()), some("block", self.blocks.len()));
+        let rods = some("rod", self.rods.len());
         let _ = writeln!(
             out,
-            "\nconst nh_machine {symbol} = {{{}, {symbol}_link, {}, {pads}, {blocks}}};",
+            "\nconst nh_machine {symbol} = {{{}, {symbol}_link, {}, {pads}, {blocks}, {rods}}};",
             self.links.len(),
             list(&self.gravity)
         );

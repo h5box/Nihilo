@@ -1,7 +1,7 @@
 # Rods: closed chains of links
 
-For the ankle of a humanoid, which two rods move by two motors in the shank, and for an elbow whose motor sits at the shoulder. Until this is in
-docs/LANGUAGE.md it is a draft.
+For the ankle of a humanoid, which two rods move by two motors in the shank, and for an elbow whose motor sits at the shoulder. Steps 1 to 6 are done on 1 January 2027
+and in docs/LANGUAGE.md, but for what the end of this page names.
 
 ```
 joint crank_l from shank to crank_l { hinge y; at ..; range -60deg..60deg; drive s/left.SHAFT ratio -15; safe damp; speed ..; torque .. }
@@ -26,8 +26,7 @@ rod right from crank_r at 40mm 0mm 0mm to foot at -40mm -30mm 10mm { round 5mm; 
 The engine solves each step at its end, with one row for each thing that pushes. A rod is such a row: a spring of E A / L between two points, in both directions, as stiff as it is. The
 tree stays a tree, so nothing else in the engine changes. Outside of the engine (poses, the torque against the weight, film) the joints that follow are found by Newton from the last pose.
 
-Belts that run over a joint are not in here: `drive base/m.SHAFT ratio 5 over shoulder` is to count the angle of the shaft as 5 x (elbow + shoulder). It needs the same change in the engine, a motor
-that acts on two joints.
+Belts that run over a joint are in docs/LANGUAGE.md as `over`: the spring of an elastic gear between shaft, joint and the joints on its way.
 
 ## Steps, each with its test before it
 
@@ -37,3 +36,5 @@ that acts on two joints.
 4. `check`: the torque against the weight through the rods; a range that a rod does not let the joints reach; the most a rod bears, and when it buckles (Euler).
 5. MJCF (tendon and equality); URDF cannot say it and the command says so.
 6. An ankle as an example: two motors, two rods, pitch and roll held and moved by the firmware that is there.
+
+Left: the most that a rod bears in a scenario; rods in the film, in `solids` and in the list of parts; `watch` and `sim --quick`; an ankle drawn for a printer.
