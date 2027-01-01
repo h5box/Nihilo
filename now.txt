@@ -1,4 +1,3 @@
-arm-grip: test d79018313155920cb8c5a7652728db1f664145c9 -p nihilo --test walker
+arm-start-native: test c52bdf365ddae41190000d4218c5c9270eb216eb -p nihilo-native
+   Compiling nihilo-ir v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-ir)
    Compiling nihilo-lang v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lang)
-   Compiling nihilo-lab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lab)
-   Compiling nihilo v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo)
