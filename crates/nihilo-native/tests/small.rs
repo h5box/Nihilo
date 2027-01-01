@@ -956,8 +956,9 @@ fn a_joint_turns_as_in_full() {
                 let wrong = judged(&weak).wrong;
                 assert_eq!(wrong.iter().any(|w| w.contains("TORQUE")), shown > 0.0, "{name}: {wrong:?}");
                 assert_eq!(shown > 1.0, name == "silence", "{shown}");
-                // The supply in its first frame, in 10 mV: 23.98 V in full with coarse tolerances, 24.00 V with fine ones and in the small form,
-                // which lie 0.02 mV apart at the pin and at both sides of an edge of the converter. 24.02 V is neither.
+                // The supply is the same to 0.1 mV, 0.01 mV in truth, and lies where the converter goes from one number to the next, which are
+                // 12.7 mV apart. So a run may read either, and never anything else. In the frame, in 10 mV, they are 23.98 V and 24.00 V. 24.02 V
+                // is neither.
                 if name == "silence" {
                     let volts = |r: &SimReport| {
                         let said = r.nodes[0].consoles["hub"].lines().find(|l| l.starts_with("181##10")).unwrap().to_string();
@@ -969,10 +970,22 @@ fn a_joint_turns_as_in_full() {
                         volts(&hushed),
                         volts(&quiet[0].1)
                     );
-                    assert!(volts(&quiet[0].1).abs_diff(volts(&hushed)) <= 1);
+                    let runs = [&quiet[0].0, &hushed, &quiet[0].1];
+                    let (vbus, pin) = (d.net_called("VBUS").unwrap(), d.net_called("supply").unwrap());
+                    let held = runs.map(|r| r.nodes[0].nets[vbus].final_volts);
+                    println!("VBUS at the end: {held:?} V");
+                    assert!(held.iter().all(|v| (v - held[1]).abs() < 1e-4), "{held:?}");
+                    let codes =
+                        runs.map(|r| &r.nodes[0].readings.iter().find(|q| d.pins_on(pin).any(|(at, _)| at == q.pin)).unwrap().codes);
+                    for c in codes {
+                        assert_eq!(c.len(), codes[1].len());
+                        assert!(c.iter().zip(codes[1]).all(|(a, b)| a.1.abs_diff(b.1) <= 1));
+                    }
+                    assert!(runs.iter().all(|r| matches!(volts(r), 2398..=2400)));
                     let mut off = quiet.clone();
                     let text = off[0].1.nodes[0].consoles.get_mut("hub").unwrap();
-                    *text = text.replacen("6009", "6209", 1);
+                    let (first, rest) = text.split_once("181##10").unwrap();
+                    *text = format!("{first}181##10{}6209{}", &rest[..19], &rest[23..]);
                     assert_eq!(volts(&off[0].1), 2402);
                     let wrong = judged_by(small, &off).wrong;
                     assert!(wrong.iter().any(|w| w.contains("hub reads")), "{wrong:?}");

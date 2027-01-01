@@ -28,9 +28,10 @@ static const converter_numbers NUMBERS = {
     .pull = 2.8e6,
     .pull_more = 0.61e6,
 };
-/* Behind the pin, and 0.5 V: see `timer`. */
+/* Behind the pin, and 0.5 V: see `timer`. An estimate, as large as the usual resistors: with far less the last digits
+ * of the voltage would decide the frequency. */
 #define RT_VOLTS 0.5
-#define RT_OHMS 1e3
+#define RT_OHMS 22e3
 #define SLOWEST 200e3
 #define FASTEST 2.5e6
 
