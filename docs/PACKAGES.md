@@ -141,7 +141,8 @@ other function straight. The `shaft` pin of a part that is soldered has a number
 ## Parts beside the board
 
 **`off-board`** is delivered with the device and wired, but not soldered to its board: a motor, a servo, a battery, a cable, a bearing. It
-stands in the device, not in `harness`, without footprint and place. Its `source` needs a `supplier`. Wire it to the nets of its connector.
+stands in the device, not in `harness`, without footprint and place. Its `source` needs a `supplier`. Wire it to the nets of its connector,
+or to holes of `class test-point`: then `order.md` tells whoever builds the device to solder its leads, and of a `class battery` how to do that without a fire.
 
 ```
 part Motor {

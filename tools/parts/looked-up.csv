@@ -912,7 +912,6 @@ connector/S-PH-SM4,lands,pad=M2 part=S4B-PH-SM4-TB(LF)(SN),y=-5.75,1
 diode/1N5819HW,values,item=amps_temperature,typical=52C condition=where=ambient,3,once
 photorelay/GAQY211G2S,case,item=height,least=1.9mm typical=2.1mm most=2.3mm,4,once
 photorelay/GAQY212GS,case,item=height,least=1.9mm typical=2.1mm most=2.3mm,4,once
-connector/430450-6,limits,what=amps,high=5A,B1,once
 connector/430450-6,limits,part=430450600 what=amps,high=5A,B1,once
 relay/JW1,lands,pad=2,x=0 y=-16.5,B7,once
 relay/JW1,lands,pad=3,x=0 y=-23.5,B7,once
@@ -1050,6 +1049,8 @@ linear-regulator/ME6206,limits,what=watts,high=0.54W->0.3W,2,once
 linear-regulator/ME6206,limits,what=theta-ja,high=230C/W->-,4,once
 linear-regulator/ME6206,limits,what=junction,low=-40C->- high=150C->-,4,once
 linear-regulator/ME6206,limits,what=ambient,low=-40C->-25C,2,once
+crystal/NX2016SA,case,item=body_across,least=1.9mm typical=2.0mm most=2.1mm,1,once
+crystal/NX2016SA,case,item=body_along,least=1.5mm typical=1.6mm most=1.7mm,1,once
 crystal/NX2016SA,case,part=NX2016SA-32M-EXS00A-CS06465 item=body_across,least=1.9mm typical=2.0mm most=2.1mm,1,once
 crystal/NX2016SA,case,part=NX2016SA-32M-EXS00A-CS06465 item=body_along,least=1.5mm typical=1.6mm most=1.7mm,1,once
 connector/5051100692,case,item=body_across,typical=5.25mm,B7,once
