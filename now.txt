@@ -1,6 +1,6 @@
-pp-simulator-5: part e227ad78f10f16d42d3bbaf235c149e341c41b37 simulator 1
-test tft ... ok
-test wired_network ... ok
-test ws2812b ... ok
-test ws2812b_driver ... ok
-test relays ... ok
+pp-packages-8: part fc93d0d3739428886a0263170f9c5fa3a5dab7c2 packages 2
+test a_way_that_goes_only_once_stays_one_when_it_is_warm ... ok
+test every_converter_with_a_diode_outside_asks_for_it ... ok
+test a_transistor_says_how_it_conducts_when_it_is_hot ... ok
+test every_capacitor_with_a_plus_says_so ... ok
+test every_pin_says_whether_it_may_stay_open ... ignored, a law after the sixth train: until then packages arrive that were written without the word
