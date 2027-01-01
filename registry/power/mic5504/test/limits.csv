@@ -1,0 +1,13 @@
+# Micrel, Inc., April 20, 2015
+part,what,pin,low,high,page
+Mic5504,absolute,EN,-0.3V,,4
+Mic5504,over-supply,EN,,0V,4
+Mic5504,absolute,VIN,-0.3V,6V,4
+Mic5504,operating,VIN,2.5V,5.5V,4
+Mic5504,operating,VOUT,,,-
+Mic5504,amps,,,300mA,1
+Mic5504,theta-ja,,,253C/W,4
+Mic5504,junction,,-40C,125C,4
+Mic5504,ambient,,-40C,125C,2
+Mic5504,esd-hbm,,,3000V,4
+Mic5504,watts,,,,-

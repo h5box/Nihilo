@@ -1,0 +1,13 @@
+# Phoenix Contact, Mar 21, 2025
+part,what,pin,low,high,page
+Mkds15N1715721,max,P1,,10A,8
+Mkds15N1715721,max,P2,,10A,8
+Mkds15N1715721,amps,,,10A,8
+Mkds15N1715721,volts,,,250V,2
+Mkds15N1715721,ambient,,-40C,105C,5
+Mkds15N1715734,max,P1,,10A,8
+Mkds15N1715734,max,P2,,10A,8
+Mkds15N1715734,max,P3,,10A,8
+Mkds15N1715734,amps,,,10A,8
+Mkds15N1715734,volts,,,250V,2
+Mkds15N1715734,ambient,,-40C,105C,5

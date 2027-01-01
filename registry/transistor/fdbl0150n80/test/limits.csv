@@ -1,0 +1,10 @@
+# onsemi, FDBL0150N80, revision 1.2, July 2016
+part,what,pin,low,high,page
+Fdbl0150n80,volts,,,80V,2
+Fdbl0150n80,gate,,,20V,2
+Fdbl0150n80,theta-ja,,,43C/W,2
+Fdbl0150n80,junction,,-55C,175C,2
+Fdbl0150n80,ambient,,,,-
+Fdbl0150n80,watts,,,,-
+Fdbl0150n80,amps,,,,-
+Fdbl0150n80,peak-amps,,,,-

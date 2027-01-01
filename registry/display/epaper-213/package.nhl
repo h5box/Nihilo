@@ -13,6 +13,7 @@ use display/oled-096
 // It works from 0 to 50 C.
 part Epaper213 {
     class display
+    screen 122 x 250
     off-board
     mass 28g
     brief "Waveshare 2.13inch e-Paper HAT V4, 122 x 250 pixels in black and white, SPI, 3 s for a picture"

@@ -34,7 +34,8 @@ fn view(a: &mut Args) -> Result<(f64, f64), Diag> {
     Ok((wide, angle(a)?))
 }
 
-fn pixels(a: &mut Args) -> Result<(u32, u32), Diag> {
+/// `128 x 64`.
+pub fn pixels(a: &mut Args) -> Result<(u32, u32), Diag> {
     let wide = a.some("pixels across")?;
     a.eat("x");
     Ok((wide, a.some("pixels up")?))

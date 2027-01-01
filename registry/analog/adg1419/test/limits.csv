@@ -1,0 +1,19 @@
+# Analog Devices, D08485-0-6/16(A), revision A, 6/2016
+part,what,pin,low,high,page
+Adg1419,absolute,D,,,-
+Adg1419,over-supply,D,,0.3V,7
+Adg1419,max,D,,215mA,6
+Adg1419,absolute,SA,,,-
+Adg1419,over-supply,SA,,0.3V,7
+Adg1419,max,SA,,215mA,6
+Adg1419,absolute,VCC,-0.3V,25V,7
+Adg1419,operating,VCC,4.5V,16.5V,4
+Adg1419,absolute,IN,-0.3V,,7
+Adg1419,over-supply,IN,,0.3V,7
+Adg1419,absolute,SB,,,-
+Adg1419,over-supply,SB,,0.3V,7
+Adg1419,max,SB,,215mA,6
+Adg1419,theta-ja,,,206C/W,7
+Adg1419,junction,,,150C,7
+Adg1419,ambient,,-40C,125C,7
+Adg1419,watts,,,,-
