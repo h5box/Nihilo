@@ -1,6 +1,6 @@
-make-cell-light-3: judge 6aeb3bfd887d2cc221f0dea0af62bc821d6cef86 examples/blocks/cell-light fab
-test plan: 40 of 66 extreme boards, about 20 s left
-test plan: 48 of 66 extreme boards, about 10 s left
-test plan: 56 of 66 extreme boards
-test plan: 64 of 66 extreme boards
-test plan: 66 of 66 extreme boards
+exact-brain: judge 04cc420f23180d3dbc1bd896b4b76a501359a9ce examples/brain sim --exact works
+   Compiling nihilo-decompile v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-decompile)
+   Compiling nihilo-solid v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-solid)
+    Finished `release` profile [optimized] target(s) in 3m 44s
+building the simulator
+building the simulator: 5 s so far, 31 files compiled
