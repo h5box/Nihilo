@@ -1,6 +1,6 @@
 m-walks: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blind/turtle-car/walks fab --effort 4
-how pieces differ: 41 of 52 runs
-how pieces differ: 42 of 52 runs
-how pieces differ: 43 of 52 runs
-how pieces differ: 44 of 52 runs
-how pieces differ: 45 of 52 runs
+attacks: 296 of 488 runs after 14 min, waiting for `operator sright hammered` (6 min so far), `tolerance resistors low capacitors low chips low supply low` (71 s so far), `tolerance resistors high capacitors high chips high supply high` (63 s so far) and 1 more
+attacks: 296 of 488 runs after 14 min, waiting for `operator sright hammered` (6 min so far), `tolerance resistors low capacitors low chips low supply low` (2 min so far), `tolerance resistors high capacitors high chips high supply high` (2 min so far) and 1 more
+attacks: 296 of 488 runs after 15 min, waiting for `operator sright hammered` (7 min so far), `tolerance resistors low capacitors low chips low supply low` (2 min so far), `tolerance resistors high capacitors high chips high supply high` (2 min so far) and 1 more
+attacks: 296 of 488 runs after 15 min, waiting for `operator sright hammered` (7 min so far), `tolerance resistors low capacitors low chips low supply low` (3 min so far), `tolerance resistors high capacitors high chips high supply high` (3 min so far) and 1 more
+attacks: 296 of 488 runs after 16 min, waiting for `operator sright hammered` (8 min so far), `tolerance resistors low capacitors low chips low supply low` (3 min so far), `tolerance resistors high capacitors high chips high supply high` (3 min so far) and 1 more
