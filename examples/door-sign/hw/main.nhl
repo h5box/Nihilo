@@ -1,0 +1,331 @@
+// A sign of electronic paper for the door of a meeting room: whose room it is, what is going on in it, until when, and what comes next.
+// It fetches its page over WLAN when the server told it to, when somebody presses a button, and sleeps in between for half a year and
+// longer on a cell of 500 mAh. USB-C charges it, and tells it its network.
+use battery/bq25185
+use battery/cell-pads
+use battery/cells
+use comms/usb-serial
+use connector/usb-c
+use diode/usblc6-2sc6
+use door/epaper42
+use door/server
+use led/indicator
+use mcu/stm32
+use passive
+use power/rt9013
+use power/xc6206
+use radio/esp-at
+use switch/ts1187a
+use transistor/ao3401a
+use world/computer
+use world/usb-host
+use world/wlan
+
+device DoorSign {
+    brief "Sign of electronic paper for the door of a meeting room, half a year on a charge"
+    note "Before it can do anything the module `radio` wants the firmware ESP-AT for the ESP32-C3-MINI-1, through the pads beside it."
+    note "Stick the glass into the lid with thin double-sided tape along its edges, push its tail into the socket, then put the lid on."
+
+    net VBUS 5V
+    net SYS 3V..4.6V
+    net BAT 3V..4.2V
+    net V3V3 3.3V
+    net VRADIO 3.3V
+    net GND ground
+    net CC1
+    net CC2
+    net SENSE
+    net PLUG
+    net V3USB 3.3V
+    net USB_DP
+    net USB_DM
+    pair USB_DP USB_DM 90ohm
+
+    // USB-C: 5 V, and a serial port to tell it its network.
+    usb: UsbC
+    usb.VBUS -- VBUS
+    usb.GND -- GND
+    usb.SHELL -- GND
+    usb.CC1 -- CC1 -- r_cc1: Res(5.1k) -- GND
+    usb.CC2 -- CC2 -- r_cc2: Res(5.1k) -- GND
+    usb.DP1 -- USB_DP -- usb.DP2
+    usb.DN1 -- USB_DM -- usb.DN2
+    clamp: Usblc6
+    clamp.VBUS -- VBUS
+    clamp.GND -- GND
+    clamp.IO1 -- USB_DP
+    clamp.IO2 -- USB_DM
+    bridge: Ch343p
+    bridge.VDD5 -- VBUS
+    bridge.VBUS -- VBUS
+    bridge.V3 -- V3USB -- bridge.VIO
+    bridge.GND -- GND
+    // What the clamp leaves of a spark goes through these, and no more than the bridge bears.
+    net BRIDGE_DP
+    net BRIDGE_DM
+    USB_DP -- r_dp: Res(22) -- BRIDGE_DP
+    USB_DM -- r_dm: Res(22) -- BRIDGE_DM
+    bridge.DP -- BRIDGE_DP
+    bridge.DM -- BRIDGE_DM
+
+    // 0.5 A from USB, 4.2 V; 0.25 A into the cell, half of what it holds in an hour. The cell has no thermistor.
+    charger: Bq25185
+    charger.IN -- VBUS
+    charger.GND -- GND
+    charger.EP -- GND
+    charger.nCE -- GND
+    charger.SYS -- SYS
+    charger.BAT -- BAT
+    charger."ILIM/VSET" -- r_limit: Res(18k) -- GND
+    charger.ISET -- r_charge: Res(1.2k) -- GND
+    charger."TS/MR" -- r_warm: Res(10k) -- GND
+    // The leads of the cell are 0.1 uH. With 1 uF alone the charger would see 6.8 V when it is plugged in, and it bears 5.5 V.
+    BAT -- c_cell: Cap(22uF) -- GND
+    // Soldered in, without a socket: into one goes a pack of 7.4 V, too, or a cell whose plug is wired the other way.
+    lead: CellPads
+    // Leads that were exchanged pull the source of this one below its gate, and it stays open. With a cable in the charger lifts BAT until it
+    // begins to conduct, and has 8 mA for what it takes for a dead cell.
+    net LEADS 3V..4.2V
+    lead.PLUS -- LEADS
+    turned: Ao3401a
+    turned.D -- LEADS
+    turned.S -- BAT
+    turned.G -- r_turned: Res(100k) -- GND
+    lead.MINUS -- GND
+    cell: Lp503035
+    cell.PLUS -- lead.PLUS
+    cell.MINUS -- lead.MINUS
+
+    // Always on, for the controller and the paper: it takes 1 uA itself.
+    ldo: Xc6206p332
+    ldo.VIN -- SYS
+    ldo.VSS -- GND
+    ldo.VOUT -- V3V3
+    // Only while it talks to the network.
+    power: Rt901333
+    power.VIN -- SYS
+    power.GND -- GND
+    power.VOUT -- VRADIO
+    mcu.out(radio_on) -- power.EN
+    power.EN -- r_off: Res(100k) -- GND
+
+    mcu: Stm32g031g8
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    radio: EspAtC3Mini1
+    radio.3V3 -- VRADIO
+    radio.GND -- GND
+    mcu.uart(net).tx -- r_ntx: Res(470) -- radio.IO6
+    mcu.uart(net).rx -- r_nrx: Res(470) -- radio.IO7
+    mcu.uart(usb).tx -- r_utx: Res(1k) -- bridge.RXD
+    mcu.uart(usb).rx -- r_urx: Res(1k) -- bridge.TXD
+
+    paper: DoorPaper
+    paper.vcc -- V3V3
+    paper.gnd -- GND
+    mcu.spi(paper).sck -- paper.spi.sck
+    mcu.spi(paper).mosi -- paper.spi.mosi
+    mcu.spi(paper).cs -- paper.spi.cs
+    mcu.out(paper_dc) -- paper.dc
+    mcu.out(paper_reset) -- paper.reset
+    mcu.in(paper_busy) -- paper.busy
+
+    // The two buttons below the picture, and a lamp that says at once that one was felt.
+    mcu.in(take) -- take: Button -- GND
+    mcu.in(free) -- free: Button -- GND
+    mcu.out(felt) -- r_felt: Res(1k) -- felt: Led(green) -- GND
+
+    // Half of the cell, and whether a cable is there.
+    BAT -- r_top: Res(1M) -- SENSE -- r_bottom: Res(1M) -- GND
+    SENSE -- c_sense: Cap(100nF) -- GND
+    mcu.adc(cell) -- SENSE
+    VBUS -- r_plug: Res(100k) -- PLUG -- r_plug_low: Res(150k) -- GND
+    mcu.in(plug) -- PLUG
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.usb
+        pc: Computer
+        pc.GND -- GND
+        pc.usb -- bridge.usb
+        air: Wlan
+        server: DoorServer
+    }
+
+    board {
+        size 82mm x 97mm
+        corner 3mm
+        thickness 1mm
+        hole "M2.5" at 4mm 93mm
+        hole "M2.5" at 78mm 93mm
+        hole "M2.5" at 4mm 5mm
+        hole "M2.5" at 68mm 5mm
+        rules { edge 0.3mm }
+        // The cell lies in it, on the floor of the case.
+        cutout 40mm x 33mm at 58mm 55mm corner 1.5mm
+        // It reaches over the board at both sides. Its tail folds under it at the lower edge.
+        body "glass of the electronic paper" 91mm x 77mm x 1.2mm at 41mm 51.5mm above 3.7mm weighs 16.1g
+        place paper.socket at 18.55mm 26.8mm
+        // The antenna looks over the edge, 7 mm away from the glass and its metal.
+        place radio edge top at 20mm
+        place usb edge right at 5.8mm
+        place lead at 58mm 34mm
+        text "+" near lead.PLUS
+        text "-" near lead.MINUS
+        place take at 27mm 5mm
+        place free at 55mm 5mm
+        place felt at 41mm 5mm
+    }
+    // On a desk it stands in its foot, on a door of steel it holds by itself; on glass or wood the magnets want a plate of steel that sticks.
+    enclosure {
+        wall 1.6mm; gap 6mm; below 1.6mm; corner 5mm; material "PETG"; color "#e9e7e2"
+        stands on bottom
+        // The upper left corner stays free of them, for the antenna.
+        magnet 10mm x 2mm at 14mm 62mm 68mm 82mm 14mm 42mm 68mm 30mm
+        opens felt 4mm
+    }
+    // With its foot, which is 32 mm deep and 3 mm thick below it. The sign by itself, as it hangs on a door, is 98 x 113 x 13 mm.
+    limits { quantity 100; cost 45USD; ambient 5C..40C; size 100mm x 116mm x 32mm; mass 150g; lasts 6600h in hour }
+}
+
+// What everybody does first: plug it in, tell it its network, type `now`. `espressif` is what the simulated access point is called.
+before told {
+    at 1s send pc "network espressif\n"
+    at 1.2s send pc "password 1234567890\n"
+    at 1.4s send pc "server 192.168.3.102\n"
+    at 1.6s send pc "sign 7\n"
+}
+// And then it goes to its door.
+before hung {
+    at 1.8s send pc "now\n"
+    expect pc "Got the page" by 12s
+    at 15s set host.connected 0
+    at 15s set pc.connected 0
+}
+
+scenario first-day for 16s {
+    at 0s send server "room Aurora\nbusy\ntitle Design review\nbelow until 14:30\nnext 15:00  Budget\nleft 30 min more\nright End now\nwait 3600\nend\n"
+    before told
+    at 900ms send pc "\n"
+    expect pc "Door sign. Type help" by 950ms
+    expect lit paper.glass ..119500 from 4s to 6s
+    at 8s send pc "show\n"
+    expect pc "server 192.168.3.102 8023\r\nsign 7" by 8.2s
+    at 8.5s send pc "now\n"
+    expect server "sign 7 " by 13s
+    expect pc "Got the page" by 13s
+    // The black block with the title
+    expect lit paper.glass 40000..90000 by 15s
+    expect volts V3V3 3.2V..3.55V from 100ms
+}
+
+// The server has named the time at which it is to ask again, and has another page by then.
+scenario next-page for 90s {
+    at 0s send server "room Aurora\nbusy\ntitle Design review\nbelow until 14:30\nnext 15:00  Budget\nleft 30 min more\nright End now\nwait 60\nend\n"
+    before told
+    before hung
+    expect lit paper.glass 40000..90000 from 15s to 25s
+    at 30s send server "room Aurora\ntitle Free\nbelow until 15:00\nnext 15:00  Budget\nleft Book 30 min\nwait 3600\nend\n"
+    expect server "sign 7 " from 60s to 80s
+    expect lit paper.glass 105000..118000 from 75s to 90s
+}
+
+// Nobody has changed anything: then it does not flicker for it. It wakes the glass by pulling its reset line low.
+scenario same-page for 90s {
+    at 0s send server "room Aurora\nbusy\ntitle Design review\nbelow until 14:30\nnext 15:00  Budget\nleft 30 min more\nright End now\nwait 60\nend\n"
+    before told
+    before hung
+    expect server "sign 7 " from 60s to 80s
+    expect volts paper_reset 3.1V.. from 25s
+}
+
+// A lamp says at once that the button was felt. Somebody who leans on it does not ask twice.
+scenario button for 60s {
+    at 0s send server "room Aurora\ntitle Free\nbelow until 15:00\nnext 15:00  Budget\nleft Book 30 min\nwait 3600\nend\n"
+    before told
+    before hung
+    at 29s send server "room Aurora\nbusy\ntitle Design review\nbelow until 14:30\nnext 15:00  Budget\nleft 30 min more\nright End now\nwait 3600\nend\n"
+    at 30s press take for 12s
+    expect volts felt 2.8V.. from 30.1s to 32s
+    expect server "mV left" by 36s
+    expect server never "mV left\nsign"
+    expect lit paper.glass 40000..90000 from 42s to 60s
+    expect volts felt ..0.2V from 45s
+}
+
+// What it says while a cable is there tells whoever sets it up what is wrong.
+scenario troubles for 75s {
+    at 0s send server "room Aurora\nbusy\ntitle Design review\nbelow until 14:30\nnext 15:00  Budget\nleft 30 min more\nright End now\nwait 3600\nend\n"
+    before told
+    at 7s send pc "password 12345678\nnow\n"
+    expect pc "No page: the network refuses the password" by 20s
+    at 20s send pc "password 1234567890\nnetwork nobody\nnow\n"
+    expect pc "No page: the network is not there" by 35s
+    at 35s set server.silent 1
+    at 35s send pc "network espressif\nnow\n"
+    expect pc "No page: the server does not answer" by 50s
+    at 50s set server.silent 0
+    at 50s set server.connected 0
+    at 50s send pc "now\n"
+    expect pc "No page: the server cannot be reached" by 62s
+    at 62s set server.connected 1
+    at 62s send pc "now\n"
+    expect pc "Got the page" from 62s to 73s
+}
+
+// The access point loses its supply. One visit that fails changes nothing, after the second one the sign says that its page is old, and it goes
+// on asking until it gets an answer.
+scenario no-network for 1050s {
+    at 0s send server "room Aurora\ntitle Free\nbelow until 15:00\nnext 15:00  Budget\nleft Book 30 min\nwait 60\nend\n"
+    before told
+    before hung
+    at 20s set air.connected 0
+    expect lit paper.glass 105000..118000 from 20s to 300s
+    expect volts paper_reset 3.1V.. from 25s to 300s
+    expect pulses paper_reset 1 from 300s to 600s
+    at 600s set air.connected 1
+    expect server "sign 7 " from 900s to 1030s
+    expect pulses paper_reset 1 from 600s
+}
+
+// A sign that is nearly empty says so while it can, and leaves the radio off. A cable is enough to bring it back.
+scenario empty for 90s {
+    set cell.charge 0.1
+    at 0s send server "room Aurora\ntitle Free\nbelow until 15:00\nnext 15:00  Budget\nleft Book 30 min\nwait 60\nend\n"
+    before told
+    before hung
+    expect server never "sign" from 16s to 69s
+    expect current power ..10uA from 17s to 69s
+    expect pulses paper_reset 1.. from 15s to 30s
+    at 70s set host.connected 1
+    at 70s set pc.connected 1
+    expect server "sign 7 " from 70s to 80s
+}
+
+// Its program stands. The watchdog starts it again, and it knows its network still.
+scenario hangs for 70s {
+    at 0s send server "room Aurora\ntitle Free\nbelow until 15:00\nnext 15:00  Budget\nleft Book 30 min\nwait 3600\nend\n"
+    before told
+    before hung
+    at 20s hang mcu
+    expect server "sign 7 " from 20s to 65s
+}
+
+// A cell that is half full, on a charger that has no computer in it.
+scenario charge for 5s {
+    set cell.charge 0.5
+    set pc.connected 0
+    expect volts BAT 3.7V..4.25V from 1s
+    expect volts SYS 4.3V..4.6V from 1s
+    expect temperature any ..70C
+}
+
+// What `lasts` counts with: a visit and a new picture in an hour, 24 a day. Somebody who asks for five a day has more than twice as long.
+scenario hour for 3600s {
+    at 0s send server "room Aurora\ntitle Free\nbelow until 15:00\nnext 15:00  Budget\nleft Book 30 min\nwait 1800\nend\n"
+    before told
+    before hung
+    at 1000s send server "room Aurora\nbusy\ntitle Design review\nbelow until 14:30\nnext 15:00  Budget\nleft 30 min more\nright End now\nwait 3600\nend\n"
+    expect server "sign 7 " from 1750s to 1850s
+    expect pulses paper_reset 1 from 1000s
+}

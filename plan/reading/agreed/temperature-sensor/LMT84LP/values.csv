@@ -10,7 +10,7 @@ all,table,-,1159mV,-,t=50C,10
 all,table,-,737mV,-,t=100C,10
 all,table,-,521mV,-,t=125C,10
 all,table,-,301mV,-,t=150C,10
-all,error_room,?,?,?,-,6
+all,error_room,-2.7C,-,2.7C,-,6
 all,error,-2.7C,0.7C,2.7C,range=0C..150C,6
 all,measures,-50C,-,150C,-,1
 all,ground_shift,-,no,-,-,9

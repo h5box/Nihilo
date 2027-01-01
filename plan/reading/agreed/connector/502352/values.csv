@@ -5,7 +5,7 @@ all,mount,-,surface,-,-,1
 all,facing,-,side,-,-,1
 all,first,-,-,-,-,-
 5023520200,mates,-,502351-0200,-,-,1
-all,crimp,-,?,-,-,1
+all,crimp,-,50212-8*00,-,-,1
 all,wire,22AWG,-,?,-,B2
 all,ratings,-,-,-,-,-
 all,contact_ohms,-,-,10mohm,-,B3

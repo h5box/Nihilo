@@ -13,7 +13,7 @@ UHE1V471MPD1TD,body_across,-,10mm,10.5mm,4
 UHE2A101MPD,body_across,-,10mm,10.5mm,4
 UHE1V471MPD1TD,body_along,-,10mm,10.5mm,4
 UHE2A101MPD,body_along,-,10mm,10.5mm,4
-UHE1V471MPD1TD,height,?,20mm,22mm,4
+UHE1V471MPD1TD,height,-,20mm,22mm,4
 UHE1J471MHD6,height,?,20mm,22mm,4
 UHE1H471MHD6CV,height,?,20mm,22mm,4
 all,leads_down,15mm,-,-,1

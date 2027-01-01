@@ -87,7 +87,7 @@ fn a_table_holds_up_what_has_a_pad() {
 
 #[test]
 fn a_machine_that_nothing_holds_lands_on_it() {
-    // The same weight, loose: 200 mm down in 201.9 ms, onto a table, or through a pole down to the ground.
+    // The same weight, loose: 200 mm down in 201.9 ms, onto a table, onto a pole, or past it down to the ground.
     let run = |name: &str, scene: &str, expect: &str| {
         let feet = "pad 5mm at 15mm 15mm 5mm; pad 5mm at 15mm -15mm 5mm; pad 5mm at -15mm 15mm 5mm; pad 5mm at -15mm -15mm 5mm";
         let text = format!("loose at 0mm 0mm 300mm\n    ground friction 0.6 stiffness 5kN/m\n    scene {{ {scene} }}");
@@ -97,7 +97,10 @@ fn a_machine_that_nothing_holds_lands_on_it() {
     let table = "link table { box 300mm x 200mm x 20mm; at 0mm 0mm 80mm }";
     let (held, hits, v) = run("scene-lands", table, "expect height weight 99.46mm..99.56mm from 900ms");
     assert!(held == [true] && hits.is_empty(), "{v:#}");
-    let (held, hits, v) = run("scene-falls", "link pole { cylinder 60mm x 100mm }", "expect height weight -0.54mm..-0.44mm from 900ms");
+    let (held, hits, v) = run("scene-pole", "link pole { cylinder 60mm x 100mm }", "expect height weight 99.46mm..99.56mm from 900ms");
+    assert!(held == [true] && hits.is_empty(), "{v:#}");
+    // Its feet stand beside a thin one: nothing but pads touches, and that is told.
+    let (held, hits, v) = run("scene-falls", "link pole { cylinder 20mm x 100mm }", "expect height weight -0.54mm..-0.44mm from 900ms");
     assert!(held == [true] && hits.len() == 1 && hits[0].contains("weight hits pole at 20"), "{v:#}");
 }
 
@@ -123,11 +126,6 @@ fn whoever_has_no_pad_goes_through_and_is_told() {
         MACHINE.lines().filter(|l| !l.contains("eye: Eye")).map(|l| l.replace("use eye board", "use board") + "\n").collect();
     let v = played("scene-blind", &blind.replace("PAD", "").replace("SCENE", far).replace("EXPECT", ""), "check");
     assert_eq!(said(&v, "J045").len(), 1, "{v:#}");
-
-    let pole = "scene { friction 0.6; link pole { cylinder 60mm x 100mm } }";
-    let v = run("scene-pole", [PAD, pole, ""], "check");
-    let touch = said(&v, "J045");
-    assert!(touch.len() == 1 && touch[0].contains("`pole`: a pad goes through a `cylinder`"), "{v:#}");
 }
 
 #[test]

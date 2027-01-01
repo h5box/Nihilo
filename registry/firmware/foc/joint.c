@@ -51,6 +51,7 @@ static joint_reaction reaction(const joint *j) {
     case JOINT_OVERVOLTAGE:
     case JOINT_UNDERVOLTAGE:
     case JOINT_TOO_HOT:
+    case JOINT_OUTPUT:
         return wanted;
     /* Without an angle only the short remains. */
     case JOINT_ENCODER:
@@ -112,6 +113,11 @@ static void follow(joint *j, const joint_sense *in) {
         j->referenced = false;
         j->rotor.speed = 0;
     }
+}
+
+/* rad, at the joint. */
+static float place(const joint *j) {
+    return foc_turns(j->rotor.at - j->home) * FOC_TAU * j->joint_per_motor;
 }
 
 /* ------------------------------------------------------------------ limits */
@@ -582,7 +588,7 @@ void joint_step(joint *j, const joint_sense *in, joint_drive *out) {
         follow(j, in);
     }
     j->speed = j->rotor.speed * j->joint_per_motor;
-    j->position = foc_turns(j->rotor.at - j->home) * FOC_TAU * j->joint_per_motor;
+    j->position = place(j);
 
     if (in->unguarded && j->state != JOINT_FAULT) {
         give_up(j, JOINT_UNGUARDED);
@@ -705,7 +711,7 @@ bool joint_sane(const joint_config *c) {
            c->speed_max > 0 && c->speed_max < 1e5f && c->low < c->high && c->low > -1e4f && c->high < 1e4f &&
            c->patience_s >= 0 && c->patience_s < 1e4f && (unsigned)c->silent <= JOINT_BRAKE &&
            (unsigned)c->failed <= JOINT_BRAKE && c->damping >= 0 && c->damping < 1e6f && c->hold_kp >= 0 &&
-           c->hold_kp < 1e6f && c->hold_kd >= 0 && c->hold_kd < 1e6f;
+           c->hold_kp < 1e6f && c->hold_kd >= 0 && c->hold_kd < 1e6f && c->output <= 2;
 }
 
 void joint_init(joint *j, const joint_config *config, const joint_calibration *motor) {
@@ -794,7 +800,13 @@ bool joint_reference(joint *j, float position, uint32_t zero_turn) {
         j->rotor.at - (int64_t)whole * 0x100000000 - (int64_t)(int32_t)((turns - (float)whole) * 65536.0f) * 65536;
     j->home = home + (int32_t)(straight(j, zero_turn) - (uint32_t)home);
     j->referenced = true;
+    j->position = place(j);
     return true;
+}
+
+void joint_doubt(joint *j) {
+    j->referenced = false;
+    fail(j, JOINT_OUTPUT);
 }
 
 bool joint_calibrate(joint *j) {

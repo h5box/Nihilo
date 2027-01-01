@@ -1,0 +1,17 @@
+package "1.0.0"
+brief "The computer that the sign asks: it knows a page, and whoever asks gets it"
+use world/wlan
+
+// server/door_server.py for the simulation. `send server "room Aurora\nend\n"` is somebody who writes a new page: it counts as a whole from the
+// line `end` on, whether a sign is connected or not. Every line `sign ..` that comes is answered with the page.
+part DoorServer {
+    class harness
+    brief "Computer behind the access point that answers each line `sign ..` with the page that was sent to it last"
+    param network number 1 "who has the same number hears each other"
+    param host number 102 "the last number of its own address, 192.168.3.x"
+    param port number 8023 "at which it listens"
+    stimulus connected 1 0..1 "its program runs; without it a connection ends and new ones are refused"
+    stimulus silent 0 0..1 "it takes the connection and never answers"
+    stimulus delay 20ms 1ms..500ms "from a question to its answer"
+    behavior "server.c" { symbol door_server }
+}

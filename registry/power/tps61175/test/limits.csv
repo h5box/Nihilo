@@ -1,0 +1,16 @@
+# Texas Instruments, SLVS892F, revision F, APRIL 2019
+part,what,pin,low,high,page
+Tps61175,absolute,SW,-0.3V,40V,4
+Tps61175,absolute,VIN,-0.3V,20V,4
+Tps61175,operating,VIN,2.9V,18V,4
+Tps61175,absolute,EN,-0.3V,20V,4
+Tps61175,absolute,SS,-0.3V,7V,4
+Tps61175,absolute,SYNC,-0.3V,7V,4
+Tps61175,absolute,COMP,-0.3V,3V,4
+Tps61175,absolute,FB,-0.3V,3V,4
+Tps61175,absolute,FREQ,-0.3V,3V,4
+Tps61175,theta-ja,,,45.2C/W,5
+Tps61175,junction,,-40C,125C,4
+Tps61175,ambient,,-40C,85C,4
+Tps61175,esd-hbm,,,2000V,4
+Tps61175,watts,,,,-

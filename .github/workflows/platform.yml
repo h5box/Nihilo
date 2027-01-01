@@ -70,7 +70,7 @@ jobs:
       run:
         shell: bash
     steps:
-      # Only the examples.
+      # Only the examples, and what stands at the top: the installers.
       - uses: actions/checkout@v6
         with:
           path: source
@@ -80,17 +80,34 @@ jobs:
       - uses: actions/download-artifact@v7
         with:
           name: nihilo-${{ inputs.target }}
-      - name: Unpack and install clang
+      - name: clang
         run: |
           case "$RUNNER_OS" in
-            Windows) 7z x nihilo-*.zip; ls "/c/Program Files/LLVM/bin/clang.exe" ;;
-            macOS) tar xzf nihilo-*.tar.gz; brew install llvm lld ;;
-            Linux) tar xzf nihilo-*.tar.gz; sudo apt-get update; sudo apt-get install -y --no-install-recommends clang lld ;;
+            Windows) ls "/c/Program Files/LLVM/bin/clang.exe" ;;
+            macOS) brew install llvm lld ;;
+            Linux) sudo apt-get update; sudo apt-get install -y --no-install-recommends clang lld ;;
           esac
-          here=$PWD
-          # Programs of Windows do not know the paths of this shell.
-          if [ "$RUNNER_OS" = Windows ]; then here=$(cygpath -w "$PWD"); fi
-          echo "$here/nihilo-${{ inputs.target }}" >> "$GITHUB_PATH"
+      # As the readme says, but from the archive that was just made. Twice: the second time it replaces the first.
+      - name: Install
+        if: runner.os != 'Windows'
+        run: |
+          shasum -a 256 nihilo-*.tar.gz > SHA256SUMS
+          NIHILO_FROM=$PWD sh source/install.sh
+          NIHILO_FROM=$PWD sh source/install.sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          mkdir wrong && cp nihilo-*.tar.gz wrong && sed 's/^[0-9a-f]\{4\}/0000/' SHA256SUMS > wrong/SHA256SUMS
+          ! NIHILO_FROM=$PWD/wrong sh source/install.sh
+      # By the PowerShell that every Windows brings along, and as `irm | iex` does it.
+      - name: Install
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          (Get-FileHash nihilo-x86_64-pc-windows-msvc.zip).Hash.ToLower() + '  nihilo-x86_64-pc-windows-msvc.zip' | Out-File -Encoding ascii SHA256SUMS
+          $env:NIHILO_FROM = $PWD
+          foreach ($time in 1, 2) { Get-Content -Raw source/install.ps1 | Invoke-Expression }
+          $path = [Environment]::GetEnvironmentVariable('Path', 'User') -split ';' | Where-Object { $_ -like '*nihilo*' }
+          if (@($path).Count -ne 1) { throw "the PATH of this person holds it $(@($path).Count) times" }
+          $path | Out-File -Encoding utf8 -Append $env:GITHUB_PATH
       - run: nihilo --version
       - run: nihilo init first
       - run: nihilo check

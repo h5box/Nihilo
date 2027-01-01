@@ -43,7 +43,7 @@ all,input_current,-,0.1nA,1000nA,pin=3A,5
 all,input_current,-,0.1nA,1000nA,pin=3B,5
 all,input_current,-,0.1nA,1000nA,pin=4A,5
 all,input_current,-,0.1nA,1000nA,pin=4B,5
-all,theta_jb,-,?,-,-,4
+all,theta_jb,-,94.7C/W,-,-,4
 all,theta_jc_bottom,-,-,-,-,-
 all,junction_most,-,-,?,-,4
 all,shutdown_temperature,-,-,-,-,-

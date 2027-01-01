@@ -1,5 +1,5 @@
 use clap::error::{ContextKind, ContextValue, ErrorKind as Misread};
-use clap::{CommandFactory, Parser};
+use clap::{CommandFactory, FromArgMatches};
 use nihilo::{Cli, Context, Outcome, Top};
 use std::io::{ErrorKind, Write as _};
 use std::process::ExitCode;
@@ -85,7 +85,7 @@ fn main() -> ExitCode {
     if let Err(e) = signal_hook::flag::register(signal_hook::consts::SIGXFSZ, std::sync::Arc::default()) {
         say(&format!("a limit for the size of files would end this program without a word: {e}"));
     }
-    let cli = match Cli::try_parse() {
+    let cli = match nihilo::command_line().try_get_matches().and_then(|found| Cli::from_arg_matches(&found)) {
         Ok(cli) => cli,
         Err(e) => return misread(e),
     };

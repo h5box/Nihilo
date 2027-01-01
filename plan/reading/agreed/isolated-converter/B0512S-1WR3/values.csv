@@ -3,7 +3,7 @@ all,outputs,-,1x,-,-,1
 all,output_voltage,-,12V,-,output=first,2
 all,regulated,-,no,-,-,1
 all,accuracy,-7.5%,-2.5%,2.5%,load=100%,4
-all,load_least,?,?,-,-,3
+all,load_least,10%,-,-,-,2
 all,load_regulation,-,3%,10%,load=10%..100%,3
 all,line_regulation,-,-,1.2%,-,3
 all,efficiency,79%,83%,-,load=100%,2

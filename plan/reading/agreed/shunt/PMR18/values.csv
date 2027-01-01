@@ -2,8 +2,8 @@ part,item,least,typical,most,condition,page
 PMR18EZPFU10L0,resistance,-,10mohm,-,-,2
 all,tolerance,-1%,-,1%,-,1
 all,drift,-100ppm/C,-,100ppm/C,-,2
-PMR18EZPFU10L0,rated_temperature,-,?,-,-,1
-all,rated_where,-,?,-,-,1
+PMR18EZPFU10L0,rated_temperature,-,80C,-,-,1
+all,rated_where,-,terminal,-,-,1
 all,derating_end,-,155C,-,-,1
 all,theta,-,-,-,-,-
 PMR18EZPFU10L0,overload_watts,-,2.5W,-,-,4

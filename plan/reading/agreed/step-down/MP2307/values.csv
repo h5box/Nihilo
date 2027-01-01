@@ -9,7 +9,7 @@ all,high_ohms,-,100mohm,-,-,2
 all,low_ohms,-,100mohm,-,-,2
 all,rectifier,-,inside,-,-,2
 all,high_limit,4.0A,5.8A,-,-,2
-all,low_limit,-,?,-,-,2
+all,low_limit,-,-,-,-,2
 all,on_time_least,-,220ns,-,-,2
 all,off_time_least,-,-,-,-,-
 all,duty_most,-,90%,-,-,2
@@ -33,7 +33,7 @@ all,boot_capacitor,10nF,10nF,-,-,1
 all,discharge_ohms,-,-,-,-,-
 all,enable_high,-,-,-,-,-
 all,enable_low,-,-,-,-,-
-all,enable_rise,?,?,?,-,3
+all,enable_rise,1.1V,1.5V,2.0V,-,2
 all,enable_fall,-,-,-,-,-
 all,enable_active,-,high,-,-,5
 all,enable_open,-,-,-,-,-
