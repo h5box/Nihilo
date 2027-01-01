@@ -1,6 +1,6 @@
-arm-start-native: test c52bdf365ddae41190000d4218c5c9270eb216eb -p nihilo-native
-test does_what_the_manuals_say ... ok
-test does_so_under_sanitizers ... ok
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.16s
-     Running tests/crystal.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/c79bb30777a6c131/out/crystal-c79bb30777a6c131)
-running 4 tests
+m-brain2: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/brain fab --effort 4
+GND carries 2.6A in the scenarios, and may have no neck
+distance for voltages that the scenarios showed: PLUG 33V, VIN24 33V, V24 33V
+placing the parts: 1 of 2 attempts done, 10 s so far
+placing the parts: 1 of 2 attempts done, 20 s so far
+laying the tracks: 30 s so far
