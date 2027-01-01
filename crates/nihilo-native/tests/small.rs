@@ -6,7 +6,7 @@ use nihilo_ir::{Action, Design, EventKind, Expectation, Fidelity, Frame, Scenari
 use nihilo_lang::{Found, Project, compile_machine};
 use nihilo_native::build::{Image, Pieces, assemble};
 use nihilo_native::small::{Apart, Quiet, Runs, apart};
-use nihilo_native::{RunOptions, Session, SessionOptions, Stand, build_firmware, circuit, run_scenario, small};
+use nihilo_native::{RunOptions, Session, SessionOptions, Stand, Within, build_firmware, circuit, run_scenario, small};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -709,6 +709,52 @@ fn a_full_cell_hardly_gives_anything() {
     assert!((amps - 2.5).abs() < 0.1, "{said}");
 }
 
+const STEADY: &str = r#"
+use passive
+use world/bench-load
+use world/bench-supply
+device Trial {
+    brief "A load behind one ohm that is switched on once and for all"
+    net V5 5V amps 1A
+    net GND ground
+    net OUT
+    V5 -- r: Res(1) -- OUT
+    V5 -- c: Cap(10uF, volts: 25V) -- GND
+    harness {
+        bench: BenchSupply
+        bench.P -- V5
+        bench.N -- GND
+        load: BenchLoad
+        load.P -- OUT
+        load.N -- GND
+    }
+    board { size 20mm x 20mm }
+    limits { supply-current 1A }
+}
+scenario steady for 900ms {
+    at 0ms set bench.volts 5V
+    at 100ms set load.amps 10.86mA
+}
+"#;
+
+/// What is taken was counted whenever it changed, and so a current that goes on to the end counted for nothing.
+#[test]
+fn a_current_that_never_changes_is_taken_all_the_same() {
+    let p = fake::project(STEADY);
+    let d = fake::compile(&p);
+    let (image, sc) = (small::build(&p, &d, &[]).unwrap(), fake::scenario(&d, "steady"));
+    let net = d.nets.iter().position(|n| n.name == "V5").unwrap();
+    let tried = play(&image, &d, sc).nodes[0].tried.clone().unwrap();
+    let amps = tried.amps.iter().find(|a| a.0 == net).unwrap().1;
+    assert!((amps - 10.86e-3).abs() < 1e-6, "{amps} A");
+
+    let within = vec![Within { net, low: -1.0, high: 6.0, amps: 5e-3 }];
+    let o = RunOptions { within, ..RunOptions::default() };
+    let run = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &o).unwrap();
+    let left = run.nodes[0].tried.as_ref().unwrap().left.unwrap();
+    assert!(left.taken && left.net == net && (left.number - 10.86e-3).abs() < 1e-6, "{left:?}");
+}
+
 #[test]
 fn who_leaves_the_range_says_so() {
     let Some((d, _)) = fake::example() else { return };
@@ -1049,6 +1095,20 @@ fn converters_are_as_in_full() {
         ("power/tps61023", &["stepped"]),
     ];
     packages_are_as_in_full(&cases);
+}
+
+/// The output of a regulator that is off empties itself down to 0 V, and by what a long step is off, below. It gives nothing then: 5 uA went into the last
+/// 0.2 uV, thousands of times what the chip takes.
+#[test]
+fn a_regulator_that_is_off_gives_nothing() {
+    packages_are_as_in_full(&[("power/xc6220", &["dropout-and-off"]), ("power/tps7a91", &["dropout-and-off"])]);
+}
+
+/// While its gate falls a transistor stands still, and is off all at once: what it has let go of does not take 6 us to come back. A port that looks at
+/// VBUS every 7 us saw 0.67 A on average for 0.43, and switched off.
+#[test]
+fn a_transistor_that_goes_off_lets_go_at_once() {
+    packages_are_as_in_full(&[("world/usb-host", &["pulses-below"])]);
 }
 
 /// Who asks to be called when an input moves hears of it although the circuit has it where it goes already, and not later because the step

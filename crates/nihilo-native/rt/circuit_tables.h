@@ -148,7 +148,7 @@ typedef struct nh_ldo {
     double limit, shorted, per_volts; /* per_volts is 0 without foldback */
     double iq;
     double per_waking; /* 1 / V from half of NH_IQ_VOLTS to where it can give all */
-    double ramp;       /* 0..1, set for every step */
+    double ramp;       /* 0..1, set for every step; below 0: off, see nh_regulator_zone() */
 } nh_ldo;
 typedef struct nh_store {
     double farads, per_half, esr; /* per_half is 0 for a constant capacitance */
@@ -282,6 +282,10 @@ static inline nh_plane nh_channel(const nh_fet *m, double vgs, double vds, int *
  * without rounding. */
 enum { NH_REG_OFF, NH_REG_ON, NH_REG_DROPOUT, NH_REG_LIMIT, NH_REG_FOLDED, NH_REG_SHORTED, NH_REG_FAINT };
 static inline int nh_regulator_zone(const nh_ldo *l, double vin, double vout) {
+    /* The small form says so of one that is off: by what a long step is off its output lies 0.1 uV below 0 V, and to
+     * hold it there would take microamperes. */
+    if (l->ramp < 0)
+        return NH_REG_OFF;
     double i = (l->ramp * (l->volts + l->line * (vin - l->volts)) - vout) * l->per_out;
     int zone = NH_REG_ON;
     double drop = (vin - l->dropout_volts - vout) * l->per_drop;
@@ -1014,6 +1018,10 @@ typedef struct nh_element_def {
     int behind;  /* of a supply: the coil between it and everything else, or -1 */
     int mate;    /* of a bridge: the next one with the same choke or star, round in a ring */
     int pair;    /* of a bridge that is in no design: the transistors it stands for; of these too; or -1 */
+    /* A diode in no design carries on the average what one on the board carries while a converter does not. `stands` of
+     * a bridge is the first of them below its low side, of that the bridge, and `mate` the next one; `like` of it is
+     * the diode on the board, whose parameters it has, and of that the one that stands for it. -1 for all others. */
+    int stands, like;
     /* For clusters in closed form: meters for its current, the voltage across it
      * and its heat, or -1. */
     int amps, volts, heat;
@@ -1089,7 +1097,7 @@ typedef struct nh_gauge_def {
 } nh_gauge_def;
 
 /* Most voltages that have a closed solution together. */
-#define NH_STATES 4
+#define NH_STATES 8
 
 typedef struct nh_cluster_def {
     nh_solver *solve;

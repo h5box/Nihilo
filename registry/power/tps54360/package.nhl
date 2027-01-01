@@ -62,7 +62,7 @@ part Tps54360 {
     assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
     assumes "Its amplifier gives 350 uA for a volt and its switch 12 A for a volt at COMP, as the document has them. Estimates: that the first amplifies 10000 times without a network, that it gives no more from a tenth of its voltage missing on, that COMP goes down to 0.5 V, where pulses with a twentieth of its rating are left out, and what each edge costs (10 ns times input voltage and current, and 14 nC)."
     assumes "That the frequency goes with the inverse of that resistance is an estimate from the one line of the table, and so is the voltage at RT_CLK."
-    assumes "`catch` is the diode on the board as an average of pulses sees it, 0.42 V, an estimate."
+    assumes "An average of pulses has the diode of the board. Where there is none `catch` stands for it: 0.42 V, an estimate."
     assumes "What an open EN rises to is an estimate."
     assumes "Read by one person only so far, where all else was read by two: operating (page 1), shutdown release (page 20)."
     model {

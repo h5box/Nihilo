@@ -70,3 +70,67 @@ fn volts_times_seconds() {
         assert!(seen.iter().all(|n| *n > 45), "{name}: {seen:?}");
     }
 }
+
+const SHUNT: &str = "
+use passive
+use test/gather, world/bench-supply, world/bench-load, world/bench-parts
+device Den {
+    net RAW 12V
+    net LINE 12V
+    net OUT 12V
+    net GND ground
+    RAW -- r: Res(1) -- LINE
+    OUT -- rl: Res(10) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- RAW
+        s.N -- GND
+        c: BenchFarads(470uF)
+        c.A -- LINE
+        c.B -- GND
+        shunt: BenchOhms(5mohm)
+        shunt.A -- LINE
+        shunt.B -- OUT
+        chip: BenchLoad
+        chip.P -- LINE
+        chip.N -- GND
+        m: Across
+        m.P -- LINE
+        m.N -- OUT
+        m.GND -- GND
+    }
+}
+scenario all for 60ms {
+    set s.volts 0V
+    at 1ms set s.volts 12V over 3ms
+    at 20.3ms set chip.amps 8mA
+    at 20.9ms set chip.amps 1mA
+    at 33.33ms set chip.amps 8mA
+    at 33.37ms set chip.amps 1mA
+    at 45ms set chip.amps 300mA over 9ms
+}
+";
+
+/// What lies across 5 mohm is what flows into 10 ohm behind it, also while their supply comes up and drifts: across one in the
+/// supply of a board it is thousandths of what the supply moves by unnoticed.
+#[test]
+fn both_ends_of_a_shunt_go_together() {
+    let p = fake::project(SHUNT);
+    let d = fake::compile(&p);
+    let firmware = build_firmware(&p, &d).unwrap();
+    let [full, form] = [nihilo_native::build(&p, &d).unwrap(), small::build(&p, &d, &firmware).unwrap()];
+    for (name, image, fidelity) in [("fast", &full, Fidelity::Fast), ("exact", &full, Fidelity::Exact), ("small", &form, Fidelity::Fast)] {
+        let mut s = Session::start(image, &d, &SessionOptions { fidelity, nodes: 1, chain: None }).unwrap();
+        let r = nihilo_native::run_scenario(&mut s, &d, &d.scenarios[0], &nihilo_native::RunOptions::default()).unwrap();
+        let ends = |text: &str| text.split_once(' ').map(|(p, n)| (p.parse::<f64>().unwrap(), n.parse::<f64>().unwrap())).unwrap();
+        let said: Vec<_> = r.nodes[0].log.iter().map(|l| (l.at, ends(&l.text))).collect();
+        assert!(said.len() > 45, "{name}: {}", said.len());
+        for w in said.windows(2) {
+            let ((from, (p0, n0)), (to, (p1, n1))) = (w[0], w[1]);
+            // Volts in the mean of these 1.1 ms: an INA226 has steps of 2.5 uV.
+            let (across, behind) = ((p1 - p0 - (n1 - n0)) / (to - from), (n1 - n0) / (to - from));
+            let off = across - behind * 5e-3 / 10.0;
+            assert!(off.abs() < 2.5e-6, "{name}: {across} V across the shunt until {to}, {off} V too much");
+        }
+    }
+}

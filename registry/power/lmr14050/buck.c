@@ -24,7 +24,6 @@ static const converter_numbers NUMBERS = {
     .transition = 5e-9,
     .charge = 15e-9,
     .high = 0.090,
-    .low = 0.025,
     .pull = 2.8e6,
     .pull_more = 0.61e6,
     .slow = 3e-6,

@@ -617,6 +617,11 @@ bool nh_hangs(nh_part *p, int pin) {
 double nh_amps(nh_part *p, int element) {
     return p->b->amps[element];
 }
+/* Nobody has wired a coil to the bridges here. */
+double nh_henries(nh_part *p, int element) {
+    (void)p, (void)element;
+    return 0;
+}
 void nh_load(nh_part *p, int pin, double amps) {
     p->b->load[pin] = amps;
 }

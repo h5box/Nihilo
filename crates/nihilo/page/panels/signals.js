@@ -19,8 +19,8 @@ const Rail = (r) => h(Line, { name: net(r.net), more: () => `${r.pin} · ${shown
   note: r.spare_volts != null && T("reserve", { v: si(r.spare_volts, "V", 2) }) });
 const Edge = (e) => {
   // Zero stands for an edge that no run has shown.
-  const time = (v) => (v === 0 ? "\u2013" : si(v, "s", 2)), slow = e.limit_seconds != null && Math.max(e.rise_seconds, e.fall_seconds) > e.limit_seconds, least = Math.min(e.high_margin_volts, e.low_margin_volts);
-  return h(Line, { name: net(e.net), more: () => `${t("rise_fall")} ${time(e.rise_seconds)} / ${time(e.fall_seconds)}${e.limit_seconds != null ? ` · ${t("of_limit", { limit: si(e.limit_seconds, "s", 2) })}` : ""}`, value: si(least, "V", 2), over: slow || least <= 0, note: T("margin") });
+  const time = (v) => (v === 0 ? "\u2013" : si(v, "s", 2)), slow = e.limit_seconds != null && Math.max(e.rise_seconds, e.fall_seconds) > e.limit_seconds, seen = [e.high_margin_volts, e.low_margin_volts].filter((v) => v != null), least = seen.length ? Math.min(...seen) : null;
+  return h(Line, { name: net(e.net), more: () => `${t("rise_fall")} ${time(e.rise_seconds)} / ${time(e.fall_seconds)}${e.limit_seconds != null ? ` · ${t("of_limit", { limit: si(e.limit_seconds, "s", 2) })}` : ""}`, value: least == null ? "\u2013" : si(least, "V", 2), over: slow || (least != null && least <= 0), note: T("margin") });
 };
 const Emission = (e) => h(Line, { name: net(e.net), more: si(e.hertz, "Hz"), value: `${plain(e.dbuv_per_m, { maximumFractionDigits: 1 })}\u00a0dB\u00b5V/m`, over: e.dbuv_per_m > e.limit_dbuv_per_m,
   note: T("of_limit", { limit: plain(e.limit_dbuv_per_m, { maximumFractionDigits: 1 }) }) });

@@ -801,6 +801,11 @@ has the time after `within` again. A mean is taken only of what comes after that
 told until a second one is dangerous (H004), all in `build/faults/faults.md`. `nihilo faults "q always-on"` plays one, `nihilo faults q` those
 of a part, `--list` names them, `--rounds 1` takes the first moment. `nihilo redteam mad` tries firmware gone mad (R021).
 
+`nihilo redteam` also says what terminals and displays had to say that they never say undisturbed: "wall said `MAGNET` in 22 of 48". That
+is no error, for no promise tells whether it is right; it is for you to nod at or not. With the name of an attack it says for each one what
+came and on which line it ended. Lines that differ only in numbers count as the same, and a display is read only if a scenario expects a
+text of it.
+
 In a machine a part is called `unit/part`, in a machine that stands in another `row2/m7/U3`, in scenarios as in faults, attacks and reports. There `nihilo faults` breaks the
 parts of each kind of board once, however many units are such a board; `nihilo faults tip1/q` and `nihilo redteam "tip1/esd"` ask one of them, `tip1` alone means all of its
 board. `nihilo redteam` without a name attacks the machine itself, and says what the package of each board tells of the attacks on that.
