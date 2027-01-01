@@ -1,0 +1,73 @@
+part 1a3c939f050297a24a1cf4d626482a441891603b packages 2
+passed, code 0, 1311 s
+
+---- devices_do_what_their_datasheets_say stdout ----
+816 s  gate-driver/drv8323
+747 s  battery/bq25895
+583 s  battery/ip5306
+403 s  block/buck-3a
+171 s  power/tps54331
+156 s  power/lmr16030
+147 s  power/tps62130
+142 s  power/tps54360b
+126 s  power/lmr14050
+107 s  power/tps563201
+98 s  power/tps63802
+91 s  block/brushed-motor
+65 s  model/stepper
+63 s  fan/9ga0412p6g001
+56 s  battery/cn3791
+54 s  power/sy8089
+54 s  power/tps61040
+42 s  power/tps62160
+37 s  battery/cn3765
+37 s  battery/bq76940
+36 s  power/xl1509
+34 s  block/stop-two-channels
+31 s  motor-driver/tmc2240
+31 s  battery/bq27220
+29 s  power/lm5164
+28 s  mcu/stm32
+28 s  power/tps61023
+27 s  analog/load-cell
+25 s  battery/bq76920
+25 s  power/lmr14050-q1
+24 s  battery/tp5000
+23 s  firmware/foc
+22 s  battery/bq76952
+21 s  power/lmr23630
+1139 devices
+successes:
+    a_boosted_supply_names_both_ends_of_its_capacitor
+    a_capacitor_bears_what_its_ceramic_does
+    a_capacitor_is_chosen_for_the_heat_around_it
+    a_knob_for_an_error_says_which_way_it_goes
+    a_limit_belongs_to_the_resistor_outside
+    a_pin_that_only_speaks_has_no_input_levels
+    a_tab_says_how_well_it_takes_the_heat
+    a_transistor_says_how_it_conducts_when_it_is_hot
+    a_way_that_goes_only_once_stays_one_when_it_is_warm
+    an_error_at_rest_says_what_kind_of_number_it_is
+    devices_do_what_their_datasheets_say
+    every_capacitor_with_a_plus_says_so
+    every_converter_with_a_diode_outside_asks_for_it
+    every_land_pattern_can_be_made
+    every_order_belongs_to_one_package
+    limits::two_readers_agree_about_the_limits
+    limits::what_the_two_readers_can_differ_in
+    limits_do_not_contradict_each_other
+    models_compile_for_windows
+    numbers_have_a_source
+    pads_run_counter_clockwise
+    prices_lie_beside_the_packages
+    tables_become_packages
+    the_page_shows_a_package_as_it_is
+    two_readers_agree_about_the_pins
+    what_is_counted_from_the_supply_has_a_floor
+    what_is_rated_is_the_first_element
+    what_is_switched_off_takes_something
+    what_looks_and_listens_gets_an_opening
+    what_nobody_can_order_is_refused
+    what_the_two_readers_can_differ_in
+    which_way_round_pads_run
+test result: ok. 32 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1307.10s
