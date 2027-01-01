@@ -51,7 +51,7 @@ The language has no such symbol. Comments start with `//`.
 ### L010 - Something else was expected here
 
 The message names what would fit. Usually a missing `:` in `name: Type`, or a wire
-that ends with `--`.
+that ends with `--`. `mcu.uart(serial)` by itself is no statement either: a wire has two ends, `mcu.uart(serial).tx -- link.P2`.
 
 ### L011 - `}` without `{`
 

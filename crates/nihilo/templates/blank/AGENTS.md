@@ -23,6 +23,7 @@ into the files a factory needs to build it. There is nothing to draw.
    volts>=60V amps>=20A"` finds them by what they stand, the cheapest first. `nihilo add
    sensor/sht40 --name env` brings one in and wires supply, ground and bus.
 3. **Write circuit and firmware.** `nihilo explain language` is the reference.
+   `nihilo explain example` is a whole device to copy from: a button, a light, text on a serial port.
    Firmware includes `board.h`, which is generated: a function wired as
    `mcu.pwm(tone)` is `BOARD_TONE` there. Never write a pin name into firmware.
    `nihilo explain board.h` prints it. `nihilo explain hal` has the functions firmware

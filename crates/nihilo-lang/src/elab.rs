@@ -630,8 +630,31 @@ impl<'p> Elab<'p> {
             (Some(p), _) => d.help(format!("it is in the package {p}: add `use {p}`")),
             (None, _) if !longer.is_empty() => d.help(format!("did you mean `{}`?", longer.join("` or `"))),
             (None, Some(c)) => d.help(format!("did you mean `{c}`?")),
-            (None, None) => d.help("run `nihilo add` without arguments to see what there is"),
+            (None, None) => match self.akin(&name.text)[..] {
+                [] => d.help("run `nihilo add` without arguments to see what there is"),
+                ref some => d.help(format!("the nearest are {}", some.join(", "))),
+            },
         })
+    }
+
+    /// Types of all packages whose name begins the word or has it inside: `Res` for a `Resistor`, `Esp32c3` for an `ESP32`.
+    fn akin(&self, word: &str) -> Vec<String> {
+        const MOST: usize = 4;
+        let small = word.to_lowercase();
+        let mut found = Vec::new();
+        for path in self.project.registry.paths() {
+            let text = self.project.registry.get(path).and_then(|x| x.text("package.nhl")).unwrap_or("");
+            for line in nihilo_ir::lines(text) {
+                let Some(rest) = ["part ", "module "].iter().find_map(|k| line.strip_prefix(k)) else { continue };
+                let Some(name) = rest.split(|c: char| !c.is_ascii_alphanumeric()).next().filter(|n| n.len() > 2) else { continue };
+                let other = name.to_lowercase();
+                if small.starts_with(&other) || small.len() > 3 && other.contains(&small) {
+                    found.push((small.len().abs_diff(other.len()), format!("`{name}` of {path}")));
+                }
+            }
+        }
+        found.sort();
+        found.into_iter().take(MOST).map(|(_, text)| text).collect()
     }
 
     // --------------------------------------------------------------- blocks
