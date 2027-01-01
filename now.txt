@@ -1,6 +1,6 @@
 m-hub2: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/arm6/hub fab --effort 4
-   Compiling matrixmultiply v0.3.11
-   Compiling wide v1.7.1
-   Compiling num-complex v0.4.6
-   Compiling serde_derive v1.0.230
-   Compiling approx v0.5.1
+pinched 2.4 of 3.1 s
+pinched 2.8 of 3.1 s
+pinched 3.0 of 3.1 s
+11/11: pinched passed after 74.6 s
+comparing the mean of the bridges with their pulses in `moves`
