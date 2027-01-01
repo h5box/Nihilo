@@ -4,6 +4,10 @@
 version = "1.0.0"
 sha256 = "962720c8cdd1b1c74bbc18d1d813f93e504eafb149860a18915900508f60520b"
 
+[packages."battery/cell-pads"]
+version = "1.0.0"
+sha256 = "d3396f2d6e81196076f0fd9c74fc05ec2f89b338387171f686e06eb2aea540a8"
+
 [packages."battery/cells"]
 version = "1.0.0"
 sha256 = "10b64daf7eeda0ac2fe556626566a799a52c40435285fdc8e6ddeb800125245f"
@@ -27,10 +31,6 @@ sha256 = "c19a17c8fc2a6677db8ba7aec7aa47ca52dcb4fc6440808e701aa003b533b794"
 [packages."door/epaper42"]
 version = "1.0.0"
 sha256 = "359d62f73274a16130d1d3027a309256e97385ae96b82e0ed2a5f8af848b72dd"
-
-[packages."door/inner-lead"]
-version = "1.0.0"
-sha256 = "73ebabd72b3712524291581e5c93142796218d86702747bb3aba53aa24351d40"
 
 [packages."door/server"]
 version = "1.0.0"
@@ -75,6 +75,10 @@ sha256 = "57c23be1b196b0d71873388773bc723361a335e86de3f8e293215d38357bdfb5"
 [packages."transistor/ao3400a"]
 version = "1.0.0"
 sha256 = "42292a0372de415691b0ab588c2cc6f44d359b6492559ec9707dbab4bf4c14a2"
+
+[packages."transistor/ao3401a"]
+version = "1.0.0"
+sha256 = "49524fb6c22a49c54aa949d27f9448d6b2e52f036c6a04d230f036dfe9de8608"
 
 [packages."transistor/mosfet"]
 version = "1.0.0"
