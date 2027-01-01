@@ -1,6 +1,6 @@
 router-neck-fab: test b7515d497a725ed39941698854256785e4e3aadb -p nihilo-fab
-test three_pairs_of_a_camera ... ok
-test usb_on_four_layers ... ok
-test through_the_board_and_back ... ok
-test what_cannot_be_a_pair ... ok
-test both_ends_face_each_other ... ok
+test the_same_input_gives_the_same_bytes ... ok
+test the_audit_finds_planted_faults ... ok
+test what_cannot_be_connected_is_told ... ok
+test small_boards_are_complete ... ok
+test more_layers ... ok
