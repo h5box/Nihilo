@@ -20,6 +20,7 @@ sys.path.insert(0, HERE)
 import case  # noqa: E402
 import current_sense_amplifier  # noqa: E402
 import efuse  # noqa: E402
+import lacking  # noqa: E402
 import ntc  # noqa: E402
 import parts  # noqa: E402
 import step_down  # noqa: E402
@@ -1141,6 +1142,27 @@ class Tables(unittest.TestCase):
             self.assertIn("operating 2.25V..36V absolute ..36V", text["package.nhl"])
             self.assertIn("absolute,VCC,,36V,1", text["test/limits.csv"])
             self.assertIn("net MAIN 39.6V", text["test/wrong/too-high.nhl"])
+
+    def test_what_is_lacking_is_told_to_the_end(self):
+        """Two numbers taken out of one part, of which the program that writes packages asks for the first alone."""
+        with open(os.path.join(EXAMPLES, "motor/SPIN/values.csv"), encoding="utf-8") as one:
+            text = one.read()
+        for old, new in (("SPIN12,inductance,-,400uH", "SPIN12,inductance,-,?"), ("all,mass,-,100g,-,-,1", "all,mass,-,-,-,-,-")):
+            self.assertIn(old, text)
+            text = text.replace(old, new)
+        with tempfile.TemporaryDirectory() as room:
+            other, home = os.path.join(room, "motor", "WHOLE"), os.path.join(room, "motor", "SPIN")
+            shutil.copytree(os.path.join(EXAMPLES, "motor/SPIN"), other)
+            shutil.copytree(os.path.join(EXAMPLES, "motor/SPIN"), home)
+            with open(os.path.join(home, "values.csv"), "w", encoding="utf-8") as one:
+                one.write(text)
+            lines = lacking.lines_of([other, home], [], "")
+        self.assertEqual([(line[0], line[1], line[3], line[4], line[5], line[7], line[9]) for line in lines], [
+            (2, "motor/SPIN", "values.csv", "inductance", "typical", "the two readers differ", "yes"),
+            (2, "motor/SPIN", "values.csv", "mass", "least typical most condition", "no reader found it", "yes")])
+        # A name of a pin that no model knows is not a number.
+        with Changed("motor/SPIN", "pins.csv", "all,2,M2,passive", "all,2,M2,passive\nall,3,A,output") as home:
+            self.assertEqual(lacking.lines_of([home], [], ""), [])
 
     def test_a_motor_keeps_to_its_own_line(self):
         with Changed("motor/SPIN") as home:
