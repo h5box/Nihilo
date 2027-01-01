@@ -45,11 +45,11 @@ const at = wire.replace(/^ws/, "http").replace(/wire$/, "");
     const hold = sheet.getByRole("button", { name: "Hold to allow commands" }), write = sheet.getByRole("textbox");
     const orders = async (text) => (await write.evaluate((x, text) => (x.value = text), text), await write.evaluate((x) => x.form.requestSubmit()));
     const held = (yes) => page.waitForFunction((yes) => self.nihilo.now.real().held === yes, yes);
+    const presses = require("./presses.js")(page);
     await orders("1?");
     await says("nobody holds the button");
     await hold.hover();
-    await page.mouse.down();
-    await held(true);
+    await presses();
     // On a crowded computer a sign may come too late. Only when it has been told that nobody holds the button any more, though the finger is still there, is it pressed and ordered once more.
     const answers = async (text, wanted) => {
       for (;;) {
@@ -58,26 +58,32 @@ const at = wire.replace(/^ws/, "http").replace(/wire$/, "");
         const what = await page.waitForFunction(([wanted, had]) => (self.nihilo.now.said().slice(had).endsWith(wanted) ? "said" : !self.nihilo.now.real().held && "stopped"), [wanted, had]);
         if (await what.jsonValue() === "said") return;
         await page.mouse.up();
-        await page.mouse.down();
-        await held(true);
+        await presses();
       }
     };
     await says("Held. The board has answered");
     await answers("1?", "lit\n");
     if (picture) await page.screenshot({ path: picture });
+    // The page stands still for longer than a sign may be late, and the finger stays where it is: whoever it belongs to is told that it counts no more.
+    await page.evaluate(() => { for (const end = performance.now() + 600; performance.now() < end; ); });
+    await says("the button counts as let go");
+    await held(false);
+    await page.mouse.up();
+    await presses();
     await page.mouse.up();
     await held(false);
     // Nothing gets to the board: a finger on the button is not yet a button that is held, and nobody may think so.
     relay.kill("SIGUSR1");
-    await page.mouse.down();
-    await says("Waiting for the board to answer");
+    // Whoever looks may be too slow for a line that stands there for a second.
+    await sheet.locator("[data-button]").evaluate((x) => { self.lines = new Set(); new MutationObserver(() => self.lines.add(x.textContent)).observe(x, { childList: true, characterData: true, subtree: true, attributes: true }); });
+    await presses("unanswered");
     await says("The board has not answered for a second");
+    if (!(await page.evaluate(() => [...self.lines].some((x) => x.startsWith("Waiting for the board to answer"))))) throw new Error("nobody was told that the board is waited for");
     if (await page.evaluate(() => self.nihilo.now.real().held)) throw new Error("held, and the board knows nothing of it");
     relay.kill("SIGUSR2");
     await page.mouse.up();
     await held(false);
-    await page.mouse.down();
-    await held(true);
+    await presses();
     await answers("?", "dark\n");
     // Nothing gets to the board for a while. It stops by itself, and the page says so until the button is pressed once more.
     const told = sheet.getByText("The board has stopped by itself");
@@ -85,8 +91,7 @@ const at = wire.replace(/^ws/, "http").replace(/wire$/, "");
       await held(false);
       await page.mouse.up();
       await told.waitFor();
-      await page.mouse.down();
-      await held(true);
+      await presses();
       await told.waitFor({ state: "detached" });
     };
     // An order that got there after that has not been taken. If the board needs more than a second to say so, nobody knows, and those are two things on the page as well.
@@ -114,8 +119,7 @@ const at = wire.replace(/^ws/, "http").replace(/wire$/, "");
     if (holds || (await page.evaluate(() => self.nihilo.now.real().button !== "free"))) throw new Error(`nobody has pressed it again, and it says ${holds} times that it is held`);
     await page.mouse.up();
     await hold.hover();
-    await page.mouse.down();
-    await held(true);
+    await presses();
     // Another window comes before this one.
     await page.evaluate(() => dispatchEvent(new Event("blur")));
     await held(false);

@@ -391,17 +391,15 @@ fn compared(d: &Design, w: &Window) -> Option<Diag> {
 
 /// All that a run of one scenario reads of a design.
 fn circuit(d: &Design, sc: &Scenario) -> Design {
-    let (board, enclosure) = (BoardSpec::default(), None);
-    let (limits, search, notes) = (Limits::default(), SearchSpace::default(), Vec::new());
-    let mut d = Design { scenarios: vec![sc.clone()], board, enclosure, limits, search, notes, ..d.clone() };
-    d.parts.iter_mut().for_each(|p| p.hints.clear());
-    d
+    let d = Design { scenarios: vec![sc.clone()], limits: Limits::default(), ..d.clone() };
+    kept::circuit(&d)
 }
 
 /// What the attacks did, unless they were made before.
 pub fn attacked(s: &Sound, image: &Image, o: &RedteamOptions, w: &mut Watch) -> Result<RedteamReport, Diags> {
-    let (store, d) = (Kept::new(&s.project, "redteam"), &s.design);
-    let name = kept::name(&[&image.hash, &kept::device(&kept::circuit(d)), &format!("{o:?}"), &shelf(&s.project, d)]);
+    // They see no more of the device than stands in the name of what comes of it.
+    let (store, d) = (Kept::new(&s.project, "redteam"), &kept::circuit(&s.design));
+    let name = kept::name(&[&image.hash, &kept::device(d), &format!("{o:?}"), &shelf(&s.project, d)]);
     if let Some((mut r, whose)) = store.get::<(RedteamReport, Vec<Vec<Option<PartId>>>)>(&name) {
         r.attacks.iter_mut().zip(whose).for_each(|(a, whose)| kept::put_back(d, &mut a.findings, &whose));
         s.taken.add("attacks", (r.attacks.len(), r.attacks.len()));

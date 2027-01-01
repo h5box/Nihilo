@@ -82,9 +82,10 @@ No factory has made a board from these files. The ten most important things, and
   Where another part than the driver measures at the shunt below a bridge, through whatever resistors, there is no mean, and such a run is as slow as with
   every pulse: a controller looks there while the lower transistor conducts, and the mean of the whole period has 0.29 A where 0.64 A flow.
 - **A step-down converter whose diode is a part of its own.** Without `--exact` the diode has the mean of its current and its heat. In the
-  scenarios of nine such converters its heat is within 2 % of that of `--exact` at full load, and up to 7 % more in a short circuit; the chip has 10 % less to
-  4 % more at full load and 8 % less to 40 % more in a short circuit. At some milliamperes, where the pulses come in groups, the diode has up to
-  10 % less and the chip 25 % less to 45 % more, of some hundredths of a watt. A diode behind more than 1 ohm or behind
+  scenarios of nine such converters its heat is within 2 % of that of `--exact` at full load, and that of the chip between 10 % less (an LMR16030
+  from 24 and 48 V, 0.54 W for 0.59 W) and 3 % more. In a short circuit the diode has up to 7 % more, and the chip between 7 % less (TPS5430) and 40 %
+  more (LMR14050, 0.15 W for 0.11 W). At some milliamperes, where the pulses come in groups, the diode has up to 10 % less, and the chip between
+  25 % less (TPS54331) and 45 % more (TPS54360B), of 0.02 W. A diode behind more than 1 ohm or behind
   a contact, as in the runs in which its pins come off, is not seen: there the chip stands for it, and its heat is missing.
 - **Shorts.** A dead short is where plain `sim` is least exact: up to four times the energy that `--exact` finds in the parts. No attack shorts a
   supply inside the device for good; `nihilo faults` does.

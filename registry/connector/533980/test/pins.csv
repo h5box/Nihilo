@@ -1,0 +1,5 @@
+part,pad,name,kind
+N533980,1,P1,passive
+N533980,2,P2,passive
+N533980,M1,TAB1,no-connect
+N533980,M2,TAB2,no-connect

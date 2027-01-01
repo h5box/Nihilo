@@ -41,6 +41,10 @@ const wire = process.argv[2], at = wire.replace(/^ws/, "http").replace(/wire$/, 
   await same(falls.things, "while one falls");
   const rests = await ask({ do: "step", seconds: 0.5 });
   await same(rests.things, "at rest");
+  // Who comes while time stands still sees what is, not how it began.
+  await page.reload();
+  await until(() => "the page listens again", () => page.evaluate(() => self.nihilo?.from() === "wire" && !!nihilo.stage()).catch(() => false));
+  await same(rests.things, "on a page opened while nothing moves");
   if (process.argv[3]) await page.screenshot({ path: process.argv[3] });
 
   // What stands still stands where the source has it, however many there are: the middle of each box.

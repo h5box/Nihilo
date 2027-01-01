@@ -104,7 +104,7 @@ from = "nihilo 0.1.0"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "cee66d30b37578c89e6b46e1deec492a39a438a203b80385f2bbc5650143ec7e"
+sha256 = "d0563e2cfde489bb9e4fe65e9e30affe0905fec930bd82066d7f9bb66e9a39a4"
 from = "nihilo 0.1.0"
 
 [packages."my/contact"]

@@ -806,6 +806,10 @@ is no error, for no promise tells whether it is right; it is for you to nod at o
 came and on which line it ended. Lines that differ only in numbers count as the same, and a display is read only if a scenario expects a
 text of it.
 
+In a machine a part is called `unit/part`, in a machine that stands in another `row2/m7/U3`, in scenarios as in faults, attacks and reports. There `nihilo faults` breaks the
+parts of each kind of board once, however many units are such a board; `nihilo faults tip1/q` and `nihilo redteam "tip1/esd"` ask one of them, `tip1` alone means all of its
+board. `nihilo redteam` without a name attacks the machine itself, and says what the package of each board tells of the attacks on that.
+
 `exclude` takes the path of a part for all its faults, or one of them; it is played last and reported:
 
 - elements: `open`, `short`, `half`, `double`, `always-on`, `through`, `off`, `low`, `high`, `stays-open`, `stays-closed`

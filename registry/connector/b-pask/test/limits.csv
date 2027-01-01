@@ -1,0 +1,7 @@
+# JST, a document without number or date
+part,what,pin,low,high,page
+BPask,max,P1,,3A,2
+BPask,max,P2,,3A,2
+BPask,amps,,,3A,2
+BPask,volts,,,100V,1
+BPask,ambient,,-25C,85C,1

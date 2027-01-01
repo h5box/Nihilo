@@ -29,6 +29,7 @@ const at = wire.replace(/^ws/, "http").replace(/wire$/, "");
     }, [name, value], { timeout });
     const hold = sheet.getByRole("button", { name: "Hold to allow commands" }), write = sheet.getByRole("spinbutton", { name: "pulse" });
     const held = (yes) => page.waitForFunction((yes) => self.nihilo.now.real().held === yes, yes);
+    const presses = require("./presses.js")(page);
     await is("pulse", 0);
     // Where a page stands still for longer than the grip lasts, the hand counts as gone and what is ordered is refused: a person sees that,
     // lets go, presses again and orders again.
@@ -40,16 +41,14 @@ const at = wire.replace(/^ws/, "http").replace(/wire$/, "");
         try { return await done(5000); } catch (e) { if (!left) throw e; }
         await page.mouse.up();
         await held(false);
-        await page.mouse.down();
-        await held(true);
+        await presses();
       }
     };
     // The number is typed first, and goes with Enter while the mouse holds the button: the text field keeps the keys.
     await write.click();
     await page.keyboard.type("1530");
     await hold.hover();
-    await page.mouse.down();
-    await held(true);
+    await presses();
     await is("pulse", 0);
     await orders("1530", (timeout) => is("pulse", 1530e-6, timeout));
     const taken = await of("orders");

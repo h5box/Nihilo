@@ -102,7 +102,7 @@ export class WireSource {
     this.rows = this.shows = null;
     for (const o of old) if (o) this.ask({ do: "stop", rows: o.number });
     if (wanted.length) {
-      const { rows } = await this.asked({ do: "rows", of: wanted.map(([id]) => id), every: ROWS });
+      const { rows } = await this.asked({ do: "rows", of: wanted.map(([id]) => id), every: ROWS, now: true });
       this.rows = { number: rows, goes: wanted.map(([, to]) => to), count: curves.length };
     }
     if (displays.length) {

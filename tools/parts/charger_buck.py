@@ -156,7 +156,8 @@ def build(sheet, p):
         part.model += ["supply gate %s VG volts 0V ohms 1ohm" % vin, "switch d_up %s DRV ron %s roff 1Gohm closed 1" % (vin, si(up, "ohm", 3)), "switch d_down DRV VG ron %s roff 1Gohm" % si(pull, "ohm", 3)]
     else:
         part.needs.append("need diode %s to %s under %s" % (gnd, lx, vin))
-        part.model.append("switch high %s %s ron %s roff 1Gohm" % (vin, lx, si(p.need("pass_ohms"), "ohm")))
+        # What its rating is held against is the first element.
+        part.model.insert(0, "switch high %s %s ron %s roff 1Gohm" % (vin, lx, si(p.need("pass_ohms"), "ohm")))
     if "VREG" in names:
         part.model += ["supply inner VREG %s volts 3.3V ohms 100ohm" % gnd]
         part.estimate("The voltage of VREG is an estimate, 3.3 V behind 100 ohm.")

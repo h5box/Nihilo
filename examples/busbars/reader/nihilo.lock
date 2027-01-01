@@ -44,7 +44,7 @@ from = "nihilo 0.1.0"
 
 [packages."display/oled-096"]
 version = "1.0.0"
-sha256 = "513174133bd1ce051c22e87dae94b34f981378258fee21cbcac145c664f269dd"
+sha256 = "04f1de6164333cf266bb495f7b9bcd64ce3d82e6d81af07ade2e7f6c2a5cbead"
 from = "nihilo 0.1.0"
 
 [packages."fuse/0451"]
@@ -59,7 +59,7 @@ from = "nihilo 0.1.0"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "cee66d30b37578c89e6b46e1deec492a39a438a203b80385f2bbc5650143ec7e"
+sha256 = "d0563e2cfde489bb9e4fe65e9e30affe0905fec930bd82066d7f9bb66e9a39a4"
 from = "nihilo 0.1.0"
 
 [packages."my/line"]

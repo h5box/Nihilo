@@ -56,6 +56,8 @@ type Unanswered = (u8, u64, Vec<u8>, Option<BTreeMap<String, f64>>);
 struct Grip {
     press: u64,
     at: Option<Instant>,
+    /// The last press that counts no more, though nobody has let go.
+    spent: u64,
 }
 
 impl Grip {
@@ -225,9 +227,15 @@ impl Cable {
         *self.programs.lock().expect("nobody panics with it") = programs;
     }
 
-    /// Somebody holds the button since they have pressed it for the `press`th time. To be said again and again.
-    pub fn holds(&self, press: u64) {
-        *self.grip.lock().expect("nobody panics with it") = Grip { press, at: Some(Instant::now()) };
+    /// Somebody holds the button since they have pressed it for the `press`th time, and the last sign of that came `at`. To be said again and again.
+    pub fn holds(&self, press: u64, at: Instant) {
+        let mut grip = self.grip.lock().expect("nobody panics with it");
+        (grip.press, grip.at) = (press, Some(at));
+    }
+
+    /// A sign of this press came too late, or the board has begun anew since.
+    pub fn is_spent(&self, press: u64) -> bool {
+        press <= self.grip.lock().expect("nobody panics with it").spent
     }
 
     pub fn lets_go(&self) {
@@ -611,7 +619,16 @@ impl Holds {
                 Err(e) if matches!(e.kind(), ErrorKind::TimedOut | ErrorKind::WouldBlock | ErrorKind::Interrupted) => {}
                 Err(e) => return e,
             }
-            let grip = *self.grip.lock().expect("nobody panics with it");
+            let grip = {
+                let mut grip = self.grip.lock().expect("nobody panics with it");
+                let late = grip.at.is_some() && !grip.is_fresh();
+                // A board that has stopped by itself says so until somebody lets go.
+                let anew = grip.press == press && !board.is_held() && !board.has_stopped();
+                if late || anew {
+                    grip.spent = grip.press;
+                }
+                *grip
+            };
             if !grip.is_fresh() {
                 board.lets_go();
             } else if grip.press != press {

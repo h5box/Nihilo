@@ -1,0 +1,15 @@
+# Hirose Electric, Nov.1.2018
+part,what,pin,low,high,page
+Fh34srj,max,P1,,0.5A,2
+Fh34srj,max,P2,,0.5A,2
+Fh34srj,max,P3,,0.5A,2
+Fh34srj,max,P4,,0.5A,2
+Fh34srj,max,P5,,0.5A,2
+Fh34srj,max,P6,,0.5A,2
+Fh34srj,max,P7,,0.5A,2
+Fh34srj,max,P8,,0.5A,2
+Fh34srj,max,P9,,0.5A,2
+Fh34srj,max,P10,,0.5A,2
+Fh34srj,amps,,,0.5A,2
+Fh34srj,volts,,,50V,2
+Fh34srj,ambient,,-55C,85C,2

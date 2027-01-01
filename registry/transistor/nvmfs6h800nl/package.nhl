@@ -1,0 +1,51 @@
+package "1.0.0"
+brief "N-channel, 80 V, 30 A, 1.9 mohm at 4.5 V, DFNW5"
+
+use model/gate
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, NVMFS6H800NL/D, revision 4, August,
+// 2022.
+part Nvmfs6h800nl {
+    class transistor
+    brief "NVMFS6H800NLWFT1G, N-channel, 80 V, 30 A, 1.9 mohm at 4.5 V, DFNW5"
+    pin 1 2 3 S passive required
+    pin 4 G passive required
+    pin EP D passive required
+    param least voltage 1.2V
+    param most voltage 2V
+    assumes "The capacitances of the gate take the charge that the document tells, which is what switching costs."
+    assumes "The slope of the current with the voltage (`lambda`) and that of the body diode (`body_n`, `body_rs`) are estimates; the diode goes through the voltage of the table."
+    assumes "That its resistance is 1.7 times as high at 125 C is an estimate: no table of the document tells it, and a curve, if there is one, was not read."
+    model {
+        nmos n1 D G S vto 1.664V kp 595 lambda 0.01 rds 1.3mohm cgs 9.08nF cgd 425pF cds 778pF body_is 1.58e-09A body_n 1.2 body_rs 1mohm
+    }
+    behavior "model/gate/gate.c" { symbol gate_model }
+    rating { watts 3.9W; volts 80V; amps 30A; peak-amps 900A; gate 20V; hot 1.7; theta-ja 39C/W; theta-jb 0.7C/W; junction -55C..175C; ambient -55C..175C }
+    source {
+        maker "onsemi"; mpn "NVMFS6H800NLWFT1G"; lcsc "C900464"
+        cpl 270deg guessed
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/nvmfs6h800nl-d.pdf"
+    }
+    footprint "DFNW5" {
+        pad 1 rect 0.75mm x 1mm at -1.905mm -2.88mm
+        pad 2 rect 0.75mm x 1mm at -0.635mm -2.88mm
+        pad 3 rect 0.75mm x 1mm at 0.635mm -2.88mm
+        pad 4 rect 0.75mm x 1mm at 1.905mm -2.88mm
+        pad EP rect 4.56mm x 4.05mm at 0mm 0.615mm no-paste
+        pad EP rect 1.2442mm x 1.105mm at -1.52mm 1.965mm
+        pad EP rect 1.2442mm x 1.105mm at -1.52mm 0.615mm
+        pad EP rect 1.2442mm x 1.105mm at -1.52mm -0.735mm
+        pad EP rect 1.2442mm x 1.105mm at 0mm 1.965mm
+        pad EP rect 1.2442mm x 1.105mm at 0mm 0.615mm
+        pad EP rect 1.2442mm x 1.105mm at 0mm -0.735mm
+        pad EP rect 1.2442mm x 1.105mm at 1.52mm 1.965mm
+        pad EP rect 1.2442mm x 1.105mm at 1.52mm 0.615mm
+        pad EP rect 1.2442mm x 1.105mm at 1.52mm -0.735mm
+        pad EP rect 0.75mm x 0.48mm at -1.905mm 2.88mm
+        pad EP rect 0.75mm x 0.48mm at 1.905mm 2.88mm
+        pad EP rect 0.5mm x 0.91mm at -2.53mm -0.535mm
+        pad EP rect 0.5mm x 0.91mm at 2.53mm -0.535mm
+        pin1 -2.98mm -2.88mm
+    }
+    body 5.9mm x 4.9mm x 1.1mm color "#202020"
+}
