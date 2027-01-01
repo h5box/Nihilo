@@ -72,6 +72,9 @@ pub fn redteam(p: &Project, d: &Design, o: &RedteamOptions, w: &mut Watch) -> Re
 
 /// The same, but what single attacks showed goes into `store` at once and is taken from there.
 pub fn redteam_kept(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch) -> Result<RedteamReport, Diags> {
+    if let Some(unable) = d.one_ground_only("`redteam`") {
+        return Err(unable.into());
+    }
     let started = Instant::now();
     // Firmware gone mad needs neither the device's own firmware nor a scenario that judges it.
     let names = mad::names(d);
@@ -284,6 +287,9 @@ fn news(total: usize) -> impl FnMut(usize, &Result<(AttackResult, f64), Diag>, &
 /// All attacks on this device in the order of the report, and none of them made. The device has to run
 /// for it nevertheless: when its bus is busy shows only then.
 pub fn attacks(p: &Project, d: &Design, seed: u64, w: &mut Watch) -> Result<Vec<Listed>, Diags> {
+    if let Some(unable) = d.one_ground_only("`redteam`") {
+        return Err(unable.into());
+    }
     let cancel = w.cancel;
     let firmware = build_firmware(p, d)?;
     let surface = Surface::of(d);

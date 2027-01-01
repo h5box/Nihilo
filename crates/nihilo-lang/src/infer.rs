@@ -177,11 +177,15 @@ fn drawn_farads(e: &Elab, g: &Groups, parts: &[Option<Resolved>], net: usize) ->
     elements.filter(|x| x.kind == ElementKind::Capacitor).filter_map(|x| x.params.get("farads")).sum()
 }
 
-/// The net that a part stands on: the ground of the device, or what its ground pins are wired to when that is
-/// another one, as with the protector in the minus of a cell.
-fn own_ground(e: &Elab, g: &Groups, part: usize, ground: usize) -> usize {
+/// The net that a pin of a part stands on: the ground of the device, or what the ground pins of the part are wired to when that is
+/// another one, as with the protector in the minus of a cell. In a part with two sides each pin has the one of its side.
+fn own_ground(e: &Elab, g: &Groups, part: usize, pin: usize, ground: usize) -> usize {
     let pins = &e.parts[part].template.def.pins;
     let wired = || (0..pins.len()).filter(|&p| pins[p].kind == PinKind::Ground).filter_map(|p| g.of_pin(e, part, p));
+    if pins.iter().any(|p| p.against.is_some()) {
+        let named = pins[pin].against.as_deref().and_then(|own| pins.iter().position(|p| p.name == own));
+        return named.map_or_else(|| wired().next(), |p| g.of_pin(e, part, p)).unwrap_or(ground);
+    }
     if wired().any(|n| n == ground) { ground } else { wired().next().unwrap_or(ground) }
 }
 
@@ -258,7 +262,7 @@ fn decoupling(e: &mut Elab, notes: &mut Vec<Diag>) {
             if net.is_none() && def.pins[pin].kind == PinKind::PowerIn {
                 continue; // `check` reports the missing supply.
             }
-            let other = to.map_or(Some(own_ground(e, &g, part, ground)), |to| g.of_pin(e, part, to));
+            let other = to.map_or(Some(own_ground(e, &g, part, pin, ground)), |to| g.of_pin(e, part, to));
             if net.is_some() && net == other {
                 continue; // Both ends on one net, such as the lower supply of an amplifier on ground: none would help.
             }
@@ -341,7 +345,7 @@ fn pulls(e: &mut Elab, notes: &mut Vec<Diag>) {
                 let supply = def.pins[pin].supply.as_deref().and_then(|s| def.pin(s));
                 supply.and_then(|s| g.of_pin(e, part, s))
             } else {
-                g.ground()
+                g.ground().map(|ground| own_ground(e, &g, part, pin, ground))
             };
             let Some(own) = target else { continue };
             // Whoever ties or pulls the pin to a rail has decided on its level, whichever it is.
@@ -692,7 +696,8 @@ fn level_shift(e: &mut Elab, notes: &mut Vec<Diag>) {
             let supply_terminal = e.pin_terminal(part, supply_pin);
             e.connect(vcc, supply_terminal, &at);
             if let Some(ground) = g.ground() {
-                e.connect(gnd, terminal_on(&g, ground), &at);
+                let own = own_ground(e, &g, part, pin, ground);
+                e.connect(gnd, terminal_on(&g, own), &at);
             }
             e.parts[s].hints.push(PlacementHint::Near { part, pin: Some(pin), within_mm: 10.0 });
             let why = if too_low {

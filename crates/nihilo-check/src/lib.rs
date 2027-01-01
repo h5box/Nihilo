@@ -14,6 +14,7 @@ mod commerce;
 mod currents;
 mod ends;
 mod facts;
+mod gap;
 mod gates;
 mod inlet;
 mod kicks;
@@ -105,6 +106,7 @@ fn at_one_end(d: &Design) -> Diags {
     camera::check(&f, &mut out);
     loose::check(&f, &mut out);
     series::check(&f, &mut out);
+    gap::check(&f, &mut out);
     gates::check(&f, &mut out);
     cell::check(&f, &mut out);
     board::check(&f, &mut out);

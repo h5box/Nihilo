@@ -40,6 +40,9 @@ pub(crate) struct Judge(nets::Seen);
 
 impl Judge {
     pub fn drc(&mut self, d: &Design, l: &Layout) -> Diags {
+        if let Some(unable) = d.one_ground_only("the judgement of a layout") {
+            return unable.into();
+        }
         let asked = &d.board.rules;
         let d = &factory::possible(d);
         let (l, mut out) = sound::sound(d, l);

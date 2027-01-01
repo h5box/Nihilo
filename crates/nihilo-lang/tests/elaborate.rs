@@ -2644,3 +2644,116 @@ fn fine_pins_get_finer_rules() {
     // Copper of 70 um is not etched as finely.
     assert_eq!(rules(0.4, "copper 70um").0, [0.16, 0.16, 0.5, 0.3]);
 }
+
+/// Chips and resistors on two sides. `Bench` is a source beside the board.
+const FAR: &str = "net FGND ground\nnet F3 3.3V over FGND\nnet LONE over FGND\nfar: Probe\nfar.VDD -- F3\nfar.VSS -- FGND\n\
+                   far.SDA -- up: Res(1k) -- F3\nfar.SCL -- a: Res(1k) -- b: Res(1k) -- FGND\nmcu: Tiny\nV3 -- mcu.VDD\nGND -- mcu.VSS\n\
+                   V5 -- c: Res(1k) -- d: Res(1k) -- GND\nLONE -- e: Res(1k) -- F3";
+
+#[test]
+fn every_net_counts_from_the_ground_of_its_side() {
+    let d = design(&device(FAR));
+    let net = |name: &str| d.net_called(name).unwrap_or_else(|| panic!("no net {name}"));
+    let (ground, far) = (net("GND"), net("FGND"));
+    assert_eq!((d.ground, d.further_grounds().collect::<Vec<_>>()), (ground, vec![far]));
+    for (name, own) in [
+        ("V3", ground),
+        ("V5", ground),
+        ("GND", ground),
+        ("c.B", ground),
+        ("FGND", far),
+        ("F3", far),
+        ("LONE", far),
+        ("far.SDA", far),
+        ("far.SCL", far),
+        ("a.B", far),
+    ] {
+        assert_eq!(d.nets[d.ground_of(net(name))].name, d.nets[own].name, "{name}");
+    }
+    // What is added for a chip stands on its side.
+    let cap = d.parts.iter().find(|p| p.path == "far.c_vdd").expect("a capacitor for the chip on the far side");
+    assert_eq!(cap.pins, [Some(net("F3")), Some(far)]);
+    assert!(d.is_zero(far) && d.is_zero(ground) && !d.is_zero(net("F3")));
+    // With one ground nothing is different from before.
+    let one = design(&device("V5 -- c: Res(1k) -- d: Res(1k) -- GND"));
+    assert!(one.nets.iter().all(|n| n.over.is_none() && !n.apart) && one.further_grounds().next().is_none());
+}
+
+#[test]
+fn the_first_ground_is_the_one_of_the_device() {
+    let source = "module Side { port g ground; port v 3.3V; v -- r: Res(1k) -- g }\n";
+    let body = "one: Side\none.g -- FGND\none.v -- F3\nnet GND ground\nnet FGND ground\nnet F3 3.3V over FGND\nnet V3 3.3V\nV3 -- r: Res(1k) -- GND";
+    let d = design(&format!("{HEAD}{source}device T {{\n{body}\n}}\n"));
+    assert_eq!(d.nets[d.ground].name, "GND");
+    assert_eq!(d.nets[d.ground_of(d.net_called("F3").unwrap())].name, "FGND");
+}
+
+#[test]
+fn a_second_ground_has_to_be_meant() {
+    // Forgotten, as before.
+    let text = error(&device("net AGND ground\nAGND -- r: Res(1k) -- V3\nGND -- r2: Res(1k) -- V3"), "E022");
+    assert!(text.contains("write `GND -- AGND`") && text.contains("net F24 24V over AGND"), "{text}");
+    // Two names of one ground stay that.
+    let d = design(&device("net AGND ground\nnet A3 3.3V over AGND\nAGND -- GND\nA3 -- r: Res(1k) -- GND"));
+    assert!(d.further_grounds().next().is_none() && d.nets.iter().all(|n| n.over.is_none()));
+    assert!(error(&device("net F3 3.3V over FGND\nF3 -- r: Res(1k) -- GND"), "E021").contains("FGND is no net here"));
+    assert!(error(&device("net F3 3.3V over V3\nF3 -- r: Res(1k) -- GND"), "E021").contains("V3 is no ground"));
+    assert_eq!(codes(&device("net F3 3.3V over\nF3 -- r: Res(1k) -- GND"))[0], "E021");
+    assert_eq!(codes(&device("net FGND ground over GND\nFGND -- GND"))[0], "E021");
+}
+
+#[test]
+fn one_supply_counts_from_one_ground() {
+    let source = "module Side { port g ground; port v 3.3V; v -- r: Res(1k) -- g }\n";
+    let wired = |net: &str| {
+        format!(
+            "{HEAD}{source}device T {{\nnet GND ground\nnet FGND ground\n{net}\none: Side\none.g -- FGND\none.v -- F3\nnet V5 5V over FGND\nV5 -- r: Res(1k) -- FGND\n}}\n"
+        )
+    };
+    assert!(design(&wired("net F3 3.3V over FGND")).further_grounds().count() == 1);
+    let text = error(&wired("net F3 3.3V"), "E050");
+    assert!(text.contains("F3 counts from GND") && text.contains("over FGND"), "{text}");
+}
+
+#[test]
+fn a_voltage_between_the_grounds_is_refused_by_name() {
+    let play =
+        |joint: &str, what: &str| device(&format!("{FAR}\n{joint}")) + &format!("scenario s for 1ms {{ expect volts {what} 0V..5V }}\n");
+    // A source, a switch or a way through a part of the other side holds them; a resistor or a capacitor over the gap does not.
+    let held = "harness { lift: Bench\nlift.P -- FGND\nlift.N -- GND }";
+    let text = error(&play(held, "F3"), "E085");
+    assert!(text.contains("the voltage of F3 counts from FGND, which lift holds against GND"), "{text}");
+    assert!(run(&play(held, "V3")).design.is_some());
+    assert!(!design(&device(&format!("{FAR}\n{held}"))).is_zero(design(&device(&format!("{FAR}\n{held}"))).net_called("FGND").unwrap()));
+    for free in ["", "FGND -- gap: Cap(100nF) -- GND", "FGND -- bleeds: Res(10k) -- GND\nFGND -- gap: Cap(100nF) -- GND"] {
+        assert!(run(&play(free, "F3")).design.is_some(), "{free}: {:#?}", run(&play(free, "F3")).diags.0);
+    }
+}
+
+/// A capacitor from the supply of one side to the ground of the other would join them.
+#[test]
+fn what_is_added_stays_on_its_side() {
+    let gap = "package \"1.0.0\"\npart Gap {\nclass logic\npin 1 VA power-in operating 3V..5.5V\npin 2 GA ground\npin 3 GB ground\n\
+               pin 4 VB power-in against GB operating 3V..5.5V\npin 5 IA input supply VA vih 0.7 vil 0.3\npin 6 IB input against GB supply VB vih 0.7 vil 0.3\n\
+               need decoupling VA 100nF\nneed decoupling VB 100nF\nneed pull-down IA 10k\nneed pull-down IB 10k\n\
+               footprint \"g\" { dual 6 pitch 1.27mm span 5mm pad 1mm x 0.5mm }\n}\n";
+    let body = |near: (&str, &str), far: (&str, &str)| {
+        format!(
+            "use chip/gap\n{}",
+            device(&format!(
+                "net FGND ground\nnet F3 3.3V over FGND\ng: Gap\ng.V{0} -- V3\ng.G{0} -- GND\ng.V{1} -- {2}\ng.G{1} -- {3}",
+                near.0, near.1, far.0, far.1
+            ))
+        )
+    };
+    for (near, far_side) in [("A", "B"), ("B", "A")] {
+        let c = run_with(&[("chip/gap", gap.into())], &body((near, far_side), ("F3", "FGND")));
+        let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+        let pins = |path: &str| d.parts[d.part_by_path(path).unwrap_or_else(|| panic!("no {path}"))].pins.clone();
+        let (far, side) = (d.net_called("FGND"), far_side.to_lowercase());
+        assert_eq!((pins(&format!("g.c_v{side}"))[1], pins(&format!("g.r_i{side}"))[1]), (far, far));
+        let side = near.to_lowercase();
+        assert_eq!((pins(&format!("g.c_v{side}"))[1], pins(&format!("g.r_i{side}"))[1]), (Some(d.ground), Some(d.ground)));
+        assert!(d.is_zero(far.unwrap()));
+    }
+}

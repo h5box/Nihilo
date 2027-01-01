@@ -48,7 +48,8 @@ pub fn identity(d: &Design) -> String {
         serde_json::to_vec(&(&p.path, &p.pins, elements, stimuli, params, &def.pins, &def.ports, &def.behavior)).expect("names and numbers")
     };
     let mut all: Vec<Vec<u8>> = d.parts.iter().enumerate().map(|(id, p)| part(id, p)).collect();
-    all.push(format!("{} {}", d.nets.len(), d.ground).into_bytes());
+    let further = (0..d.nets.len()).filter(|n| *n != d.ground && d.is_zero(*n)).map(|n| format!(" {n}"));
+    all.push(format!("{} {}{}", d.nets.len(), d.ground, further.collect::<String>()).into_bytes());
     hash(all.iter().map(Vec::as_slice))[..32].to_string()
 }
 

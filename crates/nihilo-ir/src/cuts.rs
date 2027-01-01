@@ -46,7 +46,8 @@ pub fn switched(d: &Design, wanted: Vec<Switch>, path: &str) -> Switched {
                     design.parts[x.part].pins[x.pin] = Some(own);
                 }
                 let (name, kind, volts) = (format!("({})", d.pin_path(r)), design.nets[net].kind, design.nets[net].volts);
-                design.nets.push(Net { name, kind, volts, class: NetClass::default(), pins: goes, origin: None });
+                let over = design.nets[net].over;
+                design.nets.push(Net { name, kind, volts, over, pins: goes, ..Net::default() });
                 loose.insert(r, own);
                 ([own, net], true)
             }

@@ -201,7 +201,7 @@ impl Layout<'_> {
     /// guards a cell stands on the cell's minus. What both nets went through does not say what was
     /// between them at one time, only what has been between them at least; no pin is blamed for more.
     fn above_own_ground(&self, s: &mut PinStress, nets: &[NetStress]) {
-        let own = self.d.ground_pin(s.pin).and_then(|pin| self.d.parts[s.pin.part].pins[pin]).filter(|net| *net != self.d.ground);
+        let own = self.d.ground_pin(s.pin).and_then(|pin| self.d.parts[s.pin.part].pins[pin]).filter(|net| !self.d.is_zero(*net));
         if let Some(own) = own.and_then(|net| nets.get(net)) {
             let (a, b) = (s.min_volts - own.min_volts, s.max_volts - own.max_volts);
             (s.min_volts, s.max_volts) = (a.min(b), a.max(b));
