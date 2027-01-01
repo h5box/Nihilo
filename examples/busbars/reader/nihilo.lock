@@ -34,7 +34,7 @@ sha256 = "25d9c1cb0a6f091de4b5e782ef679ebafaa4a5e6d442909673c1e9dc5aa1f712"
 
 [packages."display/oled-096"]
 version = "1.0.0"
-sha256 = "e3fd39ebe7093ef2c88400a4612d9f2be8165dd94628ed72d7087335c9473f88"
+sha256 = "053903e8c3e3d53bd1f3283f4b3dac3fd5e5557acdd289b37519bdff24185ac5"
 
 [packages."fuse/0451"]
 version = "1.1.0"
