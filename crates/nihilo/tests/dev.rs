@@ -43,7 +43,10 @@ impl Drop for Live {
 
 /// Starts it and waits until the device runs.
 fn start(dir: &Path, args: &[&str]) -> (Live, String) {
-    let mut c = Command::new(env!("CARGO_BIN_EXE_nihilo"));
+    starts(Command::new(env!("CARGO_BIN_EXE_nihilo")), dir, args)
+}
+
+fn starts(mut c: Command, dir: &Path, args: &[&str]) -> (Live, String) {
     c.current_dir(dir).args(["--json", "dev"]).args(args).stdout(Stdio::piped()).stderr(Stdio::null());
     let mut live = Live(c.spawn().unwrap());
     let (say, hear) = channel();
@@ -529,6 +532,80 @@ fn what_it_has_written(dir: &Path) {
     let worst = &v["result"]["real"][2]["worst"];
     // 9.1 k below 10 k of 3.3 V.
     assert!((worst["simulated"].as_f64().unwrap() - 3.3 * 9.1 / 19.1).abs() < 0.02, "{v:#}");
+}
+
+/// What the README of `examples/truth/stm32f103-live` has people do, from the wires to the last line: the program goes through the cable into the RAM, runs there, its light obeys the button, and
+/// the simulated board agrees with the record. The boot loader is played by boots.py, and the board behind it is simulated.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_board_that_gets_its_program_first() {
+    let Some(python) = python() else { return };
+    let _alone = alone();
+    let (dir, there) = (Dir::new("dev-load"), Dir::new("dev-load-there"));
+    let board = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/truth/stm32f103-live");
+    copy(&board, &dir.0);
+    copy(&board, &there.0);
+    built(&dir.0);
+    let remembers = there.0.join("parity.so");
+    runs(
+        Command::new("clang").args(["-shared", "-fPIC", "-D_GNU_SOURCE", "-Wall", "-Werror", "-o"]).args([&remembers, &script("parity.c")]),
+    );
+    let port = there.0.join("port");
+    let mut boots = Command::new(&python);
+    boots.env("PYTHONDONTWRITEBYTECODE", "1").arg(script("boots.py")).arg(env!("CARGO_BIN_EXE_nihilo")).args([&there.0, &port]);
+    let mut chip = Live(boots.spawn().unwrap());
+    let since = Instant::now();
+    while !port.exists() {
+        assert!(since.elapsed() < Duration::from_secs(300) && chip.0.try_wait().unwrap().is_none(), "nobody has opened a port");
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    let mut dev = Command::new(env!("CARGO_BIN_EXE_nihilo"));
+    dev.env("LD_PRELOAD", &remembers).env("PARITY", there.0.join("parity"));
+    let (live, at) = starts(dev, &dir.0, &["--bare", "--device", port.to_str().unwrap(), "--load"]);
+    // The commands of AN3155 that it needs, and none that erases, writes a protection or takes one away.
+    assert_eq!(std::fs::read_to_string(there.0.join("booted")).unwrap(), "00 02 31 11 21");
+    runs(Command::new(&python).arg(script("shines.py")).arg(&at));
+    agrees(live, &dir.0);
+}
+
+/// The same for `examples/truth/stm32g431-live`, whose program a debugger puts into the RAM. The command that people are to copy is run by OpenOCD itself, against a chip that probe.py plays.
+#[cfg(unix)]
+#[test]
+fn a_board_with_a_debugger() {
+    let Some(python) = python() else { return };
+    if !Command::new("openocd").arg("--version").output().is_ok_and(|o| o.status.success()) {
+        println!("not tried: there is no openocd");
+        return;
+    }
+    let _alone = alone();
+    let (dir, there) = (Dir::new("dev-probe"), Dir::new("dev-probe-there"));
+    let board = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/truth/stm32g431-live");
+    copy(&board, &dir.0);
+    copy(&board, &there.0);
+    let v = cli::nihilo(&dir.0, &["firmware"]);
+    let image = &v["result"]["images"][0];
+    let said = |name: &str| image[name].as_str().unwrap_or_else(|| panic!("{v:#}"));
+    runs(Command::new(&python).arg(script("probe.py")).args([said("command"), said("file")]));
+    let mut sim = Command::new(env!("CARGO_BIN_EXE_nihilo"));
+    sim.current_dir(&there.0).args(["sim", "alone", "--live=600"]).stdout(Stdio::null()).stderr(Stdio::null());
+    let _board = Live(sim.spawn().unwrap());
+    let (live, at) = start(&dir.0, &["--bare", "--device", there.0.join("build/live/pc").to_str().unwrap()]);
+    runs(Command::new(&python).arg(script("shines.py")).arg(&at));
+    agrees(live, &dir.0);
+}
+
+/// The last step of such a README: `nihilo dev` is ended as people do it, and what the board has said is held against the simulated one, with the tolerances of the example.
+#[cfg(unix)]
+fn agrees(mut live: Live, dir: &Path) {
+    runs(Command::new("kill").args(["-INT", &live.0.id().to_string()]));
+    live.0.wait().unwrap();
+    let v = cli::nihilo(dir, &["compare", "build/dev/real/1.jsonl"]);
+    let all = v["result"]["real"].as_array().unwrap_or_else(|| panic!("{v:#}"));
+    let names: Vec<_> = all.iter().map(|x| x["name"].as_str().unwrap()).collect();
+    assert!(v["ok"] == true && names.contains(&"lit") && names.iter().any(|n| n.starts_with("volts ")), "{v:#}");
+    assert!(all.iter().all(|x| x["rows"].as_u64() > Some(20) && x["agrees"] != false), "{v:#}");
+    let orders: u64 = v["result"]["runs"].as_array().unwrap().iter().map(|r| r["orders"].as_u64().unwrap()).sum();
+    assert!(orders >= 4, "{v:#}");
 }
 
 #[cfg(unix)]

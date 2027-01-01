@@ -120,7 +120,7 @@ jobs:
           # llvm-18 has the disassembler: without it nothing is compared with QEMU either.
           sudo apt-get install -y --no-install-recommends clang-18 lld-18 llvm-18 \
             ngspice atlc qemu-user qemu-system-misc qemu-system-arm kicad kicad-demos kicad-footprints gerbv \
-            poppler-utils libsdl2-2.0-0 libslirp0 libpixman-1-0 libegl1 libegl-mesa0
+            poppler-utils openocd libsdl2-2.0-0 libslirp0 libpixman-1-0 libegl1 libegl-mesa0
           sudo tools/qemu-esp.sh
           python3 -m venv .venv
           .venv/bin/pip install -r tools/python.txt

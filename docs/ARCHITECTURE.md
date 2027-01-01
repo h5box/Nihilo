@@ -825,6 +825,7 @@ A test compares with something that is not our own work: a published number, a f
 | ngspice | circuits, half bridges, motors, losses, attacks, resistances of the production test, the search behind a stop |
 | QEMU, also that of Espressif | instructions, programs and finished images for RISC-V and Arm |
 | disassembler of LLVM | the decoders |
+| OpenOCD | the command that puts a program into a RAM through a debugger |
 | libraries and firmware of others: ST, Pico SDK, TinyUSB, moteus, KRC, ODrive | the models of chips and of USB |
 | KiCad with its samples, gerbv, gerbonara | design rules, files for the factory, `decompile` |
 | OpenCASCADE, trimesh | solids and STEP files |

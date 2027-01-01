@@ -219,18 +219,22 @@ impl Twin {
         self.rows.first().filter(|_| self.joins).map_or(0.0, |r| r.0 - APART)
     }
 
-    /// The least and the most that it has said at about that time.
-    fn about(&self, which: usize, seconds: f64) -> Option<(f64, f64)> {
+    /// The least and the most that it has said at about that time. What is `bare`, without a unit, may count or say yes and no.
+    fn about(&self, which: usize, seconds: f64, bare: bool) -> Option<(f64, f64)> {
         let (from, to) = (seconds - APART, seconds + APART);
         let first = self.rows.partition_point(|r| r.0 < from);
         let end = self.rows.partition_point(|r| r.0 <= to);
         let inside = self.rows[first..end].iter().map(|r| r.1[which]);
-        // Between two rows it goes straight on.
+        // Between two rows it goes straight on. But what counts has jumped there, and nobody knows when: it may have been either.
         let between = |at: f64, i: usize| {
             let (a, b) = (self.rows.get(i.checked_sub(1)?)?, self.rows.get(i)?);
-            Some(a.1[which] + (b.1[which] - a.1[which]) * (at - a.0) / (b.0 - a.0))
+            let (x, y) = (a.1[which], b.1[which]);
+            let jumps = bare && x.fract() == 0.0 && y.fract() == 0.0;
+            let on = x + (y - x) * (at - a.0) / (b.0 - a.0);
+            Some(if jumps { [x, y] } else { [on, on] })
         };
-        let all = inside.chain(between(from, first)).chain(between(to, end)).filter(|v| v.is_finite());
+        let ends = between(from, first).into_iter().chain(between(to, end)).flatten();
+        let all = inside.chain(ends).filter(|v| v.is_finite());
         let (low, high) = all.fold((f64::INFINITY, f64::NEG_INFINITY), |(low, high), v| (low.min(v), high.max(v)));
         (low <= high).then_some((low, high))
     }
@@ -402,7 +406,7 @@ impl Held {
         for (_, seconds, values) in run.rows.iter().filter(|r| r.1 >= twin.from()) {
             let Some(real) = values[i] else { continue };
             self.rows += 1;
-            let Some((low, high)) = which.and_then(|w| twin.about(w, *seconds)) else {
+            let Some((low, high)) = which.and_then(|w| twin.about(w, *seconds, run.names[i].unit.is_empty())) else {
                 self.unsaid += 1;
                 self.outside += 1;
                 continue;
@@ -633,13 +637,29 @@ mod tests {
     fn what_was_said_at_about_that_time() {
         let twin = Twin { names: vec!["a".into()], rows: vec![(1.0, vec![0.0]), (2.0, vec![10.0]), (2.02, vec![-1.0])], ..Twin::default() };
         let near = |at: f64, low: f64, high: f64| {
-            let (l, h) = twin.about(0, at).unwrap();
+            let (l, h) = twin.about(0, at, false).unwrap();
             assert!((l - low).abs() < 1e-9 && (h - high).abs() < 1e-9, "{at}: {l} {h}");
         };
         near(1.5, 4.5, 5.5);
         near(1.96, 4.5, 10.0);
         near(2.065, -1.0, 1.75);
         near(0.96, 0.0, 0.1);
-        assert!(twin.about(0, 2.08).is_none() && twin.about(0, 0.9).is_none());
+        assert!(twin.about(0, 2.08, false).is_none() && twin.about(0, 0.9, false).is_none());
+    }
+
+    /// A row each 0.05 s, and an order that one board has done just before its row and the other just after: the count of that one is in a row which comes 1 us too late for what may lie between the two.
+    #[test]
+    fn a_count_has_no_value_between_two() {
+        let twin = |to: f64| Twin {
+            names: vec!["orders".into()],
+            rows: vec![(0.950175, vec![3.0]), (1.000174, vec![3.0]), (1.050175, vec![to]), (1.100175, vec![to])],
+            ..Twin::default()
+        };
+        assert_eq!(twin(4.0).about(0, 1.000174, true), Some((3.0, 4.0)));
+        // An order that never came is still missed, and one that came a row earlier is known to have been there.
+        assert_eq!(twin(3.0).about(0, 1.000174, true), Some((3.0, 3.0)));
+        assert_eq!(twin(4.0).about(0, 1.150174, true), Some((4.0, 4.0)));
+        // A temperature without its unit goes straight on.
+        assert_eq!(twin(4.5).about(0, 1.000174, true).map(|(_, high)| high < 4.5), Some(true));
     }
 }

@@ -566,8 +566,7 @@ impl Holds {
 
     /// Until it breaks, and why it did; or until it is over. An order that still waits for its answer is left in `waits`.
     fn listens(&self, port: &Way, begun: Instant, pen: &mut Pen, waits: &mut Option<Unanswered>) -> Error {
-        let mut flushed = Instant::now();
-        let (mut heard, mut spoke) = (flushed, false);
+        let (mut heard, mut spoke) = (Instant::now(), false);
         let mut board = Board::new(Vec::new());
         if port.is_net() {
             board = board.is_far();
@@ -633,10 +632,8 @@ impl Holds {
             if !news.is_empty() {
                 self.tells(Said::News(news));
             }
-            if flushed.elapsed() >= TRIES {
-                flushed = Instant::now();
-                pen.flushes(self);
-            }
+            // Each time: people end this with Ctrl-C, and what was said last they want to compare as well.
+            pen.flushes(self);
             if board.is_held() != held {
                 held = board.is_held();
                 self.tells(Said::Held(held));
