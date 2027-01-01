@@ -49,7 +49,7 @@ from = "nihilo 0.1.0"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "6d53a287dffec4dd0308a2604199de060e0a28089c1551cf1f8962e880b022d7"
+sha256 = "507c06c074ed88c333735ca5cf5e0254fc626cdb800133027de5af5d7cf8501d"
 from = "nihilo 0.1.0"
 
 [packages.passive]

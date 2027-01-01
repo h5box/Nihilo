@@ -14,7 +14,7 @@ from = "nihilo 0.1.0"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"
-sha256 = "61fa360a29cb87066194a2a2961149d8833e550db69f7084ea072e0176002b9f"
+sha256 = "2a90624d2877f98718970dc674d786d1bc85729314f14160618c1ad4b6268bab"
 from = "nihilo 0.1.0"
 
 [packages."model/converter"]

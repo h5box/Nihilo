@@ -64,7 +64,7 @@ from = "nihilo 0.1.0"
 
 [packages."encoder/magnetic"]
 version = "1.0.0"
-sha256 = "0ef37b6f742123eeea98284fc1d1b2e9766da1f3691656cda00015b4d8848978"
+sha256 = "6b0ba9a6279399cf67aa11fba749413291ce5fcaae63b67d58d05f03f9a1dd62"
 from = "nihilo 0.1.0"
 
 [packages."firmware/foc"]
@@ -79,7 +79,7 @@ from = "nihilo 0.1.0"
 
 [packages."gate-driver/drv8323"]
 version = "1.0.0"
-sha256 = "8cc92308846b9b111787a904a0d27a655c7c2881c4ea088507069636a97fff7b"
+sha256 = "977678a8a5c35aa38bd1d88391f7548f054019b9f5593a8821ba31ffbaecfbef"
 from = "nihilo 0.1.0"
 
 [packages."inductor/fxl0630"]
@@ -99,7 +99,7 @@ from = "nihilo 0.1.0"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "6d53a287dffec4dd0308a2604199de060e0a28089c1551cf1f8962e880b022d7"
+sha256 = "507c06c074ed88c333735ca5cf5e0254fc626cdb800133027de5af5d7cf8501d"
 from = "nihilo 0.1.0"
 
 [packages."model/converter"]
@@ -159,7 +159,7 @@ from = "nihilo 0.1.0"
 
 [packages."relay/grk"]
 version = "1.0.0"
-sha256 = "8ac2ad1b867b48dc1b1949a299807e9587047e4e8a6e08e1419953f0822759b1"
+sha256 = "6c6ad0e7e080b8a1d288ff4f1840bc127d225feb1527c04e3d26613671503047"
 from = "nihilo 0.1.0"
 
 [packages.rig]

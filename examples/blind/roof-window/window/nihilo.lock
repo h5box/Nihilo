@@ -29,7 +29,7 @@ from = "nihilo 0.1.0"
 
 [packages."encoder/magnetic"]
 version = "1.0.0"
-sha256 = "0ef37b6f742123eeea98284fc1d1b2e9766da1f3691656cda00015b4d8848978"
+sha256 = "6b0ba9a6279399cf67aa11fba749413291ce5fcaae63b67d58d05f03f9a1dd62"
 from = "nihilo 0.1.0"
 
 [packages."inductor/ilhb1206"]
@@ -39,7 +39,7 @@ from = "nihilo 0.1.0"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"
-sha256 = "61fa360a29cb87066194a2a2961149d8833e550db69f7084ea072e0176002b9f"
+sha256 = "2a90624d2877f98718970dc674d786d1bc85729314f14160618c1ad4b6268bab"
 from = "nihilo 0.1.0"
 
 [packages."memory/i2c-memory"]
