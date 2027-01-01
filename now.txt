@@ -1,6 +1,6 @@
 t-loose-native: test c1a9cb4cef7fa2762fad6265c547e2e0e22fb198 -p nihilo-native
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
-     Running tests/session_talk.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/740e39703c8bbe36/out/session_talk-740e39703c8bbe36)
-running 8 tests
-test the_supply_that_comes_up_is_no_edge ... ok
-test a_terminal_that_hears_nothing_at_all ... ok
+test converters_are_as_in_full has been running for over 60 seconds
+test supplies_come_as_fast_as_in_full ... ok
+test spoilt_joints_are_refused has been running for over 60 seconds
+test the_judge_looks_at_the_edges ... ok
+test the_first_reading_comes_in_time has been running for over 60 seconds
