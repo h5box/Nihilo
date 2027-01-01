@@ -1,6 +1,6 @@
-pp-packages-2: part 3405ddd635fc593ef2686b4fbd3ee6ed7cf45bc0 packages 2
-test what_nobody_can_order_is_refused ... ok
-test what_the_two_readers_can_differ_in ... ok
-test which_way_round_pads_run ... ok
-test models_compile_for_windows ... ok
-test tables_become_packages ... ok
+pp-simulator-1: part 3405ddd635fc593ef2686b4fbd3ee6ed7cf45bc0 simulator 1
+    single_instructions
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 9.69s
+     Running tests/arm_firmware.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/594b9767c49fd0a6/out/arm_firmware-594b9767c49fd0a6)
+running 15 tests
+test floating_point_is_instructions ... ok
