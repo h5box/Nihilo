@@ -50,7 +50,7 @@ sha256 = "6789fdb5a918b193d41cc7dd8ef8ae8620877baf4c43d5fee7dba90ab631f631"
 
 [packages."encoder/magnetic"]
 version = "1.0.0"
-sha256 = "262b8a198f71e8a8f3ec357f061406a219522c9678f60c0b025c5ada7dbcaff4"
+sha256 = "aabbc40077130272b3815dc0da761c7288ba9e6ab61d06c45181746b643e9c17"
 
 [packages."firmware/foc"]
 version = "1.0.0"
@@ -62,7 +62,7 @@ sha256 = "d462b4623021d0c8b488fcbfd07f7805c678cf85d1e239d143fd2a317076c76d"
 
 [packages."gate-driver/drv8323"]
 version = "1.0.0"
-sha256 = "38b2a5936f8504a63726a459b3ea0b2803fea0ce4de7146430884502777f5e64"
+sha256 = "b33d8a1977ebbb9aa877a76c471f7c44135334c36874881bff21b7c1f08748e3"
 
 [packages."inductor/fxl0630"]
 version = "1.0.0"
@@ -126,7 +126,7 @@ sha256 = "e7802f852cce477a188ba6d26306f6363dcaeaef65dbe2f60620823902d85ac8"
 
 [packages."relay/grk"]
 version = "1.0.0"
-sha256 = "acee06b5af72fe415b937d3744156a8b217cef12ac793e418b97f3fea8e74ba0"
+sha256 = "ca2893fcb8003e7c6790312a269f638c3e62edf6d20afdef0a56c958a268294f"
 
 [packages.rig]
 version = "1.0.0"

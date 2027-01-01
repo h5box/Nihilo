@@ -78,6 +78,7 @@ device Joint24 {
     // The pump of the controller lifts it above the supply, to 42 V in the simulation.
     net LET_GATE volts 43V
     net V5 5V
+    net BEHIND 4.3V
     net V3V3 3.3V
     net GND ground
     net CANH
@@ -467,7 +468,8 @@ device Joint24 {
     // A plug for an encoder behind the gear, `behind/`: with it the joint knows after power-up where it stands. Wires of its own, for a
     // cable that is torn must not take the angle of the rotor along. 330 ohm and the clamps are for sparks; the clock is slow.
     behind: Gh6
-    behind.P1 -- V5
+    // 14 mA at most take 0.7 V of the 5, and its regulator asks for 4. A cable with a short leaves the rest of the board its 5 V.
+    V5 -- rbfeed: PowerRes(47ohm, bears: 1W) -- BEHIND -- behind.P1
     behind.P2 -- GND
     mcu.out(behind_sck, pin: PA5) -- rbsck: Res(330) -- behind.P3
     mcu.in(behind_miso, pin: PB10) -- rbmiso: Res(330) -- behind.P4
@@ -481,7 +483,7 @@ device Joint24 {
     spark3.COM -- GND
     spark4: BusClamp("PESD2CAN")
     spark4.L1 -- behind.P5
-    spark4.L2 -- V5
+    spark4.L2 -- behind.P1
     spark4.COM -- GND
 
     // ------------------------------------------------------------------- bus
@@ -624,6 +626,9 @@ device Joint24 {
         layers 4
         // Not 70 um: the factory then makes no pads as narrow as those of the gate driver.
         copper 35um
+        // The housing of the motor, 3 mm behind the board on its four posts, with what the motor loses at 10 A for good and metal that
+        // takes it away: 1 K/W is an example of that, see README.md. In the open, without it, the plugs beside the relays get 87 C and bear 85.
+        heatsink bottom 56mm x 56mm at 38mm 38mm 1C/W gap 3mm on brass spacers 5.5mm with 20.3W
         // Forty pins of the gate driver look for a way out between shunts and capacitors. Finer costs more.
         rules { track 0.15mm; clearance 0.15mm; via 0.45mm drill 0.3mm }
         place calm near in.P1 within 5mm

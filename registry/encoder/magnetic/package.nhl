@@ -118,8 +118,9 @@ part Mt6701Board {
     param index number 1
     param beside number 1.6667
 
-    cell io { supply VDD; vih 0.7; vil 0.3; drive 200ohm; max 2mA; over-supply 0.3V }
-    // 5 V come in, and its regulator, an HT7533, makes 3.3 V of them.
+    // 5 V come in, and its regulator, an HT7533, makes 3.2 to 3.4 V of them: the levels are 70 % and 30 % of the worse of the two, for
+    // nobody on the other board sees the supply of this one.
+    cell io { supply VDD; vih 2.38V; vil 0.96V; drive 200ohm; max 2mA; over-supply 0.3V }
     pin 9 FEED power-in draws 14mA operating 4V..30V
     pin 1 VDD passive
     pin 2 MODE input supply VDD vih 0.7 vil 0.3 pull 200k over-supply 0.3V
