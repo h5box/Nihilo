@@ -1,6 +1,6 @@
 arm-driver2: judge b3b4e741e921cdd2ca45ba31d1831eece0a1d76f examples/arm-driver fab --effort 4
-round 1: 334 of 582 runs after 50 min, waiting for `qarm.G open` (7 min so far), `qempty.G open` (6 min so far), `qfull.G open` (5 min so far) and 1 more
-round 1: 334 of 582 runs after 51 min, waiting for `qarm.G open` (8 min so far), `qempty.G open` (7 min so far), `qfull.G open` (6 min so far) and 1 more
-round 1: 335/582, `qempty.G open` is under way for 7 min
-round 1: 336 of 582 runs after 51 min, waiting for `qempty.G open` (7 min so far), `qfull.G open` (6 min so far), `qpolarity.D to qpolarity.S` (32 s so far) and 1 more
-round 1: 336 of 582 runs after 52 min, waiting for `qempty.G open` (8 min so far), `qfull.G open` (7 min so far), `qpolarity.D to qpolarity.S` (62 s so far) and 1 more
+round 1: 20/50, about 4 min left
+round 1: 22 of 50 runs after 4 min, waiting for `high.SRC open` (2 min so far), `ldo3.GND open` (57 s so far), `ldo3.back short` (46 s so far) and 1 more
+round 1: 23/50, about 4 min left
+round 1: 24 of 50 runs after 5 min, waiting for `ldo3.GND open` (2 min so far), `ldo3.back short` (2 min so far), `ldo3.reg high` (90 s so far) and 1 more
+round 1: 25/50, about 4 min left
