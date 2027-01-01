@@ -1,6 +1,6 @@
 arm-driver2: judge b3b4e741e921cdd2ca45ba31d1831eece0a1d76f examples/arm-driver fab --effort 4
-what the device does by itself when the world changes: 44 of 94 runs
-what the device does by itself when the world changes: 45 of 94 runs
-what the device does by itself when the world changes: 46 of 94 runs
-what the device does by itself when the world changes: 47 of 94 runs
-what the device does by itself when the world changes: 48 of 94 runs
+220/518 attacks, about 9 min left, last miswire usb.CC2 to V3V3 (3.3V) for good
+231/518 attacks, about 9 min left, last miswire usb.DN1 to GND for good
+237/518 attacks, about 9 min left, last miswire j1.P1 and j1.P2 exchanged for good
+240/518 attacks, about 9 min left, last miswire stop.P1 and stop.P2 exchanged for good
+248/518 attacks, `miswire stop.P3 and stop.P4 exchanged for good` is under way for 41 s, last bus SENSE_SCL low for good
