@@ -1428,6 +1428,19 @@ class Tables(unittest.TestCase):
         with Changed("motor/SPIN", "pins.csv", "all,2,M2,passive", "all,2,M2,passive\nall,3,A,output") as home, self.assertRaisesRegex(Missing, "more than two wires"):
             written(home)
 
+    def test_a_stepping_motor_has_one_constant_for_torque_and_voltage(self):
+        with Changed("stepper/STEP42") as home:
+            files = written(home)
+            # 0.3 Nm with 1.5 A in both windings, whose fields stand square to each other.
+            for line in ("param kt number 0.1414", "param rotor number 0.000005", "param detent number 0.01", "param teeth number 50", "pin 4 BN passive", "AP AN BP BN, as the document has them: black/green/red/blue"):
+                self.assertIn(line, files["package.nhl"])
+            # sin(x) - sin(4 x) / 30 = 0.9 -+ 0.02, 90 degrees to a step, and a hundredth of a step to either side.
+            self.assertIn("expect volts PLACE -206.5mV..-140.4mV from 950ms to 999ms", files["test/main.nhl"])
+        with Changed("stepper/STEP42", "values.csv", "1.8deg", "0.9deg") as home, self.assertRaisesRegex(Missing, "steps of 0.9 degrees"):
+            written(home)
+        with Changed("stepper/STEP42", "values.csv", "rotor_inertia,-,50gcm2", "rotor_inertia,-,-") as home, self.assertRaisesRegex(Missing, "rotor_inertia"):
+            written(home)
+
 
 class AWitness(unittest.TestCase):
     """What witness.py takes for the number that two readers have, and what not."""

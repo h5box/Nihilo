@@ -1,0 +1,44 @@
+package "1.0.0"
+brief "Stepping motor, 1.8 degrees, 2.80 A, 1.24 Nm, 57.3 mm across"
+
+use model/stepper
+
+// Written by tools/parts from the tables that were read from its datasheet: StepperOnline, A1152, revision 1, 8.1.2025.
+part N23hs222804s {
+    class motor
+    brief "23HS22-2804S, stepping motor, 1.8 degrees, 2.80 A, 1.24 Nm, 57.3 mm across"
+    param ohms resistance 920mohm
+    param henries inductance 2.68mH
+    param rotor number 0.00003
+    param kt number 0.3131
+    param drag number 0.025
+    param detent number 0
+    pin 1 AP passive
+    pin 2 AN passive
+    pin 3 BP passive
+    pin 4 BN passive
+    pin 5 SHAFT passive
+    off-board
+    port shaft SHAFT { shaft SHAFT }
+    param teeth number 50
+    assumes "Torque for each ampere, and volts for each rad/s, follow from the holding torque: both windings have the rated current then."
+    assumes "Left out: iron that saturates and what it loses in a quick field. So a real one has less torque at high speed than here; the torque over the speed of its maker counts."
+    assumes "Forward is where the field goes from winding A to winding B, and for that the documents draw clockwise, seen on the face with the shaft."
+    assumes "The document has no torque without current: here the shaft turns freely then."
+    assumes "Its wires, in the order AP AN BP BN, as the document has them: BLK GRN RED BLU."
+    assumes "What its bearings take is an estimate: 2 % of the holding torque."
+    assumes "Read by one person only so far, where all else was read by two: colours (page 1)."
+    model {
+        inductor la AP ma henries henries
+        supply ea ma AN volts 0V ohms ohms
+        inductor lb BP mb henries henries
+        supply eb mb BN volts 0V ohms ohms
+    }
+    behavior "model/stepper/stepper.c" { symbol stepper_model }
+    rating { amps 2.80A; ambient -10C..50C }
+    source {
+        maker "StepperOnline"; mpn "23HS22-2804S"; supplier "StepperOnline"
+        datasheet "https://files.omc-stepperonline.com/23HS22-2804S_Full_Datasheet.pdf"
+    }
+    body 57.3mm x 57.3mm x 56mm color "#303030"
+}
