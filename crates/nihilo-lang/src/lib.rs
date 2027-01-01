@@ -137,7 +137,10 @@ pub(crate) fn compile_with(project: &Project, given: BTreeMap<String, Vec<parser
     let mut lock = Lock { packages: e.locked.clone(), pins: BTreeMap::new() };
     if let Some(d) = &design {
         for f in &d.functions {
-            let names = f.pins.iter().map(|(_, p)| d.def(f.part).pins[*p].name.clone()).collect();
+            let def = d.def(f.part);
+            let pin = |role: &String| f.pins.iter().find(|(r, _)| r == role).map_or(elab::NO_PIN, |(_, p)| &def.pins[*p].name);
+            let roles = def.functions.iter().find(|x| x.interface == f.interface).map_or(&[][..], |x| &x.roles);
+            let names = roles.iter().map(|role| pin(role).to_string()).collect();
             lock.pins.insert(format!("{}.{}", d.parts[f.part].path, f.label), names);
         }
     }

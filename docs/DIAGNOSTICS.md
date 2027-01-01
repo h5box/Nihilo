@@ -204,7 +204,8 @@ goes for what a part has one of, such as its `class`, `source`, `rating` or `bod
 ### E042 - These ends do not fit together
 
 A whole interface meets a single wire, or two interfaces of different kind. Name one
-wire, as in `mcu.i2c(bus).sda`.
+wire, as in `mcu.i2c(bus).sda`. Or an `spi` has neither `miso` nor `mosi` wired: one of them may
+stay open and then takes no pin, as with a display that says nothing, but not both.
 
 ### E043 - It has no way through
 

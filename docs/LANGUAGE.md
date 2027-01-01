@@ -215,6 +215,8 @@ The ports of parts and the functions of a microcontroller are of these kinds. On
 
 Several parts share one `spi`, `i2s` or `half` like an `i2c`: `mcu.spi(bus) -- flash.spi`, `mcu.spi(bus) -- imu.spi`, `mcu.out(imu_cs) --
 imu.CS`. A select line of the function itself, `BOARD_BUS_CS`, goes to the part that is wired first.
+A display says nothing and a converter is told nothing: of `miso` and `mosi` one may lead nowhere in the whole device, and then takes no pin,
+unless the source names one (`mcu.spi(bus, miso: PA6)`).
 
 ### Parts of a series
 

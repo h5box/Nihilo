@@ -42,8 +42,10 @@ int hal_spi_init(hal_spi bus, uint32_t hertz, int mode) {
     gaps[bus.unit] = (found & 0xff) * ((found >> 8) + 1) / 2;
     /* After the port, so that the clock is at rest when the pins begin to drive */
     pin_function(bus.sck, F_SPI, NO_PULL);
-    pin_function(bus.mosi, F_SPI, NO_PULL);
-    pin_function(bus.miso, F_SPI, PULL_DOWN); /* nobody drives it while no part is selected */
+    if (bus.mosi != HAL_NO_PIN)
+        pin_function(bus.mosi, F_SPI, NO_PULL);
+    if (bus.miso != HAL_NO_PIN)
+        pin_function(bus.miso, F_SPI, PULL_DOWN); /* nobody drives it while no part is selected */
     return HAL_OK;
 }
 

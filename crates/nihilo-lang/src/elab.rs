@@ -84,7 +84,8 @@ pub struct FunctionRequest {
     pub span: Span,
     pub first_terminal: usize,
     /// Set once pins are assigned: index into the function's maps, and the pin of each role.
-    pub choice: Option<(usize, Vec<usize>)>,
+    /// `None`: nothing hangs on that line, so it has no pin.
+    pub choice: Option<(usize, Vec<Option<usize>>)>,
     /// Clock of an I2C bus, set by inference.
     pub hertz: Option<f64>,
 }
@@ -1704,6 +1705,24 @@ impl<'p> Elab<'p> {
                     }
                 }
             }
+            // Lines of a bus that lead nowhere in the whole device. A pin that the source names is meant.
+            let open = |r: &FunctionRequest| -> Vec<usize> {
+                let roles = &pins::function(def, r.interface).unwrap().roles;
+                let may = |k: &usize| r.interface == Interface::Spi && matches!(roles[*k].as_str(), "miso" | "mosi");
+                (0..roles.len()).filter(may).filter(|k| g.of[r.first_terminal + k].is_none() && !r.fixed.contains_key(&roles[*k])).collect()
+            };
+            // What could not be wired was said already.
+            if !self.diags.has_errors() {
+                let silent = ids.iter().map(|&i| &self.requests[i]).filter(|r| open(r).len() == 2);
+                let silent: Vec<Diag> = silent
+                    .map(|r| {
+                        Diag::error("E042", format!("neither `miso` nor `mosi` of spi({}) is wired, so nothing can be said on it", r.label))
+                            .at(&r.span)
+                            .help("wire at least one of them; the other may stay open and then takes no pin")
+                    })
+                    .collect();
+                silent.into_iter().for_each(|d| self.diags.push(d));
+            }
             let path = self.parts[part].path.clone();
             let requests: Vec<Request> = ids
                 .iter()
@@ -1721,7 +1740,9 @@ impl<'p> Elab<'p> {
                         interface: r.interface,
                         label: r.label.clone(),
                         fixed: r.fixed.iter().map(|(role, (pin, _))| (role.clone(), *pin)).collect(),
-                        locked: locked.and_then(|names| names.iter().map(|n| def.pin(n)).collect()),
+                        locked: locked
+                            .and_then(|names| names.iter().map(|n| if n == NO_PIN { Some(None) } else { def.pin(n).map(Some) }).collect()),
+                        open: open(r),
                         unfit: (0..def.pins.len()).filter(weak).collect(),
                     }
                 })
@@ -1744,7 +1765,8 @@ impl<'p> Elab<'p> {
             match pins::assign(def, &requests, &taken) {
                 Ok(a) => {
                     let mut notes = Vec::new();
-                    let names = |pins: &[usize]| pins.iter().map(|p| def.pins[*p].name.as_str()).collect::<Vec<_>>().join("+");
+                    let names =
+                        |pins: &[Option<usize>]| pins.iter().flatten().map(|p| def.pins[*p].name.as_str()).collect::<Vec<_>>().join("+");
                     for &i in &a.moved {
                         let new = &a.pins[i];
                         let old = requests[i].locked.as_deref().unwrap_or(&[]);
@@ -1773,8 +1795,10 @@ impl<'p> Elab<'p> {
                         let (first, span) = (r.first_terminal, r.span.clone());
                         let (_, pins) = r.choice.insert(routed).clone();
                         for (role, pin) in pins.into_iter().enumerate() {
-                            let t = self.pin_terminal(part, pin);
-                            self.connect(first + role, t, &span);
+                            if let Some(pin) = pin {
+                                let t = self.pin_terminal(part, pin);
+                                self.connect(first + role, t, &span);
+                            }
                         }
                     }
                 }
@@ -1833,6 +1857,9 @@ impl<'p> Elab<'p> {
 
 const HINTS: &str = "at, edge, near, away, feels or bottom";
 const TEST_POINTS: &str = "auto, top or none";
+
+/// In nihilo.lock, for a line of a bus that has no pin.
+pub const NO_PIN: &str = "-";
 
 /// The side of the board that a jig touches, if there is to be one.
 fn test_points(n: &Syntax) -> Result<Option<Face>, Diag> {
