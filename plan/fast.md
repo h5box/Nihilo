@@ -44,4 +44,7 @@ with it and with counted work on 1 January 2027, on four cores.
 | A board with a transistor that sleeps | 100 questions a second | 27 in 1.3 s with all others | The looks at its heat are one request |
 | Whether a draft plays the faulty boards of the factory's test | by the clock of this machine | by counted work | `blower/grip` lay between 60 and 95 s with the limit at 60: two machines drew different boards |
 
+Asleep, `examples/door-sign` (`hour`) still does no more than 42 times the clock, and not because of its display: half goes into two models that look at their pins every 200 us,
+`bq25185` and `pouch`, and half into the copy of the whole circuit that each look at the heat makes, a hundred a second.
+
 Still open: one attack in `grip` (`drive.reckons`) takes 28 minutes on one processor while three wait, and any change of a part, even its price, voids all attacks of a board.
