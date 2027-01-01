@@ -1,6 +1,6 @@
 t-boards: test df31f2e0389ed6fac2fca06d3e8350b33540b3fa -p nihilo --test chain --test project --test wifi_lamp
-running 3 tests
-test room_for_what_is_kept ... ok
-test a_machine_is_packed_with_all_its_devices has been running for over 60 seconds
-test from_nothing_to_an_order_and_back has been running for over 60 seconds
-test a_machine_is_packed_with_all_its_devices ... ok
+test what_is_written_for_a_later_nihilo_says_so ... ok
+test what_stands_in_the_way_of_a_fixed_part_is_known_before_the_layout ... ok
+test what_stays_on_the_disk_is_told ... ok
+test what_the_source_makes_too_large_or_too_dear_is_said_first ... ok
+test who_takes_the_current ... ok
