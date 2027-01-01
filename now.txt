@@ -1,6 +1,6 @@
 make-pen-faults-5: judge 825f0b3cb27d73c37f4b4b50bb7a613013939697 examples/solder-pen faults allow heat n_heat amp judge gates tip clips
-round 1: 82 of 116 runs after 2.2 h, waiting for `heat.G open` (10 min so far), `heat.G to heat.S` (5 min so far), `judge.GND open` (5 min so far) and 1 more
-round 1: 83/116, about 48 min left
-round 1: 83 of 116 runs after 2.2 h, waiting for `heat.G open` (10 min so far), `heat.G to heat.S` (6 min so far), `judge.INAN open` (4 min so far) and 1 more
-round 1: 84/116, about 46 min left
-round 1: 84 of 116 runs after 2.2 h, waiting for `heat.G open` (11 min so far), `judge.INAN open` (5 min so far), `judge.INAN to GND` (63 s so far) and 1 more
+round 1: 90 of 116 runs after 2.3 h, waiting for `judge.INAP open` (5 min so far), `judge.INAP to V3V3` (2 min so far), `judge.INBN open` (31 s so far) and 1 more
+round 1: 90 of 116 runs after 2.3 h, waiting for `judge.INAP open` (5 min so far), `judge.INAP to V3V3` (3 min so far), `judge.INBN open` (61 s so far) and 1 more
+round 1: 90 of 116 runs after 2.4 h, waiting for `judge.INAP open` (6 min so far), `judge.INAP to V3V3` (3 min so far), `judge.INBN open` (2 min so far) and 1 more
+round 1: 91/116, about 35 min left
+round 1: 91 of 116 runs after 2.4 h, waiting for `judge.INAP open` (6 min so far), `judge.INBN open` (3 min so far), `judge.INBN to V3V3` (2 min so far) and 1 more
