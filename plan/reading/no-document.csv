@@ -145,3 +145,11 @@ cell/NCR18650B,Panasonic,NCR18650B,no file behind an address that the site shows
 cell/CR2450,Energizer,CR2450,the site refuses programs,-
 cell/E92,Energizer,E92,the site refuses programs,-
 cell/LR03,Duracell,MN2400,"the site gives no robots.txt to a program, and nothing is taken without it",-
+inductor/MWSA0603S,Sunlord,MWSA0603S-4R7MT MWSA0603S-2R2MT,its document is marked as confidential,-
+load-switch/SY6288,Silergy,SY6288C20AAC SY6288D20AAC,its document is marked as confidential,-
+step-down/SY8205,Silergy,SY8205FCC,its document is marked as confidential,-
+connector/FTSH-105,Samtec,FTSH-105-01-L-DV-K,"one of its two documents, the drawing of the maker, is marked as confidential",-
+connector/TSW-103,Samtec,TSW-103-07-G-S TSW-104-07-G-S TSW-106-07-G-S,"one of its two documents, the drawing of the maker, is marked as confidential",-
+brushless/DF45L024048-E,Nanotec,DF45L024048-E,its document is marked as confidential,-
+inductor/MWSA1005S,Sunlord,MWSA1005S-100MT,its document is marked as confidential,-
+step-down/SY8303,Silergy,SY8303AIC,its document is marked as confidential,-

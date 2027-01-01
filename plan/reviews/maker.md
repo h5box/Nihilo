@@ -57,6 +57,9 @@ Later, from the attacks and from the worker:
 - **A case can only have the same gap all around, and a part with an edge cannot stand in a notch of the outline.** A glass larger than its board, an
   antenna beside it, a plug for the cell inside: each took a package or another board of my own.
 
+`make-sign-5` has passed whole: 314 attacks survived, 2 not judged, 33.29 USD a device at 100. I read its package as its buyer. The list of the leads named only the plus of the
+cell, for ground goes to the socket for USB as well and was taken for a plug: my own sentence of the same day, found by reading what came out and by no test. Repaired.
+
 ## The package of cell-light, read as its customer
 
 The first five points are repaired: `order.md` has a section for the leads, with the order of cutting, a place for each part without a printed name and the whole
