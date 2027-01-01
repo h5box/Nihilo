@@ -4,17 +4,17 @@ Devices designed with `nihilo` by somebody who does not read `crates/`. The five
 
 ## Worst five
 
-1. **A module that is switched off is fed through its serial lines, and nobody says so.** ESP32 behind a regulator that is off: its supply stayed at
+1. **The sheet for the order tells the buyer of a cell that nothing is soldered, and it is.** See "The package of cell-light": the one place where a wrong sentence can set
+   something on fire.
+2. **What a datasheet forbids stands in a comment of the package, and no check reads it.** I put 22 ohm into the USB wires of a bridge whose maker forbids just that, every spark test
+   turned green, and it went to the coordinator as a repair. Only an unrelated error of the layout made me read the package again.
+3. **A module that is switched off is fed through its serial lines, and nobody says so.** ESP32 behind a regulator that is off: its supply stayed at
    2.7 V for ever, through TX of the controller, which rests high. Neither `check` nor `sim` has a word about it. Seen only because a scenario
    happened to ask for the voltage. Every battery device with a switched module has this. Letter to parts-base.
-2. **Half a year cannot be proved by a day.** Sleep runs 790 times real time, but 42 times as soon as a display is there: 34 minutes for a day. The time
+4. **Half a year cannot be proved by a day.** Sleep runs 790 times real time, but 42 times as soon as a display is there: 34 minutes for a day. The time
    goes into the talk between simulator and program, two exchanges for each look of 10 ms, while nothing changes. Letter to simulation.
-3. **A text on a display can be expected only in the 8 x 8 font.** Whoever draws better letters can count pixels (`lit`) and look at pictures by
+5. **A text on a display can be expected only in the 8 x 8 font.** Whoever draws better letters can count pixels (`lit`) and look at pictures by
    eye. A picture to compare with (`expect paper.glass "test/busy.png"`) would do for every display.
-4. **`sim` prints a display of 400 x 300 as 45 KB of braille dots**, also without `--frames`. An agent that reads that has no memory left
-   for its work after a few runs. Letter to simulation.
-5. **A case can only have the same gap all around, and a part with an edge cannot stand in a notch of the outline.** A glass larger than its board, an
-   antenna beside it, a plug for the cell inside: each took a package or another board of my own.
 
 ## Door sign (examples/door-sign)
 
@@ -47,6 +47,24 @@ Later, from the attacks and from the worker:
   that sleeps an hour in one of them. The command that a finding names should play that attack alone.
 - A socket for a cell cannot pass: 9 V fit into it. Every device with a cell has to solder it in (`battery/cell-pads`) or to protect itself against three
   cells. `check` could say so in the first minute, when it sees a cell with a plug on a connector.
+- **`sim` prints a display of 400 x 300 as 45 KB of braille dots**, also without `--frames`. An agent that reads that has no memory left
+  for its work after a few runs. Letter to simulation.
+- **A case can only have the same gap all around, and a part with an edge cannot stand in a notch of the outline.** A glass larger than its board, an
+  antenna beside it, a plug for the cell inside: each took a package or another board of my own.
+
+## The package of cell-light, read as its customer
+
+- **order.md, "What you buy and connect to the board", ends with "None of it is soldered to the board".** The cell is: its plug has to be cut off and its two leads soldered
+  to `+` and `-`. Nowhere does the package say so, nor that both leads in one cut short a cell of lithium. The worst place for a wrong sentence.
+- The two holes for the cell have one name: in `jig.md` "P4 touches TP1, PLUS, plus of the supply 4.2 V" and "P8 touches TP1, MINUS, the meter". Step 1 of order.md calls them one test
+  point of blank metal on the component side. The word `+` or `-`, which is printed, would tell them apart.
+- The bill at the head says 135 USD, the page of the report 35.02 USD a device, and 5 x 35.02 is 175: the cells for 39.75 USD stand in a table at the far end. One
+  line at the head, "and 39.75 USD for what you buy elsewhere", closes the gap.
+- "no room for the names of R1, R2, C8 and 14 more" stands in the terminal only. Who holds the board with a magnifier, as step 10 asks for, looks in vain for R6 beside R5.
+- The jig wants 30 spring contacts and a programmer for 5 lamps. It works without, `--practise` shows that; what a person with five boards and a meter can leave out, nobody
+  says.
+- Good: "The page comes with OSP, which is wrong here", the list of what to look at first and why, the chip for which no substitute will do, and "What nobody has verified". Seldom does a
+  seller say that much against himself.
 
 ## Solder pen (examples/solder-pen)
 

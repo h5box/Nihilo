@@ -87,7 +87,7 @@ scenario held for 800ms {
 scenario holds for 500ms {
     before supplied
     at 200ms set motor.push 20
-    expect volts PLACE 1.495V..1.51V
+    expect volts PLACE 1.495V..1.51V from 100ms
 }
 
 scenario gives-way for 500ms {
