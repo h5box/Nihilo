@@ -1,6 +1,6 @@
 router-neck-fab: test b7515d497a725ed39941698854256785e4e3aadb -p nihilo-fab
-test our_own_copper_on_more_layers has been running for over 60 seconds
-test kicad_plots_the_board_without_a_complaint ... ok
-test parts_lie_on_both_sides_and_at_any_angle ... ok
-test a_finished_board_comes_back_as_it_was ... ok
-test our_own_copper_on_more_layers ... ok
+test joint::is_routed_and_kicad_has_nothing_against_it has been running for over 60 seconds
+test three_pairs_of_a_camera ... ok
+test usb_on_four_layers ... ok
+test through_the_board_and_back ... ok
+test what_cannot_be_a_pair ... ok
