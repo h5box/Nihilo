@@ -1,6 +1,6 @@
 world-loose-program: test 947dc4ec18d3a3a53c2fbb681851813f5a87ad97 -p nihilo
-     Running tests/examples.rs (/opt/nihilo-worker/target/debug/build/nihilo/0b91437aa828e079/out/examples-0b91437aa828e079)
-running 2 tests
-test every_blind_example_still_plays has been running for over 60 seconds
-test no_example_has_errors has been running for over 60 seconds
-test no_example_has_errors ... ok
+test boards_with_the_same_program_share_its_file has been running for over 60 seconds
+test boards_with_the_same_program_share_its_file ... ok
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 84.30s
+     Running tests/live.rs (/opt/nihilo-worker/target/debug/build/nihilo/051967e1bc6ce35e/out/live-051967e1bc6ce35e)
+running 8 tests
