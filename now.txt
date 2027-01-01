@@ -1,6 +1,5 @@
-m-hub2: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/arm6/hub fab --effort 4
-pinched 2.4 of 3.1 s
-pinched 2.8 of 3.1 s
-pinched 3.0 of 3.1 s
-11/11: pinched passed after 74.6 s
-comparing the mean of the bridges with their pulses in `moves`
+judge-boards-old-1: test 9d41e0f4f026ca5f66c84930f45396c5cc413684 -p nihilo --lib the_boards_of_examples_1 -- --ignored --nocapture
+   Compiling nihilo-ir v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-ir)
+   Compiling nihilo-lang v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lang)
+   Compiling nihilo-lab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lab)
+   Compiling nihilo v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo)
