@@ -417,8 +417,8 @@ fn programs_that_are_no_image() {
         format!("printf '{octal}' >&0; exec sleep 100")
     };
     is(start(&impostor("short", &greeting(1, 40))), "S021", "nonsense");
-    is(start(&impostor("later", &greeting(19, 47))), "S022", "the image speaks protocol 19, not 18: build it again");
-    is(start(&impostor("empty", &greeting(18, 47))), "S022", "the image was built from another design");
+    is(start(&impostor("later", &greeting(21, 47))), "S022", "the image speaks protocol 21, not 20: build it again");
+    is(start(&impostor("empty", &greeting(20, 47))), "S022", "the image was built from another design");
 }
 
 #[test]
@@ -852,8 +852,8 @@ fn stories_out_of_order() {
             w.extend([from.to_ne_bytes(), to.to_ne_bytes()].concat());
             w.extend([0; 8 + 8 + 4]);
         }
-        // No bodies are put anywhere, and nothing is done to them.
-        w.extend([0; 4 + 4]);
+        // No bodies and no loose things are put anywhere, and nothing is done to them.
+        w.extend([0; 4 + 4 + 4]);
         w
     };
     let mut says = |request: Vec<u8>| {
@@ -970,7 +970,7 @@ impl Forge<'_> {
                     self.text();
                 });
                 // There are no bodies: one time in eight something is said about them all the same.
-                for size in [4 + 8, 8 + 8 + 1 + 4 + 8 + 48] {
+                for size in [4 + 8, 4 + 7 * 8, 8 + 8 + 1 + 4 + 8 + 48] {
                     let count = (self.r.below(8) == 0) as u32;
                     self.w.extend(count.to_ne_bytes());
                     (0..count * size).for_each(|_| self.u8(1));
