@@ -41,8 +41,8 @@ pub struct Window {
 }
 
 impl Window {
-    /// Ratings that the pulses break and their mean in `run`, the whole scenario, does not: the diode of a converter has no
-    /// current in the mean. Peaks count as they are. What takes a second to hurt is that of the scenario by the mean and
+    /// Ratings that the pulses break and their mean in `run`, the whole scenario, does not: a snubber has no edges in
+    /// the mean. Peaks count as they are. What takes a second to hurt is that of the scenario by the mean and
     /// what the pulses add to it in this stretch: whatever else happens here, such as a capacitor that is charged once, has
     /// its place in the scenario already. They add less elsewhere, for this is the stretch with the heaviest load: currents
     /// by the share of what the supplies give in the worst second of the scenario, and heat by its square, for less than

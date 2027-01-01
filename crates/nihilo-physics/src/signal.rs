@@ -44,6 +44,11 @@ fn edge(d: &Design, runs: &[SimReport], net: NetId) -> Option<EdgeReport> {
         quiet = switched;
     }
     let each = |of: fn(&NetStress) -> f64| quiet.iter().map(move |n| of(&n.nets[net]));
+    // A level that the net never leaves again is its highest or lowest voltage. Without that, a gate that wakes up below its supply gave
+    // for 47 ns the 1.7 V that it had itself, which is no high of a net that stays low.
+    let middle = (vih + vil) / 2.0;
+    let high = |s: &NetStress| s.lowest_high.or((s.final_volts > middle).then_some(s.max_volts));
+    let low = |s: &NetStress| s.highest_low.or((s.final_volts < middle).then_some(s.min_volts));
     // Zero is an edge that no run has shown.
     let real = |seconds: f64| if seconds > 0.0 { seconds.max(FASTEST_EDGE / WHOLE_EDGE) } else { 0.0 };
     Some(EdgeReport {
@@ -51,8 +56,8 @@ fn edge(d: &Design, runs: &[SimReport], net: NetId) -> Option<EdgeReport> {
         rise_seconds: each(|s| s.rise_seconds).reduce(f64::max).map(real)?,
         fall_seconds: each(|s| s.fall_seconds).reduce(f64::max).map(real)?,
         limit_seconds: bus_of(d, net).filter(|b| b.interface == Interface::I2c).and_then(|b| b.hertz).map(i2c_rise_limit),
-        high_margin_volts: each(|s| s.lowest_high.unwrap_or(s.max_volts)).reduce(f64::min)? - vih,
-        low_margin_volts: vil - each(|s| s.highest_low.unwrap_or(s.min_volts)).reduce(f64::max)?,
+        high_margin_volts: quiet.iter().filter_map(|n| high(&n.nets[net])).reduce(f64::min).map(|v| v - vih),
+        low_margin_volts: quiet.iter().filter_map(|n| low(&n.nets[net])).reduce(f64::max).map(|v| vil - v),
     })
 }
 

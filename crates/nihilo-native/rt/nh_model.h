@@ -479,6 +479,9 @@ void nh_radio(nh_part *p, const void *bytes, size_t length);
  * of a regulator, an amplifier and the middle of a bridge out of it, of a motor into phase u. `element` is
  * ELEMENT_<name>. */
 double nh_amps(nh_part *p, int element);
+/* H: the coil that one of this part's own bridges drives, 0 if there is none or if it is a motor. A chip that compares
+ * the current itself need not know it. A model that looks once in a period does, to say when the current gets there. */
+double nh_henries(nh_part *p, int element);
 
 /* Current value of a knob, an instance parameter, or the air temperature. A
  * stimulus called `temperature` follows the ambient until something sets it. */

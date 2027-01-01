@@ -117,6 +117,22 @@ Work goes on since 1 January 2027, 12:14 UTC, and on 4 January a first preview g
 4. **What thick copper costs.** A board with 70 um is told to be unlike what was quoted, and has no price of its own. On 28 December 2026 neither JLCPCB's guide to copper weights nor
    JLC's price notices named one: "Always refer to the actual online order page". It needs a quotation with its date.
 5. **The page on real phones and graphics cards.** The pace is measured in a browser that draws by the processor. Nobody has held it against a phone or a card yet.
+6. **Creepage and isolation barriers.** The layout keeps the clearance that the voltages ask for, and nothing keeps a strip free across the whole board between mains, or a battery of many
+   cells, and what a hand touches: nothing cuts a slot for it, no rule lets a part stand astride. The first large thing for boards after the preview release.
+7. **Time for boards.** Placing takes most of it, and a small change of the source lays the whole board anew: tracks that the change does not touch could stay. `fab` lays a board out twice where
+   its texts find no room. On `examples/joint24` choosing the vias takes 29 s alone. When only faults remain and no connection is missing, no other placement is tried.
+   **The board of `examples/joint24` takes 66 minutes in the tests and took 13** (`joint::is_routed_and_kicad_has_nothing_against_it`, 1 January 2027). The program is not slower: with the
+   circuit of 01cd6d930, before the plug of the encoder behind the gear, the code of b7515d497 passes that test in 538 s. With today's circuit and the 10 A of its source the best first
+   board has all connections, and VBUS gets 38 K warmer than the board at (47.5, 48.3) in layer 3, where 30 K are allowed. Laying its tracks anew (`layout/cool.rs`, four attempts, 320 s) makes it
+   worse, for each attempt starts from nothing. Then come up to three times four other arrangements (`COOLER` in `layout.rs`), each with the same cure. In the first of these the best one lacked a
+   connection and was still cooled, more than three rounds of 320 to 370 s, though a board that lacks one cannot win over one that lacks none. What to do, shortest first:
+   - In the loop over `COOLER`, cool an arrangement only if `score.unrouted == 0`, as the code before that loop does. One line, about 25 minutes here. Not done, for it needs a proof: it changes a board
+     only where cooling found the missing connection by luck, so lay out the examples before and after and compare them. By itself it does not bring 13 minutes back.
+   - In the source of joint24: more room for VBUS in layer 3 at (47.5, 48.3) and at x 52 to 56, y 24 to 37, the two places that stayed warm. Then the first board passes and nothing is tried again.
+   - The real cure: take out only the tracks around the warm place and lay those anew, and leave the rest of the board as it is.
+8. **A loose end at RT of `examples/brain`**, 0.2084 mm, was reported once and not found again on 1 January 2027: not in the default layout of two states of its source, nor in the package of a whole
+   `nihilo fab`, where KiCad 7 finds no violation and no dangling track. Whoever sees it again keeps the `.kicad_pcb`.
+9. **Many boards in one piece.** `fab` writes files for a single board: it puts no panel together, and has no price for one.
 
 ## 6. From things that work to things that are sold
 

@@ -81,6 +81,9 @@ pub struct Search<'a> {
     pub covered: &'a [(usize, Shape)],
     pub forms: &'a [Form],
     pub nets: [NetId; 2],
+    /// Beside the pads of the two each track is looked at by itself. Out of pins 0.5 mm apart there is no other way, but where
+    /// there is one the pair keeps farther away from them.
+    pub is_close: bool,
 }
 
 /// Place on the grid, direction, and number of the form.
@@ -168,6 +171,16 @@ impl Search<'_> {
         self.field.takes_pair(f.layer, p, f.half * CORNER + f.width / 2.0 + STEP_MM * STEP_MM / 2.0, &but)
     }
 
+    /// The same for who goes `way` with the first net on the left or not.
+    fn has_room_on(&self, f: &Form, p: Point, way: Point, first_is_left: bool, ends: &[&End]) -> bool {
+        if !self.is_close {
+            return self.has_room(f, p, ends);
+        }
+        let half = f.half * if first_is_left { 1.0 } else { -1.0 };
+        let middles = [(self.nets[0], along(p, left(way), half)), (self.nets[1], along(p, left(way), -half))];
+        self.field.takes_pair_closely(f.layer, p, f.half * CORNER + f.width / 2.0 + STEP_MM * STEP_MM / 2.0, middles, f.width)
+    }
+
     fn from(&self, start: &End, ends: &[End], limit: u64, effort: &mut usize) -> Option<(u64, Way)> {
         if ends.is_empty() {
             return None;
@@ -176,9 +189,13 @@ impl Search<'_> {
         let way = (0..8).find(|k| length(minus(unit(*k), start.out)) < SAME)?;
         let point = |s: State| (start.at.0 + STEP_MM * f64::from(s.0), start.at.1 + STEP_MM * f64::from(s.1));
         let around: Vec<&End> = ends.iter().chain([start]).collect();
-        let mut room: HashMap<(i32, i32, u8), bool> = HashMap::new();
-        let mut open =
-            |s: State| *room.entry((s.0, s.1, s.3)).or_insert_with(|| self.has_room(&self.forms[s.3 as usize], point(s), &around));
+        let mut room: HashMap<State, bool> = HashMap::new();
+        let mut open = |s: State| {
+            // Mostly it is the same whichever way one goes.
+            let place = (s.0, s.1, if self.is_close { s.2 } else { 0 }, s.3);
+            let look = || self.has_room_on(&self.forms[s.3 as usize], point(s), unit(s.2.into()), start.is_left, &around);
+            *room.entry(place).or_insert_with(look)
+        };
         let below =
             |f: &Form, p: Point| if self.covered.iter().any(|(l, c)| *l == f.layer && c.distance_to(p) == 0.0) { COVERED } else { 1.0 };
         let left_over = |p: Point| ends.iter().map(|e| length(minus(p, e.at))).fold(f64::INFINITY, f64::min);
@@ -238,7 +255,7 @@ impl Search<'_> {
                 }
             }
             for (k, e) in ends.iter().enumerate() {
-                if let Some((mm, _)) = self.arrives(e, f, p, dir, &around) {
+                if let Some((mm, _)) = self.arrives(e, f, p, dir, start.is_left, &around) {
                     let sum = so_far + cost(mm);
                     waiting.push(Reverse((sum, sum, at, Some(k))));
                 }
@@ -249,7 +266,7 @@ impl Search<'_> {
 
     /// Whether the line that comes along here meets the one out of an end before the next point
     /// of the grid: how much farther it is, and the corner if there is one.
-    fn arrives(&self, e: &End, f: &Form, p: Point, dir: usize, around: &[&End]) -> Option<(f64, Option<Point>)> {
+    fn arrives(&self, e: &End, f: &Form, p: Point, dir: usize, first_is_left: bool, around: &[&End]) -> Option<(f64, Option<Point>)> {
         if e.form.layer != f.layer {
             return None;
         }
@@ -259,9 +276,10 @@ impl Search<'_> {
         let clear = |a: Point, b: Point| {
             let mm = length(minus(b, a));
             let steps = (mm / STEP_MM).ceil().max(1.0);
+            let on = if mm > SAME { ((b.0 - a.0) / mm, (b.1 - a.1) / mm) } else { way };
             (0..=steps as u32).all(|k| {
                 let part = f64::from(k) / steps;
-                self.has_room(f, (a.0 + part * (b.0 - a.0), a.1 + part * (b.1 - a.1)), around)
+                self.has_room_on(f, (a.0 + part * (b.0 - a.0), a.1 + part * (b.1 - a.1)), on, first_is_left, around)
             })
         };
         if towards > 1.0 - SAME {
@@ -313,7 +331,7 @@ impl Search<'_> {
 
     fn way(&self, start: &End, end: &End, last: State, far: &HashMap<State, (u64, From)>, point: impl Fn(State) -> Point) -> Way {
         let f = &self.forms[last.3 as usize];
-        let corner = self.arrives(end, f, point(last), usize::from(last.2), &[start, end]).and_then(|(_, corner)| corner);
+        let corner = self.arrives(end, f, point(last), usize::from(last.2), start.is_left, &[start, end]).and_then(|(_, corner)| corner);
         // Backwards from the end, layer by layer.
         let mut pieces = vec![vec![end.at]];
         pieces[0].extend(corner);

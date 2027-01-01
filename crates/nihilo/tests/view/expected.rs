@@ -245,7 +245,7 @@ fn signals(s: &Show, eyes: &[(String, u32, f64)]) -> Vec<String> {
     }
     out.push("## Signal edges".into());
     out.push("Noise margin against the receiver's thresholds, smallest first.".into());
-    let least = |e: &EdgeReport| e.low_margin_volts.min(e.high_margin_volts);
+    let least = |e: &EdgeReport| e.least_margin().unwrap();
     let mut edges: Vec<&EdgeReport> = physics.edges.iter().collect();
     edges.sort_by(|a, b| least(a).total_cmp(&least(b)));
     let took = |t: f64| if t == 0.0 { "–".to_string() } else { si(t, "s", 2) };

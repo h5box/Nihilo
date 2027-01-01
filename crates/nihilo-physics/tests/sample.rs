@@ -212,6 +212,29 @@ fn weak_levels() {
     }
 }
 
+/// A gate that wakes up at 1.7 V while its supply still rises gives a pulse of 47 ns as high as that supply, and its output stays low from
+/// then on: 74HC00 as a latch. 1.7 V was held against the 2.64 V that are asked for at 3.3 V. The simulator takes down no level of such a
+/// time, so the report knows of no high one. A line that goes up for good and stops at 1.9 V is a weak high all the same, and one that
+/// stays at 0.9 V a weak low.
+#[test]
+fn a_pulse_on_the_way_up_is_no_level() {
+    for (most, last, low, high, found) in
+        [(1.7, 0.0, 0.0, None, None), (1.9, 1.9, 0.0, Some(1.9 - 2.64), Some("high")), (3.3, 0.9, 0.9, None, Some("low"))]
+    {
+        let mut s = Sample::new();
+        let sda = net(&s.d, "BUS_SDA");
+        let n = &mut s.run.nodes[0].nets[sda];
+        (n.lowest_high, n.highest_low) = (None, None);
+        (n.min_volts, n.max_volts, n.final_volts) = (low, most, last);
+        let r = s.report();
+        let seen = r.edges.iter().find(|e| e.net == sda).unwrap().high_margin_volts;
+        assert!(seen.zip(high).map_or(seen == high, |(a, b)| (a - b).abs() < 1e-9), "{most}: {seen:?}");
+        let said: Vec<String> = s.diags().into_iter().filter(|f| f.code == "P004").map(|f| f.message).collect();
+        assert_eq!(said.len(), usize::from(found.is_some()), "{said:?}");
+        assert!(found.is_none_or(|which| said[0].starts_with(&format!("the {which} level of BUS_SDA"))), "{said:?}");
+    }
+}
+
 /// Who asks for what, and who does not manage it.
 #[test]
 fn levels_say_whose_they_are() {

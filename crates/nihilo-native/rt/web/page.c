@@ -83,7 +83,8 @@ PAGE("colours") int page_colours(void) {
 /* Where it has left first what the small form was tried with since the story began: the net, or -1. */
 static nh_left beyond;
 PAGE("beyond") int page_beyond(void) {
-    beyond = nh_circuit_left(nh_circuit_at(nh_device_at(0)));
+    nh_device *d = nh_device_at(0);
+    beyond = nh_circuit_left(nh_circuit_at(d), d->now);
     return beyond.there ? beyond.net : -1;
 }
 /* A current that is taken from it, A, and not its voltage, V. */

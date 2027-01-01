@@ -32,7 +32,6 @@ static const converter_numbers BUCK = {
     .transition = 30e-9, /* with `charge` from figure 2 */
     .charge = 1e-9,
     .high = 0.9,
-    .low = 0.05,
     .pull = 3.1e6,        /* 1 uA at 0.9 V */
     .pull_more = 0.405e6, /* 4.2 uA at 2.3 V */
 };

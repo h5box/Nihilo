@@ -65,7 +65,7 @@ part Tps54560 {
     assumes "How long its soft start takes is an estimate, 1 ms."
     assumes "Its amplifier gives 350 uA for a volt and its switch 17 A for a volt at COMP, as the document has them. Estimates: that the first amplifies 10000 times without a network, that it gives no more from a tenth of its voltage missing on, that COMP goes down to 0.5 V, where pulses with a twentieth of its rating are left out, and what each edge costs (10 ns times input voltage and current, and 20 nC)."
     assumes "That the frequency goes with the inverse of that resistance is an estimate from the one line of the table, and so is the voltage at RT_CLK."
-    assumes "`catch` is the diode on the board as an average of pulses sees it, 0.42 V, an estimate."
+    assumes "An average of pulses has the diode of the board. Where there is none `catch` stands for it: 0.42 V, an estimate."
     assumes "What an open EN rises to is an estimate."
     assumes "Read by one person only so far, where all else was read by two: duty most (page 13), over-supply (page 5), counts from (page 5)."
     model {

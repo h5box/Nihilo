@@ -1582,3 +1582,59 @@ scenario works for 68ms {
     let r = run_scenario(&mut s, &d, &d.scenarios[0], &RunOptions::default()).unwrap();
     assert!(r.passed, "{:?}", r.checks);
 }
+
+/// Two gates of a 74HC00 as a latch, on a supply that takes 20 ms. They wake up on the way, and for some 50 ns the output has the 1.7 V that
+/// the gate has itself; then it stays low. That is no high level of a net at 3.3 V, and it was told as the lowest one.
+#[test]
+fn a_pulse_below_the_supply_is_no_level() {
+    let p = fake::project(
+        r#"
+use logic/sn74hc00
+use passive
+use world/bench-supply
+device Latch {
+    net V3V3 3.3V
+    net GND ground
+    net FRESH
+    net CUT
+    net FREE
+    net TRIPPED
+    V3V3 -- r_f: Res(100k) -- FRESH -- c_f: Cap(100nF) -- GND
+    V3V3 -- r_t: Res(10k) -- TRIPPED
+    V3V3 -- c1: Cap(100nF) -- GND
+    gates: Sn74hc00("SN74HC00PWR")
+    V3V3 -- gates.VCC
+    GND -- gates.GND
+    TRIPPED -- gates.1A
+    FREE -- gates.1B
+    gates.1Y -- CUT
+    FRESH -- gates.2A
+    CUT -- gates.2B
+    gates.2Y -- FREE
+    GND -- gates.3A
+    GND -- gates.3B
+    GND -- gates.4A
+    GND -- gates.4B
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+    }
+}
+scenario on for 50ms {
+    set supply.volts 0V
+    at 10ms set supply.volts 3.3V over 20ms
+}
+"#,
+    );
+    let d = fake::compile(&p);
+    let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+    for fidelity in [Fidelity::Fast, Fidelity::Exact] {
+        let mut s = Session::start(&image, &d, &SessionOptions { fidelity, nodes: 1, chain: None }).unwrap();
+        let r = run_scenario(&mut s, &d, &d.scenarios[0], &RunOptions::default()).unwrap();
+        let n = &r.nodes[0].nets[d.net_called("CUT").unwrap()];
+        // The latch has decided before its supply was there, and the pulse is what this is about.
+        assert!((1.0..2.0).contains(&n.max_volts) && n.final_volts < 0.1, "{fidelity:?}: {n:?}");
+        assert_eq!(n.lowest_high, None, "{fidelity:?}: {n:?}");
+    }
+}

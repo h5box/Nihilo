@@ -188,7 +188,8 @@ fn branches(subject: Subject, rounds: u64) {
     whole.run_until(subject.end()).unwrap();
     let whole = outcome(&mut whole);
     let mut r = Random(0xb4a9c);
-    let file = fake::own_file(&format!("{}-{}.snapshot", subject.d.name, subject.scenario));
+    // Another test plays the same scenario with less room at the same time.
+    let file = fake::own_file(&format!("{}-{}-{}.snapshot", subject.d.name, subject.scenario, subject.tweaks.tight));
     let mut other = subject.idle();
     for round in 0..rounds {
         let mut s = subject.begun();
