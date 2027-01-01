@@ -1,0 +1,78 @@
+judge b8f903047fa1cbf52a6fff2022e701081b9a2517 examples/arm6 sim finger
+passed, code 0, 425 s
+
+warning[J005]: nobody says what j1, j2, j3 may draw from hub/V24, so its cables are not judged
+warning[J024]: nobody can tell whether estop cuts j1/drv.ENABLE: nothing limits how high j1/drv.ENABLE is after estop, from j1/dbrake; the same of j2/drv.ENABLE j2/drv.ENABLE j2/dbrake, j3/drv.ENABLE j3/drv.ENABLE j3/dbrake
+warning[S006]: j1/drv.ENABLE left the guaranteed level 1 times in `finger` without switching
+warning[S006]: j2/drv.ENABLE left the guaranteed level 1 times in `finger` without switching
+warning[S006]: j3/drv.ENABLE left the guaranteed level 1 times in `finger` without switching
+ 201 |     drv: Drv8323h
+     |     ^^^
+  help: another chip of the same type may switch there: filter the signal or drive it harder
+note[S046]: j1/mcu goes 27.1ms without a rest in `finger`, from 349.5ms on, and else at most 174.3us
+  --> joint24/hw/main.nhl:171:5
+     |
+ 171 |     mcu: Stm32g431cb(hse: 8MHz)
+     |     ^^^
+  help: whatever its loop looks after has waited as long; cut the work into pieces with `hal_idle()` between them, or let an interrupt do what cannot wait
+note[S046]: j2/mcu goes 27.13ms without a rest in `finger`, from 349.5ms on, and else at most 174.4us
+  --> joint24/hw/main.nhl:171:5
+     |
+ 171 |     mcu: Stm32g431cb(hse: 8MHz)
+     |     ^^^
+  help: whatever its loop looks after has waited as long; cut the work into pieces with `hal_idle()` between them, or let an interrupt do what cannot wait
+note[S046]: j3/mcu goes 27.09ms without a rest in `finger`, from 349.6ms on, and else at most 177.1us
+  --> joint24/hw/main.nhl:171:5
+     |
+ 171 |     mcu: Stm32g431cb(hse: 8MHz)
+     |     ^^^
+  help: whatever its loop looks after has waited as long; cut the work into pieces with `hal_idle()` between them, or let an interrupt do what cannot wait
+finger       passed   2 s simulated, 0.0 times real time
+  ok    expect hub/pc "stopped: joint 4 is held by something" by 1800ms  at 723.536ms
+  ok    expect hub/pc never "there"                                      not received
+  ok    expect torque nod -0.3Nm..0.3Nm from 1900ms                      -1.666mNm..2.676mNm
+  slow      89 % of the work on circuits is that around j1/V3V3 with `hub/buck5.u` and `j1/buck` and `j2/buck` and `j3/buck`: about 157.1 s of a processor for a second
+  ok    estop at 60ms cuts j1/drv.ENABLE within 5ms  33.25uV..6.647mV
+  ok    estop at 60ms cuts j2/drv.ENABLE within 5ms  33.25uV..6.647mV
+  ok    estop at 60ms cuts j3/drv.ENABLE within 5ms  33.25uV..6.647mV
+  turn  0..0 deg, at most 0.063 deg/s, its drive gave up to 13.1mNm
+  shoulder  0..0 deg, at most 0.028 deg/s, its drive gave up to 51.46mNm
+  elbow  0..0 deg, at most 0.051 deg/s, its drive gave up to 12.08mNm
+  nod  0..0 deg, at most 0.177 deg/s, its drive gave up to 1.046Nm
+  aside  0..0 deg, at most 0.021 deg/s, its drive gave up to 8.856mNm
+  roll  0..0 deg, at most 0 deg/s, its drive gave up to 5.101uNm
+  supply    334.4mA on average, 20.63A at most, at 169.2ns, before hub/INPUT has come up
+  firmware  hub/mcu: 35372 of 65536 bytes flash, 12296 of 131072 bytes RAM (1504 of them stack), core busy 14.8 % of the time, at most 20.47ms without a rest, from 61.17ms on, else 2.254ms
+  firmware  j1/mcu: 33952 of 131072 bytes flash, 21124 of 32768 bytes RAM (1200 of them stack), core busy 61.5 % of the time, at most 27.1ms without a rest, from 349.5ms on, else 174.3us
+  firmware  j2/mcu: 33952 of 131072 bytes flash, 21124 of 32768 bytes RAM (1200 of them stack), core busy 61.5 % of the time, at most 27.13ms without a rest, from 349.5ms on, else 174.4us
+  firmware  j3/mcu: 33952 of 131072 bytes flash, 21124 of 32768 bytes RAM (1200 of them stack), core busy 61.5 % of the time, at most 27.09ms without a rest, from 349.6ms on, else 177.1us
+  hub/pc received
+    | ok joint 1 64 3e03126f
+    | ok joint 2 64 3e03126f
+    | ok joint 3 64 3e03126f
+    | ok joint 1 65 37efea08
+    | ok joint 3 65 37efea08
+    | ok joint 2 65 37efea08
+    | ok joint 1 66 00000007
+    | ok joint 2 66 00000007
+    | ok joint 3 66 00000007
+    | ok joint 1 67 bf800000
+    | ok joint 3 67 bf800000
+    | ok joint 2 67 bf800000
+    | ok joint 1 68 00000000
+    | ok joint 2 68 00000000
+    | ok joint 3 68 00000000
+    | ok joint 1 69 34d9f837
+    | ok joint 3 69 34d9f837
+    | ok joint 2 69 34d9f837
+    | ok joint 1 6 00000000
+    | ok joint 2 6 00000000
+    | ok joint 3 6 00000000
+    | ok joint 1 3 00000000
+    | ok joint 3 3 00000000
+    | ok joint 2 3 00000000
+    | ok
+    | ok
+    | ok
+    | stopped: joint 4 is held by something
+      318ms  hub/pc: a serial port: 1209:0001 arm6-hub
