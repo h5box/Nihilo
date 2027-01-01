@@ -399,7 +399,7 @@ fn failed() -> Show {
         a.findings.push(Diag::error("R001", format!("mcu took {evil}")).help(evil).about("mcu"));
     }
     let physics = s.physics.as_mut().unwrap();
-    physics.edges[0].high_margin_volts = -0.12;
+    physics.edges[0].high_margin_volts = Some(-0.12);
     // More than the bus allows.
     physics.edges[1].rise_seconds = 412e-9;
     physics.emissions[0].dbuv_per_m = 58.1;

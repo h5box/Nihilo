@@ -920,9 +920,18 @@ pub struct EdgeReport {
     /// What the interface standard allows, when there is one.
     pub limit_seconds: Option<f64>,
     /// Lowest high level and highest low level, against the receiver's
-    /// thresholds.
-    pub high_margin_volts: f64,
-    pub low_margin_volts: f64,
+    /// thresholds. None where no run has shown such a level while the supplies were there.
+    #[serde(default)]
+    pub high_margin_volts: Option<f64>,
+    #[serde(default)]
+    pub low_margin_volts: Option<f64>,
+}
+
+impl EdgeReport {
+    /// The smaller one of both margins, V.
+    pub fn least_margin(&self) -> Option<f64> {
+        self.high_margin_volts.into_iter().chain(self.low_margin_volts).reduce(f64::min)
+    }
 }
 
 /// Rough estimate of the far field at 3 m from loop area and edge rate. An early

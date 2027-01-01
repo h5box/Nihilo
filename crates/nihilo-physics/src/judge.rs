@@ -794,8 +794,9 @@ fn weak_levels(d: &Design, e: &EdgeReport) -> Option<Diag> {
     let net = &d.nets[e.net].name;
     let supplies = d.pins_on(e.net).filter(|(_, p)| p.kind.has_input()).filter_map(|(r, _)| d.nets[d.supply_net(r)?].volts);
     let near = MARGIN_NEAR * supplies.reduce(f64::min).unwrap_or(0.0);
-    let high = e.high_margin_volts <= e.low_margin_volts;
-    let (margin, name) = if high { (e.high_margin_volts, "high") } else { (e.low_margin_volts, "low") };
+    let margin = e.least_margin()?;
+    let high = e.high_margin_volts == Some(margin);
+    let name = if high { "high" } else { "low" };
     let (receiver, asked) = strictest(d, e.net, high)?;
     let level = if high { asked + margin } else { asked - margin };
     let pin = d.pin_path(receiver);

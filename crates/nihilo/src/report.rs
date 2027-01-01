@@ -585,12 +585,13 @@ fn physics(d: &Design, p: &PhysicsReport, s: &mut String) {
     if !p.edges.is_empty() {
         s.push_str("\n## Signals\n\n| net | rise | fall | allowed | margin high | margin low |\n|---|---|---|---|---|---|\n");
         let mut all: Vec<&EdgeReport> = p.edges.iter().collect();
-        let margin = |e: &EdgeReport| e.high_margin_volts.min(e.low_margin_volts);
+        let margin = |e: &EdgeReport| e.least_margin().unwrap_or(f64::INFINITY);
+        let volts = |v: Option<f64>| v.map_or("-".into(), |v| si(v, Unit::Volt));
         all.sort_by(|a, b| margin(a).total_cmp(&margin(b)));
         for e in all.iter().take(WORST) {
             let limit = e.limit_seconds.map_or("-".into(), |l| si(l, Unit::Second));
             let (rise, fall) = (si(e.rise_seconds, Unit::Second), si(e.fall_seconds, Unit::Second));
-            let (high, low) = (si(e.high_margin_volts, Unit::Volt), si(e.low_margin_volts, Unit::Volt));
+            let (high, low) = (volts(e.high_margin_volts), volts(e.low_margin_volts));
             let _ = writeln!(s, "| {} | {rise} | {fall} | {limit} | {high} | {low} |", d.nets[e.net].name);
         }
     }
@@ -865,8 +866,8 @@ mod tests {
                     rise_seconds: 210e-9,
                     fall_seconds: 12e-9,
                     limit_seconds: Some(300e-9),
-                    high_margin_volts: 0.9,
-                    low_margin_volts: 0.7,
+                    high_margin_volts: Some(0.9),
+                    low_margin_volts: Some(0.7),
                 }],
                 emissions: vec![EmissionReport { net: sda, hertz: 30e6, dbuv_per_m: 21.0, limit_dbuv_per_m: 40.0 }],
             },

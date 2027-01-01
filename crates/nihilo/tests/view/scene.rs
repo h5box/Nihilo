@@ -605,8 +605,8 @@ pub fn physics(d: &Design, l: &Layout) -> PhysicsReport {
         rise_seconds: rise,
         fall_seconds: fall,
         limit_seconds: limit,
-        high_margin_volts: high,
-        low_margin_volts: low,
+        high_margin_volts: Some(high),
+        low_margin_volts: Some(low),
     };
     let edges = [
         signal("SERIAL_TX").map(|n| edge(n, 12e-9, 11e-9, None, 1.29, 0.79)),
