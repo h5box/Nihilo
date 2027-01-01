@@ -1,6 +1,6 @@
 m-drive2: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blower/drive fab --effort 4
-blocked-inlet 1.2 of 1.6 s, cut-off 0.9 of 1.0 s, lower-breaks 0.7 of 1.0 s
-blocked-inlet 1.2 of 1.6 s, cut-off 0.9 of 1.0 s, lower-breaks 0.8 of 1.0 s
-blocked-inlet 1.3 of 1.6 s, cut-off 0.9 of 1.0 s, lower-breaks 0.8 of 1.0 s
-blocked-inlet 1.3 of 1.6 s, cut-off 0.9 of 1.0 s, lower-breaks 0.8 of 1.0 s
-blocked-inlet 1.3 of 1.6 s, cut-off 0.9 of 1.0 s, lower-breaks 0.8 of 1.0 s
+lower-breaks 0.9 of 1.0 s
+lower-breaks 0.9 of 1.0 s
+lower-breaks 0.9 of 1.0 s
+21/21: lower-breaks passed after 488.0 s
+comparing the mean of the bridges with their pulses in `turbo`
