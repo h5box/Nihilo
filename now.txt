@@ -1,6 +1,6 @@
 router-copper-n8: test a222d1d40aedb27cd53fbbce697a8c713b88d0a3 -p nihilo
-test a_pin_that_only_speaks_has_no_input_levels ... ok
-test a_boosted_supply_names_both_ends_of_its_capacitor ... ok
-test a_knob_for_an_error_says_which_way_it_goes ... ok
-test a_limit_belongs_to_the_resistor_outside ... ok
-test an_error_at_rest_says_what_kind_of_number_it_is ... ok
+test what_nobody_can_order_is_refused ... ok
+test what_the_two_readers_can_differ_in ... ok
+test which_way_round_pads_run ... ok
+test tables_become_packages ... ok
+test models_compile_for_windows ... ok
