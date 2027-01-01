@@ -8497,13 +8497,13 @@ bool nh_circuit_within(nh_circuit *c, nh_time t, int count, const nh_within *ran
     return count == 0;
 }
 
-nh_left nh_circuit_left(const nh_circuit *c) {
-    (void)c;
+nh_left nh_circuit_left(const nh_circuit *c, nh_time t) {
+    (void)c, (void)t;
     return (nh_left){0};
 }
 
-double nh_circuit_taken(const nh_circuit *c, int net) {
-    (void)c, (void)net;
+double nh_circuit_taken(const nh_circuit *c, nh_time t, int net) {
+    (void)c, (void)t, (void)net;
     return NAN;
 }
 

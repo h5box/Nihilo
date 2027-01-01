@@ -821,11 +821,16 @@ static void leave(nh_circuit *c, int net, nh_time t, bool taken, double number) 
         c->left = (nh_left){true, taken, net, t, number};
 }
 
+/* Charge taken from a supply since its average began, if that ends at t. */
+static double taken_until(const tap_state *q, nh_time t) {
+    return q->coulombs + (q->line.g * q->told + q->line.k) * seconds(q->metered, t);
+}
+
 /* To be called before what is taken from a supply changes. */
 static void meter_tap(nh_circuit *c, int i, nh_time t) {
     tap_state *q = &tap_of(c)[i];
     int net = nh_design.net_of[nh_design.tap[i].at];
-    q->coulombs += (q->line.g * q->told + q->line.k) * seconds(q->metered, t);
+    q->coulombs = taken_until(q, t);
     q->metered = t;
     if (net < 0 || t - q->opened < AVERAGE)
         return;
@@ -3186,16 +3191,30 @@ bool nh_circuit_within(nh_circuit *c, nh_time t, int count, const nh_within *ran
     return true;
 }
 
-nh_left nh_circuit_left(const nh_circuit *c) {
+/* The average that has not ended yet, A, or 0 while it is too short for one: a current that never changes again has no
+ * other. */
+static double open_average(const nh_circuit *c, int i, nh_time t) {
+    const tap_state *q = &tap_of(c)[i];
+    return t < q->opened || t - q->opened < AVERAGE ? 0 : taken_until(q, t) / seconds(q->opened, t);
+}
+
+nh_left nh_circuit_left(const nh_circuit *c, nh_time t) {
+    for (int i = 0; !c->left.there && i < nh_design.taps; i++) {
+        int net = nh_design.net_of[nh_design.tap[i].at];
+        double amps = open_average(c, i, t);
+        if (net >= 0 && amps > range_of(c)[net].amps)
+            return (nh_left){true, true, net, t, amps};
+    }
     return c->left;
 }
 
-double nh_circuit_taken(const nh_circuit *c, int net) {
+double nh_circuit_taken(const nh_circuit *c, nh_time t, int net) {
     for (int i = 0; i < nh_design.taps; i++)
         if (nh_design.net_of[nh_design.tap[i].at] == net)
-            return tap_of(c)[i].most;
+            return larger(tap_of(c)[i].most, open_average(c, i, t));
     return NAN;
 }
+
 void nh_circuit_stats(const nh_circuit *c, nh_time t, nh_net_stats *nets, nh_pin_stats *pins, nh_part_stats *parts,
                       nh_supply_stats *supply) {
     for (int i = 0; nets && i < nh_design.nets; i++) {

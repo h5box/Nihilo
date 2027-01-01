@@ -449,7 +449,7 @@ static void put_curves(nh_device *d) {
 static void put_ranges(const nh_device *d) {
     const nh_circuit *c = nh_circuit_at((nh_device *)d);
     for (int net = 0; net < nh_board.nets; net++) {
-        double amps = nh_circuit_taken(c, net);
+        double amps = nh_circuit_taken(c, d->now, net);
         if (!isnan(amps)) {
             put_u32(1);
             put_u32((uint32_t)net);
@@ -457,7 +457,7 @@ static void put_ranges(const nh_device *d) {
         }
     }
     put_u32(0);
-    nh_left left = nh_circuit_left(c);
+    nh_left left = nh_circuit_left(c, d->now);
     put_u32(left.there);
     if (left.there) {
         put_u64(left.at);
