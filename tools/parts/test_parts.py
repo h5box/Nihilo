@@ -557,6 +557,12 @@ class Tables(unittest.TestCase):
         self.assertNotIn("watts", text)
         self.assertIn("with the copper of the board", text)
 
+    def test_a_capacitor_that_nobody_has_gives_way_to_the_next_larger_one(self):
+        from package import capacitor_above
+        self.assertAlmostEqual(capacitor_above(1e-6), 1e-6)
+        self.assertAlmostEqual(capacitor_above(2.7e-6), 4.7e-6)
+        self.assertIsNone(capacitor_above(1.0))
+
     def test_what_a_case_usually_takes_is_an_estimate_where_the_document_is_silent(self):
         from package import THETA, usual_theta
         for case, theta in (("SOT-23-6L", 200.0), ("SOIC-8", 170.0), ("TO-92", None)):

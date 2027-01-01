@@ -1171,3 +1171,7 @@ connector/XT30UPB,lands,+ part=XT30UPB-M pad=2,x=5 y=0 drill=1.9,C3,once
 connector/XT30UPB,values,item=contact_ohms part=XT30UPB-M,typical=1.20mohm,C2,once
 connector/XT30UPB,values,item=cycles part=XT30UPB-M,typical=100x,10,once
 connector/XT30UPB,values,item=wire part=XT30UPB-F30.G.Y,least=- most=-,10,once
+linear-regulator/ADM7150,values,+ item=dropout condition=iout=400mA,typical=0.3V most=0.5V,3,once
+linear-regulator/ADM7150,values,+ item=dropout condition=iout=800mA,typical=0.6V most=1.0V,3,once
+reference/LTC6655,values,item=dropout condition=iout=-,typical=500mV->-,1,once
+reference/LTC6655,values,+ item=dropout condition=iout=5mA,most=500mV,5,once

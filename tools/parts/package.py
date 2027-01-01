@@ -401,6 +401,11 @@ def resistors():
     return [ohms for ohms in has if any(abs(ohms / 10.0 ** math.floor(math.log10(ohms) + 1e-9) / step - 1) < 1e-6 for step in E12)]
 
 
+def capacitor_above(farads):
+    """The smallest capacitance that `passive` has and that is not below this one, or None."""
+    return min((has for has in (number(row["value"]) for row in shelf("capacitors.csv")) if has > 0.99 * farads), default=None)
+
+
 E12 = (1.0, 1.2, 1.5, 1.8, 2.2, 2.7, 3.3, 3.9, 4.7, 5.6, 6.8, 8.2)
 
 
