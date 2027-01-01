@@ -1,6 +1,6 @@
-arm-chain: test 7d5aa811db2243c85055ba958d19672e33fbe1c5 -p nihilo --test chain
-running 3 tests
-test room_for_what_is_kept ... ok
-test a_machine_is_packed_with_all_its_devices has been running for over 60 seconds
-test from_nothing_to_an_order_and_back has been running for over 60 seconds
-test a_machine_is_packed_with_all_its_devices ... ok
+pp-packages-9: part 1c71a549f57c7aa9aa204c6fcefd25fe5552de6e packages 1
+test what_nobody_can_order_is_refused ... ok
+test what_the_two_readers_can_differ_in ... ok
+test which_way_round_pads_run ... ok
+test models_compile_for_windows ... ok
+test tables_become_packages ... ok
