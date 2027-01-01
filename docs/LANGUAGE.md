@@ -909,6 +909,9 @@ gripped cannot be told yet.
   still. The blow of a joint that hits something depends on `stiffness`.
 - `zero -3deg` behind the shaft of a `drive`: how the two are put together. The shaft stands there when the joint is at 0, counted from where
   its part counts from: a servo with `angle: 40` then believes to be at 37 degrees. If omitted, both are at 0 together.
+- `turns drive1/enc.SHAFT` names a shaft that goes along with the joint and does not move it, such as that of a sensor behind the gear: it sees the joint
+  itself, with what the gear bends and its play. `ratio -1` if it turns against the joint, `lead 8mm` on a slide, `zero 20deg` where it stands when the joint is at 0. What it takes to turn it is
+  left out. Here it has the angle of the joint, whatever its own device does on the bench.
 - A slide has `force 200N` for `torque`, `lead 8mm` a turn for `ratio`, friction in N, damping in Ns/m, stiffness in N/m.
 - `safe` says what a joint with a `drive` does without orders or supply or after a fault: `safe coast` turns freely, `safe damp` is slowed
   by the shorted motor, `safe hold` keeps its place and needs supply, `safe brake` has a brake.
