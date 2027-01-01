@@ -133,4 +133,5 @@ part or the value of a capacitor.
   the datasheet, link it, and say in a comment what you had to assume.
 - Report what was not verified. `nihilo explain limits` lists what the simulation
   does not cover.
-- Commit `nihilo.lock`; do not commit `build/`.
+- Commit `nihilo.lock`; do not commit `build/`. E012 says that the packages are others than
+  those it names, as after a new program: `nihilo update` takes them, and then judge anew.

@@ -37,7 +37,7 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
     options.words = None;
     let options = &options;
     let (c, mut diags) = checked_machine(project, false, ctx.progress)?;
-    diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
+    diags.0.retain(|x| x.severity > Severity::Note);
     let mut out = Outcome { diags, sources: c.sources.clone(), ..Outcome::default() };
     let doubts = doubts(&out.diags);
     let Some(m) = c.machine.as_ref().filter(|_| !out.diags.has_errors()) else {

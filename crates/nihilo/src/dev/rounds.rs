@@ -272,7 +272,7 @@ impl Round {
             Ok(Found::Machine(p)) => match check::checked_machine(&p, false, ctx.progress) {
                 Err(diags) => self.checked(false, diags, &BTreeMap::new()),
                 Ok((c, mut diags)) => {
-                    diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
+                    diags.0.retain(|x| x.severity > Severity::Note);
                     let Some(machine) = c.machine.as_ref().filter(|_| !diags.has_errors()) else {
                         self.checked(false, diags, &c.sources);
                         return Ok(());

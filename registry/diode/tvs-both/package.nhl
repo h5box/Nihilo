@@ -19,9 +19,7 @@ part TvsBoth40 {
     source {
         maker "Zhuhai Hongjiacheng"; mpn "SMBJ40CA"; lcsc "C19077590"
         cpl 0deg
-        price 0.0519USD from 10; price 0.0419USD from 100; price 0.0369USD from 300
-        price 0.0306USD from 3000; price 0.0276USD from 6000; price 0.0261USD from 9000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/29e006ceaae5808e6d17d021de7bda89.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/29e006ceaae5808e6d17d021de7bda89.pdf"
     }
     // Page 2, "Package Outline Dimensions".
     footprint "SMB" {
@@ -47,9 +45,7 @@ part TvsBoth33 {
     source {
         maker "Zhuhai Hongjiacheng"; mpn "SMBJ33CA"; lcsc "C19077587"
         cpl 0deg
-        price 0.037USD; price 0.0328USD from 100; price 0.0308USD from 300
-        price 0.0272USD from 3000; price 0.0259USD from 6000; price 0.0253USD from 9000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/29e006ceaae5808e6d17d021de7bda89.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/29e006ceaae5808e6d17d021de7bda89.pdf"
     }
     // Page 2, "Package Outline Dimensions".
     footprint "SMB" {

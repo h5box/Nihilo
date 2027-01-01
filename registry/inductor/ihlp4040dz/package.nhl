@@ -18,9 +18,7 @@ part Ihlp4040dz {
     source {
         maker "Vishay Dale"; mpn "IHLP4040DZER100M01"; lcsc "C845065"
         cpl 0deg guessed
-        price 1.0589USD; price 0.877USD from 10; price 0.7786USD from 30
-        price 0.6655USD from 100; price 0.6147USD from 500; price 0.5934USD from 1000
-        as-of "2026-10-22"; datasheet "https://www.vishay.com/docs/34193/ihlp-4040dz-01.pdf"
+        datasheet "https://www.vishay.com/docs/34193/ihlp-4040dz-01.pdf"
     }
     footprint "IHLP-4040DZ" {
         dual 2 pitch 1mm span 8.941mm pad 3.124mm x 3.251mm rect

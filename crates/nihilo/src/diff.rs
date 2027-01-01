@@ -54,7 +54,17 @@ impl Diff {
         // Both are seen from the directory that `-C` names.
         let old = ctx.dir.join(&self.old);
         let new = self.new.as_ref().map_or_else(|| ctx.dir.clone(), |n| ctx.dir.join(n));
-        let (first, page, result) = match (Found::load(&old)?, Found::load(&new)?) {
+        // The old state was made with other packages, which is one of the differences.
+        let load = |dir: &Path| {
+            Found::load(dir).map(|mut found| {
+                match &mut found {
+                    Found::Device(p) => p.any_package = true,
+                    Found::Machine(m) => m.any_package = true,
+                }
+                found
+            })
+        };
+        let (first, page, result) = match (load(&old)?, load(&new)?) {
             (Found::Device(a), Found::Device(b)) => {
                 let (page, first) = devices(&a, &b)?;
                 let result = page.json();
@@ -95,7 +105,8 @@ impl Diff {
         let mut result = page.json();
         let mut all = serde_json::Map::new();
         for place in n.places.iter().filter(|p| m.places.contains(p)) {
-            let (page, _) = devices(&Project::load(&a.root.join(place))?, &Project::load(&b.root.join(place))?)?;
+            let load = |p: &MachineProject| Project::load(&p.root.join(place)).map(|d| Project { any_package: true, ..d });
+            let (page, _) = devices(&load(a)?, &load(b)?)?;
             if !page.0.is_empty() {
                 text.extend(["\n---- ", place, "\n", &page.text()]);
                 all.insert(place.clone(), page.json());
@@ -744,7 +755,8 @@ fn lines(a: &str, b: &str) -> (usize, usize) {
     (sum(1), sum(-1))
 }
 
-fn hashes(was: &BTreeMap<String, nihilo_lang::LockedPackage>, is: &BTreeMap<String, nihilo_lang::LockedPackage>) -> Vec<String> {
+/// What is different in the packages of two lock files.
+pub fn hashes(was: &BTreeMap<String, nihilo_lang::LockedPackage>, is: &BTreeMap<String, nihilo_lang::LockedPackage>) -> Vec<String> {
     let mut out = Vec::new();
     for (name, a) in was {
         match is.get(name) {

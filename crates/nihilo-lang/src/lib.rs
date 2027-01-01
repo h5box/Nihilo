@@ -23,6 +23,7 @@ mod netlist;
 pub mod parser;
 mod partdef;
 pub mod pins;
+mod prices;
 mod project;
 mod read;
 mod registry;
@@ -32,9 +33,10 @@ mod solid;
 
 pub use inspect::{ModuleInfo, ModulePort, PackageInfo, ParamInfo, PartInfo, RowInfo, brief, describe, describe_all};
 pub use machine::{Bodies, CompiledMachine, Used, compile_machine, machine_action};
+pub use prices::{PRICES_FILE, Prices};
 pub use project::{
-    DeviceSection, FirmwareMemory, FirmwareSection, Found, LOCK_FILE, Lock, LockedPackage, MANIFEST_FILE, MachineProject, MachineSection,
-    Manifest, Project, real_path, replace_file, touch,
+    DeviceSection, FROM_PROJECT, FirmwareMemory, FirmwareSection, Found, LOCK_FILE, LOCK_FORMAT, Lock, LockedPackage, MANIFEST_FILE,
+    MachineProject, MachineSection, Manifest, Project, real_path, replace_file, touch,
 };
 pub use read::{closest, distance};
 pub use registry::{Package, Registry, TESTS, read_file};
@@ -59,6 +61,18 @@ pub struct Compiled {
     /// What the lock file should say after this build. Write it with
     /// [`Project::save_lock`] once the design is accepted.
     pub lock: Lock,
+}
+
+/// Packages that are not those with which the device was judged, all in one message: after a new program they may be many.
+fn strangers(all: &[String]) -> Option<Diag> {
+    const NAMED: usize = 5;
+    let (first, more) = (all.iter().take(NAMED).cloned().collect::<Vec<_>>().join(", "), all.len().saturating_sub(NAMED));
+    let more = if more > 0 { format!(" and {more} more") } else { String::new() };
+    let what = if all.len() == 1 { "a package is not the one" } else { "packages are not those" };
+    let help = "this comes with another program than the one that wrote the file, and results from before do not hold for these. \
+                1. `nihilo update --show` lists what is different and writes nothing. 2. `nihilo update` takes it; the pins stay. \
+                3. judge anew: check, sim, redteam, fab. To keep what you had, go on with the program of before";
+    (!all.is_empty()).then(|| Diag::error("E012", format!("{what} of {LOCK_FILE}: {first}{more}")).help(help))
 }
 
 /// Compiles a project's hardware source.
@@ -126,13 +140,16 @@ pub(crate) fn compile_with(project: &Project, given: BTreeMap<String, Vec<parser
             }
         }
     }
+    if let Some(d) = strangers(&e.strange) {
+        e.diags.0.insert(0, d);
+    }
     if e.diags.has_errors() {
         design = None;
     }
     if let Some(d) = &mut design {
         d.firmware = netlist::firmware(&project.manifest, d, &mut e.diags);
     }
-    let mut lock = Lock { packages: e.locked.clone(), pins: BTreeMap::new() };
+    let mut lock = Lock { packages: e.locked.clone(), ..Lock::default() };
     if let Some(d) = &design {
         for f in &d.functions {
             let names = f.pins.iter().map(|(_, p)| d.def(f.part).pins[*p].name.clone()).collect();

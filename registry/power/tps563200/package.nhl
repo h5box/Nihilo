@@ -57,9 +57,7 @@ part Tps563200 {
     source {
         maker "Texas Instruments"; mpn "TPS563200DDCR"; lcsc "C97253"
         cpl 180deg guessed
-        price 1.0261USD; price 0.9097USD from 10; price 0.8016USD from 30
-        price 0.7196USD from 100; price 0.6852USD from 500; price 0.6688USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/tps563200.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps563200.pdf"
     }
     footprint "SOT-23-6" {
         dual 6 pitch 0.95mm span 2.7mm pad 1.1mm x 0.6mm rect

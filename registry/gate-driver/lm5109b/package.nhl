@@ -44,9 +44,7 @@ part Lm5109b {
     source {
         maker "Texas Instruments"; mpn "LM5109BMAX/NOPB"; lcsc "C116862"
         cpl 270deg guessed
-        price 0.7147USD; price 0.5836USD from 10; price 0.518USD from 30
-        price 0.4541USD from 100; price 0.4147USD from 500; price 0.3934USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/lm5109b.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/lm5109b.pdf"
     }
     footprint "SOIC-8" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect

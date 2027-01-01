@@ -1,0 +1,9 @@
+part,pad,name,kind
+Sn74lvc1g74,1,CLK,input
+Sn74lvc1g74,2,D,input
+Sn74lvc1g74,3,NQ,output
+Sn74lvc1g74,4,GND,ground
+Sn74lvc1g74,5,Q,output
+Sn74lvc1g74,6,CLR,input
+Sn74lvc1g74,7,PRE,input
+Sn74lvc1g74,8,VCC,power-in

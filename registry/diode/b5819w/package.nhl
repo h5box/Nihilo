@@ -15,9 +15,7 @@ part B5819w {
     source {
         maker "Changjing Electronics (JSCJ)"; mpn "B5819W SL"; lcsc "C8598"
         cpl 0deg alike; basic
-        price 0.0239USD from 20; price 0.0179USD from 200; price 0.0153USD from 600
-        price 0.0132USD from 3000; price 0.0125USD from 9000; price 0.0119USD from 21000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/4ac2c059be7c462694ab0715ce987a85.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/4ac2c059be7c462694ab0715ce987a85.pdf"
     }
     footprint "SOD-123" {
         pad 1 rect 0.9mm x 0.95mm at -1.575mm 0mm

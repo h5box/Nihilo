@@ -53,9 +53,7 @@ part Tcan1044 {
     source {
         maker "Texas Instruments"; mpn "TCAN1044AVDRBRQ1"; lcsc "C3234119"
         cpl 270deg guessed
-        price 0.9606USD; price 0.7639USD from 10; price 0.6655USD from 30
-        price 0.5672USD from 100; price 0.5098USD from 500; price 0.4787USD from 1000
-        as-of "2026-11-22"; datasheet "https://www.ti.com/lit/ds/symlink/tcan1044a-q1.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tcan1044a-q1.pdf"
     }
     footprint "VSON-8" {
         dual 8 pitch 0.65mm span 2.8mm pad 0.6mm x 0.31mm rect

@@ -40,9 +40,7 @@ part Ucc27424 {
     source {
         maker "Texas Instruments"; mpn "UCC27424DR"; lcsc "C138519"
         cpl 270deg guessed
-        price 0.2892USD; price 0.2238USD from 50; price 0.1958USD from 150
-        price 0.1673USD from 500; price 0.1517USD from 2500; price 0.1423USD from 5000
-        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/ucc27424.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/ucc27424.pdf"
     }
     footprint "SOIC-8" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect

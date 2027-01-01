@@ -40,9 +40,7 @@ part Cc6920x5 {
     source {
         maker "CrossChip"; mpn "CC6920BSO-5A"; lcsc "C2880430"
         cpl 270deg
-        price 1.7155USD; price 1.4429USD from 10; price 1.2925USD from 30
-        price 1.1222USD from 100; price 0.9636USD from 500; price 0.9289USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.lcsc.com/datasheet/C2880430.pdf"
+        datasheet "https://www.lcsc.com/datasheet/C2880430.pdf"
     }
     // Eight leads 1.27 mm apart, 5.8 to 6.2 mm from tip to tip; IPC-7351, nominal.
     footprint "SOIC-8" {

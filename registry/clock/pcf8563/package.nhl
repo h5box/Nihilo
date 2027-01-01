@@ -33,10 +33,7 @@ part Pcf8563 {
     driver "pcf8563_drv.c" "pcf8563_drv.h"
     source {
         maker "NXP"; mpn "PCF8563T/5,518"; lcsc "C7440"; cpl 270deg
-        price 0.5853USD from 1; price 0.4828USD from 10; price 0.4101USD from 30
-        price 0.3506USD from 100; price 0.3307USD from 500; price 0.3191USD from 1000
         datasheet "https://www.nxp.com/docs/en/data-sheet/PCF8563.pdf"
-        as-of "2026-12-24"
     }
     // SOT96-1 is MS-012, for which TI's D0008A gives the land pattern.
     footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }

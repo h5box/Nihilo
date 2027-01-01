@@ -49,8 +49,7 @@ part Lp503035 {
     rating { amps 500mA; ambient -20C..60C; charge-ambient 0C..45C }
     source {
         maker "PKCELL"; mpn "LP503035"; supplier "Adafruit 1578"
-        price 7.95USD
-        as-of "2026-12-24"; datasheet "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/7155/LP503035.pdf"
+        datasheet "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/7155/LP503035.pdf"
     }
     body 38mm x 30.5mm x 5.3mm color "#b0b0b8"
 }
@@ -86,8 +85,7 @@ part Inr18650P30b {
     rating { amps 30A; ambient -40C..60C; charge-ambient 0C..60C }
     source {
         maker "Molicel"; mpn "INR18650-P30B"; supplier "18650 Battery Store"
-        price 6.99USD
-        as-of "2026-12-24"; datasheet "https://fsaeonline.com/content/INR-18650-P30B-80111.pdf"
+        datasheet "https://fsaeonline.com/content/INR-18650-P30B-80111.pdf"
     }
     body 65.2mm x 18.6mm x 18.6mm color "#2f6f4f"
 }
@@ -120,8 +118,7 @@ part Cr2032 {
     rating { ambient -30C..85C }
     source {
         maker "any"; mpn "CR2032"; supplier "Adafruit 654"
-        price 0.95USD
-        as-of "2026-12-24"; datasheet "https://energy.panasonic.com/dam/master/pdf/en/datasheet/lithium/CR2032_Datasheet_EN.pdf"
+        datasheet "https://energy.panasonic.com/dam/master/pdf/en/datasheet/lithium/CR2032_Datasheet_EN.pdf"
     }
     body 20mm x 20mm x 3.2mm color "#c8c8c8"
 }

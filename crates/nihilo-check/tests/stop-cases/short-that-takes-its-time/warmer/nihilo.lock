@@ -1,36 +1,46 @@
 # Written by nihilo. Commit it; do not edit it.
 
+format = 1
+
 [packages."logic/gate"]
 version = "1.0.0"
-sha256 = "9a73b971e63bd7d63ef7c8f2eda27bee0e1e9faf1a10f827cdf67d8774287a94"
+sha256 = "39fe31b20f438d7bc97bc1eefaa04de8a4fbc5ebdbe00d444496b368846a2a1b"
+from = "nihilo 0.1.0"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"
-sha256 = "06ecbba91b41de9c7ead0c8777ce3c2915bab5150c8fc7194ea76cd119477418"
+sha256 = "61fa360a29cb87066194a2a2961149d8833e550db69f7084ea072e0176002b9f"
+from = "nihilo 0.1.0"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+sha256 = "3290e2973ea2ce4498f32bc37b2c7284b2066062752f6b6a7ba94ea02715f788"
+from = "nihilo 0.1.0"
 
 [packages."switch/np2-bs542"]
 version = "1.0.0"
-sha256 = "b93266151f7e4b0a864a77611b05588886762c609ac2e0af953c4763bd5c878a"
+sha256 = "975469412e948ab68c14d96a03a79179e65570ec3d0eb17b7ecb8f98f21bec17"
+from = "nihilo 0.1.0"
 
 [packages."switch/ts1187a"]
 version = "1.0.0"
-sha256 = "57c23be1b196b0d71873388773bc723361a335e86de3f8e293215d38357bdfb5"
+sha256 = "51375f030b62273a4eb4c6eeffd78ffd98eb25f856169421f507a85078865c7f"
+from = "nihilo 0.1.0"
 
 [packages."transistor/mosfet"]
 version = "1.0.0"
-sha256 = "b1e4fb82295ec0d3b2ab0c3d6e3d01aacd34533cfcb1ce99a797c08cb91d4875"
+sha256 = "36774c2246d47be935ecf493a85ce83dec9c81e94a38f48644c55ec977329851"
+from = "nihilo 0.1.0"
 
 [packages."world/adapter"]
 version = "1.0.0"
 sha256 = "e571691a74cb0c9205ce3e701497d43e2ca2dbf698e7fa4d9de22e0eaf496897"
+from = "nihilo 0.1.0"
 
 [packages."world/bench-supply"]
 version = "1.0.0"
 sha256 = "e1c13011bc1f298dfd8453691fe21b5020fc49d6d354d813fdf9099e3091b702"
+from = "nihilo 0.1.0"
 
 [pins]
 "chip.crow" = ["PC0"]

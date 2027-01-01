@@ -29,8 +29,6 @@ part EmergencyStop {
     rating { amps 5.5A; volts 250V; ambient -30C..70C }
     source {
         maker "CHINT"; mpn "NP2-BS542"; supplier "dealers of CHINT; 13 CNY at mgongkong.com"
-        price 1.95USD // 13.00 CNY at 6.68 CNY for a dollar
-        as-of "2026-12-24"
         datasheet "https://www.chintglobal.com/content/dam/chint/global/product-center/low-voltage/iec/industrial-control/push-button/np2/catalog/NP2-PUSH-BUTTON-Catalog.pdf"
         fitting "8 mm bare, 0.5 to 2.5 mm2, screws with 0.8 to 1.2 Nm, at the block that is marked NC; either way round"
     }

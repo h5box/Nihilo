@@ -71,8 +71,7 @@ part Tps7a4700 {
     source {
         maker "Texas Instruments"; mpn "TPS7A4700RGWR"; lcsc "C114839"
         cpl 90deg
-        price 5.6425USD; price 4.9553USD from 10; price 4.4226USD from 30; price 3.9984USD from 100
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tps7a47.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps7a47.pdf"
     }
     // The land pattern of the document, page 30.
     footprint "VQFN-20 5x5" {

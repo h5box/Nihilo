@@ -1,36 +1,46 @@
 # Written by nihilo. Commit it; do not edit it.
 
+format = 1
+
 [packages."battery/aaa-holder"]
 version = "1.0.0"
 sha256 = "2db2d768e0648cd30850940e2053222f5182efb7fc7bd8874968fee3930499fa"
+from = "project"
 
 [packages."comms/max3232"]
 version = "1.0.0"
 sha256 = "66fbe47677a5f055ab945cc257f26ddf3b61a121b221ab480036fb5d9280664f"
+from = "project"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"
-sha256 = "012b417160917e9cc0d75228ac4640f1efba74a1ae3972d4991cf89c97c27e1e"
+sha256 = "61fa360a29cb87066194a2a2961149d8833e550db69f7084ea072e0176002b9f"
+from = "nihilo 0.1.0"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+sha256 = "3290e2973ea2ce4498f32bc37b2c7284b2066062752f6b6a7ba94ea02715f788"
+from = "nihilo 0.1.0"
 
 [packages."sensor/door-magnet"]
 version = "1.0.0"
 sha256 = "efb2d188759216f03f41b892ceb60470cf03b693d151a8de5c80a28334f2b6ab"
+from = "project"
 
 [packages."sounder/sfn-1407"]
 version = "1.0.0"
 sha256 = "81265fe01d5fb82b59c54507d0949bdfc853544c4c8552a72fb41af2ee64b738"
+from = "project"
 
 [packages."transistor/ao3401a"]
 version = "1.0.0"
-sha256 = "49524fb6c22a49c54aa949d27f9448d6b2e52f036c6a04d230f036dfe9de8608"
+sha256 = "7589115de8727fabb0816375cc5629173c322b8fc22c969bd9ee73cfc671a0fa"
+from = "nihilo 0.1.0"
 
 [packages."transistor/mosfet"]
 version = "1.0.0"
-sha256 = "52f447418937dd22012c5283f14fba2877788dbff9aef45410b6c05e9e42ab8f"
+sha256 = "36774c2246d47be935ecf493a85ce83dec9c81e94a38f48644c55ec977329851"
+from = "nihilo 0.1.0"
 
 [pins]
 "mcu.ask" = ["PC1"]

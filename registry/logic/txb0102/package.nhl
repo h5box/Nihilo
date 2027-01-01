@@ -36,9 +36,7 @@ part Txb0102 {
     source {
         maker "Texas Instruments"; mpn "TXB0102DCUR"; lcsc "C60709"
         cpl 270deg guessed
-        price 0.4692USD; price 0.3595USD from 50; price 0.3126USD from 150
-        price 0.251USD from 500; price 0.2248USD from 3000; price 0.2092USD from 6000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/txb0102.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/txb0102.pdf"
     }
     footprint "VSSOP-8" {
         dual 8 pitch 0.5mm span 3.1mm pad 0.85mm x 0.3mm rect

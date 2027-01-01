@@ -575,7 +575,7 @@ impl Sim {
             return Err(Diag::error("T002", "`--wrap` is for a single device: run it in the directory of one").into());
         }
         let (c, mut diags) = checked_machine(project, false, ctx.progress)?;
-        diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
+        diags.0.retain(|x| x.severity > Severity::Note);
         let mut out = crate::Outcome { diags, sources: c.sources.clone(), ..crate::Outcome::default() };
         let Some(m) = c.machine.as_ref().filter(|_| !out.diags.has_errors()) else {
             out.text = "nothing is built from a machine with errors\n".into();

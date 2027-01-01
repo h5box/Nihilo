@@ -1,7 +1,8 @@
 /* Display module HS96L03W2C03: 128 x 64 white pixels and an SSD1315, or, with the
  * knob `ssd1306`, the older controller. After the datasheets of the module, of the
  * SSD1306 (revisions 1.1 and 1.5) and of the SSD1315 (revision 1.1 with its
- * appendix of commands).
+ * appendix of commands). A glass with fewer rows includes this file after saying what
+ * is different there, as display/oled-091 does.
  *
  * The controller shows its memory frame by frame. What moves by itself moves in
  * whole frames, and the current follows a new picture with the next frame. */
@@ -12,6 +13,11 @@
 
 enum { COLUMNS = 128, ROWS = 64, PAGES = 8 };
 
+/* Rows of the glass; the memory has ROWS of them. */
+#ifndef GLASS_ROWS
+#define GLASS_ROWS ROWS
+#endif
+
 /* Resistor and capacitor of the module hold the controller in reset. */
 #define RESET_TIME (7600 * NH_US)
 /* From "display on" to the picture. */
@@ -21,8 +27,10 @@ enum { COLUMNS = 128, ROWS = 64, PAGES = 8 };
 /* On and black; and what all pixels add at a contrast of 207. In between it goes
  * with the contrast, and by assumption with the number of lit pixels. */
 #define BLACK_AMPS 0.18e-3
+#ifndef WHITE_AMPS
 #define WHITE_AMPS 25.6e-3
 #define WHITE_CONTRAST 207
+#endif
 
 /* The datasheets show how a picture fades, but not in how many steps. */
 #define FADE_STEPS 16
@@ -119,12 +127,23 @@ static int segment(const controller *s, int column) {
     return s->mirrored ? COLUMNS - 1 - column : column;
 }
 
-/* The row of the memory that row y of the glass shows, -1 if nothing drives it.
- * Odd rows of this glass are wired to one half of the COM pins and even ones to
- * the other, so a wrong `da` tears the picture apart. */
+/* The COM output at which row y of the glass hangs. Odd rows of a glass with 64 are
+ * wired to one half of the COM pins and even ones to the other; one with 32 has the
+ * first half alone. So a wrong `da` tears the picture apart. */
+static int com_of(const controller *s, int y) {
+    bool alternate = s->com_pins & 0x10;
+    int swapped = s->com_pins >> 5 & 1;
+    if (GLASS_ROWS <= ROWS / 2) {
+        int pin = GLASS_ROWS - 1 - y;
+        return alternate ? 2 * pin + swapped : pin + ROWS / 2 * swapped;
+    }
+    int side = (y & 1) ^ swapped;
+    return ROWS - 1 - (alternate ? (y & ~1) + side : y / 2 + ROWS / 2 * side);
+}
+
+/* The row of the memory that row y of the glass shows, -1 if nothing drives it. */
 static int row_shown(const controller *s, int y) {
-    int side = (y & 1) ^ (s->com_pins >> 5 & 1);
-    int com = ROWS - 1 - (s->com_pins & 0x10 ? (y & ~1) + side : y / 2 + ROWS / 2 * side);
+    int com = com_of(s, y);
     int row = ((s->from_below ? s->rows - 1 - com : com) + s->offset) & (ROWS - 1);
     if (row >= s->rows)
         return -1;
@@ -153,10 +172,10 @@ static void frame(nh_part *p, const void *state, nh_frame *out) {
         for (int page = 0; page < PAGES; page++)
             lit[page][x] = (uint8_t)(lit_rows(s, x) >> 8 * page);
     out->width = COLUMNS;
-    out->height = ROWS;
+    out->height = GLASS_ROWS;
     out->rgb = false;
     uint8_t *pixels = out->pixels;
-    for (int y = 0; y < ROWS; y++, pixels += COLUMNS) {
+    for (int y = 0; y < GLASS_ROWS; y++, pixels += COLUMNS) {
         int row = row_shown(s, y), bit = row < 0 ? 0 : 1 << row % 8;
         const uint8_t *page = lit[row < 0 ? 0 : row / 8];
         for (int x = 0; x < COLUMNS; x++)
@@ -166,7 +185,7 @@ static void frame(nh_part *p, const void *state, nh_frame *out) {
 
 static int count_lit(const controller *s) {
     int n = 0;
-    for (int y = 0; y < ROWS; y++) {
+    for (int y = 0; y < GLASS_ROWS; y++) {
         int row = row_shown(s, y);
         for (int x = 0; row >= 0 && x < COLUMNS; x++)
             n += lit_rows(s, x) >> row & 1;
@@ -177,7 +196,7 @@ static int count_lit(const controller *s) {
 static void set_load(nh_part *p, const controller *s) {
     double light = brightness(p, s) * 255 / WHITE_CONTRAST;
     if (light > 0)
-        light *= (double)count_lit(s) / (COLUMNS * ROWS);
+        light *= (double)count_lit(s) / (COLUMNS * GLASS_ROWS);
     nh_load(p, PIN_VCC, s->on ? BLACK_AMPS + WHITE_AMPS * light : OFF_AMPS);
 }
 
@@ -692,7 +711,11 @@ static void power(nh_part *p, void *state, bool on) {
     controller *s = state;
     if (!on)
         return;
+#ifdef STIM_SSD1306
     s->is_1306 = nh_stimulus(p, STIM_SSD1306) >= 0.5;
+#else
+    s->is_1306 = true;
+#endif
     fill_memory(s);
     s->mode = BY_PAGE;
     s->place = LOW_COLUMN | HIGH_COLUMN; /* 0; of the page nothing is said */

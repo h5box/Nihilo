@@ -37,9 +37,7 @@ part Sn7407 {
     source {
         maker "Texas Instruments"; mpn "SN7407DR"; lcsc "C40481"
         cpl 270deg guessed
-        price 1.3982USD; price 1.1179USD from 10; price 0.977USD from 30
-        price 0.8376USD from 100; price 0.7557USD from 500; price 0.7114USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/sn7407.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/sn7407.pdf"
     }
     footprint "SOIC-14" {
         dual 14 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect

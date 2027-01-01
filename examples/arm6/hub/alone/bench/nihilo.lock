@@ -1,23 +1,30 @@
 # Written by nihilo. Commit it; do not edit it.
 
+format = 1
+
 [packages."firmware/sts-servo"]
 version = "1.0.0"
 sha256 = "b5257c1d0dc778afad31f64f505fd5fe9a7e1ea38dbce6dc05cdc754e93febc4"
+from = "nihilo 0.1.0"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+sha256 = "3290e2973ea2ce4498f32bc37b2c7284b2066062752f6b6a7ba94ea02715f788"
+from = "nihilo 0.1.0"
 
 [packages."servo/sts3215"]
 version = "1.0.0"
-sha256 = "47c9750d7f1cae23272b70305099e7f31286442dfe8199eb95a376700fb5bdb9"
+sha256 = "6cde2ab8e1399a4f3ee3e0c2e218208c73f597a6f48d397fabe2c198230318aa"
+from = "nihilo 0.1.0"
 
 [packages."world/bench-supply"]
 version = "1.0.0"
 sha256 = "e1c13011bc1f298dfd8453691fe21b5020fc49d6d354d813fdf9099e3091b702"
+from = "nihilo 0.1.0"
 
 [packages."world/serial-node"]
 version = "1.0.0"
 sha256 = "b2170239ba2e698b20bf08bb9cb66ae9c470c9bbb33950f922b642b4b062bcab"
+from = "nihilo 0.1.0"
 
 [pins]

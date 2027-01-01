@@ -6,3 +6,6 @@ APAN3105,3,"Two readers of its datasheet do not agree yet on the least current t
 APAN3124,3,"Two readers of its datasheet do not agree yet on the least current that its contact wants, nor on the revision of the document. No number of this package hangs on either."
 G5Q-1A DC5,6,"Two readers of its datasheet do not agree yet on the number and the revision of the document. No number of this package hangs on either."
 G5Q-1A DC12,6,"Two readers of its datasheet do not agree yet on the number and the revision of the document. No number of this package hangs on either."
+LMR14030SDDAR,28,"The document has two sets of drawings of this case, pages 28 to 30 and 31 to 33. Case and lands are those of the first; the pad below may be 0.3 mm longer and wider in the second, and is soldered on these lands as well."
+LMR33630ADDAR,54,"The document draws this case twice, as DDA0008J and as DDA0008B, with the same lands. Case and limits are those of the first; the pad below may be 0.3 mm longer and 0.1 mm wider in the second."
+LMR33640ADDAR,38,"The document draws this case twice, as DDA0008J and as DDA0008B, with the same lands. Case and limits are those of the first; the pad below may be 0.3 mm longer and 0.1 mm wider in the second."

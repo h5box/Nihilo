@@ -29,9 +29,7 @@ part Tps380301dckr {
     source {
         maker "Texas Instruments"; mpn "TPS3803-01DCKR"; lcsc "C45239"
         cpl 180deg guessed
-        price 1.0261USD; price 0.836USD from 10; price 0.7409USD from 30
-        price 0.6475USD from 100; price 0.5918USD from 500; price 0.5623USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/tps3803.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps3803.pdf"
     }
     footprint "SC-70-5" {
         sot 5 pitch 0.65mm span 2.2mm pad 0.95mm x 0.4mm rect
@@ -61,9 +59,7 @@ part Tps3803g15dckr {
     source {
         maker "Texas Instruments"; mpn "TPS3803G15DCKR"; lcsc "C2066682"
         cpl 180deg guessed
-        price 0.441USD; price 0.4295USD from 10; price 0.4229USD from 30
-        price 0.4147USD from 100; price 0.4147USD from 102; price 0.4147USD from 104
-        as-of "2026-11-08"; datasheet "https://www.ti.com/lit/ds/symlink/tps3803.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps3803.pdf"
     }
     footprint "SC-70-5" {
         sot 5 pitch 0.65mm span 2.2mm pad 0.95mm x 0.4mm rect

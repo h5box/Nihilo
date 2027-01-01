@@ -84,7 +84,7 @@ fn words_meet_whatever_names_a_part() {
     assert!(large.contains(&"passive".to_string()), "{large:?}");
     assert_eq!(large.len(), of("capacitor value=22uF", "package").len());
     // A limit with two ends, a supply, a price without its unit.
-    assert!(of("sensor supply=3.3V ambient>=85C ambient<=-40C", "package").contains(&"sensor/sht40".to_string()));
+    assert!(of("sensor i2c supply=3.3V ambient>=85C ambient<=-40C", "package").contains(&"sensor/sht40".to_string()));
     assert!(!of("sensor supply=12V", "package").contains(&"sensor/sht40".to_string()));
     let cheap = ask(&dir, "diode usd<0.02");
     let parts = cheap["result"]["parts"].as_array().unwrap();

@@ -1115,20 +1115,85 @@ fn add_inserts_lines_and_touches_nothing_else() {
     assert_eq!(std::fs::read_to_string(&main).unwrap(), tight);
 }
 
+/// The same lock file, but for the hash of the first package that did not come from the project.
+fn as_if_changed(lock: &Path) -> (String, String) {
+    let text = std::fs::read_to_string(lock).unwrap();
+    let at = text.find("sha256 = \"").unwrap() + 10;
+    let other = format!("{}{}{}", &text[..at], "0".repeat(64), &text[at + 64..]);
+    std::fs::write(lock, &other).unwrap();
+    (text, other)
+}
+
+/// A device was judged with the packages that its lock file names. Others are an error for every command, and only `update` takes them.
 #[test]
-fn what_updates_the_lock_file_says_so() {
+fn a_lock_file_locks() {
     let dir = Dir::new("lock");
     nihilo(&dir.0, &["init", "--name", "thing"]);
     assert_eq!(nihilo(&dir.0, &["check"])["ok"], true);
+    let lock = dir.0.join("nihilo.lock");
+    let (text, other) = as_if_changed(&lock);
+    assert!(text.contains("\nformat = 1\n") && text.contains(concat!("from = \"nihilo ", env!("CARGO_PKG_VERSION"), "\"")), "{text}");
+    for command in [&["check"][..], &["check", "--locked"], &["sim"], &["redteam"], &["fab"], &["view"]] {
+        let found = nihilo(&dir.0, command);
+        assert_eq!((found["ok"].clone(), &codes(&found)[..1]), (false.into(), &["E012"][..]), "{command:?}: {found:#}");
+        assert_eq!(std::fs::read_to_string(&lock).unwrap(), other, "{command:?}");
+    }
+    // Two states with other packages are compared, for that is what one wants to know.
+    assert_eq!(nihilo(&dir.0, &["diff", "."])["ok"], true);
+
+    let shown = nihilo(&dir.0, &["update", "--show"]);
+    let told = shown["result"]["packages"].as_array().unwrap();
+    assert!(told.len() == 1 && told[0].as_str().unwrap().contains(": another content under the same version "), "{shown:#}");
+    assert_eq!((&shown["result"]["written"], std::fs::read_to_string(&lock).unwrap()), (&false.into(), other));
+    let taken = nihilo(&dir.0, &["update"]);
+    assert_eq!((&taken["result"]["written"], &taken["result"]["packages"]), (&true.into(), &shown["result"]["packages"]));
+    assert_eq!(std::fs::read_to_string(&lock).unwrap(), text);
+    assert_eq!(nihilo(&dir.0, &["check", "--locked"])["ok"], true);
+    assert_eq!(nihilo(&dir.0, &["update"])["result"]["packages"], serde_json::json!([]));
+
+    // Where the device does not compile with them, nothing is written.
+    let (_, other) = as_if_changed(&lock);
     let main = dir.0.join("hw/main.nhl");
-    let text = std::fs::read_to_string(&main).unwrap();
-    std::fs::write(&main, &text[..text.find("scenario").unwrap()]).unwrap();
+    let source = std::fs::read_to_string(&main).unwrap();
+    std::fs::write(&main, source.replacen("    board {", "    x: Nothing\n    board {", 1)).unwrap();
+    let broken = nihilo(&dir.0, &["update"]);
+    assert_eq!((codes(&broken), &broken["result"]["written"]), (vec!["E030"], &false.into()), "{broken:#}");
+    assert_eq!(std::fs::read_to_string(&lock).unwrap(), other);
+}
+
+/// Which pins a board has stands in the same file, and stays when the packages change. That the file is older than its number
+/// does not matter to either.
+#[test]
+fn an_update_keeps_the_pins() {
+    let dir = Dir::new("lock-pins");
+    nihilo(&dir.0, &["init", "--name", "thing", "--from", "battery"]);
+    nihilo(&dir.0, &["check"]);
     let lock = dir.0.join("nihilo.lock");
     let text = std::fs::read_to_string(&lock).unwrap();
-    let at = text.find("sha256 = \"").unwrap() + 10;
-    std::fs::write(&lock, format!("{}{}{}", &text[..at], "0".repeat(64), &text[at + 64..])).unwrap();
-    assert_eq!(codes(&nihilo(&dir.0, &["fab"])), ["E012", "E040"]);
-    assert_eq!(std::fs::read_to_string(&lock).unwrap(), text);
+    let (before, pins) = text.split_once("[pins]").unwrap();
+    // The source names no pin for these: a row that is turned round has to stay turned round.
+    let mut rows: Vec<&str> = pins.trim().lines().collect();
+    let names: Vec<String> = rows.iter().map(|r| r.split(" = ").nth(1).unwrap().to_string()).collect();
+    let single: Vec<usize> = (0..rows.len()).filter(|i| !names[*i].contains(',')).collect();
+    let swapped: Vec<String> = match single[..] {
+        [a, b, ..] => {
+            let of = |i: usize, to: usize| format!("{} = {}", rows[i].split(" = ").next().unwrap(), names[to]);
+            vec![of(a, b), of(b, a)]
+        }
+        _ => Vec::new(),
+    };
+    if let [a, b] = &swapped[..] {
+        (rows[single[0]], rows[single[1]]) = (a, b);
+    }
+    let old = before.replace("format = 1\n", "").lines().filter(|l| !l.starts_with("from = ")).collect::<Vec<_>>().join("\n");
+    std::fs::write(&lock, format!("{old}\n[pins]\n{}\n", rows.join("\n"))).unwrap();
+    as_if_changed(&lock);
+    assert_eq!(codes(&nihilo(&dir.0, &["check"])), ["E012"]);
+    let done = nihilo(&dir.0, &["update"]);
+    assert_eq!((&done["result"]["written"], &done["result"]["pins"]), (&true.into(), &serde_json::json!([])), "{done:#}");
+    let now = std::fs::read_to_string(&lock).unwrap();
+    assert!(!swapped.is_empty() && swapped.iter().all(|row| now.contains(&**row)), "{swapped:?}\n{now}");
+    assert!(now.starts_with(before), "{now}");
 }
 
 /// A scenario that expects nothing passes whatever the device does.

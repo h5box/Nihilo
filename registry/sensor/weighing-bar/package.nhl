@@ -41,7 +41,7 @@ part Sc133 {
     source {
         maker "Sensorcon"; mpn "SC133-3kg"; supplier "Sensor and Control"
         // For a sample; from 100 on it is less.
-        price 2.50USD; as-of "2026-12-24"; datasheet "https://akizukidenshi.com/goodsaffix/SC133-3kg.pdf"
+        datasheet "https://akizukidenshi.com/goodsaffix/SC133-3kg.pdf"
         fitting "Two screws M5 hold one end and two M4 the plate on the other, with room below and above for the bar to bend; the arrow shows where the load pushes."
     }
 }

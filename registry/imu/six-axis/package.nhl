@@ -47,9 +47,7 @@ part Bmi088 {
     source {
         maker "Bosch Sensortec"; mpn "BMI088"; lcsc "C194919"
         cpl 0deg
-        price 5.8349USD; price 5.1739USD from 10; price 4.7498USD from 30
-        price 3.9951USD from 100
-        as-of "2026-12-24"; datasheet "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmi088-ds001.pdf"
+        datasheet "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmi088-ds001.pdf"
     }
     // Figure 11 of the datasheet. It counts clockwise, seen from above.
     footprint "LGA-16 3x4.5" {
@@ -119,8 +117,7 @@ part Icm42688p {
     source {
         maker "TDK InvenSense"; mpn "ICM-42688-P"; lcsc "C1850418"
         cpl 0deg
-        price 22.87USD; price 21.6129USD from 30
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/d5f9e170444ac167b391a8574fc574ca.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/d5f9e170444ac167b391a8574fc574ca.pdf"
     }
     // Section 10.2 draws the case and no land pattern: the lands are as large as its pads.
     footprint "LGA-14 3x2.5" {
@@ -187,9 +184,7 @@ part Lsm6ds3trc {
     source {
         maker "STMicroelectronics"; mpn "LSM6DS3TR-C"; lcsc "C967633"
         cpl 0deg
-        price 1.3252USD; price 1.1509USD from 10; price 0.9865USD from 30
-        price 0.8648USD from 100; price 0.8155USD from 500; price 0.7892USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.st.com/resource/en/datasheet/lsm6ds3tr-c.pdf"
+        datasheet "https://www.st.com/resource/en/datasheet/lsm6ds3tr-c.pdf"
     }
     // Figure 17 draws the case and no land pattern: the lands are as large as its pads.
     footprint "LGA-14 3x2.5" {
@@ -258,9 +253,7 @@ part Qmi8658a {
     source {
         maker "QST"; mpn "QMI8658A"; lcsc "C3021082"
         cpl 0deg
-        price 2.0036USD; price 1.7789USD from 10; price 1.5659USD from 30
-        price 1.4073USD from 100; price 1.0439USD from 500; price 1.0125USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/6d82261d3163ceec7c0a6ff46ab1f743.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/6d82261d3163ceec7c0a6ff46ab1f743.pdf"
     }
     // Figure 38 draws the case and no land pattern: the lands are as large as its pads.
     footprint "LGA-14 3x2.5" {
@@ -319,9 +312,7 @@ part Lis2dw12 {
     source {
         maker "STMicroelectronics"; mpn "LIS2DW12TR"; lcsc "C189624"
         cpl 0deg
-        price 0.906USD; price 0.7879USD from 10; price 0.6762USD from 30
-        price 0.5942USD from 100; price 0.5597USD from 500; price 0.5417USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.st.com/resource/en/datasheet/lis2dw12.pdf"
+        datasheet "https://www.st.com/resource/en/datasheet/lis2dw12.pdf"
     }
     // Figure 18 draws the case and no land pattern: the lands are as large as its pads.
     footprint "LGA-12 2x2" {

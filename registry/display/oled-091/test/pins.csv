@@ -1,0 +1,6 @@
+# HS91L02W2C01, Hansheng, table p7 and drawing p6.
+pad,name,kind
+1,GND,ground
+2,VCC,power-in
+3,SCL,input
+4,SDA,open-drain

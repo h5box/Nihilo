@@ -51,9 +51,7 @@ part Tlp291GbTpSe {
     source {
         maker "Toshiba"; mpn "TLP291(GB-TP,SE"; lcsc "C55144"
         cpl 0deg guessed
-        price 0.1179USD; price 0.0933USD from 50; price 0.0805USD from 150
-        price 0.07USD from 500; price 0.0664USD from 2500; price 0.064USD from 5000
-        as-of "2026-10-15"; datasheet "https://toshiba.semicon-storage.com/info/TLP291(SE_datasheet_en_20260930.pdf?did=14152&prodName=TLP291(SE"
+        datasheet "https://toshiba.semicon-storage.com/info/TLP291(SE_datasheet_en_20260930.pdf?did=14152&prodName=TLP291(SE"
     }
     // Nothing of either side belongs between the rows of pads.
     footprint "SO4" {
@@ -111,9 +109,7 @@ part Tlp291GrTpSe {
     source {
         maker "Toshiba"; mpn "TLP291(GR-TP,SE"; lcsc "C58160"
         cpl 0deg guessed
-        price 0.1381USD; price 0.1081USD from 50; price 0.0932USD from 150
-        price 0.082USD from 500; price 0.073USD from 2500; price 0.0686USD from 5000
-        as-of "2026-10-15"; datasheet "https://toshiba.semicon-storage.com/info/TLP291(SE_datasheet_en_20260930.pdf?did=14152&prodName=TLP291(SE"
+        datasheet "https://toshiba.semicon-storage.com/info/TLP291(SE_datasheet_en_20260930.pdf?did=14152&prodName=TLP291(SE"
     }
     // Nothing of either side belongs between the rows of pads.
     footprint "SO4" {

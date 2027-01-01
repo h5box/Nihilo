@@ -1,0 +1,10 @@
+# Shenzhen Hansheng Industrial, HS91L02W2C01 datasheet ver 1.1, 2025-04-10
+part,what,pin,low,high,page
+Oled091,absolute,VCC,,3.5V,9
+Oled091,operating,VCC,3V,3.5V,9
+# 3.3 V at SCL and SDA, which is the supply.
+Oled091,over-supply,SCL SDA,,,-
+Oled091,absolute,SCL SDA,,,-
+# Page 9 says -40 C to 80 C: the narrower counts.
+Oled091,ambient,,-30C,70C,6
+Oled091,esd-hbm,,,,-

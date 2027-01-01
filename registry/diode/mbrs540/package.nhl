@@ -23,9 +23,7 @@ part Mbrs540 {
     source {
         maker "onsemi"; mpn "MBRS540T3G"; lcsc "C31849"
         cpl 0deg guessed
-        price 0.2487USD; price 0.1948USD from 50; price 0.1628USD from 150
-        price 0.134USD from 500; price 0.1212USD from 2500; price 0.1135USD from 5000
-        as-of "2026-10-15"; datasheet "https://www.onsemi.com/pdf/datasheet/mbrs540t3-d.pdf"
+        datasheet "https://www.onsemi.com/pdf/datasheet/mbrs540t3-d.pdf"
     }
     footprint "SMC" {
         dual 2 pitch 1mm span 6.5mm pad 2.25mm x 3.79mm rect

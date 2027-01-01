@@ -29,9 +29,7 @@ part Tps3710 {
     source {
         maker "Texas Instruments"; mpn "TPS3710DDCR"; lcsc "C140262"
         cpl 180deg guessed
-        price 1.9129USD; price 1.608USD from 10; price 1.4162USD from 30
-        price 1.2195USD from 100; price 1.131USD from 500; price 1.0933USD from 1000
-        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/tps3710.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps3710.pdf"
     }
     footprint "SOT-23-6" {
         dual 6 pitch 0.95mm span 2.7mm pad 1.1mm x 0.6mm rect

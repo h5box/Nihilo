@@ -41,9 +41,7 @@ part Df40hc30 {
     source {
         maker "Hirose Electric"; mpn "DF40HC(3.0)-30DS-0.4V(51)"; lcsc "C531034"
         cpl 0deg guessed
-        price 0.7081USD; price 0.5885USD from 10; price 0.5278USD from 30
-        price 0.4688USD from 100; price 0.4328USD from 500; price 0.4147USD from 1000
-        as-of "2026-10-19"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/4d2ff3fa32b819431286ce1a25c3dd17.pdf?productCode=C2840148"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/4d2ff3fa32b819431286ce1a25c3dd17.pdf?productCode=C2840148"
     }
     footprint "DF40HC-3.0-30DS" {
         pad 1 rect 0.7mm x 0.2mm at -1.54mm 2.8mm

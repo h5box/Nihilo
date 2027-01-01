@@ -24,9 +24,7 @@ part Nx3215sa {
     source {
         maker "NDK"; mpn "NX3215SA-32.768K-STD-MUA-8"; lcsc "C156245"
         cpl 0deg guessed
-        price 0.2662USD; price 0.211USD from 50; price 0.1874USD from 150
-        price 0.1579USD from 500; price 0.1448USD from 3000; price 0.1369USD from 6000
-        as-of "2026-10-16"; datasheet "https://www.ndk.com/en/products/upload/lineup/pdf/NDKX01-00001_en.pdf"
+        datasheet "https://www.ndk.com/en/products/upload/lineup/pdf/NDKX01-00001_en.pdf"
     }
     footprint "SMD-3215" {
         dual 2 pitch 1mm span 2.5mm pad 1mm x 1.8mm rect

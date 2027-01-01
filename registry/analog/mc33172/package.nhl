@@ -42,9 +42,7 @@ part Mc33172dr2g {
     source {
         maker "onsemi"; mpn "MC33172DR2G"; lcsc "C59632"
         cpl 270deg guessed
-        price 0.1892USD; price 0.1467USD from 50; price 0.1286USD from 150
-        price 0.1058USD from 500; price 0.0956USD from 2500; price 0.0895USD from 5000
-        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/mc33171-d.pdf"
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/mc33171-d.pdf"
     }
     footprint "SO-8" {
         dual 8 pitch 1.27mm span 5.48mm pad 1.52mm x 0.6mm rect
@@ -100,9 +98,7 @@ part Mc33174dr2g {
     source {
         maker "onsemi"; mpn "MC33174DR2G"; lcsc "C113552"
         cpl 270deg guessed
-        price 0.5262USD; price 0.4065USD from 10; price 0.3541USD from 30
-        price 0.2902USD from 100; price 0.2607USD from 500; price 0.2443USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/mc33171-d.pdf"
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/mc33171-d.pdf"
     }
     footprint "SO-14" {
         dual 14 pitch 1.27mm span 5.32mm pad 1.18mm x 0.58mm rect

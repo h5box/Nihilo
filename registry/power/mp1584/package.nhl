@@ -55,8 +55,7 @@ part Mp1584 {
         maker "Monolithic Power Systems"; mpn "MP1584EN-LF-Z"; lcsc "C15051"
         lifecycle not-recommended // MPS says so of the MP1584 on its product page, which goes on being made; read in an excerpt of it only.
         cpl 270deg
-        price 1.7724USD
-        as-of "2026-12-24"; datasheet "https://docs.rs-online.com/b924/A700000013716646.pdf"
+        datasheet "https://docs.rs-online.com/b924/A700000013716646.pdf"
     }
     // The maker's land pattern: rows 5.4 mm apart, the metal below 3.51 mm long and 2.62 mm wide.
     footprint "SOIC-8-EP" {

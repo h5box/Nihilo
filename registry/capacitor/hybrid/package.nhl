@@ -19,7 +19,7 @@ part Hybrid {
     // The ripple current from 100 kHz on, at 125 C; at 1 kHz it is 0.4 times that, at 120 Hz 0.15 times.
     rating { volts volts; amps amps; ambient -55C..125C }
     need polarity PLUS MINUS
-    source { maker "Panasonic"; cpl 0deg; look-for "the dark part of the top, which is minus, away from the end with the dot"; as-of "2026-12-24" }
+    source { maker "Panasonic"; cpl 0deg; look-for "the dark part of the top, which is minus, away from the end with the dot" }
     // Page 1, size G: leads 0.9 mm wide from 2.3 mm to 5.8 mm. The document has no lands; these are 0.5 mm longer
     // at the outer end and 0.3 mm at the inner one.
     footprint "CAP-10x10.2" {

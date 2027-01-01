@@ -38,9 +38,7 @@ part Opa340na3k {
     source {
         maker "Texas Instruments"; mpn "OPA340NA/3K"; lcsc "C73479"
         cpl 180deg guessed
-        price 2.9062USD; price 2.4603USD from 10; price 2.18USD from 30
-        price 1.7768USD from 100; price 1.6473USD from 500; price 1.5916USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/opa340.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/opa340.pdf"
     }
     footprint "SOT-23-5" {
         sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
@@ -86,9 +84,7 @@ part Opa2340ua2k5 {
     source {
         maker "Texas Instruments"; mpn "OPA2340UA/2K5"; lcsc "C273637"
         cpl 270deg guessed
-        price 1.3949USD; price 1.2277USD from 10; price 1.0704USD from 30
-        price 0.9081USD from 100; price 0.8606USD from 500; price 0.836USD from 1000
-        as-of "2026-10-17"; datasheet "https://www.ti.com/lit/ds/symlink/opa340.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/opa340.pdf"
     }
     footprint "SOIC-8" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect

@@ -22,9 +22,7 @@ part Fdn340p {
     source {
         maker "onsemi"; mpn "FDN340P"; lcsc "C75469"
         cpl 180deg guessed
-        price 0.2567USD; price 0.2046USD from 50; price 0.1822USD from 150
-        price 0.1543USD from 500; price 0.1233USD from 3000; price 0.1159USD from 6000
-        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/fdn340p-d.pdf"
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/fdn340p-d.pdf"
     }
     footprint "SOT-23" {
         sot 3 pitch 0.95mm span 2.2mm pad 1.4mm x 1mm rect

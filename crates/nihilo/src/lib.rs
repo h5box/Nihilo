@@ -70,6 +70,7 @@ pub mod step;
 mod step_picture;
 mod steps;
 mod things;
+mod update;
 pub mod view;
 mod warmth;
 mod watch;
@@ -175,6 +176,8 @@ commands! {
     compare: Compare, Effect::Build;
     /// Tell what changed between two states of a project in the words of the device: promises, price, size, parts, connections, firmware
     diff: Diff, Effect::Build;
+    /// Take the packages that came with a new program into nihilo.lock, and say which are different
+    update: Update, Effect::Source;
     /// Look up a diagnostic code, a package, or a topic such as `language`
     explain: Explain, Effect::None;
     /// Find parts by what they are and what they stand: `nihilo parts "transistor volts>=60V amps>=20A"`

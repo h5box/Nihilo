@@ -23,9 +23,7 @@ part Spox3 {
         maker "HCTL"; mpn "HC-5264-3AW"; lcsc "C2845826"
         cpl 0deg
         look-for "the open side of the socket has to look over the edge of the board"
-        price 0.0654USD from 10; price 0.052USD from 100; price 0.0453USD from 300
-        price 0.039USD from 2000; price 0.035USD from 4000; price 0.033USD from 10000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/4d6ef1599bc3f71e41fabb25d721c81d.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/4d6ef1599bc3f71e41fabb25d721c81d.pdf"
     }
     footprint "HC-5264-3AW" {
         pad 1 tht rect 1.7mm x 1.95mm at -2.5mm 0mm drill 0.95mm
@@ -51,9 +49,7 @@ part SpoxServo {
         maker "HCTL"; mpn "HC-5264-3AW"; lcsc "C2845826"
         cpl 0deg
         look-for "the open side of the socket has to look over the edge of the board"
-        price 0.0654USD from 10; price 0.052USD from 100; price 0.0453USD from 300
-        price 0.039USD from 2000; price 0.035USD from 4000; price 0.033USD from 10000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/4d6ef1599bc3f71e41fabb25d721c81d.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/4d6ef1599bc3f71e41fabb25d721c81d.pdf"
     }
     footprint "HC-5264-3AW" {
         pad 1 tht rect 1.7mm x 1.95mm at -2.5mm 0mm drill 0.95mm

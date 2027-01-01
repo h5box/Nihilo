@@ -55,9 +55,7 @@ part Thvd1550 {
     source {
         maker "Texas Instruments"; mpn "THVD1550DR"; lcsc "C191018"
         cpl 0deg guessed
-        price 1.5867USD; price 1.3572USD from 10; price 1.2425USD from 30
-        price 1.1277USD from 100; price 0.6704USD from 500; price 0.6344USD from 1000
-        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/thvd1550.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/thvd1550.pdf"
     }
     footprint "D" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect

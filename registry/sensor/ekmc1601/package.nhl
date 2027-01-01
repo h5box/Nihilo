@@ -35,8 +35,7 @@ part Ekmc1601111 {
     source {
         maker "Panasonic"; mpn "EKMC1601111"; lcsc "C2684441"; by-hand
         fitting "With an iron of at most 350 C, for 3 s at most. Do not touch the pins, do not wash the board, and do not use one that fell"
-        price 7.0613USD; price 6.0768USD from 10; price 5.4773USD from 30; price 4.9751USD from 100
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/2de1193a4f2216159b07fbda07d2bfd3.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/2de1193a4f2216159b07fbda07d2bfd3.pdf"
     }
     footprint "PAPIRS-5.08" {
         pad 1 tht rect 1.5mm x 1.5mm at -1.796mm 1.796mm drill 0.7mm
@@ -72,8 +71,7 @@ part Ekmc1601112 {
     source {
         maker "Panasonic"; mpn "EKMC1601112"; lcsc "C5128270"; by-hand
         fitting "With an iron of at most 350 C, for 3 s at most. Do not touch the pins, do not wash the board, and do not use one that fell"
-        price 8.3246USD; price 7.2037USD from 10; price 6.2282USD from 30; price 5.6545USD from 100
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/9ae7ac601954125e378e46c867fd2e9f.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/9ae7ac601954125e378e46c867fd2e9f.pdf"
     }
     footprint "PAPIRS-5.08" {
         pad 1 tht rect 1.5mm x 1.5mm at -1.796mm 1.796mm drill 0.7mm

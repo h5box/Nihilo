@@ -55,6 +55,7 @@ part Lmr14030 {
     assumes "The document has 4.4 uF, several side by side or a size that `passive` lacks: here it is one of 4.7 uF."
     assumes "Left out: that it switches off at 170 C."
     assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The document has two sets of drawings of this case, pages 28 to 30 and 31 to 33. Case and lands are those of the first; the pad below may be 0.3 mm longer and wider in the second, and is soldered on these lands as well."
     assumes "What surely switches it off is an estimate, four fifths of the least that switches it on."
     assumes "Estimates: how strongly it answers (one volt missing at FB asks for 131 A, which makes the loop cross at a fifteenth of its frequency with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times input voltage and current, and 14 nC)."
     assumes "That the frequency goes with the inverse of that resistance is an estimate from the one line of the table, and so is the voltage at RT_SYNC."
@@ -78,9 +79,7 @@ part Lmr14030 {
     source {
         maker "Texas Instruments"; mpn "LMR14030SDDAR"; lcsc "C182078"
         cpl 0deg guessed
-        price 0.4459USD; price 0.3426USD from 10; price 0.2918USD from 30
-        price 0.2459USD from 100; price 0.2443USD from 500; price 0.2377USD from 1000
-        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/lmr14030.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/lmr14030.pdf"
     }
     footprint "HSOIC-8-EP" {
         dual 8 pitch 1.27mm span 5.75mm pad 2.2mm x 0.5mm rect

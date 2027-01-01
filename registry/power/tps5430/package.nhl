@@ -47,9 +47,7 @@ part Tps5430 {
     source {
         maker "Texas Instruments"; mpn "TPS5430DDAR"; lcsc "C9864"
         cpl 270deg
-        price 0.5449USD; price 0.453USD from 10; price 0.389USD from 30
-        price 0.3365USD from 100; price 0.3185USD from 500; price 0.3086USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tps5430.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps5430.pdf"
     }
     // The maker's land pattern: rows 5.4 mm apart. The metal below is 2.6 by 3.1 mm where solder comes.
     footprint "HSOIC-8" {

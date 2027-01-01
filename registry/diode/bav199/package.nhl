@@ -21,9 +21,7 @@ part Bav199 {
     source {
         maker "Nexperia"; mpn "BAV199,215"; lcsc "C40919"
         cpl 180deg guessed
-        price 0.0394USD; price 0.031USD from 100; price 0.0269USD from 300
-        price 0.0233USD from 3000; price 0.0209USD from 6000; price 0.0197USD from 9000
-        as-of "2026-10-15"; datasheet "https://img.quarktwin.com/product/pdf/0ff499dec55689b5052d1e84e6655b88.pdf"
+        datasheet "https://img.quarktwin.com/product/pdf/0ff499dec55689b5052d1e84e6655b88.pdf"
     }
     footprint "SOT23" {
         sot 3 pitch 0.95mm span 2mm pad 0.7mm x 0.6mm rect

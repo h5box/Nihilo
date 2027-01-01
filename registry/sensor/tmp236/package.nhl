@@ -46,9 +46,7 @@ part Tmp236 {
     source {
         maker "Texas Instruments"; mpn "TMP236A4DBZR"; lcsc "C2872164"
         cpl 180deg guessed
-        price 0.3557USD; price 0.2818USD from 50; price 0.2456USD from 150
-        price 0.2135USD from 500; price 0.2046USD from 3000; price 0.1992USD from 6000
-        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/tmp235.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tmp235.pdf"
     }
     // No opening: it has the temperature of the board, by its legs.
     footprint "SOT-23" {

@@ -54,9 +54,7 @@ part Thvd1410 {
     source {
         maker "Texas Instruments"; mpn "THVD1410DR"; lcsc "C2671345"
         cpl 270deg guessed
-        price 2.8586USD; price 2.4062USD from 10; price 2.1243USD from 30
-        price 1.8358USD from 100; price 1.7047USD from 500; price 1.649USD from 1000
-        as-of "2026-11-16"; datasheet "https://www.ti.com/lit/ds/symlink/thvd1410.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/thvd1410.pdf"
     }
     footprint "SOIC-8" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect

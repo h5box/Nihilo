@@ -22,9 +22,7 @@ part Zlh {
     source {
         maker "Rubycon"; mpn "35ZLH680MEFC10X23"; lcsc "C338198"
         by-hand
-        price 0.2753USD; price 0.2177USD from 50; price 0.193USD from 150
-        price 0.1594USD from 500; price 0.1456USD from 2500; price 0.1374USD from 5000
-        as-of "2026-10-17"; datasheet "https://www1.futureelectronics.com/doc/Rubycon/35ZLH330MEFCCC10X12.5.pdf"
+        datasheet "https://www1.futureelectronics.com/doc/Rubycon/35ZLH330MEFCCC10X12.5.pdf"
     }
     // Holes and copper are estimates: 0.25 mm more than the thickest wire, and a ring around it.
     footprint "10X23" {

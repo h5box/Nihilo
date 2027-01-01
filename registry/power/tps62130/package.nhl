@@ -55,9 +55,7 @@ part Tps62130 {
     source {
         maker "Texas Instruments"; mpn "TPS62130RGTR"; lcsc "C43590"
         cpl 90deg
-        price 1.0622USD; price 0.9241USD from 10; price 0.7958USD from 30
-        price 0.6988USD from 100; price 0.6594USD from 500; price 0.6396USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tps62130.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps62130.pdf"
     }
     // The maker's land pattern, drawing 4208050-3/L of SLVSAG7C; revision F prints 4222419/E, whose pads are 0.25 mm shorter.
     footprint "QFN-16" {

@@ -24,9 +24,7 @@ part Ntmfs5c628nl {
     source {
         maker "onsemi"; mpn "NTMFS5C628NLT1G"; lcsc "C145537"
         cpl 270deg guessed
-        price 0.7786USD; price 0.6229USD from 10; price 0.5442USD from 30
-        price 0.4672USD from 100; price 0.4213USD from 500; price 0.3967USD from 1500
-        as-of "2026-10-16"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/ntmfs5c628nl-d.pdf"
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/ntmfs5c628nl-d.pdf"
     }
     footprint "DFN5" {
         pad 1 rect 1mm x 0.75mm at -2.7475mm 1.905mm

@@ -1,48 +1,61 @@
 # Written by nihilo. Commit it; do not edit it.
 
+format = 1
+
 [packages."connector/usb-c"]
 version = "1.0.0"
-sha256 = "3805b3028b606441524ce6beaeb05f19dd4b46f642b48f4645717f4d0afe5821"
+sha256 = "8f385287a8dafdb5354dc88516c0ff25f5f06133f6aed47ead0ca44bb6bc73dd"
+from = "nihilo 0.1.0"
 
 [packages."diode/smf5v0a"]
 version = "1.0.0"
-sha256 = "d0418e9585d071ea273b65cacde759a0ab37c3a91dc4781ffaaa4ba2638bc981"
+sha256 = "30ff8f4e857ee4b774426f5b4a284b45110350a02d973062203eb1cf47e3f1d7"
+from = "nihilo 0.1.0"
 
 [packages."led/indicator"]
 version = "1.0.0"
-sha256 = "3dd5ee6207bfec0cddd6260bd9430b096795a5ca16bbaa0f2e75daca1e25a0dd"
+sha256 = "5e5ed51e3767d0ab2baed5d5e01ffbd496258169d2dceaef748b8ae42ebd119a"
+from = "nihilo 0.1.0"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"
-sha256 = "012b417160917e9cc0d75228ac4640f1efba74a1ae3972d4991cf89c97c27e1e"
+sha256 = "61fa360a29cb87066194a2a2961149d8833e550db69f7084ea072e0176002b9f"
+from = "nihilo 0.1.0"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+sha256 = "3290e2973ea2ce4498f32bc37b2c7284b2066062752f6b6a7ba94ea02715f788"
+from = "nihilo 0.1.0"
 
 [packages."power/ap2112k"]
 version = "1.0.0"
-sha256 = "db2a9a012b301e2b844f29c40cf30b62135cda76a95dd9f34e9afe4877802b8c"
+sha256 = "3d6a176a17822067c1ccfe57ecffc6a847b715580ed57848b3ef5abcb70c5092"
+from = "nihilo 0.1.0"
 
 [packages."power/usb-c-3v3"]
 version = "1.0.0"
 sha256 = "7cd989a2787806a7b29b383c6061e52863c9b1e4e1765567ba7022620e52549b"
+from = "nihilo 0.1.0"
 
 [packages."radio/esp-at"]
 version = "1.0.0"
-sha256 = "e14fbaa736606dba05e540af2c978101208d29de98219f3ca892b731027b2fb1"
+sha256 = "fa609ea2683aeac87cad2ea445f5fe821e452bc2e76b0f52f7193f2890dc8af0"
+from = "nihilo 0.1.0"
 
 [packages."sensor/sht40"]
 version = "1.0.0"
-sha256 = "c25795336388dd9072d1f28be89edff682e712763a37a4fdf47a81182acd35cd"
+sha256 = "33637962dd0ab39506b96391af5294652f4e03b402518479ab7518e78f54fe36"
+from = "nihilo 0.1.0"
 
 [packages."world/usb-host"]
 version = "1.0.0"
 sha256 = "6cd9c620c4c11b01f393bd418638f9fbe4dd6946dbe8596c96f1eab6baae556a"
+from = "nihilo 0.1.0"
 
 [packages."world/wlan"]
 version = "1.0.0"
 sha256 = "45167f938ecb7cbf01c305c796cdcf72dd5b82e787add660d8e9dee863e679ef"
+from = "nihilo 0.1.0"
 
 [pins]
 "mcu.bus" = ["PC1", "PC2"]

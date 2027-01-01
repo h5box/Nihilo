@@ -1,0 +1,22 @@
+// C004
+// The supply of a USB plug, which other modules of this kind bear.
+use passive
+use display/oled-091
+use world/bench-supply
+
+device Wrong {
+    net V5 5V
+    net GND ground
+    net SDA
+    net SCL
+    oled: Oled091
+    oled.VCC -- V5
+    oled.GND -- GND
+    oled.SDA -- SDA -- r1: Res(4.7k) -- V5
+    oled.SCL -- SCL -- r2: Res(4.7k) -- V5
+    harness {
+        main: BenchSupply
+        main.P -- V5
+        main.N -- GND
+    }
+}

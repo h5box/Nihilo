@@ -28,9 +28,7 @@ part Tmp117 {
     source {
         maker "Texas Instruments"; mpn "TMP117AIDRVR"; lcsc "C699536"
         cpl 0deg; look-for "the dot at pin 1"
-        price 1.4801USD; price 1.3466USD from 10; price 1.223USD from 30
-        price 1.129USD from 100; price 1.0911USD from 500; price 1.0713USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tmp117.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tmp117.pdf"
     }
     // DRV0006B, whose land pattern has no copper for the thermal pad: the accuracy is that
     // of a sensor with the pad unsoldered.

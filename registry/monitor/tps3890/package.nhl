@@ -32,9 +32,7 @@ part Tps389033dser {
     source {
         maker "Texas Instruments"; mpn "TPS389033DSER"; lcsc "C702227"
         cpl 270deg guessed
-        price 1.9506USD; price 1.667USD from 10; price 1.4884USD from 30
-        price 1.3064USD from 100; price 1.2245USD from 500; price 1.1884USD from 1000
-        as-of "2026-10-21"; datasheet "https://www.ti.com/lit/ds/symlink/tps3890.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps3890.pdf"
     }
     footprint "WSON-6" {
         pad 1 rect 0.8mm x 0.25mm at -0.55mm 0.5mm
@@ -73,9 +71,7 @@ part Tps389001dser {
     source {
         maker "Texas Instruments"; mpn "TPS389001DSER"; lcsc "C1509297"
         cpl 270deg guessed
-        price 1.767USD; price 1.4605USD from 10; price 1.2917USD from 30
-        price 1.1015USD from 100; price 1.0163USD from 500; price 0.9786USD from 1000
-        as-of "2026-10-31"; datasheet "https://www.ti.com/lit/ds/symlink/tps3890.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps3890.pdf"
     }
     footprint "WSON-6" {
         pad 1 rect 0.8mm x 0.25mm at -0.55mm 0.5mm

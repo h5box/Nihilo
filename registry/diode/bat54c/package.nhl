@@ -20,9 +20,7 @@ part Bat54c {
     source {
         maker "Zhuhai Hongjiacheng"; mpn "BAT54C"; lcsc "C22466350"
         cpl 180deg; look-for "the single leg lies on the pad that stands alone"
-        price 0.0151USD from 50; price 0.0118USD from 500; price 0.0094USD from 3000
-        price 0.0083USD from 6000; price 0.0074USD from 24000; price 0.0069USD from 51000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/34ea9f8d4a2e2e40eea56b51198e5fd8.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/34ea9f8d4a2e2e40eea56b51198e5fd8.pdf"
     }
     footprint "SOT-23" {
         pad 1 rect 0.9mm x 0.8mm at -1mm 0.95mm

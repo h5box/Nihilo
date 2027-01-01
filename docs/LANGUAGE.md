@@ -9,7 +9,7 @@ nihilo.toml        name, version, which files belong to it
 hw/main.nhl        the hardware, as text
 fw/*.c             the firmware
 packages/          the project's own packages (optional), such as packages/my/level/package.nhl
-nihilo.lock        package hashes and pins, written by Nihilo; commit it, and copy it with the sources: without it the pins
+nihilo.lock        the packages the device was judged with, and its pins, written by Nihilo; commit it, and copy it with the sources: without it the pins
                    are chosen anew, and a finished board needs the firmware that was made for its own
 build/             everything generated; do not commit it
 ```
@@ -217,7 +217,7 @@ values.
 
 - Of the rows that match, those that bear the `ambient` of the device and 25 K more come first, or its `board-temperature` if that is higher: with
   `board-temperature 120C` a capacitor of 22 uF is one of X7R in a larger case instead of X5R. Those whose `lifecycle` is not `active` come last; then those
-  stocked on the assembly line (`basic` is 1), then the cheapest. No row, no part: Nihilo does not invent components.
+  stocked on the assembly line (`basic` is 1), then the first, which was the cheapest when the catalog was written. No row, no part: Nihilo does not invent components.
 - Name a column to insist: `Cap(1uF, footprint: "0805")`, `Res(1k, mpn: "0603WAF1001T5E")`, or by the number alone `Schottky(mpn: "SS34")`.
   Without any `param` it is `Mosfet("AO3400A")`.
 

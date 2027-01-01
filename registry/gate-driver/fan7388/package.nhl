@@ -67,9 +67,7 @@ part Fan7388 {
     source {
         maker "onsemi"; mpn "FAN7388MX"; lcsc "C124451"
         cpl 270deg guessed
-        price 1.9981USD; price 1.7391USD from 10; price 1.5769USD from 30
-        price 1.4097USD from 100; price 1.3343USD from 500; price 1.3015USD from 1000
-        as-of "2026-10-16"; datasheet "https://www.onsemi.com/pdf/datasheet/fan7388-d.pdf"
+        datasheet "https://www.onsemi.com/pdf/datasheet/fan7388-d.pdf"
     }
     footprint "SOIC-20" {
         dual 20 pitch 1.27mm span 9.672mm pad 1.25mm x 0.5mm rect

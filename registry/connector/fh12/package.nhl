@@ -36,9 +36,7 @@ part Fh1224s05sh55 {
     source {
         maker "HIROSE ELECTRIC CO., LTD."; mpn "FH12-24S-0.5SH(55)"; lcsc "C202112"
         cpl 0deg guessed
-        price 0.5164USD; price 0.4656USD from 10; price 0.4393USD from 30
-        price 0.4147USD from 100; price 0.3951USD from 500; price 0.3869USD from 1000
-        as-of "2026-10-16"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/6e8da5fecf0f520788a618d6da1919a1.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/6e8da5fecf0f520788a618d6da1919a1.pdf"
     }
     footprint "sh-24" {
         pad 1 rect 0.3mm x 1.3mm at -5.75mm 0mm
@@ -114,9 +112,7 @@ part Fh1230s05sh55 {
     source {
         maker "HIROSE ELECTRIC CO., LTD."; mpn "FH12-30S-0.5SH(55)"; lcsc "C506793"
         cpl 0deg guessed
-        price 0.6967USD; price 0.577USD from 10; price 0.518USD from 30
-        price 0.4574USD from 100; price 0.418USD from 500; price 0.4USD from 1000
-        as-of "2026-10-18"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/6e8da5fecf0f520788a618d6da1919a1.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/6e8da5fecf0f520788a618d6da1919a1.pdf"
     }
     footprint "sh-30" {
         pad 1 rect 0.3mm x 1.3mm at -7.25mm 0mm
@@ -208,9 +204,7 @@ part Fh1240s05sh55 {
     source {
         maker "HIROSE ELECTRIC CO., LTD."; mpn "FH12-40S-0.5SH(55)"; lcsc "C202114"
         cpl 0deg guessed
-        price 0.7278USD; price 0.5868USD from 10; price 0.5164USD from 30
-        price 0.4475USD from 100; price 0.4065USD from 500; price 0.3836USD from 1000
-        as-of "2026-10-16"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/6e8da5fecf0f520788a618d6da1919a1.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/6e8da5fecf0f520788a618d6da1919a1.pdf"
     }
     footprint "sh-40" {
         pad 1 rect 0.3mm x 1.3mm at -9.75mm 0mm

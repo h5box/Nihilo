@@ -51,9 +51,7 @@ part El357n {
     source {
         maker "Everlight"; mpn "EL357N(C)(TA)-G"; lcsc "C42379244"
         cpl 270deg guessed
-        price 0.0605USD; price 0.0484USD from 350; price 0.042USD from 1050
-        price 0.0369USD from 3500; price 0.0351USD from 17500; price 0.0338USD from 35000
-        as-of "2026-10-10"; datasheet "https://www.everlighteurope.com/custom/files/datasheets/DPC-0000014.pdf"
+        datasheet "https://www.everlighteurope.com/custom/files/datasheets/DPC-0000014.pdf"
     }
     // Nothing of either side belongs between the rows of pads.
     footprint "SOP-4" {

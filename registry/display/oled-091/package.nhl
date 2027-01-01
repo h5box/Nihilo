@@ -1,0 +1,54 @@
+package "1.0.0"
+brief "Small graphic display, 128 x 32"
+use passive
+use display/oled-096
+
+// Shenzhen Hansheng, HS91L02W2C01, version 1.1, 10 April 2025: drawing page 6, pins 7, circuit 8, limits 9, currents 10, its start 13 and 15.
+// The driver is that of the larger sister, and oled_32_init() starts this one.
+part Oled091 {
+    class display
+    brief "0.91 inch OLED module, 128 x 32, SSD1306, I2C"
+    pin 1 GND ground
+    // Page 9: 3 V to 3.5 V, under the title of absolute maximum ratings. A regulator for 3.3 V sits behind this pin, and has nothing left to
+    // regulate at 3.3 V; what it loses then, and that it would bear more, is left out.
+    pin 2 VCC power-in draws 29.3mA operating 3V..3.5V absolute ..3.5V  // draws: p10, display wholly on, internal charge pump
+    // What the inputs bear is said of the SSD1306, revision 1.1, table 11-1, page 47.
+    pin 3 SCL input supply VCC vih 0.8 vil 0.2 absolute -0.3V.. over-supply 0.3V
+    // The maker guarantees a low level at 100 uA only. 300 ohm is an assumption
+    // that still gives a valid low against the module's own pull-up.
+    pin 4 SDA open-drain supply VCC vih 0.8 vil 0.2 absolute -0.3V.. over-supply 0.3V drive 300ohm
+    port i2c I2C { sda SDA; scl SCL; address 0x3c; max 400kHz; pull-up 4.7k }
+    // Page 9 says -40 C to 80 C, the drawing -30 C to 70 C: the narrower counts.
+    rating { ambient -30C..70C }
+    model {
+        resistor pull_scl SCL VCC ohms 4.7k
+        resistor pull_sda SDA VCC ohms 4.7k
+    }
+    behavior "ssd1306_32.c" { symbol ssd1306; supply VCC on 1.6V off 1.5V }
+    driver "oled_32.c" "oled_32.h" "display/oled-096/oled.c" "display/oled-096/oled.h"
+    source {
+        maker "HS"; mpn "HS91L02W2C01"; lcsc "C5248081"
+        // Its polariser would not survive the oven.
+        by-hand; fitting "The short ends of the pin header go through the module."
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/8953314a04a56b0774ba6ab8fe698503.pdf"
+    }
+    accessory "pin header 1x4, 2.54 mm" {
+        maker "XFCN"; mpn "PZ254V-11-04P"; lcsc "C2691448"
+        by-hand
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/3b85a1cdf6ed945f2e278f00c1e42442.pdf"
+    }
+    // Seen so that one reads what it shows, as its maker starts it: the pins are at the left, GND at the bottom.
+    footprint "OLED-0.91-4P" {
+        pad 1 tht rect 1.7mm x 1.7mm at -17.5mm -3.81mm drill 1.1mm
+        pad 2 tht circle 1.7mm x 1.7mm at -17.5mm -1.27mm drill 1.1mm
+        pad 3 tht circle 1.7mm x 1.7mm at -17.5mm 1.27mm drill 1.1mm
+        pad 4 tht circle 1.7mm x 1.7mm at -17.5mm 3.81mm drill 1.1mm
+        // Only the header stands on the board. Low parts fit under the module.
+        courtyard 3mm x 10.7mm at -17.5mm 0mm
+        pin1 -17.5mm -5.4mm
+    }
+    // It stands on the 1.5 mm of its parts below, an estimate after its sister; the board and the glass are 2.6 mm.
+    body 38mm x 12mm x 2.6mm at 0mm 0mm 1.5mm leads 4.1mm color "#0c1a2e"
+    // The drawing has no number for how far the picture is from the long edge: 0.84 mm off the middle, measured in it.
+    opening window 22.38mm x 5.58mm at -0.19mm 0.84mm 4.1mm
+}

@@ -1,11 +1,15 @@
 # Written by nihilo. Commit it; do not edit it.
 
+format = 1
+
 [packages."connector/plug-3mm81"]
 version = "1.0.0"
-sha256 = "5417ee511f1cd2d5a49acb98eff799c221ec4039e17fbdeb4df2b0f26e873bbd"
+sha256 = "597bc1a45489d702dd2d02a2798094c7a9259eeca9f20c5cf0142781da19c4cf"
+from = "nihilo 0.1.0"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+sha256 = "3290e2973ea2ce4498f32bc37b2c7284b2066062752f6b6a7ba94ea02715f788"
+from = "nihilo 0.1.0"
 
 [pins]

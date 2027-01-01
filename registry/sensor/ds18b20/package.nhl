@@ -25,9 +25,7 @@ part Ds18b20 {
     source {
         maker "Analog Devices"; mpn "DS18B20+"; lcsc "C9753"
         cpl 0deg; look-for "the flat side with the letters is in front when pin 1 is on the left"
-        price 1.1519USD; price 1.004USD from 10; price 0.8644USD from 30
-        price 0.7592USD from 100; price 0.7165USD from 500; price 0.6951USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/22fb43f920ff16a594b4be5dee55a953.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/22fb43f920ff16a594b4be5dee55a953.pdf"
     }
     // The leads come straight, 1.27 mm apart and up to 0.56 mm wide: JEDEC TO-226AA, which the
     // sheet names as TO-92 and does not draw. The outer ones are bent to 2.54 mm, for with less

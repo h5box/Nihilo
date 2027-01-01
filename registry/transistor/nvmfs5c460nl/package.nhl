@@ -24,9 +24,7 @@ part Nvmfs5c460nl {
     source {
         maker "onsemi"; mpn "NVMFS5C460NLAFT1G"; lcsc "C604601"
         cpl 270deg guessed
-        price 1.8965USD; price 1.5998USD from 10; price 1.4146USD from 30
-        price 1.2245USD from 100; price 1.1392USD from 500; price 1.1015USD from 1500
-        as-of "2026-10-20"; datasheet "https://www.onsemi.com/pdf/datasheet/nvmfs5c460nl-d.pdf"
+        datasheet "https://www.onsemi.com/pdf/datasheet/nvmfs5c460nl-d.pdf"
     }
     footprint "DFN5" {
         pad 1 rect 1mm x 0.75mm at -2.7475mm 1.905mm

@@ -21,9 +21,7 @@ part Me6206 {
     source {
         maker "Microne"; mpn "ME6206A33M3G"; lcsc "C35259"
         cpl 180deg guessed
-        price 0.0604USD; price 0.0494USD from 100; price 0.044USD from 300
-        price 0.0371USD from 3000; price 0.0337USD from 6000; price 0.032USD from 9000
-        as-of "2026-10-15"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/3425225f1def45e4a3e1d39d464c7c5f.pdf?productCode=C35259"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/3425225f1def45e4a3e1d39d464c7c5f.pdf?productCode=C35259"
     }
     // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
     footprint "SOT-23-3" {
