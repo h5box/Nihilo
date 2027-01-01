@@ -1,6 +1,6 @@
 m-drive2: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blower/drive fab --effort 4
-building the device as it is written
-looking for loads that are not at work in every scenario
-what takes power: 1 of 21 runs
-what takes power: 1 of 21 runs after 52 s, waiting for `starts` (52 s so far), `turbo` (52 s so far), `full-cells` (52 s so far) and 1 more
-what takes power: 1 of 21 runs after 82 s, waiting for `starts` (82 s so far), `turbo` (82 s so far), `full-cells` (82 s so far) and 1 more
+how pieces differ, the usual ones: 1 of 4 runs
+how pieces differ, the usual ones: 2 of 4 runs
+how pieces differ, the usual ones: 2 of 4 runs after 62 s, waiting for `blown` (62 s so far), `blown-when-empty` (62 s so far)
+how pieces differ, the usual ones: 3 of 4 runs
+how pieces differ: 0 of 32 runs after 30 s, waiting for `blown` (30 s so far)
