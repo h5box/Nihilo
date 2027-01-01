@@ -1593,7 +1593,9 @@ almost nothing beside their neighbours do that.
 
 Message and place come from clang. Firmware may use the freestanding headers (`stdint.h`,
 `stdbool.h`, `stddef.h`), `hal.h`, `board.h` and the drivers of the packages in use; there
-is no C library. The same code is used for the behavioural model of a package.
+is no C library, and so no `printf` and no `strlen`. `hal_text.h` has what of it a small device
+needs: `memcpy` and its kind, the length of a text, comparing two, and numbers to text and back.
+`nihilo explain hal_text.h` shows it. The same code is used for the behavioural model of a package.
 
 Firmware consists of files of the project and its packages. One that lies elsewhere is refused
 however it is included, and so are `.incbin` and `.include` of the assembler: nobody would
