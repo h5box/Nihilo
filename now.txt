@@ -1,6 +1,6 @@
 arm-driver2: judge b3b4e741e921cdd2ca45ba31d1831eece0a1d76f examples/arm-driver fab --effort 4
-round 1: 42/50, `mcu.IO2 to V3V3` is under way for 7 min
-round 1: 44/50, `mcu.IO2 to V3V3` is under way for 8 min
-round 1: 46 of 50 runs after 15 min, waiting for `mcu.IO2 to V3V3` (9 min so far), `rempties_too short` (87 s so far), `second.SRC open` (41 s so far) and 1 more
-round 1: 47/50, `mcu.IO2 to V3V3` is under way for 9 min
-round 1: 49 of 50 runs after 16 min, waiting for `mcu.IO2 to V3V3` (10 min so far)
+test plan: 270 of 440 faulty boards, about 2 min left
+test plan: 280 of 440 faulty boards, about 2 min left
+test plan: 290 of 440 faulty boards, about 2 min left
+test plan: 300 of 440 faulty boards, about 2 min left
+test plan: 310 of 440 faulty boards, about 90 s left
