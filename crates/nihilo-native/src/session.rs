@@ -769,6 +769,32 @@ impl Session {
         Ok((0..self.known.nodes).map(|n| joules[n * parts.len()..][..parts.len()].to_vec()).collect())
     }
 
+    /// Runs to each of these moments, in their order, and tells at each what [`Session::heat`] tells there.
+    pub fn glow(&mut self, parts: &[PartId], moments: &[f64]) -> Result<Vec<Vec<Vec<f64>>>, Diag> {
+        let mut w = Writer::default();
+        w.u32(parts.len());
+        for &part in parts {
+            w.u32(self.known.part(part)?);
+        }
+        let mut until = self.now;
+        for &at in moments {
+            until = self.moment(at)?.max(until);
+            w.u64(until);
+        }
+        let start = Instant::now();
+        let answer = self.talk.ask(Request::Glow, &w.0);
+        self.spent += start.elapsed();
+        let answer = answer?;
+        let (each, nodes) = (parts.len(), self.known.nodes);
+        if answer.now != until || answer.body.len() != 8 * each * nodes * moments.len() {
+            return Err(self.talk.distrust());
+        }
+        self.now = until;
+        let joules: Vec<f64> = answer.body.as_chunks().0.iter().map(|b| f64::from_ne_bytes(*b)).collect();
+        let node = |at: usize, n: usize| joules[(at * nodes + n) * each..][..each].to_vec();
+        Ok((0..moments.len()).map(|at| (0..nodes).map(|n| node(at, n)).collect()).collect())
+    }
+
     /// Everything that happened since the scenario began, if [`Tweaks::witness`] was
     /// set; by device.
     #[doc(hidden)]
