@@ -36,8 +36,10 @@ class Finger(threading.Thread):
         self.start()
 
     def run(self):
+        begins = True
         while self.stays:
-            page.ask(do="hold", hand=word, press=self.press)
+            page.ask(do="hold", hand=word, press=self.press, begins=begins)
+            begins = False
             time.sleep(0.1)
 
     def goes(self):

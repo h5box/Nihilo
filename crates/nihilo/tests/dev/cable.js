@@ -13,7 +13,14 @@ const at = wire.replace(/^ws/, "http").replace(/wire$/, "");
   page.on("pageerror", (e) => problems.push(e.message));
   page.on("console", (m) => m.type() === "error" && problems.push(m.text()));
   page.setDefaultTimeout(240000);
-  let board = null;
+  // Between the page and `nihilo dev` somebody can pull the cable, and count how often the page says that the button is held.
+  let board = null, holds = 0;
+  const ends = new Set();
+  await page.routeWebSocket(/wire$/, (mine) => {
+    const server = mine.connectToServer();
+    ends.add(mine).add(server);
+    mine.onMessage((said) => { if (String(said).includes('"do":"hold"')) holds++; server.send(said); });
+  });
   const relay = spawn(process.env.NIHILO_PYTHON ?? "python3", [`${__dirname}/relay.py`, `${there}/build/live/term`, `${there}/late`], { stdio: "inherit" });
   try {
     await page.goto(at);
@@ -55,8 +62,18 @@ const at = wire.replace(/^ws/, "http").replace(/wire$/, "");
         await held(true);
       }
     };
+    await says("Held. The board has answered");
     await answers("1?", "lit\n");
     if (picture) await page.screenshot({ path: picture });
+    await page.mouse.up();
+    await held(false);
+    // Nothing gets to the board: a finger on the button is not yet a button that is held, and nobody may think so.
+    relay.kill("SIGUSR1");
+    await page.mouse.down();
+    await says("Waiting for the board to answer");
+    await says("The board has not answered for a second");
+    if (await page.evaluate(() => self.nihilo.now.real().held)) throw new Error("held, and the board knows nothing of it");
+    relay.kill("SIGUSR2");
     await page.mouse.up();
     await held(false);
     await page.mouse.down();
@@ -71,8 +88,6 @@ const at = wire.replace(/^ws/, "http").replace(/wire$/, "");
       await page.mouse.down();
       await held(true);
       await told.waitFor({ state: "detached" });
-      // The page says so as soon as the button is down. Only a board that has heard of it can stop by itself, and one that answers has.
-      await answers("?", "dark\n");
     };
     // An order that got there after that has not been taken. If the board needs more than a second to say so, nobody knows, and those are two things on the page as well.
     const unknown = "whether it has taken it nobody knows", untaken = "it says that it has not taken this order", let_go = "nobody holds the button";
@@ -89,6 +104,18 @@ const at = wire.replace(/^ws/, "http").replace(/wire$/, "");
         await again();
       }
     }
+    // The connection of the page breaks under the finger and comes back: nothing is pressed until somebody presses it.
+    for (const end of ends) await end.close();
+    await page.getByText("The connection to").first().waitFor();
+    holds = 0;
+    await page.getByText("The connection to").first().waitFor({ state: "detached" });
+    await sheet.getByRole("button", { name: "Hold to allow commands" }).waitFor();
+    await page.waitForTimeout(1000);
+    if (holds || (await page.evaluate(() => self.nihilo.now.real().button !== "free"))) throw new Error(`nobody has pressed it again, and it says ${holds} times that it is held`);
+    await page.mouse.up();
+    await hold.hover();
+    await page.mouse.down();
+    await held(true);
     // Another window comes before this one.
     await page.evaluate(() => dispatchEvent(new Event("blur")));
     await held(false);

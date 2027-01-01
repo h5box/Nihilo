@@ -132,10 +132,13 @@ enum More {
     Arrange {
         text: String,
     },
-    /// A person holds the button for the real board, since they have pressed it for the `press`th time. `hand`: the word that only the page has.
+    /// A person holds the button for the real board, since they have pressed it for the `press`th time. `hand`: the word that only the page has. `begins`: this
+    /// is the press itself. Without it the button has been held on this connection before: a page that was cut off and comes back presses nothing.
     Hold {
         hand: String,
         press: u64,
+        #[serde(default)]
+        begins: bool,
     },
     LetGo,
     /// To the real board: these bytes in hexadecimal, or numbers by their names.
@@ -1414,7 +1417,7 @@ impl Wire<'_> {
                     self.commander(None);
                 }
             }
-            More::Hold { hand, press } => {
+            More::Hold { hand, press, begins } => {
                 if !same(&hand, &self.hand) {
                     let help = "a person holds the button of the page on the computer that has the cable: a program cannot do that";
                     return Err(wrong("this is not the page with the button", help));
@@ -1424,6 +1427,13 @@ impl Wire<'_> {
                     return Err(wrong("somebody holds the button on another page", "one is enough"));
                 }
                 if self.pressed.0 != Some((who, press)) {
+                    if !begins {
+                        // Nobody knows whether the finger is still there.
+                        return Err(refused(
+                            "the button has not been pressed since this connection began",
+                            "let go of it and press it once more",
+                        ));
+                    }
                     self.pressed = (Some((who, press)), self.pressed.1 + 1);
                 }
                 self.holds = Some((who, press, Instant::now()));
