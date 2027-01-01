@@ -252,6 +252,19 @@ fn the_page_follows() {
     runs(Command::new("node").current_dir(&dir.0).arg(script("follow.js")).arg(&at));
 }
 
+/// A phone that has slept, or a network that fails for a moment: nobody has to load the page again.
+#[test]
+fn a_page_finds_back() {
+    if !browser() {
+        return;
+    }
+    let _alone = alone();
+    let dir = Dir::new("dev-again");
+    copy(&Path::new(MACHINE).join("tip"), &dir.0);
+    let (_live, at) = start(&dir.0, &[]);
+    runs(Command::new("node").current_dir(&dir.0).arg(script("again.js")).arg(&at));
+}
+
 /// The page is arranged by hand, and `view.toml` says how.
 #[test]
 fn the_page_is_arranged() {

@@ -40,7 +40,7 @@ export const now = {
   resting: cell(false),
   /** Of a page that follows the source: what runs is of an older one; that runs is new, and the rest of the page is still computed; nobody
       tells it any more. */
-  stale: cell(false), behind: cell(false), gone: cell(false),
+  stale: cell(false), behind: cell(false), gone: cell(false), /** So is that by which the numbers come. */ cut: cell(false),
   /** The last row, and a cell that is touched when it is time to read it again. */
   row: null, beat: cell(0), /** Touched with every row. */ fresh: cell(0),
 };
@@ -227,6 +227,7 @@ function take(m) {
     // Of the wire, which others hold as well: it is another time, or another pace.
     case "back": return clear(m.scenario);
     case "rate": return view.running.set(m.rate > 0), m.rate > 0 && view.rate.set(m.rate);
+    case "cut": return now.cut.set(m.yes);
     case "broken": return now.broken.set(m.why), view.running.set(false);
     // From here on every joint is held where it is.
     case "done": if (m.scenario === now.scenario.peek()) now.goals.set(new Map()), now.scenario.set(null);
@@ -254,7 +255,7 @@ export function use(kind) {
   source.close?.();
   from.set(kind);
   full.set(null), more.set([]), (history.recording = null), view.window.set(null);
-  now.row = null, now.shows.clear(), now.pace.set(null), now.most.set(null), now.broken.set(null), now.pointer.set(null);
+  now.row = null, now.shows.clear(), now.pace.set(null), now.most.set(null), now.broken.set(null), now.cut.set(false), now.pointer.set(null);
   sound.tone(0, 0);
   clear(null);
   const mine = (source = new KINDS[kind]((m) => { if (source === mine) take(m), listeners.forEach((f) => f(m)); }, { at: wireAt, setup: () => own.peek().setup, scene: scene.peek, what: () => (kind === "recorded" ? what : there).peek(), runs: played.peek }));

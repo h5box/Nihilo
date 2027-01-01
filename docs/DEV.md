@@ -69,6 +69,8 @@ need the word as well. Nothing is encrypted, so whoever can listen to that netwo
 The address has to be the number of the computer, or `localhost`, and a page of another site is refused by its origin even if it knows the word. A
 page that was opened as a file gets in with the word.
 
+If the connection of a page breaks, as that of a phone does which nobody looks at, the page says so and connects again by itself, then fetches what has changed. Only `nihilo dev` started anew has another address.
+
 ## Two kinds of time
 
 By the clock nobody waits. The simulation keeps pace with the clock on the wall. If this computer is too slow for that, it falls behind and says so

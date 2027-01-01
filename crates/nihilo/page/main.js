@@ -98,7 +98,7 @@ function Notices() {
     return h("li", { class: d.severity }, node ? h("button", { type: "button", onClick: () => goTo(node) }, text) : text);
   };
   const all = derived(() => [
-    now.gone() ? h("li", {}, told("gone")) : now.stale() ? h("li", { class: "old" }, t("stale")) : now.behind() && h("li", { class: "note", role: "status" }, t("behind")),
+    now.gone() || now.cut() ? h("li", {}, told("gone")) : now.stale() ? h("li", { class: "old" }, t("stale")) : now.behind() && h("li", { class: "note", role: "status" }, t("behind")),
     now.anew() && h("li", { class: "note", role: "status" }, t("anew")),
     now.broken() && h("li", {}, t("broken", { why: now.broken() })),
     now.faults().slice(-FAULTS).map((f) => h("li", {}, `${called(f.who)}: ${f.text}`)),
@@ -117,7 +117,7 @@ function Page() {
     h(Chosen), shows);
   effect(() => { sheet(); body.scrollTop = 0; });
   return [
-    h("div", { class: () => (now.stale() || now.gone() ? "room stale" : "room") }, h(Picture), h(Marks),
+    h("div", { class: () => (now.stale() || now.gone() || now.cut() ? "room stale" : "room") }, h(Picture), h(Marks),
       h("div", { class: "top" }, h("header", {}, h("h1", {}, () => titled(about().name)), h("p", {}, () => sentence(about().brief)), h(State)), h(Notices)),
       h("div", { class: "eye" }, () => plan().looks.length > 1 && h(Select, { label: T("looks"), of: () => "", on: (i) => i !== "" && looksFrom(plan().looks[i]), all: () => [["", t("looks")], ...plan().looks.map((l, i) => [String(i), nameOf(l.name)])] }), h(Eye), h(Tool, { label: T("other"), on: next }, () => ({ en: "中", zh: "EN" })[lang()])),
       h(Transport)),
