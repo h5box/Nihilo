@@ -12,13 +12,27 @@ The first simulation takes some minutes. The joints in it are played: `packages/
 one does and turns a wheel. `cargo test -p nihilo-native --test hub` runs `hub.c` against the firmware of three joints
 with simulated motors.
 
-**Do not order it yet.** Nobody has built the board. One whole `nihilo fab` has run, on the state of 26 December: 31 of its 477 attacks failed. Twelve of them
-were a mistake of the attacks, which left a supply switched off that the scenario wants on; it is repaired, and three of the twelve played again pass. Five are repaired on the
-board and played again: sparks at the plug of the servos, and the main plug that goes in under voltage. Fourteen are open:
+**Do not order it yet.** Nobody has built the board, and no whole `nihilo fab` has passed. One of 26 December 2026 found that 31 of 477 attacks failed, and a later one, of the
+state before 1 January 2027, refused the board again. What they found and what came of it:
 
-- **The middle contact of the servos' plug (`j4.P2`) wired to something else, 6.** Joined to ground or 3.3 V, the converter for 12 V gives 3.0 to 3.7 A on average, and its sheet allows 3 A.
-  Joined to 24 V, 830 mA of ripple go through a capacitor that bears 670 mA.
-- **Sparks at the data contacts of the USB plug, 8.** Their protection gets to -0.73 V. Whether its sheet allows that for so short a time is being looked up.
+- **12 V of a servo on ground or on 3.3 V** (`j4.P2`): the converter gave 3.0 to 3.7 A on average, and its sheet allows 3 A. The program switches it off after 50 ms now.
+- **24 V on the same contact**: 830 mA, averaged over a second, went through a capacitor that bears 670 mA. It is a smaller one for 50 V now.
+- **The two data lines of the USB plug** were 7.6 and 5.3 mm long, and one of them changed the layer alone. Their clamp is turned now so that they run straight through it.
+- **Two wires of the button that touch** stopped nothing. Now the button has two contacts, and each of them stops the arm: see "The board".
+- **Sparks at the two data contacts of the USB plug**, 8 attacks of December. With 8 kV at a board at rest they pass now; the others have not been played again.
+- Twelve were a mistake of the attacks, which left a supply switched off that the scenario wants on, and five were sparks at the plug of the servos and the main plug that goes in under
+  voltage: repaired in December.
+
+Of the board as it is now these were played, on 1 January 2027, and nothing else:
+
+| | |
+|---|---|
+| `nihilo sim` | all 11 scenarios pass, 66 promises. Pressed, the line of the stop keeps 0.08 V at most, with wires 2 and 3 pinched together |
+| `nihilo redteam`, a wire on the wrong contact | 76 of 171 attacks: all at the button's plug (48), at contact 3 of the bus (14) and at contact 2 of the servos' plug (14). None fails |
+| `nihilo redteam`, sparks of 8 kV at a board at rest | 12: contacts 1, 3 and 4 of the button's plug, contact 3 of the bus and the two data contacts of the USB plug. None does harm |
+| `nihilo faults --rounds 1`, each part of the stop's line broken once, just before the first press | 69 different circuits, in a copy of `hw/main.nhl` with one short story in which the button is pressed twice. In 68 every promise of `safety` holds. In the last one the 5 V of the board are shorted: their converter gives 3.5 A, its sheet allows 3 A, and what follows was not played to its end |
+| `nihilo fab --draft --effort 4` | 90 x 60 mm, 167 parts, no connection missing, 230 USD for one of five; 97 USD of it are the button and 87 USD the three servos |
+| `nihilo check` of the whole arm | nothing that could hold the joints on in spite of the button, and nobody can tell (J024), as before |
 
 A run with the bodies of the arm is the matter of `examples/arm6` as a whole.
 

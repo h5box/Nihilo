@@ -510,6 +510,8 @@ device Arm6Hub {
         place bus edge top at 30mm
         place stop edge top at 48mm
         place usb edge top at 66mm
+        // Its pins for the two data lines face those of the socket in the same order: the pair runs straight through it.
+        place guard at 65.25mm 48.5mm rot 270deg
         place dstop near stop within 6mm
         place dsecond near stop within 8mm
         place allows near stop within 20mm
