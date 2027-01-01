@@ -1,6 +1,6 @@
 make-cell-light-5: judge b4e49639e44e66e00edba840254f43d5462a048d examples/blocks/cell-light fab
-109/336 attacks, about 15 min left, last miswire power.j.CC2 to cell.meter.REG25 (2.5V) for 1s
-117/336 attacks, about 14 min left, last miswire power.j.CC2 to pouch (4.2V) for good
-120/336 attacks, about 14 min left, last miswire power.j.DP1 to GND for good
-125/336 attacks, about 14 min left, last miswire power.j.DP1 to V3V3 (3.3V) for good
-134/336 attacks, about 13 min left, last miswire power.j.DP1 to cell.held (3.7V) without supply
+test plan: whether good boards come up: 251 of 256 runs
+test plan: whether good boards come up: 252 of 256 runs
+test plan: whether good boards come up: 253 of 256 runs
+test plan: whether good boards come up: 254 of 256 runs
+test plan: whether good boards come up: 255 of 256 runs
