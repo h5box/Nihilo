@@ -1,6 +1,6 @@
 t-packages-2: part 1a3c939f050297a24a1cf4d626482a441891603b packages 2
-test a_transistor_says_how_it_conducts_when_it_is_hot ... ok
-test a_way_that_goes_only_once_stays_one_when_it_is_warm ... ok
-test every_converter_with_a_diode_outside_asks_for_it ... ok
-test every_capacitor_with_a_plus_says_so ... ok
-test every_pin_says_whether_it_may_stay_open ... ignored, a law after the sixth train: until then packages arrive that were written without the word
+test what_nobody_can_order_is_refused ... ok
+test what_the_two_readers_can_differ_in ... ok
+test which_way_round_pads_run ... ok
+test tables_become_packages ... ok
+test models_compile_for_windows ... ok
