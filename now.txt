@@ -1,6 +1,6 @@
-m-hub: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/arm6/hub fab --effort 4
-warning[F032]: a spark into j6.P2 runs through 17.322 mm of copper before tservo, 17.322 mm away, takes it: what is connected gets the volts that build up on the way
-warning[F032]: a spark into joints.PLUS runs through 19.956 mm of copper before tjoints, 19.956 mm away, takes it: what is connected gets the volts that build up on the way
-warning[F032]: a spark into joints2.PLUS runs through 59.897 mm of copper before tjoints, 59.897 mm away, takes it: what is connected gets the volts that build up on the way
-warning[F032]: a spark into joints3.PLUS runs through 55.214 mm of copper before tjoints, 55.214 mm away, takes it: what is connected gets the volts that build up on the way
-computing how warm the board gets
+t-check: test 17536e9bca9ca121021accaf571e2b8bef8438c2 -p nihilo --test examples no_example_has_errors
+   Compiling num-integer v0.1.47
+   Compiling serde_derive v1.0.230
+   Compiling num-complex v0.4.6
+   Compiling version_check v0.9.5
+   Compiling rawpointer v0.2.1
