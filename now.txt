@@ -1,6 +1,6 @@
 world-loose-program: test 947dc4ec18d3a3a53c2fbb681851813f5a87ad97 -p nihilo
-running 3 tests
-test room_for_what_is_kept ... ok
-test a_machine_is_packed_with_all_its_devices has been running for over 60 seconds
-test from_nothing_to_an_order_and_back has been running for over 60 seconds
-test a_machine_is_packed_with_all_its_devices ... ok
+running 5 tests
+test the_pins_of_the_rp2040_are_like_those_of_a_real_one ... ok
+test the_drivers_of_the_rp2040_do_as_on_a_real_one ... ok
+test it_finds_what_was_bent ... ok
+test the_watchdog_of_the_rp2040_bites_like_a_real_one ... ok
