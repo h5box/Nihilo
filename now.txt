@@ -1,6 +1,6 @@
 router-copper-n8: test a222d1d40aedb27cd53fbbce697a8c713b88d0a3 -p nihilo
-test sentinel ... ok
 test walker has been running for over 60 seconds
 test gripper ... ok
 test wifi has been running for over 60 seconds
 test wifi ... ok
+test battery ... ok
