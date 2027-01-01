@@ -1,6 +1,6 @@
 world-loose-program: test 947dc4ec18d3a3a53c2fbb681851813f5a87ad97 -p nihilo
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 416.85s
-     Running tests/duck_wire.rs (/opt/nihilo-worker/target/debug/build/nihilo/f6bb19059c6657f2/out/duck_wire-f6bb19059c6657f2)
+     Running tests/examples.rs (/opt/nihilo-worker/target/debug/build/nihilo/0b91437aa828e079/out/examples-0b91437aa828e079)
 running 2 tests
-test a_button_is_held_however_late_it_is ... ok
-test a_network_walks_the_duck_over_the_wire has been running for over 60 seconds
+test every_blind_example_still_plays has been running for over 60 seconds
+test no_example_has_errors has been running for over 60 seconds
+test no_example_has_errors ... ok
