@@ -6,3 +6,7 @@
 5 router-board-n test ef555544af9b1c046684f87af60a3c073656f8c5 -p nihilo
 5 router-early-fab2 stop router-early-fab
 5 router-early-n2 stop router-early-n
+5 router-copper-fab test a222d1d40aedb27cd53fbbce697a8c713b88d0a3 -p nihilo-fab
+5 router-copper-n test a222d1d40aedb27cd53fbbce697a8c713b88d0a3 -p nihilo
+5 router-board-fab2 stop router-board-fab
+5 router-board-n2 stop router-board-n
