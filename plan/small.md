@@ -182,12 +182,11 @@ and a frame may differ by 1.
 
 - **40 boards that nobody of the makers had seen:** 37 the same as in full, one differs (an INA226 between two of its conversions), one is refused (S042, a bridge without a coil), one was not through
   after two hours on a busy machine (31 of 35 simulated seconds) and is not judged.
-- Since 29 December an INA219, INA226, INA228, INA237 or INA3221 gathers over all of a conversion, in full as well: before it looked at four moments of it, and where one of these fell
-  beside a jump or a pulse decided over some steps. usb-host, tps7a91 and xc6220 still differ: what repaired them was taken out again the same day, for with it the production test missed
-  an open ground pin of a regulator. It has to come back without that.
 - **The test boards of all 745 packages:** 698 the same, 44 differ or are refused, 3 not through in a quarter of an hour (bq24650, bq25756, firmware/joint-buses). The day before 73 of 304 had differed.
 - Refused, and rightly told (S042): drv8301, lm27313, mt3608l, tlv61046a. Really wrong: lmr16030 `into-load`, 4.966 V in full and 1.227 V small; usb-host `pulses-below`, 5 V and nothing; tps7a91 and
-  xc6220 `dropout-and-off`, 0.1 uA and 0.8 uA; tps61023, sy8089, 15 to 25 mV; tps2595, another chip opens first; the thermistors and gauges, a few counts.
+  xc6220 `dropout-and-off`, 0.1 uA and 0.8 uA; tps61023, 15 to 25 mV; tps2595, another chip opens first; the thermistors and gauges, a few counts.
+- Repaired on 29 December: usb-host, tps7a91 and xc6220. An INA219, INA226, INA228, INA237 or INA3221 gathers over all of a conversion now, in full as well: before it looked at four
+  moments of it, and where one of these fell beside a jump or a pulse decided over some steps. lmr16030 stays refused: 2 mV of ripple decide there, and the small form has none.
 - Some are the ruler's: averages of 0.0000 V and 0.0000 V differ in transistor/bipolar and motor-driver/three-phase. It is not loosened after a look; whoever changes it says before what is noise and why.
 - Nobody is misled by a board of these: `nihilo small` says S043 or S042 and gives no small form. Eleven of the 47 are about motors.
 

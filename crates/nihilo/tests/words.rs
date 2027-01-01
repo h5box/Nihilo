@@ -21,7 +21,7 @@ fn texts(dir: &Path, out: &mut Vec<PathBuf>) {
 
 /// The word at the beginning, without what cannot be typed.
 fn word(text: &str) -> &str {
-    &text[..text.find(|c: char| !c.is_ascii_alphanumeric() && c != '-').unwrap_or(text.len())]
+    &text[..text.find(|c: char| !c.is_ascii_alphanumeric() && !"-_".contains(c)).unwrap_or(text.len())]
 }
 
 /// The first page leads to the one in English, also for whoever has unpacked an archive.

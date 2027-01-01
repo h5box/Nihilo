@@ -387,7 +387,8 @@ impl Writer<'_, '_> {
                 self.bent.line(a, b, &format!("l{i}.g"), Some(&format!("l{i}.k")));
                 let _ = write!(self.finish, "const double d{i} = {};\nconst double i{i} = l{i}.g * d{i} + l{i}.k;\n", across(a, b));
                 self.flow(e, 0, 1, &format!("(i{i} + g{i}c * d{i} + k{i}c)"));
-                self.stress(i, e, &format!("i{i}"), &format!("d{i}"));
+                let volts = self.blocked(i, e).unwrap_or(format!("d{i}"));
+                self.stress(i, e, &format!("i{i}"), &volts);
                 self.measure(MeterKind::Heat(e.part), true, &format!("i{i} * d{i}"));
             }
             Nmos | Pmos => self.transistor(i, e, &ends, &typed("fet")),
@@ -513,6 +514,17 @@ impl Writer<'_, '_> {
                 self.measure(MeterKind::Heat(e.part), true, &format!("i{i} * (d{i} - o{i}) + j{i} * d{i}"));
             }
         }
+    }
+
+    /// A diode on the board for which another stands below a mean blocks in every period what stands above it there, and not
+    /// only the mean of that.
+    fn blocked(&self, i: usize, e: &PlacedElement) -> Option<String> {
+        let own = self.this().elements.clone();
+        let stands = self.plan.elements[own.clone()].iter().filter_map(|x| x.stands);
+        let bridge = stands.filter(|s| s.diode == own.start + i).map(|s| s.bridge).find(|b| own.contains(b))?;
+        let above = self.end(self.plan.elements[bridge].nodes[0]);
+        let across = across(self.end(e.nodes[0]), above);
+        Some(format!("(e{}->high > 0 ? {across} : d{i})", bridge - own.start))
     }
 
     fn amplifier(&mut self, i: usize, e: &PlacedElement, ends: &[End], coil: usize, typed: &str) {

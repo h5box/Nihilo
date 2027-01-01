@@ -2397,7 +2397,8 @@ fn a_stop_is_seen_to_stop() {
     write("nihilo.toml", "[machine]\nname = \"stopped\"\n");
     write("rail/nihilo.toml", "[device]\nname = \"rail\"\n");
     let button = "package \"1.0.0\"\npart Button { class switch; pin 1 A passive; pin 2 B passive; through A B; stimulus pressed 0 0..1 \"a hand\"\n\
-        model { switch s A B ron 50mohm roff 100Mohm closed 1 }\nbehavior \"stop.c\" { symbol stop_button }\n\
+        model { switch first A B ron 50mohm roff 100Mohm closed 1; switch second A B ron 50mohm roff 100Mohm closed 1 }\n\
+        behavior \"stop.c\" { symbol stop_button }\n\
         footprint \"K\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n";
     write("rail/packages/b/button/package.nhl", button);
     write("rail/packages/b/button/stop.c", include_str!("../../../examples/arm6/hub/packages/stop-button/stop.c"));
@@ -2796,8 +2797,7 @@ scenario works for 40ms {
 }
 ";
 
-/// The mean has no current in the diode, and the pulses that are computed beside it have 1.6 A. What the runs of such
-/// a device have shown is known to a draft as well.
+/// The diode on the board carries 1.6 A. What the runs of such a device have shown is known to a draft as well.
 #[test]
 fn a_diode_that_its_converter_burns_is_no_package() {
     let dir = Dir::new("burnt");

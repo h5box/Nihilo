@@ -55,5 +55,5 @@ Each visit that finds no network costs up to 0.5 mAh. A server that is away for 
 - The antenna lies 4 mm in front of whatever the sign hangs on. Espressif wants 15 mm of air around it: on steel it will reach less far, and nobody
   has computed how much. Try it at the door first.
 - Nobody has measured what it radiates. The estimate of `nihilo fab`, which is an upper one, puts the wires of the paper below the limit for homes and the converter
-  that makes its 20 V at 41 and 42 dBuV/m, where 40 are allowed. That one runs for the three seconds of a picture. Whoever sells the sign has to have it measured.
+  that makes its 20 V at 43 and 44 dBuV/m, where 40 are allowed. That one runs for the three seconds of a picture. Whoever sells the sign has to have it measured.
 - Above 50 C or below 0 C the glass must not work; the cell may be charged from 0 to 45 C. Nobody measures that here.

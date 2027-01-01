@@ -20,15 +20,19 @@ The robot arm SO-101
 --------------------
 Files:    crates/nihilo-motion/models/so101.xml
           registry/world/so101/arm.h, which is made from it by a program
+          examples/so101/parts/*.stl and the links and joints in examples/so101/hw/main.nhl
 Origin:   robotstudio_so101/so101.xml of the MuJoCo Menagerie,
           https://github.com/google-deepmind/mujoco_menagerie,
           commit 0b8773ab17a2472e819ac366cd9f73d4df352435, made after the SO-101 of The Robot Studio,
           https://github.com/TheRobotStudio/SO-ARM100
 Licence:  Apache License, Version 2.0, http://www.apache.org/licenses/LICENSE-2.0
-          Its text: crates/nihilo-motion/models/LICENSE and registry/world/so101/LICENSE
+          Its text: crates/nihilo-motion/models/LICENSE, registry/world/so101/LICENSE and LICENSE
 Changes:  so101.xml: meshes, materials and settings of the view taken out, the simple shapes kept; the mass
           of the camera mount, which came from a mesh, written down as MuJoCo 4.2.0 computes it.
           arm.h: masses, centres, inertias, joints, limits and stops only, as a table in C.
+          examples/so101/parts/*.stl: the printed parts and servos of each link, which stand in the directory assets there, united
+          into one body where they are printed, without the room that its servo takes, and made coarser by up to 0.05 mm.
+          examples/so101/hw/main.nhl: masses, centres, inertias, joints, limits and simple shapes written as a source of Nihilo.
 Neither of the two projects has a NOTICE file (looked at on 24 December 2026).
 
 Letters on the screen of an example

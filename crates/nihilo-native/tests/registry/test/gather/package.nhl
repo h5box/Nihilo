@@ -8,3 +8,12 @@ part Gather {
     pin 2 GND ground
     behavior "gather.c" { symbol gather }
 }
+
+part Across {
+    class harness
+    brief "Volts times seconds at both ends of a shunt, every 1.1 ms"
+    pin 1 P analog resolution 2.5uV
+    pin 2 N analog resolution 2.5uV
+    pin 3 GND ground
+    behavior "across.c" { symbol across }
+}

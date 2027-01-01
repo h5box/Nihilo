@@ -378,6 +378,7 @@ fn judge(stand: &Stand, calm: &Played, a: &Attack, cancel: &AtomicBool) -> Resul
         tolerated: if matches!(a.what, What::Loose(_)) { Verdict::Recovered } else { Verdict::Stuck },
         judged_by: None,
         also_in: Vec::new(),
+        words: Vec::new(),
         findings: Vec::new(),
         reproduce: format!("nihilo redteam '{}'", a.name),
         waves: Vec::new(),

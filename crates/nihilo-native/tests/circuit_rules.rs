@@ -2316,6 +2316,61 @@ fn a_net_that_turns_around() {
     }
 }
 
+/// A row of equal resistors with equal capacitors from each joint to ground, which is how a telegraph cable was reckoned first: each mode is a
+/// sine along the row, and the end of it has to come to rest without one step of a solver.
+/// The capacitors count by themselves, for each may have a resistance inside.
+#[test]
+fn eight_voltages_have_a_closed_solution() {
+    for esr in [0.0, 1e-3] {
+        row_of_four(esr);
+    }
+}
+
+fn row_of_four(esr: f64) {
+    const ROW: usize = 4;
+    let (ohms, farads, begin) = (1e3, 100e-9, 1e-3);
+    let mut b = stiff();
+    b.element("sw", Switch, &["V5", "N1"], &[("ron", ohms), ("roff", 1e12)]);
+    for i in 1..=ROW {
+        b.element(&format!("c{i}"), Capacitor, &[&format!("N{i}"), "GND"], &[("farads", farads), ("esr", esr)]);
+        if i < ROW {
+            b.resistor(&format!("r{i}"), &format!("N{i}"), &format!("N{}", i + 1), ohms);
+        }
+    }
+    b.chip("u", None, 0.0, 0.0, &[(input("P"), Some(&format!("N{ROW}")))]);
+    let d = Device::of(&b);
+    let nets: Vec<usize> = (1..=ROW).map(|i| d.net(&format!("N{i}"))).collect();
+    let names = nets.iter().map(|n| n.to_string()).collect::<Vec<_>>().join(" ");
+    let mut s = Script::default();
+    s.at(begin, at_once(d.param("sw.e.closed"), 1.0));
+    let times: Vec<f64> = [0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0].map(|t| t * ohms * farads).to_vec();
+    let mut text = s.text();
+    for t in &times {
+        text += &format!("{} volts {names}\n", ps(begin + t));
+    }
+    text += &format!("{} end\n", ps(50e-3));
+    let volts = |i: usize, t: f64| {
+        let mode = |m: usize| {
+            let angle = (2 * m - 1) as f64 * std::f64::consts::PI / (2 * ROW + 1) as f64;
+            let rate = 4.0 * (angle / 2.0).sin().powi(2) / (ohms * farads);
+            2.0 / (2 * ROW + 1) as f64 / (angle / 2.0).tan() * (i as f64 * angle).sin() * (-rate * t).exp()
+        };
+        5.0 * (1.0 - (1..=ROW).map(mode).sum::<f64>())
+    };
+    for fidelity in BOTH {
+        let run = d.run(&text, &[fidelity, "time"]);
+        assert!(run.error().is_none(), "{:?}", run.error());
+        for (t, (_, seen)) in times.iter().zip(run.volts()) {
+            for (i, v) in seen.iter().enumerate() {
+                // The pins of the parts add 4 to 6 pF to 100 nF.
+                near(&format!("{fidelity}, {esr} ohm: N{} after {t} s", i + 1), *v, volts(i + 1, *t), 0.5e-3);
+            }
+        }
+        // Those of the supply, more of them where it is looked at closely. With the row in steps there are 400 and more.
+        assert!(run.time().solves < 200.0, "{fidelity}, {esr} ohm: {} solves", run.time().solves);
+    }
+}
+
 /// Ten thousand times 1 nF is charged from 3.3 V and emptied into ground: not a
 /// thousandth of the charge gets lost between the supply and the pin.
 #[test]
@@ -2423,7 +2478,7 @@ fn survives(name: &str, b: &Bench, extra: &str) -> Run {
         for i in 1..=20 {
             text += &format!("{} volts {list}\n", ps(i as f64 * 1e-3));
         }
-        let run = d.try_run(&format!("{text}{0} stats\n{0} end\n", ps(20e-3)), &[fidelity]).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let run = d.try_run(&format!("{text}{0} stats\n{0} end\n", ps(50e-3)), &[fidelity]).unwrap_or_else(|e| panic!("{name}: {e}"));
         assert!(run.error().is_none(), "{name} {fidelity}: {:?}", run.error());
         for (t, volts) in run.volts() {
             assert!(volts.iter().all(|v| v.abs() < 100.0), "{name} {fidelity} at {t}: {volts:?}");

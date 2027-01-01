@@ -44,6 +44,10 @@ pub enum Unit {
     NewtonSecondPerMetre,
     /// Viscous friction of what turns: N m s/rad.
     NewtonMetreSecond,
+    /// Light on a surface.
+    Lux,
+    /// The same over the time that a picture takes.
+    LuxSecond,
 }
 
 impl Unit {
@@ -79,6 +83,8 @@ impl Unit {
             Unit::NewtonMetrePerRadian => "Nm/rad",
             Unit::NewtonSecondPerMetre => "Ns/m",
             Unit::NewtonMetreSecond => "Nms/rad",
+            Unit::Lux => "lx",
+            Unit::LuxSecond => "lxs",
         }
     }
 
@@ -114,6 +120,8 @@ impl Unit {
             Unit::NewtonMetrePerRadian => "a stiffness in Nm/rad",
             Unit::NewtonSecondPerMetre => "a damping in Ns/m",
             Unit::NewtonMetreSecond => "a damping in Nms/rad",
+            Unit::Lux => "a brightness in lx",
+            Unit::LuxSecond => "light times time in lxs",
         }
     }
 
@@ -257,6 +265,8 @@ fn parse_suffix(s: &str) -> Option<(Scale, Unit)> {
         "Nm/deg" => (Scale::Factor(180.0 / std::f64::consts::PI), NewtonMetrePerRadian),
         "Ns/m" => (Scale::Pow10(0), NewtonSecondPerMetre),
         "Nms/rad" => (Scale::Pow10(0), NewtonMetreSecond),
+        "lx" => (Scale::Pow10(0), Lux),
+        "lxs" => (Scale::Pow10(0), LuxSecond),
         "C/W" | "K/W" => (Scale::Pow10(0), CelsiusPerWatt),
         "baud" => (Scale::Pow10(0), Baud),
         "dB" => (Scale::Pow10(0), Decibel),

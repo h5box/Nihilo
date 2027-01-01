@@ -100,6 +100,7 @@ tests! {
     without_a_computer_it_rests "nobody-writes"
     lines_that_make_no_sense_are_refused "lines"
     a_short_behind_the_switch_is_not_tried_again_by_itself "short"
+    a_short_at_the_servos_takes_their_converter_alone "servos-short"
     a_switch_that_does_not_open_is_told_and_never_closed "stuck"
     without_a_monitor_it_does_not_close "unmeasured"
     what_lets_go_of_a_joint_lets_no_spring_go "let-go"

@@ -1,0 +1,48 @@
+package "1.0.0"
+brief "Brushless with Hall sensors, 24 V, 1.58 A, 50 mNm, 43.2 mm across"
+
+use model/brushless
+
+// Written by tools/parts from the tables that were read from its datasheet: Nanotec, 03000191, revision 02, 10.06.2020.
+part Df45s024050A2 {
+    class motor
+    brief "DF45S024050-A2, brushless with Hall sensors, 24 V, 1.58 A, 50 mNm, 43.2 mm across"
+    pin 1 U passive
+    pin 2 V passive
+    pin 3 W passive
+    pin 8 VHALL power-in draws 15mA operating 4.5V..5.5V
+    pin 6 H1 open-drain
+    pin 5 H2 open-drain
+    pin 7 H3 open-drain
+    pin 4 GND ground
+    pin 9 NC1 no-connect
+    pin 10 NC2 no-connect
+    pin 11 SHAFT passive
+    off-board
+    mass 80g
+    port phases PHASES { u U; v V; w W }
+    port shaft SHAFT { shaft SHAFT }
+    param pairs number 8
+    param inertia number 9.9e-06
+    param drag number 0.0106
+    param at-1 number -60
+    param at-2 number 60
+    param at-3 number 180
+    param works voltage 3.6V
+    assumes "The torque constant of the document, 0.0355 Nm/A, is taken for that of a direct current switched from wire to wire by the sensors."
+    assumes "Left out: heat, iron that saturates, teeth that hold the rotor, and which way round is positive seen from the shaft."
+    assumes "What it takes to turn it without a load is the most that the document allows."
+    assumes "Its sensors want 5 V within a tenth: the document has no number."
+    assumes "How its sensors stand to the windings the document does not say: as in other motors of this maker is an estimate."
+    assumes "That its sensors are switches to ground, which need a resistor to a supply each, and together draw 15 mA, is an estimate."
+    model {
+        pmsm windings U V W ohms 735mohm henries 305uH kt 0.03219 poles 16
+    }
+    behavior "model/brushless/halls.c" { symbol brushless_model }
+    rating { volts 24V; amps 1.58A; peak-amps 4.8A; ambient -20C..50C }
+    source {
+        maker "Nanotec"; mpn "DF45S024050-A2"; supplier "Nanotec"
+        datasheet "https://www.nanotec.com/fileadmin/files/Datenblaetter/BLDC/DF45/DF45S024050-A2.pdf"
+    }
+    body 43.2mm x 43.2mm x 18mm color "#404040"
+}

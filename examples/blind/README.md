@@ -22,7 +22,7 @@ attacks in the table are those of the judged device.
 | `busbar-thermometer` | watches one joint of a busbar in a switchgear cabinet and tells a PLC over Modbus RTU; a dozen on one pair of wires | 61.5 x 38.8 x 22.3 mm with its plug | 11.59 USD at 60 | 15 scenarios, 232 attacks |
 | `gripper-board` | five buttons and a USB console for the two bus servos of a gripper, with an emergency stop that needs no firmware | 85 x 54 mm, a bare board | 15.13 USD at 10 | 9 scenarios, 364 attacks |
 | `honey-scale` | shows whole grams while honey runs into a jar, green at 500 and red above 505; one button, one weight to calibrate it | 88.2 x 58.2 x 29.4 mm without its plate | 7.81 USD at 30, without the weighing bar | 18 scenarios, 235 attacks |
-| `roof-window` | opens the window in the roof of a greenhouse above 26 °C, closes it below 22 and stops at a hand: a box with a display by the door, one with the motor at the hinge, four thin wires between | 105 x 69 x 28 and 115 x 65 x 24 mm | 35.59 USD at 10, both boxes with their magnets | 27 scenarios of the whole machine, 19 of the boxes; 509 attacks on the boxes, none of them harmed one, 4 not judged |
+| `roof-window` | opens the window in the roof of a greenhouse above 26 °C, closes it below 22 and stops at a hand: a box with a display by the door, one with the motor at the hinge, four thin wires between | 105 x 69 x 28 and 115 x 65 x 24 mm | 35.59 USD at 10, both boxes with their magnets | 27 scenarios of the whole machine, 21 of the boxes; 509 attacks on the boxes, none of them harmed one, 4 not judged |
 | `turtle-car` | a car for a table at school: put steps of 10 cm and turns of 90° into a row, press GO, and it walks them and stops at the edge of the table; six keys, a gyroscope, two geared motors | 100 x 120 mm, a bare board on wheels | 21.77 USD at 15, without motors and wheels | 1 scenario of the device and 36 on a table; 463 attacks, none of them harmed it, 117 not judged |
 | `window-reminder` | stands on a desk and says with a lamp when to open the window; a screen with carbon dioxide, temperature and humidity, a button that puts the lamp out for an hour | 76.8 x 46.8 x 18.9 mm | 33.20 USD at 10, without printing work, postage and cable | 16 scenarios, 304 attacks survived and 8 not judged |
 
@@ -143,6 +143,12 @@ very moment in which the window met its frame. Boards, wires and program are unt
 
 On 28 December the board at the hinge got two ferrite beads before the screws of its motor. The judge of sparks had not looked at the diodes inside the motor driver before: 8 kV at a screw found their way through the chip. All 40 sparks
 at its plugs leave it unharmed now; the whole judgement of both boards has to be done again.
+
+That judgement passed the box at the door and refused the one at the hinge: its program shorted the motor for as long as the window rested, and a wire of 5 or 3.3 V that touched a screw of the motor found its way
+to ground through the bridge, with 1.8 V at a pin that bears 1 V and 2.6 W in each of two resistors made for 0.25. Since 1 January it lets go of a motor that stands, until the wind turns the gear; while the motor moves, the program
+opens the bridge within 6 ms of a current that it cannot have made itself, and two diodes keep the pin at 0.72 V until then; with the worst pieces a spike of less than 1 ns reaches 0.98. Two scenarios try it. Two more diodes, from ground to each screw of
+the motor, take the spark of -8 kV that the closed bridge had helped to carry: without them 4.2 A went through the chip's own, which bear 4. What is left: 24 V on a screw of the motor while that side of the bridge is on
+ground are ended by the chip itself after 2 us, as its datasheet has it, and for so long its pin sees 2.2 V; it tries again every 3 ms until the program gives up. The whole judgement of the repaired board has still to be done.
 
 Weak spots. It does not notice a hard thing of 2 mm or less at the front edge, nor a soft one that the weight of the window alone presses flat. A finger ten centimetres from the hinge gets 5 kg for up to 0.9 s, so the gaps at the sides want a cover. If the 30 kg cm on the
 motor's label are what it does when it is blocked, and not for good, it does not lift the window past the level on a hot day. The box at the door cannot say that it has died itself. And a chain

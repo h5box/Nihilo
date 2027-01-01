@@ -1,0 +1,12 @@
+part,item,least,typical,most,condition,page
+all,step,-,1.8deg,-,-,1
+all,phases,-,2x,-,-,1
+all,holding_torque,-,0.3Nm,-,-,1
+all,detent_torque,-,10mNm,-,-,1
+all,resistance,-,2ohm,-,-,1
+all,inductance,-,3mH,-,-,1
+all,rotor_inertia,-,50gcm2,-,-,1
+all,wires,-,4x,-,-,1
+all,colours,-,black/green/red/blue,-,-,1
+all,frame,-,42mm,-,-,1
+all,length,-,40mm,-,-,1

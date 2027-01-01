@@ -506,6 +506,7 @@ pub fn press(stand: &Stand, mad: &Result<Mad, Diags>, stop: StopId, cancel: &Ato
         tolerated: Verdict::Recovered,
         judged_by: None,
         also_in: Vec::new(),
+        words: Vec::new(),
         findings: Vec::new(),
         reproduce: format!("nihilo redteam '{name}'"),
         waves: Vec::new(),
