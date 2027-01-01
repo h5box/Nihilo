@@ -20,6 +20,8 @@ export const { about, words, scene, what, own, found } = blocks;
 export const report = (blocks.report ??= cell(null));
 /** What the full simulation has recorded: `runs`, and the `curves` that all of them have; or null. */
 export const played = (blocks.played ??= cell(null));
+/** What the packages of the boards say and what nobody has judged, one entry for all units that are the same device; or null without a package. */
+export const judged = (blocks.judged ??= cell(null));
 /** How `view.toml` wants the page, or null. */
 export const arranged = (blocks.arranged ??= cell(null));
 
@@ -105,12 +107,11 @@ export const can = (deed) => !!(from() === "wire" ? [...WIRE[about().kind], ...m
 // ------------------------------------------------------------------- names
 
 const table = () => (words()?.lang === lang() ? words().table : {});
-/** What people call something of the source. */
+/** What people call something of the source: as `words.zh.csv` has it, or else just as it is written there, so that one finds it. */
 export const called = (name) => table()[name] ?? name;
-export const titled = (name) => called(name).replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[_-]/g, " ").replace(/^./, (c) => c.toUpperCase());
 /** A sentence of the source, or nothing where it is in no language that the reader has chosen. */
 export const sentence = (text) => (text && (lang() === "en" || table()[text]) ? called(text) : "");
-export const nodeName = (n) => titled(n.joint ?? n.name);
+export const nodeName = (n) => called(n.joint ?? n.name);
 
 // ------------------------------------------------------------------- deeds
 

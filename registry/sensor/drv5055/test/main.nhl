@@ -1,0 +1,174 @@
+// The voltages follow from the table: rest, sensitivity times field, and where the output ends.
+use passive
+use world/bench-supply
+use sensor/drv5055
+
+device Test {
+    net GND ground
+    net V111 5V
+    net R111
+    u111: Drv5055(mpn: "DRV5055A1QDBZR")
+    u111.VCC -- V111
+    u111.GND -- GND
+    u111.OUT -- R111
+    R111 -- r111: Res(100k) -- GND
+    V111 -- c111: Cap(100nF) -- GND
+    net V112 3.3V
+    net R112
+    u112: Drv5055(mpn: "DRV5055A1QDBZR")
+    u112.VCC -- V112
+    u112.GND -- GND
+    u112.OUT -- R112
+    R112 -- r112: Res(100k) -- GND
+    V112 -- c112: Cap(100nF) -- GND
+    net V121 5V
+    net R121
+    u121: Drv5055(mpn: "DRV5055A4QDBZR")
+    u121.VCC -- V121
+    u121.GND -- GND
+    u121.OUT -- R121
+    R121 -- r121: Res(100k) -- GND
+    V121 -- c121: Cap(100nF) -- GND
+    net V122 3.3V
+    net R122
+    u122: Drv5055(mpn: "DRV5055A4QDBZR")
+    u122.VCC -- V122
+    u122.GND -- GND
+    u122.OUT -- R122
+    R122 -- r122: Res(100k) -- GND
+    V122 -- c122: Cap(100nF) -- GND
+    harness {
+        s111: BenchSupply
+        s111.P -- V111
+        s111.N -- GND
+        s112: BenchSupply
+        s112.P -- V112
+        s112.N -- GND
+        s121: BenchSupply
+        s121.P -- V121
+        s121.N -- GND
+        s122: BenchSupply
+        s122.P -- V122
+        s122.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario follows for 10ms {
+    set s111.volts 5V
+    set u111.field 0
+    expect volts R111 0V..10mV from 5us to 135us
+    expect volts R111 2.496V..2.504V from 165us to 1ms
+    expect current s111 2.94mA..3.085mA from 500us to 1ms
+    at 1ms set u111.field 11.5
+    expect volts R111 2.496V..2.504V from 1ms to 1005us
+    expect volts R111 3.646V..3.654V from 1010.7us to 2ms
+    at 2ms set u111.field -11.5
+    expect volts R111 1.346V..1.354V from 2.1ms to 3ms
+    at 3ms set u111.field 57.5
+    expect volts R111 4.796V..4.804V from 3.1ms to 4ms
+    at 4ms set u111.field 5.75
+    at 4ms set u111.gain_error 1
+    expect volts R111 3.0997V..3.1077V from 4.1ms to 5ms
+    at 5ms set u111.gain_error -1
+    expect volts R111 3.0423V..3.0503V from 5.1ms to 6ms
+    at 6ms set u111.gain_error 0
+    at 6ms set u111.rest_error 1
+    expect volts R111 3.141V..3.149V from 6.1ms to 7ms
+    at 7ms set u111.rest_error -1
+    expect volts R111 3.001V..3.009V from 7.1ms to 8ms
+    at 8ms set u111.rest_error 0
+    at 8ms set u111.temperature 85C
+    expect volts R111 3.1124V..3.1204V from 8.1ms to 9ms
+    at 9ms set u111.field 0
+    at 9ms set u111.rest_error 0
+    at 9ms set s111.volts 5.25V
+    expect volts R111 2.621V..2.629V from 9.3ms to 10ms
+    set s112.volts 3.3V
+    set u112.field 0
+    expect volts R112 0V..10mV from 5us to 135us
+    expect volts R112 1.646V..1.654V from 165us to 1ms
+    expect current s112 2.94mA..3.077mA from 500us to 1ms
+    at 1ms set u112.field 12.1
+    expect volts R112 1.646V..1.654V from 1ms to 1005us
+    expect volts R112 2.372V..2.38V from 1010.7us to 2ms
+    at 2ms set u112.field -12.1
+    expect volts R112 920mV..928mV from 2.1ms to 3ms
+    at 3ms set u112.field 60.5
+    expect volts R112 3.096V..3.104V from 3.1ms to 4ms
+    at 4ms set u112.field 6.05
+    at 4ms set u112.gain_error 1
+    expect volts R112 2.0271V..2.0351V from 4.1ms to 5ms
+    at 5ms set u112.gain_error -1
+    expect volts R112 1.9909V..1.9989V from 5.1ms to 6ms
+    at 6ms set u112.gain_error 0
+    at 6ms set u112.rest_error 1
+    expect volts R112 2.069V..2.077V from 6.1ms to 7ms
+    at 7ms set u112.rest_error -1
+    expect volts R112 1.949V..1.957V from 7.1ms to 8ms
+    at 8ms set u112.rest_error 0
+    at 8ms set u112.temperature 85C
+    expect volts R112 2.0351V..2.0431V from 8.1ms to 9ms
+    at 9ms set u112.field 0
+    at 9ms set u112.rest_error 0
+    at 9ms set s112.volts 3.465V
+    expect volts R112 1.7285V..1.7365V from 9.3ms to 10ms
+    set s121.volts 5V
+    set u121.field 0
+    expect volts R121 0V..10mV from 5us to 135us
+    expect volts R121 2.496V..2.504V from 165us to 1ms
+    expect current s121 2.94mA..3.085mA from 500us to 1ms
+    at 1ms set u121.field 92
+    expect volts R121 2.496V..2.504V from 1ms to 1005us
+    expect volts R121 3.646V..3.654V from 1010.7us to 2ms
+    at 2ms set u121.field -92
+    expect volts R121 1.346V..1.354V from 2.1ms to 3ms
+    at 3ms set u121.field 460
+    expect volts R121 4.796V..4.804V from 3.1ms to 4ms
+    at 4ms set u121.field 46
+    at 4ms set u121.gain_error 1
+    expect volts R121 3.1032V..3.1112V from 4.1ms to 5ms
+    at 5ms set u121.gain_error -1
+    expect volts R121 3.0434V..3.0514V from 5.1ms to 6ms
+    at 6ms set u121.gain_error 0
+    at 6ms set u121.rest_error 1
+    expect volts R121 3.141V..3.149V from 6.1ms to 7ms
+    at 7ms set u121.rest_error -1
+    expect volts R121 3.001V..3.009V from 7.1ms to 8ms
+    at 8ms set u121.rest_error 0
+    at 8ms set u121.temperature 85C
+    expect volts R121 3.1124V..3.1204V from 8.1ms to 9ms
+    at 9ms set u121.field 0
+    at 9ms set u121.rest_error 0
+    at 9ms set s121.volts 5.25V
+    expect volts R121 2.621V..2.629V from 9.3ms to 10ms
+    set s122.volts 3.3V
+    set u122.field 0
+    expect volts R122 0V..10mV from 5us to 135us
+    expect volts R122 1.646V..1.654V from 165us to 1ms
+    expect current s122 2.94mA..3.077mA from 500us to 1ms
+    at 1ms set u122.field 96.7
+    expect volts R122 1.646V..1.654V from 1ms to 1005us
+    expect volts R122 2.3712V..2.3792V from 1010.7us to 2ms
+    at 2ms set u122.field -96.7
+    expect volts R122 920.75mV..928.75mV from 2.1ms to 3ms
+    at 3ms set u122.field 483.5
+    expect volts R122 3.096V..3.104V from 3.1ms to 4ms
+    at 4ms set u122.field 48.35
+    at 4ms set u122.gain_error 1
+    expect volts R122 2.028V..2.036V from 4.1ms to 5ms
+    at 5ms set u122.gain_error -1
+    expect volts R122 1.9893V..1.9973V from 5.1ms to 6ms
+    at 6ms set u122.gain_error 0
+    at 6ms set u122.rest_error 1
+    expect volts R122 2.0686V..2.0766V from 6.1ms to 7ms
+    at 7ms set u122.rest_error -1
+    expect volts R122 1.9486V..1.9566V from 7.1ms to 8ms
+    at 8ms set u122.rest_error 0
+    at 8ms set u122.temperature 85C
+    expect volts R122 2.0347V..2.0427V from 8.1ms to 9ms
+    at 9ms set u122.field 0
+    at 9ms set u122.rest_error 0
+    at 9ms set s122.volts 3.465V
+    expect volts R122 1.7285V..1.7365V from 9.3ms to 10ms
+}

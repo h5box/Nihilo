@@ -261,7 +261,10 @@ pub fn show(d: &Design, r: &PhysicsReport) {
     for e in &r.edges {
         let (rise, fall) = (e.rise_seconds * 1e9, e.fall_seconds * 1e9);
         let (high, low) = (e.high_margin_volts, e.low_margin_volts);
-        println!("{:14} rise {rise:.1} ns, fall {fall:.1} ns of {:?}, margins {high:.2} V {low:.2} V", d.nets[e.net].name, e.limit_seconds);
+        println!(
+            "{:14} rise {rise:.1} ns, fall {fall:.1} ns of {:?}, margins {high:.2?} V {low:.2?} V",
+            d.nets[e.net].name, e.limit_seconds
+        );
     }
     for e in &r.emissions {
         println!("{:14} {:6.1} MHz {:6.1} of {:4.1} dBuV/m", d.nets[e.net].name, e.hertz / 1e6, e.dbuv_per_m, e.limit_dbuv_per_m);

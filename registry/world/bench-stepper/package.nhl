@@ -1,0 +1,32 @@
+package "1.0.0"
+brief "Turns a stepping motor on the bench, pulls at its shaft and tells where that is"
+
+// Ideal: two sources whose voltages go with the cosine and the sine of the place wanted, a quarter of a turn for each
+// full step, so that the windings get the same power everywhere.
+part BenchStepper {
+    class harness
+    brief "1 V at PLACE for each full step of 1.8 degrees that the shaft stands from where it began, 1 V at AMPS for each ampere into AP"
+    pin 1 AP passive
+    pin 2 AN passive
+    pin 3 BP passive
+    pin 4 BN passive
+    pin 5 SHAFT passive
+    pin 6 PLACE passive
+    pin 7 AMPS passive
+    pin 8 GND ground
+    port shaft SHAFT { shaft SHAFT }
+    stimulus volts 0V 0V..100V "at a winding that has the whole of it"
+    stimulus to 0 -10000..10000 "the place wanted, in full steps"
+    stimulus hertz 100Hz 1Hz..100kHz "full steps in a second on the way there"
+    stimulus nm 0 -100..100 "newton metres that pull at the shaft, against turning forward"
+    stimulus kgm2 0 0..1 "what turns with it"
+    model {
+        supply a AP AN volts 0V ohms 1mohm
+        supply b BP BN volts 0V ohms 1mohm
+        supply place PLACE GND volts 0V ohms 1ohm
+        supply amps AMPS GND volts 0V ohms 1ohm
+        resistor ground_a AN GND ohms 1ohm
+        resistor ground_b BN GND ohms 1ohm
+    }
+    behavior "bench.c" { symbol bench_stepper }
+}

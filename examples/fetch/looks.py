@@ -18,8 +18,8 @@ ASIDE = -64  # degrees: there the arm does not stand before the table
 
 
 class Seeing(Hand):
-    def __init__(self, live):
-        live.sees("eye", mode=1, one_in=50)
+    def __init__(self, live, **how):
+        live.sees("eye", mode=1, one_in=50, **how)
         self.focus = live.about["cameras"]["eye"]["modes"][1]["focus"]
         super().__init__(live)
 
@@ -30,8 +30,10 @@ class Seeing(Hand):
         while self.simulation.pictures["eye"].seconds < still:
             self.now = self.simulation.step(0.05)
         _, width, height, pixels = self.simulation.pictures["eye"]
-        red, _, blue = numpy.frombuffer(pixels, "u1").reshape(height, width, 3).astype(int).transpose(2, 0, 1)
-        down, right = numpy.nonzero((blue > 1.6 * red) & (blue > 50))
+        # Each pixel with the 24 around it: one alone scatters too much in little light.
+        sharp = numpy.frombuffer(pixels, "u1").reshape(height, width, 3).astype(float)
+        red, _, blue = sum(numpy.roll(sharp, (i // 5 - 2, i % 5 - 2), (0, 1)) for i in range(25)).transpose(2, 0, 1)
+        down, right = numpy.nonzero((blue > 1.6 * red) & (blue > 0.2 * blue.mean()))
         if len(down) < 100:
             raise SystemExit("there is no blue cup in the picture")
         blue = numpy.array([right - width / 2 + 0.5, height / 2 - down - 0.5])
@@ -42,7 +44,9 @@ class Seeing(Hand):
         # Does a cup that stands there look like this? Its rim is a full circle, and between the circles of rim and foot there is its side.
         rim, foot = middle * scale, middle * self.focus / (GLASS[2] - TABLE)
         share = ((blue.T - foot) @ (rim - foot) / max((rim - foot) @ (rim - foot), 1e-9)).clip(0, 1)
-        full = (numpy.hypot(*(blue.T - rim).T) < WIDE / 2 * scale).sum() / (math.pi * (WIDE / 2 * scale) ** 2)
+        # Its edge is as blurred as what was averaged is wide.
+        inside = WIDE / 2 * scale - 3
+        full = (numpy.hypot(*(blue.T - rim).T) < inside).sum() / (math.pi * inside**2)
         beside = (numpy.hypot(*(blue.T - foot - share[:, None] * (rim - foot)).T) > WIDE / 2 * scale + 3).mean()
         if full < 0.97 or beside > 0.02:
             raise SystemExit(f"something blue is there and no cup that stands: {full:.0%} of a rim, and {beside:.0%} of it beside the cup")

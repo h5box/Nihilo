@@ -57,6 +57,6 @@ part N529910208 {
         pad 20 rect 1.8mm x 0.25mm at 2mm 2.25mm
         pin1 -3.6mm 2.25mm
     }
-    body 8.8mm x 4.3mm x 2.27mm color "#e8e4d4"
+    body 4.3mm x 8.8mm x 2.27mm color "#e8e4d4"
     // No opening: it joins two boards.
 }

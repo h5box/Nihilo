@@ -1,0 +1,4 @@
+[device]
+name = "xt60pb-test"
+version = "0.1.0"
+hardware = "main.nhl"

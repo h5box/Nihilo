@@ -1,0 +1,9 @@
+part,pad,name,kind
+Max3078e,1,RO,output
+Max3078e,2,RE,input
+Max3078e,3,DE,input
+Max3078e,4,DI,input
+Max3078e,5,GND,ground
+Max3078e,6,A,analog
+Max3078e,7,B,analog
+Max3078e,8,VCC,power-in

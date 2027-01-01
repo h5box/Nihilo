@@ -5,11 +5,10 @@ use model/converter
 
 // Texas Instruments SLVS839B (TPS54331), pages 2, 3 and 7 to 20. Typical values. The amplifier leaves its current to
 // the network at COMP and the capacitor at SS sets the start, as in the chip: 92 uA/V, 8.7 Mohm and 12 A/V. In `fast`
-// the current of the diode on the board flows in the part, through a Schottky diode of 0.38 V and 50 mohm, an
-// estimate; its own ratings and heat are checked in `exact` alone, where it carries the current itself. The edges
-// cost 15 ns times input voltage and current and 6 nC in each period, from figure 15.
-// Left out: the thermal shutdown, the lockout of BOOT, the ramp against subharmonic oscillation and with it that the
-// limit falls as the share of the high side grows.
+// the diode on the board has the mean of its current and its heat; where there is none the part takes the current
+// through 0.38 V and 50 mohm, an estimate. The edges cost 15 ns times input voltage and current and 6 nC in each
+// period, from figure 15. Left out: the thermal shutdown, the lockout of BOOT, the ramp against subharmonic oscillation
+// and with it that the limit falls as the share of the high side grows.
 // Plugged in live at the end of a cable, its input needs `Hybrid(56uF)` beside the ceramic: see `model/converter`.
 part Tps54331 {
     class regulator
@@ -28,7 +27,7 @@ part Tps54331 {
     need decoupling BOOT to PH 100nF within 5mm
     model {
         bridge stage VIN HALF FOOT hertz 570kHz ron_high 75mohm ron_low 50mohm vf 3V on 0
-        // The diode on the board, for `fast`: 0.38 V and the 50 mohm of the low side.
+        // For `fast`, where no diode is on the board: 0.38 V and the 50 mohm of the low side.
         supply catch GND FOOT volts 0.38V ohms 1mohm
         // Part of the switch: what flows through it is the current of the coil.
         resistor sense HALF PH ohms 5mohm

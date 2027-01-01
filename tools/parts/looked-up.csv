@@ -12,7 +12,6 @@ h-bridge/DRV8848,values,item=input_ohms condition=pin=AIN2,typical=170kohm,5,onc
 load-switch/AP2553,values,item=on_delay,most=3ms,5,once
 load-switch/AP2553,case,item=height,most=1.4mm,14,once
 load-switch/AP2553,values,item=off_delay,most=1ms,5,once
-load-switch/AP2553,values,item=limit_set condition=rset=49.9kohm,least=485mA typical=529mA,5,once
 load-switch/AP2553,values,item=limit_set condition=rset=0ohm,condition=rset=0ohm->- least=50mA typical=75mA most=100mA,5,once
 load-switch/MAX40200,values,+ item=on_ohms condition=vin=3.3V,typical=197mohm most=350mohm,2,once
 load-switch/MAX40203,values,+ item=on_ohms condition=vin=3.6V,typical=230mohm most=500mohm,5,once
@@ -73,6 +72,10 @@ hall-linear/DRV5056,values,+ item=delay,typical=10us,5
 hall-linear/DRV5056,values,+ item=supply_gap,least=3.63V most=4.5V,5
 hall-linear/DRV5056,values,+ item=output_capacitor,typical=none,16
 hall-linear/DRV5053,values,+ item=swing_top,typical=1.8V,5
+hall-linear/DRV5055,values,+ item=delay,typical=10us,5,once
+hall-linear/DRV5055,values,+ item=supply_gap,least=3.63V most=4.5V,4,once
+hall-linear/DRV5055,values,+ item=supply_top,most=5.5V,4,once
+hall-linear/DRV5055,values,+ item=output_capacitor,typical=none,15,once
 hall-linear/DRV5056,values,+ item=supply_top,most=5.5V,4
 crystal/ABM3B,lands,+ pad=1,x=-2 y=-1.2 width=1.8 height=1.2,3
 crystal/ABM3B,lands,+ pad=2,x=2 y=-1.2 width=1.8 height=1.2,3
@@ -547,6 +550,7 @@ linear-regulator/AP2127,values,item=current_limit,least=300mA typical=400mA,5,on
 linear-regulator/AP2127,values,item=short_current,typical=50mA,5,once
 gate-driver/IRS2003,limits,what=absolute pin=VS,low=-25.3V,2,once
 gate-driver/IRS21867,limits,what=absolute pin=VS,low=-25.3V,4,once
+gate-driver/IRS2101,limits,what=absolute pin=VS,low=-25.3V,2,once
 gate-driver/FAN7388,limits,what=absolute pin=VS1,low=-25.3V,5,once
 gate-driver/FAN7388,limits,what=absolute pin=VS2,low=-25.3V,5,once
 gate-driver/FAN7388,limits,what=absolute pin=VS3,low=-25.3V,5,once
@@ -931,8 +935,6 @@ relay/HF32FA,case,item=body_across,least=- most=-,2,once
 relay/HF32FA,case,item=body_along,least=- most=-,2,once
 relay/FTR-F3,values,item=case_x,typical=-2.67mm->2.45mm,4,once
 relay/FTR-F3,values,item=case_y,typical=2.45mm->2.67mm,4,once
-relay/HFD3,values,item=case_x,typical=6.35mm->2.54mm,5,once
-relay/HFD3,values,item=case_y,typical=2.54mm->-6.35mm,5,once
 shunt/CSS2H-2512,case,item=body_across,least=6.20mm typical=6.35mm most=6.50mm,2,once
 # What a charger that steps down does beside the lines of the form: its frequency, when it sleeps, what it holds its input at, and how its loop ends.
 charger/CN3791,values,item=charge_voltage,most=4.247V->4.242V,4,once
@@ -1005,9 +1007,6 @@ step-down/XL7005A,values,+ item=saturation_volts,typical=0.87V,5,once
 step-down/XL7015,values,+ item=saturation_volts,typical=0.87V,5,once
 step-down/XL4015,values,+ item=inner_capacitor,typical=1uF,2,once
 step-down/XL4015,pins,pad=EP,name=EP->SW,2,once
-step-down/SY8205,values,+ item=inner_voltage,least=3.2V typical=3.3V most=3.4V,5,once
-step-down/SY8205,values,item=inductor,typical=3.3uH condition=vout=5V,8,once
-step-down/SY8303,values,item=inductor,typical=4.7uH condition=vout=5V,6,once
 step-down/XL4016,pins,pad=4,kind=power-out,2,once
 step-down/XL4016,pins,pad=EP,name=EP->SW,2,once
 step-down/XL4016,limits,what=absolute pin=EP,low=-0.3V,4,once
@@ -1049,10 +1048,10 @@ linear-regulator/ME6206,limits,what=watts,high=0.54W->0.3W,2,once
 linear-regulator/ME6206,limits,what=theta-ja,high=230C/W->-,4,once
 linear-regulator/ME6206,limits,what=junction,low=-40C->- high=150C->-,4,once
 linear-regulator/ME6206,limits,what=ambient,low=-40C->-25C,2,once
-crystal/NX2016SA,case,item=body_across,least=1.9mm typical=2.0mm most=2.1mm,1,once
-crystal/NX2016SA,case,item=body_along,least=1.5mm typical=1.6mm most=1.7mm,1,once
-crystal/NX2016SA,case,part=NX2016SA-32M-EXS00A-CS06465 item=body_across,least=1.9mm typical=2.0mm most=2.1mm,1,once
-crystal/NX2016SA,case,part=NX2016SA-32M-EXS00A-CS06465 item=body_along,least=1.5mm typical=1.6mm most=1.7mm,1,once
+crystal/NX2016SA,case,part=NX2016SA-25MHZ-STD-CZS-2 item=body_across,least=1.5mm typical=1.6mm most=1.7mm,1,once
+crystal/NX2016SA,case,part=NX2016SA-25MHZ-STD-CZS-2 item=body_along,least=1.9mm typical=2.0mm most=2.1mm,1,once
+crystal/NX2016SA,case,part=NX2016SA-32M-EXS00A-CS06465 item=body_across,least=1.5mm typical=1.6mm most=1.7mm,1,once
+crystal/NX2016SA,case,part=NX2016SA-32M-EXS00A-CS06465 item=body_along,least=1.9mm typical=2.0mm most=2.1mm,1,once
 connector/5051100692,case,item=body_across,typical=5.25mm,B7,once
 connector/1050170001,lands,pad=M3,x=-1.9 drill=0.60x1.30->-,B1,once
 connector/1050170001,lands,+ pad=M3 x=-2.2,y=-2.675 width=- height=- drill=0.60x1.30,B1,once
@@ -1092,15 +1091,154 @@ step-down/LT8610,values,+ item=inner_voltage,least=3.23V typical=3.4V most=3.57V
 connector/BM-GHS,case,item=height,typical=4.2mm,3,once
 varistor/V30MLA1210,values,item=curve condition=i=1A,most=62V,5
 varistor/V30MLA1210,values,item=curve condition=i=10A,most=70V,5
+temperature-sensor/TMP36,values,+ item=enable_high,least=1.8V,3,once
+temperature-sensor/TMP36,values,+ item=enable_low,most=0.4V,3,once
+temperature-sensor/TMP36,values,+ item=shutdown_current,typical=0.01uA most=0.5uA,3,once
+temperature-sensor/TMP37,values,+ item=enable_high,least=1.8V,3,once
+temperature-sensor/TMP37,values,+ item=enable_low,most=0.4V,3,once
+temperature-sensor/TMP37,values,+ item=shutdown_current,typical=0.01uA most=0.5uA,3,once
+temperature-sensor/LMT70,values,+ item=enable_high,least=0.66xVCC,6,once
+temperature-sensor/LMT70,values,+ item=enable_low,most=0.33xVCC,6,once
+temperature-sensor/TMP36,values,item=load_capacitance,least=1000pF typical=10000pF most=-,3,once
+temperature-sensor/LMT70,limits,what=junction,low=- high=-,4,once
+temperature-sensor/TMP37,limits,what=ambient,low=5C high=100C,19,once
 connector/430450-6,case,item=height,typical=8.77mm,1,once
 connector/436500-4,case,item=height,typical=5.57mm,1,once
 crystal/NX2016SA,case,part=NX2016SA-32M-EXS00A-CS06465 item=land_centres,typical=1.35mm,1
+tvs/TVS2200,values,+ item=theta_jc_bottom,typical=11C/W,5,once
+charger/TP4056,values,item=charge_current condition=rset=2.2kohm,least=- typical=- most=-,5,once
 efuse/TPS25984,values,item=quiescent_current,typical=0.4mA->3.2mA most=0.55mA->4.4mA,8,once
 efuse/TPS25984,values,item=shutdown_current,most=240uA->400uA,8,once
 connector/TMM-105,case,item=body_along,typical=10.00mm,1,once
 connector/TMM-105,case,item=height,typical=4.70mm,1,once
 connector/SSW-105,case,item=body_along,typical=13.21mm,1,once
 connector/ESQ-120,case,item=body_along,typical=51.31mm,1,once
-stepper/17HS19-2004S1,values,item=colours,typical=BLK|GRN|RED|BLU->black/green/red/blue,1
-stepper/17HS08-1004S,values,item=colours,typical=BLK|GRN|RED|BLU->black/green/red/blue,1
-stepper/14HS17-0504S,values,item=colours,typical=BLK|GRN|RED|BLU->black/green/red/blue,1
+tvs/TVS2200,limits,what=peak-amps,high=5A->40A,4,once
+rs485/MAX485,limits,+ what=theta-ja,high=170C/W,2,once
+rs485/MAX3078E,limits,+ what=theta-ja,high=170C/W,2,once
+logic/SN74HCT245,values,+ item=direction_high,typical=a-to-b,3,once
+logic/SN74AHCT14,values,+ item=delay condition=vcc=4.5V..5.5V,typical=5.5ns most=9ns,6,once
+relay/HF46F,values,item=coil_most,most=130%,1,once
+relay/HF115F,values,item=coil_most,most=150%,1,once
+relay/G6K-2F,values,item=coil_most,most=150%,3,once
+rs232/ST3232,values,+ item=delay_receive,typical=0.2us,6,once
+relay/HF46F,values,item=switch_dc,condition=v=?->v=30V,1,once
+relay/G6K-2F,values,item=case_x,typical=3.8mm->3.5mm,6,once
+relay/G6K-2F,values,item=case_y,typical=3.5mm->-3.8mm,6,once
+analog-switch/74HC4053,case,"item=lead_length part=74HC4053D,653",most=1.0mm,21,once
+analog-switch/74HC4053,case,"item=lead_width part=74HC4053D,653",least=0.36mm most=0.49mm,21,once
+analog-switch/74HC4053,case,"item=lead_length part=74HC4053PW,118",least=0.50mm,22,once
+analog-switch/74HC4053,case,"item=height part=74HC4053PW,118",most=1.1mm,22,once
+relay/HF32FA,values,item=coil_most,most=170%,1,once
+relay/HFD3,values,item=drop_out part=HFD3/5,least=10%,2,once
+relay/HFD3,values,item=drop_out part=HFD3/12,least=10%,2,once
+relay/HFD3,values,item=drop_out part=HFD3/24,least=10%,2,once
+relay/HFD3,values,item=case_x,typical=6.35mm->2.54mm,5,once
+relay/HFD3,values,item=case_y,typical=2.54mm->-6.35mm,5,once
+gate-driver/NCP5183,limits,what=absolute pin=HB,low=-18.3V,3,once
+temperature-sensor/LM35,values,item=slope condition=range=0C..100C,typical=10mV/C least=9.8mV/C most=10.2mV/C,8,once
+temperature-sensor/LM35,values,item=slope condition=range=-,typical=10mV/C least=9.8mV/C most=10.2mV/C,8,once
+optocoupler/HCPL-0601,values,+ item=lit,typical=low,2,once
+optocoupler/HCPL-0601,values,item=saturation,typical=0.35V most=0.6V,16,once
+optocoupler/HCPL-0601,values,item=dark_current,typical=5.5uA most=100uA,16,once
+temperature-sensor/TMP235,pins,+ part=TMP235A4DCKR pad=1,name=NC kind=no-connect,3,once
+temperature-sensor/TMP235,pins,+ part=TMP235A4DCKR pad=2,name=GND kind=ground,3,once
+temperature-sensor/TMP235,pins,+ part=TMP235A4DCKR pad=3,name=VOUT kind=analog,3,once
+temperature-sensor/TMP235,pins,+ part=TMP235A4DCKR pad=4,name=VDD kind=power-in,3,once
+temperature-sensor/TMP235,pins,+ part=TMP235A4DCKR pad=5,name=NC kind=no-connect,3,once
+temperature-sensor/TMP235,values,item=error_room part=TMP235A2DBZR,least=- typical=0.5C most=-,5,once
+temperature-sensor/TMP235,values,item=error_room part=TMP235A2DCKR,least=- typical=0.5C most=-,5,once
+temperature-sensor/TMP235,values,item=error_room part=TMP235A4DBZR,least=- typical=1C most=-,5,once
+temperature-sensor/TMP235,values,item=error part=TMP235A2DBZR,typical=0.5C,5,once
+temperature-sensor/TMP235,values,item=error part=TMP235A2DCKR,typical=0.5C,5,once
+temperature-sensor/TMP235,values,item=error part=TMP235A4DBZR,typical=1C,5,once
+optocoupler/HCPL-0601,values,+ item=enable_current,typical=0.9mA most=1.6mA,16,once
+optocoupler/HCPL-0601,values,+ item=enable_high,least=2.0V,16,once
+optocoupler/HCPL-0601,values,+ item=enable_low,most=0.8V,16,once
+connector/XT60PB,case,item=height,typical=16mm,3,once
+connector/XT60PB,values,item=first,typical=-,3,once
+connector/XT60PB,values,item=mated_height,least=- typical=- most=-,3,once
+connector/XT90PB,values,item=first,typical=-,3,once
+connector/XT30UPB,case,item=pitch part=XT30UPB-M,typical=5mm,C3,once
+connector/XT30UPB,case,item=lead_width part=XT30UPB-M,typical=1.6mm,C3,once
+connector/XT30UPB,case,item=body_across part=XT30UPB-M,typical=5.6mm,10,once
+connector/XT30UPB,case,item=height part=XT30UPB-M,typical=10.7mm,10,once
+connector/XT30UPB,case,item=leads_down part=XT30UPB-M,typical=3mm,10,once
+connector/XT30UPB,lands,+ part=XT30UPB-M pad=1,x=0 y=0 drill=1.9,C3,once
+connector/XT30UPB,lands,+ part=XT30UPB-M pad=2,x=5 y=0 drill=1.9,C3,once
+connector/XT30UPB,values,item=contact_ohms part=XT30UPB-M,typical=1.20mohm,C2,once
+connector/XT30UPB,values,item=cycles part=XT30UPB-M,typical=100x,10,once
+connector/XT30UPB,values,item=wire part=XT30UPB-F30.G.Y,least=- most=-,10,once
+linear-regulator/ADM7150,values,+ item=dropout condition=iout=400mA,typical=0.3V most=0.5V,3,once
+linear-regulator/ADM7150,values,+ item=dropout condition=iout=800mA,typical=0.6V most=1.0V,3,once
+reference/LTC6655,values,item=dropout condition=iout=-,typical=500mV->-,1,once
+reference/LTC6655,values,+ item=dropout condition=iout=5mA,most=500mV,5,once
+ntc/NCP15XH103,values,+ item=tolerance part=NCP15WB473F03RC,least=-1% most=1%,11,once
+optocoupler/LTV-217,case,item=height,least=1.82mm typical=2.12mm most=2.42mm,3,once
+choke/ACM7060,case,item=pitch,typical=3mm,3,once
+choke/ACM7060,case,item=land_pitch,typical=3mm,3,once
+choke/ACM7060,case,item=land_width,typical=1.5mm,3,once
+choke/ACM12V,case,item=pitch,typical=5.2mm,3,once
+choke/ACM7060,case,item=body_across,least=6.8mm typical=7.0mm most=7.2mm,3,once
+connector/105313,source,+ item=number value=1053131103,case=Nano-Fit-RA-3P ambient=-40C..105C differs=contacts=3,3,once
+connector/105313,pins,+ part=1053131103 pad=3,name=P3 kind=passive,1,once
+connector/105313,lands,+ part=1053131103 pad=3,x=5 y=0 drill=1.20,1,once
+connector/105313,lands,+ part=1053131103 pad=HOLE x=5,y=7.18 drill=1.75,1,once
+connector/105313,values,+ part=1053131103 item=contacts,typical=3x,3,once
+connector/105313,values,+ part=1053131103 item=cycles,typical=25x,B6,once
+connector/105313,case,+ part=1053131103 item=body_along,typical=8.44mm,3,once
+connector/105313,case,+ part=1053131103 item=pads,typical=3x,1,once
+connector/105313,limits,+ part=1053131103 what=ambient pin=,low=-40C high=105C,B6,once
+connector/105313,source,+ item=number value=1053131204,case=Nano-Fit-RA-4P ambient=-40C..115C differs=contacts=4,3,once
+connector/105313,pins,+ part=1053131204 pad=3,name=P3 kind=passive,1,once
+connector/105313,lands,+ part=1053131204 pad=3,x=5 y=0 drill=1.20,1,once
+connector/105313,pins,+ part=1053131204 pad=4,name=P4 kind=passive,1,once
+connector/105313,lands,+ part=1053131204 pad=4,x=7.5 y=0 drill=1.20,1,once
+connector/105313,lands,+ part=1053131204 pad=HOLE x=7.5,y=7.18 drill=1.75,1,once
+connector/105313,values,+ part=1053131204 item=contacts,typical=4x,3,once
+connector/105313,values,+ part=1053131204 item=cycles,typical=50x,B6,once
+connector/105313,case,+ part=1053131204 item=body_along,typical=10.94mm,3,once
+connector/105313,case,+ part=1053131204 item=pads,typical=4x,1,once
+connector/105313,limits,+ part=1053131204 what=ambient pin=,low=-40C high=115C,B6,once
+connector/105313,source,+ item=number value=1053131106,case=Nano-Fit-RA-6P ambient=-40C..105C differs=contacts=6,3,once
+connector/105313,pins,+ part=1053131106 pad=3,name=P3 kind=passive,1,once
+connector/105313,lands,+ part=1053131106 pad=3,x=5 y=0 drill=1.20,1,once
+connector/105313,pins,+ part=1053131106 pad=4,name=P4 kind=passive,1,once
+connector/105313,lands,+ part=1053131106 pad=4,x=7.5 y=0 drill=1.20,1,once
+connector/105313,pins,+ part=1053131106 pad=5,name=P5 kind=passive,1,once
+connector/105313,lands,+ part=1053131106 pad=5,x=10 y=0 drill=1.20,1,once
+connector/105313,pins,+ part=1053131106 pad=6,name=P6 kind=passive,1,once
+connector/105313,lands,+ part=1053131106 pad=6,x=12.5 y=0 drill=1.20,1,once
+connector/105313,lands,+ part=1053131106 pad=HOLE x=12.5,y=7.18 drill=1.75,1,once
+connector/105313,values,+ part=1053131106 item=contacts,typical=6x,3,once
+connector/105313,values,+ part=1053131106 item=cycles,typical=25x,B6,once
+connector/105313,case,+ part=1053131106 item=body_along,typical=15.94mm,3,once
+connector/105313,case,+ part=1053131106 item=pads,typical=6x,1,once
+connector/105313,limits,+ part=1053131106 what=ambient pin=,low=-40C high=105C,B6,once
+connector/105313,lands,pad=M1,x=0 drill=1.60 pad=M1->HOLE,1,once
+connector/105313,pins,pad=M1,part=all->none,1,once
+connector/105313,lands,pad=M2,x=2.5 drill=1.75 part=all->1053131202 pad=M2->HOLE,1,once
+connector/105313,pins,pad=M2,part=all->none,1,once
+connector/105313,source,item=number value=1053131202,differs=cycles=50->-,3,once
+connector/105313,values,item=edge,typical=10.38mm,1,once
+connector/105313,values,item=contacts part=all,part=all->1053131202,3,once
+connector/105313,case,item=body_along part=all,part=all->1053131202,3,once
+connector/105313,case,item=pads part=all,part=all->1053131202,1,once
+crystal/NX3225SA,case,item=body_across,least=3.1mm->2.4mm typical=3.2mm->2.5mm most=3.3mm->2.6mm,1
+crystal/NX3225SA,case,item=body_along,least=2.4mm->3.1mm typical=2.5mm->3.2mm most=2.6mm->3.3mm,1
+diode/V10P10,case,item=body_across,least=6.05mm->4.25mm most=6.15mm->4.35mm,4
+diode/V10P10,case,item=body_along,least=4.25mm->6.05mm most=4.35mm->6.15mm,4
+mosfet/NTMFS6H800N,case,item=body_across,least=5.70mm->4.70mm typical=5.90mm->4.90mm most=6.10mm->5.10mm,6
+mosfet/NTMFS6H800N,case,item=body_along,least=4.70mm->5.70mm typical=4.90mm->5.90mm most=5.10mm->6.10mm,6
+mosfet/NVMFS6H800NL,case,item=body_across,least=5.70mm->4.70mm typical=5.90mm->4.90mm most=6.10mm->5.10mm,7
+mosfet/NVMFS6H800NL,case,item=body_along,least=4.70mm->5.70mm typical=4.90mm->5.90mm most=5.10mm->6.10mm,7
+step-up/TPS61089,case,item=body_across,least=2.4mm->1.9mm most=2.6mm->2.1mm,27
+step-up/TPS61089,case,item=body_along,least=1.9mm->2.4mm most=2.1mm->2.6mm,27
+motor/37D-70,values,item=length,typical=70.1mm,2,once
+motor/37D-70,case,item=height,typical=70.1mm,2,once
+motor/37D-100,values,item=length,typical=72.6mm,2,once
+motor/37D-100,case,item=height,typical=72.6mm,2,once
+motor/20D-100,values,item=length,typical=44.1mm,1,once
+motor/20D-100,case,item=height,typical=44.1mm,1,once
+bus-sensor/TMAG5273,values,item=sensitivity,typical=820LSB/mT condition=what=field|range=40mT,8,once
+bus-sensor/TMAG5170,values,item=sensitivity,typical=1308LSB/mT condition=what=field|range=25mT,6,once

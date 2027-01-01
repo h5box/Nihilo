@@ -20,7 +20,8 @@ part Mf2410 {
     }
     rating { volts 250V; amps 2.00A; ambient -55C..125C }
     source {
-        maker "AEM Components"; mpn "MF2410F2.000TM"
+        maker "AEM Components"; mpn "MF2410F2.000TM"; lcsc "C83797"
+        cpl 0deg guessed
         datasheet "https://aemcomponents.media.zestyio.com/AEM-MF2410.pdf"
     }
     footprint "2410" {

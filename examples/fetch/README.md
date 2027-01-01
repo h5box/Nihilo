@@ -33,6 +33,11 @@ It turns the arm out of the picture, waits for one that was taken after that, an
 like a cup that stands, because it lies or is cut off, it does not touch: it says what it sees and stops. Whether it holds the cup it knows from the
 fingers, which would have closed without it.
 
+**How often it works.** `trials.py` puts the cup anywhere within reach, 23.7 to 24.2 cm away and over the whole width of the table, in any light from 20 to 2000 lx. Of 200 such trials, number 0 to 199,
+all 200 brought the cup to the shelf: half of them less than 3.7 mm beside its place, none more than 7.4 mm, and the red cup never moved. 38 of them had less than 50 lx. Two things had to change for that: a cup known
+by a fixed brightness was lost in the first picture that a camera had exposed, and below 50 lx single pixels led it astray until each was taken with those around it. What this does not try: a cup that stands
+elsewhere on the table, which is out of reach, a camera that hangs other than measured, blur, and somebody's hand.
+
 ## What to know before you change it
 
 - **Level fingers get to one distance only.** With three joints, shoulder + elbow = 90 degrees keeps the cup upright, and then how far away it may be
@@ -42,6 +47,6 @@ fingers, which would have closed without it.
 - **The gripper sits 24 mm beside the forearm**, so that the upper arm gets past it when the elbow folds back. With the shoulder at -60 and the
   elbow at -110 degrees at once a finger meets the foot (J028): the firmware of the arm knows nothing of a gripper, keep out of there.
 - **All orders are in time, none waits for an answer** in the scenario. `brain.py` waits for each.
-- **The pictures are too good**: no noise, no blur, even light, and the camera hangs exactly where `looks.py` believes (docs/LIMITS.md). A real one has to be
-  measured first, and a threshold for blue will not do in every light. The 60 ms are an estimate; `late` in `hw/main.nhl` has them.
+- **The pictures are still too good**: they have noise and the exposure of the camera in 300 lx, `light` in the `scene` is another one, but no blur, one even light, and the camera hangs exactly
+  where `looks.py` believes (docs/LIMITS.md). A real one has to be measured first. The 60 ms are an estimate; `late` in `hw/main.nhl` has them.
 - Nothing of it has been built.

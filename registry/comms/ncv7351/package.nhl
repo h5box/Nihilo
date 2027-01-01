@@ -48,7 +48,8 @@ part Ncv7351 {
     behavior "comms/can/can.c" { symbol can_transceiver; supply VCC on 4.16V off 4V }
     rating { watts 1W; theta-ja 125C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 6kV; esd-bus 15kV }
     source {
-        maker "onsemi"; mpn "NCV7351D13R2G"
+        maker "onsemi"; mpn "NCV7351D13R2G"; lcsc "C893048"
+        cpl 270deg guessed
         datasheet "https://www.onsemi.com/download/data-sheet/pdf/ncv7351-d.pdf"
     }
     footprint "SOIC-8" {

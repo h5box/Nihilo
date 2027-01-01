@@ -25,7 +25,8 @@ part Tl3342 {
     driver "switch/ts1187a/button.c" "switch/ts1187a/button.h"
     rating { volts 12V; amps 50mA; ambient -20C..70C }
     source {
-        maker "E-Switch"; mpn "TL3342F260QG"
+        maker "E-Switch"; mpn "TL3342F260QG"; lcsc "C2886894"
+        cpl 0deg guessed
         datasheet "https://sten-eswitch-13110800-production.s3.amazonaws.com/system/asset/product_line/data_sheet/165/TL3342.pdf"
     }
     footprint "SMD-5.2x5.2-4" {

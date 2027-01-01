@@ -659,7 +659,6 @@ scenario too-hot for 4s {
     expect fault term "typed faster" by 2s             // else a fault fails the scenario
     expect oled "500 g" by 1s                          // it stands on the display
     expect oled always "g" from 2s to 3s               // at every look, every 10 ms
-    expect oled shows "test/busy.png" ..20 by 3s       // just this picture, but for 20 points at most
 }
 scenario loose for 4s {
     at 1s cut env.SDA for 5ms                          // its solder joint lets go
@@ -705,14 +704,15 @@ press. In a machine it is the same.
   is `°`. `sim` lists what was read
 - `DISPLAY always "text"`: it stands there at each look of the window
 - `PART never "text"`: it does not come, or never stands there
-- `DISPLAY shows "file.png"`, `.. shows "file.png" ..20`: what it shows is this picture, or differs from it in so many points at most, every 10 ms; without
-  a time at the end, `from 3s to 9s` at each look. The file is a PNG of the project with one point for each of the display and none that is transparent
-  (E072). On a display without colours a point is lit or not, and lit are, on the glass as in the file, those brighter than half of the brightest, of
-  red, green and blue the brightest counting. On one with colours a point differs when red, green or blue is more than a tenth of the full scale off,
-  once the brightest point of the display is made as bright as that of the picture: a display may be dimmed. One that was never on shows no picture, not even
-  a black one. `sim` says how many points differ and in which rectangle, and writes below `build/sim` what was
-  shown (`..-seen.png`, as large as the file has to be) and where it differs (`..-differs.png`, four times as large). What is right somebody has to say:
-  look at `..-seen.png` before you make it the promise
+- `DISPLAY shows "file.png"`, `.. shows "file.png" ..20`, such as `expect oled shows "test/busy.png" ..20 by 3s`: what it shows is this picture, or
+  differs from it in so many points at most, every 10 ms; without a time at the end, `from 3s to 9s` at each look. The file is a PNG of the project
+  with one point for each of the display and none that is transparent (E072); where the package of the display says its `screen`, as `sim --frames`
+  writes it will do, which enlarges small ones. On a display without colours a point is lit or not, and lit are, on the glass as in the file, those
+  brighter than half of the brightest, of red, green and blue the brightest counting. On one with colours a point differs when red, green or blue is
+  more than a tenth of the full scale off, once the brightest point of the display is made as bright as that of the picture: a display may be dimmed.
+  One that was never on shows no picture, not even a black one. `sim` says how many points differ and in which rectangle, and writes below `build/sim`
+  what was shown (`..-seen.png`, as large as the file has to be) and where it differs (`..-differs.png`, four times as large). What is right somebody
+  has to say: look at `..-seen.png` before you make it the promise
 - `fault PART "text"`: its model reports such a fault, or any without a text, for the first time; from the window on it fails nothing
 
 `hang mcu` stops program and interrupts until a reset; timers, converters and watchdogs go on.
@@ -800,6 +800,11 @@ has the time after `within` again. A mean is taken only of what comes after that
 `nihilo faults` breaks each part in each way at a few moments of every scenario: promises that fall (H003), faults of which nobody is
 told until a second one is dangerous (H004), all in `build/faults/faults.md`. `nihilo faults "q always-on"` plays one, `nihilo faults q` those
 of a part, `--list` names them, `--rounds 1` takes the first moment. `nihilo redteam mad` tries firmware gone mad (R021).
+
+`nihilo redteam` also says what terminals and displays had to say that they never say undisturbed: "wall said `MAGNET` in 22 of 48". That
+is no error, for no promise tells whether it is right; it is for you to nod at or not. With the name of an attack it says for each one what
+came and on which line it ended. Lines that differ only in numbers count as the same, and a display is read only if a scenario expects a
+text of it.
 
 In a machine a part is called `unit/part`, in a machine that stands in another `row2/m7/U3`, in scenarios as in faults, attacks and reports. There `nihilo faults` breaks the
 parts of each kind of board once, however many units are such a board; `nihilo faults tip1/q` and `nihilo redteam "tip1/esd"` ask one of them, `tip1` alone means all of its
@@ -924,8 +929,11 @@ scene {
     link cup   { cylinder 70mm x 95mm; mass 120g; loose at 250mm 100mm 210mm; color "#2b5fb0" }   // where it is when a scenario begins
     friction cup 0.4                                                // of the cup with everything
     friction finger cup 0.9                                         // of one pair, before all others
+    light 200lx                                                     // for the cameras; 300 lx if nothing is said, an estimate for a lit room
 }
 ```
+
+`light` falls on all that stands there, and a camera whose package knows what light does to it makes pictures of it that scatter the more the darker it is ([DEV.md](DEV.md), "Cameras").
 
 Boxes and cylinders hold up the pads of the machine; a link without a pad goes through them (J045), and `sim` says when (J026). `check` tells from which angle on one joint alone gets there (J028). A
 camera can be expected to see it, and does not see through it. `film.html` shows it, in the `color` of each link if it has one. What is `loose` may look
@@ -1068,7 +1076,8 @@ and of how it stands holds with room to spare; what such a run cannot tell is na
 `nihilo view --page` writes `build/page.html`, the machine to touch, one file that needs nothing else: it keeps pace with the clock, one pulls at it, sends joints somewhere, plays the scenarios that order joints
 by `go`, `follow` or the line of `commands`, and presses the emergency stop. Each joint is a few numbers there, and `joints.toml` says how they are ordered about (`nihilo explain B010`), so that it proves nothing;
 a joint that is asked for more than its numbers were made for is named. Without that file one can put the joints somewhere, and nothing moves by itself. `nihilo dev` serves the same page with the machine in full behind it.
-`words.zh.csv` beside `nihilo.toml` puts the names of the source on it in another language (M020); `--words` says which one where there are several. Whoever has no clang that compiles for WebAssembly gets the page without that simulation, and a warning (T010).
+`words.zh.csv` beside `nihilo.toml` puts the names of the source on it in another language (M020); `--words` says which one where there are several. Whoever has no clang that compiles for WebAssembly gets the page without that simulation, and a warning (T010). The page of a device can be opened while its
+board is still being laid out: it finds the next one beside it, `build/page-stand.svg` says by its size which that is, and takes its place by itself as soon as no hand is on it. Tab and view stay, a simulation begins anew.
 
 ## The page
 

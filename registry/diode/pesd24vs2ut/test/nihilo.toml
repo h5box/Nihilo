@@ -1,0 +1,4 @@
+[device]
+name = "pesd24vs2ut-test"
+version = "0.1.0"
+hardware = "main.nhl"

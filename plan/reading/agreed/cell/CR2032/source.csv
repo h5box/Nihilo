@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Energizer,-,-,-,-,1
+all,title,ENERGIZER CR2032,-,-,-,-,1
+all,document,2032NA0618,-,-,-,-,1
+all,revision,-,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://energizer.com/wp-content/uploads/2024/09/cr2032.pdf,-,-,-,-,-
+all,sha256,ff05548e1efc6164fc779836976b0de4859ddcfa0c4f058dd55147bdc239d41f,-,-,-,-,-
+all,pages,1,-,-,-,-,-
+all,number,CR2032,CR2032,-30C..60C,-,-,1

@@ -2,11 +2,12 @@
 
 use crate::check::checked_machine;
 use crate::sim::{stand, told_from_here};
-use crate::stages::{attacked, built, left_behind, sound, torn_left_out, write_all};
+use crate::stages::{attacked, built, left_behind, share, sound, torn_left_out, write_all};
 use crate::{Context, Done, Outcome, picture, verdict};
 use nihilo_ir::machine::Machine;
 use nihilo_ir::*;
-use nihilo_lab::{FIRST, Listed, RedteamOptions, assault, attacks_on};
+use nihilo_lab::kept::order::{self, Order};
+use nihilo_lab::{FIRST, Listed, RedteamOptions, assault, attacks_on, kind};
 use nihilo_lang::{CompiledMachine, Found, MachineProject};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -138,7 +139,11 @@ impl Redteam {
                 return Ok(out);
             }
         }
-        match assault(&stand, &options, &mut ctx.watch()) {
+        let order = Order::of(&project.root.join("build"), &["attacks", &stand.whole.design.name]);
+        let made = assault(&stand, &options, &mut ctx.watch());
+        made.iter().flat_map(|r| &r.attacks).for_each(|a| order::judged(&a.name, !a.survived(), share(&a.findings)));
+        drop(order);
+        match made {
             Ok(report) => {
                 let asked = out.result["boards"].take();
                 out.text += &text(&report, !self.attacks.is_empty());
@@ -439,9 +444,15 @@ pub fn text(r: &RedteamReport, all: bool) -> String {
         for a in shown.iter().take(most) {
             let at = format_si(two_digits(a.at), Unit::Second);
             let _ = writeln!(out, "        {}: {}, {at} after the start   {}", a.name, word(a.verdict), a.reproduce);
+            if all {
+                a.words.iter().filter_map(said).for_each(|line| out += &format!("            {line}\n"));
+            }
         }
         if shown.len() > most {
             let _ = writeln!(out, "        and {} more   nihilo redteam {kind}", shown.len() - most);
+        }
+        if !all {
+            out += &news(&of);
         }
     }
     for kind in &r.nothing_of {
@@ -450,6 +461,49 @@ pub fn text(r: &RedteamReport, all: bool) -> String {
     let attacks = if r.attacks.len() == 1 { "attack" } else { "attacks" };
     let _ = writeln!(out, "{} {attacks}, {:.0} s simulated in {:.0} s", r.attacks.len(), r.seconds, r.host_seconds);
     out
+}
+
+/// What one terminal or display got during an attack.
+fn said(w: &Words) -> Option<String> {
+    let new = w.new.iter().take(NAMED).map(|l| format!("`{}`", short(l))).collect::<Vec<_>>().join(", ");
+    let more = w.new.len().saturating_sub(NAMED);
+    let more = if more > 0 { format!(" and {more} more") } else { String::new() };
+    match (w.new.is_empty(), w.last.is_empty()) {
+        (true, true) => None,
+        (true, false) => Some(format!("{} ends on `{}`", w.by, short(&w.last))),
+        // Whatever came new came last as well, or there would be a last line.
+        (false, _) => Some(format!("{} said {new}{more}, never heard undisturbed, and ends on `{}`", w.by, short(&w.last))),
+    }
+}
+
+/// What a device said in attacks of one kind and says in none of its scenarios when nobody disturbs it: that has no judge but who reads it.
+fn news(of: &[&AttackResult]) -> String {
+    let mut all: Vec<(&str, String, &str, &str, usize)> = Vec::new();
+    for a in of {
+        for (w, line) in a.words.iter().flat_map(|w| w.new.iter().map(move |l| (w, l))) {
+            let kind = kind(line);
+            match all.iter_mut().find(|(by, k, ..)| *by == w.by && *k == kind) {
+                Some((.., count)) => *count += 1,
+                None => all.push((&w.by, kind, line, &a.name, 1)),
+            }
+        }
+    }
+    let mut out = String::new();
+    for (by, _, line, first, count) in all.iter().take(NAMED) {
+        let _ = writeln!(out, "        {by} said `{}` in {count} of {}, never heard undisturbed: `{first}`", short(line), of.len());
+    }
+    if all.len() > NAMED {
+        let _ = writeln!(out, "        and {} other lines", all.len() - NAMED);
+    }
+    out
+}
+
+/// A line may be as long as the run.
+fn short(line: &str) -> String {
+    match line.char_indices().nth(60) {
+        Some((end, _)) => format!("{}..", &line[..end]),
+        None => line.to_string(),
+    }
 }
 
 /// A file or directory name that shells and people can handle.
@@ -497,7 +551,7 @@ fn digest(d: &Design, r: &RedteamReport) -> Value {
             a.waves.iter().map(|w| json!({ "net": d.nets[w.net].name, "file": format!("build/redteam/{}", file(d, a, w)) })).collect();
         json!({
             "name": a.name, "category": a.category, "verdict": a.verdict, "tolerated": a.tolerated,
-            "also_in": a.also_in, "findings": a.findings, "at": a.at, "reproduce": a.reproduce, "waves": waves,
+            "also_in": a.also_in, "words": a.words, "findings": a.findings, "at": a.at, "reproduce": a.reproduce, "waves": waves,
         })
     };
     json!({ "attacks": r.attacks.iter().map(attack).collect::<Vec<_>>(), "seconds": r.seconds, "host_seconds": r.host_seconds, "judged_by": r.judged_by, "judged_seconds": r.judged_seconds, "passed_over": r.passed_over })
@@ -515,6 +569,7 @@ mod tests {
             tolerated,
             judged_by: None,
             also_in: Vec::new(),
+            words: Vec::new(),
             findings,
             at: 0.012,
             reproduce: format!("nihilo redteam '{name}'"),
@@ -578,6 +633,28 @@ mod tests {
         assert!(text.contains("FAIL  power-loss     2 attacks: 1 unharmed, 1 stuck\n"), "{text}");
         assert!(text.contains("power-loss at 12ms: stuck, 12ms after the start   nihilo redteam 'power-loss at 12ms'"), "{text}");
         assert!(!text.contains("at 14ms"), "{text}");
+    }
+
+    /// Nobody judges that a window says MAGNET while somebody holds it, but its designer has to hear of it.
+    #[test]
+    fn what_nobody_has_judged_is_told() {
+        let words =
+            |new: &[&str], last: &str| Words { by: "wall".into(), new: new.iter().map(|s| s.to_string()).collect(), last: last.into() };
+        let of =
+            |name: &str, words: Words| AttackResult { words: vec![words], ..attack(name, Verdict::Unharmed, Verdict::Recovered, vec![]) };
+        let mut r = report(vec![
+            of("block hinge in opens_when_hot", words(&["MAGNET 3"], "OPEN")),
+            of("block hinge in shuts", words(&["MAGNET 14"], "MAGNET 14")),
+            of("block hinge in rain", words(&[], "SHUT")),
+        ]);
+        let seen = text(&r, false);
+        assert!(seen.contains("wall said `MAGNET 3` in 2 of 3, never heard undisturbed: `block hinge in opens_when_hot`\n"), "{seen}");
+        assert!(!seen.contains("SHUT"), "{seen}");
+        r.attacks.remove(1);
+        let seen = text(&r, true);
+        assert!(seen.contains("            wall said `MAGNET 3`, never heard undisturbed, and ends on `OPEN`\n"), "{seen}");
+        assert!(seen.contains("            wall ends on `SHUT`\n"), "{seen}");
+        assert_eq!(short(&"é".repeat(61)), "é".repeat(60) + "..");
     }
 
     #[test]

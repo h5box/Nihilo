@@ -181,6 +181,9 @@ readers have found it in the document; whether a shop has the part is not looked
 On 1 January the order numbers of this list were put right after the documents, and the 146 parts whose document could not be had, is marked as confidential or is no more than a drawing went out of it: [no-document.csv](no-document.csv) names them with the
 reason, and under `instead` the similar part that took the place of one. 283 parts are left.
 
+Reading stopped on 1 January, 19:30 UTC. Of these 283 two readers have finished 81, all of them settled (`agreed/`); 202 are unread. [documents.csv](documents.csv) has the
+address of the document of 194 of them and the sha256 of the file that was seen; the other eight are the servos of Feetech, whose site gives no `robots.txt` at present.
+
 | block | first | second | block | first | second | block | first | second |
 |---|---|---|---|---|---|---|---|---|
 | 1 | 1 | 2 | 16 | 1 | 3 | 31 | 6 | 7 |
@@ -228,12 +231,30 @@ of the first list went to a third reader: 103 that stop at an open cell, and 121
 The last numbers: `python3 plan/reading/gaps.py give plan/reading/missing.csv F1 .. F7 > gaps.csv` says who is asked for what (F1 to F7 are the readers' `facts/`), and
 `gaps.py settle G1 .. G7 --to FILE` (their `gaps/`) collects what two have read alike and prints the rest. `missing.csv` comes from `tools/parts/lacking.py`.
 
+## For whoever goes on
+
+- Unread: 70 bus-sensor, 17 stepper-driver, 16 memory, 16 audio-amplifier, 14 adc, 13 three-phase, 10 usb-power, 8 h-bridge, 8 servo, 7 each of charger, display and gate-driver,
+  5 microphone, 3 force-sensor, 1 efuse. `tools/parts` asks for other parts first, which are in no list yet: LM321, MCP6004, TL074, TL084, AD8606, TLV2372, TSV912, OPA1612; IRFZ44N, CSD17578Q3A;
+  BC857, 2SD882, BCX56, FMMT618; 1N4007, 1N5822, SS24; SMAJ33A, SM24CANB, SP0502, TPD4S012; 74HC02, 74HC139; IR2101, EG2104, MCP1416; LTC4054; HT7350-A, HT7533; and for `theta-ja`
+  or `watts` of TIP41C, MBRS340, MURS120, B2100, STPS5L60 and two points of `transfer_over_current` with `lit` of PC817X.
+- Sites that gave a program nothing: Monolithic Power, Molex, Keystone, Microchip, Würth, Infineon, ST, TE, Hirose, Amphenol, Analog Devices, Schurter, Littelfuse, Eaton, Diodes, TDK, Honeywell,
+  Pervasive Displays, Futek, Feetech. A refusal is an answer; the reasons part by part stand in [no-document.csv](no-document.csv). Texas Instruments, Allegro, Melexis, NXP, onsemi, Bosch, Same Sky, JST, Renesas,
+  Toshiba, Murata, Newhaven, Pololu and Nanotec gave theirs.
+- What goes wrong most easily: **look at the first page and at the foot of every page for a mark before a document goes to a reader.** Some marks are only in the picture, not in the text (Harwin,
+  Nanotec), and Samtec's stands in the frame of the drawing. The order number comes next: a list made from memory names another part (3490 of Pololu has a gear of 100, not of 63), so read the
+  number in the document first. Then the two rectangles of one pad, a height printed in steps, and the plug or the terminals of a motor.
+- Asked for and not in the document: an over-supply of HB over HS for 2EDL8124G (page 8 gives HB to ground alone); RθJB and RθJC of TPS2596 (page 6 has only the characterisation
+  parameters ΨJT and ΨJB, which are no thermal resistance); any thermal resistance of SIT1044. Still to be looked up, since the document is not at hand: VB1 to VB3 over VS of EG2133, `theta-ja` of MCP2551,
+  `max` of RXD of MCP2562.
+- 436500-4 and 430450-6: whether M1 and M2 are pins or only holes for pegs is open. The drawings of Molex say that they are proprietary and "should not be used without written permission".
+  Nothing more is read of them until the coordinator has decided about those words; 532610, 533980, 436500, 430450, 502352, 1050170001 and 5051100692 rest on such drawings too, perhaps others.
+
 ## Left out for now
 
 - CSD19538Q3A: every page of its present sheet, SLPS583B, is marked "TI Information - Selective Disclosure", though anyone can fetch it. No package
   before there is an edition without that mark.
-- SY6288, SY8303, MWSA0603S, MWSA1005S and DF45L024048-E: the document that [gaps.csv](gaps.csv) names is marked as confidential, though anyone can fetch it. What was read of
-  them before 1 January stands in `agreed/`; nothing more is read until there is an edition without that mark. Of FTSH-105 and TSW-103 the same holds for the second document,
-  the drawing of the maker.
+- SY6288, SY8205, SY8303, MWSA0603S, MWSA1005S and DF45L024048-E: their document is marked as confidential, though anyone can fetch it. Of FTSH-105 and TSW-103 the
+  same holds for one of two documents, the drawing of the maker. What was read of these eight and what was asked of them was taken out on 1 January; [no-document.csv](no-document.csv) names them. Their
+  lines in list.csv stay, for the blocks count them, but nobody reads them until there is an edition without that mark.
 - A few numbers stay open because nobody gives their document to a program any more: the address refuses, or its `robots.txt` does. Where the maker's own site gives the present edition, that one is read
   instead, and the pages are those of that edition.

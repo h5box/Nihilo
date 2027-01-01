@@ -621,7 +621,13 @@ fn leads_of_a_cell_are_soldered() {
         "{bought}"
     );
     let how = s.flat("The leads you solder yourself");
-    for word in ["Never cut both leads at once", "wrap its bare end", "Solder minus first", "Its plug, PHR-2, comes off"] {
+    for word in [
+        "Pull every cable out of the board first",
+        "Never cut both leads at once",
+        "wrap its bare end",
+        "Solder minus first",
+        "Its plug, PHR-2, comes off",
+    ] {
         assert!(how.contains(word), "{word} is missing in {how}");
     }
     // Each lead has its hole, by name and by place.
@@ -638,6 +644,12 @@ fn leads_of_a_cell_are_soldered() {
     // The jig feeds the board where the cell will be.
     let arrival = s.flat("When the boards arrive");
     assert!(arrival.find("test/test.py").unwrap() < arrival.find("#the-leads-you-solder-yourself").unwrap(), "{arrival}");
+
+    // Ground goes to every socket of a board, and the minus of the cell is soldered all the same.
+    let (beside, ..) = sheet("CellPads", "lead.PLUS -- V4\n lead.MINUS -- GND\n out: Header4\n out.P1 -- GND", "battery");
+    let rows = &tables(beside.section("The leads you solder yourself"))[0];
+    assert!(["PLUS", "MINUS"].iter().all(|pin| rows.iter().any(|r| r[1] == *pin)), "{rows:?}");
+    assert!(beside.flat("The leads you solder yourself").contains("Solder minus first"));
 
     // A motor at the same holes cannot burn, and a cell with a plug is not soldered.
     let (motor, ..) = sheet("CellPads", "lead.PLUS -- V4\n lead.MINUS -- GND", "motor");

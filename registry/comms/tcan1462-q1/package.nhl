@@ -49,7 +49,8 @@ part Tcan1462Q1 {
     behavior "comms/can/can.c" { symbol can_transceiver; supply VCC on 4.16V off 4V }
     rating { watts 1W; theta-ja 120C/W; theta-jb 64.2C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 4000V }
     source {
-        maker "Texas Instruments"; mpn "TCAN1462VDRQ1"
+        maker "Texas Instruments"; mpn "TCAN1462VDRQ1"; lcsc "C7399456"
+        cpl 270deg guessed
         datasheet "https://www.ti.com/lit/ds/symlink/tcan1462-q1.pdf"
     }
     footprint "SOIC-8" {

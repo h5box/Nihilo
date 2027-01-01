@@ -81,9 +81,12 @@ No factory has made a board from these files. The ten most important things, and
   run with `--exact`; the peak of the current that charges it is not known to the mean.
   Where another part than the driver measures at the shunt below a bridge, through whatever resistors, there is no mean, and such a run is as slow as with
   every pulse: a controller looks there while the lower transistor conducts, and the mean of the whole period has 0.29 A where 0.64 A flow.
-- **A step-down converter whose diode is a part of its own** gets hotter than plain `sim` and `fab` say: the mean gives the diode next to no heat, and
-  chip and diode together 21 to 47 % less than `--exact` at full load (a TPS54331 0.53 W, not 0.91 W), 37 to 69 % less in a short circuit. Whoever
-  wants their heat runs `sim --exact`. P017 names each such diode.
+- **A step-down converter whose diode is a part of its own.** Without `--exact` the diode has the mean of its current and its heat. In the
+  scenarios of nine such converters its heat is within 2 % of that of `--exact` at full load, and that of the chip between 10 % less (an LMR16030
+  from 24 and 48 V, 0.54 W for 0.59 W) and 3 % more. In a short circuit the diode has up to 7 % more, and the chip between 7 % less (TPS5430) and 40 %
+  more (LMR14050, 0.15 W for 0.11 W). At some milliamperes, where the pulses come in groups, the diode has up to 10 % less, and the chip between
+  25 % less (TPS54331) and 45 % more (TPS54360B), of 0.02 W. A diode behind more than 1 ohm or behind
+  a contact, as in the runs in which its pins come off, is not seen: there the chip stands for it, and its heat is missing.
 - **Shorts.** A dead short is where plain `sim` is least exact: up to four times the energy that `--exact` finds in the parts. No attack shorts a
   supply inside the device for good; `nihilo faults` does.
 - **Two grounds.** A part may stand on two (`against` in its package), as `isolator/iso1540` does. What a steep edge between them does, and whether
@@ -234,6 +237,7 @@ chip, and this one has 1.1. Espressif calls the hardware the same; the functions
   one need not do.
 - **Motors** induce sines and have the same inductance in every direction. Only `motor/brushless` knows cogging, an estimate, and a torque that grows
   more slowly at high current. Motor and circuit hear of each other every 50 us, 20 us with `--exact`: one whose L/R is shorter is not right.
+  Stepping motors, `model/stepper`, pull with the same torque for each ampere at any current and speed: a real one loses torque at high speed earlier.
 - **Loads on solids** are those that you write, at rest and at room temperature. Buckling, fatigue, creep of plastics, blows, the solid's own weight
   and prints that are hollow inside are left out: a printed bracket that holds a load for months can break though `check` is content.
 - **Printing** (`print.md`): hours and grams are estimates for one slicer at its usual speeds, fitted to it and not to a printer. How a piece
@@ -459,8 +463,10 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   with `--lan`. If the program is interrupted, `build/dev/wire` stays behind with an address at which nobody is. It looks at the files ten times a second and does not see a change that
   leaves the size and the time of a file as they were. A guest that acts on the device while the new one catches up waits until that has taken over, some 4 s by the clock and longer by steps. A board that
   is being laid out for the page when something is saved is not dropped at once; except on Linux it takes processors from the new round until it is.
-- What a camera sees over the wire of `nihilo dev` is the scene of the page through a pinhole: straight lines stay straight, everything is sharp, and there is no noise, no exposure, no shutter that goes line
-  by line. The time that it takes to the computer is what `late` says in the source, the same for each one, and 0 if it says nothing. Light and colours are those of the page, one lamp and an even room, not those of a real one; displays and lamps are dark. Its pixels are square: across
+- What a camera sees over the wire of `nihilo dev` is the scene of the page through a pinhole: straight lines stay straight, everything is sharp, and there is no shutter that goes line
+  by line. Noise and exposure are those of `light` in its package, if that has it: a camera settles at once at the exposure that libcamera would reach after some pictures, by the plain mean of the picture; a pixel scatters
+  alone, with the light it got, where a real one shares its noise with those beside it, for each of them sees one colour. What the dark itself draws, hot pixels, flickering lamps and the gain of single colours under a yellow lamp are left out. `examples/fetch/looks.py` brings its cup in 200 of 200
+  trials with such pictures, in 20 to 2000 lx; that says nothing of blur, of a lamp at one side or of a camera that hangs a little crooked. The time that it takes to the computer is what `late` says in the source, the same for each one, and 0 if it says nothing. Shadows and colours are those of the page, one lamp and an even room; `light` only says how much of it there is. Displays and lamps are dark. Its pixels are square: across
   it sees the angle that its maker says, up and down as much as its rows give, which can be a few degrees less or more than its maker says (66 x 41 degrees become 66 x 40.1). `expect eye sees ..` takes both angles of the maker. A picture of 1280 x 720 of a
   lever with four boards takes about a seventh of a second on four cores, so a camera of 50 pictures a second is far from the pace of the clock.
 - `nihilo small` has no rule for a bridge without a coil or a motor behind it (S042), and makes no small form of a machine; `sim`, `view` and `fab` make one of a large machine without joints (S055). `--play` plays single devices
@@ -479,8 +485,8 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   `brakes-without-supply`, `phase-to-ground`, `too-hot`) and not in `stop-brakes`, `supply-gone-brakes`, `spun-by-hand`, `stop-pin-held`, `wrong-angle`, `nobody-takes-it-back` and `remembers`. Later that
   day the converters below were changed, and since then only `wakes` and `silence` have been compared again.
   Where the comparison refuses the small form it says so (S043), and what counts there is the full run: look at that. On 28 December these were known to be refused. None of them says that it is equal.
-  - An edge that a millivolt decides: `power/lmr16030` in `into-load`, where the output creeps up to 1 % below the voltage at which the chip goes faster (in full it gets past, in the small form it stays there); `power/sy8089`
-    in `stepped`, 3 mV beside a promise; `power/tps61023` in `little` and `fed-back`; `examples/blind/honey-scale` in `fill`, where one step of 24 bits lights the lamp one reading later, in `strong-bar` and in `leaning`; `block/load-cell` in `other-supply` and `examples/blocks/scale` in `broken`, two and three steps of 24 bits.
+  - An edge that a millivolt decides: `power/lmr16030` in `into-load`, where the output creeps up to 1 % below the voltage at which the chip goes faster (in full it gets past, in the small form it stays there);
+    `power/tps61023` in `little` and `fed-back`; `examples/blind/honey-scale` in `fill`, where one step of 24 bits lights the lamp one reading later, in `strong-bar` and in `leaning`; `block/load-cell` in `other-supply` and `examples/blocks/scale` in `broken`, two and three steps of 24 bits.
   - Meters that tell 1 to 3 uV of a shunt apart, beside a converter whose bursts fall at other moments: `examples/blocks/stop-valve`; `block/current-both-ways`, which reads 9 us after 19 A have jumped. `examples/blocks/two-supplies` in `hand-over` reads the ripple of such bursts, 924 in place of 921 steps. The chips for cells of the bq series differ by up to 24 of
     several thousand edges of their bus, by two steps of a converter or by 7 ms of a timer: `bq24074`, `bq76930`, `bq76940`, `bq79616`. `bq27220` in `counts` and `learns` looks at its shunt within microseconds of a jump by 1 A,
     so the mean of that one second is 393 mA in place of 359 mA.

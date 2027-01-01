@@ -4,12 +4,12 @@ import { effect, h, leaving } from "../kit/core.js";
 import { Actions, Button, Log, More, Note, Prompt, Section, lazy } from "../kit/widgets.js";
 import { plain, seconds } from "../kit/numbers.js";
 import { T, t } from "../kit/words.js";
-import { can, controls, joints, move, now, panels, tell, terminals, titled, view } from "../store.js";
+import { can, controls, joints, move, now, panels, tell, terminals, called, view } from "../store.js";
 import { Control, Joint, grouped } from "../pieces.js";
 
 export const Terminal = ({ of, name }) => {
   const say = (text) => tell({ do: "say", id: of.id, text });
-  return h(Section, { title: name ?? (() => titled(of.id)) },
+  return h(Section, { title: name ?? (() => called(of.id)) },
     h(Log, { of: () => (now.lines().get(of.id) ?? []).join("\n"), empty: T("silent") }),
     of.words?.length > 0 && h("div", { class: "do under" }, of.words.map((w) => h(Button, { on: () => say(w) }, w.trim()))),
     h(Prompt, { on: (text) => say(`${text}\n`), label: T("write") }));
@@ -17,7 +17,7 @@ export const Terminal = ({ of, name }) => {
 
 /** What a camera of the machine sees, as it gets it. Nobody draws for it unless somebody looks: it is the work of the processor that simulates. */
 function Sight({ of: id }) {
-  const canvas = h("canvas", { class: "sight", role: "img", "aria-label": () => titled(id) }), when = h("small", { class: "num" });
+  const canvas = h("canvas", { class: "sight", role: "img", "aria-label": () => called(id) }), when = h("small", { class: "num" });
   let last = null;
   tell({ do: "look", id, on: true });
   leaving(() => tell({ do: "look", id, on: false }));
@@ -34,7 +34,7 @@ function Sight({ of: id }) {
   });
   return [canvas, when, h(Note, {}, T("sight_note"))];
 }
-const Cameras = () => () => Object.keys(now.cameras()).map((id) => h(More, { id: `camera:${id}`, open: view.open, title: () => `${t("camera")} ${titled(id)}` }, lazy(() => h(Sight, { of: id }))));
+const Cameras = () => () => Object.keys(now.cameras()).map((id) => h(More, { id: `camera:${id}`, open: view.open, title: () => `${t("camera")} ${called(id)}` }, lazy(() => h(Sight, { of: id }))));
 
 panels.add({
   id: "run", order: 10, title: T("run"),

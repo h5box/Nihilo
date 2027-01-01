@@ -138,7 +138,8 @@ impl Run<'_> {
     }
 
     /// The rows around an answer tell when the board has done it, for it says that at once. Of those that were said the last that was there by then is the one: something on the line has spoiled those
-    /// before it, and those behind it came too late to be the first. Which of all it was for each.
+    /// before it, and those behind it came too late to be the first. Which of all it was for each. What the simulated board is told is late by as much as its rows are on their way, for they tell
+    /// its clock: without that time in front of the row behind an answer it would do the order only after that row, and never say what was over before the next one.
     fn has_done(&self, all: &mut [(f64, Vec<u8>)]) -> Vec<usize> {
         let one = |a: &Answered| {
             let before = a.rows.checked_sub(1).map_or(0.0, |i| self.rows[i].1);
@@ -148,7 +149,7 @@ impl Run<'_> {
                 let bytes = &mut all[i].1;
                 *bytes = port::told(bytes).0.map_or_else(Vec::new, port::sign);
             }
-            let at = all[done].0.clamp(before, behind);
+            let at = all[done].0.clamp(before, (behind - ON_ITS_WAY).max(before));
             all[done].0 = at;
             // A port keeps the order.
             all[..done].iter_mut().for_each(|x| x.0 = x.0.min(at));
@@ -593,6 +594,30 @@ mod tests {
         let more = vec![said(1.4, &sign), said(1.5, &again), answer(1.52, Some(true)), late(0.31), late(0.41), late(0.51), told(0.55)];
         let runs_on = [(0.12, order(1, false)), (0.3, first), (0.32, sign)];
         reaches(start(), more, &runs_on);
+    }
+
+    /// The button is let go once the board has said that it is done. The order has to be there before that row, the other behind it.
+    #[test]
+    fn what_is_answered_before_a_row_is_there_before_it() {
+        let said = |at: f64, bytes: &[u8]| line(at, What::Sent(hex(bytes)));
+        let told = |seconds: f64| line(1.0 + seconds, row(seconds));
+        let (order, lets_go) = (port::framed(&[b'O', 1, b'1']), port::framed(b"X"));
+        // By the clock of a computer that was busy the order went out 1 ms before the row, or behind it.
+        for sent in [1.36, 1.399, 1.4] {
+            let lines = [
+                line(1.0, here(true)),
+                told(0.3),
+                told(0.35),
+                said(sent, &order),
+                line(1.4, What::Order { send: "31".into(), numbers: None, taken: Some(true) }),
+                told(0.4),
+                said(1.401, &lets_go),
+                told(0.45),
+            ];
+            let runs = runs(&lines).unwrap();
+            let got: Vec<f64> = runs[0].reaches().iter().map(|x| x.0).collect();
+            assert!(got.len() == 2 && (0.35..=0.4 - ON_ITS_WAY + 1e-9).contains(&got[0]) && got[1] >= 0.4, "{sent}: {got:?}");
+        }
     }
 
     /// A sign went out with an order that was answered 0.297 s before the stop. The last one that the board heard came 0.3 s before it, so that one was no later.

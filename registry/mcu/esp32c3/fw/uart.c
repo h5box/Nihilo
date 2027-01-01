@@ -11,6 +11,7 @@ static struct {
     volatile uint16_t head, tail;
     volatile uint32_t damaged;
     uint8_t bytes[HAL_UART_BUFFER];
+    bool stopped; /* by hal_uart_stop() */
 } received[UNITS];
 
 static void receive(int n) {
@@ -44,6 +45,14 @@ static void update(int n) {
     }
 }
 
+/* What is on its way goes out first. That may be the last of the greeting of the ROM, which does not wait for it. */
+static void flush(int n) {
+    uint32_t bits = n ? PERIP_UART1 : PERIP_UART0;
+    if ((SYSTEM_PERIP_CLK_EN0 & bits) && !(SYSTEM_PERIP_RST_EN0 & bits))
+        while ((UART_STATUS(n) >> 16 & 0x3ff) || (UART_FSM_STATUS(n) & ST_UTX_OUT)) {
+        }
+}
+
 int uart_open(int n, uint32_t baud) {
     /* From the crystal, 40 MHz. The divider of the bits has 12 bits before the point, so slow
      * lines need another one in front of it. */
@@ -52,16 +61,12 @@ int uart_open(int n, uint32_t baud) {
     uint32_t before = 40000000 / baud / 4096 + 1;
     uint32_t sixteenths = (uint32_t)((16ull * 40000000 / before + baud / 2) / baud);
 
-    /* What is on its way goes out first. That may be the last of the greeting of the ROM, which does not wait for it.
-     */
+    flush(n);
     uint32_t bits = n ? PERIP_UART1 : PERIP_UART0;
-    if ((SYSTEM_PERIP_CLK_EN0 & bits) && !(SYSTEM_PERIP_RST_EN0 & bits))
-        while ((UART_STATUS(n) >> 16 & 0x3ff) || (UART_FSM_STATUS(n) >> 4 & 15)) {
-        }
-
     CPU_INT_ENABLE &= ~BIT(IRQ_UART0 + n);
     received[n].head = received[n].tail = 0;
     received[n].damaged = 0;
+    received[n].stopped = false;
 
     /* TRM 26.4.1: the core of the unit has to be in reset as well. */
     SYSTEM_PERIP_CLK_EN0 |= PERIP_UART_MEM | bits;
@@ -103,7 +108,8 @@ static bool is_open(int n) {
 
 void hal_uart_write(hal_uart port, const void *data, size_t n) {
     const uint8_t *bytes = data;
-    if (!is_open(port.unit))
+    /* One that nobody has opened yet is as the ROM has left it: port 0 sends, 115200 baud, with its usual pin. */
+    if (port.unit >= UNITS || received[port.unit].stopped)
         return;
     for (size_t i = 0; i < n; i++) {
         while ((UART_STATUS(port.unit) >> 16 & 0x3ff) >= FIFO) {
@@ -152,13 +158,13 @@ void hal_uart_stop(hal_uart port) {
     int n = port.unit;
     if (n >= UNITS)
         return;
-    while (is_open(n) && ((UART_STATUS(n) >> 16 & 0x3ff) || (UART_FSM_STATUS(n) & ST_UTX_OUT))) {
-    }
+    flush(n);
     hal_pin_mode(port.tx, HAL_IN_PULLDOWN);
     hal_pin_mode(port.rx, HAL_IN_PULLDOWN);
     uint32_t before = hal_irq_off();
     if (is_open(n))
         receive(n); /* what has come in */
+    received[n].stopped = true;
     UART_INT_ENA(n) = 0;
     hal_irq_on(before);
 }

@@ -460,6 +460,7 @@ fn told(mad: &Mad, d: &Design, story: &Story, patterns: &[Pattern], runs: Vec<Ra
         at: 0.0,
         judged_by: None,
         also_in: Vec::new(),
+        words: Vec::new(),
     };
     let how = |k: usize| said(mad, d, &patterns[k]);
     let seen: Vec<(usize, &Seen)> = runs.iter().filter_map(|(k, run)| Some((*k, run.as_ref().ok()?))).collect();

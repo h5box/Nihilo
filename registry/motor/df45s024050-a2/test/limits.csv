@@ -1,0 +1,7 @@
+# Nanotec, 03000191, revision 02, 10.06.2020
+part,what,pin,low,high,page
+Df45s024050A2,operating,VHALL,,,-
+Df45s024050A2,volts,,,24V,1
+Df45s024050A2,amps,,,1.58A,1
+Df45s024050A2,peak-amps,,,4.8A,1
+Df45s024050A2,ambient,,-20C,50C,1

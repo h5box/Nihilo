@@ -29,7 +29,8 @@ part Ncs333 {
     behavior "analog/op-amp/opamp.c" { symbol opamp_model; supply VCC on 1.71V off 1.62V }
     rating { watts 0.43W; theta-ja 290C/W; junction ..150C; ambient -40C..105C; esd-hbm 4000V }
     source {
-        maker "onsemi"; mpn "NCS333SN2T1G"
+        maker "onsemi"; mpn "NCS333SN2T1G"; lcsc "C74336"
+        cpl 180deg guessed
         datasheet "https://www.onsemi.com/download/data-sheet/pdf/ncs333-d.pdf"
     }
     footprint "SOT-23-5" {

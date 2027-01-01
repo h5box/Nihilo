@@ -327,8 +327,9 @@ fn write(s: &Sound, k: &Known, source: &mut Source) -> Result<(Results, Vec<Arti
     let remarks = s.remarks(&k.found);
     let scene = k.scene(d, &remarks, true);
     keep_report(&s.project, Seen::Whole, &view::told(&scene));
-    let (page, wrong) = view::page(Some(&s.project), &scene, &Words::english(), None)?;
     let r = Results::of(d, k).expect("every stage of the board has spoken");
+    let judged = verdict::own(&verdict::BoardVerdict::of(d, &r, &k.found));
+    let (page, wrong) = view::page(Some(&s.project), &scene, judged, &Words::english(), None)?;
     let mut package = package(s, &r, source, &page, &k.found)?;
     if r.test.is_none() {
         package.lacks(NO_TEST);

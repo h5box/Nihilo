@@ -213,6 +213,52 @@ fn a_diode_that_is_missing_shows() {
     }
 }
 
+/// A converter on its bench, when `efficient` loads it fully, and of that: V at the input and the output, A, V that its switch and its coil
+/// then keep by their documents.
+type Loaded = (&'static str, f64, [f64; 5]);
+
+/// The diode on the board gets its current and its heat from the mean, too, and the chip keeps what is its own. Judged by the
+/// run that computes each pulse, in which the diode itself carries the current while the switch is open, and by the share of
+/// the period for which it does: that in which the volt-seconds of the coil come to nothing.
+#[test]
+fn the_diode_outside_gets_its_heat_from_the_mean_too() {
+    let loaded: [Loaded; 4] = [
+        ("lmr16030", 17e-3, [24.0, 5.0, 3.0, 0.465, 0.06]),
+        ("lmr16030", 27e-3, [48.0, 5.0, 3.0, 0.465, 0.06]),
+        ("tps54331", 17e-3, [14.0, 3.3, 3.0, 0.24, 0.06]),
+        ("xl1509", 10e-3, [12.0, 5.0, 2.0, 1.2, 0.08]),
+    ];
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry/power");
+    for (name, from, [input, output, amps, switch, coil]) in loaded {
+        let (project, d) = project(&root.join(name).join("test"), name);
+        let image = build_with(&project, &d, &[]).unwrap_or_else(|d| panic!("{:?}", d.0));
+        let sc = d.scenarios.iter().find(|s| s.name == "efficient").unwrap();
+        let [chip, diode] = ["u", "d"].map(|path| d.parts.iter().position(|p| p.path == path).unwrap());
+        let [fast, exact] = [Fidelity::Fast, Fidelity::Exact].map(|fidelity| {
+            let mut s = Session::start(&image, &d, &SessionOptions { fidelity, nodes: sc.nodes, chain: sc.chain }).unwrap();
+            s.begin(&d, sc, &RunOptions::default()).unwrap();
+            s.run_until(from).unwrap();
+            s.reset_stats().unwrap();
+            s.run_until(from + 1e-3).unwrap();
+            s.report().unwrap()[0].parts.clone()
+        });
+        let [own, whole] = [&fast, &exact].map(|r| [r[chip].avg_watts, r[diode].avg_watts, r[diode].avg_amps, r[diode].peak_volts]);
+        let drop = whole[1] / whole[2];
+        let share = amps * (input - switch - output - coil) / (input - switch + drop);
+        println!(
+            "{name} from {input} V, mean and pulses: chip {:.3} and {:.3} W, diode {:.3} and {:.3} W",
+            own[0], whole[0], own[1], whole[1]
+        );
+        println!("    diode {:.3} and {:.3} A, {share:.3} A by the coil; {:.1} and {:.1} V", own[2], whole[2], own[3], whole[3]);
+        let near = |what: &str, a: f64, b: f64, most: f64| assert!((a / b - 1.0).abs() < most, "{name}: {what}: {a}, not {b}");
+        near("W of the chip", own[0], whole[0], 0.1);
+        near("W of the diode", own[1], whole[1], 0.01);
+        near("A of the diode", own[2], whole[2], 0.01);
+        near("A of the diode by the coil", own[2], share, 0.02);
+        near("V that the diode blocks", own[3], whole[3], 0.05);
+    }
+}
+
 /// Where nothing goes by a mean the final word stays what it was: every device without a bridge that drives a coil.
 #[test]
 fn without_a_bridge_nothing_changes() {

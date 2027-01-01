@@ -5,6 +5,7 @@ use super::acts::{What, acts_of};
 use super::attack::{CONNECTED, Move};
 use super::bench::Run;
 use super::device::{Feed, at_start, untouched};
+use super::said::Said;
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use nihilo_native::RunOptions;
@@ -41,6 +42,8 @@ pub struct Proof {
     pub again: Vec<Held>,
     /// What was measured for each promise on a device at work that nobody disturbs, once for each run.
     pub usual: Vec<Vec<String>>,
+    /// What it said meanwhile, and right after power-up.
+    pub says: Said,
     /// The lowest and the highest voltage that each supply had meanwhile.
     pub rails: Vec<(NetId, Range)>,
     /// Promises broken right after power-up without any attack, and what was seen.
@@ -123,6 +126,7 @@ impl Proof {
             first: Vec::new(),
             again: Vec::new(),
             usual: Vec::new(),
+            says: Said::default(),
             rails: Vec::new(),
             broken: Vec::new(),
         }

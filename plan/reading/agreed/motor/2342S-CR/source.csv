@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Faulhaber,-,-,-,-,1
+all,title,DC-Micromotors,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,2026 Jul. 28,-,-,-,-,1
+all,address,https://www.faulhaber.com/fileadmin/Import/Media/EN_2342_CR_DFF.pdf,-,-,-,-,-
+all,sha256,113ab42c5be2cc13fead513bba2fa6db6b4138425f8a9bfc40f4fbbb35004ad4,-,-,-,-,-
+all,pages,2,-,-,-,-,-
+all,number,2342S024CR,motor-23x42,-30C..100C,-,-,2
+all,number,2342S012CR-158,motor-23x42,-30C..100C,-,nominal_voltage=12V,2

@@ -1,0 +1,9 @@
+part,pad,name,kind
+Ncp5183,1,HIN,input
+Ncp5183,2,LIN,input
+Ncp5183,3,GND,ground
+Ncp5183,4,LO,passive
+Ncp5183,5,VCC,power-in
+Ncp5183,6,VS,passive
+Ncp5183,7,HO,passive
+Ncp5183,8,VB,passive

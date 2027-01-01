@@ -18,7 +18,6 @@ NEWER = {
     "connector/BM-GHS": (4, "jst.com, as README.md wants it"),
     "connector/B-ZR": (2, "eZR.pdf is the document of the ZR series, eZH.pdf that of another one"),
     "connector/10118194": (4, "BASICS..0523 is of May 2023, ..0215 of February 2015"),
-    "connector/FTSH-105": (1, "F-224 is of 2024, F-219 of 2019"),
     "charger/TP4057": (1, "from the maker"),
     "charger/TP5100": (2, "from the maker, uploaded in June 2026"),
     "inductor/DFE201612E": (1, "a catalogue of April 2017, the other a sheet without a date"),

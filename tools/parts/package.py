@@ -401,6 +401,11 @@ def resistors():
     return [ohms for ohms in has if any(abs(ohms / 10.0 ** math.floor(math.log10(ohms) + 1e-9) / step - 1) < 1e-6 for step in E12)]
 
 
+def capacitor_above(farads):
+    """The smallest capacitance that `passive` has and that is not below this one, or None."""
+    return min((has for has in (number(row["value"]) for row in shelf("capacitors.csv")) if has > 0.99 * farads), default=None)
+
+
 E12 = (1.0, 1.2, 1.5, 1.8, 2.2, 2.7, 3.3, 3.9, 4.7, 5.6, 6.8, 8.2)
 
 
@@ -465,6 +470,25 @@ def derived_theta(part):
         part.rate("junction", "..125C", None)
     part.estimate("The document has no thermal resistance%s, only that it takes %sW: that this counts for air of 25 C and ends at %s C is an estimate, and %s C/W follow from it." % (
         "" if top else " and no limit of the junction", plain(number(watts)), plain(number(top or "125C")), theta))
+
+
+# K/W in still air where the document has none: what other chips of this registry have in such a case.
+THETA = {"SOT-23-6": 200.0, "DFN-8": 60.0, "SOIC-8": 170.0, "SOP-8": 170.0, "SO-8": 170.0, "SO8": 170.0, "DFN3x3-8": 60.0}
+
+
+def usual_theta(product):
+    return THETA.get(re.sub("(?<=SOT-23-6)L$|(?<=DFN-8)L$", "", product.case_name))
+
+
+def assumed_theta(part):
+    """The heat of a chip of whose thermal resistance its document says nothing."""
+    usual = usual_theta(part.product)
+    if "theta-ja" in part.ratings or not usual:
+        return
+    part.rate("theta-ja", plain(usual) + "C/W", None)
+    if "junction" not in part.ratings:
+        part.rate("junction", "..125C", None)
+    part.estimate("How warm it gets is an estimate, %s K for each watt: the document has no number for it." % plain(usual))
 
 
 def derived_watts(part):

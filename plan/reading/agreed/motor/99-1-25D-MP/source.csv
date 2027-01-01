@@ -1,0 +1,21 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Pololu,-,-,-,-,1
+all,title,25D Metal Gearmotors,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,2.0,-,-,-,-,1
+all,date,July 2026,-,-,-,-,1
+all,address,https://www.pololu.com/file/0J1829/pololu-25d-metal-gearmotors-rev-2-0.pdf,-,-,-,-,-
+all,sha256,a2db2ebd88546f6bdbf0a3e2ee9a45e211151abed10f6748a8839be30a1d4f10,-,-,-,-,-
+all,pages,64,-,-,-,-,-
+all,number,4867,25D-ENC-L23,-,-,-,3
+all,number,4806,25D-ENC-L23,-,-,nominal_voltage=6V gear_ratio=74.83 stall_current=6.0A,3
+all,number,4807,25D-ENC-L23,-,-,nominal_voltage=6V stall_current=6.0A,3
+all,number,4826,25D-ENC-L23,-,-,nominal_voltage=6V gear_ratio=74.83 stall_current=2.0A,3
+all,number,4827,25D-ENC-L23,-,-,nominal_voltage=6V stall_current=2.0A,3
+all,number,4846,25D-ENC-L23,-,-,gear_ratio=74.83 stall_current=5.0A,3
+all,number,4847,25D-ENC-L23,-,-,stall_current=5.0A,3
+all,number,4866,25D-ENC-L23,-,-,gear_ratio=74.83,3
+all,number,4886,25D-ENC-L23,-,-,gear_ratio=74.83 stall_current=0.9A,3
+all,number,4887,25D-ENC-L23,-,-,stall_current=0.9A,3
+all,number,5726,25D-ENC-L23,-,-,nominal_voltage=24V gear_ratio=74.83 stall_current=2.7A,3
+all,number,5727,25D-ENC-L23,-,-,nominal_voltage=24V stall_current=2.7A,3

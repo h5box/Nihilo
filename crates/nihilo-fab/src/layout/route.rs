@@ -140,18 +140,31 @@ fn once(d: &Design, placements: Vec<Placement>, care: &Care, slowness: u32, thor
     if given_up.load(Ordering::Relaxed) {
         return l;
     }
-    draw::draw(&router, &mut l);
+    let between_pins = draw::draw(&router, &mut l);
     l.tracks.extend(laid.tracks);
     // One that nothing leads to would hang loose.
     let used: Vec<_> =
         stubs.into_iter().filter(|s| l.tracks.iter().any(|t| t.net == s.net) || l.vias.iter().any(|v| v.net == s.net)).collect();
     l.tracks.extend(used);
+    let drawn = l.clone();
+    let mut l = with_areas(d, &scene, &mut router, care, l);
+    let needed: Vec<Track> = between_pins.into_iter().filter(|t| necks::is_at(d, &l, t)).collect();
+    if !needed.is_empty() {
+        l = with_areas(d, &scene, &mut router, care, Layout { tracks: [drawn.tracks, needed].concat(), ..drawn });
+    }
+    split.close(&scene, &mut l);
+    drawn_once(&mut l.tracks);
+    l
+}
+
+/// What was drawn with its areas, and without what is too much beside them.
+fn with_areas(d: &Design, scene: &Scene, router: &mut Router, care: &Care, mut l: Layout) -> Layout {
     news(|| "filling the areas".into());
-    let mut fills = fill(d, &scene, &l);
-    necks::take_out(d, &scene, &l, &mut fills, &care.cuts);
-    l.unrouted = missing(&scene, &l, &fills);
+    let mut fills = fill(d, scene, &l);
+    necks::take_out(d, scene, &l, &mut fills, &care.cuts);
+    l.unrouted = missing(scene, &l, &fills);
     router.explain(&mut l.unrouted);
-    let gone = short_cuts(&scene, &l, &fills);
+    let gone = short_cuts(scene, &l, &fills);
     let cut = |s: &Spot| Some(Neck { net: s.net, layer: s.layer?, x_mm: s.at.0, y_mm: s.at.1 });
     // A via leaves its round copper in every layer.
     let dots = gone.vias.iter().map(|i| l.vias[*i]).flat_map(|v| {
@@ -170,8 +183,6 @@ fn once(d: &Design, placements: Vec<Placement>, care: &Care, slowness: u32, thor
     l.vias.retain(|_| !gone.vias.contains(&i.next().expect("there is always another")));
     let pours = fills.into_iter().filter(|f| !f.polygons.is_empty());
     l.pours = pours.map(|f| Pour { net: f.net, layer: f.layer, polygons: f.polygons }).collect();
-    split.close(&scene, &mut l);
-    drawn_once(&mut l.tracks);
     l
 }
 

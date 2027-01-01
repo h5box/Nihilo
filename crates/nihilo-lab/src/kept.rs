@@ -25,6 +25,8 @@ const STEP: Duration = Duration::from_secs(1);
 /// each would have to look at all others.
 const LARGE_BYTES: usize = 1 << 20;
 
+pub mod order;
+
 mod made_by {
     include!(concat!(env!("OUT_DIR"), "/made_by.rs"));
 }
@@ -261,11 +263,16 @@ pub fn name(from: &[&str]) -> String {
 /// parts stand.
 pub fn circuit(d: &Design) -> Design {
     let (board, enclosure, search, notes) = (BoardSpec::default(), None, SearchSpace::default(), Vec::new());
-    let mut d = Design { board, enclosure, search, notes, version: String::new(), brief: String::new(), ..d.clone() };
-    for p in &mut d.parts {
-        p.hints.clear();
-        p.source = Sourcing::default();
-    }
+    let mut d = Design { board, enclosure, search, notes, ..unpriced(d) };
+    d.parts.iter_mut().for_each(|p| p.hints.clear());
+    d
+}
+
+/// A design without what its parts cost, who makes and sells them, and the numbers and words of its packages: nobody who plays or measures a
+/// board gets to see that.
+pub fn unpriced(d: &Design) -> Design {
+    let mut d = Design { version: String::new(), brief: String::new(), ..d.clone() };
+    d.parts.iter_mut().for_each(|p| p.source = Sourcing::default());
     for def in &mut d.defs {
         (def.version, def.brief) = (String::new(), String::new());
     }
@@ -397,6 +404,9 @@ mod tests {
             device(&circuit(&d))
         };
         let as_it_is = under(&|_| ());
+        let board = |d: &Design| device(&unpriced(d));
+        let larger = Design { board: BoardSpec { width_mm: d.board.width_mm + 1.0, ..d.board.clone() }, ..d.clone() };
+        assert!(board(&larger) != board(&d) && device(&circuit(&larger)) == as_it_is);
         let same: [&dyn Fn(&mut Design); 4] = [
             &|d| d.parts[0].source.price_usd = vec![(1, 12.34)],
             &|d| d.parts[0].source.mpn = "ANOTHER".into(),

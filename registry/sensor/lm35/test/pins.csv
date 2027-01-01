@@ -1,0 +1,9 @@
+part,pad,name,kind
+Lm35,1,OUT,analog
+Lm35,2,NC1,no-connect
+Lm35,3,NC2,no-connect
+Lm35,4,GND,ground
+Lm35,5,NC3,no-connect
+Lm35,6,NC4,no-connect
+Lm35,7,NC5,no-connect
+Lm35,8,PVS,power-in

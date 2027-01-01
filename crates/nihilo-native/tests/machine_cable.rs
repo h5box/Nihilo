@@ -390,6 +390,112 @@ fn an_old_debt_is_no_spike() {
     assert!(low > 11.91 && high < 12.005, "{low} V to {high} V");
 }
 
+/// A small net feeds through a diode one that holds its voltage and belongs to what comes behind it.
+const BEHIND_A_DIODE: &str = "use connector/header, world/bench-supply, world/bench-load
+part Small {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { capacitor c P N farads 2uF esr 20mohm }
+}
+part Firm {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { capacitor c P N farads 10uF esr 5mohm }
+}
+part Way {
+    class harness
+    pin 1 A passive
+    pin 2 K passive
+    model { diode d A K is 1e-6A n 1.05 rs 20mohm }
+}
+part Ohm {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { resistor r P N ohms 0.1ohm }
+}
+device Feed {
+    net V12 12V
+    net VBUS 12V
+    net VIN 12V
+    net VOUT 12V
+    net GND ground
+    out: Header4
+    out.P1 -- VOUT
+    out.P4 -- GND
+    harness {
+        bench: BenchSupply
+        bench.P -- V12
+        bench.N -- GND
+        r: Ohm
+        r.P -- V12
+        r.N -- VBUS
+        bus: Small
+        bus.P -- VBUS
+        bus.N -- GND
+        d: Way
+        d.A -- VBUS
+        d.K -- VIN
+        c: Firm
+        c.P -- VIN
+        c.N -- GND
+        load: BenchLoad
+        load.P -- VIN
+        load.N -- GND
+        next: Ohm
+        next.P -- VIN
+        next.N -- VOUT
+        beside: Ohm
+        beside.P -- VIN
+        beside.N -- VOUT
+        last: Small
+        last.P -- VOUT
+        last.N -- GND
+    }
+    limits { supply-current 5A }
+}
+";
+
+/// A unit that takes a long step while the supply it draws from is a millivolt from where it thinks takes that times its conductance and
+/// the whole step too much: behind the diode of a converter that were 0.56 uC in 135 us, for which a run ended with S020. Given back at
+/// once it moves the net by 10 mV here, where the load makes steps of 2 mV. Right is what the same machine does in fine steps.
+#[test]
+fn a_supply_that_moves_late_in_a_step() {
+    let root = written(
+        "machine-late",
+        &[
+            ("nihilo.toml", "[machine]\nname = \"long\"\n"),
+            ("hw/main.nhl", MACHINE),
+            ("feed/nihilo.toml", "[device]\nname = \"feed\"\n"),
+            ("feed/hw/main.nhl", BEHIND_A_DIODE),
+            ("drain/nihilo.toml", "[device]\nname = \"drain\"\n"),
+            ("drain/hw/main.nhl", DRAIN),
+        ],
+    );
+    let m = made(&root);
+    let load = m.machine.design(0).part_by_path("load").unwrap();
+    let bench = m.machine.design(0).part_by_path("bench").unwrap();
+    let ramp = Action::Set { part: bench, stimulus: "volts".into(), value: 12.1, over: 90e-3 };
+    let steps: Vec<_> = (0..200)
+        .map(|n| {
+            let value = if n % 2 == 0 { 0.18 } else { 0.172 };
+            let set = Action::Set { part: load, stimulus: "amps".into(), value, over: 0.0 };
+            (if n == 0 { 1e-4 } else { 10e-3 + n as f64 * 371e-6 }, MachineAction::Unit { unit: 0, action: set })
+        })
+        .chain([(1e-4, MachineAction::Unit { unit: 0, action: ramp })])
+        .collect();
+    let mut sc = m.with("loaded", &steps);
+    sc.duration = 90e-3;
+    let bus = |fidelity| m.play(&sc, fidelity, &["feed/VIN"]).report.nodes[0].waves[0].points.clone();
+    let (right, fast) = (bus(Fidelity::Exact), bus(Fidelity::Fast));
+    let off = (0..78_000).map(|i| 12e-3 + f64::from(i) * 1e-6).map(|t| ((at(&fast, t) - at(&right, t)).abs(), t));
+    let (most, when) = off.fold((0.0, 0.0), |a, b| if b.0 > a.0 { b } else { a });
+    println!("{most} V off at {when} s, {} and {} points", right.len(), fast.len());
+    assert!(most < 2e-3, "{most} V at {when} s");
+}
+
 /// A supply behind the switch of a stop, where nothing holds the voltage while it is open.
 const STOPPED: &str = "use passive, connector/header, world/bench-supply
 part Reservoir {
@@ -566,6 +672,31 @@ fn a_switch_before_three_units() {
             println!("{f:?} {}: {worst:?}, {} V {} V, {} points", nets[i], end(&wave.points), end(&right), wave.points.len());
             assert!(worst.0 < most, "{f:?} {}: {worst:?}", nets[i]);
             assert!((end(&wave.points) - end(&right)).abs() < 1e-3, "{f:?} {}: {} V, {} V", nets[i], end(&wave.points), end(&right));
+        }
+    }
+}
+
+/// The feed sleeps, and a board draws an ampere. Microvolts at its plug were too little to wake the feed, but the board reckoned with what
+/// the feed would answer to them, and so the ampere came from nowhere.
+#[test]
+fn a_sleeping_feed_gives_nothing() {
+    let m = stopped("machine-asleep", 3);
+    let load = m.machine.design(1).part_by_path("load").unwrap();
+    let set = Action::Set { part: load, stimulus: "amps".into(), value: 1.0, over: 0.0 };
+    let acts = [(20e-3, MachineAction::Unit { unit: 1, action: set })];
+    let mut sc = m.with("loaded", &[&[closes(&m, 100e-6, 1.0)], &acts[..]].concat());
+    sc.duration = 21e-3;
+    let d = &m.stand.whole.design;
+    let lead = &d.parts[d.part_by_path("l1").unwrap()];
+    let ohms = lead.elements.iter().find(|e| e.name == "w0").unwrap().params["ron"];
+    for f in [Fidelity::Fast, Fidelity::Exact] {
+        let p = m.play(&sc, f, &["u1/V12", "u1/VOUT"]);
+        // Behind the supply, the switch, one wire, and for the output the two resistors of the board. The great capacitor of 100 uF has
+        // followed within 20 us, and the others have what they need.
+        for (wave, more) in p.report.nodes[0].waves.iter().zip([0.0, 0.2]) {
+            let (seen, right) = (at(&wave.points, 20.9e-3), 12.0 - (0.05 + 2e-3 + ohms + more));
+            println!("{f:?}: {seen} V, {right} V");
+            assert!((seen - right).abs() < 2e-3, "{f:?}: {seen} V, {right} V");
         }
     }
 }

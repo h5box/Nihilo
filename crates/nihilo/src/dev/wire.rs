@@ -14,18 +14,18 @@ use super::socket::{Door, Guest, Sent, same};
 use super::{Event, News, Page, Served, Terminal};
 use crate::arranged;
 use crate::brush::{self, Brush, Eye};
+use crate::exposed::{Exposing, exposed};
 use crate::page::{LINK, document};
 use crate::sight::Camera;
 use crate::sim::short;
 use crate::step::{Curve, Heard, PROTOCOL, Place, Ready, Request, Server, Turn, unhex};
 use nihilo_ir::{Diag, Diags, Frame, Lens, PartId, PictureMode};
-use nihilo_motion::space::Pose;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::sync::mpsc::{Receiver, Sender};
+use std::sync::mpsc::{Receiver, Sender, TryRecvError};
 use std::time::{Duration, Instant, SystemTime};
 
 /// Whoever says something is heard after so many simulated seconds at the latest.
@@ -106,6 +106,12 @@ enum More {
         mode: usize,
         /// One in so many of its pictures; 1 if nothing is said.
         one_in: Option<u32>,
+        /// On what stands before it, lx, instead of the `light` of the scene.
+        light: Option<f64>,
+        /// `false`: no picture differs from the next but by what is seen.
+        noise: Option<bool>,
+        /// `false`: as bright as the page.
+        exposure: Option<bool>,
     },
     /// No more of them.
     Stop {
@@ -201,8 +207,20 @@ struct Rows {
     wide: Vec<Option<usize>>,
     /// If this is about displays: which they are, and what was sent of each.
     screens: Option<Vec<(PartId, Option<Frame>)>>,
-    /// If it is about cameras: in which mode, and one in how many pictures.
-    sees: Option<(usize, u32)>,
+    /// If it is about cameras.
+    sees: Option<Looks>,
+}
+
+/// How somebody looks through a camera.
+#[derive(Clone, Copy)]
+struct Looks {
+    mode: usize,
+    /// One in so many pictures.
+    one_in: u32,
+    /// lx, if it is not that of the scene.
+    light: Option<f64>,
+    noise: bool,
+    exposure: bool,
 }
 
 /// Whether there is something to draw pictures of cameras from.
@@ -238,16 +256,48 @@ struct Client {
     listens: bool,
 }
 
-/// A picture of a camera: where everything was. It is drawn when it arrives.
+/// A picture of a camera on its way.
 struct Taken {
     /// Simulated s.
-    at: f64,
     due: f64,
-    /// For which rows, and which of their cameras.
+    /// For which rows.
     rows: u16,
-    camera: usize,
-    mode: usize,
-    poses: Arc<Vec<Pose>>,
+    picture: Picture,
+}
+
+enum Picture {
+    /// Drawn when it arrives, and the device stands still for it: by steps.
+    Later(Box<dyn FnOnce() -> Vec<u8> + Send>),
+    /// Drawn while the device goes on. Whoever talks to it by the clock gets no answer from one that stands still.
+    Beside(Receiver<Vec<u8>>, Option<Vec<u8>>),
+}
+
+impl Picture {
+    fn drawn_beside(draw: impl FnOnce() -> Vec<u8> + Send + 'static) -> Picture {
+        let (send, come) = std::sync::mpsc::channel();
+        std::thread::spawn(move || send.send(draw()));
+        Picture::Beside(come, None)
+    }
+
+    fn is_ready(&mut self) -> bool {
+        match self {
+            Picture::Later(_) => true,
+            Picture::Beside(come, here) => {
+                let heard = come.try_recv();
+                // One that will never come is not waited for.
+                let over = matches!(heard, Err(TryRecvError::Disconnected));
+                *here = here.take().or(heard.ok());
+                here.is_some() || over
+            }
+        }
+    }
+
+    fn taken(self) -> Option<Vec<u8>> {
+        match self {
+            Picture::Later(draw) => Some(draw()),
+            Picture::Beside(_, here) => here,
+        }
+    }
 }
 
 /// A device that has just been built and gets what the one before it got.
@@ -355,8 +405,10 @@ struct Wire<'a> {
     /// Something of that is still to come.
     lacks: bool,
     /// The scene of that page for cameras, once one looks, and the last round that got no page.
-    brush: Option<(usize, Brush)>,
+    brush: Option<(usize, Arc<Brush>)>,
     undrawn: usize,
+    /// The round since which the machine that runs is described to the last word as it is now: a page from then on shows it.
+    looks_so_since: usize,
     terminal: Terminal<'a>,
 }
 
@@ -438,6 +490,7 @@ pub fn serve(door: &Door, page: Page, come: &Receiver<Event>, o: Options, folder
         lacks: false,
         brush: None,
         undrawn: 0,
+        looks_so_since: 0,
         terminal,
     };
     let lan = if wire.lan { "\nwhoever is in the same network and has this address can move it" } else { "" };
@@ -774,12 +827,16 @@ impl Wire<'_> {
             None => (self.server.as_mut(), false),
         };
         if let Some(last) = last.filter(|s| s.is_like(&server, plays)) {
+            let looks_the_same = last.looks_like(&server);
             let renamed = last.takes_words_of(*server);
             if let Some(next) = &mut self.next {
                 next.round = round;
             }
             if !on_its_way {
                 self.round = round;
+                if !looks_the_same {
+                    self.looks_so_since = round;
+                }
                 self.is_done(round, true);
                 if renamed {
                     self.binds();
@@ -837,6 +894,7 @@ impl Wire<'_> {
         let (was, first) = (next.was, self.server.is_none());
         self.server = Some(next.server);
         self.round = next.round;
+        self.looks_so_since = next.round;
         self.past.forget_kept();
         let now = self.now();
         self.story = next.story;
@@ -1027,7 +1085,10 @@ impl Wire<'_> {
             lens.modes.iter().map(one).collect()
         };
         let links = server.links();
-        let camera = |c: &Camera| (c.name.clone(), json!({ "on": links[c.link], "late": c.late, "modes": modes(c.lens) }));
+        let camera = |c: &Camera| {
+            let light = c.lens.light.map(|_| c.light);
+            (c.name.clone(), json!({ "on": links[c.link], "late": c.late, "light": light, "modes": modes(c.lens) }))
+        };
         hello["cameras"] = Value::Object(server.cameras().iter().map(camera).collect());
         Some(hello)
     }
@@ -1403,7 +1464,11 @@ impl Wire<'_> {
             More::Arrange { text } => return self.arrange(&text),
             More::Rows { of, every, now } => return self.rows(who, of, every, now, false),
             More::Shows { of, every } => return self.rows(who, of, every, true, true),
-            More::Sees { of, mode, one_in } => return self.looks_through(who, of, mode, one_in.unwrap_or(1)),
+            More::Sees { of, mode, one_in, light, noise, exposure } => {
+                let how =
+                    Looks { mode, one_in: one_in.unwrap_or(1), light, noise: noise.unwrap_or(true), exposure: exposure.unwrap_or(true) };
+                return self.looks_through(who, of, how);
+            }
             More::Page { blocks } => return self.data(&blocks),
             More::Notes { add, drop } => return self.notes(add, drop),
             // It is answered when it is known.
@@ -1550,9 +1615,12 @@ impl Wire<'_> {
         )
     }
 
-    fn looks_through(&mut self, who: u64, of: Vec<String>, mode: usize, one_in: u32) -> Result<Value, Diag> {
-        if one_in == 0 {
+    fn looks_through(&mut self, who: u64, of: Vec<String>, how: Looks) -> Result<Value, Diag> {
+        if how.one_in == 0 {
             return Err(wrong("one in 0 pictures", "1 is every picture of the camera, 5 every fifth"));
+        }
+        if let Some(lux) = how.light.filter(|lux| !(*lux > 0.0 && lux.is_finite())) {
+            return Err(wrong(format!("a light of {lux} lx"), "a desk at night has some 50 lx, a lit room 300, a cloudy day 10000"));
         }
         if let Scene::Never(why) = self.scene() {
             return Err(*why);
@@ -1566,7 +1634,7 @@ impl Wire<'_> {
             curves: Vec::new(),
             wide: Vec::new(),
             screens: None,
-            sees: Some((mode, one_in)),
+            sees: Some(how),
         };
         self.gets(who, rows)
     }
@@ -1644,13 +1712,15 @@ impl Wire<'_> {
         if self.undrawn == self.round && self.round > 0 {
             return never("there is no page of the machine that runs, and so nothing that a camera sees");
         }
-        let Some((round, data)) = self.drawn.as_ref().filter(|(round, _)| *round == self.round) else {
+        // By steps the same source gives the same pictures, so they wait for its own page, tracks and all.
+        let since = if self.steps { self.round } else { self.looks_so_since };
+        let Some((round, data)) = self.drawn.as_ref().filter(|(round, _)| (since..=self.round).contains(round)) else {
             // The page of what runs was given up when something else was saved. If that has mistakes there will be none.
             let given_up = self.saved.0 > self.round && self.done.is_some_and(|(round, runs, _)| round == self.saved.0 && !runs);
             return if given_up { never("the machine that runs was not drawn before something else was saved") } else { Scene::Coming };
         };
         if self.brush.as_ref().is_none_or(|(of, _)| of != round) {
-            self.brush = Brush::of(&data["scene"]).map(|b| (*round, b));
+            self.brush = Brush::of(&data["scene"]).map(|b| (*round, Arc::new(b)));
         }
         if self.brush.is_some() { Scene::Drawn } else { never("this program does not understand its own scene") }
     }
@@ -1682,27 +1752,43 @@ impl Wire<'_> {
         }
         let (Some(server), Some((_, brush))) = (&mut self.server, &self.brush) else { return Ok(()) };
         let now = server.session.now();
-        let (poses, at) = server.poses()?;
-        let (poses, at) = (Arc::new(poses), at.to_vec());
-        let cameras = server.cameras();
         let mut gone = Vec::new();
         for (who, c) in &mut self.clients {
             for r in &mut c.rows {
-                let Some((mode, _)) = r.sees.filter(|_| server.session.has_come(r.next)) else { continue };
+                let Some(how) = r.sees.filter(|_| server.session.has_come(r.next)) else { continue };
                 r.next = r.after(now);
-                for (camera, name) in r.of.iter().enumerate() {
-                    let Some(late) = cameras.iter().find(|c| c.name == *name).map(|c| c.late) else { continue };
-                    c.on_the_way.push(Taken { at: now, due: now + late, rows: r.number, camera, mode, poses: poses.clone() });
+                // By the clock one after the other: what a camera takes while the last one is being drawn is missed.
+                if !self.steps && c.on_the_way.iter_mut().any(|p| p.rows == r.number && !p.picture.is_ready()) {
+                    continue;
+                }
+                let (poses, at) = server.poses()?;
+                let (poses, at) = (Arc::new(poses), at.to_vec());
+                let cameras = server.cameras();
+                for (i, name) in r.of.iter().enumerate() {
+                    let Some(camera) = cameras.iter().find(|c| c.name == *name) else { continue };
+                    let mode = &camera.lens.modes[how.mode];
+                    let (eye, hertz, rows, seed) = (Eye::of(camera, &poses[at[camera.link]], mode), mode.hertz, r.number, seed(name, now));
+                    let light = Exposing { light: how.light.unwrap_or(camera.light), noise: how.noise, exposure: how.exposure };
+                    let (film, brush, poses) = (camera.lens.light, brush.clone(), poses.clone());
+                    let draw = move || {
+                        let mut pixels = brush.sees(&poses, &eye);
+                        if let Some(film) = &film {
+                            exposed(&mut pixels, film, &light, hertz, seed);
+                        }
+                        head([3, 3], rows, i as u16, now, eye.size, pixels)
+                    };
+                    let picture = if self.steps { Picture::Later(Box::new(draw)) } else { Picture::drawn_beside(draw) };
+                    c.on_the_way.push(Taken { due: now + camera.late, rows, picture });
                 }
             }
-            let mut here: Vec<Taken> = c.on_the_way.extract_if(.., |p| server.session.has_come(p.due)).collect();
+            let mut here: Vec<Taken> = c.on_the_way.extract_if(.., |p| server.session.has_come(p.due) && p.picture.is_ready()).collect();
             here.sort_by(|a, b| a.due.total_cmp(&b.due));
             for p in here {
                 // Who has said `stop` meanwhile does not get it.
-                let Some(r) = c.rows.iter().find(|r| r.number == p.rows) else { continue };
-                let Some(camera) = cameras.iter().find(|c| c.name == r.of[p.camera]) else { continue };
-                let eye = Eye::of(camera, &p.poses[at[camera.link]], &camera.lens.modes[p.mode]);
-                let bytes = head([3, 3], r.number, p.camera as u16, p.at, eye.size, brush.sees(&p.poses, &eye));
+                if c.rows.iter().all(|r| r.number != p.rows) {
+                    continue;
+                }
+                let Some(bytes) = p.picture.taken() else { continue };
                 // By the clock a picture that nobody has fetched in time is worth nothing.
                 let mut sent = c.guest.picture(&bytes);
                 while self.steps && sent == Sent::Full {
@@ -1767,6 +1853,12 @@ fn after(now: f64, every: f64) -> f64 {
     ((now / every + 1e-6).floor() + 1.0) * every
 }
 
+/// Of the noise of a picture: another one for each camera and each time.
+fn seed(camera: &str, at: f64) -> u64 {
+    let bytes = camera.bytes().chain(at.to_bits().to_le_bytes());
+    bytes.fold(0xcbf2_9ce4_8422_2325, |h, b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3))
+}
+
 /// A picture on its way: its place among those that were asked for, its size, and its rows from the top down.
 fn picture(number: u16, i: u16, now: f64, f: &Frame) -> Vec<u8> {
     head([2, f.channels], number, i, now, [f.width as usize, f.height as usize], f.bytes().unwrap_or_default())
@@ -1791,7 +1883,7 @@ impl Rows {
 
     /// Finds what was asked for, and names the columns.
     fn bind(&mut self, server: &Server, real: Option<&Cable>) -> Result<Vec<String>, Diag> {
-        if let Some((mode, one_in)) = self.sees {
+        if let Some(Looks { mode, one_in, light, .. }) = self.sees {
             let all = server.cameras();
             let mut hertz = f64::INFINITY;
             for name in &self.of {
@@ -1808,6 +1900,12 @@ impl Rows {
                     let help = format!("it has {}, counted from 0; `cameras` of the first message has them", modes.len());
                     return Err(wrong(format!("`{name}` has no mode {mode}"), &help));
                 };
+                if light.is_some() && camera.lens.light.is_none() {
+                    let text = format!("nobody knows what light does to `{name}`");
+                    return Err(
+                        Diag::error("T013", text).help("the `lens` of its part needs a line such as `light 16lxs noise 0.98% gain ..16`")
+                    );
+                }
                 if hertz.is_finite() && m.hertz != hertz {
                     return Err(wrong("cameras that are not as fast as each other", "ask for each of them by a request of its own"));
                 }

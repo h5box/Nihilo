@@ -1,0 +1,5 @@
+# TDK, March 14, 2023
+part,what,pin,low,high,page
+Acm12v,amps,,,8A,1
+Acm12v,volts,,,80V,1
+Acm12v,ambient,,-40C,125C,1
