@@ -1,6 +1,5 @@
-make-sign-3: judge 82063a68123c982336929cddf285363b0c957001 examples/door-sign fab
-hour 1806.7 of 3600.0 s
-hour 1899.8 of 3600.0 s
-hour 2045.0 of 3600.0 s
-hour 2190.6 of 3600.0 s
-hour 2333.2 of 3600.0 s
+make-sign-4: judge 825f0b3cb27d73c37f4b4b50bb7a613013939697 examples/door-sign fab
+   Compiling nihilo-ir v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-ir)
+   Compiling nihilo-lang v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lang)
+   Compiling nihilo-lab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lab)
+   Compiling nihilo v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo)
