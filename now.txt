@@ -1,6 +1,6 @@
 router-board-fab: test ef555544af9b1c046684f87af60a3c073656f8c5 -p nihilo-fab
-test lengths_are_made_equal ... ok
-test others_leave_the_straight_way_free ... ok
-test slow_edges_only_get_a_word ... ok
-test both_ends_face_each_other has been running for over 60 seconds
-test joint::is_routed_and_kicad_has_nothing_against_it has been running for over 60 seconds
+test through_a_protector_that_stands_across ... ok
+test three_pairs_of_a_camera ... ok
+test usb_on_four_layers ... ok
+test through_the_board_and_back ... ok
+test what_cannot_be_a_pair ... ok
