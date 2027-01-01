@@ -1,0 +1,54 @@
+part 1c71a549f57c7aa9aa204c6fcefd25fe5552de6e packages 1
+stopped, code stopped, 1745 s
+
+   Compiling nihilo-ir v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-ir)
+   Compiling nihilo-lang v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lang)
+   Compiling nihilo-lab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lab)
+   Compiling nihilo v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo)
+   Compiling nihilo-geom v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-geom)
+   Compiling nihilo-motion v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-motion)
+   Compiling nihilo-mech v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-mech)
+   Compiling nihilo-check v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-check)
+   Compiling nihilo-native v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-native)
+   Compiling nihilo-physics v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-physics)
+   Compiling nihilo-fab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-fab)
+   Compiling nihilo-decompile v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-decompile)
+   Compiling nihilo-solid v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-solid)
+    Finished `test` profile [optimized + debuginfo] target(s) in 3m 51s
+     Running tests/packages.rs (/opt/nihilo-worker/target/debug/build/nihilo/0da91109f1c9e2b4/out/packages-0da91109f1c9e2b4)
+running 33 tests
+test a_capacitor_bears_what_its_ceramic_does ... ok
+test a_capacitor_is_chosen_for_the_heat_around_it ... ok
+test a_knob_for_an_error_says_which_way_it_goes ... ok
+test a_pin_that_only_speaks_has_no_input_levels ... ok
+test a_boosted_supply_names_both_ends_of_its_capacitor ... ok
+test a_transistor_says_how_it_conducts_when_it_is_hot ... ok
+test an_error_at_rest_says_what_kind_of_number_it_is ... ok
+test a_tab_says_how_well_it_takes_the_heat ... ok
+test a_way_that_goes_only_once_stays_one_when_it_is_warm ... ok
+test every_converter_with_a_diode_outside_asks_for_it ... ok
+test every_capacitor_with_a_plus_says_so ... ok
+test a_limit_belongs_to_the_resistor_outside ... ok
+test every_pin_says_whether_it_may_stay_open ... ignored, a law after the sixth train: until then packages arrive that were written without the word
+test every_land_pattern_can_be_made ... ok
+test limits::what_the_two_readers_can_differ_in ... ok
+test limits::two_readers_agree_about_the_limits ... ok
+test limits_do_not_contradict_each_other ... ok
+test every_order_belongs_to_one_package ... ok
+test numbers_have_a_source ... ok
+test pads_run_counter_clockwise ... ok
+test prices_lie_beside_the_packages ... ok
+test the_page_shows_a_package_as_it_is ... ok
+test two_readers_agree_about_the_pins ... ok
+test devices_do_what_their_datasheets_say has been running for over 60 seconds
+test what_is_counted_from_the_supply_has_a_floor ... ok
+test what_is_rated_is_the_first_element ... ok
+test models_compile_for_windows has been running for over 60 seconds
+test what_is_switched_off_takes_something ... ok
+test tables_become_packages has been running for over 60 seconds
+test what_looks_and_listens_gets_an_opening ... ok
+test what_nobody_can_order_is_refused ... ok
+test what_the_two_readers_can_differ_in ... ok
+test which_way_round_pads_run ... ok
+test models_compile_for_windows ... ok
+test tables_become_packages ... ok
