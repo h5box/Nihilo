@@ -17,7 +17,7 @@ EXAMPLES = pathlib.Path(__file__).resolve().parent.parent / "examples"
 # All attacks on these, and the search for a test of their boards, take longer than the machines of GitHub are given here. So of
 # them only the draft is made and compared, what it says and the pictures of the board: no files for the factory, no attacks, no
 # firmware gone mad.
-DRAFTS = {"arm-driver", "brain", "joint24"}
+DRAFTS = {"arm-driver", "brain", "door-sign", "joint24"}
 # Of a machine whose `fab` takes as long, the devices that are no example of their own are drafted. The templates among them go through
 # all of `fab` in ci.yml.
 DEVICES = {"arm": ["board"], "arm6": ["hub"], "blower": ["drive", "grip"], "duck": ["board"], "gripper": ["board"], "two-legs": ["board"]}
