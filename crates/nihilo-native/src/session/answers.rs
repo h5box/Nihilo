@@ -75,9 +75,12 @@ const MAGIC: &[u8; 8] = b"NHSAID01";
 const HEAD: usize = 16 + 1 + 8 + 4 + 4 + 8;
 /// Shorter ones are not made smaller, and stay in memory.
 const SHORT: usize = 200;
-/// Longer ones are curves for a picture. Nine runs of one board come to 500 MB of them, which hardly get smaller, and all else that was
-/// asked of it to a tenth. Whoever wants one again waits for that run.
+/// Those that are longer on the disk are curves for a picture. Nine runs of one board come to 500 MB of them, which hardly get smaller, and
+/// all else that was asked of it to a tenth. Whoever wants one again waits for that run. What dozens of boards say of all their parts is as
+/// long before it is made smaller, and of those the run takes minutes.
 const LONGEST: usize = 1 << 20;
+/// Nobody tries whether a longer one gets small enough.
+const WORTH_A_TRY: usize = 32 << 20;
 /// More packs than this are put together: each has to be read to know what is in it.
 const PACKS: usize = 24;
 
@@ -150,17 +153,21 @@ impl Answers {
         self.put_near(name, said, None);
     }
 
-    /// The same beside one like it, and how many it has behind it now.
-    pub fn put_near(&self, name: Name, said: &Said, near: Option<&Near>) -> u8 {
+    /// The same beside one like it, and how many it has behind it now. `None`: it was not kept, and nothing may be written down beside it.
+    pub fn put_near(&self, name: Name, said: &Said, near: Option<&Near>) -> Option<u8> {
         let near = near.filter(|n| n.behind < BEHIND && n.name != name && n.body.len() == said.body.len() && n.body.len() >= SHORT);
-        if said.body.len() <= LONGEST {
-            self.write(name, said, near);
+        if said.body.len() > WORTH_A_TRY {
+            return None;
         }
-        near.map_or(0, |n| n.behind + 1)
+        let (head, kept) = closed(name, said, near);
+        if kept.len() > LONGEST {
+            return None;
+        }
+        self.write(name, said, head, &kept);
+        Some(near.map_or(0, |n| n.behind + 1))
     }
 
-    fn write(&self, name: Name, said: &Said, near: Option<&Near>) {
-        let (head, kept) = closed(name, said, near);
+    fn write(&self, name: Name, said: &Said, head: [u8; HEAD], kept: &[u8]) {
         let mut mine = locked(&self.mine);
         if mine.is_none() {
             *mine = self.new_pack();
@@ -168,7 +175,7 @@ impl Answers {
         let Some((file, length)) = &mut *mine else { return };
         {
             let mut f = locked(file);
-            let there = f.seek(SeekFrom::Start(*length)).and_then(|_| f.write_all(&[&head[..], &kept].concat()));
+            let there = f.seek(SeekFrom::Start(*length)).and_then(|_| f.write_all(&[&head[..], kept].concat()));
             if there.is_err() {
                 // The next one is written over what there is of it.
                 return;
@@ -329,4 +336,39 @@ fn read_pack(path: &Path, all: &mut HashMap<Name, Place>) -> std::io::Result<()>
         at += h.kept;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn what_counts_is_how_long_an_answer_is_on_the_disk() {
+        let dir = std::env::temp_dir().join(format!("nihilo-answers-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let name = |n: u8| Name([n; 16]);
+        let said = |body: Vec<u8>| Said { code: 0, now: 7, body };
+        // Numbers that look like chance, as curves do, and those of many boards of which most are the same.
+        let mut x = 1u64;
+        let chance: Vec<u8> = (0..3 << 18)
+            .flat_map(|_| {
+                x = x.wrapping_mul(0x5851_f42d_4c95_7f2d).wrapping_add(0x1405_7b7e_f767_814f);
+                (x >> 32).to_le_bytes()
+            })
+            .collect();
+        let many: Vec<u8> = chance[..4000].repeat(1000);
+        let here = Answers::of(&dir, "one");
+        here.put(name(1), &said(many.clone()));
+        assert_eq!(here.put_near(name(2), &said(chance.clone()), None), None);
+        // Beside one that is like it a long one is short.
+        let mut next = many.clone();
+        next[5] ^= 1;
+        let near = Near { name: name(1), body: Arc::new(many.clone()), behind: 0 };
+        assert_eq!(here.put_near(name(3), &said(next.clone()), Some(&near)), Some(1));
+        drop(here);
+        let again = Answers::of(&dir, "one");
+        let body = |n: u8| again.get(&name(n)).map(|s| s.body);
+        assert!(body(1) == Some(many) && body(2).is_none() && body(3) == Some(next));
+        fs::remove_dir_all(&dir).unwrap();
+    }
 }
