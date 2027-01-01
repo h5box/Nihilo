@@ -1,6 +1,6 @@
 m-brain: judge bbdc4d44a4d45d1c5430b4c71bc98fab66065c9b examples/brain fab --effort 4
-test plan: where V5 to low.nRPIBOOT ends, which climbs for seconds, on 256 good boards
-test plan: where V5 to USB_N ends, which climbs for seconds, on 256 good boards
-test plan: where V5 to USB_P ends, which climbs for seconds, on 256 good boards
-test plan: where RTN to LIMIT ends, which climbs for seconds, on 256 good boards
-test plan: where SLOPE to LIMIT ends, which climbs for seconds, on 256 good boards
+test plan: 100 of 526 faulty boards, about 9 min left
+test plan: 110 of 526 faulty boards, about 9 min left
+test plan: 120 of 526 faulty boards, about 9 min left
+test plan: 130 of 526 faulty boards, about 9 min left
+test plan: 140 of 526 faulty boards, about 9 min left
