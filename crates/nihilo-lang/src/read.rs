@@ -68,6 +68,8 @@ fn example(unit: Unit) -> &'static str {
         Unit::NewtonMetrePerRadian => "500Nm/rad",
         Unit::NewtonSecondPerMetre => "5Ns/m",
         Unit::NewtonMetreSecond => "0.01Nms/rad",
+        Unit::Lux => "300lx",
+        Unit::LuxSecond => "16lxs",
         _ => "42",
     }
 }

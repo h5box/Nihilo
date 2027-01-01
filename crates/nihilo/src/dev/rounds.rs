@@ -123,8 +123,8 @@ impl Files {
     }
 }
 
-/// All files that somebody may have written: not what lies in `build` or begins with a dot, no log, and not the lock file or the board, which
-/// commands write themselves.
+/// All files that somebody may have written: not what lies in `build` or `__pycache__` or begins with a dot, no log, and not the lock file or the
+/// board, which commands write themselves.
 fn below(dir: &Path, own: &[Same], into: &mut BTreeMap<PathBuf, (u64, Option<SystemTime>)>) {
     for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
         let name = e.file_name();
@@ -138,7 +138,7 @@ fn below(dir: &Path, own: &[Same], into: &mut BTreeMap<PathBuf, (u64, Option<Sys
             continue;
         }
         if kind.is_dir() {
-            if name != "build" {
+            if name != "build" && name != "__pycache__" {
                 below(&e.path(), own, into);
             }
         } else if let Ok(m) = std::fs::metadata(e.path())
@@ -406,9 +406,17 @@ mod tests {
         let mut files = Files { roots: vec![dir.clone()], seen: BTreeMap::new(), own: Vec::new() };
         assert_eq!(files.look(false), ["hw/main.nhl", "nihilo.toml"]);
         assert!(files.look(false).is_empty());
-        for unseen in
-            ["build/view.html", "nihilo.lock", "nihilo.board", "nihilo.copper", ".git/index", "hw/.main.nhl.swp", "hw/main.nhl~", "dev.log"]
-        {
+        for unseen in [
+            "build/view.html",
+            "nihilo.lock",
+            "nihilo.board",
+            "nihilo.copper",
+            ".git/index",
+            "hw/.main.nhl.swp",
+            "hw/main.nhl~",
+            "dev.log",
+            "__pycache__/arm.cpython-313.pyc",
+        ] {
             write(unseen, "x");
         }
         assert!(files.look(false).is_empty(), "nobody has written these");

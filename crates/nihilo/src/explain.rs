@@ -611,12 +611,16 @@ fn passages(project: &Project, what: &str) -> Option<String> {
     (!text.is_empty()).then(|| readable(text.trim_end()) + "\n")
 }
 
-/// Paragraphs, headings and whole examples.
+/// Paragraphs, headings, points of a list and whole examples.
 fn blocks(text: &str) -> Vec<&str> {
     let mut all = Vec::new();
     let (mut start, mut at, mut fenced) = (0, 0, false);
     for line in text.split_inclusive('\n') {
         fenced ^= line.starts_with("```");
+        if !fenced && line.starts_with("- ") {
+            all.push(text[start..at].trim_end());
+            start = at;
+        }
         if line.trim().is_empty() && !fenced {
             all.push(text[start..at].trim_end());
             start = at + line.len();

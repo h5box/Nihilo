@@ -93,7 +93,7 @@ board, such as a cell, and `mpn` where a number of the tables has `_` for a blan
 - A package that was written by hand is never overwritten.
 
 Another family is a file beside `tools/parts/diode.py` with two functions, `build` for one order number and `bench` for the test.
-[tools/parts/README.md](../tools/parts/README.md) has the work step by step, and which tables still wait.
+The page that lies in [tools/parts](../tools/parts) has the work step by step, and which tables still wait.
 
 ## Pins
 
@@ -515,10 +515,14 @@ lens {
     mode 1920 x 1080 at 50Hz        // pictures a second; the first one is for whoever does not ask
     mode 640 x 480 at 120Hz view 50deg x 38deg  // if the document says what is left of the whole
     sharp 100mm..                   // may be left out
+    light 16lxs noise 0.98% gain ..16 // may be left out: then its pictures are as clean and as bright as the page
 }
 ```
 
-`check` holds the window of the part and the solids of the link that carries it against it (C083, M021). Nothing simulates the picture yet.
+`light 16lxs`: so much light for so long, on something white, fills its pixels at gain 1. `noise` is by how much such a pixel then scatters, as a share of full: it grows with the root of the light and of the gain, whose highest stands behind `gain`. Makers rarely
+publish them; for a camera of the Raspberry Pi they stand in the tuning files of libcamera, and EMVA 1288 calls them saturation capacity and responsivity: a full pixel of 10500 electrons scatters by 1 / 10500^0.5.
+
+`check` holds the window of the part and the solids of the link that carries it against it (C083, M021). The pictures go over the wire of `nihilo dev` ([DEV.md](DEV.md), "Cameras").
 
 **`screen 128 x 64`** in a part of `class display`: its pixels, across and then up, as one reads it, by its datasheet and as the `frame` of its
 model gives them. It may be left out; whoever holds a picture against the display is then told only when it runs that the sizes differ.

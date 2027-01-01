@@ -155,7 +155,7 @@ fn a_spark_on_a_long_way_is_told() {
 fn a_diode_far_from_its_switch_is_told() {
     let told = |place: &str| {
         let d = devices::design_of(&format!(
-            "use passive, connector/screw-terminal, power/sy6280, diode/schottky
+            "use passive, connector/screw-terminal, power/tps2553, diode/schottky
             device Cut {{
                 net VIN 5V
                 net OUT 5V
@@ -166,12 +166,12 @@ fn a_diode_far_from_its_switch_is_told() {
                 b: Screw2
                 b.P1 -- OUT
                 b.P2 -- GND
-                sw: Sy6280
+                sw: Tps2553dbvr
                 sw.IN -- VIN
                 sw.EN -- VIN
                 sw.GND -- GND
                 sw.OUT -- OUT
-                sw.ISET -- r: Res(6.8k) -- GND
+                sw.ILIM -- r: Res(27k) -- GND
                 kick: Schottky(1A, 40V)
                 kick.A -- GND
                 kick.K -- OUT
