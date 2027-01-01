@@ -545,6 +545,18 @@ class Tables(unittest.TestCase):
                 with self.assertRaisesRegex(Missing, told):
                     written(home)
 
+    def test_a_lamp_of_three_colours_has_a_diode_for_each(self):
+        files = written(os.path.join(EXAMPLES, "led/LAMP3"))
+        text = files["package.nhl"]
+        for line in ("diode red A R ", "diode green A G ", "diode blue A B ", "rating { watts 190mW; volts 5V; amps 20mA; peak-amps 40mA;"):
+            self.assertIn(line, text)
+        self.assertIn("expect volts R11 -2.412V..-1.7V", files["test/main.nhl"])
+        self.assertTrue(files["test/wrong/straight.nhl"].startswith("// C020"))
+        for file, old, new, told in (("pins.csv", "3,G", "3,X", "pins"), ("values.csv", "red,colour,-,red", "red,colour,-,green", "its pin says red"), ("limits.csv", "LAMP3-A:red,watts,,-,50mW,1\n", "", "watts of each")):
+            with self.subTest(told), Changed("led/LAMP3", file, old, new) as home:
+                with self.assertRaisesRegex(Missing, told):
+                    written(home)
+
     def test_a_gate_driver_behind_a_light_keeps_what_its_document_says(self):
         text = written(os.path.join(EXAMPLES, "optocoupler/DRIVE8"))["package.nhl"]
         start, n = (number(re.search(what, text).group(1)) for what in (r"diode keeps tall VO is (\S+)", r"diode keeps tall VO is \S+ n (\S+)"))

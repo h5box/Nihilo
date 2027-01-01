@@ -1,0 +1,6 @@
+# Everlight, DSE-0019438, revision 3, 17-Jul-2018
+part,what,pin,low,high,page
+N19337,amps,,,25mA,2
+N19337,volts,,,5V,2
+N19337,peak-amps,,,60mA,2
+N19337,ambient,,-40C,85C,2
