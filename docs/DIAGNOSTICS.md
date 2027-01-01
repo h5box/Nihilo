@@ -291,9 +291,11 @@ resistor of a milliohm, and ask for the current of that.
 ### E072 - This picture cannot be compared with a display
 
 `expect oled shows "test/busy.png"` wants a PNG with one point for each point of the display, width and height as the display has them, and without
-transparent points: nobody could say what is to be seen through them. The message says what is wrong with the file. Save it without transparency and in the size
-of the display. When such a promise is broken `nihilo sim` writes what was shown, as `..-seen.png` below `build/sim`, in just that size: look at it, and if
-it is what you want take it as the file.
+transparent points: nobody could say what is to be seen through them. The message says what is wrong with the file.
+
+Nobody has to draw it: `nihilo sim NAME --frames` writes each picture that a display had below `build/sim`. Look at it, and if it is what you want
+take it as the file. Small displays are written enlarged, and where the package of the display says with `screen` how many points it has that is accepted,
+too. Where it does not, take the `..-seen.png` which `nihilo sim` writes in just the size of the display when such a promise is broken.
 
 ### E080 - Nothing to vary
 
