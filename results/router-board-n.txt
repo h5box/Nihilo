@@ -1,0 +1,73 @@
+test ef555544af9b1c046684f87af60a3c073656f8c5 -p nihilo
+stopped, code stopped, 506 s
+
+   Compiling nihilo-check v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-check)
+   Compiling nihilo-decompile v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-decompile)
+   Compiling nihilo-fab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-fab)
+    Finished `test` profile [optimized + debuginfo] target(s) in 8m 02s
+     Running unittests src/lib.rs (/opt/nihilo-worker/target/debug/build/nihilo/34eedfbf09ac03ff/out/nihilo-34eedfbf09ac03ff)
+running 144 tests
+test apart::tests::round_a_corner_it_goes_back_round_the_corner ... ok
+test apart::tests::a_case_leaves_its_board ... ok
+test arranged::tests::a_mistake_costs_only_itself ... ok
+test arranged::tests::what_somebody_wrote_is_what_the_page_gets ... ok
+test assumed::tests::a_package_says_it_itself ... ok
+test apart::tests::what_stands_on_one_axis_comes_apart_along_it ... ok
+test apart::tests::what_stands_between_walls_leaves_them ... ok
+test assumed::tests::the_longer_name_counts ... ok
+test assumed::tests::what_many_have_in_common_stands_beside ... ok
+test assumed::tests::only_what_is_there ... ok
+test beds::tests::beds_have_a_size ... ok
+test apart::tests::each_goes_back_to_where_it_came_from ... ok
+test board_picture::tests::pixels_of_a_small_board ... ok
+test brush::tests::a_box_is_where_a_pinhole_sees_it ... ok
+test brush::tests::a_round_thing_is_closed_and_smooth ... ok
+test beds::tests::pieces_keep_their_distance_and_lie_in_each_other ... ok
+test brush::tests::a_shadow_ends ... ok
+test bundle::tests::each_module_once_and_behind_what_it_needs ... ok
+test bundle::tests::no_circles - should panic ... ok
+test bundle::tests::nothing_that_is_not_there - should panic ... ok
+test brush::tests::what_is_behind_the_eye_is_cut_off ... ok
+test card::tests::a_card_tells_what_a_module_asks_of_the_layout ... ok
+test card::tests::a_card_tells_what_a_supply_meets_and_what_a_feeder_costs ... ok
+test card::tests::a_card_tells_what_board_and_enclosure_have_to_give ... ok
+test compare::real::tests::a_record_has_as_many_runs_as_starts ... ok
+test compare::real::tests::no_sign_came_later_than_the_last_before_a_stop ... ok
+test compare::real::tests::what_was_said_at_about_that_time ... ok
+test compare::real::tests::when_something_got_there ... ok
+test compare::tests::lines_with_a_name_and_a_number ... ok
+test compare::tests::names_of_several_words ... ok
+test compare::real::tests::an_order_that_was_said_again_is_one ... ok
+test compare::tests::what_may_differ ... ok
+test decompile::tests::what_cannot_be_read_leaves_nothing_behind ... ok
+test dev::cable::tests::an_address_is_no_port ... ok
+test dev::past::tests::a_world_as_it_was_left ... ok
+test bed_picture::tests::what_hangs_and_what_lies_on_the_bed_have_their_colours ... ok
+test dev::port::tests::a_number_that_its_program_does_not_take_is_not_sent ... ok
+test dev::port::tests::an_answer_may_be_late ... ok
+test dev::past::tests::pauses_become_shorter ... ok
+test dev::port::tests::an_order_that_is_spoiled_comes_again ... ok
+test dev::port::tests::its_clock_goes_on ... ok
+test dev::port::tests::the_known_sum ... ok
+test dev::port::tests::through_a_network_it_is_only_looked_at ... ok
+test dev::port::tests::what_is_framed_comes_back ... ok
+test dev::port::tests::what_is_not_whole_is_nothing ... ok
+test dev::port::tests::who_may_not_is_told_why ... ok
+test dev::record::tests::what_is_written_is_read ... ok
+test dev::rounds::tests::what_has_changed ... ok
+test dev::socket::tests::a_client ... ok
+test dev::socket::tests::a_hash ... ok
+test dev::socket::tests::frames ... ok
+test dev::socket::tests::words_differ ... ok
+test dev::socket::tests::a_module_is_served ... ok
+test decompile::tests::a_directory_becomes_a_project ... ok
+test evolve::tests::a_result_for_programs ... ok
+test evolve::tests::a_table_of_variants ... ok
+test explain::tests::codes_are_listed_by_their_beginning ... ok
+test explain::tests::every_code_is_documented ... ok
+test explain::tests::every_command_that_is_named_exists ... ok
+test explain::tests::finished_circuits_come_before_parts ... ok
+test explain::tests::no_text_points_to_a_file_that_users_do_not_have ... ok
+test explain::tests::status_names_the_two_other_pages ... ok
+test dressed::tests::a_whole_machine_comes_apart_as_it_was_put_together ... ok
+test firmware::tests::a_path_is_one_word ... ok
