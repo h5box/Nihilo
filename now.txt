@@ -1,3 +1,5 @@
-pp-small-7: test 0f27fce379733ffa4c40d053ff3b4e2ff95fde29 -p nihilo-native --test small --test glow
+arm-joint24d: judge b3b4e741e921cdd2ca45ba31d1831eece0a1d76f examples/joint24 fab --effort 4
    Compiling nihilo-ir v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-ir)
    Compiling nihilo-lang v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lang)
+   Compiling nihilo-lab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lab)
+   Compiling nihilo v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo)
