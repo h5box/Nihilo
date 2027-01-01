@@ -333,6 +333,19 @@ fn a_machine_is_packed_with_all_its_devices() {
     let pressed = ["\n## The stops\n", "- after `held` tip/KEY has at most ", "mV, tried with the pins of all controllers gone mad for "];
     assert!(pressed.iter().all(|x| text("order.md").contains(x)), "{}", text("order.md"));
     assert!(text("order.md").contains("- on `tip` set `touch` ("), "{}", text("order.md"));
+    // The verdicts of the boards are in their packages, and count here with what nobody has judged, under the names of the units.
+    let boards: Value = serde_json::from_slice(&read("report/boards.json")).unwrap();
+    assert_eq!(made["result"]["boards"], boards);
+    for (i, unit) in ["hub", "tip"].into_iter().enumerate() {
+        let (b, own) = (&boards[i], format!("devices/{unit}"));
+        assert_eq!((&b["device"], &b["units"], &b["why"]), (&json!(unit), &json!([unit]), &Value::Null));
+        assert_eq!(b["package"], serde_json::from_slice::<Value>(&read(&format!("{own}/manifest.json"))).unwrap()["seal"]);
+        let verdict: Value = serde_json::from_slice(&read(&format!("{own}/report/verdict.json"))).unwrap();
+        assert_eq!(b["verdict"], verdict);
+        assert!(verdict["attacks"].as_u64().unwrap() > 20 && !verdict["open"].as_array().unwrap().is_empty(), "{verdict}");
+        assert!(text(&format!("{own}/report/report.md")).contains("\n## What nobody has judged\n\n- "));
+        assert!(order.contains(&format!("\n- {unit}: judged alone, ")) && order.contains(&format!("\n- on `{unit}`:\n  - ")), "{order}");
+    }
     let cables = text("cables.csv");
     let wires: Vec<&str> = cables.lines().skip(1).collect();
     assert!(wires.len() == 3 && wires.iter().all(|w| w.starts_with("lead,1,350,0.129,hub/out,P")), "{cables}");
@@ -364,6 +377,21 @@ fn a_machine_is_packed_with_all_its_devices() {
     fine(nihilo(&project, &["fab"]));
     assert!(read("manifest.json") == first && when() == before);
 
+    // Attacks on the machine take over what was done to its boards, and a name of a board is asked there.
+    let attacked = fine(nihilo(&project, &["redteam", "mad"]));
+    assert!(attacked["result"]["boards"].is_null(), "{attacked}");
+    let attacked = fine(nihilo(&project, &["redteam", "esd +4kV on tip/plug.P1 at rest"]));
+    let asked = &attacked["result"]["boards"][0];
+    assert_eq!((&asked["device"], &asked["units"]), (&json!("tip"), &json!(["tip"])), "{attacked}");
+    assert_eq!(asked["result"]["attacks"][0]["name"], "esd +4kV on tip/plug.P1 at rest", "{attacked}");
+    let listed = fine(nihilo(&project, &["faults", "--list", "tip/held"]));
+    let held = listed["result"]["boards"][0]["result"]["faults"].as_array().unwrap();
+    assert!(
+        !held.is_empty() && held.iter().all(|f| f["part"] == "tip/held" && f["name"].as_str().unwrap().starts_with("tip/held")),
+        "{listed}"
+    );
+    assert_eq!(codes(&nihilo(&project, &["faults", "--list", "held"])), ["E040"]);
+
     // A person sees the page of the package, not a draft.
     assert_eq!(fine(nihilo(&project, &["view"]))["result"]["package"], true);
     assert_eq!(std::fs::read(project.join("build/view.html")).unwrap(), read("report/view.html"));
@@ -373,6 +401,11 @@ fn a_machine_is_packed_with_all_its_devices() {
         let source = std::fs::read_to_string(project.join(file)).unwrap();
         std::fs::write(project.join(file), format!("{source}\n")).unwrap();
         assert_eq!(codes(&nihilo(&project, &["deploy"])), ["F040"], "{file}");
+        // A changed board loses its own verdict and no other, and the machine has none of its boards.
+        let judged = fine(nihilo(&project, &["redteam"]))["result"]["boards"].clone();
+        let why = judged[1]["why"].as_str();
+        assert!(judged[0]["verdict"]["attacks"].is_number() && judged[1]["verdict"].is_null() == file.starts_with("tip"), "{judged}");
+        assert!(why.is_none() || why.is_some_and(|why| why.contains("fw/main.c")), "{judged}");
         std::fs::write(project.join(file), source).unwrap();
     }
     std::fs::write(fab.join("firmware/tip.bin"), "x").unwrap();
