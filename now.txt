@@ -1,6 +1,6 @@
 router-copper-n8: test a222d1d40aedb27cd53fbbce697a8c713b88d0a3 -p nihilo
-     Running tests/chain.rs (/opt/nihilo-worker/target/debug/build/nihilo/7af886d6e72776be/out/chain-7af886d6e72776be)
-running 3 tests
-test room_for_what_is_kept ... ok
-test a_machine_is_packed_with_all_its_devices has been running for over 60 seconds
-test from_nothing_to_an_order_and_back has been running for over 60 seconds
+test it_starts_into_a_load_without_a_leap ... ok
+test a_whole_converter_does_what_every_pulse_of_it_does ... ok
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.98s
+     Running tests/dev.rs (/opt/nihilo-worker/target/debug/build/nihilo/2cc1bff0bf4046f9/out/dev-2cc1bff0bf4046f9)
+running 33 tests
