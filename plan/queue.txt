@@ -18,3 +18,4 @@
 7 pp-simulator-7 part 1c71a549f57c7aa9aa204c6fcefd25fe5552de6e simulator
 8 pp-bench-5 test 1c71a549f57c7aa9aa204c6fcefd25fe5552de6e -p nihilo --test bench_packages
 8 pp-bench-6 test 1c71a549f57c7aa9aa204c6fcefd25fe5552de6e -p nihilo-native --test bench_packages --test means --test session_parts
+7 pp-361 judge 1c71a549f57c7aa9aa204c6fcefd25fe5552de6e examples/blower/drive faults --rounds 1 ha
