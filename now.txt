@@ -1,6 +1,6 @@
 make-cell-light-5: judge b4e49639e44e66e00edba840254f43d5462a048d examples/blocks/cell-light fab
-looking for loads that are not at work in every scenario
-what takes power: 1 of 3 runs
-what takes power: 2 of 3 runs
-looking for the scenarios that show what the world does
-what the world does: 0 of 2 runs after 30 s, waiting for `cell.meter.deviation` (30 s so far), `pouch.deviation` (30 s so far)
+109/336 attacks, about 15 min left, last miswire power.j.CC2 to cell.meter.REG25 (2.5V) for 1s
+117/336 attacks, about 14 min left, last miswire power.j.CC2 to pouch (4.2V) for good
+120/336 attacks, about 14 min left, last miswire power.j.DP1 to GND for good
+125/336 attacks, about 14 min left, last miswire power.j.DP1 to V3V3 (3.3V) for good
+134/336 attacks, about 13 min left, last miswire power.j.DP1 to cell.held (3.7V) without supply
