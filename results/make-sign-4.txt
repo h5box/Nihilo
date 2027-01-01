@@ -1,0 +1,90 @@
+judge 825f0b3cb27d73c37f4b4b50bb7a613013939697 examples/door-sign fab
+passed, code 0, 3974 s
+
+warning[S041]: radio is supplied in `empty` and takes no current at all, and `expect current power ..10uA from 17s to 69s` counts on it: no chip takes nothing
+warning[P005]: PAPER_SCK may radiate up to 55 dBuV/m at 35.75MHz, homes allow 40 dBuV/m
+warning[P005]: PAPER_CS may radiate up to 55 dBuV/m at 35.75MHz, homes allow 40 dBuV/m
+warning[P005]: PAPER_MOSI may radiate up to 55 dBuV/m at 35.75MHz, homes allow 40 dBuV/m
+warning[P005]: PAPER_DC may radiate up to 49 dBuV/m at 35.75MHz, homes allow 40 dBuV/m
+warning[P005]: paper.VGH may radiate up to 43 dBuV/m at 35.13MHz, homes allow 40 dBuV/m
+warning[P005]: paper.SWITCHED may radiate up to 41 dBuV/m at 53.51MHz, homes allow 40 dBuV/m
+warning[C022]: paper.r_sense dissipates 1.367W as long as what is in series with it conducts, its rating is 100mW
+warning[S041]: radio is supplied in `empty` and takes no current at all, and `expect current power ..10uA from 17s to 69s` counts on it: no chip takes nothing
+warning[P005]: PAPER_SCK may radiate up to 55 dBuV/m at 35.75MHz, homes allow 40 dBuV/m
+warning[P005]: PAPER_CS may radiate up to 55 dBuV/m at 35.75MHz, homes allow 40 dBuV/m
+warning[P005]: PAPER_MOSI may radiate up to 55 dBuV/m at 35.75MHz, homes allow 40 dBuV/m
+warning[P005]: PAPER_DC may radiate up to 49 dBuV/m at 35.75MHz, homes allow 40 dBuV/m
+warning[P005]: paper.VGH may radiate up to 43 dBuV/m at 35.13MHz, homes allow 40 dBuV/m
+warning[P005]: paper.SWITCHED may radiate up to 41 dBuV/m at 53.51MHz, homes allow 40 dBuV/m
+warning[R010]: supply cell sags to 1.26V: turned: the gate rests at -1.26 V: the threshold is anywhere from -0.50 V to -1.30 V, so one piece is on there and another off
+warning[R003]: supply host plugged in under voltage: bridge.VDD5: voltage of 8.788V, the limit is 6V (datasheet of Ch343p); the same goes for `bridge.VBUS`
+note[Q011]: the test follows scenario `hour` no further than 0s: nobody at the jig can do `send server "room Aurora\ntitle Free\nbelow until 15:00\nnext 15:00  Budget\nleft Book 30 min\nwait 1800\nend\n"`
+  help: put the commands and touches that come after it into a scenario of its own, without this
+note[Q006]: no time for `turned.G to GND`, which would find 1 more
+note[Q006]: no time for `FELT to GND`, which would find 1 more
+note[Q006]: no time for `capacitance of TAKE`, which would find 1 more
+note[Q006]: no time for `diodes at SENSE`, which would find 1 more
+note[Q006]: no time for `diodes at PLUG`, which would find 1 more
+note[Q006]: no time for `diodes at TAKE`, which would find 1 more
+note[Q006]: no time for `diodes at NET_TX`, which would find 1 more
+note[Q006]: no time for `diodes at NET_RX`, which would find 1 more
+note[Q006]: no time for `diodes at FREE`, which would find 1 more
+note[Q006]: no time for `diodes at USB_TX`, which would find 1 more
+note[Q006]: no time for `diodes at USB_RX`, which would find 1 more
+note[Q006]: no time for `diodes at FELT`, which would find 1 more
+note[Q006]: no time for `diodes at radio.EN`, which would find 3 more
+note[Q006]: no time for `diodes at radio.IO6`, which would find 3 more
+note[Q006]: no time for `diodes at radio.IO7`, which would find 3 more
+note[Q006]: no time for `diodes at radio.IO8`, which would find 3 more
+note[Q006]: no time for `diodes at radio.IO9`, which would find 3 more
+note[Q006]: no time for `diodes at radio.IO20`, which would find 3 more
+note[Q006]: no time for `bridge.TXD to USB_RX`, which would find 1 more
+note[Q006]: no time for `bridge.RXD to USB_TX`, which would find 1 more
+note[Q006]: no time for `PAPER_BUSY to FELT`, which would find 2 more
+note[Q006]: no time for `PAPER_MOSI to mcu.PA13`, which would find 1 more
+note[Q006]: no time for `mcu.PA14 to PAPER_DC`, which would find 1 more
+note[Q006]: no time for `FREE to USB_TX`, which would find 1 more
+note[Q006]: no time for `radio.IO8 to radio.IO9`, which would find 1 more
+note[Q006]: no time for `radio.IO20 to radio.IO21`, which would find 1 more
+note[Q006]: no time for `J1 P16 to J1 P15`, which would find 1 more
+note[Q006]: no time for `VRADIO, chip still empty`, which would find 1 more
+note[Q006]: no time for `mcu.PF2, chip still empty`, which would find 1 more
+note[Q006]: no time for `diodes at PAPER_SCK`, which would find 2 more
+note[Q006]: no time for `diodes at PAPER_CS`, which would find 2 more
+note[Q006]: no time for `diodes at PAPER_DC`, which would find 2 more
+note[Q006]: no time for `diodes at PAPER_RESET`, which would find 2 more
+note[Q006]: no time for `J1 P8 to J1 P17`, which would find 2 more
+note[Q006]: no time for `capacitance of SYS`, which would find 3 more
+note[Q006]: no time for `capacitance of BAT`, which would find 3 more
+note[Q006]: no time for `capacitance of VRADIO`, which would find 3 more
+note[Q006]: no time for `capacitance of SENSE`, which would find 3 more
+note[Q006]: no time for `capacitance of paper.VGH`, which would find 3 more
+note[Q006]: no time for `capacitance of paper.VGL`, which would find 3 more
+note[Q006]: no time for `diodes at PAPER_BUSY`, which would find 3 more
+note[Q006]: no time for `diodes at radio.IO21`, which would find 3 more
+note[Q006]: no time for `VRADIO to radio.EN`, which would find 3 more
+note[Q006]: no time for `bridge.TXD to bridge.RXD`, which would find 3 more
+note[Q006]: no time for `NET_TX to NET_RX`, which would find 3 more
+note[Q006]: no time for `radio.IO7 to radio.IO8`, which would find 3 more
+door-sign 0.1.0: 10 scenarios passed, 52 promises kept
+attacks   301 survived, 3 not judged
+          judged by scenario `button`, 60 s long, unless a finding names another
+            and some once more in `empty`, while charger takes 430mW
+            but by `first-day`, which looks at what they do: `supply host at 4.75V` and 41 more
+            and `tolerance device 2` and 3 more from the first moment of `charge`, `first-day`, `hangs`, `troubles` and 3 more as well
+            not by `charge`, which promises more: a dead device keeps `expect temperature any ..70C (charger)`, `expect temperature any ..70C (ldo)`, `expect temperature any ..70C (mcu)` and 6 more as well
+heat      charger at 67 C inside, with 40 C around the device
+          busiest second lasting: charger at 84 C after ten minutes, 85 C for good
+test      finds 64 % of 544 assembly mistakes in 180 s, with 27 contacts and 1 plug
+          82 % of the 424 that an instrument can show; only looking finds 93
+          a board passes even without clamp, felt, power, radio
+outside   97.2 x 112.2 x 11.5 mm, and 1.0 mm stand out of the lid, no lower because of glass of the electronic paper; paper.socket lies 2.4 mm deep in its window; felt lies 6.7 mm deep in a hole of 4 mm: out of sight from 17 degrees aside
+          without what is plugged into usb: a plug in its socket makes it larger
+weight    115 to 130 g
+cost      33.26 USD per device at 100 pieces, the work of printing, shipping and taxes not included
+          parts 29.87, bare boards 0.80, set-up and stencil 0.34, feeders 0.46, surface joints 0.48, joints by hand 0.10, printed plastic 1.18, screws 0.03
+no room for the names of U2, C10, C14, C15, C18, C19, C20, C21, C22, C23, C24, C28
+build/fab: 52 files; order.md says how to order, `nihilo deploy` prepares it
+build/view.html: the page for whoever decides
+taken over from earlier runs: 5170515 of 18324776 answers of simulations (2508 had to start)
+/opt/nihilo-worker/cache-825f0b3cb27d holds 1237 MB, so that the next run is short, and may be deleted: results take up to 8192 MB (NIHILO_CACHE_MB), what was compiled goes 30 days after its last use
