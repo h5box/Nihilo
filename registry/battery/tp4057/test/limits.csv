@@ -1,0 +1,12 @@
+# NanJing Top Power ASIC Corp., revision REV_2.2
+part,what,pin,low,high,page
+Tp4057,absolute,CHRG,-0.3V,9V,3
+Tp4057,absolute,BAT,-4.2V,7V,3
+Tp4057,operating,BAT,,,-
+Tp4057,absolute,VCC,-0.3V,9V,3
+Tp4057,operating,VCC,4.0V,9V,5
+Tp4057,absolute,PROG,-0.3V,,3
+Tp4057,over-supply,PROG,,0.3V,3
+Tp4057,amps,,,500mA,5
+Tp4057,junction,,,145C,3
+Tp4057,ambient,,-40C,85C,3

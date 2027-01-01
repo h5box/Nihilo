@@ -121,6 +121,21 @@ class Tables(unittest.TestCase):
         for amps, volts in ((1, 0.55), (3, 0.85)):
             self.assertAlmostEqual(n * 0.02585 * math.log(amps / start) + amps * rs, volts, delta=0.01)
 
+    def test_a_charger_that_steps_down_has_shares_of_its_own_numbers(self):
+        """What the table has in volts, in per cent or at one current becomes what the model counts with."""
+        files = written(os.path.join(EXAMPLES, "charger/BUCK1"))
+        text = files["package.nhl"]
+        said = lambda key: re.search(r"param %s \S+ (\S+)" % key, text).group(1)
+        self.assertEqual([said(key) for key in ("full", "sense", "hertz", "slow", "slow_share", "end_share", "again", "after")], ["4.1V", "100mV", "400kHz", "0.665", "0.175", "0.16", "0.955", "0"])
+        # 50 mV at 10 mA, and 40 ns from 90 to 10 % of 2 nF: 2.2 times 9.09 ohm times that.
+        self.assertIn("switch d_up VCC DRV ron 5ohm", text)
+        self.assertIn("switch d_down DRV VG ron 9.09ohm", text)
+        self.assertIn("scenario tracks", files["test/main.nhl"])
+        self.assertIn("net B1 7.15V", files["test/wrong/too-many-cells.nhl"])
+        with Changed("charger/BUCK1", "values.csv", "all,frequency,-,400kHz,-,-,1\n", "") as home:
+            with self.assertRaises(Missing):
+                written(home)
+
     def test_one_number_below_ground_is_no_highest_voltage(self):
         """A table with a single column says "output to ground, -1 V": the switch pin goes up to the supply all the same."""
         with Changed("step-down/DOWN2", "limits.csv", "all,absolute,SW,-0.3V,-,1\n", "all,absolute,SW,-1V,-1V,1\n") as home:
@@ -1120,6 +1135,84 @@ class Tables(unittest.TestCase):
         for old in ("all,limit_constant,-,0.3V,-,-,2\n", "all,fault_low,-,-,0.4V,isink=4mA,2\n"):
             with Changed("h-bridge/BRIDGE5", "values.csv", old, "") as home:
                 self.assertRaises(Missing, written, home)
+
+    def test_one_input_drives_both_sides_with_the_dead_time_of_a_resistor(self):
+        files = written(os.path.join(EXAMPLES, "gate-driver/ONEIN"))
+        # 90 ns at 10 kohm and 270 at 100: 2 ns a kiloohm from 70 on.
+        for line in ("param dead_slope number 0.002", "param dead time 70ns", "param off time 30ns", "supply dt RDT VSS volts 3V ohms 2kohm", "HO follows IN"):
+            self.assertIn(line, files["package.nhl"])
+        # Up: 30 ns until the other one goes low, 90 of dead time and 4.7 to half of the gate; a tolerance of this writer on both sides.
+        least, most = re.search(r"expect volts h111.UP (\S+)mV\.\.(\S+)mV", files["test/main.nhl"]).groups()
+        self.assertTrue(float(least) < 124.7 < float(most))
+        for old in ("all,dead_ohms,5kohm,-,100kohm,-,2\n", "all,dead_time,-,270ns,-,rdt=100kohm,2\n"):
+            with Changed("gate-driver/ONEIN", "values.csv", old, "") as home:
+                self.assertRaises(Missing, written, home)
+
+    def test_a_bipolar_switch_loses_a_voltage_and_a_low_level_may_switch_it_on(self):
+        files = written(os.path.join(EXAMPLES, "step-down/DOWN4"))
+        for line in ("supply saturation VIN TOP volts 1V", "bridge stage TOP HALF FOOT", "param on_low number 1", "resistor en_pull EN GND", "need decoupling VIN 10uF"):
+            self.assertIn(line, files["package.nhl"])
+        # 5 V and 0.9 A from 12 V: 375 mA, and 1 V of the switch and 0.3 V of the diode cost 10 % of it at least.
+        least = re.findall(r"expect current s11 ([0-9.]+)mA", files["test/main.nhl"])[1]
+        self.assertTrue(375 < float(least) < 450)
+        self.assertIn("set e11.volts 0V", files["test/main.nhl"])
+        for line in ("1.25V", "2V", "5V"):
+            self.assertNotIn("at 1ms set e11.volts " + line, files["test/main.nhl"])
+        # Without that pin it runs with its supply.
+        with Changed("step-down/DOWN4", "pins.csv", "all,4,EN,input", "all,4,GND,ground") as home:
+            files = written(home)
+            self.assertNotIn("param on_low", files["package.nhl"])
+            self.assertNotIn("e11", files["test/main.nhl"])
+        with Changed("step-down/DOWN4", "values.csv", "all,saturation_volts,-,1V,1.2V,-,2\n", "") as home:
+            self.assertRaises(Missing, written, home)
+
+    def test_one_output_gets_one_of_two_supplies(self):
+        files = written(os.path.join(EXAMPLES, "load-switch/MUX2"))
+        # 800 us from a tenth to nine tenths of 5 V are 1 ms for all of it, and 1.32 ms for the 6.6 V of the element.
+        for line in ("param change time 10us", "param ramp time 1.32ms", "vih 1.1V vil 900mV", "ldo pass_2 VIN2 VOUT GND RUN_2", "need decoupling VIN2 1uF"):
+            self.assertIn(line, files["package.nhl"])
+        # 500 us and half of 1 ms after it was switched on at 2 ms the output is half way up.
+        least, most = (float(one) for one in re.search(r"expect volts O1 1.9V..3.1V from (\S+)ms to (\S+)ms", files["test/main.nhl"]).groups())
+        self.assertTrue(least < 3 < most < 3.1)
+        # While nothing holds 22 uF at 0.5 A for 10 us they lose 0.23 V; half as much again is allowed.
+        self.assertIn("expect volts O1 %s.." % si(4.6 - 0.05 - 1.5 * 0.5 * 10e-6 / 22e-6, "V", 4), files["test/main.nhl"])
+        for old in ("all,switch_time,-,10us,-,-,2\n", "all,threshold_mode,0.4V,-,1.2V,-,2\n"):
+            with Changed("load-switch/MUX2", "values.csv", old, "") as home:
+                self.assertRaises(Missing, written, home)
+
+    def test_a_switch_to_the_supply_tells_its_current_and_lets_a_coil_go(self):
+        files = written(os.path.join(EXAMPLES, "load-switch/HIGH4"))
+        for line in ("param mirror number 0.002", "param most current 10A", "param set_share number 2500", "switch pass VS OUT ron 80mohm roff 1Gohm limit 10A closed 0",
+                     "diode back OUT VS is 1e-9A rs 40mohm bv 45V", "diode ends GND IS is 1e-12A rs 10ohm bv 4.7V"):
+            self.assertIn(line, files["package.nhl"])
+        # 2 A make 4 mA, which are 2 V on 500 ohm; 2500 V over 5 kiloohm are half an ampere; 45 V below 12 V are -33 V.
+        for line in ("r1: BenchOhms(500ohm)", "q2: BenchOhms(5kohm)", "expect volts O3 -35.5V..-33V"):
+            self.assertIn(line, files["test/main.nhl"])
+        # Without that clamp the pages say so, and no coil is tried.
+        with Changed("load-switch/HIGH4", "values.csv", "all,clamp,40V,45V,50V,-,2\n", "") as home:
+            files = written(home)
+            self.assertIn("Give it a diode.", files["package.nhl"])
+            self.assertNotIn("BenchCoil", files["test/main.nhl"])
+        for old in ("all,sense_ratio,-,500x,-,-,2\n", "all,limit_volts,-,1.25V,-,-,2\n"):
+            with Changed("load-switch/HIGH4", "values.csv", old, "") as home:
+                self.assertRaises(Missing, written, home)
+
+    def test_two_bridges_of_a_chip_have_their_own_shunts_and_one_sleep(self):
+        files = written(os.path.join(EXAMPLES, "h-bridge/BRIDGE6"))
+        for line in ("switch lb2 BOUT2 BISEN ron low_ohms", "switch ha1 VM AOUT1 ron high_ohms", "symbol h_bridge_pair_model", "supply inside VINT GND volts 0V", "need decoupling VINT 2.2uF within 4mm"):
+            self.assertIn(line, files["package.nhl"])
+        # One chip with a winding at each bridge, and in the wrong device the other bridge rests.
+        self.assertIn("u11.BOUT1 -- x11P", files["test/main.nhl"])
+        self.assertIn("u.BIN1 -- GND", files["test/wrong/shorted.nhl"])
+        for file, old in (("values.csv", "all,inner_voltage,-,3.3V,-,-,2\n"), ("pins.csv", "all,8,nFAULT,open-drain\n")):
+            with Changed("h-bridge/BRIDGE6", file, old, "") as home:
+                self.assertRaises(Missing, written, home)
+
+    def test_a_motor_supply_and_a_shunt_may_have_other_names(self):
+        with Changed("h-bridge/BRIDGE5", "pins.csv", "ISEN,passive", "LSS,passive") as home:
+            text = written(home)["package.nhl"]
+            self.assertIn("switch l1 OUT1 LSS ron low_ohms", text)
+            self.assertIn("when the voltage at LSS is 300 mV", " ".join(text.split()))
 
     def test_a_coupler_may_bring_out_its_base_and_promise_only_the_least(self):
         with Changed("optocoupler/LIGHT80", "values.csv", "LIGHT80-B,transfer,130%,-,260%,if=5mA vce=5V,3", "LIGHT80-B,transfer,130%,-,-,if=5mA vce=5V,3") as home:

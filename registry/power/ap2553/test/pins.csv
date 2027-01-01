@@ -1,0 +1,7 @@
+part,pad,name,kind
+Ap2553,1,IN,power-in
+Ap2553,2,GND,ground
+Ap2553,3,EN,input
+Ap2553,4,nFAULT,open-drain
+Ap2553,5,ILIM,analog
+Ap2553,6,OUT,power-out

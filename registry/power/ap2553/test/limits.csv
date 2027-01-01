@@ -1,0 +1,15 @@
+# Diodes Incorporated, DS35404, August 2019
+part,what,pin,low,high,page
+Ap2553,absolute,IN,-0.3V,6.5V,4
+Ap2553,operating,IN,2.7V,5.5V,4
+Ap2553,absolute,EN,-0.3V,6.5V,4
+Ap2553,absolute,nFAULT,-0.3V,6.5V,4
+Ap2553,absolute,ILIM,-0.3V,6.5V,4
+Ap2553,absolute,OUT,-0.3V,6.5V,4
+Ap2553,operating,OUT,,,-
+Ap2553,amps,,,2.1A,4
+Ap2553,theta-ja,,,160C/W,4
+Ap2553,junction,,-40C,125C,4
+Ap2553,ambient,,-40C,85C,4
+Ap2553,esd-hbm,,,2kV,4
+Ap2553,watts,,,625mW,4

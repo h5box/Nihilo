@@ -1,0 +1,42 @@
+// C004
+// A tenth more than its first supply bears.
+use passive
+use world/bench-supply
+use world/bench-load
+use world/bench-parts
+use power/lm66200
+
+device Wrong {
+    net GND ground
+    net A1 6.6V
+    net B1 3.3V
+    net O1
+    net S1
+    u1: Lm66200
+    u1.VIN1 -- A1
+    u1.VIN2 -- B1
+    u1.VOUT -- O1
+    u1.ST -- S1
+    u1.GND -- GND
+    O1 -- r1: Res(10k) -- S1
+    net E01
+    u1.ON -- E01
+    harness {
+        a1: BenchSupply
+        a1.P -- A1
+        a1.N -- GND
+        b1: BenchSupply
+        b1.P -- B1
+        b1.N -- GND
+        e01: BenchSupply
+        e01.P -- E01
+        e01.N -- GND
+        l1: BenchLoad
+        l1.P -- O1
+        l1.N -- GND
+        c1: BenchFarads(22uF)
+        c1.A -- O1
+        c1.B -- GND
+    }
+    board { test-points none }
+}

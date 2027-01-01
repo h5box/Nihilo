@@ -21,6 +21,10 @@ def camel(name):
     return text if text[0].isalpha() else "N" + text
 
 
+# K/W from the chip to the board through the pad below, where the document has none: small cases of that kind have 2 to 10, those with a tab 1 to 4.
+BELOW = (("(SOICN?|H?SOP|ESOP|HTSOP-J)-?8", 10.0), ("TO-?252", 3.0), ("TO-?263", 2.0))
+
+
 class Part:
     """One order number. What differs between the numbers of a package is written as an atom, `self.atom(name, text)`: it stays
     a text where all are alike, and becomes a column of the catalog where they are not."""
@@ -47,9 +51,9 @@ class Part:
         """What no document says, and why it is good enough. It stands beside the model."""
         self.estimates.append(text)
 
-    def capacitor(self, text):
-        """What a need asks for: the next larger one that `passive` has, for a maker adds up several that stand side by side."""
-        has = sorted({number(row["value"]) for row in shelf("capacitors.csv")})
+    def capacitor(self, text, volts=0.0):
+        """What a need asks for: the next larger one that `passive` has for so many volts, for a maker adds up several that stand side by side."""
+        has = sorted({number(row["value"]) for row in shelf("capacitors.csv") if number(row["volts"]) >= volts})
         wanted = number(text)
         larger = [one for one in has if one >= wanted * (1 - 1e-9)]
         if not larger:
@@ -123,6 +127,15 @@ class Part:
             if line and (line.typical or line.most):
                 self.ratings["theta-jb"] = self.atom("theta_jb", line.typical or line.most)
                 return
+
+    def guess_board(self):
+        """`theta-jb` of a case with a pad below for which the document has no number."""
+        if "theta-jb" in self.ratings or "EP" not in [one[0] for one in self.table]:
+            return
+        for named, kelvin in BELOW:
+            if re.match(named, self.product.case_name):
+                self.ratings["theta-jb"] = self.atom("theta_jb", "%sC/W" % plain(kelvin))
+                self.estimate("How well the pad below takes the heat is an estimate, %s K for each watt: the document has no number for it." % plain(kelvin))
 
     def draw(self, pads):
         if "EP" in pads and "theta-ja" in self.ratings and "theta-jb" not in self.ratings:

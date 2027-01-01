@@ -1,0 +1,56 @@
+package "1.0.0"
+brief "To the supply, 28 V, 15 A, 4.4 mohm, tells its current, PG-TSDSO-14"
+
+use model/high-side
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Infineon, Z8F65709152, revision 1.03,
+// 2019-10-15.
+part Bts70041epp {
+    class other
+    brief "BTS7004-1EPP, to the supply, 28 V, 15 A, 4.4 mohm, tells its current, PG-TSDSO-14"
+    pin 1 GND ground
+    pin 2 IN input vih 2V vil 640mV  required
+    pin 3 DEN input vih 2V vil 640mV  required
+    pin 4 IS analog supply VS absolute -1.5V.. over-supply 0V optional
+    pin 5 NC1 no-connect
+    pin 6 NC2 no-connect
+    pin 7 NC3 no-connect
+    pin 8 9 10 12 13 14 OUT power-out operating 0V..28V
+    pin 11 NC4 no-connect
+    pin EP VS power-in operating 3.1V..28V absolute -0.3V..28V
+    param open-while-low text "VS OUT: IN"
+    param quiet current 2mA
+    param mirror number 5e-05
+    param fault current 5.5mA
+    param most current 118A
+    need decoupling VS 100nF within 5mm
+    assumes "A coil that it lets go draws its output below ground until 38 V stand across it."
+    assumes "One piece or another starts only at 4.1 V, more than the 3.1 V at which it goes on working: a battery that is nearly empty may not start it."
+    assumes "Left out: that it waits 70 us before its output rises, and the slope of that, which takes some ten microseconds; and what it says while nothing is connected."
+    assumes "In a short the model holds the current at the limit, and IS tells that; left out: that it gets hot, lets go and tries again. S003 says what the part bears."
+    assumes "Left out: that it switches off at 175 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "What surely switches it off is an estimate, four fifths of the least that switches it on."
+    assumes "The body diode of its transistor, from the output to the supply, is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: sense ratio (page 47), sense fault amps (page 46), clamp (page 25), land centres (page 50)."
+    model {
+        switch pass VS OUT ron 4.4mohm roff 1Gohm limit 118A closed 0
+        diode back OUT VS is 1e-9A rs 2.2mohm bv 38V
+        load mirror VS IS amps 0A volts_min 1V
+        load self VS GND amps 50nA volts_min 0.8V
+    }
+    behavior "model/high-side/high.c" { symbol high_side; supply VS on 3V off 2.3V }
+    rating { watts 3.9W; amps 15A; theta-ja 31.8C/W; theta-jb 1.4C/W; junction -40C..150C; esd-hbm 2kV }
+    source {
+        maker "Infineon"; mpn "BTS7004-1EPP"; lcsc "C534825"
+        cpl 0deg guessed
+        datasheet "https://download.mikroe.com/documents/datasheets/BTS7004-1EPP%20Datasheet.pdf"
+    }
+    footprint "PG-TSDSO-14" {
+        dual 14 pitch 0.65mm span 5.7mm pad 1.31mm x 0.45mm rect
+        thermal EP 2.65mm x 4mm vias
+        pin1 -4.005mm 1.95mm
+    }
+    body 3.9mm x 4.9mm x 1.15mm color "#202020"
+}

@@ -1,0 +1,10 @@
+# XLSEMI, revision 2.0
+part,what,pin,low,high,page
+Xl4015,absolute,FB,-0.3V,7V,4
+Xl4015,absolute,VIN,-0.3V,40V,4
+Xl4015,operating,VIN,8V,36V,5
+Xl4015,amps,,,5A,1
+Xl4015,theta-ja,,,30C/W,4
+Xl4015,junction,,-40C,125C,4
+Xl4015,esd-hbm,,,2000V,4
+Xl4015,watts,,,,-

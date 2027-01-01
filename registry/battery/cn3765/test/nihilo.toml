@@ -1,0 +1,4 @@
+[device]
+name = "cn3765-test"
+version = "0.1.0"
+hardware = "main.nhl"

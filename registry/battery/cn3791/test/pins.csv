@@ -1,0 +1,11 @@
+part,pad,name,kind
+Cn3791,1,VG,power-out
+Cn3791,2,GND,ground
+Cn3791,3,CHRG,open-drain
+Cn3791,4,DONE,open-drain
+Cn3791,5,COM,analog
+Cn3791,6,MPPT,analog
+Cn3791,7,BAT,analog
+Cn3791,8,CSP,analog
+Cn3791,9,VCC,power-in
+Cn3791,10,DRV,passive

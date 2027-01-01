@@ -75,7 +75,7 @@ static nh_time go_on_with_mean(nh_part *p, drivers *s, int i, bool held) {
 
 static void ask(nh_part *p, const leg *l, bool to[SIDES]) {
 #ifdef SINGLE
-    bool in = nh_level(p, l->in[0]), on = nh_level(p, l->in[1]);
+    bool in = nh_level(p, l->in[0]), on = l->in[1] == GROUNDED || nh_level(p, l->in[1]);
     to[0] = in && on;
     to[1] = !in && on;
 #else

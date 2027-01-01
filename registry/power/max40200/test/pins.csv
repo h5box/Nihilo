@@ -1,0 +1,6 @@
+part,pad,name,kind
+Max40200,1,VDD,power-in
+Max40200,2,GND,ground
+Max40200,3,EN,input
+Max40200,4,NC,no-connect
+Max40200,5,OUT,power-out
