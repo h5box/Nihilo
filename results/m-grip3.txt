@@ -1,0 +1,214 @@
+judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blower/grip fab --effort 4
+failed, code 1, 28208 s
+
+warning[S006]: gate.EN_UVLO left the guaranteed level 1 times in `short-while-it-closes` without switching
+warning[S006]: mcu.PD6 left the guaranteed level 1 times in `short-in-a-run` without switching
+warning[S006]: mcu.PC0 left the guaranteed level 1 times in `levels` without switching
+warning[S006]: mcu.PC6 left the guaranteed level 2 times in `too-empty-to-begin` without switching
+warning[S006]: mcu.PC7 left the guaranteed level 1 times in `plug-pulled-and-put-back` without switching
+warning[S006]: mcu.PD2 left the guaranteed level 1 times in `plug-pulled-and-put-back` without switching
+warning[F029]: with all that `amps` says, copper of GND carries 69.22A per mm of width at (2.3, 65.0) on the solder side and burns off the board after 64.51ms; 2 more ways are too warm
+warning[P001]: if the worst second of a scenario lasted: qa gets 239 C hot in a room of 40 C, its limit is 150 C, too hot after 21 s
+warning[P001]: if the worst second of a scenario lasted: qb gets 218 C hot in a room of 40 C, its limit is 150 C, too hot after 31 s
+warning[P001]: if the worst second of a scenario lasted: shunt gets 214 C hot in a room of 40 C, its limit is 170 C, too hot after 45 s
+warning[P001]: if the worst second of a scenario lasted: the board gets 238 C hot at 4 mm 68 mm, its limit is 130 C, too hot after 13 s
+warning[P001]: if the worst second of a scenario lasted: 32 parts get too hot by heat that is not their own: sw 150 C of 70, cvs 183 C of 125, cpump 180 C of 125 and 29 more; most of it comes from qa (1.72 W), qb (1.62 W), shunt (1.46 W); the first is too hot after 8 s
+warning[P013]: C1P is made for 12A, and no scenario tells what flows in it: P001, P002 and P003 have not judged it
+warning[P013]: C1M is made for 12A, and no scenario tells what flows in it: P001, P002 and P003 have not judged it
+warning[P013]: C2P is made for 12A, and no scenario tells what flows in it: P001, P002 and P003 have not judged it
+warning[P013]: C3P is made for 12A, and no scenario tells what flows in it: P001, P002 and P003 have not judged it
+warning[P013]: VSYS is made for 1A, and 72.7mA is the most that any scenario brings (`waits-until-it-is-cooler`): P001, P002 and P003 have judged no more than that
+warning[P012]: power.BATP carries 26.72A in its worst second, its contact is made for 13A for good
+warning[P012]: power.BATM carries 26.72A in its worst second, its contact is made for 13A for good
+warning[P012]: power.MOTM carries 26.72A in its worst second, its contact is made for 13A for good
+warning[P012]: power.MOTP carries 26.63A in its worst second, its contact is made for 13A for good
+warning[P004]: the high level of ALLOW is 1.87V, only 469.7mV above the 1.4V that chg.EN asks for at least
+warning[P004]: the low level of LINK_RX is 450.8mV, only 313.2mV below the 764mV that mcu.PD6 asks for at most
+warning[S006]: gate.EN_UVLO left the guaranteed level 1 times in `short-while-it-closes` without switching
+warning[S006]: mcu.PD6 left the guaranteed level 1 times in `short-in-a-run` without switching
+warning[S006]: mcu.PC0 left the guaranteed level 1 times in `levels` without switching
+warning[S006]: mcu.PC6 left the guaranteed level 2 times in `too-empty-to-begin` without switching
+warning[S006]: mcu.PC7 left the guaranteed level 1 times in `plug-pulled-and-put-back` without switching
+warning[S006]: mcu.PD2 left the guaranteed level 1 times in `plug-pulled-and-put-back` without switching
+warning[F029]: with all that `amps` says, copper of GND carries 69.22A per mm of width at (2.3, 65.0) on the solder side and burns off the board after 64.51ms; 2 more ways are too warm
+warning[P001]: if the worst second of a scenario lasted: qa gets 239 C hot in a room of 40 C, its limit is 150 C, too hot after 21 s
+warning[P001]: if the worst second of a scenario lasted: qb gets 218 C hot in a room of 40 C, its limit is 150 C, too hot after 31 s
+warning[P001]: if the worst second of a scenario lasted: shunt gets 214 C hot in a room of 40 C, its limit is 170 C, too hot after 45 s
+warning[P001]: if the worst second of a scenario lasted: the board gets 238 C hot at 4 mm 68 mm, its limit is 130 C, too hot after 13 s
+warning[P001]: if the worst second of a scenario lasted: 32 parts get too hot by heat that is not their own: sw 150 C of 70, cvs 183 C of 125, cpump 180 C of 125 and 29 more; most of it comes from qa (1.72 W), qb (1.62 W), shunt (1.46 W); the first is too hot after 8 s
+warning[P013]: C1P is made for 12A, and no scenario tells what flows in it: P001, P002 and P003 have not judged it
+warning[P013]: C1M is made for 12A, and no scenario tells what flows in it: P001, P002 and P003 have not judged it
+warning[P013]: C2P is made for 12A, and no scenario tells what flows in it: P001, P002 and P003 have not judged it
+warning[P013]: C3P is made for 12A, and no scenario tells what flows in it: P001, P002 and P003 have not judged it
+warning[P013]: VSYS is made for 1A, and 72.7mA is the most that any scenario brings (`waits-until-it-is-cooler`): P001, P002 and P003 have judged no more than that
+warning[P012]: power.BATP carries 26.72A in its worst second, its contact is made for 13A for good
+warning[P012]: power.BATM carries 26.72A in its worst second, its contact is made for 13A for good
+warning[P012]: power.MOTM carries 26.72A in its worst second, its contact is made for 13A for good
+warning[P012]: power.MOTP carries 26.63A in its worst second, its contact is made for 13A for good
+warning[P004]: the high level of ALLOW is 1.87V, only 469.7mV above the 1.4V that chg.EN asks for at least
+warning[P004]: the low level of LINK_RX is 450.8mV, only 313.2mV below the 764mV that mcu.PD6 asks for at most
+warning[R010]: supply c1 reversed: q2: the gate rests at -1.74 V: the threshold is anywhere from -1.50 V to -2.50 V, so one piece is on there and another off (also `power-loss c1 at rest for 1s`, `power-loss c1 while the bus is busy for 1s` and 11 more)
+warning[R010]: supply c1 reversed: q1: the gate rests at -1.72 V: the threshold is anywhere from -1.50 V to -2.50 V, so one piece is on there and another off (also `supply c1 sags to 1.26V`, `supply c1 sags to 840mV` and 9 more)
+error[R003]: supply c3 sags to 1.26V: qsafe: peak current of 26.02A, the limit is 20A (datasheet of Ao3407a); the same goes for `qchg` (also `supply c3 sags to 2.52V`)
+error[R003]: supply host sags to 2.5V while chg takes 610mW: chg.LX: voltage of -301.3mV, the limit is -300mV (datasheet of Ip2326)
+warning[R006]: bus BUS_SDA low for good: mcu.PC6 left the guaranteed level 5 times without switching: another chip of the same type may switch there (also `bus BUS_SCL low for good`, `stimulus drive.extra at 40A` and 7 more)
+error[R007]: serial drive random bytes 1: could not be simulated: `drive` is no terminal that takes text (also `serial drive random bytes 2`, `serial drive line without end`, `serial drive nothing but zeros`, `serial drive random bytes 1 while drive takes 240W`, `serial drive line without end while drive takes 240W`, `serial drive random bytes 1 while chg takes 610mW`, `serial drive line without end while chg takes 610mW`, `serial drive random bytes 1, 45s later`, `serial drive line without end, 45s later`)
+warning[R010]: power-loss c1 at rest until BP is at 3.68V: mon: cell input 1 has -0.6 V to the one below: more than 9 V or less than -0.3 V destroys it (also `power-loss c1 at rest until BP is at 3.12V`)
+error[R007]: power-loss c1 22.9us after power-up for 20us: could not be simulated: this takes too long: 5.9e-05 s of the device took about 13 s of a processor, and the circuit has more to come (also `power-loss c2 22.9us after power-up for 20us`, `power-loss c3 22.9us after power-up for 20us`, `power-loss fair 22.9us after power-up for 20us`, `power-loss host 22.9us after power-up for 20us`)
+warning[R010]: power-loss c1 50.06us after power-up for 500ms: q2: 1 more like these, with other numbers or names, are not shown (also `stimulus leads.swapped at 1`)
+error[R003]: power-loss c1 at rest until BP is at 3.68V while drive takes 240W: qsafe: voltage between gate and source of 21.71V, the limit is 20V (datasheet of Ao3407a) (also `power-loss c1 while the bus is busy until BP is at 3.68V while drive takes 240W`)
+error[R003]: power-loss c2 at rest until BP is at 3.68V while drive takes 240W: q1: voltage between gate and source of 23.96V, the limit is 20V (datasheet of Ao3407a) (also `power-loss c2 while the bus is busy until BP is at 3.68V while drive takes 240W`)
+error[R003]: power-loss c2 at rest until BP is at 3.68V while drive takes 240W: q2: voltage of 30.67V, the limit is 30V (datasheet of Ao3407a) (also `power-loss c2 while the bus is busy until BP is at 3.68V while drive takes 240W`)
+error[R005]: tolerance resistors low capacitors low chips low supply low: the device has to work all the time here: `waits-until-it-is-cooler` missed expect eye "alarm" from 2.6s to 5.4s (seen: at 5.46s) (also `tolerance resistors high capacitors high chips high supply high`, `tolerance device 2`)
+error[R005]: tolerance resistors low capacitors low chips low supply low: the device has to work all the time here: `runs-empty` missed expect drive "told 12000" from 6.9s to 7.9s (seen: only at 6.500031s), expect drive "told 8000" from 7.9s to 9.2s (seen: only at 7.526513s), expect drive "told 0" from 9.2s to 11.3s (seen: only at 9.067494s)
+error[R005]: tolerance resistors low capacitors low chips low supply low: the device has to work all the time here: `program-hangs` missed expect drive "dark" from 3.1s to 11.2s (seen: not received), expect drive "runs 8000" from 11.2s to 12.5s (seen: only at 1.565s)
+error[R005]: tolerance resistors low capacitors low chips high supply low: the device has to work all the time here: `levels` missed expect drive "runs 8000" by 1.7s (seen: not received), expect drive "runs 12000" from 2.1s to 2.6s (seen: at 3.584s), expect drive "runs 16000" from 2.9s to 3.4s (seen: at 3.971s), expect drive "runs 20000" from 3.7s to 4.2s (seen: at 4.852s), expect drive "runs 8000" from 4.6s to 5.3s (seen: not received), expect volts l1 2.8V.. from 2.3s to 4.5s (seen: 0V..3.289V), expect volts l3 ..0.3V from 2.3s to 2.9s (seen: 0V..3.289V), expect volts l3 2.8V.. from 3.2s to 
+error[R005]: tolerance resistors high capacitors high chips high supply high: the device has to work all the time here: `full-speed` missed expect drive "runs 30000" by 2.7s (seen: not received), expect current shunt 5A..8.5A from 2.7s to 4.5s (seen: 17.99mA); MID is at 3.68V instead of 11.5V, OUT is at 3.6V instead of 11.5V, VSYS is at 249uV instead of 11.6V, VOUT is at 2.79V instead of 11.3V, the firmware runs
+error[R005]: tolerance resistors high capacitors high chips high supply high: the device has to work all the time here: `switches-on-softly` missed expect drive "runs 8000" by 1.7s (seen: not received) (also `tolerance device 1`, `tolerance device 2` and 10 more)
+error[R005]: tolerance resistors high capacitors high chips high supply high: the device has to work all the time here: `warm-pack-runs` missed expect drive "runs 8000" by 1.9s (seen: not received) (also `tolerance device 1`, `tolerance device 2`)
+error[R005]: tolerance resistors high capacitors high chips high supply high: the device has to work all the time here: `thin-ground-breaks` missed expect drive "runs 12000" from 2.7s to 3.7s (seen: not received)
+error[R005]: tolerance resistors high capacitors high chips high supply high: the device has to work all the time here: `plus-and-minus-swapped` missed expect drive "runs 8000" from 3.2s to 4.5s (seen: not received)
+error[R005]: tolerance resistors high capacitors high chips high supply high: the device has to work all the time here: `full-speed` missed expect drive "runs 30000" by 2.7s (seen: not received), expect current shunt 5A..8.5A from 2.7s to 4.5s (seen: 17.99mA) (also `tolerance device 1`, `tolerance device 2`)
+error[R005]: tolerance resistors high capacitors high chips high supply high: the device has to work all the time here: `soldering-the-pack` missed expect drive "runs 8000" from 3s to 5s (seen: not received) (also `tolerance device 2`)
+error[R005]: tolerance resistors high capacitors high chips high supply high: the device has to work all the time here: `plug-in-a-run` missed expect drive "told 0" from 2.2s to 2.6s (seen: not received)
+error[R005]: tolerance resistors high capacitors high chips high supply high: the device has to work all the time here: `shunt-bridged` missed expect drive "told 0" from 2.5s to 4s (seen: not received) (also `tolerance device 1`, `tolerance device 2`)
+error[R005]: tolerance resistors high capacitors high chips high supply high: the device has to work all the time here: `twelve-amps` missed expect current shunt 12A..13A from 2.7s to 5.3s (seen: 147.2mA), expect drive never "dark" to 5.5s (seen: at 3.588s) (also `tolerance device 2`)
+error[R005]: tolerance resistors high capacitors high chips high supply high: the device has to work all the time here: `eighteen-amps` missed expect current shunt 17A..19.5A from 2.75s to 3.7s (seen: 722.8mA), expect drive never "dark" to 5.5s (seen: at 3.587s), expect eye never "alarm" (seen: at 3.45s) (also `tolerance device 2`)
+error[R005]: tolerance resistors high capacitors high chips high supply high: the device has to work all the time here: `answer-wire-breaks` missed expect drive "told 0" from 2.6s to 3.2s (seen: not received) (also `tolerance device 2`)
+error[R005]: tolerance resistors high capacitors high chips high supply high: the device has to work all the time here: `hold-wire-breaks` missed expect drive "lets go" from 2.2s to 2.21s (seen: not received) (also `tolerance device 1`, `tolerance device 2`)
+error[R005]: tolerance resistors high capacitors high chips high supply high: the device has to work all the time here: `too-much` missed expect drive never "dark" to 3.7s (seen: at 3.562s), expect drive "dark" from 3.7s to 4.7s (seen: only at 3.562s), expect eye "alarm" from 3.7s to 6.2s (seen: only at 3.45s)
+error[R005]: tolerance resistors high capacitors high chips high supply high: the device has to work all the time here: `hot-pack-does-not` missed expect drive "told 0" by 2.7s (seen: not received) (also `tolerance device 1`, `tolerance device 2`)
+error[R005]: tolerance resistors high capacitors high chips high supply high: the device has to work all the time here: `thermistor-breaks` missed expect drive "told 0" from 2.7s to 5.2s (seen: not received)
+error[R005]: tolerance resistors high capacitors high chips high supply high: the device has to work all the time here: `fan-blocked` missed expect drive "told 0" from 2.2s to 2.7s (seen: not received)
+error[R005]: tolerance resistors high capacitors high chips high supply high: the device has to work all the time here: `taps-crossed` missed expect drive "runs 8000" from 4s to 7s (seen: not received)
+error[R005]: tolerance resistors high capacitors high chips high supply high: the device has to work all the time here: `turbo` missed expect drive "told 30000" from 1.6s to 1.8s (seen: at 5.916019s), expect volts l5 2.8V.. from 1.7s to 2.5s (seen: 0V..3.286V)
+error[R005]: tolerance resistors high capacitors high chips high supply high: the device has to work all the time here: `order-wire-breaks` missed expect drive "nobody talks" from 2.2s to 2.7s (seen: not received), expect eye "alarm" from 3.7s to 6.7s (seen: only at 3.45s)
+error[R005]: tolerance resistors high capacitors high chips high supply high: the device has to work all the time here: `switch-stays-closed` missed expect drive "stands" from 4.6s to 6s (seen: only at 2.606s), expect eye "4 shine" from 4.6s to 6s (seen: only at 4.04s), expect eye "alarm" from 7s to 10s (seen: only at 3.14s) (also `tolerance device 1`, `tolerance device 2`)
+error[R005]: tolerance resistors high capacitors high chips high supply high: the device has to work all the time here: `too-empty-to-begin` missed expect drive "told 0" from 7s to 8s (seen: not received) (also `tolerance device 2`)
+error[R005]: tolerance resistors high capacitors high chips high supply high: the device has to work all the time here: `charges-to-the-end` missed expect current c1 ..15mA from 7.9s to 8.6s (seen: 15.15mA)
+error[R003]: tolerance resistors high capacitors high chips high supply high: qchg: peak current of 20.21A, the limit is 20A (datasheet of Ao3407a); the same goes for `qsafe`
+error[R005]: tolerance resistors high capacitors high chips high supply high: the device has to work all the time here: `plug-pulled-and-put-back` missed expect eye never "alarm" (seen: at 3.45s), expect drive never "awake" from 3.5s to 10s (seen: at 3.511s)
+error[R005]: tolerance resistors high capacitors high chips high supply high: the device has to work all the time here: `off-and-on` missed expect drive "runs 12000" by 2.7s (seen: at 6.491s), expect volts OUT ..4V from 7.7s to 10.7s (seen: 11.44V), expect eye "4 shine" from 6.3s to 9.2s (seen: at 11.55s), expect eye "dark" from 9.2s to 10.7s (seen: only at 6.11s), expect eye never "alarm" (seen: at 3.45s), expect drive "runs 12000" from 10.7s to 11.7s (seen: only at 6.491s)
+error[R005]: tolerance resistors high capacitors high chips high supply high: the device has to work all the time here: `runs-empty` missed expect eye "weak at 4" by 5.7s (seen: not received), expect drive "told 16000" from 4.9s to 5.9s (seen: not received), expect drive "told 12000" from 6.9s to 7.9s (seen: not received), expect drive "told 8000" from 7.9s to 9.2s (seen: not received), expect drive "told 0" from 9.2s to 11.3s (seen: not received), expect eye "1 blinks" from 8.5s to 12.7s (seen: not received), expect eye never "alarm" (seen: at 3.45s)
+error[R005]: tolerance resistors high capacitors high chips high supply high: the device has to work all the time here: `program-hangs` missed expect drive "nobody talks" from 2.7s to 3.1s (seen: not received)
+error[R005]: tolerance resistors high capacitors high chips high supply high: the device has to work all the time here: `drawer` missed expect drive "runs 8000" from 44s to 45s (seen: not received) (also `tolerance device 2`)
+error[R005]: tolerance device 1: the device has to work all the time here: `levels` missed expect drive "runs 8000" by 1.7s (seen: not received), expect drive "runs 12000" from 2.1s to 2.6s (seen: at 3.271s), expect drive "runs 16000" from 2.9s to 3.4s (seen: at 3.967s), expect drive "runs 20000" from 3.7s to 4.2s (seen: at 4.86s), expect drive "runs 8000" from 4.6s to 5.3s (seen: not received), expect volts l3 2.8V.. from 3.2s to 4.5s (seen: 0V..3.238V) (also `tolerance device 14`)
+error[R005]: tolerance device 1: the device has to work all the time here: `short-before-it-closes` missed expect eye "alarm" from 1.4s to 3.4s (seen: only at 1.26s)
+error[R005]: tolerance device 1: the device has to work all the time here: `thin-ground-breaks` missed expect drive "runs 12000" from 2.7s to 3.7s (seen: not received), expect drive never "garbage" (seen: at 2.921532s)
+error[R005]: tolerance device 1: the device has to work all the time here: `charges-an-empty-pack` missed expect eye "1 blinks" by 2.5s (seen: not received), expect eye never "alarm" (seen: at 1.26s)
+error[R005]: tolerance device 1: the device has to work all the time here: `evens-the-cells` missed expect eye never "alarm" (seen: at 1.26s)
+error[R005]: tolerance device 1: the device has to work all the time here: `joint-gets-bad` missed expect eye "alarm" from 2.7s to 4.7s (seen: only at 1.26s), expect volts OUT ..4V from 4s (seen: 3.6V..5.17V)
+error[R005]: tolerance device 1: the device has to work all the time here: `plug-in-a-run` missed expect drive "told 0" from 2.2s to 2.6s (seen: not received), expect drive "dark" from 2.4s to 4s (seen: not received), expect eye never "alarm" (seen: at 1.26s)
+error[R005]: tolerance device 1: the device has to work all the time here: `twelve-amps` missed expect current shunt 12A..13A from 2.7s to 5.3s (seen: 10.25A)
+error[R005]: tolerance device 1: the device has to work all the time here: `eighteen-amps` missed expect current shunt 17A..19.5A from 2.75s to 3.7s (seen: 12.89A), expect eye never "alarm" (seen: at 1.26s)
+error[R005]: tolerance device 1: the device has to work all the time here: `answer-wire-breaks` missed expect drive "told 0" from 2.6s to 3.2s (seen: at 3.76713s), expect eye "alarm" from 2.6s to 4.7s (seen: at 4.73s)
+error[R005]: tolerance device 1: the device has to work all the time here: `fan-blocked` missed expect drive "told 0" from 2.2s to 2.7s (seen: not received), expect eye "alarm" from 2.2s to 4.7s (seen: only at 1.26s)
+error[R005]: tolerance device 1: the device has to work all the time here: `turbo` missed expect drive "told 30000" from 1.6s to 1.8s (seen: at 5.953128s), expect volts l5 2.8V.. from 1.7s to 2.5s (seen: 0V), expect drive "runs 8000" from 4.3s to 5.1s (seen: only at 3.171s), expect drive "runs 8000" from 6.5s to 7.2s (seen: only at 3.171s)
+error[R005]: tolerance device 1: the device has to work all the time here: `order-wire-breaks` missed expect drive "nobody talks" from 2.2s to 2.7s (seen: not received) (also `tolerance device 2`)
+error[R005]: tolerance device 1: the device has to work all the time here: `plug-pulled-and-put-back` missed expect eye never "alarm" (seen: at 1.26s), expect drive "runs 12000" from 10s to 11s (seen: not received)
+error[R005]: tolerance device 1: the device has to work all the time here: `off-and-on` missed expect drive "runs 12000" by 2.7s (seen: not received), expect eye never "alarm" (seen: at 1.26s), expect drive "runs 12000" from 10.7s to 11.7s (seen: not received)
+error[R005]: tolerance device 1: the device has to work all the time here: `runs-empty` missed expect eye "weak at 4" by 5.7s (seen: not received), expect drive "told 16000" from 4.9s to 5.9s (seen: not received), expect drive "told 12000" from 6.9s to 7.9s (seen: not received), expect drive "told 8000" from 7.9s to 9.2s (seen: only at 3.069946s), expect drive "told 0" from 9.2s to 11.3s (seen: only at 9.083113s), expect eye "1 blinks" from 8.5s to 12.7s (seen: only at 5.85s)
+error[R005]: tolerance device 1: the device has to work all the time here: `program-hangs` missed expect drive "nobody talks" from 2.7s to 3.1s (seen: not received), expect drive "dark" from 3.1s to 11.2s (seen: not received), expect drive "runs 8000" from 11.2s to 12.5s (seen: not received)
+error[R005]: tolerance device 2: the device has to work all the time here: `turbo` missed expect drive "told 30000" from 1.6s to 1.8s (seen: at 5.936863s), expect volts l5 2.8V.. from 1.7s to 2.5s (seen: 0V..3.274V), expect drive "stands" from 2.6s to 3.7s (seen: at 4.384s)
+error[R005]: tolerance device 2: the device has to work all the time here: `runs-empty` missed expect eye "weak at 4" by 5.7s (seen: not received), expect drive "told 16000" from 4.9s to 5.9s (seen: not received), expect drive "told 12000" from 6.9s to 7.9s (seen: only at 2.838486s), expect eye never "alarm" (seen: at 3.35s)
+error[R005]: tolerance device 15: the device has to work all the time here: `levels` missed expect drive "runs 8000" by 1.7s (seen: not received), expect drive "runs 12000" from 2.1s to 2.6s (seen: at 4.127s), expect drive "runs 16000" from 2.9s to 3.4s (seen: at 4.869s), expect drive "runs 20000" from 3.7s to 4.2s (seen: not received), expect drive "runs 8000" from 4.6s to 5.3s (seen: not received), expect volts l1 2.8V.. from 2.3s to 4.5s (seen: 0V..3.222V), expect volts l3 2.8V.. from 3.2s to 4.5s (seen: 0V..3.222V), expect volts l5 ..0.3V from 1.7s to 5.7s (seen: 0V..3.221V)
+error[R005]: tolerance device 16: the device has to work all the time here: `levels` missed expect drive "runs 8000" by 1.7s (seen: not received), expect drive "runs 12000" from 2.1s to 2.6s (seen: at 3.295s), expect drive "runs 16000" from 2.9s to 3.4s (seen: at 3.954s), expect drive "runs 20000" from 3.7s to 4.2s (seen: at 4.861s), expect drive "runs 8000" from 4.6s to 5.3s (seen: not received), expect volts l1 2.8V.. from 2.3s to 4.5s (seen: 0V..3.236V), expect volts l3 ..0.3V from 2.3s to 2.9s (seen: 0V..3.236V), expect volts l3 2.8V.. from 3.2s to 4.5s (seen: 0V..3.236V), expect volts l5 
+error[R005]: stimulus drive.bulk at 20uF: the device has to work all the time here: `short-before-it-closes` missed expect volts BM -20mV..20mV from 1.2s (seen: -287.4mV..699.4uV)
+error[R005]: stimulus drive.bulk at 1mF: the device has to work all the time here: `warm-pack-runs` missed expect drive "runs 8000" by 1.9s (seen: not received)
+error[R005]: stimulus drive.bulk at 1mF: the device has to work all the time here: `thin-ground-breaks` missed expect drive "runs 12000" from 2.7s to 3.7s (seen: not received)
+error[R005]: stimulus drive.bulk at 1mF: the device has to work all the time here: `plus-and-minus-swapped` missed expect drive "runs 8000" from 3.2s to 4.5s (seen: not received)
+error[R005]: stimulus drive.bulk at 1mF: the device has to work all the time here: `full-speed` missed expect drive "runs 30000" by 2.7s (seen: not received), expect current shunt 5A..8.5A from 2.7s to 4.5s (seen: 17.46mA)
+error[R005]: stimulus drive.bulk at 1mF: the device has to work all the time here: `soldering-the-pack` missed expect drive "runs 8000" from 3s to 5s (seen: not received)
+error[R005]: stimulus drive.bulk at 1mF: the device has to work all the time here: `plug-in-a-run` missed expect drive "told 0" from 2.2s to 2.6s (seen: not received), expect eye never "alarm" (seen: at 3.28s)
+error[R005]: stimulus drive.bulk at 1mF: the device has to work all the time here: `shunt-bridged` missed expect drive "told 0" from 2.5s to 4s (seen: not received)
+error[R005]: stimulus drive.bulk at 1mF: the device has to work all the time here: `twelve-amps` missed expect current shunt 12A..13A from 2.7s to 5.3s (seen: 145.6mA), expect drive never "dark" to 5.5s (seen: at 3.176s)
+error[R005]: stimulus drive.bulk at 1mF: the device has to work all the time here: `eighteen-amps` missed expect current shunt 17A..19.5A from 2.75s to 3.7s (seen: 716.7mA), expect drive never "dark" to 5.5s (seen: at 3.176s), expect eye never "alarm" (seen: at 3.28s)
+error[R005]: stimulus drive.bulk at 1mF: the device has to work all the time here: `answer-wire-breaks` missed expect drive "told 0" from 2.6s to 3.2s (seen: not received)
+error[R005]: stimulus drive.bulk at 1mF: the device has to work all the time here: `hold-wire-breaks` missed expect drive "lets go" from 2.2s to 2.21s (seen: not received)
+error[R005]: stimulus drive.bulk at 1mF: the device has to work all the time here: `too-much` missed expect drive never "dark" to 3.7s (seen: at 3.156s), expect drive "dark" from 3.7s to 4.7s (seen: only at 3.156s), expect eye "alarm" from 3.7s to 6.2s (seen: only at 3.28s)
+error[R005]: stimulus drive.bulk at 1mF: the device has to work all the time here: `hot-pack-does-not` missed expect drive "told 0" by 2.7s (seen: not received)
+error[R005]: stimulus drive.bulk at 1mF: the device has to work all the time here: `thermistor-breaks` missed expect drive "told 0" from 2.7s to 5.2s (seen: not received)
+error[R005]: stimulus drive.bulk at 1mF: the device has to work all the time here: `fan-blocked` missed expect drive "told 0" from 2.2s to 2.7s (seen: not received)
+error[R005]: stimulus drive.bulk at 1mF: the device has to work all the time here: `taps-crossed` missed expect drive "runs 8000" from 4s to 7s (seen: not received)
+error[R005]: stimulus drive.bulk at 1mF: the device has to work all the time here: `turbo` missed expect drive "told 30000" from 1.6s to 1.8s (seen: at 5.95181s), expect volts l5 2.8V.. from 1.7s to 2.5s (seen: 0V..3.255V)
+error[R005]: stimulus drive.bulk at 1mF: the device has to work all the time here: `order-wire-breaks` missed expect drive "nobody talks" from 2.2s to 2.7s (seen: not received), expect eye "alarm" from 3.7s to 6.7s (seen: only at 3.28s), expect drive "dark" from 3.7s to 7.7s (seen: only at 3.549s)
+error[R005]: stimulus drive.bulk at 1mF: the device has to work all the time here: `switch-stays-closed` missed expect drive "stands" from 4.6s to 6s (seen: only at 2.653s), expect eye "4 shine" from 4.6s to 6s (seen: only at 4.11s), expect eye "alarm" from 7s to 10s (seen: only at 3.21s)
+error[R005]: stimulus drive.bulk at 1mF: the device has to work all the time here: `too-empty-to-begin` missed expect drive "told 0" from 7s to 8s (seen: not received)
+error[R005]: stimulus drive.bulk at 1mF: the device has to work all the time here: `plug-pulled-and-put-back` missed expect eye never "alarm" (seen: at 3.28s)
+error[R005]: stimulus drive.bulk at 1mF: the device has to work all the time here: `off-and-on` missed expect drive "runs 12000" by 2.7s (seen: not received), expect volts OUT ..4V from 7.7s to 10.7s (seen: 11.47V..11.48V), expect eye "4 shine" from 6.3s to 9.2s (seen: at 11.55s), expect eye "dark" from 9.2s to 10.7s (seen: only at 5.98s), expect eye never "alarm" (seen: at 3.28s), expect drive "runs 12000" from 10.7s to 11.7s (seen: not received)
+error[R005]: stimulus drive.bulk at 1mF: the device has to work all the time here: `runs-empty` missed expect eye "weak at 4" by 5.7s (seen: not received), expect drive "told 16000" from 4.9s to 5.9s (seen: not received), expect drive "told 12000" from 6.9s to 7.9s (seen: not received), expect drive "told 8000" from 7.9s to 9.2s (seen: not received), expect drive "told 0" from 9.2s to 11.3s (seen: not received), expect eye "1 blinks" from 8.5s to 12.7s (seen: only at 6.46s), expect eye never "alarm" (seen: at 3.28s)
+error[R005]: stimulus drive.bulk at 1mF: the device has to work all the time here: `program-hangs` missed expect drive "nobody talks" from 2.7s to 3.1s (seen: not received)
+error[R005]: stimulus drive.bulk at 1mF: the device has to work all the time here: `drawer` missed expect drive "runs 8000" from 44s to 45s (seen: not received)
+error[R003]: stimulus leads.tap1 at 0: mon.VC1: voltage of 7.64V, the limit is 7.2V (datasheet of Bq76920)
+warning[R010]: stimulus leads.swapped at 1: qsafe: the gate rests at -1.87 V: the threshold is anywhere from -1.50 V to -2.50 V, so one piece is on there and another off
+warning[R010]: stimulus leads.swapped at 1: q1: 161 more like these, with other numbers or names, are not shown
+ 153 |     q1: Ao3407a
+     |     ^^
+  help: the part is used in a way its datasheet does not cover, so nobody can promise what the real one does
+warning[R010]: stimulus leads.swapped at 1: qsafe: 274 more like these, with other numbers or names, are not shown
+  --> hw/main.nhl:139:5
+     |
+ 139 |     qsafe: Ao3407a
+     |     ^^^^^
+  help: the part is used in a way its datasheet does not cover, so nobody can promise what the real one does
+error[R003]: stimulus leads.swapped at 1: chg.VOUT: voltage of -15.83V, the limit is -300mV (datasheet of Ip2326)
+  --> hw/main.nhl:192:5
+     |
+ 192 |     chg: Ip2326
+     |     ^^^
+  help: choose a part that stands this, or limit what reaches it
+error[R003]: stimulus leads.swapped at 1: qsafe: peak current of 60.08A, the limit is 20A (datasheet of Ao3407a); the same goes for `qchg`
+  --> hw/main.nhl:139:5
+     |
+ 139 |     qsafe: Ao3407a
+     |     ^^^^^
+  help: limit what rushes through with a series resistor or a slower switch, or take a part that stands it
+error[R003]: stimulus leads.bridge at 1: qsafe: peak current of 22.38A, the limit is 20A (datasheet of Ao3407a); the same goes for `qchg`
+  --> hw/main.nhl:139:5
+     |
+ 139 |     qsafe: Ao3407a
+     |     ^^^^^
+  help: limit what rushes through with a series resistor or a slower switch, or take a part that stands it
+error[R005]: stimulus mcu.clock-error at 2.2%: the device has to work all the time here: `levels` missed expect drive "runs 8000" by 1.7s (seen: at 1.763s)
+  help: this is within the declared range of `mcu.clock-error`: the firmware has to cope with every value
+note[R026]: nobody tried a device of other pieces in `too-cold-to-charge` (14s): that would take long, or it speaks of another number of devices
+  help: what those scenarios promise is only known for the usual piece; a shorter one that promises the same is tried
+note[R022]: turned from end to end, and no promise of any scenario that was tried finds anything else: drive.reckons; not every one was tried with `answer-wire-breaks` (5.7s), `cell-turned` (3s), `charges-an-empty-pack` (4.9s), `charges-at-3a` (3.1s), `charges-to-the-end` (10.8s), `drawer` (45s), `evens-the-cells` (5s), `fan-blocked` (6.7s), `full-speed` (4.7s), `hold-wire-breaks` (5.7s), `hot-pack-does-not` (6.7s), `joint-gets-bad` (5s), `off-and-on` (11.7s), `order-wire-breaks` (7.7s), `plug-in-a-run` (5.2s), `plug-pulled-and-put-back` (11s), `plus-loose` (3s), `program-hangs` (12.7s), `pull
+  help: that the device stood it says nothing about it: if it is there to notice this, write a scenario that promises what it does then; if not, all is well
+note[R027]: a device that is at work already does not do as it is written in `plus-and-minus-swapped`, `runs-empty`, `short-before-it-closes`, `tap-2-loose`, `too-much`, `twelve-amps`, `waits-until-it-is-cooler`, so nobody looked there at what the world does
+  help: an attack finds the device at work, and nobody switches it off or pulls its supply meanwhile: write a scenario that begins like that and promises the same. If it is no event but how one piece differs from the next, say `differs` at the stimulus: then every scenario is played as it is written
+note[R023]: no scenario goes there, so nobody looked at what the device measures and tells: drive.air below 1 and above 1, leads.minus below 1, warm.temperature below -3C and above 63C
+  help: the attacks went to the ends and judged only that nothing breaks and that all is well afterwards; for a value that it will meet, write a scenario that promises what it says and does there. If it is no event but how one piece differs from the next, say `differs` at the stimulus: then every promise has to hold at both ends
+warning[R003]: mad in twelve-amps: rcalm: heat of 215.7mW, the limit is 100mW; the same goes for `sw`, `ldo` (also `mad in eighteen-amps`, `mad in charges-at-3a`)
+  --> hw/main.nhl:119:13
+     |
+ 119 |     SAFE -- rcalm: Res(22) -- CALM
+     |             ^^^^^
+warning[R021]: mad in too-much: firmware gone mad breaks `expect eye never "nonsense"` of `too-much`: at 50ms, with all pins at 1 kHz
+  --> hw/main.nhl:637:5
+     |
+ 637 |     expect eye never "nonsense"
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  help: a warning, for a scenario may promise what only sound firmware keeps; what has to hold whatever it does belongs into `safety { .. }`
+warning[R021]: mad in cell-turned: firmware gone mad breaks `expect eye never "4 shine"` of `cell-turned`: at 730ms, with mcu.PA2 low, all other pins high
+  --> hw/main.nhl:1023:5
+      |
+ 1023 |     expect eye never "4 shine"
+      |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  help: a warning, for a scenario may promise what only sound firmware keeps; what has to hold whatever it does belongs into `safety { .. }`
+no package: a factory gets nothing that is known to fail
+judged by scenario `levels`, 5.7 s long, unless a finding names another
+  and some once more in `too-much`, while drive takes 240W
+  and some once more in `charges-to-the-end`, while chg takes 610mW
+  but by `charges-at-1a5`, which looks at what they do: `stimulus leads.tap2 at 0`
+  but by `short-before-it-closes`, which looks at what they do: `stimulus drive.bulk at 20uF`
+  but by `short-while-it-closes`, which looks at what they do: `stimulus drive.air at 0` and 1 more
+  but by `waits-until-it-is-cooler`, which looks at what they do: `tolerance resistors low capacitors low chips low supply low`
+  but by `warm-pack-runs`, which looks at what they do: `stimulus drive.bulk at 1mF`
+  and `tolerance device 2` and 5 more from the first moment of `switches-on-softly`, `charges-at-1a5`, `charges-at-an-old-port`, `cell-turned` and 47 more as well
+heat      ldo at 81 C inside, with 40 C around the device
+          busiest second lasting: qa at 239 C after ten minutes, 239 C for good
+build/view.html shows a draft: nothing is verified before `nihilo fab` has made a package
+missing in it: plan, coverage
+taken over from earlier runs: 209851 of 1756614 answers of simulations (1832 had to start)
+/opt/nihilo-worker/cache-8da2df4711db holds 3553 MB, so that the next run is short, and may be deleted: results take up to 8192 MB (NIHILO_CACHE_MB), what was compiled goes 30 days after its last use
