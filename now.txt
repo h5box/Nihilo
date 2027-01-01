@@ -1,6 +1,6 @@
-pp-packages-6: part e227ad78f10f16d42d3bbaf235c149e341c41b37 packages 2
-test what_nobody_can_order_is_refused ... ok
-test what_the_two_readers_can_differ_in ... ok
-test which_way_round_pads_run ... ok
-test models_compile_for_windows ... ok
-test tables_become_packages ... ok
+pp-simulator-5: part e227ad78f10f16d42d3bbaf235c149e341c41b37 simulator 1
+successes:
+    builtins_agree_with_the_host
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.39s
+     Running tests/ch32v003.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/a8ff33187b853a77/out/ch32v003-a8ff33187b853a77)
+running 23 tests
