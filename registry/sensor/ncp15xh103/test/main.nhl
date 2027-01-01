@@ -1,0 +1,135 @@
+// Below a resistor, at the temperatures of its table; at last a piece with the most resistance that its tolerance allows.
+use passive
+use world/bench-supply
+use sensor/ncp15xh103
+
+device Test {
+    net GND ground
+    net V11 3.3V
+    net WARM11
+    V11 -- r11: Res(10kohm) -- WARM11
+    t11: Ncp15xh103f03rc(mpn: "NCP15XH103F03RC")
+    t11.A -- WARM11
+    t11.B -- GND
+    net V12 3.3V
+    net WARM12
+    V12 -- r12: Res(47kohm) -- WARM12
+    t12: Ncp15xh103f03rc(mpn: "NCP15WB473F03RC")
+    t12.A -- WARM12
+    t12.B -- GND
+    net V13 3.3V
+    net WARM13
+    V13 -- r13: Res(100kohm) -- WARM13
+    t13: Ncp15xh103f03rc(mpn: "NCP15WF104F03RC")
+    t13.A -- WARM13
+    t13.B -- GND
+    net V21 3.3V
+    net WARM21
+    V21 -- r21: Res(10kohm) -- WARM21
+    t21: Ncp15xh103j03rc
+    t21.A -- WARM21
+    t21.B -- GND
+    net V31 3.3V
+    net WARM31
+    V31 -- r31: Res(10kohm) -- WARM31
+    t31: Ncp15xh103d03rc
+    t31.A -- WARM31
+    t31.B -- GND
+    harness {
+        s11: BenchSupply
+        s11.P -- V11
+        s11.N -- GND
+        s12: BenchSupply
+        s12.P -- V12
+        s12.N -- GND
+        s13: BenchSupply
+        s13.P -- V13
+        s13.N -- GND
+        s21: BenchSupply
+        s21.P -- V21
+        s21.N -- GND
+        s31: BenchSupply
+        s31.P -- V31
+        s31.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario warms for 10ms {
+    set s11.volts 3.3V
+    at 1ms set t11.temperature -40C
+    expect volts WARM11 3.1346V..3.1442V from 1.1ms to 2ms
+    at 2ms set t11.temperature -20C
+    expect volts WARM11 2.8664V..2.8894V from 2.1ms to 3ms
+    at 3ms set t11.temperature 0C
+    expect volts WARM11 2.3927V..2.4331V from 3.1ms to 4ms
+    at 4ms set t11.temperature 25C
+    expect volts WARM11 1.6239V..1.6753V from 4.1ms to 5ms
+    at 5ms set t11.temperature 50C
+    expect volts WARM11 948.13mV..990.79mV from 5.1ms to 6ms
+    at 6ms set t11.temperature 75C
+    expect volts WARM11 518.69mV..546.58mV from 6.1ms to 7ms
+    at 7ms set t11.temperature 100C
+    expect volts WARM11 284.5mV..301.24mV from 7.1ms to 8ms
+    at 8ms set t11.temperature 125C
+    expect volts WARM11 161.39mV..171.38mV from 8.1ms to 9ms
+    at 9ms set t11.temperature 25C
+    at 9ms set t11.deviation 0.01
+    expect volts WARM11 1.6577V..1.6587V from 9.1ms to 10ms
+    set s12.volts 3.3V
+    at 1ms set t12.temperature 25C
+    expect volts WARM12 1.6491V..1.6509V from 1.1ms to 2ms
+    at 2ms set t12.temperature 50C
+    expect volts WARM12 854.15mV..855.61mV from 2.1ms to 3ms
+    at 3ms set t12.temperature 25C
+    at 3ms set t12.deviation 0.01
+    expect volts WARM12 1.6577V..1.6587V from 3.1ms to 4ms
+    set s13.volts 3.3V
+    at 1ms set t13.temperature 25C
+    expect volts WARM13 1.6491V..1.6509V from 1.1ms to 2ms
+    at 2ms set t13.temperature 50C
+    expect volts WARM13 821.7mV..823.14mV from 2.1ms to 3ms
+    at 3ms set t13.temperature 25C
+    at 3ms set t13.deviation 0.01
+    expect volts WARM13 1.6577V..1.6587V from 3.1ms to 4ms
+    set s21.volts 3.3V
+    at 1ms set t21.temperature -40C
+    expect volts WARM21 3.1346V..3.1442V from 1.1ms to 2ms
+    at 2ms set t21.temperature -20C
+    expect volts WARM21 2.8664V..2.8894V from 2.1ms to 3ms
+    at 3ms set t21.temperature 0C
+    expect volts WARM21 2.3927V..2.4331V from 3.1ms to 4ms
+    at 4ms set t21.temperature 25C
+    expect volts WARM21 1.6239V..1.6753V from 4.1ms to 5ms
+    at 5ms set t21.temperature 50C
+    expect volts WARM21 948.13mV..990.79mV from 5.1ms to 6ms
+    at 6ms set t21.temperature 75C
+    expect volts WARM21 518.69mV..546.58mV from 6.1ms to 7ms
+    at 7ms set t21.temperature 100C
+    expect volts WARM21 284.5mV..301.24mV from 7.1ms to 8ms
+    at 8ms set t21.temperature 125C
+    expect volts WARM21 161.39mV..171.38mV from 8.1ms to 9ms
+    at 9ms set t21.temperature 25C
+    at 9ms set t21.deviation 0.05
+    expect volts WARM21 1.6897V..1.6908V from 9.1ms to 10ms
+    set s31.volts 3.3V
+    at 1ms set t31.temperature -40C
+    expect volts WARM31 3.1346V..3.1442V from 1.1ms to 2ms
+    at 2ms set t31.temperature -20C
+    expect volts WARM31 2.8664V..2.8894V from 2.1ms to 3ms
+    at 3ms set t31.temperature 0C
+    expect volts WARM31 2.3927V..2.4331V from 3.1ms to 4ms
+    at 4ms set t31.temperature 25C
+    expect volts WARM31 1.6239V..1.6753V from 4.1ms to 5ms
+    at 5ms set t31.temperature 50C
+    expect volts WARM31 948.13mV..990.79mV from 5.1ms to 6ms
+    at 6ms set t31.temperature 75C
+    expect volts WARM31 518.69mV..546.58mV from 6.1ms to 7ms
+    at 7ms set t31.temperature 100C
+    expect volts WARM31 284.5mV..301.24mV from 7.1ms to 8ms
+    at 8ms set t31.temperature 125C
+    expect volts WARM31 161.39mV..171.38mV from 8.1ms to 9ms
+    at 9ms set t31.temperature 25C
+    at 9ms set t31.deviation 0.005
+    expect volts WARM31 1.6536V..1.6546V from 9.1ms to 10ms
+}

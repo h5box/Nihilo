@@ -1292,3 +1292,6 @@ inductor/MWSA1005S,limits,+ what=peak-amps pin= part=MWSA1005S-820MT,high=3.0A,1
 inductor/MWSA1005S,values,+ item=resistance part=MWSA1005S-101MT,most=290mohm,18,once
 inductor/MWSA1005S,limits,+ what=amps pin= part=MWSA1005S-101MT,high=2.1A,18,once
 inductor/MWSA1005S,limits,+ what=peak-amps pin= part=MWSA1005S-101MT,high=2.5A,18,once
+ntc/NCP15XH103,values,+ item=tolerance part=NCP15WB473F03RC,least=-1% most=1%,11,once
+ntc/NCP15XH103,values,+ item=tolerance part=NCP15WF104F03RC,least=-1% most=1%,11,once
+optocoupler/LTV-217,case,item=height,least=1.82mm typical=2.12mm most=2.42mm,3,once
