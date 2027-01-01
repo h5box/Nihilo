@@ -76,9 +76,9 @@ all,counts_from,-,VDD,-,pin=C,4
 all,counts_from,-,VDD,-,pin=D,4
 all,counts_from,-,VDD,-,pin=E,4
 all,counts_from,-,VDD,-,pin=F,4
-all,output_low,-,?,?,vcc=5V isink=-,6
-all,output_low,-,?,?,vcc=10V isink=-,6
-all,output_low,-,?,?,vcc=15V isink=-,6
+all,output_low,-,?,0.05V,vcc=5V isink=-,6
+all,output_low,-,?,0.05V,vcc=10V isink=-,6
+all,output_low,-,?,0.05V,vcc=15V isink=-,6
 all,output_high,?,?,-,vcc=5V isource=-,6
 all,output_high,?,?,-,vcc=10V isource=-,6
 all,output_high,?,?,-,vcc=15V isource=-,6

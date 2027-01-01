@@ -18,6 +18,6 @@ all,diode_voltage,-,0.8V,1.2V,is=50A,2
 all,diode_current,-,?,?,-,1
 all,case_amps,-,?,?,-,1
 all,case_amps_package,-,-,-,-,-
-all,theta_jc,-,?,?,-,1
+all,theta_jc,-,-,0.75C/W,-,1
 all,theta_jl,-,-,-,-,-
 all,gate_diode,-,no,-,-,1
