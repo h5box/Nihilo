@@ -249,7 +249,7 @@ fn draft(mut s: Sound, words: &Words, ctx: &mut Context) -> Done {
 
 /// The page of a device with all its runs, and what is wrong with how `p` wants it arranged. `moves`: what moves in the page itself.
 pub fn page(p: Option<&Project>, s: &Scene, words: &Words, moves: Option<&page::Moves>) -> Result<(String, Diags), Diag> {
-    let shown = Shown { root: p.map(|p| p.root.as_path()), report: told(s), routed: true, runs: true };
+    let shown = Shown { root: p.map(|p| p.root.as_path()), report: told(s), stand: page::Stand::Done, runs: true };
     let page = page::of_device(words, s, shown, moves)?;
     Ok((page::document(&page, "'none'"), page.wrong))
 }

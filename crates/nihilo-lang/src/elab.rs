@@ -622,9 +622,12 @@ impl<'p> Elab<'p> {
                 nihilo_ir::lines(text).any(|l| l.trim_start().strip_prefix(k).and_then(|r| r.split_whitespace().next()) == Some(&name.text))
             })
         });
-        let names = seen.iter().filter_map(|p| self.types.get(*p)).flat_map(|t| t.keys().map(String::as_str));
+        let names: Vec<&str> = seen.iter().filter_map(|p| self.types.get(*p)).flat_map(|t| t.keys().map(String::as_str)).collect();
+        // `Tps7a0233` for `Tps7a0233pdbvr`: who leaves the letters of the case away means one of these.
+        let longer: Vec<&str> = names.iter().copied().filter(|n| name.text.len() > 3 && n.starts_with(&name.text)).collect();
         Err(match (elsewhere, closest(&name.text, names)) {
             (Some(p), _) => d.help(format!("it is in the package {p}: add `use {p}`")),
+            (None, _) if !longer.is_empty() => d.help(format!("did you mean `{}`?", longer.join("` or `"))),
             (None, Some(c)) => d.help(format!("did you mean `{c}`?")),
             (None, None) => d.help("run `nihilo add` without arguments to see what there is"),
         })

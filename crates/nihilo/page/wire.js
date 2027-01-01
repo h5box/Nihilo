@@ -1,10 +1,13 @@
 // The device in full, simulated by `nihilo dev`: a source of numbers as sources.js describes it, by the messages of docs/DEV.md.
 
 import { posed } from "./poses.js";
+import { t } from "./kit/words.js";
 
 /** Seconds between two rows, and between two pictures of a display. */
 const ROWS = 0.02, SHOWS = 0.05;
 const HEAD = 16, PICTURE_HEAD = 20;
+/** Of the messages that this page understands: another one is told of, and nothing of it is taken for something else. */
+export const PROTOCOL = 1;
 
 const hex = (text) => [...new TextEncoder().encode(text)].map((b) => b.toString(16).padStart(2, "0")).join("");
 const bytes = (text) => Uint8Array.from(text.match(/../g) ?? [], (b) => parseInt(b, 16));
@@ -20,7 +23,7 @@ export class WireSource {
       wire.onmessage = ({ data }) => {
         if (typeof data !== "string") return this.numbers(new DataView(data));
         const said = JSON.parse(data);
-        if (said.protocol) return this.begun(said).then(done, not);
+        if (said.protocol) return said.protocol === PROTOCOL ? this.begun(said).then(done, not) : not(new Error(t("other_protocol", { ours: PROTOCOL, theirs: said.protocol })));
         if (said.told) return this.told(said);
         this.waiting.get(said.id)?.(said);
         this.waiting.delete(said.id);

@@ -302,13 +302,16 @@ table in C. Speeds come first, then positions with those speeds. Damping, spring
 are taken at the end of the step and solved together with the masses, so stiffness does not limit the step; the motion
 does, with an error in proportion to it. Dry friction lets a speed of 1e-6 rad/s through. A gear loses a share of the
 torque, `1 - efficiency` when the motor drives and `1 - efficiency_back` when the load does; where that is all of it, no
-load moves the gear from rest. Only pads touch: balls or corners with spring, damping and friction, against boxes or the
-ground.
+load moves the gear from rest. Only pads touch: balls or corners with spring, damping and friction, against boxes, cylinders or the
+ground. What is loose in a scene is one more link that is free in space, behind all links of the machine, with the corners of its shapes as pads and
+its shapes as blocks: so one solver moves the hand and the cup, and the force between them acts on both in the same step. `friction` of
+the table is NULL or has a number for each pad with each block.
 
 In a machine `rt/body.c` joins bodies and circuit. Every 0.5 ms, and when an act begins or ends or a rotor gets another
 inertia, `nh_bodies_lend` gives the shaft of each motor to the circuit, with the inertia and torque of all that hangs on
 it. `shaft.c` moves it on for each change of torque. Then `nh_bodies_take` turns the speed that came out into the mean
-torque of the motor, and the bodies take their step with it.
+torque of the motor, and the bodies take their step with it. A record has the angles, the pose of every free link, and which pad presses on which
+block with how much; what hits what, what a camera sees and what touches are judged from that afterwards.
 
 | module of `nihilo-motion` | promise |
 |---|---|

@@ -1,5 +1,5 @@
 part,pad,name,kind
-all,1,?,power-in
-all,2,?,ground
-all,4,?,ground
-all,6,?,power-out
+all,1,Vin,power-in
+all,2,GND,ground
+all,4,0V,ground
+all,6,+Vo,power-out

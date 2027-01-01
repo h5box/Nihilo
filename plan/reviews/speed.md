@@ -242,3 +242,22 @@ after it was judged. A moved part on the duck: laying out takes 1210 instead of 
 
 Where to go on: the board is still laid out twice where a text finds no room (duck, sentinel); "adding vias" asks the whole rule check again for
 each place that it tries; one attempt of the router often goes on alone for minutes; a new build of the program simulates everything again.
+
+### Vias without asking every rule again, and a page before the board, 1 January 2027
+
+*Adding vias and contacts.* A rule is asked again only about what lies near the change (`drc::Judge`), and a place is looked up in areas that are
+sorted beforehand (`nihilo_geom::Indexed`). The stored layouts of 33 example boards were given their vias and contacts again and came out the
+same byte for byte. Development build, four cores, another test running beside before and after: main board of the duck 18.7 to 6.35 s, arm-driver 8.8
+to 2.9 s, sentinel 0.45 to 0.28 s.
+
+*Placing.* joint24, one attempt with seed 1, one thread, release build, other tests running beside: searching 32.0 to 25.3 s, improving the best 10.0 to
+7.2 s. The main board of the duck, seeds 1 and 2, the same way: 40.3 to 33.5 s and 78.6 to 55.4 s.
+On smaller boards (arm-driver, wheel, sentinel and others) the difference is lost in the noise. All placements are the same byte for byte; which
+boards were compared stands in the message of the commit.
+
+*The page.* `nihilo view --page` of joint24 from nothing but with the output of clang there, release build, four threads, idle machine, one run: the page with the parts
+in rows after 1.3 s, and with the best routed board after 193 s (one of its connections was still missing). The run was stopped before its end, so
+nobody has measured the whole. Before, nothing was to be seen after 1500 s (development build).
+
+Where to go on: the spare attempts at placing could begin while the first routing keeps one processor busy; adding vias to joint24 still takes 29 s, and
+nobody has looked why.

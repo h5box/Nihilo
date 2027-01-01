@@ -30,7 +30,7 @@ pub mod small;
 pub mod thumb;
 pub mod who;
 
-pub use body::{Motion, Moves, Track};
+pub use body::{Motion, Moves, Press, Track};
 pub use build::{Image, build, build_with, text_of_models};
 pub use circuit::final_word;
 pub use firmware::{Firmware, board_header, build_firmware, firmware_files, headers, name_places};

@@ -17,7 +17,7 @@ use crate::brush::{self, Brush, Eye};
 use crate::page::{LINK, document};
 use crate::sight::Camera;
 use crate::sim::short;
-use crate::step::{Curve, Heard, Ready, Request, Server, Turn, unhex};
+use crate::step::{Curve, Heard, PROTOCOL, Place, Ready, Request, Server, Turn, unhex};
 use nihilo_ir::{Diag, Diags, Frame, Lens, PartId, PictureMode};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -307,7 +307,7 @@ struct Wire<'a> {
     /// What has come since the last line of `listen`.
     fresh: Heard,
     /// What has been done to the device since then, by whom; by the scenario if by nobody. And where joints were put.
-    did: BTreeMap<Option<u64>, (World, BTreeMap<String, f64>)>,
+    did: BTreeMap<Option<u64>, (World, BTreeMap<String, Place>)>,
     /// The scenario that is played.
     story: Story,
     /// Simulated seconds for each of the clock.
@@ -339,6 +339,12 @@ struct Wire<'a> {
 
 pub(super) fn wrong(text: impl Into<String>, help: &str) -> Diag {
     Diag::error("T016", text).help(help)
+}
+
+/// Whoever speaks another protocol would take half of what it hears for something else.
+fn another(theirs: &Value) -> Diag {
+    let text = format!("this `nihilo dev` speaks protocol {PROTOCOL} of the wire, not {theirs}");
+    wrong(text, "load the page again; a program needs the version that belongs to this nihilo")
 }
 
 /// What the simulation has for each number that the real board says. A net of a unit in a machine has the unit before its name.
@@ -1011,8 +1017,7 @@ impl Wire<'_> {
     }
 
     fn hello(&self) -> Value {
-        let nothing =
-            || json!({ "protocol": 1, "name": null, "terminals": [], "stimuli": {}, "nets": [], "values": {}, "can": [], "cameras": {} });
+        let nothing = || json!({ "protocol": PROTOCOL, "name": null, "terminals": [], "stimuli": {}, "nets": [], "values": {}, "can": [], "cameras": {} });
         let mut hello = self.described().unwrap_or_else(nothing);
         hello["clock"] = json!(if self.steps { "steps" } else { "wall" });
         hello["commands"] = json!(self.commands.map(|(who, _)| who));
@@ -1146,8 +1151,12 @@ impl Wire<'_> {
                             (None, Err(e))
                         }
                         Ok(mut request) => {
-                            let id = request.as_object_mut().and_then(|r| r.remove("id"));
-                            (id.clone(), self.asked(who, id, request))
+                            let mut takes = |name: &str| request.as_object_mut().and_then(|r| r.remove(name));
+                            let (id, speaks) = (takes("id"), takes("protocol"));
+                            match speaks.filter(|n| *n != json!(PROTOCOL)) {
+                                Some(other) => (id, Err(another(&other))),
+                                None => (id.clone(), self.asked(who, id, request)),
+                            }
                         }
                     }
                 } else {

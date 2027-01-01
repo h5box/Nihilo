@@ -152,7 +152,7 @@ fn says_what_a_file_cannot_hold() {
     let losses: Vec<_> = said.0.iter().filter(|d| d.message.contains("losses")).collect();
     assert!(losses.len() == 1 && losses[0].subject.len() == 6, "{said:?}");
     let mut b = mjcf::read("so101.xml", SO101).0.unwrap();
-    b.pad(1, Rubber { friction: 0.5, stiffness: 1e4, damping: 10.0 });
+    b.pad(Some(1), Rubber { friction: 0.5, stiffness: 1e4, damping: 10.0 });
     let (_, said) = mjcf::write(&b);
     assert!(said.0.len() == 1 && said.0[0].code == "B004" && said.0[0].message.contains("pads"), "{said:?}");
     assert!(urdf::write(&b).1.0.iter().any(|d| d.message.contains("pads")));

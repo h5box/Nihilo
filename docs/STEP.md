@@ -28,6 +28,7 @@ If nothing can be built the first line is `{"error": [..]}` with what `nihilo ch
 |---|---|
 | `{"do":"step","seconds":0.02,"send":{"hub/term":"ff01"},"set":{"tip/touch.pressed":1},"volts":["hub/V5"]}` | bytes in hexadecimal go into terminals and stimuli change now, then time goes on. All but `seconds` may be left out |
 | `{"do":"touch","place":{"pivot":0.2},"load":{"pivot":-0.1},"block":{"pivot":true},"push":{"arm":{"newtons":[1,0,0],"at_mm":[0,0,180]}}}` | what the world does to the bodies of a machine from now on: puts joints somewhere at rest, twists them, holds them or lets go, pushes links. It lasts until something else is said about the same; time stands still |
+| `{"do":"touch","place":{"cup":{"at":[0.1,0.05,0.2],"turn":[1,0,0,0]}},"push":{"cup":{"newtons":[1,0,0],"at_mm":[0,0,95]}}}` | the same with something `loose` in the `scene`: where its origin is in the world, m, at rest, and its turn as a quaternion w, x, y, z, upright if it is left out. Nobody asks whether there is room for it |
 | `{"do":"go","to":{"shoulder":1.4,"elbow":0.35}}` | orders the joints of a machine to these places, in the words that `commands` of the source has for it: the board gets that line, as from `send`, and needs time for the way. Every joint has to be named. It is a `step` of 0 s, and answered like one |
 | `{"do":"keep"}`, `{"do":"back","to":0}` | a snapshot, answered with its number as `kept`, and the way back to it: how an episode starts without starting the firmware. At most 1000 |
 | `{"do":"vary","values":{"tip/mcu.c_vdd.c.farads":1.1e-7}}` | another value of a part than the source has |
@@ -43,7 +44,9 @@ Every answer has `seconds`, the simulated time since the start. That of `step` h
 - `volts`: of the nets that were asked for, at the end of the step;
 - `log`: what parts have to say, such as "servo 4 reports a wrong voltage", if they said something;
 - `joints`, of a machine, as in the answer of `touch`: `angle`, `speed` and `torque` of the gear of each. That is the truth, at most half a millisecond old,
-  for rewards and comparisons. What the machine itself knows of its joints comes over its wires.
+  for rewards and comparisons. What the machine itself knows of its joints comes over its wires;
+- `base`, of a machine that nothing holds, and `things`, by the name of each that is loose in the scene: `at` in m and `turn`, a quaternion w, x, y, z;
+- `touching`, of a machine with a `pad` or something loose: a list of `{"of":["finger","cup"],"newtons":3.1}`, two that touch and how hard they press on each other, across the face and all their points together. Links of the machine stand first, `ground` last.
 
 What cannot be done is answered with `{"error": [..]}`: a list of `code`, `message` and `help` as everywhere (T013). Nothing has changed then, and the
 next request is welcome.
@@ -87,17 +90,19 @@ What nobody knows is left out, not made up.
 | `display`, `lamp`, `sound` | what people see and hear of it | `size` in pixels; `colour` |
 | `joint` | | `slides`, `driven`, `max_speed`, `max_torque`, `of` the link that it moves |
 | `link` | what can be pushed | `of` the link that carries it |
+| `thing` | what is loose in the scene: it can be pushed and put somewhere | |
 | `stop` | an emergency stop | `presses`, the `id` of its button; `within`, s |
 | `unit` | a device in a machine, or a machine in one | `of` the link that it sits on |
 | `curve` | what can be measured | `of` the net, part or joint |
 
 "set" is `"set": {"<id>": value}` of a `step`; text goes by `"send"`; a joint, a link and what holds them by `touch`. A curve is asked for by its `id`: `rows` of the wire subscribes to a list of
-them, and each row has the values in that order.
+them, and each row has the values in that order. An `id` is unique in the list; `thing cup` has the word in front as links have it, and a request says `cup`.
 
 Curves of a machine: `angle`, `speed` and `torque` of each joint (`position`, `speed`, `force` of a slide), and `height`, `tilt`, `ahead` and `aside` of the base if nothing holds it.
 Of each unit, and of a device: `volts` of its nets, `current` of supplies and lamps, `light` of lamps and `sound` of sounders as docs/DEV.md has them, and the `temperature` of what gets warm.
 Numbers that change with time go over the wire of `nihilo dev`; `nihilo step` has volts and joints in its answers.
 A page that computes for itself has some more, `load`, `warming` and `supply` of a joint. The list that comes over the wire has only what the wire can give, and a request for anything else is refused as a whole.
+Of what is loose in the scene: `height cup`, `tilt cup`, `ahead cup`, `aside cup`, `touch finger cup` for each link with a pad, in N, and `place cup`, seven numbers as `base`.
 `base` is where the base is, seven numbers in one curve: x, y, z in m and the quaternion w, x, y, z; for a page that draws the machine. It has no `unit`.
 
 ### Scenarios
@@ -107,7 +112,7 @@ A page that computes for itself has some more, `load`, `warming` and `supply` of
 ### What it does not say
 
 What a thing looks like, where it stands in the panel and what it is called in one's own language: that is `view.toml`. A block in the way of a joint and a finger that is pinched are no things but
-requests. A table and a cup come with the scene, as links that belong to no machine.
+requests. A table comes with the scene, as a link that belongs to no machine.
 
 ## A whole program
 

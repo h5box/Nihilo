@@ -181,6 +181,23 @@ pub(crate) fn stop(m: &Machine, s: &Stop) -> Value {
     json!({ "id": format!("stop {}", s.name), "kind": "stop", "main": true, "presses": presses, "within": s.within })
 }
 
+/// What is loose in the scene, and what is known of it. A finger that can touch it is one with a pad.
+pub(crate) fn of_scene(m: &Machine) -> (Vec<Value>, Vec<Value>) {
+    let (mut all, mut measured) = (Vec::new(), Vec::new());
+    for name in m.loose_things().iter().map(|l| &l.name) {
+        let of = format!("thing {name}");
+        let curve =
+            |id: String, unit: Option<&str>| thing(json!({ "id": id, "kind": "curve", "unit": unit, "of": of, "main": unit.is_some() }));
+        let stands = [("height", "m"), ("tilt", "rad"), ("ahead", "m"), ("aside", "m")];
+        measured.extend(stands.map(|(what, unit)| curve(format!("{what} {name}"), Some(unit))));
+        let touch = m.links.iter().filter(|l| !l.pads.is_empty());
+        measured.extend(touch.map(|l| curve(format!("touch {} {name}", l.name), Some("N"))));
+        measured.push(curve(format!("place {name}"), None));
+        all.push(json!({ "id": of, "kind": "thing", "main": true }));
+    }
+    (all, measured)
+}
+
 /// The list that comes over the wire, without the curves of the bodies' base. `start`: where each joint is at first.
 pub(crate) fn of_machine(m: &Machine, start: &[f64]) -> (Vec<Value>, Vec<Value>) {
     let of = |link: usize| format!("link {}", m.links[link].name);

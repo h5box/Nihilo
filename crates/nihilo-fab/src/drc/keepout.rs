@@ -2,8 +2,8 @@
 //! gaps that areas leave around pads with holes.
 
 use super::fault::{Fault, Faults, Owner, short};
-use super::scene::{Area, Copper, EPS_MM, Form, Scene, What, closest, outline, pad_name, pad_path};
-use nihilo_geom::{Point, Rect, Shape, area, bounds, classes, intersect, place, subtract};
+use super::scene::{Copper, EPS_MM, Form, Scene, What, closest, outline, pad_name, pad_path};
+use nihilo_geom::{Indexed, Point, Rect, Shape, area, bounds, classes, intersect, place, subtract};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 
@@ -140,7 +140,7 @@ fn gap(s: &Scene, p: &Placement, i: usize, net: NetId, out: &mut Faults) {
     let must = long - SPOKES * AT_A_CORNER * spoke;
     for layer in s.d.board.coppers() {
         let own = s.copper[layer.index()].iter().filter(|c| c.net == Some(net));
-        let areas: Vec<&Area> = own.filter_map(|c| if let Form::Area(a) = &c.form { Some(a) } else { None }).collect();
+        let areas: Vec<&Indexed> = own.filter_map(|c| if let Form::Area(a) = &c.form { Some(a) } else { None }).collect();
         let open = (long - around.iter().map(|side| covered(*side, &areas)).sum::<f64>()).max(0.0);
         if open > must - EPS_MM {
             continue;
@@ -165,7 +165,7 @@ fn gap(s: &Scene, p: &Placement, i: usize, net: NetId, out: &mut Faults) {
 }
 
 /// How much of a line lies in one of the areas.
-fn covered((a, b): (Point, Point), areas: &[&Area]) -> f64 {
+fn covered((a, b): (Point, Point), areas: &[&Indexed]) -> f64 {
     let long = dist(a, b);
     let around = Rect::around([a, b]).expect("two points");
     let rims = areas.iter().flat_map(|x| x.near(&around)).map(|(c, d)| closest(a, b, c, d));

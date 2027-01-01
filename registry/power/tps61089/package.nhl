@@ -1,0 +1,109 @@
+package "1.0.0"
+brief "Step-up, 8.1 A in its switch, VQFN-11-RNR"
+
+use model/boost
+use model/step-down
+use model/step-up-comp
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSD38C, revision C,
+// NOVEMBER 2015 – REVISED AUGUST 2021.
+part Tps61089 {
+    class regulator
+    brief "TPS61089RNRR, step-up, 8.1 A in its switch, VQFN-11-RNR"
+    pin 1 FSW analog absolute -0.3V..14.5V required
+    pin 2 VCC power-out operating 2.43V..6.38V absolute -0.3V..7V
+    pin 3 FB analog absolute -0.3V..3.6V required
+    pin 4 COMP analog absolute -0.3V..7V required
+    pin 5 GND ground
+    pin 6 VOUT power-out absolute -0.3V..14.5V required
+    pin 7 EN input vih 1.2V vil 400mV absolute -0.3V..7V
+    pin 8 ILIM analog absolute -0.3V..3.6V required
+    pin 9 VIN power-in operating 2.7V..12V absolute -0.3V..14.5V
+    pin 10 BOOT analog supply SW absolute -0.3V.. over-supply 7V required
+    pin 11 SW analog absolute -0.3V..14.5V required
+    param feedback voltage 1.212V
+    param hertz frequency 500kHz
+    param coil inductance 2.2uH
+    param rise time 4ms
+    param stop voltage 13.2V
+    param quiet current 1uA
+    param rest_amps current 1uA
+    param edge time 10ns
+    param most current 8.1A
+    param shortest time 90ns
+    param least_off time 200ns
+    param stop_back voltage 250mV
+    param lowest voltage 2.7V
+    param quiet_out current 100uA
+    param charge number 8.1e-09
+    param comp_gain number 10000
+    param comp_ohms resistance 52.6Mohm
+    param comp_hurry voltage 121mV
+    param comp_low voltage 1.0259V
+    param comp_none voltage 1V
+    param comp_amps number 12.5
+    param set_ohms resistance 301kohm
+    param set_delay time 226.6ns
+    param set_slope number 5.892e-12
+    param set_to_sw number 1
+    param slowest frequency 200kHz
+    param fastest frequency 2.2MHz
+    param bound_ohms resistance 127kohm
+    need decoupling VIN 10uF within 5mm
+    need decoupling VOUT 22uF within 5mm
+    need decoupling VCC 1uF within 4mm
+    need decoupling BOOT to SW 100nF within 5mm
+    assumes "The maker's example has 47 uF at its output and a coil of 2.2 uH."
+    assumes "The network at COMP decides how quickly it answers and whether it holds still: the model takes the one that is on the board. Left out: the ramp that its document adds to the current."
+    assumes "A resistor from FSW to SW sets the frequency: 500 kHz with 301 kohm, 2 MHz with 46.4 kohm, and by the line through these two periods with others. It is measured once, when the part is switched on; the voltage at FSW then is not that of the chip."
+    assumes "Left out: that the period also grows a little with output over input; the numbers are those for the two voltages of the table."
+    assumes "A resistor from ILIM to ground sets its limit: 8.1 A with 127 kohm, and with others as its inverse goes, up to twice that. It is measured once, when the part is switched on; the voltage at ILIM then is not that of the chip."
+    assumes "Left out: that it switches off at 150 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "What each edge costs is an estimate, 10 ns times output voltage and current and 8.1 nC."
+    assumes "How much it lets through to an output below its input is an estimate, a tenth of its limit and a seventh more for each volt there."
+    assumes "Its amplifier gives 190 uA for a volt and its switch 12.5 A for a volt at COMP, as the document has them. Estimates: that the first amplifies 10000 times without a network, that it gives no more from a tenth of its voltage missing on, that no current is asked for with 1 V at COMP, and that it stays so high that a pulse has a twenty-fifth of the limit."
+    assumes "How much its inner supply at VCC gives, 40 mA, and that it lacks 20 mV for each mA, are estimates."
+    assumes "The diode of its upper switch leads from the input to the output while it is off; that it has 0.7 V with 1 A is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: power gm (page 17), frequency (page 6), frequency range (page 10), inner voltage (page 6)."
+    model {
+        resistor en_pull EN GND ohms 800kohm
+        bridge stage INNER HALF GND hertz 500kHz ron_high 25mohm ron_low 18mohm vf 0.7V on 0
+        resistor sense SW HALF ohms 1mohm
+        resistor pass INNER VOUT ohms 1000Mohm
+        capacitor node SW GND farads 100pF esr 50ohm
+        load held VOUT GND amps 0A volts_min 0.5V
+        supply amplifier COMP GND volts 0V ohms 52.6Mohm
+        supply timer FSW GND volts 0V ohms 1Gohm
+        supply bound ILIM GND volts 0.5V ohms 127kohm
+        ldo inner VIN VCC GND VIN volts 5.8V dropout_ohms 20ohm limit 40mA iq 0A en_volts 1V out_ohms 1ohm
+        resistor boot BOOT SW ohms 1Mohm
+        diode body SW VOUT is 1pA n 1
+        load self VIN GND amps 1uA volts_min 810mV
+    }
+    behavior "model/step-up-comp/boost.c" { symbol step_up_model; supply VIN on 2.7V off 2.4V }
+    rating { watts 1.8W; theta-ja 53.4C/W; theta-jb 0.7C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS61089RNRR"; lcsc "C165129"
+        cpl 0deg guessed
+        price 0.7163USD; price 0.577USD from 10; price 0.5082USD from 30
+        price 0.4393USD from 100; price 0.3984USD from 500; price 0.377USD from 1000
+        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/tps61089.pdf"
+    }
+    footprint "VQFN-11-RNR" {
+        pad 1 rect 0.25mm x 0.55mm at -0.75mm -1.175mm
+        pad 2 rect 0.25mm x 0.55mm at -0.25mm -1.175mm
+        pad 3 rect 0.25mm x 0.55mm at 0.25mm -1.175mm
+        pad 4 rect 0.25mm x 0.55mm at 0.75mm -1.175mm
+        pad 5 rect 1.1mm x 0.45mm at 0.7mm -0.35mm
+        pad 6 rect 1.1mm x 0.45mm at 0.7mm 0.35mm
+        pad 7 rect 0.25mm x 0.55mm at 0.75mm 1.175mm
+        pad 8 rect 0.25mm x 0.55mm at 0.25mm 1.175mm
+        pad 9 rect 0.25mm x 0.55mm at -0.25mm 1.175mm
+        pad 10 rect 0.25mm x 0.55mm at -0.75mm 1.175mm
+        pad 11 rect 1.1mm x 1.1mm at -0.7mm 0mm
+        pin1 -1.575mm -1.175mm
+    }
+    body 2.5mm x 2mm x 1mm color "#202020"
+}

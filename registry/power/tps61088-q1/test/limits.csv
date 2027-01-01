@@ -1,0 +1,22 @@
+# Texas Instruments, SLVSE52A, revision A, NOVEMBER 2018
+part,what,pin,low,high,page
+Tps61088Q1,absolute,VCC,-0.3V,7V,5
+Tps61088Q1,operating,VCC,,,-
+Tps61088Q1,absolute,EN,-0.3V,7V,5
+Tps61088Q1,absolute,FSW,-0.3V,14.5V,5
+Tps61088Q1,absolute,SW,-0.3V,14.5V,5
+Tps61088Q1,absolute,BOOT,-0.3V,,5
+Tps61088Q1,over-supply,BOOT,,7V,5
+Tps61088Q1,absolute,VIN,-0.3V,14.5V,5
+Tps61088Q1,operating,VIN,2.7V,12V,5
+Tps61088Q1,absolute,SS,-0.3V,7V,5
+Tps61088Q1,absolute,MODE,-0.3V,7V,5
+Tps61088Q1,absolute,VOUT,-0.3V,14.5V,5
+Tps61088Q1,absolute,FB,-0.3V,3.6V,5
+Tps61088Q1,absolute,COMP,-0.3V,7V,5
+Tps61088Q1,absolute,ILIM,-0.3V,3.6V,5
+Tps61088Q1,theta-ja,,,36.4C/W,5
+Tps61088Q1,junction,,-40C,125C,5
+Tps61088Q1,ambient,,-40C,125C,27
+Tps61088Q1,esd-hbm,,,2000V,5
+Tps61088Q1,watts,,,,-

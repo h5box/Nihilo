@@ -1,7 +1,7 @@
 part,what,pin,low,high,page
 all,volts,,-,100V,1
 all,amps,,-,11A,3
-all,peak-amps,,-,?,3
+all,peak-amps,,-,160A,3
 all,gate,,-,20V,3
 all,watts,,-,2.1W,3
 all,theta-ja,,-,60C/W,3

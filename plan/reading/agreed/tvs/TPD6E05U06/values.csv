@@ -8,5 +8,5 @@ all,pulse_power,-,-,40W,pulse=8/20us,6
 all,reverse,-,0.01nA,10nA,vr=2.5V,7
 all,capacitance,-,0.47pF,-,vr=2.5V,7
 all,capacitance_curve,-,-,-,-,-
-all,forward,-,?,-,if=-,12
+all,forward,-,-0.6V,-,if=-,12
 all,dynamic_ohms,-,0.8ohm,-,-,7

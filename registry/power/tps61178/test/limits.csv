@@ -1,0 +1,21 @@
+# Texas Instruments, SLVSDA7E, revision E, AUGUST 2019
+part,what,pin,low,high,page
+Tps61178,absolute,FREQ_SYNC,-0.3V,7V,4
+Tps61178,absolute,ILIMIT,-0.3V,7V,4
+Tps61178,absolute,COMP,-0.3V,7V,4
+Tps61178,absolute,FB,-0.3V,7V,4
+Tps61178,absolute,SW,-0.3V,23V,4
+Tps61178,absolute,VOUT,-0.3V,23V,4
+Tps61178,absolute,DISDRV,-0.3V,23V,4
+Tps61178,absolute,VCC,-0.3V,7V,4
+Tps61178,operating,VCC,,,-
+Tps61178,absolute,EN,-0.3V,23V,4
+Tps61178,absolute,VIN,-0.3V,23V,4
+Tps61178,operating,VIN,2.7V,20V,4
+Tps61178,absolute,BST,-0.3V,,4
+Tps61178,over-supply,BST,,7V,4
+Tps61178,theta-ja,,,60.2C/W,4
+Tps61178,junction,,-40C,125C,4
+Tps61178,ambient,,-40C,125C,33
+Tps61178,esd-hbm,,,2000V,4
+Tps61178,watts,,,,-

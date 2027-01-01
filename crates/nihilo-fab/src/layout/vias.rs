@@ -3,9 +3,9 @@
 
 use super::back::{Flows, Told, handed_on, is_capacitor};
 use super::demands::{Most, Shown, contact_mm2, takes};
-use super::spots::{Finder, Place, kept, with};
-use crate::drc::drc;
-use nihilo_geom::{Point, Shape, classes, contains, copper};
+use super::spots::{Finder, Place, kept};
+use crate::drc::Judge;
+use nihilo_geom::{Indexed, Point, Shape, classes, copper};
 use nihilo_ir::*;
 use std::collections::BTreeSet;
 
@@ -28,18 +28,17 @@ struct Wish {
 
 /// As many vias beside the ground pads of parts through which a stated current goes to ground as that current needs, and those that the source
 /// asks for by `vias`.
-pub fn add(d: &Design, most: &[Most], l: &mut Layout) {
+pub fn add(d: &Design, most: &[Most], judge: &mut Judge, l: &mut Layout) {
     if !l.unrouted.is_empty() {
         return;
     }
     let wishes: Vec<Wish> = grounded(d, most, l).into_iter().chain(asked(d, l).map(|x| x.1)).collect();
-    let known: BTreeSet<String> = drc(d, l).0.into_iter().map(|x| x.message).collect();
+    let known: BTreeSet<String> = judge.drc(d, l).0.into_iter().map(|x| x.message).collect();
     for w in wishes {
         let missing = w.count.saturating_sub(beside(l, &w).count());
         if missing > 0 {
             let found = places(d, l, &w, missing);
-            let good = kept(d, l, &known, &found);
-            *l = with(d, l, &good);
+            *l = kept(d, l, judge, &known, found).1;
         }
     }
 }
@@ -120,13 +119,14 @@ fn asked<'a>(d: &'a Design, l: &'a Layout) -> impl Iterator<Item = (&'a MoreVias
 /// The nearest places with room, each beside copper of the net in another layer.
 fn places(d: &Design, l: &Layout, w: &Wish, count: usize) -> Vec<Place> {
     let r = &d.board.rules;
-    let areas: Vec<(Copper, &Vec<Polygon>)> = l.pours.iter().filter(|p| p.net == w.net).map(|p| (p.layer, &p.polygons)).collect();
+    let own = l.pours.iter().filter(|p| p.net == w.net).flat_map(|p| p.polygons.iter().map(|a| (p.layer, Indexed::new(a))));
+    let areas: Vec<(Copper, Indexed)> = own.collect();
     let laid: Vec<(Copper, Shape)> = (d.board.coppers().filter(|c| *c != w.layer))
         .flat_map(|c| copper::pieces(d, l, c).into_iter().filter(|p| p.net == Some(w.net)).map(move |p| (c, p.shape)))
         .collect();
     let below =
-        |at: Point| areas.iter().any(|(c, area)| *c != w.layer && contains(area, at)) || laid.iter().any(|(_, s)| s.distance_to(at) == 0.0);
-    let covered = |at: Point| areas.iter().any(|(c, area)| *c == w.layer && contains(area, at));
+        |at: Point| areas.iter().any(|(c, area)| *c != w.layer && area.contains(at)) || laid.iter().any(|(_, s)| s.distance_to(at) == 0.0);
+    let covered = |at: Point| areas.iter().any(|(c, area)| *c == w.layer && area.contains(at));
     let mut near: Vec<(i64, i64, i64, Point, Point)> = Vec::new();
     for pad in &w.pads {
         let b = pad.bounds();
@@ -175,7 +175,7 @@ pub fn unpierced(d: &Design) -> Option<Design> {
 
 /// What was laid out without these vias, with them.
 pub fn pierced(d: &Design, shown: &Shown, mut l: Layout) -> Layout {
-    add(&shown.laid_for(d), &shown.most, &mut l);
+    add(&shown.laid_for(d), &shown.most, &mut Judge::default(), &mut l);
     l
 }
 
@@ -200,6 +200,38 @@ pub fn missing(d: &Design, l: &Layout) -> Diags {
 mod tests {
     use super::super::{LayoutOptions, devices, layout, remarks};
     use super::*;
+    use crate::drc;
+
+    /// Whoever has judged other layouts before finds the same as one who sees the board for the first time.
+    #[test]
+    fn what_was_seen_before_changes_no_finding() {
+        let d = shunt("");
+        let good = layout(&d, &LayoutOptions { seed: 1, effort: 1 }).unwrap();
+        let change = |f: &dyn Fn(&mut Layout)| {
+            let mut l = good.clone();
+            f(&mut l);
+            l
+        };
+        let all = [
+            good.clone(),
+            change(&|l| l.vias.truncate(1)),
+            change(&|l| l.tracks.retain(|t| t.net == d.ground)),
+            change(&|l| l.tracks[0].width_mm = 0.05),
+            change(&|l| l.pours.truncate(1)),
+            change(&|l| l.vias.iter_mut().for_each(|v| v.x_mm += 0.4)),
+            change(&|l| l.vias[0].net = d.net_by_name("SINK").unwrap()),
+            change(&|l| l.unrouted.push(Unrouted { net: d.ground, from: (3.0, 3.0), to: (9.0, 9.0), obstacle: None })),
+        ];
+        let said = |found: Diags| serde_json::to_string(&found.0).unwrap();
+        let mut judge = Judge::default();
+        let mut kinds = BTreeSet::new();
+        for k in [0, 1, 0, 2, 3, 2, 4, 0, 5, 6, 0, 7, 1, 7, 0] {
+            let fresh = said(drc(&d, &all[k]));
+            assert_eq!(said(judge.drc(&d, &all[k])), fresh, "layout {k}");
+            kinds.insert(fresh);
+        }
+        assert!(kinds.len() >= 6, "the changes are to be found: {}", kinds.len());
+    }
 
     /// 8 A come in by a plug and go to ground through a resistor of 1 mohm.
     fn shunt(more: &str) -> Design {

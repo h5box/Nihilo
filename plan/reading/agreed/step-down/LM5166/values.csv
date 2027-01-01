@@ -4,7 +4,7 @@ all,feedback_voltage,1.208V,1.223V,1.238V,-,5
 all,feedback_current,-,-,25nA,-,5
 all,output_range,-,-,-,-,-
 all,frequency,-,100kHz,-,rt=102kohm,18
-all,frequency_range,?,-,600kHz,-,18
+all,frequency_range,-,-,600kHz,-,1
 all,high_ohms,-,0.93ohm,-,-,5
 all,low_ohms,-,0.48ohm,-,-,5
 all,rectifier,-,inside,-,-,5
