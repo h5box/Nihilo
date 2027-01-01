@@ -620,12 +620,8 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
     else if (s->share >= 0 && !s->slept) {
 #ifdef CONVERTER_DIODE
         measured = true;
-        /* Before the first time it is what the output was when the pulses began. */
-        double weight = s->ratio > 0 ? 0.7 : 1;
-#else
-        const double weight = 0.7;
 #endif
-        s->against += weight * (converter_mean(s->share, in) - s->henries * (amps - s->amps) / step - s->against);
+        s->against += 0.7 * (converter_mean(s->share, in) - s->henries * (amps - s->amps) / step - s->against);
     }
     s->against = converter_between(s->against, 0, in);
 #ifdef CONVERTER_DIODE
@@ -738,7 +734,13 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
     }
     if (s->switches && k->most > 0 && across > 0 && share * across * step > (k->most - valley) * s->henries)
         share = (k->most - valley) * s->henries / (across * step);
-    double top = converter_duty(converter_across(s, back) + s->henries * (k->most - ripple / 2 - amps) / step, in);
+    /* With a short behind it hardly more than the resistances on the way are against the current. FB does not show
+     * them, and without them the current would stay an ampere below the limit. While the output falls `against` lags.
+     */
+    double holds = converter_across(s, back);
+    if (measured && back >= 0.98 * s->back && s->against > holds)
+        holds = s->against;
+    double top = converter_duty(holds + s->henries * (k->most - ripple / 2 - amps) / step, in);
     if (!s->switches && k->most > 0 && s->ratio > 0 && share > top)
         share = top;
     /* On the average the part itself carries what flows through the diode, until that ends. */
