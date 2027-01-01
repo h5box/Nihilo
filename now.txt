@@ -1,6 +1,6 @@
 m-grip3: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blower/grip fab --effort 4
-attacks: 442 of 523 runs after 2.7 h, waiting for `tolerance resistors low capacitors low chips low supply low` (23 min so far), `tolerance resistors high capacitors high chips high supply high` (17 min so far), `tolerance device 1` (17 min so far) and 1 more
-attacks: 442 of 523 runs after 2.7 h, waiting for `tolerance resistors low capacitors low chips low supply low` (23 min so far), `tolerance resistors high capacitors high chips high supply high` (18 min so far), `tolerance device 1` (18 min so far) and 1 more
-attacks: 442 of 523 runs after 2.7 h, waiting for `tolerance resistors low capacitors low chips low supply low` (24 min so far), `tolerance resistors high capacitors high chips high supply high` (18 min so far), `tolerance device 1` (18 min so far) and 1 more
-attacks: 442 of 523 runs after 2.7 h, waiting for `tolerance resistors low capacitors low chips low supply low` (24 min so far), `tolerance resistors high capacitors high chips high supply high` (19 min so far), `tolerance device 1` (19 min so far) and 1 more
-attacks: 442 of 523 runs after 2.7 h, waiting for `tolerance resistors low capacitors low chips low supply low` (25 min so far), `tolerance resistors high capacitors high chips high supply high` (19 min so far), `tolerance device 1` (19 min so far) and 1 more
+489/523 attacks, about 12 min left, stimulus drive.bulk at 20uF has failed: R005 the device has to work all the time here: `short-before-it-closes` missed expect volts BM -20mV..20mV from 1.2s (seen: -287.4mV..699.4uV)
+490/523 attacks, about 12 min left, stimulus drive.bulk at 1mF has failed: R005 the device has to work all the time here: `warm-pack-runs` missed expect drive "runs 8000" by 1.9s (seen: not received)
+491/523 attacks, about 11 min left, last stimulus drive.across at 1mΩ
+attacks: 492 of 523 runs after 3.1 h, waiting for `stimulus drop.there at 1` (54 s so far), `stimulus fair.connected at 1` (41 s so far), `stimulus fair.flipped at 1` (33 s so far) and 1 more
+493/523 attacks, about 10 min left, last stimulus fair.flipped at 1
