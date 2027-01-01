@@ -14,8 +14,8 @@ def save(file, text):
 
 
 class Guest:
-    def __init__(self, at):
-        self.wire = connect(at, open_timeout=60, max_size=None).__enter__()
+    def __init__(self, at, **more):
+        self.wire = connect(at, open_timeout=60, max_size=None, **more).__enter__()
         self.rows, self.told, self.count, self.pictures, self.seen = [], [], 0, [], []
         self.hello = json.loads(self.wire.recv(60))
 
