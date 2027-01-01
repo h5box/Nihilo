@@ -37,6 +37,7 @@ jobs:
       - run: git ls-files '*.c' '*.h' | grep -v font8x8.h | xargs clang-format-18 --dry-run -Werror
       - run: python3 plan/reading/test_facts.py
       - run: python3 plan/reading/test_gaps.py
+      - run: python3 plan/reading/test_small.py
       - run: python3 tools/test_tests.py
       - run: python3 .github/test_kept.py
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
