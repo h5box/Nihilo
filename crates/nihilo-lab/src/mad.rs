@@ -195,6 +195,7 @@ fn world(m: &Machine) -> MachineScenario {
         duration: 0.0,
         ambient_c: first.map_or(m.limits.ambient.mid(), |sc| sc.ambient_c),
         pose: first.map(|sc| sc.pose.clone()).unwrap_or_default(),
+        places: first.map(|sc| sc.places.clone()).unwrap_or_default(),
         steps: volts.into_iter().chain(others).map(set).collect(),
         expects: Vec::new(),
         origin: None,

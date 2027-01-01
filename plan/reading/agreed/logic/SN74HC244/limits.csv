@@ -46,7 +46,7 @@ all,max,2Y2,-,7.8mA,5
 all,max,2Y3,-,7.8mA,5
 all,max,2Y4,-,7.8mA,5
 all,watts,,-,-,-
-SN74HC244DWR,theta-ja,,-,?,5
+SN74HC244DWR,theta-ja,,-,109.1C/W,5
 all,junction,,-,150C,4
 all,ambient,,-40C,85C,22
 all,esd-hbm,,-,2000V,4

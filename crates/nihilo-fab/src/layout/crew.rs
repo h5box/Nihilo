@@ -1,6 +1,8 @@
 //! Several attempts at the same time, and a word now and then to whoever waits for them.
 
+use super::Heard;
 use nihilo_geom::share;
+use nihilo_ir::Layout;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -36,25 +38,32 @@ pub fn heard_by<T>(f: impl Fn(&(dyn Fn() + Sync)) -> T) -> T {
 
 pub struct Crew<'a> {
     threads: usize,
-    say: Option<&'a mut dyn FnMut(&str)>,
+    hear: Option<&'a mut dyn FnMut(Heard)>,
     begun: Instant,
     said: Instant,
     silent: Duration,
 }
 
 impl<'a> Crew<'a> {
-    pub fn new(threads: usize, say: &'a mut dyn FnMut(&str)) -> Crew<'a> {
-        Crew { threads, say: Some(say), begun: Instant::now(), said: Instant::now(), silent: SILENT }
+    pub fn new(threads: usize, hear: &'a mut dyn FnMut(Heard)) -> Crew<'a> {
+        Crew { threads, hear: Some(hear), begun: Instant::now(), said: Instant::now(), silent: SILENT }
     }
 
     pub fn quiet(threads: usize) -> Crew<'static> {
-        Crew { threads, say: None, begun: Instant::now(), said: Instant::now(), silent: SILENT }
+        Crew { threads, hear: None, begun: Instant::now(), said: Instant::now(), silent: SILENT }
     }
 
     pub fn say(&mut self, what: &str) {
         self.said = Instant::now();
-        if let Some(say) = &mut self.say {
-            say(what);
+        if let Some(hear) = &mut self.hear {
+            hear(Heard::Word(what));
+        }
+    }
+
+    /// Shows the best board so far to whoever waits.
+    pub fn show(&mut self, l: &Layout) {
+        if let Some(hear) = &mut self.hear {
+            hear(Heard::Board(l));
         }
     }
 
@@ -159,7 +168,11 @@ mod tests {
     #[test]
     fn who_waits_long_hears_something() {
         let mut heard: Vec<String> = Vec::new();
-        let mut say = |what: &str| heard.push(what.into());
+        let mut say = |what: Heard| {
+            if let Heard::Word(what) = what {
+                heard.push(what.into());
+            }
+        };
         let mut crew = Crew { silent: Duration::from_millis(20), ..Crew::new(2, &mut say) };
         // The second takes longer than the silence that is allowed.
         crew.all("placing", 2, |k| std::thread::sleep(Duration::from_millis(300 * k as u64)));
@@ -169,7 +182,11 @@ mod tests {
     #[test]
     fn who_waits_long_hears_how_far_it_is() {
         let mut heard: Vec<String> = Vec::new();
-        let mut say = |what: &str| heard.push(what.into());
+        let mut say = |what: Heard| {
+            if let Heard::Word(what) = what {
+                heard.push(what.into());
+            }
+        };
         let mut crew = Crew { silent: Duration::from_millis(20), ..Crew::new(2, &mut say) };
         let made = crew.all("laying", 2, |k| {
             news(|| format!("{} are missing", 7 + k));

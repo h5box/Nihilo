@@ -3,7 +3,7 @@
 
 use crate::model::{Bodies, ENGINE, Joint, MATH, Pad, Shape, Solid};
 use crate::servo::{SERVO, Servo};
-use crate::space::{Pose, Turn};
+use crate::space::{Pose, Turn, V3};
 use crate::watched::{Tried, WATCHED, Watched};
 use nihilo_ir::{Diag, Diags};
 use serde::{Deserialize, Serialize};
@@ -169,7 +169,7 @@ pub fn lies_down(b: &mut Bodies) {
         return;
     }
     for (link, l) in b.links.iter().enumerate() {
-        if b.pads.iter().any(|p| p.link == link) {
+        if b.pads.iter().any(|p| p.link == Some(link)) {
             continue;
         }
         let half = |s: &Solid| match s.shape {
@@ -189,7 +189,7 @@ pub fn lies_down(b: &mut Bodies) {
         for side in [-1.0, 1.0] {
             let mut at = [0.0; 3];
             at[long] = side * (half[long] - radius);
-            b.pads.push(Pad { link, at: s.pose.apply(at), radius, rubber });
+            b.pads.push(Pad { link: Some(link), at: s.pose.apply(at), radius, rubber });
         }
     }
 }
@@ -216,6 +216,10 @@ pub struct Plan {
     pub way: Vec<(f64, Vec<f64>)>,
     /// The emergency stop, pressed or let go.
     pub stops: Vec<(f64, bool)>,
+    /// Where links stand at the beginning that are free, but for the base.
+    pub places: Vec<(usize, Pose)>,
+    /// From when on what link is pushed: N along the world, at a point of it, m.
+    pub pushes: Vec<(f64, usize, V3, V3)>,
 }
 
 /// From one sample to the next so many steps, between two seconds.
@@ -262,6 +266,10 @@ pub struct Seen {
     pub at: Vec<f64>,
     pub joints: Vec<Course>,
     pub base: Vec<Pose>,
+    /// Of each other link that is free, in their order.
+    pub things: Vec<Vec<Pose>>,
+    /// What presses on what: a pad, a block, and how many newtons.
+    pub touch: Vec<Vec<(usize, usize, f64)>>,
     /// For each joint and each of [`BEYOND`].
     pub beyond: Vec<[Option<Beyond>; 4]>,
     /// Steps whose equations were not solved to the end.
@@ -495,17 +503,22 @@ impl Show {
             plan.goals.len() as f64,
             plan.way.len() as f64,
             plan.stops.len() as f64,
+            plan.places.len() as f64,
+            plan.pushes.len() as f64,
         ];
         let goals = plan.goals.iter().flat_map(|(at, to)| [*at].into_iter().chain(to.iter().map(|x| x.unwrap_or(f64::NAN))));
         let way = plan.way.iter().flat_map(|(at, to)| [*at].into_iter().chain(to.iter().copied()));
         let stops = plan.stops.iter().flat_map(|(at, pressed)| [*at, f64::from(u8::from(*pressed))]);
-        head.into_iter().chain(goals).chain(way).chain(stops).flat_map(f64::to_le_bytes).collect()
+        let places = plan.places.iter().flat_map(|(link, p)| [*link as f64].into_iter().chain(p.at).chain(p.turn.0));
+        let pushes = plan.pushes.iter().flat_map(|(at, link, force, point)| [*at, *link as f64].into_iter().chain(*force).chain(*point));
+        head.into_iter().chain(goals).chain(way).chain(stops).chain(places).chain(pushes).flat_map(f64::to_le_bytes).collect()
     }
 
     /// What it answers; `None` if that is not complete.
     pub fn hear(&self, plan: &Plan, samples: Samples, answer: &[u8]) -> Option<Seen> {
         let mut all = answer.as_chunks::<8>().0.iter().map(|b| f64::from_le_bytes(*b));
-        let mut seen = Seen { joints: vec![Course::default(); self.joints.len()], ..Seen::default() };
+        let things = self.bodies.links.iter().skip(1).filter(|l| l.joint == Joint::Free).count();
+        let mut seen = Seen { joints: vec![Course::default(); self.joints.len()], things: vec![Vec::new(); things], ..Seen::default() };
         let (from, to) = (self.steps(samples.from), self.steps(samples.to).min(self.steps(plan.seconds)));
         for i in 0..=((to - from).max(0.0) as usize / samples.every) {
             seen.at.push((from + (i * samples.every) as f64) * self.step);
@@ -527,8 +540,12 @@ impl Show {
                 }
             }
             let mut some = || all.next();
-            let at = [some()?, some()?, some()?];
-            seen.base.push(Pose { at, turn: Turn::new([some()?, some()?, some()?, some()?])? });
+            for one in std::iter::once(&mut seen.base).chain(&mut seen.things) {
+                let at = [some()?, some()?, some()?];
+                one.push(Pose { at, turn: Turn::new([some()?, some()?, some()?, some()?])? });
+            }
+            let count = some()? as usize;
+            seen.touch.push((0..count).map(|_| Some((some()? as usize, some()? as usize, some()?))).collect::<Option<_>>()?);
         }
         for _ in &self.joints {
             let mut one = || {

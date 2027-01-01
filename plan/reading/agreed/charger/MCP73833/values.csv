@@ -21,7 +21,7 @@ all,hot_threshold,0.235V,0.25V,0.265V,-,4
 all,status_low,-,0.4V,1V,isink=4mA,4
 all,feeds_system,-,no,-,-,1
 all,input_capacitor,1uF,-,-,-,11
-all,output_capacitor,?,?,-,-,11
+all,output_capacitor,1uF,-,-,-,4
 all,enable_high,-,-,-,-,-
 all,enable_low,-,-,-,-,-
 all,enable_rise,-,-,-,-,-

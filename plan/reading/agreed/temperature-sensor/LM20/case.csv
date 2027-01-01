@@ -7,7 +7,7 @@ all,lead_length,0.26mm,-,0.46mm,22
 all,lead_width,0.15mm,-,?,22
 all,body_across,1.1mm,-,1.4mm,22
 all,body_along,1.85mm,-,2.15mm,22
-all,height,?,-,1.1mm,22
+all,height,-,-,1.1mm,22
 all,leads_down,-,-,-,-
 all,below_across,-,-,-,-
 all,below_along,-,-,-,-
@@ -17,7 +17,7 @@ all,land_pitch,-,0.65mm,-,23
 all,land_centres,-,2.2mm,-,23
 all,land_outer,-,-,-,-
 all,land_inner,-,-,-,-
-all,land_length,-,?,-,23
+all,land_length,-,0.95mm,-,23
 all,land_width,-,0.4mm,-,23
 all,land_below_across,-,-,-,-
 all,land_below_along,-,-,-,-

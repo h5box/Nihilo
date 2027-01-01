@@ -755,6 +755,34 @@ class Tables(unittest.TestCase):
         self.assertIn("mpn,newtons,presses\nKEY4-160,1.6,200000\nKEY4-260,2.6,200000", text["key4.csv"])
         self.assertIn("param presses number\n", text["package.nhl"])
 
+    def test_a_step_up_with_its_network_outside(self):
+        home = os.path.join(EXAMPLES, "step-up/UP24")
+        files = written(home)
+        # 300 kHz with 320 kohm and 1.2 MHz with 80: 2.5 us more for 240 kohm. The ramp of 40 kV/s is for 80 kohm, a quarter is left at 320.
+        for word in ("set_ohms resistance 320kohm", "set_delay time 0s", "set_slope number 1.042e-11", "ramp_set number 10000\n", "ramp_fixed number 80000", "comp_amps number 20",
+                     "slow current 6uA", "slow_clamps number 1", "feedback voltage 600mV", 'behavior "model/step-up-comp/diode.c"'):
+            self.assertIn(word, files["package.nhl"])
+        self.assertIn("BenchOhms(320kohm)", files["test/main.nhl"])
+        with Changed("step-up/UP24", "values.csv", "all,ramp_fixed,", "all,network_ohms,-,1kohm,-,-,2\nall,network_farads,-,33nF,-,-,2\nall,network_volts,-,24V,-,-,2\nall,ramp_fixed,") as home:
+            test = written(home)["test/main.nhl"]
+        for word in ("BenchOhms(1kohm)", "BenchFarads(33nF)", "net O11 24V"):
+            self.assertIn(word, test)
+        for old, new in (("all,power_gm,-,20A/V", "all,power_gm,-,-"), ("all,frequency,-,1.2MHz,-,rt=80kohm,2\n", ""), ("all,frequency_range,200kHz,-,2MHz,-,2\n", ""), ("all,softstart_current,-,6uA", "all,softstart_current,-,-")):
+            with self.subTest(old), Changed("step-up/UP24", "values.csv", old, new) as home, self.assertRaises(Missing):
+                written(home)
+
+    def test_a_step_up_without_a_clock(self):
+        with Changed("step-up/UP5", "values.csv", "all,frequency,-,1MHz,-,rt=-,2", "all,ripple_current,-,500mA,-,-,2") as home:
+            files = written(home)
+        # Half of the output at the input is where it is quickest: 5 V / 4 / (1 uH x 0.5 A).
+        self.assertIn("net O11 5V", files["test/main.nhl"])
+        self.assertIn("hertz frequency 2.5MHz", files["package.nhl"])
+        self.assertIn("It has no clock: it keeps the ripple of its coil at 500 mA", files["package.nhl"])
+        with Changed("step-up/UP5", "values.csv", "all,enable_active,", "all,enable_dims,-,yes,-,-,2\nall,enable_active,") as home:
+            self.assertIn("Left out: that pulses at its enable lower the voltage at FB", written(home)["package.nhl"])
+        with Changed("step-up/UP5", "values.csv", "all,frequency,-,1MHz,-,rt=-,2\n", "") as home, self.assertRaises(Missing):
+            written(home)
+
     def test_a_pin_by_another_name_is_told(self):
         name = next(one for one in sorted(os.listdir(os.path.join(EXAMPLES, "step-up"))))
         with open(os.path.join(EXAMPLES, "step-up", name, "pins.csv"), encoding="utf-8") as one:

@@ -164,6 +164,7 @@ pub fn play(m: &Machine, moving: &Moving, bodies: Option<&Bodies>, path: &Path) 
         duration: last - first,
         ambient_c: 25.0,
         pose: BTreeMap::new(),
+        places: BTreeMap::new(),
         steps: Vec::new(),
         expects: Vec::new(),
         origin: None,

@@ -10,11 +10,11 @@ sha256 = "50a9d426e717439983051b809a852681118f5d2fa77888b83d590879f3398acf"
 
 [packages."firmware/foc"]
 version = "1.0.0"
-sha256 = "f5fd4132ae9178187df862167018622051d77ea1b42cfd8e6fd441dc50be995d"
+sha256 = "f0099832c69b6d6838c63e3f27b8de0b4afa5c3c0989c6cb0598da095eb076e6"
 
 [packages."firmware/joint-can"]
 version = "1.0.0"
-sha256 = "f187e0d03e69e1c7d9d041c865c00c171b4d5e70d13ea45c4ac5ea8f3922c316"
+sha256 = "d462b4623021d0c8b488fcbfd07f7805c678cf85d1e239d143fd2a317076c76d"
 
 [packages.gate]
 version = "1.0.0"

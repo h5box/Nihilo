@@ -1,6 +1,7 @@
 // What panels are made of. `of` is a cell or any function that returns the value; `on` is told of a change.
 
 import { cell, h, effect, leaving } from "./core.js";
+import { clamp } from "./numbers.js";
 import { T } from "./words.js";
 
 const get = (x) => (typeof x === "function" ? x() : x);
@@ -46,7 +47,12 @@ export function Slider({ of, on, range, text, label, note, doubt }) {
   const steps = 1000, held = cell(false), ends = () => get(range);
   const input = h("input", { type: "range", min: 0, max: steps, step: 1, "aria-label": label, "aria-valuetext": text, onInput: () => (held.set(true), on(ends()[0] + ((ends()[1] - ends()[0]) * input.value) / steps)), onChange: () => held.set(false) });
   // While a hand moves it, it stands where the hand is.
-  effect(() => { const v = get(of), [low, high] = ends(); if (!held()) input.value = ((v - low) / (high - low || 1)) * steps; });
+  effect(() => {
+    const v = get(of), [low, high] = ends(), share = (x) => clamp((x - low) / (high - low || 1), 0, 1), [from, to] = [share(0), share(v)].sort((a, b) => a - b);
+    if (!held()) input.value = share(v) * steps;
+    // Filled from 0 if that lies in between, else from the left end.
+    input.style.setProperty("--from", from || -1), input.style.setProperty("--to", to);
+  });
   if (!text) return input;
   return h("div", { class: "knob" }, h("label", {}, h("span", {}, label), h("output", { class: "num" }, text)), input, () => get(note) && h("small", {}, get(note)), () => get(doubt) && h("small", { class: "out" }, get(doubt)));
 }
@@ -73,6 +79,8 @@ export function Tabs({ of, on, all }) {
     queueMicrotask(() => node.querySelector('[aria-selected="true"]').focus());
   };
   const node = h("nav", { role: "tablist", onKeydown: step }, () => get(all).map((x) => h("button", { type: "button", role: "tab", tabindex: () => (get(of) === x.id ? 0 : -1), "aria-selected": () => String(get(of) === x.id), onClick: () => on(x.id) }, x.title)));
+  // Where not all of them have room, the one that is open is among those that one sees.
+  effect(() => { get(of); queueMicrotask(() => { const open = node.querySelector('[aria-selected="true"]'); if (!open || node.scrollWidth <= node.clientWidth) return; const [all, one] = [node, open].map((x) => x.getBoundingClientRect()); node.scrollLeft += one.left + one.width / 2 - all.left - all.width / 2; }); });
   return node;
 }
 

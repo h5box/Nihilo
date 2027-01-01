@@ -3,7 +3,7 @@
 use super::Taken;
 use super::judged::{another, drawn};
 use crate::made_by::LAYOUT;
-use nihilo_fab::{LayoutOptions, Shown};
+use nihilo_fab::{Heard, LayoutOptions, Shown};
 use nihilo_ir::*;
 use nihilo_lab::Watch;
 use nihilo_lab::kept::{self, Kept};
@@ -29,13 +29,30 @@ fn layout_name(device: &str, shown: &Shown, o: &LayoutOptions) -> String {
 
 /// The layout of the device with room for what the runs have shown, unless it was made before.
 pub fn laid_out(p: &Project, design: &Design, shown: &Shown, o: &LayoutOptions, taken: &Taken, w: &mut Watch) -> Result<Layout, Diags> {
+    laid_out_early(p, design, shown, o, taken, w, &mut |_, _| ())
+}
+
+/// Somebody who looks at boards that are not the last ones, see [`nihilo_fab::Heard::Board`].
+pub type Early<'a> = &'a mut dyn FnMut(&Layout, &mut Watch);
+
+/// The same for somebody who wants to see the best board so far whenever there is a better one. Of a board that is known already
+/// nobody sees any but the last.
+pub fn laid_out_early(
+    p: &Project,
+    design: &Design,
+    shown: &Shown,
+    o: &LayoutOptions,
+    taken: &Taken,
+    w: &mut Watch,
+    early: Early,
+) -> Result<Layout, Diags> {
     let store = Kept::made_by(p.build_dir(), "layout", LAYOUT);
-    let kept = laid(&store, design, shown, o, taken, w)?;
+    let kept = laid(&store, design, shown, o, taken, w, early)?;
     let name = layout_name(&of_the_board(design, shown).1, shown, o);
     if !drawn(&name) {
         return Ok(kept);
     }
-    let again = laid(&Kept::nowhere(), design, shown, o, &Taken::default(), w)?;
+    let again = laid(&Kept::nowhere(), design, shown, o, &Taken::default(), w, &mut |_, _| ())?;
     if again == kept {
         return Ok(kept);
     }
@@ -43,7 +60,15 @@ pub fn laid_out(p: &Project, design: &Design, shown: &Shown, o: &LayoutOptions, 
     Err(another("the layout of the board", &name).into())
 }
 
-fn laid(store: &Kept, design: &Design, shown: &Shown, o: &LayoutOptions, taken: &Taken, w: &mut Watch) -> Result<Layout, Diags> {
+fn laid(
+    store: &Kept,
+    design: &Design,
+    shown: &Shown,
+    o: &LayoutOptions,
+    taken: &Taken,
+    w: &mut Watch,
+    early: Early,
+) -> Result<Layout, Diags> {
     let (seen, device) = of_the_board(design, shown);
     let name = layout_name(&device, shown, o);
     if let Some(l) = store.get(&name) {
@@ -52,14 +77,17 @@ fn laid(store: &Kept, design: &Design, shown: &Shown, o: &LayoutOptions, taken: 
     }
     // More vias come last as well.
     if let Some(bare) = nihilo_fab::unpierced(design) {
-        let l = nihilo_fab::pierced(&seen, shown, laid(store, &bare, shown, o, taken, w)?);
+        let l = nihilo_fab::pierced(&seen, shown, laid(store, &bare, shown, o, taken, w, early)?);
         store.put(&name, &l);
         return Ok(l);
     }
     // Words come last: whoever moves one keeps the board. Only where one finds no room is the board laid out around them. What
     // comes out depends on the source alone, and not on what was laid out before.
-    if let Some(bare) = nihilo_fab::unlettered(design) {
-        let l = laid(store, &bare, shown, o, taken, w)?;
+    let bare = nihilo_fab::unlettered(design);
+    // A complete board without its words is a better sight than the first tries around them.
+    let anew = bare.is_some();
+    if let Some(bare) = bare {
+        let l = laid(store, &bare, shown, o, taken, w, early)?;
         if let Some(l) = nihilo_fab::lettered(&seen, l) {
             store.put(&name, &l);
             return Ok(l);
@@ -75,7 +103,12 @@ fn laid(store: &Kept, design: &Design, shown: &Shown, o: &LayoutOptions, taken: 
     }
     w.say("placing and routing the board");
     // Why a board cannot be made is told with the places in the source and the names of the parts, which the layout did not get to see.
-    let l = nihilo_fab::layout_for(&seen, shown, o, &mut |what| w.say(what))
+    let mut hear = |heard: Heard| match heard {
+        Heard::Word(what) => w.say(what),
+        Heard::Board(l) if !anew => early(l, w),
+        Heard::Board(_) => (),
+    };
+    let l = nihilo_fab::layout_heard(&seen, shown, o, &mut hear)
         .or_else(|_| nihilo_fab::layout_for(design, shown, o, &mut |what| w.say(what)))?;
     store.put(&name, &l);
     store.put(&last, shown);

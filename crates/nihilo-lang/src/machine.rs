@@ -535,6 +535,69 @@ fn form(a: &mut Args, word: &str) -> Result<(Form, Pose), Diag> {
     Ok((Form::Box { low: [-0.5 * w, -0.5 * d, 0.0], high: [0.5 * w, 0.5 * d, h] }, pose(a)?))
 }
 
+/// What a link is made of, as its lines say it.
+#[derive(Default)]
+struct Made {
+    forms: Vec<(Form, Pose)>,
+    made_of: Option<Material>,
+    kg: Option<f64>,
+    centre: Option<[f64; 3]>,
+    inertia: Option<[f64; 6]>,
+}
+
+impl Made {
+    /// Whether the line is one of these.
+    fn read(&mut self, x: &Syntax, a: &mut Args) -> Result<bool, Diag> {
+        match x.head.text.as_str() {
+            "box" | "cylinder" => self.forms.push(form(a, &x.head.text)?),
+            "material" => {
+                let arg = a.next("a material")?;
+                self.made_of = Some(arg.called().and_then(material).ok_or_else(|| {
+                    let known = METALS.iter().map(|m| m.0).chain(nihilo_ir::PLASTICS.iter().map(|p| p.name));
+                    wrong(arg, "a material").help(format!("one of {}; or give the link its `mass`", known.collect::<Vec<_>>().join(", ")))
+                })?);
+            }
+            "mass" => self.kg = Some(a.positive(Measure::Gram)? * 1e-3),
+            "centre" => self.centre = Some(point(a)?),
+            "inertia" => {
+                let one = Measure::KilogramSquareMetre;
+                let mut j = [a.positive(one)?, a.positive(one)?, a.positive(one)?, 0.0, 0.0, 0.0];
+                if a.peek().is_some() {
+                    for v in &mut j[3..] {
+                        *v = a.quantity(one)?;
+                    }
+                }
+                if !possible(&j) {
+                    let e = Diag::error("E021", "no body has these moments of inertia").at(&x.head.span);
+                    return Err(e.help("no moment about an axis exceeds the sum of the other two; xx yy zz, then xy xz yz"));
+                }
+                self.inertia = Some(j);
+            }
+            _ => return Ok(false),
+        }
+        Ok(true)
+    }
+
+    /// Its shapes, each with what it is filled with, and what all of it weighs.
+    fn weighed(self) -> (Vec<Shape>, Mass) {
+        // With a mass and no material the shapes are filled evenly.
+        let stuff = self.made_of.unwrap_or(Material { name: String::new(), density: 1.0 });
+        let mut shapes: Vec<Shape> = self.forms.into_iter().map(|(form, at)| Shape { form, at, material: stuff.clone() }).collect();
+        let weigh = |shapes: &[Shape]| shapes.iter().filter_map(Shape::mass).fold(Mass::default(), |a, b| a.with(&b));
+        let mut own = weigh(&shapes);
+        if let Some(kg) = self.kg {
+            if !shapes.is_empty() {
+                let more = kg / own.kg;
+                shapes.iter_mut().for_each(|s| s.material.density *= more);
+                own = weigh(&shapes);
+            }
+            own.kg = kg;
+        }
+        let (centre_mm, inertia) = (self.centre.unwrap_or(own.centre_mm), self.inertia.unwrap_or(own.inertia));
+        (shapes, Mass { centre_mm, inertia, ..own })
+    }
+}
+
 /// `0.8 stiffness 20kN/m`, behind `friction`.
 fn holds(a: &mut Args) -> Result<Ground, Diag> {
     let friction = not_negative(a, Measure::One)?;
@@ -653,6 +716,18 @@ fn not_negative(a: &mut Args, unit: Measure) -> Result<f64, Diag> {
         _ => Err(wrong(arg, &format!("{} that is not negative", unit.noun()))),
     }
 }
+
+fn not_zero(a: &mut Args, what: &str, unit: Measure) -> Result<f64, Diag> {
+    let arg = a.next(what)?;
+    match quantity(arg, unit)? {
+        0.0 => Err(wrong(arg, &format!("{what} that is not 0"))),
+        v => Ok(v),
+    }
+}
+
+/// Of a slide whose shaft has no lead.
+const FAR: &str = "how far does one turn move this slide?";
+const LEAD: &str = "`lead 8mm` after the shaft";
 
 /// More than nothing and at most all.
 fn share(a: &mut Args) -> Result<f64, Diag> {
@@ -1022,6 +1097,7 @@ impl Builder<'_> {
                     friction: 0.0,
                     damping: 0.0,
                     drive: None,
+                    turns: None,
                     safe: Safe::Coast,
                     origin: Some(at.clone()),
                 }),
@@ -1045,6 +1121,7 @@ impl Builder<'_> {
             own(&mut j.name);
             (j.parent, j.child) = (j.parent + links, j.child + links);
             j.drive.iter_mut().for_each(|d| d.unit += units);
+            j.turns.iter_mut().for_each(|t| t.unit += units);
             self.m.joints.push(j);
         }
         for mut c in m.cables {
@@ -1233,57 +1310,187 @@ impl Builder<'_> {
         finished(&a)
     }
 
-    /// scene { friction 0.6; link table { box 600mm x 400mm x 20mm; at 300mm 0mm 190mm } }
+    /// scene { friction 0.6; link table { box 600mm x 400mm x 20mm; at 300mm 0mm 190mm }; link cup { .. loose at .. } }
     fn scene(&mut self, n: &Syntax) -> Result<(), Diag> {
         const KNOWN: &[&str] = &["link", "friction"];
-        const OF_LINK: &[&str] = &["box", "cylinder", "at"];
         finished(&Args::new(n))?;
         let block = n.block.as_deref().unwrap_or(&[]);
         let mut found = Diags::default();
-        once(block, &["friction"], &mut found);
         let mut scene = Scene::default();
+        let mut taken: Vec<String> = self.links().into_iter().map(String::from).collect();
+        taken.push("ground".into());
+        // Names stand behind `friction` of things that may come after it.
+        let mut frictions = Vec::new();
         each_node(block, "a scene", KNOWN, &mut found, |x, _, diags| {
-            let mut a = Args::new(x);
             match x.head.text.as_str() {
-                "friction" => {
-                    scene.hold = Some(holds(&mut a)?);
-                    a.done()?;
-                }
+                "friction" => frictions.push(x.clone()),
                 "link" => {
-                    let taken = self.links().into_iter().chain(scene.stands.iter().map(|s| s.name.as_str())).map(String::from).collect();
-                    let name = self.named(&mut a, "a name for what stands there", taken)?;
+                    let mut a = Args::new(x);
+                    let name = self.named(&mut a, "a name for what stands there", taken.clone())?;
                     finished(&a)?;
-                    let block = x.block.as_deref().unwrap_or(&[]);
-                    once(block, &["at"], diags);
-                    let (mut forms, mut at) = (Vec::new(), Pose::default());
-                    each_node(block, "a link of a scene", OF_LINK, diags, |y, _, _| {
-                        let mut a = Args::new(y);
-                        match y.head.text.as_str() {
-                            "box" | "cylinder" => forms.push(form(&mut a, &y.head.text)?),
-                            "at" => at = Pose { at_mm: point(&mut a)?, ..pose(&mut a)? },
-                            "material" | "mass" | "centre" | "inertia" | "pad" | "loose" => {
-                                let text = format!("`{}` says nothing about what no force moves", y.head.text);
-                                let e = Diag::error("E020", text).at(&y.head.span);
-                                return Err(e.help("a link of a scene stands still: it has a `box` or a `cylinder`, and `at`. What falls or can be lifted cannot be told yet"));
-                            }
-                            _ => return Ok(false),
-                        }
-                        a.done().map(|()| true)
-                    });
-                    if forms.is_empty() {
-                        let text = format!("nobody knows what shape `{name}` has");
-                        return Err(missing(&x.head.span, text, "give it a `box 600mm x 400mm x 20mm` or a `cylinder`"));
-                    }
-                    let forms = forms.into_iter().map(|(f, own)| (f, own.then(&at))).collect();
-                    scene.stands.push(Still { name, forms, origin: Some(x.head.span.clone()) });
+                    taken.push(name.clone());
+                    self.in_scene(x, name, &mut scene, diags)?;
                 }
                 _ => return Ok(false),
             }
             Ok(true)
         });
-        self.diags.extend(found);
         self.m.scene = Some(scene);
+        // Names of things that were not understood would be unknown.
+        let whole = !found.has_errors();
+        for x in frictions.iter().filter(|_| whole) {
+            if let Err(e) = self.friction(x) {
+                found.push(e);
+            }
+        }
+        self.diags.extend(found);
         Ok(())
+    }
+
+    /// Something that stands still, or with `loose` something that can be moved.
+    fn in_scene(&self, x: &Syntax, name: String, scene: &mut Scene, diags: &mut Diags) -> Result<(), Diag> {
+        const WEIGHS: [&str; 4] = ["mass", "material", "centre", "inertia"];
+        const KNOWN: &[&str] = &["box", "cylinder", "at", "loose", "mass", "material", "centre", "inertia"];
+        let block = x.block.as_deref().unwrap_or(&[]);
+        let mut own = Diags::default();
+        once(block, &KNOWN[2..], &mut own);
+        let (mut made, mut at, mut loose, mut weighs) = (Made::default(), None, None, None);
+        each_node(block, "a link of a scene", KNOWN, &mut own, |y, _, _| {
+            let mut a = Args::new(y);
+            let word = y.head.text.as_str();
+            match word {
+                "at" => at = Some((Pose { at_mm: point(&mut a)?, ..pose(&mut a)? }, y.head.span.clone())),
+                // loose at 250mm 100mm 210mm turn z 30deg
+                "loose" => {
+                    if !a.eat("at") {
+                        let help = "`loose at 250mm 100mm 210mm`: its origin in the world; a `cylinder` or a `box` stands on that";
+                        return Err(missing(&y.head.span, format!("where is `{name}` at the beginning?"), help));
+                    }
+                    loose = Some(Pose { at_mm: point(&mut a)?, ..pose(&mut a)? });
+                }
+                "pad" | "body" => {
+                    let e = Diag::error("E020", format!("a link of a scene has no `{word}`")).at(&y.head.span);
+                    return Err(e.help("it is touched as what it is, a `box` or a `cylinder`, or several of them"));
+                }
+                _ if made.read(y, &mut a)? => weighs = weighs.take().or(WEIGHS.contains(&word).then(|| y.head.clone())),
+                _ => return Ok(false),
+            }
+            a.done().map(|()| true)
+        });
+        let bad = own.has_errors();
+        diags.extend(own);
+        if bad {
+            return Ok(());
+        }
+        let span = &x.head.span;
+        if made.forms.is_empty() {
+            let text = format!("nobody knows what shape `{name}` has");
+            return Err(missing(span, text, "give it a `box 600mm x 400mm x 20mm` or a `cylinder`"));
+        }
+        match (loose, at, weighs) {
+            (Some(_), Some((_, at)), _) => {
+                let e = Diag::error("E031", format!("`{name}` stands at two places")).at(&at);
+                Err(e.help("one that is loose has its place behind `loose at`, and there alone"))
+            }
+            (Some(at), None, _) => {
+                if made.kg.is_none() && made.made_of.is_none() {
+                    return Err(missing(
+                        span,
+                        format!("nobody knows what `{name}` weighs"),
+                        "say `mass 120g`, or `material PLA` if it is full",
+                    ));
+                }
+                let (shapes, mass) = made.weighed();
+                scene.loose.push(Loose { name, shapes, mass, at, origin: Some(span.clone()) });
+                Ok(())
+            }
+            (None, _, Some(word)) => {
+                let e = Diag::error("E020", format!("`{}` says nothing about what no force moves", word.text)).at(&word.span);
+                Err(e.help("leave it out, or say `loose at 250mm 100mm 210mm` instead of `at`: then it falls, slides and can be gripped"))
+            }
+            (None, at, None) => {
+                let at = at.map_or_else(Pose::default, |a| a.0);
+                let forms = made.forms.into_iter().map(|(f, own)| (f, own.then(&at))).collect();
+                scene.stands.push(Still { name, forms, origin: Some(span.clone()) });
+                Ok(())
+            }
+        }
+    }
+
+    /// `friction 0.6 stiffness 20kN/m` of everything here, `friction cup 0.3` of one thing with all others, `friction finger cup 0.9` of a pair.
+    fn friction(&mut self, n: &Syntax) -> Result<(), Diag> {
+        const MORE: &str = "what it touches, or a number";
+        let mut a = Args::new(n);
+        if a.peek().is_none_or(|x| x.word().is_none()) {
+            let hold = holds(&mut a)?;
+            a.done()?;
+            if self.m.scene.as_ref().is_some_and(|s| s.hold.is_some()) {
+                let e = Diag::error("E041", "the friction of everything is there twice").at(&n.head.span);
+                return Err(e.help("that of one pair has names in front: `friction finger cup 0.9`"));
+            }
+            self.m.scene.get_or_insert_default().hold = Some(hold);
+            return Ok(());
+        }
+        let of = self.object(a.next("a thing or a link")?)?;
+        let on = if a.peek().is_some_and(|x| x.word().is_some()) { Some(self.object(a.next(MORE)?)?) } else { None };
+        let friction = not_negative(&mut a, Measure::One)?;
+        a.done()?;
+        if let Some(on) = on {
+            self.can_touch([of, on], &n.head.span)?;
+        }
+        let same = |f: &Friction| (f.of, f.on) == (of, on) || on.is_some() && (Some(f.of), f.on) == (on, Some(of));
+        let scene = self.m.scene.get_or_insert_default();
+        if scene.frictions.iter().any(same) {
+            return Err(Diag::error("E041", "this friction is there twice").at(&n.head.span));
+        }
+        scene.frictions.push(Friction { of, on, friction });
+        Ok(())
+    }
+
+    /// A link, something in the scene, or the ground.
+    fn object(&self, arg: &Arg) -> Result<Object, Diag> {
+        let (links, stands, loose) = (self.links(), self.m.stands(), self.m.loose_things());
+        let ground = if self.m.ground.is_some() { &["ground"][..] } else { &[] };
+        let scene = stands.iter().map(|s| s.name.as_str()).chain(loose.iter().map(|l| l.name.as_str()));
+        let all: Vec<&str> = links.iter().copied().chain(scene).chain(ground.iter().copied()).collect();
+        let i = place(&all, arg, "a link")?;
+        Ok(match i.checked_sub(links.len()) {
+            None => Object::Link(i),
+            Some(i) if i < stands.len() => Object::Still(i),
+            Some(i) if i < stands.len() + loose.len() => Object::Loose(i - stands.len()),
+            Some(_) => Object::Ground,
+        })
+    }
+
+    /// One that forces move.
+    fn moving(&self, arg: &Arg) -> Result<Object, Diag> {
+        let what = self.object(arg)?;
+        if let Object::Still(_) | Object::Ground = what {
+            let e = Diag::error("E070", format!("nothing moves `{}`", self.m.called(what))).at(&arg.span);
+            return Err(e.help("name a link of the machine, or something `loose` in its scene"));
+        }
+        Ok(what)
+    }
+
+    /// Whether the simulator lets the two touch.
+    fn can_touch(&self, [a, b]: [Object; 2], at: &Span) -> Result<(), Diag> {
+        let stands = |o| matches!(o, Object::Still(_) | Object::Ground);
+        let bare = |o| matches!(o, Object::Link(l) if self.m.links[l].pads.is_empty());
+        let names = [a, b].map(|o| self.m.called(o));
+        let (text, help) = if a == b {
+            (format!("`{}` does not touch itself", names[0]), "name two".to_string())
+        } else if stands(a) && stands(b) {
+            (format!("nothing moves `{}` and `{}`", names[0], names[1]), "one of the two has to be a link or `loose`".into())
+        } else if let (Object::Link(_), Object::Link(_)) = (a, b) {
+            let text = format!("`{}` and `{}` are both of the machine, and pass through each other here", names[0], names[1]);
+            (text, "`sim` says by itself when two links hit each other (J026)".into())
+        } else if let Some(l) = [a, b].into_iter().position(bare) {
+            let text = format!("`{}` has no `pad`, and nothing else of a link touches anything", names[l]);
+            (text, format!("say where: `link {} {{ ..; pad 3mm at 0mm 12mm 40mm }}`", names[l]))
+        } else {
+            return Ok(());
+        };
+        Err(Diag::error("E070", text).at(at).help(help))
     }
 
     fn link(&mut self, n: &Syntax) -> Result<(), Diag> {
@@ -1291,7 +1498,7 @@ impl Builder<'_> {
         let mut a = Args::new(n);
         let name = self.named(&mut a, "a name for the link", self.links().into_iter().map(String::from).collect())?;
         finished(&a)?;
-        let (mut forms, mut made_of, mut kg, mut centre, mut inertia) = (Vec::new(), None, None, None, None);
+        let mut made = Made::default();
         let (mut body, mut pads, mut weighed) = (None, Vec::new(), None);
         let block = n.block.as_deref().unwrap_or(&[]);
         let mut found = Diags::default();
@@ -1299,7 +1506,6 @@ impl Builder<'_> {
         each_node(block, "a link", KNOWN, &mut found, |x, _, _| {
             let mut a = Args::new(x);
             match x.head.text.as_str() {
-                "box" | "cylinder" => forms.push(form(&mut a, &x.head.text)?),
                 // pad 5mm at 57mm 26mm -28mm: a ball by its radius and its middle
                 "pad" => {
                     let radius_mm = a.size()?;
@@ -1307,14 +1513,6 @@ impl Builder<'_> {
                         return Err(missing(&x.head.span, "where on the link is this pad?".into(), "`pad 5mm at 57mm 26mm -28mm`"));
                     }
                     pads.push(Pad { at_mm: point(&mut a)?, radius_mm });
-                }
-                "material" => {
-                    let arg = a.next("a material")?;
-                    made_of = Some(arg.called().and_then(material).ok_or_else(|| {
-                        let known = METALS.iter().map(|m| m.0).chain(nihilo_ir::PLASTICS.iter().map(|p| p.name));
-                        wrong(arg, "a material")
-                            .help(format!("one of {}; or give the link its `mass`", known.collect::<Vec<_>>().join(", ")))
-                    })?);
                 }
                 "body" => body = Some(self.body(&mut a)?),
                 // mass from body and 12g at 0mm 0mm 30mm
@@ -1329,22 +1527,7 @@ impl Builder<'_> {
                     }
                     weighed = Some(more);
                 }
-                "mass" => kg = Some(a.positive(Measure::Gram)? * 1e-3),
-                "centre" => centre = Some(point(&mut a)?),
-                "inertia" => {
-                    let one = Measure::KilogramSquareMetre;
-                    let mut j = [a.positive(one)?, a.positive(one)?, a.positive(one)?, 0.0, 0.0, 0.0];
-                    if a.peek().is_some() {
-                        for v in &mut j[3..] {
-                            *v = a.quantity(one)?;
-                        }
-                    }
-                    if !possible(&j) {
-                        let e = Diag::error("E021", "no body has these moments of inertia").at(&x.head.span);
-                        return Err(e.help("no moment about an axis exceeds the sum of the other two; xx yy zz, then xy xz yz"));
-                    }
-                    inertia = Some(j);
-                }
+                _ if made.read(x, &mut a)? => {}
                 _ => return Ok(false),
             }
             a.done().map(|()| true)
@@ -1362,13 +1545,13 @@ impl Builder<'_> {
                     "name its solid or assembly: `body Upper`",
                 ));
             }
-            let other = [("centre", centre.is_some()), ("inertia", inertia.is_some()), ("material", made_of.is_some())];
-            let other = other.into_iter().chain([("box` or `cylinder", !forms.is_empty())]).find(|x| x.1);
+            let other = [("centre", made.centre.is_some()), ("inertia", made.inertia.is_some()), ("material", made.made_of.is_some())];
+            let other = other.into_iter().chain([("box` or `cylinder", !made.forms.is_empty())]).find(|x| x.1);
             if let Some((what, _)) = other {
                 let e = Diag::error("E031", format!("`mass from body` and `{what}` in one link")).at(at);
                 return Err(e.help("centre, inertia and shape are those of the body as well: take one of the two out"));
             }
-        } else if forms.is_empty() && (kg.is_none() || inertia.is_none()) {
+        } else if made.forms.is_empty() && (made.kg.is_none() || made.inertia.is_none()) {
             let text = format!("nobody knows what `{name}` weighs and how hard it is to turn");
             let help = match &body {
                 Some(b) => format!(
@@ -1378,28 +1561,16 @@ impl Builder<'_> {
             };
             return Err(missing(at, text, &help));
         }
-        if !forms.is_empty() && made_of.is_none() && kg.is_none() {
+        if !made.forms.is_empty() && made.made_of.is_none() && made.kg.is_none() {
             return Err(missing(at, format!("nobody knows what `{name}` is made of"), "say `material aluminium`, or give its `mass`"));
         }
-        // With a mass and no material the shapes are filled evenly.
-        let stuff = made_of.unwrap_or(Material { name: String::new(), density: 1.0 });
-        let mut shapes: Vec<Shape> = forms.into_iter().map(|(form, at)| Shape { form, at, material: stuff.clone() }).collect();
-        let weigh = |shapes: &[Shape]| shapes.iter().filter_map(Shape::mass).fold(Mass::default(), |a, b| a.with(&b));
-        let mut own = weigh(&shapes);
-        if let Some(kg) = kg {
-            if !shapes.is_empty() {
-                let more = kg / own.kg;
-                shapes.iter_mut().for_each(|s| s.material.density *= more);
-                own = weigh(&shapes);
-            }
-            own.kg = kg;
-        }
+        let (shapes, own) = made.weighed();
         self.m.links.push(Link {
             name,
             shapes,
             mass_kg: own.kg,
-            centre_mm: centre.unwrap_or(own.centre_mm),
-            inertia: inertia.unwrap_or(own.inertia),
+            centre_mm: own.centre_mm,
+            inertia: own.inertia,
             weighed,
             body,
             pads,
@@ -1410,8 +1581,10 @@ impl Builder<'_> {
 
     /// joint elbow from upper to forearm { hinge y; at 0mm 0mm 200mm; range 0deg..150deg }
     fn joint(&mut self, n: &Syntax) -> Result<(), Diag> {
-        const KNOWN: &[&str] =
-            &["hinge", "slide", "fixed", "at", "range", "endless", "speed", "torque", "force", "friction", "damping", "drive", "safe"];
+        const KNOWN: &[&str] = &[
+            "hinge", "slide", "fixed", "at", "range", "endless", "speed", "torque", "force", "friction", "damping", "drive", "turns",
+            "safe",
+        ];
         const SAFE: &Words<Safe> = &[("coast", Safe::Coast), ("damp", Safe::Damp), ("hold", Safe::Hold), ("brake", Safe::Brake)];
         let at = n.head.span.clone();
         let mut a = Args::new(n);
@@ -1474,6 +1647,7 @@ impl Builder<'_> {
             friction: 0.0,
             damping: 0.0,
             drive: None,
+            turns: None,
             safe: Safe::Coast,
             origin: Some(at.clone()),
         };
@@ -1520,6 +1694,7 @@ impl Builder<'_> {
                         self.without_play.push((j.name.clone(), x.head.span.clone()));
                     }
                 }
+                "turns" => j.turns = Some(self.turned(&mut a, slides)?),
                 "safe" => safe = Some(a.one_of("what it does without orders", SAFE)?),
                 _ => return Ok(false),
             }
@@ -1550,11 +1725,10 @@ impl Builder<'_> {
         Ok(())
     }
 
-    /// drive elbow/motor.shaft ratio 15 zero -3deg efficiency 85% stiffness 500Nm/rad backlash 0.2deg
-    fn drive(&self, a: &mut Args, slides: bool) -> Result<(Drive, bool), Diag> {
-        const WANTED: &str = "the shaft that drives it, such as elbow/motor.shaft";
-        let unit = self.of_unit(a, WANTED)?;
-        let arg = a.next(WANTED)?;
+    /// elbow/motor.shaft, and where that stands
+    fn shaft<'a>(&self, a: &mut Args<'a>, wanted: &str) -> Result<(UnitId, PartId, usize, &'a Span), Diag> {
+        let unit = self.of_unit(a, wanted)?;
+        let arg = a.next(wanted)?;
         let design = self.m.design(unit);
         let there = || {
             let turning = |p: PartId| design.def(p).pins.iter().enumerate().filter(move |(i, _)| design.def(p).turns(*i));
@@ -1567,11 +1741,36 @@ impl Builder<'_> {
                 false => format!("in {unit} there turn {}", all.join(", ")),
             }
         };
-        let (part, pin) = pin(design, arg, WANTED).map_err(|d| if d.code == "E040" { d.help(there()) } else { d })?;
+        let (part, pin) = pin(design, arg, wanted).map_err(|d| if d.code == "E040" { d.help(there()) } else { d })?;
         if !design.def(part).turns(pin) {
             let text = format!("{}.{} is no shaft", self.m.part_name(unit, part), design.def(part).pins[pin].name);
             return Err(Diag::error("J015", text).at(&arg.span).help(there()));
         }
+        Ok((unit, part, pin, &arg.span))
+    }
+
+    /// turns elbow/encoder.shaft ratio -1 zero 20deg
+    fn turned(&self, a: &mut Args, slides: bool) -> Result<Turned, Diag> {
+        let (unit, part, pin, at) = self.shaft(a, "the shaft that goes along, such as elbow/encoder.shaft")?;
+        let (mut ratio, mut zero) = ((!slides).then_some(1.0), 0.0);
+        while let Some(arg) = a.peek() {
+            match a.word("how the shaft goes along")? {
+                "ratio" if !slides => ratio = Some(not_zero(a, "a number", Measure::One)?),
+                "lead" if slides => ratio = Some(std::f64::consts::TAU / not_zero(a, "a length", Measure::Metre)?),
+                "zero" => zero = quantity(a.next("an angle of the shaft")?, Measure::Degree)?.to_radians(),
+                word => {
+                    let known = [if slides { "lead" } else { "ratio" }, "zero"];
+                    return Err(unknown(&Word { text: word.into(), span: arg.span.clone() }, "a shaft that goes along", &known));
+                }
+            }
+        }
+        let ratio = ratio.ok_or_else(|| missing(at, FAR.into(), LEAD))?;
+        Ok(Turned { unit, part, pin, ratio, zero })
+    }
+
+    /// drive elbow/motor.shaft ratio 15 zero -3deg efficiency 85% stiffness 500Nm/rad backlash 0.2deg
+    fn drive(&self, a: &mut Args, slides: bool) -> Result<(Drive, bool), Diag> {
+        let (unit, part, pin, at) = self.shaft(a, "the shaft that drives it, such as elbow/motor.shaft")?;
         let mut d = Drive { unit, part, pin, ratio: 1.0, zero: 0.0, efficiency: 1.0, stiffness: None, backlash: 0.0 };
         let mut moves = false;
         let (mut gear, mut play) = (false, false);
@@ -1581,19 +1780,10 @@ impl Builder<'_> {
             play |= word == "backlash";
             match word {
                 "ratio" if !slides => {
-                    let arg = a.next("a number")?;
-                    d.ratio = quantity(arg, Measure::One)?;
-                    if d.ratio == 0.0 {
-                        return Err(wrong(arg, "a number that is not 0"));
-                    }
+                    d.ratio = not_zero(a, "a number", Measure::One)?;
                 }
                 "lead" if slides => {
-                    let arg = a.next("a length")?;
-                    let lead = quantity(arg, Measure::Metre)?;
-                    if lead == 0.0 {
-                        return Err(wrong(arg, "a length that is not 0"));
-                    }
-                    d.ratio = std::f64::consts::TAU / lead;
+                    d.ratio = std::f64::consts::TAU / not_zero(a, "a length", Measure::Metre)?;
                     moves = true;
                 }
                 "zero" => d.zero = quantity(a.next("an angle of the shaft")?, Measure::Degree)?.to_radians(),
@@ -1611,7 +1801,7 @@ impl Builder<'_> {
             }
         }
         if slides && !moves {
-            return Err(missing(&arg.span, "how far does one turn move this slide?".into(), "`lead 8mm` after the shaft"));
+            return Err(missing(at, FAR.into(), LEAD));
         }
         Ok((d, gear && !play))
     }
@@ -1955,6 +2145,11 @@ impl Builder<'_> {
                 "say `ground friction 0.8` in the machine",
             ));
         }
+        let hold = m.ground.or(m.scene.as_ref().and_then(|s| s.hold));
+        if let (None, None, Some(l)) = (hold, pads, m.loose_things().first()) {
+            let text = format!("how well does what stands here hold `{}`?", l.name);
+            wrong.push(missing(l.origin.as_ref().unwrap_or(&n.head.span), text, "say `friction 0.6` in the `scene`"));
+        }
         if m.ground.is_some() && m.scene.as_ref().is_some_and(|s| s.hold.is_some()) {
             let e = Diag::error("E070", "`ground` and `scene` both say how well they hold a pad").at(&n.head.span);
             wrong.push(e.help("a pad has one friction, whatever it touches: leave the `friction` of the scene out"));
@@ -1966,7 +2161,7 @@ impl Builder<'_> {
     }
 
     fn scenario(&mut self, n: &Syntax, text: impl Fn(&Span) -> String) {
-        const KNOWN: &[&str] = &["ambient", "pose", "at", "expect", "before"];
+        const KNOWN: &[&str] = &["ambient", "pose", "place", "at", "expect", "before"];
         let mut a = Args::new(n);
         let head = (|| {
             let name = self.named(&mut a, "a name", self.m.scenarios.iter().map(|s| s.name.clone()).collect())?;
@@ -1984,6 +2179,7 @@ impl Builder<'_> {
             duration,
             ambient_c: 25.0,
             pose: BTreeMap::new(),
+            places: BTreeMap::new(),
             steps: Vec::new(),
             expects: Vec::new(),
             origin: Some(n.head.span.clone()),
@@ -2004,6 +2200,21 @@ impl Builder<'_> {
                 "pose" => {
                     let joint = place(&self.joints(), a.next("a joint")?, "a joint")?;
                     s.pose.insert(joint, self.place_of(joint, a.next("where it stands")?)?);
+                    a.done()?;
+                }
+                // place cup at 260mm -80mm 210mm turn z 30deg
+                "place" => {
+                    let arg = a.next("a thing of the scene")?;
+                    let Object::Loose(thing) = self.object(arg)? else {
+                        let e = Diag::error("E070", "only what is `loose` in the scene can stand somewhere else").at(&arg.span);
+                        return Err(e.help("joints are put somewhere by `pose`"));
+                    };
+                    if !a.eat("at") {
+                        return Err(missing(&x.head.span, "where does it stand?".into(), "`place cup at 260mm -80mm 210mm`"));
+                    }
+                    if s.places.insert(thing, Pose { at_mm: point(&mut a)?, ..pose(&mut a)? }).is_some() {
+                        return Err(Diag::error("E041", "it stands at two places").at(&arg.span));
+                    }
                     a.done()?;
                 }
                 "at" => {
@@ -2063,6 +2274,15 @@ impl Builder<'_> {
         self.m.scenarios.push(s);
     }
 
+    /// Of what weighs of a link or of something loose, mm in its axes.
+    fn centre(&self, of: Object) -> [f64; 3] {
+        match of {
+            Object::Link(l) => self.m.mass(l).centre_mm,
+            Object::Loose(i) => self.m.loose_things()[i].mass.centre_mm,
+            Object::Still(_) | Object::Ground => [0.0; 3],
+        }
+    }
+
     fn step(&self, at: f64, n: &Syntax) -> Result<MachineStep, Diag> {
         if let Some((unit, inner)) = self.inside(n)? {
             let action = device_step(at, &inner, self.m.design(unit))?;
@@ -2089,10 +2309,10 @@ impl Builder<'_> {
             }
             // push hand 0N 0N -20N at 0mm 0mm 50mm for 300ms
             "push" => {
-                let link = place(&self.links(), a.next("a link")?, "a link")?;
+                let of = self.moving(a.next("a link")?)?;
                 let newtons = [a.quantity(Measure::Newton)?, a.quantity(Measure::Newton)?, a.quantity(Measure::Newton)?];
-                let at_mm = if a.eat("at") { point(&mut a)? } else { self.m.mass(link).centre_mm };
-                MachineAction::Push { link, newtons, at_mm, hold: hold(&mut a)? }
+                let at_mm = if a.eat("at") { point(&mut a)? } else { self.centre(of) };
+                MachineAction::Push { of, newtons, at_mm, hold: hold(&mut a)? }
             }
             // pinch win 4mm before 0deg at 0mm 380mm 0mm stiffness 10N/mm for 2s
             "pinch" => {
@@ -2193,6 +2413,10 @@ impl Builder<'_> {
                 let celsius = a.quantity(Measure::Celsius)?;
                 MachineAction::Ambient { celsius, over: if a.eat("over") { a.positive(Measure::Second)? } else { 0.0 } }
             }
+            "place" => {
+                let e = Diag::error("E070", "things are put somewhere before a scenario begins, not in the midst of it").at(&n.head.span);
+                return Err(e.help("write `place cup at ..` without `at 1s`"));
+            }
             "set" | "pulse" | "press" | "send" | "fill" | "hang" => {
                 let arg = a.next("a part of a unit")?;
                 let e = wrong(arg, "a part of a unit");
@@ -2274,14 +2498,44 @@ impl Builder<'_> {
                 return Err(Diag::error("E070", text).at(&n.args[2].span).help(help));
             }
             a.eat("sees");
-            let all: Vec<&str> = self.links().into_iter().chain(self.m.stands().iter().map(|s| s.name.as_str())).collect();
-            let seen = place(&all, a.next("a link that it sees")?, "a link")?;
-            let what = seen.checked_sub(self.m.links.len()).map_or(Seen::Link(seen), Seen::Still);
+            let arg = a.next("a link that it sees")?;
+            let what = self.object(arg)?;
+            if what == Object::Ground {
+                return Err(Diag::error("E070", "the ground has no middle that a camera could see").at(&arg.span));
+            }
             let check = if a.eat("by") {
                 MachineExpectation::SeesBy { unit, part, what, from: frame.start, by: moment(&mut a, frame)? }
             } else {
                 let (from, to) = window(&mut a)?;
                 MachineExpectation::Sees { unit, part, what, from, to }
+            };
+            a.done()?;
+            return Ok(check);
+        }
+        // expect finger touches cup 2N..15N from 2s; expect cup never touches ground
+        let never = n.args.get(1).and_then(Arg::word) == Some("never");
+        if n.args.get(1 + usize::from(never)).and_then(Arg::word) == Some("touches") {
+            a.eat("never");
+            a.eat("touches");
+            let other = a.next("what it touches")?;
+            let of = [self.object(first)?, self.object(other)?];
+            self.can_touch(of, &first.span)?;
+            let timed = a.peek().is_none_or(|x| matches!(x.word(), Some("by" | "from" | "to")));
+            let range = match (never, timed) {
+                (true, true) => Some(Range::new(0.0, 0.0)),
+                (true, false) => {
+                    return Err(Diag::error("E070", "what never touches does not press either")
+                        .at(&first.span)
+                        .help("leave the range out"));
+                }
+                (false, true) => None,
+                (false, false) => Some(a.range(Measure::Newton)?),
+            };
+            let check = if !never && a.eat("by") {
+                MachineExpectation::TouchBy { of, range, from: frame.start, by: moment(&mut a, frame)? }
+            } else {
+                let (from, to) = window(&mut a)?;
+                MachineExpectation::Touch { of, range, from, to }
             };
             a.done()?;
             return Ok(check);
@@ -2320,14 +2574,13 @@ impl Builder<'_> {
                     "ahead" => Stance::Ahead,
                     _ => Stance::Aside,
                 };
-                let arg = a.next("a link")?;
-                let link = place(&self.links(), arg, "a link")?;
+                let of = self.moving(a.next("a link")?)?;
                 let range = if what == Stance::Tilt { radians(a.range(Measure::Degree)?) } else { a.range(Measure::Metre)? };
                 let check = if a.eat("by") {
-                    MachineExpectation::StandsBy { link, what, range, from: frame.start, by: moment(&mut a, frame)? }
+                    MachineExpectation::StandsBy { of, what, range, from: frame.start, by: moment(&mut a, frame)? }
                 } else {
                     let (from, to) = window(&mut a)?;
-                    MachineExpectation::Stands { link, what, range, from, to }
+                    MachineExpectation::Stands { of, what, range, from, to }
                 };
                 a.done()?;
                 return Ok(check);

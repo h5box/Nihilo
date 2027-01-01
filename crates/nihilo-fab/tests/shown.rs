@@ -4,7 +4,7 @@
 #[allow(dead_code)]
 mod boards;
 
-use nihilo_fab::{LayoutOptions, Most, Shown, drc, layout_for};
+use nihilo_fab::{Heard, LayoutOptions, Most, Shown, drc, layout_for, layout_heard};
 use nihilo_ir::*;
 use nihilo_physics::{findings, rails, shunts, spacings, warmed};
 
@@ -253,6 +253,21 @@ fn ground_is_held_to_what_the_nets_beside_it_state() {
     let rails = warmed(&d, &l, full, rails(&d, &l, full));
     let ground = rails.iter().find(|r| r.net == d.ground).unwrap();
     assert!(ground.amps_per_mm < 5.0, "{} A/mm", ground.amps_per_mm);
+}
+
+/// Whoever waits sees a board with all parts and tracks before the last one is there, and to look on changes nothing.
+#[test]
+fn the_best_board_so_far_is_shown() {
+    let (d, o) = (crossing(16.0, 5.0), LayoutOptions { seed: 0, effort: 2 });
+    let mut seen = Vec::new();
+    let hear = &mut |heard: Heard| {
+        if let Heard::Board(l) = heard {
+            seen.push(l.clone());
+        }
+    };
+    let last = layout_heard(&d, &Shown::default(), &o, hear).unwrap();
+    assert!(seen.iter().all(|l| l.placements.len() == last.placements.len() && !l.tracks.is_empty()) && !seen.is_empty());
+    assert!(last == layout_for(&d, &Shown::default(), &o, &mut |_| {}).unwrap(), "another board");
 }
 
 /// Two bridges for a motor of 1.5 A each on a cell of 2 A, and a seat with pads on ground through which nothing flows.

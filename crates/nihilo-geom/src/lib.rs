@@ -13,6 +13,7 @@ pub mod exact;
 pub mod font;
 mod grid;
 pub mod impedance;
+mod indexed;
 pub mod pads;
 pub mod place;
 pub mod plug;
@@ -25,6 +26,7 @@ pub mod share;
 pub mod surface;
 
 pub use grid::Grid;
+pub use indexed::Indexed;
 pub use region::{area, bounds, contains, distance, edges, gap, grow, intersect, subtract, triangulate, union};
 pub use shape::{Bow, Shape};
 

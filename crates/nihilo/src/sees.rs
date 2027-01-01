@@ -3,7 +3,7 @@
 
 use crate::hits::{Hits, place};
 use crate::sight;
-use nihilo_ir::machine::{LinkId, Machine, MachineExpectation, MachineScenario, Seen, UnitId};
+use nihilo_ir::machine::{LinkId, Machine, MachineExpectation, MachineScenario, Object, UnitId};
 use nihilo_ir::{CheckResult, PartId, Unit, format_si};
 use nihilo_motion::machine::Moving;
 use nihilo_native::Motion;
@@ -57,19 +57,15 @@ struct Look<'a> {
     eye: sight::Eye<'a>,
     /// Of the machine: what carries the camera, and what it is to see.
     carrier: LinkId,
-    seen: Seen,
+    seen: Object,
     middle: [f64; 3],
 }
 
 impl Look<'_> {
     fn at(&self, moment: usize) -> Sight {
-        let angles: Vec<f64> = self.motion.links.iter().map(|t| t.angle[moment]).collect();
-        let poses: Vec<_> = self.moving.bodies.poses_on(&angles, self.motion.base.get(moment).copied()).iter().map(place).collect();
+        let poses: Vec<_> = self.motion.poses(self.moving, moment).iter().map(place).collect();
         let own = &poses[self.moving.links[self.carrier]];
-        let to = match self.seen {
-            Seen::Link(l) => poses[self.moving.links[l]].point(self.middle),
-            Seen::Still(_) => self.middle,
-        };
+        let to = self.moving.link(self.seen).map_or(self.middle, |l| poses[l].point(self.middle));
         let from = own.point(self.eye.at);
         let way = [0, 1, 2].map(|k| to[k] - from[k]);
         let along = |v: [f64; 3]| own.direction(v).iter().zip(way).map(|(a, b)| a * b).sum::<f64>();
@@ -83,7 +79,7 @@ impl Look<'_> {
             return Sight::Outside { right, up };
         }
         // What stands in its way on its own link does so at all times: that is for M021 to say.
-        match self.hits.stands_before(from, to, &poses, [Seen::Link(self.carrier), self.seen]) {
+        match self.hits.stands_before(from, to, &poses, [Object::Link(self.carrier), self.seen]) {
             Some(what) => Sight::Hidden(what),
             None => Sight::Seen { ahead_mm, right, up },
         }
@@ -140,15 +136,17 @@ pub fn judge(
     sc: &MachineScenario,
     motion: &Motion,
 ) -> BTreeMap<usize, Result<CheckResult, String>> {
-    let look = |unit: UnitId, part: PartId, seen: Seen| -> Result<Look, String> {
+    let look = |unit: UnitId, part: PartId, seen: Object| -> Result<Look, String> {
         let (carrier, eye) = sight::eye(m, unit, part)?;
-        let middle = hits.middle(seen).ok_or_else(|| format!("nobody says what shape {} has", m.seen(seen)))?;
+        let middle = hits.middle(seen).ok_or_else(|| format!("nobody says what shape {} has", m.called(seen)))?;
         Ok(Look { hits, moving, motion, eye, carrier, seen, middle })
     };
     let one = |check: &MachineExpectation| {
         let said = match *check {
-            MachineExpectation::Sees { unit, part, what, from, to } => look(unit, part, what).map(|l| l.throughout(from, to, m.seen(what))),
-            MachineExpectation::SeesBy { unit, part, what, from, by } => look(unit, part, what).map(|l| l.once((from, by), m.seen(what))),
+            MachineExpectation::Sees { unit, part, what, from, to } => {
+                look(unit, part, what).map(|l| l.throughout(from, to, m.called(what)))
+            }
+            MachineExpectation::SeesBy { unit, part, what, from, by } => look(unit, part, what).map(|l| l.once((from, by), m.called(what))),
             _ => return None,
         };
         Some(said.and_then(|s| s.ok_or_else(|| "no moment of that was recorded".to_string())))

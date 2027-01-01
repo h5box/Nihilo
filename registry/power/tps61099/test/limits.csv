@@ -1,0 +1,24 @@
+# Texas Instruments, SLVSD88M, revision M, AUGUST 2026
+part,what,pin,low,high,page
+Tps61099drvr,absolute,VOUT,-0.3V,6.0V,4
+Tps61099drvr,absolute,FB,-0.3V,6.0V,4
+Tps61099drvr,absolute,EN,-0.3V,6.0V,4
+Tps61099drvr,absolute,SW,-0.3V,6.0V,4
+Tps61099drvr,absolute,VIN,-0.3V,6.0V,4
+Tps61099drvr,operating,VIN,0.7V,5.5V,4
+Tps61099drvr,theta-ja,,,71.7C/W,4
+Tps61099drvr,junction,,-40C,125C,4
+Tps61099drvr,ambient,,-40C,125C,22
+Tps61099drvr,esd-hbm,,,2000V,4
+Tps61099drvr,watts,,,,-
+Tps610995drvr,absolute,VOUT,-0.3V,6.0V,4
+Tps610995drvr,absolute,FB,-0.3V,6.0V,4
+Tps610995drvr,absolute,EN,-0.3V,6.0V,4
+Tps610995drvr,absolute,SW,-0.3V,6.0V,4
+Tps610995drvr,absolute,VIN,-0.3V,6.0V,4
+Tps610995drvr,operating,VIN,0.7V,5.5V,4
+Tps610995drvr,theta-ja,,,71.7C/W,4
+Tps610995drvr,junction,,-40C,125C,4
+Tps610995drvr,ambient,,-40C,125C,22
+Tps610995drvr,esd-hbm,,,2000V,4
+Tps610995drvr,watts,,,,-

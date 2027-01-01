@@ -100,6 +100,10 @@ and there are no names.
 | `page` | the round that the page is of, or `null` |
 | `real` | the board on the cable or in the network, see "A real board", or `null` |
 
+`protocol` is the number of these messages, 1. It stays as long as whoever understands them today goes on understanding them: new fields, new lines `told`, new kinds of `things` and new requests come
+without another number, so leave alone what you do not know. Whoever is careful puts `"protocol": 1` into its first request: if `nihilo dev` speaks another one by then, the answer is an
+error that says so, and nothing has been done. The page does the same the other way round.
+
 All requests of `nihilo step` are understood. An `id` of any kind in a request stands in its answer. What cannot be done is answered with `{"error": [..]}`,
 nothing has changed then, and the next request is welcome.
 

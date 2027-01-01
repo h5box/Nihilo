@@ -19,7 +19,7 @@ static bench B;
 static ucontext_t test, firmware;
 
 static struct {
-    bool level[PINS];
+    bool level[PINS], latch[PINS], output[PINS];
     hal_motor_setup setup;
     void (*step)(void *, const hal_motor_sample *);
     bool on, latched; /* of the timer */
@@ -163,11 +163,12 @@ uint32_t hal_millis(void) {
     return (uint32_t)(H.periods / 20);
 }
 void hal_pin_mode(hal_pin pin, hal_mode mode) {
-    (void)pin;
-    (void)mode;
+    H.output[pin] = mode == HAL_OUT;
+    H.level[pin] = mode == HAL_OUT ? H.latch[pin] : mode == HAL_IN_PULLUP ? true : H.level[pin];
 }
 void hal_pin_write(hal_pin pin, bool high) {
-    H.level[pin] = high;
+    H.latch[pin] = high;
+    H.level[pin] = H.output[pin] ? high : H.level[pin];
 }
 bool hal_pin_read(hal_pin pin) {
     return H.level[pin];

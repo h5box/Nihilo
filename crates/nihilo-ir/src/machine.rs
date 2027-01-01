@@ -74,6 +74,10 @@ pub struct Scene {
     /// How it holds the pads of a machine that has no ground. With one that counts here, too.
     pub hold: Option<Ground>,
     pub stands: Vec<Still>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub loose: Vec<Loose>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub frictions: Vec<Friction>,
 }
 
 /// Something that nothing moves.
@@ -85,12 +89,36 @@ pub struct Still {
     pub origin: Option<Span>,
 }
 
-/// What a camera may be expected to see.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum Seen {
+/// Something that falls, slides and can be gripped. It belongs to no machine.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Loose {
+    pub name: String,
+    pub shapes: Vec<Shape>,
+    pub mass: Mass,
+    /// In the world, when a scenario begins that says nothing else.
+    pub at: Pose,
+    pub origin: Option<Span>,
+}
+
+/// How well two things hold each other, or one of them whatever it touches.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Friction {
+    pub of: Object,
+    pub on: Option<Object>,
+    /// Force along the face for each newton across it.
+    pub friction: f64,
+}
+
+/// What is there in the world of a machine.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub enum Object {
     Link(LinkId),
     /// Index in [`Scene::stands`].
     Still(usize),
+    /// Index in [`Scene::loose`].
+    Loose(usize),
+    /// The plane z = 0, where the machine has a `ground`.
+    Ground,
 }
 
 /// What the pads of links stand on.
@@ -258,6 +286,9 @@ pub struct Joint {
     /// Viscous friction, N m s/rad or N s/m.
     pub damping: f64,
     pub drive: Option<Drive>,
+    /// What it takes along behind the gear, such as a sensor for its angle.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turns: Option<Turned>,
     pub safe: Safe,
     pub origin: Option<Span>,
 }
@@ -280,6 +311,18 @@ pub struct Drive {
     pub stiffness: Option<f64>,
     /// rad or m at the joint.
     pub backlash: f64,
+}
+
+/// A shaft that goes with a joint without turning it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Turned {
+    pub unit: UnitId,
+    pub part: PartId,
+    pub pin: usize,
+    /// Radians of the shaft for one of the joint, or for one metre.
+    pub ratio: f64,
+    /// Where the shaft stands when the joint is at 0, rad.
+    pub zero: f64,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -411,6 +454,9 @@ pub struct MachineScenario {
     /// Where the joints stand at the beginning, rad or m. All others are at 0, or at the end
     /// of their range that is nearest to it.
     pub pose: BTreeMap<JointId, f64>,
+    /// Where things of [`Scene::loose`] stand at the beginning. All others stand where the scene has them.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub places: BTreeMap<usize, Pose>,
     /// Sorted by time.
     pub steps: Vec<MachineStep>,
     pub expects: Vec<MachineExpect>,
@@ -451,10 +497,10 @@ pub enum MachineAction {
         torque: f64,
         hold: Option<f64>,
     },
-    /// A force on a point of a link. The direction is that of the base, the point moves with
+    /// A force on a point of a link or of something loose. The direction is that of the base, the point moves with
     /// the link.
     Push {
-        link: LinkId,
+        of: Object,
         newtons: [f64; 3],
         at_mm: [f64; 3],
         hold: Option<f64>,
@@ -584,13 +630,17 @@ pub enum MachineExpectation {
     /// At some moment between them.
     MotionBy { joint: JointId, what: Motion, range: Range, from: f64, by: f64 },
     /// At every moment of the window.
-    Stands { link: LinkId, what: Stance, range: Range, from: f64, to: f64 },
+    Stands { of: Object, what: Stance, range: Range, from: f64, to: f64 },
     /// At some moment between them.
-    StandsBy { link: LinkId, what: Stance, range: Range, from: f64, by: f64 },
+    StandsBy { of: Object, what: Stance, range: Range, from: f64, by: f64 },
     /// At every moment of the window the middle of the link is in the picture of the camera, and nothing stands before it.
-    Sees { unit: UnitId, part: PartId, what: Seen, from: f64, to: f64 },
+    Sees { unit: UnitId, part: PartId, what: Object, from: f64, to: f64 },
     /// At some moment between them.
-    SeesBy { unit: UnitId, part: PartId, what: Seen, from: f64, by: f64 },
+    SeesBy { unit: UnitId, part: PartId, what: Object, from: f64, by: f64 },
+    /// At every moment of the window the two press on each other, so hard in N, or at all.
+    Touch { of: [Object; 2], range: Option<Range>, from: f64, to: f64 },
+    /// At some moment between them.
+    TouchBy { of: [Object; 2], range: Option<Range>, from: f64, by: f64 },
     /// °C of a part.
     Temperature { unit: UnitId, part: PartId, range: Range, from: f64, to: f64 },
     /// From then until the end no joint, or not this one, is faster than [`REST_SPEED`].
@@ -631,11 +681,28 @@ impl Machine {
         self.scene.as_ref().map_or(&[], |s| &s.stands)
     }
 
-    pub fn seen(&self, what: Seen) -> &str {
+    /// What in the scene falls, slides and can be gripped.
+    pub fn loose_things(&self) -> &[Loose] {
+        self.scene.as_ref().map_or(&[], |s| &s.loose)
+    }
+
+    /// What it is called in the source.
+    pub fn called(&self, what: Object) -> &str {
         match what {
-            Seen::Link(l) => &self.links[l].name,
-            Seen::Still(i) => &self.stands()[i].name,
+            Object::Link(l) => &self.links[l].name,
+            Object::Still(i) => &self.stands()[i].name,
+            Object::Loose(i) => &self.loose_things()[i].name,
+            Object::Ground => "ground",
         }
+    }
+
+    /// The friction between two of them, where the scene says another one than for all: that of the pair, or the lesser of what it says
+    /// about each.
+    pub fn friction(&self, a: Object, b: Object) -> Option<f64> {
+        let all = self.scene.as_ref().map_or(&[][..], |s| &s.frictions);
+        let pair = all.iter().find(|f| f.on.is_some_and(|on| (f.of, on) == (a, b) || (f.of, on) == (b, a)));
+        let each = all.iter().filter(|f| f.on.is_none() && (f.of == a || f.of == b)).map(|f| f.friction);
+        pair.map(|f| f.friction).or_else(|| each.reduce(f64::min))
     }
 
     /// Where a joint touches a thing in its way, rad or m, and from which side: 1 from above, -1 from below. It closes towards the end of its
@@ -864,10 +931,12 @@ impl MachineExpectation {
             MachineExpectation::Motion { from, to, .. }
             | MachineExpectation::Stands { from, to, .. }
             | MachineExpectation::Sees { from, to, .. }
+            | MachineExpectation::Touch { from, to, .. }
             | MachineExpectation::Temperature { from, to, .. } => Some((*from, *to)),
             MachineExpectation::MotionBy { .. }
             | MachineExpectation::StandsBy { .. }
             | MachineExpectation::SeesBy { .. }
+            | MachineExpectation::TouchBy { .. }
             | MachineExpectation::Rest { .. } => None,
         }
     }
