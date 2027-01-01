@@ -203,3 +203,59 @@ scenario holds for 302s {
     assert!(cold["ok"] == true && its["passed"] == true && number(&its["radians"]) < 1f64.to_radians(), "{cold:#}");
     assert!((gives(&its) - 8.0).abs() < 0.1, "{} Nm", gives(&its));
 }
+
+/// What is loose in the scene is moved by a machine of a few numbers as by one in full, and judged there.
+#[test]
+fn a_cup_is_pushed_by_a_joint_of_a_few_numbers() {
+    let dir = Dir::new("quick-sweep");
+    copied(&dir, "joint24");
+    let at = dir.0.join("sweep");
+    std::fs::create_dir_all(at.join("hw")).unwrap();
+    std::fs::write(at.join("nihilo.toml"), "[machine]\nname = \"sweep\"\nversion = \"0.1.0\"\n").unwrap();
+    let joints = "every = 0.002\n[kinds.light]\nnumbers = \"../joint24/watched.json\"\nkp = 80\nkd = 2\nspeed = 1.5\nacceleration = 8\njerk = 100\n\
+                  motor = { ratio = 15, rotor = 5.6e-5, efficiency = 0.78 }\n[joints]\nswing = \"light\"\n";
+    std::fs::write(at.join("joints.toml"), joints).unwrap();
+    let source = "
+machine Sweep {
+    brief \"An arm that pushes a cup over a table\"
+    link post { box 60mm x 60mm x 300mm; material aluminium }
+    link arm { box 300mm x 20mm x 20mm at 150mm 0mm 0mm; mass 500g; pad 5mm at 290mm 12mm 0mm; pad 5mm at 210mm 12mm 0mm }
+    joint swing from post to arm { hinge z; at 0mm 0mm 270mm; range -90deg..90deg; torque 8Nm; speed 2.2rad/s }
+    scene {
+        friction 0.3
+        link table { box 400mm x 600mm x 20mm; at 300mm 0mm 200mm }
+        link cup { cylinder 70mm x 95mm; mass 120g; loose at 250mm 120mm 220mm }
+        link brick { box 50mm x 50mm x 50mm; mass 100g; loose at 150mm 200mm 220mm }
+    }
+}
+scenario sweeps for 3s {
+    place brick at 200mm -150mm 220mm
+    at 500ms go swing 40deg
+    at 1s push brick 0N -0.5N 0N at 0mm 0mm 0mm for 100ms
+    expect arm touches cup by 1.5s
+    expect arm never touches brick
+    expect arm touches cup ..50N
+    expect aside cup 180mm.. by 3s
+    expect height cup 200mm..240mm
+    expect aside brick -200mm..-120mm
+}
+";
+    std::fs::write(at.join("hw/main.nhl"), source).unwrap();
+    let v = nihilo(&at, &["sim"]);
+    let run = &v["result"]["runs"][0];
+    let checks = run["checks"].as_array().unwrap();
+    let open = run["not_judged"].to_string();
+    assert!(checks.len() == 5 && checks.iter().all(|c| c["passed"] == true), "{v:#}");
+    // The blow was one of 47.8 N, and nobody tells from a few numbers whether that stays below 50.
+    assert!(open.contains("..50N") && !open.contains("brick"), "{open}");
+    assert!(!mentions(&v, "J026", ""), "{v:#}");
+
+    let table = std::fs::read_to_string(at.join("build/sim/sweeps/motion.csv")).unwrap();
+    let column = table.lines().next().unwrap().split(',').position(|n| n == "brick.y").unwrap();
+    let last: f64 = table.lines().last().unwrap().split(',').nth(column).unwrap().parse().unwrap();
+    // Pushed with (F - u m g) / m for 0.1 s, and then it slides on by v^2 / 2 u g.
+    let (pushed, rubs) = (0.5 / 0.1, 0.3 * 9.81);
+    let speed = (pushed - rubs) * 0.1;
+    let slid = 0.5 * speed * 0.1 + speed * speed / (2.0 * rubs);
+    assert!((last + 0.15 + slid).abs() < 3e-4, "{last} {slid}");
+}

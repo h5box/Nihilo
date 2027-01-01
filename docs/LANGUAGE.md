@@ -888,19 +888,26 @@ link foot { mass 30g; ..; pad 5mm at 50mm 25mm -28mm; pad 5mm at 50mm -25mm -28m
 
 A `pad` is a ball by its radius and its middle. Only pads meet the ground, everything else goes through it.
 
-**What stands around the machine** belongs to none: it is not weighed, not bought and not in `machine.step`. Nothing moves it.
+**What stands around the machine** belongs to none: it is not weighed, not bought and not in `machine.step`. Nothing moves it, unless it is `loose`: then it falls, slides, tips over and can be gripped.
 
 ```
 scene {
     friction 0.6                                                    // of the pads, if the machine has no `ground`; `stiffness 20kN/m` as there
     link table { box 600mm x 400mm x 20mm; at 300mm 0mm 190mm }     // in the world, in which the base stands, or the ground is z = 0
     link step  { box 300mm x 600mm x 150mm; at 900mm 0mm 0mm turn z 30deg }
+    link cup   { cylinder 70mm x 95mm; mass 120g; loose at 250mm 100mm 210mm }        // where it is when a scenario begins
+    friction cup 0.4                                                // of the cup with everything
+    friction finger cup 0.9                                         // of one pair, before all others
 }
 ```
 
-A `box` holds up the pads of the machine; without a pad, or at a `cylinder`, links go through it (J045), and `sim` says when (J026). `check` tells from which angle on one joint alone gets there (J028). A
-camera can be expected to see it, and does not see through it. `film.html` shows it. The scene of a machine that stands within another one stays where it is. What falls, slides or can be
-gripped cannot be told yet.
+Boxes and cylinders hold up the pads of the machine; a link without a pad goes through them (J045), and `sim` says when (J026). `check` tells from which angle on one joint alone gets there (J028). A
+camera can be expected to see it, and does not see through it. `film.html` shows it. The scene of a machine that stands within another one stays where it is.
+
+- Something `loose` has a `mass`, or a `material` if it is full, and may have `centre` and `inertia` as a link has. Its shapes stand on its origin, so on a table whose top is at 210 mm it is `loose at .. 210mm`,
+  and `turn` may follow. Begin it on something (J046) and in nothing (J047).
+- It needs no `pad`: it touches with its corners, a cylinder with eight on each rim, and is touched by the pads of links all over.
+- `friction` of a pair counts before that of one thing with everything, and of two of those the lesser; whoever has neither takes `friction 0.6` of the scene or of the `ground`. `ground` can be one of a pair.
 
 - `hinge`, `slide` or `fixed`, about `x`, `y`, `z` or three numbers in the frame of the child. `at` and `turn` place the child in the
   parent at 0; `turn z 90deg` may stand several times.
@@ -993,6 +1000,10 @@ scenario reach for 3s {
 - `expect temperature tip/mcu ..90C` lays out its board and tells how hot the part gets if the scenario goes on for good.
 - `expect eye sees cup by 2s`, or `from 1s to 2s`, and `head/eye` for one of several cameras of a unit: the middle of that link, of the machine or of its `scene`, is in the picture of the camera, a part with a `lens`, and nothing stands on the straight way from its glass
   to there. The middle is that of the box around the link. The link that carries the camera is left out of this: what of it stands in the picture is there at all times, and `check` tells it (M021).
+- `place cup at 260mm -80mm 210mm turn z 30deg` puts something `loose` elsewhere before the scenario begins. `push cup 1N 0N 0N at 0mm 0mm 95mm for 400ms` pushes it, as a link.
+- `expect finger touches cup by 2s`, `expect finger touches cup 2N..15N from 2s to 4s`, `expect cup never touches ground`: whether the two press on each other, and with how much across the face, all
+  points together. From the start means 20 ms later, when what begins on a table has settled there. Two links of the machine never do: they go through each other, and `sim` says so by itself (J026).
+- `height`, `tilt`, `ahead` and `aside` are known of what is `loose` too: `expect height cup 300mm.. from 4s`, `expect tilt cup ..5deg`.
 - What nothing can judge makes a scenario `NOT JUDGED`.
 
 `sim` writes `build/sim/SCENARIO/motion.csv`, angles in radians; `--wave tip/V5` records a net; `--frames` writes the film of each
