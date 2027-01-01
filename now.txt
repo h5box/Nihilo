@@ -1,6 +1,6 @@
-arm-all: test 3ffa3880dee01f63b151bfc8437928939900d576 -p nihilo-lab
-test a_pin_that_shorts_the_supply has been running for over 60 seconds
-test a_swing_around_zero ... ok
-test machines_of_another_reader has been running for over 60 seconds
-test a_pin_that_shorts_the_supply ... ok
-test a_gate_that_fills_slowly ... ok
+t-packages-1: part 1a3c939f050297a24a1cf4d626482a441891603b packages 1
+test what_the_two_readers_can_differ_in ... ok
+test which_way_round_pads_run ... ok
+test tables_become_packages has been running for over 60 seconds
+test models_compile_for_windows ... ok
+test tables_become_packages ... ok
