@@ -1,6 +1,6 @@
-exact-brain: judge 04cc420f23180d3dbc1bd896b4b76a501359a9ce examples/brain sim --exact works
-   Compiling nihilo-decompile v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-decompile)
-   Compiling nihilo-solid v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-solid)
-    Finished `release` profile [optimized] target(s) in 3m 44s
-building the simulator
-building the simulator: 5 s so far, 31 files compiled
+exact-hub: judge 04cc420f23180d3dbc1bd896b4b76a501359a9ce examples/arm6/hub sim --exact
+wakes 0.1 of 0.8 s, works 0.1 of 0.7 s, moves 0.1 of 3.0 s, braked 0.1 of 0.6 s
+wakes 0.1 of 0.8 s, works 0.1 of 0.7 s, moves 0.1 of 3.0 s, braked 0.1 of 0.6 s
+wakes 0.1 of 0.8 s, works 0.1 of 0.7 s, moves 0.1 of 3.0 s, braked 0.1 of 0.6 s
+wakes 0.1 of 0.8 s, works 0.1 of 0.7 s, moves 0.1 of 3.0 s, braked 0.1 of 0.6 s
+wakes 0.1 of 0.8 s, works 0.1 of 0.7 s, moves 0.1 of 3.0 s, braked 0.1 of 0.6 s
