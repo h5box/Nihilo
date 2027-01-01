@@ -5,7 +5,6 @@ use mcu/ch32v003
 use comms/usb-serial
 use power/usb-c-3v3
 use world/computer
-use world/serial-node
 use world/usb-host
 
 device UsbSerialTest {
@@ -13,9 +12,6 @@ device UsbSerialTest {
     net V3V3 3.3V
     net GND ground
     net BUSY
-    net DTR
-    net RTS
-    net ACT
     usb: UsbPower
     usb.vbus -- VBUS
     usb.v3v3 -- V3V3
@@ -34,14 +30,6 @@ device UsbSerialTest {
     a.usb.dm -- r2: Res(22ohm) -- DM -- usb.j.DN1 -- usb.j.DN2
     a.uart -- mcu.uart(serial)
     a.DTR -- BUSY -- rt: Res(4.7k) -- GND
-    b: Ch9102f
-    b.VDD5 -- VBUS
-    b.VBUS -- VBUS
-    b.VIO -- V3V3
-    b.GND -- GND
-    b.DTR -- DTR -- td: TestPoint
-    b.RTS -- RTS -- tr: TestPoint
-    b.ACT -- ACT -- ta: TestPoint
 
     board { place usb.j edge bottom }
 
@@ -52,11 +40,5 @@ device UsbSerialTest {
         pc.GND -- GND
         pc.DP -- DP
         pc.DM -- DM
-        two: Computer
-        two.GND -- GND
-        two.usb -- b.usb
-        far: SerialNode
-        far.GND -- GND
-        far.line -- b.uart
     }
 }

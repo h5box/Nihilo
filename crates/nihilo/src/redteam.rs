@@ -2,10 +2,11 @@
 
 use crate::check::checked_machine;
 use crate::sim::{stand, told_from_here};
-use crate::stages::{attacked, built, left_behind, sound, torn_left_out, write_all};
+use crate::stages::{attacked, built, left_behind, share, sound, torn_left_out, write_all};
 use crate::{Context, Done, Outcome, picture, verdict};
 use nihilo_ir::machine::Machine;
 use nihilo_ir::*;
+use nihilo_lab::kept::order::{self, Order};
 use nihilo_lab::{FIRST, Listed, RedteamOptions, assault, attacks_on};
 use nihilo_lang::{CompiledMachine, Found, MachineProject};
 use serde_json::{Value, json};
@@ -138,7 +139,11 @@ impl Redteam {
                 return Ok(out);
             }
         }
-        match assault(&stand, &options, &mut ctx.watch()) {
+        let order = Order::of(&project.root.join("build"), &["attacks", &stand.whole.design.name]);
+        let made = assault(&stand, &options, &mut ctx.watch());
+        made.iter().flat_map(|r| &r.attacks).for_each(|a| order::judged(&a.name, !a.survived(), share(&a.findings)));
+        drop(order);
+        match made {
             Ok(report) => {
                 let asked = out.result["boards"].take();
                 out.text += &text(&report, !self.attacks.is_empty());

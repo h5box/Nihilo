@@ -76,6 +76,6 @@ part Df40c30 {
         pad 30 rect 0.7mm x 0.2mm at 1.54mm 2.8mm
         pin1 -2.59mm 2.8mm
     }
-    body 8.6mm x 2.88mm x 1.6mm color "#e8e4d4"
+    body 2.88mm x 8.6mm x 1.6mm color "#e8e4d4"
     // No opening: it joins two boards.
 }

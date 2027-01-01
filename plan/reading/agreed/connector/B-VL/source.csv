@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,JST,-,-,-,-,1
+all,title,VL CONNECTOR,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://www.jst.com/wp-content/uploads/2025/06/eVL1.pdf,-,-,-,-,-
+all,sha256,1cc246252cf469fdadf8c5d7d677e6e08dc88442c7bcd18ea84d7dd7d45160d2,-,-,-,-,-
+all,pages,5,-,-,-,-,-
+all,number,B02P-VL,B02P-VL,-25C..90C,box 100,-,4

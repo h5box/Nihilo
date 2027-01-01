@@ -1,11 +1,11 @@
 //! `nihilo faults`
 
 use crate::check::{checked, checked_machine};
-use crate::stages::{torn_left_out, write_all};
+use crate::stages::{fallen, torn_left_out, write_all};
 use crate::{Context, Done, Outcome, verdict};
 use nihilo_ir::*;
 use nihilo_lab::faults::list::{self, Case, Fault};
-use nihilo_lab::faults::{self, FaultsOptions, FaultsReport, ROUNDS};
+use nihilo_lab::faults::{FaultsOptions, FaultsReport, ROUNDS};
 use nihilo_lab::kept::Kept;
 use nihilo_lang::{Found, MachineProject};
 use serde_json::{Value, json};
@@ -125,7 +125,7 @@ impl Faults {
         let only = (0..cases.len()).filter(|c| cases[*c].faults.iter().any(|f| wanted.contains(f))).collect();
         let options = FaultsOptions { only, rounds: usize::from(self.rounds), ..FaultsOptions::default() };
         let project = ctx.project()?;
-        let report = match faults::faults(&project, d, &options, &Kept::new(&project, "faults"), &mut ctx.watch()) {
+        let report = match fallen(&project, d, &options, &Kept::new(&project, "faults"), &mut ctx.watch()) {
             Ok(r) => r,
             Err(e) => {
                 diags.extend(e);

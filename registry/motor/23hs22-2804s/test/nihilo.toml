@@ -1,0 +1,4 @@
+[device]
+name = "23hs22-2804s-test"
+version = "0.1.0"
+hardware = "main.nhl"

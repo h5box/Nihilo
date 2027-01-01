@@ -1,0 +1,57 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Pololu,-,-,-,-,1
+all,title,Micro Metal Gearmotors,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,6.2,-,-,-,-,1
+all,date,February 2026,-,-,-,-,1
+all,address,https://www.pololu.com/file/0J1487/pololu-micro-metal-gearmotors-rev-6-1.pdf,-,-,-,-,-
+all,sha256,fb949beb58a92c4dff4d6e1849c8989761ddabe3a3224075755ad71561520ed0,-,-,-,-,-
+all,pages,66,-,-,-,-,-
+all,number,3077,MICRO-HPCB,-,-,-,4
+all,number,3060,MICRO-HPCB,-,-,gear_ratio=4.995,4
+all,number,3082,MICRO-HPCB,-,-,gear_ratio=4.995,4
+all,number,3061,MICRO-HPCB,-,-,gear_ratio=9.9615,4
+all,number,3071,MICRO-HPCB,-,-,gear_ratio=9.9615,4
+all,number,4786,MICRO-HPCB,-,-,gear_ratio=15.2488,4
+all,number,4787,MICRO-HPCB,-,-,gear_ratio=15.2488,4
+all,number,3062,MICRO-HPCB,-,-,gear_ratio=29.8609,4
+all,number,3072,MICRO-HPCB,-,-,gear_ratio=29.8609,4
+all,number,3063,MICRO-HPCB,-,-,gear_ratio=51.4462,4
+all,number,3073,MICRO-HPCB,-,-,gear_ratio=51.4462,4
+all,number,3064,MICRO-HPCB,-,-,gear_ratio=75.8126,4
+all,number,3074,MICRO-HPCB,-,-,gear_ratio=75.8126,4
+all,number,3065,MICRO-HPCB,-,-,gear_ratio=100.3700,4
+all,number,3075,MICRO-HPCB,-,-,gear_ratio=100.3700,4
+all,number,3066,MICRO-HPCB,-,-,gear_ratio=150.5828,4
+all,number,3076,MICRO-HPCB,-,-,gear_ratio=150.5828,4
+all,number,3067,MICRO-HPCB,-,-,-,4
+all,number,3068,MICRO-HPCB,-,-,gear_ratio=248.9792,4
+all,number,3078,MICRO-HPCB,-,-,gear_ratio=248.9792,4
+all,number,3069,MICRO-HPCB,-,-,gear_ratio=297.9238,4
+all,number,3079,MICRO-HPCB,-,-,gear_ratio=297.9238,4
+all,number,4796,MICRO-HPCB,-,-,gear_ratio=379.17,4
+all,number,4797,MICRO-HPCB,-,-,gear_ratio=379.17,4
+all,number,3036,MICRO-HPCB,-,-,nominal_voltage=12V gear_ratio=4.995,4
+all,number,3047,MICRO-HPCB,-,-,nominal_voltage=12V gear_ratio=4.995,4
+all,number,3037,MICRO-HPCB,-,-,nominal_voltage=12V gear_ratio=9.9615,4
+all,number,3048,MICRO-HPCB,-,-,nominal_voltage=12V gear_ratio=9.9615,4
+all,number,4788,MICRO-HPCB,-,-,nominal_voltage=12V gear_ratio=15.2488,4
+all,number,4789,MICRO-HPCB,-,-,nominal_voltage=12V gear_ratio=15.2488,4
+all,number,3038,MICRO-HPCB,-,-,nominal_voltage=12V gear_ratio=29.8609,4
+all,number,3049,MICRO-HPCB,-,-,nominal_voltage=12V gear_ratio=29.8609,4
+all,number,3039,MICRO-HPCB,-,-,nominal_voltage=12V gear_ratio=51.4462,4
+all,number,3050,MICRO-HPCB,-,-,nominal_voltage=12V gear_ratio=51.4462,4
+all,number,3040,MICRO-HPCB,-,-,nominal_voltage=12V gear_ratio=75.8126,4
+all,number,3051,MICRO-HPCB,-,-,nominal_voltage=12V gear_ratio=75.8126,4
+all,number,3041,MICRO-HPCB,-,-,nominal_voltage=12V gear_ratio=100.3700,4
+all,number,3052,MICRO-HPCB,-,-,nominal_voltage=12V gear_ratio=100.3700,4
+all,number,3042,MICRO-HPCB,-,-,nominal_voltage=12V gear_ratio=150.5828,4
+all,number,3053,MICRO-HPCB,-,-,nominal_voltage=12V gear_ratio=150.5828,4
+all,number,3043,MICRO-HPCB,-,-,nominal_voltage=12V,4
+all,number,3054,MICRO-HPCB,-,-,nominal_voltage=12V,4
+all,number,3044,MICRO-HPCB,-,-,nominal_voltage=12V gear_ratio=248.9792,4
+all,number,3055,MICRO-HPCB,-,-,nominal_voltage=12V gear_ratio=248.9792,4
+all,number,3045,MICRO-HPCB,-,-,nominal_voltage=12V gear_ratio=297.9238,4
+all,number,3056,MICRO-HPCB,-,-,nominal_voltage=12V gear_ratio=297.9238,4
+all,number,4798,MICRO-HPCB,-,-,nominal_voltage=12V gear_ratio=379.17,4
+all,number,4799,MICRO-HPCB,-,-,nominal_voltage=12V gear_ratio=379.17,4

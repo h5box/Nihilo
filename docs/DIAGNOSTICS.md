@@ -291,9 +291,11 @@ resistor of a milliohm, and ask for the current of that.
 ### E072 - This picture cannot be compared with a display
 
 `expect oled shows "test/busy.png"` wants a PNG with one point for each point of the display, width and height as the display has them, and without
-transparent points: nobody could say what is to be seen through them. The message says what is wrong with the file. Save it without transparency and in the size
-of the display. When such a promise is broken `nihilo sim` writes what was shown, as `..-seen.png` below `build/sim`, in just that size: look at it, and if
-it is what you want take it as the file.
+transparent points: nobody could say what is to be seen through them. The message says what is wrong with the file.
+
+Nobody has to draw it: `nihilo sim NAME --frames` writes each picture that a display had below `build/sim`. Look at it, and if it is what you want
+take it as the file. Small displays are written enlarged, and where the package of the display says with `screen` how many points it has that is accepted,
+too. Where it does not, take the `..-seen.png` which `nihilo sim` writes in just the size of the display when such a promise is broken.
 
 ### E080 - Nothing to vary
 
@@ -1523,6 +1525,9 @@ anything meets, and firmware that trusts in it drives the rod against its own le
 `check` lets the machine stand still in every pose that the rods allow and adds up what each rod bears under the weight: more than its `force` is an error. A rod with `round` and
 `material` also bends aside if it is pushed too hard (Euler's load, both ends free to turn): an error if the weight alone does it, a warning if it is less than the `force` that the source
 promises. Without a `force` a note says what the weight does. Blows and what motors push beyond the weight are not in these numbers.
+
+`sim` tells at the end of each scenario how hard every rod was drawn and pushed, and the scenario fails if that was more than 2 % beyond its `force` at any moment, or if a rod was pushed
+beyond Euler's load. It needs no time to break, unlike the gear of a joint (J027). `motion.csv` has the force over time in a column `rod NAME.force`, in N, less than 0 where it is pushed.
 
 ### J050 - A rod that cannot do anything
 

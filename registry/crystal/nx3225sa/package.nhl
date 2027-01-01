@@ -31,5 +31,5 @@ part Nx3225sa {
         pad 4 rect 1.2mm x 1.4mm at 0.8mm 1.1mm
         pin1 -2.1mm 1.1mm
     }
-    body 3.2mm x 2.5mm x 0.6mm color "#c8c8cc"
+    body 2.5mm x 3.2mm x 0.6mm color "#c8c8cc"
 }

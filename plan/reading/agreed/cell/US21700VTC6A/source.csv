@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Murata,-,-,-,-,1
+all,title,Cylindrical Type Lithium Ion Secondary Battery US21700VTC6A,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,001,-,-,-,-,1
+all,date,-,-,-,-,-,-
+all,address,https://www.murata.com/-/media/webrenewal/products/batteries/cylindrical/datasheet/us21700vtc6a-product-datasheet.ashx?la=en&cvid=20250324010000000000,-,-,-,-,-
+all,sha256,91efca65f107ca4aed6b9dac2043d4ed109ea74c437aed527dcda8a54feb03b2,-,-,-,-,-
+all,pages,1,-,-,-,-,-
+all,number,US21700VTC6A,21700,-,-,-,1

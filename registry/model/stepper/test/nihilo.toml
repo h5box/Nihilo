@@ -1,0 +1,4 @@
+[device]
+name = "stepper-model"
+version = "1.0.0"
+hardware = "main.nhl"

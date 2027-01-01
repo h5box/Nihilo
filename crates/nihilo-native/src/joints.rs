@@ -14,9 +14,13 @@ pub fn judge(m: &Machine, moving: &Moving, motion: &Motion, e: &MachineExpect) -
         let Some(link) = moving.link(of) else { return Vec::new() };
         (0..motion.at.len()).map(|i| stance(what, motion.poses(moving, i)[link])).collect()
     };
-    // Before the first step nothing has pressed yet.
+    // Before the first step nothing has pressed or pulled yet.
     let first = motion.at.partition_point(|t| *t <= motion.at[0]);
     let pressed = |of: [Object; 2]| -> Vec<f64> { (0..motion.touch.len()).map(|i| motion.pressed(moving, of, i.max(first))).collect() };
+    let pulled = |rod: usize| -> Vec<f64> {
+        let all = motion.rods.get(rod).map_or(&[][..], Vec::as_slice);
+        (0..all.len()).map(|i| all[i.max(first).min(all.len() - 1)]).collect()
+    };
     let force = |range: &Option<Range>| range.unwrap_or(Range::new(f64::MIN_POSITIVE, f64::INFINITY));
     let (passed, measured, at) = match &e.check {
         MachineExpectation::Motion { joint, what, range, from, to } => seen(*joint, *what).throughout(range, *from, *to),
@@ -37,6 +41,8 @@ pub fn judge(m: &Machine, moving: &Moving, motion: &Motion, e: &MachineExpect) -
         MachineExpectation::StandsBy { of, what, range, from, by } => {
             Seen::standing(&motion.at, &stands(*of, *what), *what).once(range, (*from, *by))
         }
+        MachineExpectation::Bears { rod, range, from, to } => Seen::pressing(&motion.at, &pulled(*rod)).throughout(range, *from, *to),
+        MachineExpectation::BearsBy { rod, range, from, by } => Seen::pressing(&motion.at, &pulled(*rod)).once(range, (*from, *by)),
         MachineExpectation::Unit { .. }
         | MachineExpectation::Temperature { .. }
         | MachineExpectation::Sees { .. }
@@ -77,7 +83,7 @@ impl<'a> Seen<'a> {
         Seen { at, values, what: if slides { Quantity::Position } else { Quantity::Angle }, slides }
     }
 
-    /// How hard two things press on each other.
+    /// How hard two things press on each other, or what draws at a rod.
     fn pressing(at: &'a [f64], values: &'a [f64]) -> Seen<'a> {
         Seen { at, values, what: Quantity::Pinch, slides: true }
     }

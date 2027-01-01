@@ -225,14 +225,16 @@ chip, and this one has 1.1. Espressif calls the hardware the same; the functions
   knows the cup only as the load at its shaft. The page shows a cup where it begins, and in the page's own simulation links pass through it.
 - **How stiff a pad is**, is an estimate unless the source says it. `check` does not count what a leg has to bear when a loose machine
   stands on it: only a scenario shows that.
-- **Rods.** A `rod` is a spring without play between two points. It is not drawn in the film, goes through everything, and its balls tilt as far as they like. `check` says what it
-  bears under the weight of a machine that stands still; what it bears in a scenario nobody adds up, and its ends are not among the parts that `fab` orders. `watch` and `sim --quick` do not
+- **Rods.** A `rod` is a spring without play between two points. It goes through everything, and its balls tilt as far as they like. Pictures and solids show it as a round bar from ball to ball
+  without its ends, 2 mm thick where nobody says how thick it is, and the solids leave such a one out. Its ends are not among the parts that `fab` orders. In `redteam` a rod counts as broken
+  only where the scenario without an attack has not broken it already. `watch` and `sim --quick` do not
   calculate a machine with rods or with a belt `over` a joint, and say so.
 - **Blows.** The end of a joint is as good as rigid and does not bounce, and the force of a blow depends on the step of time: take none for a design.
 - **Friction** is the same at rest and in motion, and at every temperature. A gear that passes on less than half its power locks itself, which a real
   one need not do.
 - **Motors** induce sines and have the same inductance in every direction. Only `motor/brushless` knows cogging, an estimate, and a torque that grows
   more slowly at high current. Motor and circuit hear of each other every 50 us, 20 us with `--exact`: one whose L/R is shorter is not right.
+  Stepping motors, `model/stepper`, pull with the same torque for each ampere at any current and speed: a real one loses torque at high speed earlier.
 - **Loads on solids** are those that you write, at rest and at room temperature. Buckling, fatigue, creep of plastics, blows, the solid's own weight
   and prints that are hollow inside are left out: a printed bracket that holds a load for months can break though `check` is content.
 - **Printing** (`print.md`): hours and grams are estimates for one slicer at its usual speeds, fitted to it and not to a printer. How a piece

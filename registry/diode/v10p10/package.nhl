@@ -40,5 +40,5 @@ part V10p10 {
         pad EP rect 1.3097mm x 1.2878mm at 1.6mm -3.4758mm
         pin1 -2.44mm 1.9025mm
     }
-    body 6.1mm x 4.3mm x 1.2mm color "#202020"
+    body 4.3mm x 6.1mm x 1.2mm color "#202020"
 }

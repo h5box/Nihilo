@@ -1,0 +1,4 @@
+[device]
+name = "st4118m1404-test"
+version = "0.1.0"
+hardware = "main.nhl"

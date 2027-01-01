@@ -37,4 +37,6 @@ Belts that run over a joint are in docs/LANGUAGE.md as `over`: the spring of an 
 5. MJCF (tendon and equality); URDF cannot say it and the command says so.
 6. An ankle as an example: two motors, two rods, pitch and roll held and moved by the firmware that is there.
 
-Left: the most that a rod bears in a scenario; rods in the film, in `solids` and in the list of parts; `watch` and `sim --quick`; an ankle drawn for a printer.
+The most that a rod bears in a scenario, `expect rod`, and rods in the film and in `solids` followed on the same day.
+
+Left: rods in the list of parts; `watch` and `sim --quick`; an ankle drawn for a printer.

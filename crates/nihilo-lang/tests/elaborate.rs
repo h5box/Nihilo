@@ -1115,7 +1115,22 @@ fn a_picture_that_a_display_shows() {
     let good = std::fs::read(dir.join("test/red.png")).unwrap();
     std::fs::write(dir.join("test/half.png"), &good[..good.len() / 2]).unwrap();
 
-    let source = device("oled: Panel\nV3 -- oled.VDD\nGND -- oled.VSS\nV3 -- r: Res(1k) -- GND");
+    // Three times as large, a point that is off in the second, and one row too many.
+    let enlarged = |name: &str, height: u32, spot: Option<usize>| {
+        let mut all: Vec<u8> = (0..height as usize * 6).map(|i| if i / 6 / 3 % 2 == i % 6 / 3 { 255 } else { 0 }).collect();
+        spot.into_iter().for_each(|i| all[i] = 9);
+        let mut out = Vec::new();
+        let mut e = png::Encoder::new(&mut out, 6, height);
+        e.set_color(Grayscale);
+        e.write_header().unwrap().write_image_data(&all).unwrap();
+        std::fs::write(dir.join("test").join(name), out).unwrap();
+    };
+    enlarged("large.png", 6, None);
+    enlarged("spot.png", 6, Some(7));
+    enlarged("high.png", 9, None);
+
+    let source =
+        device("oled: Panel\nV3 -- oled.VDD\nGND -- oled.VSS\nsign: Sign\nV3 -- sign.VDD\nGND -- sign.VSS\nV3 -- r: Res(1k) -- GND");
     let with = |line: &str| {
         let mut p = Project::detached();
         p.registry = Registry::default();
@@ -1140,6 +1155,11 @@ fn a_picture_that_a_display_shows() {
     };
     assert_eq!(nihilo_ir::base64::decode(&of("red.png").pixels).unwrap(), [255, 0, 0, 0, 255, 0, 0, 0, 255, 9, 9, 9]);
     assert_eq!((of("bits.png").lit(), of("solid.png").lit()), (2, 4));
+    // Where the package says how many points there are a picture may be an enlargement, as `nihilo sim` writes them, and nothing else.
+    let Expectation::Shows { picture, .. } = check("expect sign shows \"test/large.png\" by 3s").check else { panic!() };
+    assert_eq!((picture.width, picture.height, picture.lit()), (2, 2, 2));
+    assert_eq!(nihilo_ir::base64::decode(&picture.pixels).unwrap(), [[255; 3], [0; 3], [0; 3], [255; 3]].concat());
+    assert_eq!(of("large.png").width, 6);
     // Each of the three colours is as bright as any.
     assert_eq!(of("red.png").lit(), 3);
     assert!(
@@ -1157,6 +1177,8 @@ fn a_picture_that_a_display_shows() {
     );
     assert!(error("expect oled shows \"test/text.png\"").starts_with("E072 test/text.png is no picture"));
     assert!(error("expect oled shows \"test/half.png\"").ends_with("it is damaged"));
+    assert!(error("expect sign shows \"test/spot.png\"").ends_with("it is 3 times as large as the display, and no plain enlargement"));
+    assert!(error("expect sign shows \"test/high.png\"").ends_with("it has 6 x 9 points, and the display 2 x 2"));
     assert!(error("expect oled shows \"test/glass.png\"").ends_with("transparent"));
     assert!(error("expect r shows \"test/red.png\"").starts_with("E021 "));
     assert!(error("expect oled shows red").starts_with("E021 "));

@@ -503,6 +503,8 @@ void main() { result = vec4(mix(below, above, smoothstep(.1, 1., gl_FragCoord.y 
 /** The colour of what has none of its own: every second link of a chain is darker, so that one sees where a joint is. */
 /** Of what stands around a machine, as src/brush.rs paints it. */
 const THING = "#9e9ea3";
+/** Of what reaches from one link to another. */
+const ROD = "#b4b8bd";
 const TONES = { light: ["#e9ecef", "#8d97a3"], dark: ["#b4bcc6", "#5f6973"] };
 
 /** Triangles of a skin of nihilo-motion or of a simple solid, in millimetres. */
@@ -585,6 +587,8 @@ function gather(scene) {
     for (const s of l.skins ?? []) bodies.push({ ...shapes(s.shape), link, pose: big(s.pose), colour: s.colour, cover: s.cover, out: s.out?.map((v) => v.map((x) => x * 1000)), name: s.name ?? l.name, kind: "skin" });
     for (const s of l.solids ?? []) bodies.push({ ...mesh(solid(s.shape)), link, pose: big(s.pose), name: s.name || l.name, kind: "skin", colour: s.colour });
   });
+  // A rod goes with the two links that its ends are on.
+  for (const r of scene.rods ?? []) bodies.push({ ...mesh(solid(r.shape)), ends: r.link.map((link, i) => ({ link, at: r.at[i].map((x) => x * 1000) })), pose: RIGID, name: r.name, kind: "rod", colour: ROD });
   // What stands in the scene of a machine belongs to nobody, and keeps its place.
   for (const s of scene.around ?? []) bodies.push({ ...mesh(solid(s.shape)), pose: big(s.pose), name: s.name, kind: "thing", colour: s.colour ?? THING });
   // Bare copper is a part and no body: a box around nothing would be the largest of all.
@@ -864,6 +868,14 @@ export class Scene {
     return { offs: out, where };
   }
 
+  /** Where a rod is: between the places of its ends, its z along the line. Taken apart it goes as far as both links do together. */
+  tied(ends, offs) {
+    const [a, b] = ends.map((e) => (e.link == null ? e.at : v3.add(filmMath.apply(this.poses[e.link], e.at), offs[e.link]))), [x, y, z] = v3.add(b, a, -1), long = Math.hypot(x, y, z) || 1;
+    // The least turn that brings z there.
+    const w = 1 + z / long, size = Math.hypot(w, x / long, y / long), turn = size > 1e-9 ? [w / size, -y / long / size, x / long / size, 0] : [0, 1, 0, 0];
+    return { at: v3.add(a, [x, y, z], 0.5), turn };
+  }
+
   /** What is drawn now, bodies that lie next to each other and look alike as one. */
   lots() {
     if (this.lots_) return this.lots_;
@@ -872,14 +884,14 @@ export class Scene {
     for (const b of this.shape.bodies) {
       if (this.hidden.has(b.id)) continue;
       const own = this.chosen.has(b.id), here = some && this.alone && !own ? FADED : 1;
-      const on = this.poses[b.link] ?? RIGID;
+      const on = b.ends ? this.tied(b.ends, offs) : this.poses[b.link] ?? RIGID;
       let off = offs[b.link] ?? [0, 0, 0];
       // As it was put together, backwards: first with all that it came with, then out of that.
       if (b.ways) off = v3.add(off, filmMath.apply({ at: [0, 0, 0], turn: on.turn }, b.ways.reduce((sum, v, i) => v3.add(sum, v, clamp(this.apart * b.ways.most - i, 0, 1)), [0, 0, 0])));
       if (b.board !== undefined) {
         const s = this.slides(b);
         off = v3.add(off, s[0] || s[1] || s[2] ? forth(filmMath.rows(filmMath.times(on.turn, b.pose.turn)), s) : [0, 0, 0]);
-      } else if (!b.ways && this.apart > 0.35 && b.kind !== "thing") {
+      } else if (!b.ways && this.apart > 0.35 && b.link != null) {
         // The pieces of one link part a little later.
         const way = v3.add(filmMath.apply(this.poses[b.link], filmMath.apply(b.pose, b.middle)), where[b.link], -1);
         off = v3.add(off, way, 0.9 * (this.apart - 0.35));
@@ -981,7 +993,7 @@ export class Scene {
     return this.lots().flatMap((lot) => lot.bodies.map((b) => {
       const [low, high] = [[1e9, 1e9, 1e9], [-1e9, -1e9, -1e9]];
       this.box(lot, b, low, high);
-      return [low, high].map((p) => (b.link == null ? p : v3.add(p, this.walked, -1))).concat(b.kind);
+      return [low, high].map((p) => (b.link == null && !b.ends ? p : v3.add(p, this.walked, -1))).concat(b.kind);
     }));
   }
 
