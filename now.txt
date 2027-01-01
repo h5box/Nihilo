@@ -1,6 +1,6 @@
 make-sign-7: judge c5d22d00fe73cd6c65fd2d81b20a71e57d2a92e4 examples/door-sign fab
-attacks: 222 of 308 runs after 18 min, waiting for `operator free pressed for good while charger takes 430mW` (44 s so far), `operator free hammered while charger takes 430mW` (32 s so far), `operator take pressed for good while charger takes 430mW` (31 s so far) and 1 more
-attacks: 222 of 308 runs after 18 min, waiting for `operator free pressed for good while charger takes 430mW` (74 s so far), `operator free hammered while charger takes 430mW` (62 s so far), `operator take pressed for good while charger takes 430mW` (61 s so far) and 1 more
-223/308 attacks, `operator free hammered while charger takes 430mW` is under way for 67 s, last operator free pressed for good while charger takes 430mW
-228/308 attacks, `operator free hammered while charger takes 430mW` is under way for 2 min, last second-blow host away and back, then 50C for a while
-234/308 attacks, `operator free hammered while charger takes 430mW` is under way for 2 min, last second-blow take pressed, then 50C for a while
+test plan: 310 of 348 faulty boards
+test plan: 320 of 348 faulty boards
+test plan: 330 of 348 faulty boards
+test plan: 340 of 348 faulty boards
+test plan: 348 of 348 faulty boards
