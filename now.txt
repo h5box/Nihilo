@@ -1,6 +1,6 @@
 router-jan-fab: test f8808d979b943c32993e9f5f1988362fc0763624 -p nihilo-fab
-test through_the_board_and_back ... ok
-test what_cannot_be_a_pair ... ok
-test both_ends_face_each_other has been running for over 60 seconds
-test joint::is_routed_and_kicad_has_nothing_against_it has been running for over 60 seconds
-test both_ends_face_each_other ... ok
+test result: ok. 11 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 35.11s
+     Running tests/shown.rs (/opt/nihilo-worker/target/debug/build/nihilo-fab/db01515d2554f8f8/out/shown-db01515d2554f8f8)
+running 10 tests
+test a_stated_current_is_a_least ... ok
+test ground_carries_what_the_cell_can_give ... ok
