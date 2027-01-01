@@ -11,21 +11,30 @@ FIXED = 7.35  # so far behind the middle of the hand is the finger that stands s
 JAW = (-10, 100)  # its range, which LeRobot counts from 0 to 100
 
 
-def down(x, y, height, wide):
-    """Joints that hold the tips `height` above the table, on both sides of something `wide` that stands at x, y."""
-    # Pointing down, the finger that moves is the outer one.
-    away = math.hypot(x - PAN, y) + PAN - (wide / 2 - FIXED) - SHOULDER[0]
+def down(x, y, height, wide, across=None):
+    """Joints that hold the tips `height` above the table, on both sides of something `wide` that stands at x, y.
+    `across`: the direction in which the fingers close on it, from x towards y; or that turned by 90, 180 or 270 degrees, whichever needs the least turn of the wrist."""
+    ahead = math.atan2(y, x - PAN)
+    close = ahead
+    if across is not None:
+        quarter = math.pi / 2
+        close += (math.radians(across) - ahead + quarter / 2) % quarter - quarter / 2
+    # The finger that moves is the outer one. Between the two, and not at the axis of the wrist, is the middle of what they hold.
+    beside = wide / 2 - FIXED
+    x, y = x - PAN - beside * math.cos(close), y - beside * math.sin(close)
+    away = math.hypot(x, y) + PAN - SHOULDER[0]
     up = height + TIP - SHOULDER[1]
     upper, fore, far = math.hypot(*UPPER), math.hypot(*FORE), math.hypot(away, up)
     if not abs(upper - fore) < far < upper + fore:
-        raise ValueError(f"{x:.0f} {y:.0f} mm at {height:.0f} mm is out of reach")
+        raise ValueError(f"{x + PAN:.0f} {y:.0f} mm at {height:.0f} mm is out of reach")
     bent = math.acos((upper**2 + far**2 - fore**2) / (2 * upper * far))
     raised = math.atan2(up, away) + bent
     lift = math.atan2(UPPER[1], UPPER[0]) - raised
     level = math.atan2(up - upper * math.sin(raised), away - upper * math.cos(raised))
     elbow = math.atan2(FORE[1], FORE[0]) - level - lift
     lift, elbow = math.degrees(lift), math.degrees(elbow)
-    return [math.degrees(math.atan2(-y, x - PAN)), lift, elbow, 90 - lift - elbow, 0]
+    pan = math.atan2(-y, x)
+    return [math.degrees(pan), lift, elbow, 90 - lift - elbow, math.degrees(close + pan)]
 
 
 def opened(degrees):

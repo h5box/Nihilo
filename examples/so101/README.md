@@ -18,21 +18,26 @@ as LeRobot's image server does. Other programs of LeRobot find the arm the same 
 
 ## What has been seen
 
-On a computer with four processors and nothing else to do LeRobot connected, looked, took the block and stood it into the tray, 2 mm beside the middle, in five runs of five, each in some 25 s
-(`cargo test -p nihilo --test so101` with `NIHILO_LEROBOT` repeats one). That is with the block where the source puts it. `take.py` is no more than a beginning; at six other places, once each,
+On a computer with four processors and nothing else to do, on 1 January 2027: LeRobot connected, looked, took the block and stood it into the tray in five runs of five with the block where the
+source puts it, each in some 25 s (`cargo test -p nihilo --test so101` with `NIHILO_LEROBOT` repeats one), and at six other places, once each:
 
-| Block | Seen at | What became of it |
-|---|---|---|
-| 230, 20 mm, turned by 30 degrees | 230, 20 mm | in the tray, 8 mm beside the middle |
-| 300, 0 mm, turned by 45 degrees | 300, 1 mm | out of reach of a hand that comes straight from above, and the program says so |
-| 280, 90 mm, turned by 10 degrees | 280, 88 mm | the same |
-| 240, 90 mm, turned by 80 degrees | 240, 88 mm | the fingers closed on nothing |
-| 290, -40 mm | 290, -40 mm | the same, and pushed it 9 mm |
-| 220, 50 mm, turned by 60 degrees | 221, 50 mm | the fingers closed on nothing |
+| Block, mm | Turned by | Seen at | Turned by | In the tray, beside its middle |
+|---|---|---|---|---|
+| 230, 20 | 30 degrees | 230, 19 | 31 degrees | 4 mm |
+| 300, 0 | 45 degrees | 300, 0 | 45 degrees | 3 mm |
+| 280, 90 | 10 degrees | 280, 88 | 9 degrees | 5 mm |
+| 240, 90 | 80 degrees | 240, 88 | 81 degrees | 6 mm |
+| 290, -40 | 0 | 289, -40 | 0 | 3 mm |
+| 220, 50 | 60 degrees | 221, 49 | 60 degrees | 5 mm |
 
-It does not look how the block is turned, and never turns its wrist to it. With a compiler running beside it LeRobot lost servos or pictures and gave up, as the next section says.
+That is eleven runs and no rate of success. Another light, a block that is hidden in part, and places near the other block have not been tried. With a compiler running beside it LeRobot lost
+servos or pictures and gave up, as the next section says.
 
 ## What to know
+
+- **Do not squeeze.** The first `take.py` sent the jaw 14 degrees further than the block lets it. The servo of the gripper pushed with all it has for 2 s and reported too much current; in some of the
+  runs the board saw that report, held the arm still over the tray, ignored what LeRobot wrote, and took the supply away some seconds later. LeRobot noticed at the very end, when no servo answered. Now the jaw goes
+  some 3 degrees too far. Register 17 of number 200 on the bus says why the board stopped (`../arm-driver/fw/guard.h`).
 
 - **Everything goes by the clock here**, for LeRobot does. A computer that simulates the arm at half its pace lets LeRobot wait twice as long for each answer, and it gives up after 50 ms; a picture older than 1 s it refuses as well. Close what
   else is running. The page tells the pace.
