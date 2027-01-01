@@ -7,3 +7,4 @@
 9 make-pen-faults-5 judge 825f0b3cb27d73c37f4b4b50bb7a613013939697 examples/solder-pen faults allow heat n_heat amp judge gates tip clips
 3 exact-brain judge 04cc420f23180d3dbc1bd896b4b76a501359a9ce examples/brain sim --exact works
 3 exact-hub judge 04cc420f23180d3dbc1bd896b4b76a501359a9ce examples/arm6/hub sim --exact
+8 make-cell-light-4 judge b4e49639e44e66e00edba840254f43d5462a048d examples/blocks/cell-light fab
