@@ -12,6 +12,7 @@ use crate::warmth::Boards;
 use crate::{Context, Done, picture};
 use nihilo_ir::machine::{CableEnd, JointKind, Machine, MachineAction, MachineExpectation, MachineScenario, MachineStep, REST_SPEED};
 use nihilo_ir::*;
+use nihilo_lab::kept::order::{self, Order};
 use nihilo_lab::side_by_side;
 use nihilo_lang::{CompiledMachine, Found, MachineProject, Project};
 use nihilo_motion::film::Film;
@@ -870,7 +871,9 @@ fn recorded(stand: &Stand, scenarios: &[&MachineScenario], seen: Seen) -> Result
 }
 
 /// Plays these of the scenarios, all at once.
+#[expect(clippy::too_many_arguments)]
 fn side(
+    root: &Path,
     stand: &Stand,
     m: &Machine,
     scenarios: &[&MachineScenario],
@@ -882,7 +885,12 @@ fn side(
     let long: Vec<_> = which.iter().map(|i| (scenarios[*i].name.as_str(), scenarios[*i].duration)).collect();
     let verdict = |p: &nihilo_native::Played| told_at_once(m, &stand.moving, p);
     let run = |i: usize, at: At| stand.play_while(&mut stand.start(fidelity)?, scenarios[which[i]], options, at);
-    side_by_side(&long, run, verdict, &mut ctx.watch())
+    let _order = Order::of(&root.join("build"), &["scenarios", &stand.whole.design.name]);
+    let all = side_by_side(&long, run, verdict, &mut ctx.watch())?;
+    all.iter().zip(&long).filter_map(|(r, (name, _))| Some((name, r.as_ref().ok()?))).for_each(|(name, p)| {
+        order::judged(name, !p.report.passed, 0.0);
+    });
+    Ok(all)
 }
 
 /// Plays scenarios of a machine side by side. The inner `Err` is what is wrong with its firmware.
@@ -914,7 +922,7 @@ pub fn together(
     if let Some(b) = &mut between {
         let options = recorded(&b.stand, scenarios, seen)?;
         let which: Vec<usize> = (0..scenarios.len()).filter(|i| small[*i]).collect();
-        let runs = side(&b.stand, m, scenarios, &which, Fidelity::Fast, &options, ctx)?;
+        let runs = side(root, &b.stand, m, scenarios, &which, Fidelity::Fast, &options, ctx)?;
         let whole: Vec<_> = which.iter().zip(&runs).filter_map(|(i, p)| Some((*i, &p.as_ref().ok()?.report))).collect();
         let void = b.void(&whole.iter().map(|(i, r)| (scenarios[*i], *r)).collect::<Vec<_>>(), ctx)?;
         for ((i, _), why) in whole.iter().zip(void) {
@@ -943,7 +951,7 @@ pub fn together(
     if let Some(stand) = &full {
         let fidelity = how.fidelity.unwrap_or_else(|| nihilo_native::final_word(&stand.whole.design));
         let which: Vec<usize> = (0..scenarios.len()).filter(|i| !small[*i]).collect();
-        for (i, p) in which.iter().zip(side(stand, m, scenarios, &which, fidelity, &recorded(stand, scenarios, seen)?, ctx)?) {
+        for (i, p) in which.iter().zip(side(root, stand, m, scenarios, &which, fidelity, &recorded(stand, scenarios, seen)?, ctx)?) {
             played[*i] = Some(p);
         }
     }
