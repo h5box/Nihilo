@@ -1,0 +1,108 @@
+judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/joint24 fab --effort 4
+failed, code 1, 1274 s
+
+warning[S006]: drv.ENABLE left the guaranteed level 2 times in `remembers` without switching
+warning[S006]: let_in.EN_UVLO left the guaranteed level 3 times in `remembers` without switching
+warning[S006]: mcu.PC15 left the guaranteed level 1 times in `sagging-supply-brakes` without switching
+warning[S006]: mcu.PB1 left the guaranteed level 1 times in `stall` without switching
+warning[F028]: cw2 is 3.792 mm from the edge of the board or a screw: ceramic of this size cracks when the board bends
+warning[F032]: a spark into in.P1 runs through 12.131 mm of copper before calm, 2.192 mm away, takes it: what is connected gets the volts that build up on the way
+warning[F032]: a spark into power.PLUS runs through 17.671 mm of copper before swing, 17.671 mm away, takes it: what is connected gets the volts that build up on the way
+warning[F029]: with all that `amps` says, copper of PHASE_V carries 8.622A per mm of width at (47.7, 23.0) on the solder side and gets 34 K warmer than the board; 3 more ways are too warm
+error[P001]: it gets 87 C hot around dled in a room of 40 C, its own heat not counted, and it bears 85 C
+warning[P001]: the board comes close to its limit at 64 mm 36 mm: 119 C of 125 C
+warning[P007]: warm gets 55.0 K warmer than the room while the device works hardest, and reads as much too high
+warning[P001]: 4 parts come close to their limits by heat that is not their own: out 80 C of 85, y 78 C of 85, in 77 C of 85 and 1 more; most of it comes from kw (1.60 W), ku (1.01 W), the copper itself (0.49 W)
+warning[P015]: ku makes 1.01W and gets 134 C inside. Its package names the air that it bears, 105 C, and what is around it gets 72 C: whether its inside bears its own heat was not judged
+warning[P015]: kw makes 1.6W and gets 166 C inside. Its package names the air that it bears, 105 C, and what is around it gets 73 C: whether its inside bears its own heat was not judged
+warning[P002]: can.VCC may get 2.991V of V3V3 and needs 3V: its source may make only 3V, copper loses 471.6uV on the way there and 8.81mV in ground
+warning[P013]: VIN is made for 10A, and 473mA is the most that any scenario brings (`ten-amps`): P001, P002 and P003 have judged no more than that
+warning[P013]: VBUS is made for 10A, and 4.63A is the most that any scenario brings (`ten-amps`): P001, P002 and P003 have judged no more than that
+warning[P013]: LET is made for 10A, and 472mA is the most that any scenario brings (`ten-amps`): P001, P002 and P003 have judged no more than that
+warning[P013]: MOTOR_U is made for 10A, and no scenario tells what flows in it: P001, P002 and P003 have not judged it
+warning[P013]: MOTOR_W is made for 10A, and no scenario tells what flows in it: P001, P002 and P003 have not judged it
+warning[P013]: COIL_MIDDLE is made for 100mA, and 49.8mA is the most that any scenario brings (`ten-amps`): P001, P002 and P003 have judged no more than that
+warning[P013]: PHASE_U is made for 10A, and 3.73A is the most that any scenario brings (`sagging-supply-brakes`): P001, P002 and P003 have judged no more than that
+warning[P013]: SOURCE_U is made for 10A, and 1.87A is the most that any scenario brings (`sagging-supply-brakes`): P001, P002 and P003 have judged no more than that
+warning[P013]: SOURCE_V is made for 10A, and 4.28A is the most that any scenario brings (`ten-amps`): P001, P002 and P003 have judged no more than that
+warning[P013]: SOURCE_W is made for 10A, and 4.39A is the most that any scenario brings (`ten-amps`): P001, P002 and P003 have judged no more than that
+warning[P011]: GND and let_in.GATE have up to 42 V between them and come within 0.15 mm at 25.2 mm 71.4 mm on the component side: it takes 0.3 mm
+warning[P004]: the low level of HELD is 721.7mV, only 4.324mV below the 726mV that lifted.B asks for at most
+warning[P004]: the low level of COIL is 722.1mV, only 267.9mV below the 990mV that mcu.PC14 asks for at most
+warning[P004]: the low level of AWAY_U is 964.8mV, only 25.19mV below the 990mV that mcu.PC15 asks for at most
+warning[P004]: the high level of ENC_MISO is 2.638V, only 328mV above the 2.31V that mcu.PA6 asks for at least
+warning[S006]: drv.ENABLE left the guaranteed level 2 times in `remembers` without switching
+warning[S006]: let_in.EN_UVLO left the guaranteed level 3 times in `remembers` without switching
+warning[S006]: mcu.PC15 left the guaranteed level 1 times in `sagging-supply-brakes` without switching
+warning[S006]: mcu.PB1 left the guaranteed level 1 times in `stall` without switching
+warning[F028]: cw2 is 3.792 mm from the edge of the board or a screw: ceramic of this size cracks when the board bends
+     |             ^^^
+  help: keep 5 mm, take several smaller capacitors, or one with flexible ends
+warning[F032]: a spark into in.P1 runs through 12.131 mm of copper before calm, 2.192 mm away, takes it: what is connected gets the volts that build up on the way
+  --> hw/main.nhl:477:5
+     |
+ 477 |     calm: BusClamp("PESD2CAN")
+     |     ^^^^
+  help: write `place calm near in within 4mm`, or give in a part of its own for it
+warning[F032]: a spark into power.PLUS runs through 17.671 mm of copper before swing, 17.671 mm away, takes it: what is connected gets the volts that build up on the way
+  --> hw/main.nhl:115:12
+     |
+ 115 |     VIN -- swing: TvsBoth33 -- GND
+     |            ^^^^^
+  help: write `place swing near power within 4mm`, or give power a part of its own for it
+warning[F029]: with all that `amps` says, copper of PHASE_V carries 8.622A per mm of width at (47.7, 23.0) on the solder side and gets 34 K warmer than the board; 3 more ways are too warm
+  help: leave the copper more room: a larger board, `layers 4`, `copper 70um`, or parts with this current closer together and nothing between them
+error[P001]: it gets 87 C hot around dled in a room of 40 C, its own heat not counted, and it bears 85 C
+  help: it is heated by its surroundings: move it away from what gets hot, or let the heat out
+warning[P001]: the board comes close to its limit at 64 mm 36 mm: 119 C of 125 C
+  help: spread the heat: more copper around the hottest parts, or more room between them
+warning[P007]: warm gets 55.0 K warmer than the room while the device works hardest, and reads as much too high
+  help: make less heat: sounds in bursts, a dimmer display, a processor that sleeps. Keep the sensor far from what gets warm, leave no copper below it on either side, cut the board around it. What is left the firmware can take off. A thermometer that is there for the heat of a part says so: `place SENSOR feels PART`
+warning[P001]: 4 parts come close to their limits by heat that is not their own: out 80 C of 85, y 78 C of 85, in 77 C of 85 and 1 more; most of it comes from kw (1.60 W), ku (1.01 W), the copper itself (0.49 W)
+  help: they are heated by their surroundings: make less heat where it comes from, give that more copper, and only then move the others
+warning[P015]: ku makes 1.01W and gets 134 C inside. Its package names the air that it bears, 105 C, and what is around it gets 72 C: whether its inside bears its own heat was not judged
+  help: look into its datasheet for the largest temperature of its chip or its winding, write `rating { junction ..150C }` into its package, and P001 judges by that
+warning[P015]: kw makes 1.6W and gets 166 C inside. Its package names the air that it bears, 105 C, and what is around it gets 73 C: whether its inside bears its own heat was not judged
+  help: look into its datasheet for the largest temperature of its chip or its winding, write `rating { junction ..150C }` into its package, and P001 judges by that
+warning[P002]: can.VCC may get 2.991V of V3V3 and needs 3V: its source may make only 3V, copper loses 471.6uV on the way there and 8.81mV in ground
+  help: make its tracks wider or shorter, or give the net an area
+warning[P013]: VIN is made for 10A, and 473mA is the most that any scenario brings (`ten-amps`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: VBUS is made for 10A, and 4.63A is the most that any scenario brings (`ten-amps`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: LET is made for 10A, and 472mA is the most that any scenario brings (`ten-amps`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: MOTOR_U is made for 10A, and no scenario tells what flows in it: P001, P002 and P003 have not judged it
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: MOTOR_W is made for 10A, and no scenario tells what flows in it: P001, P002 and P003 have not judged it
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: COIL_MIDDLE is made for 100mA, and 49.8mA is the most that any scenario brings (`ten-amps`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: PHASE_U is made for 10A, and 3.73A is the most that any scenario brings (`sagging-supply-brakes`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: SOURCE_U is made for 10A, and 1.87A is the most that any scenario brings (`sagging-supply-brakes`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: SOURCE_V is made for 10A, and 4.28A is the most that any scenario brings (`ten-amps`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: SOURCE_W is made for 10A, and 4.39A is the most that any scenario brings (`ten-amps`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P011]: GND and let_in.GATE have up to 42 V between them and come within 0.15 mm at 25.2 mm 71.4 mm on the component side: it takes 0.3 mm
+  help: move them apart: the mask between them is thin and may have holes; a larger `clearance` in `rules` does it for all nets
+warning[P004]: the low level of HELD is 721.7mV, only 4.324mV below the 726mV that lifted.B asks for at most
+  help: a weaker pull-up lets the line get lower, and so does a stronger driver
+warning[P004]: the low level of COIL is 722.1mV, only 267.9mV below the 990mV that mcu.PC14 asks for at most
+  help: a weaker pull-up lets the line get lower, and so does a stronger driver
+warning[P004]: the low level of AWAY_U is 964.8mV, only 25.19mV below the 990mV that mcu.PC15 asks for at most
+  help: a weaker pull-up lets the line get lower, and so does a stronger driver
+warning[P004]: the high level of ENC_MISO is 2.638V, only 328mV above the 2.31V that mcu.PA6 asks for at least
+  help: look for a load that is too strong for its driver, or for a driver at a lower supply
+note[R009]: contacts that were not struck: power.MINUS (on ground); in.TAB1, in.TAB2, out.TAB1, out.TAB2, power.PEG1, power.PEG2 (not connected); out_u.P (wired to the harness, but out_u is of class `test-point`)
+  help: no spark and no wrong wire was tried there: if hands or cables reach them, say `class connector` in the package; a spark into ground lifts the whole device, which only a measurement on the finished one can judge
+no package: a factory gets nothing that is known to fail
+attacked so far only with the 6 that are cheapest, 0 of them do harm: all others wait for a board without errors
+heat      kw at 166 C inside, with 40 C around the device
+          busiest second lasting: kw at 169 C after ten minutes, 169 C for good
+build/view.html shows a draft: nothing is verified before `nihilo fab` has made a package
+missing in it: attacks, plan, coverage
+taken over from earlier runs: 6152 of 19190 answers of simulations (41 had to start)
+/opt/nihilo-worker/cache-8da2df4711db holds 1436 MB, so that the next run is short, and may be deleted: results take up to 8192 MB (NIHILO_CACHE_MB), what was compiled goes 30 days after its last use
