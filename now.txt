@@ -1,6 +1,6 @@
-cortex-open-native: test 72e923ba86079058241cc8500d6b034a81d12186 -p nihilo-native
-     Running tests/spi_target.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/86117640dabd7ea8/out/spi_target-86117640dabd7ea8)
-running 3 tests
-test a_g031_answers_an_esp32c3 ... ok
-test an_f405_answers_a_g474 ... ok
-test a_g431_answers_a_g474 has been running for over 60 seconds
+router-merge-fab: test d518953a2dcb6aa3959edefc9f68b646208fa159 -p nihilo-fab
+test our_own_copper_on_more_layers has been running for over 60 seconds
+test kicad_plots_the_board_without_a_complaint ... ok
+test parts_lie_on_both_sides_and_at_any_angle ... ok
+test a_finished_board_comes_back_as_it_was ... ok
+test our_own_copper_on_more_layers ... ok
