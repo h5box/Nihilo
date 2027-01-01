@@ -140,6 +140,7 @@ class Facts(unittest.TestCase):
             ("enable_fall,-,-,-,-,-,-", "enable_fall,0,-,0.4,V,-,6"): "input levels, `enable_low`",
             ("dropout,-,-,250,mV,iout=250mA", "dropout,-,-,250,mV,iout=100mA"): "say the same thing",
             ("pin=OUT", "pin=VOUT"): "there is no pin `VOUT`",
+            ("pin=OUT", "pin=OUT-"): "there is no pin `OUT-`",
             ("counts_from,-,IN,-,-,pin=OUT,4", "counts_from,-,-,-,-,pin=-,-"): "no `counts_from` of OUT for its line `over-supply`",
         }
         for (old, new), expected in faults.items():

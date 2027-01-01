@@ -12,7 +12,6 @@ h-bridge/DRV8848,values,item=input_ohms condition=pin=AIN2,typical=170kohm,5,onc
 load-switch/AP2553,values,item=on_delay,most=3ms,5,once
 load-switch/AP2553,case,item=height,most=1.4mm,14,once
 load-switch/AP2553,values,item=off_delay,most=1ms,5,once
-load-switch/AP2553,values,item=limit_set condition=rset=49.9kohm,least=485mA typical=529mA,5,once
 load-switch/AP2553,values,item=limit_set condition=rset=0ohm,condition=rset=0ohm->- least=50mA typical=75mA most=100mA,5,once
 load-switch/MAX40200,values,+ item=on_ohms condition=vin=3.3V,typical=197mohm most=350mohm,2,once
 load-switch/MAX40203,values,+ item=on_ohms condition=vin=3.6V,typical=230mohm most=500mohm,5,once
@@ -1104,3 +1103,8 @@ temperature-sensor/LMT70,values,+ item=enable_low,most=0.33xVCC,6,once
 temperature-sensor/TMP36,values,item=load_capacitance,least=1000pF typical=10000pF most=-,3,once
 temperature-sensor/LMT70,limits,what=junction,low=- high=-,4,once
 temperature-sensor/TMP37,limits,what=ambient,low=5C high=100C,19,once
+connector/430450-6,case,item=height,typical=8.77mm,1,once
+connector/436500-4,case,item=height,typical=5.57mm,1,once
+crystal/NX2016SA,case,part=NX2016SA-32M-EXS00A-CS06465 item=land_centres,typical=1.35mm,1
+tvs/TVS2200,values,+ item=theta_jc_bottom,typical=11C/W,5,once
+charger/TP4056,values,item=charge_current condition=rset=2.2kohm,least=- typical=- most=-,5,once
