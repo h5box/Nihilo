@@ -30,3 +30,4 @@
 7 arm-m9 stop arm-joint24c
 8 arm-joint24d judge b3b4e741e921cdd2ca45ba31d1831eece0a1d76f examples/joint24 fab --effort 4
 8 arm-driver2 judge b3b4e741e921cdd2ca45ba31d1831eece0a1d76f examples/arm-driver fab --effort 4
+7 arm-fabjoint2 test 7d5aa811db2243c85055ba958d19672e33fbe1c5 -p nihilo-fab --test pairs joint
