@@ -1,0 +1,10 @@
+# Texas Instruments, SNVS769, revision J, DECEMBER 2014
+part,what,pin,low,high,page
+Lm2940,operating,IN,6V,26V,4
+Lm2940,operating,OUT,,,-
+Lm2940,amps,,,1A,1
+Lm2940,theta-ja,,,59.3C/W,5
+Lm2940,junction,,,150C,4
+Lm2940,ambient,,-40C,85C,4
+Lm2940,esd-hbm,,,2000V,4
+Lm2940,watts,,,,-

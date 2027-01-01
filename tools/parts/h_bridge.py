@@ -213,7 +213,7 @@ def build(sheet, row):
         if not watts:
             raise Missing("limits theta-ja")
         # On the maker's board, at 25 C.
-        part.ratings["theta-ja"] = part.atom("theta_ja", si((p.high("junction") - 25) / watts, "C/W", 3))
+        part.rate("theta-ja", si((p.high("junction") - 25) / watts, "C/W", 3), None)
         part.notes.append("How warm it gets follows from the %s W that the document lets it lose at 25 C." % plain(watts))
     derived_watts(part)
     part.to_board("theta_jc_bottom", "theta_jb")

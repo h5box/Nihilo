@@ -18,6 +18,7 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import analog_switch  # noqa: E402
 import case  # noqa: E402
 import current_sense_amplifier  # noqa: E402
 import efuse  # noqa: E402
@@ -186,6 +187,38 @@ class Tables(unittest.TestCase):
             written(home)
         with Changed("mosfet/COOL60", "values.csv", "vgs=4.5V", "vgs=?") as home:
             with self.assertRaisesRegex(Open, "at which vgs"):
+                written(home)
+
+    def test_a_connector_alone_has_a_second_one_to_lead_to(self):
+        main = written(os.path.join(EXAMPLES, "connector/SHELL4"))["test/main.nhl"]
+        self.assertIn("j11.", main)
+        self.assertIn("j12.", main)
+
+    def test_a_connector_whose_maker_names_no_current(self):
+        with Changed("connector/SHELL4", "limits.csv", "all,amps,,-,1A,1", "all,amps,,-,-,-") as home:
+            package = written(home)["package.nhl"]
+        self.assertIn("names no current", package)
+        self.assertNotRegex(package, r"passive max|amps")
+
+    def test_supplies_on_both_sides_of_ground_count_together(self):
+        with Changed("analog-switch/PAIR2", "values.csv", "vcc=4.5V..5.5V", "vcc=±2.5V") as home:
+            self.assertIn("param volts_3 voltage 5V", written(home)["package.nhl"])
+
+    def test_a_switch_between_the_lines_of_its_table(self):
+        """A straight line over 1 / V: 60 ohm at 2 V and 10 ohm at 4 V are 26.667 ohm at 3 V."""
+        points = [(2.0, 60.0), (4.0, 10.0), (4.0, 10.0)]
+        self.assertAlmostEqual(analog_switch.resistance(points, 3.0), 26.6667, 3)
+        self.assertEqual(analog_switch.resistance(points, 4.0), 10.0)
+
+    def test_a_regulator_that_wants_ohms_in_series_gets_them_in_its_test(self):
+        line = "all,output_capacitor,1uF,-,-,-,1"
+        with Changed("linear-regulator/REG89", "values.csv", line, line + "\nall,output_esr,0.3ohm,-,22ohm,-,1") as home:
+            files = written(home)
+        for name in ("test/main.nhl", "test/wrong/too-much-current.nhl"):
+            self.assertIn("Vzh(100uF)", files[name])
+            self.assertIn("place w", files[name])
+        with Changed("linear-regulator/REG89", "values.csv", line, line + "\nall,output_esr,5ohm,-,22ohm,-,1") as home:
+            with self.assertRaisesRegex(Missing, "so much in series"):
                 written(home)
 
     def test_a_lying_connector_opens_downwards(self):

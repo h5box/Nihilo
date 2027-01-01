@@ -1,0 +1,3 @@
+# Hirose, revision 2, 2009.2
+part,what,pin,low,high,page
+UFlRSmt,ambient,,-40C,90C,2

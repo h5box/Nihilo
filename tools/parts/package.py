@@ -460,9 +460,9 @@ def derived_theta(part):
         return
     top = part.product.limit("junction")[1]
     theta = plain(math.ceil((number(top or "125C") - 25) / number(watts) - 1e-9))
-    part.ratings["theta-ja"] = part.atom("theta_ja", "%sC/W" % theta)
+    part.rate("theta-ja", "%sC/W" % theta, None)
     if not top:
-        part.ratings["junction"] = part.atom("junction", "..125C")
+        part.rate("junction", "..125C", None)
     part.estimate("The document has no thermal resistance%s, only that it takes %sW: that this counts for air of 25 C and ends at %s C is an estimate, and %s C/W follow from it." % (
         "" if top else " and no limit of the junction", plain(number(watts)), plain(number(top or "125C")), theta))
 

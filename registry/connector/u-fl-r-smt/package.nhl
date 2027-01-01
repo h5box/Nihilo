@@ -1,0 +1,30 @@
+package "1.0.0"
+brief "1 contacts, from above, current not told"
+
+// Written by tools/parts from the tables that were read from its datasheet: Hirose, revision 2, 2009.2.
+part UFlRSmt {
+    class connector
+    brief "U.FL-R-SMT-1(10), 1 contacts, from above, current not told"
+    pin 1 SIG passive
+    pin M1 M2 SHELL ground
+    pin 2 3 GND ground
+    plug "U.FL-LP-040"
+    assumes "Its document names no current, so none is checked: ask the maker before it carries more than a signal."
+    assumes "Takes U.FL-LP-040."
+    rating { ambient -40C..90C }
+    source {
+        maker "Hirose"; mpn "U.FL-R-SMT-1(10)"; lcsc "C88373"
+        cpl 0deg guessed
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/ed724b9ee28536c28fee4171a29923cc.pdf"
+    }
+    footprint "U.FL-R-SMT" {
+        pad 1 rect 1.05mm x 1mm at -0.7625mm 0mm
+        pad M1 rect 1.05mm x 2.2mm at -2.2375mm 1.525mm
+        pad M2 rect 1.05mm x 2.2mm at 0.7125mm 1.525mm
+        pad 2 rect 2.2mm x 1.05mm at 0.7625mm -1.475mm
+        pad 3 rect 2.2mm x 1.05mm at 0.7625mm 1.475mm
+        pin1 -1.9875mm 0mm
+    }
+    body 2.6mm x 2.6mm x 1.25mm color "#e8e4d4"
+    // No opening: it joins two boards.
+}

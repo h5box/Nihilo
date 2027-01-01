@@ -1,0 +1,42 @@
+package "1.0.0"
+brief "5 contacts, 0.65 mm, from the side, 1.0 A"
+
+// Written by tools/parts from the tables that were read from its datasheet: Molex, 09/18/2019. The case is drawn in MICRO
+// USB BOTTOM MOUNT RECEPTACLE, B TYPE.
+part N1050170001 {
+    class connector
+    brief "1050170001, 5 contacts, 0.65 mm, from the side, 1.0 A"
+    pin 1 P1 passive max 1.0A
+    pin 2 P2 passive max 1.0A
+    pin 3 P3 passive max 1.0A
+    pin 4 P4 passive max 1.0A
+    pin 5 P5 passive max 1.0A
+    pin M1 M2 M3 M4 M5 M6 SHELL passive
+    assumes "Read by one person only so far, where all else was read by two: the pads on the board (page B1)."
+    rating { volts 30V; amps 1.0A; ambient -30C..85C }
+    source {
+        maker "Molex"; mpn "1050170001"; lcsc "C136000"
+        by-hand
+        datasheet "https://media.distrelec.com/Web/Downloads/_t/ds/105017-0001_eng_tds.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    footprint "micro-usb-b-ra" {
+        pad 1 rect 0.4mm x 1.35mm at -1.3mm 0mm
+        pad 2 rect 0.4mm x 1.35mm at -0.65mm 0mm
+        pad 3 rect 0.4mm x 1.35mm at 0mm 0mm
+        pad 4 rect 0.4mm x 1.35mm at 0.65mm 0mm
+        pad 5 rect 0.4mm x 1.35mm at 1.3mm 0mm
+        pad M1 tht oval 1.45mm x 1.45mm at -2.5mm 0.025mm drill 0.95mm
+        pad M2 tht oval 1.45mm x 1.45mm at 2.5mm 0.025mm drill 0.95mm
+        pad M3 rect 1.8mm x 1.9mm at -3.2mm -2.675mm
+        pad M4 rect 1.8mm x 1.9mm at 3.2mm -2.675mm
+        pad M5 rect 1.5mm x 1.9mm at -1mm -2.675mm
+        pad M6 rect 1.5mm x 1.9mm at 1mm -2.675mm
+        pad M3 tht oval 1.3mm x 2mm at -3.5mm -2.675mm drill 0.7mm x 1.4mm
+        pad M4 tht oval 1.3mm x 2mm at 3.5mm -2.675mm drill 0.7mm x 1.4mm
+        pin1 -2.2mm 0mm
+        edge bottom 4.125mm
+    }
+    body 7.5mm x 5mm x 2.6mm at 0mm -1.625mm 0mm leads 0.6mm color "#e8e4d4"
+    opening plug 8.6mm x 3.8mm at 0mm -4.125mm 1.3mm
+}

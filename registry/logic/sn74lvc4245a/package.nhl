@@ -1,0 +1,64 @@
+package "1.0.0"
+brief "8 lines, a pin says the direction, 4.5 V to 5.5 V and 2.7 V to 3.6 V, TSSOP-24"
+
+use logic/translator
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, MAY 2026.
+part Sn74lvc4245a {
+    class logic
+    brief "SN74LVC4245APWR, 8 lines, a pin says the direction, 4.5 V to 5.5 V and 2.7 V to 3.6 V, TSSOP-24"
+    pin 1 VCCA power-in draws 18uA operating 4.5V..5.5V absolute -0.5V..6.5V
+    pin 2 DIR input supply VCCA vih 2V vil 800mV absolute -0.5V..6V capacitance 11pF leakage 5uA required
+    pin 3 A1 bidir supply VCCA vih 2V vil 800mV absolute -0.5V..6V over-supply 0.5V drive 22.9ohm capacitance 11pF leakage 5uA max 24mA
+    pin 4 A2 bidir supply VCCA vih 2V vil 800mV absolute -0.5V..6V over-supply 0.5V drive 22.9ohm capacitance 11pF leakage 5uA max 24mA
+    pin 5 A3 bidir supply VCCA vih 2V vil 800mV absolute -0.5V..6V over-supply 0.5V drive 22.9ohm capacitance 11pF leakage 5uA max 24mA
+    pin 6 A4 bidir supply VCCA vih 2V vil 800mV absolute -0.5V..6V over-supply 0.5V drive 22.9ohm capacitance 11pF leakage 5uA max 24mA
+    pin 7 A5 bidir supply VCCA vih 2V vil 800mV absolute -0.5V..6V over-supply 0.5V drive 22.9ohm capacitance 11pF leakage 5uA max 24mA
+    pin 8 A6 bidir supply VCCA vih 2V vil 800mV absolute -0.5V..6V over-supply 0.5V drive 22.9ohm capacitance 11pF leakage 5uA max 24mA
+    pin 9 A7 bidir supply VCCA vih 2V vil 800mV absolute -0.5V..6V over-supply 0.5V drive 22.9ohm capacitance 11pF leakage 5uA max 24mA
+    pin 10 A8 bidir supply VCCA vih 2V vil 800mV absolute -0.5V..6V over-supply 0.5V drive 22.9ohm capacitance 11pF leakage 5uA max 24mA
+    pin 11 12 13 GND ground
+    pin 14 B8 bidir supply VCCB vih 2V vil 800mV absolute -0.5V..4.6V over-supply 0.5V drive 22.9ohm capacitance 11pF leakage 5uA max 24mA
+    pin 15 B7 bidir supply VCCB vih 2V vil 800mV absolute -0.5V..4.6V over-supply 0.5V drive 22.9ohm capacitance 11pF leakage 5uA max 24mA
+    pin 16 B6 bidir supply VCCB vih 2V vil 800mV absolute -0.5V..4.6V over-supply 0.5V drive 22.9ohm capacitance 11pF leakage 5uA max 24mA
+    pin 17 B5 bidir supply VCCB vih 2V vil 800mV absolute -0.5V..4.6V over-supply 0.5V drive 22.9ohm capacitance 11pF leakage 5uA max 24mA
+    pin 18 B4 bidir supply VCCB vih 2V vil 800mV absolute -0.5V..4.6V over-supply 0.5V drive 22.9ohm capacitance 11pF leakage 5uA max 24mA
+    pin 19 B3 bidir supply VCCB vih 2V vil 800mV absolute -0.5V..4.6V over-supply 0.5V drive 22.9ohm capacitance 11pF leakage 5uA max 24mA
+    pin 20 B2 bidir supply VCCB vih 2V vil 800mV absolute -0.5V..4.6V over-supply 0.5V drive 22.9ohm capacitance 11pF leakage 5uA max 24mA
+    pin 21 B1 bidir supply VCCB vih 2V vil 800mV absolute -0.5V..4.6V over-supply 0.5V drive 22.9ohm capacitance 11pF leakage 5uA max 24mA
+    pin 22 OE input supply VCCA vih 2V vil 800mV absolute -0.5V..6V capacitance 11pF leakage 5uA required
+    pin 23 24 VCCB power-in draws 15uA operating 2.7V..3.6V absolute -0.5V..4.6V
+    param volts_1 voltage 2.7V
+    param volts_2 voltage 3.63V
+    param volts_3 voltage 4.57V
+    param volts_4 voltage 5.5V
+    param delay_1 time 6.7ns
+    param delay_2 time 6.7ns
+    param delay_3 time 6.7ns
+    param delay_4 time 6.7ns
+    param input_slow time 0ns
+    param on number 1
+    param off number 1
+    param quiet current 18uA
+    need decoupling VCCA 100nF within 5mm
+    need decoupling VCCB 100nF within 5mm
+    assumes "The delay is the longest of the document at the highest supplies; at lower ones it is slower, here it is not."
+    assumes "The levels of its inputs are straight lines over the supply that lie inside what the document guarantees."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That it changes its direction in the time in which a signal comes through is an estimate."
+    assumes "The supply at which it begins to work is an estimate, 0.92 times the lowest at VCCA and 1.5 V at VCCB."
+    assumes "Read by one person only so far, where all else was read by two: delay (page 7), supply current a (page 6), supply current b (page 7), land centres (page 23), land length (page 23), land width (page 23), theta-ja (page 5), theta jb (page 5)."
+    behavior "logic/translator/transceiver.c" { symbol transceiver_model; supply VCCA on 4.14V off 3.6V }
+    rating { watts 1.2W; theta-ja 100.6C/W; theta-jb 55.8C/W; ambient -40C..85C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "SN74LVC4245APWR"; lcsc "C7859"
+        cpl 270deg guessed
+        datasheet "https://www.ti.com/lit/ds/symlink/sn74lvc4245a.pdf"
+    }
+    footprint "TSSOP-24" {
+        dual 24 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm rect
+        pin1 -4.15mm 3.575mm
+    }
+    body 4.4mm x 7.8mm x 1.2mm color "#202020"
+}

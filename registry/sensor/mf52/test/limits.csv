@@ -1,0 +1,4 @@
+# Nanjing Shiheng, 2026-5-28
+part,what,pin,low,high,page
+Mf52,watts,,,50mW,3
+Mf52,ambient,,-40C,125C,3

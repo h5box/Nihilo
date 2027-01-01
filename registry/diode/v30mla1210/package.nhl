@@ -1,0 +1,33 @@
+package "1.0.0"
+brief "Varistor, 30.0 V stand-off, clamps 2.5 A at 68 V, 1210"
+
+// Written by tools/parts from the tables that were read from its datasheet: Littelfuse, 12/10/20.
+part V30mla1210 {
+    class diode
+    brief "V30MLA1210NH, varistor, 30.0 V stand-off, clamps 2.5 A at 68 V, 1210"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "It is the piece that clamps worst: the highest voltage of the table at 1 mA, and then straight lines through 68 V at 2.5 A and 70 V at 10 A and 91 V at 100 A."
+    assumes "Beyond 100 A its document has no voltage for this number; the model goes on straight, which is more than a real one would let stand."
+    assumes "Left out: what it leaks at its working voltage; that it is worn a little by each surge; the energy of a single surge, 1.200 J at the most by its document."
+    model {
+        diode up1 m1 A is 1e-12A n 1 cj 457pF bv 42.26V rbv 10ohm
+        diode down1 m1 B is 1e-12A n 1 cj 457pF bv 42.26V rbv 10ohm
+        diode up2 m2 A is 1e-12A n 1 cj 457pF bv 67.23V rbv 274mohm
+        diode down2 m2 B is 1e-12A n 1 cj 457pF bv 67.23V rbv 274mohm
+        diode up3 m3 A is 1e-12A n 1 cj 457pF bv 69.17V rbv 1.87ohm
+        diode down3 m3 B is 1e-12A n 1 cj 457pF bv 69.17V rbv 1.87ohm
+    }
+    rating { watts 0.15W; peak-amps 280A; ambient -40C..125C; standoff 30.0V }
+    source {
+        maker "Littelfuse"; mpn "V30MLA1210NH"; lcsc "C179069"
+        cpl 0deg guessed
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/71045d0cdce04cab5ae13f0dd6e4671e.pdf?productCode=C2760142"
+    }
+    footprint "1210" {
+        dual 2 pitch 1mm span 3.04mm pad 1.02mm x 2.54mm rect
+        pin1 -2.53mm 0mm
+    }
+    body 3.2mm x 2.54mm x 2.87mm color "#2a62a8"
+}

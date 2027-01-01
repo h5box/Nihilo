@@ -1,0 +1,55 @@
+package "1.0.0"
+brief "Relay, coil 5 V 47 ohm, one contact that changes over, 10 A at 30 V DC, JW1C; and 1 more"
+
+use model/relay
+
+// Written by tools/parts from the tables that were read from its datasheet: Panasonic, ASCTB190E, revision 202607, 2026.7.
+// The case is drawn in JW RELAYS.
+part Jw1 {
+    class switch
+    brief "JW1, relay, coil 5 V 47 ohm, one contact that changes over, 10 A at 30 V DC, JW1C; and 1 more"
+    param coil-volts voltage
+    param pull-in voltage
+    param drop-out voltage
+    param releases voltage
+    param coil-most voltage
+    param operate time
+    param release time
+    param closed-ohms resistance
+    param metal-ohms resistance
+    param breaks current
+    param breaks-volts voltage
+    catalog "jw1.csv"
+    pin 1 COIL1 passive
+    pin 2 NC passive
+    pin 3 NO passive
+    pin 4 COM passive
+    pin 5 COIL2 passive
+    param contacts text "COM NO: COIL1 COIL2"
+    assumes "It is the worst relay of its kind: slow, hard to start and hard to stop, with the most that its contact may have. Left out: that it bounces, that a contact welds, and that a warm coil has more resistance and needs more voltage."
+    assumes "What its contacts switch is direct current with a resistive load; for alternating current the document allows other numbers, which nothing here checks, nor that some contacts want a least current, or film stays on them."
+    assumes "The document has no inductance of the coil: 3 ms of current that goes on, times its resistance, are an estimate."
+    assumes "That of the resistance of a closed contact at most 5 mohm belong to terminals and springs is an estimate. The rest gets less with the current, as the spot grows on which it touches."
+    assumes "Read by one person only so far, where all else was read by two: the pads on the board (page B7), case x (page B7), case y (page B7)."
+    model {
+        inductor coil COIL1 COIL2 henries henries dcr coil-ohms
+        switch no COM NO ron 100mohm roff 1Gohm arc 30V
+        switch nc COM NC ron 100mohm roff 1Gohm closed 1 arc 30V
+    }
+    behavior "model/relay/relay.c" { symbol relay_model }
+    rating { amps 10A; ambient -40C..60C }
+    source {
+        maker "Panasonic"; datasheet "https://industry.panasonic.com/ac/cdn/e/control/relay/power/catalog/mech_eng_jw.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    // No opening: its contacts are in a case of their own.
+    footprint "JW1C" {
+        pad 1 tht rect 2.2mm x 2.2mm at -3.8mm 11.75mm drill 1.6mm
+        pad 2 tht oval 2.2mm x 2.2mm at -3.8mm -4.75mm drill 1.6mm
+        pad 3 tht oval 2.2mm x 2.2mm at -3.8mm -11.75mm drill 1.6mm
+        pad 4 tht oval 2.2mm x 2.2mm at 3.8mm -8.25mm drill 1.6mm
+        pad 5 tht oval 2.2mm x 2.2mm at 3.8mm 11.75mm drill 1.6mm
+        pin1 -5.6mm 11.75mm
+    }
+    body 12.8mm x 28.6mm x 20mm at 0mm 0.15mm 0mm leads 3.6mm color "#3a3f45"
+}

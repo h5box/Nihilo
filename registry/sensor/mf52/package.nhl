@@ -1,0 +1,40 @@
+package "1.0.0"
+brief "Thermistor, 10 kohm at 25 C, 1 %, B 3950 K, RAD-2"
+
+use model/ntc
+
+// Written by tools/parts from the tables that were read from its datasheet: Nanjing Shiheng, 2026-5-28. The case is drawn in
+// MF52 Bead-type Temp Measurement NTC Thermistor.
+part Mf52 {
+    class sensor
+    brief "MF52A103F3950_(A1), thermistor, 10 kohm at 25 C, 1 %, B 3950 K, RAD-2"
+    param ohms resistance 10kohm
+    param beta number 3859.04
+    param bend number -274372
+    param twist number -4.79346e+07
+    pin 1 A passive
+    pin 2 B passive
+    stimulus temperature 25C -40C..125C "temperature where it stands"
+    stimulus deviation 0 -0.01..0.01 "share by which the resistance of this piece is off; above 0 it has too much, and seems colder than it is"
+    through A B
+    assumes "With `bend` and `twist` its resistance follows the table of its document from -40 to 125 C, within 3 %."
+    assumes "Left out: that its B value is off by up to 1 %; that its own current warms it, by one degree for each 2 mW; that it follows the air slowly, with 12 s."
+    model {
+        resistor r A B ohms 10kohm
+    }
+    behavior "model/ntc/ntc.c" { symbol ntc_model }
+    rating { watts 50mW; ambient -40C..125C }
+    source {
+        maker "Nanjing Shiheng"; mpn "MF52A103F3950_(A1)"; lcsc "C13879"
+        by-hand
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/bab8b30aa5fbeaea47e1b0914dccea4a.pdf?productCode=C13879"
+    }
+    // Holes and copper are estimates: 0.25 mm more than the thickest wire, and a ring around it.
+    // No opening: it has the temperature of the board, or of what its case or its leads touch.
+    footprint "RAD-2" {
+        pad 1 tht rect 1.1mm x 1.1mm at -0.85mm 0mm drill 0.6mm
+        pad 2 tht oval 1.1mm x 1.1mm at 0.85mm 0mm drill 0.6mm
+        pin1 -2.1mm 0mm
+    }
+    body 2.5mm x 2.5mm x 4mm leads 3.5mm color "#2c2c30"
+}
