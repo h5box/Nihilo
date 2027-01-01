@@ -1,6 +1,6 @@
 arm-all: test 3ffa3880dee01f63b151bfc8437928939900d576 -p nihilo-lab
-test a_lamp_on_the_pin_of_the_debugger ... ok
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 134.08s
-     Running tests/mad.rs (/opt/nihilo-worker/target/debug/build/nihilo-lab/9027e416bf568966/out/mad-9027e416bf568966)
-running 13 tests
-test a_gate_in_the_air ... ok
+test a_pin_that_shorts_the_supply has been running for over 60 seconds
+test a_swing_around_zero ... ok
+test machines_of_another_reader has been running for over 60 seconds
+test a_pin_that_shorts_the_supply ... ok
+test a_gate_that_fills_slowly ... ok
