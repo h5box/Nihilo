@@ -912,7 +912,8 @@ scene {
 ```
 
 Boxes and cylinders hold up the pads of the machine; a link without a pad goes through them (J045), and `sim` says when (J026). `check` tells from which angle on one joint alone gets there (J028). A
-camera can be expected to see it, and does not see through it. `film.html` shows it, in the `color` of each link if it has one. The scene of a machine that stands within another one stays where it is.
+camera can be expected to see it, and does not see through it. `film.html` shows it, in the `color` of each link if it has one. What is `loose` may look
+like a `solid`: `link cup { body Cup; cylinder 70mm x 95mm; mass 120g; loose at .. }`. That is only for the eye: fingers meet the cylinder, so draw the solid as large as that. It is nothing to make or buy, and `solids` leaves it out. The scene of a machine that stands within another one stays where it is.
 
 - Something `loose` has a `mass`, or a `material` if it is full, and may have `centre` and `inertia` as a link has. Its shapes stand on its origin, so on a table whose top is at 210 mm it is `loose at .. 210mm`,
   and `turn` may follow. Begin it on something (J046) and in nothing (J047).

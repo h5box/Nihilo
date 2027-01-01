@@ -103,6 +103,9 @@ pub struct Loose {
     /// `#rrggbb`, for whoever looks.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color: Option<String>,
+    /// The solid of the source that it looks like. What touches it meets its shapes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub body: Option<String>,
     pub mass: Mass,
     /// In the world, when a scenario begins that says nothing else.
     pub at: Pose,
