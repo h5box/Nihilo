@@ -587,6 +587,7 @@ dependencies = [
  "nihilo-physics",
  "serde",
  "serde_json",
+ "toml",
 ]
 
 [[package]]

@@ -5,6 +5,7 @@
 use super::scene::{CLEAR_OF_KEEPOUT, Kind, Scene, Sheets, Terminal};
 use nihilo_geom::{Point, Shape};
 use nihilo_ir::*;
+use std::collections::BTreeSet;
 
 /// How far the track out of the pad goes beyond where the net of the pad has to keep away.
 const STUB_MM: f64 = 0.1;
@@ -134,6 +135,49 @@ impl Split {
         pads.filter(move |pad| self.design.pad_pin(p.part, pad) == Some(pin)).map(|pad| nihilo_geom::place::pad(p, pad))
     }
 
+    /// The net of the device to which one belongs.
+    pub fn old(&self, net: NetId) -> NetId {
+        self.nets.iter().find(|(new, _)| *new == net).map_or(net, |(_, old)| *old)
+    }
+
+    /// The other way round for a finished layout: what leads from the pin of a tap to the pad where it ends gets the net of the tap.
+    pub fn part(&self, l: &mut Layout) {
+        for (t, (new, old)) in self.taps().zip(&self.nets) {
+            let of = |pin: PinRef| -> Vec<Shape> { l.placement(pin.part).map_or(Vec::new(), |p| self.pads(p, pin).collect()) };
+            let ends = of(t.at);
+            // In which layer the pads are; None for those with a hole.
+            let on = |pin: PinRef| {
+                let mut pads = self.design.footprint(pin.part).pads.iter().filter(|pad| self.design.pad_pin(pin.part, pad) == Some(pin));
+                let flat = pads.all(|p| p.kind == PadKind::Smd);
+                l.placement(pin.part).filter(|_| flat).map(|p| self.design.board.copper(p.face))
+            };
+            let (here, there) = (on(t.pin), on(t.at));
+            let mut reached: Vec<(Option<Copper>, Shape)> = of(t.pin).into_iter().map(|s| (here, s)).collect();
+            let (mut tracks, mut vias) = (BTreeSet::new(), BTreeSet::new());
+            while let Some((layer, from)) = reached.pop() {
+                for (i, x) in l.tracks.iter().enumerate().filter(|(_, x)| x.net == *old && layer.is_none_or(|on| on == x.layer)) {
+                    let shape = Shape::stroke(x.from, x.to, x.width_mm);
+                    if shape.distance(&from) == 0.0 && tracks.insert(i) {
+                        // Beyond the pad where it ends the copper is that of the net.
+                        let is_last = there.is_none_or(|on| on == x.layer)
+                            && ends.iter().any(|e| [x.from, x.to].iter().any(|p| e.distance_to(*p) == 0.0));
+                        if !is_last {
+                            reached.push((Some(x.layer), shape));
+                        }
+                    }
+                }
+                for (i, v) in l.vias.iter().enumerate().filter(|(_, v)| v.net == *old) {
+                    let shape = Shape::disc((v.x_mm, v.y_mm), v.diameter_mm);
+                    if shape.distance(&from) == 0.0 && vias.insert(i) {
+                        reached.push((None, shape));
+                    }
+                }
+            }
+            tracks.into_iter().for_each(|i| l.tracks[i].net = *new);
+            vias.into_iter().for_each(|i| l.vias[i].net = *new);
+        }
+    }
+
     /// Gives the copper back to the nets of the device. A tap without an end is missing.
     pub fn close(&self, s: &Scene, l: &mut Layout) {
         for (t, (new, _)) in self.taps().zip(&self.nets) {
@@ -147,14 +191,11 @@ impl Split {
                 l.unrouted.push(Unrouted::new(*new, from, to));
             }
         }
-        let old = |net: &mut NetId| {
-            if let Some((_, old)) = self.nets.iter().find(|(new, _)| new == net) {
-                *net = *old;
-            }
-        };
+        let old = |net: &mut NetId| *net = self.old(*net);
         l.tracks.iter_mut().for_each(|t| old(&mut t.net));
         l.vias.iter_mut().for_each(|v| old(&mut v.net));
         l.pours.iter_mut().for_each(|p| old(&mut p.net));
+        l.filling.under.iter_mut().for_each(|t| old(&mut t.net));
         for u in &mut l.unrouted {
             old(&mut u.net);
             u.obstacle.iter_mut().flat_map(|o| &mut o.nets).for_each(old);

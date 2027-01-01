@@ -2,7 +2,9 @@
 
 use crate::outside::{Outside, outside};
 use crate::pieces::{self, Placed};
-use crate::stages::{Played, Sound, built, checked_board, currents_of, felt, keep_currents, laid_before, laid_out_early, means, played};
+use crate::stages::{
+    Played, Sound, built, checked_board, currents_of, felt, keep_currents, laid_before, laid_out_early, means, played, said_of_the_file,
+};
 use crate::weight::{Weight, weight};
 use crate::{small, solids, view};
 use nihilo_fab::{Bodies, LayoutOptions, Shown};
@@ -163,6 +165,7 @@ impl Known {
             // By what the source says itself. The rest is judged by the runs, below.
             self.found.extend(checked_board(&s.project, d, &self.shown, &l));
             self.dress(s, l);
+            self.found.extend(said_of_the_file(&s.project, d, &self.shown, o, &self.found).map(Diags::from).unwrap_or_default());
         }
         let layout = self.layout.as_ref();
         if let Some(l) = layout {
