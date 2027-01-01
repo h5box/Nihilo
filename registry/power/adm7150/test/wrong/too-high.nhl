@@ -1,0 +1,25 @@
+// C004
+// A tenth more than its input bears.
+use passive
+use power/adm7150
+use world/bench-supply
+use world/bench-load
+
+device Wrong {
+    net MAIN 19.8V
+    net OUT 3.3V
+    net GND ground
+    u: Adm7150(mpn: "ADM7150ACPZ-3.3-R7")
+    u.VIN -- MAIN
+    u.EN -- MAIN
+    u.GND -- GND
+    u.EP -- GND
+    u.VOUT -- OUT
+    OUT -- r: Res(10k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

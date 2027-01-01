@@ -29,7 +29,7 @@ Work goes on since 1 January 2027, 12:14 UTC, and on 4 January a first preview g
    program that writes their family.
 7. A bench test of the H-bridge once "did not come to an end" on a worker (`half-the-pulses`) and never again; the cause is not known.
    The duck that fell when it was asked for 0.15 m/s is no fault of a commit: it is at its edge there, in the program of 26 December as well, and the 0.83 m had been MuJoCo's
-   ([examples/duck](../examples/duck/README.md)). Open: why it leans 16° here and 11° there.
+   ([examples/duck](../examples/duck/README.md)). Why it leaned 16° here and 11° there was the battery, which its program now reckons with: 13°. Open: the other 2°, and how seldom it falls now.
 8. **A real board** (RP2040, then a ring of eight lamps, then the servo) is only asked for when the four systems are green, and nothing is connected before the person has agreed.
 9. **The four systems.** On 29 December Windows and both kinds of Linux are green, the gripper on Windows too; GitHub had no Mac. The same files come out on all three, but for two reports:
    `sim` of the skeleton says how fast it ran (`pace`), and `fab --draft` of `blower/grip` on Windows left out how much of the firmware was played "since it takes long". So a clock decides what

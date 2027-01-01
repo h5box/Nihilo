@@ -1,0 +1,7 @@
+# STMicroelectronics, DocID12359, revision 3, April 2014
+part,what,pin,low,high,page
+Stth3r02,volts,,,200V,2
+Stth3r02,amps,,,3A,2
+Stth3r02,junction,,,175C,2
+Stth3r02,ambient,,,,-
+Stth3r02,peak-amps,,,75A,2

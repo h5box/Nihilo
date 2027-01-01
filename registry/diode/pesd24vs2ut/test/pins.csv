@@ -1,0 +1,4 @@
+part,pad,name,kind
+Pesd24vs2ut,1,K1,passive
+Pesd24vs2ut,2,K2,passive
+Pesd24vs2ut,3,A,passive

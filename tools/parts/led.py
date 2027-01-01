@@ -1,4 +1,4 @@
-"""Lamps of one colour."""
+"""Lamps of one colour; those of several are in colours.py."""
 
 from case import case_name, mm
 from diode import NEAR, fit
@@ -14,7 +14,8 @@ def build(sheet, row):
     pins = p.pins()
     names = [name for name, kind, _ in pins if kind != "no-connect"]
     if sorted(names) != ["A", "K"]:
-        raise Missing("a model for a lamp with the pins %s: one colour, K and A" % " ".join(names))
+        import colours
+        return colours.build(sheet, row)
     amps = p.limit("amps")[1]
     if not amps:
         raise Missing("limits amps")

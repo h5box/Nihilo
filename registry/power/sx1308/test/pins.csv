@@ -1,0 +1,7 @@
+part,pad,name,kind
+Sx1308,1,SW,analog
+Sx1308,2,GND,ground
+Sx1308,3,FB,analog
+Sx1308,4,EN,input
+Sx1308,5,IN,power-in
+Sx1308,6,NC,no-connect

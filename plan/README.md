@@ -7,6 +7,10 @@ alike a program of ours writes the packages. When all this is over this director
 
 Ten sessions work at a time, and the coordinator, with ten machines beside them that only work down a list. That is a decision of the owner of the project, of 1 January 2027, 13:30.
 
+**Fewer from 1 January, 20:50 on** (decision of the owner, 18:51): five sessions and the coordinator are left at 23:50, the ten machines stay. These end, and who repairs on their
+ground afterwards: read 20:50; world 21:30, page for the scene and arm for `examples/fetch`; cortex 22:10, power-physics; parts-base 22:50, make; router 23:40, judge.
+Repairs only, nothing new there until the preview is out.
+
 ## The first preview
 
 **On 4 January, about 13:00, a first preview goes out** (decision of the owner, 1 January, 13:40). After it the large lines stay: what people write in a source, a package, a lock, a program in C or a brain in Python, and what the crates have promised

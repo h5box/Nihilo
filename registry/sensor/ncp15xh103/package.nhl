@@ -1,0 +1,104 @@
+package "1.0.0"
+brief "Thermistor, 10 kohm at 25 C, 1 %, B 3380 K, 0402; and 3 more"
+
+use model/ntc
+
+// Written by tools/parts from the tables that were read from its datasheet: Murata, R44E-16, December 2014.
+part Ncp15xh103f03rc {
+    class sensor
+    brief "NCP15XH103, thermistor, 10 kohm at 25 C, 1 %, B 3380 K, 0402; and 1 more"
+    param ohms resistance
+    param beta number
+    param bend number
+    param twist number
+    catalog "ncp15xh103f03rc.csv"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus temperature 25C -40C..125C "temperature where it stands"
+    stimulus deviation 0 -0.01..0.01 "share by which the resistance of this piece is off; above 0 it has too much, and seems colder than it is"
+    through A B
+    assumes "With `bend` and `twist` its resistance follows the table of its document from -40 to 125 C, within 1 %."
+    assumes "Left out: that its B value is off by up to 1 %; that its own current warms it, by one degree for each 1 mW; that it follows the air slowly."
+    assumes "Read by one person only so far, where all else was read by two: tolerance (page 11)."
+    assumes "With a `bend` and a `twist` of 0 no table was at hand: its resistance follows its B value from 25 to 50 C, which is less true the farther it is from there."
+    model {
+        resistor r A B ohms start
+    }
+    behavior "model/ntc/ntc.c" { symbol ntc_model }
+    rating { watts 100mW; amps amps; ambient -40C..125C }
+    source {
+        maker "Murata"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/c9e5c9a36e405340079034c7608ac4b6.pdf?productCode=C77131"
+    }
+    // No opening: it has the temperature of the board, or of what its case or its leads touch.
+    footprint "0402" {
+        dual 2 pitch 1mm span 0.85mm pad 0.45mm x 0.5mm rect
+        pin1 -1.15mm 0mm
+    }
+    body 1mm x 0.5mm x 0.55mm color "#2c2c30"
+}
+
+part Ncp15xh103j03rc {
+    class sensor
+    brief "NCP15XH103J03RC, thermistor, 10 kohm at 25 C, 5 %, B 3380 K, 0402"
+    param ohms resistance 10kohm
+    param beta number 3323.24
+    param bend number -176032
+    param twist number 2.27838e+07
+    pin 1 A passive
+    pin 2 B passive
+    stimulus temperature 25C -40C..125C "temperature where it stands"
+    stimulus deviation 0 -0.05..0.05 "share by which the resistance of this piece is off; above 0 it has too much, and seems colder than it is"
+    through A B
+    assumes "With `bend` and `twist` its resistance follows the table of its document from -40 to 125 C, within 1 %."
+    assumes "Left out: that its B value is off by up to 1 %; that its own current warms it, by one degree for each 1 mW; that it follows the air slowly."
+    assumes "Read by one person only so far, where all else was read by two: tolerance (page 11)."
+    model {
+        resistor r A B ohms 10kohm
+    }
+    behavior "model/ntc/ntc.c" { symbol ntc_model }
+    rating { watts 100mW; amps 0.31mA; ambient -40C..125C }
+    source {
+        maker "Murata"; mpn "NCP15XH103J03RC"; lcsc "C96633"
+        cpl 0deg guessed
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/c9e5c9a36e405340079034c7608ac4b6.pdf?productCode=C77131"
+    }
+    // No opening: it has the temperature of the board, or of what its case or its leads touch.
+    footprint "0402" {
+        dual 2 pitch 1mm span 0.85mm pad 0.45mm x 0.5mm rect
+        pin1 -1.15mm 0mm
+    }
+    body 1mm x 0.5mm x 0.55mm color "#2c2c30"
+}
+
+part Ncp15xh103d03rc {
+    class sensor
+    brief "NCP15XH103D03RC, thermistor, 10 kohm at 25 C, 0.5 %, B 3380 K, 0402"
+    param ohms resistance 10kohm
+    param beta number 3323.24
+    param bend number -176032
+    param twist number 2.27838e+07
+    pin 1 A passive
+    pin 2 B passive
+    stimulus temperature 25C -40C..125C "temperature where it stands"
+    stimulus deviation 0 -0.005..0.005 "share by which the resistance of this piece is off; above 0 it has too much, and seems colder than it is"
+    through A B
+    assumes "With `bend` and `twist` its resistance follows the table of its document from -40 to 125 C, within 1 %."
+    assumes "Left out: that its B value is off by up to 1 %; that its own current warms it, by one degree for each 1 mW; that it follows the air slowly."
+    assumes "Read by one person only so far, where all else was read by two: tolerance (page 11)."
+    model {
+        resistor r A B ohms 10kohm
+    }
+    behavior "model/ntc/ntc.c" { symbol ntc_model }
+    rating { watts 100mW; amps 0.31mA; ambient -40C..125C }
+    source {
+        maker "Murata"; mpn "NCP15XH103D03RC"; lcsc "C89601"
+        cpl 0deg guessed
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/c9e5c9a36e405340079034c7608ac4b6.pdf?productCode=C77131"
+    }
+    // No opening: it has the temperature of the board, or of what its case or its leads touch.
+    footprint "0402" {
+        dual 2 pitch 1mm span 0.85mm pad 0.45mm x 0.5mm rect
+        pin1 -1.15mm 0mm
+    }
+    body 1mm x 0.5mm x 0.55mm color "#2c2c30"
+}

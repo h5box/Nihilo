@@ -66,7 +66,8 @@ part Iso1640bdr {
     }
     rating { watts 1176mW; theta-ja 106.3C/W; theta-jb 52.5C/W; junction ..150C; ambient -40C..125C; esd-hbm 6000V }
     source {
-        maker "Texas Instruments"; mpn "ISO1640BDR"
+        maker "Texas Instruments"; mpn "ISO1640BDR"; lcsc "C5122339"
+        cpl 270deg guessed
         datasheet "https://www.ti.com/lit/ds/symlink/iso1640.pdf"
     }
     footprint "SOIC-8" {
@@ -130,7 +131,8 @@ part Iso1641bdr {
     }
     rating { watts 1176mW; theta-ja 106.3C/W; theta-jb 52.5C/W; junction ..150C; ambient -40C..125C; esd-hbm 6000V }
     source {
-        maker "Texas Instruments"; mpn "ISO1641BDR"
+        maker "Texas Instruments"; mpn "ISO1641BDR"; lcsc "C5216235"
+        cpl 270deg guessed
         datasheet "https://www.ti.com/lit/ds/symlink/iso1640.pdf"
     }
     footprint "SOIC-8" {

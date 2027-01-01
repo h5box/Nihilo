@@ -36,7 +36,7 @@ pub(crate) fn page(m: &Machine, film: &Film, played: &Played, found: &Diags) -> 
         "arranged": null,
         "about": { "kind": "machine", "name": m.name, "brief": m.brief },
         "words": { "lang": "en", "table": {} },
-        "scene": { "links": links.collect::<Vec<_>>(), "whole": film.whole, "around": film.around, "shapes": film.shapes, "models": [], "boards": [] },
+        "scene": { "links": links.collect::<Vec<_>>(), "whole": film.whole, "rods": film.rods, "around": film.around, "shapes": film.shapes, "models": [], "boards": [] },
         "what": { "things": things, "scenarios": [], "tree": film.links.iter().enumerate().map(tree).collect::<Vec<_>>() },
         "own": null,
         "found": bad.collect::<Vec<Value>>(),
