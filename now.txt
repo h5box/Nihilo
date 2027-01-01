@@ -1,6 +1,6 @@
 t-loose-rest: test c1a9cb4cef7fa2762fad6265c547e2e0e22fb198 -p nihilo-lang -p nihilo-motion -p nihilo-check -p nihilo-solid -p nihilo-lab
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 44.48s
-     Running tests/plan.rs (/opt/nihilo-worker/target/debug/build/nihilo-lab/48f313dd48ba9a66/out/plan-48f313dd48ba9a66)
-running 49 tests
-test a_brick_that_stays_at_home ... ok
-test a_light_without_a_chip ... ok
+test reads_a_table ... ok
+test says_what_is_wrong_with_a_record ... ok
+test finds_the_joints_of_an_arm_that_mujoco_moved has been running for over 60 seconds
+test finds_the_servos_of_an_arm_with_its_firmware has been running for over 60 seconds
+test finds_what_the_motors_give_at_most has been running for over 60 seconds
