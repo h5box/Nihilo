@@ -1365,6 +1365,16 @@ class AWitness(unittest.TestCase):
             with self.subTest(cell):
                 self.assertFalse(witness.stands(cell, witness.numbers(printed)))
 
+    def test_what_does_not_go_together_is_told(self):
+        for file, old, new, told in (
+            ("values.csv", "all,dropout,-,300mV", "all,dropout,9V,300mV", "9V above 300mV"),
+            ("limits.csv", "all,watts,,-,0.5W", "all,watts,,-,5W", "warms the junction"),
+        ):
+            with self.subTest(file), Changed("linear-regulator/REG89", file, old, new) as home:
+                before = witness.strange(os.path.join(EXAMPLES, "linear-regulator/REG89"))
+                more = [line for line in witness.strange(home) if line not in before]
+                self.assertRegex(" ".join(more[0]), told)
+
     def test_what_is_no_number_is_not_asked_for(self):
         for cell in ("-", "?", "0V", "high", "20000x"):
             self.assertTrue(witness.stands(cell, set()))

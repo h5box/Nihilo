@@ -8,6 +8,9 @@ SHA-256 that source.csv has, and their text comes from pdftotext; nothing of it 
 any prefix, 130mV also as 0.13, millimetres also as inches, and as the end of `120 +- 10`. What nobody can find is counted
 beside: points of a curve, and tables of which the page has less than a third, for these are drawn. What is left is for a
 person. One line for each: part, table, row, column, value, page, and where else it stands.
+
+What the numbers of one part say of each other needs no document, and every part is asked: the least is no more than the typical,
+what switches on does so above where it switches off, a chip works within what it bears, and so on. Those lines have `strange` for the table.
 """
 
 import csv
@@ -16,6 +19,8 @@ import os
 import re
 import subprocess
 import sys
+
+from sheet import Trouble, number
 
 CELL = re.compile(r"^([-+]?\d+(?:\.\d+)?(?:e-?\d+)?)([A-Za-z%/].*)?$")
 PREFIX = {"p": 1e-12, "n": 1e-9, "u": 1e-6, "m": 1e-3, "k": 1e3, "M": 1e6, "G": 1e9}
@@ -115,6 +120,69 @@ def judge(place, document):
     return wrong, seen, blind
 
 
+def si(cell):
+    """The number of a cell, or None."""
+    try:
+        return None if cell in (None, "", "-", "?") else number(cell)
+    except (Trouble, ValueError):
+        return None
+
+
+def strange(place):
+    """What does not go together within the tables of one part: lines like those of judge()."""
+    found = []
+    tables = {name: rows(os.path.join(place, name + ".csv")) for name in ("values", "limits", "case") if os.path.exists(os.path.join(place, name + ".csv"))}
+    for table, lines in tables.items():
+        for row in lines:
+            what = row.get("item") or row.get("what")
+            names = ("least", "typical", "most") if table != "limits" else ("low", "high")
+            there = [(one, row.get(one)) for one in names if si(row.get(one)) is not None]
+            for (_, one), (_, other) in zip(there, there[1:]):
+                # Below ground some tables go by the size.
+                if si(one) > si(other) and not (si(one) < 0 and si(other) < 0):
+                    found.append((what, row.get("condition") or row.get("pin") or "", "%s above %s" % (one, other)))
+    values, limits = {}, {}
+    for row in tables.get("values", []):
+        values.setdefault((row["part"], row["condition"], row["item"]), row)
+    for row in tables.get("limits", []):
+        limits[(row["part"], row["what"], row.get("pin") or "")] = [si(row["low"]), si(row["high"])]
+
+    def typical(row):
+        return None if row is None else next((si(row[one]) for one in ("typical", "most", "least") if si(row[one]) is not None), None)
+
+    def compare(at, low, high, text, slack=1.0):
+        if low is not None and high is not None and low > high * slack + 1e-15:
+            found.append((at, "", "%s: %.4g and %.4g" % (text, low, high)))
+
+    for (part, condition, item), row in values.items():
+        other = lambda name: typical(values.get((part, condition, name)))
+        here = typical(row)
+        if item.endswith("_rise") and item not in ("heating_rise", "case_rise") and here is not None:
+            stem = item[: -len("rise")]
+            fall = other(stem + "fall")
+            # Only three of the same column say something of each other.
+            three = [si((values.get((part, condition, stem + end)) or {}).get("typical")) for end in ("rise", "fall", "hysteresis")]
+            if here > 0:
+                compare(item, fall, here, "switches off above where it switches on", 1.0001)
+            if None not in three and "%" not in row["typical"] and abs(three[0] - three[1] - three[2]) > 0.35 * max(three[2], abs(three[0] - three[1])):
+                found.append((item, condition, "%.4g less %.4g is no hysteresis of %.4g" % tuple(three)))
+        if item == "enable_low":
+            compare(item, here, other("enable_high"), "low above high")
+        if item == "gate_source_charge" and other("gate_charge") is not None:
+            compare(item, here, other("gate_charge"), "a part above the whole")
+    for (part, what, pin), (low, high) in limits.items():
+        get = lambda name, at="": limits.get((part, name, at)) or limits.get(("all", name, at)) or [None, None]
+        if what == "operating":
+            compare("operating " + pin, high, get("absolute", pin)[1], "works above what it bears")
+        if what == "junction" and high is not None:
+            shut = values.get((part, "-", "shutdown_temperature")) or values.get(("all", "-", "shutdown_temperature"))
+            compare("junction", high, typical(shut), "may be hotter than where it switches off")
+            watts, theta = get("watts")[1], get("theta-ja")[1]
+            if watts and theta:
+                compare("watts", watts * theta, high - 25, "warms the junction past its limit", 1.3)
+    return [("strange", *line, "", "") for line in found]
+
+
 def documents(root):
     """Where each document lies, by its SHA-256."""
     found = {}
@@ -135,6 +203,8 @@ def main():
     there = documents(sys.argv[1])
     parts = cells = pictures = lacking = 0
     for place in places:
+        for line in strange(place):
+            print(",".join(["/".join(place.rstrip("/").split("/")[-2:]), *line]).rstrip(","), flush=True)
         source = os.path.join(place, "source.csv")
         if not os.path.exists(source):
             continue
