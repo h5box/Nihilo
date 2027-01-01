@@ -2749,8 +2749,7 @@ scenario works for 40ms {
 }
 ";
 
-/// The mean has no current in the diode, and the pulses that are computed beside it have 1.6 A. What the runs of such
-/// a device have shown is known to a draft as well.
+/// The diode on the board carries 1.6 A. What the runs of such a device have shown is known to a draft as well.
 #[test]
 fn a_diode_that_its_converter_burns_is_no_package() {
     let dir = Dir::new("burnt");

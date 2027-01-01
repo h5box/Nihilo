@@ -23,10 +23,11 @@
  * on, if that is not EN, and CONVERTER_EN_LEVEL is false where a low level does.
  *
  * CONVERTER_DIODE is for a part that has no low side: the coil empties itself through a diode on the
- * board. An average knows nothing of that diode, so the low side of the bridge stands for its ohms, and it
- * ends below ground by the volts of the diode: `supply catch GND FOOT`. Where the switching itself is
- * computed, or while the part rests, it stays open and the diode of the board carries the current. That
- * happens once after each start, too, however steady the average is. The
+ * board. In an average the low side of the bridge ends below ground at `supply catch GND FOOT`. The
+ * simulator puts the diode of the board in the place of that source, with the mean of its current; only
+ * where there is none do the volts of the source and the ohms of the low side count. Where the switching
+ * itself is computed, or while the part rests, the low side stays open and the diode of the board carries
+ * the current by itself. That happens once after each start, too, however steady the average is. The
  * `vf` of the bridge is so high that SW goes as low as no chip bears where that diode is missing.
  *
  * CONVERTER_COMP is the pin where the error amplifier leaves its current to a network on the board,
@@ -90,7 +91,8 @@ typedef struct converter_numbers {
     /* That charge was read from a curve of the efficiency and contains what SW takes, which its capacitors take
      * themselves where every pulse is simulated. */
     bool charge_of_node;
-    double high, low; /* ohms of the two sides: see `heat` in converter_run() */
+    double high,
+        low; /* ohms of the two sides, with CONVERTER_DIODE only of the first: see `heat` in converter_draws() */
     double amplifier; /* volts behind the ohms of CONVERTER_COMP for each volt missing at FB */
     double amplifier_ohms;
     double hurry;     /* volts missing at FB: with more its current stays the same */
@@ -473,9 +475,17 @@ static inline double converter_gain(const converter_numbers *k, converter_state 
 
 /* A real chip compares the current at every moment and need not know the coil. This looks once in a
  * period and has to: the first pulse after a pause tells, for it starts from nothing. */
-static inline void converter_learn(const converter_numbers *k, converter_state *s, double in, double back, double amps,
-                                   double step) {
-    double across = converter_mean(s->share, in) - s->against;
+static inline void converter_learn(nh_part *p, const converter_numbers *k, converter_state *s, double in, double back,
+                                   double amps, double step) {
+    double mean = converter_mean(s->share, in);
+#ifdef CONVERTER_DIODE
+    /* The diode on the board drops less than is counted on while hardly anything flows. An average shows it. */
+    if (!s->switches)
+        mean = nh_volts(p, PIN_SW);
+#else
+    (void)p;
+#endif
+    double across = mean - s->against;
     /* With less than this the resistances decide what flows. And if the output has fallen within the pulse, as in a
      * short circuit, more has flowed than its voltage before explains: the coil would seem to be a small one. An
      * average can begin with almost nothing across the coil. */
@@ -510,7 +520,8 @@ static inline double converter_draws(const converter_numbers *k, converter_state
     if (!s->switches && mean < fewest) {
         carries = mean;
         busy *= mean / fewest;
-        heat = (1 - busy) * ripple * ripple / 12 * (s->share * k->high + (1 - s->share) * k->low);
+        /* That of the other half is the diode's. */
+        heat = (1 - busy) * ripple * ripple / 12 * s->share * k->high;
     }
 #else
     (void)mean;
@@ -578,7 +589,7 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
     } else
 #endif
         if (s->share >= 0 && s->first)
-        converter_learn(k, s, in, back, amps, step);
+        converter_learn(p, k, s, in, back, amps, step);
     else if (s->share >= 0 && !s->slept)
         s->against += 0.7 * (converter_mean(s->share, in) - s->henries * (amps - s->amps) / step - s->against);
     s->against = converter_between(s->against, 0, in);

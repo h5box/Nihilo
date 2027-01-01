@@ -145,6 +145,14 @@ point. If the diode takes the current to zero before the next switch closes, the
 where the coil has no voltage, at the share `z`. The current of the supply follows from the energy: what
 the middle gets and what the resistances lose, `r²/3` for the ripple included.
 
+A converter without a low side of its own needs a diode on the board. Its package gives `low` of the bridge a net of its
+own, held at the volts of such a diode by a `supply` of the package. Where a diode leads from ground to the middle (either
+behind up to 1 ohm), one with its parameters takes the place of that supply, and its current and heat count as those of the
+one on the board. Through it flows `low · i`, the mean of what the real one carries, so it has `low · is` and `rs / low`:
+its voltage is that of the real one at `i`, and the product the mean of its heat. The real one is charged once only, and
+blocks what the middle has while the high side is closed. With `on < 0.5` a wire takes its place, and in `Exact`, where
+`low` never closes, it carries nothing.
+
 Bridges on one coil or motor take ripple from each other. They are the arms of a star with `n`
 arms (a coil has two, each with half of it):
 `r = x / (L · hertz) · (g(D,D) - Σ g(D,Dj) / n)` with `g(a,b) = min(a,b)/2 - a·b/2`.

@@ -45,7 +45,7 @@ part Xl4015 {
     assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
     assumes "How long its soft start takes is an estimate, 1 ms."
     assumes "Estimates: how strongly it answers (one volt missing at FB asks for 99.8 A, which makes the loop cross at a fifteenth of its frequency with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times input voltage and current, and 20 nC), and the shortest pulse, 100 ns."
-    assumes "`catch` is the diode on the board as an average of pulses sees it, 0.42 V, an estimate."
+    assumes "An average of pulses has the diode of the board. Where there is none `catch` stands for it: 0.42 V, an estimate."
     assumes "At which input it starts is an estimate, a twentieth below the lowest."
     assumes "How well the pad below takes the heat is an estimate, 2 K for each watt: the document has no number for it."
     assumes "Read by one person only so far, where all else was read by two: inner capacitor (page 2), a pin (page 2)."

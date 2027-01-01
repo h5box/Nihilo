@@ -1,6 +1,8 @@
 //! The constant tables behind `nh_design`, see `rt/circuit_tables.h`.
 
-use super::plan::{BRIEF, Guard, Load, MeterKind, Plan, REACTS, STATES, TieKind, WatchKind, compares, ends_itself, has_cell};
+use super::plan::{
+    BRIEF, Guard, Load, MeterKind, PlacedElement, Plan, REACTS, STATES, TieKind, WatchKind, compares, ends_itself, has_cell,
+};
 use super::solver::{WRITTEN_OUT, body, card_size};
 use crate::number::values;
 use nihilo_ir::{Element, ElementKind, NetKind, Node, Part, PinDef, PinKind, PinRef, Threshold};
@@ -209,8 +211,20 @@ impl Tables<'_, '_> {
                 let volts = measured(MeterKind::Volts(e.part)).or_else(|| p.meter(k, MeterKind::VoltsBeside(i)));
                 meters = [number(amps), number(volts), number(p.meter(k, MeterKind::Heat(e.part)))];
             }
+            let is_of = |x: &PlacedElement, bridge: usize| x.stands.is_some_and(|s| s.bridge == bridge);
+            let (stands, like, mate) = match e.stands {
+                Some(s) => {
+                    let next = (i + 1..p.elements.len()).find(|n| is_of(&p.elements[*n], s.bridge));
+                    (Some(s.bridge), Some(s.diode), next)
+                }
+                None => (
+                    p.elements.iter().position(|x| is_of(x, i)),
+                    p.elements.iter().position(|x| x.stands.is_some_and(|s| s.diode == i)),
+                    e.mate,
+                ),
+            };
             rows.push(format!(
-                "{{NH_{}, {}, {}, {param}, {card}, {}, {{{}}}, {slot}, {coil}, {}, {}, {}, {}, {}, {}, {}, {}, {}}}",
+                "{{NH_{}, {}, {}, {param}, {card}, {}, {{{}}}, {slot}, {coil}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}}}",
                 e.kind.name().to_uppercase(),
                 e.harness,
                 e.part,
@@ -220,8 +234,10 @@ impl Tables<'_, '_> {
                 e.choke_end,
                 e.arms,
                 number(e.behind),
-                number(e.mate),
+                number(mate),
                 number(e.pair.or_else(|| p.pairs.iter().position(|x| x.fets.contains(&i)))),
+                number(stands),
+                number(like),
                 join(&meters),
                 e.counted == Some(true),
                 e.limited
@@ -242,7 +258,7 @@ impl Tables<'_, '_> {
         self.numbers("first_to_ground", &first);
         self.numbers("to_ground", &to_ground.concat());
         let mut owner = vec![0; p.numbers.param_count()];
-        for (i, e) in p.elements.iter().enumerate().filter(|(_, e)| e.pair.is_none()) {
+        for (i, e) in p.elements.iter().enumerate().filter(|(_, e)| e.pair.is_none() && e.stands.is_none()) {
             let elements = &p.design.parts[e.part].elements;
             let first = p.numbers.first_param(e.part) + values(&elements[..e.index]).count();
             for owner in &mut owner[first..first + e.kind.params().len()] {
@@ -750,6 +766,8 @@ fn gauge(plan: &Plan, kind: MeterKind) -> Option<usize> {
     match kind {
         MeterKind::Steep(element) | MeterKind::Beside(element) => {
             let e = &plan.elements[element];
+            // What stands for a diode shows what that carries.
+            let e = e.stands.map_or(e, |s| &plan.elements[s.diode]);
             let own = |n: usize| 2 * parts + 1 + plan.pins.len() + n;
             e.counted.map(|_| 2 * e.part).or_else(|| e.beside.map(own))
         }

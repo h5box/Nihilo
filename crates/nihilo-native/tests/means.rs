@@ -4,7 +4,7 @@ mod fake;
 
 use nihilo_ir::{Action, Fidelity, SimReport};
 use nihilo_lang::{Package, Project, compile};
-use nihilo_native::{RunOptions, Session, SessionOptions, build, run_scenario, windows};
+use nihilo_native::{Overload, RunOptions, Session, SessionOptions, build, overloads, run_scenario, windows};
 
 const VOLTS: f64 = 12.0;
 const SHARE: f64 = 0.4;
@@ -76,9 +76,12 @@ fn a_step_down_converter() {
     }
 }
 
-/// 24 V to 5 V and 2 A with the diode of the converter on the board. Its mean lies in the converter, so only the pulses
-/// say that a diode for 1 A gets more: (1 - 5 / 24) x 2 A = 1.58 A.
-fn with_diode(diode: &str, beside: &str, load: &str) -> Vec<(String, &'static str, f64)> {
+/// A part, what it has too much of, and how much.
+type Beyond = Vec<(String, &'static str, f64)>;
+
+/// 24 V to 5 V and 2 A with the diode of the converter on the board: what is beyond a rating by the mean of the pulses, and
+/// what only the pulses say.
+fn with_diode(diode: &str, beside: &str, load: &str) -> [Beyond; 2] {
     let mut p = Project::detached();
     let source = format!(
         "use passive, power/lmr16030, diode/b5819w, diode/schottky, model/converter, world/bench-supply, world/bench-load\n\
@@ -99,27 +102,42 @@ fn with_diode(diode: &str, beside: &str, load: &str) -> Vec<(String, &'static st
     let sc = &d.scenarios[0];
     let mut s = Session::start(&image, &d, &SessionOptions { fidelity: Fidelity::Fine, nodes: sc.nodes, chain: sc.chain }).unwrap();
     let run: SimReport = run_scenario(&mut s, &d, sc, &RunOptions::default()).unwrap();
-    let catch = d.part_by_path("catch").unwrap();
-    assert!(run.nodes[0].parts[catch].avg_amps < 0.1, "the mean shows it after all: {:?}", run.nodes[0].parts[catch]);
     let seen = windows(&image, &d, sc, &|_| Ok(())).unwrap();
-    seen.iter().flat_map(|w| w.beyond(&d, &run)).map(|o| (o.subject, o.what, o.value)).collect()
+    let told = |o: Overload| (o.subject, o.what, o.value);
+    [overloads(&d, &run.nodes[0]).into_iter().map(told).collect(), seen.iter().flat_map(|w| w.beyond(&d, &run)).map(told).collect()]
 }
 
+/// A diode for 1 A gets (1 - 5 / 24) x 2 A = 1.58 A, and the mean knows.
 #[test]
-fn a_diode_that_only_pulses_burn() {
+fn a_diode_that_the_mean_burns() {
     let steady = "at 5ms set load.amps 2A over 1ms";
-    let found = with_diode("B5819w", "", steady);
-    println!("{found:?}");
-    let amps = found.iter().find(|(who, what, _)| who == "catch" && *what == "average current").expect("1.6 A through a diode for 1 A").2;
+    let [known, more] = with_diode("B5819w", "", steady);
+    println!("{known:?} {more:?}");
+    let amps = known.iter().find(|(who, what, _)| who == "catch" && *what == "average current").expect("1.6 A through a diode for 1 A").2;
     // It flows for 34.5 of the 40 ms.
     let want = (1.0 - 5.0 / 24.0) * 2.0 * 34.5 / 40.0;
     assert!((amps - want).abs() < 0.05 * want, "{amps} A, not {want} A");
-    assert!(found.iter().any(|(who, what, _)| who == "catch" && *what == "heat"), "{found:?}");
-    let enough = with_diode("Schottky(3A)", "", steady);
-    assert!(enough.is_empty(), "{enough:?}");
+    assert!(known.iter().any(|(who, what, _)| who == "catch" && *what == "heat"), "{known:?}");
+    assert_eq!(with_diode("Schottky(3A)", "", steady), [vec![], vec![]]);
     // For 2 ms of 40 it bears that: no word of heat.
     let short = with_diode("B5819w", "", "at 5ms set load.amps 2A over 1ms\n at 8ms set load.amps 0.1A");
-    assert!(short.iter().all(|(_, what, _)| what.starts_with("peak")), "{short:?}");
+    assert!(short.iter().flatten().all(|(_, what, _)| what.starts_with("peak")), "{short:?}");
+}
+
+/// Each edge charges or empties 1 nF through the resistor of a snubber, which gets C V2 / 2 = 0.29 uJ of it, whatever its
+/// ohms: 0.29 W at 500 kHz, for a resistor of 0.1 W. The mean has no edges.
+#[test]
+fn a_resistor_that_only_pulses_burn() {
+    let beside = "net MID\n SW -- damp: Res(100ohm) -- MID -- small: Cap(1nF, volts: 50V) -- GND\n";
+    let [known, more] = with_diode("Schottky(3A)", beside, "at 5ms set load.amps 2A over 1ms");
+    println!("{known:?} {more:?}");
+    assert!(known.is_empty(), "{known:?}");
+    let heat = more.iter().filter(|(who, what, _)| who == "damp" && *what == "heat").map(|(_, _, watts)| *watts);
+    let watts = heat.reduce(f64::max).expect("0.29 W in a resistor for 0.1 W");
+    // What one stretch shows counts for the scenario by the square of what the supply gives in both, and the load is there
+    // for 34.5 of the 40 ms.
+    let want = 1e-9 * 24.0 * 24.0 * 500e3 * f64::powi(34.5 / 40.0, 2);
+    assert!((watts - want).abs() < 0.1 * want, "{watts} W, not {want} W");
 }
 
 /// While the converter comes up a capacitor beside it is charged through a resistor: 10 uF x (24 V)2 / 2 = 2.9 mJ, once. Over
@@ -130,7 +148,7 @@ fn what_happens_once_is_not_the_pulses() {
     let beside = "net LATE\n net FULL\n LATE -- fills: Res(47) -- FULL -- store: Cap(10uF, volts: 50V) -- GND\n \
                   harness { late: BenchSupply; late.P -- LATE; late.N -- GND }\n";
     let found = with_diode("Schottky(3A)", beside, "at 4ms set late.volts 24V over 0.1ms\n at 5ms set load.amps 2A over 1ms");
-    assert!(found.is_empty(), "{found:?}");
+    assert_eq!(found, [vec![], vec![]]);
 }
 
 /// At a small current the IP2326 steps up in groups of periods with pauses between them. The mean of its pulses is the mean of these as well:

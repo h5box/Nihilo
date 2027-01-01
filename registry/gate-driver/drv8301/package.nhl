@@ -106,7 +106,7 @@ part Drv8301 {
         supply pump GVDD GND volts 0V ohms 15ohm
         supply dead DTC AGND volts 1V ohms 100k
         resistor half_ref REF AGND ohms 100k
-        // The buck converter of `buck.h`. The diode on the board flows in the part in `fast`: 0.38 V and 50 mohm, an estimate.
+        // The buck converter of `buck.h`. Without a diode on the board its current flows in the part in `fast`: 0.38 V and 50 mohm, an estimate.
         bridge stage PVDD2 HALF FOOT hertz 500kHz ron_high 200mohm ron_low 50mohm vf 3V on 0
         supply catch GND FOOT volts 0.38V ohms 1mohm
         resistor sense HALF PH ohms 5mohm
@@ -277,7 +277,7 @@ part Drv8302 {
         supply pump GVDD GND volts 0V ohms 15ohm
         supply dead DTC AGND volts 1V ohms 100k
         resistor half_ref REF AGND ohms 100k
-        // The buck converter of `buck.h`. The diode on the board flows in the part in `fast`: 0.38 V and 50 mohm, an estimate.
+        // The buck converter of `buck.h`. Without a diode on the board its current flows in the part in `fast`: 0.38 V and 50 mohm, an estimate.
         bridge stage PVDD2 HALF FOOT hertz 500kHz ron_high 200mohm ron_low 50mohm vf 3V on 0
         supply catch GND FOOT volts 0.38V ohms 1mohm
         resistor sense HALF PH ohms 5mohm

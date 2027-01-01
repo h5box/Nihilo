@@ -25,6 +25,13 @@ static bool is_number(double x) {
     return x - x == 0;
 }
 
+/* Ohms of the low side of a converter below which the diode on the board stands, whose own they are, and the least
+ * share of a period for which that one is taken to conduct. */
+#define FOOT_OHMS 1e-3
+#define LEAST_SHARE 1e-3
+/* A of a diode that leads both ways. */
+#define WIRE_LEAKS 1e4
+
 /* Parameters of a bridge in the order of ElementKind::params(). */
 enum { LEG_DUTY, LEG_HERTZ, LEG_OHMS_HIGH, LEG_OHMS_LOW, LEG_VOLTS, LEG_DEAD, LEG_ON };
 
@@ -36,6 +43,39 @@ static double coil_amps(const nh_circuit *c, nh_time t, int position) {
 
 static double leg_duty(const nh_circuit *c, const nh_element_def *e, nh_time t) {
     return smaller(larger(param_at(c, e->param + LEG_DUTY, t), 0), 1);
+}
+
+/* The element whose parameters it has: itself, but for what stands for another one. */
+static int owner_of(int element) {
+    const nh_element_def *e = &nh_design.element[element];
+    return e->kind == NH_DIODE && e->stands >= 0 ? e->like : element;
+}
+
+/* A diode below the low side of a converter, which stands for one on the board, is given the mean of the current: what
+ * that one carries while the switch is open, and nothing else. With an area as much smaller it drops the volts of the
+ * whole current, and the product is its heat. Its charge is on the board already. While the converter rests nothing
+ * flows below the low side, and a wire holds that on ground: between two diodes that block it would lie anywhere. */
+static void stand_below(const nh_circuit *c, const nh_element_def *e, nh_time t, bool averaged, double *p) {
+    const nh_element_def *leg = &nh_design.element[e->stands];
+    if (param_at(c, leg->param + LEG_ON, t) < 0.5) {
+        p[0] = WIRE_LEAKS;
+        p[1] = 1;
+        p[2] = FOOT_OHMS;
+        p[6] = 0;
+    } else if (averaged) {
+        double share = larger(1 - leg_duty(c, leg, t), LEAST_SHARE);
+        p[0] *= share;
+        p[2] = at_least(p[2], LEAST_OHMS) / share;
+    }
+    p[3] = p[4] = 0;
+}
+
+/* Those whose constants change with this element. */
+static int first_below(const nh_element_def *e) {
+    return e->kind == NH_BRIDGE ? e->stands : e->kind == NH_DIODE && e->stands < 0 ? e->like : -1;
+}
+static int next_below(const nh_element_def *e, int i) {
+    return e->kind == NH_BRIDGE ? nh_design.element[i].mate : -1;
 }
 
 /* The share of a period in whose middle the high side of an averaged bridge closes, with half of

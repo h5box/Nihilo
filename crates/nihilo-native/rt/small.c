@@ -462,9 +462,12 @@ static void refresh(nh_circuit *c, int element, nh_time t) {
     if (e->cluster < 0)
         return;
     double p[PARAMS] = {0};
-    for (int i = e->param; i < nh_design.params && nh_design.param_element[i] == element; i++)
+    int owner = owner_of(element);
+    for (int i = e->param; i < nh_design.params && nh_design.param_element[i] == owner; i++)
         p[i - e->param] = param_at(c, i, t);
     double *card = card_of(c) + e->card;
+    if (e->kind == NH_BRIDGE && e->stands >= 0)
+        p[LEG_OHMS_LOW] = FOOT_OHMS;
     if (e->kind == NH_BRIDGE && e->pair < 0) {
         nh_leg l = p[LEG_ON] < 0.5 ? (nh_leg){0} : even_leg(c, e, t, p);
         leg_bodies(p, false, &l);
@@ -489,6 +492,8 @@ static void refresh(nh_circuit *c, int element, nh_time t) {
     }
     if (!how.open && nh_leads_both_ways((nh_element_kind)e->kind, p, how.warmer))
         say_leads_both_ways(c, e, how.warmer);
+    if (e->kind == NH_DIODE && e->stands >= 0)
+        stand_below(c, e, t, true, p);
     nh_make_card((nh_element_kind)e->kind, p, &how, card);
     if (e->kind == NH_PMSM)
         induce(c, e, t, ((nh_star *)card)->volts);
@@ -505,7 +510,8 @@ static bool is_warm(const nh_circuit *c, const nh_element_def *e, nh_time t) {
 static nh_time ramp_end(const nh_circuit *c, int element, nh_time t) {
     const nh_element_def *e = &nh_design.element[element];
     nh_time end = NH_NEVER;
-    for (int i = e->param; i < nh_design.params && nh_design.param_element[i] == element; i++)
+    int owner = owner_of(element);
+    for (int i = e->param; i < nh_design.params && nh_design.param_element[i] == owner; i++)
         if (param_ramp(c, i)->end > t)
             end = earlier(end, param_ramp(c, i)->end);
     if (c->ambient.end > t && is_warm(c, e, t))
@@ -521,7 +527,8 @@ static nh_time ramp_end(const nh_circuit *c, int element, nh_time t) {
 /* From one look at a quick cluster to the next, while an element of it is on a ramp. */
 static nh_time pace_of(const nh_circuit *c, int element, nh_time t) {
     nh_time pace = LATEST;
-    for (int i = nh_design.element[element].param; i < nh_design.params && nh_design.param_element[i] == element; i++) {
+    int owner = owner_of(element);
+    for (int i = nh_design.element[element].param; i < nh_design.params && nh_design.param_element[i] == owner; i++) {
         const ramp *r = param_ramp(c, i);
         if (r->end > t && r->from != r->to)
             pace = earlier(pace, later((r->end - r->start) / LOOKS, DELAY));
@@ -1411,6 +1418,8 @@ static void change_element(nh_circuit *c, int element, nh_time t) {
             s->pace = earlier(s->pace, pace_of(c, i, t));
         } while ((i = nh_design.element[i].mate) != first);
     }
+    for (int i = first_below(e); i >= 0; i = next_below(e, i))
+        refresh(c, i, t);
 }
 
 static void set_pin(nh_circuit *c, int pin, nh_time t, nh_out out, nh_out pull) {

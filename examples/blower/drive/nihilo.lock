@@ -9,7 +9,7 @@ from = "nihilo 0.1.0"
 
 [packages."gate-driver/drv8323"]
 version = "1.0.0"
-sha256 = "977678a8a5c35aa38bd1d88391f7548f054019b9f5593a8821ba31ffbaecfbef"
+sha256 = "c4a0e05a1cb5523f6ac3ee37671f35f171d8c0e64e0fc7fada31752800724e9a"
 from = "nihilo 0.1.0"
 
 [packages."inductor/fnr"]
@@ -34,7 +34,7 @@ from = "nihilo 0.1.0"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "7f3d301d2550fe0a5395ad92af10a4b0920dd7e9d0b4999a39ae2e8479f5a432"
+sha256 = "cee66d30b37578c89e6b46e1deec492a39a438a203b80385f2bbc5650143ec7e"
 from = "nihilo 0.1.0"
 
 [packages."model/flying"]
@@ -54,7 +54,7 @@ from = "nihilo 0.1.0"
 
 [packages."model/step-down"]
 version = "1.0.0"
-sha256 = "cbd1231a6e9262699d4424b842f900638f356c0860ef5b651a3b88e17dc01f12"
+sha256 = "5ad923603335e6e064b388adc404a088eeea9373d5fa04e77e866d23e873a624"
 from = "nihilo 0.1.0"
 
 [packages."motor/brushless"]

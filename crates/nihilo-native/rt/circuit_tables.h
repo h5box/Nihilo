@@ -1018,6 +1018,10 @@ typedef struct nh_element_def {
     int behind;  /* of a supply: the coil between it and everything else, or -1 */
     int mate;    /* of a bridge: the next one with the same choke or star, round in a ring */
     int pair;    /* of a bridge that is in no design: the transistors it stands for; of these too; or -1 */
+    /* A diode in no design carries on the average what one on the board carries while a converter does not. `stands` of
+     * a bridge is the first of them below its low side, of that the bridge, and `mate` the next one; `like` of it is
+     * the diode on the board, whose parameters it has, and of that the one that stands for it. -1 for all others. */
+    int stands, like;
     /* For clusters in closed form: meters for its current, the voltage across it
      * and its heat, or -1. */
     int amps, volts, heat;

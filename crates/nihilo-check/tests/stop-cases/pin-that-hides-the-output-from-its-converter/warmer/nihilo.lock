@@ -19,7 +19,7 @@ from = "nihilo 0.1.0"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "7f3d301d2550fe0a5395ad92af10a4b0920dd7e9d0b4999a39ae2e8479f5a432"
+sha256 = "cee66d30b37578c89e6b46e1deec492a39a438a203b80385f2bbc5650143ec7e"
 from = "nihilo 0.1.0"
 
 [packages.passive]
@@ -29,7 +29,7 @@ from = "nihilo 0.1.0"
 
 [packages."power/lmr14050"]
 version = "1.0.0"
-sha256 = "005ef2ca1056ae570357cb12fb72c42494c0ccb6550be08c7f52bef9310c8714"
+sha256 = "9509892602e51b80cdc3c05c2b6a6d6b64c017a7a35cca182602ccae8106eaac"
 from = "nihilo 0.1.0"
 
 [packages."switch/np2-bs542"]

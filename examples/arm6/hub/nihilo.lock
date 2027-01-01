@@ -159,7 +159,7 @@ from = "nihilo 0.1.0"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "7f3d301d2550fe0a5395ad92af10a4b0920dd7e9d0b4999a39ae2e8479f5a432"
+sha256 = "cee66d30b37578c89e6b46e1deec492a39a438a203b80385f2bbc5650143ec7e"
 from = "nihilo 0.1.0"
 
 [packages."model/regmap"]
@@ -204,7 +204,7 @@ from = "nihilo 0.1.0"
 
 [packages."power/lmr16030"]
 version = "1.0.0"
-sha256 = "5c28377c2c08a2af725b3baa104538bbb9beeff1033b845d94141790ed043e0c"
+sha256 = "a5f60c3c9d1ae7a4208cad7c62912c46688dc3deba11e26219a1040cf12c0037"
 from = "nihilo 0.1.0"
 
 [packages."protection/tpd2s701"]

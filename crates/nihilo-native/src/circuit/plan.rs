@@ -148,7 +148,21 @@ pub struct PlacedElement {
     pub pair: Option<usize>,
     /// Of a diode that charges the floating supply of a driver: the bridge, by number, whose middle that supply stands on.
     pub boots: Option<usize>,
+    /// In no design: it carries on the average what a diode on the board carries while the switch of a converter is open.
+    pub stands: Option<Stand>,
 }
+
+/// Elements by number.
+#[derive(Clone, Copy)]
+pub struct Stand {
+    /// The bridge of the converter, below whose low side it lies.
+    pub bridge: usize,
+    /// The diode on the board, whose part and numbers it has.
+    pub diode: usize,
+}
+
+/// What measures the current of a diode in series with it is no larger.
+const SHUNT_OHMS: f64 = 1.0;
 
 /// To both rails and to both of the other phases. `NH_CONTACTS` in `rt/circuit_tables.h`.
 pub const CONTACTS: usize = 4;
@@ -427,6 +441,7 @@ impl<'d> Plan<'d> {
         };
         plan.names = net_names(design, &plan.numbers);
         plan.place_elements();
+        plan.stand_in();
         plan.find_pairs();
         plan.place_pins();
         plan.find_loads();
@@ -602,9 +617,74 @@ impl<'d> Plan<'d> {
                     beside,
                     pair: None,
                     boots: None,
+                    stands: None,
                 });
             }
         }
+    }
+
+    /// A converter without a second switch needs a diode on the board. The mean of a bridge knows nothing of it, so a source
+    /// in the package gives the low side its volts. Where that diode is there, it gives them itself, and with them goes the
+    /// heat: one with its numbers takes the place of the source. Without it the source stays.
+    fn stand_in(&mut self) {
+        use ElementKind::*;
+        let (count, inside) = (self.elements.len(), self.numbers.net_count());
+        let bridges: Vec<usize> = (0..count).filter(|i| self.elements[*i].kind == Bridge).collect();
+        for bridge in bridges {
+            let part = self.elements[bridge].part;
+            let (middle, foot) = (self.elements[bridge].nodes[1], self.elements[bridge].nodes[2]);
+            // Only a node inside the part lies apart from the ground of the board.
+            let own = |e: &PlacedElement| e.part == part && e.kind == Supply && e.nodes[1] == foot && e.nodes[0] < inside;
+            let source = (foot >= inside).then(|| self.elements.iter().position(own)).flatten();
+            let Some(source) = source else { continue };
+            let (low, high) = (self.close_to(self.elements[source].nodes[0]), self.close_to(middle));
+            let is_it = |e: &PlacedElement| e.part != part && e.kind == Diode && low.contains(&e.nodes[0]) && high.contains(&e.nodes[1]);
+            let diodes: Vec<usize> = (0..count).filter(|i| is_it(&self.elements[*i])).collect();
+            if !diodes.is_empty() {
+                // Between grounded nodes it carries nothing.
+                self.elements[source].nodes = vec![self.ground; 2];
+                for diode in diodes {
+                    let e = &self.elements[diode];
+                    let (nodes, stands) = (vec![e.nodes[0], foot], Some(Stand { bridge, diode }));
+                    let (part, index, harness, counted) = (e.part, e.index, e.harness, e.counted);
+                    self.elements.push(PlacedElement {
+                        part,
+                        index,
+                        kind: Diode,
+                        harness,
+                        feeds: false,
+                        nodes,
+                        cluster: None,
+                        measured: false,
+                        counted,
+                        beside: None,
+                        limited: false,
+                        choke: None,
+                        choke_end: 0,
+                        arms: 0,
+                        behind: None,
+                        mate: None,
+                        pair: None,
+                        boots: None,
+                        stands,
+                    });
+                }
+            }
+        }
+    }
+
+    /// A node and those behind what measures a current.
+    fn close_to(&self, node: NodeId) -> BTreeSet<NodeId> {
+        let small = |e: &&PlacedElement| {
+            e.kind == ElementKind::Resistor && self.definition(e).params.get("ohms").is_some_and(|ohms| *ohms <= SHUNT_OHMS)
+        };
+        let (mut found, mut next) = (BTreeSet::new(), vec![node]);
+        while let Some(n) = next.pop() {
+            if found.insert(n) {
+                next.extend(self.elements.iter().filter(small).filter(|e| e.nodes.contains(&n)).flat_map(|e| e.nodes.iter().copied()));
+            }
+        }
+        found
     }
 
     /// Only where the mean over a period says all: a second transistor beside one of them, a
@@ -667,6 +747,7 @@ impl<'d> Plan<'d> {
                 mate: None,
                 pair: Some(self.pairs.len()),
                 boots: None,
+                stands: None,
             });
             self.pairs.push(Pair { bridge: self.elements.len() - 1, ..pair });
         }
@@ -1562,6 +1643,7 @@ impl<'d> Plan<'d> {
         }
         for e in &mut self.elements {
             e.boots = e.boots.map(now);
+            e.stands = e.stands.map(|s| Stand { bridge: now(s.bridge), diode: now(s.diode) });
         }
         for (k, c) in self.clusters.iter_mut().enumerate() {
             c.elements = range_of(&self.elements, |e| e.cluster == Some(k));
