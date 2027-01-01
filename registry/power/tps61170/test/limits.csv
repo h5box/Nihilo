@@ -1,0 +1,13 @@
+# Texas Instruments, SLVS789D, revision D, DECEMBER 2014
+part,what,pin,low,high,page
+Tps61170,absolute,FB,-0.3V,3V,3
+Tps61170,absolute,COMP,-0.3V,3V,3
+Tps61170,absolute,SW,-0.3V,40V,3
+Tps61170,absolute,EN,-0.3V,20V,3
+Tps61170,absolute,VIN,-0.3V,20V,3
+Tps61170,operating,VIN,3V,18V,4
+Tps61170,theta-ja,,,66.5C/W,4
+Tps61170,junction,,-40C,125C,4
+Tps61170,ambient,,-40C,85C,4
+Tps61170,esd-hbm,,,2000V,3
+Tps61170,watts,,,,-

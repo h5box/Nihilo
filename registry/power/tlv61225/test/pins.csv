@@ -1,0 +1,7 @@
+part,pad,name,kind
+Tlv61225,1,VIN,power-in
+Tlv61225,2,FB,analog
+Tlv61225,3,GND,ground
+Tlv61225,4,VOUT,power-out
+Tlv61225,5,SW,analog
+Tlv61225,6,EN,input

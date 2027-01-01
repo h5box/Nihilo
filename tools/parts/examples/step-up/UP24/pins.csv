@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,SW,analog
+all,2,GND,ground
+all,3,FB,analog
+all,4,COMP,analog
+all,5,FREQ,analog
+all,6,SS,analog
+all,7,EN,input
+all,8,IN,power-in

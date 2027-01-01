@@ -1,0 +1,74 @@
+package "1.0.0"
+brief "Step-up, 400 mA in its switch, 5 V, SC-70-6"
+
+use model/boost
+use model/step-down
+use model/step-up
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVS776B, revision B, JANUARY
+// 2009–REVISED NOVEMBER 2014.
+part Tps61222 {
+    class regulator
+    brief "TPS61222DCKR, step-up, 400 mA in its switch, 5 V, SC-70-6"
+    pin 1 VIN power-in operating 0.7V..5.5V absolute -0.3V..7.5V
+    pin 2 FB analog absolute -0.3V..7.5V required
+    pin 3 GND ground
+    pin 4 VOUT power-out absolute -0.3V..7.5V required
+    pin 5 SW analog absolute -0.3V..7.5V required
+    pin 6 EN input supply VIN vih 0.8 vil 0.2 absolute -0.3V..7.5V required
+    param feedback voltage 5V
+    param hertz frequency 1.33MHz
+    param gain number 2.9
+    param lag time 47.9us
+    param coil inductance 4.7uH
+    param rise time 1ms
+    param stop voltage 7.5V
+    param quiet current 500nA
+    param rest_amps current 200nA
+    param edge time 10ns
+    param most current 239mA
+    param shortest time 100ns
+    param least_off time 75.2ns
+    param stop_back voltage 225mV
+    param lowest voltage 2V
+    param skips number 1
+    param quiet_out current 5uA
+    param charge number 4e-10
+    need decoupling VIN 10uF within 5mm
+    need decoupling VOUT 10uF within 5mm
+    assumes "SW is what the document calls L."
+    assumes "It has no clock: it keeps the ripple of its coil at 200 mA, whatever the voltages are. The model has the frequency with which that holds for an input of half the output and 4.7 uH, where it is highest; with other inputs its ripple is smaller than that of the chip and its pulses are more."
+    assumes "The maker's example has 10 uF at its output and a coil of 4.7 uH."
+    assumes "Left out: that it switches off at 140 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "How long its soft start takes is an estimate, 1 ms."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 2.9 A, which makes the loop cross at 33 kHz with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times output voltage and current, and 0.4 nC)."
+    assumes "How much it lets through to an output below its input is an estimate, a tenth of its limit and a seventh more for each volt there."
+    assumes "The diode of its upper switch leads from the input to the output while it is off; that it has 0.7 V with 1 A is an estimate."
+    assumes "At which input it starts is an estimate, 665 mV; that it stops at 500 mV is the document's."
+    assumes "Read by one person only so far, where all else was read by two: ripple current (page 11), limit kind (page 12), ambient (page 3)."
+    model {
+        bridge stage INNER HALF GND hertz 1.33MHz ron_high 698mohm ron_low 549mohm vf 0.7V on 0
+        resistor sense SW HALF ohms 1mohm
+        resistor pass INNER VOUT ohms 1000Mohm
+        capacitor node SW GND farads 100pF esr 50ohm
+        load held VOUT GND amps 0A volts_min 0.5V
+        diode body SW VOUT is 1pA n 1
+        load self VIN GND amps 200nA volts_min 210mV
+    }
+    behavior "model/step-up/boost.c" { symbol step_up_model; supply VIN on 665mV off 500mV }
+    rating { watts 0.43W; theta-ja 231.2C/W; theta-jb 78.8C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "TPS61222DCKR"; lcsc "C116461"
+        cpl 180deg guessed
+        price 0.777USD; price 0.636USD from 10; price 0.5672USD from 30
+        price 0.4967USD from 100; price 0.4557USD from 500; price 0.4344USD from 1000
+        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/tps61222.pdf"
+    }
+    footprint "SC-70-6" {
+        dual 6 pitch 0.65mm span 2.2mm pad 0.9mm x 0.4mm rect
+        pin1 -2.05mm 0.65mm
+    }
+    body 1.25mm x 2mm x 1.1mm color "#202020"
+}

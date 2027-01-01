@@ -765,3 +765,48 @@ fuse/MF2410,values,item=speed,typical=slow,1,once
 shunt/SMT-R,values,item=drift,least=-50ppm/C,1,once
 relay/G5V-2,values,item=case_x,typical=8.89mm->3.81mm,3,once
 relay/G5V-2,values,item=case_y,typical=3.81mm->-8.89mm,3,once
+step-up/TPS55340,values,item=power_gm,typical=66.67A/V,19,once
+step-up/TPS55340,values,+ item=frequency condition=rt=80kohm,least=460kHz typical=577kHz most=740kHz,5,once
+step-up/TPS55340,values,+ item=frequency_range,least=100kHz most=1.2MHz,1,once
+step-up/TPS55340,values,+ item=softstart_clamp,typical=1.8V,11,once
+step-up/TPS61170,values,item=power_gm,typical=10A/V,19,once
+step-up/TPS61170,values,+ item=switching_current,typical=2.3mA,5,once
+step-up/TPS61170,values,item=softstart_time,typical=6.82ms,10,once
+step-up/TPS61175,values,item=power_gm,typical=25A/V,16,once
+step-up/TPS61175,values,+ item=switching_current,typical=3.5mA,5,once
+step-up/TPS61175,values,item=quiescent_current,most=?->-,5,once
+step-up/TPS61175,values,item=output_capacitor,typical=?->10uF,6,once
+step-up/TPS61175,values,+ item=frequency condition=rt=80kohm,least=1.0MHz typical=1.2MHz most=1.4MHz,6,once
+step-up/TPS61175,values,+ item=frequency_range,least=200kHz most=2.2MHz,5,once
+step-up/TPS61175,values,+ item=softstart_clamp,typical=1.8V,9,once
+step-up/TPS61088-Q1,values,item=power_gm,typical=12.5A/V,19,once
+step-up/TPS61088-Q1,values,+ item=frequency condition=rt=53.6kohm,typical=2MHz,6,once
+step-up/TPS61088-Q1,values,+ item=frequency_range,least=200kHz most=2.2MHz,12,once
+step-up/TPS61088-Q1,values,+ item=inner_voltage,typical=5.8V,6,once
+step-up/TPS61089,values,item=power_gm,typical=12.5A/V,17,once
+step-up/TPS61089,values,+ item=frequency condition=rt=46.4kohm,typical=2MHz,6,once
+step-up/TPS61089,values,+ item=frequency_range,least=200kHz most=2.2MHz,10,once
+step-up/TPS61089,values,+ item=inner_voltage,typical=5.8V,6,once
+step-up/TPS61178,values,+ item=frequency condition=rt=75kohm,least=1.9MHz typical=2.2MHz most=2.5MHz,6,once
+step-up/TPS61178,values,+ item=frequency_range,least=200kHz most=2.2MHz,1,once
+step-up/TPS61178,values,item=enable_open,typical=?->off,6,once
+step-up/TPS61178,lands,pad=6,width=?->0.25 height=?->3.4,38,once
+step-up/TPS61178,lands,pad=7,width=?->0.25 height=?->3.4,38,once
+step-up/TPS61178,lands,pad=8,width=?->0.25 height=?->3.4,38,once
+step-up/TPS61178,values,+ item=inner_voltage,typical=6V,5,once
+step-up/TPS61088-Q1,values,+ item=mode_high,typical=4V,6,once
+step-up/TPS61088-Q1,values,+ item=mode_low,typical=1.5V,6,once
+step-up/TPS61175,values,+ item=ramp_set condition=rt=80kohm,typical=41667V/s,17,once
+step-up/TPS61175,values,+ item=ramp_fixed,typical=83333V/s,17,once
+step-up/TPS55340,values,+ item=ramp_set condition=rt=80kohm,typical=41667V/s,11,once
+step-up/TPS55340,values,+ item=ramp_fixed,typical=83333V/s,11,once
+step-up/TPS55340,values,+ item=network_ohms,typical=2kohm,19,once
+step-up/TPS55340,values,+ item=network_farads,typical=100nF,19,once
+step-up/TPS55340,values,+ item=network_volts,typical=24V,14,once
+step-up/TLV61220,values,+ item=ripple_current,typical=200mA,10,once
+step-up/TLV61225,values,+ item=ripple_current,typical=200mA,7,once
+step-up/TPS61222,values,+ item=ripple_current,typical=200mA,11,once
+step-up/TPS61222,values,item=limit_kind,typical=?->peak,12,once
+step-up/TPS61099,values,+ item=ripple_current,typical=300mA,10,once
+step-up/TPS61222,limits,what=ambient,high=?->85C,3,once
+step-up/TPS61170,values,+ item=enable_dims,typical=yes,11,once
