@@ -1,0 +1,73 @@
+part 4d3ea9b83b8606179aef04795312f79b5f9da766 packages 1
+passed, code 0, 1278 s
+
+---- every_converter_with_a_diode_outside_asks_for_it stdout ----
+5 converters
+---- a_way_that_goes_only_once_stays_one_when_it_is_warm stdout ----
+59 diodes with next to no voltage
+---- every_capacitor_with_a_plus_says_so stdout ----
+12 capacitors with a plus
+---- every_land_pattern_can_be_made stdout ----
+684 land patterns
+---- limits::two_readers_agree_about_the_limits stdout ----
+limits read once only: diode/b5819w mcu/stm32f4 passive/hybrid battery/cell-pads connector/spox passive/ntc world/aaa-cells world/battery-pack
+limits with gaps: comms/can (6) comms/rs485 (3) analog/dac (2) logic/gate (4) sensor/ltr303 (1) sensor/tmp112 (4)
+---- what_is_counted_from_the_supply_has_a_floor stdout ----
+1215 pins
+---- devices_do_what_their_datasheets_say stdout ----
+522 s  gate-driver/drv8301
+424 s  power/tps54560b
+317 s  power/tps5430
+185 s  power/tps63802
+163 s  motor-driver/trinamic
+115 s  power/mp1584
+90 s  power/lm2596
+87 s  power/buck-5v
+79 s  power/tps61023
+64 s  block/motor-brake
+57 s  power/tps56339
+52 s  power/lmr16020
+45 s  block/li-cell
+39 s  sensor/weighing-bar
+35 s  sensor/ics43434
+34 s  power/tps54560
+31 s  radio/esp-at
+29 s  power/lmr14030
+27 s  power/tps60403
+24 s  battery/bq24074
+22 s  power/tps54360
+1135 devices
+successes:
+    a_boosted_supply_names_both_ends_of_its_capacitor
+    a_capacitor_bears_what_its_ceramic_does
+    a_capacitor_is_chosen_for_the_heat_around_it
+    a_knob_for_an_error_says_which_way_it_goes
+    a_limit_belongs_to_the_resistor_outside
+    a_pin_that_only_speaks_has_no_input_levels
+    a_tab_says_how_well_it_takes_the_heat
+    a_transistor_says_how_it_conducts_when_it_is_hot
+    a_way_that_goes_only_once_stays_one_when_it_is_warm
+    an_error_at_rest_says_what_kind_of_number_it_is
+    devices_do_what_their_datasheets_say
+    every_capacitor_with_a_plus_says_so
+    every_converter_with_a_diode_outside_asks_for_it
+    every_land_pattern_can_be_made
+    every_order_belongs_to_one_package
+    limits::two_readers_agree_about_the_limits
+    limits::what_the_two_readers_can_differ_in
+    limits_do_not_contradict_each_other
+    models_compile_for_windows
+    numbers_have_a_source
+    pads_run_counter_clockwise
+    prices_lie_beside_the_packages
+    tables_become_packages
+    the_page_shows_a_package_as_it_is
+    two_readers_agree_about_the_pins
+    what_is_counted_from_the_supply_has_a_floor
+    what_is_rated_is_the_first_element
+    what_is_switched_off_takes_something
+    what_looks_and_listens_gets_an_opening
+    what_nobody_can_order_is_refused
+    what_the_two_readers_can_differ_in
+    which_way_round_pads_run
+test result: ok. 32 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 768.24s
