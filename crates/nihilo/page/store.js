@@ -30,6 +30,8 @@ export const now = {
   /** Where whatever has been moved stands now; all else stands where the description says. */
   controls: cell(new Map()), goals: cell(new Map()), lines: cell(new Map()), faults: cell([]), shows: new Map(),
   scenario: cell(null), marks: cell(null), stopped: cell(false), pace: cell(null), /** Where the time goes when it is slow. */ most: cell(null), anew: cell(false), left: cell(null), broken: cell(null), pointer: cell(null),
+  /** The cameras that the full simulation draws pictures for, and the last one of each that somebody looks at. */
+  cameras: cell({}), sights: new Map(), /** Touched with every picture. */ seen: cell(0),
   /** What people have said about things, where `nihilo dev` writes it down. */
   notes: cell([]),
   /** The board on a cable that `nihilo dev` looks at, as it tells of it, its last numbers, and what it has said to people. */
@@ -57,7 +59,9 @@ export const there = derived(() => (full() ? { ...what(), ...full() } : what()))
 function takes({ things, scenarios }) {
   if (about.peek().kind !== "machine") return full.set({ things, scenarios });
   const nodes = tree.peek(), here = (x) => { const at = nodes.get(x.of)?.at; return x.place && at?.part !== undefined ? { ...x, place: { ...x.place, ...at } } : x; };
-  full.set({ things: things.filter((x) => x.id !== "base").map(here), scenarios });
+  // Seven numbers that say where something is: they move the picture, and nobody draws a curve of them.
+  const places = new Set(["base", ...things.filter((x) => x.kind === "thing").map((x) => x.id.replace("thing", "place"))]);
+  full.set({ things: things.filter((x) => !places.has(x.id)).map(here), scenarios });
 }
 const things = (f) => derived(() => there().things.filter(f));
 export const joints = things((x) => x.kind === "joint");
@@ -207,6 +211,8 @@ function take(m) {
       if ("hertz" in m) sound.tone(m.hertz, m.duty);
       return;
     }
+    case "cameras": return now.cameras.set(m.all);
+    case "sight": return now.sights.set(m.id, m), now.seen.touch();
     case "line": return put(now.lines, m.id, [...(now.lines.peek().get(m.id) ?? []).slice(-199), m.line]);
     // Whoever goes back in time tells all that stood there then.
     case "lines": return put(now.lines, m.id, m.lines);

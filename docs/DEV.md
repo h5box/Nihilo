@@ -160,6 +160,7 @@ They stand in the order in which `of` asks for them, called as after `expect`, i
 | `height`, `tilt`, `ahead`, `aside` | of the base of a machine that nothing holds |
 | `real NUMBER` | what the board on the cable has said last, by the name that its program gives it, such as `real volts V3V3`; NaN as long as nobody says it, see "A real board" |
 | `base` | seven numbers: where it is, `x`, `y`, `z`, and how it is turned as a quaternion, `w`, `x`, `y`, `z` |
+| `place THING` | the same seven of something `loose` in the `scene`; its `height`, `tilt`, `ahead` and `aside` stand behind its name, as `height cup` |
 
 A picture has 2 in byte 0, the bytes of a pixel in byte 1, 1 for grey or 3 for red, green and blue, in bytes 2 and 3 which `shows` it is of, in 4 to 7 its place in `of`, in 8 to 15 the simulated seconds,
 in 16 and 17 its width and in 18 and 19 its height; then come its rows from the top down, each from left to right.
@@ -188,6 +189,9 @@ programs take without being told: `connect(at, max_size=None)` with the `websock
   tells which. After something has been saved pictures begin again when its page is drawn.
 
 With `--bare` there are no pictures. If the machine that runs has no page, a listener is told `ended`.
+
+A person sees the same under "Camera" on the page, among what is running: whoever opens it asks for the smallest mode of that camera, five pictures a
+second, and whoever closes it asks for no more.
 
 ## Programs that only know of ports
 
