@@ -1,0 +1,79 @@
+judge c5d22d00fe73cd6c65fd2d81b20a71e57d2a92e4 examples/door-sign fab
+passed, code 0, 4269 s
+
+warning[P005]: paper.VGH may radiate up to 43 dBuV/m at 35.13MHz, homes allow 40 dBuV/m
+warning[P005]: paper.SWITCHED may radiate up to 44 dBuV/m at 54.45MHz, homes allow 40 dBuV/m
+warning[C022]: paper.r_sense dissipates 1.367W as long as what is in series with it conducts, its rating is 100mW
+warning[P005]: paper.VGH may radiate up to 43 dBuV/m at 35.13MHz, homes allow 40 dBuV/m
+warning[P005]: paper.SWITCHED may radiate up to 44 dBuV/m at 54.45MHz, homes allow 40 dBuV/m
+warning[R010]: supply cell sags to 1.26V: turned: the gate rests at -1.26 V: the threshold is anywhere from -0.50 V to -1.30 V, so one piece is on there and another off
+note[Q006]: no time for `diodes at TAKE`, which would find 1 more
+note[Q006]: no time for `diodes at NET_TX`, which would find 1 more
+note[Q006]: no time for `diodes at NET_RX`, which would find 1 more
+note[Q006]: no time for `diodes at PAPER_SCK`, which would find 1 more
+note[Q006]: no time for `diodes at PAPER_DC`, which would find 1 more
+note[Q006]: no time for `diodes at FREE`, which would find 1 more
+note[Q006]: no time for `diodes at USB_TX`, which would find 1 more
+note[Q006]: no time for `diodes at USB_RX`, which would find 1 more
+note[Q006]: no time for `diodes at FELT`, which would find 1 more
+note[Q006]: no time for `diodes at radio.EN`, which would find 3 more
+note[Q006]: no time for `diodes at radio.IO6`, which would find 3 more
+note[Q006]: no time for `diodes at radio.IO7`, which would find 3 more
+note[Q006]: no time for `diodes at radio.IO8`, which would find 3 more
+note[Q006]: no time for `diodes at radio.IO9`, which would find 3 more
+note[Q006]: no time for `diodes at radio.IO20`, which would find 3 more
+note[Q006]: no time for `VBUS to VBRIDGE`, which would find 1 more
+note[Q006]: no time for `bridge.TXD to USB_RX`, which would find 1 more
+note[Q006]: no time for `bridge.RXD to USB_TX`, which would find 1 more
+note[Q006]: no time for `PAPER_BUSY to FELT`, which would find 1 more
+note[Q006]: no time for `PAPER_MOSI to paper.MOSI`, which would find 1 more
+note[Q006]: no time for `mcu.PA14 to PAPER_DC`, which would find 1 more
+note[Q006]: no time for `FREE to USB_TX`, which would find 1 more
+note[Q006]: no time for `USB_TX to USB_RX`, which would find 1 more
+note[Q006]: no time for `radio.IO20 to radio.IO21`, which would find 1 more
+note[Q006]: no time for `J1 P16 to J1 P15`, which would find 2 more
+note[Q006]: no time for `VRADIO, chip still empty`, which would find 1 more
+note[Q006]: no time for `mcu.PF2, chip still empty`, which would find 1 more
+note[Q006]: no time for `NET_RX to GND`, which would find 2 more
+note[Q006]: no time for `capacitance of PAPER_SCK`, which would find 2 more
+note[Q006]: no time for `J1 P8 to J1 P17`, which would find 2 more
+note[Q006]: no time for `PAPER_MOSI, chip still empty`, which would find 2 more
+note[Q006]: no time for `paper.dc, running`, which would find 2 more
+note[Q006]: no time for `radio.EN to GND`, which would find 3 more
+note[Q006]: no time for `capacitance of SYS`, which would find 3 more
+note[Q006]: no time for `capacitance of BAT`, which would find 3 more
+note[Q006]: no time for `capacitance of VRADIO`, which would find 3 more
+note[Q006]: no time for `capacitance of SENSE`, which would find 3 more
+note[Q006]: no time for `capacitance of paper.VGH`, which would find 3 more
+note[Q006]: no time for `capacitance of paper.VGL`, which would find 3 more
+note[Q006]: no time for `diodes at radio.IO21`, which would find 3 more
+note[Q006]: no time for `NET_TX to NET_RX`, which would find 3 more
+note[Q006]: no time for `paper.dc to paper.MOSI`, which would find 3 more
+note[Q006]: no time for `free contacts of the plugs to GND`, which would find 3 more
+note[Q006]: no time for `CC1 to GND`, which would find 4 more
+note[Q006]: no time for `charger.ISET to GND`, which would find 4 more
+note[Q006]: no time for `capacitance of V3V3`, which would find 4 more
+note[Q014]: no contact gets to paper.SWITCHED, where a meter would find 3 mistakes more
+  help: add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`
+door-sign 0.1.0: 10 scenarios passed, 52 promises kept
+attacks   314 survived, 2 not judged
+          judged by scenario `button`, 60 s long, unless a finding names another
+            and some once more in `empty`, while charger takes 430mW
+            but by `first-day`, which looks at what they do: `supply host at 4.75V` and 41 more
+            and `tolerance device 2` and 3 more from the first moment of `charge`, `first-day`, `hangs`, `troubles` and 3 more as well
+            not by `charge`, which promises more: a dead device keeps `expect temperature any ..70C (charger)`, `expect temperature any ..70C (ldo)`, `expect temperature any ..70C (mcu)` and 6 more as well
+heat      charger at 74 C inside, with 40 C around the device
+          busiest second lasting: charger at 95 C after ten minutes, 97 C for good
+test      finds 63 % of 586 assembly mistakes in 180 s, with 28 contacts and 1 plug
+          80 % of the 462 that an instrument can show; only looking finds 96
+          a board passes even without clamp, felt, power, radio
+outside   97.2 x 112.2 x 11.5 mm, and 1.0 mm stand out of the lid, no lower because of glass of the electronic paper; paper.socket lies 2.4 mm deep in its window; felt lies 6.7 mm deep in a hole of 4 mm: out of sight from 17 degrees aside
+          without what is plugged into usb: a plug in its socket makes it larger
+weight    115 to 130 g
+cost      33.29 USD per device at 100 pieces, the work of printing, shipping and taxes not included
+          parts 29.88, bare boards 0.80, set-up and stencil 0.34, feeders 0.47, surface joints 0.49, joints by hand 0.10, printed plastic 1.18, screws 0.03
+no room for the names of U2, C7, C8, C11, C18, C20, C21, C22, C23, R2, C24, R7 and 5 more
+build/fab: 52 files; order.md says how to order, `nihilo deploy` prepares it
+build/view.html: the page for whoever decides
+taken over from earlier runs: 5447209 of 15083374 answers of simulations (2824 had to start)
+/opt/nihilo-worker/cache-c5d22d00fe73 holds 1013 MB, so that the next run is short, and may be deleted: results take up to 8192 MB (NIHILO_CACHE_MB), what was compiled goes 30 days after its last use
