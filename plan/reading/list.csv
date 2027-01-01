@@ -1142,14 +1142,14 @@ block,family,name,maker,numbers,why
 46,bus-sensor,MT6835,MagnTek,MT6835GT-STD,"angle, 21 bit"
 46,bus-sensor,MT6816,MagnTek,MT6816CT-STD,"angle, common in drives"
 46,bus-sensor,A1335,Allegro MicroSystems,A1335LLETR-T,angle
-46,bus-sensor,A31301,Allegro MicroSystems,A31301EEJATR-45-I2C,magnet along three axes
-46,bus-sensor,MLX90393,Melexis,MLX90393SLW-ABA-011-RE,magnet along three axes
-46,bus-sensor,MLX90382,Melexis,MLX90382LGO-AAA-000-RE,angle beside the shaft
+46,bus-sensor,A31301,Allegro MicroSystems,A31301EEJASR-XYZ-IC-06,magnet along three axes
+46,bus-sensor,MLX90393,Melexis,MLX90393ELW-ABA-011-RE,magnet along three axes
+46,bus-sensor,MLX90382,Melexis,MLX90382LGO-BAA-000-RE,angle beside the shaft
 46,bus-sensor,AEAT-8800-Q24,Broadcom,AEAT-8800-Q24,"angle, 16 bit"
 46,bus-sensor,AMT102-V,Same Sky,AMT102-V,encoder that slips on a shaft
 46,bus-sensor,AMT212B-V,Same Sky,AMT212B-V,"absolute encoder, RS-485"
 46,bus-sensor,AMT232B-V,Same Sky,AMT232B-V,"absolute encoder, SSI"
-46,bus-sensor,BMI088,Bosch Sensortec,0330.SB3.400,motion of what shakes
+46,bus-sensor,BMI088,Bosch Sensortec,BMI088,motion of what shakes
 46,bus-sensor,BMI323,Bosch Sensortec,BMI323,motion
 46,bus-sensor,BMA456,Bosch Sensortec,BMA456,steps and knocks
 47,bus-sensor,BMA400,Bosch Sensortec,BMA400,"knocks, from a battery"
@@ -1176,9 +1176,9 @@ block,family,name,maker,numbers,why
 47,bus-sensor,ABP2,Honeywell,ABP2DANT001PG2A3XX,pressure of a gripper
 47,bus-sensor,MPR,Honeywell,MPRLS0025PA00001A,"pressure, small"
 47,bus-sensor,SDP810-500PA,Sensirion,SDP810-500PA,"difference of pressure, flow"
-47,bus-sensor,SDP31,Sensirion,SDP31-500PA,difference of pressure on a board
+47,bus-sensor,SDP31,Sensirion,SDP31,difference of pressure on a board
 48,bus-sensor,SHT45,Sensirion,SHT45-AD1B-R2,"moisture, exact"
-48,bus-sensor,STS40,Sensirion,STS40-AD1B-R2,warmth
+48,bus-sensor,STS40,Sensirion,STS40-AD1B-R3,warmth
 48,bus-sensor,SGP41,Sensirion,SGP41-D-R4,air
 48,bus-sensor,SCD41,Sensirion,SCD41-D-R2,carbon dioxide
 48,bus-sensor,SEN55,Sensirion,SEN55-SDN-T,dust and air
@@ -1189,11 +1189,11 @@ block,family,name,maker,numbers,why
 48,bus-sensor,TMP102,Texas Instruments,TMP102AIDRLR,warmth
 48,bus-sensor,TMP1075,Texas Instruments,TMP1075DSGR,"warmth, cheap"
 48,bus-sensor,TMP119,Texas Instruments,TMP119AIYBGR,"warmth, exact"
-48,bus-sensor,TMP126,Texas Instruments,TMP126DBVR,warmth over SPI
+48,bus-sensor,TMP126,Texas Instruments,TMP126DCKR,warmth over SPI
 48,bus-sensor,TMP114,Texas Instruments,TMP114NAIYMTR,"warmth, very thin"
 48,bus-sensor,TMP421,Texas Instruments,TMP421AIDCNR,warmth of a transistor outside
 48,bus-sensor,LM75B,NXP Semiconductors,LM75BDP,"warmth, everywhere"
-48,bus-sensor,MLX90632,Melexis,MLX90632SLD-BCB-000-RE,warmth from afar
+48,bus-sensor,MLX90632,Melexis,MLX90632SLD-DCB-000-RE,warmth from afar
 48,bus-sensor,MLX90640,Melexis,MLX90640ESF-BAA-000-TU,a picture of warmth
 48,bus-sensor,OPT3001,Texas Instruments,OPT3001DNPR,light as the eye sees it
 48,bus-sensor,OPT4001,Texas Instruments,OPT4001DTSR,"light, fast"
@@ -1218,7 +1218,7 @@ block,family,name,maker,numbers,why
 49,adc,ADS1015,Texas Instruments,ADS1015IDGSR,"four channels, 12 bit"
 49,adc,ADS122C04,Texas Instruments,ADS122C04IPWR,the same over I2C
 49,adc,ADS1232,Texas Instruments,ADS1232IPWR,scales
-49,adc,ADS1235,Texas Instruments,ADS1235IRHMR,"bridges, fast"
+49,adc,ADS1235,Texas Instruments,ADS1235IRHBR,"bridges, fast"
 49,adc,ADS131M08,Texas Instruments,ADS131M08IPBSR,"eight channels at once, skin"
 49,adc,ADS7138,Texas Instruments,ADS7138IRTER,"eight channels, 12 bit"
 49,adc,ADS7830,Texas Instruments,ADS7830IPWR,"eight channels, 8 bit"
@@ -1356,31 +1356,31 @@ block,family,name,maker,numbers,why
 55,stepper-driver,DRV8711,Texas Instruments,DRV8711DCPR,transistors outside
 55,stepper-driver,A4988,Allegro MicroSystems,A4988SETTR-T,the first of them
 55,stepper-driver,A5984,Allegro MicroSystems,A5984GLPTR-T,quiet decay
-55,stepper-driver,TB67S109A,Toshiba,"TB67S109AFTG,EL",4 A
-55,stepper-driver,TB67S249,Toshiba,"TB67S249FTG,EL",sets its current itself
-55,stepper-driver,TB67S128,Toshiba,"TB67S128FTG,EL",5 A
-55,stepper-driver,TB67S581,Toshiba,"TB67S581FNG,EL",2.5 A
+55,stepper-driver,TB67S109A,Toshiba,TB67S109AFTG,4 A
+55,stepper-driver,TB67S249,Toshiba,TB67S249FTG,sets its current itself
+55,stepper-driver,TB67S128,Toshiba,TB67S128FTG,5 A
+55,stepper-driver,TB67S581,Toshiba,TB67S581FNG,2.5 A
 55,stepper-driver,MP6500,Monolithic Power Systems,MP6500GF-Z,needs no shunts
 55,stepper-driver,LV8729V,onsemi,LV8729V-TLM-H,1/128 of a step
 55,three-phase,DRV8313,Texas Instruments,DRV8313PWPR,gimbal
 55,three-phase,DRV8311,Texas Instruments,DRV8311HRRWR,finger of a hand
-55,three-phase,DRV8316,Texas Instruments,DRV8316CRRGFR,"wrist, measures its currents"
+55,three-phase,DRV8316,Texas Instruments,DRV8316RRGFR,"wrist, measures its currents"
 55,three-phase,DRV8317,Texas Instruments,DRV8317HREER,"5 A, measures its currents"
-55,three-phase,MCF8316D,Texas Instruments,MCF8316D1VRGFR,turns a fan without firmware
-55,three-phase,MCF8315C,Texas Instruments,MCF8315C1VRGFR,"the same, 4 A"
-55,three-phase,MCT8316Z,Texas Instruments,MCT8316ZRRGFR,by Hall sensors
-55,three-phase,MCT8315Z,Texas Instruments,MCT8315ZRRGFR,"by Hall sensors, 4 A"
+55,three-phase,MCF8316D,Texas Instruments,MCF8316DVRGFR,turns a fan without firmware
+55,three-phase,MCF8315C,Texas Instruments,MCF8315C1VRRYR,"the same, 4 A"
+55,three-phase,MCT8316Z,Texas Instruments,MCT8316Z0RRGFR,by Hall sensors
+55,three-phase,MCT8315Z,Texas Instruments,MCT8315Z0HRRYR,"by Hall sensors, 4 A"
 55,three-phase,DRV10983,Texas Instruments,DRV10983PWPR,fan
 55,three-phase,MP6540,Monolithic Power Systems,MP6540GU-Z,"50 V, measures its currents"
 55,three-phase,MP6543,Monolithic Power Systems,MP6543GL-Z,"22 V, small"
-55,three-phase,TB67B001A,Toshiba,"TB67B001AFTG,EL",fan
+55,three-phase,TB67B001A,Toshiba,TB67B001AFTG,fan
 55,three-phase,BD63015EFV,ROHM,BD63015EFV-E2,by Hall sensors
 55,gate-driver,DRV8350,Texas Instruments,DRV8350HRTVR,100 V
 55,gate-driver,DRV8353,Texas Instruments,DRV8353SRTAR,"100 V, measures its currents"
 56,gate-driver,DRV8300,Texas Instruments,DRV8300DPWR,"100 V, cheap"
 56,gate-driver,DRV8161,Texas Instruments,DRV8161DGSR,one phase with its current
 56,gate-driver,DRV8334,Texas Instruments,DRV8334PHPR,"60 V, over SPI"
-56,gate-driver,UCC27211A,Texas Instruments,UCC27211ADDAR,"120 V, 4 A"
+56,gate-driver,UCC27211A,Texas Instruments,UCC27211ADRMR,"120 V, 4 A"
 56,gate-driver,UCC27301A,Texas Instruments,UCC27301ADRCR,"120 V, switched on by a pin"
 56,gate-driver,UCC21520,Texas Instruments,UCC21520DWR,isolated
 56,gate-driver,UCC21222,Texas Instruments,UCC21222DR,"isolated, 265 V"
@@ -1395,9 +1395,9 @@ block,family,name,maker,numbers,why
 56,h-bridge,DRV8876,Texas Instruments,DRV8876PWPR,"3.5 A, tells its current"
 56,h-bridge,DRV8847,Texas Instruments,DRV8847PWPR,two small motors
 56,h-bridge,DRV8256,Texas Instruments,DRV8256EPWPR,6.4 A
-56,h-bridge,TB6612FNG,Toshiba,"TB6612FNG,C,8,EL","two small motors, everywhere"
-56,h-bridge,TB67H451,Toshiba,"TB67H451FNG,EL","3.5 A, cheap"
-56,h-bridge,TB67H400A,Toshiba,"TB67H400AFTG,EL",two times 4 A
+56,h-bridge,TB6612FNG,Toshiba,TB6612FNG,"two small motors, everywhere"
+56,h-bridge,TB67H451,Toshiba,TB67H451FNG,"3.5 A, cheap"
+56,h-bridge,TB67H400A,Toshiba,TB67H400AFTG,two times 4 A
 56,brushless,MAXON-339285,maxon,339285,"EC 45 flat, 70 W"
 56,brushless,MAXON-323772,maxon,323772,"EC 90 flat, 90 W"
 56,brushless,MAXON-339268,maxon,339268,EC 20 flat
@@ -1445,24 +1445,24 @@ block,family,name,maker,numbers,why
 58,connector,5034802400,Molex,5034802400,paper of 24 contacts
 58,connector,5051104091,Molex,5051104091,picture of 40 contacts
 58,connector,XF2M-2415-1A,Omron,XF2M-2415-1A,"paper, closes from both sides"
-58,connector,BM-SHLD,JST,BM04B-SHLDS-TF,"thin, locks"
-58,connector,BM-ACHSS,JST,BM02B-ACHSS-GAN-TF,a small cell
-58,connector,SM-ACHSS,JST,SM02B-ACHSS-GAN-TF,"a small cell, lying"
+58,connector,SM-SHLS,JST,SM02B-SHLS-TF,"1 mm, thin, lying"
+58,connector,BM-ACHSS,JST,BM02B-ACHSS-GAN-ETF,a small cell
+58,connector,SM-ACHSS,JST,SM02B-ACHSS-GAN-ETF,"a small cell, lying"
 58,connector,S-ZR-SM4A,JST,S4B-ZR-SM4A-TF,"1.5 mm, lying"
 58,connector,B-ZR-SM4,JST,B4B-ZR-SM4-TF,"1.5 mm, on the surface"
 58,connector,B-PHDSS,JST,B10B-PHDSS,"2 mm, two rows"
 58,connector,S-PHDSS,JST,S10B-PHDSS,"2 mm, two rows, lying"
 59,connector,S-XASK,JST,S04B-XASK-1,"2.5 mm, locks, lying"
-59,connector,B-EH-A,JST,B4B-EH-A(LF)(SN),"2.5 mm, low"
-59,connector,S-EH,JST,S4B-EH(LF)(SN),"2.5 mm, lying"
-59,connector,B-NV,JST,B2P3-NV,"5 mm, 10 A"
-59,connector,S-VH,JST,S2P-VH(LF)(SN),"3.96 mm, lying"
+59,connector,B-EH-A,JST,B4B-EH-A,"2.5 mm, low"
+59,connector,S-EH,JST,S4B-EH,"2.5 mm, lying"
+59,connector,B-NV,JST,B02P-NV,"5 mm, 10 A"
+59,connector,S-VH,JST,S2P-VH,"3.96 mm, lying"
 59,connector,B-VL,JST,B02P-VL-1,"6.2 mm, 15 A"
 59,connector,B-JWPF,JST,B04B-JWPF-SK-R,against water
 59,connector,SMP-BC,JST,SMP-02V-BC,cable to cable
 59,connector,ELP,JST,ELP-02V,"cable to cable, 10 A"
 59,connector,BM-NSHSS,JST,BM04B-NSHSS-TBT,"1 mm, locks"
-59,connector,BM-LEASS,JST,BM02B-LEASS-TFT,lights
+59,connector,SM-LEASS,JST,SM02B-LEASS-TF,lights
 59,connector,M20-9990445,Harwin,M20-9990445,row of four pins
 59,connector,M20-7820442,Harwin,M20-7820442,row of four sockets
 59,connector,M20-9980546,Harwin,M20-9980546,two rows of five
@@ -1526,4 +1526,4 @@ block,family,name,maker,numbers,why
 61,cell,E92,Energizer,E92,AAA
 61,cell,LR03,Duracell,MN2400,AAA
 61,efuse,TPS26631,Texas Instruments,TPS26631RGER,"60 V, 6 A"
-61,efuse,TPS25984,Texas Instruments,TPS259841ARZRR,70 A: a humanoid's rail
+61,efuse,TPS25984,Texas Instruments,TPS259841RZJR,70 A: a humanoid's rail

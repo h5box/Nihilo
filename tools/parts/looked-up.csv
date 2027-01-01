@@ -1071,3 +1071,6 @@ step-down/LT8610,values,item=lockout_rise,typical=2.9V most=3.4V,2
 connector/BM-GHS,case,item=height,typical=4.2mm,3,once
 varistor/V30MLA1210,values,item=curve condition=i=1A,most=62V,5
 varistor/V30MLA1210,values,item=curve condition=i=10A,most=70V,5
+connector/430450-6,case,item=height,typical=8.77mm,1,once
+connector/436500-4,case,item=height,typical=5.57mm,1,once
+crystal/NX2016SA,case,part=NX2016SA-32M-EXS00A-CS06465 item=land_centres,typical=1.35mm,1

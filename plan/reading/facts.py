@@ -292,7 +292,7 @@ class Part:
             known += [("item", name, list(self.form.items) + self.form.limits) for name in told]
         elif item:
             texts, units = [end + cells["unit"] for end in ends if item.units], item.units
-            pins = told.get("pin", "").strip("-") if "pin" in item.keys else ""
+            pins = told.get("pin", "") if "pin" in item.keys and told.get("pin") != "-" else ""
             if ends and not item.units and (ends != [cells["typical"]] or item.words and ends[0] not in item.words):
                 wrong.append("`typical` holds " + ("one of: " + " ".join(item.words) if item.words else "a name"))
             if name in ("enable_fall", "input_fall") and (quantity(cells["least"]) or (0, 1))[1] == 0:

@@ -273,7 +273,8 @@ Fill that pair; the other one is `-`.
 ### lockout
 
 Undervoltage lockout: the supply (of a converter its input, of a driver the main or motor supply) at which the part starts and stops by
-itself.
+itself. Of several supplies it is the one that the current of the load comes from, and not the one of the logic: IN beside VDD, VM beside VCC,
+VCC2 beside VCC1 of an isolated driver.
 
 | item | unit | at | which number |
 |---|---|---|---|
@@ -295,7 +296,7 @@ line for the whole range.
 | input_fall | V, xVCC | each pin vcc | threshold with falling voltage |
 | input_ohms | ohm | each pin | resistor inside the part at this pin |
 | input_pull | word: up down | each pin | where that resistor, or a current source inside, pulls the open pin |
-| input_current | A | each pin | input current (leakage), the highest that the table prints for this pin |
+| input_current | A | each pin | input current (leakage), the highest that the table prints for this pin, under `most`; the other columns are `-` if there is a MAX |
 
 ## 10. Families
 
@@ -490,8 +491,8 @@ Switches that watch current and voltage and open by themselves. Pins: input `pow
 | item | unit | at | which number |
 |---|---|---|---|
 | on_ohms | ohm | | on-resistance; 25 °C for `typical`, whole range for `most` |
-| quiescent_current | A | | own current while on |
-| shutdown_current | A | | own current while off |
+| quiescent_current | A | | own current while on, into the pin where the current of the load comes in; that of a second supply goes into `notes.md` |
+| shutdown_current | A | | the same while off |
 | limit_constant | V | | K of I = K / R, amperes times ohms, only if the formula has this form |
 | limit_set | A | each rset | limit for each resistor that the table prints |
 | limit_open | A | | limit with the set pin open; `-` if not printed |
@@ -1136,7 +1137,7 @@ return is `over-supply`.
 | item | unit | at | which number |
 |---|---|---|---|
 | outputs | x | | |
-| arrangement | word: half-bridge three-phase low-side high-side | | |
+| arrangement | word: half-bridge three-phase low-side high-side isolated | | `isolated`: each output has a ground of its own, across an isolation |
 | control | word: two one | | each output has an input, or one input drives both sides |
 | inverted | word: none low all | | which outputs are high while their input is low |
 | interlock | word: yes no | | the document promises that both sides are never on together |

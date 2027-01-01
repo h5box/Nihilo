@@ -166,6 +166,8 @@ others have read. What the two have differently, or against `agreed/`, the colle
 that a drawing gives as two numbers, body and gap below, which the collector adds. What both have alike and yet did not read, such as the first of several tolerances on offer, stands in
 [not-taken.csv](not-taken.csv) and stays open. Of a part with two documents, of which only the first could be had, a `-` is not taken either.
 
+The last lines of gaps.csv, 17 parts from `bridge/GBJ2510` on, were added on 1 January: cells that the program came to only when the first gaps were closed (`tools/parts/lacking.py`). They are read in the same way.
+
 ## Who reads which block
 
 Each block has 25 parts. The first list ends with block 25: in ten blocks everybody of the readers 1 to 5 meets everybody once; then the same ten

@@ -7,6 +7,6 @@ all,junction,,-55C,150C,2
 all,ambient,,0C,125C,2
 all,esd-hbm,,-,2000V,2
 all,absolute,IN,-,20V,2
-NCP1117ST33T3G,operating,IN,4.75V,?,3
+NCP1117ST33T3G,operating,IN,4.75V,20V,1
 NCP1117ST50T3G,operating,Input,-,?,3
 NCP1117ST50T3G,operating,IN,6.5V,?,3
