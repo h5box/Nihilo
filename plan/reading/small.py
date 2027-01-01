@@ -59,12 +59,16 @@ def lay(part, to):
         facts.write(os.path.join(to, part, file), lines)
 
 
+def text(rows):
+    return "\n".join(",".join('"%s"' % cell.replace('"', '""') if "," in cell else cell for cell in row) for row in rows)
+
+
 def read(where, part):
     """A small form as facts.py takes it, and its words: (Part, faults of our own)."""
     files, faults = {}, []
     numbers = facts.LIST[part]["numbers"].split()
     source = [facts.HEADS["source.csv"]] + [["number", number, CASE, "", "", "-", "-"] for number in numbers]
-    files["source.csv"] = "\n".join(",".join(row) for row in source)
+    files["source.csv"] = text(source)
     for file in sorted({file for file, _ in topics(part)}):
         path = os.path.join(where, part, file)
         if not os.path.exists(path):
@@ -100,10 +104,7 @@ def read(where, part):
             faults.append("%s/%s: stays open: no pad; if the document has no pattern for the board, one line of `-`" % (part, file))
         if file == "lands.csv" and kept and all(cell == "-" for cell in kept[0]):
             kept = []
-        out = []
-        for row in [facts.HEADS[file]] + kept:
-            out.append(",".join('"%s"' % cell.replace('"', '""') if "," in cell else cell for cell in row))
-        files[file] = "\n".join(out)
+        files[file] = text([facts.HEADS[file]] + kept)
     made = facts.Part(part, files)
     skip = re.compile(r"stays open: (no line|no such file|the first lines)|there is no (pin|pad) |pads, but case.csv|source\.csv|does not belong|counts_from")
     return made, faults + [fault for fault in made.faults if not skip.search(fault)]

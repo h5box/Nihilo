@@ -26,9 +26,9 @@ all,overload,-,limit,-,-,14
 all,hiccup_wait,-,-,-,-,-
 all,good_rise,-,-,-,-,-
 all,good_fall,-,-,-,-,-
-all,inductor,-,?,-,vout=?,1
+all,inductor,-,?,-,vout=5V,18
 all,input_capacitor,-,100uF,-,-,1
-all,output_capacitor,-,?,-,vout=?,1
+all,output_capacitor,-,?,-,vout=5V,18
 all,boot_capacitor,-,10nF,-,-,1
 all,discharge_ohms,-,-,-,-,-
 all,enable_high,-,-,-,-,-

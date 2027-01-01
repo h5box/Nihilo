@@ -14,7 +14,7 @@ all,swing_high,-,0.02V,0.04V,rl=-,4
 all,short_source,-,80mA,-,-,4
 all,short_sink,-,80mA,-,-,4
 all,output_ohms,-,-,-,-,-
-all,load_capacitance,-,?,?,-,17
+all,load_capacitance,-,1000pF,-,-,17
 all,supply_current,-,1mA,1.4mA,-,4
 all,supply_current_of,-,one,-,-,4
 all,theta_jb,-,-,-,-,-

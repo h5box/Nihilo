@@ -32,7 +32,7 @@ all,max,4Y,-,5.2mA,5
 all,max,5Y,-,5.2mA,5
 all,max,6Y,-,5.2mA,5
 all,watts,,-,-,-
-all,theta-ja,,-,?,4
+all,theta-ja,,-,133.6C/W,4
 all,junction,,-,150C,4
 all,ambient,,-40C,85C,4
 all,esd-hbm,,-,2000V,4

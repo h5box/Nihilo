@@ -30,12 +30,12 @@ all,input_rise,0.7V,1.2V,1.5V,pin=3A vcc=2V,5
 all,input_rise,0.7V,1.2V,1.5V,pin=4A vcc=2V,5
 all,input_rise,0.7V,1.2V,1.5V,pin=5A vcc=2V,5
 all,input_rise,0.7V,1.2V,1.5V,pin=6A vcc=2V,5
-all,input_rise,1.55V,2.5V,?,pin=1A vcc=4.5V,5
-all,input_rise,1.55V,2.5V,?,pin=2A vcc=4.5V,5
-all,input_rise,1.55V,2.5V,?,pin=3A vcc=4.5V,5
-all,input_rise,1.55V,2.5V,?,pin=4A vcc=4.5V,5
-all,input_rise,1.55V,2.5V,?,pin=5A vcc=4.5V,5
-all,input_rise,1.55V,2.5V,?,pin=6A vcc=4.5V,5
+all,input_rise,1.55V,2.5V,3.13V,pin=1A vcc=4.5V,5
+all,input_rise,1.55V,2.5V,3.13V,pin=2A vcc=4.5V,5
+all,input_rise,1.55V,2.5V,3.13V,pin=3A vcc=4.5V,5
+all,input_rise,1.55V,2.5V,3.13V,pin=4A vcc=4.5V,5
+all,input_rise,1.55V,2.5V,3.13V,pin=5A vcc=4.5V,5
+all,input_rise,1.55V,2.5V,3.13V,pin=6A vcc=4.5V,5
 all,input_rise,2.1V,3.3V,4.2V,pin=1A vcc=6V,5
 all,input_rise,2.1V,3.3V,4.2V,pin=2A vcc=6V,5
 all,input_rise,2.1V,3.3V,4.2V,pin=3A vcc=6V,5
@@ -68,7 +68,7 @@ all,input_current,-,-,1uA,pin=3A,5
 all,input_current,-,-,1uA,pin=4A,5
 all,input_current,-,-,1uA,pin=5A,5
 all,input_current,-,-,1uA,pin=6A,5
-all,theta_jb,-,?,-,-,4
+all,theta_jb,-,89.5C/W,-,-,4
 all,theta_jc_bottom,-,-,-,-,-
 all,junction_most,-,-,150C,-,4
 all,shutdown_temperature,-,-,-,-,-

@@ -10,7 +10,7 @@ all,short_current,-,170mA,-,-,6
 all,quiescent_current,-,34uA,60uA,iout=0mA,6
 all,loaded_current,-,-,-,-,-
 all,shutdown_current,-,0.1uA,1uA,-,6
-all,line_regulation,-,1mV,-,vin=?,6
+all,line_regulation,-,1mV,-,vin=vout+0.5V..vout+1.5V,6
 all,load_regulation,-,25mV,-,iout=1mA..300mA,6
 all,startup_time,-,800us,-,-,6
 all,input_capacitor,?,1uF,-,-,16
