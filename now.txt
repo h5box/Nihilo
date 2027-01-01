@@ -1,6 +1,6 @@
 m-duck-every: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/duck/board NIHILO_EVERY_BOARD=1 fab --effort 4
-157/638 attacks, `miswire jn.P2 to V5 (5V) without supply` is under way for 2 min, last miswire jn.P2 to charger (12.6V) without supply
-160/638 attacks, `miswire jn.P2 to V5 (5V) without supply` is under way for 2 min, last miswire jn.P2 to pack (12.6V) for good
-167/638 attacks, `miswire jn.P2 to CHJ (5.5V) without supply` is under way for 2 min, last miswire jr1.P1 to V5 (5V) without supply
-177/638 attacks, about 61 min left, last miswire jr1.P1 to CHJ (5.5V) for good
-180/638 attacks, about 60 min left, last miswire jr1.P1 to charger (12.6V) for good
+271/638 attacks, `miswire spk.P1 and spk.P2 exchanged for good` is under way for 89 s, last bus MOTION_SDA low for good
+275/638 attacks, `bus MOTION_SDA low for 1s` is under way for 2 min, last bus MOTION_SCL low for good
+attacks: 275 of 638 runs after 33 min, waiting for `bus MOTION_SDA low for 1s` (2 min so far), `bus MOTION_SCL low for 1s` (77 s so far), `bus MOTION_SDA low for 1s while pullL takes 79W` (54 s so far) and 1 more
+attacks: 275 of 638 runs after 34 min, waiting for `bus MOTION_SDA low for 1s` (3 min so far), `bus MOTION_SCL low for 1s` (2 min so far), `bus MOTION_SDA low for 1s while pullL takes 79W` (84 s so far) and 1 more
+276/638 attacks, `bus MOTION_SDA low for 1s` is under way for 3 min, last bus MOTION_SDA low for 1s while pullL takes 79W
