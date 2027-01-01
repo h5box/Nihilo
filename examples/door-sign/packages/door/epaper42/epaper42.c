@@ -48,7 +48,9 @@ static void picture(const epaper42 *e, epaper42_row row, void *context) {
 }
 
 int epaper42_show(const epaper42 *e, epaper42_row row, void *context) {
-    int result = hal_spi_init(e->bus, 8000000, 0);
+    // The document allows 20 MHz. At 4 MHz a picture goes out in 60 ms, and its four wires may have 1 kohm each, so
+    // that they stay quiet.
+    int result = hal_spi_init(e->bus, 4000000, 0);
     if (result != HAL_OK)
         return result;
     hal_pin_write(e->reset, false);
