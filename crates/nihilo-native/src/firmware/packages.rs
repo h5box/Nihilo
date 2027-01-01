@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 
 const HAL: &str = include_str!("../../fw/hal.h");
 /// What not every chip can do; each of these says so on one that cannot.
-const MORE: &[(&str, &str)] = &[
+pub const HAL_HEADERS: &[(&str, &str)] = &[
     ("hal_can.h", include_str!("../../fw/hal_can.h")),
     ("hal_dac.h", include_str!("../../fw/hal_dac.h")),
     ("hal_encoder.h", include_str!("../../fw/hal_encoder.h")),
@@ -22,6 +22,7 @@ const MORE: &[(&str, &str)] = &[
     ("hal_sleep.h", include_str!("../../fw/hal_sleep.h")),
     ("hal_spi.h", include_str!("../../fw/hal_spi.h")),
     ("hal_store.h", include_str!("../../fw/hal_store.h")),
+    ("hal_text.h", include_str!("../../fw/hal_text.h")),
     ("hal_timer.h", include_str!("../../fw/hal_timer.h")),
     ("hal_usb.h", include_str!("../../fw/hal_usb.h")),
 ];
@@ -230,7 +231,7 @@ impl Packages {
 
     /// Which of the headers beside `hal.h` declares this.
     pub fn beside_hal(name: &str) -> Option<&'static str> {
-        MORE.iter().find(|(_, text)| place::names(text).contains(name)).map(|(header, _)| *header)
+        HAL_HEADERS.iter().find(|(_, text)| place::names(text).contains(name)).map(|(header, _)| *header)
     }
 
     /// Names of the headers beside `hal.h`.
@@ -239,7 +240,7 @@ impl Packages {
     }
 
     fn more(&self) -> impl Iterator<Item = (&'static str, &'static str)> + use<> {
-        MORE.iter().copied().chain(self.core.map(|_| CORTEX))
+        HAL_HEADERS.iter().copied().chain(self.core.map(|_| CORTEX))
     }
 
     /// Names of the headers of drivers.

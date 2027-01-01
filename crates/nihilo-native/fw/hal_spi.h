@@ -5,6 +5,9 @@
  * is wired, the pin BOARD_ENC_CS; the select line of a further part is an ordinary `out`. All of
  * them have to be outputs and high before the first transfer, or two parts answer at once. A bus
  * belongs to main() or to one interrupt, not to both.
+ *
+ * Of `mosi` and `miso` one may lead nowhere, as with a display that says nothing. It has no pin
+ * then, HAL_NO_PIN stands in its place, and what would come in on it means nothing.
  */
 #ifndef HAL_SPI_H
 #define HAL_SPI_H

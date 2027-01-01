@@ -24,6 +24,8 @@ struct Chip {
     wiring: &'static str,
     /// For a pin that can stop the bridge of a motor by itself
     trip: &'static str,
+    /// The program in its flash: where it begins, and where hal_store.h keeps one block after the other. None: it keeps none.
+    keeps: Option<(u32, &'static [u32])>,
     /// Time before main() that the chip spends on itself, ms. Everything the scenarios say happens so much later.
     boots: u32,
 }
@@ -35,6 +37,7 @@ const CHIPS: &[Chip] = &[
         define: "",
         wiring: "mcu: Ch32v003\nmcu.VDD -- V3V3\nmcu.VSS -- GND\n",
         trip: "",
+        keeps: None,
         boots: 0,
     },
     Chip {
@@ -44,6 +47,7 @@ const CHIPS: &[Chip] = &[
         wiring: "mcu: Esp32c3Mini1\nmcu.3V3 -- V3V3\nmcu.GND -- GND
                  V3V3 -- ren: Res(10k) -- mcu.EN\nV3V3 -- r8: Res(10k) -- mcu.IO8\n",
         trip: "",
+        keeps: Some((0x4200_0000, &[0x423f_f000, 0x423f_e000])),
         // Its ROM tells about itself at 115200 baud, and hal_uart_init() waits for the end of that.
         boots: 21,
     },
@@ -56,6 +60,7 @@ const CHIPS: &[Chip] = &[
                  mcu.VSS_23 -- GND\nmcu.VSS_35 -- GND\nmcu.VSS_47 -- GND\nmcu.VSSA -- GND
                  mcu.PF0 -- crystal: Res(100k) -- mcu.PF1\n",
         trip: "mcu.in(trip, pin: PB12)",
+        keeps: Some((0x0800_0000, &[0x0801_f800, 0x0801_f000])),
         boots: 0,
     },
     Chip {
@@ -68,6 +73,7 @@ const CHIPS: &[Chip] = &[
                  mcu.VSS_15 -- GND\nmcu.VSS_31 -- GND\nmcu.VSS_47 -- GND\nmcu.VSS_63 -- GND\nmcu.VSSA -- GND
                  mcu.PF0 -- crystal: Res(100k) -- mcu.PF1\n",
         trip: "mcu.in(trip, pin: PB12)",
+        keeps: Some((0x0800_0000, &[0x0800_f800, 0x0800_f000])),
         boots: 0,
     },
     Chip {
@@ -76,6 +82,7 @@ const CHIPS: &[Chip] = &[
         define: "STM32G031",
         wiring: "mcu: Stm32g031g8\nmcu.VDD -- V3V3\nmcu.VSS -- GND\n",
         trip: "",
+        keeps: Some((0x0800_0000, &[0x0800_f800, 0x0800_f000])),
         boots: 0,
     },
     Chip {
@@ -88,6 +95,10 @@ const CHIPS: &[Chip] = &[
                  mcu.VSS_18 -- GND\nmcu.VSS_63 -- GND\nmcu.VSSA -- GND
                  mcu.PH0 -- crystal: Res(100k) -- mcu.PH1\n",
         trip: "mcu.in(trip, pin: PB12)",
+        keeps: Some((
+            0x0800_0000,
+            &[0x080c_0000, 0x080c_0800, 0x080c_1000, 0x080c_1800, 0x080e_0000, 0x080e_0800, 0x080e_1000, 0x080e_1800],
+        )),
         boots: 0,
     },
     Chip {
@@ -99,6 +110,7 @@ const CHIPS: &[Chip] = &[
                  mcu.VSS_23 -- GND\nmcu.VSS_35 -- GND\nmcu.VSS_47 -- GND\nmcu.VSSA -- GND
                  mcu.PD0 -- crystal: Res(100k) -- mcu.PD1\n",
         trip: "",
+        keeps: None,
         boots: 0,
     },
     Chip {
@@ -108,6 +120,7 @@ const CHIPS: &[Chip] = &[
         wiring: "mcu: At32m412cb(hse: 8MHz)\nmcu.VDD -- V3V3\nmcu.VSS -- GND
                  mcu.PF0 -- crystal: Res(100k) -- mcu.PF1\n",
         trip: "mcu.in(trip, pin: PB12)",
+        keeps: Some((0x0800_0000, &[0x0801_f000, 0x0801_f800])),
         boots: 1,
     },
     Chip {
@@ -117,6 +130,7 @@ const CHIPS: &[Chip] = &[
         wiring: "mcu: At32m416kb(hse: 8MHz)\nmcu.VDD -- V3V3\nmcu.VSS -- GND
                  mcu.PF0 -- crystal: Res(100k) -- mcu.PF1\n",
         trip: "mcu.in(trip, pin: PA6)",
+        keeps: Some((0x0800_0000, &[0x0801_f000, 0x0801_f800])),
         boots: 1,
     },
     Chip {
@@ -132,6 +146,7 @@ const CHIPS: &[Chip] = &[
                  mcu.XIN -- cx1: Cap(33pF) -- GND\nmcu.XOUT -- cx2: Cap(33pF) -- GND
                  y: Crystal3225(12MHz)\ny.X1 -- mcu.XIN\ny.X2 -- mcu.XOUT\ny.GND -- GND\n",
         trip: "",
+        keeps: Some((0x1000_0000, &[0x101f_f000, 0x101f_e000])),
         // Of that the ROM takes 3 ms, clearing the RAM and the crystal the rest.
         boots: 8,
     },
@@ -147,6 +162,7 @@ const CHIPS: &[Chip] = &[
                  mcu.XIN -- cx1: Cap(33pF) -- GND\nmcu.XOUT -- cx2: Cap(33pF) -- GND
                  y: Crystal3225(12MHz)\ny.X1 -- mcu.XIN\ny.X2 -- mcu.XOUT\ny.GND -- GND\n",
         trip: "",
+        keeps: Some((0x1000_0100, &[0x101f_f000, 0x101f_e000])),
         boots: 8,
     },
 ];
@@ -316,6 +332,55 @@ fn has(chip: &Chip) -> BTreeSet<String> {
 #[test]
 fn every_chip_does_what_hal_h_promises() {
     every_chip(|_| true, 0);
+}
+
+/// A device that gets a new program keeps what its user has set: hal_store.h says where a block stands in each chip, this what it looks like there. No program reaches so far.
+/// If this fails do not change the numbers here: devices that are sold have them.
+#[test]
+fn settings_stay_where_an_older_program_has_left_them() {
+    // CRC-32 over the second word and the five bytes of the block, filled up with zeros: binascii.crc32 of Python.
+    const SUMS: [u32; 8] = [0x527f_405f, 0x7a15_0b43, 0xd4e3_cf88, 0x2ac1_9d7b, 0x8437_59b0, 0xac5d_12ac, 0x02ab_d667, 0x8b68_b10b];
+    let promised = read(&here("../fw/hal_store.h"));
+    let text = "device Keeps {\n    @chip\n}\nscenario it for 9000ms {\n    @on\n    expect term \"KEPT\" by 8900ms\n}\n";
+    for chip in CHIPS {
+        assert_eq!(chip.keeps.is_some(), has(chip).contains("HAL_HAS_STORE"), "{}", chip.name);
+        let Some((begins, places)) = chip.keeps else { continue };
+        let least = *places.iter().min().unwrap();
+        // The line of the chip has each piece of flash.
+        let line = promised.lines().find(|l| l.to_lowercase().contains(chip.name)).unwrap_or_else(|| panic!("{}", chip.name));
+        for (i, at) in places.iter().enumerate().filter(|(_, at)| *at % 0x20000 == 0 || places.len() == 2) {
+            assert!(line.contains(&format!("{at:#010x}")), "{} {i}: {line}", chip.name);
+        }
+
+        let kept: String = (1..=places.len()).map(|n| format!(" {:08x} {n:05x}005 04030201 00000005\\n", SUMS[n - 1])).collect();
+        let mut p = project(chip, "store", &text.replace("KEPT", &kept));
+        p.root = p.root.with_file_name("places");
+        let list = places.iter().map(|at| format!("{at:#x}")).collect::<Vec<_>>().join(", ");
+        let program = format!(
+            "#include \"say.h\"\n#include \"hal_store.h\"\nstatic const uint32_t AT[] = {{{list}}};\n\
+             int main(void) {{\n    say_begin();\n    for (unsigned i = 0; i < sizeof AT / sizeof *AT; i++) {{\n\
+             hal_store_write((const uint8_t[]){{1, 2, 3, 4, 5}}, 5);\n\
+             for (unsigned k = 0; k < 4; k++)\n say_hex(((const volatile uint32_t *)AT[i])[k], 8);\n\
+             say(\"\\n\");\n    }}\n    rest();\n}}\n"
+        );
+        p.overlay.insert("fw/main.c".into(), program);
+        let d = compile(&p).design.unwrap();
+        let firmware = build_firmware(&p, &d).unwrap_or_else(|e| panic!("{}: {e:?}", chip.name));
+        let image = build_with(&p, &d, firmware.as_ref()).unwrap();
+        let sc = &d.scenarios[0];
+        let start = SessionOptions { fidelity: Fidelity::Fast, nodes: sc.nodes, chain: sc.chain };
+        let report = run_scenario(&mut Session::start(&image, &d, &start).unwrap(), &d, sc, &RunOptions::default()).unwrap();
+        assert!(report.passed, "{}: {:?}", chip.name, report.checks);
+
+        // What does not fit is refused, and up to the first of them everything fits.
+        let all = least - begins;
+        p.overlay.insert(
+            "fw/main.c".into(),
+            format!("const unsigned char big[{all}] = {{1}};\nint main(void) {{\n    volatile int i = 5;\n    return big[i];\n}}\n"),
+        );
+        let refused = build_firmware(&p, &compile(&p).design.unwrap()).unwrap_err();
+        assert!(refused.0.iter().any(|d| d.code == "S012" && d.data["available"] == all), "{}: {refused:?}", chip.name);
+    }
 }
 
 /// 49.7 days after the start. The programs of the other cases take the clock for the time since then.

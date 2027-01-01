@@ -1,6 +1,7 @@
 /* ESP32-C3 started by direct boot (TRM 7.2): the ROM maps the first 4 MiB of the flash twice, for
  * instructions to 0x42000000 and for data to 0x3c000000, and jumps to offset 8. Through the first
- * window only whole words can be read (TRM 3.3.1), so constants are linked for the second one. */
+ * window only whole words can be read (TRM 3.3.1), so constants are linked for the second one. They fill the same
+ * flash, as does what is copied into the RAM: `AT > FLASH` has all of it counted, and none of it reaches the settings. */
 ENTRY(_start)
 
 MEMORY {
@@ -29,35 +30,39 @@ SECTIONS {
         . = ALIGN(4K);
     } > FLASH :code
 
-    .rodata ADDR(.text) + SIZEOF(.text) - 0x42000000 + 0x3c000000 : AT(LOADADDR(.text) + SIZEOF(.text)) {
+    .rodata ADDR(.text) + SIZEOF(.text) - 0x42000000 + 0x3c000000 : {
         *(.rodata .rodata.[!s]* .srodata .srodata.*)
         *(.rodata.*) /* strings: one more moves no others */
         . = ALIGN(16);
-    } :constants
+    } AT > FLASH :constants
 
     /* The drivers, see irq.h: at the start of the RAM as the instruction bus sees it (TRM 3.3.2), which has the
      * alignment that mtvec needs */
-    .ramcode 0x40380000 : AT(LOADADDR(.rodata) + SIZEOF(.rodata)) {
+    .ramcode 0x40380000 : {
         KEEP(*(.vectors))
         *(.flashmode)
         . = ALIGN(4);
         _eflashmode = .;
+        /* What the program has in RAM begins at a whole word, whatever the length of the drivers: a loop at half a word
+         * takes other times, and a function may be there for its time. */
+        *(EXCLUDE_FILE(*program-[0-9][0-9][0-9].o) .ramcode)
+        . = ALIGN(4);
         *(.ramcode)
         *(.text.memcpy .text.memmove .text.memset .text.memcmp .text.__*)
         . = ALIGN(16);
-    } :copied
+    } AT > FLASH :copied
     _siramcode = LOADADDR(.ramcode) - 0x42000000 + 0x3c000000;
     _sramcode = ORIGIN(RAM);
     _eramcode = ORIGIN(RAM) + SIZEOF(.ramcode);
     _sfirst = ORIGIN(RAM) + _eflashmode - ADDR(.ramcode); /* what follows is copied faster */
 
-    .data _eramcode : AT(LOADADDR(.ramcode) + SIZEOF(.ramcode)) {
+    .data _eramcode : {
         _sdata = .;
         *(.data .data.* .sdata .sdata.*)
         *(.ramdata)
         . = ALIGN(4);
         _edata = .;
-    } > RAM :data
+    } > RAM AT > FLASH :data
     _sidata = LOADADDR(.data) - 0x42000000 + 0x3c000000;
 
     .bss (NOLOAD) : {

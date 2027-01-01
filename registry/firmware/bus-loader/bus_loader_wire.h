@@ -7,7 +7,14 @@
  *     hub to node   0x1c000000 | serial    serial 0 is for all of them
  *     node to hub   0x1d000000 | serial
  *
- * The first byte says what a frame is. Behind it, from byte 4 on:
+ * The first byte says what a frame is. The second of a request is LOADER_PROTOCOL as the hub knows it, the fourth of
+ * STATUS as whoever answers knows it. A loader is never written again, so boards with an old one stay for ever: what
+ * every later protocol keeps are the identifiers, HELLO, ENTER and all of STATUS, to which something can be added from
+ * byte 56 on. By these a hub finds out how the loader wants to be spoken to, once it has answered with LOADER_RUNS: a
+ * program may have been built with a later protocol than the loader that starts it. A loader does nothing that it is
+ * asked in another protocol than its own, and says LOADER_OTHER_PROTOCOL; to DATA it says nothing then.
+ *
+ * Behind that, from byte 4 on:
  *
  *     HELLO     nothing. The answer is STATUS.
  *     ENTER     nothing. A program gives way to the loader, which answers with STATUS.
@@ -29,6 +36,8 @@
 #define LOADER_SERIAL 0x00ffffffu
 
 enum { LOADER_HELLO = 1, LOADER_ENTER, LOADER_BEGIN, LOADER_DATA, LOADER_INSTALL, LOADER_START, LOADER_STATUS = 0x81 };
+/* Rises when BEGIN, DATA, INSTALL or START become something else. */
+enum { LOADER_PROTOCOL = 1 };
 enum { LOADER_CHUNK = 56, LOADER_WINDOW = 8 };
 
 /* What an image begins with. The checksum, CRC-32 of IEEE 802.3, is over everything behind it; it and the
@@ -51,6 +60,7 @@ typedef enum {
     LOADER_DAMAGED,    /* the image does not have the checksum that it says */
     LOADER_INCOMPLETE, /* INSTALL came before the end */
     LOADER_FLASH_BAD,  /* the flash does not hold what was written */
+    LOADER_OTHER_PROTOCOL,
 } loader_error;
 
 enum {
@@ -60,6 +70,7 @@ enum {
 };
 typedef struct loader_status {
     uint8_t flags, error; /* what the last request came to */
+    uint8_t protocol;     /* of the one that answers */
     uint32_t next;        /* bytes of the new image that are there */
     uint32_t version, crc;
     loader_names is_for;

@@ -10,8 +10,8 @@ enum {
     EVERY_MS = 50,
 };
 
-static const live_channel SAID[] = {{"volts V3V3", "V", 1000}, {"lit", "", 1}, {"orders", "", 1}, {"lost", "", 1}};
-enum { CHANNELS = sizeof SAID / sizeof *SAID };
+static const live_channel SAYS[] = {{"volts V3V3", "V", 1000}, {"lit", "", 1}, {"orders", "", 1}, {"lost", "", 1}};
+enum { CHANNELS = sizeof SAYS / sizeof *SAYS };
 
 static uint8_t room[512];
 static live on_cable;
@@ -25,7 +25,14 @@ int main(void) {
     hal_pin_write(BOARD_LIGHT, true); /* dark: it hangs on the supply */
     hal_pin_mode(BOARD_LIGHT, HAL_OUT);
     hal_uart_init(BOARD_SERIAL, BAUD);
-    if (!live_begin(&on_cable, SAID, CHANNELS, room, sizeof room, BAUD, AT_ONCE, put, 0))
+    if (!live_begin(&on_cable, &(live_setup){.says = SAYS,
+                                             .channels = CHANNELS,
+                                             .text = true,
+                                             .room = room,
+                                             .bytes = sizeof room,
+                                             .baud = BAUD,
+                                             .at_once = AT_ONCE,
+                                             .put = put}))
         return 1;
     bool lit = false;
     int32_t orders = 0;

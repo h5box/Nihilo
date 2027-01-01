@@ -1,3 +1,23 @@
+1 m-grip3 judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blower/grip fab --effort 4
+2 m-walks judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blind/turtle-car/walks fab --effort 4
+3 m-joint24 judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/joint24 fab --effort 4
+4 m-duck-every judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/duck/board NIHILO_EVERY_BOARD=1 fab --effort 4
+9 m-cell-light judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blocks/cell-light fab --effort 4
+10 m-hub judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/arm6/hub fab --effort 4
+9 m-brain judge bbdc4d44a4d45d1c5430b4c71bc98fab66065c9b examples/brain fab --effort 4
+6 t-help test 87558d174dd5ef774a96121f3a835e054fd5d5ad -p nihilo --lib --test words --test writing --test project
+7 t-joint test 87558d174dd5ef774a96121f3a835e054fd5d5ad -p nihilo-native --test joint --test machine_drive --test host --test same_everywhere --test page
+8 t-lang test 87558d174dd5ef774a96121f3a835e054fd5d5ad -p nihilo-lang -p nihilo-check
+6 t-explain test e744cc560d308c46e4c96c97bfc0b6655751b5d8 -p nihilo --lib explain
+8 t-finger-new judge 16cbe1ed99f70b3126e11e4b54dd32fa1bd94b88 examples/arm6 sim finger
+8 t-finger-old judge b8f903047fa1cbf52a6fff2022e701081b9a2517 examples/arm6 sim finger
+10 t-check test 17536e9bca9ca121021accaf571e2b8bef8438c2 -p nihilo --test examples no_example_has_errors
+10 t-page test 17536e9bca9ca121021accaf571e2b8bef8438c2 -p nihilo --test page --test view --test dev --test words --test writing
+7 t-loose-native test c1a9cb4cef7fa2762fad6265c547e2e0e22fb198 -p nihilo-native
+8 t-loose-rest test c1a9cb4cef7fa2762fad6265c547e2e0e22fb198 -p nihilo-lang -p nihilo-motion -p nihilo-check -p nihilo-solid -p nihilo-lab
+10 t-repairs test 58aab894e62ce5d0d1c7599de3fa215de289247c -p nihilo --test brain --test fetch --test dev --test duck_wire --test packages
+3 exact-brain judge 04cc420f23180d3dbc1bd896b4b76a501359a9ce examples/brain sim --exact works
+3 exact-hub judge 04cc420f23180d3dbc1bd896b4b76a501359a9ce examples/arm6/hub sim --exact
 8 pp-finger-2 judge 3405ddd635fc593ef2686b4fbd3ee6ed7cf45bc0 examples/arm6 sim finger
 8 pp-packages-1 part 3405ddd635fc593ef2686b4fbd3ee6ed7cf45bc0 packages 1
 8 pp-lab-2 part 3405ddd635fc593ef2686b4fbd3ee6ed7cf45bc0 attacks and production test

@@ -15,6 +15,8 @@ build/             everything generated; do not commit it
 ```
 
 ```toml
+nihilo = 1                        # the language, hal.h and nh_model.h that this is written for; 1 if the line is missing
+
 [device]
 name = "sentinel"
 version = "0.1.0"
@@ -22,6 +24,10 @@ hardware = "hw/main.nhl"          # default
 firmware = ["fw/main.c"]          # omit without firmware
 defines = { LOG_LEVEL = "1" }     # optional macros
 ```
+
+There is one number for all that one writes against, and `nihilo init` puts today's there. It rises when something that was written
+before would mean another thing. A program that is older than the source says so and reads nothing else (E006). In C it is
+`NIHILO_API`, and a package says `needs nihilo 1`.
 
 `firmware = ["fw/old.bin"]` takes one finished image, the bytes of the flash; it does not follow when the hardware changes.
 
@@ -209,6 +215,8 @@ The ports of parts and the functions of a microcontroller are of these kinds. On
 
 Several parts share one `spi`, `i2s` or `half` like an `i2c`: `mcu.spi(bus) -- flash.spi`, `mcu.spi(bus) -- imu.spi`, `mcu.out(imu_cs) --
 imu.CS`. A select line of the function itself, `BOARD_BUS_CS`, goes to the part that is wired first.
+A display says nothing and a converter is told nothing: of `miso` and `mosi` one may lead nowhere in the whole device, and then takes no pin,
+unless the source names one (`mcu.spi(bus, miso: PA6)`).
 
 ### Parts of a series
 
