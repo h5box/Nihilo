@@ -1,6 +1,6 @@
 arm-driver2: judge b3b4e741e921cdd2ca45ba31d1831eece0a1d76f examples/arm-driver fab --effort 4
-520/1200 runs, about 19 min left
-firmware gone mad: 47 of 48 runs after 69 s, waiting for `wire-cut` (59 s so far)
-528/1200 runs, about 20 min left
-540/1200 runs, about 19 min left
-560/1200 runs, about 18 min left
+firmware gone mad: 47 of 48 runs after 2 min, waiting for `unplugged` (2 min so far)
+864/1200 runs, about 10 min left
+880/1200 runs, about 9 min left
+900/1200 runs, about 8 min left
+firmware gone mad: 47 of 48 runs after 78 s, waiting for `restarted` (65 s so far)
