@@ -1,0 +1,113 @@
+test 947dc4ec18d3a3a53c2fbb681851813f5a87ad97 -p nihilo
+stopped, code 124, 10802 s
+
+test result: ok. 143 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 113.72s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 212.77s
+test result: ok. 3 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 80.94s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 302.90s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 839.90s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 29.86s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.32s
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 427.94s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.83s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 416.85s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 164.10s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1229.49s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 30.65s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 101.49s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.56s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.99s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.51s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 221.12s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.55s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 84.30s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 35.02s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.01s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.49s
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 4 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 38.21s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 106.05s
+test result: ok. 31 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2882.98s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 321.35s
+test words_meet_whatever_names_a_part ... FAILED
+thread 'words_meet_whatever_names_a_part' (19194) panicked at crates/nihilo/tests/parts.rs:87:5:
+assertion failed: of("sensor supply=3.3V ambient>=85C ambient<=-40C",
+        "package").contains(&"sensor/sht40".to_string())
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test result: FAILED. 10 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 96.50s
+error: test failed, to rerun pass `-p nihilo --test parts`
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.75s
+test result: ok. 86 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 603.72s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 404.81s
+test a_capacitor_that_is_too_large ... ok
+test a_sound_device_does_the_same ... ok
+test a_real_chip_does_the_same ... ok
+test a_resistor_from_the_wrong_reel ... ok
+test a_sensor_that_never_answers ... ok
+test another_piece_of_the_same_design_is_no_fault ... ok
+test a_thin_cable ... ok
+test a_weak_supply ... ok
+test what_cannot_be_played_is_refused ... ok
+test what_was_forgotten_is_no_defect ... ok
+test surroundings_come_from_a_scenario ... ok
+test a_watchdog_is_in_the_record has been running for over 60 seconds
+test a_watchdog_is_in_the_record ... ok
+test solder_between_two_pads has been running for over 60 seconds
+test solder_between_two_pads ... ok
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 139.54s
+     Running tests/scene.rs (/opt/nihilo-worker/target/debug/build/nihilo/2b15cf65e240b32c/out/scene-2b15cf65e240b32c)
+running 6 tests
+test a_scene_says_only_what_it_can_keep ... ok
+test a_unit_has_a_bench_of_its_own ... ok
+test a_table_holds_up_what_has_a_pad ... ok
+test a_camera_sees_the_scene_and_not_through_it ... ok
+test a_machine_that_nothing_holds_lands_on_it ... ok
+test whoever_has_no_pad_goes_through_and_is_told ... ok
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.90s
+     Running tests/sees.rs (/opt/nihilo-worker/target/debug/build/nihilo/a01e474fa1446e63/out/sees-a01e474fa1446e63)
+running 2 tests
+test whoever_has_no_lens_sees_nothing ... ok
+test a_camera_sees_what_is_in_its_picture_and_has_nothing_before_it ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+     Running tests/skin.rs (/opt/nihilo-worker/target/debug/build/nihilo/0ca4cd84c416cb89/out/skin-0ca4cd84c416cb89)
+running 9 tests
+test a_good_skin_passes_and_comes_out_as_it_went_in ... ok
+test a_case_around_a_device_has_openings_too ... ok
+test a_solid_may_stand_in_for_the_board ... ok
+test a_page_shows_a_large_skin_coarsely ... ok
+test a_plug_needs_an_opening ... ok
+test the_bones_are_handed_out ... ok
+test a_solid_of_its_own_link_stands_in_the_picture ... ok
+test spoilt_copies_are_refused_where_they_are_wrong ... ok
+test the_skin_of_the_next_link_covers_too ... ok
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 37.58s
+     Running tests/solder.rs (/opt/nihilo-worker/target/debug/build/nihilo/80dff4d915ee78f7/out/solder-80dff4d915ee78f7)
+running 2 tests
+test a_soldered_cable_carries_and_can_be_cut ... ok
+test whoever_builds_it_is_told_to_solder ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.83s
+     Running tests/stands.rs (/opt/nihilo-worker/target/debug/build/nihilo/e207d9cceb61c5ea/out/stands-e207d9cceb61c5ea)
+running 3 tests
+test what_would_fall_for_ever_is_told ... ok
+test what_stands_stands_and_what_is_pushed_slides ... ok
+test a_push_high_up_tips_it ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+     Running tests/step.rs (/opt/nihilo-worker/target/debug/build/nihilo/1aeac7458b03df4b/out/step-1aeac7458b03df4b)
+running 3 tests
+test nothing_to_step ... ok
+test the_program_in_the_guide_runs ... ok
+test a_machine_is_an_environment_of_gymnasium ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.93s
+     Running tests/templates.rs (/opt/nihilo-worker/target/debug/build/nihilo/ab90c37bb1bcb9e1/out/templates-ab90c37bb1bcb9e1)
+running 8 tests
+test blank ... ok
+test arm has been running for over 60 seconds
+test battery has been running for over 60 seconds
+test gripper has been running for over 60 seconds
+test lever has been running for over 60 seconds
+test lever ... ok
+test sentinel has been running for over 60 seconds
+test sentinel ... ok
+test walker has been running for over 60 seconds
