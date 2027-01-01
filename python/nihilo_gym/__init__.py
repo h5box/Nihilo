@@ -138,7 +138,8 @@ class Live(Simulation):
             # It is being built: this answer comes when it runs, or cannot.
             now = self._ask(do="now")
             if self.about["name"] is None:
-                raise NihiloError(now["failed"]["diagnostics"])
+                # A source with mistakes fails its check and is not built at all.
+                raise NihiloError((now["failed"] or now["check"])["diagnostics"])
 
     def _hear(self):
         """One message; what nobody has asked for gives nothing."""

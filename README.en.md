@@ -280,7 +280,7 @@ Where this is going: [CHARTER.md](CHARTER.md).
 |---|---|
 | `crates/` | The compiler; [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) says how it is divided |
 | `registry/` | Packages of parts: electrical types, footprints, prices, models, drivers |
-| `examples/` | The machines above; `sentinel` (the device of the walk), `wifi-lamp` (a server switches it) and `room-climate` (reports over MQTT), `lever` (two boards, one joint), `fetch` (an arm with a gripper takes a cup to a shelf); `blocks` (small devices made of finished circuits); `truth` (programs that measure their own chip, and what a real one answered); [`blind`](examples/blind) (devices that agents made from one paragraph without having seen Nihilo before, and that others judged) |
+| `examples/` | The machines above; `sentinel` (the device of the walk), `wifi-lamp` (a server switches it) and `room-climate` (reports over MQTT), `lever` (two boards, one joint), `fetch` (an arm with a gripper takes a cup to a shelf), `so101` (LeRobot, untouched, takes a block to a tray); `blocks` (small devices made of finished circuits); `truth` (programs that measure their own chip, and what a real one answered); [`blind`](examples/blind) (devices that agents made from one paragraph without having seen Nihilo before, and that others judged) |
 | `python/` | The interface for training |
 | `docs/` | [Language](docs/LANGUAGE.md), [packages](docs/PACKAGES.md), architecture, [rules of the factory](docs/FAB.md), [physics](docs/PHYSICS.md), [diagnostics](docs/DIAGNOSTICS.md), status, limits, estimates, what a real chip said |
 

@@ -357,11 +357,18 @@ fn a_brain_hears_that_nothing_runs() {
     let main = dir.0.join("hw/main.nhl");
     let source = std::fs::read_to_string(&main).unwrap();
     std::fs::write(&main, source.replacen("machine ", "nonsense\nmachine ", 1)).unwrap();
-    let (_live, at) = start(&dir.0, &["--steps", "--bare"]);
+    let mut dev = Command::new(env!("CARGO_BIN_EXE_nihilo"));
+    dev.current_dir(&dir.0).args(["--json", "dev", "--steps", "--bare"]).stdout(Stdio::piped()).stderr(Stdio::null());
+    let mut live = Live(dev.spawn().unwrap());
+    let mut first = String::new();
+    BufReader::new(live.0.stdout.take().unwrap()).read_line(&mut first).unwrap();
+    let first: Value = serde_json::from_str(&first).unwrap();
+    assert_eq!(first["told"], "open", "{first}");
+    let at = first["wire"].as_str().unwrap();
     let program = "import sys\nfrom nihilo_gym import Live, NihiloError\ntry:\n    Live(address=sys.argv[1])\nexcept NihiloError as e:\n    assert 'nonsense' in str(e), e\nelse:\n    sys.exit('it runs')\nprint('ok')";
     let mut c = Command::new(python);
     c.env("PYTHONPATH", Path::new(env!("CARGO_MANIFEST_DIR")).join("../../python"));
-    runs(c.current_dir(&dir.0).args(["-c", program, &at]));
+    runs(c.current_dir(&dir.0).args(["-c", program, at]));
 }
 
 #[test]

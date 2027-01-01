@@ -83,14 +83,15 @@ fn lerobot_takes_the_block_that_it_sees() {
     assert!(brain.0.wait().unwrap().success() && out.contains("holds it"), "{out}\n{wrong}");
 
     // Where the two blocks are, by the simulation itself.
-    let look = "import json, sys\nfrom nihilo_gym import Live\nwith Live(sys.argv[1]) as l:\n    print(json.dumps({k: [1000 * v for v in l.step(0)['things'][k]['at']] for k in ('block', 'other')}))";
+    let look = "import json, sys\nfrom nihilo_gym import Live\nwith Live(sys.argv[1]) as l:\n    now = l.step(0)\n    print(json.dumps({k: [1000 * v for v in now['things'][k]['at']] for k in ('block', 'other')} | {'on': [t['of'] for t in now['touching'] if 'block' in t['of']]}))";
     let found = Command::new(&python).env("PYTHONPATH", root().join("python")).args(["-c", look]).arg(&at).output().unwrap();
     let found: serde_json::Value =
         serde_json::from_slice(&found.stdout).unwrap_or_else(|_| panic!("{}", String::from_utf8_lossy(&found.stderr)));
     let place = |what: &str| [0, 1, 2].map(|k| found[what][k].as_f64().unwrap());
     let ([x, y, z], [u, v, _]) = (place("block"), place("other"));
     println!("the block lies at {x:.0} {y:.0} {z:.0} mm");
-    assert!((x - 190.0).abs() < 51.0 && (y + 170.0).abs() < 51.0 && (3.0..10.0).contains(&z), "the block is not in the tray: {found}");
+    assert!((x - 190.0).hypot(y + 170.0) < 5.0 && (z - 4.0).abs() < 0.5, "the block does not stand in the tray: {found}");
+    assert_eq!(found["on"], serde_json::json!([["tray", "block"]]), "something else holds it: {found}");
     assert!((u - 200.0).hypot(v - 130.0) < 2.0, "the red one has moved: {found}");
     drop((eyes, dev));
     std::fs::remove_dir_all(&dir).unwrap();

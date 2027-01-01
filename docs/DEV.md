@@ -17,7 +17,7 @@ It judges nothing. `nihilo sim`, `redteam` and `fab` say whether something is ri
 
 ## What happens when something is saved
 
-Every file of the project counts, but for `build`, `nihilo.lock`, what begins with a dot or ends with `.log`, and, except on Windows, whatever file `nihilo dev` itself writes to, and with `NIHILO_REGISTRY` the packages there. Each time is a *round* with a number, the first one is the
+Every file of the project counts, but for `build`, `__pycache__`, `nihilo.lock`, what begins with a dot or ends with `.log`, and, except on Windows, whatever file `nihilo dev` itself writes to, and with `NIHILO_REGISTRY` the packages there. Each time is a *round* with a number, the first one is the
 start. If something is saved while a round goes on, that one ends where it is and the next begins.
 
 1. The source is **checked**. With a mistake in it the round ends here, and the last device that worked goes on.
@@ -188,8 +188,8 @@ programs take without being told: `connect(at, max_size=None)` with the `websock
   `"noise": false` and `"exposure": false` in the request take away either, and with both a picture is as the page has it.
 - By steps none is left out. Pictures come before the answer to the `step` in which they arrive, and time stands still while they are drawn, while somebody has not fetched them, and after something has
   been saved until its scene is there. The same source and the same steps give the same bytes; a board whose tracks have been found in the meantime looks different from one without.
-- By the clock the machine falls behind while many are drawn, and `pace` tells how much; ask for a smaller mode or fewer of them. Who has not fetched the last four misses the next, and the time in each picture
-  tells which. After something has been saved pictures begin again when its page is drawn.
+- By the clock the machine goes on and answers while a picture is drawn. What the same cameras take before it is done is left out, and who has not fetched the last four pictures misses the next; the time in each
+  tells which. Drawing takes processors from the simulation, and `pace` tells how much: ask for a smaller mode or fewer of them. After something has been saved that changes the machine, pictures begin again when its page is drawn; a program of yours beside it stops none.
 
 With `--bare` there are no pictures. If the machine that runs has no page, a listener is told `ended`.
 

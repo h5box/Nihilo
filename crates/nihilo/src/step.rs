@@ -429,6 +429,11 @@ impl Server {
             && plays.is_none_or(|name| self.scenario(name) == other.scenario(name))
     }
 
+    /// Whether the machine of the other one is the same to the last word, and so looks the same.
+    pub fn looks_like(&self, other: &Server) -> bool {
+        self.stand.as_ref().zip(other.stand.as_ref()).is_some_and(|(a, b)| a.whole.machine == b.whole.machine)
+    }
+
     /// What the source says about what is running, from another reading of it for which [`Server::is_like`] holds. `true` if nets are called
     /// otherwise.
     pub fn takes_words_of(&mut self, other: Server) -> bool {

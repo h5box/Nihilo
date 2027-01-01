@@ -16,9 +16,25 @@ as LeRobot's image server does. Other programs of LeRobot find the arm the same 
 
     lerobot-teleoperate --robot.type=so101_follower --robot.port=build/live/driver/pc --robot.id=simulated --robot.calibration_dir=calibration ..
 
+## What has been seen
+
+On a computer with four processors and nothing else to do LeRobot connected, looked, took the block and stood it into the tray, 2 mm beside the middle, in five runs of five, each in some 25 s
+(`cargo test -p nihilo --test so101` with `NIHILO_LEROBOT` repeats one). That is with the block where the source puts it. `take.py` is no more than a beginning; at six other places, once each,
+
+| Block | Seen at | What became of it |
+|---|---|---|
+| 230, 20 mm, turned by 30 degrees | 230, 20 mm | in the tray, 8 mm beside the middle |
+| 300, 0 mm, turned by 45 degrees | 300, 1 mm | out of reach of a hand that comes straight from above, and the program says so |
+| 280, 90 mm, turned by 10 degrees | 280, 88 mm | the same |
+| 240, 90 mm, turned by 80 degrees | 240, 88 mm | the fingers closed on nothing |
+| 290, -40 mm | 290, -40 mm | the same, and pushed it 9 mm |
+| 220, 50 mm, turned by 60 degrees | 221, 50 mm | the fingers closed on nothing |
+
+It does not look how the block is turned, and never turns its wrist to it. With a compiler running beside it LeRobot lost servos or pictures and gave up, as the next section says.
+
 ## What to know
 
-- **Everything goes by the clock here**, for LeRobot does. A computer that simulates the arm at half its pace lets LeRobot wait twice as long for each answer, and it gives up after 50 ms: close what
+- **Everything goes by the clock here**, for LeRobot does. A computer that simulates the arm at half its pace lets LeRobot wait twice as long for each answer, and it gives up after 50 ms; a picture older than 1 s it refuses as well. Close what
   else is running. The page tells the pace.
 - **The numbers of the arm** are those of the MuJoCo Menagerie: weights, joints and the small shapes on the fingers, and no link stands 5 µm beside that model in any pose
   (`cargo test -p nihilo-motion --test so101`). Centres and moments of the links are told apart from the parts drawn here (J018), by up to 4 mm: they are filled evenly, real ones are not.

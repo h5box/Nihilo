@@ -16,7 +16,7 @@ import numpy
 import zmq
 from nihilo_gym import Live
 
-RATE = 5  # pictures a simulated second
+RATE = 10  # pictures a simulated second, or as many as this computer draws
 
 if __name__ == "__main__":
     out = zmq.Context().socket(zmq.PUB)
@@ -26,9 +26,13 @@ if __name__ == "__main__":
         live.gives()
         camera = live.about["cameras"]["eye"]
         live.sees("eye", mode=1, one_in=round(camera["modes"][1]["rate"] / RATE))
-        print(f"pictures at {out.LAST_ENDPOINT.decode()}", flush=True)
+        begun = False
         while True:
             live.waits()
+            if not begun:
+                # Whoever asks LeRobot for pictures before there are any is refused after a second.
+                print(f"pictures at {out.LAST_ENDPOINT.decode()}", flush=True)
+                begun = True
             _, width, height, pixels = live.pictures["eye"]
             picture = numpy.frombuffer(pixels, "u1").reshape(height, width, 3)
             # Half as wide and as high: a picture for a network, and less noise. LeRobot hands over red first and reads it back so.
