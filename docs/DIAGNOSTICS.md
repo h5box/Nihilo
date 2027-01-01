@@ -268,6 +268,13 @@ kind and has another way for a current beside that element, such as a contact th
 in the number: the promise may hold while everything goes the other way. Put a part with two ends in series, such as a
 resistor of a milliohm, and ask for the current of that.
 
+### E072 - This picture cannot be compared with a display
+
+`expect oled shows "test/busy.png"` wants a PNG with one point for each point of the display, width and height as the display has them, and without
+transparent points: nobody could say what is to be seen through them. The message says what is wrong with the file. Save it without transparency and in the size
+of the display. When such a promise is broken `nihilo sim` writes what was shown, as `..-seen.png` below `build/sim`, in just that size: look at it, and if
+it is what you want take it as the file.
+
 ### E080 - Nothing to vary
 
 `vary` needs a part with a catalog and a range that holds at least two stocked

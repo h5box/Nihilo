@@ -686,7 +686,9 @@ impl Whole {
             | Expectation::Lit { part, .. }
             | Expectation::LitThroughout { part, .. }
             | Expectation::Color { part, .. }
-            | Expectation::ColorThroughout { part, .. } => *part = self.there(unit, *part)?,
+            | Expectation::ColorThroughout { part, .. }
+            | Expectation::Shows { part, .. }
+            | Expectation::ShowsThroughout { part, .. } => *part = self.there(unit, *part)?,
             Expectation::Volts { net, .. } | Expectation::Frequency { net, .. } | Expectation::Pulses { net, .. } => {
                 *net = self.net(unit, *net)
             }

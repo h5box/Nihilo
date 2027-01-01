@@ -16,9 +16,6 @@
 7 t-loose-native test c1a9cb4cef7fa2762fad6265c547e2e0e22fb198 -p nihilo-native
 8 t-loose-rest test c1a9cb4cef7fa2762fad6265c547e2e0e22fb198 -p nihilo-lang -p nihilo-motion -p nihilo-check -p nihilo-solid -p nihilo-lab
 10 t-repairs test 58aab894e62ce5d0d1c7599de3fa215de289247c -p nihilo --test brain --test fetch --test dev --test duck_wire --test packages
-7 judge-lab-b test 9cd51667241d2cbb2373a7dce6302777ed651a49 -p nihilo-lab
-7 judge-native-b test 9cd51667241d2cbb2373a7dce6302777ed651a49 -p nihilo-native
-7 judge-sim-b test 9cd51667241d2cbb2373a7dce6302777ed651a49 -p nihilo --test between --test chain --test project --test view --test dev --test page --test examples
 7 judge-knob-b judge 9cd51667241d2cbb2373a7dce6302777ed651a49 examples/blocks/knob NIHILO_TIMES=1 fab
 7 judge-grip-b judge 9cd51667241d2cbb2373a7dce6302777ed651a49 examples/blower/grip NIHILO_TIMES=1 fab
 7 judge-armdriver-b judge 9cd51667241d2cbb2373a7dce6302777ed651a49 examples/arm-driver NIHILO_TIMES=1 fab

@@ -5,12 +5,16 @@ use super::{Known, picoseconds, wrong};
 use crate::RunOptions;
 use crate::body::Moves;
 use nihilo_ir::{
-    Action, CheckResult, Colors, Design, Diag, Expect, Expectation, NodeReport, Promised, Range, Rgb, Scenario, Unit, format_si,
+    Action, CheckResult, Colors, Design, Diag, Expect, Expectation, NodeReport, Picture, Promised, Range, Rgb, Scenario, Unit, format_si,
 };
+use std::borrow::Cow;
 use std::collections::BTreeSet;
 
 /// Windows of voltages one device can watch at a time; `NH_WINDOWS`.
 const WINDOWS: usize = 64;
+
+/// The largest picture of a model; `NH_FRAME_BYTES`.
+const FRAME_BYTES: usize = 320 * 240 * 3;
 
 /// Kinds of steps in `rt/core.h`.
 const SET: u8 = 0;
@@ -34,6 +38,8 @@ const WARMTH: u8 = 9;
 const BUSY: u8 = 10;
 const STAYS: u8 = 11;
 const BLINKS: u8 = 12;
+const SHOWS: u8 = 13;
+const SHOWS_THROUGHOUT: u8 = 14;
 
 /// What happens to a device, without its time.
 pub struct Step<'a> {
@@ -150,7 +156,7 @@ impl Known {
             w.u64(c.to);
             w.f64(c.low);
             w.f64(c.high);
-            w.text(c.text.as_bytes());
+            w.text(&c.text);
         }
         match (0..self.nodes).map(|node| most_at_once(&windows, node)).max() {
             Some(most) if most > WINDOWS => Err(wrong(format!("{most} voltages are watched at a time; {WINDOWS} are possible"))),
@@ -163,18 +169,18 @@ impl Known {
         let time = |s: f64| picoseconds(s).filter(|_| s <= duration).ok_or_else(|| wrong(format!("{s} s is not within the scenario")));
         let window = |kind, index, from: f64, to: f64| {
             let (from, to) = (time(from)?, time(to)?);
-            let w = Check { kind, index, from, to, low: 0.0, high: 0.0, text: "" };
+            let w = Check { kind, index, from, to, low: 0.0, high: 0.0, text: Cow::Borrowed(&[]) };
             if from < to { Ok(w) } else { Err(wrong(format!("the window of `{}` is empty", e.text))) }
         };
         let text = |kind, part, text: &'a str, from, to| {
             let index = self.console(part)?;
-            let c = Check { kind, index, from: time(from)?, to: time(to)?, low: 0.0, high: 0.0, text };
+            let c = Check { kind, index, from: time(from)?, to: time(to)?, low: 0.0, high: 0.0, text: text.as_bytes().into() };
             if text.is_empty() { Err(wrong("an empty text is always there")) } else { Ok(c) }
         };
         // At the end, or until some moment.
         let looks = |kind, index, from: f64, by: Option<f64>, (low, high)| {
             let to = time(by.unwrap_or(duration))?;
-            Ok(Check { kind, index, from: if by.is_some() { time(from)? } else { to }, to, low, high, text: "" })
+            Ok(Check { kind, index, from: if by.is_some() { time(from)? } else { to }, to, low, high, text: Cow::Borrowed(&[]) })
         };
         let codes = |r: &Colors| (r.min.code().into(), r.max.code().into());
         match &e.check {
@@ -202,6 +208,14 @@ impl Known {
                 let (low, high) = codes(range);
                 Ok(Check { low, high, ..window(COLOR_THROUGHOUT, self.display(*part)?, *from, *to)? })
             }
+            Expectation::Shows { part, picture, differ, from, by } => {
+                let c = looks(SHOWS, self.display(*part)?, *from, *by, (differ.min, differ.max))?;
+                Ok(Check { text: points(picture)?.into(), ..c })
+            }
+            Expectation::ShowsThroughout { part, picture, differ, from, to } => {
+                let c = window(SHOWS_THROUGHOUT, self.display(*part)?, *from, *to)?;
+                Ok(Check { low: differ.min, high: differ.max, text: points(picture)?.into(), ..c })
+            }
         }
     }
 }
@@ -215,7 +229,22 @@ struct Check<'a> {
     /// Numbers of lit pixels that will do, or colours as `0xrrggbb`; of a temperature the ambient and the K/W to it.
     low: f64,
     high: f64,
-    text: &'a str,
+    text: Cow<'a, [u8]>,
+}
+
+/// Width and height, then 3 bytes for each point.
+fn points(p: &Picture) -> Result<Vec<u8>, Diag> {
+    let size = [p.width, p.height].map(|n| u16::try_from(n).ok().filter(|n| (1..8192).contains(n)));
+    let count = p.width as usize * p.height as usize;
+    let [Some(width), Some(height)] = size else {
+        return Err(wrong(format!("no display has {} x {} points", p.width, p.height)));
+    };
+    if count > FRAME_BYTES {
+        return Err(wrong(format!("no display has {width} x {height} points")));
+    }
+    let pixels = nihilo_ir::base64::decode(&p.pixels).filter(|pixels| pixels.len() == 3 * count);
+    let pixels = pixels.ok_or_else(|| wrong(format!("{} is a picture of the wrong length", p.file)))?;
+    Ok([&width.to_le_bytes()[..], &height.to_le_bytes(), &pixels].concat())
 }
 
 /// Of windows that only touch, one closes before the other opens.
@@ -242,7 +271,7 @@ pub struct Outcome {
     /// When it was decided.
     at: u64,
     /// What was seen: volts; coulombs; rises and falls; pixels; colours; degrees; when a text came
-    /// too early; ps without a rest, and whether there was one.
+    /// too early; ps without a rest, and whether there was one; points that differ from a picture, and the box around them.
     a: f64,
     b: f64,
 }
@@ -332,6 +361,14 @@ impl Outcome {
             Expectation::LitThroughout { .. } | Expectation::ColorThroughout { .. } => {
                 (self.held, self.seen(&e.check) + &if self.held { String::new() } else { format!(" {when}") })
             }
+            Expectation::Shows { .. } | Expectation::ShowsThroughout { .. } if self.a > self.b => (false, "not reached".into()),
+            Expectation::Shows { picture, by, .. } => (
+                self.held,
+                self.differences(picture) + &if by.is_some() && self.held && decided { format!(" {when}") } else { String::new() },
+            ),
+            Expectation::ShowsThroughout { picture, .. } => {
+                (self.held, self.differences(picture) + &if self.held { String::new() } else { format!(" {when}") })
+            }
             _ if self.state == State::Waiting || length == 0.0 => (false, "not reached".into()),
             Expectation::Volts { range: r, .. } => {
                 let room = Range::new(r.min - beside(r.min), r.max + beside(r.max));
@@ -349,6 +386,19 @@ impl Outcome {
             Expectation::Pulses { range: r, .. } => (r.contains(self.a), self.a.to_string()),
         };
         CheckResult { text: e.text.clone(), node, passed, measured, at, span: e.origin.clone() }
+    }
+
+    /// How far what a display shows is from a picture.
+    fn differences(&self, wanted: &Picture) -> String {
+        // As `packed` in rt/story.c puts them together.
+        let [left, top, right, bottom] = [3, 2, 1, 0].map(|i| (self.b as u64 >> (13 * i)) % (1 << 13));
+        match self.a {
+            0.0 => "no point differs".into(),
+            a if a < 0.0 && self.b == 0.0 => "it was never on".into(),
+            a if a < 0.0 => format!("it has {right} x {bottom} points, {} {} x {}", wanted.file, wanted.width, wanted.height),
+            1.0 => format!("1 point differs, the one {left} from the left and {top} from the top"),
+            n => format!("{n} points differ, all in {} x {} from {left} {top}", right - left, bottom - top),
+        }
     }
 
     /// Pixels or colours.

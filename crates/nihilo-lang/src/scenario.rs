@@ -1,7 +1,7 @@
 //! `scenario` blocks: stimuli over time and what must hold.
 
 use crate::parser::{Arg, Node as Syntax, StmtKind, Value};
-use crate::read::{Args, HEX, closest, each_node, once, quantity, range, unknown, wrong};
+use crate::read::{Args, bytes_read, closest, each_node, once, quantity, range, unknown, wrong};
 use crate::safety::{tells_warmth, warm_part};
 use nihilo_ir::*;
 use std::collections::{BTreeMap, BTreeSet};
@@ -438,10 +438,8 @@ fn step(at: f64, n: &Syntax, d: &Design) -> Result<Step, Diag> {
                 );
             }
             let file = a.next("the name of a file")?;
-            let hex = file.str().filter(|_| file.name.as_ref().is_some_and(|n| n.text == HEX));
-            let hex = hex.ok_or_else(|| wrong(file, "the name of a file"))?;
-            let byte = |i: usize| u8::from_str_radix(&hex[i..i + 2], 16).expect("written by `with_files`");
-            Action::Send { part, bytes: (0..hex.len()).step_by(2).map(byte).collect() }
+            let bytes = bytes_read(file).ok_or_else(|| wrong(file, "the name of a file"))?;
+            Action::Send { part, bytes }
         }
         // hang mcu
         "hang" => {
@@ -510,6 +508,10 @@ impl Frame {
     }
 }
 
+/// Points of the largest picture that the simulation takes from a model, `NH_FRAME_BYTES` in `nh_model.h`, and its longest side.
+const MOST_POINTS: u64 = 320 * 240 * 3;
+const LONGEST_SIDE: u32 = 8191;
+
 /// How many of something: `3..5`, `200..` or exactly `4`.
 fn number(a: &mut Args) -> Result<Range, Diag> {
     let arg = a.next("a range")?;
@@ -517,6 +519,49 @@ fn number(a: &mut Args) -> Result<Range, Diag> {
         Value::Num(q) if q.unit == Unit::One => Ok(Range::new(q.value, q.value)),
         _ => range(arg, Unit::One),
     }
+}
+
+/// The name of a file of the project, and behind it what is in there.
+fn picture(a: &mut Args) -> Result<Picture, Diag> {
+    let arg = a.next("the name of a picture")?;
+    let file = arg.str().ok_or_else(|| wrong(arg, "the name of a picture"))?.to_string();
+    let bytes = a.next("what is in the picture").ok().and_then(bytes_read).ok_or_else(|| wrong(arg, "the name of a picture"))?;
+    // That the file cannot be read has been said.
+    if bytes.is_empty() {
+        return Ok(Picture { file, width: 1, height: 1, pixels: base64::encode(&[0; 3]) });
+    }
+    let not = |why: &str| {
+        let e = Diag::error("E072", format!("{file} is no picture to compare a display with: {why}")).at(&arg.span);
+        e.help(
+            "a PNG without transparent points, one point for each of the display; `nihilo sim` writes what a display shows below build/sim",
+        )
+    };
+    if !bytes.starts_with(b"\x89PNG") {
+        return Err(not("it is no PNG"));
+    }
+    let mut reader = png::Decoder::new(std::io::Cursor::new(bytes));
+    reader.set_transformations(png::Transformations::normalize_to_color8());
+    let mut reader = reader.read_info().map_err(|_| not("it is damaged"))?;
+    let (width, height) = (reader.info().width, reader.info().height);
+    if width.max(height) > LONGEST_SIDE || u64::from(width) * u64::from(height) > MOST_POINTS {
+        return Err(not(&format!("no display has {width} x {height} points")));
+    }
+    let mut points = vec![0; reader.output_buffer_size().ok_or_else(|| not("it is too large"))?];
+    reader.next_frame(&mut points).map_err(|_| not("it is damaged"))?;
+    let see_through = || not("it has points that are transparent");
+    let pixels: Vec<u8> = match reader.output_color_type().0 {
+        png::ColorType::Grayscale => points.iter().flat_map(|v| [*v; 3]).collect(),
+        png::ColorType::Rgb => points,
+        png::ColorType::GrayscaleAlpha => {
+            let points = points.as_chunks::<2>().0;
+            points.iter().all(|p| p[1] == 255).then(|| points.iter().flat_map(|p| [p[0]; 3]).collect()).ok_or_else(see_through)?
+        }
+        _ => {
+            let points = points.as_chunks::<4>().0;
+            points.iter().all(|p| p[3] == 255).then(|| points.iter().flat_map(|p| [p[0], p[1], p[2]]).collect()).ok_or_else(see_through)?
+        }
+    };
+    Ok(Picture { file, width, height, pixels: base64::encode(&pixels) })
 }
 
 /// `"#ff8000"`, or all between two: `"#200000".."#ff1010"`.
@@ -837,6 +882,25 @@ fn expect(n: &Syntax, d: &Design, frame: Frame) -> Result<(Option<usize>, Expect
                 return Err(Diag::error("E070", "this window is empty").at(&n.head.span));
             }
             Expectation::Fault { part, text, from, by }
+        }
+        // expect glass shows "test/busy.png" ..20 by 3s
+        _ if a.peek().and_then(Arg::word) == Some("shows") => {
+            let part = find_part(d, first)?;
+            if d.def(part).class != PartClass::Display {
+                return Err(wrong(first, "a display").help("only a display shows a picture; a coloured light has a `color`"));
+            }
+            a.eat("shows");
+            let picture = Box::new(picture(&mut a)?);
+            let is_range = |x: &Arg| matches!(x.value, Value::Num(_) | Value::Range(..));
+            let differ = if a.peek().is_some_and(is_range) { number(&mut a)? } else { Range::new(f64::NEG_INFINITY, 0.0) };
+            if !differ.contains(0.0) {
+                let e = Diag::error("E070", "a display that shows just this picture would break the promise").at(&first.span);
+                return Err(e.help("behind the picture stands how many points may differ at most, such as `..20`"));
+            }
+            match looks(&mut a, differ.contains(picture.lit() as f64))? {
+                Seen::Once(by) => Expectation::Shows { part, picture, differ, from: frame.start, by },
+                Seen::Always(from, to) => Expectation::ShowsThroughout { part, picture, differ, from, to },
+            }
         }
         // expect term "T=25" by 1s
         _ => {
