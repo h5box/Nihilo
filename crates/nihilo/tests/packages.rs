@@ -1014,6 +1014,7 @@ const NO_FLOOR: &[(&str, &str, &[&str], &str)] = &[
     ("encoder/magnetic", "As5047p", &[], "datasheet v2-00, page 5: the lowest voltage is left blank"),
     ("encoder/magnetic", "Mt6701", &[], "page 6 has VDD alone"),
     ("encoder/magnetic", "Mt6701qt", &[], "page 6 has VDD alone"),
+    ("encoder/magnetic", "Mt6701Board", &[], "the same chip, and its page 6 has VDD alone"),
     ("encoder/magnetic", "Mt6816", &["CSN"], "page 6 does not name the pin"),
     ("gate-driver/drv8301", "Drv8301", &["SDO"], "TI SLOS719F, page 6: a highest voltage alone"),
     ("imu/six-axis", "Lsm6ds3trc", &[], "page 29 prints 0.3 to Vdd_IO + 0.3, without a sign"),
