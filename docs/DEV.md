@@ -263,6 +263,8 @@ starts a simulated board, sends it the same bytes when its own clock is where th
 `nihilo.toml`, a line such as `volts* 1%` or `angle pivot 0.02`; without one nothing may.
 
 - When an order got to the board is known to a few hundredths of a second only. So a number counts as the same if the simulated board says it, within the tolerance, at most 0.05 s earlier or later.
+  The record has the answers of the board among its numbers, in their order: what it has answered before a number it has done before that number, and so does the simulated one. Letting go of the button
+  has no answer. If an order and the end of it lie between the same two numbers, or if the button is let go a few milliseconds before one, the two boards may differ in that one.
 - Where the board has stopped by itself, for a sign of the button came too late, the simulated one is made to stop at the same moment: what the computer sent then gets there only afterwards. It is taken that the
   board waits 0.3 s, as `firmware/live` does if its program says nothing else. If the two still stop a different number of times there is a warning.
 - Each start of the board in the record is compared with a start of the simulated one. If the record begins while the board has been running already, there is a warning: what had been done to it before is in no
