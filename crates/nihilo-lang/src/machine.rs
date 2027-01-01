@@ -1010,7 +1010,12 @@ impl Builder<'_> {
         const KNOWN: &[&str] = &["on", "without", "with", "set"];
         let links = self.links();
         let deeper: BTreeSet<String> = m.parts().into_iter().map(String::from).collect();
-        let block: Vec<_> = i.block.as_deref().unwrap_or(&[]).iter().map(|s| joined_in(s, &deeper)).collect();
+        // It may stand on a link of another one, `on arm/hand`; all else in its block is of itself.
+        let whose = |s: &crate::parser::Stmt| match &s.kind {
+            StmtKind::Node(n) if n.head.text == "on" => &self.prefixes,
+            _ => &deeper,
+        };
+        let block: Vec<_> = i.block.as_deref().unwrap_or(&[]).iter().map(|s| joined_in(s, whose(s))).collect();
         let mut found = Diags::default();
         let (mut on, mut set) = (None, BTreeSet::new());
         let mut asked: BTreeMap<usize, Vec<(PartId, Vec<Arg>)>> = BTreeMap::new();
