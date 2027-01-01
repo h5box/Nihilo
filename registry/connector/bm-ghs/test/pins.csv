@@ -1,0 +1,15 @@
+part,pad,name,kind
+Bm04bGhsTbtLfSn,1,P1,passive
+Bm04bGhsTbtLfSn,2,P2,passive
+Bm04bGhsTbtLfSn,3,P3,passive
+Bm04bGhsTbtLfSn,4,P4,passive
+Bm04bGhsTbtLfSn,M1,TAB1,no-connect
+Bm04bGhsTbtLfSn,M2,TAB2,no-connect
+Bm06bGhsTbtLfSn,1,P1,passive
+Bm06bGhsTbtLfSn,2,P2,passive
+Bm06bGhsTbtLfSn,3,P3,passive
+Bm06bGhsTbtLfSn,4,P4,passive
+Bm06bGhsTbtLfSn,M1,TAB1,no-connect
+Bm06bGhsTbtLfSn,M2,TAB2,no-connect
+Bm06bGhsTbtLfSn,5,P5,passive
+Bm06bGhsTbtLfSn,6,P6,passive

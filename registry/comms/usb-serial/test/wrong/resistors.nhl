@@ -1,0 +1,62 @@
+// C085
+// Resistors in the wires of a chip that has them in itself.
+use passive
+use mcu/ch32v003
+use comms/usb-serial
+use power/usb-c-3v3
+use world/computer
+use world/serial-node
+use world/usb-host
+
+device UsbSerialTest {
+    net VBUS 5V
+    net V3V3 3.3V
+    net GND ground
+    net BUSY
+    net DTR
+    net RTS
+    net ACT
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3V3
+    usb.gnd -- GND
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    a: Ch343p
+    a.VDD5 -- VBUS
+    a.VBUS -- VBUS
+    a.VIO -- V3V3
+    a.GND -- GND
+    net DP
+    net DM
+    a.usb.dp -- r1: Res(22ohm) -- DP -- usb.j.DP1 -- usb.j.DP2
+    a.usb.dm -- r2: Res(22ohm) -- DM -- usb.j.DN1 -- usb.j.DN2
+    a.uart -- mcu.uart(serial)
+    a.DTR -- BUSY -- rt: Res(4.7k) -- GND
+    b: Ch9102f
+    b.VDD5 -- VBUS
+    b.VBUS -- VBUS
+    b.VIO -- V3V3
+    b.GND -- GND
+    b.DTR -- DTR -- td: TestPoint
+    b.RTS -- RTS -- tr: TestPoint
+    b.ACT -- ACT -- ta: TestPoint
+
+    board { place usb.j edge bottom }
+
+    harness {
+        source: UsbHost
+        source.cable -- usb.cable
+        pc: Computer
+        pc.GND -- GND
+        pc.DP -- DP
+        pc.DM -- DM
+        two: Computer
+        two.GND -- GND
+        two.usb -- b.usb
+        far: SerialNode
+        far.GND -- GND
+        far.line -- b.uart
+    }
+}

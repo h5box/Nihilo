@@ -1,0 +1,54 @@
+package "1.0.0"
+brief "2 contacts, 5.08 mm, from the side, 10 A; and 1 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: Phoenix Contact, Mar 21, 2025. The case is drawn
+// in MKDS 1,5/ 3-5,08 - PCB terminal block.
+part Mkds15N1715721 {
+    class connector
+    brief "1715721, 2 contacts, 5.08 mm, from the side, 10 A"
+    pin 1 P1 passive max 10A
+    pin 2 P2 passive max 10A
+    assumes "The document marks no contact 1: look at the part beside the drawing before you wire it."
+    assumes "The document draws no edge of the board: half a millimetre before the pads is an estimate."
+    rating { volts 250V; amps 10A; ambient -40C..105C; wires 0.13mm2..2.1mm2 }
+    source {
+        maker "Phoenix Contact"; mpn "1715721"; lcsc "C480516"
+        by-hand
+        datasheet "https://docs.rs-online.com/ad04/A700000010893326.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    footprint "MKDS-1.5-2" {
+        pad 1 tht rect 2mm x 2mm at -2.54mm 0mm drill 1.4mm
+        pad 2 tht oval 2mm x 2mm at 2.54mm 0mm drill 1.4mm
+        pin1 -4.24mm 0mm
+        edge bottom 5.4mm
+    }
+    body 10.16mm x 9.8mm x 13.8mm at 0mm -0.5mm 0mm leads 3.5mm color "#e8e4d4"
+    opening plug 11.26mm x 15mm at 0mm -5.4mm 6.9mm
+}
+
+part Mkds15N1715734 {
+    class connector
+    brief "1715734, 3 contacts, 5.08 mm, from the side, 10 A"
+    pin 1 P1 passive max 10A
+    pin 2 P2 passive max 10A
+    pin 3 P3 passive max 10A
+    assumes "The document marks no contact 1: look at the part beside the drawing before you wire it."
+    assumes "The document draws no edge of the board: half a millimetre before the pads is an estimate."
+    rating { volts 250V; amps 10A; ambient -40C..105C; wires 0.13mm2..2.1mm2 }
+    source {
+        maker "Phoenix Contact"; mpn "1715734"; lcsc "C480520"
+        by-hand
+        datasheet "https://docs.rs-online.com/ad04/A700000010893326.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    footprint "MKDS-1.5-3" {
+        pad 1 tht rect 2mm x 2mm at -5.08mm 0mm drill 1.4mm
+        pad 2 tht oval 2mm x 2mm at 0mm 0mm drill 1.4mm
+        pad 3 tht oval 2mm x 2mm at 5.08mm 0mm drill 1.4mm
+        pin1 -6.78mm 0mm
+        edge bottom 5.4mm
+    }
+    body 15.24mm x 9.8mm x 13.8mm at 0mm -0.5mm 0mm leads 3.5mm color "#e8e4d4"
+    opening plug 16.34mm x 15mm at 0mm -5.4mm 6.9mm
+}

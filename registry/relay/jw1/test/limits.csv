@@ -1,0 +1,6 @@
+# Panasonic, ASCTB190E, revision 202607, 2026.7
+part,what,pin,low,high,page
+JW1FSN-DC5V,amps,,,10A,4
+JW1FSN-DC5V,ambient,,-40C,60C,4
+JW1FSN-DC12V,amps,,,10A,4
+JW1FSN-DC12V,ambient,,-40C,60C,4

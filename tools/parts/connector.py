@@ -1,5 +1,7 @@
 """Connectors: contacts without a circuit, their pads, and the way in for what is plugged."""
 
+import math
+
 from case import case_name, mm, turned
 from package import Part, words
 from sheet import Missing, Product, number, plain, split
@@ -19,8 +21,6 @@ def copper(awg):
 def build(sheet, row):
     p = Product(sheet, row)
     amps, amps_page = p.limit("amps")[1:]
-    if not amps:
-        raise Missing("limits amps")
     if not p.of("lands"):
         raise Missing("lands.csv")
     pins = p.pins()
@@ -32,7 +32,9 @@ def build(sheet, row):
     count = int(p.need("contacts"))
     pitch = p.size("pitch")
     part = Part(p, "connector", "%s, %d contacts%s, %s, %s" % (
-        p.number, count, ", %s" % words(mm(pitch)) if pitch else "", "from the side" if side else "from above", words(amps)))
+        p.number, count, ", %s" % words(mm(pitch)) if pitch else "", "from the side" if side else "from above", words(amps) if amps else "current not told"))
+    if not amps:
+        part.notes.append("Its document names no current, so none is checked: ask the maker before it carries more than a signal.")
     part.color = COLOR
     mates = p.text("mates")
     if mates:
@@ -40,8 +42,8 @@ def build(sheet, row):
         part.notes.append("Takes %s%s." % (mates, " with contacts " + crimp if crimp else ""))
         part.extra.append('plug "%s"' % mates)
     for name, kind, pads in pins:
-        part.pin(name, kind, pads, "max " + amps if kind == "passive" and name != "SHELL" else "")
-        if kind == "passive" and name != "SHELL":
+        part.pin(name, kind, pads, "max " + amps if amps and kind == "passive" and name != "SHELL" else "")
+        if amps and kind == "passive" and name != "SHELL":
             part.limits.append(("max", name, "", amps, amps_page))
     part.rate_as_read("amps", "volts", "ambient")
     wire = p.lines("wire")
@@ -76,7 +78,7 @@ def build(sheet, row):
     else:
         part.top = ["opening window %s x %s at 0mm 0mm %s" % (mm(along + 1), mm(across + 1.25), mm(height))]
         part.estimate("Where its body lies over its contacts is taken for the middle, an estimate.")
-    part.told = dict(contacts=[(name, kind) for name, kind, _ in pins if kind != "no-connect"], amps=number(amps), side=side)
+    part.told = dict(contacts=[(name, kind) for name, kind, _ in pins if kind != "no-connect"], amps=number(amps or "100mA"), side=side)
     return part
 
 
@@ -84,7 +86,8 @@ def bench(names):
     device, places = [], []
     amps = min(part.told["amps"] for _, group in names for part in group)
     for g, (name, group) in enumerate(names):
-        for i, part in enumerate(group[:1]):
+        # Alone it would have nothing on the board to lead to.
+        for i, part in enumerate(group[:1] * (2 if len(names) == 1 else 1)):
             j = "j%d%d" % (g + 1, i + 1)
             device.append("%s: %s" % (j, '%s(mpn: "%s")' % (name, part.product.number) if len(group) > 1 else name))
             grounds = [n for n, kind in part.told["contacts"] if kind == "ground"]
@@ -94,6 +97,10 @@ def bench(names):
             device += ["%s.%s -- GND" % (j, contact) for contact in grounds]
             if part.told["side"]:
                 places.append("place %s edge bottom" % j)
+    largest = max(max(part.body[:2]) for _, group in names for part in group)
+    if largest > 50:
+        side = mm(10 * math.ceil(2 * largest / 10 + 1))
+        places.insert(0, "size %s x %s" % (side, side))
     text = """// The current of one contact flows on the nets of all. Nothing measures what goes through a contact, so more of it would pass.
 use passive
 use world/bench-supply

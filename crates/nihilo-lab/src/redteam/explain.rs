@@ -794,8 +794,10 @@ mod tests {
         let fits = |least: f64| clamps.iter().rev().find(move |c| c.volts > least && c.volts < 1.25 * least);
         let strongest = |least: f64| fits(least).map(|c| (c.package.as_str(), c.mpn.as_deref()));
         assert_eq!(strongest(5.5), Some(("diode/tvs", Some("SMAJ5.0A"))), "{clamps:?}");
-        // Its SMDJ24A bears 77.1 A, the SMBJ24CA of `smbj` 15.5 A.
-        // The package has one for 48 V as well, so its name alone would not do.
-        assert_eq!(strongest(26.4), Some(("diode/smdj", Some("SMDJ24A"))), "{clamps:?}");
+        // The 5.0SMDJ24A bears 129 A, the SMDJ24A 77.1 A, the SMBJ24CA of `smbj` 15.5 A. It is the only one of its package.
+        assert_eq!(strongest(26.4), Some(("diode/5-0smdj", None)), "{clamps:?}");
+        // That of the SMDJ24A has one for 48 V as well, so its name alone would not do.
+        let second = clamps.iter().find(|c| c.package == "diode/smdj" && c.volts < 1.25 * 26.4);
+        assert_eq!(second.and_then(|c| c.mpn.as_deref()), Some("SMDJ24A"), "{clamps:?}");
     }
 }

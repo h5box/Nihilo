@@ -1,0 +1,11 @@
+part,pad,name,kind
+all,A5,CC1,passive
+all,A9,V-BUS,passive
+all,A12,GND,ground
+all,B5,CC2,passive
+all,B9,V-BUS,passive
+all,B12,GND,ground
+all,M1,SHELL,passive
+all,M2,SHELL,passive
+all,M3,SHELL,passive
+all,M4,SHELL,passive

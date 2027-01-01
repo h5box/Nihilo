@@ -1,0 +1,36 @@
+part,item,least,typical,most,condition,page
+all,bus,-,ssi/abz/pwm,-,-,2
+all,address,-,-,-,-,-
+all,identity,-,-,-,-,-
+all,bus_clock,-,-,1MHz,bus=ssi,9
+all,range,-,-,2mm,what=distance,2
+all,resolution,-,12bit,-,what=distance,9
+all,sensitivity,-,0.488,-,what=distance range=2mm,9
+all,error,-10um,-,10um,what=distance range=2mm,9
+all,noise,-,-,0.6um,what=distance rate=-,9
+all,noise_density,-,-,-,-,-
+all,rate,9.38kHz,10.42kHz,11.46kHz,what=distance,9
+all,supply_current,-,16mA,21mA,mode=normal,7
+all,startup_time,-,-,20ms,-,9
+all,field_of_view,-,-,-,-,-
+all,cable,-,-,-,-,-
+all,input_high,0.41xVCC,-,-,pin=CLK vcc=-,7
+all,input_high,0.41xVCC,-,-,pin=CSn vcc=-,7
+all,input_low,-,-,0.13xVCC,pin=CLK vcc=-,7
+all,input_low,-,-,0.13xVCC,pin=CSn vcc=-,7
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,50kohm,-,pin=CSn,5
+all,input_pull,-,up,-,pin=CSn,5
+all,input_pull,-,down,-,pin=Prog,5
+all,input_current,-,-,1uA,pin=CLK,7
+all,input_current,-,-,100uA,pin=CSn,7
+all,theta_jb,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,-,-,-
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,VDD5V,-,pin=Prog,6
+all,counts_from,-,VDD5V,-,pin=CLK,6
+all,counts_from,-,VDD5V,-,pin=CSn,6

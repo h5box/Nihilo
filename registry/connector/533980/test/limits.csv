@@ -1,0 +1,7 @@
+# Molex, 533980000-SD, revision D, 2023/07/24
+part,what,pin,low,high,page
+N533980,max,P1,,0.8A,B2
+N533980,max,P2,,0.8A,B2
+N533980,amps,,,0.8A,B2
+N533980,volts,,,125V,B2
+N533980,ambient,,-40C,85C,B2

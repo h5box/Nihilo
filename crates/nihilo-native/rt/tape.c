@@ -237,7 +237,8 @@ static void look_less(nh_device *d) {
         memcpy(&s, t->bytes + i, sizeof s);
         const uint8_t *pixels = t->bytes + i + sizeof s;
         bool counts = true;
-        if ((s.at - d->origin) % d->look_every) {
+        /* What was kept between two looks stays where it is. */
+        if ((s.at - d->origin) % between == 0 && (s.at - d->origin) % d->look_every) {
             s.at += between;
             for (size_t k = i + sizeof s + bytes_of(&s); counts && k < t->length;
                  k += sizeof other + bytes_of(&other)) {
@@ -254,6 +255,11 @@ static void look_less(nh_device *d) {
     }
     free(t->bytes);
     *t = left;
+}
+
+void nh_keep_picture(nh_device *d, int part, const nh_frame *f) {
+    nh_shot s = shot_of(d, part, f);
+    put_shot(d, nh_tape_at(d, NH_PICTURES), &s, f->pixels);
 }
 
 void nh_look(nh_device *d) {

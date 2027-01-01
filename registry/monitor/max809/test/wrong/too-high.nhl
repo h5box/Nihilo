@@ -1,0 +1,22 @@
+// C004
+// A tenth more than its supply pin bears.
+use passive
+use monitor/max809
+use world/bench-supply
+
+device Wrong {
+    net MAIN 6.6V
+    net R
+    net GND ground
+    u: Max809teurT
+    u.VCC -- MAIN
+    u.GND -- GND
+    u.nRESET -- R
+    R -- r: Res(1M) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

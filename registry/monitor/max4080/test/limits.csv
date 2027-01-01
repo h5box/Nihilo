@@ -1,0 +1,12 @@
+# Maxim Integrated, 19-2562, revision 6, 12/20
+part,what,pin,low,high,page
+Max4080,absolute,RSP,-0.3V,80V,2
+Max4080,operating,RSP,4.5V,76V,2
+Max4080,absolute,VCC,-0.3V,80V,2
+Max4080,operating,VCC,4.5V,76V,2
+Max4080,absolute,OUT,-0.3V,18V,2
+Max4080,over-supply,OUT,,0.3V,2
+Max4080,absolute,RSN,-0.3V,80V,2
+Max4080,operating,RSN,4.5V,76V,2
+Max4080,junction,,,150C,2
+Max4080,ambient,,-40C,125C,2

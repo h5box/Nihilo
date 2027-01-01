@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TPS25984x 4.5V–16V, 0.8mΩ, 70A Stackable eFuse With Accurate and Fast Current Monitor",-,-,-,-,1
+all,document,SLVSGX1B,-,-,-,-,1
+all,revision,B,-,-,-,-,1
+all,date,APRIL 2025,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps25984.pdf,-,-,-,-,-
+all,sha256,dd52e88895354ea8e63315ce9a74f28fa2cebf1c742f8b26280902ac6c7c229b,-,-,-,-,-
+all,pages,72,-,-,-,-,-
+all,number,TPS259841RZJR,WQFN-32-RZJ,-40C..125C,reel 3000,-,62
+all,number,TPS259840RZJR,WQFN-32-RZJ,-40C..125C,reel 3000,after_fault=latch,62

@@ -872,6 +872,7 @@ static void power(nh_part *p, void *state, bool on) {
     if (station(p) < 1 || station(p) > 15)
         nh_fault(p, "station %g: the stations of a network are 1 to 15", nh_param(p, PARAM_STATION));
     nh_pull(p, PIN_IO9, NH_HIGH); /* datasheet, table 4-1 */
+    nh_tune(p, ELEM_HELD_AMPS, 0);
     reset(p, m, nh_level(p, PIN_EN));
     plan(p, m);
 }

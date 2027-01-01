@@ -51,6 +51,7 @@ part Sy8303 {
     assumes "Estimates: how strongly it answers (one volt missing at FB asks for 38.4 A, which makes the loop cross at a fifteenth of its frequency with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times input voltage and current, and 12 nC)."
     assumes "That the frequency goes with the inverse of that resistance is an estimate from the one line of the table, and so is the voltage at FS."
     assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    assumes "The 100 pF between BS and LX, those of the driver within, are an estimate."
     assumes "Read by one person only so far, where all else was read by two: inductor (page 6)."
     model {
         bridge stage IN HALF GND hertz 500kHz ron_high 105mohm ron_low 65mohm vf 0.8V on 0
@@ -59,6 +60,7 @@ part Sy8303 {
         load self IN GND amps 1uA volts_min 1V
         supply timer FS GND volts 0.5V ohms 200kohm
         resistor boot BS LX ohms 1Mohm
+        capacitor driver BS LX farads 100pF
     }
     behavior "model/step-down/buck.c" { symbol step_down_model; supply IN on 4.35V off 4.15V }
     rating { watts 2W; amps 3A; theta-ja 60.2C/W; junction ..150C; ambient -40C..105C }

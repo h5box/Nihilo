@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Samtec,-,-,-,-,1
+all,title,"THROUGH-HOLE .025"" SQ POST SOCKET",-,-,-,-,1
+all,document,F-226,-,-,-,-,1
+all,revision,-,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://suddendocs.samtec.com/catalog_english/ssw_th.pdf,-,-,-,-,-
+all,sha256,6d89f5c186a49e0f52f37d7bf7b5095081aff8f98e5ba18a85b0811caaf6f509,-,-,-,-,-
+all,pages,1,-,-,-,-,-
+all,number,SSW-105-01-G-D,SKT-2X5-2.54,-55C..125C,-,-,1

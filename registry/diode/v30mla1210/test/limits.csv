@@ -1,0 +1,6 @@
+# Littelfuse, 12/10/20
+part,what,pin,low,high,page
+V30mla1210,standoff,,,30.0V,2
+V30mla1210,peak-amps,,,280A,2
+V30mla1210,watts,,,0.15W,3
+V30mla1210,ambient,,-40C,125C,1
