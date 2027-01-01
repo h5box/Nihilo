@@ -4,3 +4,4 @@
 4 m-duck-every judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/duck/board NIHILO_EVERY_BOARD=1 fab --effort 4
 9 m-cell-light judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blocks/cell-light fab --effort 4
 10 m-hub judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/arm6/hub fab --effort 4
+9 m-brain judge bbdc4d44a4d45d1c5430b4c71bc98fab66065c9b examples/brain fab --effort 4
