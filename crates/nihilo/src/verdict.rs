@@ -113,34 +113,85 @@ pub fn section(v: &BoardVerdict) -> String {
     s
 }
 
-/// Diodes that carry the pulses of a converter of which the runs have only the mean: what flows in them was counted in the converter.
-pub fn by_mean(d: &Design, runs: &[SimReport]) -> Diags {
-    let mut out = Diags::default();
-    if runs.iter().all(|r| r.fidelity == Fidelity::Exact) {
-        return out;
-    }
-    for (chip, p) in d.parts.iter().enumerate() {
-        let def = d.def(chip);
-        if !p.elements.iter().any(|e| e.kind == ElementKind::Bridge) {
-            continue;
+/// What measures a current is no larger, ohm: the simulator looks for the diode of a converter behind that much, and so does C074.
+const SHUNT_OHMS: f64 = 1.0;
+
+/// What carries the current of the coil while the switch of a converter is open.
+struct Catch {
+    chip: PartId,
+    /// Diodes, which have their current and their heat from the mean of the pulses too.
+    counted: Vec<PartId>,
+    /// Transistors, whose own diode does it where there is no other. The mean does not know them.
+    others: Vec<PartId>,
+}
+
+/// Without a second pin a package asks for the diode of a step-up converter, every pulse of which is computed.
+fn catches(d: &Design) -> Vec<Catch> {
+    let net = |part: PartId, n: &Node| if let Node::Pin(pin) = n { d.parts[part].pins[*pin] } else { None };
+    let around = |from: NetId| {
+        let (mut found, mut next) = (BTreeSet::new(), vec![from]);
+        while let Some(n) = next.pop() {
+            if !found.insert(n) {
+                continue;
+            }
+            for (part, p) in d.parts.iter().enumerate() {
+                let small = |e: &&Element| e.kind == ElementKind::Resistor && e.params.get("ohms").is_some_and(|o| *o <= SHUNT_OHMS);
+                let ends = p.elements.iter().filter(small).map(|e| [net(part, &e.nodes[0]), net(part, &e.nodes[1])]);
+                next.extend(ends.filter(|e| e.contains(&Some(n))).flatten().flatten().filter(|n| !found.contains(n)));
+            }
         }
-        for need in &def.needs {
-            // Without a second pin it is the diode of a step-up converter, every pulse of which is computed.
+        found
+    };
+    let mut all = Vec::new();
+    for (chip, p) in d.parts.iter().enumerate().filter(|(_, p)| p.elements.iter().any(|e| e.kind == ElementKind::Bridge)) {
+        for need in &d.def(chip).needs {
             let Need::Diode { anode, cathode: Some(cathode), .. } = need else { continue };
             let (Some(from), Some(to)) = (p.pins[*anode], p.pins[*cathode]) else { continue };
-            let carries = |part: &usize| {
-                let p = &d.parts[*part];
-                let net = |n: &Node| if let Node::Pin(pin) = n { p.pins[*pin] } else { None };
-                let between = |e: &Element| (net(&e.nodes[0]), net(&e.nodes[1])) == (Some(from), Some(to));
-                *part != chip && p.elements.iter().any(|e| e.kind == ElementKind::Diode && between(e))
+            let (low, high) = (around(from), around(to));
+            let with = |kinds: &[(ElementKind, usize, usize)]| -> Vec<PartId> {
+                let between = |part: PartId, e: &Element| {
+                    let ends = kinds.iter().find(|k| k.0 == e.kind).map(|k| [k.1, k.2].map(|i| net(part, &e.nodes[i])));
+                    matches!(ends, Some([Some(a), Some(k)]) if low.contains(&a) && high.contains(&k))
+                };
+                (0..d.parts.len()).filter(|part| *part != chip && d.parts[*part].elements.iter().any(|e| between(*part, e))).collect()
             };
-            for path in (0..d.parts.len()).filter(carries).map(|part| &d.parts[part].path) {
-                let text = format!(
-                    "{path} carries the pulses of {}, of which these runs have only the mean: its current was counted in {}, and how hot it gets was not judged",
-                    p.path, p.path
-                );
-                let help = "`nihilo sim --exact --json` computes every pulse and tells how many watts the diode takes; give it copper and room meanwhile";
-                out.push(Diag::warning("P017", text).about(path).about(&p.path).help(help));
+            let (counted, others) = (with(&[(ElementKind::Diode, 0, 1)]), with(&[(ElementKind::Nmos, 2, 0), (ElementKind::Pmos, 0, 2)]));
+            all.push(Catch { chip, others: if counted.is_empty() { others } else { Vec::new() }, counted });
+        }
+    }
+    all
+}
+
+/// What carries the pulses of a converter of which the runs have only the mean, and is not seen by that: its current was counted in the converter.
+pub fn by_mean(d: &Design, runs: &[SimReport]) -> Diags {
+    let mut out = Diags::default();
+    let means: Vec<&str> = runs.iter().filter(|r| r.fidelity != Fidelity::Exact).map(|r| r.scenario.as_str()).collect();
+    if means.is_empty() {
+        return out;
+    }
+    let mut say = |part: PartId, chip: PartId, when: String| {
+        let (path, chip) = (&d.parts[part].path, &d.parts[chip].path);
+        let text = format!(
+            "{path} carries the pulses of {}, of which these runs have only the mean: {when}its current was counted in {}, and how hot it gets was not judged",
+            chip, chip,
+        );
+        let help = "`nihilo sim --exact --json` computes every pulse and tells how many watts it takes; give it copper and room meanwhile";
+        out.push(Diag::warning("P017", text).about(path).about(chip).help(help));
+    };
+    let whole = catches(d);
+    for c in &whole {
+        c.others.iter().for_each(|part| say(*part, c.chip, String::new()));
+    }
+    // Behind the contact with which a pin comes off the mean does not find a diode. Where it is that of the chip, every pulse is computed.
+    let torn: Vec<String> = d.torn.iter().filter(|sc| means.contains(&&sc.name[..])).map(|sc| format!("`{}`", sc.name)).collect();
+    if let Some(apart) = d.torn_apart().filter(|_| !torn.is_empty()) {
+        let cut: BTreeSet<PinRef> = d.torn.iter().flat_map(|sc| &sc.cuts).map(|c| c.pin).collect();
+        let pulses = |chip: PartId| cut.iter().any(|r| r.part == chip && is_at_bridge(d, *r));
+        let still = catches(&apart);
+        for c in whole.iter().filter(|c| !pulses(c.chip)) {
+            let left = still.iter().filter(|s| s.chip == c.chip).flat_map(|s| &s.counted).collect::<Vec<_>>();
+            for part in c.counted.iter().filter(|part| !left.contains(part)) {
+                say(*part, c.chip, format!("in {}, where a pin comes off, ", torn.join(", ")));
             }
         }
     }
@@ -460,22 +511,53 @@ mod tests {
         assert_eq!(asked(&m, &names(&["tip/held", "held"])), Err("held".into()));
     }
 
+    /// Who is said to be not judged is who has next to no heat by the mean, held against the run that computes each pulse.
     #[test]
-    fn the_diode_of_a_converter() {
-        let d = compile(&Project::load(&example("brain")).unwrap()).design.unwrap();
-        let run = |fidelity| SimReport {
-            scenario: "works".into(),
-            fidelity,
-            passed: true,
-            seconds: 1.0,
-            host_seconds: 1.0,
-            checks: Vec::new(),
-            nodes: Vec::new(),
-        };
-        let found = by_mean(&d, &[run(Fidelity::Fine)]);
-        let told: Vec<(&str, &[String])> = found.0.iter().map(|x| (x.code.as_str(), &x.subject[..])).collect();
-        assert_eq!(told, [("P017", &["catch".to_string(), "buck".to_string()][..])]);
-        assert!(by_mean(&d, &[run(Fidelity::Exact)]).0.is_empty());
+    fn what_carries_the_current_of_a_converter() {
+        let brain = compile(&Project::load(&example("brain")).unwrap()).design.unwrap();
+        let bench = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/converter/diode");
+        let text = std::fs::read_to_string(bench.join("main.nhl")).unwrap();
+        let (ours, harness) = ("        d: BenchSchottky\n        d.K -- SW\n        d.A -- GND\n", "    harness {\n");
+        assert!(text.contains(ours) && text.contains(harness) && text.contains("for 16ms {"));
+        let schottky = "    d: Schottky(3A)\n    d.K -- SW\n    d.A -- GND\n";
+        let shunt = "    d: Schottky(3A)\n    d.K -- SW\n    d.A -- LOW\n    net LOW\n    harness {\n        r: BenchOhms(100mohm)\n        r.A -- LOW\n        r.B -- GND\n    }\n";
+        let transistor = "    d: Ao3400a\n    d.D -- SW\n    d.S -- GND\n    d.G -- GND\n";
+        for (name, part, cut, told) in [
+            ("a diode", schottky, "", false),
+            ("a diode behind what measures", shunt, "", false),
+            ("a transistor", transistor, "", true),
+            ("a pin of the diode comes off", schottky, "    at 15900us cut d.K\n", true),
+            ("a pin of something else comes off", schottky, "    at 15900us cut cin.A\n", false),
+        ] {
+            let source = text.replace(ours, "").replace(harness, &format!("{part}{harness}"));
+            let source = source.replace("for 16ms {\n", &format!("for 16ms {{\n{cut}"));
+            let mut project = Project::detached();
+            project.overlay.insert("hw/main.nhl".into(), format!("use diode/schottky\nuse transistor/ao3400a\n{source}"));
+            let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry");
+            project.registry.add_dir(&root.join("power/lmr14050/test/packages"));
+            let c = compile(&project);
+            let d = c.design.unwrap_or_else(|| panic!("{name}: {}", c.diags.render(&c.sources)));
+            let played = d.torn_apart().unwrap_or_else(|| d.clone());
+            let image = nihilo_native::build_with(&project, &played, &[]).unwrap_or_else(|e| panic!("{name}: {e:?}"));
+            let [mean, pulses] = [Fidelity::Fine, Fidelity::Exact].map(|fidelity| {
+                let sc = &played.scenarios[0];
+                let options = nihilo_native::SessionOptions { fidelity, nodes: sc.nodes, chain: sc.chain };
+                let mut s = nihilo_native::Session::start(&image, &played, &options).unwrap();
+                nihilo_native::run_scenario(&mut s, &played, sc, &nihilo_native::RunOptions::default()).unwrap()
+            });
+            let part = d.part_by_path("d").unwrap();
+            let [less, watts] = [&mean, &pulses].map(|r| r.nodes[0].parts[part].avg_watts);
+            println!("{name}: {less:.3} W by the mean, {watts:.3} W by the pulses");
+            assert_eq!(less < watts / 2.0, told, "{name}: {less} W, not {watts}");
+            let found = by_mean(&d, &[mean, pulses.clone()]);
+            let codes: Vec<(&str, &[String])> = found.0.iter().map(|x| (x.code.as_str(), &x.subject[..])).collect();
+            let expected = [("P017", &["d".to_string(), "u".to_string()][..])];
+            assert_eq!(codes, expected[..usize::from(told)], "{name}");
+            assert!(by_mean(&d, std::slice::from_ref(&pulses)).0.is_empty());
+            // The board that asked for it: a Schottky diode at an LMR16030.
+            let run = SimReport { scenario: "works".into(), fidelity: Fidelity::Fine, ..pulses };
+            assert!(!catches(&brain).is_empty() && by_mean(&brain, &[run]).0.is_empty());
+        }
     }
 
     #[test]

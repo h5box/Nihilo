@@ -598,7 +598,7 @@ impl Session {
     /// Touches a net with something from outside: a probe, a short, a spark. Not
     /// the ground net: against itself it cannot be touched.
     pub fn inject(&mut self, node: Option<usize>, net: NetId, what: Injection) -> Result<(), Diag> {
-        if self.known.net(net)? == self.known.design.ground {
+        if self.known.design.is_zero(self.known.net(net)?) {
             return Err(wrong("the ground net cannot be touched against itself"));
         }
         let mut w = Writer::default();

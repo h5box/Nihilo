@@ -8,7 +8,7 @@ pub struct Numbers {
     /// First number of each part, and one past the last at the end.
     pins: Vec<usize>,
     params: Vec<usize>,
-    /// Net of every pin, by the number of the pin.
+    /// Net of every pin, by the number of the pin. A further ground that lies at 0 V is the first one here.
     nets: Vec<NetId>,
     net_count: usize,
 }
@@ -30,7 +30,12 @@ impl Numbers {
         Numbers {
             pins: count(&mut d.parts.iter().map(|p| p.pins.len())),
             params: count(&mut d.parts.iter().map(|p| values(&p.elements).count())),
-            nets: d.parts.iter().flat_map(|p| &p.pins).map(|net| net.unwrap_or_else(&mut loose)).collect(),
+            nets: d
+                .parts
+                .iter()
+                .flat_map(|p| &p.pins)
+                .map(|net| net.map_or_else(&mut loose, |n| if d.is_zero(n) { d.ground } else { n }))
+                .collect(),
             net_count,
         }
     }

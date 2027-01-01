@@ -33,7 +33,7 @@ pub fn strays(d: &Design, surface: &Surface) -> Vec<(Design, Vec<Suspect>)> {
             let mut out = d.clone();
             unwire(&mut out, r);
             let name = format!("~{}", d.pin_path(r));
-            out.nets.push(Net { name, kind: NetKind::Signal, volts: None, class: NetClass::default(), pins: Vec::new(), origin: None });
+            out.nets.push(Net { name, kind: NetKind::Signal, volts: None, pins: Vec::new(), ..Net::default() });
             let own = out.nets.len() - 1;
             wire(&mut out, r, own);
             let part = resistor(&mut out, net, own, SOLDERED);

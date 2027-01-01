@@ -60,9 +60,15 @@ struct Attack {
     what: What,
 }
 
+fn one_ground_each(m: &Machine) -> Result<(), Diags> {
+    let unable = (0..m.units.len()).find_map(|unit| m.design(unit).one_ground_only("`redteam`"));
+    unable.map_or(Ok(()), |d| Err(d.into()))
+}
+
 /// All attacks on this machine in the order of the report, and none of them made. It has to move for it nevertheless:
 /// which joints there are to hold shows only then.
 pub fn attacks_on(stand: &Stand, w: &mut Watch) -> Result<Vec<Listed>, Diags> {
+    one_ground_each(&stand.whole.machine)?;
     let all: Vec<usize> = (0..stand.whole.machine.scenarios.len()).collect();
     let calm = undisturbed(stand, &all, w)?;
     let listed = |a: Attack| Listed { kind: a.category.into(), name: a.name, first: false, impossible: None };
@@ -87,6 +93,7 @@ fn undisturbed(stand: &Stand, scenarios: &[usize], w: &mut Watch) -> Result<Vec<
 
 /// Plays every scenario that the attacks are about undisturbed, and then again with everything that can happen to it.
 pub fn assault(stand: &Stand, o: &RedteamOptions, w: &mut Watch) -> Result<RedteamReport, Diags> {
+    one_ground_each(&stand.whole.machine)?;
     let started = Instant::now();
     let m = &stand.whole.machine;
     // Firmware that has gone mad has nothing to do with a scenario.

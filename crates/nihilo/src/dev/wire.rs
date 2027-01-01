@@ -10,7 +10,7 @@ use super::past::{Past, World, redo, within_after};
 use super::port::refused;
 use super::ports::{self, Ports};
 use super::record::hex;
-use super::socket::{Door, Guest, Sent, same};
+use super::socket::{Door, Guest, Sent, TAKES, same};
 use super::{Event, News, Page, Served, Terminal};
 use crate::arranged;
 use crate::brush::{self, Brush, Eye};
@@ -1791,9 +1791,18 @@ impl Wire<'_> {
                 let Some(bytes) = p.picture.taken() else { continue };
                 // By the clock a picture that nobody has fetched in time is worth nothing.
                 let mut sent = c.guest.picture(&bytes);
-                while self.steps && sent == Sent::Full {
+                let (mut taken, mut since) = (c.guest.taken(), Instant::now());
+                while self.steps && sent == Sent::Full && since.elapsed() < TAKES {
                     std::thread::sleep(NAP);
+                    if c.guest.taken() != taken {
+                        (taken, since) = (c.guest.taken(), Instant::now());
+                    }
                     sent = c.guest.picture(&bytes);
+                }
+                // All others wait as well, and by steps none may be left out without a word.
+                if self.steps && sent == Sent::Full {
+                    c.fetches_none();
+                    continue;
                 }
                 if sent == Sent::Gone {
                     gone.push(*who);
@@ -1949,6 +1958,17 @@ impl Client {
             }
             false
         });
+    }
+
+    /// No more pictures of cameras for somebody who leaves them lying. Who has asked for them is told, listening or not.
+    fn fetches_none(&mut self) {
+        let why = format!(
+            "none of its pictures has been fetched for {} s, and everybody waited: read while you think, and ask again",
+            TAKES.as_secs()
+        );
+        for r in self.rows.extract_if(.., |r| r.sees.is_some()) {
+            self.guest.tell(json!({ "told": "ended", "rows": r.number, "why": why }).to_string());
+        }
     }
 
     fn hears(&mut self, heard: &Heard) {
