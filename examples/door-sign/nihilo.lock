@@ -32,9 +32,9 @@ version = "1.0.0"
 sha256 = "1111d578f1b9bfadeb96001362a05a90f47e05f74eb880c0e6a6de3fbc638b89"
 from = "nihilo 0.1.0"
 
-[packages."diode/usblc6-2sc6"]
+[packages."diode/srv05-4"]
 version = "1.0.0"
-sha256 = "4e40e028850c359e93fc2c5ef9773d4b262ff6543b496bb5a120385376390362"
+sha256 = "7d690b8b4285049cd09a5ae61e9173dbba9189cfee9ad3fa73539e6b6e220bd8"
 from = "nihilo 0.1.0"
 
 [packages."door/epaper42"]
