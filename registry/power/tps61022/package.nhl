@@ -56,7 +56,8 @@ part Tps61022 {
     behavior "model/step-up/boost.c" { symbol step_up_model; supply VIN on 1.7V off 400mV }
     rating { watts 0.92W; theta-ja 108.2C/W; theta-jb 37.1C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
     source {
-        maker "Texas Instruments"; mpn "TPS61022RWUR"
+        maker "Texas Instruments"; mpn "TPS61022RWUR"; lcsc "C915088"
+        cpl 0deg guessed
         datasheet "https://www.ti.com/lit/ds/symlink/tps61022.pdf"
     }
     footprint "VQFN-HR-7" {

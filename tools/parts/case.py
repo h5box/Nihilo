@@ -220,16 +220,33 @@ def body(product):
     return w, d, h
 
 
+def mark(shapes, marked):
+    """Where the dot beside the marked pad lies: on the outer side of its row, or on the next side of it that is clear of other copper."""
+    def reach(shape):
+        return tuple((side or (shape[5][i % len(shape[5])] + 2 * RING if shape[5] else 0)) / 2 for i, side in enumerate(shape[3:5]))
+
+    def gap(spot, shape):
+        return math.hypot(*(max(0, abs(at - middle) - half) for at, middle, half in zip(spot, shape[1:3], reach(shape))))
+
+    own = next(shape for shape in shapes if shape[0] == marked)
+    x, y = own[1:3]
+    others = [shape for shape in shapes if shape[0] != marked]
+    spots = []
+    for away in (0.7, 0.4):
+        wide, high = (half + away for half in reach(own))
+        out, up = (-wide if x <= 0 else wide), (-high if y <= 0 else high)
+        around = [(x + out, y), (x, y + up), (x, y - up), (x - out, y)]
+        spots += [(spot, away) for spot in around]
+    return next((spot for spot, away in spots if all(gap(spot, other) > away + 0.01 for other in others)), spots[0][0])
+
+
 def footprint(product, pads, marked):
     """Lines of the block `footprint` and the comments that belong there."""
     if product.of("lands"):
         shapes = turned(product, pads)
         tab = backed(product, pads)
         found, guessed = lines(shapes, tab[0] if tab else "EP")
-        num, x, y, w, _, drill = next(shape for shape in shapes if shape[0] == marked)
-        # On the outer side of the row, clear of the copper.
-        far = (w or (drill[0] + 2 * RING if drill else 0)) / 2 + 0.7
-        found.append("pin1 %s %s" % (mm(x - far if x <= 0 else x + far), mm(y)))
+        found.append("pin1 %s %s" % tuple(mm(value) for value in mark(shapes, marked)))
         return found, ["Copper around the holes is an estimate: the document draws none."] if guessed else []
     if wired(product) or standing(product):
         pitch, wire = product.size("pitch"), product.size("lead_width", ("most", "typical", "middle"))

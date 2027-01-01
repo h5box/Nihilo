@@ -1,0 +1,31 @@
+// C004
+// A tenth more than its supply bears.
+use passive
+use world/bench-supply
+use gate-driver/irs2101
+
+device Wrong {
+    net MAIN 27.5V
+    net V5 5V
+    net GND ground
+    u: Irs2101
+    u.VCC -- MAIN
+    u.COM -- GND
+    u.HIN -- GND
+    u.LIN -- GND
+    net B0 12V
+    u.VB -- B0
+    u.VS -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        five: BenchSupply
+        five.P -- V5
+        five.N -- GND
+        b0: BenchSupply
+        b0.P -- B0
+        b0.N -- GND
+    }
+    board { test-points none }
+}

@@ -1,0 +1,103 @@
+// Who has the word is heard by the others; the driver at the resistance of the standard.
+use passive
+use world/bench-supply
+use world/bench-parts
+use world/serial-node
+use comms/st3485eb
+
+device Test {
+    net V33 3.3V
+    net GND ground
+    net PA
+    net PB
+    net LA
+    net LB
+    net TALKS
+    net IDLEA
+    net IDLEB
+    net HEARD
+    PA -- end1: Res(120) -- PB
+    PA -- end2: Res(120) -- PB
+    V33 -- up: Res(470) -- PA
+    PB -- down: Res(470) -- GND
+    IDLEA -- end3: Res(120) -- IDLEB
+    net DE1
+    net TX1
+    net RX1
+    u1: St3485eb
+    u1.VCC -- V33
+    u1.GND -- GND
+    u1.A -- PA
+    u1.B -- PB
+    u1.RE -- GND
+    u1.DE -- DE1
+    u1.DI -- TX1
+    u1.RO -- RX1
+    load: St3485eb
+    load.VCC -- V33
+    load.GND -- GND
+    load.A -- LA
+    load.B -- LB
+    load.RE -- GND
+    load.DE -- V33
+    load.DI -- TALKS
+    load.RO -- tl: TestPoint
+    idle: St3485eb
+    idle.VCC -- V33
+    idle.GND -- GND
+    idle.A -- IDLEA
+    idle.B -- IDLEB
+    idle.RE -- GND
+    idle.DE -- GND
+    idle.DI -- GND
+    idle.RO -- HEARD
+    harness {
+        s33: BenchSupply
+        s33.P -- V33
+        s33.N -- GND
+        half: BenchOhms(54ohm)
+        half.A -- LA
+        half.B -- LB
+        pair: PairNode(1000000baud)
+        pair.A -- PA
+        pair.B -- PB
+        pair.GND -- GND
+        d1: BenchSupply
+        d1.P -- DE1
+        d1.N -- GND
+        n1: SerialNode(1000000baud, volts: 3.3V)
+        n1.GND -- GND
+        n1.TX -- TX1
+        n1.RX -- RX1
+        talks: BenchSupply
+        talks.P -- TALKS
+        talks.N -- GND
+    }
+    board { test-points none }
+}
+
+// Characters of the pair to everybody, and back from each that has the word.
+scenario talks for 6ms {
+    at 0s { set s33.volts 3.3V }
+    at 0s set d1.volts 0V
+    at 0s set talks.volts 3.3V
+    at 1ms send pair "all"
+    at 2ms set d1.volts 3.3V
+    at 2.5ms send n1 "a1"
+    at 4ms set d1.volts 0V
+    expect pair "a1" by 3ms
+    expect n1 "all" by 2ms
+    expect pair never "?"
+}
+
+// The driver at 54 ohm, both ways.
+scenario levels for 4ms {
+    at 0s { set s33.volts 3.3V }
+    at 0s set d1.volts 0V
+    at 0s set talks.volts 3.3V
+    at 2ms set talks.volts 0V
+    expect volts LA 2.325V..2.475V from 1ms to 2ms
+    expect volts LA 825mV..975mV from 2.5ms
+    expect volts LB 825mV..975mV from 1ms to 2ms
+    expect volts LB 2.325V..2.475V from 2.5ms
+}

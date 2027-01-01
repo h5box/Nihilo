@@ -1,0 +1,7 @@
+# STMicroelectronics, DS2741, revision 5, January 2020
+part,what,pin,low,high,page
+Stps5l60,volts,,,60V,2
+Stps5l60,amps,,,5A,2
+Stps5l60,junction,,,150C,2
+Stps5l60,ambient,,,,-
+Stps5l60,peak-amps,,,100A,2

@@ -54,7 +54,8 @@ part Lmr51430 {
     behavior "model/step-down/buck.c" { symbol step_down_model; supply VIN on 3.89V off 3.58V }
     rating { watts 1.1W; amps 3A; theta-ja 107.8C/W; theta-jb 23.3C/W; junction -40C..150C; ambient -40C..150C; esd-hbm 1000V }
     source {
-        maker "Texas Instruments"; mpn "LMR51430XDDCR"
+        maker "Texas Instruments"; mpn "LMR51430XDDCR"; lcsc "C5185863"
+        cpl 180deg guessed
         datasheet "https://www.ti.com/lit/ds/symlink/lmr51430.pdf"
     }
     footprint "SOT-23-6" {

@@ -1,0 +1,7 @@
+# Changzhou Amass Electronics Co., Ltd., a document without number or date
+part,what,pin,low,high,page
+Xt60pb,max,P1,,20A,2
+Xt60pb,max,P2,,20A,2
+Xt60pb,amps,,,20A,2
+Xt60pb,volts,,,500V,2
+Xt60pb,ambient,,-20C,120C,2

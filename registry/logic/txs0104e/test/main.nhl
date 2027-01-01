@@ -1,0 +1,137 @@
+// Open drains on either side: whoever pulls one end of a line down pulls the other, and each rises to its own supply.
+// With OE low both sides are on their own.
+// High is the supply through 10 kohm against 1 Mohm and 2 uA of leakage: 3.247 V and 4.93 V.
+use passive
+use world/bench-supply
+use world/bench-load
+use logic/txs0104e
+
+device Test {
+    net V3 3.3V
+    net V5 5V
+    net GND ground
+    net OE
+    u: Txs0104e
+    u.VCCA -- V3
+    u.VCCB -- V5
+    u.GND -- GND
+    u.OE -- OE
+    net A1
+    net B1
+    u.A1 -- A1 -- fa1: Res(1M) -- GND
+    u.B1 -- B1 -- fb1: Res(1M) -- GND
+    net A2
+    net B2
+    u.A2 -- A2 -- fa2: Res(1M) -- GND
+    u.B2 -- B2 -- fb2: Res(1M) -- GND
+    net A3
+    net B3
+    u.A3 -- A3 -- fa3: Res(1M) -- GND
+    u.B3 -- B3 -- fb3: Res(1M) -- GND
+    net A4
+    net B4
+    u.A4 -- A4 -- fa4: Res(1M) -- GND
+    u.B4 -- B4 -- fb4: Res(1M) -- GND
+    harness {
+        s3: BenchSupply
+        s3.P -- V3
+        s3.N -- GND
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+        oe: BenchSupply
+        oe.P -- OE
+        oe.N -- GND
+        a1: BenchLoad
+        a1.P -- A1
+        a1.N -- GND
+        a2: BenchLoad
+        a2.P -- A2
+        a2.N -- GND
+        a3: BenchLoad
+        a3.P -- A3
+        a3.N -- GND
+        a4: BenchLoad
+        a4.P -- A4
+        a4.N -- GND
+        b1: BenchLoad
+        b1.P -- B1
+        b1.N -- GND
+        b2: BenchLoad
+        b2.P -- B2
+        b2.N -- GND
+        b3: BenchLoad
+        b3.P -- B3
+        b3.N -- GND
+        b4: BenchLoad
+        b4.P -- B4
+        b4.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario shifts for 7ms {
+    set s3.volts 3.3V
+    set s5.volts 5V
+    set oe.volts 3.3V
+    expect volts A1 3.24V..3.3V from 0.5ms to 1ms
+    expect volts B1 4.9V..5V from 0.5ms to 1ms
+    expect volts A2 3.24V..3.3V from 0.5ms to 1ms
+    expect volts B2 4.9V..5V from 0.5ms to 1ms
+    expect volts A3 3.24V..3.3V from 0.5ms to 1ms
+    expect volts B3 4.9V..5V from 0.5ms to 1ms
+    expect volts A4 3.24V..3.3V from 0.5ms to 1ms
+    expect volts B4 4.9V..5V from 0.5ms to 1ms
+    // One line at a time from A, then from B; its neighbours stay high.
+    at 1ms set a1.shorted 1
+    at 1.25ms set a1.shorted 0
+    expect volts B1 112mV..144mV from 1.01ms to 1.25ms
+    expect volts B2 4.9V..5V from 1.05ms to 1.25ms
+    expect volts B1 4.9V..5V from 1.3ms to 1.5ms
+    at 1.5ms set a2.shorted 1
+    at 1.75ms set a2.shorted 0
+    expect volts B2 112mV..144mV from 1.51ms to 1.75ms
+    expect volts B3 4.9V..5V from 1.55ms to 1.75ms
+    expect volts B2 4.9V..5V from 1.8ms to 2ms
+    at 2ms set a3.shorted 1
+    at 2.25ms set a3.shorted 0
+    expect volts B3 112mV..144mV from 2.01ms to 2.25ms
+    expect volts B4 4.9V..5V from 2.05ms to 2.25ms
+    expect volts B3 4.9V..5V from 2.3ms to 2.5ms
+    at 2.5ms set a4.shorted 1
+    at 2.75ms set a4.shorted 0
+    expect volts B4 112mV..144mV from 2.51ms to 2.75ms
+    expect volts B1 4.9V..5V from 2.55ms to 2.75ms
+    expect volts B4 4.9V..5V from 2.8ms to 3ms
+    at 3ms set b1.shorted 1
+    at 3.25ms set b1.shorted 0
+    expect volts A1 74mV..97mV from 3.01ms to 3.25ms
+    expect volts B2 4.9V..5V from 3.05ms to 3.25ms
+    expect volts A1 3.24V..3.3V from 3.3ms to 3.5ms
+    at 3.5ms set b2.shorted 1
+    at 3.75ms set b2.shorted 0
+    expect volts A2 74mV..97mV from 3.51ms to 3.75ms
+    expect volts B3 4.9V..5V from 3.55ms to 3.75ms
+    expect volts A2 3.24V..3.3V from 3.8ms to 4ms
+    at 4ms set b3.shorted 1
+    at 4.25ms set b3.shorted 0
+    expect volts A3 74mV..97mV from 4.01ms to 4.25ms
+    expect volts B4 4.9V..5V from 4.05ms to 4.25ms
+    expect volts A3 3.24V..3.3V from 4.3ms to 4.5ms
+    at 4.5ms set b4.shorted 1
+    at 4.75ms set b4.shorted 0
+    expect volts A4 74mV..97mV from 4.51ms to 4.75ms
+    expect volts B1 4.9V..5V from 4.55ms to 4.75ms
+    expect volts A4 3.24V..3.3V from 4.8ms to 5ms
+    // OE low: nothing passes, and the pull-ups are gone.
+    at 5ms set oe.volts 0V
+    at 6ms set a1.shorted 1
+    expect volts A1 ..0.2V from 5.9ms to 6ms
+    expect volts B1 ..0.2V from 5.9ms to 6ms
+    expect volts A2 ..0.2V from 5.9ms to 6ms
+    expect volts B2 ..0.2V from 5.9ms to 6ms
+    expect volts A3 ..0.2V from 5.9ms to 6ms
+    expect volts B3 ..0.2V from 5.9ms to 6ms
+    expect volts A4 ..0.2V from 5.9ms to 6ms
+    expect volts B4 ..0.2V from 5.9ms to 6ms
+}
