@@ -13,3 +13,5 @@
 8 t-finger-old judge b8f903047fa1cbf52a6fff2022e701081b9a2517 examples/arm6 sim finger
 10 t-check test 17536e9bca9ca121021accaf571e2b8bef8438c2 -p nihilo --test examples no_example_has_errors
 10 t-page test 17536e9bca9ca121021accaf571e2b8bef8438c2 -p nihilo --test page --test view --test dev --test words --test writing
+7 t-loose-native test c1a9cb4cef7fa2762fad6265c547e2e0e22fb198 -p nihilo-native
+8 t-loose-rest test c1a9cb4cef7fa2762fad6265c547e2e0e22fb198 -p nihilo-lang -p nihilo-motion -p nihilo-check -p nihilo-solid -p nihilo-lab
