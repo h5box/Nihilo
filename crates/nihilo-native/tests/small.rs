@@ -753,7 +753,7 @@ fn drains_as_in_full(d: &Design, full: &Image, form: &Image) {
     let net = d.net_called("VBUS").unwrap();
     let o = RunOptions { waves: vec![net], ..RunOptions::default() };
     let gone = |image| {
-        let how = SessionOptions { fidelity: Fidelity::Fast, nodes: sc.nodes, chain: sc.chain };
+        let how = SessionOptions { fidelity: Fidelity::Exact, nodes: sc.nodes, chain: sc.chain };
         let r = run_scenario(&mut Session::start(image, d, &how).unwrap(), d, &sc, &o).unwrap();
         let points = &r.nodes[0].waves.iter().find(|w| w.net == net).unwrap().points;
         let at = |t: f64| points[points.partition_point(|p| p.0 < t) - 1].1;
@@ -1501,5 +1501,28 @@ fn spoilt_joints_are_refused() {
             println!("{name}, {}: {:?}\n    {:#?}", s.name, a.measured, a.wrong);
             assert_eq!(a.wrong.iter().any(|w| w.starts_with(why)), s.name != "nothing", "{name}, {}: {:#?}", s.name, a.wrong);
         }
+    }
+}
+
+/// What firmware reads of a current in the first periods behind a jump of the duty, when it changes the most, is what it reads in full: an
+/// amplifier whose chip looked at it once in a period told that of 1.7 us before, three steps of the converter beside.
+#[test]
+fn currents_that_change_are_read_as_in_full() {
+    let p = fake::copied("../../examples/joint24");
+    let d = fake::compile(&p);
+    let form = small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap();
+    // The joint holds until nobody has spoken to it for 100 ms.
+    let sc = Scenario { duration: 0.2906, expects: Vec::new(), ..small::quiet(&d, fake::scenario(&d, "silence")) };
+    let [full, small] = [&nihilo_native::build(&p, &d).unwrap(), &form].map(|image| play(image, &d, &sc));
+    for pin in ["amps_v", "amps_w"] {
+        let last = |r: &SimReport| -> Vec<u32> {
+            let of = |pin: nihilo_ir::PinRef| d.parts[pin.part].pins[pin.pin];
+            let codes = &r.nodes[0].readings.iter().find(|r| of(r.pin) == d.net_called(pin)).unwrap().codes;
+            codes.iter().filter(|(t, _)| *t > 0.2901).map(|(_, code)| *code).collect()
+        };
+        let (full, small) = (last(&full), last(&small));
+        assert!(full.iter().max().unwrap() - full.iter().min().unwrap() > 200, "{pin} changes: {full:?}");
+        assert_eq!(full.len(), small.len());
+        assert!(full.iter().zip(&small).all(|(a, b)| a.abs_diff(*b) <= 1), "{pin}: {full:?} in full, {small:?}");
     }
 }
