@@ -47,6 +47,8 @@ module LiCell {
     // the charger works they are closed, cell or not, and open too late: a pack of 9 V that is plugged in then lifts `held` to 8 V in 1.5 us. A plug of
     // this kind is sold with plus on either contact, and packs of 7.4 V and 11.1 V have the same. The two stand source to source, for a
     // cell is charged and discharged through them, 80 mohm in all.
+    // The leads of the cell are an inductor: when the protector or these two cut off some amperes, it lifts the contact to 32 V without this capacitor.
+    cell_plus -- c_cell: Cap(10uF, 25V) -- cell_minus
     net met amps 3A
     net held 3.7V amps 3A
     net leads
