@@ -1,0 +1,10 @@
+part,pad,name,kind
+Xl7005a,1,VIN,power-in
+Xl7005a,2,SW,power-out
+Xl7005a,3,FB,analog
+Xl7005a,4,EN,input
+Xl7005a,5,GND,ground
+Xl7005a,6,GND,ground
+Xl7005a,7,GND,ground
+Xl7005a,8,GND,ground
+Xl7005a,EP,GND,ground

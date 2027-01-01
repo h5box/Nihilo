@@ -39,12 +39,12 @@ part Lm2675mx50Nopb {
     param charge number 4e-09
     param high resistance 250mohm
     param low resistance 50mohm
-    need decoupling VIN 22uF within 5mm
+    need decoupling VIN 10uF within 5mm
     need decoupling CB to VSW 10nF within 5mm
     need diode GND to VSW under VIN
     assumes "EN is what the document calls ON/nOFF."
     assumes "The lowest voltage of VSW is left out: the diode on the board carries the current of the coil below ground."
-    assumes "The document has 100 uF at its input, several side by side: asked for is one of 22 uF beside the part, the others are up to whoever uses it."
+    assumes "The document has 100 uF at its input, several side by side: asked for is one of 10 uF beside the part, the others are up to whoever uses it."
     assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
     assumes "What surely switches it off is an estimate, four fifths of the least that switches it on."
     assumes "How long its soft start takes is an estimate, 1 ms."
@@ -109,12 +109,12 @@ part Lm2675mxAdjNopb {
     param charge number 4e-09
     param high resistance 250mohm
     param low resistance 50mohm
-    need decoupling VIN 22uF within 5mm
+    need decoupling VIN 10uF within 5mm
     need decoupling CB to VSW 10nF within 5mm
     need diode GND to VSW under VIN
     assumes "EN is what the document calls ON/nOFF."
     assumes "The lowest voltage of VSW is left out: the diode on the board carries the current of the coil below ground."
-    assumes "The document has 100 uF at its input, several side by side: asked for is one of 22 uF beside the part, the others are up to whoever uses it."
+    assumes "The document has 100 uF at its input, several side by side: asked for is one of 10 uF beside the part, the others are up to whoever uses it."
     assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
     assumes "What surely switches it off is an estimate, four fifths of the least that switches it on."
     assumes "How long its soft start takes is an estimate, 1 ms."

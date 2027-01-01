@@ -1,7 +1,6 @@
 """Full bridges for motors with brushes, with a limit for the current or none, on the switches of motor-driver/h-bridge."""
 
 import math
-import re
 from case import case_name
 from package import Part, call, derived_watts, lockout, words
 from sheet import Missing, Product, number, plain, si
@@ -18,8 +17,6 @@ PAIRED = {"PGNDA", "PGNDB", "VINT"} | {side + name for side in "AB" for name in 
 FORWARD = {"DRV8838": ("low", 13), "DRV8212": ("high", 14)}
 # Volts that the limits of the bench count from.
 REFERENCE = 2.0
-# K/W from the chip to the board through the pad below, where the document has none: cases of that kind have 2 to 10.
-BELOW = {"SO-8": 10.0}
 # Ohms of a supply of the bench.
 BEHIND = 0.05
 
@@ -220,10 +217,7 @@ def build(sheet, row):
         part.notes.append("How warm it gets follows from the %s W that the document lets it lose at 25 C." % plain(watts))
     derived_watts(part)
     part.to_board("theta_jc_bottom", "theta_jb")
-    flat = re.sub("^(SOICN?|H?SOP|ESOP)-?8.*", "SO-8", p.case_name)
-    if "EP" in [one[0] for one in part.table] and "theta-jb" not in part.ratings and flat in BELOW:
-        part.ratings["theta-jb"] = part.atom("theta_jb", "%sC/W" % plain(BELOW[flat]))
-        part.estimate("How well the pad below takes the heat is an estimate, %s K for each watt: the document has no number for it." % plain(BELOW[flat]))
+    part.guess_board()
     part.draw([one[0] for one in part.table])
     low, top = (number(one) for one in spans[vm][:2])
     volts = next((one for one in (12.0, 5.0, 24.0) if 1.1 * low <= one <= 0.95 * top), None)

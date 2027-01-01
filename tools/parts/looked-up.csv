@@ -983,3 +983,11 @@ charger/TP5100,values,+ item=other_voltage,least=4.158V typical=4.2V most=4.242V
 charger/TP5100,values,+ item=filter_time,least=0.8ms typical=1.8ms most=4ms,7,once
 charger/TP5100,values,+ item=thermistor_counts,typical=VREG,7,once
 charger/TP5100,values,+ item=slow_ohms,typical=400kohm,12,once
+step-down/XL2596,values,+ item=saturation_volts,typical=1.3V most=1.5V,7,once
+step-down/XL7005A,values,+ item=saturation_volts,typical=0.87V,5,once
+step-down/XL7015,values,+ item=saturation_volts,typical=0.87V,5,once
+step-down/XL4015,values,+ item=inner_capacitor,typical=1uF,2,once
+step-down/XL4015,pins,pad=EP,name=EP->SW,2,once
+step-down/SY8205,values,+ item=inner_voltage,least=3.2V typical=3.3V most=3.4V,5,once
+step-down/SY8205,values,item=inductor,typical=3.3uH condition=vout=5V,8,once
+step-down/SY8303,values,item=inductor,typical=4.7uH condition=vout=5V,6,once

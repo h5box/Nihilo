@@ -48,6 +48,7 @@ part Drv8848 {
     assumes "Left out: that it switches off at 160 C."
     assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
     assumes "Left out: that nFAULT is low as well while its supply is too low or the chip too hot."
+    assumes "Left out: AIN1 or AIN2 left open makes one bridge of the two when it starts, so both have to be driven; and that its limit lets the current run down against the supply for a quarter of the time: here it runs down slowly all the time."
     assumes "At which current it takes an output for shorted is an estimate, 2 A: the document has the least."
     assumes "The capacitor of 100 nF beside each supply is an estimate; the motor asks for a larger one on the board."
     assumes "Its diodes, 0.8 V at 1 A, are an estimate."

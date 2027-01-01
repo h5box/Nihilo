@@ -1148,6 +1148,24 @@ class Tables(unittest.TestCase):
             with Changed("gate-driver/ONEIN", "values.csv", old, "") as home:
                 self.assertRaises(Missing, written, home)
 
+    def test_a_bipolar_switch_loses_a_voltage_and_a_low_level_may_switch_it_on(self):
+        files = written(os.path.join(EXAMPLES, "step-down/DOWN4"))
+        for line in ("supply saturation VIN TOP volts 1V", "bridge stage TOP HALF FOOT", "param on_low number 1", "resistor en_pull EN GND", "need decoupling VIN 10uF"):
+            self.assertIn(line, files["package.nhl"])
+        # 5 V and 0.9 A from 12 V: 375 mA, and 1 V of the switch and 0.3 V of the diode cost 10 % of it at least.
+        least = re.findall(r"expect current s11 ([0-9.]+)mA", files["test/main.nhl"])[1]
+        self.assertTrue(375 < float(least) < 450)
+        self.assertIn("set e11.volts 0V", files["test/main.nhl"])
+        for line in ("1.25V", "2V", "5V"):
+            self.assertNotIn("at 1ms set e11.volts " + line, files["test/main.nhl"])
+        # Without that pin it runs with its supply.
+        with Changed("step-down/DOWN4", "pins.csv", "all,4,EN,input", "all,4,GND,ground") as home:
+            files = written(home)
+            self.assertNotIn("param on_low", files["package.nhl"])
+            self.assertNotIn("e11", files["test/main.nhl"])
+        with Changed("step-down/DOWN4", "values.csv", "all,saturation_volts,-,1V,1.2V,-,2\n", "") as home:
+            self.assertRaises(Missing, written, home)
+
     def test_two_bridges_of_a_chip_have_their_own_shunts_and_one_sleep(self):
         files = written(os.path.join(EXAMPLES, "h-bridge/BRIDGE6"))
         for line in ("switch lb2 BOUT2 BISEN ron low_ohms", "switch ha1 VM AOUT1 ron high_ohms", "symbol h_bridge_pair_model", "supply inside VINT GND volts 0V", "need decoupling VINT 2.2uF within 4mm"):
