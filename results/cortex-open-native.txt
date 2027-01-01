@@ -1,0 +1,200 @@
+test 72e923ba86079058241cc8500d6b034a81d12186 -p nihilo-native
+failed, code , 9753 s
+
+test result: ok. 67 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.87s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.17s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 6 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 63.38s
+test result: ok. 9 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 198.01s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.91s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.73s
+test result: ok. 6 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 144.87s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.42s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.03s
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 10.26s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.74s
+test result: ok. 14 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 292.02s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.91s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.42s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 53.26s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.56s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.44s
+test result: ok. 22 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 20.81s
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.96s
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.09s
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.35s
+test result: ok. 88 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 52.77s
+test result: ok. 0 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.44s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 84.98s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4477.78s
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 723.08s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 34.48s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.62s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 31 filtered out; finished in 2.00s
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 82.97s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 68.79s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.13s
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.68s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.00s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 125.35s
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 72.87s
+test result: ok. 52 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.44s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 159.79s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.62s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 74.45s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 113.02s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 57.22s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 62.63s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 31.25s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.29s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.72s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.68s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.62s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 56.71s
+test result: ok. 58 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 247.46s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.16s
+test result: ok. 1 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.67s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 64.35s
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.94s
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 71.78s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 5.08s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 5.99s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.12s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.15s
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.72s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.24s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.78s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.63s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.87s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.17s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.20s
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.03s
+test result: ok. 53 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.67s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.81s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 31.04s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.31s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 46.47s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.34s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.36s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.08s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.52s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.62s
+test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 84.27s
+test a_client_without_manners ... FAILED
+test stories_out_of_order ... FAILED
+test programs_that_are_no_image ... FAILED
+thread 'a_client_without_manners' (25158) panicked at crates/nihilo-native/tests/session_process.rs:1056:5:
+[[20, 0, 416, 0, 4], [281, 0, 123, 0, 23], [1, 0, 421, 0, 5], [324, 0, 73, 0, 8], [118, 0, 300, 0, 11], [121, 0, 295, 0, 8], [209, 0, 219, 0, 10], [37, 0, 371, 0, 10], [140, 0, 324, 0, 6], [330, 0, 72, 0, 10], [246, 0, 138, 0, 3], [367, 0, 72, 0, 4], [361, 0, 70, 0, 3], [0, 0, 432, 0, 14]]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+thread 'stories_out_of_order' (25555) panicked at crates/nihilo-native/tests/session_process.rs:863:5:
+assertion `left == right` failed
+  left: (2, "a request of the wrong length")
+ right: (0, "")
+thread 'programs_that_are_no_image' (25382) panicked at crates/nihilo-native/tests/session_process.rs:396:48:
+Diag { code: "S022", severity: Error, message: "the image was built from another design", span: None, subject: [], help: None, data: Null }
+test result: FAILED. 18 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.14s
+error: test failed, to rerun pass `-p nihilo-native --test session_process`
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.79s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 260.73s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.93s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 62.97s
+test a_joint_turns_as_in_full ... FAILED
+test spoilt_joints_are_refused ... FAILED
+thread '<unnamed>' (757) panicked at crates/nihilo-native/tests/small.rs:906:17:
+assertion `left == right` failed: silence
+  left: ["without noise, 14 of 81354 readings behind the first pulse lie beyond those of the full runs, and of other full runs 3 of 81300"]
+ right: []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+thread 'a_joint_turns_as_in_full' (712) panicked at crates/nihilo-native/tests/small.rs:873:5:
+a scoped thread panicked
+thread 'spoilt_joints_are_refused' (4036) panicked at crates/nihilo-native/tests/small.rs:1502:13:
+assertion `left == right` failed: silence, nothing: [
+    "without noise, 14 of 81354 readings behind the first pulse lie beyond those of the full runs, and of other full runs 3 of 81300",
+]
+  left: true
+ right: false
+test result: FAILED. 54 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 502.41s
+error: test failed, to rerun pass `-p nihilo-native --test small`
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 152.69s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 75.75s
+test stm32g431::watchdog ... ok
+test stm32g474::adc ... ok
+test stm32g474::can ... ok
+test stm32g431::hal_loader ... ok
+test stm32g474::comp ... ok
+test stm32g474::cordic ... ok
+test stm32g474::crc ... ok
+test stm32g474::dac ... ok
+test stm32g474::dma ... ok
+test stm32g031::hal_store ... ok
+test stm32g474::fmac ... ok
+test stm32g474::g474 ... ok
+test stm32g431::hal ... ok
+test stm32g474::hal_buses ... ok
+test stm32g474::flash ... ok
+test stm32g474::clock ... ok
+test stm32g474::hal_motor ... ok
+test stm32g474::hal_store ... ok
+test stm32g474::hal_i2c ... ok
+test stm32g474::i2c ... ok
+test stm32g474::lptim ... ok
+test stm32g474::opamp ... ok
+test stm32g474::hal_pulses ... ok
+test stm32g474::pins ... ok
+test stm32g474::rng ... ok
+test stm32g474::spi ... ok
+test stm32g474::hal_usb ... ok
+test stm32g474::spi_target ... ok
+test stm32g474::rtc ... ok
+test stm32g474::usart ... ok
+test stm32g474::usb ... ok
+test stm32g474::watchdog ... ok
+test stm32g474::timer ... ok
+test stm32g474::hal ... ok
+test result: ok. 74 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 93.89s
+     Running tests/stm32_amplifiers.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/77663ffc37fe6ebb/out/stm32_amplifiers-77663ffc37fe6ebb)
+running 3 tests
+test of_an_stm32g431 ... ok
+test of_an_stm32g474 ... ok
+test who_does_not_ask_for_them_is_told ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.45s
+     Running tests/stm32_library.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/f2ae33c5cb33e020/out/stm32_library-f2ae33c5cb33e020)
+running 6 tests
+test examples_of_st_find_their_values has been running for over 60 seconds
+test st_runs_an_stm32f405 has been running for over 60 seconds
+test st_runs_an_stm32g431 has been running for over 60 seconds
+test st_runs_an_stm32g474 has been running for over 60 seconds
+test examples_of_st_find_their_values ... ok
+test st_runs_an_stm32f405 ... ok
+test st_runs_an_stm32g431 ... FAILED
+test st_runs_an_stm32g474 ... FAILED
+test st_talks_on_an_stm32g031 ... FAILED
+test st_talks_on_an_stm32g431 ... FAILED
+failures:
+---- st_runs_an_stm32g431 stdout ----
+thread 'st_runs_an_stm32g431' (9903) panicked at crates/nihilo-native/tests/stm32_library.rs:124:73:
+[
+    Diag {
+        code: "S010",
+        severity: Error,
+        message: "code-9.c: fatal error: error in backend: IO failure on output stream: No space left on device\nPLEASE submit a bug report to https://github.com/llvm/llvm-project/issues/ and include the crash backtrace, preprocessed source, and associated run script.\nStack dump:\n0.\tProgram arguments: clang-18 -fno-color-diagnostics -fno-caret-diagnostics -std=c11 -O2 -ffp-contract=off -fno-strict-aliasing -Wall -Wextra -I/opt/nihilo-worker/target/tmp/stm32-library-g431/build/cache/29b1a552905bed19 -c /opt/nihilo-worker/target/tmp/stm32-library-g431/build/cache/d98ca331c661bea2/code-9.c -o 
+        span: None,
+        subject: [],
+        help: None,
+        data: Null,
+    },
+    Diag {
+        code: "S010",
+        severity: Error,
+        message: "code-10.c: fatal error: error in backend: IO failure on output stream: No space left on device\nPLEASE submit a bug report to https://github.com/llvm/llvm-project/issues/ and include the crash backtrace, preprocessed source, and associated run script.\nStack dump:\n0.\tProgram arguments: clang-18 -fno-color-diagnostics -fno-caret-diagnostics -std=c11 -O2 -ffp-contrac
