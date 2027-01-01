@@ -19,3 +19,6 @@
 7 arm-small2 test c9ffa95dabbbecb07bfb9d6c4eb1b2e49927b713 -p nihilo-native --test small
 7 arm-rods-lab8 test c9ffa95dabbbecb07bfb9d6c4eb1b2e49927b713 -p nihilo-lab
 7 arm-joint24c judge 54893280632fd0cd49d748f897aed3a567d3a8f8 examples/joint24 fab --effort 4
+7 arm-solid test 7d5aa811db2243c85055ba958d19672e33fbe1c5 -p nihilo-solid
+7 arm-fabjoint test 7d5aa811db2243c85055ba958d19672e33fbe1c5 -p nihilo-fab --test joint
+7 arm-chain test 7d5aa811db2243c85055ba958d19672e33fbe1c5 -p nihilo --test chain
