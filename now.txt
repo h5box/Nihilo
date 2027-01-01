@@ -1,6 +1,6 @@
 world-loose-program: test 947dc4ec18d3a3a53c2fbb681851813f5a87ad97 -p nihilo
-running 5 tests
-test moves_and_sinks_as_in_mujoco ... ignored, takes half an hour on four cores
-test the_first_time_goes_as_the_page_says ... ignored, takes a quarter of an hour
-test how_hard_it_falls_is_what_the_page_says ... ok
-test the_bodies_carry_themselves ... ok
+running 3 tests
+test room_for_what_is_kept ... ok
+test a_machine_is_packed_with_all_its_devices has been running for over 60 seconds
+test from_nothing_to_an_order_and_back has been running for over 60 seconds
+test a_machine_is_packed_with_all_its_devices ... ok
