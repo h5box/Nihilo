@@ -1,6 +1,6 @@
 cortex-open-native: test 72e923ba86079058241cc8500d6b034a81d12186 -p nihilo-native
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.62s
-     Running tests/means.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/671450e6f462142d/out/means-671450e6f462142d)
-running 4 tests
-test a_step_down_converter ... ok
-test what_happens_once_is_not_the_pulses ... ok
+test two_controllers_talk ... ok
+test a_moment_right_after_that_of_a_core ... ok
+test two_large_flashes ... ok
+test wires_that_are_not_crossed ... ok
+test two_sizes_of_an_arm_chip ... ok
