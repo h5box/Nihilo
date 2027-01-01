@@ -117,6 +117,13 @@ Work goes on since 1 January 2027, 12:14 UTC, and on 4 January a first preview g
 4. **What thick copper costs.** A board with 70 um is told to be unlike what was quoted, and has no price of its own. On 28 December 2026 neither JLCPCB's guide to copper weights nor
    JLC's price notices named one: "Always refer to the actual online order page". It needs a quotation with its date.
 5. **The page on real phones and graphics cards.** The pace is measured in a browser that draws by the processor. Nobody has held it against a phone or a card yet.
+6. **Creepage and isolation barriers.** The layout keeps the clearance that the voltages ask for, and nothing keeps a strip free across the whole board between mains, or a battery of many
+   cells, and what a hand touches: nothing cuts a slot for it, no rule lets a part stand astride. The first large thing for boards after the preview release.
+7. **Time for boards.** Placing takes most of it, and a small change of the source lays the whole board anew: tracks that the change does not touch could stay. `fab` lays a board out twice where
+   its texts find no room. On `examples/joint24` choosing the vias takes 29 s alone. When only faults remain and no connection is missing, no other placement is tried.
+8. **A loose end at RT of `examples/brain`**, 0.2084 mm, was reported once and not found again on 1 January 2027: not in the default layout of two states of its source, nor in the package of a whole
+   `nihilo fab`, where KiCad 7 finds no violation and no dangling track. Whoever sees it again keeps the `.kicad_pcb`.
+9. **Many boards in one piece.** `fab` writes files for a single board: it puts no panel together, and has no price for one.
 
 ## 6. From things that work to things that are sold
 
