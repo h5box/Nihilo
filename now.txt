@@ -1,6 +1,6 @@
 m-walks: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blind/turtle-car/walks fab --effort 4
-how pieces differ: 49 of 200 runs
-how pieces differ: 50 of 200 runs
-how pieces differ: 51 of 200 runs
-how pieces differ: 52 of 200 runs
-how pieces differ: 53 of 200 runs
+how pieces differ: 41 of 52 runs
+how pieces differ: 42 of 52 runs
+how pieces differ: 43 of 52 runs
+how pieces differ: 44 of 52 runs
+how pieces differ: 45 of 52 runs
