@@ -366,7 +366,7 @@ scenario small-charger for 3s {
 }
 
 // On the table: 150 C after half a minute, and cold two minutes later. A hand that takes it up wakes it.
-scenario lies for 44s {
+scenario lies for 46s {
     before whole
     set tip.begins 25C
     expect screen "Waits: move it" from 30s to 32s
@@ -375,5 +375,6 @@ scenario lies for 44s {
     at 41s set motion.accel_x 0.5
     at 41.3s set motion.accel_x 0
     expect screen "Heating" from 41s to 42s
-    expect screen "Ready" from 42s to 44s
+    // 40 degrees with all that the long tip takes, 46 W: three seconds.
+    expect screen "Ready" from 42s to 45s
 }

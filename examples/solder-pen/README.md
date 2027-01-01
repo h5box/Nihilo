@@ -13,7 +13,7 @@ case drawn; **the whole `nihilo fab` has not passed yet.**
 | Heats | from 25 to 320 C in 10.5 s with a short tip of 6.2 ohm, in 17.5 s with a long one of 8.7 ohm, both at 20 V; then holds it within 2 C (simulated) |
 | Solders | a joint that takes 30 W pulls the tip down by 35 C; when it is gone the tip gets 6 C too hot, a long one 13 C (simulated) |
 | Chooses | 20, 15, 12 or 9 V: the most of which this tip does not take more than the charger gives. It measures the tip before |
-| Waits | 150 C after half a minute on the table, off two minutes later. Taking it up or pressing a button wakes it |
+| Waits | 150 C after half a minute on the table, off two minutes later. Taking it up or pressing a button wakes it; ten seconds after it began to wait it is ready again within 4 s (simulated) |
 | Says | no tip, charger too weak, a broken switch, no sense of heat, cut off |
 
 ## What keeps it from burning something
