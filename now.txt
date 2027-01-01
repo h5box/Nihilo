@@ -1,6 +1,6 @@
 m-brain: judge bbdc4d44a4d45d1c5430b4c71bc98fab66065c9b examples/brain fab --effort 4
-test plan: whether good boards come up: 252 of 256 runs
-test plan: whether good boards come up: 253 of 256 runs
-test plan: whether good boards come up: 254 of 256 runs
-test plan: whether good boards come up: 255 of 256 runs
-test plan: 16 of 257 good boards, about 6 min left
+test plan: where CS0 to GND ends, which climbs for seconds, on 256 good boards
+test plan: where low.GPIO25 to GND ends, which climbs for seconds, on 256 good boards
+test plan: where low.GPIO24 to GND ends, which climbs for seconds, on 256 good boards
+test plan: where CS1 to GND ends, which climbs for seconds, on 256 good boards
+test plan: where low.PWR_Button to GND ends, which climbs for seconds, on 256 good boards
