@@ -1,6 +1,6 @@
 make-sign-5: judge 4a998850cfdad3cdf873cdfdb650e0b747d9a07c examples/door-sign fab
-how pieces differ: 8 of 12 runs
-how pieces differ: 9 of 12 runs
-how pieces differ: 10 of 12 runs
-how pieces differ: 11 of 12 runs
-how pieces differ, the usual ones: 0 of 1 runs after 30 s, waiting for `empty` (30 s so far)
+20/308 attacks, `supply cell sags to 2.1V` is under way for 85 s, last supply host sags to 2.5V
+28/308 attacks, about 20 min left, last supply host behind 1Ω of cable
+37/308 attacks, about 18 min left, last supply paper.glass.VDD at 9V
+40/308 attacks, about 18 min left, last supply paper.glass.VDD sags to 0V (2)
+48/308 attacks, about 17 min left, last supply paper.glass.VDD behind 250mΩ of cable
