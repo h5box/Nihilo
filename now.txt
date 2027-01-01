@@ -1,6 +1,6 @@
 m-grip3: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blower/grip fab --effort 4
-how pieces differ: 2 of 16 runs
-how pieces differ: 3 of 16 runs
-how pieces differ: 4 of 16 runs
-how pieces differ: 5 of 16 runs
-how pieces differ: 6 of 16 runs
+how pieces differ, the usual ones: 19 of 22 runs
+how pieces differ, the usual ones: 20 of 22 runs
+how pieces differ, the usual ones: 21 of 22 runs
+how pieces differ: 1 of 44 runs
+how pieces differ: 2 of 44 runs
