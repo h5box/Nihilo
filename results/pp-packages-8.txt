@@ -1,0 +1,75 @@
+part fc93d0d3739428886a0263170f9c5fa3a5dab7c2 packages 2
+failed, code 101, 801 s
+
+test devices_do_what_their_datasheets_say ... FAILED
+successes:
+successes:
+    a_boosted_supply_names_both_ends_of_its_capacitor
+    a_capacitor_bears_what_its_ceramic_does
+    a_capacitor_is_chosen_for_the_heat_around_it
+    a_knob_for_an_error_says_which_way_it_goes
+    a_limit_belongs_to_the_resistor_outside
+    a_pin_that_only_speaks_has_no_input_levels
+    a_tab_says_how_well_it_takes_the_heat
+    a_transistor_says_how_it_conducts_when_it_is_hot
+    a_way_that_goes_only_once_stays_one_when_it_is_warm
+    an_error_at_rest_says_what_kind_of_number_it_is
+    every_capacitor_with_a_plus_says_so
+    every_converter_with_a_diode_outside_asks_for_it
+    every_land_pattern_can_be_made
+    every_order_belongs_to_one_package
+    limits::two_readers_agree_about_the_limits
+    limits::what_the_two_readers_can_differ_in
+    limits_do_not_contradict_each_other
+    models_compile_for_windows
+    numbers_have_a_source
+    pads_run_counter_clockwise
+    prices_lie_beside_the_packages
+    tables_become_packages
+    the_page_shows_a_package_as_it_is
+    two_readers_agree_about_the_pins
+    what_is_counted_from_the_supply_has_a_floor
+    what_is_rated_is_the_first_element
+    what_is_switched_off_takes_something
+    what_looks_and_listens_gets_an_opening
+    what_nobody_can_order_is_refused
+    what_the_two_readers_can_differ_in
+    which_way_round_pads_run
+failures:
+---- devices_do_what_their_datasheets_say stdout ----
+358 s  gate-driver/drv8323
+327 s  block/buck-3a
+109 s  sensor/weighing-bar
+104 s  battery/bq25895
+98 s  power/tps54360b
+96 s  battery/ip5306
+81 s  power/lmr16030
+73 s  power/tps54331
+56 s  power/sy8089
+51 s  block/half-bridge
+50 s  power/lmr14050
+48 s  power/buck-5v
+44 s  power/xl1509
+42 s  block/li-cell
+39 s  battery/cn3791
+36 s  power/tps62160
+33 s  power/lm5164
+28 s  block/motor-brake
+26 s  battery/bq27220
+25 s  battery/bq76940
+22 s  firmware/foc
+22 s  battery/bq76920
+21 s  power/lmr16020
+thread 'devices_do_what_their_datasheets_say' (6020) panicked at crates/nihilo/tests/packages.rs:211:5:
+2 of 1128 devices:
+power/lmr14050/test
+    main.nhl:152: S001 `into-load`: expected volts VOUT 4.93V..5.03V from 12ms; seen: 1.107V..1.251V (`nihilo sim into-load --exact --wave VOUT` shows what it does, and when)
+comms/usb-serial/test/wrong/resistors.nhl
+    also found: power/usb-c-3v3/package.nhl:15: C067 a.c_vdd5, b.c_vdd5, usb.cdamp, usb.cin take the charge of 10.45uF when usb.j is plugged in; USB allows 10uF, and a computer may switch its socket off (put the large ones behind a load switch or a regulator that starts slowly, or take smaller ones)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+failures:
+    devices_do_what_their_datasheets_say
+test result: FAILED. 31 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 579.39s
+error: test failed, to rerun pass `-p nihilo --test packages`
+error: 1 target failed:
+    `-p nihilo --test packages`
