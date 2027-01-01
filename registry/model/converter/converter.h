@@ -607,7 +607,7 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
 #ifdef CONVERTER_DIODE
     /* Also while the output is far too low: what the first pulses let believe may be wrong by a multiple, and the limit
      * would then end each pulse too soon for the output ever to come up. Not while it breaks down: `against` lags. */
-    if ((!s->switches || s->seen > s->ripple) && back > (back < s->back ? 0.9 : 0.1) * k->volts)
+    if ((!s->switches || s->seen > 0.55 * s->ripple) && back > (back < s->back ? 0.9 : 0.1) * k->volts)
         s->ratio += (s->ratio > 0 ? 0.05 : 1) * (s->against / back - s->ratio);
 #endif
 #if defined(CONVERTER_DIODE) && !defined(CONVERTER_COMP)
