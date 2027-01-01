@@ -1,6 +1,5 @@
-t-finger-new: judge 16cbe1ed99f70b3126e11e4b54dd32fa1bd94b88 examples/arm6 sim finger
-   Compiling nihilo-fab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-fab)
-   Compiling clap v4.6.10
-   Compiling nihilo-solid v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-solid)
+make-sign-1: judge 8ef6523e32f342319384d012316b31645d65a43e examples/door-sign fab
+   Compiling nihilo-lang v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lang)
+   Compiling nihilo-lab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lab)
+   Compiling nihilo-native v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-native)
    Compiling nihilo-decompile v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-decompile)
-   Compiling serial2 v0.2.41
