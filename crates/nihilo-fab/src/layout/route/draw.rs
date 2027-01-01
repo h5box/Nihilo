@@ -33,12 +33,15 @@ struct Run {
     pads: [Option<usize>; 2],
 }
 
-pub fn draw(r: &Router, l: &mut Layout) {
+/// Returns the tracks that are to be added where the finished copper is too narrow without them.
+pub fn draw(r: &Router, l: &mut Layout) -> Vec<Track> {
     l.vias = vias(r);
     let mut s = Sheet { scene: r.scene, runs: runs(r), vias: &l.vias };
     s.move_ends();
     l.tracks = s.runs.iter().flat_map(Run::tracks).collect();
-    l.tracks.extend(s.seams());
+    let (seams, between_pins) = s.seams();
+    l.tracks.extend(seams);
+    between_pins
 }
 
 /// All paths, each with the net it belongs to.
@@ -278,10 +281,11 @@ impl Sheet<'_> {
     }
 
     /// Tracks of one net lie as close to each other as they like. Two that only just touch would make
-    /// copper narrower than any track; a third one on the seam makes one piece of them.
-    fn seams(&self) -> Vec<Track> {
+    /// copper narrower than any track; a third one on the seam makes one piece of them. Those that would lie in the gap between
+    /// two pins of their own net come second: they are for where the finished copper, with its areas, is still too narrow.
+    fn seams(&self) -> (Vec<Track>, Vec<Track>) {
         let s = self.scene;
-        let mut out: Vec<Track> = Vec::new();
+        let (mut out, mut between_pins): (Vec<Track>, Vec<Track>) = Default::default();
         let pieces: Vec<(&Run, Track)> = self.runs.iter().flat_map(|run| run.tracks().map(move |t| (run, t))).collect();
         for (i, (run, a)) in pieces.iter().enumerate() {
             for (j, (_, b)) in pieces[i + 1..].iter().enumerate().filter(|(_, (_, b))| (b.net, b.layer) == (a.net, a.layer)) {
@@ -297,13 +301,19 @@ impl Sheet<'_> {
                 if self.joined(&pieces, i, i + 1 + j, between(from, to, 0.5)) {
                     continue;
                 }
-                let known = out.iter().any(|t| (t.net, t.layer, t.from, t.to) == (a.net, a.layer, from, to));
-                if !known && !s.pads.iter().any(covered) && self.clear(run, from, to, least) {
-                    out.push(Track { net: a.net, layer: a.layer, width_mm: least, from, to });
+                let known = out.iter().chain(&between_pins).any(|t| (t.net, t.layer, t.from, t.to) == (a.net, a.layer, from, to));
+                if known || s.pads.iter().any(covered) || !self.clear_of_others(run, from, to, least) {
+                    continue;
+                }
+                let track = Track { net: a.net, layer: a.layer, width_mm: least, from, to };
+                match self.gaps(run, from, to).next() {
+                    None => out.push(track),
+                    Some(_) if self.gaps(run, from, to).all(|gap| self.is_own(run, gap)) => between_pins.push(track),
+                    Some(_) => {}
                 }
             }
         }
-        out
+        (out, between_pins)
     }
 
     /// Whether other copper joins two pieces close to a place where they touch, as at every bend: then
@@ -330,6 +340,23 @@ impl Sheet<'_> {
 
     /// Whether a track of the net of `run` may lie here.
     fn clear(&self, run: &Run, a: Point, b: Point, width: f64) -> bool {
+        self.gaps(run, a, b).next().is_none() && self.clear_of_others(run, a, b, width)
+    }
+
+    /// The gaps between pins that a track would run through.
+    fn gaps(&self, run: &Run, a: Point, b: Point) -> impl Iterator<Item = &Shape> {
+        let crossed = self.scene.gaps.iter().filter(move |(layer, gap)| *layer == run.layer && gap.distance_to_segment(a, b) <= 0.0);
+        crossed.map(|(_, gap)| gap)
+    }
+
+    /// Whether the pins on both sides of a gap belong to the net of `run`.
+    fn is_own(&self, run: &Run, gap: &Shape) -> bool {
+        let own = self.scene.pads.iter().filter(|p| p.on.has(run.layer.index()) && p.net == Some(run.net));
+        own.filter(|p| p.shape.distance(gap) < TOUCH_MM).count() > 1
+    }
+
+    /// The same, whatever gaps between pins it runs through.
+    fn clear_of_others(&self, run: &Run, a: Point, b: Point, width: f64) -> bool {
         let (s, r, half, side) = (self.scene, &self.scene.board.rules, width / 2.0, run.layer.index());
         let far = |gap: f64, least: f64| gap >= least - ROUNDING;
         let pads = || s.pads.iter().filter(|p| p.on.has(side) && p.net != Some(run.net));
@@ -344,7 +371,6 @@ impl Sheet<'_> {
             })
             && holes().all(|(h, keep)| far(h.shape.distance_to_segment(a, b), half + keep))
             && closed().all(|k| far(k.area.distance_to_segment(a, b), half + CLEAR_OF_KEEPOUT))
-            && s.gaps.iter().all(|(layer, gap)| *layer != run.layer || gap.distance_to_segment(a, b) > 0.0)
             && self.vias.iter().all(|v| {
                 v.net == run.net
                     || far(point_segment((v.x_mm, v.y_mm), a, b), half + s.via_reach() + s.apart.at_via(Some(v.net), Some(run.net)))
@@ -521,18 +547,35 @@ mod tests {
             let s = Sheet { scene: &scene, runs: runs.into(), vias: &[] };
             let tracks: Vec<Track> = s.runs.iter().flat_map(Run::tracks).collect();
             assert!(narrow(tracks.clone()) > 0, "case {i} is none");
-            assert_eq!(narrow(tracks.into_iter().chain(s.seams()).collect()), 0, "case {i}: {:?}", s.seams());
+            assert_eq!(narrow(tracks.into_iter().chain(s.seams().0).collect()), 0, "case {i}: {:?}", s.seams());
         }
+        // In the gap between two pins of one net, which another track joins a little farther on.
+        let joined = [
+            run(&[(10.0, 10.05), (14.0, 10.05)], 0.4),
+            run(&[(10.0, 10.45), (6.0, 10.45)], 0.4),
+            run(&[(10.75, 10.05), (10.75, 10.35), (10.6, 10.5), (10.0, 10.5)], 0.4),
+        ];
+        scene.pads = vec![pad(0, (10.0, 10.0), (1.2, 0.3)), pad(0, (10.0, 10.5), (1.2, 0.3))];
+        scene.gaps = vec![(Copper::TOP, Shape::rect((10.0, 10.25), (1.2, 0.2), 0.0, 0.0))];
+        let s = Sheet { scene: &scene, runs: joined.into(), vias: &[] };
+        let tracks: Vec<Track> = s.runs.iter().flat_map(Run::tracks).collect();
+        assert!(narrow(tracks.clone()) > 0 && s.seams().0.is_empty());
+        assert_eq!(narrow(tracks.into_iter().chain(s.seams().1).collect()), 0, "{:?}", s.seams());
+        // Beside a pin of another net the gap stays free.
+        scene.pads[1].net = Some(1);
+        let runs = vec![run(&[(10.0, 10.05), (14.0, 10.05)], 0.4), run(&[(10.0, 10.45), (6.0, 10.45)], 0.4)];
+        assert_eq!(Sheet { scene: &scene, runs, vias: &[] }.seams(), (vec![], vec![]));
+        scene.gaps.clear();
         // Bends, a branch and two tracks out of one pad are one piece already.
         let bend = run(&[(8.0, 8.0), (8.0, 9.0), (8.1, 9.1), (8.1, 9.2), (8.3, 9.4), (8.3, 12.0)], 0.2);
         let branch = run(&[(8.3, 11.0), (8.4, 11.1), (8.4, 11.3), (9.0, 11.9)], 0.2);
-        assert!(Sheet { scene: &scene, runs: vec![bend, branch], vias: &[] }.seams().is_empty());
+        assert!(Sheet { scene: &scene, runs: vec![bend, branch], vias: &[] }.seams().0.is_empty());
         scene.pads = vec![pad(0, (8.2, 8.0), (0.8, 0.8))];
         let runs = vec![run(&[(8.0, 8.0), (8.0, 14.0)], 0.4), run(&[(8.4, 8.0), (8.4, 8.7), (10.0, 10.3)], 0.4)];
-        assert!(Sheet { scene: &scene, runs, vias: &[] }.seams().is_empty());
+        assert!(Sheet { scene: &scene, runs, vias: &[] }.seams().0.is_empty());
         scene.pads.clear();
         // With room between them they stay two.
         let runs = vec![run(&[(8.0, 8.0), (8.0, 14.0)], 0.4), run(&[(8.5, 8.0), (8.5, 14.0)], 0.4)];
-        assert!(Sheet { scene: &scene, runs, vias: &[] }.seams().is_empty());
+        assert!(Sheet { scene: &scene, runs, vias: &[] }.seams().0.is_empty());
     }
 }
