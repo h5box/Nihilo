@@ -1,6 +1,6 @@
 m-walks2: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/turtle-car/walks fab --effort 4
-adding vias where much flows, and contacts for the jig: 90 s so far
-checking the board
-warning[S041]: drvl, drvr and imu are supplied in `switched-off` and take no current at all, and `expect current pack ..100uA from 3.5s` counts on it: no chip takes nothing
-warning[S006]: mcu.PC13 left the guaranteed level 1 times in `start` without switching
-computing how warm the board gets
+how pieces differ: 171 of 216 runs
+how pieces differ: 172 of 216 runs
+how pieces differ: 173 of 216 runs
+how pieces differ: 174 of 216 runs
+how pieces differ: 175 of 216 runs
