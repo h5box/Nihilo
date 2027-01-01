@@ -179,7 +179,7 @@ from = "nihilo 0.1.0"
 
 [packages."world/so101"]
 version = "1.0.0"
-sha256 = "4c86fcb2d961a992da8e1482e4017410062dd9ca3a866abe0f00bc51991a01dc"
+sha256 = "b56c70b57cda971875acadbd15f8056c1cdb315a2bdab0fac95f2cfd59312418"
 from = "nihilo 0.1.0"
 
 [packages."world/usb-host"]
