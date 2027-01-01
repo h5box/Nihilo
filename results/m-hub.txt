@@ -1,0 +1,92 @@
+judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/arm6/hub fab --effort 4
+failed, code 1, 1107 s
+
+error[F025]: USB_DP is 7.64 mm long from guard to usb and USB_DM 5.32 mm
+error[F026]: one of USB_DP and USB_DM changes the layer alone, at 66.7 mm 50.0 mm
+warning[F032]: a spark into bus.P3 runs through 15.85 mm of copper before dstop, 9.89 mm away, takes it: what is connected gets the volts that build up on the way
+warning[F032]: a spark into j4.P1 runs through 25.798 mm of copper before dbus, 21.318 mm away, takes it: what is connected gets the volts that build up on the way
+warning[F032]: a spark into j6.P2 runs through 17.322 mm of copper before tservo, 17.322 mm away, takes it: what is connected gets the volts that build up on the way
+warning[F032]: a spark into joints.PLUS runs through 19.956 mm of copper before tjoints, 19.956 mm away, takes it: what is connected gets the volts that build up on the way
+warning[F032]: a spark into joints2.PLUS runs through 59.897 mm of copper before tjoints, 59.897 mm away, takes it: what is connected gets the volts that build up on the way
+warning[F032]: a spark into joints3.PLUS runs through 55.214 mm of copper before tjoints, 55.214 mm away, takes it: what is connected gets the volts that build up on the way
+warning[P007]: monitor gets 5.0 K warmer than the room while the device works hardest, and reads as much too high
+warning[P013]: INPUT is made for 11A, and 139mA is the most that any scenario brings (`moves`): P001, P002 and P003 have judged no more than that
+warning[P013]: VIN is made for 11A, and 139mA is the most that any scenario brings (`moves`): P001, P002 and P003 have judged no more than that
+warning[P013]: SOURCES is made for 11A, and 131mA is the most that any scenario brings (`moves`): P001, P002 and P003 have judged no more than that
+warning[P013]: SWITCHED is made for 11A, and 131mA is the most that any scenario brings (`moves`): P001, P002 and P003 have judged no more than that
+warning[P013]: V24 is made for 11A, and 131mA is the most that any scenario brings (`moves`): P001, P002 and P003 have judged no more than that
+warning[P013]: VSERVO is made for 3A, and 55.3mA is the most that any scenario brings (`moves`): P001, P002 and P003 have judged no more than that
+warning[P004]: the low level of SENSE_SDA is 90.84mV, only 309.2mV below the 400mV that monitor.SDA asks for at most
+error[F025]: USB_DP is 7.64 mm long from guard to usb and USB_DM 5.32 mm
+error[F026]: one of USB_DP and USB_DM changes the layer alone, at 66.7 mm 50.0 mm
+warning[F032]: a spark into bus.P3 runs through 15.85 mm of copper before dstop, 9.89 mm away, takes it: what is connected gets the volts that build up on the way
+  help: write `place dstop near bus within 4mm`, or give bus a part of its own for it
+warning[F032]: a spark into j4.P1 runs through 25.798 mm of copper before dbus, 21.318 mm away, takes it: what is connected gets the volts that build up on the way
+  --> hw/main.nhl:368:14
+     |
+ 368 |     SERVO -- dbus: Tvs(24V) { near j5.P1 within 8mm } -- GND
+     |              ^^^^
+  help: write `place dbus near j4 within 4mm`, or give j4 a part of its own for it
+warning[F032]: a spark into j6.P2 runs through 17.322 mm of copper before tservo, 17.322 mm away, takes it: what is connected gets the volts that build up on the way
+  --> hw/main.nhl:227:15
+     |
+ 227 |     VSERVO -- tservo: Tvs(24V) -- GND
+     |               ^^^^^^
+  help: write `place tservo near j6 within 4mm`, or give j6 a part of its own for it
+warning[F032]: a spark into joints.PLUS runs through 19.956 mm of copper before tjoints, 19.956 mm away, takes it: what is connected gets the volts that build up on the way
+  --> hw/main.nhl:209:12
+     |
+ 209 |     V24 -- tjoints: Smbj33a { near joints.PLUS within 20mm } -- GND
+     |            ^^^^^^^
+  help: write `place tjoints near joints within 4mm`, or give joints a part of its own for it
+warning[F032]: a spark into joints2.PLUS runs through 59.897 mm of copper before tjoints, 59.897 mm away, takes it: what is connected gets the volts that build up on the way
+  --> hw/main.nhl:209:12
+     |
+ 209 |     V24 -- tjoints: Smbj33a { near joints.PLUS within 20mm } -- GND
+     |            ^^^^^^^
+  help: write `place tjoints near joints2 within 4mm`, or give joints2 a part of its own for it
+warning[F032]: a spark into joints3.PLUS runs through 55.214 mm of copper before tjoints, 55.214 mm away, takes it: what is connected gets the volts that build up on the way
+  --> hw/main.nhl:209:12
+     |
+ 209 |     V24 -- tjoints: Smbj33a { near joints.PLUS within 20mm } -- GND
+     |            ^^^^^^^
+  help: write `place tjoints near joints3 within 4mm`, or give joints3 a part of its own for it
+note[F029]: with all that `amps` says, copper of GND carries 802.6mA per mm of width at (33.1, 26.4) in layer 2 from above and gets 24 K warmer than the board; 24 more ways are too warm
+  help: leave the copper more room: a larger board, `layers 4`, `copper 70um`, or parts with this current closer together and nothing between them
+warning[P007]: monitor gets 5.0 K warmer than the room while the device works hardest, and reads as much too high
+  help: make less heat: sounds in bursts, a dimmer display, a processor that sleeps. Keep the sensor far from what gets warm, leave no copper below it on either side, cut the board around it. What is left the firmware can take off. A thermometer that is there for the heat of a part says so: `place SENSOR feels PART`
+warning[P013]: INPUT is made for 11A, and 139mA is the most that any scenario brings (`moves`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: VIN is made for 11A, and 139mA is the most that any scenario brings (`moves`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: SOURCES is made for 11A, and 131mA is the most that any scenario brings (`moves`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: SWITCHED is made for 11A, and 131mA is the most that any scenario brings (`moves`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: V24 is made for 11A, and 131mA is the most that any scenario brings (`moves`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: VSERVO is made for 3A, and 55.3mA is the most that any scenario brings (`moves`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P004]: the low level of SENSE_SDA is 90.84mV, only 309.2mV below the 400mV that monitor.SDA asks for at most
+  help: a weaker pull-up lets the line get lower, and so does a stronger driver; its weakest driver is monitor.SDA with 133Ω
+note[R020]: esd +8kV on bus.P1 at rest: rend has 1.27kV across it while a spark strikes, and is made for 75V: whether it survives that nobody has told; the same goes for `w4.SIGNAL`, `w5.SIGNAL`, `w6.SIGNAL`, `rfeed` and 2 more (also `esd +8kV on bus.P2 at rest`, `esd +8kV on j4.P1 at rest` and 3 more)
+  --> hw/main.nhl:342:13
+     |
+ 342 |     CANH -- rend: Res(120) -- CANL
+     |             ^^^^
+  help: a clamp right at the contact takes the spark before it, or several resistors in series, or a part that its maker has tested for sparks
+note[R009]: contacts that were not struck: bus.P4, j4.P3, j5.P3, j6.P3, joints.MINUS, joints2.MINUS, joints3.MINUS, supply.MINUS, usb.GND, usb.SHELL (on ground); bus.TAB1, bus.TAB2, joints.PEG1, joints.PEG2, joints2.PEG1, joints2.PEG2, joints3.PEG1, joints3.PEG2, supply.PEG1, supply.PEG2, usb.SBU1, usb.SBU2 (not connected)
+  help: a spark into ground lifts the whole device, which only a measurement on the finished one can judge
+error[R003]: miswire j4.P2 to GND for 1s: buck12.u: average current into its coil of 3.323A, the limit is 3A (datasheet of Lmr16030)
+  --> hw/main.nhl:88:5
+    |
+ 88 |     u: Lmr16030
+    |     ^
+  help: limit the current at j4.P2 with a series resistor or a switch that opens
+no package: a factory gets nothing that is known to fail
+attacked so far only with the 19 that are cheapest, 1 of them do harm: all others wait for a board without errors
+heat      ldo at 51 C inside, with 40 C around the device
+build/view.html shows a draft: nothing is verified before `nihilo fab` has made a package
+missing in it: attacks, plan, coverage
+taken over from earlier runs: 24149 of 41537 answers of simulations (16 had to start)
+/opt/nihilo-worker/cache-8da2df4711db holds 445 MB, so that the next run is short, and may be deleted: results take up to 8192 MB (NIHILO_CACHE_MB), what was compiled goes 30 days after its last use
