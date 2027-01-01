@@ -567,7 +567,7 @@ fn used_as(e: &Elab, part: usize, pin: usize, what: impl Fn(Interface, &str) -> 
     let def = &e.parts[part].template.def;
     e.requests.iter().filter(|r| r.part == part).any(|r| {
         let f = function(def, r.interface).unwrap();
-        r.choice.as_ref().is_some_and(|(_, pins)| f.roles.iter().zip(pins).any(|(role, p)| *p == pin && what(r.interface, role)))
+        r.choice.as_ref().is_some_and(|(_, pins)| f.roles.iter().zip(pins).any(|(role, p)| *p == Some(pin) && what(r.interface, role)))
     })
 }
 

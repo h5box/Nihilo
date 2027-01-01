@@ -101,6 +101,8 @@ void hal_uart_init(hal_uart port, uint32_t baud) {
 /* The core sleeps while the FIFO is full. In the RAM for hal_half_write(). */
 HAL_IN_RAM void hal_uart_write(hal_uart port, const void *data, size_t n) {
     uint32_t u = bases[port.unit];
+    if (io_get(RESETS_RESET) & BIT(RESET_UART0 + port.unit)) /* it has been stopped */
+        return;
     for (const uint8_t *from = data; n;) {
         if (!(io_get(FR(u)) & TXFF)) {
             io_put(DR(u), *from++);
@@ -150,4 +152,20 @@ int hal_uart_format(hal_uart port, char parity, int stop_bits) {
     io_put(CR(u), RXE | TXE | UARTEN);
     io_irq_restore(old);
     return HAL_OK;
+}
+
+void hal_uart_stop(hal_uart port) {
+    uint32_t u = bases[port.unit], reset = BIT(RESET_UART0 + port.unit);
+    bool was_on = !(io_get(RESETS_RESET) & reset);
+    while (was_on && (io_get(FR(u)) & UART_BUSY)) {
+    }
+    hal_pin_mode(port.tx, HAL_IN_PULLDOWN);
+    hal_pin_mode(port.rx, HAL_IN_PULLDOWN);
+    if (!was_on)
+        return;
+    uint32_t old = io_irq_off();
+    interrupt(port.unit); /* what has come in is lost when the unit goes off */
+    io_set(RESETS_RESET, reset);
+    io_put(NVIC_ICPR(IRQ_UART0 + port.unit), BIT((IRQ_UART0 + port.unit) % 32)); /* nobody may read it now */
+    io_irq_restore(old);
 }

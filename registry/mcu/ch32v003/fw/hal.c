@@ -730,6 +730,10 @@ static void sent(void) {
             break;
 }
 
+static bool is_open(void) {
+    return (RCC_APB2PCENR & USART1EN) && (USART_CTLR1 & UE);
+}
+
 void hal_uart_init(hal_uart port, uint32_t baud) {
     uint32_t divider = (HERTZ + baud / 2) / baud;
     RCC_APB2PCENR |= USART1EN;
@@ -746,8 +750,7 @@ void hal_uart_init(hal_uart port, uint32_t baud) {
 }
 
 int hal_uart_format(hal_uart port, char parity, int stop_bits) {
-    if ((parity != 'N' && parity != 'E' && parity != 'O') || stop_bits < 1 || stop_bits > 2 ||
-        !(RCC_APB2PCENR & USART1EN) || !(USART_CTLR1 & UE))
+    if ((parity != 'N' && parity != 'E' && parity != 'O') || stop_bits < 1 || stop_bits > 2 || !is_open())
         return HAL_ERANGE;
     sent();
     hal_pin_mode(port.tx, HAL_IN_PULLUP);
@@ -763,8 +766,22 @@ uint32_t hal_uart_damaged(hal_uart port) {
     return received.damaged;
 }
 
+void hal_uart_stop(hal_uart port) {
+    bool was_on = is_open();
+    if (was_on)
+        sent();
+    hal_pin_mode(port.tx, HAL_IN_PULLDOWN);
+    hal_pin_mode(port.rx, HAL_IN_PULLDOWN);
+    if (!was_on)
+        return;
+    USART_CTLR1 = 0;
+    stays_awake = false;
+}
+
 void hal_uart_write(hal_uart port, const void *data, size_t n) {
     (void)port;
+    if (!is_open())
+        return;
     for (const uint8_t *byte = data; n; n--) {
         for (uint32_t start = hal_millis(); !(USART_STATR & TXE);) {
             USART_CTLR1 |= TXEIE;

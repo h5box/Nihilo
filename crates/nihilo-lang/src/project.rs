@@ -13,6 +13,9 @@ use std::sync::atomic::{AtomicU32, Ordering};
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Manifest {
+    /// What it is written for, see [`API`](crate::API). 1 if it does not say.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub nihilo: Option<u32>,
     pub device: DeviceSection,
     /// `[firmware.radio]`: of the controller with this path, where there are several.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -127,6 +130,7 @@ impl Project {
         Project {
             root: PathBuf::new(),
             manifest: Manifest {
+                nihilo: None,
                 device: DeviceSection {
                     name: String::new(),
                     version: default_version(),
@@ -312,6 +316,8 @@ impl Found {
         #[derive(Deserialize)]
         #[serde(deny_unknown_fields)]
         struct Whole {
+            #[serde(default, rename = "nihilo")]
+            _nihilo: Option<u32>,
             machine: MachineSection,
         }
         let (root, text) = manifest_of(dir)?;
@@ -375,7 +381,7 @@ fn manifest_of(dir: &Path) -> Result<(PathBuf, String), Diags> {
         );
     };
     match std::fs::read_to_string(root.join(MANIFEST_FILE)) {
-        Ok(t) => Ok((root.to_path_buf(), t)),
+        Ok(t) => crate::api::manifest_fits(&t).map(|()| (root.to_path_buf(), t)).or_else(fail),
         Err(e) => fail(Diag::error("T001", format!("cannot read {MANIFEST_FILE}: {e}"))),
     }
 }
