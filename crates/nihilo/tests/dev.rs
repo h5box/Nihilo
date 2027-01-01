@@ -429,6 +429,29 @@ fn a_camera_on_the_page() {
     runs(Command::new("node").arg(script("camera.js")).arg(&at).args(std::env::var_os("NIHILO_PICTURE")));
 }
 
+/// What is loose goes its own way, and a hand on the page takes it.
+#[test]
+fn a_cup_on_the_page() {
+    if !browser() {
+        return;
+    }
+    let _alone = alone();
+    let dir = Dir::new("dev-cup");
+    copy(&Path::new(MACHINE).join("../brain/look"), &dir.0.join("brain/look"));
+    copy(&Path::new(MACHINE).join("../arm6/hub/alone/bench"), &dir.0.join("arm6/hub/alone/bench"));
+    let source = dir.0.join("brain/look/hw/main.nhl");
+    let text = std::fs::read_to_string(&source).unwrap();
+    let (still, seen) = ("link cup { cylinder 60mm x 90mm; at 400mm 186mm 60mm }", "    expect eye sees cup from 0s\n");
+    assert!(text.contains(still) && text.contains(seen));
+    let loose = "link cup { cylinder 60mm x 90mm; mass 120g; loose at 400mm 186mm 60mm }
+        link ball { box 40mm x 40mm x 40mm; mass 60g; loose at 500mm -50mm 60mm }
+        link shelf { box 100mm x 200mm x 15mm; at 100mm 500mm 90mm turn z 30deg }";
+    std::fs::write(&source, text.replace(still, loose).replace(seen, "")).unwrap();
+    let (_live, at) = start(&dir.0.join("brain/look"), &["--steps"]);
+    // For somebody who wants to see it.
+    runs(Command::new("node").arg(script("cup.js")).arg(&at).args(std::env::var_os("NIHILO_PICTURE")));
+}
+
 #[test]
 fn a_temperature() {
     let Some(python) = python() else { return };
