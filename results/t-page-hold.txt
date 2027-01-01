@@ -1,0 +1,61 @@
+test e79430d965f96b7a088a9a7be9924ca98ab9f787 -p nihilo --test duck_wire --test duck --test walker --test arm --test few
+passed, code 0, 1177 s
+
+   Compiling nihilo-ir v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-ir)
+   Compiling nihilo-lang v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lang)
+   Compiling nihilo-lab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lab)
+   Compiling nihilo v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo)
+   Compiling nihilo-geom v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-geom)
+   Compiling nihilo-motion v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-motion)
+   Compiling nihilo-mech v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-mech)
+   Compiling nihilo-check v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-check)
+   Compiling nihilo-native v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-native)
+   Compiling nihilo-physics v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-physics)
+   Compiling nihilo-fab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-fab)
+   Compiling nihilo-decompile v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-decompile)
+   Compiling nihilo-solid v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-solid)
+    Finished `test` profile [optimized + debuginfo] target(s) in 3m 37s
+     Running tests/arm.rs (/opt/nihilo-worker/target/debug/build/nihilo/d54444a40f177b4b/out/arm-d54444a40f177b4b)
+running 11 tests
+test lerobot_calibrates_it ... ok
+test lerobot_moves_it ... ok
+test lerobot_moves_it_beside_the_page ... ok
+test moves_as_in_mujoco ... ok
+test a_servo_from_the_box_gets_its_number ... ok
+test a_controller_from_mujoco_on_the_whole_arm has been running for over 60 seconds
+test keeps_what_it_promises has been running for over 60 seconds
+test no_pin_holds_the_stop has been running for over 60 seconds
+test no_pin_holds_the_stop ... ok
+test the_stop_empties_without_logic ... ok
+test the_hub_moves_six_and_stops_them has been running for over 60 seconds
+test two_servos_with_one_number ... ok
+test the_hub_moves_six_and_stops_them ... ok
+test keeps_what_it_promises ... ok
+test a_controller_from_mujoco_on_the_whole_arm ... ok
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 208.27s
+     Running tests/duck.rs (/opt/nihilo-worker/target/debug/build/nihilo/d63670830b8872dd/out/duck-d63670830b8872dd)
+running 2 tests
+test the_skin_passes_and_seven_spoilt_copies_do_not has been running for over 60 seconds
+test the_whole_duck_goes_together has been running for over 60 seconds
+test the_whole_duck_goes_together ... ok
+test the_skin_passes_and_seven_spoilt_copies_do_not ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 527.51s
+     Running tests/duck_wire.rs (/opt/nihilo-worker/target/debug/build/nihilo/f6bb19059c6657f2/out/duck_wire-f6bb19059c6657f2)
+running 2 tests
+test a_button_is_held_however_late_it_is ... ok
+test a_network_walks_the_duck_over_the_wire has been running for over 60 seconds
+test a_network_walks_the_duck_over_the_wire ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 151.57s
+     Running tests/few.rs (/opt/nihilo-worker/target/debug/build/nihilo/3351549edbfcd559/out/few-3351549edbfcd559)
+running 5 tests
+test what_is_wrong_in_the_plan_is_said ... ok
+test the_arm_gets_where_it_is_sent ... ok
+test whoever_falls_lies_on_the_floor ... ok
+test a_body_of_32_joints_keeps_on_its_feet_twice_as_fast_as_the_clock ... ok
+test hands_on_the_page ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 34.80s
+     Running tests/walker.rs (/opt/nihilo-worker/target/debug/build/nihilo/72d07bbe880d2273/out/walker-72d07bbe880d2273)
+running 2 tests
+test bodies_outside_move_as_those_inside ... ok
+test a_biped_walks_on_ideal_joints_and_on_servos ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 34.64s
