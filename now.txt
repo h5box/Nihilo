@@ -1,6 +1,6 @@
 m-grip3: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blower/grip fab --effort 4
-the pieces to blame: 45 of 52 runs after 50 min, waiting for `tolerance device 1` (7 min so far), `tolerance device 2` (2 min so far)
-the pieces to blame: 45 of 52 runs after 50 min, waiting for `tolerance device 1` (8 min so far), `tolerance device 2` (2 min so far)
-the pieces to blame: 45 of 52 runs after 51 min, waiting for `tolerance device 1` (8 min so far), `tolerance device 2` (3 min so far)
-the pieces to blame: 46 of 52 runs
-the pieces to blame: 46 of 52 runs after 52 min, waiting for `tolerance device 1` (6 min so far), `tolerance device 2` (3 min so far)
+the pieces to blame: 49 of 52 runs after 60 min, waiting for `tolerance device 2` (9 min so far), `tolerance device 15` (7 min so far), `tolerance device 16` (5 min so far)
+the pieces to blame: 50 of 52 runs
+the pieces to blame: 50 of 52 runs after 61 min, waiting for `tolerance device 2` (10 min so far), `tolerance device 16` (6 min so far)
+the pieces to blame: 50 of 52 runs after 61 min, waiting for `tolerance device 2` (10 min so far), `tolerance device 16` (6 min so far)
+the pieces to blame: 51 of 52 runs
