@@ -18,20 +18,19 @@ as LeRobot's image server does. Other programs of LeRobot find the arm the same 
 
 ## What has been seen
 
-On a computer with four processors and nothing else to do, on 1 January 2027: LeRobot connected, looked, took the block and stood it into the tray in five runs of five with the block where the
-source puts it, each in some 25 s (`cargo test -p nihilo --test so101` with `NIHILO_LEROBOT` repeats one), and at six other places, once each:
+On a computer with four processors and nothing else to do, on 1 January 2027: LeRobot connected, looked, took the block and stood it into the tray, each time in some 28 s: three times of three with the
+block where the source puts it, 4 mm beside the middle of the tray (`cargo test -p nihilo --test so101` with `NIHILO_LEROBOT` repeats one), and at five other places, once each:
 
 | Block, mm | Turned by | Seen at | Turned by | In the tray, beside its middle |
 |---|---|---|---|---|
-| 230, 20 | 30 degrees | 230, 19 | 31 degrees | 4 mm |
-| 300, 0 | 45 degrees | 300, 0 | 45 degrees | 3 mm |
-| 280, 90 | 10 degrees | 280, 88 | 9 degrees | 5 mm |
+| 230, 20 | 30 degrees | 231, 20 | 29 degrees | 3 mm |
+| 280, 90 | 10 degrees | 280, 88 | 8 degrees | 5 mm |
 | 240, 90 | 80 degrees | 240, 88 | 81 degrees | 6 mm |
 | 290, -40 | 0 | 289, -40 | 0 | 3 mm |
-| 220, 50 | 60 degrees | 221, 49 | 60 degrees | 5 mm |
+| 220, 50 | 60 degrees | 221, 49 | 60 degrees | 6 mm |
 
-That is eleven runs and no rate of success. Another light, a block that is hidden in part, and places near the other block have not been tried. With a compiler running beside it LeRobot lost
-servos or pictures and gave up, as the next section says.
+That is eight runs and no rate of success. At 300, 0 mm the hand cannot point straight down above the block any more, and the program says so and stops. Another light, a block that is hidden in part, and places
+near the other block have not been tried. With a compiler running beside it LeRobot lost servos or pictures and gave up, as the next section says.
 
 ## What to know
 
@@ -41,6 +40,8 @@ servos or pictures and gave up, as the next section says.
 
 - **Everything goes by the clock here**, for LeRobot does. A computer that simulates the arm at half its pace lets LeRobot wait twice as long for each answer, and it gives up after 50 ms; a picture older than 1 s it refuses as well. Close what
   else is running. The page tells the pace.
+- **A joint rests beside its goal**, up to 2 degrees, where the weight of the arm and friction hold it: LeRobot sets the servos softly and without an integral part. `take.py` reads where they are and pushes
+  on before it closes the fingers and before it opens them. Without that the block once hit the wall of the tray and twice fell on its side.
 - **The numbers of the arm** are those of the MuJoCo Menagerie: weights, joints and the small shapes on the fingers, and no link stands 5 µm beside that model in any pose
   (`cargo test -p nihilo-motion --test so101`). Centres and moments of the links are told apart from the parts drawn here (J018), by up to 4 mm: they are filled evenly, real ones are not.
 - **The elbow** folds to 85 degrees, not to 97 as in that model: with the upper arm upright the hand is at the shoulder by then. Its makers let a person find the stops; so does `lerobot-calibrate`.
