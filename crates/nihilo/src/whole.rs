@@ -289,7 +289,7 @@ fn in_a_name(defines: &BTreeMap<String, String>) -> String {
 /// one: the same source makes the same.
 fn device(options: &Fab, used: &Used, ctx: &mut Context, out: &mut Outcome) -> Result<bool, Diags> {
     // One of an earlier Nihilo does not say what nobody has judged.
-    let whole = || verified(&used.project).is_ok_and(|(_, diags)| diags.0.is_empty()) && verdict::taken(used).is_ok();
+    let whole = || verified(&used.project).is_ok_and(|(_, diags)| diags.0.is_empty()) && verdict::taken(&used.project).is_ok();
     let kept = !options.draft && options.usual() && whole();
     if kept {
         (ctx.progress)(&format!("{}: its package belongs to its source, and what it says of the board counts", used.place));

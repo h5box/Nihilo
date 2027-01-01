@@ -339,6 +339,26 @@ struct Kept {
     stand_in: serde_json::Value,
 }
 
+/// `nihilo sim` puts examples/joint24/numbers in the place of a joint in a large machine, and refuses it after minutes if it says other numbers.
+#[test]
+fn the_device_of_numbers_says_the_same() {
+    let joint = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/joint24");
+    let read = |file: &str| std::fs::read_to_string(joint.join(file)).unwrap();
+    let (watched, device): (serde_json::Value, String) =
+        (serde_json::from_str(&read("watched.json")).unwrap(), read("numbers/hw/main.nhl"));
+    let said = device.split_once("WatchedJoint(").unwrap().1.split_once(')').unwrap().0;
+    let said: BTreeMap<&str, f64> =
+        said.split(',').map(|n| n.split_once(':').unwrap()).map(|(n, x)| (n.trim(), x.trim().parse().unwrap())).collect();
+    for (name, x) in watched["numbers"].as_object().unwrap() {
+        // How fast it may go each unit says for itself, `SPEED_MAX`.
+        assert!(
+            name == "fast" || said.get(name.as_str()) == x.as_f64().as_ref(),
+            "{name} is {x} in watched.json, and {:?} in the device",
+            said.get(name.as_str())
+        );
+    }
+}
+
 /// Four runs tell the numbers. In the next ones, with another supply, stiffness and hands that push, and with play in its gear, the joint moves by itself.
 /// `NIHILO_KEEP=1` writes them down anew.
 #[test]

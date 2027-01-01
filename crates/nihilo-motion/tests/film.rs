@@ -101,3 +101,27 @@ fn curves_are_small_and_true() {
         assert!(worst <= 1.5e-3 * span && bytes < 1500);
     }
 }
+
+/// A rod reaches from ball to ball in every picture, whichever way its links turn: its own shape stays as long as it is.
+#[test]
+fn a_rod_goes_with_both_of_its_links() {
+    let arm = read(SO101);
+    let (one, other) = (arm.links.len() - 1, 1);
+    let at = [[0.01, -0.02, 0.03], [0.0, 0.04, -0.01]];
+    let rod = Rod { name: "r".into(), link: [Some(one), Some(other)], at, length: 0.2, stiffness: 1e6, damping: 0.0, radius: Some(2e-3) };
+    let mut b = arm.clone();
+    b.rods = vec![rod.clone(), Rod { link: [None, Some(other)], radius: None, ..rod }];
+    for q in [0.0, 0.4, -0.9] {
+        let poses = b.poses(&vec![q; b.links.len()]);
+        let film = Film::new(&b, 1.0, std::slice::from_ref(&poses));
+        let film: Film = serde_json::from_str(&serde_json::to_string(&film).unwrap()).unwrap();
+        assert_eq!(film.rods.len(), 2);
+        for (t, from) in film.rods.iter().zip([poses[one].apply(at[0]), at[0]]) {
+            let (to, pose) = (poses[other].apply(at[1]), t.pose(&poses));
+            let half = norm(sub(to, from)) / 2.0;
+            let off = norm(sub(pose.apply([0.0, 0.0, -half]), from)).max(norm(sub(pose.apply([0.0, 0.0, half]), to)));
+            assert!(off < 1e-12, "{off} m at {q} rad");
+            assert!(matches!(t.shape, Shape::Cylinder { half, .. } if half == 0.1));
+        }
+    }
+}

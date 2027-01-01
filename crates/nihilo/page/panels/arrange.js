@@ -3,7 +3,7 @@
 import { cell, derived, h, unseen } from "../kit/core.js";
 import { Actions, Button, Choice, More, Note, Row, Section, Tick, Tool } from "../kit/widgets.js";
 import { T, t } from "../kit/words.js";
-import { arranged, controls, curves, joints, terminals, titled, view } from "../store.js";
+import { arranged, controls, curves, joints, terminals, called, view } from "../store.js";
 import { controlName, curveName } from "../names.js";
 import { all, arrange, backgroundNow, draft, lookNow, looksFrom, nameOf, order, plan, thing, written } from "../arrangement.js";
 import { clerk } from "../follow.js";
@@ -54,7 +54,7 @@ function Name({ of, on }) {
 }
 
 const titleOf = (id) => { const s = all().find((s) => s.id === id || (id === "run" && s.id === "played")); return s ? s.title() : id; };
-const callOf = (c) => (!c ? "" : c.kind === "curve" ? curveName(c) : c.kind === "joint" || c.kind === "terminal" ? titled(c.id) : controlName(c));
+const callOf = (c) => (!c ? "" : c.kind === "curve" ? curveName(c) : c.kind === "joint" || c.kind === "terminal" ? called(c.id) : controlName(c));
 
 function Tabs() {
   const line = (id) => ({ name: titleOf(id), view: [h("span", {}, () => titleOf(id)), h(Remove, { name: () => titleOf(id), on: () => arrange({ tabs: order().filter((x) => x !== id) }) })] });

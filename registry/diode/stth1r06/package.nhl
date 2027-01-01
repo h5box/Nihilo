@@ -1,0 +1,35 @@
+package "1.0.0"
+brief "600 V, 1 A, SMA"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: STMicroelectronics, Doc ID 10203, revision 5,
+// October 2009.
+part Stth1r06 {
+    class diode
+    brief "STTH1R06A, 600 V, 1 A, SMA"
+    pin 1 K passive
+    pin 2 A passive
+    through A K
+    assumes "Through the highest forward voltages, which are all that the document has: a typical piece loses less."
+    assumes "Left out: its capacitance, which the document does not tell."
+    assumes "Left out: that it conducts backwards for up to 25 ns after it has carried current."
+    assumes "The document has its thermal resistance to the leads alone: how hot it gets is judged with the copper of the board, and not before there is one."
+    assumes "One forward voltage says nothing of the curve: `n` and `rs` are estimates."
+    assumes "It breaks down at 1.2 times the rated voltage, an estimate."
+    assumes "Read by one person only so far, where all else was read by two: height (page 6)."
+    model {
+        diode d A K is 5.24e-15A n 1.8 rs 170mohm bv 720V rbv 1ohm
+    }
+    rating { volts 600V; amps 1A; peak-amps 20A; surge 10ms; theta-jb 30C/W; junction ..175C; ambient ..175C }
+    source {
+        maker "STMicroelectronics"; mpn "STTH1R06A"; lcsc "C13337"
+        cpl 0deg guessed
+        datasheet "https://docs.rs-online.com/c5c7/0900766b80db2774.pdf"
+    }
+    footprint "SMA" {
+        dual 2 pitch 1mm span 4.03mm pad 1.4mm x 1.64mm rect
+        pin1 -3.215mm 0mm
+    }
+    body 4.275mm x 2.575mm x 2.65mm color "#202020"
+}

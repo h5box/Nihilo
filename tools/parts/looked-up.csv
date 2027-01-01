@@ -12,7 +12,6 @@ h-bridge/DRV8848,values,item=input_ohms condition=pin=AIN2,typical=170kohm,5,onc
 load-switch/AP2553,values,item=on_delay,most=3ms,5,once
 load-switch/AP2553,case,item=height,most=1.4mm,14,once
 load-switch/AP2553,values,item=off_delay,most=1ms,5,once
-load-switch/AP2553,values,item=limit_set condition=rset=49.9kohm,least=485mA typical=529mA,5,once
 load-switch/AP2553,values,item=limit_set condition=rset=0ohm,condition=rset=0ohm->- least=50mA typical=75mA most=100mA,5,once
 load-switch/MAX40200,values,+ item=on_ohms condition=vin=3.3V,typical=197mohm most=350mohm,2,once
 load-switch/MAX40203,values,+ item=on_ohms condition=vin=3.6V,typical=230mohm most=500mohm,5,once
@@ -547,6 +546,7 @@ linear-regulator/AP2127,values,item=current_limit,least=300mA typical=400mA,5,on
 linear-regulator/AP2127,values,item=short_current,typical=50mA,5,once
 gate-driver/IRS2003,limits,what=absolute pin=VS,low=-25.3V,2,once
 gate-driver/IRS21867,limits,what=absolute pin=VS,low=-25.3V,4,once
+gate-driver/IRS2101,limits,what=absolute pin=VS,low=-25.3V,2,once
 gate-driver/FAN7388,limits,what=absolute pin=VS1,low=-25.3V,5,once
 gate-driver/FAN7388,limits,what=absolute pin=VS2,low=-25.3V,5,once
 gate-driver/FAN7388,limits,what=absolute pin=VS3,low=-25.3V,5,once
@@ -931,8 +931,6 @@ relay/HF32FA,case,item=body_across,least=- most=-,2,once
 relay/HF32FA,case,item=body_along,least=- most=-,2,once
 relay/FTR-F3,values,item=case_x,typical=-2.67mm->2.45mm,4,once
 relay/FTR-F3,values,item=case_y,typical=2.45mm->2.67mm,4,once
-relay/HFD3,values,item=case_x,typical=6.35mm->2.54mm,5,once
-relay/HFD3,values,item=case_y,typical=2.54mm->-6.35mm,5,once
 shunt/CSS2H-2512,case,item=body_across,least=6.20mm typical=6.35mm most=6.50mm,2,once
 # What a charger that steps down does beside the lines of the form: its frequency, when it sleeps, what it holds its input at, and how its loop ends.
 charger/CN3791,values,item=charge_voltage,most=4.247V->4.242V,4,once
@@ -1092,9 +1090,22 @@ step-down/LT8610,values,+ item=inner_voltage,least=3.23V typical=3.4V most=3.57V
 connector/BM-GHS,case,item=height,typical=4.2mm,3,once
 varistor/V30MLA1210,values,item=curve condition=i=1A,most=62V,5
 varistor/V30MLA1210,values,item=curve condition=i=10A,most=70V,5
+temperature-sensor/TMP36,values,+ item=enable_high,least=1.8V,3,once
+temperature-sensor/TMP36,values,+ item=enable_low,most=0.4V,3,once
+temperature-sensor/TMP36,values,+ item=shutdown_current,typical=0.01uA most=0.5uA,3,once
+temperature-sensor/TMP37,values,+ item=enable_high,least=1.8V,3,once
+temperature-sensor/TMP37,values,+ item=enable_low,most=0.4V,3,once
+temperature-sensor/TMP37,values,+ item=shutdown_current,typical=0.01uA most=0.5uA,3,once
+temperature-sensor/LMT70,values,+ item=enable_high,least=0.66xVCC,6,once
+temperature-sensor/LMT70,values,+ item=enable_low,most=0.33xVCC,6,once
+temperature-sensor/TMP36,values,item=load_capacitance,least=1000pF typical=10000pF most=-,3,once
+temperature-sensor/LMT70,limits,what=junction,low=- high=-,4,once
+temperature-sensor/TMP37,limits,what=ambient,low=5C high=100C,19,once
 connector/430450-6,case,item=height,typical=8.77mm,1,once
 connector/436500-4,case,item=height,typical=5.57mm,1,once
 crystal/NX2016SA,case,part=NX2016SA-32M-EXS00A-CS06465 item=land_centres,typical=1.35mm,1
+tvs/TVS2200,values,+ item=theta_jc_bottom,typical=11C/W,5,once
+charger/TP4056,values,item=charge_current condition=rset=2.2kohm,least=- typical=- most=-,5,once
 efuse/TPS25984,values,item=quiescent_current,typical=0.4mA->3.2mA most=0.55mA->4.4mA,8,once
 efuse/TPS25984,values,item=shutdown_current,most=240uA->400uA,8,once
 connector/TMM-105,case,item=body_along,typical=10.00mm,1,once
@@ -1104,3 +1115,195 @@ connector/ESQ-120,case,item=body_along,typical=51.31mm,1,once
 stepper/17HS19-2004S1,values,item=colours,typical=BLK|GRN|RED|BLU->black/green/red/blue,1
 stepper/17HS08-1004S,values,item=colours,typical=BLK|GRN|RED|BLU->black/green/red/blue,1
 stepper/14HS17-0504S,values,item=colours,typical=BLK|GRN|RED|BLU->black/green/red/blue,1
+tvs/TVS2200,limits,what=peak-amps,high=5A->40A,4,once
+rs485/MAX485,limits,+ what=theta-ja,high=170C/W,2,once
+rs485/MAX3078E,limits,+ what=theta-ja,high=170C/W,2,once
+logic/SN74HCT245,values,+ item=direction_high,typical=a-to-b,3,once
+logic/SN74AHCT14,values,+ item=delay condition=vcc=4.5V..5.5V,typical=5.5ns most=9ns,6,once
+relay/HF46F,values,item=coil_most,most=130%,1,once
+relay/HF115F,values,item=coil_most,most=150%,1,once
+relay/G6K-2F,values,item=coil_most,most=150%,3,once
+rs232/ST3232,values,+ item=delay_receive,typical=0.2us,6,once
+relay/HF46F,values,item=switch_dc,condition=v=?->v=30V,1,once
+relay/G6K-2F,values,item=case_x,typical=3.8mm->3.5mm,6,once
+relay/G6K-2F,values,item=case_y,typical=3.5mm->-3.8mm,6,once
+analog-switch/74HC4053,case,"item=lead_length part=74HC4053D,653",most=1.0mm,21,once
+analog-switch/74HC4053,case,"item=lead_width part=74HC4053D,653",least=0.36mm most=0.49mm,21,once
+analog-switch/74HC4053,case,"item=lead_length part=74HC4053PW,118",least=0.50mm,22,once
+analog-switch/74HC4053,case,"item=height part=74HC4053PW,118",most=1.1mm,22,once
+relay/HF32FA,values,item=coil_most,most=170%,1,once
+relay/HFD3,values,item=drop_out part=HFD3/5,least=10%,2,once
+relay/HFD3,values,item=drop_out part=HFD3/12,least=10%,2,once
+relay/HFD3,values,item=drop_out part=HFD3/24,least=10%,2,once
+relay/HFD3,values,item=case_x,typical=6.35mm->2.54mm,5,once
+relay/HFD3,values,item=case_y,typical=2.54mm->-6.35mm,5,once
+gate-driver/NCP5183,limits,what=absolute pin=HB,low=-18.3V,3,once
+temperature-sensor/LM35,values,item=slope condition=range=0C..100C,typical=10mV/C least=9.8mV/C most=10.2mV/C,8,once
+temperature-sensor/LM35,values,item=slope condition=range=-,typical=10mV/C least=9.8mV/C most=10.2mV/C,8,once
+optocoupler/HCPL-0601,values,+ item=lit,typical=low,2,once
+optocoupler/HCPL-0601,values,item=saturation,typical=0.35V most=0.6V,16,once
+optocoupler/HCPL-0601,values,item=dark_current,typical=5.5uA most=100uA,16,once
+temperature-sensor/TMP235,pins,+ part=TMP235A4DCKR pad=1,name=NC kind=no-connect,3,once
+temperature-sensor/TMP235,pins,+ part=TMP235A4DCKR pad=2,name=GND kind=ground,3,once
+temperature-sensor/TMP235,pins,+ part=TMP235A4DCKR pad=3,name=VOUT kind=analog,3,once
+temperature-sensor/TMP235,pins,+ part=TMP235A4DCKR pad=4,name=VDD kind=power-in,3,once
+temperature-sensor/TMP235,pins,+ part=TMP235A4DCKR pad=5,name=NC kind=no-connect,3,once
+temperature-sensor/TMP235,values,item=error_room part=TMP235A2DBZR,least=- typical=0.5C most=-,5,once
+temperature-sensor/TMP235,values,item=error_room part=TMP235A2DCKR,least=- typical=0.5C most=-,5,once
+temperature-sensor/TMP235,values,item=error_room part=TMP235A4DBZR,least=- typical=1C most=-,5,once
+temperature-sensor/TMP235,values,item=error part=TMP235A2DBZR,typical=0.5C,5,once
+temperature-sensor/TMP235,values,item=error part=TMP235A2DCKR,typical=0.5C,5,once
+temperature-sensor/TMP235,values,item=error part=TMP235A4DBZR,typical=1C,5,once
+optocoupler/HCPL-0601,values,+ item=enable_current,typical=0.9mA most=1.6mA,16,once
+optocoupler/HCPL-0601,values,+ item=enable_high,least=2.0V,16,once
+optocoupler/HCPL-0601,values,+ item=enable_low,most=0.8V,16,once
+connector/XT60PB,case,item=height,typical=16mm,3,once
+connector/XT60PB,values,item=first,typical=-,3,once
+connector/XT60PB,values,item=mated_height,least=- typical=- most=-,3,once
+connector/XT90PB,values,item=first,typical=-,3,once
+connector/XT30UPB,case,item=pitch part=XT30UPB-M,typical=5mm,C3,once
+connector/XT30UPB,case,item=lead_width part=XT30UPB-M,typical=1.6mm,C3,once
+connector/XT30UPB,case,item=body_across part=XT30UPB-M,typical=5.6mm,10,once
+connector/XT30UPB,case,item=height part=XT30UPB-M,typical=10.7mm,10,once
+connector/XT30UPB,case,item=leads_down part=XT30UPB-M,typical=3mm,10,once
+connector/XT30UPB,lands,+ part=XT30UPB-M pad=1,x=0 y=0 drill=1.9,C3,once
+connector/XT30UPB,lands,+ part=XT30UPB-M pad=2,x=5 y=0 drill=1.9,C3,once
+connector/XT30UPB,values,item=contact_ohms part=XT30UPB-M,typical=1.20mohm,C2,once
+connector/XT30UPB,values,item=cycles part=XT30UPB-M,typical=100x,10,once
+connector/XT30UPB,values,item=wire part=XT30UPB-F30.G.Y,least=- most=-,10,once
+linear-regulator/ADM7150,values,+ item=dropout condition=iout=400mA,typical=0.3V most=0.5V,3,once
+linear-regulator/ADM7150,values,+ item=dropout condition=iout=800mA,typical=0.6V most=1.0V,3,once
+reference/LTC6655,values,item=dropout condition=iout=-,typical=500mV->-,1,once
+reference/LTC6655,values,+ item=dropout condition=iout=5mA,most=500mV,5,once
+inductor/MWSA1005S,limits,what=ambient,low=-55C,4,once
+inductor/MWSA1005S,case,item=body_across,least=- typical=- most=11.5mm,5,once
+inductor/MWSA0603S,case,item=body_across,least=- typical=- most=7.3mm,5,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-R10MT,most=1.7mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-R10MT,high=32.5A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-R10MT,high=53A,15,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-R22MT,most=3.0mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-R22MT,high=24.00A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-R22MT,high=27.20A,15,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-R24MT,most=3.1mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-R24MT,high=23.00A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-R24MT,high=22.40A,15,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-R33MT,most=3.5mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-R33MT,high=21.00A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-R33MT,high=20.00A,15,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-R47MT,most=4.1mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-R47MT,high=18.00A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-R47MT,high=16.00A,15,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-R56MT,most=4.5mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-R56MT,high=16.50A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-R56MT,high=14.40A,15,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-R68MT,most=5.3mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-R68MT,high=16.00A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-R68MT,high=13.60A,15,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-R82MT,most=6.0mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-R82MT,high=14.00A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-R82MT,high=12.80A,15,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-1R0MT,most=7.4mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-1R0MT,high=12.00A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-1R0MT,high=12.00A,15,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-1R5MT,most=12.1mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-1R5MT,high=12.00A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-1R5MT,high=9.60A,15,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-1R8MT,most=12.6mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-1R8MT,high=9.30A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-1R8MT,high=9.40A,15,once
+inductor/MWSA0603S,limits,what=peak-amps part=MWSA0603S-2R2MT,high=10.00A->8.00A,15,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-3R3MT,most=22mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-3R3MT,high=8.50A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-3R3MT,high=7.60A,15,once
+inductor/MWSA0603S,limits,what=peak-amps part=MWSA0603S-4R7MT,high=9.00A->7.20A,15,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-5R6MT,most=42mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-5R6MT,high=5.50A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-5R6MT,high=5.20A,15,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-6R8MT,most=48mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-6R8MT,high=5.00A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-6R8MT,high=4.80A,15,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-8R2MT,most=60mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-8R2MT,high=5.00A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-8R2MT,high=4.40A,15,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-100MT,most=68mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-100MT,high=4.50A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-100MT,high=4.40A,15,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-150MT,most=113mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-150MT,high=3.00A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-150MT,high=3.20A,15,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-220MT,most=170mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-220MT,high=2.50A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-220MT,high=2.40A,15,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-330MT,most=270mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-330MT,high=2.00A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-330MT,high=2.00A,15,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-470MT,most=385mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-470MT,high=1.50A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-470MT,high=1.60A,15,once
+inductor/MWSA1005S,values,item=resistance part=all,part=all->MWSA1005S-100MT,18,once
+inductor/MWSA1005S,limits,what=amps part=all,part=all->MWSA1005S-100MT,18,once
+inductor/MWSA1005S,limits,what=peak-amps part=all,part=all->MWSA1005S-100MT,18,once
+inductor/MWSA1005S,values,+ item=resistance part=MWSA1005S-R22MT,most=0.8mohm,18,once
+inductor/MWSA1005S,limits,+ what=amps pin= part=MWSA1005S-R22MT,high=37A,18,once
+inductor/MWSA1005S,limits,+ what=peak-amps pin= part=MWSA1005S-R22MT,high=57.5A,18,once
+inductor/MWSA1005S,values,+ item=resistance part=MWSA1005S-R68MT,most=1.95mohm,18,once
+inductor/MWSA1005S,limits,+ what=amps pin= part=MWSA1005S-R68MT,high=23A,18,once
+inductor/MWSA1005S,limits,+ what=peak-amps pin= part=MWSA1005S-R68MT,high=34A,18,once
+inductor/MWSA1005S,values,+ item=resistance part=MWSA1005S-1R0MT,most=3.0mohm,18,once
+inductor/MWSA1005S,limits,+ what=amps pin= part=MWSA1005S-1R0MT,high=23A,18,once
+inductor/MWSA1005S,limits,+ what=peak-amps pin= part=MWSA1005S-1R0MT,high=28.0A,18,once
+inductor/MWSA1005S,values,+ item=resistance part=MWSA1005S-1R5MT,most=3.8mohm,18,once
+inductor/MWSA1005S,limits,+ what=amps pin= part=MWSA1005S-1R5MT,high=21A,18,once
+inductor/MWSA1005S,limits,+ what=peak-amps pin= part=MWSA1005S-1R5MT,high=22.0A,18,once
+inductor/MWSA1005S,values,+ item=resistance part=MWSA1005S-2R2MT,most=6.0mohm,18,once
+inductor/MWSA1005S,limits,+ what=amps pin= part=MWSA1005S-2R2MT,high=15A,18,once
+inductor/MWSA1005S,limits,+ what=peak-amps pin= part=MWSA1005S-2R2MT,high=16.8A,18,once
+inductor/MWSA1005S,values,+ item=resistance part=MWSA1005S-3R3MT,most=10mohm,18,once
+inductor/MWSA1005S,limits,+ what=amps pin= part=MWSA1005S-3R3MT,high=13A,18,once
+inductor/MWSA1005S,limits,+ what=peak-amps pin= part=MWSA1005S-3R3MT,high=14.0A,18,once
+inductor/MWSA1005S,values,+ item=resistance part=MWSA1005S-4R7MT,most=14mohm,18,once
+inductor/MWSA1005S,limits,+ what=amps pin= part=MWSA1005S-4R7MT,high=11A,18,once
+inductor/MWSA1005S,limits,+ what=peak-amps pin= part=MWSA1005S-4R7MT,high=13.2A,18,once
+inductor/MWSA1005S,values,+ item=resistance part=MWSA1005S-5R6MT,most=17mohm,18,once
+inductor/MWSA1005S,limits,+ what=amps pin= part=MWSA1005S-5R6MT,high=9.5A,18,once
+inductor/MWSA1005S,limits,+ what=peak-amps pin= part=MWSA1005S-5R6MT,high=12.3A,18,once
+inductor/MWSA1005S,values,+ item=resistance part=MWSA1005S-6R8MT,most=18.5mohm,18,once
+inductor/MWSA1005S,limits,+ what=amps pin= part=MWSA1005S-6R8MT,high=9.0A,18,once
+inductor/MWSA1005S,limits,+ what=peak-amps pin= part=MWSA1005S-6R8MT,high=12.3A,18,once
+inductor/MWSA1005S,limits,what=peak-amps part=MWSA1005S-100MT,high=10A->8.8A,18,once
+inductor/MWSA1005S,values,+ item=resistance part=MWSA1005S-150MT,most=42mohm,18,once
+inductor/MWSA1005S,limits,+ what=amps pin= part=MWSA1005S-150MT,high=6.5A,18,once
+inductor/MWSA1005S,limits,+ what=peak-amps pin= part=MWSA1005S-150MT,high=6.5A,18,once
+inductor/MWSA1005S,values,+ item=resistance part=MWSA1005S-220MT,most=50mohm,18,once
+inductor/MWSA1005S,limits,+ what=amps pin= part=MWSA1005S-220MT,high=5.5A,18,once
+inductor/MWSA1005S,limits,+ what=peak-amps pin= part=MWSA1005S-220MT,high=5.3A,18,once
+inductor/MWSA1005S,values,+ item=resistance part=MWSA1005S-330MT,most=86mohm,18,once
+inductor/MWSA1005S,limits,+ what=amps pin= part=MWSA1005S-330MT,high=4.8A,18,once
+inductor/MWSA1005S,limits,+ what=peak-amps pin= part=MWSA1005S-330MT,high=4.6A,18,once
+inductor/MWSA1005S,values,+ item=resistance part=MWSA1005S-470MT,most=127mohm,18,once
+inductor/MWSA1005S,limits,+ what=amps pin= part=MWSA1005S-470MT,high=3.7A,18,once
+inductor/MWSA1005S,limits,+ what=peak-amps pin= part=MWSA1005S-470MT,high=4.0A,18,once
+inductor/MWSA1005S,values,+ item=resistance part=MWSA1005S-680MT,most=185mohm,18,once
+inductor/MWSA1005S,limits,+ what=amps pin= part=MWSA1005S-680MT,high=2.7A,18,once
+inductor/MWSA1005S,limits,+ what=peak-amps pin= part=MWSA1005S-680MT,high=2.8A,18,once
+inductor/MWSA1005S,values,+ item=resistance part=MWSA1005S-820MT,most=280mohm,18,once
+inductor/MWSA1005S,limits,+ what=amps pin= part=MWSA1005S-820MT,high=2.0A,18,once
+inductor/MWSA1005S,limits,+ what=peak-amps pin= part=MWSA1005S-820MT,high=3.0A,18,once
+inductor/MWSA1005S,values,+ item=resistance part=MWSA1005S-101MT,most=290mohm,18,once
+inductor/MWSA1005S,limits,+ what=amps pin= part=MWSA1005S-101MT,high=2.1A,18,once
+inductor/MWSA1005S,limits,+ what=peak-amps pin= part=MWSA1005S-101MT,high=2.5A,18,once
+ntc/NCP15XH103,values,+ item=tolerance part=NCP15WB473F03RC,least=-1% most=1%,11,once
+optocoupler/LTV-217,case,item=height,least=1.82mm typical=2.12mm most=2.42mm,3,once
+choke/ACM7060,case,item=pitch,typical=3mm,3,once
+choke/ACM7060,case,item=land_pitch,typical=3mm,3,once
+choke/ACM7060,case,item=land_width,typical=1.5mm,3,once
+choke/ACM12V,case,item=pitch,typical=5.2mm,3,once
+choke/ACM7060,case,item=body_across,least=6.8mm typical=7.0mm most=7.2mm,3,once
+motor/37D-70,values,item=length,typical=70.1mm,2,once
+motor/37D-70,case,item=height,typical=70.1mm,2,once
+motor/37D-100,values,item=length,typical=72.6mm,2,once
+motor/37D-100,case,item=height,typical=72.6mm,2,once
+motor/20D-100,values,item=length,typical=44.1mm,1,once
+motor/20D-100,case,item=height,typical=44.1mm,1,once
+bus-sensor/TMAG5273,values,item=sensitivity,typical=820LSB/mT condition=what=field|range=40mT,8,once
+bus-sensor/TMAG5170,values,item=sensitivity,typical=1308LSB/mT condition=what=field|range=25mT,6,once

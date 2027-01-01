@@ -1,0 +1,39 @@
+package "1.0.0"
+brief "Red, green and blue, 25 mA each, SMD-4"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Everlight, DSE-0001946, revision 6, 03-04-2004.
+part N19237Rgb {
+    class led
+    brief "19-237/R6GHBHC-A01/2T, red, green and blue, 25 mA each, SMD-4"
+    pin 1 R passive
+    pin 2 A passive
+    pin 3 G passive
+    pin 4 B passive
+    assumes "The red one gives 100 mcd at 20 mA; how bright it looks is not computed."
+    assumes "The green one gives 180 mcd at 20 mA; how bright it looks is not computed."
+    assumes "The blue one gives 50 mcd at 20 mA; how bright it looks is not computed."
+    assumes "`peak-amps` is that of the one which bears least; another bears 100 mA."
+    assumes "The document has a power for each colour, 60 mW red, 95 mW green, 95 mW blue: `watts` is what they make together, and one alone is held by its current."
+    assumes "`peak-amps` holds for a duty cycle of 10%."
+    assumes "Two points leave a choice: that 30 % of the rise is resistance is an estimate."
+    assumes "Two points leave a choice: that its junction has `n` 2, and the rest of the rise is resistance, is an estimate."
+    model {
+        diode red A R is 8.072e-19A n 1.989 rs 3.474ohm
+        diode green A G is 5.145e-27A n 2 rs 17.64ohm
+        diode blue A B is 8.416e-16A n 3.724 rs 13.77ohm
+    }
+    rating { watts 250mW; volts 5V; amps 25mA; peak-amps 60mA; ambient -40C..85C; esd-hbm 150V }
+    source {
+        maker "Everlight"; mpn "19-237/R6GHBHC-A01/2T"; lcsc "C60105"
+        cpl 0deg guessed
+        datasheet "https://www.handsontec.com/pdf_files/19-237-R6GHBHC-A01-2T.pdf"
+    }
+    footprint "SMD-4" {
+        dual 4 pitch 0.9mm span 1.4mm pad 0.6mm x 0.65mm rect
+        pin1 -1.5mm 0.45mm
+    }
+    body 1.6mm x 1.6mm x 0.35mm color "#202020"
+    opening light 2mm x 2mm at 0mm 0mm 0.35mm
+}

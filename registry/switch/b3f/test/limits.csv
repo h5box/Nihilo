@@ -1,0 +1,5 @@
+# OMRON Corporation, A070-E1-08, revision 08, 1014(0207)(O)
+part,what,pin,low,high,page
+B3f,volts,,,24V,3
+B3f,amps,,,50mA,3
+B3f,ambient,,-25C,70C,3

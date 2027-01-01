@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,+5V,power-in
+all,2,H1,output
+all,3,H2,output
+all,4,H3,output
+all,5,GND,ground
+all,6,U,passive
+all,7,V,passive
+all,8,W,passive

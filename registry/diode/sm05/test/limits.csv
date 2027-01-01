@@ -1,0 +1,16 @@
+# onsemi, SM05T1/D, revision 12, September, 2026
+part,what,pin,low,high,page
+SM05T1G,standoff,,,5V,2
+SM05T1G,peak-amps,,,17A,2
+SM05T1G,theta-ja,,,556C/W,2
+SM05T1G,junction,,-55C,150C,2
+SM05T1G,esd-contact,,,26kV,2
+SM05T1G,watts,,,225mW,2
+SM05T1G,ambient,,,,-
+SM12T1G,standoff,,,12V,2
+SM12T1G,peak-amps,,,12A,2
+SM12T1G,theta-ja,,,556C/W,2
+SM12T1G,junction,,-55C,150C,2
+SM12T1G,esd-contact,,,26kV,2
+SM12T1G,watts,,,225mW,2
+SM12T1G,ambient,,,,-

@@ -1,0 +1,8 @@
+# onsemi, MBRS340T3/D, revision 15, August, 2021
+part,what,pin,low,high,page
+Mbrs340,volts,,,40V,2
+Mbrs340,amps,,,3.0A,2
+Mbrs340,esd-hbm,,,8000V,2
+Mbrs340,junction,,-65C,150C,2
+Mbrs340,ambient,,,,-
+Mbrs340,peak-amps,,,80A,2

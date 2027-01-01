@@ -117,6 +117,7 @@ impl Moving {
                 length: r.length_mm * 1e-3,
                 stiffness: r.stiffness,
                 damping: 0.0,
+                radius: r.round_mm.map(|d| d * 0.5e-3),
             })
             .collect();
         out.stiffen();

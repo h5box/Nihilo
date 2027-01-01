@@ -1,0 +1,25 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Pololu,-,-,-,-,1
+all,title,20D Metal Gearmotors,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,1.0,-,-,-,-,1
+all,date,June 2019,-,-,-,-,1
+all,address,https://www.pololu.com/file/0J1688/pololu-20d-metal-gearmotors.pdf,-,-,-,-,-
+all,sha256,8f794e83599690bbf2ad5af943b50aed99bef4b50dee63110c8daccea1b84b7b,-,-,-,-,-
+all,pages,26,-,-,-,-,-
+all,number,3490,20D-L19,-,-,-,2
+all,number,3704,20D-L19,-,-,nominal_voltage=6V,2
+all,number,3716,20D-L19,-,-,nominal_voltage=6V,2
+all,number,3705,20D-L19,-,-,nominal_voltage=6V gear_ratio=125,2
+all,number,3717,20D-L19,-,-,nominal_voltage=6V gear_ratio=125,2
+all,number,3706,20D-L19,-,-,nominal_voltage=6V gear_ratio=156.25,2
+all,number,3718,20D-L19,-,-,nominal_voltage=6V gear_ratio=156.25,2
+all,number,3707,20D-L19,-,-,nominal_voltage=6V gear_ratio=195.31,2
+all,number,3719,20D-L19,-,-,nominal_voltage=6V gear_ratio=195.31,2
+all,number,3478,20D-L19,-,-,-,2
+all,number,3479,20D-L19,-,-,gear_ratio=125,2
+all,number,3491,20D-L19,-,-,gear_ratio=125,2
+all,number,3480,20D-L19,-,-,gear_ratio=156.25,2
+all,number,3492,20D-L19,-,-,gear_ratio=156.25,2
+all,number,3481,20D-L19,-,-,gear_ratio=195.31,2
+all,number,3493,20D-L19,-,-,gear_ratio=195.31,2

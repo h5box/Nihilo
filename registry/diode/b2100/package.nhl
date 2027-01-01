@@ -1,0 +1,31 @@
+package "1.0.0"
+brief "100 V, 2.0 A, SMB"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Diodes Incorporated, DS30021, revision 12 - 2,
+// January 2018.
+part B2100 {
+    class diode
+    brief "B2100-13-F, 100 V, 2.0 A, SMB"
+    pin 1 K passive
+    pin 2 A passive
+    through A K
+    assumes "Backwards it leaks what the curve has at 25 C, whatever its voltage; `n` and `rs` follow from that and from two points forwards."
+    assumes "The document has its thermal resistance to the leads alone: how hot it gets is judged with the copper of the board, and not before there is one."
+    assumes "It breaks down at 1.2 times the rated voltage, an estimate."
+    model {
+        diode d A K is 7.7e-08A n 0.7523 rs 177mohm cj 75pF bv 120V rbv 1ohm
+    }
+    rating { volts 100V; amps 2.0A; peak-amps 50A; surge 8.3ms; theta-jb 15C/W; junction -65C..150C; ambient -65C..150C; leaks 77nA..42.5uA }
+    source {
+        maker "Diodes Incorporated"; mpn "B2100-13-F"; lcsc "C110479"
+        cpl 0deg guessed
+        datasheet "https://static.chipdip.ru/lib/818/DOC011818176.pdf"
+    }
+    footprint "SMB" {
+        dual 2 pitch 1mm span 4.3mm pad 2.5mm x 2.3mm rect
+        pin1 -3.9mm 0mm
+    }
+    body 4.315mm x 3.62mm x 2.5mm color "#202020"
+}

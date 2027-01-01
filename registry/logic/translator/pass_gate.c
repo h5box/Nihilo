@@ -1,4 +1,4 @@
-/* TXS0102, TXS0108E: a transistor between both sides that conducts while one of them is low, a
+/* TXS0102, TXS0104E, TXS0108E: a transistor between both sides that conducts while one of them is low, a
  * pull-up on each side, and a strong push of 30 ns when a line rises. Nobody decides about the
  * direction, so it suits open drains, but nothing that pulls a line down with more than about
  * 50 kohm: high is only held by the pull-ups.
@@ -19,8 +19,11 @@
 
 static const int pass[PAIRS] = {
     ELEM_PASS1_CLOSED, ELEM_PASS2_CLOSED,
+#ifdef PIN_A3
+    ELEM_PASS3_CLOSED, ELEM_PASS4_CLOSED,
+#endif
 #ifdef PIN_A8
-    ELEM_PASS3_CLOSED, ELEM_PASS4_CLOSED, ELEM_PASS5_CLOSED, ELEM_PASS6_CLOSED, ELEM_PASS7_CLOSED, ELEM_PASS8_CLOSED,
+    ELEM_PASS5_CLOSED, ELEM_PASS6_CLOSED, ELEM_PASS7_CLOSED, ELEM_PASS8_CLOSED,
 #endif
 };
 

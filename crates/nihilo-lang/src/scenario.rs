@@ -524,6 +524,8 @@ impl Frame {
 /// Points of the largest picture that the simulation takes from a model, `NH_FRAME_BYTES` in `nh_model.h`, and its longest side.
 const MOST_POINTS: u64 = 320 * 240 * 3;
 const LONGEST_SIDE: u32 = 8191;
+/// So many times as large as the display a picture of it may be.
+const MOST_LARGER: u32 = 32;
 
 /// How many of something: `3..5`, `200..` or exactly `4`.
 fn number(a: &mut Args) -> Result<Range, Diag> {
@@ -534,8 +536,8 @@ fn number(a: &mut Args) -> Result<Range, Diag> {
     }
 }
 
-/// The name of a file of the project, and behind it what is in there.
-fn picture(a: &mut Args) -> Result<Picture, Diag> {
+/// The name of a file of the project, and behind it what is in there. `screen`: how many points the display has, if its package says so.
+fn picture(a: &mut Args, screen: Option<(u32, u32)>) -> Result<Picture, Diag> {
     let arg = a.next("the name of a picture")?;
     let file = arg.str().ok_or_else(|| wrong(arg, "the name of a picture"))?.to_string();
     let bytes = a.next("what is in the picture").ok().and_then(bytes_read).ok_or_else(|| wrong(arg, "the name of a picture"))?;
@@ -546,7 +548,7 @@ fn picture(a: &mut Args) -> Result<Picture, Diag> {
     let not = |why: &str| {
         let e = Diag::error("E072", format!("{file} is no picture to compare a display with: {why}")).at(&arg.span);
         e.help(
-            "a PNG without transparent points, one point for each of the display; `nihilo sim` writes what a display shows below build/sim",
+            "a PNG without transparent points, one for each point of the display, or plainly enlarged as `nihilo sim --frames` writes them",
         )
     };
     if !bytes.starts_with(b"\x89PNG") {
@@ -556,9 +558,15 @@ fn picture(a: &mut Args) -> Result<Picture, Diag> {
     reader.set_transformations(png::Transformations::normalize_to_color8());
     let mut reader = reader.read_info().map_err(|_| not("it is damaged"))?;
     let (width, height) = (reader.info().width, reader.info().height);
-    if width.max(height) > LONGEST_SIDE || u64::from(width) * u64::from(height) > MOST_POINTS {
-        return Err(not(&format!("no display has {width} x {height} points")));
-    }
+    // `nihilo sim` writes small displays enlarged, to be looked at.
+    let larger = match screen {
+        Some((w, h)) if width % w == 0 && height == width / w * h && (1..=MOST_LARGER).contains(&(width / w)) => width / w,
+        Some((w, h)) => return Err(not(&format!("it has {width} x {height} points, and the display {w} x {h}"))),
+        None if width.max(height) > LONGEST_SIDE || u64::from(width) * u64::from(height) > MOST_POINTS => {
+            return Err(not(&format!("no display has {width} x {height} points")));
+        }
+        None => 1,
+    };
     let mut points = vec![0; reader.output_buffer_size().ok_or_else(|| not("it is too large"))?];
     reader.next_frame(&mut points).map_err(|_| not("it is damaged"))?;
     let see_through = || not("it has points that are transparent");
@@ -574,7 +582,16 @@ fn picture(a: &mut Args) -> Result<Picture, Diag> {
             points.iter().all(|p| p[3] == 255).then(|| points.iter().flat_map(|p| [p[0], p[1], p[2]]).collect()).ok_or_else(see_through)?
         }
     };
-    Ok(Picture { file, width, height, pixels: base64::encode(&pixels) })
+    let (points, larger) = (pixels.as_chunks::<3>().0, larger as usize);
+    let (across, rows) = (width as usize, points.chunks(width as usize));
+    if larger > 1
+        && !rows.enumerate().all(|(y, row)| (0..across).all(|x| row[x] == points[y / larger * larger * across + x / larger * larger]))
+    {
+        return Err(not(&format!("it is {larger} times as large as the display, and no plain enlargement")));
+    }
+    let first = points.chunks(across).step_by(larger).flat_map(|row| row.iter().step_by(larger)).flatten().copied();
+    let (width, height) = (width / larger as u32, height / larger as u32);
+    Ok(Picture { file, width, height, pixels: base64::encode(&first.collect::<Vec<u8>>()) })
 }
 
 /// `"#ff8000"`, or all between two: `"#200000".."#ff1010"`.
@@ -903,7 +920,7 @@ fn expect(n: &Syntax, d: &Design, frame: Frame) -> Result<(Option<usize>, Expect
                 return Err(wrong(first, "a display").help("only a display shows a picture; a coloured light has a `color`"));
             }
             a.eat("shows");
-            let picture = Box::new(picture(&mut a)?);
+            let picture = Box::new(picture(&mut a, d.def(part).screen)?);
             let is_range = |x: &Arg| matches!(x.value, Value::Num(_) | Value::Range(..));
             let differ = if a.peek().is_some_and(is_range) { number(&mut a)? } else { Range::new(f64::NEG_INFINITY, 0.0) };
             if !differ.contains(0.0) {

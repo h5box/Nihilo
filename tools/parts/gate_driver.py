@@ -146,7 +146,13 @@ def build(sheet, row):
     pins = p.pins()
     # ST calls the return of the floating supply OUT, where others have the output of a single driver.
     boots = any(name == "HVG" for name, _, _ in pins)
-    pins, called = p.called(pins, HIN=("IN_HI",), LIN=("IN_LO",), HO=("DRV_HI", "HVG"), LO=("DRV_LO", "LVG"), VB=("VBOOT",), VS=("OUT",) if boots else ("BRIDGE",), INP=("INPUT",), OUT=("OUTPUT",))
+    found = {name for name, _, _ in pins}
+    phases = {}
+    for n, phase in enumerate("ABC", 1):
+        phases.update({"HIN%d" % n: ("INH" + phase,), "LIN%d" % n: ("INL" + phase, "nLIN%d" % n), "HO%d" % n: ("GH" + phase,), "LO%d" % n: ("GL" + phase,), "VB%d" % n: ("BST" + phase,), "VS%d" % n: ("SH" + phase,)})
+    # onsemi has DRVH and DRVL, and calls the middle of its half bridge HB.
+    bridge = "HB" if {"DRVH", "VB"} <= found else "BRIDGE"
+    pins, called = p.called(pins, **phases, VCC=("GVDD",), HIN=("IN_HI",), LIN=("IN_LO",), HO=("DRV_HI", "HVG", "DRVH"), LO=("DRV_LO", "LVG", "DRVL"), VB=("VBOOT",), VS=("OUT",) if boots else (bridge,), INP=("INPUT",), OUT=("OUTPUT",))
     names = {name: kind for name, kind, _ in pins if kind != "no-connect"}
     supply = next((name for name in ("VCC", "VDD") if name in names), None)
     if supply and "INP" in names and {"OUT", "OUTH"} & set(names):

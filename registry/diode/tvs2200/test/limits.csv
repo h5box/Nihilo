@@ -1,0 +1,8 @@
+# Texas Instruments, SLVSED5C, revision C, AUGUST 2023
+part,what,pin,low,high,page
+Tvs2200,standoff,,,22V,5
+Tvs2200,peak-amps,,,40A,4
+Tvs2200,theta-ja,,,70.4C/W,5
+Tvs2200,esd-contact,,,17kV,4
+Tvs2200,esd-hbm,,,2000V,4
+Tvs2200,watts,,,,-

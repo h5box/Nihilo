@@ -659,7 +659,6 @@ scenario too-hot for 4s {
     expect fault term "typed faster" by 2s             // else a fault fails the scenario
     expect oled "500 g" by 1s                          // it stands on the display
     expect oled always "g" from 2s to 3s               // at every look, every 10 ms
-    expect oled shows "test/busy.png" ..20 by 3s       // just this picture, but for 20 points at most
 }
 scenario loose for 4s {
     at 1s cut env.SDA for 5ms                          // its solder joint lets go
@@ -705,14 +704,15 @@ press. In a machine it is the same.
   is `°`. `sim` lists what was read
 - `DISPLAY always "text"`: it stands there at each look of the window
 - `PART never "text"`: it does not come, or never stands there
-- `DISPLAY shows "file.png"`, `.. shows "file.png" ..20`: what it shows is this picture, or differs from it in so many points at most, every 10 ms; without
-  a time at the end, `from 3s to 9s` at each look. The file is a PNG of the project with one point for each of the display and none that is transparent
-  (E072). On a display without colours a point is lit or not, and lit are, on the glass as in the file, those brighter than half of the brightest, of
-  red, green and blue the brightest counting. On one with colours a point differs when red, green or blue is more than a tenth of the full scale off,
-  once the brightest point of the display is made as bright as that of the picture: a display may be dimmed. One that was never on shows no picture, not even
-  a black one. `sim` says how many points differ and in which rectangle, and writes below `build/sim` what was
-  shown (`..-seen.png`, as large as the file has to be) and where it differs (`..-differs.png`, four times as large). What is right somebody has to say:
-  look at `..-seen.png` before you make it the promise
+- `DISPLAY shows "file.png"`, `.. shows "file.png" ..20`, such as `expect oled shows "test/busy.png" ..20 by 3s`: what it shows is this picture, or
+  differs from it in so many points at most, every 10 ms; without a time at the end, `from 3s to 9s` at each look. The file is a PNG of the project
+  with one point for each of the display and none that is transparent (E072); where the package of the display says its `screen`, as `sim --frames`
+  writes it will do, which enlarges small ones. On a display without colours a point is lit or not, and lit are, on the glass as in the file, those
+  brighter than half of the brightest, of red, green and blue the brightest counting. On one with colours a point differs when red, green or blue is
+  more than a tenth of the full scale off, once the brightest point of the display is made as bright as that of the picture: a display may be dimmed.
+  One that was never on shows no picture, not even a black one. `sim` says how many points differ and in which rectangle, and writes below `build/sim`
+  what was shown (`..-seen.png`, as large as the file has to be) and where it differs (`..-differs.png`, four times as large). What is right somebody
+  has to say: look at `..-seen.png` before you make it the promise
 - `fault PART "text"`: its model reports such a fault, or any without a text, for the first time; from the window on it fails nothing
 
 `hang mcu` stops program and interrupts until a reset; timers, converters and watchdogs go on.
@@ -902,7 +902,7 @@ assembly that it is, `body Arm` in the machine the assembly of the whole, with a
 inertia from these solids, whatever they become; `mass from body and 12g` adds screws and wires, spread as the body is, or in one place, `and 12g at 0mm 0mm 30mm`. A board that is a unit with a
 `mass` of its own is `bought "main board" 0g` there. `nihilo solids` then writes `machine.step`
 and `machine.md`: what to make, to buy and to do; `check` compares mass and inertia (J018, J019). For whoever draws a skin around it, `bones/` has the parts
-of every link, the room that it sweeps while its joint moves, and in `bones.json` joints, boxes and openings.
+of every link, the room that it sweeps while its joint moves, and in `bones.json` joints, rods, boxes and openings.
 
 **Joints** make a tree of links; the one that no joint goes `to` stands still, z up. In a machine that walks nothing holds it:
 
@@ -968,8 +968,8 @@ rod left from crank at 40mm 0mm 0mm to foot at 40mm 30mm 0mm { round 5mm; materi
 A rod has a ball at each end, `at` in the frame of its link, and turns about itself as it likes. Its length is not written: it is the distance of its ends while all joints are at 0.
 `round` and `material`, one of those of a `solid`, say how much it gives and weighs; `stiffness 2MN/m` and `mass 12g` count instead, with the ball ends. Half of its weight goes with each
 end. `force` is what it bears, drawn or pushed. Links and joints still make a tree, and a rod that holds nothing that moves is a mistake (J050). Play in the balls, how far
-they tilt, and what the rod hits are left out. A `pose` in a scenario puts the joints that have one there, and the others follow: those without a `drive` first, those with one
-only if they must (J048). `check` says what a rod bears under the weight (J049), and the motors hold that weight through it. `examples/two-legs/ankles` has four of them.
+they tilt, and what the rod hits are left out. `expect rod left -200N..900N from 1s` in a scenario, or `.. by 2s`, holds what draws at it against a range, less than 0 where it is pushed. A `pose` in a scenario puts the joints that have one there, and the others follow: those without a `drive` first, those with one
+only if they must (J048). `check` says what a rod bears under the weight, and a scenario that asks more of it than its `force` fails (J049). The motors hold that weight through it. `examples/two-legs/ankles` has four of them.
 
 **Cables** join two connectors. Without any `wire` contacts of the same name are joined, except `no-connect`.
 
@@ -1051,7 +1051,7 @@ scenario reach for 3s {
 - What nothing can judge makes a scenario `NOT JUDGED`.
 
 `sim` writes `build/sim/SCENARIO/motion.csv`, angles in radians; `--wave tip/V5` records a net; `--frames` writes the film of each
-scenario, `film.html` beside it, with the links as the solids of their `body`. The camera goes along with a machine that goes away. `nihilo motion --play way.csv` does that with a way that
+scenario, `film.html` beside it, with the links as the solids of their `body` and rods from ball to ball. The camera goes along with a machine that goes away. `nihilo motion --play way.csv` does that with a way that
 something else has worked out, such as a gait, and says what hits what on it (J026, J041): `time` in s, `JOINT.angle` in rad or
 `JOINT.position` in m, and for a base that moves `base.x`, `y`, `z` in m and `base.qw`, `qx`, `qy`, `qz`. `redteam` cuts and opens cables, holds
 joints and presses each stop while a joint is at its fastest (R003, R015, R016, R017), and lets firmware go mad after each stop (J025).
@@ -1068,7 +1068,8 @@ and of how it stands holds with room to spare; what such a run cannot tell is na
 `nihilo view --page` writes `build/page.html`, the machine to touch, one file that needs nothing else: it keeps pace with the clock, one pulls at it, sends joints somewhere, plays the scenarios that order joints
 by `go`, `follow` or the line of `commands`, and presses the emergency stop. Each joint is a few numbers there, and `joints.toml` says how they are ordered about (`nihilo explain B010`), so that it proves nothing;
 a joint that is asked for more than its numbers were made for is named. Without that file one can put the joints somewhere, and nothing moves by itself. `nihilo dev` serves the same page with the machine in full behind it.
-`words.zh.csv` beside `nihilo.toml` puts the names of the source on it in another language (M020); `--words` says which one where there are several. Whoever has no clang that compiles for WebAssembly gets the page without that simulation, and a warning (T010).
+`words.zh.csv` beside `nihilo.toml` puts the names of the source on it in another language (M020); `--words` says which one where there are several. Whoever has no clang that compiles for WebAssembly gets the page without that simulation, and a warning (T010). The page of a device can be opened while its
+board is still being laid out: it finds the next one beside it, `build/page-stand.svg` says by its size which that is, and takes its place by itself as soon as no hand is on it. Tab and view stay, a simulation begins anew.
 
 ## The page
 

@@ -86,8 +86,8 @@ class Board:
 class Careful(Program):
     """`Program`, which begins where the joints are, moves gently while it does not walk, and knows how long each servo has been silent."""
 
-    def __init__(self, port, feel, network, starts):
-        super().__init__(port, feel, network)
+    def __init__(self, port, feel, network, starts, battery=None):
+        super().__init__(port, feel, network, battery=battery)
         self.sent, self.quiet, self.hurries = np.array(starts, float), dict.fromkeys(SERVOS, 0.0), False
 
     def say(self, goal):
@@ -544,7 +544,7 @@ def walk(cable, senses, keys, clock, talk, network, watch=True):
     talk.ask("Enter: it slowly takes its pose. ", "按回车，它慢慢摆好姿势。")
     for s in ALL:
         servos.ask(s, WRITE, (FORCE, 1000 & 255, 1000 >> 8))  # `try` and `trim` leave less, and it walks with all of it
-    program = Careful(cable, board.feel, network, angles_of(servos))
+    program = Careful(cable, board.feel, network, angles_of(servos), lambda: board["battery"])
     duck = Duck(program, board, keys, clock, talk)
     speaks, child = guard(cable) if watch else (None, None)
     gc.disable()  # it would clean up in the middle of a step

@@ -1,0 +1,8 @@
+# Everlight, DSE-0001946, revision 6, 03-04-2004
+part,what,pin,low,high,page
+N19237Rgb,amps,,,25mA,3
+N19237Rgb,volts,,,5V,3
+N19237Rgb,peak-amps,,,60mA,3
+N19237Rgb,watts,,,,-
+N19237Rgb,ambient,,-40C,85C,3
+N19237Rgb,esd-hbm,,,150V,2

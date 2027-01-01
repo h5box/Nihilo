@@ -545,6 +545,42 @@ class Tables(unittest.TestCase):
                 with self.assertRaisesRegex(Missing, told):
                     written(home)
 
+    def test_a_diode_with_nothing_but_the_way_to_its_leads_says_so(self):
+        with Changed("diode/ONE40", "limits.csv", "all,theta-ja,,-,200C/W,1\n", "") as home:
+            with self.assertRaisesRegex(Missing, "theta_jl"):
+                written(home)
+            with open(os.path.join(home, "values.csv"), "a", encoding="utf-8") as more:
+                more.write("all,theta_jl,-,15C/W,-,-,2\n")
+            text = written(home)["package.nhl"]
+        self.assertIn("theta-jb 15C/W", text)
+        self.assertNotIn("theta-ja", text)
+        self.assertNotIn("watts", text)
+        self.assertIn("with the copper of the board", text)
+
+    def test_a_capacitor_that_nobody_has_gives_way_to_the_next_larger_one(self):
+        from package import capacitor_above
+        self.assertAlmostEqual(capacitor_above(1e-6), 1e-6)
+        self.assertAlmostEqual(capacitor_above(2.7e-6), 4.7e-6)
+        self.assertIsNone(capacitor_above(1.0))
+
+    def test_what_a_case_usually_takes_is_an_estimate_where_the_document_is_silent(self):
+        from package import THETA, usual_theta
+        for case, theta in (("SOT-23-6L", 200.0), ("SOIC-8", 170.0), ("TO-92", None)):
+            self.assertEqual(usual_theta(types.SimpleNamespace(case_name=case)), theta)
+        self.assertLess(max(THETA.values()), 250)
+
+    def test_a_lamp_of_three_colours_has_a_diode_for_each(self):
+        files = written(os.path.join(EXAMPLES, "led/LAMP3"))
+        text = files["package.nhl"]
+        for line in ("diode red A R ", "diode green A G ", "diode blue A B ", "rating { watts 190mW; volts 5V; amps 20mA; peak-amps 40mA;"):
+            self.assertIn(line, text)
+        self.assertIn("expect volts R11 -2.412V..-1.7V", files["test/main.nhl"])
+        self.assertTrue(files["test/wrong/straight.nhl"].startswith("// C020"))
+        for file, old, new, told in (("pins.csv", "3,G", "3,X", "pins"), ("values.csv", "red,colour,-,red", "red,colour,-,green", "its pin says red"), ("limits.csv", "LAMP3-A:red,watts,,-,50mW,1\n", "", "watts of each")):
+            with self.subTest(told), Changed("led/LAMP3", file, old, new) as home:
+                with self.assertRaisesRegex(Missing, told):
+                    written(home)
+
     def test_a_gate_driver_behind_a_light_keeps_what_its_document_says(self):
         text = written(os.path.join(EXAMPLES, "optocoupler/DRIVE8"))["package.nhl"]
         start, n = (number(re.search(what, text).group(1)) for what in (r"diode keeps tall VO is (\S+)", r"diode keeps tall VO is \S+ n (\S+)"))
@@ -983,6 +1019,18 @@ class Tables(unittest.TestCase):
         with Changed("temperature-sensor/FALLS", "source.csv", " at_zero=1.4V", "") as home:
             self.assertIn("at_zero", " ".join(parts.package(home, SHOP)[2]))
 
+    def test_a_thermometer_that_an_input_switches_off(self):
+        with Changed("temperature-sensor/WARM10", "pins.csv", "all,3,GND,ground", "all,3,GND,ground\nall,4,nSHUTDOWN,input") as home:
+            with self.assertRaisesRegex(Missing, "levels of nSHUTDOWN"):
+                written(home)
+            with open(os.path.join(home, "values.csv"), "a", encoding="utf-8") as table:
+                table.write("all,enable_high,1.8V,-,-,-,3\nall,enable_low,-,-,0.4V,-,3\nall,shutdown_current,-,-,0.5uA,-,3\n")
+            files = written(home)
+        self.assertIn("nSHUTDOWN input supply VDD vih 1.8V vil 400mV required", files["package.nhl"])
+        self.assertIn("switch joins INNER OUT", files["package.nhl"])
+        self.assertIn("param rests current 0.5uA", files["package.nhl"])
+        self.assertRegex(files["test/main.nhl"], r"set e11.volts 0V\n    expect volts R11 ..5mV")
+
     def test_a_photorelay_needs_both_ends_of_its_light(self):
         """The document of the second one does not tell when it goes back: that is an estimate, and said to be one."""
         self.assertIn("a twentieth of the one that surely moves it is an estimate", written(os.path.join(EXAMPLES, "photorelay/REST40"))["package.nhl"])
@@ -1411,6 +1459,15 @@ class AWitness(unittest.TestCase):
     def test_what_is_no_number_is_not_asked_for(self):
         for cell in ("-", "?", "0V", "high", "20000x"):
             self.assertTrue(witness.stands(cell, set()))
+
+
+class Mark(unittest.TestCase):
+    def test_the_dot_of_pin_1_is_clear_of_the_lands_beside_it(self):
+        row = [("1", -1.3, 0, 0.4, 1.35, []), ("2", -0.65, 0, 0.4, 1.35, [])]
+        self.assertEqual(case.mark(row, "1"), (-2.2, 0))
+        # A tab where the dot would lie, and holes count with the ring of copper around them.
+        self.assertEqual(case.mark(row + [("M1", -2.5, 0, 1.45, 1.45, [])], "1"), (-1.3, -1.375))
+        self.assertEqual(case.mark(row + [("M1", -2.9, 0, 0, 0, [0.95])], "1"), (-1.3, -1.375))
 
 
 if __name__ == "__main__":

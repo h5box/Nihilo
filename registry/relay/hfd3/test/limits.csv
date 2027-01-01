@@ -1,0 +1,4 @@
+# Hongfa, revision 3.00, 2026
+part,what,pin,low,high,page
+Hfd3,amps,,,2A,1
+Hfd3,ambient,,-40C,85C,1
