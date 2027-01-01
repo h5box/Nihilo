@@ -5,7 +5,7 @@ import { Facts, More, Note, Section, lazy } from "../kit/widgets.js";
 import { plain, seconds, shown } from "../kit/numbers.js";
 import { T, t, wordOf, told } from "../kit/words.js";
 import { about as about_, panels, played, report, titled, view } from "../store.js";
-import { Which, about } from "../sheet.js";
+import { Which, about, least } from "../sheet.js";
 
 const share = (s) => `${plain(s.good)} / ${plain(s.all)}`;
 const named = (table, key) => wordOf(table, key) ?? titled(key);
@@ -24,11 +24,11 @@ function Verdict() {
 }
 
 function Results() {
-  const { facts: f } = about(), over = (value, limit, unit) => (limit != null ? `${shown(value, unit)} / ${shown(limit, unit)}` : shown(value, unit));
+  const { facts: f } = about(), usd = (v) => `$${plain(v, { maximumFractionDigits: 2 })}`, over = (value, limit, unit) => (limit != null ? `${shown(value, unit)} / ${shown(limit, unit)}` : shown(value, unit));
   const box = (v) => v.map((x) => plain(x, { maximumFractionDigits: 1 })).join(" × ");
   return h(Facts, { of: [
     f.promises && [T("requirements"), share(f.promises)], f.attacks && [T("stress"), share(f.attacks)], f.test && [T("test_coverage"), share(f.test)],
-    f.cost && [T("unit_cost", { n: plain(f.cost.quantity) }), f.cost.limit_usd != null ? `$${plain(f.cost.each_usd, { maximumFractionDigits: 2 })} / $${plain(f.cost.limit_usd, { maximumFractionDigits: 2 })}` : `$${plain(f.cost.each_usd, { maximumFractionDigits: 2 })}`],
+    f.cost && [T("unit_cost", { n: plain(f.cost.quantity) }), least() + usd(f.cost.each_usd) + (f.cost.limit_usd != null ? ` / ${usd(f.cost.limit_usd)}` : "")],
     [T("size"), `${box(f.size.mm)}\u00a0mm`], f.size.limit_mm && [T("size_limit"), `${box(f.size.limit_mm)}\u00a0mm`], f.supply && [T("average_current"), over(f.supply.avg_amps, f.supply.limit_amps, "A")],
   ].filter(Boolean) });
 }

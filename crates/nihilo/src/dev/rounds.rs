@@ -352,8 +352,7 @@ impl Round {
     }
 
     fn words(&self) -> Result<Words, Stopped> {
-        let read = |table: &Table| Words::read(&self.of.dir, table).map_err(|d| Stopped("page", d.into()));
-        self.of.words.as_ref().map_or_else(|| Ok(Words::english()), read)
+        Words::beside(&self.of.dir, self.of.words.as_ref()).map_err(|d| Stopped("page", d.into()))
     }
 
     fn checked(&self, ok: bool, diags: Diags, sources: &BTreeMap<String, String>) {
