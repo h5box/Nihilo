@@ -775,13 +775,13 @@ impl<'a> Sheet<'a> {
     fn leads(&self) -> BTreeMap<PartId, Vec<(usize, PinRef)>> {
         let d = self.d;
         let mut out: BTreeMap<PartId, Vec<(usize, PinRef)>> = BTreeMap::new();
+        let plugged = |net: NetId| d.pins_on(net).any(|(r, _)| d.def(r.part).class == PartClass::Connector && d.def(r.part).on_board());
         for (id, part) in d.parts.iter().enumerate().filter(|(id, _)| d.def(*id).off_board) {
-            for (pin, net) in part.pins.iter().enumerate().filter_map(|(pin, net)| Some((pin, (*net)?))) {
-                let plugged = d.pins_on(net).any(|(r, _)| d.def(r.part).class == PartClass::Connector && d.def(r.part).on_board());
-                let hole = d.pins_on(net).map(|(r, _)| r).find(|r| d.def(r.part).takes_wires());
-                if let (false, Some(hole)) = (plugged, hole) {
-                    out.entry(id).or_default().push((pin, hole));
-                }
+            let nets = || part.pins.iter().enumerate().filter_map(|(pin, net)| Some((pin, (*net)?)));
+            let hole = |net: NetId| d.pins_on(net).map(|(r, _)| r).find(|r| d.def(r.part).takes_wires());
+            // Ground goes to every connector: one lead that can go nowhere but into a hole tells that the part has no plug.
+            if nets().any(|(_, net)| hole(net).is_some() && !plugged(net)) {
+                out.insert(id, nets().filter_map(|(pin, net)| Some((pin, hole(net)?))).collect());
             }
         }
         out
