@@ -452,6 +452,12 @@ mosfet/AOD409,case,item=land_below_along,least=-,B1,once
 mosfet/AOD4185,case,item=land_below_across,least=6.80mm->-,B1,once
 mosfet/AOD4185,case,item=land_below_along,least=6.25mm->-,B1,once
 supervisor/MAX809,case,item=pitch,least=0.889mm most=1.016mm,8,once
+supervisor/MAX809,limits,what=max pin=RESET part=MAX809TEUR+T,high=1.2mA->20mA,2,once
+supervisor/MAX809,limits,what=max pin=nRESET part=MAX809TEUR+T,high=1.2mA->20mA,2,once
+supervisor/MAX809,limits,what=max pin=RESET part=MAX809SEUR+T,high=1.2mA->20mA,2,once
+supervisor/MAX809,limits,what=max pin=nRESET part=MAX809SEUR+T,high=1.2mA->20mA,2,once
+supervisor/MAX809,limits,what=max pin=RESET part=MAX809LEUR+T,high=3.2mA->20mA,2,once
+supervisor/MAX809,limits,what=max pin=nRESET part=MAX809LEUR+T,high=3.2mA->20mA,2,once
 bipolar/MJD44H11,pins,pad=2,kind=passive->cut,9,once
 bipolar/MJD44H11,pins,pad=EP,kind=passive,9,once
 diode/MBRD835L,pins,pad=EP,kind=passive,6,once
@@ -1069,6 +1075,9 @@ analog-switch/ADG1419,values,item=on_ohms condition=vcc=±15V,typical=2.1ohm mos
 analog-switch/ADG1419,values,item=on_ohms condition=vcc=30V,typical=2.1ohm most=3.2ohm,3
 analog-switch/ADG1419,values,item=on_ohms condition=vcc=±5V,typical=4.5ohm most=7ohm,5,once
 analog-switch/ADG1419,values,item=on_ohms condition=vcc=10V,typical=4.5ohm most=7ohm,5,once
+analog-switch/ADG1419,values,item=on_ohms condition=vcc=13.5V..16.5V,condition=vcc=13.5V..16.5V->vcc=±13.5V..16.5V,3
+analog-switch/ADG1419,values,item=on_ohms condition=vcc=10.8V..13.2V,typical=4ohm most=6.2ohm,4,once
+analog-switch/ADG1419,values,item=on_ohms condition=vcc=4.5V..5.5V,condition=vcc=4.5V..5.5V->vcc=±4.5V..5.5V typical=4.5ohm most=7ohm,5,once
 mosfet/NVMFS6H800NL,lands,pad=EP,x=1.905 y=3.495 width=4.56 height=4.05,7
 mosfet/NVMFS6H800NL,lands,+ pad=EP x=0,y=5.76 width=0.75 height=0.48 drill=-,7
 mosfet/NVMFS6H800NL,lands,+ pad=EP x=3.81,y=5.76 width=0.75 height=0.48 drill=-,7
@@ -1078,6 +1087,7 @@ mosfet/AOD413A,lands,pad=1,x=0 y=0 width=1.50 height=3.00,B1
 mosfet/AOD413A,lands,pad=3,x=4.572 y=0 width=1.50 height=3.00,B1
 mosfet/AOD413A,lands,pad=EP,x=2.286 y=6.6 width=6.25 height=6.80,B1
 step-down/LT8610,values,item=lockout_rise,typical=2.9V most=3.4V,2
+step-down/LT8610,values,+ item=inner_voltage,least=3.23V typical=3.4V most=3.57V,2,once
 connector/BM-GHS,case,item=height,typical=4.2mm,3,once
 varistor/V30MLA1210,values,item=curve condition=i=1A,most=62V,5
 varistor/V30MLA1210,values,item=curve condition=i=10A,most=70V,5

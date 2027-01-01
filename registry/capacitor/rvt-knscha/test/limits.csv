@@ -1,0 +1,5 @@
+# KNSCHA, 2015-07-01
+part,what,pin,low,high,page
+RvtKnscha,volts,,,35V,3
+RvtKnscha,amps,,,87mA,3
+RvtKnscha,ambient,,-55C,105C,4

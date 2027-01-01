@@ -1,0 +1,40 @@
+// The voltages and the times of the table: at the first of them it has closed, just above the second it still holds, below it is gone.
+use passive
+use world/bench-supply
+use world/bench-load
+use relay/jw1
+
+device Test {
+    net GND ground
+    net V1 3.535V
+    k: Jw1(mpn: "JW1FSN-DC5V")
+    k.COIL1 -- V1
+    k.COIL2 -- GND
+    net V12 12V
+    k.COM -- V12
+    k.NO -- a0: Res(10k) -- GND
+    k.NC -- b0: Res(10k) -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        t: BenchSupply
+        t.P -- V12
+        t.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario moves for 101ms {
+    set t.volts 12V
+    set s1.volts 0V
+    at 20ms set s1.volts 3.535V
+    at 65ms set s1.volts 525mV
+    at 85ms set s1.volts 475mV
+    expect volts k.NO ..10mV to 20ms
+    expect volts k.NO 11.9V.. from 36ms to 85ms
+    expect volts k.NO ..10mV from 91ms
+    expect volts k.NC 11.9V.. from 1ms to 20ms
+    expect volts k.NC ..10mV from 36ms to 85ms
+    expect volts k.NC 11.9V.. from 91ms
+}

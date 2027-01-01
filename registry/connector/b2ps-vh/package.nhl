@@ -1,0 +1,28 @@
+package "1.0.0"
+brief "2 contacts, 3.96 mm, from the side, 10 A"
+
+// Written by tools/parts from the tables that were read from its datasheet: JST, a document without number or date.
+part B2psVh {
+    class connector
+    brief "B2PS-VH(LF)(SN), 2 contacts, 3.96 mm, from the side, 10 A"
+    pin 1 P1 passive max 10A
+    pin 2 P2 passive max 10A
+    plug "VHR-2N"
+    assumes "Takes VHR-2N with contacts SVH-21T-P1.1."
+    assumes "How far its leads reach down is an estimate, 3 mm."
+    rating { volts 250V; amps 10A; ambient -25C..85C; wires 0.33mm2..1.3mm2 }
+    source {
+        maker "JST"; mpn "B2PS-VH(LF)(SN)"; lcsc "C158007"
+        by-hand
+        datasheet "https://www.jst-mfg.com/product/pdf/eng/eVH.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    footprint "VH-2PS" {
+        pad 1 tht rect 2.35mm x 2.35mm at -1.98mm 0mm drill 1.75mm
+        pad 2 tht oval 2.35mm x 2.35mm at 1.98mm 0mm drill 1.75mm
+        pin1 -3.855mm 0mm
+        edge bottom 7.2mm
+    }
+    body 7.86mm x 9.4mm x 8.5mm at 0mm -2.5mm 0mm leads 3mm color "#e8e4d4"
+    opening plug 8.96mm x 9.7mm at 0mm -7.2mm 4.25mm
+}

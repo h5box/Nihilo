@@ -1,0 +1,10 @@
+# onsemi, NTMFS6H800N/D, revision 3, September, 2023
+part,what,pin,low,high,page
+Ntmfs6h800n,volts,,,80V,1
+Ntmfs6h800n,gate,,,20V,1
+Ntmfs6h800n,theta-ja,,,39C/W,1
+Ntmfs6h800n,junction,,-55C,175C,1
+Ntmfs6h800n,ambient,,,,-
+Ntmfs6h800n,watts,,,3.8W,1
+Ntmfs6h800n,amps,,,28A,1
+Ntmfs6h800n,peak-amps,,,900A,1
