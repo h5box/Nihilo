@@ -74,6 +74,10 @@ def build(sheet, row):
     many, ways = int(p.need("switches")), int(p.need("ways"))
     if many not in (1, 2, 3) or ways > (2 if many == 3 else 8):
         raise Missing("a model for %d switches of %d ways" % (many, ways))
+    renamed = []
+    if many == 3:
+        # The model has a control of each of three switches as A, B and C.
+        pins, renamed = p.called(pins, A=("S1",), B=("S2",), C=("S3",))
     inputs = [name for name, kind, _ in pins if kind == "input"]
     enable = next((name for name in inputs if name in ENABLES), None)
     wanted = [name for name in inputs if name != enable]
@@ -165,6 +169,7 @@ def build(sheet, row):
     for k, letter in zip(range(many), "xyz"):
         part.model += ["switch %s%d %s %s ron %s roff 1Gohm" % (letter, i, way, common[k], si(ohms[1][1], "ohm")) for i, way in enumerate(table[k]) if way]
     part.behavior = ['behavior "model/analog-switch/switch.c" { symbol analog_switch_model; supply VCC on %s off %s }' % (si(0.95 * supply[0], "V"), si(0.9 * supply[0], "V"))]
+    part.notes += renamed
     places = "; ".join("%s: %s" % (common[k], ", ".join(way or "nothing" for way in table[k])) for k in range(many))
     part.notes.append("What it chooses at address 0, 1 and so on, %s." % places)
     typical = all(one.typical for one in p.lines("on_ohms"))

@@ -1129,3 +1129,7 @@ rs232/ST3232,values,+ item=delay_receive,typical=0.2us,6,once
 relay/HF46F,values,item=switch_dc,condition=v=?->v=30V,1,once
 relay/G6K-2F,values,item=case_x,typical=3.8mm->3.5mm,6,once
 relay/G6K-2F,values,item=case_y,typical=3.5mm->-3.8mm,6,once
+analog-switch/74HC4053,case,"item=lead_length part=74HC4053D,653",most=1.0mm,21,once
+analog-switch/74HC4053,case,"item=lead_width part=74HC4053D,653",least=0.36mm most=0.49mm,21,once
+analog-switch/74HC4053,case,"item=lead_length part=74HC4053PW,118",least=0.50mm,22,once
+analog-switch/74HC4053,case,"item=height part=74HC4053PW,118",most=1.1mm,22,once
