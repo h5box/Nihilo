@@ -1,6 +1,6 @@
 world-loose-program: test 947dc4ec18d3a3a53c2fbb681851813f5a87ad97 -p nihilo
-running 8 tests
-test blank ... ok
-test arm has been running for over 60 seconds
 test battery has been running for over 60 seconds
 test gripper has been running for over 60 seconds
+test lever has been running for over 60 seconds
+test lever ... ok
+test sentinel has been running for over 60 seconds
