@@ -1,0 +1,22 @@
+judge 381fc7de460f432d6cf6c27c1648e66741227e55 examples/solder-pen faults allow heat n_allow n_heat amp judge gates tip clips
+stopped, code stopped, 993 s
+
+   Compiling nihilo-ir v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-ir)
+   Compiling nihilo-lang v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lang)
+   Compiling nihilo-lab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lab)
+   Compiling nihilo v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo)
+   Compiling nihilo-geom v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-geom)
+   Compiling nihilo-motion v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-motion)
+   Compiling nihilo-mech v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-mech)
+   Compiling nihilo-check v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-check)
+   Compiling nihilo-native v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-native)
+   Compiling nihilo-physics v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-physics)
+   Compiling nihilo-fab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-fab)
+   Compiling nihilo-decompile v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-decompile)
+   Compiling nihilo-solid v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-solid)
+    Finished `release` profile [optimized] target(s) in 3m 30s
+building the device
+watching the sound device in 9 stories
+the sound device: 7 of 9 runs after 85 s, waiting for `joint` (85 s so far), `lies` (35 s so far)
+the sound device: 8 of 9 runs after 2 min, waiting for `lies` (82 s so far)
+101 circuits in 6 images
