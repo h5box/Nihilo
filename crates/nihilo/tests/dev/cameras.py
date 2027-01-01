@@ -157,7 +157,7 @@ print(f"{(time.monotonic() - began) / 20:.3f} s for a picture of {WIDE} x {HIGH}
 brain.ask(do="stop", rows=sees["rows"])
 
 # Time stands still for somebody who fetches no picture, but not for ever: he is told, and remains.
-idle = Guest(sys.argv[1], max_queue=1, ping_interval=None)
+idle = Guest(sys.argv[1], max_queue=1)
 number = idle.ask(do="sees", of=["aside"], mode=MODE, one_in=5)["rows"]
 began = time.monotonic()
 brain.ask(do="step", seconds=1)

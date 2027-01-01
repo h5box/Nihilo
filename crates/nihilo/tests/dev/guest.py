@@ -15,7 +15,9 @@ def save(file, text):
 
 class Guest:
     def __init__(self, at, **more):
-        self.wire = connect(at, open_timeout=60, max_size=None, **more).__enter__()
+        # A script reads its guests in turn. One whose turn is long in coming does not read the answers to its own pings either, and the library
+        # would hang up; that pings are answered is seen in door.py.
+        self.wire = connect(at, open_timeout=60, max_size=None, ping_interval=None, **more).__enter__()
         self.rows, self.told, self.count, self.pictures, self.seen = [], [], 0, [], []
         self.hello = json.loads(self.wire.recv(60))
 

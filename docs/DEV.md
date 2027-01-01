@@ -170,7 +170,7 @@ in 16 and 17 its width and in 18 and 19 its height; then come its rows from the 
 The bodies are at most half a millisecond older than the row. What is not known, or not yet, is no number (NaN). Whoever is too slow
 for its rows misses some of them; text never gets lost. Nobody is put out for thinking long, only whoever leaves more than 256 messages of text lying: who then
 reads on within a minute finds them all, and behind them the end of the connection with the code 1013 and why. Read while you think, in another thread: some libraries hang
-up by themselves if nobody reads, the `websockets` of Python after about 40 s, unless it was told `ping_interval=None`.
+up by themselves if nobody reads, the `websockets` of Python after 20 to 40 s, unless it was told `ping_interval=None`.
 
 ## Cameras
 
