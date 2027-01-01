@@ -198,6 +198,7 @@ impl Sim {
         if usual.is_none() && self.scenarios.is_empty() {
             keep_currents(&s, fidelity, &runs);
         }
+        let mistaken = mistaken(d, &runs);
         for n in runs.iter_mut().flat_map(|r| &mut r.nodes) {
             n.waves.retain(|w| waves.contains(&w.net));
             n.waves.sort_by_key(|w| waves.iter().position(|net| *net == w.net));
@@ -212,7 +213,9 @@ impl Sim {
         if !kept.is_empty() {
             let _ = writeln!(text, "nothing has changed for {} since an earlier run, so it was not repeated", kept.join(", "));
         }
-        let (mut result, files) = (json!({ "runs": digest(d, &runs), "kept": kept }), files(d, &runs));
+        let (mut told, mut files) = (digest(d, &runs), files(d, &runs));
+        tell_mistaken(mistaken, &mut text, &mut told, &mut files);
+        let mut result = json!({ "runs": told, "kept": kept });
         self.tell_who(d, &runs, &mut text, &mut result)?;
         let images = shown(&files);
         found.extend(findings(d, &runs));
@@ -681,6 +684,7 @@ impl Sim {
         out.text += &self.text(&d, &runs, &more, detailed);
         let mut told = digest(&d, &runs);
         let mut files = files(&d, &runs);
+        tell_mistaken(mistaken(&d, &runs), &mut out.text, &mut told, &mut files);
         for (i, r) in runs.iter().enumerate() {
             told[i]["not_judged"] = json!(more[i].open);
             told[i]["cut"] = more[i].cut.iter().map(|(good, text)| json!({ "passed": good, "text": text })).collect();
@@ -1225,6 +1229,55 @@ fn files(d: &Design, runs: &[SimReport]) -> Vec<(String, Vec<u8>)> {
         }
     }
     out
+}
+
+/// A promise of a picture that was broken.
+struct Mistaken {
+    /// The number of its run.
+    run: usize,
+    text: String,
+    /// What the display showed, and where that differs if it has the size of the picture. By path.
+    files: Vec<(String, Vec<u8>)>,
+}
+
+fn mistaken(d: &Design, runs: &[SimReport]) -> Vec<Mistaken> {
+    let mut all = Vec::new();
+    for (run, r) in runs.iter().enumerate() {
+        let expects: Vec<&Expect> = d.stories().filter(|s| s.name == r.scenario).flat_map(|s| &s.expects).collect();
+        for (i, c) in r.checks.iter().enumerate().filter(|(_, c)| !c.passed) {
+            let promised = expects.iter().find(|e| e.text == c.text && e.origin == c.span).map(|e| &e.check);
+            let Some(Expectation::Shows { part, picture, .. } | Expectation::ShowsThroughout { part, picture, .. }) = promised else {
+                continue;
+            };
+            let until = c.at.map_or(f64::INFINITY, |at| at + 1e-9);
+            let mut frames = r.nodes.get(c.node).into_iter().flat_map(|n| &n.frames);
+            let Some(seen) = frames.rfind(|f| f.part == *part && f.at <= until) else { continue };
+            let name = |what: &str| format!("build/sim/{}/{}-{}-{what}.png", folder(r, c.node), d.parts[*part].path, i + 1);
+            // The first has the size of a file to compare with, so that it can become one.
+            let pictures = [(name("seen"), Some(seen.clone()), 1), (name("differs"), picture::difference(picture, seen), 4)];
+            let files = pictures.into_iter().filter_map(|(name, f, scale)| Some((name, picture::png(&f?, scale)?))).collect();
+            all.push(Mistaken { run, text: c.text.clone(), files });
+        }
+    }
+    all
+}
+
+fn tell_mistaken(all: Vec<Mistaken>, text: &mut String, told: &mut [Value], files: &mut Vec<(String, Vec<u8>)>) {
+    for m in all {
+        let names: Vec<&String> = m.files.iter().map(|f| &f.0).collect();
+        let _ = match names[..] {
+            [seen, differs] => {
+                writeln!(text, "`{}`: {seen} is what it showed, and in {differs} what is missing is red and what is too much blue", m.text)
+            }
+            _ => names.iter().try_for_each(|seen| writeln!(text, "`{}`: {seen} is what it showed", m.text)),
+        };
+        if !told[m.run]["mistaken"].is_array() {
+            told[m.run]["mistaken"] = json!([]);
+        }
+        let said = json!({ "text": m.text, "files": names });
+        told[m.run]["mistaken"].as_array_mut().into_iter().for_each(|all| all.push(said.clone()));
+        files.extend(m.files.into_iter().map(|(name, bytes)| (name.trim_start_matches("build/sim/").to_string(), bytes)));
+    }
 }
 
 /// A few pictures from the whole run, the last one among them.

@@ -659,6 +659,7 @@ scenario too-hot for 4s {
     expect fault term "typed faster" by 2s             // else a fault fails the scenario
     expect oled "500 g" by 1s                          // it stands on the display
     expect oled always "g" from 2s to 3s               // at every look, every 10 ms
+    expect oled shows "test/busy.png" ..20 by 3s       // just this picture, but for 20 points at most
 }
 scenario loose for 4s {
     at 1s cut env.SDA for 5ms                          // its solder joint lets go
@@ -704,6 +705,14 @@ press. In a machine it is the same.
   is `°`. `sim` lists what was read
 - `DISPLAY always "text"`: it stands there at each look of the window
 - `PART never "text"`: it does not come, or never stands there
+- `DISPLAY shows "file.png"`, `.. shows "file.png" ..20`: what it shows is this picture, or differs from it in so many points at most, every 10 ms; without
+  a time at the end, `from 3s to 9s` at each look. The file is a PNG of the project with one point for each of the display and none that is transparent
+  (E072). On a display without colours a point is lit or not, and lit are, on the glass as in the file, those brighter than half of the brightest, of
+  red, green and blue the brightest counting. On one with colours a point differs when red, green or blue is more than a tenth of the full scale off,
+  once the brightest point of the display is made as bright as that of the picture: a display may be dimmed. One that was never on shows no picture, not even
+  a black one. `sim` says how many points differ and in which rectangle, and writes below `build/sim` what was
+  shown (`..-seen.png`, as large as the file has to be) and where it differs (`..-differs.png`, four times as large). What is right somebody has to say:
+  look at `..-seen.png` before you make it the promise
 - `fault PART "text"`: its model reports such a fault, or any without a text, for the first time; from the window on it fails nothing
 
 `hang mcu` stops program and interrupts until a reset; timers, converters and watchdogs go on.
