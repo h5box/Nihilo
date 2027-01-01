@@ -51,4 +51,10 @@ with it and with counted work on 1 January 2027, on four cores.
 Asleep, `examples/door-sign` (`hour`) still does no more than 42 times the clock, and not because of its display: half goes into two models that look at their pins every 200 us,
 `bq25185` and `pouch`, and half into the copy of the whole circuit that each look at the heat makes, a hundred a second.
 
+Measured and left: of the 90 s that `lever/tip` takes from nothing the test of finished boards has 60, with 1.7 of 4 processors busy. One faulty board alone takes 29 s in the
+first round and some 8 s in each of two others, begun late while three processors wait. `each_kept` does not ask `kept/order.rs` yet, for its jobs have numbers and no names.
+
+The longest of our own tests, `a_thermal_fuse` (faults) and `machines_of_another_reader` (mad), nine and seven minutes of a full run: the first waits behind each fault until
+the heat rests, up to 600 simulated seconds, which is what it promises; the second plays 74 devices. Nothing in them is done twice, as far as that was looked at.
+
 Still open: one attack in `grip` (`drive.reckons`) takes 28 minutes on one processor while three wait the first time; and a resistor of another value voids all that was asked of a board.
