@@ -10,3 +10,5 @@
 5 router-copper-n test a222d1d40aedb27cd53fbbce697a8c713b88d0a3 -p nihilo
 5 router-board-fab2 stop router-board-fab
 5 router-board-n2 stop router-board-n
+5 router-copper-n2 stop router-copper-n
+8 router-copper-n8 test a222d1d40aedb27cd53fbbce697a8c713b88d0a3 -p nihilo
