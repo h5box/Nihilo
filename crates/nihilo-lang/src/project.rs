@@ -139,6 +139,10 @@ pub const FROM_PROJECT: &str = "project";
 
 pub const MANIFEST_FILE: &str = "nihilo.toml";
 pub const LOCK_FILE: &str = "nihilo.lock";
+/// The finished board, see `nihilo_fab::Board`.
+pub const BOARD_FILE: &str = "nihilo.board";
+/// What is poured on it: that follows from the board, and is kept beside it.
+pub const COPPER_FILE: &str = "nihilo.copper";
 
 #[derive(Clone, Debug)]
 pub struct Project {

@@ -18,6 +18,10 @@ What it does not do: it never writes the flash, and it is gone when the board is
 Without pulses an analog servo stops holding its place and turns off, says [Pololu](https://www.pololu.com/blog/17/servo-control-interface-in-detail); some digital ones hold the last place. The label of this one says ANALOG. So whoever lets go of the button lets go of the
 shaft: it stands, and can be turned by hand. **The first pulse after that is not slow**: the servo hurries to it from wherever its shaft stands, as fast as it can.
 
+## Before any wire
+
+**First the board alone, with nothing at its pins**: all steps of [rp2040-live](../rp2040-live/README.md). Only when its own light has obeyed and gone out with the button does a wire go to this board.
+
 ## First the ring
 
 You need one diode of silicon for the ring, a 1N4007 or another of its kind, not a Schottky diode; why, and what may be tried without one, stands below.

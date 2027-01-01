@@ -2,7 +2,7 @@
 
 use crate::{Context, Done, Outcome, assumed, card, check, fail};
 use nihilo_ir::{BehaviorKind, Diag, Diags};
-use nihilo_lang::{Found, PackageInfo, Project, brief, closest, describe, distance};
+use nihilo_lang::{Found, PackageInfo, Project, brief, closest, describe, describe_all, distance};
 use serde_json::json;
 use std::fmt::Write as _;
 
@@ -28,6 +28,12 @@ const TOPICS: &[Topic] = &[
         file: "crates/nihilo/templates/blank/AGENTS.md",
         about: "from a wish to a device, step by step",
         text: include_str!("../templates/blank/AGENTS.md"),
+    },
+    Topic {
+        name: "example",
+        file: "docs/EXAMPLE.md",
+        about: "a whole device to copy from: a button, a light and text on a serial port, source and firmware",
+        text: include_str!("../../../docs/EXAMPLE.md"),
     },
     Topic {
         name: "language",
@@ -150,9 +156,13 @@ const TOPICS: &[Topic] = &[
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Explain {
-    /// A code (C013), the beginning of codes (C), a package or the last word of it (sensor/sht40, sht40), a part (Sht40), a word of the language or a function (expect, hal_pwm, button_held), a command (deploy), a directory of packages (world), a header firmware includes (board.h as this project generates it, hal_mcu.h or mcu/esp32c3/hal_mcu.h, hal_text.h, button.h) or a model (nh_net.h), or a topic (workflow, language, packages, hal, model, circuit, step, fab, physics, diagnostics, status, limits, estimates, truth); nothing lists what there is
+    /// A code (C013), the beginning of codes (C), a package or the last word of it (sensor/sht40, sht40), a part (Sht40), a word of the language or a function (expect, hal_pwm, button_held), a command (deploy), a directory of packages (world), a header firmware includes (board.h as this project generates it, hal_mcu.h or mcu/esp32c3/hal_mcu.h, hal_text.h, button.h) or a model (nh_net.h), or a topic (workflow, example, language, packages, hal, model, circuit, step, fab, physics, diagnostics, status, limits, estimates, truth); nothing lists what there is
     #[serde(default)]
     what: Option<String>,
+    /// More words of the same question, for whoever does not put it in quotes.
+    #[arg(hide = true)]
+    #[serde(skip)]
+    more: Vec<String>,
 }
 
 impl Explain {
@@ -177,7 +187,8 @@ impl Explain {
                 None => (Project::detached(), Some(why)),
             },
         };
-        let Some(what) = &self.what else { return Ok(contents(&project)) };
+        let Some(first) = &self.what else { return Ok(contents(&project)) };
+        let what = &std::iter::once(first).chain(&self.more).map(String::as_str).collect::<Vec<_>>().join(" ");
         if what == BOARD {
             return match missing {
                 None => board(&project),
@@ -193,10 +204,11 @@ impl Explain {
             return Ok(Outcome { result: json!({ "text": text }), text, ..Outcome::default() });
         }
         // With a slash it is the name of a package.
-        let written = if what.contains('/') { None } else { passages(&project, what) };
+        let written =
+            if what.contains('/') { None } else { passages(&project, what).or_else(|| passages(&project, &format!("hal_{what}"))) };
         // What bears just this name comes before what is written about the word.
         let written = below(&project, what).into_iter().chain(written).reduce(|a, b| a + "\n" + &b);
-        let command = command(what);
+        let command = command(what).or_else(|| shown(what));
         let (mut text, mut result) = match called(&project, what) {
             Called::Package(path) => {
                 let info = describe(&project, &path)?;
@@ -217,6 +229,17 @@ impl Explain {
                 // It may well be known to the project that cannot be read.
                 if let Some(why) = missing.filter(|why| !is_outside(why)) {
                     return Err(why);
+                }
+                let words: Vec<&str> = what.split_whitespace().filter(|w| w.len() > 2 && *w != what.as_str()).collect();
+                let parts = if words.is_empty() { Vec::new() } else { names(&project) };
+                let alone: Vec<String> = words
+                    .into_iter()
+                    .filter(|w| passages(&project, w).is_some() || !matches!(among(&project, parts.clone(), w), Called::Nothing(_)))
+                    .map(|w| format!("`nihilo explain {w}`"))
+                    .collect();
+                if !alone.is_empty() {
+                    let none = Diag::error("E010", format!("nothing is known about `{what}`"));
+                    return fail(none.help(format!("ask for one word: {}", alone.join(", "))));
                 }
                 return fail(nothing(what, &near));
             }
@@ -283,18 +306,22 @@ enum Called {
     Nothing(Vec<(String, String)>),
 }
 
+/// The parts and modules of all packages, each with its package.
+fn names(project: &Project) -> Vec<(String, String)> {
+    let all = describe_all(project).filter_map(|(path, info)| Some((path, info.ok()?)));
+    all.flat_map(|(path, info)| info.types().map(|t| (t.to_string(), path.to_string())).collect::<Vec<_>>()).collect()
+}
+
 /// The whole name of a package, or the name of a part or module, or the last word of the name of a package. Small and large letters
 /// are one, unless that would mean several.
 fn called(project: &Project, what: &str) -> Called {
     if let Some(p) = project.registry.get(what) {
         return Called::Package(p.path.clone());
     }
-    let mut parts = Vec::new();
-    for path in project.registry.paths() {
-        if let Ok(info) = describe(project, path) {
-            parts.extend(info.types().map(|t| (t.to_string(), path.to_string())));
-        }
-    }
+    among(project, names(project), what)
+}
+
+fn among(project: &Project, parts: Vec<(String, String)>, what: &str) -> Called {
     let packages: Vec<(String, String)> = project.registry.paths().map(|p| (p.rsplit('/').next().unwrap_or(p).into(), p.into())).collect();
     let part = |(name, path): &(String, String)| match describe(project, path) {
         Ok(info) if info.types().count() > 1 => Called::Part(Box::new(info), name.clone()),
@@ -343,7 +370,16 @@ fn one(project: &Project, mut info: PackageInfo, name: &str) -> (String, serde_j
 }
 
 /// What is done, and the command that does it, where nobody would guess the one from the other.
-const DONE_BY: [(&str, &str); 3] = [("attack", "redteam"), ("attacks", "redteam"), ("red-team", "redteam")];
+const DONE_BY: [(&str, &str); 8] = [
+    ("attack", "redteam"),
+    ("attacks", "redteam"),
+    ("gerber", "fab"),
+    ("red-team", "redteam"),
+    ("simulate", "sim"),
+    ("simulation", "sim"),
+    ("upload", "firmware"),
+    ("wave", "sim"),
+];
 
 /// What `--help` says of a command.
 fn command(name: &str) -> Option<String> {
@@ -354,6 +390,48 @@ fn command(name: &str) -> Option<String> {
     all.find_subcommand(name)?;
     let asked = <crate::Cli as clap::Parser>::try_parse_from(["nihilo", name, "--help"]).err()?;
     Some(asked.render().to_string())
+}
+
+/// Words that people come with and that nothing here is called, and where what they mean is written.
+const MEANT: &[(&[&str], &str)] = &[
+    (
+        &[
+            "blink", "console", "debounce", "debug", "gpio", "log", "message", "monitor", "print", "printf", "println", "puts", "rs232",
+            "serial", "text", "uart",
+        ],
+        "`nihilo explain example` shows a whole device, source and firmware: a button, a light, and text on a serial port. In short: \
+         `mcu.out(light) -- ..` in the source makes BOARD_LIGHT for `hal_pin_write()`, `mcu.uart(serial).tx -- ..` makes BOARD_SERIAL, \
+         `hal_uart_init(BOARD_SERIAL, 115200)` and `hal_uart_puts(BOARD_SERIAL, \"ready\\n\")` print, `hal_text.h` puts numbers into a \
+         text, and a `Terminal` of world/terminal in `harness` receives it. There is no printf.",
+    ),
+    (
+        &["interrupt", "interrupts", "isr", "periodic"],
+        "A steady beat from an interrupt, on the chips that have hal_timer.h: `nihilo explain hal_every`. When a pin changes, only \
+         the ESP32-C3 calls a function, see `nihilo explain hal_pin_watch`; anywhere else the loop of main() asks it, as \
+         `nihilo explain button.h` does, and sleeps between with `hal_sleep_ms()` or `hal_idle()`.",
+    ),
+    (
+        &["pull-down", "pull-up", "pulldown", "pullup"],
+        "Inside the chip: `hal_pin_mode(BOARD_KEY, HAL_IN_PULLUP)`, see `nihilo explain HAL_IN_PULLUP`. On the board: \
+         `V3V3 -- rup: Res(10k) -- key`.",
+    ),
+    (
+        &["bluetooth", "ble", "internet", "mqtt", "wi-fi", "wifi", "wireless"],
+        "`nihilo init --from wifi` begins with a lamp that a server switches over WLAN; its radio is `nihilo explain radio/esp-at`, and \
+         the network around it `nihilo explain world/wlan`. Of Bluetooth there is nothing. Other radios: `nihilo explain radio`.",
+    ),
+    (
+        &["pinout", "pins"],
+        "`nihilo explain sensor/sht40` lists the pins of a part. Which pin of the controller has which function is chosen by the compiler \
+         and stands in nihilo.lock; `nihilo explain board.h` prints it, and `mcu.pwm(tone, out: PD2)` insists on one.",
+    ),
+];
+
+fn shown(what: &str) -> Option<String> {
+    let small = what.to_lowercase();
+    let asked: Vec<&str> = small.split_whitespace().collect();
+    let found = MEANT.iter().filter(|(words, _)| words.iter().any(|w| asked.contains(w)));
+    found.map(|(_, text)| format!("{text}\n")).reduce(|a, b| a + "\n" + &b)
 }
 
 /// The packages in a directory of them, such as `world`.
@@ -404,8 +482,8 @@ struct Header {
 /// Those of the project's own packages first. Of a controller only what it adds to `hal.h`: the others its drivers share.
 fn headers(project: &Project) -> Vec<Header> {
     let mut all: Vec<Header> = Vec::new();
-    for path in project.registry.paths() {
-        let Ok(info) = describe(project, path) else { continue };
+    for (path, info) in describe_all(project) {
+        let Ok(info) = info else { continue };
         // What it brings without a part.
         for file in info.drivers.iter().filter(|f| f.ends_with(".h")) {
             if let Some((of, text)) = project.registry.file(path, file).and_then(|(of, name)| Some((of, of.text(name)?))) {
@@ -533,12 +611,16 @@ fn passages(project: &Project, what: &str) -> Option<String> {
     (!text.is_empty()).then(|| readable(text.trim_end()) + "\n")
 }
 
-/// Paragraphs, headings and whole examples.
+/// Paragraphs, headings, points of a list and whole examples.
 fn blocks(text: &str) -> Vec<&str> {
     let mut all = Vec::new();
     let (mut start, mut at, mut fenced) = (0, 0, false);
     for line in text.split_inclusive('\n') {
         fenced ^= line.starts_with("```");
+        if !fenced && line.starts_with("- ") {
+            all.push(text[start..at].trim_end());
+            start = at;
+        }
         if line.trim().is_empty() && !fenced {
             all.push(text[start..at].trim_end());
             start = at + line.len();
@@ -777,6 +859,24 @@ mod tests {
         assert!(found("nh_wake_at").contains("from `nihilo explain model`"));
         for none in ["lorem", "", " ", "`"] {
             assert_eq!((passages(&project, none), command(none)), (None, None), "{none:?}");
+        }
+        for word in ["serial", "print", "printf", "UART", "serial port"] {
+            assert!(shown(word).is_some_and(|text| text.contains("`nihilo explain example`")), "{word}");
+        }
+        assert_eq!(shown("expect"), None);
+        // What the answers name is known.
+        for (words, text) in MEANT {
+            assert!(shown(words[0]).is_some_and(|t| t.contains(text)));
+            for name in text.split("`nihilo explain ").skip(1).map(|rest| rest.split('`').next().unwrap()) {
+                let known = name == BOARD
+                    || TOPICS.iter().any(|t| t.is(name))
+                    || header(&project, name).or_else(|| below(&project, name)).or_else(|| passages(&project, name)).is_some()
+                    || !matches!(called(&project, name), Called::Nothing(_));
+                assert!(known, "{name}");
+            }
+        }
+        for (_, by) in DONE_BY {
+            assert!(command(by).is_some(), "{by}");
         }
         assert!(command("deploy").is_some_and(|text| text.contains("Usage: nihilo deploy")));
         assert_eq!(command("help"), None);

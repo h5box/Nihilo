@@ -11,6 +11,7 @@ use inductor/fnr
 // page 34. Its controller is an SSD1683. The maker wants a new picture within 24 hours and no sun.
 part Epaper42 {
     class display
+    screen 400 x 300
     off-board
     mass 16.1g
     brief "Waveshare 4.2inch e-Paper V2, 400 x 300 pixels in black and white, SPI, 3 s for a picture, bare glass with a tail of 24 contacts"

@@ -1,0 +1,65 @@
+package "1.0.0"
+brief "2 times 1 of 2, 140 ohm, 5 V to 16.5 V, TSSOP-16"
+
+use model/analog-switch
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SCDS397B, revision B, August
+// 2025.
+part Tmux6136 {
+    class logic
+    brief "TMUX6136PWR, 2 times 1 of 2, 140 ohm, 5 V to 16.5 V, TSSOP-16"
+    pin 1 SEL1 input supply VCC vih 2V vil 800mV absolute -0.3V.. over-supply 0.3V required
+    pin 2 S1A analog supply VCC absolute -0.3V.. over-supply 0.3V capacitance 2.4pF leakage 1nA max 30mA
+    pin 3 D1 analog supply VCC absolute -0.3V.. over-supply 0.3V capacitance 3.1pF leakage 1nA max 30mA
+    pin 4 S1B analog supply VCC absolute -0.3V.. over-supply 0.3V capacitance 2.4pF leakage 1nA max 30mA
+    pin 5 VSS ground
+    pin 6 GND ground
+    pin 7 NC1 no-connect
+    pin 8 NC2 no-connect
+    pin 9 SEL2 input supply VCC vih 2V vil 800mV absolute -0.3V.. over-supply 0.3V required
+    pin 10 S2A analog supply VCC absolute -0.3V.. over-supply 0.3V capacitance 2.4pF leakage 1nA max 30mA
+    pin 11 D2 analog supply VCC absolute -0.3V.. over-supply 0.3V capacitance 3.1pF leakage 1nA max 30mA
+    pin 12 S2B analog supply VCC absolute -0.3V.. over-supply 0.3V capacitance 2.4pF leakage 1nA max 30mA
+    pin 13 VCC power-in draws 23uA operating 5V..16.5V absolute -0.3V..18V
+    pin 14 NC3 no-connect
+    pin 15 NC4 no-connect
+    pin 16 NC5 no-connect
+    param volts_1 voltage 12V
+    param ron_1 resistance 235ohm
+    param volts_2 voltage 30V
+    param ron_2 resistance 140ohm
+    param volts_3 voltage 30V
+    param ron_3 resistance 140ohm
+    param on time 117ns
+    param off time 97ns
+    param quiet current 23uA
+    need decoupling VCC 100nF within 5mm
+    assumes "What it chooses at address 0, 1 and so on, D1: S1B, S1A; D2: S2B, S2A."
+    assumes "Its resistance is the typical one of the document over the whole range of the signal; between the supplies of the table it goes with 1 / V. Left out: that it goes with the signal, and the charge that it injects."
+    assumes "The levels of its inputs are straight lines over the supply that lie inside what the document guarantees. Its times are the longest at the highest supply; at a lower one it is slower, here it is not."
+    assumes "Its lower supply is at ground here, where the document allows it to be below."
+    assumes "The document has one time from address to address, 117 ns: the old way opens 20 ns before the new one closes."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: on time (page 6)."
+    model {
+        switch x0 S1B D1 ron 140ohm roff 1Gohm
+        switch x1 S1A D1 ron 140ohm roff 1Gohm
+        switch y0 S2B D2 ron 140ohm roff 1Gohm
+        switch y1 S2A D2 ron 140ohm roff 1Gohm
+    }
+    behavior "model/analog-switch/switch.c" { symbol analog_switch_model; supply VCC on 4.75V off 4.5V }
+    rating { watts 1.1W; theta-ja 111.0C/W; theta-jb 57.2C/W; junction ..150C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TMUX6136PWR"; lcsc "C2673380"
+        cpl 270deg guessed
+        datasheet "https://www.ti.com/lit/ds/symlink/tmux6136.pdf"
+    }
+    footprint "TSSOP-16" {
+        dual 16 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm rect
+        pin1 -4.15mm 2.275mm
+    }
+    body 4.4mm x 5mm x 1.2mm color "#202020"
+}

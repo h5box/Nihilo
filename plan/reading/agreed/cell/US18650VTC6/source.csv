@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Murata,-,-,-,-,1
+all,title,Cylindrical Type Lithium Ion Secondary Battery US18650VTC6,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,001,-,-,-,-,1
+all,date,-,-,-,-,-,-
+all,address,https://www.murata.com/-/media/webrenewal/products/batteries/cylindrical/datasheet/us18650vtc6-product-datasheet.ashx,-,-,-,-,-
+all,sha256,ff42082f0d94c311bfd9a8b24211c5d522aeee161adb7473731e9fe94fcc9f08,-,-,-,-,-
+all,pages,1,-,-,-,-,-
+all,number,US18650VTC6,18650,-,-,-,1

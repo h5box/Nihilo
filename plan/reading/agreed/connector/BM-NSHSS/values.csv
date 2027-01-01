@@ -1,0 +1,17 @@
+part,item,least,typical,most,condition,page
+all,contacts,-,4x,-,-,3
+all,rows,-,1x,-,-,3
+all,mount,-,surface,-,-,1
+all,facing,-,up,-,-,1
+all,first,-,right,-,-,1
+all,mates,-,NSHR-04V-S,-,-,2
+all,crimp,-,SSHL-003T-P0.2,-,-,1
+all,wire,28AWG,-,32AWG,-,1
+all,ratings,-,-,-,-,-
+all,contact_ohms,-,-,30mohm,-,1
+all,withstand,-,500V,-,-,1
+all,cycles,-,-,-,-,-
+all,torque,-,-,-,-,-
+all,strip,-,-,-,-,-
+all,edge,-,-,-,-,-
+all,mated_height,-,-,-,-,-

@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,JST,-,-,-,-,1
+all,title,ZH CONNECTOR,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://www.jst.com/wp-content/uploads/2025/06/eZH.pdf,-,-,-,-,-
+all,sha256,ea6ee36db6758fc569e4ae416e89c9db92896482ac3c3a6fb713d66cb513b2c5,-,-,-,-,-
+all,pages,6,-,-,-,-,-
+all,number,B4B-ZR-SM4-TF,ZH-SM4-top-4,-25C..85C,reel 1000,-,5

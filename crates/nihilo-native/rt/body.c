@@ -51,14 +51,15 @@ static nh_bodies *bodies_of(nh_device *d) {
 }
 
 /* A moment is its time; of every link the angle, speed and torque of its joint, and the force on what lies in its way;
- * where each free link is; and where there are pads, how many of them press on something, each with its pad, its
- * block and N. */
+ * what pulls at each rod; where each free link is; and where there are pads, how many of them press on something, each
+ * with its pad, its block and N. */
 static size_t one_moment(void) {
     size_t free = 0;
     for (int i = 0; i < nh_moving.links; i++) {
         free += nh_moving.link[i].joint == NH_FREE;
     }
-    return sizeof(nh_time) + 4 * sizeof(double) * (size_t)nh_moving.links + free * 7 * sizeof(double);
+    size_t numbers = 4 * (size_t)nh_moving.links + (size_t)nh_moving.rods + 7 * free;
+    return sizeof(nh_time) + numbers * sizeof(double);
 }
 
 typedef struct press {
@@ -118,6 +119,10 @@ static void record(nh_device *d) {
         const nh_link_state *s = &b->link[i];
         double seen[4] = {s->angle, s->speed, s->passed, s->pinched};
         nh_add(t, seen, sizeof seen);
+    }
+    for (int i = 0; i < nh_moving.rods; i++) {
+        double pulls = nh_bodies_rod(&nh_moving, b, i);
+        nh_add(t, &pulls, sizeof pulls);
     }
     for (int i = 0; i < nh_moving.links; i++) {
         if (nh_moving.link[i].joint == NH_FREE) {

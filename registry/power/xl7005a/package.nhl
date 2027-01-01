@@ -46,7 +46,7 @@ part Xl7005a {
     assumes "Its switch is a bipolar one and loses 870 mV whatever flows, as the document has it for one current; that it is no less with less is an estimate."
     assumes "How long its soft start takes is an estimate, 1 ms."
     assumes "Estimates: how strongly it answers (one volt missing at FB asks for 75.4 A, which makes the loop cross at a fifteenth of its frequency with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times input voltage and current, and 1.6 nC), and the shortest pulse, 100 ns."
-    assumes "`catch` is the diode on the board as an average of pulses sees it, 0.42 V, an estimate."
+    assumes "An average of pulses has the diode of the board. Where there is none `catch` stands for it: 0.42 V, an estimate."
     assumes "At which input it starts is an estimate, a twentieth below the lowest."
     assumes "How well the pad below takes the heat is an estimate, 10 K for each watt: the document has no number for it."
     assumes "Read by one person only so far, where all else was read by two: saturation volts (page 5)."

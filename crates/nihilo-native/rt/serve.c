@@ -16,7 +16,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define PROTOCOL 20
+#define PROTOCOL 23
 
 enum {
     START,
@@ -450,7 +450,7 @@ static void put_curves(nh_device *d) {
 static void put_ranges(const nh_device *d) {
     const nh_circuit *c = nh_circuit_at((nh_device *)d);
     for (int net = 0; net < nh_board.nets; net++) {
-        double amps = nh_circuit_taken(c, net);
+        double amps = nh_circuit_taken(c, d->now, net);
         if (!isnan(amps)) {
             put_u32(1);
             put_u32((uint32_t)net);
@@ -458,7 +458,7 @@ static void put_ranges(const nh_device *d) {
         }
     }
     put_u32(0);
-    nh_left left = nh_circuit_left(c);
+    nh_left left = nh_circuit_left(c, d->now);
     put_u32(left.there);
     if (left.there) {
         put_u64(left.at);
@@ -731,7 +731,7 @@ static bool get_steps(reader *r, nh_time origin) {
 }
 
 static bool sensible(const nh_check *k) {
-    if (k->kind < NH_RECEIVED || k->kind > NH_BLINKS) {
+    if (k->kind < NH_RECEIVED || k->kind > NH_SHOWS_THROUGHOUT) {
         return refuse("there is no expectation %d", k->kind);
     }
     if (k->kind == NH_VOLTS || k->kind == NH_EDGES) {
@@ -755,6 +755,20 @@ static bool sensible(const nh_check *k) {
     return true;
 }
 
+/* Width and height, then 3 bytes for each point. */
+static bool is_picture(const uint8_t *bytes, uint32_t length) {
+    uint16_t size[2];
+    if (length < sizeof size) {
+        return refuse("a picture of the wrong length");
+    }
+    memcpy(size, bytes, sizeof size);
+    size_t points = (size_t)size[0] * size[1];
+    if (!points || size[0] >= 8192 || size[1] >= 8192 || points > NH_FRAME_BYTES) {
+        return refuse("no display has %d x %d points", size[0], size[1]);
+    }
+    return length == sizeof size + 3 * points || refuse("a picture of the wrong length");
+}
+
 static bool get_checks(reader *r, nh_time origin) {
     for (uint32_t count = get_u32(r); count; count--) {
         int first, last;
@@ -774,6 +788,9 @@ static bool get_checks(reader *r, nh_time origin) {
         const uint8_t *text = get(r, k.length);
         if (r->bad || !text || !sensible(&k)) {
             return *refusal ? false : refuse("an expectation of the wrong length");
+        }
+        if (nh_of_picture(&k) && !is_picture(text, k.length)) {
+            return false;
         }
         if (from > to) {
             return refuse("a window that ends before it begins");

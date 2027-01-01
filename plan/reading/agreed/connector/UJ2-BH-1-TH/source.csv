@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Same Sky,-,-,-,-,1
+all,title,USB RECEPTACLE,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,1.05,-,-,-,-,3
+all,date,02/25/2026,-,-,-,-,1
+all,address,https://www.sameskydevices.com/product/resource/uj2-bh-th.pdf,-,-,-,-,-
+all,sha256,0cc61733dd962c860fc654a3d165a1bc94901a6719173c3503c7530594253800,-,-,-,-,-
+all,pages,3,-,-,-,-,-
+all,number,UJ2-BH-1-TH,USB-B-TH,-20C..85C,-,-,1

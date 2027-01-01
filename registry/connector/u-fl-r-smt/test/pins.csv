@@ -1,0 +1,6 @@
+part,pad,name,kind
+UFlRSmt,1,SIG,passive
+UFlRSmt,M1,SHELL,ground
+UFlRSmt,M2,SHELL,ground
+UFlRSmt,2,GND,ground
+UFlRSmt,3,GND,ground

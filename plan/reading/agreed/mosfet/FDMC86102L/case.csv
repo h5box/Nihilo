@@ -17,9 +17,9 @@ all,land_pitch,-,?,-,8
 all,land_centres,-,-,-,-
 all,land_outer,-,-,-,-
 all,land_inner,-,?,-,8
-all,land_length,-,?,-,8
-all,land_width,-,?,-,8
-all,land_below_across,-,?,-,8
-all,land_below_along,-,?,-,8
+all,land_length,-,-,-,8
+all,land_width,-,-,-,8
+all,land_below_across,-,-,-,8
+all,land_below_along,-,-,-,8
 all,land_tab_width,-,-,-,-
 all,land_tab_length,-,-,-,-

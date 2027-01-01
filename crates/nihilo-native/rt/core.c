@@ -403,6 +403,37 @@ int nh_lit(const nh_frame *f) {
     return lit;
 }
 
+static int brightest(const uint8_t *bytes, int count) {
+    int most = 0;
+    for (int i = 0; i < count; i++) {
+        most = bytes[i] > most ? bytes[i] : most;
+    }
+    return most;
+}
+
+int nh_differ(const nh_frame *f, const uint8_t *wanted, nh_box *box) {
+    int differ = 0, channels = f->rgb ? 3 : 1, count = f->width * f->height;
+    /* A dark display stays dark, however bright the picture is. */
+    int most = brightest(f->pixels, channels * count), full = brightest(wanted, 3 * count);
+    *box = (nh_box){f->width, f->height, 0, 0};
+    for (int i = 0; i < count; i++) {
+        const uint8_t *is = f->pixels + channels * i, *w = wanted + 3 * i;
+        bool same = f->rgb || (2 * is[0] > most) == (2 * brightest(w, 3) > full);
+        for (int j = 0; f->rgb && j < 3; j++) {
+            same = same && abs((most ? is[j] * full / most : 0) - w[j]) * 10 <= 255;
+        }
+        if (!same) {
+            int x = i % f->width, y = i / f->width;
+            differ++;
+            box->left = x < box->left ? x : box->left;
+            box->top = y < box->top ? y : box->top;
+            box->right = x >= box->right ? x + 1 : box->right;
+            box->bottom = y + 1;
+        }
+    }
+    return differ;
+}
+
 nh_colors nh_both(nh_colors a, nh_colors b) {
     nh_colors out = {0, 0};
     for (uint32_t part = 0xff0000; part; part >>= 8) {
@@ -1604,6 +1635,13 @@ double nh_amps(nh_part *p, int element) {
         nh_die("`%s`: nh_amps() of a capacitor, or of an element without one current of its own", info->path);
     }
     return amps;
+}
+
+double nh_henries(nh_part *p, int element) {
+    nh_device *d = device_of(p);
+    const nh_part_info *info = &nh_parts[p->index];
+    return nh_circuit_henries(nh_circuit_at(d), nh_time_of(d),
+                              numbered(p, "nh_henries", element, info->first_param, info->params));
 }
 
 bool nh_half_bridge(nh_part *p, int high, int low, const nh_half *how) {

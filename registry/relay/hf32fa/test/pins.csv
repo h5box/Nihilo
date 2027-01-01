@@ -1,0 +1,5 @@
+part,pad,name,kind
+Hf32fa,1,COIL1,passive
+Hf32fa,2,COIL2,passive
+Hf32fa,3,COM,passive
+Hf32fa,4,NO,passive

@@ -1,0 +1,5 @@
+part,pad,name,kind
+N19237Rgb,1,R,passive
+N19237Rgb,2,A,passive
+N19237Rgb,3,G,passive
+N19237Rgb,4,B,passive

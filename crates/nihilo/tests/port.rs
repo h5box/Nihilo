@@ -153,6 +153,15 @@ impl Table {
         self.news.extend(news);
     }
 
+    /// Nothing goes to the board.
+    fn keeps_still(&mut self, seconds: f64) {
+        if seconds > 0.0 {
+            let heard = self.step(seconds, &[], &json!({}));
+            self.board.hears(self.now, &heard);
+            self.takes_news();
+        }
+    }
+
     fn goes(&mut self, seconds: f64) {
         (0..(seconds / LOOK).round() as usize).for_each(|_| self.look());
     }
@@ -476,6 +485,47 @@ fn a_record_of_signs_that_were_late() {
     assert!(v["ok"] == true && all == ["left", "lit", "right", "volts V3V3", "volts VSENSE"], "{v:#}");
     let run = &v["result"]["runs"][0];
     assert!(run["orders"] == 4 && run["stopped"] == 3 && v["diagnostics"].as_array().is_none_or(Vec::is_empty), "{v:#}");
+}
+
+/// Somebody lets go as soon as the board has said once that its light shines, and has ordered that at whatever moment between two rows, of which there is one each 50 ms. What the board has answered
+/// before a row it has done before that row, so the simulated one says each of these short lights as well. This board falls behind the clock each time, as one that is simulated on a computer with much
+/// to do: so the record does not know to 10 ms when the order got there.
+#[test]
+fn a_record_of_lights_as_short_as_a_row() {
+    const BEHIND: f64 = 0.008;
+    let board = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/truth/stm32g431-live");
+    let (program, _) = built(&board);
+    let dir = std::env::temp_dir().join(format!("nihilo-short-{}", std::process::id()));
+    std::fs::remove_dir_all(&dir).ok();
+    let mut t = Table::of(board.clone(), program, "pc", &["VREF"]);
+    t.record = Some(Record::begin(&dir).unwrap());
+    t.goes(0.5);
+    for ms in 0..50 {
+        t.board.presses(t.now).unwrap();
+        t.goes(0.1);
+        let since = t.now;
+        // The clock of the computer goes on, and the board does not.
+        t.now += BEHIND;
+        t.board.orders(t.now, b"1").unwrap();
+        t.news.clear();
+        while t.rows().last().is_none_or(|r| r.1[1] == 0.0) {
+            assert!(t.now - since < 0.2, "{ms}: {:?}", t.news);
+            t.look();
+        }
+        t.board.lets_go();
+        t.goes(0.095);
+        assert_eq!(t.rows().last().unwrap().1[1], 0.0, "{ms}");
+        // The next one comes at another moment between two rows.
+        let some = f64::from((51 - (((t.now - since - BEHIND) * 1000.0).round() as i32 + 100) % 50) % 50) / 1000.0;
+        t.keeps_still(some);
+    }
+    t.goes(0.2);
+    let mut record = t.record.take().unwrap();
+    record.flushes().unwrap();
+    let v = cli::nihilo(&board, &["compare", record.path().to_str().unwrap()]);
+    std::fs::remove_dir_all(&dir).unwrap();
+    let all = v["result"]["real"].as_array().unwrap_or_else(|| panic!("{v:#}"));
+    assert!(v["ok"] == true && all.len() == 4 && v["result"]["runs"][0]["orders"] == 50, "{v:#}");
 }
 
 /// The cable is pulled at each byte of what lights the lamp.

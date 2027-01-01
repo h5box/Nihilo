@@ -7,6 +7,7 @@ use super::bench::{Bench, Run};
 use super::device::{Feed, rails};
 use super::harm::{self, Harm, Hung};
 use super::proof::{Eye, Held, Proof};
+use super::said::{self, Said};
 use super::whole::Plays;
 use crate::Watch;
 use nihilo_ir::*;
@@ -107,6 +108,7 @@ pub struct Seen {
     began: f64,
     pub late: f64,
     pub simulated: f64,
+    pub words: Vec<Words>,
 }
 
 impl<'a> Stand<'a> {
@@ -218,7 +220,7 @@ impl<'a> Stand<'a> {
                 p.leave(run, &[])?;
                 let nets = &r.nodes[0].nets;
                 let volts: Vec<_> = rails(d).map(|(net, ..)| (net, Range::new(nets[net].min_volts, nets[net].max_volts))).collect();
-                Ok((p.kept(d, &r), r.checks, volts))
+                Ok((p.kept(d, &r), Said::of(&r.nodes), r.checks, volts))
             };
             self.undisturbed(*start, |run| row.iter().map(|p| one(run, p)).collect::<Result<Vec<_>, Diag>>())
         };
@@ -232,7 +234,8 @@ impl<'a> Stand<'a> {
             seen.extend(row.iter().zip(runs?).map(|(p, run)| (p.scenario.name.clone(), *start, run)));
         }
         for p in &mut proofs {
-            for (_, start, (kept, checks, volts)) in seen.iter().filter(|(name, ..)| *name == p.scenario.name) {
+            for (_, start, (kept, said, checks, volts)) in seen.iter().filter(|(name, ..)| *name == p.scenario.name) {
+                p.says.add(said);
                 if *start == Start::Starting(0.0) {
                     p.first = kept.clone();
                     p.broken = checks.iter().filter(|c| !c.passed).map(|c| (c.text.clone(), c.measured.clone())).collect();
@@ -383,6 +386,7 @@ impl<'a> Stand<'a> {
                 run.play(origin, &self.moves(a, proof), proof.seconds())?;
                 let r = run.s.finish()?;
                 seen.simulated += run.simulated;
+                self.listen(&r.nodes, seen);
                 let missed = proof.missed(d, &r, &proof.first, Eye::Strict);
                 if missed.is_empty() {
                     return Ok(());
@@ -441,9 +445,9 @@ impl<'a> Stand<'a> {
         if (a.length < BRIEF || a.is_alone()) && a.during == During::Nothing {
             run.s.reset_stats()?;
             run.play(origin, &a.moves, a.length)?;
-            for n in run.s.report()? {
-                self.look(a, &n, a.length.max(1e-9), seen)?;
-            }
+            let nodes = run.s.report()?;
+            self.listen(&nodes, seen);
+            nodes.iter().try_for_each(|n| self.look(a, n, a.length.max(1e-9), seen))?;
             return Ok((true, false));
         }
         let eye = if a.during == During::Calm { Eye::Calm } else { Eye::Strict };
@@ -459,6 +463,7 @@ impl<'a> Stand<'a> {
             moves = run.play(origin, moves, end)?;
             let r = run.s.finish()?;
             r.nodes.iter().try_for_each(|n| self.look(a, n, proof.seconds(), seen))?;
+            self.listen(&r.nodes, seen);
             let missed = proof.missed(&self.bench.d, &r, held, eye);
             if a.during != During::Nothing {
                 let known = seen.missed.len();
@@ -496,9 +501,9 @@ impl<'a> Stand<'a> {
                 run.s.reset_stats()?;
                 let from = run.s.now();
                 run.play(origin, moves, a.length)?;
-                for n in run.s.report()? {
-                    self.look(a, &n, run.s.now() - from, seen)?;
-                }
+                let nodes = run.s.report()?;
+                self.listen(&nodes, seen);
+                nodes.iter().try_for_each(|n| self.look(a, n, run.s.now() - from, seen))?;
                 return Ok((kept, false));
             }
         }
@@ -547,6 +552,7 @@ impl<'a> Stand<'a> {
             let played_from = run.s.now();
             let begun = played_from - over;
             let r = proof.run(d, run, a.stays())?;
+            self.listen(&r.nodes, seen);
             if judges {
                 let before = std::mem::take(&mut seen.close);
                 r.nodes.iter().try_for_each(|n| self.look(a, n, proof.seconds(), seen))?;
@@ -587,6 +593,12 @@ impl<'a> Stand<'a> {
                 proof.leave(run, a.stays())?;
             }
         }
+    }
+
+    /// What the device says to whoever uses it.
+    fn listen(&self, nodes: &[NodeReport], seen: &mut Seen) {
+        let usual: Vec<&Said> = std::iter::once(&self.proof).chain(&self.others).map(|p| &p.says).collect();
+        said::hear(nodes, &usual, &mut seen.words);
     }
 
     /// What scenarios do that this attack does as well, only harder.

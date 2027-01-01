@@ -5,5 +5,5 @@ all,amps,,-,500mA,1
 all,watts,,-,-,-
 all,theta-ja,,-,92C/W,2
 all,junction,,0C,125C,2
-all,ambient,,?,?,10
+all,ambient,,-,-,10
 all,esd-hbm,,-,2000V,2

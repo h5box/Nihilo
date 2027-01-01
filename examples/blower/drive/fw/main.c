@@ -69,6 +69,9 @@ static const drive_config CONFIG = {
     .supply_long = 12,
     .supply_most = 18,
     .supply_s = 1,
+    /* While the program asks for no current the drive reads less than 0.1 A here, whatever its amplifiers are off: a
+     * current that stands still and a field that turns make no power. */
+    .supply_back = 1,
     /* At the board. Cells that stand at 9.0 V are empty; the divider and the supply of the converter are off by 2 % at
      * the most, and so it stops at 8.8. */
     .volts_full = 9.6f,

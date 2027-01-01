@@ -47,8 +47,10 @@ part Panel {
     footprint "y" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm }
 }
 
+// Of this one its package says how many points it has.
 part Sign {
     class display
+    screen 2 x 2
     pin 1 VDD power-in operating 1.8V..3.6V
     pin 2 VSS ground
     behavior "sign.c" { symbol sign; supply VDD on 1.5V off 1.4V }

@@ -176,7 +176,7 @@ pub fn unpierced(d: &Design) -> Option<Design> {
 /// What was laid out without these vias, with them.
 pub fn pierced(d: &Design, shown: &Shown, mut l: Layout) -> Layout {
     add(&shown.laid_for(d), &shown.most, &mut Judge::default(), &mut l);
-    l
+    super::whole_nm(l)
 }
 
 /// Those that found no room.

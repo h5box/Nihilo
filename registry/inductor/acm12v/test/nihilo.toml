@@ -1,0 +1,4 @@
+[device]
+name = "acm12v-test"
+version = "0.1.0"
+hardware = "main.nhl"

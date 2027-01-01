@@ -1,0 +1,7 @@
+# Amass, a document without number or date
+part,what,pin,low,high,page
+Xt30upb,max,P1,,20A,10
+Xt30upb,max,P2,,20A,10
+Xt30upb,amps,,,20A,10
+Xt30upb,volts,,,500V,10
+Xt30upb,ambient,,-20C,120C,10

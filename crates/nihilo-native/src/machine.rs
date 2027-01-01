@@ -12,7 +12,7 @@ use crate::firmware::{Firmware, build_firmware};
 use crate::gather::Gathered;
 use crate::joints;
 use crate::number::Numbers;
-use crate::run::{At, run_while};
+use crate::run::{At, run_heard};
 use crate::session::{RunOptions, Session, SessionOptions};
 use nihilo_ir::machine::{Cable, CableEnd, CableId, Machine, MachineAction, MachineExpectation, MachineScenario, StopId, UnitId, Wire};
 use nihilo_ir::math::Exact as _;
@@ -296,6 +296,7 @@ impl Builder<'_> {
             fails: Vec::new(),
             tells_temperature: false,
             lens: None,
+            screen: None,
             pins,
             ports: Vec::new(),
             functions: Vec::new(),
@@ -686,7 +687,9 @@ impl Whole {
             | Expectation::Lit { part, .. }
             | Expectation::LitThroughout { part, .. }
             | Expectation::Color { part, .. }
-            | Expectation::ColorThroughout { part, .. } => *part = self.there(unit, *part)?,
+            | Expectation::ColorThroughout { part, .. }
+            | Expectation::Shows { part, .. }
+            | Expectation::ShowsThroughout { part, .. } => *part = self.there(unit, *part)?,
             Expectation::Volts { net, .. } | Expectation::Frequency { net, .. } | Expectation::Pulses { net, .. } => {
                 *net = self.net(unit, *net)
             }
@@ -723,16 +726,20 @@ impl Stand {
 
     /// Plays a scenario to its end.
     pub fn play(&self, s: &mut Session, sc: &MachineScenario, o: &RunOptions) -> Result<Played, Diag> {
-        self.play_while(s, sc, o, &|_| Ok(()))
+        self.play_heard(s, sc, o, &|_| Ok(()), false)
     }
 
-    /// The same, with somebody who hears how far it is and may end it; see [`run_while`].
+    /// The same, with somebody who hears within a tenth of the seconds that are over how far it is, and may end it.
     pub fn play_while(&self, s: &mut Session, sc: &MachineScenario, o: &RunOptions, at: At) -> Result<Played, Diag> {
+        self.play_heard(s, sc, o, at, true)
+    }
+
+    fn play_heard(&self, s: &mut Session, sc: &MachineScenario, o: &RunOptions, at: At, closely: bool) -> Result<Played, Diag> {
         let mut whole = self.whole.scenario(sc)?;
         let own = whole.expects.len();
         let cutting = self.whole.cutting(sc);
         whole.expects.extend(cutting.iter().map(|(_, _, e)| e.clone()));
-        let mut report = run_while(s, &self.whole.design, &whole, o, &self.moves(sc)?, at)?;
+        let mut report = run_heard(s, &self.whole.design, &whole, o, &self.moves(sc)?, at, closely)?;
         let seen = report.checks.split_off(own.min(report.checks.len()));
         let motion = self.motion(s)?;
         let mut told = report.checks.iter().cloned();

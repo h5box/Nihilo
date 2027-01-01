@@ -38,7 +38,7 @@ finished, and pass on what concerns yours.
 - **Other chips.** Eleven controllers can be simulated: CH32V003, ESP32-C3, STM32G031, STM32G431, STM32G474, STM32F103, STM32F405, AT32M412, AT32M416, and one
   of the two cores of the RP2040 and the RP2354A. There is no FPGA, and no radio but a module that brings its firmware along. A computer with Linux, as on `examples/brain`, is replaced by
   something that writes registers.
-- **Some kinds of parts.** The registry has 1087 packages. It has no laser that measures a distance, no reader for NFC, no codec,
+- **Some kinds of parts.** The registry has 1171 packages. It has no laser that measures a distance, no reader for NFC, no codec,
   no cellular module and no bare radio chip for WLAN or Bluetooth. `nihilo parts` finds what there is. A part of
   your own goes into the project, see [PACKAGES.md](PACKAGES.md).
 - **Other boards** than flat, stiff ones with two, four or six layers and holes that go all the way through.
@@ -117,9 +117,15 @@ the discs: write `differs` at a stimulus if every promise is to hold at both end
 
 24 packages, drawn by lot, were read against their datasheets once more. All had the right pins and pads. Several did not ask for a part that the
 datasheet demands, or forgave what the chip does not. Their own scenarios noticed 21 of 106 small changes made to them on purpose, so a green test of
-a package says little about its numbers. Of some 890 of the 1087 packages the pins and limits were read a second time.
-647 of them were written by a program, `tools/parts`, from tables that two readers had filled in from the same datasheet without seeing each other's;
+a package says little about its numbers. Of at least 880 of the 1171 packages the pins and limits were read a second time.
+At least 647 of them were written by a program, `tools/parts`, from tables that two readers had filled in from the same datasheet without seeing each other's;
 where the two differed a third one read it, or the document was looked up (`plan/reading`); a cell that only one person has read is named in the package. Nobody has held their curves against a real part.
+Thirty of these, drawn by lot on 1 January 2027, were read once more, ten numbers of each, by readers who had seen neither the tables nor the packages.
+Of the 300 numbers 269 came out the same. One of the other 31 was wrong in its package: pad 1 of the BQ2970 is 0.8 mm long in the maker's pattern, and not
+0.7 mm like the other five; its table says so now. None of the rest is a number that was misread: 14 only write a condition or a tolerance in another way,
+in 6 the same crystal is measured after a quarter turn, 4 are points of curves, which two people read up to 5 % apart, 2 take another line of the same table,
+and 4 measure another lead or give a pin another kind. The readers of this check are programs of the same make as those before them: what all of them
+misunderstand in the same way it cannot show.
 199 parts of the registry have a symbol in the library of KiCad 7, 73 of them written from tables: no pin of ours stands at another pad there, only the
 count differs for the IPT015N10N5, all of whose source pads are number 2 in KiCad. The comparison names three pins of the CD4053B: A, B and C are
 its common pins in KiCad and its addresses here and in the datasheet, and each stands at the same pad.
@@ -224,8 +230,8 @@ do no harm, 27 no instrument shows, and 15 pass.
   whether the stop still works when the driver, the chip, the transceiver, the encoder or a transistor is broken.
 - `examples/arm6`, an arm of six joints with a hub: on its way each joint is within 0.31 degrees of MuJoCo. Its masses, friction and gears are estimates in part.
   Minutes of work and their heat were not simulated, and no whole `fab` of the hub has ended.
-- `examples/arm6/hub`, the board between a computer and the six joints of the arm: 14 of 477 attacks still fail, a wire of the servos' plug on the wrong contact and sparks at the USB plug. Its
-  README has the amperes and what the sheets allow. Not to be ordered yet.
+- `examples/arm6/hub`, the board between a computer and the six joints of the arm: each of the two contacts of its button ends the line of the stop by itself, and the wire of a servo on the
+  wrong contact damages nothing any more. Its README says what was played with the board as it is now; no whole `fab` has. Not to be ordered yet.
 - `examples/brain`, a carrier for a Raspberry Pi CM5: none of 355 attacks damages a part, after 81 it works again, and 30 nobody could judge, for no
   scenario looks at what its inertial sensor says. With every part broken once, 644 ways, one defeats the stop: the two pins of its socket joined
   keep the line at 3 V, whatever the button does; four came to no verdict. No whole `fab` has ended yet, so there are no files for the factory.

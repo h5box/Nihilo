@@ -1,0 +1,8 @@
+# Nexperia, 9397 750 12823, 2004 Apr 15
+part,what,pin,low,high,page
+Pesd24vs2ut,standoff,,,24V,6
+Pesd24vs2ut,peak-amps,,,3A,4
+Pesd24vs2ut,junction,,,150C,4
+Pesd24vs2ut,esd-contact,,,23kV,5
+Pesd24vs2ut,esd-hbm,,,10kV,5
+Pesd24vs2ut,ambient,,,,-

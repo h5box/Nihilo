@@ -17,8 +17,10 @@ enum {
 
 /* A into a wire below which nothing turns */
 #define STILL 1.0f
-/* V for the look at the inductance: 10 A at 5 uH */
-#define FEEL_VOLTS 2.0f
+/* V for the look at the inductance: 6 A at 5 uH. What the winding holds then goes back into the supply in the next
+ * period, and if the cells take nothing back it stays in the capacitors. 2 V, 12 A, lifted them to 13.6 V from 12.6
+ * where they have a fifth less than they say. This brings a quarter of that, and the look is as good. */
+#define FEEL_VOLTS 1.0f
 /* Of the flux that is added up, so much is brought back to its known size in each period: 100 of them forget an error,
  * and a voltage that is 10 mV off turns the angle by 5 degrees at the lowest speed. */
 #define PULL 0.01f
@@ -280,6 +282,26 @@ static void lead(drive *d) {
     const bool ends = d->got.d * d->got.d + d->got.q * d->got.q > 0.94f * d->fits * d->fits && error > 0;
     d->weak = foc_clamp(d->weak + (ends ? WEAKEN : -WEAKEN) * d->period, 0, c->amps_weak);
     d->want = (foc_dq){-d->weak, q};
+}
+
+/* Nothing here brakes: lead() asks for no current against the turning. So a motor that gives current back is faster
+ * than the bridge has voltage for. Left alone it gets slower then, by more than 1 % in 20 ms even with twice the
+ * inertia and without any air. If it does not, something else turns it, and the bridge has become a brake: with cells
+ * of 9.6 V a wind was held at 25 000 turns, below the speed that is an error, and 12 A went into the cells for as long
+ * as it blew. */
+#define SLOWS 0.99f
+static bool driven(drive *d) {
+    if (d->taken > -d->c.supply_back) {
+        d->back = 0;
+        return false;
+    }
+    if (!(d->back > 0))
+        d->before = d->speed;
+    d->back += d->period;
+    if (d->back < d->c.fault_s)
+        return false;
+    d->back = 0;
+    return d->speed > SLOWS * d->before;
 }
 
 static bool doubtful(drive *d, float least) {
@@ -586,7 +608,7 @@ bool drive_think(drive *d) {
         d->fast = foc_abs(d->speed) > d->fault ? d->fast + d->period : 0;
         if (doubtful(d, 0.5f * d->least)) {
             stumble(d, foc_abs(d->speed) < d->least ? DRIVE_BLOCKED : DRIVE_LOST);
-        } else if (d->fast > c->fault_s) {
+        } else if (d->fast > c->fault_s || driven(d)) {
             fail(d, DRIVE_FAST);
         } else if ((float)++d->steady > c->hertz) {
             d->stumbles = 0;

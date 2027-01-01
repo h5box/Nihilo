@@ -1,0 +1,9 @@
+part,pad,name,kind
+Adg1419,1,D,analog
+Adg1419,2,SA,analog
+Adg1419,3,GND,ground
+Adg1419,4,VCC,power-in
+Adg1419,5,NC,no-connect
+Adg1419,6,IN,input
+Adg1419,7,VSS,ground
+Adg1419,8,SB,analog

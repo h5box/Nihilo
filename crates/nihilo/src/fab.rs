@@ -2,12 +2,12 @@
 
 use crate::known::{Known, take, tell};
 use crate::outside::Outside;
-use crate::package::{DIR, Package, Source, changed, source_state};
-use crate::stages::{Seen, Sound, attacked, broken, covered, keep_report, left_behind, planned, sound};
+use crate::package::{DIR, Package, Source, changed, sha256, source_state};
+use crate::stages::{Seen, Sound, attacked, broken, covered, keep_board, keep_report, left_behind, planned, sound};
 use crate::steps::{self, Drawn};
 use crate::weight::Weight;
 use crate::words::{Table, Words};
-use crate::{Context, Done, Outcome, beds, board_picture, jig_sheet, prints, redteam, report, sim, solids, view, whole};
+use crate::{Context, Done, Outcome, beds, board_picture, jig_sheet, prints, redteam, report, sim, solids, verdict, view, whole};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
@@ -139,7 +139,7 @@ impl Fab {
             return Ok(draft(s, &options, &mut ctx.watch()));
         }
         // What is manufactured is the state in which the command began.
-        let source = source_state(&s.project)?;
+        let mut source = source_state(&s.project)?;
         let mut k = Known::new(&s.design);
         // It would hold its promises as well as one whose firmware stands still.
         for chip in s.design.mcus().filter(|chip| s.design.firmware_of(*chip).is_none()) {
@@ -156,7 +156,7 @@ impl Fab {
             // Nobody who only wants the boards has to wait for the longest stage.
             let early = !tested_before(&s, &k);
             if early {
-                write(&s, &k, &source)?;
+                write(&s, &k, &mut source)?;
                 let then = if self.test_later { "was put off" } else { "is worked out now and added then" };
                 (ctx.progress)(&format!("build/fab: the board is written and can be ordered; its test {then}"));
             }
@@ -164,7 +164,7 @@ impl Fab {
             touched = self::touched(&s, &source, &mut k.found)?;
             if done && !k.found.has_errors() {
                 let taken = s.taken.told() + &left_behind(&s.project);
-                let mut out = packed(s, k, &source)?;
+                let mut out = packed(s, k, &mut source)?;
                 out.text += &taken;
                 return Ok(out);
             }
@@ -227,6 +227,7 @@ fn stages(s: &Sound, o: &LayoutOptions, k: &mut Known, w: &mut Watch) -> Option<
     // Without a promise there is nothing to keep, and without firmware nothing that runs.
     if !k.found.has_errors() {
         k.simulate(s, nihilo_native::final_word(&s.design), w);
+        k.found.extend(verdict::by_mean(&s.design, &k.runs));
     }
     if k.runs.is_empty() {
         return None;
@@ -315,14 +316,20 @@ fn tested(s: &Sound, k: &mut Known, w: &mut Watch) -> Option<()> {
     Some(())
 }
 
-/// Writes the package with all that is known. Returns also what is wrong with how the page is to be arranged.
-fn write(s: &Sound, k: &Known, source: &Source) -> Result<(Results, Vec<Artifact>, Diags), Diags> {
+/// Writes the package with all that is known, and the board beside the source: it was judged, and stays from now on.
+/// Returns also what is wrong with how the page is to be arranged.
+fn write(s: &Sound, k: &Known, source: &mut Source) -> Result<(Results, Vec<Artifact>, Diags), Diags> {
     let d = &s.design;
+    if let Some(l) = &k.layout {
+        let files = keep_board(&s.project, d, &k.shown, l)?;
+        source.extend(files.iter().map(|(file, text)| (file.to_string(), sha256(text.as_bytes()))));
+    }
     let remarks = s.remarks(&k.found);
     let scene = k.scene(d, &remarks, true);
     keep_report(&s.project, Seen::Whole, &view::told(&scene));
-    let (page, wrong) = view::page(Some(&s.project), &scene, &Words::english(), None)?;
     let r = Results::of(d, k).expect("every stage of the board has spoken");
+    let judged = verdict::own(&verdict::BoardVerdict::of(d, &r, &k.found));
+    let (page, wrong) = view::page(Some(&s.project), &scene, judged, &Words::english(), None)?;
     let mut package = package(s, &r, source, &page, &k.found)?;
     if r.test.is_none() {
         package.lacks(NO_TEST);
@@ -333,7 +340,7 @@ fn write(s: &Sound, k: &Known, source: &Source) -> Result<(Results, Vec<Artifact
 }
 
 /// Writes the package and tells about it.
-fn packed(s: Sound, k: Known, source: &Source) -> Done {
+fn packed(s: Sound, k: Known, source: &mut Source) -> Done {
     let (r, written, wrong) = write(&s, &k, source)?;
     let (d, mut found) = (&s.design, k.found);
     found.extend(wrong);
@@ -556,7 +563,7 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
         case: r.enclosure.iter().flat_map(Enclosure::printed).map(|s| s.name.clone()).collect(),
         solids: solids::bodies(&s.solids, &r.assembled),
         untested: r.test.is_none(),
-        unfound: r.test.as_ref().map(|t| report::unfound(d, &t.coverage)).unwrap_or_default(),
+        unfound: r.test.iter().flat_map(|t| report::unfound(d, &t.coverage).into_iter().take(3)).collect(),
         air: report::by_air(d, &r.physics).into_iter().map(|line| format!("The heat was {line}.")).collect(),
         untried: r.faults.as_ref().map(|f| f.open()).unwrap_or_default(),
     };
@@ -606,7 +613,14 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
     if let Some(f) = &r.faults {
         p.add("report/faults.md", "what every single broken part does", f.page().into_bytes());
     }
-    p.add("report/report.md", "all results in words", report::full(&r.laid, r, &s.remarks(found)).into_bytes());
+    let verdict = verdict::BoardVerdict::of(d, r, found);
+    p.add(
+        verdict::FILE,
+        "what the board was asked and what nobody has judged, for the machines with it",
+        serde_json::to_vec_pretty(&verdict).unwrap_or_default(),
+    );
+    let words = report::full(&r.laid, r, &s.remarks(found)) + &verdict::section(&verdict);
+    p.add("report/report.md", "all results in words", words.into_bytes());
     for (name, png) in pictures(d, l, false) {
         p.add(&format!("report/{name}"), "how the board will look", png);
     }

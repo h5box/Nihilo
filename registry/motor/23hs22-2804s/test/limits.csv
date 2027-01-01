@@ -1,0 +1,4 @@
+# StepperOnline, A1152, revision 1, 8.1.2025
+part,what,pin,low,high,page
+N23hs222804s,amps,,,2.80A,1
+N23hs222804s,ambient,,-10C,50C,1

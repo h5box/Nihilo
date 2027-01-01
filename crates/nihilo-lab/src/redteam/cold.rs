@@ -124,7 +124,7 @@ fn numbers(n: &NodeReport) -> BTreeMap<(String, String), (String, Vec<f64>)> {
 }
 
 /// `T=-2.5 C` is `T=# C` and -2.5.
-fn split(line: &str) -> (String, Vec<f64>) {
+pub(super) fn split(line: &str) -> (String, Vec<f64>) {
     let (mut kind, mut numbers) = (String::new(), Vec::new());
     let mut rest = line;
     while let Some(first) = rest.chars().next() {

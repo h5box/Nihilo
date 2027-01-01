@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,CubeMars,-,-,-,-,1
+all,title,AK Series Module Product Manual,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,3.0.1,-,-,-,-,1
+all,date,2025.03.14,-,-,-,-,5
+all,address,https://img.cubemars.com/products/cubemars-product-parameter/AK-Series-Module-Product-Manual-v3.0.0-Download.pdf,-,-,-,-,-
+all,sha256,18f7951bd364c03882a58600169edd8ce2177bfcd295dc265ce1219eab5b8f7c,-,-,-,-,-
+all,pages,54,-,-,-,-,-
+all,number,AK80-9_KV100,AK80-9,-20C..65C,-,-,7

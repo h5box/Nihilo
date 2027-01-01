@@ -9,7 +9,7 @@ from = "nihilo 0.1.0"
 
 [packages."sensor/camera-module-3"]
 version = "1.0.0"
-sha256 = "21dc747f63ca4394c072d8a56390e9515b53fb622fb00cd54914e8c05f76a1cd"
+sha256 = "8eb1604c6ccd8632b2bd0e622ef2b48efe4787978b2c3003008dd008d927e20f"
 from = "nihilo 0.1.0"
 
 [pins]

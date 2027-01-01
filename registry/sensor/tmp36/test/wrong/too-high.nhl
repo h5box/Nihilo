@@ -1,0 +1,23 @@
+// C004
+// A tenth more than its supply pin bears.
+use passive
+use world/bench-supply
+use sensor/tmp36
+
+device Wrong {
+    net MAIN 7.7V
+    net R
+    net GND ground
+    u: Tmp36
+    u.PVS -- MAIN
+    u.GND -- GND
+    u.OUT -- R
+    u.nSHUTDOWN -- GND
+    R -- r: Res(100k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

@@ -17,7 +17,7 @@ It judges nothing. `nihilo sim`, `redteam` and `fab` say whether something is ri
 
 ## What happens when something is saved
 
-Every file of the project counts, but for `build`, `nihilo.lock`, what begins with a dot or ends with `.log`, and, except on Windows, whatever file `nihilo dev` itself writes to, and with `NIHILO_REGISTRY` the packages there. Each time is a *round* with a number, the first one is the
+Every file of the project counts, but for `build`, `__pycache__`, `nihilo.lock`, what begins with a dot or ends with `.log`, and, except on Windows, whatever file `nihilo dev` itself writes to, and with `NIHILO_REGISTRY` the packages there. Each time is a *round* with a number, the first one is the
 start. If something is saved while a round goes on, that one ends where it is and the next begins.
 
 1. The source is **checked**. With a mistake in it the round ends here, and the last device that worked goes on.
@@ -123,9 +123,9 @@ These are only here:
 | Request | What it does |
 |---|---|
 | `{"do":"listen"}` | from now on this guest is told without asking, see below |
-| `{"do":"rows","of":["volts hub/V5","angle pivot"],"every":0.01}` | from now on a row of numbers every 0.01 simulated seconds, at the least every 0.005. The answer has the number of these `rows` and what stands in their `columns` |
+| `{"do":"rows","of":["volts hub/V5","angle pivot"],"every":0.01}` | from now on a row of numbers every 0.01 simulated seconds, at the least every 0.005. With `"now":true` there is one more at once, and after each `back`, which says what is now, also if time stands still. The answer has the number of these `rows` and what stands in their `columns` |
 | `{"do":"shows","of":["oled"],"every":0.05}` | from now on a picture of a display, or of a lamp with a chip of its own, whenever it shows something else, looked at every 0.05 simulated seconds at the least. The first one comes at once. The answer has a number as that of `rows` |
-| `{"do":"sees","of":["eye"],"mode":1,"one_in":5}` | from now on every fifth picture of a camera, see "Cameras". Without `mode` it is its first one, without `one_in` every picture. The answer has a number as that of `rows` |
+| `{"do":"sees","of":["eye"],"mode":1,"one_in":5}` | from now on every fifth picture of a camera, see "Cameras". Without `mode` it is its first one, without `one_in` every picture; `"light":50` is another light, lx, and `"noise":false` and `"exposure":false` leave these out. The answer has a number as that of `rows` |
 | `{"do":"stop","rows":1}` | no more of these rows or pictures |
 | `{"do":"take"}`, `{"do":"give"}` | take the command, and give it back |
 | `{"do":"restart"}` | the device begins anew at 0 s, and nothing has been done to it. There is one device for all: whoever looks on is back at 0 s, too, and so it is with `back` and `play` |
@@ -168,16 +168,18 @@ A picture has 2 in byte 0, the bytes of a pixel in byte 1, 1 for grey or 3 for r
 in 16 and 17 its width and in 18 and 19 its height; then come its rows from the top down, each from left to right.
 
 The bodies are at most half a millisecond older than the row. What is not known, or not yet, is no number (NaN). Whoever is too slow
-for its rows misses some of them; text never gets lost, somebody who is far behind with it is put out instead.
+for its rows misses some of them; text never gets lost. Nobody is put out for thinking long, only whoever leaves more than 256 messages of text lying: who then
+reads on within a minute finds them all, and behind them the end of the connection with the code 1013 and why. Read while you think, in another thread: some libraries hang
+up by themselves if nobody reads, the `websockets` of Python after 20 to 40 s, unless it was told `ping_interval=None`.
 
 ## Cameras
 
 A camera is a part with a `lens`, see [PACKAGES.md](PACKAGES.md), in a device that sits on a link of a machine. `cameras` of the first message has them, each by the name of its device, or
 as `UNIT/PART` if that has several:
 
-    "cameras": {"eye": {"on": "head", "late": 0.06, "modes": [{"size": [1920, 1080], "rate": 50, "focus": 1478.3}]}}
+    "cameras": {"eye": {"on": "head", "late": 0.06, "light": 300, "modes": [{"size": [1920, 1080], "rate": 50, "focus": 1478.3}]}}
 
-`on` is the link that carries it, `late` the seconds that a picture takes to whoever looks (`late 60ms` of the device in the source, else 0), `rate` its pictures a second, and `focus` the pixels from the middle of the picture to what is seen at 45 degrees beside it: what is `x` to the right, `y` up and `z`
+`on` is the link that carries it, `late` the seconds that a picture takes to whoever looks (`late 60ms` of the device in the source, else 0), `light` the lx on what it looks at (`light 300lx` of the scene, or `null` if its package does not know what light does to it), `rate` its pictures a second, and `focus` the pixels from the middle of the picture to what is seen at 45 degrees beside it: what is `x` to the right, `y` up and `z`
 ahead of the glass is `focus * x / z` to the right of the middle and `focus * y / z` above it. The angle of the lens across the picture gives that number, and pixels are square.
 
 A picture is a binary message as those of `shows`, with 3 in byte 0: red, green and blue of each pixel, as a screen wants them. It has megabytes, more than many
@@ -185,10 +187,13 @@ programs take without being told: `connect(at, max_size=None)` with the `websock
 `one_in / rate` simulated seconds, and each comes `late` after that; bytes 8 to 15 say when it was taken. They show the scene of the page, bodies, boards and what stands in the
 `scene` of the machine, where the bodies are then, and each is drawn on the processor of this computer:
 
+- They are as bright as its exposure makes them: it looks longer, until its next picture at the longest, and then amplifies, until a picture has 16 % of full light in the mean, as the software of the Raspberry Pi does. Before the bright page of the lever, at
+  100 pictures a second, that is 10 ms and a gain of 1.2 in 300 lx, and something white scatters by 2 % of its brightness; in 20 lx no more gain than 16 is left, and it scatters by 9 %. The noise of a picture is that of its camera and its time: the same run has the same.
+  `"noise": false` and `"exposure": false` in the request take away either, and with both a picture is as the page has it.
 - By steps none is left out. Pictures come before the answer to the `step` in which they arrive, and time stands still while they are drawn, while somebody has not fetched them, and after something has
-  been saved until its scene is there. The same source and the same steps give the same bytes; a board whose tracks have been found in the meantime looks different from one without.
-- By the clock the machine falls behind while many are drawn, and `pace` tells how much; ask for a smaller mode or fewer of them. Who has not fetched the last four misses the next, and the time in each picture
-  tells which. After something has been saved pictures begin again when its page is drawn.
+  been saved until its scene is there. But nobody waits for ever: who lets all four lie that are on the way, and for 5 s takes nothing of them, gets no more, and is told `ended` even if they do not listen; `sees` asks anew. The same source and the same steps give the same bytes; a board whose tracks have been found in the meantime looks different from one without.
+- By the clock the machine goes on and answers while a picture is drawn. What the same cameras take before it is done is left out, and who has not fetched the last four pictures misses the next; the time in each
+  tells which. Drawing takes processors from the simulation, and `pace` tells how much: ask for a smaller mode or fewer of them. After something has been saved that changes the machine, pictures begin again when its page is drawn; a program of yours beside it stops none.
 
 With `--bare` there are no pictures. If the machine that runs has no page, a listener is told `ended`.
 
@@ -252,7 +257,7 @@ it, and if not the `error` with the reason, which the page shows. An answer is w
 `false` again once the button has been pressed anew.
 
 When one of the three ends, the board is told so at once: `live_ordered()` is false from then on, and its firmware does what it does without orders, which it has to do by itself. If the page, this program or the computer hangs, the last sign is
-missing: the page is waited for 0.25 s, this program 0.3 s by the board, unless its source says otherwise. **After that, and after a reset or a pulled cable, the button has to be let go and pressed once more.** That holds for a single
+missing: the page is waited for 0.25 s, this program 0.3 s by the board, unless its source says otherwise. **After that, and after a reset, a board that has lost its supply, a pulled cable or a broken connection of the page, the button has to be let go and pressed once more**, also if the finger has stayed where it was. The next sign of a press that counts no more is refused with `T019`, and the page says so. That holds for a single
 late sign, too, whatever held it up: the board says that it has stopped by itself, the page shows it, and an order is refused with `T019` until then. What had been ordered before is not done again. The simulated device gets nothing of all this. **This is no emergency stop**: a machine that can hurt somebody has one with a wire of its own, which works when everything here has failed.
 
 **The record.** From the moment a board has said who it is, all that it says and all that goes to it is written to `build/dev/real/1.jsonl`, the next time to `2.jsonl`, whatever its program is. Then
@@ -263,6 +268,8 @@ starts a simulated board, sends it the same bytes when its own clock is where th
 `nihilo.toml`, a line such as `volts* 1%` or `angle pivot 0.02`; without one nothing may.
 
 - When an order got to the board is known to a few hundredths of a second only. So a number counts as the same if the simulated board says it, within the tolerance, at most 0.05 s earlier or later.
+  The record has the answers of the board among its numbers, in their order: what it has answered before a number it has done before that number, and so does the simulated one. Letting go of the button
+  has no answer. If an order and the end of it lie between the same two numbers, or if the button is let go a few milliseconds before one, the two boards may differ in that one.
 - Where the board has stopped by itself, for a sign of the button came too late, the simulated one is made to stop at the same moment: what the computer sent then gets there only afterwards. It is taken that the
   board waits 0.3 s, as `firmware/live` does if its program says nothing else. If the two still stop a different number of times there is a warning.
 - Each start of the board in the record is compared with a start of the simulated one. If the record begins while the board has been running already, there is a warning: what had been done to it before is in no
@@ -317,7 +324,7 @@ Lines that no request belongs to; `told` says what about:
 | `redoing` | the new device is on its way there: it is at `seconds` and goes on `until`, and has `heard` this so far |
 | `same` | what was saved makes no difference to what runs, which goes on. `hello` has what is told about it now |
 | `real`, `real-says`, `real-heard`, `real-order` | something about the board on the cable, and what it says to people, see "A real board" |
-| `ended` | these `rows` come no more, for the new device has not what they were about, and `why`. The others go on |
+| `ended` | these `rows` come no more, for the new device has not what they were about or, by steps, nobody has fetched their pictures, and `why`. The others go on |
 | `page` | the page has changed: `has`, the blocks that have something else in them than before, and `lacks`, what is still to come: `layout`, the tracks of the board. A block that is not there yet is in neither and `null`: what it held before is old, and nothing better is known. `module` in `has`, which only a machine has, says that the simulation of the page is another one: its bytes, a module of WebAssembly, are at the address of the page with `module` behind it |
 
 `changed`, `check`, `failed`, `redoing`, `new`, `same` and `page` have the number of their `round`. With `--json` they stand on standard output as well.
@@ -407,9 +414,9 @@ with connect(open("build/dev/wire").read(), max_size=None) as wire:
         if not picture:
             continue
         width, height = struct.unpack_from("<HH", picture, 16)
-        # One row of pixels, a little above the middle. Behind the table it is bright, and the first of three bytes is red.
+        # One row of pixels, a little above the middle; the first of three bytes is red. Behind the table it is bright: how bright hangs on the exposure.
         row = picture[20 + 3 * width * (height // 2 - 20) :][: 3 * width : 3]
-        dark = [x for x, red in enumerate(row) if red < 190]
+        dark = [x for x, red in enumerate(row) if red < 0.75 * max(row)]
         if dark:
             # What is right of the middle is to the right, and that is less. Half of the way: the picture may be from before the last turn.
             angle -= math.atan((sum(dark) / len(dark) - width / 2) / focus) / 2

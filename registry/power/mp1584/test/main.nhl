@@ -144,6 +144,18 @@ scenario sag for 16ms {
     expect volts VOUT 3.28V..3.33V from 12ms
 }
 
+// What it knows of its coil and divider must not hang on where in a period the supply goes and comes.
+scenario sag-between-two-pulses for 16ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 500us
+    set load.amps 0.5A
+    at 5.011ms set main.volts 4V over 100us
+    at 8.011ms set main.volts 12V over 100us
+    expect volts VOUT -20mV..0.1V from 7ms to 8ms
+    expect volts VOUT -20mV..3V from 8ms to 8.8ms
+    expect volts VOUT 3.28V..3.33V from 12ms
+}
+
 // Energy that comes back lifts the output; nothing takes it.
 scenario fed-back for 14ms {
     set main.volts 0V

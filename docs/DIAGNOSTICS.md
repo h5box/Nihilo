@@ -51,7 +51,7 @@ The language has no such symbol. Comments start with `//`.
 ### L010 - Something else was expected here
 
 The message names what would fit. Usually a missing `:` in `name: Type`, or a wire
-that ends with `--`.
+that ends with `--`. `mcu.uart(serial)` by itself is no statement either: a wire has two ends, `mcu.uart(serial).tx -- link.P2`.
 
 ### L011 - `}` without `{`
 
@@ -287,6 +287,15 @@ and of one with more ends and no supply pin what flows through the first element
 kind and has another way for a current beside that element, such as a contact that shorts it, and what flows there is not
 in the number: the promise may hold while everything goes the other way. Put a part with two ends in series, such as a
 resistor of a milliohm, and ask for the current of that.
+
+### E072 - This picture cannot be compared with a display
+
+`expect oled shows "test/busy.png"` wants a PNG with one point for each point of the display, width and height as the display has them, and without
+transparent points: nobody could say what is to be seen through them. The message says what is wrong with the file.
+
+Nobody has to draw it: `nihilo sim NAME --frames` writes each picture that a display had below `build/sim`. Look at it, and if it is what you want
+take it as the file. Small displays are written enlarged, and where the package of the display says with `screen` how many points it has that is accepted,
+too. Where it does not, take the `..-seen.png` which `nihilo sim` writes in just the size of the display when such a promise is broken.
 
 ### E080 - Nothing to vary
 
@@ -826,6 +835,14 @@ lid only. A warning. Reckoned as by a pinhole: a wide lens that bends what it sh
 A camera gives pictures of several sizes. One whose sides are in another proportion than those of the whole picture leaves something out,
 and where its document does not say what, a program that measures angles in it goes wrong. A note. That a mode of the same
 shape shows the whole picture is not known either, but nothing tells it.
+
+### C085 - What stands in a line is not what the chip wants there
+
+The outputs of USB at 12 Mbit/s have 28 to 44 ohm (USB 2.0, 7.1.1.1). Some chips have all of it inside, and their makers forbid a resistor in the line;
+others have a part of it and ask for the rest, 27 ohm for instance, close to the chip. Both look the same on a drawing, and a resistor
+copied from one to the other makes the edges too low or too steep. Counted is the way from the pin to the plug, or to the
+next chip that speaks the same: resistors, beads and coils. A guard against sparks, a choke for both wires of the pair and the switch of a chip count
+as nothing, and so does a bridge of 0 ohm. The package says what its maker wants (`need series`); where it says nothing, nothing is found.
 
 ### C069 - Measured against itself
 
@@ -1509,6 +1526,9 @@ anything meets, and firmware that trusts in it drives the rod against its own le
 `material` also bends aside if it is pushed too hard (Euler's load, both ends free to turn): an error if the weight alone does it, a warning if it is less than the `force` that the source
 promises. Without a `force` a note says what the weight does. Blows and what motors push beyond the weight are not in these numbers.
 
+`sim` tells at the end of each scenario how hard every rod was drawn and pushed, and the scenario fails if that was more than 2 % beyond its `force` at any moment, or if a rod was pushed
+beyond Euler's load. It needs no time to break, unlike the gear of a joint (J027). `motion.csv` has the force over time in a column `rod NAME.force`, in N, less than 0 where it is pushed.
+
 ### J050 - A rod that cannot do anything
 
 Both ends of a `rod` are on one link, or on links that no joint moves against each other: then it holds what holds already. Or its ends are at the same place while all joints are
@@ -1775,7 +1795,7 @@ differs by more. Then the coil may be too small, so that the current reaches a l
 swings. `nihilo sim <scenario> --exact` computes every pulse of the whole scenario, and `--wave` shows them.
 
 A part that gets more than its rating in the pulses, and not in their mean, is `S003`: that is an error, and nothing is packed for a
-factory. The diode of a converter is the usual one. What counts is the heat and the current of the whole scenario and what the pulses
+factory. The resistor of a snubber is the usual one. What counts is the heat and the current of the whole scenario and what the pulses
 add to them in the stretch: a capacitor that is charged once in it is no matter of the pulses.
 
 ### S027 - Nothing holds a gate
@@ -2322,6 +2342,26 @@ once. `report.md` has that current in its table of supplies, with the word that 
 better. Where the current of a scenario is larger, that one counts and this note is gone. If the current has no way that can be told, as with
 a single plug, the message asks for `amps`: a draft may leave ground a neck between the areas of the others.
 
+### F036 - `nihilo.board` cannot be read
+
+The finished board of the device stands in this file, and something in it is not what Nihilo writes: a merge left its marks, somebody changed a
+line, or a newer version of Nihilo wrote it. Nothing is laid out instead, for that would be another board without a word. Take the file back
+from your version control, renew the program, or delete the file to have the board laid out anew.
+
+### F037 - The kept board no longer fits
+
+A note. `nihilo fab` writes a board that passed into `nihilo.board`, and from then on that is the board: neither a new version of Nihilo nor an
+empty cache moves anything on it. Where the source or the currents of the scenarios have changed, the rules judge it again, and as long as it
+passes it stays, with its texts set anew if need be. Here it does not: a part has no place on it, a connection is missing, or a rule is broken,
+which the message names. The board was laid out anew. `nihilo fab` writes the new one once it passes; until then the file keeps the old one.
+
+Most of the copper is poured into the room that parts, tracks and vias leave. It lies in `nihilo.copper`, which nobody needs to read. Where
+that file is missing or belongs to another `nihilo.board`, as after a track was changed by hand, the note says that the copper was poured
+anew: nothing else moves, and it may differ a little from that of boards which are made already. Keep both files in your version control.
+
+It also says so where nothing has changed and a newer version of Nihilo finds something wrong with the kept board. Then it is not touched:
+somebody may have ordered it. Delete the file to have another one.
+
 ### F040 - The package is not what was verified
 
 `nihilo deploy` found no package, a file that differs from the manifest, a source that was
@@ -2678,7 +2718,8 @@ driver, as a small pull-up is for a line that has to get low, or from parts with
 supplies on one net. The message names the receiver that asks for most, the help the driver
 that can do least; whether the two ever talk to each other is not looked at. A level is where a net stays. One that moves
 slowly through what no input can tell apart, as the light of a disc that turns, has its levels before and after; whether
-an input was in doubt meanwhile and came back is `S006`.
+an input was in doubt meanwhile and came back is `S006`. While the supplies are still on their way nothing counts as a level, and a side
+that no run has shown, such as the high one of a line that stays low, is not judged.
 
 ### P005 - Radiates too much
 
@@ -2803,6 +2844,17 @@ says what comes first, how warm it would get and how long that takes after the a
 notice that the fan is stuck, the inlet is covered or a wire is off. No scenario shows that it does. Write one in which the air stops under
 the full load, `at 1s air 0m/s`, with what the board can feel of it: the thermometer that gets warmer, the current of
 the fan, its speed. If the program switches off in time this warning goes, and if it does not P001 says so.
+
+### P017 - How hot this diode gets was not judged
+
+A converter that switches one half itself has the other in a diode beside it. `fab` computes such a converter by the mean of its pulses, and a
+diode on the board has its share of the current and its heat from that as well, also behind a resistor of up to 1 ohm that measures. Two are not found
+(docs/LIMITS.md, "A step-down converter whose diode is a part of its own"): a transistor whose body diode does this work where there is no
+other, and a diode of which a pin comes off in a scenario with `cut`, for as long as such scenarios are played. The chip stands for it there: its current and its heat are
+counted in the chip or nowhere. A diode behind more than 1 ohm would be a third, but `check` takes that for none at all (C074).
+
+Instead of the transistor take a Schottky diode, which also loses less. Or let `nihilo sim --exact --json NAME` compute every pulse of a scenario: under
+`parts` it says how many watts the part takes; multiply that by its `theta-ja`. Until then give it copper and room, and take one for more than it needs.
 
 ## Reading boards back
 

@@ -139,7 +139,9 @@ static void power(nh_part *p, void *state, bool on) {
         .transition = nh_param(p, PARAM_EDGE),
         .charge = nh_param(p, PARAM_CHARGE),
         .high = nh_param(p, PARAM_HIGH),
+#ifndef CONVERTER_DIODE
         .low = nh_param(p, PARAM_LOW),
+#endif
 #ifdef CONVERTER_SS
         .slow = nh_param(p, PARAM_SLOW),
 #endif

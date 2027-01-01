@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,JST,-,-,-,-,1
+all,title,ACH CONNECTOR,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://www.jst.com/wp-content/uploads/2025/06/eACH.pdf,-,-,-,-,-
+all,sha256,d1f9e9375b1c0dfc4814d5f633997484d84da6c0b03f712104df3bbdf462131b,-,-,-,-,-
+all,pages,3,-,-,-,-,-
+all,number,BM02B-ACHSS-GAN-ETF,ACH-2-top,-25C..85C,reel 4500,-,2

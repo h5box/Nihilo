@@ -1,0 +1,14 @@
+part,pad,name,kind
+Tlv8802dgkr,1,OUTA,analog
+Tlv8802dgkr,2,INAN,analog
+Tlv8802dgkr,3,INAP,analog
+Tlv8802dgkr,4,VEE,power-in
+Tlv8802dgkr,5,INBP,analog
+Tlv8802dgkr,6,INBN,analog
+Tlv8802dgkr,7,OUTB,analog
+Tlv8802dgkr,8,VCC,power-in
+Tlv8801dbvr,1,OUT1,analog
+Tlv8801dbvr,2,VEE,power-in
+Tlv8801dbvr,3,IN1P,analog
+Tlv8801dbvr,4,IN1N,analog
+Tlv8801dbvr,5,VCC,power-in

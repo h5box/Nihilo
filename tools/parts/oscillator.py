@@ -7,7 +7,7 @@ from sheet import Missing, Product, number, plain, si
 
 GROUP = "clock"
 TITLE = "Oscillator"
-ENABLES = ("Standby", "STANDBY", "ST", "EN", "E_D", "ENABLE", "Tri_State", "TRI_STATE", "OE_ST")
+ENABLES = ("Standby", "STANDBY", "ST", "EN", "E_D", "ENABLE", "nST", "nSTANDBY", "Tri_State", "TRI_STATE", "OE_ST")
 HOLD = 100e3  # ohm, what holds an open enable
 
 

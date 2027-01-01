@@ -419,7 +419,7 @@ impl<'a> Quick<'a> {
             known.map(|&(pad, block, newtons)| Press { pad, block, newtons }).collect()
         };
         let touch = seen.touch.iter().map(press).collect();
-        Motion { at: seen.at.clone(), links, base, things: seen.things.clone(), touch, unsolved: seen.unsolved }
+        Motion { at: seen.at.clone(), links, rods: Vec::new(), base, things: seen.things.clone(), touch, unsolved: seen.unsolved }
     }
 
     /// An expectation holds if it would also hold for whoever is so far beside; the `Err` says why nobody can tell.

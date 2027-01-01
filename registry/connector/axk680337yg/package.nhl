@@ -177,6 +177,6 @@ part Axk680337yg {
         pad 80 rect 2.3mm x 0.75mm at 1.65mm 10mm
         pin1 -3.5mm 10mm
     }
-    body 23.2mm x 3.8mm x 2.4mm color "#e8e4d4"
+    body 3.8mm x 23.2mm x 2.4mm color "#e8e4d4"
     // No opening: it joins two boards.
 }

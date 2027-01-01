@@ -1,0 +1,7 @@
+part,pad,name,kind
+Max809teurT,1,GND,ground
+Max809teurT,2,nRESET,output
+Max809teurT,3,VCC,power-in
+Max809seurT,1,GND,ground
+Max809seurT,2,nRESET,output
+Max809seurT,3,VCC,power-in

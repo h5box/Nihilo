@@ -1,0 +1,42 @@
+package "1.0.0"
+brief "2.500 V, 5 mA, MS8; and 3 more"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Analog Devices, revision H, 06/20.
+part Ltc6655 {
+    class regulator
+    brief "LTC6655, 2.500 V, 5 mA, MS8; and 3 more"
+    param output voltage
+    catalog "ltc6655.csv"
+    pin 1 nSHDN input vih 2V vil 800mV absolute -0.3V.. over-supply 0.3V required
+    pin 2 VIN power-in operating 3V..13.2V absolute -0.3V..13.2V
+    pin 3 4 5 8 GND ground
+    pin 6 VOUT_S analog absolute -0.3V..6V optional
+    pin 7 VOUT_F power-out operating window absolute -0.3V.. supply VIN over-supply 0.3V
+    need decoupling VIN 100nF within 4mm
+    need decoupling VOUT_F 4.7uF within 4mm at-most 100uF
+    assumes "At 5 mA the document has the highest dropout only, and so has the model."
+    assumes "The document wants at least 2.7 uF at VOUT_F; no such capacitor is in the registry, and 4.7 uF is the next."
+    assumes "Left out: what happens at VOUT_S."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "Left out: that it takes in up to 5 mA; here it only delivers."
+    assumes "Left out: how it moves with the temperature, 2 ppm for a degree."
+    assumes "The capacitor of 100 nF at its input is an estimate."
+    assumes "From output to input when the input collapses first: the diode of the pass transistor, whose resistance is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: amps (page 5), junction (page 2), output capacitor (page 13), dropout (page 1), dropout (page 5)."
+    model {
+        ldo reg VIN VOUT_F GND nSHDN volts output dropout_ohms 100ohm limit 20mA iq 4.98mA en_volts 1.4V out_ohms out line line soft_start 400us
+        diode back VOUT_F VIN is 1e-12A rs 70ohm
+        load self VIN GND amps 20uA volts_min 1V
+    }
+    rating { watts 0.41W; amps 5mA; theta-ja 300C/W; junction ..150C; ambient -40C..125C }
+    source {
+        maker "Analog Devices"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/3b5a5d0ebc8563411b1d989a491ba0a8.pdf"
+    }
+    footprint "MS8" {
+        dual 8 pitch 0.65mm span 4.211mm pad 0.889mm x 0.42mm rect
+        pin1 -3.05mm 0.975mm
+    }
+    body 3mm x 3mm x 1.1mm color "#202020"
+}

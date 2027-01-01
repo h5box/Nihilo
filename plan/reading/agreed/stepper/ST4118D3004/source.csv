@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Nanotec,-,-,-,-,1
+all,title,STEPPING MOTOR,-,-,-,-,1
+all,document,ST4118D3004-A,-,-,-,-,1
+all,revision,2,-,-,-,-,1
+all,date,23.06.16,-,-,-,-,1
+all,address,https://www.nanotec.com/fileadmin/files/Datenblaetter/Schrittmotoren/ST4118/D/ST4118D3004-A.pdf,-,-,-,-,-
+all,sha256,3cc9e9608d5b6a2ff44e2410c96766173a194236ee9ea736b0accfb0ec065820,-,-,-,-,-
+all,pages,1,-,-,-,-,-
+all,number,ST4118D3004-A,MOTOR-42x60,-10C..50C,-,-,1

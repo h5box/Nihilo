@@ -1,0 +1,5 @@
+# C&K PCM Series, 27 Aug 19
+part,what,pin,low,high,page
+Pcm12,amps,,,0.3A,1
+Pcm12,volts,,,6V,1
+Pcm12,ambient,,-10C,85C,1

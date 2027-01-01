@@ -1,0 +1,65 @@
+package "1.0.0"
+brief "Analog temperature sensor, 10 mV for each degree, 4 V to 30 V, SOIC-8"
+
+use model/analog-temperature
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SNIS159H, revision H,
+// December 2017.
+part Lm35 {
+    class sensor
+    brief "LM35DMX/NOPB, analog temperature sensor, 10 mV for each degree, 4 V to 30 V, SOIC-8"
+    param points number 2
+    param t1 number 0
+    param v1 voltage 0V
+    param t2 number 100
+    param v2 voltage 1V
+    param t3 number 100
+    param v3 voltage 1V
+    param t4 number 100
+    param v4 voltage 1V
+    param t5 number 100
+    param v5 voltage 1V
+    param t6 number 100
+    param v6 voltage 1V
+    param t7 number 100
+    param v7 voltage 1V
+    param t8 number 100
+    param v8 voltage 1V
+    pin 1 OUT analog supply PVS absolute -1V..6V max 1mA
+    pin 2 NC1 no-connect
+    pin 3 NC2 no-connect
+    pin 4 GND ground
+    pin 5 NC3 no-connect
+    pin 6 NC4 no-connect
+    pin 7 NC5 no-connect
+    pin 8 PVS power-in draws 138uA operating 4V..30V absolute -0.2V..35V
+    param starts time 1ms
+    param takes current 56uA
+    stimulus temperature 25C 0C..100C "of the chip"
+    stimulus deviation 0 -2..2 bench -1.5..1.5 "degrees by which this piece is off; above 0 it tells too much"
+    need decoupling PVS 100nF within 10mm
+    assumes "Its document has no table that is meant for this number: its voltage follows the one slope that it names."
+    assumes "Left out: that it follows the air slowly; noise; and that it needs more supply than its lowest where its voltage is high."
+    assumes "Its output bears 50 pF straight at it; behind more it wants a resistor, which nothing here checks."
+    assumes "Below 0 C its voltage would lie below ground, for which its document has a resistor to a negative supply: here it ends at 0 V."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The document has no time to the first voltage: 1 ms is an estimate."
+    assumes "The supply at which it begins to work is an estimate, a twentieth below the lowest."
+    assumes "Read by one person only so far, where all else was read by two: slope (page 8)."
+    model {
+        supply level OUT GND volts 0V ohms 500mohm
+    }
+    behavior "model/analog-temperature/analog-temperature.c" { symbol analog_temperature_model; supply PVS on 3.8V off 3.6V }
+    rating { watts 0.56W; theta-ja 220C/W; junction ..150C; ambient 0C..100C; esd-hbm 2500V }
+    source {
+        maker "Texas Instruments"; mpn "LM35DMX/NOPB"; lcsc "C2683367"
+        cpl 270deg guessed
+        datasheet "https://www.ti.com/lit/ds/symlink/lm35.pdf"
+    }
+    // No opening: it has the temperature of the board, by its legs.
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 1.905mm
+    }
+    body 3.895mm x 4.905mm x 1.75mm color "#202020"
+}

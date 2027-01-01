@@ -1,0 +1,10 @@
+# Alpha & Omega Semiconductor, revision 1.0, September 2023
+part,what,pin,low,high,page
+Aon6407,volts,,,30V,1
+Aon6407,gate,,,25V,1
+Aon6407,theta-ja,,,40C/W,1
+Aon6407,junction,,-55C,150C,1
+Aon6407,ambient,,,,-
+Aon6407,watts,,,7.3W,1
+Aon6407,amps,,,32A,1
+Aon6407,peak-amps,,,200A,1

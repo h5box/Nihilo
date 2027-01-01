@@ -1,0 +1,23 @@
+// C020
+// Straight at 5 V, with nothing that holds the current.
+use passive
+use led/19-337
+use world/bench-supply
+
+device Wrong {
+    net VIN 5V
+    net GND ground
+    d: N19337
+    d.BA -- VIN
+    d.BK -- GND
+    d.GA -- VIN
+    d.GK -- GND
+    d.RA -- VIN
+    d.RK -- GND
+    harness {
+        s: BenchSupply
+        s.P -- VIN
+        s.N -- GND
+    }
+    board { test-points none }
+}

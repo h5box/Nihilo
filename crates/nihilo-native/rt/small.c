@@ -175,6 +175,9 @@ typedef struct cluster_state {
     double drift; /* s over which its supplies have come to where they are now, or 0 */
     double by;    /* and the V that one of them moved meanwhile, */
     int mover;    /* this one; 0 V: several did */
+    int copy;     /* where it is known here, */
+    double path;  /* and the V s that it was meanwhile above that, */
+    double above; /* and V that it is now */
     bool felt;    /* a model reads the current of a resistor beside its coils */
     bool drags;   /* it is not quick after all, see DRAGS */
     bool read;    /* somebody reads the volts of a node in a quick one, and not only whether it is high */
@@ -218,6 +221,7 @@ typedef struct tap_state {
     nh_time told_at;
     nh_time all_at; /* and since when all know it, */
     double area;    /* V s since then, up to the last point */
+    double whole;   /* and since the start, as its net counts them */
     double close;   /* and the clusters that go in steps */
     double farads;
     double least;   /* LEFT or LEFT_FINE */
@@ -292,6 +296,11 @@ typedef struct queued {
     X(nh_line, draw, nh_design.positions)                                                                              \
     X(nh_line, ended, nh_design.positions)                                                                             \
     X(nh_line, said, nh_design.positions)                                                                              \
+    /* The V s that a supply had when its copy heard of it last, and when that was. */                                 \
+    X(double, whole_then, nh_design.positions)                                                                         \
+    X(double, passes, nh_design.positions) /* V of a node for each that the supply went which moved it last */         \
+    X(int, moved_by, nh_design.positions)  /* and the copy of that supply, or 0 */                                     \
+    X(nh_time, heard_at, nh_design.positions)                                                                          \
     X(double, inner, nh_design.stores)                                                                                 \
     X(double, took, nh_design.stores)                                                                                  \
     X(double, inner_next, nh_design.stores)                                                                            \
@@ -453,9 +462,12 @@ static void refresh(nh_circuit *c, int element, nh_time t) {
     if (e->cluster < 0)
         return;
     double p[PARAMS] = {0};
-    for (int i = e->param; i < nh_design.params && nh_design.param_element[i] == element; i++)
+    int owner = owner_of(element);
+    for (int i = e->param; i < nh_design.params && nh_design.param_element[i] == owner; i++)
         p[i - e->param] = param_at(c, i, t);
     double *card = card_of(c) + e->card;
+    if (e->kind == NH_BRIDGE && e->stands >= 0)
+        p[LEG_OHMS_LOW] = FOOT_OHMS;
     if (e->kind == NH_BRIDGE && e->pair < 0) {
         nh_leg l = p[LEG_ON] < 0.5 ? (nh_leg){0} : even_leg(c, e, t, p);
         leg_bodies(p, false, &l);
@@ -476,10 +488,12 @@ static void refresh(nh_circuit *c, int element, nh_time t) {
         const regulator_state *r = &regulator_of(c)[e->slot];
         double since = t > r->since ? seconds(r->since, t) : 0;
         how.on = r->on;
-        how.ramp = !r->on ? 0 : since < p[9] ? since / p[9] : 1;
+        how.ramp = !r->on ? -1 : since < p[9] ? since / p[9] : 1;
     }
     if (!how.open && nh_leads_both_ways((nh_element_kind)e->kind, p, how.warmer))
         say_leads_both_ways(c, e, how.warmer);
+    if (e->kind == NH_DIODE && e->stands >= 0)
+        stand_below(c, e, t, true, p);
     nh_make_card((nh_element_kind)e->kind, p, &how, card);
     if (e->kind == NH_PMSM)
         induce(c, e, t, ((nh_star *)card)->volts);
@@ -496,7 +510,8 @@ static bool is_warm(const nh_circuit *c, const nh_element_def *e, nh_time t) {
 static nh_time ramp_end(const nh_circuit *c, int element, nh_time t) {
     const nh_element_def *e = &nh_design.element[element];
     nh_time end = NH_NEVER;
-    for (int i = e->param; i < nh_design.params && nh_design.param_element[i] == element; i++)
+    int owner = owner_of(element);
+    for (int i = e->param; i < nh_design.params && nh_design.param_element[i] == owner; i++)
         if (param_ramp(c, i)->end > t)
             end = earlier(end, param_ramp(c, i)->end);
     if (c->ambient.end > t && is_warm(c, e, t))
@@ -512,7 +527,8 @@ static nh_time ramp_end(const nh_circuit *c, int element, nh_time t) {
 /* From one look at a quick cluster to the next, while an element of it is on a ramp. */
 static nh_time pace_of(const nh_circuit *c, int element, nh_time t) {
     nh_time pace = LATEST;
-    for (int i = nh_design.element[element].param; i < nh_design.params && nh_design.param_element[i] == element; i++) {
+    int owner = owner_of(element);
+    for (int i = nh_design.element[element].param; i < nh_design.params && nh_design.param_element[i] == owner; i++) {
         const ramp *r = param_ramp(c, i);
         if (r->end > t && r->from != r->to)
             pace = earlier(pace, later((r->end - r->start) / LOOKS, DELAY));
@@ -812,11 +828,16 @@ static void leave(nh_circuit *c, int net, nh_time t, bool taken, double number) 
         c->left = (nh_left){true, taken, net, t, number};
 }
 
+/* Charge taken from a supply since its average began, if that ends at t. */
+static double taken_until(const tap_state *q, nh_time t) {
+    return q->coulombs + (q->line.g * q->told + q->line.k) * seconds(q->metered, t);
+}
+
 /* To be called before what is taken from a supply changes. */
 static void meter_tap(nh_circuit *c, int i, nh_time t) {
     tap_state *q = &tap_of(c)[i];
     int net = nh_design.net_of[nh_design.tap[i].at];
-    q->coulombs += (q->line.g * q->told + q->line.k) * seconds(q->metered, t);
+    q->coulombs = taken_until(q, t);
     q->metered = t;
     if (net < 0 || t - q->opened < AVERAGE)
         return;
@@ -881,6 +902,10 @@ static nh_time next_of(const nh_circuit *c, int k) {
 }
 
 /* V by which a supply may move before anybody hears of it. */
+/* Whether the step ahead ends where it rests, and has been there for nearly all of its time. */
+static bool ends_there(const nh_circuit *c, int k) {
+    return cluster_of(c)[k].there && cluster_of(c)[k].end != NH_NEVER;
+}
 static double band_of(double told) {
     return larger(TOLD, TOLD_SHARE * fabs(told));
 }
@@ -1171,8 +1196,11 @@ static void accept(nh_circuit *c, int k, nh_time end) {
         if (e->kind == NH_PMSM || e->kind == NH_DCMOTOR)
             motor_of(c)[e->slot].impulse += h * (drives(c, e, s->at, x) + drives(c, e, end, y)) / 2;
     }
-    for (int i = first_tap(k); i < past_tap(k); i++)
-        tap_of(c)[i].area += h * (x[nh_design.tap[i].at] + y[nh_design.tap[i].at]) / 2;
+    for (int i = first_tap(k); i < past_tap(k); i++) {
+        double mean = (x[nh_design.tap[i].at] + y[nh_design.tap[i].at]) / 2;
+        tap_of(c)[i].area += h * mean;
+        tap_of(c)[i].whole += h * (s->there ? y[nh_design.tap[i].at] : mean);
+    }
     for (int p = d->at; p < d->at + d->nodes + d->coils; p++) {
         x2[p] = x1[p];
         x1[p] = x[p];
@@ -1390,6 +1418,8 @@ static void change_element(nh_circuit *c, int element, nh_time t) {
             s->pace = earlier(s->pace, pace_of(c, i, t));
         } while ((i = nh_design.element[i].mate) != first);
     }
+    for (int i = first_below(e); i >= 0; i = next_below(e, i))
+        refresh(c, i, t);
 }
 
 static void set_pin(nh_circuit *c, int pin, nh_time t, nh_out out, nh_out pull) {
@@ -1687,21 +1717,27 @@ static void probe(nh_circuit *c, int k, nh_time t) {
     copy_solution(c, k, KEPT, false);
     const double *rest = kept_y_of(c) + SLOTS * d->at + KEPT * (d->nodes + d->coils + d->rails);
     s->at = t;
-    bool solved = solve(c, k, after(t, PROBE), 1, false), drags = false;
+    bool solved = solve(c, k, after(t, PROBE), 1, false);
+    double longest = 0;
     for (int i = 0; i < d->nodes; i++) {
         double way = rest[i] - x_of(c)[d->at + i], left = solved ? (rest[i] - y_of(c)[d->at + i]) / way : 0;
         lags[i] = fabs(way) < TOLD ? -1 : left > 0 && left < 1 ? PROBE * left / (1 - left) : 0;
-        drags |= lags[i] > DRAGS;
+        longest = larger(longest, lags[i]);
     }
-    /* On a line with many boards some nodes stand still at first while the others go up and down. A second step, so
-     * long that whatever does not drag is over, tells them from those that do. */
-    for (int i = 0; i < d->pin_count && drags; i++)
+    /* Some nodes stand still at first: on a line with many boards while the others go up and down, or until a
+     * transistor has gone off. What goes along a curve of one time takes as long in the eyes of a second step, as long
+     * as that is; for the others that one is nearer to the truth. */
+    double again = smaller(longest, DRAGS);
+    for (int i = 0; i < d->pin_count && again > 2 * PROBE; i++)
         pin_of(c)[pins[i]].guard = guards[i];
-    if (drags && solve(c, k, after(t, DRAGS), 1, false))
+    if (again > 2 * PROBE && solve(c, k, after(t, again), 1, false))
         for (int i = 0; i < d->nodes; i++) {
-            double left = (rest[i] - y_of(c)[d->at + i]) / (rest[i] - x_of(c)[d->at + i]);
-            if (lags[i] > DRAGS && left < 0.5)
-                lags[i] = left > 0 ? DRAGS * left / (1 - left) : 0;
+            double left = (rest[i] - y_of(c)[d->at + i]) / (rest[i] - x_of(c)[d->at + i]),
+                   lag = left <= 0  ? 0
+                         : left < 1 ? again * left / (1 - left)
+                                    : INFINITY;
+            if (lags[i] > 2 * PROBE && lag < (lags[i] > DRAGS ? DRAGS : lags[i] / 2))
+                lags[i] = lag;
         }
     copy_solution(c, k, KEPT, true);
     for (int i = 0; i < d->pin_count; i++)
@@ -1847,6 +1883,7 @@ static void settle(nh_circuit *c, int k, nh_time t) {
         s->counted = t;
     }
     wait_for_edges(c, k, t);
+    bool goes = s->drift > 0 && s->by != 0;
     s->drift = 0;
     s->row = s->row ? 0 : nh_design.meters;
     s->at = t;
@@ -1858,9 +1895,19 @@ static void settle(nh_circuit *c, int k, nh_time t) {
         x[p] = y[p];
         if (slides)
             began_at_of(c)[p] = x[p];
+        /* It has gone with its supply all the while, and not stood still until now: across 5 mohm a supply of 12 V that
+         * comes up without a word for 24 mV would be 5 A. */
+        if (goes) {
+            passes_of(c)[p] = (y[p] - before) / s->by;
+            moved_by_of(c)[p] = s->copy;
+        }
+        if (s->path != 0 && nh_design.net_of[p] >= 0 && moved_by_of(c)[p] == s->copy)
+            net_of(c)[nh_design.net_of[p]].integral +=
+                passes_of(c)[p] * (s->path + s->above * seconds(heard_at_of(c)[s->copy], t));
         if (before != y[p] || slides)
             note(c, p, t, before, y[p], !slides);
     }
+    s->path = 0;
     if (s->corner != NH_NEVER) {
         if (s->corner <= t)
             find_corner(c, k, t);
@@ -2189,6 +2236,14 @@ static void plan_until(nh_circuit *c, nh_time t) {
     }
 }
 
+/* V s of a supply since the start. */
+static double whole_at(const nh_circuit *c, int i, nh_time t) {
+    const nh_tap_def *d = &nh_design.tap[i];
+    double v = value_at(c, d->cluster, d->at, t),
+           mean = ends_there(c, d->cluster) ? y_of(c)[d->at] : (x_of(c)[d->at] + v) / 2;
+    return tap_of(c)[i].whole + mean * seconds(cluster_of(c)[d->cluster].at, t);
+}
+
 /* `measured`: this copy of it is looked at now, or -1. */
 static void tell_tap(nh_circuit *c, int i, nh_time t, int measured) {
     const nh_tap_def *d = &nh_design.tap[i];
@@ -2202,6 +2257,7 @@ static void tell_tap(nh_circuit *c, int i, nh_time t, int measured) {
      * 22 ms was 6 mV wrong. */
     bool gently = fabs(v - was) < band_of(was) && fabs(mean - was) < band_of(was);
     double beside = band_of(was);
+    double whole = whole_at(c, i, t);
     double long_since = seconds(q->all_at, t);
     q->close = v;
     if (since >= FIRST)
@@ -2243,11 +2299,16 @@ static void tell_tap(nh_circuit *c, int i, nh_time t, int measured) {
             touch(c, k, t, false);
             cluster_of(c)[k].by = several || !alone ? 0 : v - own;
             cluster_of(c)[k].mover = i;
+            cluster_of(c)[k].copy = p;
+            cluster_of(c)[k].above = v - own;
+            cluster_of(c)[k].path = whole - whole_then_of(c)[p] - own * seconds(heard_at_of(c)[p], t);
             /* Who has not heard the last word, for that was for another alone, has the whole way since the one before.
              */
             cluster_of(c)[k].drift = !alone ? 0 : own == was ? 2 * share * since : long_since;
         }
         x_of(c)[p] = v;
+        whole_then_of(c)[p] = whole;
+        heard_at_of(c)[p] = t;
     }
     for (int j = d->loads; all && j < d->loads + d->load_count; j++) {
         int load = nh_design.tap_loads[j];
@@ -3089,7 +3150,7 @@ static double held(const nh_circuit *c, int net, nh_time t) {
     const net_state *n = &net_of(c)[net];
     int k = nh_design.net[net].cluster, p = nh_design.net[net].at;
     double now = nh_circuit_volts(c, t, net), was = k < 0 || cluster_of(c)[k].quick ? now : x_of(c)[p];
-    if (k >= 0 && !cluster_of(c)[k].quick && cluster_of(c)[k].there && cluster_of(c)[k].end != NH_NEVER)
+    if (k >= 0 && !cluster_of(c)[k].quick && ends_there(c, k))
         was = now = y_of(c)[p];
     return n->integral + (was + now) / 2 * seconds(n->counted, t);
 }
@@ -3099,7 +3160,12 @@ double nh_circuit_volt_seconds(nh_circuit *c, nh_time t, int pin) {
     if (net < 0 || nh_design.net[net].cluster < 0)
         return 0;
     read_at_rest(c, t, pin);
-    return net_of(c)[net].integral_ever + held(c, net, t);
+    double sum = net_of(c)[net].integral_ever + held(c, net, t);
+    int at = nh_design.net[net].at, copy = moved_by_of(c)[at];
+    if (cluster_of(c)[nh_design.net[net].cluster].quick && copy > 0)
+        sum += passes_of(c)[at] * (whole_at(c, nh_design.tap_of[copy], t) - whole_then_of(c)[copy] -
+                                   x_of(c)[copy] * seconds(heard_at_of(c)[copy], t));
+    return sum;
 }
 
 void nh_circuit_reset_stats(nh_circuit *c, nh_time t) {
@@ -3134,16 +3200,30 @@ bool nh_circuit_within(nh_circuit *c, nh_time t, int count, const nh_within *ran
     return true;
 }
 
-nh_left nh_circuit_left(const nh_circuit *c) {
+/* The average that has not ended yet, A, or 0 while it is too short for one: a current that never changes again has no
+ * other. */
+static double open_average(const nh_circuit *c, int i, nh_time t) {
+    const tap_state *q = &tap_of(c)[i];
+    return t < q->opened || t - q->opened < AVERAGE ? 0 : taken_until(q, t) / seconds(q->opened, t);
+}
+
+nh_left nh_circuit_left(const nh_circuit *c, nh_time t) {
+    for (int i = 0; !c->left.there && i < nh_design.taps; i++) {
+        int net = nh_design.net_of[nh_design.tap[i].at];
+        double amps = open_average(c, i, t);
+        if (net >= 0 && amps > range_of(c)[net].amps)
+            return (nh_left){true, true, net, t, amps};
+    }
     return c->left;
 }
 
-double nh_circuit_taken(const nh_circuit *c, int net) {
+double nh_circuit_taken(const nh_circuit *c, nh_time t, int net) {
     for (int i = 0; i < nh_design.taps; i++)
         if (nh_design.net_of[nh_design.tap[i].at] == net)
-            return tap_of(c)[i].most;
+            return larger(tap_of(c)[i].most, open_average(c, i, t));
     return NAN;
 }
+
 void nh_circuit_stats(const nh_circuit *c, nh_time t, nh_net_stats *nets, nh_pin_stats *pins, nh_part_stats *parts,
                       nh_supply_stats *supply) {
     for (int i = 0; nets && i < nh_design.nets; i++) {

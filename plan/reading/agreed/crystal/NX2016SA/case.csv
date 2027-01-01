@@ -17,8 +17,8 @@ NX2016SA-32M-EXS00A-CS06465,land_pitch,-,?,-,1
 NX2016SA-32M-EXS00A-CS06465,land_centres,-,?,-,1
 all,land_outer,-,-,-,-
 all,land_inner,-,-,-,-
-NX2016SA-32M-EXS00A-CS06465,land_length,-,?,-,1
-NX2016SA-32M-EXS00A-CS06465,land_width,-,?,-,1
+NX2016SA-32M-EXS00A-CS06465,land_length,-,-,-,1
+NX2016SA-32M-EXS00A-CS06465,land_width,-,-,-,1
 all,land_below_across,-,-,-,-
 all,land_below_along,-,-,-,-
 all,land_tab_width,-,-,-,-

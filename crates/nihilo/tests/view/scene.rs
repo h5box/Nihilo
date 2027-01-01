@@ -368,6 +368,8 @@ pub fn run(d: &Design, sc: &Scenario) -> SimReport {
             Expectation::Pulses { to, .. } => ("3".to_string(), Some(*to)),
             Expectation::Lit { by: Some(by), .. } => (format!("611 pixels at {:.2}s", by * 0.4), Some(by * 0.4)),
             Expectation::Lit { .. } | Expectation::LitThroughout { .. } => ("611 pixels".to_string(), None),
+            Expectation::Shows { by: Some(by), .. } => (format!("no point differs at {:.2}s", by * 0.4), Some(by * 0.4)),
+            Expectation::Shows { .. } | Expectation::ShowsThroughout { .. } => ("no point differs".to_string(), None),
             Expectation::Color { range, by: Some(by), .. } => (format!("{} at {:.2}s", range.max, by * 0.4), Some(by * 0.4)),
             Expectation::Color { range, .. } | Expectation::ColorThroughout { range, .. } => (range.to_string(), None),
         };
@@ -605,8 +607,8 @@ pub fn physics(d: &Design, l: &Layout) -> PhysicsReport {
         rise_seconds: rise,
         fall_seconds: fall,
         limit_seconds: limit,
-        high_margin_volts: high,
-        low_margin_volts: low,
+        high_margin_volts: Some(high),
+        low_margin_volts: Some(low),
     };
     let edges = [
         signal("SERIAL_TX").map(|n| edge(n, 12e-9, 11e-9, None, 1.29, 0.79)),
@@ -684,6 +686,7 @@ pub fn attacks(d: &Design) -> RedteamReport {
             tolerated,
             judged_by: None,
             also_in: Vec::new(),
+            words: Vec::new(),
             findings,
             at: 0.0,
             reproduce,

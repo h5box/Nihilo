@@ -95,8 +95,11 @@ fn in_order(s: &Scene, covered: &[(usize, Shape)], jobs: &[Job], order: &[usize]
     for j in order {
         let field = Field::new(s, &laid);
         let job = &jobs[*j];
-        let way = Search { s, field: &field, covered, forms: &job.forms, nets: job.pair.nets }.best(&job.from, &job.to);
-        match way.and_then(|w| draw::draw(s, &field, job.pair, &w)) {
+        let laid_by = |is_close: bool| {
+            let way = Search { s, field: &field, covered, forms: &job.forms, nets: job.pair.nets, is_close }.best(&job.from, &job.to)?;
+            draw::draw(s, &field, job.pair, &way)
+        };
+        match laid_by(false).or_else(|| laid_by(true)) {
             Some(more) => {
                 laid.tracks.extend(more.tracks);
                 laid.vias.extend(more.vias);

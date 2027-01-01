@@ -1,0 +1,17 @@
+part,what,pin,low,high,page
+all,absolute,VCC_1,-18V,24V,2
+all,absolute,BYP_1,-0.5V,5.5V,2
+all,absolute,ISEL_1,-0.5V,5.5V,2
+all,absolute,SENT_1,-0.5V,5.5V,2
+all,absolute,SDA_1/MISO_1,-0.5V,5.5V,2
+all,absolute,SCL_1/SCLK_1,-0.5V,5.5V,2
+all,absolute,SA1_1/MOSI_1,-0.5V,5.5V,2
+all,absolute,SA0_1/nCS_1,-0.5V,5.5V,2
+all,operating,VCC_1,4.5V,5.5V,4
+all,max,SENT_1,-,-,-
+all,max,SDA_1/MISO_1,-,-,-
+all,watts,,-,-,-
+all,theta-ja,,-,82C/W,2
+all,junction,,-,165C,2
+all,ambient,,-40C,150C,2
+all,esd-hbm,,-,-,-

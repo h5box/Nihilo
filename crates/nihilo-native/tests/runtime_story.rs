@@ -5,7 +5,7 @@
 
 mod fake;
 
-use nihilo_ir::{Action, Colors, Design, Expect, Expectation, NetId, PartId, Range, Rgb, Scenario, SimReport, Step};
+use nihilo_ir::{Action, Colors, Design, Expect, Expectation, NetId, PartId, Picture, Range, Rgb, Scenario, SimReport, Step};
 use nihilo_native::{Image, Injection, RunOptions, Session, run_scenario};
 
 const STAGE: &str = r#"
@@ -260,6 +260,116 @@ fn pixels() {
             (all(7.0, 9.0, 20.0 * MS, 60.0 * MS), (true, "7..9 pixels", Some(60.0 * MS))),
             (all(0.0, 7.0, 5.0 * MS, 0.1), (false, "9 pixels at 45ms", Some(45.0 * MS))),
             (all(0.0, 9.0, 5.0 * MS, 0.1), (false, "30 pixels at 65ms", Some(65.0 * MS))),
+        ],
+    );
+}
+
+/// A picture of 8 columns, or of as many as are said, painted by hand.
+fn painted(columns: u32, rows: u32, point: impl Fn(usize) -> [u8; 3]) -> Box<Picture> {
+    let pixels: Vec<u8> = (0..(columns * rows) as usize).flat_map(point).collect();
+    Box::new(Picture { file: "wanted.png".into(), width: columns, height: rows, pixels: nihilo_ir::base64::encode(&pixels) })
+}
+
+/// The first so many lamps of a sign, red, green and blue by turns, as bright as a picture can be.
+fn lamps(on: usize) -> Box<Picture> {
+    painted(8, 4, |i| [0, 1, 2].map(|color| if i < on && i % 3 == color { 255 } else { 0 }))
+}
+
+#[test]
+fn pictures() {
+    let (d, image) = stage("idle");
+    let none = Range::new(f64::NEG_INFINITY, 0.0);
+    let on = |name: &str, picture, by| Expectation::Shows { part: part(&d, name), picture, differ: none, from: 0.0, by };
+    let some =
+        |n, picture, by| Expectation::Shows { part: part(&d, "sign"), picture, differ: Range::new(f64::NEG_INFINITY, n), from: 0.0, by };
+    let all = |n, picture, from, to| {
+        let differ = Range::new(f64::NEG_INFINITY, n);
+        Expectation::ShowsThroughout { part: part(&d, "sign"), picture, differ, from, to }
+    };
+    let plain = |r, g, b| painted(8, 4, |_| [r, g, b]);
+    let r = judge(
+        &d,
+        &image,
+        0.1,
+        vec![
+            (some(0.0, lamps(7), Some(20.0 * MS)), (true, "no point differs at 20ms", Some(20.0 * MS))),
+            (some(0.0, lamps(7), Some(20.0 * MS - PS)), (false, "7 points differ, all in 7 x 1 from 0 0", Some(20.0 * MS - PS))),
+            // The eighth lamp is the last of the first row, the ninth the first of the second.
+            (some(0.0, lamps(7), None), (false, "2 points differ, all in 8 x 2 from 0 0", Some(0.1))),
+            (some(1.0, lamps(7), None), (false, "2 points differ, all in 8 x 2 from 0 0", Some(0.1))),
+            (some(2.0, lamps(7), None), (true, "2 points differ, all in 8 x 2 from 0 0", Some(0.1))),
+            (some(0.0, lamps(8), None), (false, "1 point differs, the one 0 from the left and 1 from the top", Some(0.1))),
+            (on("sign", painted(8, 4, |_| [0; 3]), Some(0.0)), (false, "it was never on", Some(0.0))),
+            (some(0.0, lamps(1), Some(MS)), (false, "1 point differs, the one 0 from the left and 0 from the top", Some(MS))),
+            (some(0.0, lamps(9), None), (true, "no point differs", Some(0.1))),
+            // However many may differ: another size is another picture.
+            (some(99.0, painted(4, 8, |_| [0; 3]), None), (false, "it has 8 x 4 points, wanted.png 4 x 8", Some(0.1))),
+            (on("oled", painted(128, 64, |_| [0; 3]), None), (true, "no point differs", Some(0.1))),
+            // A tenth of the full scale is 25.5, and a display may be dark: #200100 is red.
+            (on("lamp", plain(255, 128, 0), Some(20.0 * MS)), (true, "no point differs at 20ms", Some(20.0 * MS))),
+            (on("lamp", plain(255, 103, 25), Some(20.0 * MS)), (true, "no point differs at 20ms", Some(20.0 * MS))),
+            (on("lamp", plain(255, 102, 0), Some(20.0 * MS)), (false, "32 points differ, all in 8 x 4 from 0 0", Some(20.0 * MS))),
+            (on("lamp", plain(255, 0, 0), None), (true, "no point differs", Some(0.1))),
+            (all(0.0, lamps(7), 20.0 * MS, 40.0 * MS - PS), (true, "no point differs", Some(40.0 * MS - PS))),
+            (all(0.0, lamps(7), 20.0 * MS, 0.1), (false, "2 points differ, all in 8 x 2 from 0 0 at 40ms", Some(40.0 * MS))),
+            (all(2.0, lamps(7), 20.0 * MS, 60.0 * MS), (true, "2 points differ, all in 8 x 2 from 0 0", Some(60.0 * MS))),
+            (all(0.0, lamps(9), 45.0 * MS, 0.1), (false, "21 points differ, all in 8 x 3 from 0 1 at 65ms", Some(65.0 * MS))),
+        ],
+    );
+    // Counted once more from the last picture, by other code: see the third, the sixth and the ninth of the promises.
+    let last = |name: &str| r.nodes[0].frames.iter().rfind(|f| f.part == part(&d, name)).unwrap();
+    assert_eq!(lamps(7).differing(last("sign")), Some(vec![7, 8]));
+    assert_eq!(lamps(8).differing(last("sign")), Some(vec![8]));
+    assert_eq!((lamps(9).differing(last("sign")), plain(255, 0, 0).differing(last("lamp"))), (Some(vec![]), Some(vec![])));
+    assert_eq!(painted(4, 8, |_| [0; 3]).differing(last("sign")), None);
+    // What was wrong is among the pictures, though nobody else looked while the lamps were on.
+    let sign = part(&d, "sign");
+    let seen = r.nodes[0].frames.iter().find(|f| f.part == sign && (f.at - 65.0 * MS).abs() < 1e-9).expect("a picture of it");
+    assert_eq!(seen.bytes().unwrap().iter().filter(|v| **v != 0).count(), 30);
+}
+
+const GREY: &str = r#"
+use test/display, world/bench-supply
+device Stage {
+    net VDD 5V
+    net GND ground
+    sign: Sign
+    sign.VDD -- VDD
+    sign.VSS -- GND
+    harness {
+        power: BenchSupply
+        power.P -- VDD
+        power.N -- GND
+    }
+}
+scenario stage for 100ms {
+    at 0s set sign.grey 1
+    at 20ms set sign.lamps 9
+}
+"#;
+
+/// Lamps 0, 3 and 6 shine on it. More than half as bright as the brightest makes a point of the picture a lit one, whatever its colour.
+#[test]
+fn pictures_without_colours() {
+    let (d, image) = fake::bench(GREY, None);
+    let shows = |light: [u8; 3], dark: [u8; 3]| Expectation::Shows {
+        part: part(&d, "sign"),
+        picture: painted(8, 4, |i| if [0, 3, 6].contains(&i) { light } else { dark }),
+        differ: Range::new(f64::NEG_INFINITY, 0.0),
+        from: 0.0,
+        by: None,
+    };
+    judge(
+        &d,
+        &image,
+        0.1,
+        vec![
+            (shows([255; 3], [0; 3]), (true, "no point differs", Some(0.1))),
+            (shows([255; 3], [127; 3]), (true, "no point differs", Some(0.1))),
+            (shows([255; 3], [128; 3]), (false, "29 points differ, all in 8 x 4 from 0 0", Some(0.1))),
+            (shows([80; 3], [40; 3]), (true, "no point differs", Some(0.1))),
+            (shows([0, 0, 255], [0, 127, 0]), (true, "no point differs", Some(0.1))),
+            (shows([0; 3], [0; 3]), (false, "3 points differ, all in 7 x 1 from 0 0", Some(0.1))),
         ],
     );
 }

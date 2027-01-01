@@ -1,12 +1,13 @@
 //! `nihilo faults`
 
-use crate::check::checked;
-use crate::stages::{torn_left_out, write_all};
-use crate::{Context, Done, Outcome};
+use crate::check::{checked, checked_machine};
+use crate::stages::{fallen, torn_left_out, write_all};
+use crate::{Context, Done, Outcome, verdict};
 use nihilo_ir::*;
 use nihilo_lab::faults::list::{self, Case, Fault};
-use nihilo_lab::faults::{self, FaultsOptions, FaultsReport, ROUNDS};
+use nihilo_lab::faults::{FaultsOptions, FaultsReport, ROUNDS};
 use nihilo_lab::kept::Kept;
+use nihilo_lang::{Found, MachineProject};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -14,7 +15,8 @@ use std::fmt::Write as _;
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Faults {
-    /// Only these: faults such as `q always-on`, or parts, which means all of theirs
+    /// Only these: faults such as `q always-on`, or parts, which means all of theirs; in a machine with the unit before the part, `tip1/q`,
+    /// or a unit, which means all of its board
     #[serde(default)]
     faults: Vec<String>,
     /// Name them and play none
@@ -34,6 +36,9 @@ fn rounds() -> u8 {
 
 impl Faults {
     pub fn run(&self, ctx: &mut Context) -> Done {
+        if let Found::Machine(m) = Found::load(&ctx.dir)? {
+            return self.machine(&m, ctx);
+        }
         let (compiled, found) = checked(&ctx.project()?);
         let (mut diags, sources) = (compiled.diags, compiled.sources);
         diags.extend(found);
@@ -74,6 +79,32 @@ impl Faults {
 }
 
 impl Faults {
+    /// Of each board once, however many units are such a board: what breaks on it was never another unit's.
+    fn machine(&self, project: &MachineProject, ctx: &mut Context) -> Done {
+        let (c, mut diags) = checked_machine(project, false, ctx.progress)?;
+        diags.0.retain(|x| x.severity > Severity::Note);
+        let mut out = Outcome { diags, sources: c.sources.clone(), ..Outcome::default() };
+        let Some(m) = c.machine.as_ref().filter(|_| !out.diags.has_errors()) else {
+            out.text = "a machine with errors has too many faults\n".into();
+            return Ok(out);
+        };
+        let mut asked = verdict::asked(m, &self.faults).map_err(|name| verdict::no_unit(m, &name, "q always-on"))?;
+        // Whoever asks for none by name hears which of them say nothing of their safety, and the faults of the others.
+        let silent = |design: &usize| m.designs[*design].safety.is_none();
+        if self.faults.is_empty() && !self.list && !asked.keys().all(silent) {
+            for design in asked.keys().filter(|design| silent(design)) {
+                let text =
+                    format!("what happens when a part of {} breaks is not judged: nothing says what has to hold then", m.places[*design]);
+                out.diags.push(Diag::warning("H001", text).help("write `safety { .. }` in the device; docs/LANGUAGE.md, \"Safety\""));
+            }
+            asked.retain(|design, _| !silent(design));
+        }
+        let ask = |names: &[String], ctx: &mut Context| Faults { faults: names.to_vec(), ..self.clone() }.run(ctx);
+        let all = verdict::each_board(&c, m, &asked, ctx, &mut out, ask)?;
+        out.result = json!({ "boards": all });
+        Ok(out)
+    }
+
     fn play(
         &self,
         ctx: &mut Context,
@@ -94,7 +125,7 @@ impl Faults {
         let only = (0..cases.len()).filter(|c| cases[*c].faults.iter().any(|f| wanted.contains(f))).collect();
         let options = FaultsOptions { only, rounds: usize::from(self.rounds), ..FaultsOptions::default() };
         let project = ctx.project()?;
-        let report = match faults::faults(&project, d, &options, &Kept::new(&project, "faults"), &mut ctx.watch()) {
+        let report = match fallen(&project, d, &options, &Kept::new(&project, "faults"), &mut ctx.watch()) {
             Ok(r) => r,
             Err(e) => {
                 diags.extend(e);

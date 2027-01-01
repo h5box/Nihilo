@@ -34,7 +34,9 @@ what a unit has: a link, `at 30mm 0mm 45mm turn y 90deg`, so that it moves along
 - the scene: a picture for each `1 / Hz` of simulated time, with the time at which it was taken, to the brain by the wire of [view.md](view.md). Straight lines stay straight: a pinhole.
 - the scenario: `expect eye sees cup by 2s`, that is, its middle is in the picture and nothing in front of it. That needs no picture and gives the same answer on every machine.
 
-**What nobody claims.** Blur, noise, exposure, the bending of a wide lens and the shutter that goes line by line are left out, and the page says so. The brief does not tell what the two
+**Noise and exposure**, since 1 January: `light 16lxs noise 0.98% gain ..16` in `lens`, by what Raspberry Pi has measured on the sensor, and `light 300lx` in a `scene` (crates/nihilo/src/exposed.rs). Both are there unless somebody asks for pictures without them.
+
+**What nobody claims.** Blur, the bending of a wide lens and the shutter that goes line by line are left out, and the page says so. The brief does not tell what the two
 smaller modes cut off, what the module draws, how long a picture takes to the brain, or the names of its 15 contacts: a package would leave these out by name (`assumes`), and the time to the
 brain is a number of the machine, not of the part: `late 60ms` of the unit, since 1 January. The two wires that set the camera up and the fast pairs of its picture are not simulated.
 

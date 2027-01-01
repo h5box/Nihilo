@@ -1,0 +1,17 @@
+part,item,least,typical,most,condition,page
+all,contacts,-,2x,-,-,3
+all,rows,-,1x,-,-,3
+all,mount,-,cable,-,-,1
+all,facing,-,-,-,-,-
+all,first,-,-,-,-,-
+all,mates,-,SMR-02V-B,-,-,3
+all,crimp,-,SHF-001T-0.8BS,-,-,2
+all,wire,22AWG,-,28AWG,-,1
+all,ratings,-,-,-,-,-
+all,contact_ohms,-,-,10mohm,-,1
+all,withstand,-,1500V,-,-,1
+all,cycles,-,-,-,-,-
+all,torque,-,-,-,-,-
+all,strip,-,-,-,-,-
+all,edge,-,-,-,-,-
+all,mated_height,-,-,-,-,-

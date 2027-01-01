@@ -1,0 +1,4 @@
+# StepperOnline, A0315, revision 0, 7.31.2025
+part,what,pin,low,high,page
+N14hs170504s,amps,,,0.50A,1
+N14hs170504s,ambient,,-10C,50C,1

@@ -1,0 +1,13 @@
+# Analog Devices, D00337, revision H, 5/15
+part,what,pin,low,high,page
+Tmp36,absolute,OUT,0V,,4
+Tmp36,over-supply,OUT,,0V,4
+Tmp36,max,OUT,,50uA,3
+Tmp36,absolute,PVS,,7V,4
+Tmp36,operating,PVS,2.7V,5.5V,3
+Tmp36,absolute,nSHUTDOWN,0V,,4
+Tmp36,over-supply,nSHUTDOWN,,0V,4
+Tmp36,theta-ja,,,300C/W,4
+Tmp36,junction,,,175C,4
+Tmp36,ambient,,-40C,125C,3
+Tmp36,watts,,,,-

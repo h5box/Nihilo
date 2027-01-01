@@ -436,7 +436,7 @@ part Drv8323rs {
         resistor lc_off GLC PGND ohms 150k
         diode hc_clamp SHC GHC is 1e-14A rs 0.5ohm bv 16.5V
         supply so_c SOC AGND volts 0V ohms 10ohm
-        // The converter of `buck.h`. The diode on the board flows in the part in `fast`: 0.38 V and 50 mohm, an estimate.
+        // The converter of `buck.h`. Without a diode on the board its current flows in the part in `fast`: 0.38 V and 50 mohm, an estimate.
         bridge stage VIN HALF FOOT hertz 700kHz ron_high 900mohm ron_low 50mohm vf 3V on 0
         supply catch BGND FOOT volts 0.38V ohms 1mohm
         resistor sense HALF SW ohms 5mohm

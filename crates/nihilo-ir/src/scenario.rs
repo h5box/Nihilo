@@ -193,6 +193,32 @@ pub enum Expectation {
     },
     /// They have at every look during the window.
     ColorThroughout { part: PartId, range: Colors, from: f64, to: f64 },
+    /// So many points of a display are not as in this picture at the end, or, with `by`, at some moment between `from`
+    /// and then; it is looked at as often. How two points are compared says [`Picture`].
+    Shows {
+        part: PartId,
+        picture: Box<Picture>,
+        differ: Range,
+        #[serde(default, skip_serializing_if = "at_the_start")]
+        from: f64,
+        by: Option<f64>,
+    },
+    /// So many at every look during the window.
+    ShowsThroughout { part: PartId, picture: Box<Picture>, differ: Range, from: f64, to: f64 },
+}
+
+/// What a display is to show. On one without colours a point is either lit or not: lit are, in the picture as on the display, those that are
+/// brighter than half of the brightest, for displays can be dimmed; of a coloured point the brightest of red, green and blue counts. On one
+/// with colours two points differ if red, green or blue are more than a tenth of the full scale apart, once the brightest of the display is
+/// made as bright as that of the picture. A display that was never on shows no picture, not even a black one.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Picture {
+    /// As the source names it.
+    pub file: String,
+    pub width: u32,
+    pub height: u32,
+    /// 3 bytes per point, red, green and blue, rows top to bottom, base64.
+    pub pixels: String,
 }
 
 /// Most promises count from the beginning, and do not say so in what is written down.
@@ -214,6 +240,7 @@ impl Expectation {
             | Expectation::Fault { .. }
             | Expectation::Color { .. }
             | Expectation::ColorThroughout { .. } => None,
+            Expectation::Shows { differ, .. } | Expectation::ShowsThroughout { differ, .. } => Some(*differ),
             Expectation::Volts { range, .. }
             | Expectation::Amps { range, .. }
             | Expectation::Temperature { range, .. }
@@ -233,7 +260,11 @@ impl Expectation {
 
     pub fn window_mut(&mut self) -> Option<(&mut f64, &mut f64)> {
         match self {
-            Expectation::Received { .. } | Expectation::Fault { .. } | Expectation::Lit { .. } | Expectation::Color { .. } => None,
+            Expectation::Received { .. }
+            | Expectation::Fault { .. }
+            | Expectation::Lit { .. }
+            | Expectation::Color { .. }
+            | Expectation::Shows { .. } => None,
             Expectation::NotReceived { from, to, .. }
             | Expectation::Stays { from, to, .. }
             | Expectation::Volts { from, to, .. }
@@ -244,7 +275,8 @@ impl Expectation {
             | Expectation::Pulses { from, to, .. }
             | Expectation::Blinks { from, to, .. }
             | Expectation::LitThroughout { from, to, .. }
-            | Expectation::ColorThroughout { from, to, .. } => Some((from, to)),
+            | Expectation::ColorThroughout { from, to, .. }
+            | Expectation::ShowsThroughout { from, to, .. } => Some((from, to)),
         }
     }
 
@@ -253,10 +285,39 @@ impl Expectation {
         match self {
             Expectation::Received { .. } | Expectation::Stays { .. } | Expectation::Fault { .. } => false,
             Expectation::NotReceived { .. } => true,
+            Expectation::Shows { picture, differ, .. } | Expectation::ShowsThroughout { picture, differ, .. } => {
+                differ.contains(picture.lit() as f64)
+            }
             Expectation::Color { range, .. } | Expectation::ColorThroughout { range, .. } => range.contains(Rgb::BLACK),
             Expectation::Temperature { range, .. } => range.contains(ROOM_C),
             other => other.range().is_none_or(|r| r.contains(0.0)),
         }
+    }
+}
+
+impl Picture {
+    /// Which points of a display are not as in the picture, in the order of its rows; `None` if it has another size. The runtime counts
+    /// them as `nh_differ`.
+    pub fn differing(&self, f: &crate::Frame) -> Option<Vec<usize>> {
+        let (wanted, is) = (crate::base64::decode(&self.pixels)?, f.bytes()?);
+        let most = |bytes: &[u8]| bytes.iter().max().copied().map_or(0, i32::from);
+        let (full, lit) = (most(&wanted), most(&is));
+        let channels = usize::from(f.channels);
+        let same = |(w, is): (&[u8; 3], &[u8])| match is {
+            [grey] => (2 * i32::from(*grey) > lit) == (2 * most(w) > full),
+            _ => w.iter().zip(is).all(|(w, is)| (i32::from(*is) * full / lit.max(1) - i32::from(*w)).abs() * 10 <= 255),
+        };
+        ((self.width, self.height) == (f.width, f.height)).then(|| {
+            let points = wanted.as_chunks().0.iter().zip(is.chunks(channels.max(1)));
+            points.enumerate().filter(|(_, p)| !same(*p)).map(|(i, _)| i).collect()
+        })
+    }
+
+    /// How many points a display without colours lights for it: so many differ on one that is dark.
+    pub fn lit(&self) -> usize {
+        let pixels = crate::base64::decode(&self.pixels).unwrap_or_default();
+        let most = pixels.iter().max().copied().unwrap_or(0);
+        pixels.as_chunks::<3>().0.iter().filter(|p| p.iter().any(|v| *v > most / 2)).count()
     }
 }
 

@@ -6,7 +6,7 @@
 
 use nihilo_ir::{
     Design, DesignRules, Diag, Element, ElementKind, Face, Fidelity, Footprint, Layout, Need, Net, NetKind, Pad, PadKind, PartClass,
-    PartDef, PinDef, PinKind, PinRef, Placement, Range, Severity, Sourcing,
+    PartDef, PinDef, PinKind, PinRef, Placement, Range, Severity, SimReport, Sourcing,
 };
 use nihilo_lang::{PackageInfo, Project, Registry, TESTS, compile, describe};
 use nihilo_native::build::build_for;
@@ -74,6 +74,24 @@ fn shown(d: &Diag) -> String {
     let at = d.span.as_ref().map_or(String::new(), |s| format!("{}:{}: ", s.file, s.line));
     let help = d.help.as_ref().map_or(String::new(), |h| format!(" ({h})"));
     format!("{at}{} {}{help}", d.code, d.message)
+}
+
+/// Every display whose model gives a picture says its size, and it is the one of the picture: `check` holds the pictures that
+/// a scenario expects against what the package says, before anything runs.
+fn screens(d: &Design, package: &str, played: &[SimReport]) -> Vec<String> {
+    let mut wrong = BTreeSet::new();
+    for (i, p) in d.parts.iter().enumerate() {
+        let def = &d.defs[p.def];
+        if def.package != package || def.class != PartClass::Display {
+            continue;
+        }
+        let seen: BTreeSet<_> =
+            played.iter().flat_map(|r| &r.nodes).flat_map(|n| &n.frames).filter(|f| f.part == i).map(|f| (f.width, f.height)).collect();
+        if seen != def.screen.into_iter().collect() {
+            wrong.insert(format!("{}: `screen` says {:?}, and its model gives {seen:?}", def.name, def.screen));
+        }
+    }
+    wrong.into_iter().collect()
 }
 
 /// A device to be built and played, and the codes that have to be found in it.
@@ -148,6 +166,10 @@ fn attempt(t: &Trial, registry: &Registry) -> Result<(), Vec<String>> {
             }
         }
         found.extend(findings(d, &played).0);
+        let wrong = screens(d, &t.package, &played);
+        if !wrong.is_empty() {
+            return Err(wrong);
+        }
     }
     // A test shows what a part does, also after its maker has given it up; whoever puts one into a device is told.
     // Any other part in the test has to be one that can be bought.
@@ -436,7 +458,7 @@ fn which_way_round_pads_run() {
 fn a_limit_belongs_to_the_resistor_outside() {
     let registry = registry();
     let mut wrong = Vec::new();
-    for package in ["power/lm5069", "power/sy6280", "power/tps26600"] {
+    for package in ["power/lm5069", "power/tps2553", "power/tps26600"] {
         let mut project = Project::load(&root().join(package).join("test")).unwrap();
         project.registry = registry.clone();
         project.registry.add_dir(&project.root.join("packages"));
@@ -992,6 +1014,7 @@ const NO_FLOOR: &[(&str, &str, &[&str], &str)] = &[
     ("encoder/magnetic", "As5047p", &[], "datasheet v2-00, page 5: the lowest voltage is left blank"),
     ("encoder/magnetic", "Mt6701", &[], "page 6 has VDD alone"),
     ("encoder/magnetic", "Mt6701qt", &[], "page 6 has VDD alone"),
+    ("encoder/magnetic", "Mt6701Board", &[], "the same chip, and its page 6 has VDD alone"),
     ("encoder/magnetic", "Mt6816", &["CSN"], "page 6 does not name the pin"),
     ("gate-driver/drv8301", "Drv8301", &["SDO"], "TI SLOS719F, page 6: a highest voltage alone"),
     ("imu/six-axis", "Lsm6ds3trc", &[], "page 29 prints 0.3 to Vdd_IO + 0.3, without a sign"),

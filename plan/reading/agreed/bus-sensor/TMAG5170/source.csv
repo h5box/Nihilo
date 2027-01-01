@@ -1,0 +1,13 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,TMAG5170 High-Precision 3D Linear Hall-Effect Sensor With SPI,-,-,-,-,1
+all,document,SBASAF4,-,-,-,-,1
+all,revision,*,-,-,-,-,1
+all,date,SEPTEMBER 2021,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tmag5170.pdf,-,-,-,-,-
+all,sha256,9a888e7e03c7f68c15a6f18b6773a9821fcedb01d236a671fe2e81eeaf3a0d6a,-,-,-,-,-
+all,pages,61,-,-,-,-,-
+all,number,TMAG5170A1QDGKR,VSSOP-8,-40C..150C,reel 2500,-,54
+all,number,TMAG5170A1QDGKT,VSSOP-8,-40C..150C,-,-,54
+all,number,TMAG5170A2QDGKR,VSSOP-8,-40C..150C,reel 2500,range=300mT,54
+all,number,TMAG5170A2QDGKT,VSSOP-8,-40C..150C,-,range=300mT,54

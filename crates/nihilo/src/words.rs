@@ -250,7 +250,7 @@ mod tests {
     /// The only table beside a project is taken without a word; which of two somebody has to say.
     #[test]
     fn a_table_that_stands_there_is_taken() {
-        let dir = std::env::temp_dir().join(format!("nihilo-words-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("nihilo-words-beside-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let here = |asked: Option<&str>| Words::beside(&dir, asked.map(|f| f.parse().unwrap()).as_ref()).unwrap();
         assert_eq!((&*here(None).lang, here(None).missing().0.len()), ("en", 0));

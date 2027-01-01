@@ -851,6 +851,43 @@ static void short_circuit(void) {
     IS("closed again", SWITCH, true);
 }
 
+/* A wire of the servos on ground: their converter rests until told to try again, and the big joints hold the arm. */
+static void servos_short(void) {
+    on_the_way();
+    H.servos_mv = 7900;
+    run(0.04);
+    IS("a moment is no short", hub_feeds_servos(&H), true);
+    H.servos_mv = 11800;
+    run(0.002);
+    H.servos_mv = 300;
+    run(0.048);
+    IS("not yet", hub_feeds_servos(&H), true);
+    run(0.004);
+    told("power: short circuit at the servos: clear\n");
+    IS("off", hub_feeds_servos(&H), false);
+    IS("the joints keep their supply", SWITCH, true);
+    SAID[0] = 0;
+    H.servos_mv = 0;
+    run(1);
+    IS("still off", hub_feeds_servos(&H), false);
+    IS("says it once", strstr(SAID, "short") != NULL, false);
+    hears("off", "ok\n");
+    hears("start", "no: short circuit at the servos: clear\n");
+    hears("clear", "ok\n");
+    IS("tries again", hub_feeds_servos(&H), true);
+    run(0.1);
+    IS("the short is still there", hub_feeds_servos(&H), false);
+    hears("clear", "ok\n");
+    H.servos_mv = 11800;
+    run(0.1);
+    IS("works again", hub_feeds_servos(&H), true);
+    /* Without 24 V there are no 12 V either, and that is no short. */
+    CLOSED = false;
+    H.servos_mv = 0;
+    run(1);
+    IS("the button is no short", hub_feeds_servos(&H), true);
+}
+
 /* A transistor that died with a short: the stop is let go, and nothing closes any more. */
 static void stuck_switch(void) {
     on_the_way();
@@ -966,6 +1003,7 @@ int main(int n, char **words) {
         {"nobody-writes", nobody_writes},
         {"lines", lines},
         {"short", short_circuit},
+        {"servos-short", servos_short},
         {"stuck", stuck_switch},
         {"unmeasured", unmeasured},
         {"let-go", let_go},

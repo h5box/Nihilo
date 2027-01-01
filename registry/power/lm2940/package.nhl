@@ -1,0 +1,34 @@
+package "1.0.0"
+brief "5 V, 1 A, SOT-223"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SNVS769, revision J, DECEMBER
+// 2014.
+part Lm2940 {
+    class regulator
+    brief "LM2940IMPX-5.0/NOPB, 5 V, 1 A, SOT-223"
+    pin 1 IN power-in operating 6V..26V
+    pin 2 4 GND ground
+    pin 3 OUT power-out operating 4.75V..5.25V
+    need decoupling IN 0.47uF within 4mm
+    need decoupling OUT 22uF within 4mm esr 0.1ohm..1ohm
+    assumes "Left out: that it takes 30 mA itself at full load."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "From output to input when the input collapses first: the diode of the pass transistor, whose resistance is an estimate."
+    model {
+        ldo reg IN OUT GND IN volts 5V dropout_ohms 500mohm limit 1.9A iq 10mA out_ohms 36.8mohm line 0.00105
+        diode back OUT IN is 1e-12A rs 350mohm
+    }
+    rating { watts 2.1W; amps 1A; theta-ja 59.3C/W; theta-jb 8.1C/W; junction ..150C; ambient -40C..85C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "LM2940IMPX-5.0/NOPB"; lcsc "C2859859"
+        cpl 180deg guessed
+        datasheet "https://www.ti.com/lit/ds/symlink/lm2940c.pdf"
+    }
+    footprint "SOT-223" {
+        sot 4 pitch 2.3mm span 5.8mm pad 2.15mm x 0.95mm rect tab 3.25mm
+        pin1 -4.475mm 2.3mm
+    }
+    body 3.5mm x 6.5mm x 1.8mm color "#202020"
+}

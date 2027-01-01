@@ -264,7 +264,7 @@ Every command has `--help`, and `--json` prints one JSON object instead of text.
 
 - Eleven microcontrollers: CH32V003, ESP32-C3, STM32G031, STM32G431, STM32G474, STM32F103, STM32F405, AT32M412, AT32M416, RP2040, RP2354A. A device may have several, each with its own firmware. The radio of the ESP32-C3 is not used; a module that brings its firmware along does WLAN. No mains voltage.
 - Boards with two, four or six layers; enclosures and brackets printed or milled. The files follow the rules of JLCPCB. Prices for four and six layers are estimates, and nobody has ordered with these files.
-- 1467 order numbers that you can buy, each with its datasheet and a price with a date, and things that exist only in the simulation: USB host, terminal, router, load. Common circuits (RS-485, CAN, a supply of 3.3 V) take one line. What is missing you write in the project: `nihilo explain packages`, and for its model in C `nihilo explain model`.
+- 1594 order numbers that you can buy, each with its datasheet and a price with a date, and things that exist only in the simulation: USB host, terminal, router, load. Common circuits (RS-485, CAN, a supply of 3.3 V) take one line. What is missing you write in the project: `nihilo explain packages`, and for its model in C `nihilo explain model`.
 - Emergency stop: Nihilo searches for a way in which something stays alive after the button is pressed, and says if it found none. That does not replace a person who knows safety. When you switch on a machine that moves, stand back and keep a hand on the switch of the supply.
 - A whole machine runs slower than reality: one second of the arm with six joints takes a core about 100 s, of one joint 15 s, of the servo board 2 s.
 - It asks no supplier. Prices and stock are those of the day that each package names. Nothing is ordered by itself.
@@ -281,7 +281,7 @@ Where this is going: [CHARTER.md](CHARTER.md).
 |---|---|
 | `crates/` | The compiler; [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) says how it is divided |
 | `registry/` | Packages of parts: electrical types, footprints, prices, models, drivers |
-| `examples/` | The machines above; `sentinel` (the device of the walk), `wifi-lamp` (a server switches it) and `room-climate` (reports over MQTT), `lever` (two boards, one joint), `fetch` (an arm with a gripper takes a cup to a shelf); `blocks` (small devices made of finished circuits); `truth` (programs that measure their own chip, and what a real one answered); [`blind`](examples/blind) (devices that agents made from one paragraph without having seen Nihilo before, and that others judged) |
+| `examples/` | The machines above; `sentinel` (the device of the walk), `wifi-lamp` (a server switches it) and `room-climate` (reports over MQTT), `lever` (two boards, one joint), `fetch` (an arm with a gripper takes a cup to a shelf), `so101` (LeRobot, untouched, takes a block to a tray); `blocks` (small devices made of finished circuits); `truth` (programs that measure their own chip, and what a real one answered); [`blind`](examples/blind) (devices that agents made from one paragraph without having seen Nihilo before, and that others judged) |
 | `python/` | The interface for training |
 | `docs/` | [Language](docs/LANGUAGE.md), [packages](docs/PACKAGES.md), architecture, [rules of the factory](docs/FAB.md), [physics](docs/PHYSICS.md), [diagnostics](docs/DIAGNOSTICS.md), status, limits, estimates, what a real chip said |
 
@@ -303,7 +303,7 @@ Every command prints JSON with `--json`, and an MCP server is built in:
 { "mcpServers": { "nihilo": { "command": "nihilo", "args": ["mcp"] } } }
 ```
 
-`nihilo init` writes an `AGENTS.md` that leads from a requirement to the manufacturing package. Start with `nihilo explain workflow` and `nihilo explain language`; `nihilo explain packages` shows how to add a part.
+`nihilo init` writes an `AGENTS.md` that leads from a requirement to the manufacturing package. Start with `nihilo explain workflow`, `nihilo explain example`, a whole device to copy from, and `nihilo explain language`; `nihilo explain packages` shows how to add a part.
 
 ## Documentation
 

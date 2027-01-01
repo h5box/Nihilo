@@ -1,0 +1,49 @@
+// The voltages and the times of the table: at the first of them it has closed, just above the second it still holds, below it is gone.
+use passive
+use world/bench-supply
+use world/bench-load
+use relay/hfd3
+
+device Test {
+    net GND ground
+    net V1 3.7875V
+    k: Hfd3
+    k.COIL1 -- V1
+    k.COIL2 -- GND
+    net V12 12V
+    k.COM1 -- V12
+    k.NO1 -- a0: Res(10k) -- GND
+    k.NC1 -- b0: Res(10k) -- GND
+    k.COM2 -- V12
+    k.NO2 -- a1: Res(10k) -- GND
+    k.NC2 -- b1: Res(10k) -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        t: BenchSupply
+        t.P -- V12
+        t.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario moves for 89ms {
+    set t.volts 12V
+    set s1.volts 0V
+    at 20ms set s1.volts 3.7875V
+    at 54ms set s1.volts 525mV
+    at 74ms set s1.volts 475mV
+    expect volts k.NO1 ..10mV to 20ms
+    expect volts k.NO1 11.9V.. from 25ms to 74ms
+    expect volts k.NO1 ..10mV from 79ms
+    expect volts k.NC1 11.9V.. from 1ms to 20ms
+    expect volts k.NC1 ..10mV from 25ms to 74ms
+    expect volts k.NC1 11.9V.. from 79ms
+    expect volts k.NO2 ..10mV to 20ms
+    expect volts k.NO2 11.9V.. from 25ms to 74ms
+    expect volts k.NO2 ..10mV from 79ms
+    expect volts k.NC2 11.9V.. from 1ms to 20ms
+    expect volts k.NC2 ..10mV from 25ms to 74ms
+    expect volts k.NC2 11.9V.. from 79ms
+}

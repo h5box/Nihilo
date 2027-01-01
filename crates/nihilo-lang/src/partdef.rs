@@ -141,6 +141,7 @@ const PART_ONCE: &[&str] = &[
     "through",
     "mount",
     "lens",
+    "screen",
 ];
 
 const PART_WORDS: &[&str] = &[
@@ -171,6 +172,7 @@ const PART_WORDS: &[&str] = &[
     "body",
     "opening",
     "lens",
+    "screen",
     "through",
     "driver",
     "fails",
@@ -324,6 +326,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
             fails: Vec::new(),
             tells_temperature: false,
             lens: None,
+            screen: None,
             span: Some(name.span.clone()),
         },
         params: Vec::new(),
@@ -615,6 +618,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                 def.body.openings.push(Opening { kind, at_mm, size_mm, plugged_mm });
             }
             "lens" => def.lens = crate::lens::lens(n, diags),
+            "screen" => def.screen = Some(crate::lens::pixels(&mut a)?),
             "through" => {
                 let left = pin_arg(a.next("the left pin")?, &def.pins)?;
                 let right = pin_arg(a.next("the right pin")?, &def.pins)?;
@@ -763,6 +767,10 @@ fn finish(t: &mut PartTemplate, name: &Word, pins_at: &[Span], diags: &mut Diags
     if let Some(p) = def.pins.iter().find(|p| p.inside && def.class != PartClass::Connector) {
         let text = format!("pin {} is said to end inside a connector, and {} is none", p.name, def.name);
         diags.push(Diag::error("E022", text).at(&name.span).help("leave out `inside`, or say `class connector`"));
+    }
+    if def.screen.is_some() && def.class != PartClass::Display {
+        let text = format!("{} has a `screen` and is no display", def.name);
+        diags.push(Diag::error("E022", text).at(&name.span).help("say `class display`; what a camera takes stands in its `lens`"));
     }
     // A network in the air is there without a wire, and a bracket stands in its holes.
     let stands =
@@ -1637,6 +1645,22 @@ fn need(a: &mut Args, def: &PartDef, params: &[Param]) -> Result<Need, Diag> {
             let (pin, to) = two_pins(a, def)?;
             Need::Tie { pin, to }
         }
+        // need series DP none
+        // need series USB_DP 22ohm..33ohm
+        "series" => {
+            let pin = pin_arg(a.next("a pin")?, &def.pins)?;
+            let ohms = if a.eat("none") {
+                None
+            } else {
+                let at = a.peek();
+                let range = a.range(Unit::Ohm)?;
+                if let Some(at) = at.filter(|_| range.min < 0.0 || range.max.is_infinite()) {
+                    return Err(wrong(at, "the least and the most of them").help("for example `22ohm..33ohm`, or `none`"));
+                }
+                Some(range)
+            };
+            Need::Series { pin, ohms }
+        }
         // need idle A B 200mV
         "idle" => Need::Idle { pins: two_pins(a, def)?, volts: a.positive(Unit::Volt)? },
         // need limit IN OUT by ISET 5100V..8500V
@@ -1678,7 +1702,7 @@ fn need(a: &mut Args, def: &PartDef, params: &[Param]) -> Result<Need, Diag> {
         _ => {
             return Err(wrong(
                 arg,
-                "decoupling, pull-up, pull-down, load, crystal, polarity, tie, idle, limit, diode, least-load, most-load, access or magnet",
+                "decoupling, pull-up, pull-down, load, crystal, polarity, tie, series, idle, limit, diode, least-load, most-load, access or magnet",
             ));
         }
     })
@@ -2781,6 +2805,7 @@ mod tests {
             mode 1920 x 1080 at 50Hz
             mode 640 x 480 at 120Hz view 50deg x 38deg
             sharp 100mm..
+            light 16lxs noise 0.98% gain ..16
         }
     }"#;
 
@@ -2793,6 +2818,8 @@ mod tests {
         assert_eq!((l.modes[0].pixels, l.modes[0].hertz, l.modes[0].view_deg), ((1920, 1080), 50.0, None));
         assert_eq!(l.modes[1].view_deg, Some((50.0, 38.0)));
         assert_eq!(l.sharp_mm.map(|(near, far)| (near.round(), far)), Some((100.0, None)));
+        let light = l.light.unwrap();
+        assert_eq!((light.white_lxs, (light.noise * 1e4).round(), light.gain_max), (16.0, 98.0, 16.0));
         let l = template(&EYE.replace("looks z up y", "looks back x up back z"), &[]).0.def.lens.unwrap();
         assert_eq!((l.out, l.up), ((-1.0, 0.0, 0.0), (0.0, 0.0, -1.0)));
         // A bought module on a cable, whose maker does not name the contacts.
@@ -2804,9 +2831,37 @@ mod tests {
     }
 
     #[test]
+    fn a_display_says_how_many_pixels_it_has() {
+        let glass = r#"part Glass {
+            class display
+            screen 122 x 250
+            pin 1 GND ground
+            source { cpl 0deg }
+            footprint "E" { pad 1 rect 1mm x 1mm at 0mm 0mm }
+        }"#;
+        let (t, d) = template(glass, &[]);
+        assert!(d.0.is_empty(), "{:#?}", d.0);
+        assert_eq!(t.def.screen, Some((122, 250)));
+        assert_eq!(template(&glass.replace("screen 122 x 250", ""), &[]).0.def.screen, None);
+        for (old, new, code) in [
+            ("122 x 250", "122", "E021"),
+            ("122 x 250", "0 x 250", "E021"),
+            ("122 x 250", "122 x 250 x 2", "E021"),
+            ("122 x 250", "122 x 250\nscreen 1 x 1", "E041"),
+            ("class display", "class sensor", "E022"),
+        ] {
+            let found = template(&glass.replace(old, new), &[]).1;
+            assert!(found.0.iter().any(|d| d.code == code), "{new}: {:#?}", found.0);
+        }
+    }
+
+    #[test]
     fn a_lens_without_a_way_to_look_is_none() {
         for (old, new, code) in [
             ("looks z up y", "", "E022"),
+            ("gain ..16", "gain 2..16", "E021"),
+            ("gain ..16", "gain 16", "E021"),
+            ("16lxs", "16lx", "E021"),
             ("looks z up y", "looks z up back z", "E021"),
             ("view 66deg x 41deg", "", "E022"),
             ("view 66deg x 41deg", "view 41deg x 66deg", "E022"),

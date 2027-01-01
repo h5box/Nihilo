@@ -8,7 +8,7 @@ all,rated_current,-,-,90mA,-,4
 all,stall_torque,-,-,-,-,-
 all,stall_current,-,-,110mA,-,4
 all,torque_most,-,-,-,-,-
-all,resistance,?,35ohm,?,-,4
+all,resistance,-,35ohm,-,-,4
 all,inductance,-,-,-,-,-
 all,torque_constant,-,-,-,-,-
 all,speed_constant,-,-,-,-,-

@@ -122,13 +122,6 @@ fn attack(category: &str) -> &'static str {
     }
 }
 
-/// `power-save` as `Power save`.
-fn titled(name: &str) -> String {
-    let mut out = name.replace(['-', '_'], " ");
-    out[..1].make_ascii_uppercase();
-    out
-}
-
 // ---------------------------------------------------------------------------
 
 /// Every line of the sheets that tell what the stages have found out, by the name of the sheet.
@@ -169,7 +162,7 @@ fn checks(s: &Show) -> Vec<String> {
 
     out.push("## Requirements".into());
     for r in &s.runs {
-        out.push(format!("{} {}", titled(&r.scenario), share(r.checks.iter().filter(|c| c.passed).count(), r.checks.len())));
+        out.push(format!("{} {}", r.scenario, share(r.checks.iter().filter(|c| c.passed).count(), r.checks.len())));
         for c in &r.checks {
             let at = c.at.map_or(String::new(), |at| format!(" · {} s", fixed(at, 3)));
             let mark = if c.passed { "✓ Pass" } else { "✗ Fail" };
@@ -252,7 +245,7 @@ fn signals(s: &Show, eyes: &[(String, u32, f64)]) -> Vec<String> {
     }
     out.push("## Signal edges".into());
     out.push("Noise margin against the receiver's thresholds, smallest first.".into());
-    let least = |e: &EdgeReport| e.low_margin_volts.min(e.high_margin_volts);
+    let least = |e: &EdgeReport| e.least_margin().unwrap();
     let mut edges: Vec<&EdgeReport> = physics.edges.iter().collect();
     edges.sort_by(|a, b| least(a).total_cmp(&least(b)));
     let took = |t: f64| if t == 0.0 { "–".to_string() } else { si(t, "s", 2) };

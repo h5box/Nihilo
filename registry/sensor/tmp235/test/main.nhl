@@ -1,0 +1,110 @@
+// The voltages of the table, and the pieces that tell too much and too little.
+use passive
+use world/bench-supply
+use sensor/tmp235
+
+device Test {
+    net GND ground
+    net V11 3.9V
+    net R11
+    u11: Tmp235a2dbzr
+    u11.VDD -- V11
+    u11.GND -- GND
+    u11.OUT -- R11
+    R11 -- r11: Res(1M) -- GND
+    V11 -- c11: Cap(100nF) -- GND
+    net V21 3.9V
+    net R21
+    u21: Tmp235a4dbzr
+    u21.VDD -- V21
+    u21.GND -- GND
+    u21.OUT -- R21
+    R21 -- r21: Res(1M) -- GND
+    V21 -- c21: Cap(100nF) -- GND
+    net V31 3.9V
+    net R31
+    u31: Tmp235a2dckr
+    u31.VDD -- V31
+    u31.GND -- GND
+    u31.OUT -- R31
+    R31 -- r31: Res(1M) -- GND
+    V31 -- c31: Cap(100nF) -- GND
+    harness {
+        s11: BenchSupply
+        s11.P -- V11
+        s11.N -- GND
+        s21: BenchSupply
+        s21.P -- V21
+        s21.N -- GND
+        s31: BenchSupply
+        s31.P -- V31
+        s31.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario tells for 11ms {
+    set s11.volts 3.9V
+    expect volts R11 ..5mV to 0.72ms
+    at 2ms set u11.temperature -40C
+    expect volts R11 99.37mV..100.63mV from 2.5ms to 3ms
+    at 3ms set u11.temperature 0C
+    expect volts R11 499.37mV..500.63mV from 3.5ms to 4ms
+    at 4ms set u11.temperature 25C
+    expect volts R11 749.37mV..750.63mV from 4.5ms to 5ms
+    at 5ms set u11.temperature 50C
+    expect volts R11 999.37mV..1.0006V from 5.5ms to 6ms
+    at 6ms set u11.temperature 100C
+    expect volts R11 1.4994V..1.5006V from 6.5ms to 7ms
+    at 7ms set u11.temperature 125C
+    expect volts R11 1.7519V..1.7531V from 7.5ms to 8ms
+    at 8ms set u11.temperature 150C
+    expect volts R11 2.0169V..2.0181V from 8.5ms to 9ms
+    at 9ms set u11.temperature 25C
+    at 9ms set u11.deviation 2
+    expect volts R11 769.37mV..770.63mV from 9.5ms to 10ms
+    at 10ms set u11.deviation -2
+    expect volts R11 729.37mV..730.63mV from 10.5ms to 11ms
+    set s21.volts 3.9V
+    expect volts R21 ..5mV to 0.72ms
+    at 2ms set u21.temperature -40C
+    expect volts R21 99.37mV..100.63mV from 2.5ms to 3ms
+    at 3ms set u21.temperature 0C
+    expect volts R21 499.37mV..500.63mV from 3.5ms to 4ms
+    at 4ms set u21.temperature 25C
+    expect volts R21 749.37mV..750.63mV from 4.5ms to 5ms
+    at 5ms set u21.temperature 50C
+    expect volts R21 999.37mV..1.0006V from 5.5ms to 6ms
+    at 6ms set u21.temperature 100C
+    expect volts R21 1.4994V..1.5006V from 6.5ms to 7ms
+    at 7ms set u21.temperature 125C
+    expect volts R21 1.7519V..1.7531V from 7.5ms to 8ms
+    at 8ms set u21.temperature 150C
+    expect volts R21 2.0169V..2.0181V from 8.5ms to 9ms
+    at 9ms set u21.temperature 25C
+    at 9ms set u21.deviation 5
+    expect volts R21 799.37mV..800.63mV from 9.5ms to 10ms
+    at 10ms set u21.deviation -5
+    expect volts R21 699.37mV..700.63mV from 10.5ms to 11ms
+    set s31.volts 3.9V
+    expect volts R31 ..5mV to 0.72ms
+    at 2ms set u31.temperature -40C
+    expect volts R31 99.37mV..100.63mV from 2.5ms to 3ms
+    at 3ms set u31.temperature 0C
+    expect volts R31 499.37mV..500.63mV from 3.5ms to 4ms
+    at 4ms set u31.temperature 25C
+    expect volts R31 749.37mV..750.63mV from 4.5ms to 5ms
+    at 5ms set u31.temperature 50C
+    expect volts R31 999.37mV..1.0006V from 5.5ms to 6ms
+    at 6ms set u31.temperature 100C
+    expect volts R31 1.4994V..1.5006V from 6.5ms to 7ms
+    at 7ms set u31.temperature 125C
+    expect volts R31 1.7519V..1.7531V from 7.5ms to 8ms
+    at 8ms set u31.temperature 150C
+    expect volts R31 2.0169V..2.0181V from 8.5ms to 9ms
+    at 9ms set u31.temperature 25C
+    at 9ms set u31.deviation 2
+    expect volts R31 769.37mV..770.63mV from 9.5ms to 10ms
+    at 10ms set u31.deviation -2
+    expect volts R31 729.37mV..730.63mV from 10.5ms to 11ms
+}

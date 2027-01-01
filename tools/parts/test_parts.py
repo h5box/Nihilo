@@ -18,6 +18,7 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import analog_switch  # noqa: E402
 import case  # noqa: E402
 import current_sense_amplifier  # noqa: E402
 import efuse  # noqa: E402
@@ -25,6 +26,7 @@ import lacking  # noqa: E402
 import ntc  # noqa: E402
 import parts  # noqa: E402
 import step_down  # noqa: E402
+import witness  # noqa: E402
 from logic import level, line_through  # noqa: E402
 from package import cheapest_first, lockout, stocked  # noqa: E402
 from sheet import Missing, Open, Product, Sheet, Trouble, fill, number, si  # noqa: E402
@@ -89,6 +91,13 @@ class Tables(unittest.TestCase):
             with self.subTest(name + " " + told), Changed(name, file, old, new) as home:
                 with self.assertRaisesRegex(kind, told):
                     written(home)
+
+    def test_a_dissipation_stands_for_a_thermal_resistance(self):
+        # Half a watt lifts the junction from 25 C to its 125 C.
+        with Changed("linear-regulator/REG89", "limits.csv", "all,theta-ja,,-,180C/W", "all,theta-ja,,-,-") as home:
+            text = written(home)["package.nhl"]
+        self.assertIn("theta-ja 200C/W", text)
+        self.assertIn("has no thermal resistance, only that it takes 0.5W", text)
 
     def test_a_doubt_that_no_number_hangs_on_is_told_and_does_no_harm(self):
         with Changed("mosfet/COOL60", "source.csv", "May 2024", "?") as home:
@@ -178,6 +187,38 @@ class Tables(unittest.TestCase):
             written(home)
         with Changed("mosfet/COOL60", "values.csv", "vgs=4.5V", "vgs=?") as home:
             with self.assertRaisesRegex(Open, "at which vgs"):
+                written(home)
+
+    def test_a_connector_alone_has_a_second_one_to_lead_to(self):
+        main = written(os.path.join(EXAMPLES, "connector/SHELL4"))["test/main.nhl"]
+        self.assertIn("j11.", main)
+        self.assertIn("j12.", main)
+
+    def test_a_connector_whose_maker_names_no_current(self):
+        with Changed("connector/SHELL4", "limits.csv", "all,amps,,-,1A,1", "all,amps,,-,-,-") as home:
+            package = written(home)["package.nhl"]
+        self.assertIn("names no current", package)
+        self.assertNotRegex(package, r"passive max|amps")
+
+    def test_supplies_on_both_sides_of_ground_count_together(self):
+        with Changed("analog-switch/PAIR2", "values.csv", "vcc=4.5V..5.5V", "vcc=±2.5V") as home:
+            self.assertIn("param volts_3 voltage 5V", written(home)["package.nhl"])
+
+    def test_a_switch_between_the_lines_of_its_table(self):
+        """A straight line over 1 / V: 60 ohm at 2 V and 10 ohm at 4 V are 26.667 ohm at 3 V."""
+        points = [(2.0, 60.0), (4.0, 10.0), (4.0, 10.0)]
+        self.assertAlmostEqual(analog_switch.resistance(points, 3.0), 26.6667, 3)
+        self.assertEqual(analog_switch.resistance(points, 4.0), 10.0)
+
+    def test_a_regulator_that_wants_ohms_in_series_gets_them_in_its_test(self):
+        line = "all,output_capacitor,1uF,-,-,-,1"
+        with Changed("linear-regulator/REG89", "values.csv", line, line + "\nall,output_esr,0.3ohm,-,22ohm,-,1") as home:
+            files = written(home)
+        for name in ("test/main.nhl", "test/wrong/too-much-current.nhl"):
+            self.assertIn("Vzh(100uF)", files[name])
+            self.assertIn("place w", files[name])
+        with Changed("linear-regulator/REG89", "values.csv", line, line + "\nall,output_esr,5ohm,-,22ohm,-,1") as home:
+            with self.assertRaisesRegex(Missing, "so much in series"):
                 written(home)
 
     def test_a_lying_connector_opens_downwards(self):
@@ -294,6 +335,24 @@ class Tables(unittest.TestCase):
             with self.assertRaisesRegex(Missing, item), Changed("hall-switch/LATCH3", "values.csv", old, new) as home:
                 written(home)
 
+    def test_a_row_that_stands_upright_in_the_drawing(self):
+        """The body goes with its contacts, and an opening at the edge is not guessed."""
+        old = "".join("side-4,%d,%d,0,0.6,1.5,-,1\n" % (i + 1, i) for i in range(4))
+        new = "".join("side-4,%d,0,%d,1.5,0.6,-,1\n" % (i + 1, -i) for i in range(4))
+        with Changed("connector/SHELL4", "lands.csv", old, new) as home:
+            sheet = os.path.join(home, "values.csv")
+            with open(sheet, encoding="utf-8") as file:
+                table = file.read().replace("all,first,-,left,-,-,1\n", "")
+            with open(sheet, "w", encoding="utf-8") as file:
+                file.write(table)
+            with self.assertRaisesRegex(Missing, "upright"):
+                written(home)
+            with open(sheet, "w", encoding="utf-8") as file:
+                file.write(table.replace("all,facing,-,side", "all,facing,-,top"))
+            upright = re.search(r"body ([\d.]+)mm x ([\d.]+)mm", written(home)["package.nhl"]).groups()
+        flat = re.search(r"body ([\d.]+)mm x ([\d.]+)mm", written(os.path.join(EXAMPLES, "connector/SHELL4"))["package.nhl"]).groups()
+        self.assertEqual(upright, flat[::-1])
+
     def test_the_voltage_of_a_hall_sensor(self):
         """What the document has for its drift widens the rest, and each number has the lines of its own."""
         text = written(os.path.join(EXAMPLES, "hall-linear/SOUTH1"))["package.nhl"]
@@ -305,6 +364,17 @@ class Tables(unittest.TestCase):
         self.assertNotIn("one-pole", files["package.nhl"])
         with self.assertRaisesRegex(Missing, "supply_gap"), Changed("hall-linear/SOUTH1", "values.csv", "all,supply_gap,3.6V,-,4.5V,-,2\n", "") as home:
             written(home)
+        both = "all,rest,2.4V,2.5V,2.6V,vcc=5V,2\nall,rest,1.6V,1.65V,1.7V,vcc=3.3V,2\nall,ratiometric"
+        with Changed("hall-linear/SOUTH1", "values.csv", "all,rest_drift,-,0.03V,-,-,2\nall,ratiometric", "all,ratiometric") as home:
+            sheet = os.path.join(home, "values.csv")
+            with open(sheet, encoding="utf-8") as file:
+                table = file.read()
+            with open(sheet, "w", encoding="utf-8") as file:
+                file.write(table.replace("all,rest,0.45V,0.5V,0.55V,vcc=3V..5.5V,2\nall,ratiometric", both).replace("all,startup_time,-,100us,200us,-,2\n", ""))
+            files = written(home)
+        for line in ("param low-rest voltage 1.65V", "param rest voltage 2.5V", "param starts time 150us", "is an estimate after other linear Hall sensors"):
+            self.assertIn(line, files["package.nhl"])
+        self.assertIn("set s111.volts 5.25V", files["test/main.nhl"])
 
     def test_a_divider_that_chooses_becomes_a_table(self):
         """From the lowest share on, and each voltage at MODE that the page asks for lies closest to its own row."""
@@ -501,6 +571,42 @@ class Tables(unittest.TestCase):
         self.assertIn("pmos up VO gate VCC vto 1V kp 5 rds 50ohm", text)
         for old, new, told in (("lit,-,low", "lit,-,high", "lit"), ("all,saturation_high,-,0.2V,0.7V,ic=4mA,3\n", "", "saturation_high")):
             with self.subTest(told), Changed("optocoupler/GATE6", "values.csv", old, new) as home:
+                with self.assertRaisesRegex(Missing, told):
+                    written(home)
+
+    def test_a_diode_with_nothing_but_the_way_to_its_leads_says_so(self):
+        with Changed("diode/ONE40", "limits.csv", "all,theta-ja,,-,200C/W,1\n", "") as home:
+            with self.assertRaisesRegex(Missing, "theta_jl"):
+                written(home)
+            with open(os.path.join(home, "values.csv"), "a", encoding="utf-8") as more:
+                more.write("all,theta_jl,-,15C/W,-,-,2\n")
+            text = written(home)["package.nhl"]
+        self.assertIn("theta-jb 15C/W", text)
+        self.assertNotIn("theta-ja", text)
+        self.assertNotIn("watts", text)
+        self.assertIn("with the copper of the board", text)
+
+    def test_a_capacitor_that_nobody_has_gives_way_to_the_next_larger_one(self):
+        from package import capacitor_above
+        self.assertAlmostEqual(capacitor_above(1e-6), 1e-6)
+        self.assertAlmostEqual(capacitor_above(2.7e-6), 4.7e-6)
+        self.assertIsNone(capacitor_above(1.0))
+
+    def test_what_a_case_usually_takes_is_an_estimate_where_the_document_is_silent(self):
+        from package import THETA, usual_theta
+        for case, theta in (("SOT-23-6L", 200.0), ("SOIC-8", 170.0), ("TO-92", None)):
+            self.assertEqual(usual_theta(types.SimpleNamespace(case_name=case)), theta)
+        self.assertLess(max(THETA.values()), 250)
+
+    def test_a_lamp_of_three_colours_has_a_diode_for_each(self):
+        files = written(os.path.join(EXAMPLES, "led/LAMP3"))
+        text = files["package.nhl"]
+        for line in ("diode red A R ", "diode green A G ", "diode blue A B ", "rating { watts 190mW; volts 5V; amps 20mA; peak-amps 40mA;"):
+            self.assertIn(line, text)
+        self.assertIn("expect volts R11 -2.412V..-1.7V", files["test/main.nhl"])
+        self.assertTrue(files["test/wrong/straight.nhl"].startswith("// C020"))
+        for file, old, new, told in (("pins.csv", "3,G", "3,X", "pins"), ("values.csv", "red,colour,-,red", "red,colour,-,green", "its pin says red"), ("limits.csv", "LAMP3-A:red,watts,,-,50mW,1\n", "", "watts of each")):
+            with self.subTest(told), Changed("led/LAMP3", file, old, new) as home:
                 with self.assertRaisesRegex(Missing, told):
                     written(home)
 
@@ -942,6 +1048,18 @@ class Tables(unittest.TestCase):
         with Changed("temperature-sensor/FALLS", "source.csv", " at_zero=1.4V", "") as home:
             self.assertIn("at_zero", " ".join(parts.package(home, SHOP)[2]))
 
+    def test_a_thermometer_that_an_input_switches_off(self):
+        with Changed("temperature-sensor/WARM10", "pins.csv", "all,3,GND,ground", "all,3,GND,ground\nall,4,nSHUTDOWN,input") as home:
+            with self.assertRaisesRegex(Missing, "levels of nSHUTDOWN"):
+                written(home)
+            with open(os.path.join(home, "values.csv"), "a", encoding="utf-8") as table:
+                table.write("all,enable_high,1.8V,-,-,-,3\nall,enable_low,-,-,0.4V,-,3\nall,shutdown_current,-,-,0.5uA,-,3\n")
+            files = written(home)
+        self.assertIn("nSHUTDOWN input supply VDD vih 1.8V vil 400mV required", files["package.nhl"])
+        self.assertIn("switch joins INNER OUT", files["package.nhl"])
+        self.assertIn("param rests current 0.5uA", files["package.nhl"])
+        self.assertRegex(files["test/main.nhl"], r"set e11.volts 0V\n    expect volts R11 ..5mV")
+
     def test_a_photorelay_needs_both_ends_of_its_light(self):
         """The document of the second one does not tell when it goes back: that is an estimate, and said to be one."""
         self.assertIn("a twentieth of the one that surely moves it is an estimate", written(os.path.join(EXAMPLES, "photorelay/REST40"))["package.nhl"])
@@ -1338,6 +1456,60 @@ class Tables(unittest.TestCase):
             written(home)
         with Changed("motor/SPIN", "pins.csv", "all,2,M2,passive", "all,2,M2,passive\nall,3,A,output") as home, self.assertRaisesRegex(Missing, "more than two wires"):
             written(home)
+
+    def test_a_stepping_motor_has_one_constant_for_torque_and_voltage(self):
+        with Changed("stepper/STEP42") as home:
+            files = written(home)
+            # 0.3 Nm with 1.5 A in both windings, whose fields stand square to each other.
+            for line in ("param kt number 0.1414", "param rotor number 0.000005", "param detent number 0.01", "param teeth number 50", "pin 4 BN passive", "AP AN BP BN, as the document has them: black/green/red/blue"):
+                self.assertIn(line, files["package.nhl"])
+            # sin(x) - sin(4 x) / 30 = 0.9 -+ 0.02, 90 degrees to a step, and a hundredth of a step to either side.
+            self.assertIn("expect volts PLACE -206.5mV..-140.4mV from 950ms to 999ms", files["test/main.nhl"])
+        with Changed("stepper/STEP42", "values.csv", "1.8deg", "0.9deg") as home, self.assertRaisesRegex(Missing, "steps of 0.9 degrees"):
+            written(home)
+        with Changed("stepper/STEP42", "values.csv", "rotor_inertia,-,50gcm2", "rotor_inertia,-,-") as home, self.assertRaisesRegex(Missing, "rotor_inertia"):
+            written(home)
+
+
+class AWitness(unittest.TestCase):
+    """What witness.py takes for the number that two readers have, and what not."""
+
+    def test_a_number_is_known_by_its_looks(self):
+        for cell, printed in (
+            ("130mV", "typ 0.13 V"), ("0.13V", "130 mV"), ("4.242V", "4.2 \u00b1 1 %"), ("6.35mm", "0.250 in"), ("12.60mm", "12.80\u00b10.20"),
+            ("94uF", "2 x 47 uF"), ("7890rpm", "7 890 rpm"), ("0.0138A", "0,0138"), ("191C/W", "(SOT23-5)......191"), ("-40C", "\u221240 to 85"),
+            ("1e6Hz", "1,000,000"), ("21600s", "6 h"),
+        ):  # fmt: skip
+            with self.subTest(cell):
+                self.assertTrue(witness.stands(cell, witness.numbers(printed)))
+
+    def test_another_number_is_not(self):
+        for cell, printed in (("3.8V", "3.6 V"), ("150C", "0.15"), ("4.4V", "4.1 \u00b1 0.2"), ("230C/W", "300 mW"), ("60mA", "30 mA")):
+            with self.subTest(cell):
+                self.assertFalse(witness.stands(cell, witness.numbers(printed)))
+
+    def test_what_does_not_go_together_is_told(self):
+        for file, old, new, told in (
+            ("values.csv", "all,dropout,-,300mV", "all,dropout,9V,300mV", "9V above 300mV"),
+            ("limits.csv", "all,watts,,-,0.5W", "all,watts,,-,5W", "warms the junction"),
+        ):
+            with self.subTest(file), Changed("linear-regulator/REG89", file, old, new) as home:
+                before = witness.strange(os.path.join(EXAMPLES, "linear-regulator/REG89"))
+                more = [line for line in witness.strange(home) if line not in before]
+                self.assertRegex(" ".join(more[0]), told)
+
+    def test_what_is_no_number_is_not_asked_for(self):
+        for cell in ("-", "?", "0V", "high", "20000x"):
+            self.assertTrue(witness.stands(cell, set()))
+
+
+class Mark(unittest.TestCase):
+    def test_the_dot_of_pin_1_is_clear_of_the_lands_beside_it(self):
+        row = [("1", -1.3, 0, 0.4, 1.35, []), ("2", -0.65, 0, 0.4, 1.35, [])]
+        self.assertEqual(case.mark(row, "1"), (-2.2, 0))
+        # A tab where the dot would lie, and holes count with the ring of copper around them.
+        self.assertEqual(case.mark(row + [("M1", -2.5, 0, 1.45, 1.45, [])], "1"), (-1.3, -1.375))
+        self.assertEqual(case.mark(row + [("M1", -2.9, 0, 0, 0, [0.95])], "1"), (-1.3, -1.375))
 
 
 if __name__ == "__main__":

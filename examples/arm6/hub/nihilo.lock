@@ -2,6 +2,11 @@
 
 format = 1
 
+[packages."capacitor/eee-ft"]
+version = "1.0.0"
+sha256 = "438e5103b2f54394b5b539572f839002cf8367857dd4ce358586749d1a7ca188"
+from = "nihilo 0.1.0"
+
 [packages."capacitor/x7r-100v"]
 version = "1.0.0"
 sha256 = "dcc493d1ae3b90662f68e646dbb2b559457d1598a9346065639e1b3a8e6da0fe"
@@ -133,8 +138,8 @@ sha256 = "99e1f37d93fd94aac149c35f22cb106d2333d242124ff3aeb05fbc30610baf22"
 from = "nihilo 0.1.0"
 
 [packages.hub-bench]
-version = "1.0.0"
-sha256 = "3ddaec360566f3760008987109c6f8b8110aabbe2ccd4c5448ca774aaefb27b0"
+version = "1.1.0"
+sha256 = "b9d9dfb605ea3f6acd7c650c3a9766da616a8d031e509c902a73618d5c0dd4c9"
 from = "project"
 
 [packages."inductor/fxl0630"]
@@ -159,7 +164,7 @@ from = "nihilo 0.1.0"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "7f3d301d2550fe0a5395ad92af10a4b0920dd7e9d0b4999a39ae2e8479f5a432"
+sha256 = "7e340426b67083b8de25c005235b995e3fd4175ddf1d8476e9651fc73096aeda"
 from = "nihilo 0.1.0"
 
 [packages."model/regmap"]
@@ -182,11 +187,6 @@ version = "1.0.0"
 sha256 = "3290e2973ea2ce4498f32bc37b2c7284b2066062752f6b6a7ba94ea02715f788"
 from = "nihilo 0.1.0"
 
-[packages."passive/electrolytic"]
-version = "1.0.0"
-sha256 = "ba498dab661458be9f6c7bfd06d338f8561a578c4b185333bded163f910af9d8"
-from = "nihilo 0.1.0"
-
 [packages."passive/shunt"]
 version = "1.0.0"
 sha256 = "785f3eac86de09ede295e1cd6efe8a7a291a7d4b0d96cf9a7263f10564c4c406"
@@ -204,7 +204,7 @@ from = "nihilo 0.1.0"
 
 [packages."power/lmr16030"]
 version = "1.0.0"
-sha256 = "5c28377c2c08a2af725b3baa104538bbb9beeff1033b845d94141790ed043e0c"
+sha256 = "a5f60c3c9d1ae7a4208cad7c62912c46688dc3deba11e26219a1040cf12c0037"
 from = "nihilo 0.1.0"
 
 [packages."protection/tpd2s701"]
@@ -218,9 +218,14 @@ sha256 = "6cde2ab8e1399a4f3ee3e0c2e218208c73f597a6f48d397fabe2c198230318aa"
 from = "nihilo 0.1.0"
 
 [packages.stop-button]
-version = "1.0.0"
-sha256 = "54a34f77e8f395c2edf019f72eaa1549c74471335acc60401ca4827bfbc4acf6"
+version = "2.0.0"
+sha256 = "016288f05daf14b85e98201c50296ae919a65b44905ecca4109bda96b006a27f"
 from = "project"
+
+[packages."transistor/ao3401a"]
+version = "1.0.0"
+sha256 = "7589115de8727fabb0816375cc5629173c322b8fc22c969bd9ee73cfc671a0fa"
+from = "nihilo 0.1.0"
 
 [packages."transistor/mosfet"]
 version = "1.0.0"
@@ -253,3 +258,4 @@ from = "nihilo 0.1.0"
 "mcu.supply" = ["PD2"]
 "mcu.volts_in" = ["PA0"]
 "mcu.volts_servos" = ["PA1"]
+"mcu.wrist" = ["PC6"]

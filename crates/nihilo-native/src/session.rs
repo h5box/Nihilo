@@ -183,11 +183,11 @@ const LONGEST: f64 = 4e6;
 const FASTEST: f64 = 1e10;
 /// As many devices as a scenario may have.
 const NODES: usize = 64;
-const PROTOCOL: u32 = 20;
+const PROTOCOL: u32 = 23;
 /// The sum of all lines on both sides that write and read a message, see `tests`. It stands here so that a merge of two changes of the format
 /// is a conflict: once each of them had made the same next number, and nobody was told.
 #[cfg(test)]
-const FORMAT: &str = "afec10f084aee088";
+const FORMAT: &str = "22aee1f4112bc4b6";
 /// Until a scenario says something else.
 const AMBIENT: f64 = 25.0;
 

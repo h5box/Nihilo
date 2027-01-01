@@ -1,0 +1,32 @@
+package "1.0.0"
+brief "40 V, 3.0 A, SMC"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, MBRS340T3/D, revision 15, August, 2021.
+part Mbrs340 {
+    class diode
+    brief "MBRS340T3G, 40 V, 3.0 A, SMC"
+    pin 1 K passive
+    pin 2 A passive
+    through A K
+    assumes "Through the highest forward voltages, which are all that the document has: a typical piece loses less."
+    assumes "The document has its thermal resistance to the leads alone: how hot it gets is judged with the copper of the board, and not before there is one."
+    assumes "The rated current holds up to 110 C at its lead."
+    assumes "One forward voltage says nothing of the curve: `n` and `rs` are estimates."
+    assumes "It breaks down at 1.2 times the rated voltage, an estimate."
+    model {
+        diode d A K is 1.89e-07A n 1.05 rs 16.7mohm cj 658pF bv 48V rbv 1ohm
+    }
+    rating { volts 40V; amps 3.0A; peak-amps 80A; surge 8.3ms; theta-jb 11C/W; junction -65C..150C; ambient -65C..150C; esd-hbm 8000V; leaks 3.9uA..1.18mA }
+    source {
+        maker "onsemi"; mpn "MBRS340T3G"; lcsc "C40326"
+        cpl 0deg guessed
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/mbrs340t3-d.pdf"
+    }
+    footprint "SMC" {
+        dual 2 pitch 1mm span 6.5mm pad 2.25mm x 3.79mm rect
+        pin1 -4.875mm 0mm
+    }
+    body 6.875mm x 5.9mm x 2.61mm color "#202020"
+}

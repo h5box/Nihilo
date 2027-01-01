@@ -10,7 +10,7 @@ all,body_along,?,-,?,B1
 all,height,2.20mm,-,2.40mm,B1
 all,leads_down,-,-,-,-
 all,below_across,6.55mm,-,6.75mm,B1
-all,below_along,?,?,?,B1
+all,below_along,7.4mm,-,7.6mm,B1
 all,tab_width,-,-,-,-
 all,tab_length,6.55mm,-,6.75mm,B1
 all,land_pitch,-,-,-,-

@@ -1,0 +1,14 @@
+# onsemi, MURS120T3/D, revision 21, September, 2025
+part,what,pin,low,high,page
+MURS120T3G,volts,,,200V,2
+MURS120T3G,amps,,,1.0A,2
+MURS120T3G,esd-hbm,,,8kV,1
+MURS120T3G,junction,,-65C,175C,2
+MURS120T3G,ambient,,,,-
+MURS120T3G,peak-amps,,,35A,2
+MURS160T3G,volts,,,600V,3
+MURS160T3G,amps,,,1.0A,2
+MURS160T3G,esd-hbm,,,8kV,1
+MURS160T3G,junction,,-65C,175C,2
+MURS160T3G,ambient,,,,-
+MURS160T3G,peak-amps,,,35A,2
