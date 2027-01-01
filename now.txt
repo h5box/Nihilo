@@ -1,6 +1,6 @@
 arm-driver2: judge b3b4e741e921cdd2ca45ba31d1831eece0a1d76f examples/arm-driver fab --effort 4
-attacks: 419 of 518 runs after 17 min, waiting for `tolerance resistors low capacitors low chips low supply low` (4 min so far), `tolerance resistors high capacitors high chips high supply high` (3 min so far), `tolerance device 1` (3 min so far) and 1 more
-attacks: 419 of 518 runs after 17 min, waiting for `tolerance resistors low capacitors low chips low supply low` (4 min so far), `tolerance resistors high capacitors high chips high supply high` (3 min so far), `tolerance device 1` (3 min so far) and 1 more
-attacks: 419 of 518 runs after 18 min, waiting for `tolerance resistors low capacitors low chips low supply low` (5 min so far), `tolerance resistors high capacitors high chips high supply high` (4 min so far), `tolerance device 1` (4 min so far) and 1 more
-attacks: 419 of 518 runs after 18 min, waiting for `tolerance resistors low capacitors low chips low supply low` (5 min so far), `tolerance resistors high capacitors high chips high supply high` (4 min so far), `tolerance device 1` (4 min so far) and 1 more
-420/518 attacks, `tolerance resistors low capacitors low chips low supply low` is under way for 5 min, last tolerance resistors high capacitors high chips high supply high
+520/1200 runs, about 19 min left
+firmware gone mad: 47 of 48 runs after 69 s, waiting for `wire-cut` (59 s so far)
+528/1200 runs, about 20 min left
+540/1200 runs, about 19 min left
+560/1200 runs, about 18 min left
