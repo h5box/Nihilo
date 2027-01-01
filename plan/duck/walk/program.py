@@ -134,8 +134,14 @@ class Joints:
     RUB = 0.26  # Nm of friction
     BRAKE = 2.2617**2 / 4.1581 + 0.037772  # Nm s/rad that the servo brakes with by itself
 
+    EMPTY, FULL = 9.0, 12.6  # V of three cells
+
     def __init__(self, volts=11.1):
-        self.stiff = self.GAIN * 0.17827 * volts * 2.2617 / 4.1581  # Nm/rad of the servo by itself
+        self.supplied(volts)
+
+    def supplied(self, volts):
+        """A servo turns the way left to its goal into a share of its supply, so the same goal pulls harder on a full battery. What no battery of three cells has is not believed."""
+        self.stiff = self.GAIN * 0.17827 * min(self.FULL, max(self.EMPTY, volts)) * 2.2617 / 4.1581  # Nm/rad of the servo by itself
 
     def goals(self, goal, angles, speeds):
         pull = self.WANT * (goal - angles)
@@ -174,7 +180,9 @@ def signed(at, said):
 
 
 class Program:
-    def __init__(self, port, feel, network, joints=None):
+    def __init__(self, port, feel, network, joints=None, battery=None):
+        """`battery`: asks how many volts it has; without it `joints` goes on with those that it has been made for."""
+        self.battery, self.volts = battery, None
         self.port, self.feel, self.walker, self.joints = port, feel, Walker(network), joints or Joints()
         self.wish = None  # m/s ahead, m/s to the left, rad/s to the left, from whoever steers; None: it stands in its pose and the network rests
         self.pose, self.goes = HOME, iter(())  # where it is while nobody steers, and the poses on the way to where it shall be
@@ -193,6 +201,13 @@ class Program:
     def say(self, goal):
         steps = [min(4095, max(0, round(goal[j] / STEP) + MIDDLE)) for j in ORDER]
         self.port.write(packet(EVERYBODY, SYNC_WRITE, [GOAL, 2] + [x for s, g in zip(SERVOS, steps) for x in (s, g & 255, g >> 8)]))
+
+    def weigh(self):
+        """What the servos are supplied with, in the mean of about a second: it sags with each step, and the goals must not follow that."""
+        if self.battery:
+            volts = self.battery()
+            self.volts = volts if self.volts is None else self.volts + TICK * (volts - self.volts)
+            self.joints.supplied(self.volts)
 
     def listen(self, heard):
         for j, servo in zip(ORDER, SERVOS):
@@ -231,6 +246,7 @@ class Program:
             else:
                 self.pose, self.goes = HOME, iter(())
                 turns, up = self.feel()
+                self.weigh()
                 goal = self.walker.step(turns, 9.81 * up, self.angles, self.speeds, *self.wish)
                 self.say(self.joints.goals(goal, self.angles, self.speeds))
             told = next((s for s in sorted(self.forgot) if found(heard, s, 4) is not None), None)

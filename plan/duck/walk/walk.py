@@ -196,6 +196,7 @@ def main():
     p.add_argument("--plain", type=int, metavar="GAIN", help="the servos of registry/, and the goals as they are; GAIN: their register 21")
     p.add_argument("--small", action="store_true", help="the servo for 7.4 V, on which the network was trained")
     p.add_argument("--volts", type=float, help="of the servos; 11.1, small ones 7.4")
+    p.add_argument("--reckons", type=float, metavar="VOLTS", help="with --real, what the program takes the supply for; it is told the truth if omitted")
     p.add_argument("--rubs", type=float, default=1.0, help="times the friction of the package")
     p.add_argument("--way", help="write the walk for `nihilo motion --play`; its joints are 0 where the duck stands")
     a = p.parse_args()
@@ -205,7 +206,7 @@ def main():
     for look in a.look or "abc":
         volts = a.volts or (7.4 if a.small else 11.1)
         if a.real:
-            joints = Servos(volts=volts, joints=Joints(), rubs=a.rubs)
+            joints = Servos(volts=volts, joints=Joints(a.reckons or volts), rubs=a.rubs)
         elif a.plain is not None or a.small:
             joints = Servos("Sts3215C001" if a.small else "Sts3215C018", volts, None, 32 if a.plain is None else a.plain, a.rubs)
         else:
