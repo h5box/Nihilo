@@ -1,6 +1,6 @@
-pp-packages-9: part 1c71a549f57c7aa9aa204c6fcefd25fe5552de6e packages 1
-test what_nobody_can_order_is_refused ... ok
-test what_the_two_readers_can_differ_in ... ok
-test which_way_round_pads_run ... ok
-test models_compile_for_windows ... ok
-test tables_become_packages ... ok
+pp-361: judge 1c71a549f57c7aa9aa204c6fcefd25fe5552de6e examples/blower/drive faults --rounds 1 ha
+building the device
+watching the sound device in 21 stories
+the sound device: 0 of 21 runs after 30 s, waiting for `starts` (30 s so far), `comes-up` (30 s so far), `empty-cells` (30 s so far) and 1 more
+the sound device: 0 of 21 runs after 60 s, waiting for `starts` (60 s so far), `comes-up` (60 s so far), `empty-cells` (60 s so far) and 1 more
+the sound device: 0 of 21 runs after 2 min, waiting for `starts` (2 min so far), `comes-up` (2 min so far), `empty-cells` (2 min so far) and 1 more
