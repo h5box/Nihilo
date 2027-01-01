@@ -1,0 +1,38 @@
+// C004
+// A tenth more than its supply bears.
+use passive
+use world/bench-supply
+use gate-driver/drv8300
+
+device Wrong {
+    net MAIN 23.65V
+    net V5 5V
+    net GND ground
+    u: Drv8300
+    u.VCC -- MAIN
+    u.GND -- GND
+    u.HIN1 -- GND
+    u.LIN1 -- GND
+    net B0
+    u.VB1 -- B0
+    u.VS1 -- GND
+    u.HIN2 -- GND
+    u.LIN2 -- GND
+    net B1
+    u.VB2 -- B1
+    u.VS2 -- GND
+    u.HIN3 -- GND
+    u.LIN3 -- GND
+    net B2
+    u.VB3 -- B2
+    u.VS3 -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        five: BenchSupply
+        five.P -- V5
+        five.N -- GND
+    }
+    board { test-points none }
+}

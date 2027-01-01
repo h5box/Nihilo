@@ -1,0 +1,19 @@
+# onsemi, NCP5183/D, revision 3, March, 2023
+part,what,pin,low,high,page
+Ncp5183,absolute,HIN,-0.3V,18V,3
+Ncp5183,absolute,LIN,-0.3V,18V,3
+Ncp5183,absolute,LO,-0.3V,,3
+Ncp5183,over-supply,LO,,0.3V,3
+Ncp5183,operating,VCC,10V,17V,3
+Ncp5183,absolute,VCC,-0.3V,18V,3
+Ncp5183,absolute,VS,,,-
+Ncp5183,over-supply,VS,,0.3V,3
+Ncp5183,operating,VS,-1V,580V,3
+Ncp5183,absolute,HO,,,-
+Ncp5183,over-supply,HO,,0.3V,3
+Ncp5183,absolute,VB,-0.3V,618V,3
+Ncp5183,over-supply,VB,,18V,3
+Ncp5183,watts,,,,-
+Ncp5183,theta-ja,,,183C/W,3
+Ncp5183,junction,,-40C,125C,3
+Ncp5183,esd-hbm,,,3kV,3

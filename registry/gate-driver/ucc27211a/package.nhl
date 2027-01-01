@@ -1,0 +1,58 @@
+package "1.0.0"
+brief "Gate driver for a half bridge, 3.7 A, 8 V to 17 V, VSON-8"
+
+use gate-driver/half-bridge
+use model/gate-driver
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLUSBL4D, revision D, JULY
+// 2024.
+part Ucc27211a {
+    class other
+    brief "UCC27211ADRMR, gate driver for a half bridge, 3.7 A, 8 V to 17 V, VSON-8"
+    pin 1 VDD power-in draws 190uA operating 8V..17V absolute -0.3V..20V
+    pin 2 HB passive absolute -0.3V..120V supply HS over-supply 20V required
+    pin 3 HO passive supply HB absolute -0.3V.. over-supply 0.3V
+    pin 4 HS passive absolute -1V..115V required operating -1V..105V
+    pin 5 HI input supply VDD vih 2.7V vil 1.2V pull 68kohm absolute -10V..20V
+    pin 6 LI input supply VDD vih 2.7V vil 1.2V pull 68kohm absolute -10V..20V
+    pin 7 VSS ground
+    pin 8 LO passive supply VDD absolute -0.3V.. over-supply 0.3V
+    pin EP EP ground
+    param on time 20ns
+    param off time 19ns
+    param dead time 0s
+    param locks number 0
+    param boot_on voltage 6.7V
+    param boot_off voltage 5.6V
+    param boot_most voltage 20V
+    param standby current 110uA
+    need decoupling VDD 1uF within 5mm
+    need decoupling HB to HS 100nF within 5mm
+    assumes "Nothing in it keeps both outputs from being high at once."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    assumes "The capacitors of 1 uF at its supply and of 100 nF at each floating one are estimates: what the gates take decides."
+    assumes "Its diode to the floating supply is an estimate; the document has 0.65 V."
+    model {
+        switch h_up HB HO ron 3.28ohm roff 100Mohm
+        switch h_down HO HS ron 2.5ohm roff 100Mohm closed 1
+        switch l_up VDD LO ron 3.28ohm roff 100Mohm
+        switch l_down LO VSS ron 2.5ohm roff 100Mohm closed 1
+        load q HB HS amps 65uA
+        diode boot VDD HB is 1e-9A rs 2ohm
+    }
+    behavior "model/gate-driver/driver.c" { symbol half_model; supply VDD on 7V off 6.5V }
+    rating { watts 2.7W; theta-ja 46.2C/W; theta-jb 9.1C/W; junction -40C..150C; ambient -40C..150C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "UCC27211ADRMR"; lcsc "C1848363"
+        cpl 270deg guessed
+        datasheet "https://www.ti.com/lit/ds/symlink/ucc27211a.pdf"
+    }
+    footprint "VSON-8" {
+        dual 8 pitch 0.8mm span 3.8mm pad 0.6mm x 0.3mm rect
+        thermal EP 2.45mm x 3.38mm vias
+        pin1 -2.7mm 1.2mm
+    }
+    body 4mm x 4mm x 1mm color "#202020"
+}
