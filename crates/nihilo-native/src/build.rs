@@ -10,7 +10,7 @@ use crate::{HEADERS, aot, circuit, native, session};
 use nihilo_ir::{BehaviorKind, Design, Diag, Diags, PartId};
 use nihilo_lang::Project;
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// Files of the runtime: scheduler, bus decoding, recordings, protocol.
 pub const FILES: &[(&str, &str)] = &[
@@ -92,7 +92,7 @@ pub fn build_for(host: Host, cc: &Cc, p: &Project, d: &Design, firmware: &[Firmw
     let pieces = Pieces { circuit_files: circuit::FILES, circuit: circuit::source(d)?, code: translated(d, firmware)?, bodies: None };
     let units = units_for(host, p, d, &pieces, cc)?;
     let objects: Vec<PathBuf> = cc.objects(&units, Key::Path)?.into_iter().map(|b| b.path).collect();
-    host.link(cc, &objects)
+    program_for(host, cc, &objects).map(|(exe, _)| exe)
 }
 
 /// With bodies that the shafts on `d` move.
@@ -204,12 +204,23 @@ pub fn assemble(p: &Project, d: &Design, pieces: &Pieces) -> Result<Image, Diags
     let (code, rest): (Vec<Unit>, Vec<Unit>) = units(p, d, pieces, &cc)?.into_iter().partition(is_code);
     let built = [cc.objects(&rest, Key::Path)?, cc.objects(&code, Key::Text)?].concat();
     let objects: Vec<PathBuf> = built.into_iter().map(|b| b.path).collect();
-    let exe = Host::here().link(&cc, &objects).map_err(|said| in_packages(d, said))?;
+    let (exe, alike) = program_for(Host::here(), &cc, &objects).map_err(|said| in_packages(d, said))?;
     cc.tidy();
     let hash = sum_of(&exe).ok_or_else(|| Diag::error("T001", format!("{} was there and cannot be read any more", exe.display())))?;
-    let answers =
-        session::keeping(results(p).join(ANSWERS))?.filter(|_| std::fs::read(&exe).is_ok_and(|bytes| is_the_same_everywhere(&bytes)));
+    let answers = session::keeping(results(p).join(ANSWERS))?.filter(|_| alike);
     Ok(Image { exe, hash, answers, programs: Vec::new() })
+}
+
+/// Links it, with mathematics of our own if a model asks the C library for some. And whether it says the same on every computer.
+fn program_for(host: Host, cc: &Cc, objects: &[PathBuf]) -> Result<(PathBuf, bool), Diags> {
+    let alike = |exe: &Path| std::fs::read(exe).is_ok_and(|bytes| is_the_same_everywhere(&bytes));
+    let exe = host.link(cc, objects)?;
+    if alike(&exe) {
+        return Ok((exe, true));
+    }
+    let own = host.link_alike(cc, objects)?;
+    let alike = alike(&own);
+    Ok((own, alike))
 }
 
 /// Functions of the C library that each computer and each version of the library may round in its own way, see `rt/nh_math.h`.

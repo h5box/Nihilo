@@ -12,6 +12,7 @@ pub use letters::named_already;
 mod pairs;
 mod place;
 mod pour;
+mod reads;
 mod remarks;
 mod route;
 mod spots;
@@ -21,6 +22,7 @@ mod warm;
 pub use arranged::arranged;
 use back::Flows;
 pub use demands::{Most, Shown};
+pub use reads::reads;
 pub use remarks::remarks;
 pub use route::route;
 pub use spots::add as add_spots;
@@ -34,6 +36,7 @@ use place::{Found, Placer, Random};
 use route::{Care, FURTHER, insist, route_quick};
 use std::collections::BTreeSet;
 use std::num::NonZero;
+use warm::Warm;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LayoutOptions {
@@ -208,7 +211,9 @@ fn layout_on(d: &Design, flows: &Flows, o: &LayoutOptions, crew: &mut Crew) -> R
 /// cool or no attempt helps. Without letters.
 pub fn route_cool(d: &Design, placements: Vec<Placement>, seed: u64) -> Layout {
     let first = route(d, placements, seed);
-    cool::cooled(d, &Flows::of(d, &Shown::default()), &first, seed, &mut Crew::quiet(threads())).unwrap_or(first)
+    let flows = Flows::of(d, &Shown::default());
+    let ways = warm::warm_ways(d, &flows, &first);
+    cool::cooled(d, &flows, (&first, &ways), seed, &mut Crew::quiet(threads())).map_or(first, |(cooler, _)| cooler)
 }
 
 fn threads() -> usize {
@@ -269,6 +274,8 @@ struct Attempt {
     score: Score,
     /// What is said of the place where the current of a net warms its copper most, if too much.
     warmest: Option<String>,
+    /// Where currents warm the copper.
+    ways: Vec<Warm>,
     /// Whether all ways of the router were tried.
     insisted: bool,
 }
@@ -327,28 +334,37 @@ impl Attempt {
     /// The same arrangement with other tracks, if large currents warm its copper less then.
     fn cooler(self, d: &Design, flows: &Flows, crew: &mut Crew) -> Attempt {
         let what_counts = |s: &Score| (s.unrouted, s.warm, s.faults, s.missed);
-        let cooled = cool::cooled(d, flows, &self.layout, self.found.seed, crew);
-        let other = cooled.map(|l| crew.one("checking what is cooler", || Attempt::new(d, flows, self.found.clone(), l.clone())));
+        let cooled = cool::cooled(d, flows, (&self.layout, &self.ways), self.found.seed, crew);
+        let other =
+            cooled.map(|(l, ways)| crew.one("checking what is cooler", || Attempt::judged(d, self.found.clone(), l.clone(), ways.clone())));
         other.filter(|other| what_counts(&other.score) <= what_counts(&self.score)).unwrap_or(self)
     }
 
     /// Letters and judges what is routed.
-    fn new(d: &Design, flows: &Flows, found: Found, mut layout: Layout) -> Attempt {
+    fn new(d: &Design, flows: &Flows, found: Found, layout: Layout) -> Attempt {
+        news(|| "looking where the copper gets warm".into());
+        let ways = warm::warm_ways(d, flows, &layout);
+        Attempt::judged(d, found, layout, ways)
+    }
+
+    /// The same where it is known how warm the copper gets. What is printed changes nothing about that.
+    fn judged(d: &Design, found: Found, mut layout: Layout, ways: Vec<Warm>) -> Attempt {
         /// Connections that are missing, and wishes.
         const COUNTED: [&str; 2] = ["F002", "F021"];
         news(|| "printing the names and checking the board".into());
         let letters = letters::letters(d, &layout);
         layout.texts = letters.texts;
-        let warm = warm::too_warm(d, flows, &layout);
+        let warm = warm::too_warm(&ways);
         let score = Score {
             unrouted: layout.unrouted.len(),
-            warm: warm.first().map_or(0.0, warm::kelvin),
+            warm: warm.map_or(0.0, warm::kelvin),
             faults: drc(d, &layout).0.iter().filter(|f| !COUNTED.contains(&&f.code[..])).count(),
             missed: found.missed + letters.lost,
             untidy: found.untidy,
             length: length(d, &layout) + letters.cost + found.looks,
         };
-        Attempt { found, layout, score, warmest: warm.into_iter().next().map(|f| f.message), insisted: false }
+        let warmest = warm.map(|f| f.message.clone());
+        Attempt { found, layout, score, warmest, ways, insisted: false }
     }
 }
 

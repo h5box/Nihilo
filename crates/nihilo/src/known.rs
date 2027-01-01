@@ -2,11 +2,11 @@
 
 use crate::outside::{Outside, outside};
 use crate::pieces::{self, Placed};
-use crate::stages::{Played, Sound, built, currents_of, keep_currents, laid_before, laid_out, means, played};
+use crate::stages::{Played, Sound, built, checked_board, currents_of, felt, keep_currents, laid_before, laid_out, means, played};
 use crate::weight::{Weight, weight};
 use crate::{small, solids, view};
 use nihilo_fab::{Bodies, LayoutOptions, Shown};
-use nihilo_geom::place;
+use nihilo_geom::{place, share};
 use nihilo_ir::assembly::AssemblySpec;
 use nihilo_ir::*;
 use nihilo_lab::Watch;
@@ -132,9 +132,8 @@ impl Known {
         let layout = self.layout.as_ref();
         if let Some(l) = layout {
             w.say("checking the board");
-            self.found.extend(nihilo_fab::drc(&self.shown.stated(d), l));
-            // What the source says itself. The rest is judged by the runs, below.
-            self.found.extend(nihilo_fab::remarks(d, l));
+            // By what the source says itself. The rest is judged by the runs, below.
+            self.found.extend(checked_board(&s.project, d, &self.shown, l));
             self.enclosure = take(enclosure(d, l), &mut self.found).flatten();
             self.found.extend(self.enclosure.as_ref().map(|e| e.notes.clone()).unwrap_or_default());
             let there = Placed { design: d, layout: l, enclosure: self.enclosure.as_ref() };
@@ -156,7 +155,7 @@ impl Known {
         }
         // How warm it gets takes minutes on a large board, and whoever has to change it need not wait for them.
         tell(&self.found, &mut self.told, w);
-        let mut physics = physics(d, layout, &self.runs);
+        let Some(mut physics) = take(felt(&s.project, d, layout, &self.runs, w).map_err(Diags::from), &mut self.found) else { return };
         physics.said_of_ground = layout.and_then(|l| nihilo_fab::said_of_ground(d, &self.shown, l));
         self.found.extend(nihilo_physics::findings(d, &physics));
         self.physics = Some(physics);
@@ -186,8 +185,11 @@ impl Known {
 
 /// What the runs mean for a board: heat, copper, contacts, edges.
 pub fn physics(d: &Design, layout: Option<&Layout>, runs: &[SimReport]) -> PhysicsReport {
-    let nihilo_physics::Warmth { thermal, lasting, endurance, ten_minutes, seldom, winds, calms } =
-        layout.map(|l| nihilo_physics::warmth(d, l, runs)).unwrap_or_default();
+    let warmth = || layout.map(|l| nihilo_physics::warmth(d, l, runs)).unwrap_or_default();
+    let rails = || layout.map(|l| nihilo_physics::warmed(d, l, runs, nihilo_physics::rails(d, l, runs))).unwrap_or_default();
+    let emissions = || layout.map(|l| nihilo_physics::emissions(d, l, runs)).unwrap_or_default();
+    let (warmth, (rails, emissions)) = share::both(warmth, || share::both(rails, emissions));
+    let nihilo_physics::Warmth { thermal, lasting, endurance, ten_minutes, seldom, winds, calms } = warmth;
     PhysicsReport {
         thermal,
         lasting,
@@ -196,7 +198,7 @@ pub fn physics(d: &Design, layout: Option<&Layout>, runs: &[SimReport]) -> Physi
         seldom,
         winds,
         calms,
-        rails: layout.map(|l| nihilo_physics::warmed(d, l, runs, nihilo_physics::rails(d, l, runs))).unwrap_or_default(),
+        rails,
         stated: nihilo_physics::stated(d, runs),
         said_of_ground: None,
         from_nowhere: nihilo_physics::from_nowhere(d, runs),
@@ -205,7 +207,7 @@ pub fn physics(d: &Design, layout: Option<&Layout>, runs: &[SimReport]) -> Physi
         spacings: layout.map(|l| nihilo_physics::spacings(d, l, runs)).unwrap_or_default(),
         contacts: nihilo_physics::contacts(d, runs),
         edges: nihilo_physics::edges(d, runs),
-        emissions: layout.map(|l| nihilo_physics::emissions(d, l, runs)).unwrap_or_default(),
+        emissions,
     }
 }
 

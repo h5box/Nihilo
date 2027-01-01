@@ -29,9 +29,10 @@
  * Watchdog: 30 s at the most, and up to 16 % later than asked for. It counts on while hal_idle() sleeps.
  *
  * USB (hal_usb.h): a serial port (CDC-ACM), for which computers have a driver already. PA11 and PA12 go
- * straight to the socket, the pull-up is inside; no crystal is needed. It says that it is ST's (0x0483,
- * 0x5740), with the number of the chip as its serial number: a device that is sold needs an identifier of
- * its own, VENDOR and PRODUCT in hal_usb.c. One packet of 64 bytes waits in each direction, so a write
+ * straight to the socket, the pull-up is inside; no crystal is needed. The computer knows the
+ * device by the number that each chip has, and by `usb-vendor` and `usb-product` of the part: the numbers that
+ * stand there already are for trials only, whoever sells a device needs their own (https://pid.codes, or
+ * usb.org). One packet of 64 bytes waits in each direction, so a write
  * returns when its last packet waits. `connected` is false while the computer sleeps.
  *
  * Deep sleep (hal_sleep.h): 60 uA for the STM32G431 and 81 for the STM32G474 (DS12589 table 29, DS12288 table 30),

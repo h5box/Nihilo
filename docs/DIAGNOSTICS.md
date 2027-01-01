@@ -1661,6 +1661,8 @@ ended and the end of its standard error. The usual cause is a mistake in a model
 callback that never returns, a wild pointer, a pin that does not exist. If something
 outside has killed the simulation, it was most likely the system because memory ran out.
 The session is over. A new one can go on from a snapshot that was taken before.
+Silent for too long is 60 s without any sign, or 60 s of its own processor time without an answer: a computer
+that has little left for it makes it slow, and that alone is no verdict.
 
 ### S022 - The simulation was asked for something impossible
 
@@ -1991,6 +1993,13 @@ device, or somebody has changed files below `build/cache/answers`: please report
 `NIHILO_ANSWERS=off` uses none.
 
 ## Layout, enclosure, physics
+
+### S054 - The simplified circuit of a page was not compared
+
+`nihilo view --page`, and `view` without a package, put a simplified circuit into the page and hold it against the full one first. This takes about six times as long as playing all
+scenarios. If the simplified circuit reaches less than five times the clock, that is many minutes, so the page is made without: whoever plays it reads
+that the simplified circuit has not been validated against the full one. `nihilo small` compares the two, and the next page uses
+what it has found. The pace is counted in the first three seconds of the first scenario, or fewer if they are much work, and not timed, so it is the same on every computer.
 
 ### F001 - The parts do not fit on the board
 
@@ -2623,6 +2632,10 @@ enclosure, leave no copper below it on either side of the board, and cut slots a
 left the firmware can take off, by as much as a finished device reads too high beside a good
 thermometer after an hour.
 
+`nihilo fab --draft` tells it for each scenario by itself, before anything is judged: `warmth  env reads too high .. left-alone 4.0 K`. Whoever
+wrote the scenarios knows which of them is an ordinary day. They are played as fast as for a page; those of more than 60 s and those that are
+`seldom` are left out, and the air stands still.
+
 A thermometer that is there for the heat of a part, such as the one of a heated bed or of a transistor, is told by
 `place SENSOR feels PART`. Then nothing is said, as long as that part gives off heat in some scenario.
 
@@ -2909,6 +2922,11 @@ the contact to ground, right at the connector, takes the spark: `diode/esd5z5v0`
 resistor behind it keeps the rest away from the chip. `data.value` and `data.limit` are the
 two numbers.
 
+An output for a motor or a valve has diodes of its own, to ground and to its supply, and a spark finds its way through them, whatever the
+`absolute` volts of the table. It is judged like a protected pin, by the current and the charge in these diodes, less what the load
+sends through them anyhow. A resistor would be in the way of the motor: between the screw and the output belongs a ferrite bead or a
+coil that carries the current of the load, such as `inductor/ilhb1206`, beside the clamp at the screw.
+
 ### R003 - An attack drives something beyond its rating
 
 As S003, but only while somebody does what connectors allow: a contact on ground or on a
@@ -2916,6 +2934,10 @@ supply, a foreign or reversed supply, a hot day. The message names what is overl
 much, whose limit it is, and what helps. An event of less than a second gives its heat and its
 average current over a whole one, because parts need time to get hot; a state in which the
 device is used, such as the hottest day, counts as if it lasted.
+
+A signal with nothing but resistors on its net may be beyond its volts for an instant, as when the zero of an electronic fuse jumps to
+-24 V with a reversed supply and the pins behind 10 kohm follow 0.1 us later. That is no damage if the resistors let no more current and
+no more charge through than the `esd-hbm` that the package names. A part whose package names none is not spared.
 
 A cable that is plugged in with the voltage already on it swings against ceramic capacitors, up to
 twice the supply. The cable is taken for 1 uH, an estimate. From 12 V on this counts as damage. At 5 V
@@ -3818,6 +3840,9 @@ hold together: it answers, it runs the program that this source makes, and a per
 resets the board has to press it once more. So has whoever holds it when a sign of that, which goes to the board ten times a second, came more than 0.3 s behind the last one: the board has stopped by itself
 then, and a machine that has stopped does not go on by itself. None of this is an emergency stop: that has a wire of its own.
 
+If the message says that the board has not answered, the order was sent, and it may have been taken or not: no answer came within a second, or the cable was pulled or the board
+began anew before it. Look at the board and at what it says before the next one.
+
 A program that says which numbers it takes, `live_takes()`, is sent no other: order one between the two that the message names.
 
 A board that is reached through a network, `--device 192.168.3.112:3333`, is never moved, and neither is one whose program sets `look_only` of `firmware/live`: everybody in that network could be the one who
@@ -3873,3 +3898,9 @@ nothing at all.
 
 `NIHILO_ANSWERS` says what becomes of what simulations answer. `keep` is the usual: whoever asks the same again hears it from
 `build/cache/answers`. `off` asks everything anew. `check` keeps them, too, but asks again in one of twenty talks with a device and compares; `check=7` in one of seven.
+
+### T024 - What was kept is not what comes out now
+
+A layout, what the rules find on it and what the scenarios do to it are kept and not worked out again as long as nothing changes that they
+follow from. With `NIHILO_ANSWERS=check` one of twenty of them is worked out all the same, `check=1` all, and something else came out. This is a
+fault of Nihilo and never of the device: please report it. The new result is kept in place of the old one.

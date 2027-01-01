@@ -23,7 +23,9 @@ No factory has made a board from these files. The ten most important things, and
    peak current, stay well below the limits of heat, and measure the first piece.
 6. **A transistor that opens slowly dies.** It is judged by its highest current and the heat of its worst second, not by the volts and amps that its
    datasheet allows at once: one in a SOT-23 that turns up to 75 W into heat for 2 ms passes. A note (S051) names those that turn ten times as much into heat
-   within 20 ms as they get rid of for good; whether they bear it nobody judges. Hold them, soft starts and load switches against the diagram "safe operating area".
+   within 20 ms as they get rid of for good; whether they bear it nobody judges. `strains` in what `nihilo sim --json` prints has, for windows
+   of 0.1, 0.2, 0.4 .. 102.4 ms, the volts and amps of the worst one of each transistor that turned more than 1 W into heat at more than 1 V, but not of one in a bridge that is
+   computed by its mean, nor in the small form of a machine. Hold these, soft starts and load switches against the diagram "safe operating area".
 7. **The worst case was never played.** Parts, contacts and copper are judged by what the scenarios reach. State `amps` and `volts` at the nets, and
    write scenarios for the full load, a stalled motor, and an alarm that does not end.
 8. **A measured voltage is wrong.** No analog input notices that a source is too weak for its sampling time: a divider of large resistors reads right
@@ -196,8 +198,8 @@ were written from the same documents: where both misread one, no test shows it.
 - **Lines** are judged by their levels and one time constant. Nothing is reflected: a missing resistor at the end of an RS-485 line shows only if the
   levels suffer. Transceivers have typical values.
 - **USB** was tried with `world/computer`, which follows the standard but is ours too, and with one real computer on an ESP32-C3. The simulated one
-  knows no hubs, and notices every reset at once, which the real one did not. The firmware of the STM32G4 gives the computer ST's vendor number 0483,
-  that of the RP2040, the RP2354A and the STM32F405 a number for trials unless `usb-vendor` names another. To sell a device you need your own.
+  knows no hubs, and notices every reset at once, which the real one did not. The firmware of the STM32G4, the STM32F405, the RP2040
+  and the RP2354A gives the computer a number for trials unless `usb-vendor` names another. To sell a device you need your own.
 
 **Wireless network.** `radio/esp-at` is the module with the ESP32-C3 and Espressif's firmware ESP-AT. The model follows the published guide and was
 compared neither with that firmware nor with a module. TLS, UDP, HTTP, Bluetooth and sleep are faults with their name, so what is sent goes out in the
@@ -409,7 +411,7 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
 - **A machine in a machine** is checked as one whole, and scenarios of the inner one are not played. What a level takes from
   outside is the sum of the `supply-current` of its units, as if all took it at once; losses in cables are not in it. All its boards are
   played in full, which takes hours for dozens of them: `examples/busbars` with its 62 has been checked and never played in full. On 28 December its
-  scenario passed in the small form of the whole machine, which no command makes yet, 66 s for its 6: all sixty are read after 2.6 s and
+  scenario passed in the small form of the whole machine, which no command makes yet, 66 to 87 s for its 6 in five runs on one quiet core: all sixty are read after 2.6 s and
   the hottest is named. For four of the modules that form agrees with the full circuit
   (`boards_on_one_line_answer_as_in_full` in nihilo-native).
 - **Shapes in the page of a machine** have at most 25,000 triangles each. A finer one, such as a skin from a scanner, is drawn with fewer, and `nihilo view` says which and by how

@@ -20,8 +20,13 @@ mod random;
 mod script;
 mod spice;
 
+use bench::{Bench, pin};
 use cases::*;
 use compare::*;
+use device::Device;
+use nihilo_ir::{ElementKind, PartClass, PinKind};
+use script::{Change, Script};
+use spice::{Trial, judge as judge_of_spice};
 
 /// Both fidelities, at every net and thousands of points.
 fn check(name: &str, case: Case) {
@@ -105,6 +110,69 @@ cases! {
     warmer_and_colder: warming();
     sentinel_board: sentinel();
     a_supply_in_between: supply_in_between(0.0, 20e-6, 2e-3);
+}
+
+/// A load switch that fills 470 uF from 24 V with 4.7 A: the heat of the worst windows and the volts in them, summed here from
+/// what ngspice says of the nets on both sides of a shunt.
+#[test]
+fn a_load_switch_bears_what_the_referee_says() {
+    if !referee() {
+        return;
+    }
+    const OHMS: f64 = 0.02;
+    const OPENS: f64 = 1.03e-3;
+    let mut b = Bench::new();
+    b.supply("V", 24.0);
+    b.source("host", "V", 24.0, 1e-3);
+    b.source("hand", "H", 24.0, 10e3);
+    let pins = [(pin("G", PinKind::Passive), Some("H")), (pin("D", PinKind::Passive), Some("D")), (pin("S", PinKind::Passive), Some("V"))];
+    let fet = b.assembly("q", PartClass::Transistor, &pins, &[(ElementKind::Pmos, &["D", "G", "S"], AO3401A)]);
+    b.resistor("up", "V", "H", 100e3);
+    b.capacitor("miller", "H", "D", 100e-9);
+    b.resistor("shunt", "D", "OUT", OHMS);
+    b.capacitor("c", "OUT", "GND", 470e-6);
+    b.resistor("load", "OUT", "GND", 100.0);
+    let d = Device::of(&b);
+    let (v, before, behind) = (d.net("V"), d.net("D"), d.net("OUT"));
+    let opened = Change::Param { param: d.param("hand.e.volts"), value: 12.0, until: 0.0, tuned: false };
+    let mut script = Script::default();
+    script.at(OPENS, opened);
+    let seconds = 0.12;
+    let trial = Trial { design: &b.design, celsius: 25.0, course: script.course(&[], &[]), seconds, step: 5e-6, reltol: 1e-5, edge: 1e-9 };
+    let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("spice").join("a_load_switch_bears");
+    let waves = judge_of_spice(&trial, &dir).unwrap();
+    // J and J V from the beginning until each of its moments.
+    let bears = |i: usize| {
+        let [v, before, behind] = [v, before, behind].map(|n| waves.volts[n][i]);
+        ((before - behind) / OHMS * (v - before), v - before)
+    };
+    let mut sums = vec![(0.0, 0.0, 0.0)];
+    for i in 1..waves.times.len() {
+        let ((w0, v0), (w1, v1), (t, j, q)) = (bears(i - 1), bears(i), sums[i - 1]);
+        let dt = waves.times[i] - waves.times[i - 1];
+        sums.push((t + dt, j + (w0 + w1) / 2.0 * dt, q + (w0 * v0 + w1 * v1) / 2.0 * dt));
+    }
+    let until = |t: f64| {
+        let i = sums.partition_point(|s| s.0 < t).clamp(1, sums.len() - 1);
+        let (a, b) = (sums[i - 1], sums[i]);
+        let share = ((t - a.0) / (b.0 - a.0)).clamp(0.0, 1.0);
+        (a.1 + share * (b.1 - a.1), a.2 + share * (b.2 - a.2))
+    };
+    for fidelity in [Fidelity::Exact, Fidelity::Fast] {
+        let run = d.run(&format!("{}{t} strains\n{t} end\n", script.text(), t = device::ps(seconds)), &[fidelity.argument()]);
+        assert_eq!(run.error(), None);
+        let seen = run.answers("strain", fet);
+        assert_eq!(seen.len(), 11);
+        for (_, x) in seen {
+            let width = 1e-4 * 2f64.powi(x[0] as i32);
+            let ends = (0..=4000).map(|i| width + (seconds - width) * f64::from(i) / 4000.0);
+            let window = |end: f64| (until(end).0 - until(end - width).0, until(end).1 - until(end - width).1);
+            let (joules, weighed) = ends.map(window).max_by(|a, b| a.0.total_cmp(&b.0)).unwrap();
+            println!("{fidelity:?} {width:.4} s: {:.5} J at {:.3} V, the referee {joules:.5} J at {:.3} V", x[1], x[2], weighed / joules);
+            assert!((x[1] - joules).abs() <= 0.01 * joules, "{fidelity:?}, {width} s: {} J instead of {joules}", x[1]);
+            assert!((x[2] - weighed / joules).abs() <= 0.15, "{fidelity:?}, {width} s: {} V instead of {}", x[2], weighed / joules);
+        }
+    }
 }
 
 /// A dozen as they come, and some in which something was wrong once.

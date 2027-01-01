@@ -49,6 +49,8 @@ pub struct Feed {
     pub inside: bool,
     /// Nothing but the source and the wires of its cable stand between the two pins, so that turning it turns the feed.
     pub bare: bool,
+    /// Its other pole, where that is not on the ground of the device: a protection or a transistor lies between the two.
+    pub back: Option<PinRef>,
     /// How full a battery is has a stimulus of its own, and it has neither tolerance nor ripple.
     pub battery: bool,
     /// Scenarios that plug it in or take it away while another feed keeps the processors at work, as the
@@ -276,7 +278,7 @@ fn sources(d: &Design) -> impl Iterator<Item = (PartId, &Part)> {
 /// Of a laboratory supply that stands in for another source.
 const STAND_IN_OHMS: f64 = 0.05;
 
-fn feeds(d: &Design) -> (Vec<Feed>, Vec<String>) {
+pub(super) fn feeds(d: &Design) -> (Vec<Feed>, Vec<String>) {
     let (mut out, mut fixed) = (Vec::new(), Vec::new());
     for (part, p) in sources(d) {
         let def = d.def(part);
@@ -304,6 +306,8 @@ fn feeds(d: &Design) -> (Vec<Feed>, Vec<String>) {
                 continue;
             }
             let knob = e.and_then(|e| e.bind.get("volts").cloned());
+            let cell = || p.elements.iter().find(|e| e.kind == ElementKind::Battery);
+            let back = way_back(d, part, pin, e.or_else(cell)).filter(|r| p.pins[r.pin] != Some(d.ground));
             let pin = PinRef { part, pin };
             let is_contact = |r: &PinRef| d.def(r.part).class == PartClass::Connector;
             let said = d.plugged(pin).find(is_contact);
@@ -332,12 +336,39 @@ fn feeds(d: &Design) -> (Vec<Feed>, Vec<String>) {
                     let ground = |n: &Node| matches!(n, Node::Pin(p) if def.pins[*p].kind == PinKind::Ground);
                     e.nodes.get(1).is_some_and(ground) && turns_with_its_source(p, e, pin.pin)
                 }),
-                battery: p.elements.iter().any(|e| e.kind == ElementKind::Battery),
+                back,
+                battery: cell().is_some(),
                 goes: Vec::new(),
             });
         }
     }
     (out, fixed)
+}
+
+/// The connected pin that the current of a source comes back through. Where none is called a ground, it is the one that is the
+/// fewest elements away from the minus of the source.
+fn way_back(d: &Design, part: PartId, pin: usize, source: Option<&Element>) -> Option<PinRef> {
+    let p = &d.parts[part];
+    let connected = |i: &usize| *i != pin && p.pins[*i].is_some();
+    let grounds = |i: &usize| d.def(part).pins[*i].kind == PinKind::Ground;
+    if let Some(ground) = (0..p.pins.len()).filter(connected).find(grounds) {
+        return Some(PinRef { part, pin: ground });
+    }
+    let source = source?;
+    let mut reached = vec![source.nodes.get(1)?];
+    let mut next = 0;
+    while let Some(from) = reached.get(next).copied() {
+        next += 1;
+        match from {
+            Node::Pin(i) if connected(i) => return Some(PinRef { part, pin: *i }),
+            Node::Pin(i) if *i == pin => continue,
+            _ => {}
+        }
+        for e in p.elements.iter().filter(|e| !std::ptr::eq(*e, source) && e.nodes.contains(from)) {
+            reached.extend(e.nodes.iter().filter(|n| !reached.contains(n)).collect::<Vec<_>>());
+        }
+    }
+    None
 }
 
 /// Whether a voltage of the other sign in the source does the same as both wires of the part the other way round. A resistor, a coil, a

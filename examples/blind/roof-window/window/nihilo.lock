@@ -24,6 +24,10 @@ sha256 = "25d9c1cb0a6f091de4b5e782ef679ebafaa4a5e6d442909673c1e9dc5aa1f712"
 version = "1.0.0"
 sha256 = "7b03bed2bc83207078cc7488e906d8352d63a476fbecd8a666b15a02579c0dcc"
 
+[packages."inductor/ilhb1206"]
+version = "1.0.0"
+sha256 = "68443b377edf4cf7d0840d00bf64719cd0a4ef3a1320c57b64b79d7626d8de6e"
+
 [packages."mcu/ch32v003"]
 version = "1.0.0"
 sha256 = "012b417160917e9cc0d75228ac4640f1efba74a1ae3972d4991cf89c97c27e1e"

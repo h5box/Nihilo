@@ -66,7 +66,7 @@ fn half_at(volts: f64, c: &Case) -> Bench {
     b.outside("cp", Supply, &["VCP", "VM"], &[("volts", VOLTS), ("ohms", 0.1)]);
     b.supply("VGL", VOLTS).source("gl", "VGL", VOLTS, 0.1);
     for (name, at) in [("high", ["VM", "G1", "SH"]), ("low", ["SH", "G2", "S"])] {
-        b.element(name, Nmos, &at, &FET);
+        b.transistor(name, Nmos, &at, &FET);
     }
     b.resistor("rh", "GH", "G1", c.gate_ohms);
     b.resistor("rl", "GL", "G2", c.gate_ohms);
@@ -138,6 +138,24 @@ fn told(c: &Case, high: usize, low: usize) -> String {
 fn held(d: &Device, c: &Case) -> String {
     let hold = |name: &str| format!("0 param {} {:?} 0 0\n", d.param(&format!("{name}.amps")), c.down);
     ["drv.hd", "drv.ld"].map(hold).concat()
+}
+
+/// What a transistor bears is asked of one that opens slowly. Of a bridge that switches there is the heat of its channel in every width, and
+/// of one that stands for the mean of its pulses nothing at all: its edges are not there.
+#[test]
+fn a_mean_does_not_say_what_its_transistors_bear() {
+    let d = Device::of(&half(&BASE));
+    let [high, low] = ["drv.GH", "drv.GL"].map(|p| d.pin(p));
+    let end = format!("{} reset\n{t} strains\n{t} end\n", ps(1.5e-3), t = ps(4e-3));
+    let mean = d.run(&(held(&d, &BASE) + &format!("{} {}{end}", ps(1e-3), told(&BASE, high, low))), &["fast"]);
+    let switched = d.run(&(edges(&d, &BASE, 4e-3).text() + &end), &["exact"]);
+    for part in ["high", "low"].map(|n| d.part(n)) {
+        let joules = |r: &Run| r.answers("strain", part).iter().map(|(_, x)| x[1]).collect::<Vec<_>>();
+        assert_eq!(joules(&mean), [0.0; 11]);
+        // About 10 A, half of the time.
+        let ohms = joules(&switched)[3] / 0.8e-3 * 2.0 / 100.0;
+        assert!((1e-3..0.1).contains(&ohms), "{ohms} ohm");
+    }
 }
 
 const DEAD: f64 = 200e-9 * HERTZ;

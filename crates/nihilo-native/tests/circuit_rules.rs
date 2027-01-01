@@ -567,6 +567,116 @@ fn levels_that_are_no_doubt() {
     }
 }
 
+/// A transistor that lets 2 A through at (4 V - 2 V)^2 / 2, whatever lies across it.
+const STEADY: [(&str, f64); 3] = [("vto", 2.0), ("kp", 1.0), ("lambda", 0.0)];
+
+/// The worst window of each width: s, J, V averaged by the heat, and s at which it began.
+fn strains(run: &Run, part: usize) -> Vec<[f64; 4]> {
+    let mine = run.answers("strain", part).into_iter().map(|(_, x)| x);
+    mine.map(|x| [1e-4 * 2f64.powi(x[0] as i32), x[1], x[2], x[3]]).collect()
+}
+
+/// Whoever asks every millisecond asks a hundred thousand times.
+#[test]
+fn a_question_leaves_nothing_behind() {
+    let mut b = Bench::new();
+    b.supply("V", 24.0);
+    b.source("host", "V", 24.0, 1e-3);
+    let pins =
+        vec![(pin("G", PinKind::Passive), Some("GND")), (pin("D", PinKind::Passive), Some("V")), (pin("S", PinKind::Passive), Some("GND"))];
+    b.assembly("off", PartClass::Transistor, &pins, &[(Nmos, &["D", "G", "S"], &STEADY)]);
+    let d = Device::of(&b);
+    let asked = |times: usize| "1000000000 strains\n".repeat(times) + "1000000000 memory\n";
+    let run = d.run(&(asked(100) + &asked(20_000) + "1000000000 end\n"), &["fast"]);
+    let held: Vec<f64> = run.answers("memory", 0).into_iter().map(|(_, x)| x[0]).collect();
+    // A copy of even this circuit has several kilobytes: twenty thousand of them would be many times what the program needs.
+    assert!(held.len() == 2 && held[1] < 1.5 * held[0], "{held:?}");
+}
+
+/// 24 V and 2 A for 2 ms: each window that fits in has 48 W, and each wider one all of the 96 mJ. A capacitor of 470 uF behind the same
+/// transistor gets 24 V at 2 A as well, which ends after 5.64 ms, and leaves C V^2 / 2 in the transistor as in any other.
+#[test]
+fn volts_and_amperes_at_once() {
+    const FARADS: f64 = 470e-6;
+    for fidelity in BOTH {
+        let mut b = Bench::new();
+        b.supply("V", 24.0);
+        b.source("host", "V", 24.0, 1e-3);
+        b.source("hand", "G", 0.0, 10.0);
+        let pins = |d| {
+            vec![(pin("G", PinKind::Passive), Some("G")), (pin("D", PinKind::Passive), Some(d)), (pin("S", PinKind::Passive), Some("GND"))]
+        };
+        let short = b.assembly("short", PartClass::Transistor, &pins("V"), &[(Nmos, &["D", "G", "S"], &STEADY)]);
+        let fills = b.assembly("fills", PartClass::Transistor, &pins("D"), &[(Nmos, &["D", "G", "S"], &STEADY)]);
+        b.capacitor("c", "V", "D", FARADS);
+        b.resistor("r", "V", "D", 1e6);
+        let d = Device::of(&b);
+        let hand = d.param("hand.e.volts");
+        let mut s = Script::default();
+        s.at(300.33e-3, at_once(hand, 4.0)).at(302.33e-3, at_once(hand, 0.0));
+        let run = d.run(&format!("{}399900000000 strains\n", measured(&s, 400e-3)), &[fidelity]);
+        assert_eq!(run.error(), None);
+        let seen = strains(&run, short);
+        assert_eq!(seen.len(), 11);
+        for [width, joules, volts, from] in seen {
+            let what = format!("{fidelity}, {width} s");
+            close(&what, joules, 48.0 * width.min(2e-3), 2e-3);
+            close(&what, volts, 24.0, 1e-3);
+            assert!(
+                from <= 300.33e-3 + 2e-3 - width.min(2e-3) + 0.02 * width && from + width >= 300.33e-3 + 0.98 * width.min(2e-3),
+                "{what}: {from}"
+            );
+        }
+        // The capacitor for as long as it is on, from 24 V down to 24 V - 2 A x 2 ms / C.
+        for [width, joules, volts, _] in strains(&run, fills) {
+            let (t, slope) = (width.min(2e-3), 2.0 / FARADS);
+            let what = format!("{fidelity}, {width} s, a capacitor");
+            close(&what, joules, 2.0 * (24.0 * t - slope * t * t / 2.0), 0.02);
+            let square = 24.0 * 24.0 * t - 24.0 * slope * t * t + slope * slope * t * t * t / 3.0;
+            close(&what, volts, square / (24.0 * t - slope * t * t / 2.0), 0.01);
+        }
+        let mut s = Script::default();
+        s.at(300.33e-3, at_once(hand, 4.0));
+        let run = d.run(&format!("{}499900000000 strains\n", measured(&s, 500e-3)), &[fidelity]);
+        let all = strains(&run, fills)[7];
+        close("all that a capacitor costs, J", all[1], FARADS * 24.0 * 24.0 / 2.0, 0.02);
+    }
+}
+
+/// Whoever asks to be called when a pin has moved is called once, at the moment that the formula of an RC network names, whichever way
+/// that is solved, and on a supply that a load pulls down as well. The final word looks for itself.
+#[test]
+fn a_pin_that_has_moved_calls() {
+    for (way, kind) in WAYS {
+        let mut b = Bench::new();
+        b.supply("V3V3", 3.3);
+        b.source("host", "V3V3", 3.3, 1.0);
+        b.capacitor("bulk", "V3V3", "GND", 100e-6);
+        b.element("load", Load, &["V3V3", "GND"], &[("amps", 0.0), ("volts_min", 0.1)]);
+        b.source("hand", "IN", 1.0, 1e3);
+        b.element("c", Capacitor, &["IN", "GND"], &[("farads", 1e-6), kind[0], kind[1]]);
+        let pins = |i| {
+            vec![(pin("VDD", PinKind::PowerIn), Some("V3V3")), (pin("VSS", PinKind::Ground), Some("GND")), (io("P", PinKind::Input), i)]
+        };
+        let (u, w) = (b.chip("u", Some("VDD"), 2.0, 1.8, &pins(Some("IN"))), b.chip("w", Some("VDD"), 2.0, 1.8, &pins(None)));
+        let d = Device::of(&b);
+        let mut s = Script::default();
+        // tau = 1 ms: from 1 V to 1.5 V on the way to 3 V, and 100 mV of a supply on its way down by 0.3 A x 1 ohm with 0.1 ms.
+        s.at(10e-3, at_once(d.param("hand.e.volts"), 3.0)).at(20e-3, at_once(d.param("load.e.amps"), 0.3));
+        let asks =
+            format!("9900000000 eye {} 0.5\n9900000000 eye {} 0.1\n9900000000 eye {} 0.1\n", d.pin("u.P"), d.pin("w.VDD"), d.pin("w.P"));
+        let text = format!("{}{asks}", measured(&s, 30e-3));
+        let run = d.run(&text, &["fast"]);
+        assert_eq!(run.error(), None, "{way}");
+        let (first, second) = (run.answers("moved", u), run.answers("moved", w));
+        assert_eq!((first.len(), second.len()), (1, 1), "{way}: {first:?} {second:?}");
+        near(way, first[0].0 as f64 * 1e-12, 10e-3 + 1e-3 * (2.0f64 / 1.5).ln(), 0.5e-6);
+        near(way, second[0].0 as f64 * 1e-12, 20e-3 + 0.1e-3 * (0.3f64 / 0.2).ln(), 1e-6);
+        let exact = d.run(&text, &["exact"]);
+        assert!(exact.answers("moved", u).is_empty() && exact.answers("eye", d.pin("u.P"))[0].1 == [0.0], "{way}");
+    }
+}
+
 /// On its way up a supply takes its signals along; what they do then says nothing
 /// about their drivers.
 #[test]

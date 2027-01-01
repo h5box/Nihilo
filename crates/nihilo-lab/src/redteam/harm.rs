@@ -1,7 +1,9 @@
 //! What an attack has destroyed.
 
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use nihilo_native::judge::{Overload, junction_watts, overloads};
+use std::collections::BTreeMap;
 
 /// Human body model: 100 pF behind 1500 ohm.
 const BODY_FARADS: f64 = 100e-12;
@@ -43,9 +45,94 @@ fn is_untold(pin: &PinDef) -> bool {
     is_signal(pin) && pin.absolute.is_none() && pin.supply.is_none()
 }
 
+/// A diode that a chip has between two of its pins, one of them an output for current.
+pub struct Own<'a> {
+    part: PartId,
+    /// Anode and cathode, by the number of the pin, and their nets.
+    ends: [(usize, NetId); 2],
+    diode: &'a Element,
+}
+
+/// The diodes of outputs for motors, valves and the like. Of the protection of signals the simulation itself keeps an account.
+pub fn own_diodes(d: &Design) -> Vec<Own<'_>> {
+    let of = |(part, p): (PartId, &'_ Part)| {
+        let def = d.def(part);
+        let inside = |e: &&Element| def.behavior.is_some() && e.kind == ElementKind::Diode;
+        let end = |n: &Node| match n {
+            Node::Pin(pin) => Some((*pin, d.parts[part].pins[*pin]?)),
+            Node::Internal(_) => None,
+        };
+        let own = |e: &'_ Element| Some([end(e.nodes.first()?)?, end(e.nodes.get(1)?)?]);
+        let led =
+            |ends: &[(usize, NetId); 2]| ends[0].1 != ends[1].1 && ends.iter().any(|(pin, _)| def.pins[*pin].kind == PinKind::Passive);
+        let numbers = p.elements.iter().enumerate().filter(|(_, e)| inside(e)).filter_map(|(i, e)| Some((i, own(e).filter(led)?)));
+        numbers.map(|(i, ends)| (part, i, ends)).collect::<Vec<_>>()
+    };
+    let all = d.real_parts().flat_map(of);
+    all.map(|(part, i, ends)| Own { part, ends, diode: &d.parts[part].elements[i] }).collect()
+}
+
+/// Voltages of the anode and the cathode of each diode at some moments after a spark, the first at its beginning.
+pub type Course = Vec<(f64, Vec<[f64; 2]>)>;
+
+impl Own<'_> {
+    pub fn is_of(&self, part: PartId) -> bool {
+        self.part == part
+    }
+
+    pub fn nets(&self) -> [NetId; 2] {
+        self.ends.map(|e| e.1)
+    }
+
+    /// What flows forwards at so many volts, by its model at 25 C.
+    fn amps(&self, volts: f64) -> f64 {
+        const THERMAL_VOLTS: f64 = 0.02569;
+        let of = |name| self.diode.params.get(name).copied().unwrap_or(0.0);
+        let (is, slope, rs) = (of("is"), of("n") * THERMAL_VOLTS, of("rs"));
+        if volts <= 0.0 || is <= 0.0 {
+            return 0.0;
+        }
+        if rs <= 0.0 {
+            return is * (volts / slope).exp_m1_();
+        }
+        // The more flows, the more it takes: halved until no `f64` lies between.
+        let (mut low, mut high) = (0.0, volts / rs);
+        loop {
+            let i = (low + high) / 2.0;
+            if i <= low || i >= high {
+                return i;
+            }
+            if slope * (i / is).ln_1p_() + rs * i < volts { low = i } else { high = i }
+        }
+    }
+}
+
+/// What a spark drives through the pins of [`own_diodes`]: amperes at most and coulombs, beyond what flows there anyhow, as in a
+/// motor that runs on while its bridge is off. Both courses are of the same moments.
+pub fn driven(own: &[Own], struck: &Course, quiet: &Course) -> BTreeMap<PinRef, (f64, f64)> {
+    let mut out = BTreeMap::new();
+    let mut before: Option<(f64, BTreeMap<PinRef, f64>)> = None;
+    for ((at, volts), (_, usual)) in struck.iter().zip(quiet) {
+        let mut now = BTreeMap::new();
+        for ((o, v), u) in own.iter().zip(volts).zip(usual) {
+            let more = (o.amps(v[0] - v[1]) - o.amps(u[0] - u[1])).max(0.0);
+            for (pin, _) in o.ends {
+                *now.entry(PinRef { part: o.part, pin }).or_insert(0.0) += more;
+            }
+        }
+        for (pin, amps) in &now {
+            let (most, charge): &mut (f64, f64) = out.entry(*pin).or_default();
+            *most = most.max(*amps);
+            *charge += before.as_ref().map_or(0.0, |(then, was)| (at - then) * (was[pin] + amps) / 2.0);
+        }
+        before = Some((*at, now));
+    }
+    out
+}
+
 /// Damage done by a spark of so many volts into `net`, from the report of the first
-/// 10 us.
-pub fn struck(d: &Design, n: &NodeReport, net: NetId, volts: f64) -> Vec<Overload> {
+/// 10 us and what it drives through the outputs of chips.
+pub fn struck(d: &Design, n: &NodeReport, net: NetId, volts: f64, driven: &BTreeMap<PinRef, (f64, f64)>) -> Vec<Overload> {
     let mut out = Vec::new();
     for s in &n.pins {
         let pin = &d.def(s.pin.part).pins[s.pin.pin];
@@ -69,13 +156,15 @@ pub fn struck(d: &Design, n: &NodeReport, net: NetId, volts: f64) -> Vec<Overloa
         if made_for_it {
             continue;
         }
-        if is_signal(pin) && !is_wide(pin) {
+        let led = driven.get(&s.pin).copied().filter(|_| pin.kind == PinKind::Passive);
+        let led = led.or_else(|| (is_signal(pin) && !is_wide(pin)).then_some((s.clamp_amps, s.clamp_coulombs)));
+        if let Some((most, charge)) = led {
             // One pin is one finding, by whichever limit is exceeded further.
             let (amps, coulombs) = spark_limits(d, s.pin.part);
-            if s.clamp_amps * coulombs >= s.clamp_coulombs * amps {
-                above(SPARK_AMPS, s.clamp_amps, amps, Unit::Ampere);
+            if most * coulombs >= charge * amps {
+                above(SPARK_AMPS, most, amps, Unit::Ampere);
             } else {
-                above(SPARK_COULOMBS, s.clamp_coulombs, coulombs, COULOMB);
+                above(SPARK_COULOMBS, charge, coulombs, COULOMB);
             }
         } else if let Some(r) = pin.absolute {
             above(SPARK_VOLTS, s.max_volts.max(r.max), r.max, Unit::Volt);
@@ -267,6 +356,74 @@ pub fn hung(d: &Design, n: &NodeReport, part: PartId) -> Option<Hung> {
     on(PinKind::PowerOut).filter(|_| !starves).find_map(low)
 }
 
+/// A signal that has nothing but resistors on its net, and gets more volts than its table allows. What its package says of the human
+/// body model it has borne: less current than that and less charge warm its protection less.
+pub struct Fed {
+    pub net: NetId,
+    /// What the limits are counted from, if it is not ground.
+    pub against: Option<NetId>,
+    limits: Range,
+    siemens: f64,
+    amps: f64,
+    coulombs: f64,
+    /// V beyond the limit, as the report has it.
+    beyond: f64,
+}
+
+pub fn fed_by_resistors(d: &Design, o: &Overload) -> Option<Fed> {
+    let def = d.def(o.part);
+    let number = def.pin(o.subject.rsplit('.').next()?)?;
+    let (pin, net) = (&def.pins[number], d.parts[o.part].pins[number]?);
+    let (against, limits) = match o.what {
+        "voltage above its supply" => {
+            let supply = d.parts[o.part].pins[def.pin(pin.supply.as_deref()?)?]?;
+            (Some(supply).filter(|n| *n != d.ground), Range::new(f64::NEG_INFINITY, o.limit))
+        }
+        "voltage" => (None, pin.absolute?),
+        _ => return None,
+    };
+    let volts = def.ratings.esd_hbm_volts.filter(|_| is_signal(pin))?;
+    let mut siemens = 0.0;
+    for (r, _) in d.pins_on(net).filter(|(r, _)| (r.part, r.pin) != (o.part, number)) {
+        let ohms = d.parts[r.part].params.get("value").filter(|_| d.def(r.part).class == PartClass::Resistor)?;
+        siemens += 1.0 / ohms.value;
+    }
+    let beyond = (o.value - o.limit).abs();
+    let (amps, coulombs) = (volts / BODY_OHMS, volts * BODY_FARADS);
+    (siemens > 0.0 && siemens.is_finite()).then_some(Fed { net, against, limits, siemens, amps, coulombs, beyond })
+}
+
+/// One wave less another, at every moment at which either has a point.
+pub fn above(wave: &[(f64, f64)], base: &[(f64, f64)]) -> Vec<(f64, f64)> {
+    let (mut out, mut i, mut j) = (Vec::with_capacity(wave.len() + base.len()), 0, 0);
+    let at = |w: &[(f64, f64)], next: usize, t: f64| match (next.checked_sub(1).map(|p| w[p]), w.get(next)) {
+        (Some(a), Some(b)) if b.0 > a.0 => a.1 + (b.1 - a.1) * (t - a.0) / (b.0 - a.0),
+        (_, Some(b)) => b.1,
+        (Some(a), None) => a.1,
+        (None, None) => 0.0,
+    };
+    while i < wave.len() || j < base.len() {
+        let t = [wave.get(i), base.get(j)].into_iter().flatten().map(|p| p.0).fold(f64::INFINITY, f64::min);
+        out.push((t, at(wave, i, t) - at(base, j, t)));
+        i += usize::from(wave.get(i).is_some_and(|p| p.0 <= t));
+        j += usize::from(base.get(j).is_some_and(|p| p.0 <= t));
+    }
+    out
+}
+
+impl Fed {
+    /// Whether the resistors let no more through while it is beyond its limits than a body that is discharged into it. `volts` are at some
+    /// moments those of the pin above what its limits are counted from.
+    pub fn is_borne(&self, volts: &[(f64, f64)]) -> bool {
+        let beyond = |v: f64| (v - self.limits.max).max(self.limits.min - v).max(0.0);
+        let most = volts.iter().map(|x| beyond(x.1)).fold(0.0, f64::max);
+        let seconds = |w: &[(f64, f64)]| (w[1].0 - w[0].0) * (beyond(w[0].1) + beyond(w[1].1)) / 2.0;
+        let charge = volts.windows(2).map(seconds).sum::<f64>() * self.siemens;
+        // Whoever has not seen what the report has seen cannot say anything about it.
+        most >= 0.8 * self.beyond && most.max(self.beyond) * self.siemens <= self.amps && charge <= self.coulombs
+    }
+}
+
 /// Each overload once, where it was worst.
 pub fn worst(all: impl IntoIterator<Item = Overload>) -> Vec<Overload> {
     let mut out: Vec<Overload> = Vec::new();
@@ -314,7 +471,6 @@ pub fn amount(o: &Overload, value: f64) -> String {
 mod tests {
     use super::super::sample::healthy;
     use super::*;
-    use nihilo_ir::math::Exact as _;
 
     /// A device at which nothing happens, but for what one pin and one part suffer.
     fn report(d: &Design, pin: PinStress, part: PartId, load: PartStress) -> NodeReport {
@@ -331,6 +487,7 @@ mod tests {
             events: Vec::new(),
             unread: 0,
             tried: None,
+            strains: Vec::new(),
             worn: Vec::new(),
             hanging: Vec::new(),
             consoles: Default::default(),
@@ -375,13 +532,39 @@ mod tests {
         let net = d.net_by_name("GND").unwrap();
         let what = |amps, coulombs| -> Vec<_> {
             let n = report(&d, spark(&d, "mcu.PD6", amps, coulombs), 0, PartStress::default());
-            struck(&d, &n, net, 8e3).into_iter().map(|o| (o.subject, o.what)).collect()
+            struck(&d, &n, net, 8e3, &BTreeMap::new()).into_iter().map(|o| (o.subject, o.what)).collect()
         };
         let pin = || "mcu.PD6".to_string();
         assert!(what(2.6, 0.39e-6).is_empty());
         assert_eq!(what(2.7, 0.39e-6), [(pin(), SPARK_AMPS)]);
         assert_eq!(what(2.6, 0.41e-6), [(pin(), SPARK_COULOMBS)]);
         assert_eq!(what(9.6, 1.2e-6), [(pin(), SPARK_AMPS)], "the one that is exceeded further");
+    }
+
+    /// 12 V beyond the limit that die away with 0.1 us, through 10 kohm: 1.2 mA and 1.2 mA x 0.1 us = 0.12 nC, where 1 kV of the human
+    /// body model are 0.67 A and 0.1 uC. For as long as that charge takes, 83 us, it may stay so, and not for a second. Through 10 ohm it
+    /// is too much current at once.
+    #[test]
+    fn a_pin_behind_a_resistor() {
+        let fed = |ohms: f64| Fed {
+            net: 1,
+            against: None,
+            limits: nihilo_ir::Range::new(-60.0, 5.0),
+            siemens: 1.0 / ohms,
+            amps: 1e3 / BODY_OHMS,
+            coulombs: 1e3 * BODY_FARADS,
+            beyond: 12.0,
+        };
+        let falls = |tau: f64| (0..=500).map(|i| i as f64 / 50.0).map(|x| (x * tau, 17.0 * (-x).exp_())).collect::<Vec<_>>();
+        assert!(fed(10e3).is_borne(&falls(0.1e-6)));
+        assert!(!fed(10.0).is_borne(&falls(0.1e-6)));
+        assert!(fed(10e3).is_borne(&[(0.0, 17.0), (80e-6, 17.0)]));
+        assert!(!fed(10e3).is_borne(&[(0.0, 17.0), (87e-6, 17.0)]));
+        assert!(!fed(10e3).is_borne(&[(0.0, 17.0), (1.0, 17.0)]));
+        assert!(!fed(10e3).is_borne(&[(0.0, 8.0), (1e-6, 5.0)]), "not all of it was seen");
+        // A supply that jumps and a pin that follows it.
+        let (pin, zero) = ([(0.0, 0.0), (1.0, 0.0), (2.0, -24.0)], [(0.0, 0.0), (1.0, 0.0), (1.0, -24.0), (3.0, -24.0)]);
+        assert_eq!(above(&pin, &zero), [(0.0, 0.0), (1.0, 0.0), (1.0, 24.0), (2.0, 0.0), (3.0, 0.0)]);
     }
 
     /// A part that is made for the contact is measured by what it bears there, and only there.
@@ -398,7 +581,7 @@ mod tests {
         d.defs[def].pins[number].absolute = Some(nihilo_ir::Range::new(-0.3, 1.0));
         let what = |net, volts| {
             let n = report(&d, pin(&d), 0, PartStress::default());
-            struck(&d, &n, net, volts).into_iter().map(|o| o.what).collect::<Vec<_>>()
+            struck(&d, &n, net, volts, &BTreeMap::new()).into_iter().map(|o| o.what).collect::<Vec<_>>()
         };
         assert!(what(at_the_pin, 8e3).is_empty());
         assert_eq!(what(at_the_pin, 15e3), [SPARK]);
@@ -422,7 +605,7 @@ mod tests {
         let elsewhere = (0..d.nets.len()).find(|n| !d.parts[part].pins.contains(&Some(*n))).unwrap();
         let what = |net, volts| {
             let n = report(&d, behind, 0, PartStress::default());
-            struck(&d, &n, net, volts).into_iter().map(|o| o.what).collect::<Vec<_>>()
+            struck(&d, &n, net, volts, &BTreeMap::new()).into_iter().map(|o| o.what).collect::<Vec<_>>()
         };
         assert!(what(at_the_socket, 8e3).is_empty());
         assert_eq!(what(at_the_socket, 15e3), [SPARK]);
@@ -437,7 +620,10 @@ mod tests {
         let struck_at = |d: &Design, at: bool, volts: f64| {
             let s = PinStress { max_volts: 4e3, clamp_amps: 0.0, clamp_coulombs: 0.0, ..spark(d, "mcu.PD6", 0.0, 0.0) };
             let net = if at { d.parts[s.pin.part].pins[s.pin.pin].unwrap() } else { d.net_by_name("GND").unwrap() };
-            struck(d, &report(d, s, 0, PartStress::default()), net, volts).into_iter().map(|o| (o.what, o.limit)).collect::<Vec<_>>()
+            struck(d, &report(d, s, 0, PartStress::default()), net, volts, &BTreeMap::new())
+                .into_iter()
+                .map(|o| (o.what, o.limit))
+                .collect::<Vec<_>>()
         };
         let PinRef { part, pin } = spark(&d, "mcu.PD6", 0.0, 0.0).pin;
         let def = d.parts[part].def;

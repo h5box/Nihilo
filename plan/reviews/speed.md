@@ -176,5 +176,69 @@ Until then `--effort 1` serves for drafts.
   instead of 300, the charge is right to 2 nC and no supply further than 0.74 mV from `Exact`. In the duck it sleeps now 4 us, now 20 us and more, so that the mean ends
   2300 times a second, and each end sets the filters of the battery ringing. Work there fell by 22 %, in `gripper/board` it grew by 8 to 10 %, in 25 other scenarios
   nothing changed. That is not worth 280 lines, and it is not in the program.
-- What would help is a formula that begins again after a corner without small steps: one that needs no points of before and has its own measure of the error.
-- `nh_call_when()` always says no in the circuit of a whole board, so a converter that has found its rest still looks at its output 400000 times a second.
+- A formula that begins again after a corner without small steps, with its own measure of the error, does not help. Tried on 29 December: whenever the load of a supply jumps the
+  step is solved by both formulas, the damped one and the one that looks back, and what lies between them is the error (both go by charges, so the jump itself is none). The steps
+  fell from 520000 to 445000 and the work rose from 2.4e9 to 2.9e9; with the first step as long as the last such one bore, 3.0e9. Counted before: steps below 0.5 us are 15 % of
+  all, four in five of the others lie between 1 and 8 us, 3700 begin anew after something has switched, and one in seven is refused. That is how fast the converter and its
+  filters answer. To tell the past as if the new current had always been drawn made it worse: what holds a supply behind a transistor is not known beside it. What is left is the
+  cost of a step, 4000 units for all supplies of the board where only one of them has moved.
+- Done 29 December: `nh_call_when()` said no in the circuit of a whole board, so a converter that had found its rest still looked at its output 400000 times a
+  second. In `Fast` it calls now. The duck loses 15 % of its work by that, for its controller wakes the converter again and again.
+- Done 29 December: the IP2326 of `examples/blower/grip`, whose `charges-to-the-end` took 2665 s, steps up in groups of periods with pauses at such a current. In `Fast`
+  the mean of the pulses is the mean of the groups as well, and it looks once in a millisecond once the current has settled: `charges-at-1a5` takes 10 s in place of 138 s,
+  the supply gives 0.7 % less, and no net of the board is off by more than 0.6 mV on the average.
+
+## What a change costs since 29 December 2026
+
+`view --page` on four cores, seconds on the clock. Before: main line `f0604439b`. After: the boards' branch with layouts, findings of the
+rules and heat kept under what they read, and heat worked out by all processors. A development build (`opt-level = 1`); a release is faster.
+
+| Change | sentinel before | after | arm-driver before | after |
+|---|---|---|---|---|
+| From nothing | 44.8 | 35.1, first page 29.6 | 1313.6 | 1138.1, first page 420.7 |
+| Nothing | 8.6 | 3.4 | 159.8 | 10.1 |
+| A scenario | 11.9 | 4.4 | 161.0 | 66.5 |
+| A line of firmware | 18.7 | 17.3, first page 12.3 | not measured | 776.8, first page 115.2 |
+| A resistor, same case | 31.4 | 11.8 | not measured | 139.5 |
+| A part moved | 24.3 | 25.6 | not measured | 680.9 |
+
+How far to trust it: each number is one run. After ran on an idle machine; before, others compiled at the lowest priority at times. In
+the rows "from nothing" and "a line of firmware" the runs after found the output of clang already there, those before had to compile: some 20 s
+of the difference on arm-driver and some 13 s on sentinel are no gain. So sentinel has gained nothing from nothing but its earlier first page. The main
+board of the duck did not finish its first page within 4000 s before, and was stopped; nobody has measured it after.
+
+What the time goes to now, on arm-driver:
+
+- *Comparing the small form with the device in full*, 717 of 1138 s, and again after each change of the firmware. The page is there before it
+  and says that nobody has compared yet. For this board the comparison itself says that the small form is hardly worth it (1.3 times the clock).
+  Since then a form below five times the clock is not compared for a page (S054). The numbers above are from before that.
+- *Laying out*, 287 s from nothing. One of four attempts looks for its last connection for 110 s after the others are done. A second way
+  begun beforehand by idle processors shortens that where the first fails; the same board comes out.
+- *A moved part* costs more than the first layout, 598 s: this place leaves `guard.DP` without a way, and arrangements with more room are tried.
+- *Heat*, 56 s, whenever a scenario shows other currents.
+
+The tests `joint` and `pairs` of `nihilo-fab` took 713 and 281 s one after the other on four cores. Laying out one board keeps two of them busy at
+most, for the last attempt goes on alone, so both are one program now, and the joint asks for the least effort: 659 s. What is checked is the
+same. More optimisation by the compiler (`opt-level = 3` for `nihilo-fab` and `nihilo-geom`) gave 9 % for 38 s more of building: not done.
+
+### The same without a comparison of slow forms, 29 December 2026
+
+The boards' branch at `cfe31af80`, idle machine, one run each, everything compiled anew where it says "from nothing". Both boards are left
+without a comparison (S054), so what is told here is the whole wait.
+
+| Change | arm-driver | main board of the duck |
+|---|---|---|
+| From nothing | 373.4 | 1368.3 |
+| Nothing | 8.6 | 19.0 |
+| A line of firmware | 122.6 | not measured |
+| A scenario | not measured again | 149.5 |
+
+The duck had not finished within 4000 s before. Of its 1368 s nearly 900 go into laying it out twice: the texts of the source find no room the
+first time, and the second time starts from nothing.
+
+Afterwards three wastes went that a sample of its threads showed: ways of one net were solved one after the other while processors were idle, for
+work was only shared out at its beginning; the copper of each alarming way was solved twice; and the heat of a layout was worked out anew right
+after it was judged. A moved part on the duck: laying out takes 1210 instead of 1512 s, and the page is the same byte for byte.
+
+Where to go on: the board is still laid out twice where a text finds no room (duck, sentinel); "adding vias" asks the whole rule check again for
+each place that it tries; one attempt of the router often goes on alone for minutes; a new build of the program simulates everything again.

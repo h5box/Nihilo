@@ -313,6 +313,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
             plug: None,
             plug_pins: Vec::new(),
             plug_varies: None,
+            analog: Vec::new(),
             mass_g: None,
             forgets: None,
             assumes: Vec::new(),
@@ -562,7 +563,12 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                     let StmtKind::Node(e) = &s.kind else {
                         return Err(Diag::error("E020", "expected a circuit element").at(&s.span));
                     };
-                    t.elements.push(element(e, def)?);
+                    let e = element(e, def)?;
+                    if matches!(e.kind, ElementKind::Switch | ElementKind::Opamp | ElementKind::Sense) {
+                        let pins = e.nodes.iter().filter_map(|n| if let Node::Pin(p) = n { Some(*p) } else { None });
+                        def.analog.extend(pins);
+                    }
+                    t.elements.push(e);
                 }
             }
             "behavior" => {

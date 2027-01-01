@@ -22,7 +22,7 @@ sha256 = "6eb5508bbe4a8ccc3fd7bdebe6ea008a2ea0a89cd986415fe37490fa9da2b667"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "62ae4c1a6bcc7e835c0c78a1c5685bbd50a0072dcbd4e43a5202bbba235b4a75"
+sha256 = "aa23ae965504afa3fad6317743232a38a14321b5238922f57d47c2377428cc4a"
 
 [packages."model/sensirion"]
 version = "1.0.0"

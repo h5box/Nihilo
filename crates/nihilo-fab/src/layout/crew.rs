@@ -1,5 +1,6 @@
 //! Several attempts at the same time, and a word now and then to whoever waits for them.
 
+use nihilo_geom::share;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -25,6 +26,12 @@ pub fn news(what: impl FnOnce() -> String) {
             news.lock().unwrap_or_else(PoisonError::into_inner).insert(*k, what());
         }
     });
+}
+
+/// The same for a thread that helps with the attempt of this one: calls `f` there with whoever waits here.
+pub fn heard_by<T>(f: impl Fn(&(dyn Fn() + Sync)) -> T) -> T {
+    let mine = NEWS.with_borrow(Clone::clone);
+    f(&|| NEWS.set(mine.clone()))
 }
 
 pub struct Crew<'a> {
@@ -82,6 +89,7 @@ impl<'a> Crew<'a> {
                 let send = send.clone();
                 s.spawn(|| {
                     let send = send;
+                    let _held = share::busy();
                     while let Some(k) = Some(next.fetch_add(1, Ordering::Relaxed)).filter(|k| *k < last.load(Ordering::Relaxed)) {
                         NEWS.set(Some((told.clone(), k)));
                         let one = f(k);
@@ -95,6 +103,8 @@ impl<'a> Crew<'a> {
                 });
             }
             drop(send);
+            // Whoever is left has the processors of those that are done.
+            let _held = share::waiting();
             loop {
                 match finished.recv_timeout(self.silent.saturating_sub(self.said.elapsed())) {
                     Ok(one) => done.push(one),

@@ -41,10 +41,6 @@ pub struct Room {
 }
 
 impl Room {
-    pub fn on(&self, layer: usize) -> impl Iterator<Item = &Shape> {
-        self.areas.iter().filter(move |(c, _)| c.index() == layer).map(|(_, s)| s)
-    }
-
     /// Places of the raster in it or closer to it than `by`, once each.
     pub fn nodes(&self, r: &Raster, by: f64) -> Vec<u32> {
         let of = |(layer, s): &(Copper, Shape)| {

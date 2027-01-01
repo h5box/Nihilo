@@ -1,6 +1,7 @@
 //! What the numbers mean for the device.
 
 use crate::load::{Over, currents};
+use crate::own::feels_the_room;
 use crate::pulse::{CHARS_C, Strip};
 use crate::rest::Barrel;
 use crate::signal::{strictest, weakest};
@@ -448,12 +449,8 @@ fn hot_part(d: &Design, t: &ThermalReport, p: &PartHeat) -> Option<Diag> {
 /// not show it: in them every part is as warm as the room.
 fn warmed_sensor(d: &Design, t: &ThermalReport, p: &PartHeat) -> Option<Diag> {
     let rise = p.junction_c - t.ambient_c;
-    if rise <= SENSED_K || d.def(p.part).stimuli.iter().all(|s| s.default.unit != Unit::Celsius) {
-        return None;
-    }
-    // What it is there for has to make heat, else the word excuses the heat of others.
     let heats = |part: PartId| t.parts.iter().any(|q| q.part == part && q.watts > 0.0);
-    if d.parts[p.part].hints.iter().any(|h| matches!(h, PlacementHint::Feels { part } if heats(*part))) {
+    if rise <= SENSED_K || !feels_the_room(d, p.part, heats) {
         return None;
     }
     let path = &d.parts[p.part].path;

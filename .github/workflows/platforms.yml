@@ -2,8 +2,10 @@
 # here: the archives stay with the run for some days.
 name: Platforms
 on:
-  push:
-    branches: [main]
+  # Once a day, two hours after `main` was tested from nothing: with every push to `main` it took the machines of the next run of CI,
+  # which then lasted 70 minutes instead of 43. Whoever wants to know at once starts it by hand.
+  schedule:
+    - cron: "17 21 * * *"
   workflow_dispatch:
   # By release.yml
   workflow_call:

@@ -99,6 +99,7 @@ impl Bench {
             plug: None,
             plug_pins: Vec::new(),
             plug_varies: None,
+            analog: Vec::new(),
             mass_g: None,
             forgets: None,
             assumes: Vec::new(),
@@ -128,6 +129,10 @@ impl Bench {
     /// A part that is nothing but one element between these nets.
     pub fn element(&mut self, path: &str, kind: ElementKind, nets: &[&str], params: &[(&str, f64)]) -> PartId {
         self.lone(path, PartClass::Other, kind, nets, params)
+    }
+    /// The same as a transistor of the board.
+    pub fn transistor(&mut self, path: &str, kind: ElementKind, nets: &[&str], params: &[(&str, f64)]) -> PartId {
+        self.lone(path, PartClass::Transistor, kind, nets, params)
     }
     /// The same in the harness.
     pub fn outside(&mut self, path: &str, kind: ElementKind, nets: &[&str], params: &[(&str, f64)]) -> PartId {
