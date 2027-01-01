@@ -621,7 +621,13 @@ fn leads_of_a_cell_are_soldered() {
         "{bought}"
     );
     let how = s.flat("The leads you solder yourself");
-    for word in ["Never cut both leads at once", "wrap its bare end", "Solder minus first", "Its plug, PHR-2, comes off"] {
+    for word in [
+        "Pull every cable out of the board first",
+        "Never cut both leads at once",
+        "wrap its bare end",
+        "Solder minus first",
+        "Its plug, PHR-2, comes off",
+    ] {
         assert!(how.contains(word), "{word} is missing in {how}");
     }
     // Each lead has its hole, by name and by place.
