@@ -3,11 +3,14 @@
 use super::Taken;
 use super::judged::{another, drawn};
 use crate::made_by::LAYOUT;
-use nihilo_fab::{Heard, LayoutOptions, Shown};
+use crate::package::sha256;
+use nihilo_fab::{Board, Fit, Heard, LayoutOptions, Shown};
 use nihilo_ir::*;
 use nihilo_lab::Watch;
 use nihilo_lab::kept::{self, Kept};
-use nihilo_lang::Project;
+use nihilo_lang::{BOARD_FILE, Project, read_file, replace_file};
+use serde::{Deserialize, Serialize};
+use std::io::ErrorKind;
 
 /// What a layout follows from: the device as [`nihilo_fab::reads`] shows it, which is all that the layout gets to see, and a name for it.
 /// Of an enclosure that is where its walls are, and how much room the plungers over the buttons need: one that gets higher, rounder or
@@ -47,6 +50,14 @@ pub fn laid_out_early(
     early: Early,
 ) -> Result<Layout, Diags> {
     let store = Kept::made_by(p.build_dir(), "layout", LAYOUT);
+    match of_the_file(p, design, shown, o)? {
+        Some(Told::Fits(l, _)) => {
+            taken.add("boards laid out", (1, 1));
+            return Ok(l);
+        }
+        Some(Told::Not(why)) => w.say(format!("{BOARD_FILE} no longer fits, so the board is laid out anew: {why}")),
+        None => (),
+    }
     let kept = laid(&store, design, shown, o, taken, w, early)?;
     let name = layout_name(&of_the_board(design, shown).1, shown, o);
     if !drawn(&name) {
@@ -58,6 +69,71 @@ pub fn laid_out_early(
     }
     store.put(&name, &again);
     Err(another("the layout of the board", &name).into())
+}
+
+/// What the board that the project keeps comes to.
+#[derive(Serialize, Deserialize)]
+enum Told {
+    /// And whether the source still says what it said then.
+    Fits(Layout, bool),
+    Not(String),
+}
+
+/// None where the project keeps none, or somebody asks for another one than the usual.
+fn of_the_file(p: &Project, design: &Design, shown: &Shown, o: &LayoutOptions) -> Result<Option<Told>, Diags> {
+    if *o != LayoutOptions::default() {
+        return Ok(None);
+    }
+    let bytes = match read_file(&p.root.join(BOARD_FILE)) {
+        Ok(bytes) => bytes,
+        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(Diag::error("T001", format!("cannot read {BOARD_FILE}: {e}")).into()),
+    };
+    // The rules take seconds on a large board, and every command asks.
+    let store = Kept::made_by(p.build_dir(), "layout", LAYOUT);
+    let name = kept::name(&["board", &sha256(&bytes), &kept::device(design), &format!("{shown:?}")]);
+    if let Some(told) = store.get(&name) {
+        return Ok(Some(told));
+    }
+    let board = String::from_utf8(bytes).map_err(|e| e.to_string()).and_then(|text| Board::read(&text)).map_err(|why| {
+        let help = format!("take {BOARD_FILE} back from your version control, or delete it to have the board laid out anew");
+        Diags::from(Diag::error("F036", format!("{BOARD_FILE} cannot be read: {why}")).help(help))
+    })?;
+    let told = match board.fits(design, shown) {
+        Fit::Same(l) => Told::Fits(l, true),
+        Fit::Good(l) => Told::Fits(l, false),
+        Fit::Not(why) => Told::Not(why),
+    };
+    store.put(&name, &told);
+    Ok(Some(told))
+}
+
+/// What there is to say of the board that the project keeps, with what was found out about the one that was used.
+pub fn said_of_the_file(p: &Project, design: &Design, shown: &Shown, o: &LayoutOptions, found: &Diags) -> Option<Diag> {
+    match of_the_file(p, design, shown, o).ok()?? {
+        Told::Not(why) => {
+            let text = format!("the board in {BOARD_FILE} no longer fits and was laid out anew: {why}");
+            let help = format!(
+                "`nihilo fab` writes the new board into {BOARD_FILE} once nothing is wrong with it; to keep the old one, take back what was changed"
+            );
+            Some(Diag::note("F037", text).help(help))
+        }
+        Told::Fits(_, true) if found.has_errors() => {
+            let text = format!("this is the board of {BOARD_FILE}, and it stays as it is although something is wrong with it");
+            Some(Diag::note("F037", text).help(format!("delete {BOARD_FILE} to have the board laid out anew")))
+        }
+        Told::Fits(..) => None,
+    }
+}
+
+/// Keeps a board that was judged beside the source, and returns what stands in the file now.
+pub fn keep_board(p: &Project, design: &Design, shown: &Shown, l: &Layout) -> Result<Option<Vec<u8>>, Diags> {
+    let Some(text) = nihilo_fab::board_text(design, shown, l) else { return Ok(None) };
+    let path = p.root.join(BOARD_FILE);
+    if read_file(&path).ok().as_deref() != Some(text.as_bytes()) {
+        replace_file(&path, &text).map_err(|e| Diag::error("T001", format!("cannot write {BOARD_FILE}: {e}")))?;
+    }
+    Ok(Some(text.into_bytes()))
 }
 
 fn laid(
@@ -117,6 +193,9 @@ fn laid(
 
 /// Whether the board has been laid out already, and [`laid_out`] will take no time.
 pub fn laid_before(p: &Project, design: &Design, shown: &Shown, o: &LayoutOptions) -> bool {
+    if matches!(of_the_file(p, design, shown, o), Ok(Some(Told::Fits(..)))) {
+        return true;
+    }
     Kept::made_by(p.build_dir(), "layout", LAYOUT).get::<Layout>(&layout_name(&of_the_board(design, shown).1, shown, o)).is_some()
 }
 
@@ -214,6 +293,50 @@ mod tests {
             assert_eq!(of("limits { ambient 0C..40C }", "1mm") != before, other, "{amps}: the room");
             assert_eq!(of("limits { ambient 0C..25C }", "9mm") != before, other, "{amps}: the case");
         }
+    }
+
+    /// A board that was judged is there without a cache and for any later program, whatever that would lay out itself.
+    #[test]
+    fn a_board_that_is_kept_is_the_board() {
+        let root = std::env::temp_dir().join(format!("nihilo-board-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        let project = Project { root: root.clone(), ..Project::detached() };
+        let (d, usual) = (told("", "1k", "", ""), LayoutOptions::default());
+        let lay = |d: &Design, o: &LayoutOptions| {
+            // Neither this program nor an earlier one remembers anything.
+            let _ = std::fs::remove_dir_all(project.build_dir());
+            let mut said = Vec::new();
+            let mut progress = |line: &str| said.push(line.to_string());
+            let mut ctx = crate::Context { dir: root.clone(), progress: &mut progress, cancel: Default::default() };
+            let l = laid_out(&project, d, &Shown::default(), o, &Taken::default(), &mut ctx.watch()).map_err(|e| e.0[0].code.clone());
+            (l, said.join("\n"))
+        };
+        let of_file =
+            |d: &Design, found: &Diags| said_of_the_file(&project, d, &Shown::default(), &usual, found).map(|x| (x.code, x.message));
+        let own = lay(&d, &usual).0.unwrap();
+        let other = lay(&d, &LayoutOptions { seed: 7, effort: 1 }).0.unwrap();
+        assert_ne!(other.placements, own.placements, "the test needs two boards");
+        assert!(of_file(&d, &Diags::default()).is_none());
+
+        keep_board(&project, &d, &Shown::default(), &other).unwrap().unwrap();
+        let (l, said) = lay(&d, &usual);
+        assert_eq!((l.as_ref(), said.contains("placing")), (Ok(&other), false), "{said}");
+        assert!(laid_before(&project, &d, &Shown::default(), &usual) && of_file(&d, &Diags::default()).is_none());
+        // Whoever asks for another one gets it.
+        assert_ne!(lay(&d, &LayoutOptions { seed: 3, effort: 1 }).0.unwrap(), other);
+        // A later program may find something wrong with it: that moves nothing, and it is said what can be done.
+        let wrong = Diags::from(Diag::error("F001", "too close"));
+        assert!(of_file(&d, &wrong).is_some_and(|x| x.0 == "F037" && x.1.contains("stays as it is")));
+
+        let more = told("", "1k", "", "enclosure { wall 2mm }\nVCC -- r9: Res(1k) -- GND");
+        let (l, said) = lay(&more, &usual);
+        assert!(l.is_ok() && said.contains("no longer fits") && said.contains("r9 has no place on it"), "{said}");
+        assert!(of_file(&more, &Diags::default()).is_some_and(|x| x.0 == "F037" && x.1.contains("r9 has no place")));
+        assert_eq!(lay(&d, &usual).0.unwrap(), other, "the file is only written once the new one was judged");
+
+        std::fs::write(root.join(BOARD_FILE), "<<<<<<< HEAD").unwrap();
+        assert_eq!(lay(&d, &usual).0, Err("F036".into()));
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     /// Whatever the layout does not read keeps the board, and what it reads does not.

@@ -109,6 +109,11 @@ pub fn lettered(d: &Design, l: Layout) -> Option<Layout> {
     (letters.lost == 0).then_some(Layout { texts: letters.texts, ..l })
 }
 
+/// By how much the warmest place of a large current is warmer than the board, where that is more than the rule of the product allows; else 0.
+pub fn warmest_kelvin(d: &Design, shown: &Shown, l: &Layout) -> f64 {
+    warm::too_warm(&warm::warm_ways(&shown.laid_for(d), &Flows::of(d, shown), l)).map_or(0.0, warm::kelvin)
+}
+
 /// So many times the usual room between parts, tried one after the other while connections
 /// are missing.
 const ROOMIER: [f64; 3] = [2.0, 3.0, 4.5];

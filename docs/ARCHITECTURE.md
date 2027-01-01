@@ -72,6 +72,15 @@ against all. No test compares two operating systems.
 
 ## What is kept
 
+**The finished board** (`nihilo-fab/src/board.rs`, `nihilo/src/stages/laid.rs`) is no cache and belongs to the source: `nihilo fab` writes it
+into `nihilo.board` once it has passed, and every command takes it from there. Parts stand in it by their paths, nets by their names, every
+number to its last digit, and the corners of areas as ways in nanometres. Where the source says the same as then the file decides and nobody
+asks the rules whether the board may stay; what they find is told as ever. Where something is different (`Fit`) the copper of nets that are
+gone goes, texts are set anew, and then the rules decide: a finding, more heat than before or a case that no longer goes around it has the
+board laid out anew, with a word why (F037). `--seed` and `--effort` ask for another board and do not look at the file. So whoever changes the
+placer or the router moves no part on a board that was judged. Who changes what stands in the file counts `FORMAT` up and goes on reading
+the earlier ones.
+
 Three stores lie below `build/cache`, or where `NIHILO_CACHE` points.
 
 **What clang made** (`nihilo-native/src/cc.rs`). An object is kept under the hash of the version of clang, the flags and

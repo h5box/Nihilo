@@ -89,6 +89,8 @@ fn from_nothing_to_an_order_and_back() {
     let report = std::fs::read_to_string(there.join("report/report.md")).unwrap();
     assert!(report.contains("not counted yet"), "{report}");
     let gerber = std::fs::read(there.join("electronics/sentinel-gerber.zip")).unwrap();
+    // That board stays from now on, and belongs to what was verified.
+    assert!(std::fs::read_to_string(project.join("nihilo.board")).unwrap().contains("format = 1"));
     let ready = fine(nihilo(&project, &["deploy"]));
     assert_eq!((codes(&ready), &ready["result"]["state"]), (vec!["F040"], &json!("waiting for a person")));
     assert_eq!(fine(nihilo(&project, &["view"]))["result"]["missing"], json!(["plan", "coverage"]));

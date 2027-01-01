@@ -8,7 +8,7 @@ use crate::package::{Source, sha256, source_state};
 use crate::solids::{self, Made};
 use crate::{Context, Outcome, pieces};
 pub use judged::{checked_board, felt};
-pub use laid::{laid_before, laid_out, laid_out_early};
+pub use laid::{keep_board, laid_before, laid_out, laid_out_early, said_of_the_file};
 use nihilo_fab::Shown;
 use nihilo_ir::assembly::AssemblySpec;
 use nihilo_ir::*;
@@ -16,7 +16,7 @@ use nihilo_lab::faults::{self, FaultsOptions, FaultsReport};
 use nihilo_lab::kept::{self, Keep, Kept};
 use nihilo_lab::plan::good::Starts;
 use nihilo_lab::{RedteamOptions, Watch, coverage_kept, play, redteam_kept, shelf, test_plan_kept, text_of_jig};
-use nihilo_lang::{Project, closest};
+use nihilo_lang::{BOARD_FILE, Project, closest};
 use nihilo_native::session::{Tally, tally};
 use nihilo_native::{Firmware, Image, Overload, RunOptions, Window, build_firmware, build_with, cc, final_word, name_places, windows};
 use serde_json::json;
@@ -430,9 +430,16 @@ pub fn broken(s: &Sound, w: &mut Watch) -> Result<Option<FaultsReport>, Diags> {
     faults::faults(&s.project, d, &first, &store, w).map(Some)
 }
 
-/// Currents by the state of the whole source: what flows is up to the firmware as well.
+/// The state of the whole source and of its board.
 fn of_source(p: &Project) -> Option<String> {
     let source = source_state(p).ok()?;
+    Some(kept::name(&source.iter().flat_map(|(file, hash)| [&file[..], &hash[..]]).collect::<Vec<_>>()))
+}
+
+/// Currents by the state of the source: what flows is up to the firmware as well, and not to where the parts stand.
+fn of_currents(p: &Project) -> Option<String> {
+    let mut source = source_state(p).ok()?;
+    source.remove(BOARD_FILE);
     Some(kept::name(&source.iter().flat_map(|(file, hash)| [&file[..], &hash[..]]).collect::<Vec<_>>()))
 }
 
@@ -440,7 +447,7 @@ fn of_source(p: &Project) -> Option<String> {
 /// with the tolerances that it plays them with. Anything else would give another board.
 pub fn keep_currents(s: &Sound, fidelity: Fidelity, runs: &[SimReport]) {
     let as_fab = fidelity == final_word(&s.design) && runs.len() == s.design.stories().count();
-    if let Some(name) = of_source(&s.project).filter(|_| as_fab && !runs.is_empty()) {
+    if let Some(name) = of_currents(&s.project).filter(|_| as_fab && !runs.is_empty()) {
         Kept::of_this_program(&s.project, "currents").put(&name, &Shown::by(&s.design, runs));
     }
 }

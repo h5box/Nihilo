@@ -33,8 +33,8 @@ mod solid;
 pub use inspect::{ModuleInfo, ModulePort, PackageInfo, ParamInfo, PartInfo, RowInfo, brief, describe, describe_all};
 pub use machine::{Bodies, CompiledMachine, Used, compile_machine, machine_action};
 pub use project::{
-    DeviceSection, FirmwareMemory, FirmwareSection, Found, LOCK_FILE, Lock, LockedPackage, MANIFEST_FILE, MachineProject, MachineSection,
-    Manifest, Project, real_path, replace_file, touch,
+    BOARD_FILE, DeviceSection, FirmwareMemory, FirmwareSection, Found, LOCK_FILE, Lock, LockedPackage, MANIFEST_FILE, MachineProject,
+    MachineSection, Manifest, Project, real_path, replace_file, touch,
 };
 pub use read::{closest, distance};
 pub use registry::{Package, Registry, TESTS, read_file};

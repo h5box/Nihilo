@@ -107,6 +107,8 @@ pub struct LockedPackage {
 
 pub const MANIFEST_FILE: &str = "nihilo.toml";
 pub const LOCK_FILE: &str = "nihilo.lock";
+/// The finished board, see `nihilo_fab::Board`.
+pub const BOARD_FILE: &str = "nihilo.board";
 
 #[derive(Clone, Debug)]
 pub struct Project {
