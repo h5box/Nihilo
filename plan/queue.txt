@@ -3,3 +3,4 @@
 4 m-duck-every judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/duck/board NIHILO_EVERY_BOARD=1 fab --effort 4
 3 exact-brain judge 04cc420f23180d3dbc1bd896b4b76a501359a9ce examples/brain sim --exact works
 3 exact-hub judge 04cc420f23180d3dbc1bd896b4b76a501359a9ce examples/arm6/hub sim --exact
+7 t-pairs-joint test 965f086536ebb26c3947ed26df35f041eb1ab5bf -p nihilo-fab --test pairs joint
