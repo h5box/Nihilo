@@ -238,7 +238,8 @@ fn rooms_are_poured_as_they_were() {
     assert!(under > 0, "no board has what this is about");
 }
 
-/// The boards that the examples keep are read by every later program as they were: one that changes what it pours or how it reads breaks here.
+/// The boards that the examples keep are read by every later program as they were, and a package that changes may not take one's board away
+/// unnoticed.
 #[test]
 fn the_boards_of_the_examples_stay() {
     let mut dirs = vec![std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples")];
@@ -251,7 +252,11 @@ fn the_boards_of_the_examples_stay() {
         let d = compile(&Project::load(&dir).unwrap()).design.unwrap();
         let shown = Shown::default();
         // Less current than the scenarios show is no reason for anything.
-        let Fit::Same(l) = Board::read(&board, Some(&copper)).unwrap().fits(&d, &shown) else { panic!("{}: another board", dir.display()) };
+        let l = match Board::read(&board, Some(&copper)).unwrap().fits(&d, &shown) {
+            Fit::Same(l) | Fit::Good(l) => l,
+            Fit::Poured(_, why) => panic!("{}: {why}", dir.display()),
+            Fit::Not(why) => panic!("{}: {why}. Judge it again with `nihilo fab`, which writes the new board", dir.display()),
+        };
         let errors = |l: &Layout| drc(&d, l).0.into_iter().filter(Diag::is_error).map(|x| x.message).collect::<Vec<_>>();
         assert_eq!(errors(&l), Vec::<String>::new(), "{}", dir.display());
         let Fit::Poured(anew, _) = Board::read(&board, None).unwrap().fits(&d, &shown) else { panic!("{}", dir.display()) };

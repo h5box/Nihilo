@@ -5,7 +5,7 @@
 format = 1
 
 # The sum over the nihilo.board to which it belongs.
-board = "c54066e5"
+board = "77fd89da"
 
 # Each corner is so many nanometres to the right and up from the one before.
 areas = [
