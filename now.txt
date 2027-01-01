@@ -1,6 +1,6 @@
 world-loose-program: test 947dc4ec18d3a3a53c2fbb681851813f5a87ad97 -p nihilo
-test what_nobody_can_order_is_refused ... ok
-test what_the_two_readers_can_differ_in ... ok
-test which_way_round_pads_run ... ok
-test tables_become_packages ... ok
-test models_compile_for_windows ... ok
+test a_body_of_32_joints_is_judged_by_its_hardest_seconds has been running for over 60 seconds
+test a_cup_is_pushed_by_a_joint_of_a_few_numbers has been running for over 60 seconds
+test a_joint_that_has_warmed_up_is_judged_warm has been running for over 60 seconds
+test an_arm_that_is_too_weak_fails_by_its_full_joint has been running for over 60 seconds
+test a_cup_is_pushed_by_a_joint_of_a_few_numbers ... ok
