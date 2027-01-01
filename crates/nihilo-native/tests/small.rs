@@ -753,7 +753,7 @@ fn drains_as_in_full(d: &Design, full: &Image, form: &Image) {
     let net = d.net_called("VBUS").unwrap();
     let o = RunOptions { waves: vec![net], ..RunOptions::default() };
     let gone = |image| {
-        let how = SessionOptions { fidelity: Fidelity::Exact, nodes: sc.nodes, chain: sc.chain };
+        let how = SessionOptions { fidelity: Fidelity::Fast, nodes: sc.nodes, chain: sc.chain };
         let r = run_scenario(&mut Session::start(image, d, &how).unwrap(), d, &sc, &o).unwrap();
         let points = &r.nodes[0].waves.iter().find(|w| w.net == net).unwrap().points;
         let at = |t: f64| points[points.partition_point(|p| p.0 < t) - 1].1;
