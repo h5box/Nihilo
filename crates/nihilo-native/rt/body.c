@@ -135,8 +135,9 @@ static void begin_step(nh_device *d) {
         const nh_turned_info *t = &nh_turned[i];
         const nh_link_state *s = &b->link[t->link];
         /* What sits on it cannot slow it down. */
-        nh_shaft_lend(d, t->net,
-                      &(nh_lent){.angle = s->angle * t->ratio + t->zero, .speed = s->speed * t->ratio, .inertia = HEAVY});
+        nh_shaft_lend(
+            d, t->net,
+            &(nh_lent){.angle = s->angle * t->ratio + t->zero, .speed = s->speed * t->ratio, .inertia = HEAVY});
     }
     d->due[NH_BODIES] = next;
     nh_others_next(d);

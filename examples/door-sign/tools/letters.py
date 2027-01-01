@@ -189,6 +189,7 @@ def main():
         starts.append(len(data))
         data += stream(strokes)
     print("/* Written by tools/letters.py. */")
+    print("/* clang-format off */")
     print("/* One stroke after the other: how many points, and x and y of each; 0 ends the letter. */")
     print("static const int8_t WAYS[] = {")
     for i in range(0, len(data), 24):
