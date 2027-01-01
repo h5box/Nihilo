@@ -1,6 +1,6 @@
 m-grip4: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blower/grip fab --effort 4
-watching whether the device stays at work while `short-of-20-mohm` moves its supplies
-watching whether the device stays at work while `short-of-50-mohm` moves its supplies
-watching whether the device stays at work while `short-of-100-mohm` moves its supplies
-watching whether the device stays at work while `half-broken-transistor` moves its supplies
-watching whether the device stays at work while `short-of-1-ohm` moves its supplies
+watching whether the device stays at work while `too-empty-to-begin` moves its supplies
+watching whether the device stays at work while `warm-pack-runs` moves its supplies
+watching whether the device stays at work while `hot-pack-does-not` moves its supplies
+watching whether the device stays at work while `charges-at-3a` moves its supplies
+watching whether the device stays at work while `charges-at-1a5` moves its supplies
