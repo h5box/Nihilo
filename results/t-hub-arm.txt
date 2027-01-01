@@ -1,0 +1,74 @@
+test e387b5d84d619784ead64a7aba1048d534a7920f -p nihilo --test arm --test project
+passed, code 0, 1230 s
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 206.04s
+test a_draft_after_a_run_by_hand_knows_the_currents ... ok
+test a_program_that_goes_wrong_is_told_by_its_line ... ok
+test a_package_without_a_jig_says_so ... ok
+test a_part_is_explained_by_its_name ... ok
+test a_run_that_breaks_down_hides_no_other ... ok
+test a_stop_is_seen_to_stop ... ok
+test a_supply_of_a_chip_that_feeds_too_much ... ok
+test a_run_by_the_mean_of_pulses_says_so ... ok
+test a_wrong_call_is_answered_as_it_was_asked ... ok
+test add_inserts_lines_and_touches_nothing_else ... ok
+test add_keeps_the_name_of_a_link ... ok
+test add_leaves_open_what_only_a_person_knows ... ok
+test add_makes_missing_supplies_but_not_voltages ... ok
+test add_names_the_module_that_feeds_a_chip ... ok
+test add_reads_the_pins_of_a_part ... ok
+test add_selects_every_part_of_a_bus_once ... ok
+test a_solid_is_in_the_bill ... ok
+test add_takes_the_supply_that_fits_best ... ok
+test add_wires_by_type ... ok
+test add_writes_odd_names_of_pins ... ok
+test an_edge_is_drawn_as_one ... ok
+test an_answer_that_gets_lost_is_a_failure ... ok
+test an_update_keeps_the_pins ... ok
+test each_scenario_is_told_when_it_is_over ... ok
+test currents_of_a_run_move_the_board_and_nothing_else ... ok
+test a_promise_that_changes_keeps_the_board ... ok
+test a_word_that_moves_keeps_the_board ... ok
+test help_begins_with_what_everybody_needs ... ok
+test how_long_a_battery_lasts ... ok
+test loads_are_judged ... ok
+test metal_keeps_away_from_contacts ... ok
+test every_command_is_explained_by_its_help ... ok
+test names_of_all_scripts ... ok
+test mistakes_have_codes ... ok
+test headers_are_explained_by_name ... ok
+test only_files_of_the_project ... ok
+test own_packages_change_without_a_word ... ok
+test screws_that_go_nowhere ... ok
+test no_package_with_an_empty_chip ... ok
+test solids_are_written ... ok
+test names_without_room_are_told ... ok
+test solids_are_put_together ... ok
+test every_example_passes_its_check has been running for over 60 seconds
+test the_example_to_copy_from_works_as_it_stands ... ok
+test the_first_steps_are_told_from_where_one_stands ... ok
+test the_lamp_of_the_guide_bears_a_spark ... ok
+test the_sample_takes_another_name ... ok
+test templates_keep_their_promises has been running for over 60 seconds
+test templates_start_clean has been running for over 60 seconds
+test templates_start_clean ... ok
+test the_size_has_what_stands_out_of_the_case ... ok
+test the_size_is_that_of_the_whole ... ok
+test the_size_with_the_plug_in ... ok
+test templates_keep_their_promises ... ok
+test two_adds_at_once_both_count ... ok
+test what_a_part_forgets_is_told ... ok
+test what_a_solid_holds ... ok
+test what_is_compiled_is_shared_and_no_result ... ok
+test the_test_of_the_boards_can_wait ... ok
+test what_is_printed_lies_on_its_best_side ... ok
+test what_is_written_for_a_later_nihilo_says_so ... ok
+test what_stands_in_the_way_of_a_fixed_part_is_known_before_the_layout ... ok
+test what_stays_on_the_disk_is_told ... ok
+test what_the_source_makes_too_large_or_too_dear_is_said_first ... ok
+test who_takes_the_current ... ok
+test the_weight_has_a_limit has been running for over 60 seconds
+test what_is_drawn_is_ordered ... ok
+test the_weight_has_a_limit ... ok
+test every_example_passes_its_check ... ok
+test result: ok. 91 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 789.72s
