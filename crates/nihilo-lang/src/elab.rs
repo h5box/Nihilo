@@ -37,7 +37,7 @@ pub enum Terminal {
         part: usize,
         pin: usize,
     },
-    Net(DeclaredNet),
+    Net(Box<DeclaredNet>),
     /// One role of an unassigned MCU function.
     Role {
         request: usize,
@@ -54,7 +54,18 @@ pub struct DeclaredNet {
     pub kind: NetKind,
     pub volts: Option<f64>,
     pub class: NetClass,
+    pub over: Over,
     pub span: Span,
+}
+
+/// The ground that a net counts from.
+#[derive(Clone, Debug)]
+pub enum Over {
+    /// The first of its module or of the device, by its terminal. A module without one leaves it open.
+    First(Option<usize>),
+    /// As it is written, until all names of the block are known.
+    Named(Arg),
+    Said(usize, Span),
 }
 
 pub struct PartBuild {
@@ -139,6 +150,8 @@ enum Entity {
 struct Scope {
     prefix: String,
     depth: usize,
+    /// Its nets, by their terminals.
+    nets: Vec<usize>,
     names: BTreeMap<String, Entity>,
 }
 
@@ -670,6 +683,7 @@ impl<'p> Elab<'p> {
     /// Declarations first, wires second, so statements may come in any order.
     fn block(&mut self, block: &[Stmt], scope: &mut Scope, device: bool) {
         self.declare(block, scope, device, false);
+        self.count_from_grounds(scope);
         self.wire(block, scope, device);
     }
 
@@ -702,7 +716,33 @@ impl<'p> Elab<'p> {
         }
     }
 
-    /// `net V3V3 3.3V`, `net GND ground`, `net SENSE`; `port` reads the same.
+    /// Which ground each net of a block counts from, now that every name in it is known.
+    fn count_from_grounds(&mut self, scope: &Scope) {
+        let is_ground = |e: &Elab, t: usize| matches!(&e.terminals[t], Terminal::Net(d) if d.kind == NetKind::Ground);
+        let first = scope.nets.iter().copied().find(|t| is_ground(self, *t));
+        for &t in &scope.nets {
+            let Terminal::Net(d) = &self.terminals[t] else { continue };
+            let over = match &d.over {
+                Over::Named(arg) => match arg.word().and_then(|name| scope.names.get(name)) {
+                    Some(Entity::Net(g)) if is_ground(self, *g) => Over::Said(*g, arg.span.clone()),
+                    Some(Entity::Broken) => Over::First(first),
+                    found => {
+                        let what = if found.is_some() { "no ground" } else { "no net here" };
+                        let (asked, name) = (arg.word().unwrap_or("this"), &d.name);
+                        let e = Diag::error("E021", format!("{asked} is {what}, so {name} cannot count from it")).at(&arg.span);
+                        self.diags.push(e.help("declare the ground of the other side beside the first one: `net FGND ground`"));
+                        Over::First(first)
+                    }
+                },
+                _ => Over::First(first),
+            };
+            if let Terminal::Net(d) = &mut self.terminals[t] {
+                d.over = over;
+            }
+        }
+    }
+
+    /// `net V3V3 3.3V`, `net GND ground`, `net SENSE`, `net F24 24V over FGND`; `port` reads the same.
     fn declare_net(&mut self, n: &Syntax, scope: &mut Scope) -> Result<(), Diag> {
         let mut a = Args::new(n);
         let arg = a.next("a name")?;
@@ -720,7 +760,7 @@ impl<'p> Elab<'p> {
             let (near, far) = if r.min > 0.0 { (r.min, r.max) } else { (r.max, r.min) };
             class.varies_to_volts = Some(far);
             (NetKind::Power, Some(near))
-        } else if a.peek().is_some_and(|x| !matches!(x.word(), Some("amps" | "volts"))) {
+        } else if a.peek().is_some_and(|x| !matches!(x.word(), Some("amps" | "volts" | "over"))) {
             let volts = a.quantity(Unit::Volt)?;
             if volts == 0.0 {
                 let d = Diag::error("E021", format!("{name} is ground, not a supply of 0V"));
@@ -731,6 +771,10 @@ impl<'p> Elab<'p> {
             (NetKind::Signal, None)
         };
         let volts_at_most = class.varies_to_volts.or(volts);
+        let mut over = Over::First(None);
+        if kind != NetKind::Ground && a.eat("over") {
+            over = Over::Named(a.next("a ground")?.clone());
+        }
         if a.eat("amps") {
             class.amps = Some(a.positive(Unit::Ampere)?);
         }
@@ -744,9 +788,14 @@ impl<'p> Elab<'p> {
             }
             class.peak_volts = Some(peak);
         }
+        if kind != NetKind::Ground && matches!(over, Over::First(_)) && a.eat("over") {
+            over = Over::Named(a.next("a ground")?.clone());
+        }
         a.done()?;
-        let net = DeclaredNet { name: format!("{}{name}", scope.prefix), depth: scope.depth, kind, volts, class, span: arg.span.clone() };
-        let t = self.terminal(Terminal::Net(net));
+        let net =
+            DeclaredNet { name: format!("{}{name}", scope.prefix), depth: scope.depth, kind, volts, class, over, span: arg.span.clone() };
+        let t = self.terminal(Terminal::Net(Box::new(net)));
+        scope.nets.push(t);
         self.enter(scope, name, Entity::Net(t), &arg.span);
         Ok(())
     }
@@ -816,7 +865,7 @@ impl<'p> Elab<'p> {
                     return Err(Diag::error("E041", format!("module {} contains itself", m.name)).at(&i.ty.span));
                 }
                 self.expanding.push(id);
-                let mut inner = Scope { prefix: format!("{path}."), depth: scope.depth + 1, names: BTreeMap::new() };
+                let mut inner = Scope { prefix: format!("{path}."), depth: scope.depth + 1, nets: Vec::new(), names: BTreeMap::new() };
                 self.block(&substitute_block(&m.block, &params), &mut inner, false);
                 self.expanding.pop();
                 Ok(Entity::Module(Box::new(inner)))

@@ -373,6 +373,30 @@ impl Design {
         self.parts[r.part].pins[supply]
     }
 
+    /// The ground that the voltage of a net counts from; of a ground that itself.
+    pub fn ground_of(&self, net: NetId) -> NetId {
+        self.nets[net].over.unwrap_or(self.ground)
+    }
+
+    /// Grounds beside the first one: of a side that an isolator, a coupler or a converter with two windings keeps apart.
+    pub fn further_grounds(&self) -> impl Iterator<Item = NetId> {
+        (0..self.nets.len()).filter(|n| self.nets[*n].over == Some(*n))
+    }
+
+    /// Whether a simulation lets this net lie at 0 V for good. Beside the first ground those do that nothing holds against it: two
+    /// circuits that meet at one point only send no current through it, and each keeps the voltages that it has alone.
+    pub fn is_zero(&self, net: NetId) -> bool {
+        net == self.ground || self.nets[net].over == Some(net) && !self.nets[net].apart
+    }
+
+    /// What a stage says that knows one ground only.
+    pub fn one_ground_only(&self, what: &str) -> Option<Diag> {
+        let other = &self.nets[self.further_grounds().next()?];
+        let text = format!("{what} knows one ground, and the device has {} beside {}", other.name, self.nets[self.ground].name);
+        let help = "`check` and `sim` know both; nothing else does yet";
+        Some(Diag::error("E085", text).at_opt(other.origin.as_ref()).about(&other.name).help(help))
+    }
+
     /// The ground pin that what is said of a pin counts from: the one that it names, else the first of the part that is wired,
     /// else the first.
     pub fn ground_pin(&self, r: PinRef) -> Option<usize> {
@@ -488,6 +512,12 @@ pub struct Net {
     /// What the source says about it for the copper.
     #[serde(default, skip_serializing_if = "NetClass::is_plain")]
     pub class: NetClass,
+    /// The ground that its voltage counts from, where that is not [`Design::ground`]. A further ground counts from itself.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub over: Option<NetId>,
+    /// Of a further ground: more than a resistor or a capacitor leads from it to another one, so that it has a voltage against that.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub apart: bool,
     pub pins: Vec<PinRef>,
     pub origin: Option<Span>,
 }

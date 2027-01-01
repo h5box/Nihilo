@@ -170,6 +170,9 @@ fn base(p: &Project, d: &Design, firmware: &[Firmware]) -> String {
 
 /// Plays the faults of a device. Its promises are those of its `safety` block, which it has.
 pub fn faults(p: &Project, d: &Design, o: &FaultsOptions, store: &Kept, w: &mut Watch) -> Result<FaultsReport, Diags> {
+    if let Some(unable) = d.one_ground_only("`faults`") {
+        return Err(unable.into());
+    }
     let none = Safety::default();
     let safety = d.safety.as_ref().unwrap_or(&none);
     let all = list::faults(d);

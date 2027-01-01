@@ -22,7 +22,7 @@ part Lmr16030 {
     pin 3 EN input vih 1.2V vil 1.2V pull 1Mohm absolute -0.3V..65V
     // Neither open nor at ground: a resistor of 9.76 to 133 kohm to ground sets the frequency.
     pin 4 RT_SYNC analog absolute -0.3V..3.6V required
-    pin 5 FB analog absolute -0.3V..7V required
+    pin 5 FB analog resolution 90uV absolute -0.3V..7V required
     pin 6 PGOOD open-drain vih 1.4V vil 0.4V drive 100ohm absolute -0.3V..7V
     pin 7 GND ground
     pin 9 EP ground
@@ -42,7 +42,7 @@ part Lmr16030 {
         load self VIN GND amps 1uA volts_min 1V
         // 1 uA out of EN, 4.6 uA once it is on.
         supply enable_pull EN GND volts 0V ohms 2.8Mohm
-        supply timer RT_SYNC GND volts 0.5V ohms 1kohm
+        supply timer RT_SYNC GND volts 0.5V ohms 22kohm
         resistor boot BOOT SW ohms 1Mohm
     }
     behavior "buck.c" { symbol buck; supply VIN on 4V off 3.715V }

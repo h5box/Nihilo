@@ -294,7 +294,7 @@ What helps most comes first.
    - Then `examples/arm-driver`, then one `examples/joint24`, clamped, without a gear, on a supply with a limit for its current.
 2. **An arm that holds itself.** With the relays of `examples/joint24` it sinks and does not fall when the stop is pressed or the supply is gone; what
    would hold it is a brake with a spring. And a second contact in the emergency stop, read by the hub.
-3. **What the simulation should learn.** Losses at the edges, recovery and saturation. Two grounds. The second core of the RP2350, Standby and the
+3. **What the simulation should learn.** Losses at the edges, recovery and saturation. A voltage between two grounds. The second core of the RP2350, Standby and the
    HRTIM of the STM32. Surge, burst, and 9 to 20 V at a USB socket. How exact the hand of an arm is, with the play of its gears. A machine at a
    speed at which one can work with it.
 4. **What the factory side lacks.** An order that somebody sends. A copy of the assembler's preview, so that a wrong angle is seen in time. Prices for

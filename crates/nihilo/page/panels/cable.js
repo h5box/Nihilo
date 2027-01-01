@@ -30,7 +30,7 @@ const Orders = () => h(Section, { title: T("cable_orders") },
   () => now.real().hears && h(Prompt, { on: (text) => button.peek()?.order(`${text}\n`), label: T("write") }),
   () => now.real().stopped && h("p", { class: "small", role: "alert", "data-stopped": "" }, T("cable_stopped")),
   () => now.resting() && h(Note, {}, T("cable_resting")),
-  () => now.unsent() !== "" && h(Note, {}, now.unsent()), h(Note, {}, T("cable_how")));
+  () => now.spent() !== "" && h(Note, {}, now.spent()), () => now.unsent() !== "" && h(Note, {}, now.unsent()), h(Note, {}, T("cable_how")));
 
 panels.add({
   id: "cable", order: 15, title: T("cable"), when: () => now.real() !== null,

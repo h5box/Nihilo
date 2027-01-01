@@ -688,7 +688,7 @@ static void learn(guard *g, const uint8_t *packet, uint32_t now) {
     if (g->state == GUARD_HOLD && (s->to_hold ? s->torque || s->grips : s->runs))
         settle(g, s, servo_signed(servo_word(reg + SERVO_REG_SPEED)), now);
     s->to_hold = s->grips = false;
-    since(&s->strong_since, s->ma > SERVO_MA, now);
+    since(&s->strong_since, s->ma > (s->id == g->gripper ? GRIP_MA : SERVO_MA), now);
     ease(g, s, now);
     about_servo(g, s, now);
 }
