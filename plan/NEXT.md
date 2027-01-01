@@ -1,13 +1,12 @@
 # What is worth doing next
 
 In the order of what it is worth to somebody who wants to build an arm, and later a humanoid. The goals of the week and who does what stand in
-[README.md](README.md), what is written already and waits in [first-train.md](first-train.md), the smaller faults in [findings.md](findings.md). In brackets: where the proof is, or how to see it. `OLD/x` is a
+[README.md](README.md), the smaller faults in [findings.md](findings.md). In brackets: where the proof is, or how to see it. `OLD/x` is a
 page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line still holds, and take it out in the commit that settles it.
 
-## 0. The pause from 29 December, and what comes first after it
+## 0. What the pause from 29 December to 1 January left
 
-Nobody works from 29 December, about 09:00 UTC, until the person says that it goes on. `main` is b8f903047, green on GitHub. Each of the five has handed over; what is not in `main` yet lies on
-their branches. In this order:
+Work goes on since 1 January 2027, 12:14 UTC. `main` was b8f903047 in between; each day every test was green on Linux, and the Mac red for a fault of ours, repaired in 476478138. What lay on the branches of the five then, and in which order it is taken up:
 
 1. **Simulation, `claude/nihilo-power-physics` at b318f02b8** (by content, never the branch whole): monitors that read to one digit (200afe8c6, 7387cb951); the report of the red team names
    what the device said (d5bd6824d, 65da9b875); a regulator that is off gives nothing, now in the small form only: b3971b3ab needs f6e33c42a, which c3d611434 took out of the main line.
@@ -24,7 +23,8 @@ their branches. In this order:
 4. **Passed whole:** `blocks/two-supplies`, so `higher-of-two` can lose its "Draft"; `blind/roof-window/wall`; `blind/window-reminder`.
 5. **Speed.** A run of CI with all answers there took 43 minutes, one after a change of the simulator's core 70. The first run after the pause that changes nothing in the core shows what the
    kept answers of the packages save. Next: adding a via asks all rules of the board again for each place it tries (`fab/layout`).
-6. **Parts.** One round of `plan/reading` with what the readers brought since 28 December, 17:46 UTC, then the packages from it.
+6. **Parts.** The round of 1 January agreed on 1078 parts, and 73 new packages came of it. 257 more lack some three numbers each: [reading/gaps.csv](reading/gaps.csv) asks two readers for them. 153 wait for a
+   program that writes their family.
 7. A bench test of the H-bridge once "did not come to an end" on a worker (`half-the-pulses`) and never again; the cause is not known.
    The duck that fell when it was asked for 0.15 m/s is no fault of a commit: it is at its edge there, in the program of 26 December as well, and the 0.83 m had been MuJoCo's
    ([examples/duck](../examples/duck/README.md)). Open: why it leans 16° here and 11° there.
