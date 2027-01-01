@@ -1,6 +1,6 @@
 make-pen-faults-5: judge 825f0b3cb27d73c37f4b4b50bb7a613013939697 examples/solder-pen faults allow heat n_heat amp judge gates tip clips
-round 1: 96/116, about 28 min left
-round 1: 96 of 116 runs after 2.5 h, waiting for `judge.INBP open` (5 min so far), `judge.INBP to GND` (3 min so far), `judge.INBP to V3V3` (2 min so far) and 1 more
-round 1: 96 of 116 runs after 2.5 h, waiting for `judge.INBP open` (5 min so far), `judge.INBP to GND` (3 min so far), `judge.INBP to V3V3` (3 min so far) and 1 more
-round 1: 96 of 116 runs after 2.5 h, waiting for `judge.INBP open` (6 min so far), `judge.INBP to GND` (4 min so far), `judge.INBP to V3V3` (3 min so far) and 1 more
-round 1: 96 of 116 runs after 2.5 h, waiting for `judge.INBP open` (6 min so far), `judge.INBP to GND` (4 min so far), `judge.INBP to V3V3` (4 min so far) and 1 more
+round 1: 109 of 116 runs after 2.8 h, waiting for `n_heat.D to n_heat.G` (10 min so far), `n_heat.G open` (9 min so far), `tip.whole stays-open` (4 min so far) and 1 more
+round 1: 109 of 116 runs after 2.9 h, waiting for `n_heat.D to n_heat.G` (10 min so far), `n_heat.G open` (9 min so far), `tip.whole stays-open` (5 min so far) and 1 more
+round 1: 109 of 116 runs after 2.9 h, waiting for `n_heat.D to n_heat.G` (11 min so far), `n_heat.G open` (10 min so far), `tip.whole stays-open` (5 min so far) and 1 more
+round 1: 109 of 116 runs after 2.9 h, waiting for `n_heat.D to n_heat.G` (11 min so far), `n_heat.G open` (10 min so far), `tip.whole stays-open` (6 min so far) and 1 more
+round 1: 110/116, about 6 min left
