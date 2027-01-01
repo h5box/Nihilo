@@ -1175,3 +1175,120 @@ linear-regulator/ADM7150,values,+ item=dropout condition=iout=400mA,typical=0.3V
 linear-regulator/ADM7150,values,+ item=dropout condition=iout=800mA,typical=0.6V most=1.0V,3,once
 reference/LTC6655,values,item=dropout condition=iout=-,typical=500mV->-,1,once
 reference/LTC6655,values,+ item=dropout condition=iout=5mA,most=500mV,5,once
+inductor/MWSA1005S,limits,what=ambient,low=-55C,4,once
+inductor/MWSA1005S,case,item=body_across,least=- typical=- most=11.5mm,5,once
+inductor/MWSA0603S,case,item=body_across,least=- typical=- most=7.3mm,5,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-R10MT,most=1.7mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-R10MT,high=32.5A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-R10MT,high=53A,15,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-R22MT,most=3.0mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-R22MT,high=24.00A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-R22MT,high=27.20A,15,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-R24MT,most=3.1mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-R24MT,high=23.00A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-R24MT,high=22.40A,15,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-R33MT,most=3.5mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-R33MT,high=21.00A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-R33MT,high=20.00A,15,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-R47MT,most=4.1mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-R47MT,high=18.00A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-R47MT,high=16.00A,15,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-R56MT,most=4.5mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-R56MT,high=16.50A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-R56MT,high=14.40A,15,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-R68MT,most=5.3mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-R68MT,high=16.00A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-R68MT,high=13.60A,15,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-R82MT,most=6.0mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-R82MT,high=14.00A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-R82MT,high=12.80A,15,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-1R0MT,most=7.4mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-1R0MT,high=12.00A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-1R0MT,high=12.00A,15,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-1R5MT,most=12.1mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-1R5MT,high=12.00A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-1R5MT,high=9.60A,15,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-1R8MT,most=12.6mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-1R8MT,high=9.30A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-1R8MT,high=9.40A,15,once
+inductor/MWSA0603S,limits,what=peak-amps part=MWSA0603S-2R2MT,high=10.00A->8.00A,15,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-3R3MT,most=22mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-3R3MT,high=8.50A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-3R3MT,high=7.60A,15,once
+inductor/MWSA0603S,limits,what=peak-amps part=MWSA0603S-4R7MT,high=9.00A->7.20A,15,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-5R6MT,most=42mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-5R6MT,high=5.50A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-5R6MT,high=5.20A,15,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-6R8MT,most=48mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-6R8MT,high=5.00A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-6R8MT,high=4.80A,15,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-8R2MT,most=60mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-8R2MT,high=5.00A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-8R2MT,high=4.40A,15,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-100MT,most=68mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-100MT,high=4.50A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-100MT,high=4.40A,15,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-150MT,most=113mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-150MT,high=3.00A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-150MT,high=3.20A,15,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-220MT,most=170mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-220MT,high=2.50A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-220MT,high=2.40A,15,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-330MT,most=270mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-330MT,high=2.00A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-330MT,high=2.00A,15,once
+inductor/MWSA0603S,values,+ item=resistance part=MWSA0603S-470MT,most=385mohm,15,once
+inductor/MWSA0603S,limits,+ what=amps pin= part=MWSA0603S-470MT,high=1.50A,15,once
+inductor/MWSA0603S,limits,+ what=peak-amps pin= part=MWSA0603S-470MT,high=1.60A,15,once
+inductor/MWSA1005S,values,item=resistance part=all,part=all->MWSA1005S-100MT,18,once
+inductor/MWSA1005S,limits,what=amps part=all,part=all->MWSA1005S-100MT,18,once
+inductor/MWSA1005S,limits,what=peak-amps part=all,part=all->MWSA1005S-100MT,18,once
+inductor/MWSA1005S,values,+ item=resistance part=MWSA1005S-R22MT,most=0.8mohm,18,once
+inductor/MWSA1005S,limits,+ what=amps pin= part=MWSA1005S-R22MT,high=37A,18,once
+inductor/MWSA1005S,limits,+ what=peak-amps pin= part=MWSA1005S-R22MT,high=57.5A,18,once
+inductor/MWSA1005S,values,+ item=resistance part=MWSA1005S-R68MT,most=1.95mohm,18,once
+inductor/MWSA1005S,limits,+ what=amps pin= part=MWSA1005S-R68MT,high=23A,18,once
+inductor/MWSA1005S,limits,+ what=peak-amps pin= part=MWSA1005S-R68MT,high=34A,18,once
+inductor/MWSA1005S,values,+ item=resistance part=MWSA1005S-1R0MT,most=3.0mohm,18,once
+inductor/MWSA1005S,limits,+ what=amps pin= part=MWSA1005S-1R0MT,high=23A,18,once
+inductor/MWSA1005S,limits,+ what=peak-amps pin= part=MWSA1005S-1R0MT,high=28.0A,18,once
+inductor/MWSA1005S,values,+ item=resistance part=MWSA1005S-1R5MT,most=3.8mohm,18,once
+inductor/MWSA1005S,limits,+ what=amps pin= part=MWSA1005S-1R5MT,high=21A,18,once
+inductor/MWSA1005S,limits,+ what=peak-amps pin= part=MWSA1005S-1R5MT,high=22.0A,18,once
+inductor/MWSA1005S,values,+ item=resistance part=MWSA1005S-2R2MT,most=6.0mohm,18,once
+inductor/MWSA1005S,limits,+ what=amps pin= part=MWSA1005S-2R2MT,high=15A,18,once
+inductor/MWSA1005S,limits,+ what=peak-amps pin= part=MWSA1005S-2R2MT,high=16.8A,18,once
+inductor/MWSA1005S,values,+ item=resistance part=MWSA1005S-3R3MT,most=10mohm,18,once
+inductor/MWSA1005S,limits,+ what=amps pin= part=MWSA1005S-3R3MT,high=13A,18,once
+inductor/MWSA1005S,limits,+ what=peak-amps pin= part=MWSA1005S-3R3MT,high=14.0A,18,once
+inductor/MWSA1005S,values,+ item=resistance part=MWSA1005S-4R7MT,most=14mohm,18,once
+inductor/MWSA1005S,limits,+ what=amps pin= part=MWSA1005S-4R7MT,high=11A,18,once
+inductor/MWSA1005S,limits,+ what=peak-amps pin= part=MWSA1005S-4R7MT,high=13.2A,18,once
+inductor/MWSA1005S,values,+ item=resistance part=MWSA1005S-5R6MT,most=17mohm,18,once
+inductor/MWSA1005S,limits,+ what=amps pin= part=MWSA1005S-5R6MT,high=9.5A,18,once
+inductor/MWSA1005S,limits,+ what=peak-amps pin= part=MWSA1005S-5R6MT,high=12.3A,18,once
+inductor/MWSA1005S,values,+ item=resistance part=MWSA1005S-6R8MT,most=18.5mohm,18,once
+inductor/MWSA1005S,limits,+ what=amps pin= part=MWSA1005S-6R8MT,high=9.0A,18,once
+inductor/MWSA1005S,limits,+ what=peak-amps pin= part=MWSA1005S-6R8MT,high=12.3A,18,once
+inductor/MWSA1005S,limits,what=peak-amps part=MWSA1005S-100MT,high=10A->8.8A,18,once
+inductor/MWSA1005S,values,+ item=resistance part=MWSA1005S-150MT,most=42mohm,18,once
+inductor/MWSA1005S,limits,+ what=amps pin= part=MWSA1005S-150MT,high=6.5A,18,once
+inductor/MWSA1005S,limits,+ what=peak-amps pin= part=MWSA1005S-150MT,high=6.5A,18,once
+inductor/MWSA1005S,values,+ item=resistance part=MWSA1005S-220MT,most=50mohm,18,once
+inductor/MWSA1005S,limits,+ what=amps pin= part=MWSA1005S-220MT,high=5.5A,18,once
+inductor/MWSA1005S,limits,+ what=peak-amps pin= part=MWSA1005S-220MT,high=5.3A,18,once
+inductor/MWSA1005S,values,+ item=resistance part=MWSA1005S-330MT,most=86mohm,18,once
+inductor/MWSA1005S,limits,+ what=amps pin= part=MWSA1005S-330MT,high=4.8A,18,once
+inductor/MWSA1005S,limits,+ what=peak-amps pin= part=MWSA1005S-330MT,high=4.6A,18,once
+inductor/MWSA1005S,values,+ item=resistance part=MWSA1005S-470MT,most=127mohm,18,once
+inductor/MWSA1005S,limits,+ what=amps pin= part=MWSA1005S-470MT,high=3.7A,18,once
+inductor/MWSA1005S,limits,+ what=peak-amps pin= part=MWSA1005S-470MT,high=4.0A,18,once
+inductor/MWSA1005S,values,+ item=resistance part=MWSA1005S-680MT,most=185mohm,18,once
+inductor/MWSA1005S,limits,+ what=amps pin= part=MWSA1005S-680MT,high=2.7A,18,once
+inductor/MWSA1005S,limits,+ what=peak-amps pin= part=MWSA1005S-680MT,high=2.8A,18,once
+inductor/MWSA1005S,values,+ item=resistance part=MWSA1005S-820MT,most=280mohm,18,once
+inductor/MWSA1005S,limits,+ what=amps pin= part=MWSA1005S-820MT,high=2.0A,18,once
+inductor/MWSA1005S,limits,+ what=peak-amps pin= part=MWSA1005S-820MT,high=3.0A,18,once
+inductor/MWSA1005S,values,+ item=resistance part=MWSA1005S-101MT,most=290mohm,18,once
+inductor/MWSA1005S,limits,+ what=amps pin= part=MWSA1005S-101MT,high=2.1A,18,once
+inductor/MWSA1005S,limits,+ what=peak-amps pin= part=MWSA1005S-101MT,high=2.5A,18,once
