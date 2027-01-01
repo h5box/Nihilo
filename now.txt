@@ -1,6 +1,6 @@
 make-sign-6: judge fd0db19a2bdb928881c6ee4f18cc32697ce9ec86 examples/door-sign fab
-watching whether the device stays at work while `next-page` moves its supplies
-watching whether the device stays at work while `same-page` moves its supplies
-watching whether the device stays at work while `button` moves its supplies
-watching whether the device stays at work while `no-network` moves its supplies
-watching whether the device stays at work while `empty` moves its supplies
+what takes power: 6 of 10 runs
+what takes power: 7 of 10 runs
+what takes power: 8 of 10 runs
+what takes power: 9 of 10 runs
+looking for the scenarios that show what the world does
