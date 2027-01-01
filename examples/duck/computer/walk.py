@@ -57,7 +57,7 @@ class Duck:
     def __init__(self, simulation, port, stimuli, later, board, truth):
         self.simulation, self.port, self.heard, self.waiting = simulation, port, bytearray(), bytearray()
         self.later, self.board, self.truth = sorted(later), board, truth
-        self.said, self.told, self.off, self.lowest, self.log = b"", None, 0.0, math.inf, []
+        self.said, self.told, self.volts, self.off, self.lowest, self.log = b"", None, None, 0.0, math.inf, []
         self.rows, self.before, self.turn, self.round = [], np.eye(3), np.eye(3), 0.0
         self.places, self.felt = [], np.eye(3)
         self.measured = self.bad = False
@@ -106,7 +106,8 @@ class Duck:
             self.said = self.said[lines[-1].end():]
             v = [float(x) for x in lines[-1].groups()]
             self.told = np.radians(v[3:6]), np.array(v[:3]) / 16384
-            self.lowest = min(self.lowest, v[6])
+            self.volts = v[6]
+            self.lowest = min(self.lowest, self.volts)
 
     def go(self, ms):
         while ms > 0:
@@ -175,7 +176,7 @@ def walk(a):
     stimuli = {**(ON if board else {}), **({"board/imu.accel_bias": 1, "board/imu.gyro_bias": 1} if a.worst else {}), **dict(map(pair, a.set))}
     later = [(int(s.split(":", 1)[0]), *pair(s.split(":", 1)[1])) for s in a.at] + (PRESSES if board else [])
     duck = Duck(simulation, a.plain or "board/zero", stimuli, later, board, a.truth or not board)
-    program = Program(duck, duck.feel, Network(ROOT / "plan/duck/walk/BEST_WALK_ONNX.onnx"))
+    program = Program(duck, duck.feel, Network(ROOT / "plan/duck/walk/BEST_WALK_ONNX.onnx"), battery=(lambda: duck.volts) if board else None)
     sleeps = program.run()
     while board and not duck.measured:
         if duck.bad or duck.ms > READY:
