@@ -148,7 +148,7 @@ typedef struct nh_ldo {
     double limit, shorted, per_volts; /* per_volts is 0 without foldback */
     double iq;
     double per_waking; /* 1 / V from half of NH_IQ_VOLTS to where it can give all */
-    double ramp;       /* 0..1, set for every step */
+    double ramp;       /* 0..1, set for every step; below 0: off, see nh_regulator_zone() */
 } nh_ldo;
 typedef struct nh_store {
     double farads, per_half, esr; /* per_half is 0 for a constant capacitance */
@@ -282,6 +282,10 @@ static inline nh_plane nh_channel(const nh_fet *m, double vgs, double vds, int *
  * without rounding. */
 enum { NH_REG_OFF, NH_REG_ON, NH_REG_DROPOUT, NH_REG_LIMIT, NH_REG_FOLDED, NH_REG_SHORTED, NH_REG_FAINT };
 static inline int nh_regulator_zone(const nh_ldo *l, double vin, double vout) {
+    /* The small form says so of one that is off: by what a long step is off its output lies 0.1 uV below 0 V, and to
+     * hold it there would take microamperes. */
+    if (l->ramp < 0)
+        return NH_REG_OFF;
     double i = (l->ramp * (l->volts + l->line * (vin - l->volts)) - vout) * l->per_out;
     int zone = NH_REG_ON;
     double drop = (vin - l->dropout_volts - vout) * l->per_drop;
