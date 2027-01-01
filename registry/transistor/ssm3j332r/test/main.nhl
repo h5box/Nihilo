@@ -1,0 +1,45 @@
+// Each gate voltage of the table with its current, the resistance within 8 % of the typical one and never above the highest;
+// then backwards through the body diode.
+use passive
+use transistor/ssm3j332r
+use world/bench-fet
+use world/bench-supply
+
+device Test {
+    net V24 24V
+    net GND ground
+    q11: Ssm3j332r
+    q11.D -- GND
+    harness {
+        main: BenchSupply
+        main.P -- V24
+        main.N -- GND
+        q11t1: BenchPFet
+        q11t1.V -- V24
+        q11t1.GND -- GND
+        q11t1.G -- q11.G
+        q11t1.X -- q11.S
+    }
+    board { test-points none }
+}
+
+scenario conducts for 1000ms {
+    set main.volts 24V
+    at 1ms set q11t1.gate 1.8V
+    at 1ms set q11t1.amps 500mA
+    at 2ms set q11t1.gate 2.5V
+    at 2ms set q11t1.amps 2.5A
+    at 3ms set q11t1.gate 4.5V
+    at 3ms set q11t1.amps 4A
+    at 4ms set q11t1.gate 10V
+    at 4ms set q11t1.amps 5A
+    at 5ms set q11t1.gate 0V
+    at 5ms set q11t1.amps 0A
+    at 5.1ms set q11t1.back 6A
+    at 6ms set q11t1.back 0A
+    expect volts q11.S 35.19mV..41.31mV from 1.5ms to 2ms
+    expect volts q11.S 132.3mV..155.3mV from 2.5ms to 3ms
+    expect volts q11.S 156.4mV..183.6mV from 3.5ms to 4ms
+    expect volts q11.S 165.6mV..194.4mV from 4.5ms to 5ms
+    expect volts q11.S -972mV..-828mV from 5.6ms to 6ms
+}

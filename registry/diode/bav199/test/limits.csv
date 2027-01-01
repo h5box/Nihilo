@@ -1,0 +1,9 @@
+# Nexperia, revision 3, 1 September 2020
+part,what,pin,low,high,page
+Bav199,volts,,,85V,2
+Bav199,amps,,,160mA,2
+Bav199,theta-ja,,,500C/W,3
+Bav199,junction,,,150C,2
+Bav199,ambient,,,,-
+Bav199,peak-amps,,,1A,2
+Bav199,watts,,,250mW,2

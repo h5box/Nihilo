@@ -1,0 +1,4 @@
+[device]
+name = "inr18650-p26a-test"
+version = "0.1.0"
+hardware = "main.nhl"

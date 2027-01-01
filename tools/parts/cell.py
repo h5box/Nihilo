@@ -138,7 +138,9 @@ def bench(names):
     text += "\nscenario used for 0.4s {\n    set high.volts 0V\n    set cell.charge 0.6\n    at 0.2s set load.amps %s\n    expect volts CELL %s from 50ms to 0.2s\n    expect volts CELL %s from 0.25s\n}\n" % (si(amps, "A", 4), near(later), near(later - amps * t["ohms"]))
     files = {"main.nhl": text}
     if t["again"]:
-        files["wrong/too-fast.nhl"] = "// S002\n// A tenth more than its maker lets in.\n" + frame("Wrong") + "\nscenario fill for 0.5s {\n    set high.volts 5V\n    set cell.charge 0.5\n    set fill.amps %s\n}\n" % si(1.1 * t["charge"], "A", 4)
+        # A load on the bench does not draw dozens of amperes over the last volt.
+        high = "12V" if t["charge"] > 15 else "5V"
+        files["wrong/too-fast.nhl"] = "// S002\n// A tenth more than its maker lets in.\n" + frame("Wrong").replace("HIGH 5V", "HIGH " + high) + "\nscenario fill for 0.5s {\n    set high.volts " + high + "\n    set cell.charge 0.5\n    set fill.amps %s\n}\n" % si(1.1 * t["charge"], "A", 4)
         files["wrong/in-frost.nhl"] = "// S002\n// A gentle current, but colder than its maker allows.\n" + frame("Wrong") + "\nscenario fill for 0.5s {\n    set high.volts 5V\n    set cell.charge 0.5\n    ambient %gC\n    set fill.amps %s\n}\n" % (t["coldest"] - 10, si(0.1 * t["charge"], "A", 4))
     else:
         files["wrong/charged.nhl"] = "// S002\n// Nothing may flow into it.\n" + frame("Wrong") + "\nscenario fill for 0.5s {\n    set high.volts 5V\n    set cell.charge 0.5\n    set fill.amps 10mA\n}\n"

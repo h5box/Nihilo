@@ -1,0 +1,50 @@
+package "1.0.0"
+brief "20 V/V, 250 kHz, both ways, common mode -2 V to 70 V, MSOP-8"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Analog Devices, D11546-0-9/13(0), revision 0,
+// 9/13.
+part Ad8418 {
+    class sensor
+    brief "AD8418BRMZ-RL, 20 V/V, 250 kHz, both ways, common mode -2 V to 70 V, MSOP-8"
+    param gain number 20
+    pin 1 NIN analog operating -2V..70V absolute -4V..85V required
+    pin 2 GND ground
+    pin 3 VREF2 analog required
+    pin 4 NC no-connect
+    pin 5 OUT analog required
+    pin 6 VS power-in draws 2.6mA operating 2.7V..5.5V absolute -0.3V..6V
+    pin 7 VREF1 analog required
+    pin 8 PIN analog operating -2V..70V absolute -4V..85V required
+    stimulus error 0V -200uV..200uV "offset at the input; above 0 it reads too much current from IN+ to IN-"
+    need decoupling VS 100nF within 4mm
+    assumes "The document does not say how near to ground its output comes: here it reaches it."
+    assumes "Left out: noise; that its gain is off by up to 0.15 %; what an edge at both inputs leaves at the output, 100 dB less."
+    assumes "Where a short circuit of the load draws a large current, some ohms in series with each input save it from the edge."
+    assumes "The two resistors between its references, 50 kohm each, are an estimate: that they are alike is what counts."
+    assumes "That its output carries up to 5 mA is an estimate."
+    assumes "That its inputs take their current from 1 V on is an estimate."
+    model {
+        resistor half1 VREF1 middle ohms 50kohm
+        resistor half2 VREF2 middle ohms 50kohm
+        sense amplifier PIN NIN OUT middle VS GND gain 20 gbw 5MHz slew 1000000 vos error low 0V high 20mV amps 5mA iq 2.6mA
+        load bias_p PIN GND amps 130uA volts_min 1V
+        load bias_n NIN GND amps 130uA volts_min 1V
+    }
+    rating { ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Analog Devices"; mpn "AD8418BRMZ-RL"; lcsc "C147928"
+        cpl 270deg guessed
+        price 3.6979USD; price 3.2586USD from 10; price 2.998USD from 30
+        price 2.6357USD from 100; price 2.5144USD from 500; price 2.4587USD from 1000
+        as-of "2026-10-16"; datasheet "https://static.chipdip.ru/lib/701/DOC027701625.pdf"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    // No opening: it measures voltages at its pins.
+    footprint "MSOP-8" {
+        dual 8 pitch 0.65mm span 4.65mm..5.15mm lead 0.4mm..0.8mm x 0.25mm..0.4mm
+        pin1 -3.475mm 0.975mm
+    }
+    body 3mm x 3mm x 1.1mm color "#202020"
+}

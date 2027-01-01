@@ -1,0 +1,4 @@
+[device]
+name = "ssm3j332r-test"
+version = "0.1.0"
+hardware = "main.nhl"

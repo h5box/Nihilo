@@ -1,0 +1,14 @@
+# Toshiba, revision 3.0, 2026-09-30
+part,what,pin,low,high,page
+Tlp291GbTpSe,max,A,,50mA,2
+Tlp291GbTpSe,max,C,,50mA,2
+Tlp291GbTpSe,volts,,,80V,2
+Tlp291GbTpSe,watts,,,200mW,2
+Tlp291GbTpSe,junction,,,125C,2
+Tlp291GbTpSe,ambient,,-55C,110C,2
+Tlp291GrTpSe,max,A,,50mA,2
+Tlp291GrTpSe,max,C,,50mA,2
+Tlp291GrTpSe,volts,,,80V,2
+Tlp291GrTpSe,watts,,,200mW,2
+Tlp291GrTpSe,junction,,,125C,2
+Tlp291GrTpSe,ambient,,-55C,110C,2

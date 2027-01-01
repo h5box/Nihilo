@@ -1,0 +1,54 @@
+package "1.0.0"
+brief "Two amplifiers, 4.5 V to 40 V, SOIC-8"
+
+use analog/op-amp
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, JULY 2025.
+part Tl072h {
+    class other
+    brief "TL072HIDR, two amplifiers, 4.5 V to 40 V, SOIC-8"
+    pin 1 OUTA analog absolute -20V..
+    pin 2 INAN analog supply VCC absolute -20.3V.. over-supply 0.5V
+    pin 3 INAP analog supply VCC absolute -20.3V.. over-supply 0.5V
+    pin 4 VEE power-in operating -20V..0V
+    pin 5 INBP analog supply VCC absolute -20.3V.. over-supply 0.5V
+    pin 6 INBN analog supply VCC absolute -20.3V.. over-supply 0.5V
+    pin 7 OUTB analog absolute -20V..
+    pin 8 VCC power-in operating 2.25V..40V absolute 0V..42V
+    param floor voltage 1.5V
+    param headroom voltage 0V
+    param least voltage 4.5V
+    param most voltage 40V
+    stimulus offset 0V -5mV..5mV "error at the inputs; above 0 it is as if the + input were higher"
+    need decoupling VCC 100nF within 5mm
+    need decoupling VEE 100nF within 5mm
+    need most-load OUTA 300pF by INAN
+    need most-load OUTB 300pF by INBN
+    assumes "All amplifiers of a case have the error that `offset` says, up to what the document allows over its temperatures. The rest is typical at 25 C. `floor` and `headroom`: how far above the lower supply and below the upper one the inputs work; `least` and `most`: the supply from rail to rail."
+    assumes "An `absolute` of an input counts from ground here and from the lower supply in the document: it holds for the lowest VEE that `operating` has. The model tells an input that is too low for its own VEE."
+    assumes "The document gives no `absolute` of its outputs and inputs: here they go as low as the lowest VEE."
+    assumes "`operating` holds for each supply against ground: with VEE at ground VCC may have all of it, and the model looks at the sum."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    assumes "How far the output stays from the supplies is taken for a load on their middle; at which supply it was measured the document does not say: the highest, 40 V, is an estimate."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    model {
+        opamp amp1 INAP INAN OUTA VCC VEE gain 1778279.410039 gbw 5.25MHz slew 2e+07 vos offset ib 1pA ohms 50.9ohm low 3.74mV high 24.2mV amps 26mA iq 937uA
+        opamp amp2 INBP INBN OUTB VCC VEE gain 1778279.410039 gbw 5.25MHz slew 2e+07 vos offset ib 1pA ohms 50.9ohm low 3.74mV high 24.2mV amps 26mA iq 937uA
+    }
+    behavior "analog/op-amp/opamp.c" { symbol opamp_model; supply VCC on 2.14V off 2.02V }
+    rating { watts 0.84W; theta-ja 147.8C/W; theta-jb 91.4C/W; junction ..150C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TL072HIDR"; lcsc "C4370389"
+        cpl 270deg guessed
+        price 0.2085USD; price 0.1638USD from 50; price 0.1418USD from 150
+        price 0.1223USD from 500; price 0.1169USD from 3000; price 0.1138USD from 6000
+        as-of "2026-12-10"; datasheet "https://www.ti.com/lit/ds/symlink/tl072.pdf"
+    }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 1.905mm
+    }
+    body 3.895mm x 4.905mm x 1.75mm color "#202020"
+}

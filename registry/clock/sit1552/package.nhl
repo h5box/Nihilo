@@ -1,0 +1,36 @@
+package "1.0.0"
+brief "32.768 kHz, CMOS output, 1.5 V to 3.63 V, CSP-4"
+
+use model/oscillator
+
+// Written by tools/parts from the tables that were read from its datasheet: SiTime, revision 2.1, 25 September 2026.
+part Sit1552 {
+    class other
+    brief "SIT1552AI-JE-DCC-32.768E, 32.768 kHz, CMOS output, 1.5 V to 3.63 V, CSP-4"
+    pin 1 4 GND ground
+    pin 2 OUT output supply VCC drive 6.06kohm
+    pin 3 VCC power-in draws 1.52uA operating 1.5V..3.63V absolute -0.5V..3.63V
+    param hertz frequency 32.768kHz
+    param duty number 0.5
+    param starts time 380ms
+    param quiet current 990nA
+    param idle current 0A
+    stimulus off 0 -11..11 bench -11..11 "how far its frequency is off, in millionths"
+    need decoupling VCC 100nF within 3mm
+    assumes "OUT is what the document calls CLK_Out."
+    assumes "VCC is what the document calls Vdd."
+    assumes "The resistance of its output is what makes an edge of 200 ns with 15 pF, 2.2 R C."
+    assumes "A piece may be off by 11 millionths, its first year included; `off` turns that. Left out: its jitter."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    behavior "model/oscillator/oscillator.c" { symbol oscillator_model; supply VCC on 1.42V off 1.35V }
+    rating { junction ..150C; ambient -40C..85C; esd-hbm 3000V }
+    source {
+        maker "SiTime"; mpn "SIT1552AI-JE-DCC-32.768E"
+        datasheet "https://www.sitime.com/datasheet/SiT1552"
+    }
+    footprint "CSP-4" {
+        dual 4 pitch 0.41mm span 1mm pad 0.25mm x 0.25mm rect
+        pin1 -1.125mm 0.205mm
+    }
+    body 1.54mm x 0.84mm x 0.6mm color "#c8c8cc"
+}

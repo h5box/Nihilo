@@ -1,0 +1,9 @@
+# Nexperia, PMEG4030ER, revision 4, 23 January 2023
+part,what,pin,low,high,page
+Pmeg4030er,volts,,,40V,2
+Pmeg4030er,amps,,,3A,2
+Pmeg4030er,theta-ja,,,220C/W,3
+Pmeg4030er,junction,,,150C,2
+Pmeg4030er,ambient,,,,-
+Pmeg4030er,peak-amps,,,50A,2
+Pmeg4030er,watts,,,0.57W,2

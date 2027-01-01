@@ -1,0 +1,12 @@
+# Texas Instruments, SBOS857E, revision E, MAY 2019
+part,what,pin,low,high,page
+Tmp236,absolute,VDD,,6V,4
+Tmp236,operating,VDD,3.1V,5.5V,4
+Tmp236,absolute,OUT,-0.3V,,4
+Tmp236,over-supply,OUT,,0.3V,4
+Tmp236,max,OUT,,500uA,5
+Tmp236,theta-ja,,,167C/W,4
+Tmp236,junction,,,150C,4
+Tmp236,ambient,,-40C,150C,4
+Tmp236,esd-hbm,,,4000V,4
+Tmp236,watts,,,,-

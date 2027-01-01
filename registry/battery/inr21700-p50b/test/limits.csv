@@ -1,0 +1,4 @@
+# Molicel, revision 1.1
+part,what,pin,low,high,page
+Inr21700P50b,amps,,,60A,1
+Inr21700P50b,ambient,,-40C,60C,1

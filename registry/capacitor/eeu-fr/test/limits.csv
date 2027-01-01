@@ -1,0 +1,5 @@
+# Panasonic, 01-Sep-25
+part,what,pin,low,high,page
+EeuFr,volts,,,35V,5
+EeuFr,amps,,,1560mA,5
+EeuFr,ambient,,-40C,105C,1

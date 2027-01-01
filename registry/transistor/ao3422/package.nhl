@@ -1,0 +1,32 @@
+package "1.0.0"
+brief "N-channel, 55 V, 2.1 A, 157 mohm at 2.5 V, SOT-23"
+
+use model/gate
+
+// Written by tools/parts from the tables that were read from its datasheet: AOS, revision 2.1, March 2024. The case is drawn
+// in SOT23 PACKAGE OUTLINE.
+part Ao3422 {
+    class transistor
+    brief "AO3422, N-channel, 55 V, 2.1 A, 157 mohm at 2.5 V, SOT-23"
+    pin 1 G passive required
+    pin 2 S passive required
+    pin 3 D passive required
+    param least voltage 600mV
+    param most voltage 2V
+    assumes "The capacitances of the gate take the charge that the document tells, which is what switching costs."
+    assumes "The slope of the current with the voltage (`lambda`) and that of the body diode (`body_n`, `body_rs`) are estimates; the diode goes through the voltage of the table."
+    model {
+        nmos n1 D G S vto 1.573V kp 27.4 lambda 0.01 rds 112mohm cgs 371pF cgd 29.1pF cds 18.4pF body_is 6.02e-11A body_n 1.2 body_rs 50mohm
+    }
+    behavior "model/gate/gate.c" { symbol gate_model }
+    rating { watts 1.25W; volts 55V; amps 2.1A; peak-amps 10A; gate 12V; hot 1.4; theta-ja 115C/W; theta-jb 48C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "AOS"; mpn "AO3422"
+        datasheet "https://www.aosmd.com/res/datasheets/AO3422.pdf"
+    }
+    footprint "SOT-23" {
+        sot 3 pitch 0.95mm span 2.4mm pad 0.8mm x 0.8mm rect
+        pin1 -2.1mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.25mm color "#202020"
+}

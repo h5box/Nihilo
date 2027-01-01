@@ -1,0 +1,31 @@
+// Below a resistor, at the temperatures of its table; at last a piece with the most resistance that its tolerance allows.
+use passive
+use world/bench-supply
+use sensor/sdnt1608x103
+
+device Test {
+    net GND ground
+    net V11 3.3V
+    net WARM11
+    V11 -- r11: Res(10kohm) -- WARM11
+    t11: Sdnt1608x103
+    t11.A -- WARM11
+    t11.B -- GND
+    harness {
+        s11: BenchSupply
+        s11.P -- V11
+        s11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario warms for 4ms {
+    set s11.volts 3.3V
+    at 1ms set t11.temperature 25C
+    expect volts WARM11 1.6491V..1.6509V from 1.1ms to 2ms
+    at 2ms set t11.temperature 50C
+    expect volts WARM11 870.68mV..872.16mV from 2.1ms to 3ms
+    at 3ms set t11.temperature 25C
+    at 3ms set t11.deviation 0.01
+    expect volts WARM11 1.6577V..1.6587V from 3.1ms to 4ms
+}

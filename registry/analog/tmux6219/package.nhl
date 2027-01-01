@@ -9,14 +9,14 @@ use passive
 part Tmux6219 {
     class logic
     brief "TMUX6219DGKR, 1 of 2, 2.5 ohm, 4.5 V to 36 V, VSSOP-8"
-    pin 1 D analog supply VCC absolute -0.3V.. over-supply 0.5V capacitance 115pF leakage 1nA max 330mA
-    pin 2 S1 analog supply VCC absolute -0.3V.. over-supply 0.5V capacitance 33pF leakage 1nA max 330mA
+    pin 1 D analog supply VCC absolute -0.3V.. over-supply 0.5V capacitance 115pF leakage 40nA max 330mA
+    pin 2 S1 analog supply VCC absolute -0.3V.. over-supply 0.5V capacitance 33pF leakage 40nA max 330mA
     pin 3 GND ground
     pin 4 VCC power-in draws 70uA operating 4.5V..36V absolute -0.5V..38V
     pin 5 EN input supply VCC vih 1.3V vil 800mV absolute -0.5V..38V leakage 2uA required
     pin 6 SEL input supply VCC vih 1.3V vil 800mV absolute -0.5V..38V leakage 2uA required
     pin 7 VSS ground
-    pin 8 S2 analog supply VCC absolute -0.3V.. over-supply 0.5V capacitance 33pF leakage 1nA max 330mA
+    pin 8 S2 analog supply VCC absolute -0.3V.. over-supply 0.5V capacitance 33pF leakage 40nA max 330mA
     param volts_1 voltage -1.5V
     param ron_1 resistance 4.2ohm
     param volts_2 voltage 12V
@@ -34,7 +34,7 @@ part Tmux6219 {
     assumes "Its lower supply is at ground here, where the document allows it to be below."
     assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
     assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
-    assumes "Read by one person only so far, where all else was read by two: off leakage (page 6), input current (page 6), land length (page 50)."
+    assumes "Read by one person only so far, where all else was read by two: input current (page 6), land length (page 50)."
     model {
         switch x0 S1 D ron 4.6ohm roff 1Gohm
         switch x1 S2 D ron 4.6ohm roff 1Gohm

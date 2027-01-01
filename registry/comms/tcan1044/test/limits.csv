@@ -1,0 +1,19 @@
+# Texas Instruments, SLLSFJ3D, revision D, OCTOBER 2024
+part,what,pin,low,high,page
+Tcan1044,absolute,TXD,-0.3V,6V,4
+Tcan1044,operating,VCC,4.5V,5.5V,4
+Tcan1044,absolute,VCC,-0.3V,6V,4
+Tcan1044,max,RXD,,1.5mA,5
+Tcan1044,absolute,RXD,-0.3V,6V,4
+Tcan1044,operating,VIO,1.7V,5.5V,4
+Tcan1044,absolute,VIO,-0.3V,6V,4
+Tcan1044,absolute,CANL,-58V,58V,4
+Tcan1044,absolute,CANH,-58V,58V,4
+Tcan1044,over-supply,CANH,,45V,4
+Tcan1044,absolute,STB,-0.3V,6V,4
+Tcan1044,watts,,,,-
+Tcan1044,theta-ja,,,55.2C/W,5
+Tcan1044,junction,,-40C,150C,5
+Tcan1044,ambient,,-40C,150C,28
+Tcan1044,esd-hbm,,,4000V,4
+Tcan1044,esd-bus,,,8000V,4

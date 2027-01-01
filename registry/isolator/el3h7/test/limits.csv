@@ -1,0 +1,7 @@
+# Everlight, DPC-0000031, revision 11, 16. Nov. 2024
+part,what,pin,low,high,page
+El3h7,max,A,,50mA,2
+El3h7,max,C,,50mA,2
+El3h7,volts,,,80V,2
+El3h7,watts,,,200mW,2
+El3h7,ambient,,-55C,110C,2

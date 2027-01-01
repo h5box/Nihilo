@@ -19,7 +19,7 @@ def build(sheet, row):
     poles, follows = p.text("poles"), p.text("ratiometric")
     if poles not in ("both", "one") or follows not in ("yes", "no"):
         raise Missing("poles and ratiometric")
-    pins = p.pins(("VCC", "OUT", "GND"))
+    pins, notes = p.called(p.pins(("VCC", "OUT", "GND")), OUT=("OUTPUT", "VOUT"), VCC=("VDD", "VS"))
     if sorted((name, kind) for name, kind, _ in pins) != [("GND", "ground"), ("OUT", "analog"), ("VCC", "power-in")]:
         raise Missing("a model for its pins: it knows VCC, OUT and GND")
     least, top, page = p.limit("operating", "VCC")
@@ -95,6 +95,7 @@ def build(sheet, row):
     volts = number(least)
     part.behavior = ['behavior "model/hall/linear.c" { symbol linear_hall_model; supply VCC on %s off %s }' % (si(0.95 * volts, "V"), si(0.9 * volts, "V"))]
     part.estimate("The supply at which it begins to work is an estimate, a twentieth below the lowest.")
+    part.notes += notes
     part.notes.append("Left out: noise, that it is not quite linear%s." % ("" if warms else ", and that it moves with the temperature within its range"))
     part.rate_as_read("theta-ja", "junction", "ambient", "esd-hbm")
     part.to_board("theta_jc_bottom", "theta_jb")

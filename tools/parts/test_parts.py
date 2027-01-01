@@ -1073,5 +1073,49 @@ class Tables(unittest.TestCase):
                 self.assertRaises(Missing, written, home)
 
 
+    def test_the_same_thing_in_other_words(self):
+        """What readers write in more than one way makes the same package."""
+        for name, file, old, new in (
+                ("mosfet/COOL60", "values.csv", "vgs=4.5V vds=30V id=20A", "vgs=0V..4.5V vds=30V id=20A"),
+                ("op-amp/AMP36", "pins.csv", "IN+ B", "IN+2"),
+                ("op-amp/AMP36", "pins.csv", "IN- B", "IN-_B"),
+        ):
+            with self.subTest(new), Changed(name, file, old, new) as home:
+                self.assertEqual(written(home)["package.nhl"], written(os.path.join(EXAMPLES, name))["package.nhl"])
+        with Changed("op-amp/AMP36", "pins.csv", "IN+ A", "IN+1") as home, open(os.path.join(home, "pins.csv"), "r+") as file:
+            text = file.read().replace("IN- A", "IN-1")
+            file.seek(0)
+            file.write(text)
+            file.truncate()
+            file.flush()
+            self.assertIn("INAN", written(home)["package.nhl"])
+        with Changed("hall-linear/FIELD2", "pins.csv", "OUT", "OUTPUT") as home:
+            self.assertIn("OUT is what the document calls OUTPUT.", written(home)["package.nhl"])
+        self.assertEqual([number("10G"), number("1Mbps")], [1e-3, 1e6])
+
+    def test_a_number_may_differ_in_both_ends(self):
+        sheet = Sheet(os.path.join(EXAMPLES, "bipolar/BIP45"))
+        product = Product(sheet, {**sheet.numbers[0], "differs": "gain=250..600"})
+        product.number = "BIP45-40"
+        product.who = {"all", "", "BIP45-40"}
+        line = product.lines("gain")[0]
+        self.assertEqual((line.least, line.typical, line.most), ("250", None, "600"))
+
+    def test_throws_are_numbered_by_their_switch(self):
+        with Changed("analog-switch/TWIN2", "values.csv", "D1+ D1-/D2+ D2-", "D/E") as home:
+            for file in ("pins.csv", "limits.csv", "values.csv"):
+                path = os.path.join(home, file)
+                with open(path) as one:
+                    text = one.read()
+                with open(path, "w") as one:
+                    for old, new in (("D1+", "Da"), ("D1-", "Db"), ("D2+", "Ea"), ("D2-", "Eb")):
+                        text = text.replace(old, new)
+                    for old, new in (("Da", "D1"), ("Db", "D2"), ("Ea", "E1"), ("Eb", "E2")):
+                        text = text.replace(old, new)
+                    one.write(text)
+            short = written(home)["package.nhl"]
+            self.assertIn("D1", short)
+
+
 if __name__ == "__main__":
     unittest.main()
