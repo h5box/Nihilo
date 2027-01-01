@@ -1,6 +1,6 @@
 m-grip3: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blower/grip fab --effort 4
-program-hangs 11.5 of 12.7 s
-program-hangs 12.1 of 12.7 s
-program-hangs 12.3 of 12.7 s
-53/53: program-hangs passed after 90.6 s
-comparing the mean of the bridges with their pulses in `waits-until-it-is-cooler`
+watching whether the device stays at work while `levels` moves its supplies
+watching whether the device stays at work while `off-and-on` moves its supplies
+watching whether the device stays at work while `turbo` moves its supplies
+watching whether the device stays at work while `drawer` moves its supplies
+watching whether the device stays at work while `switches-on-softly` moves its supplies
