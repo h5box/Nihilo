@@ -1,6 +1,6 @@
 m-grip3: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blower/grip fab --effort 4
-85/523 attacks, about 2.8 h left, last supply host sags to 4.5V
-attacks: 86 of 523 runs after 33 min, waiting for `supply host at 4.75V` (71 s so far), `supply host at 5.5V` (70 s so far), `supply host sags to 4V` (31 s so far) and 1 more
-87/523 attacks, about 2.7 h left, last supply host sags to 4V
-attacks: 90 of 523 runs after 34 min, waiting for `supply host sags to 3V` (36 s so far), `supply host sags to 2.5V` (33 s so far), `supply host sags to 2V` (32 s so far) and 1 more
-91/523 attacks, about 2.6 h left, last supply host sags to 3V
+attacks: 113 of 523 runs after 43 min, waiting for `supply brick sags to 2.5V while chg takes 610mW` (3 min so far), `supply c1 sags to 2.1V while chg takes 610mW` (3 min so far), `supply c2 sags to 4.2V while chg takes 610mW` (2 min so far) and 1 more
+attacks: 113 of 523 runs after 43 min, waiting for `supply brick sags to 2.5V while chg takes 610mW` (3 min so far), `supply c1 sags to 2.1V while chg takes 610mW` (3 min so far), `supply c2 sags to 4.2V while chg takes 610mW` (3 min so far) and 1 more
+attacks: 113 of 523 runs after 44 min, waiting for `supply brick sags to 2.5V while chg takes 610mW` (4 min so far), `supply c1 sags to 2.1V while chg takes 610mW` (4 min so far), `supply c2 sags to 4.2V while chg takes 610mW` (3 min so far) and 1 more
+114/523 attacks, about 2.6 h left, last supply brick sags to 2.5V while chg takes 610mW
+attacks: 114 of 523 runs after 45 min, waiting for `supply c1 sags to 2.1V while chg takes 610mW` (4 min so far), `supply c2 sags to 4.2V while chg takes 610mW` (4 min so far), `supply c3 sags to 6.3V while chg takes 610mW` (4 min so far) and 1 more
