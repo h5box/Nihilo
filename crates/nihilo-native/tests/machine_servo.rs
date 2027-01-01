@@ -6,6 +6,7 @@ mod machines;
 
 use machines::{made, written};
 use nihilo_ir::Fidelity;
+use nihilo_ir::machine::MachineAction;
 
 /// A bar whose middle is 0.1 m from the hinge; upright at 0 degrees.
 const MASS: f64 = 1.2;
@@ -151,6 +152,27 @@ fn a_joint_on_its_stop_stays_there() {
         let torque = link.torque[there + 10..].iter().fold(0.0_f64, |m, t| m.max(t.abs()));
         assert!(torque < 3.5, "{name}: {torque} Nm");
     }
+}
+
+/// A hand comes at any moment, and the servo looks at what its gears pass on in the middle of a step of the bodies. What
+/// stops the joint within that step is the hand's, millions of Nm for a moment, and no load of the gears.
+#[test]
+fn a_hand_may_come_at_any_moment() {
+    let m = machine("servo-held", MACHINE);
+    let (mut way, mut torque) = (0.0_f64, 0.0_f64);
+    for i in 0..24 {
+        let at = 0.3 + i as f64 * 0.013_110_905_585;
+        let played = m.play(&m.with("lifts", &[(at, MachineAction::Block { joint: 0, hold: None })]), Fidelity::Fast, &[]);
+        let (track, link) = (&played.motion.at, &played.motion.links[m.stand.moving.joints[0]]);
+        // The servo looks at its motor once in a millisecond, and a step that has begun lasts for half of one.
+        let held = track.iter().position(|t| *t >= at + 2e-3).unwrap();
+        let off = link.angle[held..].iter().map(|a| (a - link.angle[held]).abs()).fold(0.0, f64::max);
+        let most = link.torque[held..].iter().map(|t| t.abs()).fold(0.0, f64::max);
+        println!("held at {at} s: it goes on by {off} rad, and its gears pass on {most} Nm");
+        (way, torque) = (way.max(off), torque.max(most));
+    }
+    // 3 Nm is the stall torque of the servo.
+    assert!(way < 1e-3 && torque < 3.5, "{way} rad, {torque} Nm");
 }
 
 #[test]

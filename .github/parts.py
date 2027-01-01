@@ -72,7 +72,7 @@ SIMULATOR, BOARD, PROGRAM, SHARES, FACTORIES = 2, 2, 4, 2, 4
 # done at about the same time hangs on them.
 MINUTES = {
     "nihilo": {
-        "project": 17, "chain": 14, "dev": 10, "page": 8, "duck": 7, "quick": 7, "brain": 6, "view": 5, "arm": 5, "replay": 4, "duck_wire": 3,
+        "project": 17, "chain": 14, "dev": 10, "page": 8, "duck": 7, "quick": 7, "brain": 6, "view": 5, "arm": 5, "replay": 4, "fetch": 3, "duck_wire": 3,
         "own": 2, "words": 2, "arm6": 2, "line": 2, "parts": 2,
     },
     "nihilo-fab": {"pairs": 12, "shown": 4, "kicad": 3, "placement": 2, "power": 2, "reads": 2, "layout": 2},
