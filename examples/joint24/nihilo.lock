@@ -64,7 +64,7 @@ from = "nihilo 0.1.0"
 
 [packages."encoder/magnetic"]
 version = "1.0.0"
-sha256 = "6b0ba9a6279399cf67aa11fba749413291ce5fcaae63b67d58d05f03f9a1dd62"
+sha256 = "62b59df1845756b73965e5ffa43fb935ff1e02af2cd6db84d46adcfb0478fb2b"
 from = "nihilo 0.1.0"
 
 [packages."firmware/foc"]
@@ -104,7 +104,7 @@ from = "nihilo 0.1.0"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "7f3d301d2550fe0a5395ad92af10a4b0920dd7e9d0b4999a39ae2e8479f5a432"
+sha256 = "7d94e5607066b3b6d1d565f17173792d82f168694e8a1faeeefd328d483d6a59"
 from = "nihilo 0.1.0"
 
 [packages."model/flying"]
