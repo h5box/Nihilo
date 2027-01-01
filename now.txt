@@ -1,6 +1,6 @@
-t-hub-arm: test e387b5d84d619784ead64a7aba1048d534a7920f -p nihilo --test arm --test project
-test what_the_source_makes_too_large_or_too_dear_is_said_first ... ok
-test who_takes_the_current ... ok
-test the_weight_has_a_limit has been running for over 60 seconds
-test what_is_drawn_is_ordered ... ok
-test the_weight_has_a_limit ... ok
+m-hub2: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/arm6/hub fab --effort 4
+   Compiling matrixmultiply v0.3.11
+   Compiling wide v1.7.1
+   Compiling num-complex v0.4.6
+   Compiling serde_derive v1.0.230
+   Compiling approx v0.5.1
