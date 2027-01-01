@@ -1,6 +1,6 @@
-router-board-n: test ef555544af9b1c046684f87af60a3c073656f8c5 -p nihilo
-test dev::socket::tests::a_client ... ok
-test dev::socket::tests::a_hash ... ok
-test dev::socket::tests::frames ... ok
-test dev::socket::tests::words_differ ... ok
-test dev::socket::tests::a_module_is_served ... ok
+router-copper-fab: test a222d1d40aedb27cd53fbbce697a8c713b88d0a3 -p nihilo-fab
+test the_last_connections_are_made_one_by_one ... ok
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 82.11s
+     Running tests/drc.rs (/opt/nihilo-worker/target/debug/build/nihilo-fab/0bdd89be8d7733aa/out/drc-0bdd89be8d7733aa)
+running 3 tests
+test campaign ... ignored, a campaign: NIHILO_KEEP=dir NIHILO_MUTANTS=300 cargo test --test drc -- --ignored campaign
