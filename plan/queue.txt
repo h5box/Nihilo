@@ -1,3 +1,1 @@
 6 world-loose-program test 947dc4ec18d3a3a53c2fbb681851813f5a87ad97 -p nihilo
-6 world-loose-native test 947dc4ec18d3a3a53c2fbb681851813f5a87ad97 -p nihilo-native
-6 world-loose-rest test 947dc4ec18d3a3a53c2fbb681851813f5a87ad97 -p nihilo-lang -p nihilo-motion -p nihilo-check -p nihilo-solid -p nihilo-lab
