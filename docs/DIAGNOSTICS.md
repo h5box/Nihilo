@@ -2847,11 +2847,14 @@ the fan, its speed. If the program switches off in time this warning goes, and i
 
 ### P017 - How hot this diode gets was not judged
 
-A converter that switches one half itself has the other in a diode beside it. `fab` computes such a converter by the mean of its pulses, and there
-the current of the diode is counted in the chip: the report shows next to no heat in the diode and more than there is in the chip, or less than
-in both together (docs/LIMITS.md, "A step-down converter whose diode is a part of its own"). Whether the diode carries the current and blocks the voltage `check`
-judges by its datasheet (C074). `nihilo sim --exact --json NAME` computes every pulse of a scenario and says under `parts` how many
-watts the diode takes; multiply that by its `theta-ja`. Until then give it copper and room, and take one for more than it needs.
+A converter that switches one half itself has the other in a diode beside it. `fab` computes such a converter by the mean of its pulses, and a
+diode on the board has its share of the current and its heat from that as well, also behind a resistor of up to 1 ohm that measures. Two are not found
+(docs/LIMITS.md, "A step-down converter whose diode is a part of its own"): a transistor whose body diode does this work where there is no
+other, and a diode of which a pin comes off in a scenario with `cut`, for as long as such scenarios are played. The chip stands for it there: its current and its heat are
+counted in the chip or nowhere. A diode behind more than 1 ohm would be a third, but `check` takes that for none at all (C074).
+
+Instead of the transistor take a Schottky diode, which also loses less. Or let `nihilo sim --exact --json NAME` compute every pulse of a scenario: under
+`parts` it says how many watts the part takes; multiply that by its `theta-ja`. Until then give it copper and room, and take one for more than it needs.
 
 ## Reading boards back
 
