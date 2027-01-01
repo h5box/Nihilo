@@ -1,6 +1,6 @@
 make-sign-4: judge 825f0b3cb27d73c37f4b4b50bb7a613013939697 examples/door-sign fab
-to come: the attacks, then build/fab is written; then its test, 128 good boards and 328 with a mistake each, those twice, roughly 5 min
-building the device
-watching whether the device stays at work while `next-page` moves its supplies
-watching whether the device stays at work while `same-page` moves its supplies
-watching whether the device stays at work while `button` moves its supplies
+the undisturbed device: 1 of 5 runs
+the undisturbed device: 2 of 5 runs
+the undisturbed device: 3 of 5 runs
+the undisturbed device: 4 of 5 runs
+watching the undisturbed device in scenario `first-day`, where host is plugged in
