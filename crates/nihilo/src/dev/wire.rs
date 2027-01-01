@@ -17,7 +17,7 @@ use crate::brush::{self, Brush, Eye};
 use crate::page::{LINK, document};
 use crate::sight::Camera;
 use crate::sim::short;
-use crate::step::{Curve, Heard, Ready, Request, Server, Turn, unhex};
+use crate::step::{Curve, Heard, Place, Ready, Request, Server, Turn, unhex};
 use nihilo_ir::{Diag, Diags, Frame, Lens, PartId, PictureMode};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -306,7 +306,7 @@ struct Wire<'a> {
     /// What has come since the last line of `listen`.
     fresh: Heard,
     /// What has been done to the device since then, by whom; by the scenario if by nobody. And where joints were put.
-    did: BTreeMap<Option<u64>, (World, BTreeMap<String, f64>)>,
+    did: BTreeMap<Option<u64>, (World, BTreeMap<String, Place>)>,
     /// The scenario that is played.
     story: Story,
     /// Simulated seconds for each of the clock.

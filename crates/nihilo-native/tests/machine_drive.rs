@@ -369,7 +369,7 @@ fn a_hand_from_outside() {
     assert!(off < 1e-9, "{off} rad");
 
     // Put somewhere it stands there; held it stays, and the next scenario is free of that.
-    let there = Moves { pose: vec![(link, 1.0)], acts: vec![Act { from: 0.0, until: None, link, deed: Deed::Hold }] };
+    let there = Moves { pose: vec![(link, 1.0)], places: Vec::new(), acts: vec![Act { from: 0.0, until: None, link, deed: Deed::Hold }] };
     other.move_bodies(&there).unwrap();
     other.run_until(0.5).unwrap();
     let m = stand.moved(&mut other).unwrap();

@@ -551,6 +551,9 @@ pub fn motion_table(m: &Machine, bodies: &Moving, motion: &Motion) -> String {
     if !motion.base.is_empty() {
         out += ",base.x,base.y,base.z,base.qw,base.qx,base.qy,base.qz";
     }
+    for thing in m.loose_things().iter().take(motion.things.len()) {
+        ["x", "y", "z", "qw", "qx", "qy", "qz"].iter().for_each(|what| out += &format!(",{}.{what}", thing.name));
+    }
     out.push('\n');
     for i in (0..motion.at.len()).step_by(motion.at.len().div_ceil(MOMENTS).max(1)) {
         let _ = write!(out, "{:.6}", motion.at[i]);
@@ -558,7 +561,8 @@ pub fn motion_table(m: &Machine, bodies: &Moving, motion: &Motion) -> String {
             let t = &motion.links[link];
             let _ = write!(out, ",{:.6},{:.6},{:.6}", t.angle[i], t.speed[i], t.torque[i]);
         }
-        if let Some(p) = motion.base.get(i) {
+        let things = motion.things.iter().filter_map(|t| t.get(i));
+        for p in motion.base.get(i).into_iter().chain(things) {
             p.at.iter().chain(&p.turn.0).for_each(|x| {
                 let _ = write!(out, ",{:.6}", x + 0.0);
             });

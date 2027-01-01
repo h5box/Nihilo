@@ -1461,9 +1461,20 @@ air. Give the inner one the range that it will meet and check it alone: its devi
 
 ### J045 - Something in the scene that nothing can touch
 
-`sim` lets the machine go through what stands in its `scene`, but for a `pad`: a ball on a link that a `box` holds up. Without a pad on any link, or where the scene has a
-`cylinder`, the hand goes through. J026 says so for each scenario in which it happens, and cameras do not see through it either. This warning says it before.
-Where a machine has a camera, what no single joint takes it to (J028) may stand there to be seen, and gets no warning.
+`sim` lets the machine go through what is in its `scene`, but for a `pad`: a ball on a link that touches boxes, cylinders and the ground. Without a pad on any link the hand goes through.
+J026 says so for each scenario in which it happens, and cameras do not see through it either. This warning says it before.
+Where a machine has a camera, what stands still and no single joint takes it to (J028) may stand there to be seen, and gets no warning.
+
+### J046 - Something loose with nothing under it
+
+A link of the `scene` that says `loose` stands at the beginning over nothing: no table, no other thing and no `ground`, so that it falls for ever. Mostly a place was measured from
+another point: `loose at` is the origin of the thing, on which a `cylinder` or a `box` stands, in the world in which the base of the machine is at 0.
+What a robot carries needs a `pad` of a link under it.
+
+### J047 - Two things in the scene stand in each other
+
+Something `loose` begins within a table, a link or another thing. The simulator would throw the two apart. `loose at` is the origin of the thing, on which a `cylinder` or a `box` stands:
+on a table whose `box` is 20 mm high and stands `at 300mm 0mm 190mm` a cup has its place at 210 mm.
 
 ## Firmware and simulation
 
