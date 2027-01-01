@@ -1,6 +1,6 @@
 m-cell-light: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blocks/cell-light fab --effort 4
-109/377 attacks, about 14 min left, miswire lead.P2 to cell.held (3.7V) without supply has failed: R003 cell.pair: average current of 13.22A, the limit is 6A (datasheet of Fs8205a)
-110/377 attacks, about 14 min left, last miswire power.j.CC1 to GND for good
-111/377 attacks, about 14 min left, miswire lead.P2 to cell.meter.REG25 (2.5V) without supply has failed: R003 cell.pair: heat of 9.984W, the limit is 1.5W (datasheet of Fs8205a)
-112/377 attacks, about 14 min left, miswire lead.P2 to pouch (4.2V) without supply has failed: R003 cell.pair: average current of 16.73A, the limit is 6A (datasheet of Fs8205a)
-118/377 attacks, about 14 min left, last miswire power.j.CC1 to OUT (4.4V) without supply
+240/377 attacks, about 8 min left, last power-loss host while the bus is busy for 1s
+249/377 attacks, about 7 min left, last power-loss host 20.86ms after power-up for 5ms
+260/377 attacks, about 7 min left, last power-loss pouch while the bus is busy for 1s
+273/377 attacks, about 6 min left, last power-loss pouch 51.41ms after power-up for 500ms
+280/377 attacks, about 5 min left, last power-loss pouch 335.8ms after power-up for 1ms
