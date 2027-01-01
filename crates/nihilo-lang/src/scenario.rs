@@ -13,13 +13,26 @@ pub fn find_part(d: &Design, arg: &Arg) -> Result<PartId, Diag> {
         _ => None,
     }
     .ok_or_else(|| wrong(arg, "a part"))?;
-    d.part_by_path(&name).ok_or_else(|| {
-        let e = Diag::error("E040", format!("there is no part `{name}`")).at(&arg.span);
-        match closest(&name, d.parts.iter().map(|p| p.path.as_str())) {
-            Some(c) => e.help(format!("did you mean `{c}`?")),
-            None => e,
+    d.part_by_path(&name).ok_or_else(|| no_part(d, &name).at(&arg.span))
+}
+
+/// With the nearest name, or with those that the source has given.
+fn no_part(d: &Design, name: &str) -> Diag {
+    const MOST: usize = 12;
+    let e = Diag::error("E040", format!("there is no part `{name}`"));
+    if let Some(c) = closest(name, d.parts.iter().map(|p| p.path.as_str())) {
+        return e.help(format!("did you mean `{c}`?"));
+    }
+    let mut all: Vec<&str> = Vec::new();
+    for part in d.parts.iter().filter(|p| p.inferred.is_none()) {
+        let given = part.path.split('.').next().unwrap_or(&part.path);
+        if !all.contains(&given) {
+            all.push(given);
         }
-    })
+    }
+    let more = if all.len() > MOST { format!(" and {} more", all.len() - MOST) } else { String::new() };
+    all.truncate(MOST);
+    if all.is_empty() { e } else { e.help(format!("a part is called by the name before its `:`; here are {}{more}", all.join(", "))) }
 }
 
 /// The nets that a name may mean that begins with a part or a module: those that end there, without the supplies.
@@ -636,7 +649,7 @@ pub(crate) fn stimulus<'d>(arg: &Arg, d: &'d Design) -> Result<(PartId, &'d Stim
         return Err(wrong(arg, "`part.stimulus`"));
     };
     let Some(p) = d.part_by_path(part) else {
-        return Err(Diag::error("E040", format!("there is no part `{part}`")).at(&arg.span));
+        return Err(no_part(d, part).at(&arg.span));
     };
     let def = d.def(p);
     match def.stimuli.iter().find(|s| s.name == name) {

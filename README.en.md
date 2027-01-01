@@ -303,7 +303,7 @@ Every command prints JSON with `--json`, and an MCP server is built in:
 { "mcpServers": { "nihilo": { "command": "nihilo", "args": ["mcp"] } } }
 ```
 
-`nihilo init` writes an `AGENTS.md` that leads from a requirement to the manufacturing package. Start with `nihilo explain workflow` and `nihilo explain language`; `nihilo explain packages` shows how to add a part.
+`nihilo init` writes an `AGENTS.md` that leads from a requirement to the manufacturing package. Start with `nihilo explain workflow`, `nihilo explain example`, a whole device to copy from, and `nihilo explain language`; `nihilo explain packages` shows how to add a part.
 
 ## Documentation
 
