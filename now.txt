@@ -1,6 +1,6 @@
 make-pen-faults-5: judge 825f0b3cb27d73c37f4b4b50bb7a613013939697 examples/solder-pen faults allow heat n_heat amp judge gates tip clips
-round 1: 13/116, `allow.EN_UVLO open` is under way for 20 min
-round 1: 13 of 116 runs after 20 min, waiting for `allow.EN_UVLO open` (20 min so far), `allow.OUT open` (2 min so far), `allow.OVLO open` (2 min so far) and 1 more
-round 1: 13 of 116 runs after 21 min, waiting for `allow.EN_UVLO open` (21 min so far), `allow.OUT open` (3 min so far), `allow.OVLO open` (2 min so far) and 1 more
-round 1: 13 of 116 runs after 21 min, waiting for `allow.EN_UVLO open` (21 min so far), `allow.OUT open` (3 min so far), `allow.OVLO open` (3 min so far) and 1 more
-round 1: 13 of 116 runs after 22 min, waiting for `allow.EN_UVLO open` (22 min so far), `allow.OUT open` (4 min so far), `allow.OVLO open` (3 min so far) and 1 more
+round 1: 19 of 116 runs after 30 min, waiting for `allow.PGTH open` (8 min so far), `allow.own open` (79 s so far), `allow.own_timer open` (46 s so far) and 1 more
+round 1: 19 of 116 runs after 31 min, waiting for `allow.PGTH open` (8 min so far), `allow.own open` (2 min so far), `allow.own_timer open` (76 s so far) and 1 more
+round 1: 19 of 116 runs after 31 min, waiting for `allow.PGTH open` (9 min so far), `allow.own open` (2 min so far), `allow.own_timer open` (2 min so far) and 1 more
+round 1: 19 of 116 runs after 32 min, waiting for `allow.PGTH open` (9 min so far), `allow.own open` (3 min so far), `allow.own_timer open` (2 min so far) and 1 more
+round 1: 20/116, about 2.3 h left
