@@ -14,7 +14,5 @@ MAX40200AUK+T,2,"Its resistance is what the table has between its ends at 1 A. L
 MAX40203AUK+T,5,"Its resistance is what the table has between its ends at 1 A. Left out: that it holds some voltage there at small currents too, 14 mV at 1 mA."
 MAX40200AUK+T,8,"Its document names the drawing of its case, 21-0057, and does not show it: the measures are those of the same drawing in the document of the MAX40203, page 4."
 L6387ED,6,"Its document has no lowest supply: here it is the 6.5 V above which every piece works."
-SY8205FCC,8,"The document names no coil, only how to choose one: a ripple of 40 % of its current. 3.3 uH is that for 5 V from 12 V, the next value made."
-SY8303AIC,6,"The document names no coil, only how to choose one: a ripple of 40 % of its current. 4.7 uH is that for 5 V from 12 V, the next value made."
 TPS1H100BQPWPRQ1,4,"Its supply pin bears 48 V only for 400 ms, and 40 V for good."
 XT30UPB-M,3,"Pitch, pegs and holes are from the maker's own specification of this connector, https://datasheet.lcsc.com/datasheet/pdf/ba32a477f0fac99ad6765808470a63b9.pdf?productCode=C428721"
