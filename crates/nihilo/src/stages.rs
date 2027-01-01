@@ -8,7 +8,7 @@ use crate::package::{Source, sha256, source_state};
 use crate::solids::{self, Made};
 use crate::{Context, Outcome, pieces};
 pub use judged::{checked_board, felt};
-pub use laid::{laid_before, laid_out};
+pub use laid::{laid_before, laid_out, laid_out_early};
 use nihilo_fab::Shown;
 use nihilo_ir::assembly::AssemblySpec;
 use nihilo_ir::*;
