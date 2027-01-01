@@ -269,6 +269,10 @@ fn is_world(d: &Design, part: PartId) -> bool {
     !d.def(part).on_board() && d.def(part).name != faults::BRIDGE
 }
 
+/// What a usual processor does in a second: work on circuits in the unit of [`Session::allow`], and instructions of controllers.
+const WORK_PER_SECOND: f64 = 8e7;
+const INSTRUCTIONS_PER_SECOND: f64 = 2e8;
+
 /// A test under way.
 pub struct Bench<'a> {
     stand: &'a Stand,
@@ -335,6 +339,16 @@ impl<'a> Bench<'a> {
     /// Work per second since the board got power, for [`Bench::mistrust`].
     pub fn pace(&mut self) -> Result<f64, Diag> {
         self.s.pace()
+    }
+
+    /// How much there was to compute for this board since it got power: seconds of a usual processor, counted and not
+    /// timed, so that they are the same on every computer.
+    pub fn labour(&mut self) -> Result<f64, Diag> {
+        if self.lost.is_some() {
+            return Ok(0.0);
+        }
+        let instructions: u64 = self.report()?.firmware.iter().map(|f| f.instructions).sum();
+        Ok(self.s.worked()?.0 / WORK_PER_SECOND + instructions as f64 / INSTRUCTIONS_PER_SECOND)
     }
 
     /// What parts say that they would not forgive, by their paths, the first of each. On a
