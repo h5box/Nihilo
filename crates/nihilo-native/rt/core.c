@@ -1637,6 +1637,13 @@ double nh_amps(nh_part *p, int element) {
     return amps;
 }
 
+double nh_henries(nh_part *p, int element) {
+    nh_device *d = device_of(p);
+    const nh_part_info *info = &nh_parts[p->index];
+    return nh_circuit_henries(nh_circuit_at(d), nh_time_of(d),
+                              numbered(p, "nh_henries", element, info->first_param, info->params));
+}
+
 bool nh_half_bridge(nh_part *p, int high, int low, const nh_half *how) {
     nh_device *d = device_of(p);
     const nh_part_info *info = &nh_parts[p->index];
