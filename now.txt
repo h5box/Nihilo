@@ -1,6 +1,6 @@
 pp-lab-4: part e227ad78f10f16d42d3bbaf235c149e341c41b37 attacks and production test
-test a_pin_that_only_listens ... ok
-test a_net_that_keeps_its_charge ... ok
-test a_capacitor_that_empties_slowly ... ok
-test a_supply_that_gives_a_tenth_more ... ok
-test a_pump_past_the_button ... ok
+test two_supplies ... ok
+test what_depends_on_the_moment ... ok
+test the_port_that_the_board_has_itself has been running for over 60 seconds
+test robust::a_supply_that_the_board_makes_from_another ... ok
+test written_over_two_wires ... ok
