@@ -1140,6 +1140,7 @@ class Tables(unittest.TestCase):
             text = written(home)
             self.assertIn("operating 2.25V..36V absolute ..36V", text["package.nhl"])
             self.assertIn("absolute,VCC,,36V,1", text["test/limits.csv"])
+            self.assertIn("net MAIN 39.6V", text["test/wrong/too-high.nhl"])
 
     def test_a_motor_keeps_to_its_own_line(self):
         with Changed("motor/SPIN") as home:

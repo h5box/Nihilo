@@ -5,7 +5,7 @@ use analog/mc33172
 use world/bench-supply
 
 device Wrong {
-    net MAIN 24.2V
+    net MAIN 48.4V
     net IN
     net GND ground
     MAIN -- a: Res(100k) -- IN -- b: Res(10k) -- GND
