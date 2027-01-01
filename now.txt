@@ -1,6 +1,5 @@
-t-help: test 87558d174dd5ef774a96121f3a835e054fd5d5ad -p nihilo --lib --test words --test writing --test project
-test a_machine_is_attacked_as_a_whole ... ok
-test a_machine_is_checked_as_a_whole ... ok
-test a_header_of_several_controllers_is_the_one_of_the_project has been running for over 60 seconds
-test a_machine_is_played_as_a_whole ... ok
-test a_machine_of_machines_is_checked_as_one ... ok
+world-loose-program: test 947dc4ec18d3a3a53c2fbb681851813f5a87ad97 -p nihilo
+   Compiling nihilo-ir v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-ir)
+   Compiling nihilo-lang v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lang)
+   Compiling nihilo-lab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lab)
+   Compiling nihilo v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo)
