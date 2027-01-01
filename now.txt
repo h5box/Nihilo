@@ -1,6 +1,6 @@
-m-walks: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blind/turtle-car/walks fab --effort 4
-attacks: 487 of 488 runs after 5.3 h, waiting for `operator sright hammered` (5.1 h so far)
-attacks: 487 of 488 runs after 5.3 h, waiting for `operator sright hammered` (5.2 h so far)
-488/488 attacks, operator sright hammered has failed: R004 the device does not find back to work within 10 s: `twenty` misses expect desk "home within 2 cm" by 21s (seen: not received) (played from 11.01ks on); the firmware runs, without the supply VBAT stays at 1.5V, because something else feeds it
-looking for the pieces that are to blame
-the pieces to blame: 1 of 2 runs
+arm-all: test 3ffa3880dee01f63b151bfc8437928939900d576 -p nihilo-lab
+test a_thermal_fuse has been running for over 60 seconds
+test a_watchdog_in_the_program ... ok
+test the_same_report_however_it_was_made ... ok
+test one_switch_and_one_sensor ... ok
+test halves_from_two_machines_are_a_whole has been running for over 60 seconds
