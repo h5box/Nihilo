@@ -1,0 +1,60 @@
+package "1.0.0"
+brief "2 contacts, 3.81 mm, from the side, 8 A; and 1 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: Phoenix Contact, 07/30/2018. The case is drawn
+// in Base strip - MC 1,5/ 3-G-3,81 - 1803280.
+part Mc15GN1803277 {
+    class connector
+    brief "1803277, 2 contacts, 3.81 mm, from the side, 8 A"
+    pin 1 P1 passive max 8A
+    pin 2 P2 passive max 8A
+    plug "1745894"
+    assumes "Takes 1745894."
+    assumes "The document marks no contact 1: look at the part beside the drawing before you wire it."
+    rating { volts 160V; amps 8A; ambient -40C..100C }
+    source {
+        maker "Phoenix Contact"; mpn "1803277"; lcsc "C480537"
+        by-hand
+        price 0.4737USD; price 0.3672USD from 10; price 0.323USD from 30
+        price 0.2656USD from 250; price 0.241USD from 500; price 0.2246USD from 1000
+        as-of "2026-10-18"; datasheet "https://www.farnell.com/datasheets/2632914.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    footprint "MC-1.5-2G" {
+        pad 1 tht rect 1.9mm x 1.9mm at -1.905mm 0mm drill 1.3mm
+        pad 2 tht oval 1.9mm x 1.9mm at 1.905mm 0mm drill 1.3mm
+        pin1 -3.555mm 0mm
+        edge bottom 8mm
+    }
+    body 9.01mm x 9.2mm x 7.25mm at 0mm -3.4mm 0mm leads 3.4mm color "#e8e4d4"
+    opening plug 10.11mm x 8.45mm at 0mm -8mm 3.625mm
+}
+
+part Mc15GN1803280 {
+    class connector
+    brief "1803280, 3 contacts, 3.81 mm, from the side, 8 A"
+    pin 1 P1 passive max 8A
+    pin 2 P2 passive max 8A
+    pin 3 P3 passive max 8A
+    plug "1745904"
+    assumes "Takes 1745904."
+    assumes "The document marks no contact 1: look at the part beside the drawing before you wire it."
+    rating { volts 160V; amps 8A; ambient -40C..100C }
+    source {
+        maker "Phoenix Contact"; mpn "1803280"; lcsc "C480530"
+        by-hand
+        price 1.0081USD; price 0.8048USD from 10; price 0.7032USD from 30
+        price 0.5918USD from 250; price 0.5311USD from 500; price 0.5USD from 1000
+        as-of "2026-10-18"; datasheet "https://www.farnell.com/datasheets/2632914.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    footprint "MC-1.5-3G" {
+        pad 1 tht rect 1.9mm x 1.9mm at -3.81mm 0mm drill 1.3mm
+        pad 2 tht oval 1.9mm x 1.9mm at 0mm 0mm drill 1.3mm
+        pad 3 tht oval 1.9mm x 1.9mm at 3.81mm 0mm drill 1.3mm
+        pin1 -5.46mm 0mm
+        edge bottom 8mm
+    }
+    body 12.82mm x 9.2mm x 7.25mm at 0mm -3.4mm 0mm leads 3.4mm color "#e8e4d4"
+    opening plug 13.92mm x 8.45mm at 0mm -8mm 3.625mm
+}

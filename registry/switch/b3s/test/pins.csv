@@ -1,0 +1,5 @@
+part,pad,name,kind
+B3s,1,A,passive
+B3s,2,A,passive
+B3s,3,B,passive
+B3s,4,B,passive

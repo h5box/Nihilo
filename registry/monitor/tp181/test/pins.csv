@@ -1,0 +1,7 @@
+part,pad,name,kind
+Tp181,1,REF,analog
+Tp181,2,GND,ground
+Tp181,3,VP,power-in
+Tp181,4,INP,analog
+Tp181,5,INN,analog
+Tp181,6,OUT,analog

@@ -105,7 +105,7 @@ The tables above were measured while the looks were no more than pictures: their
 | look c, 11.1 V, 0.1 m/s asked for, eight seconds with the first one standing, unless the row says otherwise | |
 |---|---|
 | ahead | 0.58 m, leans 8.1° at most, turned by 19° |
-| asked for 0.15 m/s | 0.83 m, 11.8° |
+| asked for 0.15 m/s | 0.83 m, 11.8°; on the floor of Nihilo it is at its edge there, [see](../../../examples/duck/README.md#no-faster-than-01-ms) |
 | a minute | stands, 8.4°; 5.9 m, 1.4 m to the right of a straight line, turned by 19° in the end |
 | 0.6 rad/s on the spot, to the left, to the right | 213° and 218°, leans 7.4° |
 | 1 rad/s on the spot, to the left, to the right | 181° and 302°, leans 8.3° |

@@ -1,0 +1,10 @@
+part,pad,name,kind
+Bsc028n06ns,1,S,passive
+Bsc028n06ns,2,S,passive
+Bsc028n06ns,3,S,passive
+Bsc028n06ns,4,G,passive
+Bsc028n06ns,5,D,passive
+Bsc028n06ns,6,D,passive
+Bsc028n06ns,7,D,passive
+Bsc028n06ns,8,D,passive
+Bsc028n06ns,EP,D,passive

@@ -1,0 +1,20 @@
+# Texas Instruments, SBOS525C, revision C, AUGUST 2011–REVISED JUNE 2016
+part,what,pin,low,high,page
+Opa2188,absolute,OUTA,,,-
+Opa2188,absolute,INAN,,,-
+Opa2188,over-supply,INAN,,0.5V,4
+Opa2188,absolute,INAP,,,-
+Opa2188,over-supply,INAP,,0.5V,4
+Opa2188,operating,VEE,-18V,0V,4
+Opa2188,absolute,INBP,,,-
+Opa2188,over-supply,INBP,,0.5V,4
+Opa2188,absolute,INBN,,,-
+Opa2188,over-supply,INBN,,0.5V,4
+Opa2188,absolute,OUTB,,,-
+Opa2188,absolute,VCC,,40V,4
+Opa2188,operating,VCC,2V,36V,4
+Opa2188,theta-ja,,,111C/W,4
+Opa2188,junction,,,150C,4
+Opa2188,ambient,,-40C,105C,4
+Opa2188,esd-hbm,,,1500V,4
+Opa2188,watts,,,,-

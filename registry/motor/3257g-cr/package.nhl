@@ -1,0 +1,40 @@
+package "1.0.0"
+brief "With brushes, 24 V, 2.36 A, 72.2 mNm, 32 mm across; and 1 more"
+
+use motor/brushed
+
+// Written by tools/parts from the tables that were read from its datasheet: Faulhaber, 2026 Jul. 28.
+part N3257gCr {
+    class motor
+    brief "3257G-CR, with brushes, 24 V, 2.36 A, 72.2 mNm, 32 mm across; and 1 more"
+    param nominal voltage
+    param torque number
+    param ohms resistance
+    param henries inductance
+    param rotor number
+    param kt number
+    param drag number
+    param most number
+    catalog "n3257gcr.csv"
+    pin 1 M1 passive
+    pin 2 M2 passive
+    pin 3 SHAFT passive
+    off-board
+    mass 242g
+    port shaft SHAFT { shaft SHAFT }
+    param gear number 1
+    param passes number 1
+    param drag-speed number 0
+    assumes "Its winding stays at the temperature of the document: a real one that works at its rated torque gets warm, and turns slower than here."
+    assumes "Left out: wear, the strokes of its commutator, and what its bearings bear."
+    assumes "The document does not agree with itself: its speed without a load and its stall torque are up to 4.1 % from what its resistance and its torque constant make, and here those two count."
+    model {
+        dcmotor turns M1 M2 ohms ohms henries henries kt kt
+    }
+    behavior "motor/brushed/bare.c" { symbol gear_motor_model }
+    rating { amps amps; ambient -30C..125C }
+    source {
+        maker "Faulhaber"; supplier "Faulhaber"; datasheet "https://www.faulhaber.com/fileadmin/Import/Media/EN_3257_CR_DFF.pdf"
+    }
+    body 32mm x 32mm x 57.3mm color "#808080"
+}

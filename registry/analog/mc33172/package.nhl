@@ -1,0 +1,112 @@
+package "1.0.0"
+brief "Two amplifiers, 3 V to 44 V, SO-8; and 1 more"
+
+use analog/op-amp
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, MC33171/D, revision 14, July, 2025.
+part Mc33172dr2g {
+    class other
+    brief "MC33172DR2G, two amplifiers, 3 V to 44 V, SO-8"
+    pin 1 OUTA analog absolute -22V..
+    pin 2 INAN analog supply VCC absolute -22.3V.. over-supply 0V
+    pin 3 INAP analog supply VCC absolute -22.3V.. over-supply 0V
+    pin 4 VEE power-in operating -22V..0V absolute -22V..
+    pin 5 INBP analog supply VCC absolute -22.3V.. over-supply 0V
+    pin 6 INBN analog supply VCC absolute -22.3V.. over-supply 0V
+    pin 7 OUTB analog absolute -22V..
+    pin 8 VCC power-in operating 1.5V..44V absolute ..44V
+    param floor voltage 0V
+    param headroom voltage 2.2V
+    param least voltage 3V
+    param most voltage 44V
+    stimulus offset 0V -6.5mV..6.5mV "error at the inputs; above 0 it is as if the + input were higher"
+    need decoupling VCC 100nF within 5mm
+    need decoupling VEE 100nF within 5mm
+    need most-load OUTA 400pF by INAN
+    need most-load OUTB 400pF by INBN
+    assumes "The document has 22 V for each supply beside a ground between them: with VEE at ground VCC bears 44 V."
+    assumes "All amplifiers of a case have the error that `offset` says, up to what the document allows over its temperatures. The rest is typical at 25 C. `floor` and `headroom`: how far above the lower supply and below the upper one the inputs work; `least` and `most`: the supply from rail to rail."
+    assumes "An `absolute` of an input counts from ground here and from the lower supply in the document: it holds for the lowest VEE that `operating` has. The model tells an input that is too low for its own VEE."
+    assumes "The document gives no `absolute` of its outputs and inputs: here they go as low as the lowest VEE."
+    assumes "`operating` holds for each supply against ground: with VEE at ground VCC may have all of it, and the model looks at the sum."
+    assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    assumes "How far the output stays from the supplies is taken for a load on their middle; at which supply it was measured the document does not say: the highest, 44 V, is an estimate."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    model {
+        opamp amp1 INAP INAN OUTA VCC VEE gain 500000 gbw 1.8MHz slew 2100000 vos offset ib 20nA ohms 377ohm low 0V high 0V amps 5mA iq 180uA
+        opamp amp2 INBP INBN OUTB VCC VEE gain 500000 gbw 1.8MHz slew 2100000 vos offset ib 20nA ohms 377ohm low 0V high 0V amps 5mA iq 180uA
+    }
+    behavior "analog/op-amp/opamp.c" { symbol opamp_model; supply VCC on 1.42V off 1.35V }
+    rating { junction ..150C; ambient -40C..85C }
+    source {
+        maker "onsemi"; mpn "MC33172DR2G"; lcsc "C59632"
+        cpl 270deg guessed
+        price 0.1892USD; price 0.1467USD from 50; price 0.1286USD from 150
+        price 0.1058USD from 500; price 0.0956USD from 2500; price 0.0895USD from 5000
+        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/mc33171-d.pdf"
+    }
+    footprint "SO-8" {
+        dual 8 pitch 1.27mm span 5.48mm pad 1.52mm x 0.6mm rect
+        pin1 -4mm 1.905mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}
+
+part Mc33174dr2g {
+    class other
+    brief "MC33174DR2G, four amplifiers, 3 V to 44 V, SO-14"
+    pin 1 OUT1 analog absolute -22V..
+    pin 2 IN1N analog supply VCC absolute -22.3V.. over-supply 0V
+    pin 3 IN1P analog supply VCC absolute -22.3V.. over-supply 0V
+    pin 5 IN2P analog supply VCC absolute -22.3V.. over-supply 0V
+    pin 6 IN2N analog supply VCC absolute -22.3V.. over-supply 0V
+    pin 7 OUT2 analog absolute -22V..
+    pin 4 VCC power-in operating 1.5V..44V absolute ..44V
+    pin 8 OUT3 analog absolute -22V..
+    pin 9 IN3N analog supply VCC absolute -22.3V.. over-supply 0V
+    pin 10 IN3P analog supply VCC absolute -22.3V.. over-supply 0V
+    pin 11 VEE power-in operating -22V..0V absolute -22V..
+    pin 12 IN4P analog supply VCC absolute -22.3V.. over-supply 0V
+    pin 13 IN4N analog supply VCC absolute -22.3V.. over-supply 0V
+    pin 14 OUT4 analog absolute -22V..
+    param floor voltage 0V
+    param headroom voltage 2.2V
+    param least voltage 3V
+    param most voltage 44V
+    stimulus offset 0V -6.5mV..6.5mV "error at the inputs; above 0 it is as if the + input were higher"
+    need decoupling VCC 100nF within 5mm
+    need decoupling VEE 100nF within 5mm
+    need most-load OUT1 400pF by IN1N
+    need most-load OUT2 400pF by IN2N
+    need most-load OUT3 400pF by IN3N
+    need most-load OUT4 400pF by IN4N
+    assumes "The document has 22 V for each supply beside a ground between them: with VEE at ground VCC bears 44 V."
+    assumes "All amplifiers of a case have the error that `offset` says, up to what the document allows over its temperatures. The rest is typical at 25 C. `floor` and `headroom`: how far above the lower supply and below the upper one the inputs work; `least` and `most`: the supply from rail to rail."
+    assumes "An `absolute` of an input counts from ground here and from the lower supply in the document: it holds for the lowest VEE that `operating` has. The model tells an input that is too low for its own VEE."
+    assumes "The document gives no `absolute` of its outputs and inputs: here they go as low as the lowest VEE."
+    assumes "`operating` holds for each supply against ground: with VEE at ground VCC may have all of it, and the model looks at the sum."
+    assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    assumes "How far the output stays from the supplies is taken for a load on their middle; at which supply it was measured the document does not say: the highest, 44 V, is an estimate."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    model {
+        opamp amp1 IN1P IN1N OUT1 VCC VEE gain 500000 gbw 1.8MHz slew 2100000 vos offset ib 20nA ohms 377ohm low 0V high 0V amps 5mA iq 180uA
+        opamp amp2 IN2P IN2N OUT2 VCC VEE gain 500000 gbw 1.8MHz slew 2100000 vos offset ib 20nA ohms 377ohm low 0V high 0V amps 5mA iq 180uA
+        opamp amp3 IN3P IN3N OUT3 VCC VEE gain 500000 gbw 1.8MHz slew 2100000 vos offset ib 20nA ohms 377ohm low 0V high 0V amps 5mA iq 180uA
+        opamp amp4 IN4P IN4N OUT4 VCC VEE gain 500000 gbw 1.8MHz slew 2100000 vos offset ib 20nA ohms 377ohm low 0V high 0V amps 5mA iq 180uA
+    }
+    behavior "analog/op-amp/opamp.c" { symbol opamp_model; supply VCC on 1.42V off 1.35V }
+    rating { junction ..150C; ambient -40C..85C }
+    source {
+        maker "onsemi"; mpn "MC33174DR2G"; lcsc "C113552"
+        cpl 270deg guessed
+        price 0.5262USD; price 0.4065USD from 10; price 0.3541USD from 30
+        price 0.2902USD from 100; price 0.2607USD from 500; price 0.2443USD from 1000
+        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/mc33171-d.pdf"
+    }
+    footprint "SO-14" {
+        dual 14 pitch 1.27mm span 5.32mm pad 1.18mm x 0.58mm rect
+        pin1 -3.75mm 3.81mm
+    }
+    body 3.9mm x 8.65mm x 1.75mm color "#202020"
+}

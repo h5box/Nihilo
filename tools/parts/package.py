@@ -250,7 +250,13 @@ def merge(parts, name, shop):
     if len(parts) == 1:
         lines += block("source", source(first, shop))
     else:
-        lines += block("source", ['maker "%s"; datasheet "%s"' % (first.product.sheet.about["maker"], first.product.sheet.about["address"])])
+        sells = ""
+        if "off-board" in first.extra:
+            sellers = {row.get("supplier") for row in found}
+            if len(sellers) != 1 or not all(sellers):
+                raise Missing("in shop.csv one who sells all of %s: they are ordered beside the board" % name)
+            sells = '; supplier "%s"' % sellers.pop()
+        lines += block("source", ['maker "%s"%s; datasheet "%s"' % (first.product.sheet.about["maker"], sells, first.product.sheet.about["address"])])
     shapes = []
     for case, part in cases.items():
         w, d, h = part.body

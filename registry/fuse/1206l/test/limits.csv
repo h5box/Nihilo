@@ -1,0 +1,10 @@
+# Littelfuse, revision GD, 02/26/24
+part,what,pin,low,high,page
+1206L050YR,amps,,,0.50A,1
+1206L050YR,peak-amps,,,100A,1
+1206L050YR,volts,,,6V,1
+1206L050YR,ambient,,-40C,85C,3
+1206L110THYR,amps,,,1.10A,4
+1206L110THYR,peak-amps,,,100A,1
+1206L110THYR,volts,,,8V,4
+1206L110THYR,ambient,,-40C,85C,3

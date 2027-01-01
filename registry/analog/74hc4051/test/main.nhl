@@ -1,0 +1,95 @@
+// Every address, with inputs 10 mV beyond their levels.
+use passive
+use world/bench-supply
+use analog/74hc4051
+
+device Test {
+    net GND ground
+    net V11 9V
+    u11: N74hc4051
+    u11.VCC -- V11
+    u11.VEE -- GND
+    u11.GND -- GND
+    net S0_11
+    u11.S0 -- S0_11
+    net S1_11
+    u11.S1 -- S1_11
+    net S2_11
+    u11.S2 -- S2_11
+    net E_11
+    u11.E -- E_11
+    net O11_1
+    u11.Z -- O11_1 -- l11_1: Res(330ohm) -- GND
+    V11 -- r11_00: Res(1kohm) -- u11.Y0
+    V11 -- r11_01: Res(680ohm) -- u11.Y1
+    V11 -- r11_02: Res(470ohm) -- u11.Y2
+    V11 -- r11_03: Res(330ohm) -- u11.Y3
+    V11 -- r11_04: Res(220ohm) -- u11.Y4
+    V11 -- r11_05: Res(1.5kohm) -- u11.Y5
+    V11 -- r11_06: Res(2.2kohm) -- u11.Y6
+    V11 -- r11_07: Res(3.3kohm) -- u11.Y7
+    harness {
+        v11: BenchSupply
+        v11.P -- V11
+        v11.N -- GND
+        cS0_11: BenchSupply
+        cS0_11.P -- S0_11
+        cS0_11.N -- GND
+        cS1_11: BenchSupply
+        cS1_11.P -- S1_11
+        cS1_11.N -- GND
+        cS2_11: BenchSupply
+        cS2_11.P -- S2_11
+        cS2_11.N -- GND
+        cE_11: BenchSupply
+        cE_11.P -- E_11
+        cE_11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario chooses for 11ms {
+    set v11.volts 9V
+    set cS0_11.volts 0V
+    set cS1_11.volts 0V
+    set cS2_11.volts 0V
+    set cE_11.volts 2.687V
+    at 1ms set cS0_11.volts 2.687V
+    at 1ms set cS1_11.volts 2.687V
+    at 1ms set cS2_11.volts 2.687V
+    expect volts O11_1 2.1098V..2.1331V from 1.1ms to 1.9ms
+    at 2ms set cS0_11.volts 6.312V
+    at 2ms set cS1_11.volts 2.687V
+    at 2ms set cS2_11.volts 2.687V
+    expect volts O11_1 2.7384V..2.7616V from 2.1ms to 2.9ms
+    at 3ms set cS0_11.volts 2.687V
+    at 3ms set cS1_11.volts 6.312V
+    at 3ms set cS2_11.volts 2.687V
+    expect volts O11_1 3.4022V..3.4254V from 3.1ms to 3.9ms
+    at 4ms set cS0_11.volts 6.312V
+    at 4ms set cS1_11.volts 6.312V
+    at 4ms set cS2_11.volts 2.687V
+    expect volts O11_1 4.0569V..4.0801V from 4.1ms to 4.9ms
+    at 5ms set cS0_11.volts 2.687V
+    at 5ms set cS1_11.volts 2.687V
+    at 5ms set cS2_11.volts 6.312V
+    expect volts O11_1 4.7787V..4.802V from 5.1ms to 5.9ms
+    at 6ms set cS0_11.volts 6.312V
+    at 6ms set cS1_11.volts 2.687V
+    at 6ms set cS2_11.volts 6.312V
+    expect volts O11_1 1.5515V..1.5748V from 6.1ms to 6.9ms
+    at 7ms set cS0_11.volts 2.687V
+    at 7ms set cS1_11.volts 6.312V
+    at 7ms set cS2_11.volts 6.312V
+    expect volts O11_1 1.1307V..1.1539V from 7.1ms to 7.9ms
+    at 8ms set cS0_11.volts 6.312V
+    at 8ms set cS1_11.volts 6.312V
+    at 8ms set cS2_11.volts 6.312V
+    expect volts O11_1 791.06mV..814.34mV from 8.1ms to 8.9ms
+    at 9ms set cS0_11.volts 2.687V
+    at 9ms set cS1_11.volts 2.687V
+    at 9ms set cS2_11.volts 2.687V
+    expect volts O11_1 2.1098V..2.1331V from 9.1ms to 9.9ms
+    at 10ms set cE_11.volts 6.312V
+    expect volts O11_1 ..4.64mV from 10.1ms to 10.9ms
+}

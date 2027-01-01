@@ -1,0 +1,19 @@
+# onsemi, NCP5106/D, revision 10, February, 2025
+part,what,pin,low,high,page
+Ncp5106b,operating,VCC,10V,20V,1
+Ncp5106b,absolute,VCC,-0.3V,20V,4
+Ncp5106b,absolute,HIN,-1.0V,,4
+Ncp5106b,over-supply,HIN,,0.3V,4
+Ncp5106b,absolute,LIN,-1.0V,,4
+Ncp5106b,over-supply,LIN,,0.3V,4
+Ncp5106b,absolute,LO,-0.3V,,4
+Ncp5106b,over-supply,LO,,0.3V,4
+Ncp5106b,absolute,VS,-1V,600V,4
+Ncp5106b,absolute,HO,,,-
+Ncp5106b,over-supply,HO,,0.3V,4
+Ncp5106b,absolute,VB,,,-
+Ncp5106b,over-supply,VB,,20V,4
+Ncp5106b,watts,,,,-
+Ncp5106b,theta-ja,,,178C/W,4
+Ncp5106b,junction,,-40C,125C,5
+Ncp5106b,esd-hbm,,,2kV,4

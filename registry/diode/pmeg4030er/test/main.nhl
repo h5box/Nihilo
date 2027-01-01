@@ -1,0 +1,34 @@
+// The currents of the table, with the voltages that it allows. A second is long enough for none of them to count as lasting.
+use passive
+use world/bench-supply
+use world/bench-load
+use diode/pmeg4030er
+
+device Test {
+    net GND ground
+    net IN111 12V
+    net OUT111 12V
+    d111: Pmeg4030er
+    d111.A -- IN111
+    d111.K -- OUT111
+    harness {
+        s111: BenchSupply
+        s111.P -- IN111
+        s111.N -- GND
+        l111: BenchLoad
+        l111.P -- OUT111
+        l111.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario drops for 1000ms {
+    set s111.volts 12V
+    at 1ms set l111.amps 100mA
+    at 2ms set l111.amps 1A
+    at 3ms set l111.amps 3A
+    at 4ms set l111.amps 0A
+    expect volts OUT111 11.663V..11.724V from 1.5ms to 2ms
+    expect volts OUT111 11.508V..11.6V from 2.5ms to 3ms
+    expect volts OUT111 11.307V..11.427V from 3.5ms to 4ms
+}

@@ -1,0 +1,9 @@
+part,pad,name,kind
+Tc4427a,1,NC1,no-connect
+Tc4427a,2,INA,input
+Tc4427a,3,GND,ground
+Tc4427a,4,INB,input
+Tc4427a,5,OUTB,passive
+Tc4427a,6,VDD,power-in
+Tc4427a,7,OUTA,passive
+Tc4427a,8,NC2,no-connect

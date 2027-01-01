@@ -1,0 +1,6 @@
+# FAULHABER, 2026 Jul. 28
+part,what,pin,low,high,page
+2237S012CXR,amps,,,0.924A,1
+2237S012CXR,ambient,,-30C,100C,1
+2237S024CXR,amps,,,0.468A,1
+2237S024CXR,ambient,,-30C,100C,1

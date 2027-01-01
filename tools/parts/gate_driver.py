@@ -138,7 +138,7 @@ def one_gate_bench(names):
 
 def build(sheet, row):
     p = Product(sheet, row)
-    pins = p.pins()
+    pins, called = p.called(p.pins(), HIN=("IN_HI",), LIN=("IN_LO",), HO=("DRV_HI",), LO=("DRV_LO",), VB=("VBOOT",), VS=("BRIDGE",))
     names = {name: kind for name, kind, _ in pins if kind != "no-connect"}
     supply = next((name for name in ("VCC", "VDD") if name in names), None)
     if supply and "INP" in names and {"INN", "EN"} & set(names) and {"OUT", "OUTH"} & set(names):
@@ -167,6 +167,7 @@ def build(sheet, row):
     what = "%d half bridges" % len(legs) if len(legs) > 1 else "half bridge" if halves else "two low sides"
     peak = p.value("source_current")
     part = Part(p, "other", "%s, gate driver for %s%s, %s to %s, %s" % (p.number, "a " + what if what == "half bridge" else what, ", " + words(si(peak, "A")) if peak else "", words(least), words(top), case_name(p)))
+    part.notes += called
     part.uses = ["passive", "gate-driver/half-bridge", "model/gate-driver"]
     on, off = expected(p, part, "delay_on", "delay to switch on"), expected(p, part, "delay_off", "delay to switch off")
     if not on or not off:
