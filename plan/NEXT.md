@@ -6,7 +6,7 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
 
 ## 0. What the pause from 29 December to 1 January left
 
-Work goes on since 1 January 2027, 12:14 UTC. `main` was b8f903047 in between; each day every test was green on Linux, and the Mac red for a fault of ours, repaired in 476478138. What lay on the branches of the five then, and in which order it is taken up:
+Work goes on since 1 January 2027, 12:14 UTC, and on 4 January a first preview goes out: [preview.md](preview.md) comes before this page. `main` was b8f903047 in between; each day every test was green on Linux, and the Mac red for a fault of ours, repaired in 476478138. What lay on the branches of the five then, and in which order it is taken up:
 
 1. **Simulation, `claude/nihilo-power-physics` at b318f02b8** (by content, never the branch whole): monitors that read to one digit (200afe8c6, 7387cb951); the report of the red team names
    what the device said (d5bd6824d, 65da9b875); a regulator that is off gives nothing, now in the small form only: b3971b3ab needs f6e33c42a, which c3d611434 took out of the main line.
