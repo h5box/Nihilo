@@ -1,6 +1,6 @@
 make-cell-light-5: judge b4e49639e44e66e00edba840254f43d5462a048d examples/blocks/cell-light fab
-test plan: whether good boards come up: 251 of 256 runs
-test plan: whether good boards come up: 252 of 256 runs
-test plan: whether good boards come up: 253 of 256 runs
-test plan: whether good boards come up: 254 of 256 runs
-test plan: whether good boards come up: 255 of 256 runs
+test plan: 128 of 257 good boards, about 6 min left
+test plan: 138 of 257 good boards, about 6 min left
+test plan: 144 of 257 good boards, about 6 min left
+test plan: 155 of 257 good boards, about 5 min left
+test plan: 160 of 257 good boards, about 5 min left
