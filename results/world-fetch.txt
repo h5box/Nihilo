@@ -1,0 +1,75 @@
+test 85458a64bc24f38d37235f2af8a00fcde5fd7d16 -p nihilo --test fetch --test templates --test examples --test project
+passed, code 0, 7990 s
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1251.30s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 97.58s
+test add_wires_by_type ... ok
+test add_writes_odd_names_of_pins ... ok
+test an_answer_that_gets_lost_is_a_failure ... ok
+test an_edge_is_drawn_as_one ... ok
+test currents_of_a_run_move_the_board_and_nothing_else ... ok
+test a_word_that_moves_keeps_the_board ... ok
+test each_scenario_is_told_when_it_is_over ... ok
+test a_part_is_explained_by_its_name ... ok
+test a_mistyped_word_leads_to_the_right_one ... ok
+test help_begins_with_what_everybody_needs ... ok
+test how_long_a_battery_lasts ... ok
+test loads_are_judged ... ok
+test metal_keeps_away_from_contacts ... ok
+test every_command_is_explained_by_its_help has been running for over 60 seconds
+test every_example_passes_its_check has been running for over 60 seconds
+test headers_are_explained_by_name has been running for over 60 seconds
+test mistakes_have_codes ... ok
+test names_of_all_scripts ... ok
+test every_example_passes_its_check ... ok
+test names_without_room_are_told ... ok
+test only_files_of_the_project ... ok
+test own_packages_change_without_a_word ... ok
+test screws_that_go_nowhere ... ok
+test no_package_with_an_empty_chip ... ok
+test solids_are_written ... ok
+test solids_are_put_together ... ok
+test headers_are_explained_by_name ... ok
+test the_first_steps_are_told_from_where_one_stands ... ok
+test the_lamp_of_the_guide_bears_a_spark ... ok
+test the_sample_takes_another_name ... ok
+test the_size_has_what_stands_out_of_the_case ... ok
+test every_command_is_explained_by_its_help ... ok
+test templates_keep_their_promises has been running for over 60 seconds
+test templates_start_clean has been running for over 60 seconds
+test the_size_with_the_plug_in ... ok
+test the_size_is_that_of_the_whole ... ok
+test templates_keep_their_promises ... ok
+test two_adds_at_once_both_count ... ok
+test what_a_part_forgets_is_told ... ok
+test templates_start_clean ... ok
+test what_a_solid_holds ... ok
+test what_is_compiled_is_shared_and_no_result ... ok
+test the_test_of_the_boards_can_wait ... ok
+test what_stands_in_the_way_of_a_fixed_part_is_known_before_the_layout ... ok
+test what_stays_on_the_disk_is_told ... ok
+test what_is_printed_lies_on_its_best_side ... ok
+test what_the_source_makes_too_large_or_too_dear_is_said_first ... ok
+test who_takes_the_current ... ok
+test what_updates_the_lock_file_says_so ... ok
+test what_is_drawn_is_ordered ... ok
+test the_weight_has_a_limit ... ok
+test result: ok. 87 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 553.35s
+     Running tests/templates.rs (/opt/nihilo-worker/target/debug/build/nihilo/ab90c37bb1bcb9e1/out/templates-ab90c37bb1bcb9e1)
+running 8 tests
+test blank ... ok
+test arm has been running for over 60 seconds
+test battery has been running for over 60 seconds
+test gripper has been running for over 60 seconds
+test lever has been running for over 60 seconds
+test lever ... ok
+test sentinel has been running for over 60 seconds
+test sentinel ... ok
+test walker has been running for over 60 seconds
+test gripper ... ok
+test wifi has been running for over 60 seconds
+test wifi ... ok
+test battery ... ok
+test arm ... ok
+test walker ... ok
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5852.49s
