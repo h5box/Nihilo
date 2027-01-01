@@ -1,6 +1,6 @@
 m-grip3: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blower/grip fab --effort 4
-watching whether the device stays at work while `order-wire-breaks` moves its supplies
-watching whether the device stays at work while `answer-wire-breaks` moves its supplies
-watching whether the device stays at work while `hold-wire-breaks` moves its supplies
-watching whether the device stays at work while `fan-blocked` moves its supplies
-watching whether the device stays at work while `program-hangs` moves its supplies
+the undisturbed device: 1 of 5 runs after 2 min, waiting for `levels` (2 min so far)
+the undisturbed device: 2 of 5 runs
+the undisturbed device: 3 of 5 runs
+the undisturbed device: 4 of 5 runs
+looking for the moments at which an attack hurts most
