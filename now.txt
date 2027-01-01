@@ -1,6 +1,6 @@
 router-board-fab: test ef555544af9b1c046684f87af60a3c073656f8c5 -p nihilo-fab
-test through_a_protector_that_stands_across ... ok
-test three_pairs_of_a_camera ... ok
-test usb_on_four_layers ... ok
-test through_the_board_and_back ... ok
-test what_cannot_be_a_pair ... ok
+test a_current_gets_its_copper_without_a_voltage ... ok
+test places ... ignored, writes files of this test
+test a_small_plug_takes_a_small_current has been running for over 60 seconds
+test currents_get_areas has been running for over 60 seconds
+test high_volts_get_their_distance has been running for over 60 seconds
