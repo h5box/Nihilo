@@ -1,0 +1,73 @@
+judge 825f0b3cb27d73c37f4b4b50bb7a613013939697 examples/solder-pen faults allow heat n_heat amp judge gates tip clips
+stopped, code stopped, 25269 s
+
+round 1: 2 of 17 runs after 19 min, waiting for `allow.OVLO open` (19 min so far), `gates.1A to V3V3` (19 min so far), `gates.1A to gates.1B` (14 min so far) and 1 more
+round 1: 2 of 17 runs after 20 min, waiting for `allow.OVLO open` (20 min so far), `gates.1A to V3V3` (20 min so far), `gates.1A to gates.1B` (14 min so far) and 1 more
+round 1: 2 of 17 runs after 20 min, waiting for `allow.OVLO open` (20 min so far), `gates.1A to V3V3` (20 min so far), `gates.1A to gates.1B` (15 min so far) and 1 more
+round 1: 2 of 17 runs after 21 min, waiting for `allow.OVLO open` (21 min so far), `gates.1A to V3V3` (21 min so far), `gates.1A to gates.1B` (15 min so far) and 1 more
+round 1: 2 of 17 runs after 21 min, waiting for `allow.OVLO open` (21 min so far), `gates.1A to V3V3` (21 min so far), `gates.1A to gates.1B` (16 min so far) and 1 more
+round 1: 2 of 17 runs after 22 min, waiting for `allow.OVLO open` (22 min so far), `gates.1A to V3V3` (22 min so far), `gates.1A to gates.1B` (16 min so far) and 1 more
+round 1: 2 of 17 runs after 22 min, waiting for `allow.OVLO open` (22 min so far), `gates.1A to V3V3` (22 min so far), `gates.1A to gates.1B` (17 min so far) and 1 more
+round 1: 2 of 17 runs after 23 min, waiting for `allow.OVLO open` (23 min so far), `gates.1A to V3V3` (23 min so far), `gates.1A to gates.1B` (17 min so far) and 1 more
+round 1: 2 of 17 runs after 23 min, waiting for `allow.OVLO open` (23 min so far), `gates.1A to V3V3` (23 min so far), `gates.1A to gates.1B` (18 min so far) and 1 more
+round 1: 2 of 17 runs after 24 min, waiting for `allow.OVLO open` (24 min so far), `gates.1A to V3V3` (24 min so far), `gates.1A to gates.1B` (18 min so far) and 1 more
+round 1: 2 of 17 runs after 24 min, waiting for `allow.OVLO open` (24 min so far), `gates.1A to V3V3` (24 min so far), `gates.1A to gates.1B` (19 min so far) and 1 more
+round 1: 2 of 17 runs after 25 min, waiting for `allow.OVLO open` (25 min so far), `gates.1A to V3V3` (25 min so far), `gates.1A to gates.1B` (19 min so far) and 1 more
+round 1: 2 of 17 runs after 25 min, waiting for `allow.OVLO open` (25 min so far), `gates.1A to V3V3` (25 min so far), `gates.1A to gates.1B` (20 min so far) and 1 more
+round 1: 2 of 17 runs after 26 min, waiting for `allow.OVLO open` (26 min so far), `gates.1A to V3V3` (26 min so far), `gates.1A to gates.1B` (20 min so far) and 1 more
+round 1: 2 of 17 runs after 26 min, waiting for `allow.OVLO open` (26 min so far), `gates.1A to V3V3` (26 min so far), `gates.1A to gates.1B` (21 min so far) and 1 more
+round 1: 2 of 17 runs after 27 min, waiting for `allow.OVLO open` (27 min so far), `gates.1A to V3V3` (27 min so far), `gates.1A to gates.1B` (21 min so far) and 1 more
+round 1: 2 of 17 runs after 27 min, waiting for `allow.OVLO open` (27 min so far), `gates.1A to V3V3` (27 min so far), `gates.1A to gates.1B` (22 min so far) and 1 more
+round 1: 2 of 17 runs after 28 min, waiting for `allow.OVLO open` (28 min so far), `gates.1A to V3V3` (28 min so far), `gates.1A to gates.1B` (22 min so far) and 1 more
+round 1: 2 of 17 runs after 28 min, waiting for `allow.OVLO open` (28 min so far), `gates.1A to V3V3` (28 min so far), `gates.1A to gates.1B` (23 min so far) and 1 more
+round 1: 2 of 17 runs after 29 min, waiting for `allow.OVLO open` (29 min so far), `gates.1A to V3V3` (29 min so far), `gates.1A to gates.1B` (23 min so far) and 1 more
+round 1: 2 of 17 runs after 29 min, waiting for `allow.OVLO open` (29 min so far), `gates.1A to V3V3` (29 min so far), `gates.1A to gates.1B` (24 min so far) and 1 more
+round 1: 2 of 17 runs after 30 min, waiting for `allow.OVLO open` (30 min so far), `gates.1A to V3V3` (30 min so far), `gates.1A to gates.1B` (24 min so far) and 1 more
+round 1: 2 of 17 runs after 30 min, waiting for `allow.OVLO open` (30 min so far), `gates.1A to V3V3` (30 min so far), `gates.1A to gates.1B` (25 min so far) and 1 more
+round 1: 2 of 17 runs after 31 min, waiting for `allow.OVLO open` (31 min so far), `gates.1A to V3V3` (31 min so far), `gates.1A to gates.1B` (25 min so far) and 1 more
+round 1: 2 of 17 runs after 31 min, waiting for `allow.OVLO open` (31 min so far), `gates.1A to V3V3` (31 min so far), `gates.1A to gates.1B` (26 min so far) and 1 more
+round 1: 2 of 17 runs after 32 min, waiting for `allow.OVLO open` (32 min so far), `gates.1A to V3V3` (32 min so far), `gates.1A to gates.1B` (26 min so far) and 1 more
+round 1: 2 of 17 runs after 32 min, waiting for `allow.OVLO open` (32 min so far), `gates.1A to V3V3` (32 min so far), `gates.1A to gates.1B` (27 min so far) and 1 more
+round 1: 2 of 17 runs after 33 min, waiting for `allow.OVLO open` (33 min so far), `gates.1A to V3V3` (33 min so far), `gates.1A to gates.1B` (27 min so far) and 1 more
+round 1: 2 of 17 runs after 33 min, waiting for `allow.OVLO open` (33 min so far), `gates.1A to V3V3` (33 min so far), `gates.1A to gates.1B` (28 min so far) and 1 more
+round 1: 2 of 17 runs after 34 min, waiting for `allow.OVLO open` (34 min so far), `gates.1A to V3V3` (34 min so far), `gates.1A to gates.1B` (28 min so far) and 1 more
+round 1: 2 of 17 runs after 34 min, waiting for `allow.OVLO open` (34 min so far), `gates.1A to V3V3` (34 min so far), `gates.1A to gates.1B` (29 min so far) and 1 more
+round 1: 2 of 17 runs after 35 min, waiting for `allow.OVLO open` (35 min so far), `gates.1A to V3V3` (35 min so far), `gates.1A to gates.1B` (29 min so far) and 1 more
+round 1: 2 of 17 runs after 35 min, waiting for `allow.OVLO open` (35 min so far), `gates.1A to V3V3` (35 min so far), `gates.1A to gates.1B` (30 min so far) and 1 more
+round 1: 2 of 17 runs after 36 min, waiting for `allow.OVLO open` (36 min so far), `gates.1A to V3V3` (36 min so far), `gates.1A to gates.1B` (30 min so far) and 1 more
+round 1: 2 of 17 runs after 36 min, waiting for `allow.OVLO open` (36 min so far), `gates.1A to V3V3` (36 min so far), `gates.1A to gates.1B` (31 min so far) and 1 more
+round 1: 2 of 17 runs after 37 min, waiting for `allow.OVLO open` (37 min so far), `gates.1A to V3V3` (37 min so far), `gates.1A to gates.1B` (31 min so far) and 1 more
+round 1: 2 of 17 runs after 37 min, waiting for `allow.OVLO open` (37 min so far), `gates.1A to V3V3` (37 min so far), `gates.1A to gates.1B` (32 min so far) and 1 more
+round 1: 2 of 17 runs after 38 min, waiting for `allow.OVLO open` (38 min so far), `gates.1A to V3V3` (38 min so far), `gates.1A to gates.1B` (32 min so far) and 1 more
+round 1: 2 of 17 runs after 38 min, waiting for `allow.OVLO open` (38 min so far), `gates.1A to V3V3` (38 min so far), `gates.1A to gates.1B` (33 min so far) and 1 more
+round 1: 2 of 17 runs after 39 min, waiting for `allow.OVLO open` (39 min so far), `gates.1A to V3V3` (39 min so far), `gates.1A to gates.1B` (33 min so far) and 1 more
+round 1: 2 of 17 runs after 39 min, waiting for `allow.OVLO open` (39 min so far), `gates.1A to V3V3` (39 min so far), `gates.1A to gates.1B` (34 min so far) and 1 more
+round 1: 2 of 17 runs after 40 min, waiting for `allow.OVLO open` (40 min so far), `gates.1A to V3V3` (40 min so far), `gates.1A to gates.1B` (34 min so far) and 1 more
+round 1: 2 of 17 runs after 40 min, waiting for `allow.OVLO open` (40 min so far), `gates.1A to V3V3` (40 min so far), `gates.1A to gates.1B` (35 min so far) and 1 more
+round 1: 2 of 17 runs after 41 min, waiting for `allow.OVLO open` (41 min so far), `gates.1A to V3V3` (41 min so far), `gates.1A to gates.1B` (35 min so far) and 1 more
+round 1: 2 of 17 runs after 41 min, waiting for `allow.OVLO open` (41 min so far), `gates.1A to V3V3` (41 min so far), `gates.1A to gates.1B` (36 min so far) and 1 more
+round 1: 2 of 17 runs after 42 min, waiting for `allow.OVLO open` (42 min so far), `gates.1A to V3V3` (42 min so far), `gates.1A to gates.1B` (36 min so far) and 1 more
+round 1: 2 of 17 runs after 42 min, waiting for `allow.OVLO open` (42 min so far), `gates.1A to V3V3` (42 min so far), `gates.1A to gates.1B` (37 min so far) and 1 more
+round 1: 2 of 17 runs after 43 min, waiting for `allow.OVLO open` (43 min so far), `gates.1A to V3V3` (43 min so far), `gates.1A to gates.1B` (37 min so far) and 1 more
+round 1: 2 of 17 runs after 43 min, waiting for `allow.OVLO open` (43 min so far), `gates.1A to V3V3` (43 min so far), `gates.1A to gates.1B` (38 min so far) and 1 more
+round 1: 2 of 17 runs after 44 min, waiting for `allow.OVLO open` (44 min so far), `gates.1A to V3V3` (44 min so far), `gates.1A to gates.1B` (38 min so far) and 1 more
+round 1: 2 of 17 runs after 44 min, waiting for `allow.OVLO open` (44 min so far), `gates.1A to V3V3` (44 min so far), `gates.1A to gates.1B` (39 min so far) and 1 more
+round 1: 2 of 17 runs after 45 min, waiting for `allow.OVLO open` (45 min so far), `gates.1A to V3V3` (45 min so far), `gates.1A to gates.1B` (39 min so far) and 1 more
+round 1: 2 of 17 runs after 45 min, waiting for `allow.OVLO open` (45 min so far), `gates.1A to V3V3` (45 min so far), `gates.1A to gates.1B` (40 min so far) and 1 more
+round 1: 2 of 17 runs after 46 min, waiting for `allow.OVLO open` (46 min so far), `gates.1A to V3V3` (46 min so far), `gates.1A to gates.1B` (40 min so far) and 1 more
+round 1: 2 of 17 runs after 46 min, waiting for `allow.OVLO open` (46 min so far), `gates.1A to V3V3` (46 min so far), `gates.1A to gates.1B` (41 min so far) and 1 more
+round 1: 2 of 17 runs after 47 min, waiting for `allow.OVLO open` (47 min so far), `gates.1A to V3V3` (47 min so far), `gates.1A to gates.1B` (41 min so far) and 1 more
+round 1: 2 of 17 runs after 47 min, waiting for `allow.OVLO open` (47 min so far), `gates.1A to V3V3` (47 min so far), `gates.1A to gates.1B` (42 min so far) and 1 more
+round 1: 2 of 17 runs after 48 min, waiting for `allow.OVLO open` (48 min so far), `gates.1A to V3V3` (48 min so far), `gates.1A to gates.1B` (42 min so far) and 1 more
+round 1: 2 of 17 runs after 48 min, waiting for `allow.OVLO open` (48 min so far), `gates.1A to V3V3` (48 min so far), `gates.1A to gates.1B` (43 min so far) and 1 more
+round 1: 2 of 17 runs after 49 min, waiting for `allow.OVLO open` (49 min so far), `gates.1A to V3V3` (49 min so far), `gates.1A to gates.1B` (43 min so far) and 1 more
+round 1: 2 of 17 runs after 49 min, waiting for `allow.OVLO open` (49 min so far), `gates.1A to V3V3` (49 min so far), `gates.1A to gates.1B` (44 min so far) and 1 more
+round 1: 2 of 17 runs after 50 min, waiting for `allow.OVLO open` (50 min so far), `gates.1A to V3V3` (50 min so far), `gates.1A to gates.1B` (44 min so far) and 1 more
+round 1: 2 of 17 runs after 50 min, waiting for `allow.OVLO open` (50 min so far), `gates.1A to V3V3` (50 min so far), `gates.1A to gates.1B` (45 min so far) and 1 more
+round 1: 2 of 17 runs after 51 min, waiting for `allow.OVLO open` (51 min so far), `gates.1A to V3V3` (51 min so far), `gates.1A to gates.1B` (45 min so far) and 1 more
+round 1: 2 of 17 runs after 51 min, waiting for `allow.OVLO open` (51 min so far), `gates.1A to V3V3` (51 min so far), `gates.1A to gates.1B` (46 min so far) and 1 more
+round 1: 2 of 17 runs after 52 min, waiting for `allow.OVLO open` (52 min so far), `gates.1A to V3V3` (52 min so far), `gates.1A to gates.1B` (46 min so far) and 1 more
+round 1: 2 of 17 runs after 52 min, waiting for `allow.OVLO open` (52 min so far), `gates.1A to V3V3` (52 min so far), `gates.1A to gates.1B` (47 min so far) and 1 more
+round 1: 3/17
+round 1: 3 of 17 runs after 53 min, waiting for `gates.1A to V3V3` (53 min so far), `gates.1A to gates.1B` (48 min so far), `gates.1B to V3V3` (45 min so far) and 1 more
+round 1: 3 of 17 runs after 53 min, waiting for `gates.1A to V3V3` (53 min so far), `gates.1A to gates.1B` (48 min so far), `gates.1B to V3V3` (45 min so far) and 1 more
