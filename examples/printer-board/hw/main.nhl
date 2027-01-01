@@ -484,13 +484,41 @@ device PrinterBoard {
         plate.GND -- GND
     }
 
+    // Supply and heaters along the upper edge, motors along the lower one, sensors and switches at the right, the computer at the left.
     board {
         size 120mm x 90mm
         corner 3mm
         layers 4
         screws "M3" inset 4mm
-        place power edge top at 16mm
-        place usb edge left at 45mm
+        place power edge top at 17mm
+        place jb edge top at 62mm
+        place jn edge top at 76mm
+        place usb edge left at 50mm
+        place jx edge bottom at 20mm
+        place jy edge bottom at 46mm
+        place jz edge bottom at 72mm
+        place je edge bottom at 98mm
+        place jxe edge right at 20mm
+        place jye edge right at 30mm
+        place jze edge right at 40mm
+        place jnt edge right at 52mm
+        place jbt edge right at 62mm
+        place jc edge top at 90mm
+        place jp edge top at 101mm
+        text "24 V" near power
+        text "bed" near jb
+        text "nozzle" near jn
+        text "X" near jx
+        text "Y" near jy
+        text "Z" near jz
+        text "E" near je
+        text "X end" near jxe
+        text "Y end" near jye
+        text "Z end" near jze
+        text "T nozzle" near jnt
+        text "T bed" near jbt
+        text "cool" near jc
+        text "blow" near jp
     }
 
     limits { quantity 100; cost 60USD; ambient 5C..40C }
