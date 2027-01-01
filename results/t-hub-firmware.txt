@@ -1,0 +1,67 @@
+test e387b5d84d619784ead64a7aba1048d534a7920f -p nihilo-native --test hub --test group
+passed, code 0, 130 s
+
+   Compiling nihilo-ir v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-ir)
+   Compiling bitflags v2.13.2
+   Compiling nihilo-lang v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lang)
+   Compiling png v0.18.1
+   Compiling nihilo-motion v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-motion)
+   Compiling nihilo-native v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-native)
+    Finished `test` profile [optimized + debuginfo] target(s) in 59.02s
+     Running tests/group.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/7cde0075cd14cb56/out/group-7cde0075cd14cb56)
+running 18 tests
+test a_held_command_waits_for_its_beat ... ok
+test a_joint_that_comes_back_does_not_jump ... ok
+test every_test_of_the_program_is_run ... ok
+test a_stop_reaches_all_at_once ... ok
+test a_short_loss_is_no_matter ... ok
+test it_builds_for_chips ... ok
+test nobody_sets_out_before_all_hold ... ok
+test servos_on_another_bus_are_part_of_it ... ok
+test they_arrive_together_within_their_limits ... ok
+test joints_of_several_buses_go_in_step ... ok
+test a_beat_that_is_lost_is_made_up_for ... ok
+test what_makes_no_sense_is_refused ... ok
+test what_is_held_does_not_press_on ... ok
+test two_chips_have_one_time ... ok
+test when_one_fails_the_others_rest ... ok
+test without_a_computer_they_rest ... ok
+test when_one_is_lost_the_others_rest ... ok
+test nothing_is_undefined ... ok
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.60s
+     Running tests/hub.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/cf000a28ae26e6a8/out/hub-cf000a28ae26e6a8)
+running 33 tests
+test a_joint_that_is_cut_off_stops_all ... ok
+test a_finger_at_the_wrist_is_noticed ... ok
+test a_servo_that_is_cut_off_stops_all ... ok
+test a_joint_is_calibrated_through_the_hub ... ok
+test a_short_at_the_servos_takes_their_converter_alone ... ok
+test a_short_behind_the_switch_is_not_tried_again_by_itself ... ok
+test a_switch_that_does_not_open_is_told_and_never_closed ... ok
+test a_steady_load_is_not_in_the_way ... ok
+test all_six_arrive_together ... ok
+test a_load_that_is_taken_away_sends_no_joint_anywhere ... ok
+test it_builds_for_the_chip ... ok
+test lines_that_make_no_sense_are_refused ... ok
+test one_joint_starts_alone_and_the_button_is_named_in_any_state ... ok
+test clear_lets_no_arm_fall ... ok
+test a_weight_is_not_a_hand ... ok
+test the_elbow_presses_little ... ok
+test the_hub_knows_what_the_arm_weighs ... ok
+test the_first_way_is_a_slow_one ... ok
+test the_shoulder_stands_where_it_was_sent ... ok
+test three_servos_from_the_factory_get_their_numbers ... ok
+test the_emergency_stop_is_remembered ... ok
+test what_bears_the_arm_does_not_sink_after_a_stop ... ok
+test what_has_stopped_does_not_creep_down ... ok
+test what_held_a_joint_early_is_forgotten ... ok
+test what_is_pushed_away_after_a_stop_stays_there ... ok
+test what_is_held_stops_all ... ok
+test who_is_in_the_way_at_the_start_does_not_bear_what_moved_it ... ok
+test who_stands_across_two_joints_is_not_pressed ... ok
+test whoever_shoves_the_arm_off_does_not_get_it_back ... ok
+test without_a_monitor_it_does_not_close ... ok
+test without_a_computer_it_rests ... ok
+test what_lets_go_of_a_joint_lets_no_spring_go ... ok
+test every_test_is_run_and_nothing_is_undefined ... ok
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 48.60s
