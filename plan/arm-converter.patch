@@ -132,7 +132,7 @@ index a3e9f9db9..91ddf3e82 100644
                      let wrong = judged_by(small, &off).wrong;
                      assert!(wrong.iter().any(|w| w.contains("hub reads")), "{wrong:?}");
 diff --git a/registry/model/converter/converter.h b/registry/model/converter/converter.h
-index 450d647a0..6a6a4aba8 100644
+index 450d647a0..7bf522bb1 100644
 --- a/registry/model/converter/converter.h
 +++ b/registry/model/converter/converter.h
 @@ -129,6 +129,8 @@ typedef struct converter_state {
@@ -204,8 +204,8 @@ index 450d647a0..6a6a4aba8 100644
 +#ifdef CONVERTER_DIODE
 +        /* That was so in the last period. While the output rises the coil has more against it in the next one, and
 +         * would carry less than is asked for as long as that lasts. The mean of SW is where the output is, but for what
-+         * the coil drops. */
-+        if (!s->switches && back > 0.01 * k->volts)
++         * the coil drops. With a short behind it FB has next to nothing, and its share of a change tells nothing. */
++        if (!s->switches && back > 0.1 * k->volts)
 +            s->against += nh_volts(p, PIN_SW) * (back - s->back) / back;
  #endif
 -        s->against += 0.7 * (converter_mean(s->share, in) - s->henries * (amps - s->amps) / step - s->against);
