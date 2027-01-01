@@ -189,6 +189,9 @@ programs take without being told: `connect(at, max_size=None)` with the `websock
 
 With `--bare` there are no pictures. If the machine that runs has no page, a listener is told `ended`.
 
+A person sees the same under "Camera" on the page, among what is running: whoever opens it asks for the smallest mode of that camera, five pictures a
+second, and whoever closes it asks for no more.
+
 ## Programs that only know of ports
 
     nihilo dev --ports

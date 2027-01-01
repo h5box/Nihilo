@@ -149,6 +149,7 @@ details.more > summary { min-height: 44px; display: flex; align-items: center; c
 details.more > summary::-webkit-details-marker { display: none }
 details.more > summary::before { content: ""; width: 7px; height: 7px; margin: 0 11px 2px 3px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(-45deg); transition: transform .15s }
 details.more[open] > summary::before { transform: rotate(45deg) }
+.sight { display: block; width: 100%; height: auto; border-radius: 8px; background: var(--ground) }
 .said { height: 156px; overflow: auto; padding: 10px 12px; border-radius: 10px; background: var(--fill); font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere }
 .write { display: flex; gap: 8px; margin-top: 8px }
 .write input { flex: 1; height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--page) }
