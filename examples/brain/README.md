@@ -107,9 +107,8 @@ these changes, and nobody has counted since.
 were all there were. Pressed, the button opened nothing, and STOP stayed at 3.0 V where 0.8 V after 1 ms are promised. Hence the second contact.
 
 - Two contacts in a row, all four ends at the plug, did not do: a cable has four wires, and where the first touches the last it bridges both.
-- As it is now, all that stands around the stop was broken again on 1 January 2027, 85 ways at all moments (`nihilo faults --rounds 2 halt allows ..`): 27 are
-  noticed and safe, 53 do no harm, of 4 no scenario tells what they do, none is dangerous. One took too long to decide: `halt.P4 open`, which is to
-  the board what an open contact is.
+- As it is now, all that stands around the stop was broken again on 1 January 2027, 94 ways at all moments (`nihilo faults --rounds 2 halt allows ..`): 31 are
+  noticed and safe, 57 do no harm, of 6 no scenario tells what they do, among them `pull` open. None is dangerous, and none stayed undecided.
 - Not judged on 29 December, for they took too long: `buck.SW`, `gate.RTN` or `low.GND` open, `OSC1` of each of the two CAN controllers at ground, and `osc.GND` at `osc.OUT`.
 - Second faults and the rest of the board were not tried with the new stop.
 
