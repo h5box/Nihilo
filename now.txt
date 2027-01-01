@@ -1,6 +1,6 @@
 m-grip4: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blower/grip fab --effort 4
-watching whether the device stays at work while `too-warm-to-charge` moves its supplies
-watching whether the device stays at work while `waits-until-it-is-cooler` moves its supplies
-watching whether the device stays at work while `plug-in-a-run` moves its supplies
-watching whether the device stays at work while `pulled-while-charging` moves its supplies
-watching whether the device stays at work while `plug-pulled-and-put-back` moves its supplies
+watching whether the device stays at work while `program-hangs` moves its supplies
+watching the undisturbed device in scenario `levels`, 5.7 s long
+the undisturbed device: 0 of 5 runs after 30 s, waiting for `levels` (30 s so far)
+the undisturbed device: 1 of 5 runs
+the undisturbed device: 1 of 5 runs after 82 s, waiting for `levels` (82 s so far)
