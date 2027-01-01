@@ -991,3 +991,15 @@ step-down/XL4015,pins,pad=EP,name=EP->SW,2,once
 step-down/SY8205,values,+ item=inner_voltage,least=3.2V typical=3.3V most=3.4V,5,once
 step-down/SY8205,values,item=inductor,typical=3.3uH condition=vout=5V,8,once
 step-down/SY8303,values,item=inductor,typical=4.7uH condition=vout=5V,6,once
+step-down/XL4016,pins,pad=4,kind=power-out,2,once
+step-down/XL4016,pins,pad=EP,name=EP->SW,2,once
+step-down/XL4016,limits,what=absolute pin=EP,low=-0.3V,4,once
+step-down/XL4016,limits,what=over-supply pin=EP,high=0V,4,once
+step-down/XL4016,values,item=counts_from condition=pin=EP,typical=VIN,4,once
+step-down/XL4016,values,+ item=inner_capacitor,typical=1uF,2,once
+step-down/LM5017,limits,what=over-supply pin=BST,high=13V,4,once
+step-down/LM5017,values,item=counts_from condition=pin=BST,typical=SW,4,once
+step-down/LM5017,values,item=input_capacitor,least=-,17,once
+step-down/LM5017,values,item=lockout_rise,least=- typical=- most=-,5,once
+step-down/LM5017,values,item=lockout_hysteresis,typical=-,5,once
+step-down/LM5017,values,+ item=inner_voltage,least=6.25V typical=7.6V most=8.55V,5,once

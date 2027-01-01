@@ -22,7 +22,7 @@ def camel(name):
 
 
 # K/W from the chip to the board through the pad below, where the document has none: small cases of that kind have 2 to 10, those with a tab 1 to 4.
-BELOW = (("(SOICN?|H?SOP|ESOP)-?8", 10.0), ("TO-?252", 3.0), ("TO-?263", 2.0))
+BELOW = (("(SOICN?|H?SOP|ESOP|HTSOP-J)-?8", 10.0), ("TO-?252", 3.0), ("TO-?263", 2.0))
 
 
 class Part:
