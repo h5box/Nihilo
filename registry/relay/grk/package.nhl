@@ -11,7 +11,7 @@ part Grk112 {
     // The sheet's drop-out voltage: 10 % of 12 V.
     param releases voltage 1.2V
     assumes "How hot the coil and the contacts may get the sheet does not say; its 105 C are those of the air around the relay."
-    assumes "Nor does it say how much a watt warms the relay: without `theta-ja` the reckoning takes 600 K/W, which is meant for the smallest parts and far too much here. A temperature inside that comes from it is no verdict."
+    assumes "Nor does it say how much a watt warms the relay, so a temperature inside is no verdict. Panasonic measured inside the coil of its CJ, of the same size, ohms and current (ASCTB221E, 09/2024): with 12 V at the coil 57 K above air of 25 C at 10 A, 47 K above air of 85 C; with 16 V and 20 A 100 K above air of 85 C."
     // The sheet has no numbers at the pins; these are those of the SRD.
     pin 1 COM passive
     pin 2 COIL1 passive

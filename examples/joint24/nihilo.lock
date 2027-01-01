@@ -50,15 +50,15 @@ sha256 = "6789fdb5a918b193d41cc7dd8ef8ae8620877baf4c43d5fee7dba90ab631f631"
 
 [packages."encoder/magnetic"]
 version = "1.0.0"
-sha256 = "7b03bed2bc83207078cc7488e906d8352d63a476fbecd8a666b15a02579c0dcc"
+sha256 = "262b8a198f71e8a8f3ec357f061406a219522c9678f60c0b025c5ada7dbcaff4"
 
 [packages."firmware/foc"]
 version = "1.0.0"
-sha256 = "f5fd4132ae9178187df862167018622051d77ea1b42cfd8e6fd441dc50be995d"
+sha256 = "f0099832c69b6d6838c63e3f27b8de0b4afa5c3c0989c6cb0598da095eb076e6"
 
 [packages."firmware/joint-can"]
 version = "1.0.0"
-sha256 = "f187e0d03e69e1c7d9d041c865c00c171b4d5e70d13ea45c4ac5ea8f3922c316"
+sha256 = "d462b4623021d0c8b488fcbfd07f7805c678cf85d1e239d143fd2a317076c76d"
 
 [packages."gate-driver/drv8323"]
 version = "1.0.0"
@@ -159,6 +159,9 @@ sha256 = "1bf1c1affba75ce3631f8eeb0b1366b2745ebd177c352e71cc943a2d625b3acd"
 "mcu.ask" = ["PB9"]
 "mcu.away_u" = ["PC15"]
 "mcu.away_w" = ["PB6"]
+"mcu.behind_cs" = ["PA7"]
+"mcu.behind_miso" = ["PB10"]
+"mcu.behind_sck" = ["PA5"]
 "mcu.board_ntc" = ["PA4"]
 "mcu.coil" = ["PC14"]
 "mcu.drive" = ["PA8", "PB13", "PA9", "PB14", "PA10", "PB15"]

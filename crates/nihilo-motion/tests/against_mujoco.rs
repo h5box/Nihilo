@@ -430,9 +430,12 @@ fn accelerations_with_rods_and_belts() {
         for i in 0..1 + r.pick(3) {
             let one = r.pick(links);
             let other = Some(r.pick(links)).filter(|o| *o != one);
-            let (at, length) = ([r.three(0.2), r.three(0.2)], r.range(0.05, 0.5));
+            let at = [r.three(0.2), r.three(0.2)];
             let (stiffness, damping) = (r.range(50.0, 500.0), r.range(0.0, 5.0));
-            b.rods.push(Rod { name: format!("r{i}"), link: [Some(one), other], at, length, stiffness, damping });
+            let mut rod = Rod { name: format!("r{i}"), link: [Some(one), other], at, length: 0.0, stiffness, damping };
+            // As a source has it: what lies between its ends at the beginning. The states below draw it far out.
+            rod.length = rod.drawn(&b, &b.poses(&b.at_start())).0;
+            b.rods.push(rod);
         }
         // The outermost joint that another one carries.
         let carried =

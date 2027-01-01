@@ -87,6 +87,7 @@ part Mt6701 {
     port ssi SPI { sck B; miso A; cs Z; max 15.6MHz }
     port shaft SHAFT { shaft SHAFT }
     need decoupling VDD 100nF within 3mm
+    need magnet 20..100    // 6: 200 to 1000 gauss at the surface of the chip
 
     stimulus angle 0deg -36000deg..36000deg bench 0deg..360deg "where the shaft stands, counter-clockwise seen from above the chip"
     stimulus speed 0Hz -500Hz..500Hz bench 0Hz..0Hz "turns of the shaft in a second, counter-clockwise"
@@ -107,6 +108,46 @@ part Mt6701 {
         pin1 -3.4mm 2.7mm
     }
     body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}
+
+// A board of its own at the end of a cable, such as examples/joint24/behind, as the bench of whoever reads it sees it.
+part Mt6701Board {
+    class harness
+    brief "MT6701 with its magnet on another board, for the bench"
+    param pulses number 1
+    param index number 1
+    param beside number 1.6667
+
+    cell io { supply VDD; vih 0.7; vil 0.3; drive 200ohm; max 2mA; over-supply 0.3V }
+    // 5 V come in, and its regulator, an HT7533, makes 3.3 V of them.
+    pin 9 FEED power-in draws 14mA operating 4V..30V
+    pin 1 VDD passive
+    pin 2 MODE input supply VDD vih 0.7 vil 0.3 pull 200k over-supply 0.3V
+    pin 3 OUT analog
+    pin 4 GND ground
+    pin 5 PUSH output cell io
+    pin 6 A bidir cell io
+    pin 7 B bidir cell io
+    pin 8 Z bidir cell io pull 200k
+    pin M SHAFT analog
+    port ssi SPI { sck B; miso A; cs Z; max 15.6MHz }
+
+    stimulus angle 0deg -36000deg..36000deg bench 0deg..360deg "where the shaft stands, counter-clockwise seen from above the chip"
+    stimulus speed 0Hz -500Hz..500Hz bench 0Hz..0Hz "turns of the shaft in a second, counter-clockwise"
+    stimulus field 50 0..150 bench 0..150 "field of the magnet at the chip in mT"
+    stimulus offset 0mm 0mm..1mm bench 0mm..1mm "distance between the axes of magnet and chip"
+    stimulus linearity 0.5 -1..1 bench -1..1 "as at the part itself"
+    stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet tells; 0: none"
+    model {
+        supply level OUT GND volts 0V ohms 15ohm
+        diode in FEED FED is 2.5nA n 1.75 rs 0.6ohm
+        capacitor fed FED GND farads 10uF
+        ldo reg FED VDD GND FED volts 3.3V dropout_ohms 20ohm limit 100mA iq 2.5uA out_ohms 0.5ohm
+        resistor draw VDD GND ohms 330ohm
+        capacitor bypass VDD GND farads 10uF
+    }
+    behavior "mt6701.c" { symbol mt6701_model; supply VDD on 2.9V off 2.8V }
+    driver "mt6701_drv.c" "mt6701_drv.h"
 }
 
 part Mt6701qt {
@@ -136,6 +177,7 @@ part Mt6701qt {
     port ssi SPI { sck B; miso A; cs Z; max 15.6MHz }
     port shaft SHAFT { shaft SHAFT }
     need decoupling VDD 100nF within 3mm
+    need magnet 20..100    // 6: 200 to 1000 gauss at the surface of the chip
 
     stimulus angle 0deg -36000deg..36000deg bench 0deg..360deg "where the shaft stands, counter-clockwise seen from above the chip"
     stimulus speed 0Hz -500Hz..500Hz bench 0Hz..0Hz "turns of the shaft in a second, counter-clockwise"
