@@ -825,6 +825,11 @@ impl Parser<'_> {
             return Ok(Stmt { span: join(&start, &self.prev_span()), kind: StmtKind::Chain(elems) });
         }
         let head = self.word("a statement")?;
+        // A name of something that has parts, and no `--` behind it. A statement never goes on with a dot.
+        if matches!(self.peek(), Tok::Sym(".")) {
+            let help = format!("`{}` is no statement; a wire has two ends: `{}.. -- other.PIN`", head.text, head.text);
+            return Err(Diag::error("L010", "this leads to nothing").at(&start).help(help));
+        }
         let mut args = Vec::new();
         loop {
             match self.peek() {
@@ -1032,7 +1037,9 @@ impl Parser<'_> {
             Tok::Str(s) => {
                 let s = s.clone();
                 self.advance();
-                if self.eat("..") { Value::Between(s, self.text()?) } else { Value::Str(s) }
+                // `"busy.png" ..20` is a text and a range of its own.
+                let goes_on = !matches!(self.peek_at(1), Tok::Num(..)) && self.eat("..");
+                if goes_on { Value::Between(s, self.text()?) } else { Value::Str(s) }
             }
             Tok::Word(_) => Value::Path(self.path()?),
             Tok::Sym("[") => {
@@ -1171,6 +1178,16 @@ mod tests {
         let s = parse("t.nhl", "a -- b --\n\nc -- d\n", &mut d);
         assert_eq!(s.len(), 1);
         assert_eq!((d.0.len(), d.0[0].code.as_str(), d.0[0].span.as_ref().unwrap().col), (1, "L010", 8));
+    }
+
+    #[test]
+    fn a_pin_by_itself_is_told_to_want_a_second_end() {
+        for alone in ["mcu.uart(serial)\n", "mcu.VDD\na -- b\n"] {
+            let mut d = Diags::default();
+            parse("t.nhl", alone, &mut d);
+            assert_eq!((d.0.len(), d.0[0].code.as_str()), (1, "L010"), "{d:?}");
+            assert!(d.0[0].help.as_deref().is_some_and(|h| h.contains("`mcu.. -- other.PIN`")), "{d:?}");
+        }
     }
 
     /// `(code, line)` of every complaint.
