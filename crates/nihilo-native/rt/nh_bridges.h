@@ -51,6 +51,13 @@ static double choke_henries(const nh_circuit *c, const nh_element_def *choke, nh
     return at_least(param_at(c, choke->param + (choke->kind == NH_INDUCTOR ? 0 : 1), t), 1e-15);
 }
 
+double nh_circuit_henries(const nh_circuit *c, nh_time t, int param) {
+    const nh_element_def *e = &nh_design.element[nh_design.param_element[param]];
+    if (e->kind != NH_BRIDGE || e->choke < 0 || nh_design.element[e->choke].kind != NH_INDUCTOR)
+        return 0;
+    return choke_henries(c, &nh_design.element[e->choke], t);
+}
+
 /* What the coil or the motor behind some bridges makes of their switching. It is taken as a star
  * whose arms have the voltages of the bridges, which all close their high side around the middle
  * of a period: a coil has two arms, each with half of it, unless it is an arm itself. An arm without a bridge has a

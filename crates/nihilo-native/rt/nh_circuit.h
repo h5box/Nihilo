@@ -118,6 +118,8 @@ double nh_circuit_charge(const nh_circuit *c, nh_time t, int param);
 double nh_circuit_param_now(const nh_circuit *c, nh_time t, int param);
 /* Current through the element that this parameter belongs to, see nh_amps(). */
 double nh_circuit_amps(nh_circuit *c, nh_time t, int param);
+/* H, of the coil behind the bridge that this parameter belongs to, see nh_henries(). */
+double nh_circuit_henries(const nh_circuit *c, nh_time t, int param);
 /* What a motor applies to its shaft, N m. */
 double nh_circuit_torque(const nh_circuit *c, nh_time t, int param);
 /* The integral of that since the last question, N m s: what switches do between two questions is in it. */
