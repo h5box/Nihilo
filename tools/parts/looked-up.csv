@@ -1092,3 +1092,14 @@ step-down/LT8610,values,+ item=inner_voltage,least=3.23V typical=3.4V most=3.57V
 connector/BM-GHS,case,item=height,typical=4.2mm,3,once
 varistor/V30MLA1210,values,item=curve condition=i=1A,most=62V,5
 varistor/V30MLA1210,values,item=curve condition=i=10A,most=70V,5
+temperature-sensor/TMP36,values,+ item=enable_high,least=1.8V,3,once
+temperature-sensor/TMP36,values,+ item=enable_low,most=0.4V,3,once
+temperature-sensor/TMP36,values,+ item=shutdown_current,typical=0.01uA most=0.5uA,3,once
+temperature-sensor/TMP37,values,+ item=enable_high,least=1.8V,3,once
+temperature-sensor/TMP37,values,+ item=enable_low,most=0.4V,3,once
+temperature-sensor/TMP37,values,+ item=shutdown_current,typical=0.01uA most=0.5uA,3,once
+temperature-sensor/LMT70,values,+ item=enable_high,least=0.66xVCC,6,once
+temperature-sensor/LMT70,values,+ item=enable_low,most=0.33xVCC,6,once
+temperature-sensor/TMP36,values,item=load_capacitance,least=1000pF typical=10000pF most=-,3,once
+temperature-sensor/LMT70,limits,what=junction,low=- high=-,4,once
+temperature-sensor/TMP37,limits,what=ambient,low=5C high=100C,19,once

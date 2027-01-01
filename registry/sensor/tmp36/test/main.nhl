@@ -1,0 +1,46 @@
+// The voltages of the table, and the pieces that tell too much and too little.
+use passive
+use world/bench-supply
+use sensor/tmp36
+
+device Test {
+    net GND ground
+    net V11 4.1V
+    net R11
+    u11: Tmp36
+    u11.PVS -- V11
+    u11.GND -- GND
+    u11.OUT -- R11
+    R11 -- r11: Res(1M) -- GND
+    u11.nSHUTDOWN -- E11
+    net E11
+    V11 -- c11: Cap(100nF) -- GND
+    harness {
+        s11: BenchSupply
+        s11.P -- V11
+        s11.N -- GND
+        e11: BenchSupply
+        e11.P -- E11
+        e11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario tells for 9.05ms {
+    set e11.volts 4.1V
+    set s11.volts 4.1V
+    expect volts R11 ..5mV to 0.45ms
+    at 2ms set u11.temperature -40C
+    expect volts R11 99.4mV..100.6mV from 2.5ms to 3ms
+    at 3ms set u11.temperature 125C
+    expect volts R11 1.7494V..1.7506V from 3.5ms to 4ms
+    at 4ms set u11.temperature 25C
+    at 4ms set u11.deviation 4
+    expect volts R11 789.4mV..790.6mV from 4.5ms to 5ms
+    at 5ms set u11.deviation -4
+    expect volts R11 709.4mV..710.6mV from 5.5ms to 6ms
+    at 6ms set e11.volts 0V
+    expect volts R11 ..5mV from 6.5ms to 7ms
+    at 7ms set e11.volts 4.1V
+    expect volts R11 709.4mV..710.6mV from 8.05ms to 9.05ms
+}

@@ -1,0 +1,6 @@
+part,pad,name,kind
+Tmp36,1,OUT,analog
+Tmp36,2,PVS,power-in
+Tmp36,3,NC,no-connect
+Tmp36,4,nSHUTDOWN,input
+Tmp36,5,GND,ground

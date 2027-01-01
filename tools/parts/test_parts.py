@@ -983,6 +983,18 @@ class Tables(unittest.TestCase):
         with Changed("temperature-sensor/FALLS", "source.csv", " at_zero=1.4V", "") as home:
             self.assertIn("at_zero", " ".join(parts.package(home, SHOP)[2]))
 
+    def test_a_thermometer_that_an_input_switches_off(self):
+        with Changed("temperature-sensor/WARM10", "pins.csv", "all,3,GND,ground", "all,3,GND,ground\nall,4,nSHUTDOWN,input") as home:
+            with self.assertRaisesRegex(Missing, "levels of nSHUTDOWN"):
+                written(home)
+            with open(os.path.join(home, "values.csv"), "a", encoding="utf-8") as table:
+                table.write("all,enable_high,1.8V,-,-,-,3\nall,enable_low,-,-,0.4V,-,3\nall,shutdown_current,-,-,0.5uA,-,3\n")
+            files = written(home)
+        self.assertIn("nSHUTDOWN input supply VDD vih 1.8V vil 400mV required", files["package.nhl"])
+        self.assertIn("switch joins INNER OUT", files["package.nhl"])
+        self.assertIn("param rests current 0.5uA", files["package.nhl"])
+        self.assertRegex(files["test/main.nhl"], r"set e11.volts 0V\n    expect volts R11 ..5mV")
+
     def test_a_photorelay_needs_both_ends_of_its_light(self):
         """The document of the second one does not tell when it goes back: that is an estimate, and said to be one."""
         self.assertIn("a twentieth of the one that surely moves it is an estimate", written(os.path.join(EXAMPLES, "photorelay/REST40"))["package.nhl"])
