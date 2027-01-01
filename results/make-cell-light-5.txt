@@ -1,0 +1,85 @@
+judge b4e49639e44e66e00edba840254f43d5462a048d examples/blocks/cell-light fab
+passed, code 0, 3889 s
+
+warning[P013]: cell.met is made for 3A, and 247mA is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
+warning[P013]: cell.held is made for 3A, and 247mA is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
+warning[P013]: cell.pack_minus is made for 3A, and 247mA is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
+warning[P008]: the current through cell.shunt is measured 3.3 % too large: copper between it and cell.meter.SRP and cell.meter.SRN makes 82.68uV beside its own 2.472mV
+warning[P013]: cell.met is made for 3A, and 247mA is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
+warning[P013]: cell.held is made for 3A, and 247mA is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
+warning[P013]: cell.pack_minus is made for 3A, and 247mA is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
+warning[P008]: the current through cell.shunt is measured 3.3 % too large: copper between it and cell.meter.SRP and cell.meter.SRN makes 82.68uV beside its own 2.472mV
+warning[R006]: supply host at 5.5V: power.fuse.OVLO left the guaranteed level once without switching: another chip of the same type may switch there
+warning[R010]: supply pouch falls and rises slowly: cell.high: the gate rests at -0.71 V: the threshold is anywhere from -0.30 V to -0.90 V, so one piece is on there and another off
+warning[R010]: supply pouch falls and rises slowly: cell.turned: the gate rests at -0.71 V: the threshold is anywhere from -0.30 V to -0.90 V, so one piece is on there and another off
+warning[R010]: supply pouch falls and rises slowly: cell.high: 10 more like these, with other numbers or names, are not shown
+  help: the part is used in a way its datasheet does not cover, so nobody can promise what the real one does
+warning[R010]: supply pouch falls and rises slowly: cell.turned: 10 more like these, with other numbers or names, are not shown
+  --> block/li-cell/package.nhl:54:5
+    |
+ 54 |     turned: Ao3415a
+    |     ^^^^^^
+  help: the part is used in a way its datasheet does not cover, so nobody can promise what the real one does
+note[R009]: contacts that were not struck: power.j.GND, power.j.SHELL (on ground); power.j.SBU1, power.j.SBU2 (not connected)
+  help: a spark into ground lifts the whole device, which only a measurement on the finished one can judge
+note[R020]: esd +4kV on power.j.CC1 at rest: power.rcc1 has 3.64kV across it while a spark strikes, and is made for 75V: whether it survives that nobody has told; the same goes for `power.rcc2` (also `esd +4kV on power.j.CC1 while the bus is busy`, `esd -4kV on power.j.CC1 at rest` and 13 more)
+  --> block/usb-c-5v/package.nhl:38:14
+    |
+ 38 |     j.CC1 -- rcc1: Res(5.1k) -- gnd
+    |              ^^^^
+  help: a clamp right at the contact takes the spark before it, or several resistors in series, or a part that its maker has tested for sparks
+warning[R010]: power-loss all cables out stops mcu while it reads from 0x55: cell.meter: a START less than 66 us after a STOP: it asks for that much between two transfers
+  --> block/li-cell/package.nhl:110:5
+     |
+ 110 |     meter: Bq34z100
+     |     ^^^^^
+  help: the part is used in a way its datasheet does not cover, so nobody can promise what the real one does
+warning[R010]: temperature start and work at -10C: pouch: charged with 0.25 A at -10 C, and its maker allows that from 0 to 45 C (also `temperature start and work at 50C`)
+  --> main.nhl:43:5
+    |
+ 43 |     pouch: Lp503035
+    |     ^^^^^
+  help: the part is used in a way its datasheet does not cover, so nobody can promise what the real one does
+note[R022]: turned from end to end, and no promise of any scenario that was tried finds anything else: cell.meter.deviation, pouch.deviation
+  help: that the device stood it says nothing about it: if it is there to notice this, write a scenario that promises what it does then; if not, all is well
+note[Q011]: the test follows scenario `pulled` no further than 700ms: nobody at the jig can do `set host.connected 0`
+  help: what only comes of this is not tested on finished boards: try it by hand on some of them
+note[Q011]: the test follows scenario `low` no further than 500ms: nobody at the jig can do `set host.connected 0`
+  help: what only comes of this is not tested on finished boards: try it by hand on some of them
+note[Q006]: no time for `cell.held to GND`, which would find 1 more
+note[Q006]: no time for `cell.low to cell.judge.CATHODE`, which would find 1 more
+note[Q006]: no time for `MINUS to GND`, which would find 1 more
+note[Q006]: no time for `power.fuse.DVDT to GND`, which would find 1 more
+note[Q006]: no time for `diodes at CHARGING`, which would find 1 more
+note[Q006]: no time for `diodes at power.off_at`, which would find 1 more
+note[Q006]: no time for `diodes at power.fuse.ILM`, which would find 1 more
+note[Q006]: no time for `diodes at cell.asks`, which would find 1 more
+note[Q006]: no time for `diodes at cell.judge.CATHODE`, which would find 1 more
+note[Q006]: no time for `LIT to SHINE`, which would find 1 more
+note[Q006]: no time for `cell.met to cell.kept`, which would find 1 more
+note[Q006]: no time for `PLUGGED, chip still empty`, which would find 1 more
+note[Q006]: no time for `cell.below, chip still empty`, which would find 1 more
+note[Q006]: no time for `V3V3, running`, which would find 1 more
+note[Q006]: no time for `cell.kept, running`, which would find 1 more
+note[Q006]: no time for `mcu.PD1 to GND`, which would find 2 more
+note[Q014]: no contact gets to power.fuse.ITIMER, where a meter would find 6 mistakes more
+  help: add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`
+cell-light 0.1.0: 3 scenarios passed, 8 promises kept
+attacks   337 survived, 5 not judged
+          judged by scenario `works`, 2.5 s long, unless a finding names another
+            and `tolerance device 2` and 3 more from the first moment of `pulled`, `low` as well
+heat      cell.charger at 63 C inside, with 40 C around the device
+          busiest second lasting: cell.charger at 65 C after ten minutes, 65 C for good
+test      finds 78 % of 462 assembly mistakes in 176 s, with 30 contacts and 1 plug
+          93 % of the 384 that an instrument can show; only looking finds 68
+          a board passes even without cell.d_below, cell.opens, cell.turns, cell.z_guard, red
+size      60.5 x 40.0 x 5.7 mm
+          without what is plugged into power.j: a plug in its socket makes it larger
+weight    17 to 22 g
+cost      35.02 USD per device at 5 pieces, shipping and taxes not included
+          parts 20.78, bare boards 0.66, set-up and stencil 1.94, feeders 10.44, surface joints 0.33, joints by hand 0.78, placement check 0.09
+no room for the names of R1, R2, C8, R5, R7, R10, R13, R14, R15, C10, C11, C14 and 5 more
+build/fab: 42 files; order.md says how to order, `nihilo deploy` prepares it
+build/view.html: the page for whoever decides
+taken over from earlier runs: 3357007 of 9433464 answers of simulations (8632 had to start)
+/opt/nihilo-worker/cache-b4e49639e44e holds 376 MB, so that the next run is short, and may be deleted: results take up to 8192 MB (NIHILO_CACHE_MB), what was compiled goes 30 days after its last use
