@@ -7,6 +7,7 @@ use crate::assembly::{Placed, comment, designators, kinds};
 use crate::bodies::{Bodies, OwnSolid};
 use crate::cost::{AS_OF, charges, holder_usd, unlike_quoted, vias_cost_more, x_ray_usd};
 use crate::gerber::number;
+use crate::layout::unnamed;
 use crate::markdown::Page;
 use crate::order::{Assembly, Order, STANDARD_MM, Service};
 use crate::purchase::{door_screws, feet, magnets, owner, parts, screws, shaft_magnets};
@@ -115,6 +116,7 @@ pub fn order_sheet_with(d: &Design, l: &Layout, devices: u32, beside: &Beside) -
     step("When the boards arrive", &mut p);
     s.arrival(&mut p);
     s.by_hand(&mut p);
+    s.soldered_leads(&mut p);
     s.loose(&mut p);
     s.solids(&mut p);
     s.unverified(&mut p);
@@ -179,7 +181,7 @@ impl<'a> Sheet<'a> {
         if !more.is_empty() {
             rows.push(["around the board".into(), format!("{}, see [below](#what-else-belongs-to-it)", more.join(", "))]);
         }
-        rows.push(["bill".into(), format!("about {:.0} USD, without {without}shipping, customs and taxes", self.bill().0)]);
+        rows.push(["bill".into(), format!("{}, without {without}shipping, customs and taxes", self.whole_bill())]);
         p.table(["in short", ""], rows);
     }
 
@@ -629,6 +631,30 @@ impl<'a> Sheet<'a> {
         (sum, rows.into_iter().map(|(what, usd, basis)| [what, format!("{usd:.2}"), basis]).collect())
     }
 
+    /// What the factory asks and what is bought elsewhere, which together are the price that the report tells.
+    fn whole_bill(&self) -> String {
+        let (d, o) = (self.d, &self.o);
+        let parts = parts(o).into_iter().filter(|p| !p.by_assembler && !p.line.source.owned).map(|p| p.line);
+        let around = [
+            screws(d, o.devices, self.beside.screw_mm),
+            door_screws(d, o.devices, self.beside.door_mm),
+            magnets(d, o.devices),
+            feet(d, o.devices),
+            shaft_magnets(d, o.devices),
+        ];
+        let lines: Vec<BomLine> = parts.chain(around.into_iter().flatten()).collect();
+        let elsewhere: f64 = lines.iter().filter_map(|b| b.usd).sum();
+        let factory = self.bill().0;
+        let mut out = format!("about {factory:.0} USD");
+        if elsewhere >= 0.005 {
+            out += &format!(" to the factory and {elsewhere:.2} USD for what you buy yourself");
+        }
+        if o.devices > 1 {
+            out += &format!(", {:.2} USD a device", (factory + elsewhere) / f64::from(o.devices));
+        }
+        out
+    }
+
     fn price(&self, p: &mut Page) {
         p.say("This is what the public price lists of the factory give for this order:");
         p.table(["position", "USD", "how it comes about"], self.bill().1);
@@ -715,6 +741,13 @@ impl<'a> Sheet<'a> {
                 if self.beside.jig { " `test/jig.md` tells how the jig for it is printed, put together and wired." } else { "" }
             ),
         });
+        let leads = self.leads();
+        if !leads.is_empty() {
+            todo.push(format!(
+                "Only then solder in {} by the leads, as told [below](#the-leads-you-solder-yourself): the test feeds the board at the same holes.",
+                self.names(leads.keys())
+            ));
+        }
         if !self.beside.no_jig.is_empty() {
             todo.push(format!(
                 "**There is no jig for this test.** Hold the contacts by hand or solder wires to them, as `test/jig.md` tells, or change \
@@ -727,6 +760,73 @@ impl<'a> Sheet<'a> {
             p.say("**A board that passes the test can still have a mistake.** Of those that the test does not find these are the most. Look for them with a magnifier:");
             p.list(self.beside.unfound.iter().cloned());
         }
+        let unnamed = unnamed(d, self.l).into_iter().filter(|at| !d.is_bare(at.part));
+        let places: Vec<String> = unnamed.map(|at| format!("{} at {:.1}, {:.1}", d.parts[at.part].refdes, at.x_mm, at.y_mm)).collect();
+        if !places.is_empty() {
+            p.say(format!(
+                "The names of these parts are not printed on the board, for they found no room. This is where they are, in mm from the left and from \
+                 the lower edge, seen from the component side: {}.",
+                places.join("; ")
+            ));
+        }
+    }
+
+    /// Off-board parts whose leads are soldered into holes of the board: each lead with the hole that it goes into.
+    fn leads(&self) -> BTreeMap<PartId, Vec<(usize, PinRef)>> {
+        let d = self.d;
+        let mut out: BTreeMap<PartId, Vec<(usize, PinRef)>> = BTreeMap::new();
+        for (id, part) in d.parts.iter().enumerate().filter(|(id, _)| d.def(*id).off_board) {
+            for (pin, net) in part.pins.iter().enumerate().filter_map(|(pin, net)| Some((pin, (*net)?))) {
+                let plugged = d.pins_on(net).any(|(r, _)| d.def(r.part).class == PartClass::Connector && d.def(r.part).on_board());
+                let hole = d.pins_on(net).map(|(r, _)| r).find(|r| d.def(r.part).takes_wires());
+                if let (false, Some(hole)) = (plugged, hole) {
+                    out.entry(id).or_default().push((pin, hole));
+                }
+            }
+        }
+        out
+    }
+
+    fn names<'i>(&self, parts: impl IntoIterator<Item = &'i PartId>) -> String {
+        parts.into_iter().map(|id| self.d.parts[*id].refdes.as_str()).collect::<Vec<_>>().join(", ")
+    }
+
+    fn soldered_leads(&self, p: &mut Page) {
+        let (d, leads) = (self.d, self.leads());
+        if leads.is_empty() {
+            return;
+        }
+        p.title(2, "The leads you solder yourself");
+        let row = |(id, (pin, hole)): (PartId, &(usize, PinRef))| {
+            let place = self.l.placement(hole.part).and_then(|at| {
+                let mut pads = at.pads(d.footprint(hole.part));
+                pads.find(|(pad, ..)| d.pad_pin(hole.part, pad) == Some(*hole)).map(|(_, at, _)| format!("{:.1}, {:.1}", at.0, at.1))
+            });
+            let hole = format!("{}, {}", d.parts[hole.part].refdes, d.def(hole.part).pins[hole.pin].name);
+            [d.parts[id].refdes.clone(), d.def(id).pins[*pin].name.clone(), hole, place.unwrap_or_default()]
+        };
+        let rows = leads.iter().flat_map(|(id, all)| all.iter().map(|lead| (*id, lead)));
+        p.table(["part", "its lead", "goes into", "place in mm"], rows.map(row).collect::<Vec<_>>());
+        p.say("Places are counted from the lower left corner of the board, seen from the component side.");
+        let mut todo = Vec::new();
+        for (id, all) in &leads {
+            let (def, name) = (d.def(*id), &d.parts[*id].refdes);
+            if def.class == PartClass::Battery {
+                todo.push(format!(
+                    "**{name} is always live. Never cut both leads at once:** the cutter joins them, and the cell can burn. Cut one lead and wrap \
+                     its bare end in tape. Only then cut the other one."
+                ));
+            }
+            if let Some(plug) = &def.plug {
+                todo.push(format!("Its plug, {plug}, comes off: the leads of {name} go into the holes without it."));
+            }
+            if def.class == PartClass::Battery && all.len() > 1 {
+                todo.push("Solder minus first. Take the tape off plus when minus is in its hole and has cooled down.".into());
+            }
+        }
+        todo.push("Look twice which lead is which: the colours of the leads are no proof, a meter is.".into());
+        todo.push("Put a drop of glue on the leads beside the holes. Solder makes them stiff, and they break there.".into());
+        p.list(todo);
     }
 
     /// Real parts that the assembler does not fit, and why.
@@ -906,7 +1006,21 @@ impl<'a> Sheet<'a> {
             [b.refdes.join(", "), format!("{}, {}", b.description, name.trim()), from, b.buy.to_string(), price(b)]
         };
         p.table(["part", "what", "from", "pieces", "USD"], lines.iter().map(row).collect::<Vec<_>>());
-        p.say(format!("That is for {}. None of it is soldered to the board.", many(self.o.devices, "device")));
+        let leads = self.leads();
+        let soldered: Vec<&PartId> =
+            leads.keys().filter(|id| lines.iter().any(|b| b.refdes.contains(&self.d.parts[**id].refdes))).collect();
+        let rest = lines.iter().map(|b| b.refdes.len()).sum::<usize>() > soldered.len();
+        let how = match (&soldered[..], rest) {
+            ([], _) => "None of it is soldered to the board.".into(),
+            (some, rest) => format!(
+                "**{} {} soldered to the board by {} leads**, see [below](#the-leads-you-solder-yourself).{}",
+                self.names(some.iter().copied()),
+                if some.len() == 1 { "is" } else { "are" },
+                if some.len() == 1 { "its" } else { "their" },
+                if rest { " The rest is not." } else { "" }
+            ),
+        };
+        p.say(format!("That is for {}. {how}", many(self.o.devices, "device")));
         for part in self.d.parts.iter().filter(|x| self.d.defs[x.def].off_board) {
             if let Some(more) = &part.source.fitting {
                 p.say(format!("**{}**: {more}", part.refdes));
