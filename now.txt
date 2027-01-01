@@ -1,6 +1,6 @@
 m-grip3: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blower/grip fab --effort 4
-what the world does: 11 of 12 runs after 24 min, waiting for `drive.reckons` (24 min so far)
-what the world does: 11 of 12 runs after 25 min, waiting for `drive.reckons` (25 min so far)
-what the world does: 11 of 12 runs after 25 min, waiting for `drive.reckons` (25 min so far)
-what the world does: 11 of 12 runs after 26 min, waiting for `drive.reckons` (26 min so far)
-what the world does: 11 of 12 runs after 26 min, waiting for `drive.reckons` (26 min so far)
+how pieces differ: 2 of 16 runs
+how pieces differ: 3 of 16 runs
+how pieces differ: 4 of 16 runs
+how pieces differ: 5 of 16 runs
+how pieces differ: 6 of 16 runs
