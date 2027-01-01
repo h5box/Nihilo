@@ -1,5 +1,9 @@
 3 m-duck judge ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 examples/duck/board fab --effort 4
-5 parts-reg981-1 part a4b0ad164f442329ace35de9b3f5dc3002c0760d packages 1
-5 parts-reg981-2 part a4b0ad164f442329ace35de9b3f5dc3002c0760d packages 2
-5 parts-reg981-3 part a4b0ad164f442329ace35de9b3f5dc3002c0760d packages 3
-5 parts-reg981-4 part a4b0ad164f442329ace35de9b3f5dc3002c0760d packages 4
+5 parts-halt-1 stop parts-reg981-1
+5 parts-halt-2 stop parts-reg981-2
+5 parts-halt-3 stop parts-reg981-3
+5 parts-halt-4 stop parts-reg981-4
+5 parts-reg982-1 part 8ff0e464f039f16c0c569d3783eda40dbf9b051c packages 1
+5 parts-reg982-2 part 8ff0e464f039f16c0c569d3783eda40dbf9b051c packages 2
+5 parts-reg982-3 part 8ff0e464f039f16c0c569d3783eda40dbf9b051c packages 3
+5 parts-reg982-4 part 8ff0e464f039f16c0c569d3783eda40dbf9b051c packages 4
