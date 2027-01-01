@@ -207,7 +207,7 @@ class Facts(unittest.TestCase):
 
     def test_a_drawing_may_be_turned_and_moved(self):
         self.drawing(self.one, lambda *pad: pad)
-        turned = {"0.6x1.1": "1.1x0.6"}
+        turned = {"0.6x1.1": "1.10x0.60"}
         self.drawing(self.two, lambda name, x, y, w, h, drill: (name, round(3 - y, 3), round(x - 7.1, 3), h, w, turned.get(drill, drill)))
         self.assertEqual(self.compare()[1], [])
 

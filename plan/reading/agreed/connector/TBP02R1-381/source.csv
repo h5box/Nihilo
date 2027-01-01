@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Same Sky,-,-,-,-,1
+all,title,TERMINAL BLOCK,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,1.04,-,-,-,-,3
+all,date,09/12/2024,-,-,-,-,1
+all,address,https://www.sameskydevices.com/product/resource/tbp02r1-381.pdf,-,-,-,-,-
+all,sha256,48f47471a67dd9a8a1c2a3d1ce93375dc23ac334aecc1fad164f17e853d87241,-,-,-,-,-
+all,pages,3,-,-,-,-,-
+all,number,TBP02R1-381-02BE,TB-381-2P,-40C..105C,-,-,1

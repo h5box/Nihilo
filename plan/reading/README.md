@@ -178,6 +178,9 @@ electronic paper, a soldering iron at USB-C, a small 3D printer's board and a hu
 not, so that TMC2209, TMC2226, CYPD3177, IM69D130, FX29, DF13, DF40C, DF52 and the sockets of a Raspberry Pi's camera are missing in it though one misses them. The list names them from memory, so an order number counts only when the
 readers have found it in the document; whether a shop has the part is not looked at here.
 
+On 1 January the order numbers of this list were put right after the documents, and the 146 parts whose document could not be had, is marked as confidential or is no more than a drawing went out of it: [no-document.csv](no-document.csv) names them with the
+reason, and under `instead` the similar part that took the place of one. 283 parts are left.
+
 | block | first | second | block | first | second | block | first | second |
 |---|---|---|---|---|---|---|---|---|
 | 1 | 1 | 2 | 16 | 1 | 3 | 31 | 6 | 7 |

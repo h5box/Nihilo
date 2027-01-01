@@ -1108,3 +1108,12 @@ connector/436500-4,case,item=height,typical=5.57mm,1,once
 crystal/NX2016SA,case,part=NX2016SA-32M-EXS00A-CS06465 item=land_centres,typical=1.35mm,1
 tvs/TVS2200,values,+ item=theta_jc_bottom,typical=11C/W,5,once
 charger/TP4056,values,item=charge_current condition=rset=2.2kohm,least=- typical=- most=-,5,once
+efuse/TPS25984,values,item=quiescent_current,typical=0.4mA->3.2mA most=0.55mA->4.4mA,8,once
+efuse/TPS25984,values,item=shutdown_current,most=240uA->400uA,8,once
+connector/TMM-105,case,item=body_along,typical=10.00mm,1,once
+connector/TMM-105,case,item=height,typical=4.70mm,1,once
+connector/SSW-105,case,item=body_along,typical=13.21mm,1,once
+connector/ESQ-120,case,item=body_along,typical=51.31mm,1,once
+stepper/17HS19-2004S1,values,item=colours,typical=BLK|GRN|RED|BLU->black/green/red/blue,1
+stepper/17HS08-1004S,values,item=colours,typical=BLK|GRN|RED|BLU->black/green/red/blue,1
+stepper/14HS17-0504S,values,item=colours,typical=BLK|GRN|RED|BLU->black/green/red/blue,1

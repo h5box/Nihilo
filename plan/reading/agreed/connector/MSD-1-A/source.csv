@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Same Sky,-,-,-,-,1
+all,title,MSD-1-A MICRO SD CARD CONNECTOR,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,1.02,-,-,-,-,5
+all,date,11/01/2024,-,-,-,-,1
+all,address,https://www.sameskydevices.com/product/resource/msd-1-a.pdf,-,-,-,-,-
+all,sha256,14928e56643c90bf16c9e2a51167f2622fcb45aee6fbc9a48596cc4e8bb82e16,-,-,-,-,-
+all,pages,5,-,-,-,-,-
+all,number,MSD-1-A,MSD-1-A,-40C..85C,reel 1000,-,1

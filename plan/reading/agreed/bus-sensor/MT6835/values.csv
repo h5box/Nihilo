@@ -1,0 +1,51 @@
+part,item,least,typical,most,condition,page
+all,bus,-,spi/abz/pwm,-,-,10
+all,address,-,-,-,-,-
+all,identity,-,-,-,-,-
+all,bus_clock,-,-,-,-,-
+all,range,0deg,-,360deg,what=angle,25
+all,resolution,-,21bit,-,what=angle,10
+all,sensitivity,-,-,-,-,-
+all,error,-1.0deg,0.5deg,1.0deg,what=angle range=-,6
+all,noise,-,0.0015deg,-,what=angle rate=-,6
+all,noise_density,-,-,-,-,-
+all,rate,-,-,-,-,-
+all,supply_current,15mA,22mA,28mA,mode=normal,6
+all,startup_time,-,64ms,-,-,6
+all,field_of_view,-,-,-,-,-
+all,cable,-,-,-,-,-
+all,input_high,0.8xVCC,-,-,pin=CAL_EN vcc=-,8
+all,input_high,0.8xVCC,-,-,pin=MOSI vcc=-,8
+all,input_high,0.8xVCC,-,-,pin=SCK vcc=-,8
+all,input_high,0.8xVCC,-,-,pin=CSN vcc=-,8
+all,input_low,-,-,0.2xVCC,pin=CAL_EN vcc=-,8
+all,input_low,-,-,0.2xVCC,pin=MOSI vcc=-,8
+all,input_low,-,-,0.2xVCC,pin=SCK vcc=-,8
+all,input_low,-,-,0.2xVCC,pin=CSN vcc=-,8
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,250kohm,-,pin=CAL_EN,11
+all,input_ohms,-,250kohm,-,pin=TEST_EN,11
+all,input_pull,-,down,-,pin=CAL_EN,11
+all,input_pull,-,down,-,pin=TEST_EN,11
+all,input_current,-,-,-,-,-
+all,theta_jb,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,-,-,-
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,VDD,-,pin=U,5
+all,counts_from,-,VDD,-,pin=V,5
+all,counts_from,-,VDD,-,pin=W,5
+all,counts_from,-,VDD,-,pin=CAL_EN,5
+all,counts_from,-,VDD,-,pin=MISO,5
+all,counts_from,-,VDD,-,pin=MOSI,5
+all,counts_from,-,VDD,-,pin=SCK,5
+all,counts_from,-,VDD,-,pin=CSN,5
+all,counts_from,-,VDD,-,pin=OUT,5
+all,counts_from,-,VDD,-,pin=TEST,5
+all,counts_from,-,VDD,-,pin=TEST_EN,5
+all,counts_from,-,VDD,-,pin=Z,5
+all,counts_from,-,VDD,-,pin=B,5
+all,counts_from,-,VDD,-,pin=A,5

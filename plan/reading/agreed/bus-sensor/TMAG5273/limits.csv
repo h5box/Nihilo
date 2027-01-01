@@ -1,0 +1,15 @@
+part,what,pin,low,high,page
+all,absolute,SCL,-0.3V,7V,5
+all,absolute,VCC,-0.3V,4V,5
+all,absolute,nINT,-0.3V,7V,5
+all,absolute,SDA,-0.3V,7V,5
+all,operating,VCC,1.7V,3.6V,5
+all,operating,SDA,0V,5.5V,5
+all,operating,nINT,0V,5.5V,5
+all,max,nINT,-,2mA,5
+all,max,SDA,-,2mA,5
+all,watts,,-,-,-
+all,theta-ja,,-,162C/W,6
+all,junction,,-40C,150C,5
+all,ambient,,-40C,125C,5
+all,esd-hbm,,-,2000V,5

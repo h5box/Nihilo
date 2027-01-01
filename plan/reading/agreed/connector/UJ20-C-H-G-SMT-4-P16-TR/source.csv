@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Same Sky,-,-,-,-,1
+all,title,USB RECEPTACLE,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,1.01,-,-,-,-,5
+all,date,09/12/2024,-,-,-,-,1
+all,address,https://www.sameskydevices.com/product/resource/uj20-c-h-g-smt-4-p16-tr.pdf,-,-,-,-,-
+all,sha256,3845289d67a59bc94789fd661d4482c87a9f40bc815eccfa4299351dff9e0a18,-,-,-,-,-
+all,pages,5,-,-,-,-,-
+all,number,UJ20-C-H-G-SMT-4-P16-TR,UJ20,-25C..85C,reel 800,-,4

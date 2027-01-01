@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,MagnTek,-,-,-,-,1
+all,title,21-Bit High Accuracy Magnetic Angle Encoder IC,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,1.3,-,-,-,-,1
+all,date,2022.12,-,-,-,-,1
+all,address,https://www.magntek.com.cn/upload/pdf/202407/MT6835_Rev.1.3.pdf,-,-,-,-,-
+all,sha256,999fc207eefba77ceac1a0c157c08fb8f8893b6a46e44b4d61cbd49ed8fd0193,-,-,-,-,-
+all,pages,42,-,-,-,-,-
+all,number,MT6835GT-STD,TSSOP-16,-40C..125C,tube 60,-,3
