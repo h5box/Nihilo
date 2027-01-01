@@ -1,6 +1,6 @@
-m-cell-light: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blocks/cell-light fab --effort 4
-240/377 attacks, about 8 min left, last power-loss host while the bus is busy for 1s
-249/377 attacks, about 7 min left, last power-loss host 20.86ms after power-up for 5ms
-260/377 attacks, about 7 min left, last power-loss pouch while the bus is busy for 1s
-273/377 attacks, about 6 min left, last power-loss pouch 51.41ms after power-up for 500ms
-280/377 attacks, about 5 min left, last power-loss pouch 335.8ms after power-up for 1ms
+m-brain: judge bbdc4d44a4d45d1c5430b4c71bc98fab66065c9b examples/brain fab --effort 4
+round 1: 200/674, `buck.SW open` is under way for 66 s
+round 1: 250/674, `buck.SW open` is under way for 78 s
+round 1: 300/674, `buck.SW open` is under way for 2 min
+round 1: 350/674, about 2 min left
+round 1: 400/674, about 2 min left
