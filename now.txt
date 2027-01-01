@@ -1,6 +1,6 @@
 m-joint24: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/joint24 fab --effort 4
-laying the tracks: 0 of 2 attempts done, 130 s so far; 4 connections without a way
-laying the tracks: 0 of 2 attempts done, 140 s so far; 2 connections without a way
-laying the tracks: 0 of 2 attempts done, 150 s so far; making the tracks shorter
-laying the tracks: 0 of 2 attempts done, 160 s so far; filling the areas
-laying the tracks: 0 of 2 attempts done, 170 s so far; looking where the copper gets warm
+warning[F028]: cw2 is 3.792 mm from the edge of the board or a screw: ceramic of this size cracks when the board bends
+warning[F032]: a spark into in.P1 runs through 12.131 mm of copper before calm, 2.192 mm away, takes it: what is connected gets the volts that build up on the way
+warning[F032]: a spark into power.PLUS runs through 17.671 mm of copper before swing, 17.671 mm away, takes it: what is connected gets the volts that build up on the way
+warning[F029]: with all that `amps` says, copper of PHASE_V carries 8.622A per mm of width at (47.7, 23.0) on the solder side and gets 34 K warmer than the board; 3 more ways are too warm
+computing how warm the board gets
