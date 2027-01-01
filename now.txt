@@ -1,6 +1,6 @@
-pp-simulator-1: part 3405ddd635fc593ef2686b4fbd3ee6ed7cf45bc0 simulator 1
-test buffer ... ok
-test converter_of_sound ... ok
-test ekmc1601 ... ok
-test amplifiers has been running for over 60 seconds
-test button ... ok
+t-pairs-joint: test 965f086536ebb26c3947ed26df35f041eb1ab5bf -p nihilo-fab --test pairs joint
+   Compiling nihilo-fab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-fab)
+    Finished `test` profile [optimized + debuginfo] target(s) in 1m 10s
+     Running tests/pairs.rs (/opt/nihilo-worker/target/debug/build/nihilo-fab/e28a10aa71ec6ff1/out/pairs-e28a10aa71ec6ff1)
+running 1 test
+test joint::is_routed_and_kicad_has_nothing_against_it has been running for over 60 seconds
