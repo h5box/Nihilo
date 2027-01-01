@@ -2,7 +2,7 @@ part,item,value,case,ambient,packing,differs,page
 all,maker,OMRON Corporation,-,-,-,-,6
 all,title,G5NB PCB Power Relay,-,-,-,-,1
 all,document,J143-E1-17,-,-,-,-,6
-all,revision,?,-,-,-,-,6
+all,revision,17,-,-,-,-,6
 all,date,0521(0207),-,-,-,-,6
 all,address,https://www.farnell.com/datasheets/3329634.pdf,-,-,-,-,-
 all,sha256,76a0be1ee25281906224fae60a4ab38d8c531ef6f23fa4853ef068e4f46c35eb,-,-,-,-,-

@@ -34,7 +34,7 @@ all,max,nPG,-,4mA,6
 all,max,STAT2,-,4mA,6
 all,max,STAT1/nLBO,-,4mA,6
 all,watts,,-,-,-
-all,theta-ja,,-,?,8
+all,theta-ja,,-,50C/W,8
 all,junction,,-40C,125C,8
 all,ambient,,-40C,85C,8
 all,esd-hbm,,-,4kV,5

@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,ebm-papst,-,-,-,-,8
+all,title,Product Data Sheet 8414 N,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,02/05/2019,-,-,-,-,3
+all,address,https://asset.conrad.com/media10/add/160267/c1/-/en/001926255DS01/datasheet-1926255-ebm-papst-8414n-axial-fan-24-v-dc-65-mh-l-x-w-x-h-80-x-80-x-254-mm.pdf,-,-,-,-,-
+all,sha256,83b2f2054c807878bc61a4254e93bcacf0a9f392fbfd73da65bd5f132eb42d20,-,-,-,-,-
+all,pages,8,-,-,-,-,-
+all,number,8414_N,80x80x25.4,-20C..70C,-,-,1

@@ -14,12 +14,12 @@ all,below_along,2.60mm,2.70mm,2.80mm,30
 all,tab_width,-,-,-,-
 all,tab_length,-,-,-,-
 all,land_pitch,-,0.50mm,-,31
-all,land_centres,-,?,-,31
+all,land_centres,-,4.00mm,-,31
 all,land_outer,-,-,-,-
 all,land_inner,-,-,-,-
-all,land_length,-,-,?,31
+all,land_length,-,-,0.80mm,31
 all,land_width,-,-,0.30mm,31
-all,land_below_across,-,-,?,31
-all,land_below_along,-,-,?,31
+all,land_below_across,-,-,2.80mm,31
+all,land_below_along,-,-,2.80mm,31
 all,land_tab_width,-,-,-,-
 all,land_tab_length,-,-,-,-

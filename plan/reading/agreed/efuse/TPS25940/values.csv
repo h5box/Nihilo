@@ -20,7 +20,7 @@ all,overvoltage_fall,0.9V,0.92V,0.94V,-,5
 all,clamp_voltage,-,-,-,-,-
 all,slope_current,0.85uA,1uA,1.15uA,-,5
 all,slope_gain,11.65x,11.9x,12.05x,-,5
-all,slope_open,?,?,?,-,7
+all,slope_open,-,0.12ms,-,-,7
 all,monitor_gain,47.78uA/A,52.3uA/A,57.23uA/A,-,6
 all,reverse,-,blocked,-,-,1
 all,reverse_threshold,?,?,?,-,6
@@ -33,7 +33,7 @@ all,enable_fall,0.9V,0.92V,0.94V,-,5
 all,enable_active,-,high,-,-,18
 all,enable_open,-,-,-,-,-
 all,enable_ohms,-,-,-,-,-
-all,enable_current,-,?,100nA,-,5
+all,enable_current,-,0nA,100nA,-,5
 all,lockout_rise,2.2V,2.3V,2.4V,-,5
 all,lockout_fall,-,-,-,-,-
 all,lockout_hysteresis,105mV,116mV,125mV,-,5

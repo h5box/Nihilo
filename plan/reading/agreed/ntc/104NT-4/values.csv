@@ -1,0 +1,13 @@
+part,item,least,typical,most,condition,page
+all,resistance,-,100kohm,-,t=25C,1
+all,tolerance,-3%,-,3%,-,1
+all,beta,-,4267C,-,between=25C/85C,1
+all,beta_tolerance,-2%,-,2%,-,1
+all,ratio,-,354.6kohm,-,t=0C,1
+all,ratio,-,100.0kohm,-,t=25C,1
+all,ratio,-,33.45kohm,-,t=50C,1
+all,ratio,-,5.569kohm,-,t=100C,1
+all,ratio,-,0.4452kohm,-,t=200C,1
+all,ratio,-,0.08278kohm,-,t=300C,1
+all,dissipation,-,0.8mW/C,-,-,1
+all,time_constant,-,6s,-,-,1

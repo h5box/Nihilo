@@ -1,0 +1,36 @@
+part,item,least,typical,most,condition,page
+all,channels,-,1x,-,-,2
+all,output,-,transistor,-,-,3
+LTV-217-TP1-C-G,transfer,200%,-,400%,if=5mA vce=5V,9
+all,transfer_over_current,-,?,-,if=0.5mA,11
+all,transfer_over_current,-,?,-,if=1mA,11
+all,transfer_over_current,-,?,-,if=2mA,11
+all,transfer_over_current,-,1.18x,-,if=10mA,11
+all,transfer_over_current,-,?,-,if=20mA,11
+all,transfer_over_current,-,?,-,if=50mA,11
+all,transfer_over_temperature,-,?,-,t=-40C,12
+all,transfer_over_temperature,-,0.93x,-,t=0C,12
+all,transfer_over_temperature,-,0.89x,-,t=50C,12
+all,transfer_over_temperature,-,?,-,t=75C,12
+all,transfer_over_temperature,-,?,-,t=100C,12
+all,light_voltage,-,1.2V,1.4V,if=20mA,8
+all,light_curve,-,1.06V,-,if=1mA,10
+all,light_curve,-,1.12V,-,if=5mA,10
+all,light_curve,-,?,-,if=20mA,10
+all,light_reverse,-,-,6V,-,7
+all,light_threshold,-,-,-,-,-
+all,saturation,-,-,0.4V,if=8mA ic=2.4mA,8
+all,dark_current,-,-,100nA,vce=20V,8
+all,rise_time,-,2us,18us,rl=100ohm,8
+all,fall_time,-,3us,18us,rl=100ohm,8
+all,fall_time_weak,-,-,-,-,-
+all,delay_on,-,-,-,-,-
+all,delay_off,-,-,-,-,-
+all,peak_current,-,-,-,-,-
+all,supply_voltage,-,-,-,-,-
+all,supply_current,-,-,-,-,-
+all,common_mode,-,-,-,-,-
+all,isolation,-,3750V,-,-,7
+all,working_voltage,-,-,-,-,-
+all,creepage,-,-,-,-,-
+LTV-217-B-G,transfer,130%,-,260%,if=5mA vce=5V,9

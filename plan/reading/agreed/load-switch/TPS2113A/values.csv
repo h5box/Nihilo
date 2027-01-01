@@ -29,7 +29,7 @@ all,enable_fall,-,-,-,-,-
 all,enable_active,-,low,-,-,7
 all,enable_open,-,off,-,-,7
 all,enable_ohms,-,-,-,-,-
-all,enable_current,?,?,5uA,-,3
+all,enable_current,0.5uA,1.4uA,5uA,-,3
 all,lockout_rise,-,2.58V,2.8V,-,4
 all,lockout_fall,2.4V,2.53V,-,-,4
 all,lockout_hysteresis,30mV,50mV,75mV,-,4

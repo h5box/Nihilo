@@ -1,0 +1,13 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TPS56320x 4.5V to 17V Input, 3A Synchronous Step-Down Voltage Regulator in SOT-23",-,-,-,-,1
+all,document,?,-,-,-,-,1
+all,revision,?,-,-,-,-,1
+all,date,DECEMBER 2015 - REVISED SEPTEMBER 2024,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps563201.pdf,-,-,-,-,-
+all,sha256,b418d7ec38920182856d88dd992220ff5cfdf05a86349915a0774c8c05c9ce80,-,-,-,-,-
+all,pages,30,-,-,-,-,-
+all,number,TPS563201DDCR,SOT-23-THIN-6,-40C..125C,reel 3000,-,28
+all,number,TPS563201DDCT,SOT-23-THIN-6,-40C..125C,reel 250,-,28
+all,number,TPS563208DDCR,SOT-23-6,-40C..125C,reel 3000,light_load=fixed,20
+all,number,TPS563208DDCT,SOT-23-6,-40C..125C,reel 250,light_load=fixed,20

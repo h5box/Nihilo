@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Analog Devices,-,-,-,-,1
+all,title,"Precision, Low Noise, CMOS, Rail-to-Rail, Input/Output Operational Amplifiers",-,-,-,-,1
+all,document,D02731-0-11/17(O),-,-,-,-,24
+all,revision,O,-,-,-,-,1
+all,date,11/2017,-,-,-,-,2
+all,address,https://static.chipdip.ru/lib/365/DOC004365390.pdf,-,-,-,-,-
+all,sha256,a907eb5a3622f1564100ea2f1fd80990a3a223bf0ac5f6a1f45764c2e00c1713,-,-,-,-,-
+all,pages,24,-,-,-,-,-
+all,number,AD8605ARTZ-REEL7,SOT-23-5,-40C..125C,-,-,24
+all,number,AD8605ARTZ-R2,SOT-23-5,-40C..125C,-,-,24
+all,number,AD8605ARTZ-REEL,SOT-23-5,-40C..125C,-,-,24

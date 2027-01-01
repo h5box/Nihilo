@@ -16,8 +16,8 @@ all,gate_drain_charge,-,8.7nC,-,vds=50V id=17A,3
 all,plateau,-,-,-,-,-
 all,diode_voltage,-,0.8V,1V,is=17A,3
 all,diode_current,-,-,-,-,-
-all,case_amps,-,?,?,-,1
-all,case_amps_package,-,?,?,-,1
+all,case_amps,-,140A,-,-,1
+all,case_amps_package,-,100A,-,-,1
 all,theta_jc,-,-,0.8C/W,-,3
 all,theta_jl,-,-,-,-,-
 all,gate_diode,-,no,-,-,1

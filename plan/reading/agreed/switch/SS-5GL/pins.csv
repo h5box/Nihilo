@@ -1,7 +1,4 @@
 part,pad,name,kind
-all,1,?,?
-all,2,?,?
-all,3,?,?
-all,COM,?,?
-all,NO,?,?
-all,NC,?,?
+all,COM,COM,passive
+all,NO,NO,passive
+all,NC,NC,passive

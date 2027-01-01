@@ -1,0 +1,12 @@
+part,item,least,typical,most,condition,page
+SPM6530T-4R7M,inductance,-,4.7uH,-,-,1
+all,tolerance,-20%,-,20%,-,1
+SPM6530T-4R7M,resistance,-,35.8mohm,39.38mohm,-,1
+all,saturation_drop,-,20%,-,-,1
+all,heating_rise,-,40C,-,-,1
+all,resonance,-,-,-,-,-
+all,shield,-,yes,-,-,1
+SPM6530T-2R2M,inductance,-,2.2uH,-,-,1
+SPM6530T-2R2M,resistance,-,17.3mohm,19.03mohm,-,1
+SPM6530T-100M,inductance,-,10uH,-,-,1
+SPM6530T-100M,resistance,-,65.9mohm,72.49mohm,-,1

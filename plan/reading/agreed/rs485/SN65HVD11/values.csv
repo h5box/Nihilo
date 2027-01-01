@@ -7,7 +7,7 @@ all,driver_common,1.4V,-,2.5V,-,5
 all,driver_short,-,-,250mA,-,5
 SN65HVD11DR,driver_delay,18ns,25ns,40ns,-,7
 SN65HVD11DR,driver_enable,-,-,55ns,-,7
-SN65HVD11DR,driver_disable,-,-,?,-,7
+SN65HVD11DR,driver_disable,-,-,55ns,-,7
 all,receiver_rise,-,-0.065V,-0.01V,-,6
 all,receiver_fall,-0.2V,-0.1V,-,-,6
 all,receiver_hysteresis,-,35mV,-,-,6
@@ -50,4 +50,4 @@ all,input_ohms,-,?,-,pin=DE,16
 SN65HVD12DR,data_rate,-,-,1Mbit/s,-,4
 SN65HVD12DR,driver_delay,135ns,200ns,300ns,-,7
 SN65HVD12DR,driver_enable,-,-,300ns,-,7
-SN65HVD12DR,driver_disable,-,-,?,-,7
+SN65HVD12DR,driver_disable,-,-,300ns,-,7

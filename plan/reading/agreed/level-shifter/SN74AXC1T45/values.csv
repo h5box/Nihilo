@@ -25,6 +25,8 @@ all,output_low,-,-,0.55V,pin=A vcc=2.3V isink=9mA,6
 all,output_low,-,-,0.55V,pin=B vcc=2.3V isink=9mA,6
 all,output_low,-,-,0.7V,pin=A vcc=3V isink=12mA,6
 all,output_low,-,-,0.7V,pin=B vcc=3V isink=12mA,6
+all,output_high,-0.1V,-,-,pin=A vcc=0.7V..3.6V isource=100uA,6
+all,output_high,-0.1V,-,-,pin=B vcc=0.7V..3.6V isource=100uA,6
 all,output_high,0.55V,-,-,pin=A vcc=0.65V isource=50uA,6
 all,output_high,0.55V,-,-,pin=B vcc=0.65V isource=50uA,6
 all,output_high,0.58V,-,-,pin=A vcc=0.76V isource=200uA,6
@@ -94,6 +96,4 @@ all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,-,-,-,-
 all,counts_from,-,VCCA,-,pin=A,4
 all,counts_from,-,VCCB,-,pin=B,4
-all,output_high,?,-,-,pin=A vcc=0.7V..3.6V isource=100uA,6
-all,output_high,?,-,-,pin=B vcc=0.7V..3.6V isource=100uA,6
 SN74AXC1T45DCKR,theta_jb,-,76.9C/W,-,-,5

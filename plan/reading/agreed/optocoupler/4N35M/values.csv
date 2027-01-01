@@ -1,7 +1,7 @@
 part,item,least,typical,most,condition,page
 all,channels,-,1x,-,-,1
 all,output,-,transistor,-,-,1
-all,transfer,?,-,-,if=10mA vce=10V,4
+all,transfer,100%,-,-,if=10mA vce=10V,4
 all,transfer_over_current,-,0.42x,-,if=0.5mA,5
 all,transfer_over_current,-,0.61x,-,if=1mA,5
 all,transfer_over_current,-,0.84x,-,if=2mA,5

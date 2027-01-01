@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,JST,-,-,-,-,1
+all,title,PA FAMILY/PA・PAL CONNECTOR,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://www.farnell.com/datasheets/4648553.pdf,-,-,-,-,-
+all,sha256,cec4da75827329c62cc5e5a799b7b685ead24260720f249ea3f7ba645317c1ec,-,-,-,-,-
+all,pages,15,-,-,-,-,-
+all,number,B02B-PASK(LF)(SN),B02B-PASK,?,box 1000,-,9
+all,number,B04B-PASK-1(LF)(SN),B04B-PASK-1,?,box 1000,contacts=4,9

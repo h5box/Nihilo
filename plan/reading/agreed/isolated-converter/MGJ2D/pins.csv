@@ -1,0 +1,6 @@
+part,pad,name,kind
+all,1,+VIN,power-in
+all,2,-VIN,ground
+all,5,-VOUT,power-out
+all,6,0V,ground
+all,7,+VOUT,power-out

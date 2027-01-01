@@ -1,0 +1,32 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,AISHI,-,-,-,-,1
+all,title,Miniature Aluminum Electrolytic Capacitors RS series,-,-,-,-,1
+all,document,?,-,-,-,-,1
+all,revision,?,-,-,-,-,1
+all,date,"August 20,2020",-,-,-,-,1
+all,address,https://www.aishi.com/files/RS.pdf,-,-,-,-,-
+all,sha256,7adc08828b071e9dd227387d3aed7f9e02b5d9f6b2bde485778db5808e72185c,-,-,-,-,-
+all,pages,4,-,-,-,-,-
+all,number,ERS1JM221G16OT,D10x16,-40C..105C,-,-,10
+all,number,ERS1KM101G16OT,D10x16,-40C..105C,-,capacitance=100uF volts=100V,10
+all,number,ERS1JM471K20OT,D13x20,-40C..105C,-,capacitance=470uF life=10000h,B3
+all,number,ERS1KM221K20OT,D13x20,-40C..105C,-,volts=100V life=10000h,10
+all,number,ERS0JM122G16OT,D10x16,-40C..105C,-,capacitance=1200uF volts=6.3V esr=0.06ohm ripple=1230mA life=6000h,2
+all,number,ERS1AM102G16OT,D10x16,-40C..105C,-,capacitance=1000uF volts=10V esr=0.06ohm ripple=1230mA life=6000h,2
+all,number,ERS1CM681G16OT,D10x16,-40C..105C,-,capacitance=680uF volts=16V esr=0.06ohm ripple=1230mA,2
+all,number,ERS1EM471G16OT,D10x16,-40C..105C,-,capacitance=470uF volts=25V esr=0.06ohm ripple=1230mA,2
+all,number,ERS1VM331G16OT,D10x16,-40C..105C,-,capacitance=330uF volts=35V esr=0.06ohm ripple=1230mA,3
+all,number,ERS1HM221G16OT,D10x16,-40C..105C,-,volts=50V esr=0.084ohm ripple=1050mA,3
+all,number,ERS1JM121G16OT,D10x16,-40C..105C,-,capacitance=120uF esr=0.076ohm ripple=950mA,3
+all,number,ERS1BM101G16OT,D10x16,-40C..105C,-,capacitance=100uF volts=80V esr=0.11ohm ripple=600mA,3
+all,number,ERS1KM680G16OT,D10x16,-40C..105C,-,capacitance=68uF volts=100V esr=0.11ohm ripple=600mA,4
+all,number,ERS2BM470G16OT,D10x16,-40C..105C,-,capacitance=47uF volts=120V esr=2.8ohm ripple=315mA,4
+all,number,ERS2BM560G16OT,D10x16,-40C..105C,-,capacitance=56uF volts=120V esr=2.5ohm ripple=315mA,4
+all,number,ERS2BM680G16OT,D10x16,-40C..105C,-,capacitance=68uF volts=120V esr=2.2ohm ripple=315mA,4
+all,title_b,"SPECIFICATION - Aluminium Electrolytic Capacitors, ERS1JM471K20OT (RS Series)",-,-,-,-,B1
+all,document_b,CRS-ZD-24040098,-,-,-,-,B1
+all,revision_b,01,-,-,-,-,B1
+all,date_b,"April 09,2024",-,-,-,-,B1
+all,address_b,https://datasheet.lcsc.com/datasheet/pdf/eb6ced8bf05e46ce168b8bd75583e5aa.pdf,-,-,-,-,-
+all,sha256_b,7f3150533c8394aa733b858f44b2fb95cee7723abe61330d1d08c35a960e0310,-,-,-,-,-
+all,pages_b,18,-,-,-,-,-

@@ -11,7 +11,7 @@ all,number,STWD100NYWY3F,SOT23-5,-40C..125C,-,-,17
 all,number,STWD100NWWY3F,SOT23-5,-40C..125C,-,watchdog_time=6.3ms,17
 all,number,STWD100YNWWY3F,SOT23-5,-40C..125C,-,watchdog_time=6.3ms,17
 all,number,STWD100YNYWY3F,SOT23-5,-40C..125C,-,-,17
-all,number,STWD100NPWY3F,SOT23-5,-40C..125C,-,?,17
-all,number,STWD100YNPWY3F,SOT23-5,-40C..125C,-,?,17
+all,number,STWD100NPWY3F,SOT23-5,-40C..125C,-,watchdog_time=3.4ms,17
+all,number,STWD100YNPWY3F,SOT23-5,-40C..125C,-,watchdog_time=3.4ms,17
 all,number,STWD100NXWY3F,SOT23-5,-40C..125C,-,watchdog_time=102ms,17
 all,number,STWD100YNXWY3F,SOT23-5,-40C..125C,-,watchdog_time=102ms,17

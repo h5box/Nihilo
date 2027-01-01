@@ -12,10 +12,10 @@ all,common_range,-12V,-,12V,-,7
 all,bus_ohms,20kohm,-,45kohm,-,7
 all,bus_leakage,-,-,5uA,-,7
 all,bus_short,-,-,115mA,-,7
-all,delay_dominant,-,?,?,-,8
-all,delay_recessive,-,?,?,-,8
-all,delay_receive_dominant,-,?,?,-,9
-all,delay_receive_recessive,-,?,?,-,9
+all,delay_dominant,-,70ns,-,-,8
+all,delay_recessive,-,80ns,-,-,8
+all,delay_receive_dominant,-,66ns,-,-,9
+all,delay_receive_recessive,-,81ns,-,-,9
 all,loop_delay,-,125ns,210ns,-,8
 all,dominant_timeout,1.2ms,-,4.0ms,-,8
 all,bus_capacitance,-,-,20pF,-,7

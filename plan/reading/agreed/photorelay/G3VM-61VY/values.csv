@@ -3,7 +3,7 @@ all,channels,-,1x,-,-,1
 all,contact,-,open,-,-,1
 all,light_voltage,1.1V,1.27V,1.4V,if=10mA,2
 all,light_reverse,-,-,6V,-,1
-all,light_on,-,?,3mA,-,2
+all,light_on,-,1mA,3mA,-,2
 G3VM-61VY2,light_off,0.1mA,0.5mA,-,-,2
 all,light_advised,5mA,7.5mA,25mA,-,2
 G3VM-61VY2,on_ohms,-,1ohm,2ohm,if=5mA,2

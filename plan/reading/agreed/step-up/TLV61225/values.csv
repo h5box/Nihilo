@@ -9,7 +9,7 @@ all,low_ohms,-,600mohm,-,-,4
 all,rectifier,-,inside,-,-,4
 all,high_ohms,-,1000mohm,-,-,4
 all,switch_limit,160mA,400mA,-,rset=-,4
-all,limit_kind,-,?,-,-,8
+all,limit_kind,-,peak,-,-,8
 all,limit_by_resistor,-,no,-,-,8
 all,on_time_least,-,-,-,-,-
 all,off_time_least,-,-,-,-,-
@@ -29,10 +29,10 @@ all,power_gm,-,-,-,-,-
 all,inductor,-,4.7uH,-,-,9
 all,input_capacitor,-,10uF,-,-,9
 all,output_capacitor,-,10uF,-,-,9
-all,enable_high,-,-,?,-,4
-all,enable_low,?,-,-,-,4
-all,enable_rise,-,?,-,-,4
-all,enable_fall,-,?,-,-,4
+all,enable_high,-,-,-,-,4
+all,enable_low,-,-,-,-,4
+all,enable_rise,-,1.2V,-,-,4
+all,enable_fall,-,0.4V,-,-,4
 all,enable_active,-,high,-,-,3
 all,enable_open,-,-,-,-,-
 all,enable_ohms,-,-,-,-,-

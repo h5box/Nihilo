@@ -1,0 +1,14 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"LM7321x Single and LM7322x Dual Rail-to-Rail Input and Output ±15V, High-Output Current and Unlimited Capacitive Load Operational Amplifier",-,-,-,-,1
+all,document,SNOSAW8F,-,-,-,-,1
+all,revision,F,-,-,-,-,1
+all,date,JULY 2026,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/lm7321.pdf,-,-,-,-,1
+all,sha256,a8d1e7cedf07152f7a8429859e630dc05dbdce4dda8862a31b2a2664bfae78bc,-,-,-,-,-
+all,pages,41,-,-,-,-,-
+all,number,LM7321MFX/NOPB,SOT-23-5,-40C..125C,reel 3000,-,28
+all,number,LM7321MF/NOPB,SOT-23-5,-40C..125C,-,-,28
+all,number,LM7321QMF/NOPB,SOT-23-5,-40C..125C,-,-,28
+all,number,LM7321QMFE/NOPB,SOT-23-5,-40C..125C,-,-,28
+all,number,LM7321QMFX/NOPB,SOT-23-5,-40C..125C,reel 3000,-,28

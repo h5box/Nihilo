@@ -1,0 +1,13 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Broadcom,-,-,-,-,1
+all,title,"ACPL-064L, ACPL-M61L, ACPL-W61L, ACPL-K64L Low-Power 10-MBd Digital CMOS Optocouplers",-,-,-,-,1
+all,document,AV02-2150EN,-,-,-,-,1
+all,revision,-,-,-,-,-,-
+all,date,"January 8, 2020",-,-,-,-,1
+all,address,https://static.chipdip.ru/lib/332/DOC028332137.pdf,-,-,-,-,-
+all,sha256,6492196a60b3499b2292d14a7edae7caf2285423b012bc1ac052a7a3dfc8d380,-,-,-,-,-
+all,pages,22,-,-,-,-,-
+all,number,ACPL-M61L-500E,SO-5,-40C..105C,reel 1500,-,3
+all,number,ACPL-M61L-000E,SO-5,-40C..105C,tube 100,-,3
+all,number,ACPL-M61L-060E,SO-5,-40C..105C,tube 100,working_voltage=567V,3
+all,number,ACPL-M61L-560E,SO-5,-40C..105C,reel 1500,working_voltage=567V,3

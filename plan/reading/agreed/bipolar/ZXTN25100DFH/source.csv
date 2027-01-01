@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Diodes,-,-,-,-,1
+all,title,100V NPN LOW SATURATION TRANSISTOR IN SOT23,-,-,-,-,1
+all,document,?,-,-,-,-,1
+all,revision,?,-,-,-,-,1
+all,date,June 2022,-,-,-,-,1
+all,address,https://www.diodes.com/assets/Datasheets/ZXTN25100DFH.pdf,-,-,-,-,-
+all,sha256,08b824ea6302445e680779527504dabe35de3bd6d81da61919a2cc02bee539bd,-,-,-,-,-
+all,pages,7,-,-,-,-,-
+all,number,ZXTN25100DFHTA,SOT23,?,reel 3000,-,1

@@ -27,8 +27,8 @@ all,compensation,-,inside,-,-,13
 all,amplifier_gm,-,-,-,-,-
 all,power_gm,-,-,-,-,-
 all,inductor,-,4.7uH,-,-,2
-all,input_capacitor,?,4.7uF,-,-,2
-all,output_capacitor,?,10uF,?,-,2
+all,input_capacitor,4.7uF,?,-,-,16
+all,output_capacitor,10uF,?,100uF,-,16
 all,enable_high,0.9xVCC,-,-,-,4
 all,enable_low,-,-,0.2xVCC,-,4
 all,enable_rise,-,-,-,-,-

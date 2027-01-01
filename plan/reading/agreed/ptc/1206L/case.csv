@@ -4,7 +4,7 @@ all,pitch,-,-,-,-
 all,span,3.00mm,-,3.40mm,4
 all,span_along,-,-,-,-
 all,lead_length,0.25mm,-,0.75mm,4
-all,lead_width,?,-,?,4
+all,lead_width,1.50mm,-,1.80mm,4
 all,body_across,3.00mm,-,3.40mm,4
 all,body_along,1.50mm,-,1.80mm,4
 1206L050YR,height,0.45mm,-,0.75mm,4

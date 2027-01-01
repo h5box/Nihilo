@@ -1,0 +1,17 @@
+part,item,least,typical,most,condition,page
+all,contacts,-,80x,-,-,3
+all,rows,-,2x,-,-,7
+all,mount,-,surface,-,-,7
+all,facing,-,up,-,-,7
+all,first,-,-,-,-,-
+all,mates,-,AXK580147YG,-,-,3
+all,crimp,-,-,-,-,-
+all,wire,-,-,-,-,-
+all,ratings,-,-,-,-,-
+all,contact_ohms,-,-,60mohm,-,6
+all,withstand,-,150V,-,-,6
+all,cycles,-,50x,-,-,6
+all,torque,-,-,-,-,-
+all,strip,-,-,-,-,-
+all,edge,-,-,-,-,-
+all,mated_height,2.9mm,3.0mm,3.2mm,-,7

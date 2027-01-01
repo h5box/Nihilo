@@ -15,9 +15,9 @@ all,output_current_own,-,5uA,17uA,-,6
 all,shutdown_current,-,2uA,26uA,-,6
 all,disconnects,-,yes,-,-,1
 all,light_load,-,pin,-,-,3
-all,inductor,?,1.5uH,?,-,4
+all,inductor,0.7uH,1.5uH,2.8uH,-,4
 all,input_capacitor,4.7uF,10uF,-,-,4
-all,output_capacitor,?,47uF,?,-,4
+all,output_capacitor,15uF,47uF,470uF,-,4
 all,enable_high,-,-,-,-,-
 all,enable_low,-,-,-,-,-
 all,enable_rise,0.77V,0.8V,0.83V,-,6

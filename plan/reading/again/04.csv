@@ -1,5 +1,1 @@
 part,file,item,said
-optocoupler/LTV-817S,values.csv,transfer_over_current,
-optocoupler/LTV-817S,values.csv,transfer_over_temperature,
-optocoupler/LTV-817S,values.csv,fall_time_weak,
-optocoupler/TLP291,values.csv,fall_time_weak,

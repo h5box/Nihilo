@@ -1,0 +1,36 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Panasonic,-,-,-,-,1
+all,title,Conductive Polymer Hybrid Aluminum Electrolytic Capacitors Products Catalog,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,2026.5,-,-,-,-,1
+all,address,https://industrial.panasonic.com/cdbs/www-data/pdf/RDD0000/DMD0000COL92.pdf,-,-,-,-,-
+all,sha256,f66c78f5de8ae437c4542157a3bfc47a33f1e9a23166e3ea90f41ac14a5e7ec9,-,-,-,-,-
+all,pages,72,-,-,-,-,-
+all,number,EEHZC1H121P,G,-55C..125C,reel 500,-,25
+all,number,EEHZC1H220V,D-V,-55C..125C,reel 1000,capacitance=22uF esr=80mohm ripple=750mA,25
+all,number,EEHZC1J100P,D,-55C..125C,reel 1000,capacitance=10uF volts=63V esr=120mohm ripple=700mA,25
+all,number,EEHZC1E101XV,D8-V,-55C..125C,reel 900,capacitance=100uF volts=25V esr=30mohm ripple=1400mA,25
+all,number,EEHZC1E470P,D,-55C..125C,reel 1000,capacitance=47uF volts=25V esr=50mohm ripple=900mA,25
+all,number,EEHZC1E470V,D-V,-55C..125C,reel 1000,capacitance=47uF volts=25V esr=50mohm ripple=900mA,25
+all,number,EEHZC1E560P,D,-55C..125C,reel 1000,capacitance=56uF volts=25V esr=50mohm ripple=900mA,25
+all,number,EEHZC1E560V,D-V,-55C..125C,reel 1000,capacitance=56uF volts=25V esr=50mohm ripple=900mA,25
+all,number,EEHZC1E680XV,D8-V,-55C..125C,reel 900,capacitance=68uF volts=25V esr=30mohm ripple=1400mA,25
+all,number,EEHZC1E331P,G,-55C..125C,reel 500,capacitance=330uF volts=25V esr=20mohm ripple=2000mA,25
+all,number,EEHZC1V330P,D,-55C..125C,reel 1000,capacitance=33uF volts=35V esr=60mohm ripple=900mA,25
+all,number,EEHZC1V330V,D-V,-55C..125C,reel 1000,capacitance=33uF volts=35V esr=60mohm ripple=900mA,25
+all,number,EEHZC1V470P,D,-55C..125C,reel 1000,capacitance=47uF volts=35V esr=60mohm ripple=900mA,25
+all,number,EEHZC1V470V,D-V,-55C..125C,reel 1000,capacitance=47uF volts=35V esr=60mohm ripple=900mA,25
+all,number,EEHZC1V680XV,D8-V,-55C..125C,reel 900,capacitance=68uF volts=35V esr=35mohm ripple=1400mA,25
+all,number,EEHZC1V221P,G,-55C..125C,reel 500,capacitance=220uF volts=35V esr=20mohm ripple=2000mA,25
+all,number,EEHZC1V271P,G,-55C..125C,reel 500,capacitance=270uF volts=35V esr=20mohm ripple=2000mA,25
+all,number,EEHZC1H220P,D,-55C..125C,reel 1000,capacitance=22uF esr=80mohm ripple=750mA,25
+all,number,EEHZC1H330XV,D8-V,-55C..125C,reel 900,capacitance=33uF esr=40mohm ripple=1100mA,25
+all,number,EEHZC1H101P,G,-55C..125C,reel 500,capacitance=100uF,25
+all,number,EEHZC1J100V,D-V,-55C..125C,reel 1000,capacitance=10uF volts=63V esr=120mohm ripple=700mA,25
+all,number,EEHZC1J220XV,D8-V,-55C..125C,reel 900,capacitance=22uF volts=63V esr=80mohm ripple=900mA,25
+all,number,EEHZC1J560P,G,-55C..125C,reel 500,capacitance=56uF volts=63V esr=30mohm ripple=1400mA,25
+all,number,EEHZC1J680P,G,-55C..125C,reel 500,capacitance=68uF volts=63V esr=30mohm ripple=1400mA,25
+all,number,EEHZC1J820P,G,-55C..125C,reel 500,capacitance=82uF volts=63V esr=30mohm ripple=1400mA,25
+all,number,EEHZC1K330P,G,-55C..125C,reel 500,capacitance=33uF volts=80V esr=36mohm ripple=1360mA,25
+all,number,EEHZC1K470P,G,-55C..125C,reel 500,capacitance=47uF volts=80V esr=36mohm ripple=1360mA,25

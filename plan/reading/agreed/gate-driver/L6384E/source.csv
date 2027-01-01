@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,STMicroelectronics,-,-,-,-,1
+all,title,High voltage half-bridge driver,-,-,-,-,1
+all,document,DocID13862,-,-,-,-,1
+all,revision,3,-,-,-,-,1
+all,date,September 2015,-,-,-,-,1
+all,address,https://datasheet.lcsc.com/datasheet/pdf/fbc6ce9b556e2aad4e53265214a21664.pdf?productCode=C1549316,-,-,-,-,-
+all,sha256,3407e0718eb0f7f9af5d1451bb742d34e90a3f582d1034a86084399213ce128f,-,-,-,-,-
+all,pages,18,-,-,-,-,-
+all,number,L6384ED013TR,SO-8,-,-,-,17
+all,number,L6384ED,SO-8,-,-,-,17

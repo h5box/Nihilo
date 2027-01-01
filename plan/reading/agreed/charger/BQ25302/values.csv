@@ -6,7 +6,7 @@ all,current_constant,36000V,40000V,44000V,-,9
 all,charge_current,1.55A,1.72A,1.89A,rset=23.2kohm,8
 all,charge_current,0.90A,1.00A,1.10A,rset=40.2kohm,8
 all,charge_current,0.40A,0.517A,0.60A,rset=78.7kohm,8
-all,slow_threshold,?,?,?,-,8
+all,slow_threshold,2.90V,3.00V,3.10V,-,8
 all,slow_current,115mA,172mA,225mA,rset=23.2kohm,8
 all,end_current,138mA,172mA,206mA,rset=23.2kohm,8
 all,again_threshold,110mV,160mV,216mV,-,8

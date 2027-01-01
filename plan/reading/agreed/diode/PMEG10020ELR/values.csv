@@ -1,0 +1,23 @@
+part,item,least,typical,most,condition,page
+all,diodes,-,1x,-,-,2
+all,arrangement,-,single,-,-,2
+all,amps_temperature,-,-,?,where=?,3
+all,surge_time,-,8ms,-,-,3
+all,forward,-,505mV,565mV,if=0.1A,6
+all,forward,-,640mV,710mV,if=0.5A,6
+all,forward,-,675mV,740mV,if=0.7A,6
+all,forward,-,710mV,770mV,if=1A,6
+all,forward,-,750mV,810mV,if=1.6A,6
+all,forward,-,770mV,830mV,if=2A,6
+all,forward_curve,-,0.436V,-,if=0.02A,7
+all,forward_curve,-,0.548V,-,if=0.2A,7
+all,forward_curve,-,0.773V,-,if=2A,7
+all,reverse,-,4nA,-,vr=10V tj=25C,6
+all,reverse,-,12nA,-,vr=60V tj=25C,6
+all,reverse,-,40nA,150nA,vr=100V tj=25C,6
+all,reverse,-,70uA,500uA,vr=100V tj=125C,6
+all,reverse_curve,-,5.9nA,-,tj=25C vr=20V,7
+all,reverse_curve,-,1.42uA,-,tj=85C vr=20V,7
+all,capacitance,-,70pF,-,vr=1V,6
+all,recovery,-,3.7ns,-,-,6
+all,theta_jl,-,-,18C/W,-,3

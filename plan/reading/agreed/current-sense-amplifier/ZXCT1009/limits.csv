@@ -1,0 +1,11 @@
+part,what,pin,low,high,page
+all,absolute,IOUT,-,-,-
+all,absolute,VSENSE+,-0.6V,20V,2
+all,absolute,VSENSE-,-0.6V,20V,2
+all,operating,VSENSE+,?,?,2
+all,amps,,-,-,-
+all,watts,,-,450mW,2
+all,theta-ja,,-,-,-
+all,junction,,-,?,2
+all,ambient,,-40C,85C,2
+all,esd-hbm,,-,-,-

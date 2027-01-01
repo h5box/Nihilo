@@ -1,0 +1,5 @@
+part,pad,name,kind
+all,1,+Vin,power-in
+all,2,-Vin,ground
+all,4,-Vout,ground
+all,6,+Vout,power-out

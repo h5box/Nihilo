@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,OUT,analog
+all,2,GND,ground
+INA293A1IDBVR,3,IN+,analog
+INA293A1IDBVR,4,IN-,analog
+INA293A1IDBVR,5,Vs,power-in
+INA293B2IDBVR,3,Vs,power-in
+INA293B2IDBVR,4,IN+,analog
+INA293B2IDBVR,5,IN-,analog

@@ -1,6 +1,9 @@
 part,item,least,typical,most,condition,page
 all,switches,-,1x,-,-,1
 all,ways,-,8x,-,-,1
+all,common,-,D,-,-,23
+all,chooses,-,S1/S2/S3/S4/S5/S6/S7/S8,-,-,23
+all,enable_active,-,high,-,-,23
 all,on_ohms,-,2.5ohm,4.9ohm,vcc=4.5V..5.5V,5
 all,on_ohms,-,4ohm,9.75ohm,vcc=2.97V..3.63V,7
 all,on_ohms,-,2.5ohm,4.9ohm,vcc=2.25V..2.75V,8

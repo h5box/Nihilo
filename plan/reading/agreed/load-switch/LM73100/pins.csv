@@ -2,7 +2,7 @@ part,pad,name,kind
 all,1,EN/UVLO,input
 all,2,OVLO,input
 all,3,PG,open-drain
-all,4,PGTH,?
+all,4,PGTH,analog
 all,5,IN,power-in
 all,6,OUT,power-out
 all,7,DVDT,analog

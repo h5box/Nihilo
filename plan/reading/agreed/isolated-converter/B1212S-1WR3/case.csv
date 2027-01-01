@@ -13,7 +13,7 @@ all,below_across,-,-,-,-
 all,below_along,-,-,-,-
 all,tab_width,-,-,-,-
 all,tab_length,-,-,-,-
-all,land_pitch,-,?,-,4
+all,land_pitch,-,2.54mm,-,4
 all,land_centres,-,-,-,-
 all,land_outer,-,-,-,-
 all,land_inner,-,-,-,-

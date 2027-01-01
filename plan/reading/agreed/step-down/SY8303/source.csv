@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Silergy,-,-,-,-,1
+all,title,"High Efficiency Fast Response, 3A, 40V Input Synchronous Step Down Regulator",-,-,-,-,1
+all,document,AN_SY8303,-,-,-,-,1
+all,revision,0.9A,-,-,-,-,1
+all,date,-,-,-,-,-,-
+all,address,https://datasheet.lcsc.com/datasheet/pdf/e1a61b84c1934bfd84df3c719ade0020.pdf?productCode=C97054,-,-,-,-,-
+all,sha256,337629d344cdcb835c77fe904b8314c875be0f93f7aa3a6019e4832745834373,-,-,-,-,-
+all,pages,9,-,-,-,-,-
+all,number,SY8303AIC,TSOT23-8,-40C..105C,reel 3000,-,1

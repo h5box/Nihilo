@@ -22,7 +22,7 @@ all,control,-,peak-current,-,-,12
 all,compensation,-,outside,-,-,14
 all,amplifier_gm,-,310uA/V,-,-,5
 all,power_gm,-,10.5A/V,-,-,5
-all,overload,-,?,-,-,21
+all,overload,-,limit,-,-,21
 all,hiccup_wait,-,-,-,-,-
 all,good_rise,-,94%,-,-,6
 all,good_fall,-,92%,-,-,6

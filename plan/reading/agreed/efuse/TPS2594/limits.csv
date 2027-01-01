@@ -1,6 +1,6 @@
 part,what,pin,low,high,page
 all,amps,,-,5.5A,8
-all,absolute,IN,?,28V,7
+all,absolute,IN,-15V,28V,7
 all,absolute,OUT,-0.3V,28V,7
 all,over-supply,OUT,-,21V,7
 all,absolute,EN/UVLO,-0.3V,6.5V,7
@@ -23,8 +23,8 @@ TPS259474ARPWR,operating,PG,-,5V,8
 TPS259472ARPWR,operating,PG,-,5V,8
 TPS259474ARPWR,operating,PGTH,-,5V,8
 TPS259472ARPWR,operating,PGTH,-,5V,8
-TPS259474ARPWR,max,PG,-,?,10
-TPS259472ARPWR,max,PG,-,?,10
+TPS259474ARPWR,max,PG,-,242uA,10
+TPS259472ARPWR,max,PG,-,242uA,10
 all,watts,,-,-,-
 all,theta-ja,,-,74.5C/W,8
 all,junction,,-40C,125C,8
@@ -34,6 +34,6 @@ TPS259470ARPWR,absolute,AUXOFF,-0.3V,6.5V,7
 TPS259470ARPWR,absolute,nFLT,-0.3V,6.5V,7
 TPS259470ARPWR,operating,AUXOFF,-,5V,8
 TPS259470ARPWR,operating,nFLT,-,5V,8
-TPS259470ARPWR,max,AUXOFF,-,?,10
+TPS259470ARPWR,max,AUXOFF,-,242uA,10
 TPS259470ARPWR,max,nFLT,-,-,-
 TPS259472ARPWR,absolute,OVCSEL,-,-,-

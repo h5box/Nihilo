@@ -14,7 +14,7 @@ all,off_time,19us,25us,36us,-,15
 all,blank_time,-,3.6us,-,-,15
 all,dead_time,200ns,-,300ns,-,9
 all,input_delay,-,500ns,-,-,15
-all,sleep_delay,?,1ms,1.5ms,-,15
+all,sleep_delay,0.7ms,1ms,1.5ms,-,15
 all,wake_time,-,-,30us,-,15
 all,pwm_most,-,-,400kHz,-,11
 all,supply_current,-,3mA,4mA,-,12

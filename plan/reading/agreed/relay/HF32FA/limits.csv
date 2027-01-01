@@ -2,5 +2,5 @@ part,what,pin,low,high,page
 HF32FA/012-HSL1,amps,,-,5A,1
 HF32FA/012-HSL1,volts,,-,30V,1
 all,ambient,,-40C,85C,1
-HF32FA-G/012-HSL1,amps,,-,?,B1
+HF32FA-G/012-HSL1,amps,,-,-,-
 HF32FA-G/012-HSL1,volts,,-,-,-

@@ -1,5 +1,5 @@
 part,item,least,typical,most,condition,page
-B72214S0600K101,standoff_ac,-,?,?,-,5
+B72214S0600K101,standoff_ac,-,-,60V,-,5
 B72214S0600K101,varistor,90V,100V,110V,it=1mA,6
 B72214S0600K101,clamp,-,-,165V,ipp=50.0A,6
 B72214S0600K101,energy,-,-,17.0J,pulse=2ms,5
@@ -9,7 +9,7 @@ B72214S0600K101,curve,-,-,143V,i=1A,25
 B72214S0600K101,curve,-,-,157V,i=10A,25
 B72214S0600K101,curve,-,-,182V,i=100A,25
 B72214S0600K101,curve,-,-,240V,i=1kA,25
-B72214S0400K101,standoff_ac,-,?,?,-,5
+B72214S0400K101,standoff_ac,-,-,40V,-,5
 B72214S0400K101,varistor,61.2V,68V,74.8V,it=1mA,6
 B72214S0400K101,clamp,-,-,135V,ipp=10.0A,6
 B72214S0400K101,energy,-,-,13.0J,pulse=2ms,5
@@ -18,7 +18,7 @@ B72214S0400K101,curve,-,-,114V,i=1A,25
 B72214S0400K101,curve,-,-,142V,i=10A,25
 B72214S0400K101,curve,-,-,190V,i=100A,25
 B72214S0400K101,curve,-,-,316V,i=1kA,25
-B72214S0300K101,standoff_ac,-,?,?,-,3
+B72214S0300K101,standoff_ac,-,-,30V,-,3
 B72214S0300K101,varistor,42.3V,47V,51.7V,it=1mA,4
 B72214S0300K101,clamp,-,-,93V,ipp=10.0A,4
 B72214S0300K101,energy,-,-,9.0J,pulse=2ms,3

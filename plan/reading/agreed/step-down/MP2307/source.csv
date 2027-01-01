@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Monolithic Power Systems,-,-,-,-,1
+all,title,"3A, 23V, 340KHz Synchronous Rectified Step-Down Converter",-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,1.9,-,-,-,-,1
+all,date,5/28/2008,-,-,-,-,1
+all,address,https://cdn-shop.adafruit.com/datasheets/MP2307_r1.9.pdf,-,-,-,-,-
+all,sha256,15b622c977f7c97035c51e8e606417eeaa8c8a369d7276e698b901f83c963354,-,-,-,-,-
+all,pages,12,-,-,-,-,-
+all,number,MP2307DN-LF-Z,SOIC8N-EP,-40C..85C,-,-,2
+all,number,MP2307DN,SOIC8N-EP,-40C..85C,-,-,2
+all,number,MP2307DN-Z,SOIC8N-EP,-40C..85C,-,-,2

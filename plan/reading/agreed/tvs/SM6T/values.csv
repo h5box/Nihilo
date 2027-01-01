@@ -1,0 +1,24 @@
+part,item,least,typical,most,condition,page
+all,direction,-,one,-,-,1
+all,lines,-,1x,-,-,1
+SM6T36A,breakdown,34.2V,36V,37.8V,it=1mA,3
+SM6T36A,clamp,-,-,49.9V,ipp=12A pulse=10/1000us,3
+SM6T36A,clamp,-,-,64.3V,ipp=62A pulse=8/20us,3
+all,pulse_power,-,?,?,pulse=10/1000us,2
+SM6T36A,reverse,-,-,1uA,vr=30.8V,3
+all,capacitance,-,-,-,-,-
+SM6T36A,capacitance_curve,-,-,-,-,-
+all,forward,-,-,-,-,-
+SM6T36A,dynamic_ohms,-,-,1.01ohm,-,3
+SM6T15A,breakdown,14.3V,15V,15.8V,it=1mA,3
+SM6T15A,clamp,-,-,21.2V,ipp=28A pulse=10/1000us,3
+SM6T15A,clamp,-,-,27.2V,ipp=147A pulse=8/20us,3
+SM6T15A,reverse,-,-,1uA,vr=12.8V,3
+SM6T15A,capacitance_curve,-,510pF,-,vr=12.8V,4
+SM6T15A,dynamic_ohms,-,-,0.193ohm,-,3
+SM6T68A,breakdown,64.6V,68V,71.4V,it=1mA,3
+SM6T68A,clamp,-,-,92V,ipp=6.5A pulse=10/1000us,3
+SM6T68A,clamp,-,-,121V,ipp=33A pulse=8/20us,3
+SM6T68A,reverse,-,-,1uA,vr=58.1V,3
+SM6T68A,capacitance_curve,-,81pF,-,vr=58.1V,4
+SM6T68A,dynamic_ohms,-,-,3.17ohm,-,3

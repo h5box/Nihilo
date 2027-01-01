@@ -8,8 +8,8 @@ all,driver_short,-,-,250mA,-,7
 all,driver_delay,-,18ns,30ns,-,8
 all,driver_enable,-,19ns,35ns,-,8
 all,driver_disable,-,19ns,35ns,-,8
-all,receiver_rise,?,-,?,-,7
-all,receiver_fall,?,-,?,-,7
+all,receiver_rise,-0.2V,-,0.2V,-,7
+all,receiver_fall,-0.2V,-,0.2V,-,7
 all,receiver_hysteresis,-,70mV,-,-,7
 all,receiver_delay,-,30ns,50ns,-,9
 all,idle_high,-,no,-,-,4

@@ -7,5 +7,5 @@ all,date,March 2023,-,-,-,-,1
 all,address,https://datasheet.lcsc.com/datasheet/pdf/0b35057a5705662aaaaf16ec2990df33.pdf?productCode=C72264,-,-,-,-,-
 all,sha256,1b1de94df0a7729f4a69a885edd54213594acdce3cd6d4fa072961431ddf71ff,-,-,-,-,-
 all,pages,5,-,-,-,-,-
-all,number,B540C-13-F,SMC,?,reel 3000,-,1
-all,number,B520C-13-F,SMC,-55C..150C,reel 3000,volts=20V,1
+all,number,B540C-13-F,SMC,-,reel 3000,-,1
+all,number,B520C-13-F,SMC,-,reel 3000,volts=20V,1

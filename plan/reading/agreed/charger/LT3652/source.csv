@@ -1,8 +1,8 @@
 part,item,value,case,ambient,packing,differs,page
 all,maker,Linear Technology,-,-,-,-,1
 all,title,Power Tracking 2A Battery Charger for Solar Power,-,-,-,-,1
-all,document,?,-,-,-,-,1
-all,revision,?,-,-,-,-,25
+all,document,3652fe,-,-,-,-,1
+all,revision,E,-,-,-,-,25
 all,date,12/15,-,-,-,-,25
 all,address,https://datasheet.lcsc.com/datasheet/pdf/db42e0a241abdf8f8b0df758111b2eb2.pdf,-,-,-,-,-
 all,sha256,d914deac8e82c067aee0f21c020727afce9e17b322ee5e6038031c35d7996364,-,-,-,-,-

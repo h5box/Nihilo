@@ -1,0 +1,20 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Amass,-,-,-,-,1
+all,title,Third Generation Product Manual (第三代产品手册),-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,?,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://www.china-amass.com/public/upload/20261228/7217a7f728c18316c088b1f1b614f6ac.pdf,-,-,-,-,-
+all,sha256,bd0ba861ac4c0b1fba65b0cb4cb9474a4ac1ad86ec1b1406b650eaa2ff3a9289,-,-,-,-,-
+all,pages,43,-,-,-,-,-
+all,title_b,Amass Product Specification - XT30UPB30-F.G.*,-,-,-,-,B1
+all,document_b,-,-,-,-,-,-
+all,revision_b,1.2,-,-,-,-,B1
+all,date_b,-,-,-,-,-,-
+all,address_b,https://datasheet.lcsc.com/datasheet/pdf/1062cb8d320432b7b9c1544228df14c9.pdf?productCode=C108769,-,-,-,-,-
+all,sha256_b,7c623c561c1b6f6f9527fa44159a44e5eb88f88aad58a30479c64741d58cde0a,-,-,-,-,-
+all,pages_b,3,-,-,-,-,-
+all,number,XT30UPB-M,XT30UPB-M,-20C..120C,-,-,10
+all,number,XT30UPB-F30.G.Y,XT30UPB-F,-20C..120C,-,contact_ohms=1.20mohm cycles=100x,10
+all,number,XT30UPB-M30.G.Y,XT30UPB-M,-20C..120C,-,-,10
+all,number,XT30UPB-M30.N.B,XT30UPB-M,-20C..120C,-,-,10

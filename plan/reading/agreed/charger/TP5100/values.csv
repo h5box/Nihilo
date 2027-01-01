@@ -9,7 +9,7 @@ all,charge_current,900mA,1000mA,1100mA,rset=0.1ohm,6
 all,charge_current,1350mA,1500mA,1650mA,rset=67mohm,6
 all,charge_current,-,2000mA,-,rset=0.05ohm,12
 all,slow_threshold,5.6V,5.8V,6.0V,-,6
-all,slow_current,240mA,300mA,360mA,rset=?,6
+all,slow_current,240mA,300mA,360mA,rset=0.1ohm,6
 all,end_current,-,10%,-,rset=-,12
 all,again_threshold,80mV,150mV,200mV,-,7
 all,pass_ohms,-,170mohm,-,-,7

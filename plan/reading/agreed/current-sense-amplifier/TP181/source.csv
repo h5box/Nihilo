@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,3PEAK,-,-,-,-,1
+all,title,"TP181 Zero-Drift, Bi-Directional Current Sense Amplifier",-,-,-,-,1
+all,document,AA20260409A4,-,-,-,-,1
+all,revision,A.4,-,-,-,-,3
+all,date,2026-04-20,-,-,-,-,3
+all,address,https://static.3peak.com/res/doc/ds/Datasheet_TP181.pdf,-,-,-,-,-
+all,sha256,0f60c4e0854456b38bfddcc6e4edeb6ea52de488af7a009e44c6e994bc9ff46f,-,-,-,-,-
+all,pages,18,-,-,-,-,-
+all,number,TP181A1-CR,SOT-363,-40C..125C,reel 3000,-,16
+all,number,TP181A2-CR,SOT-363,-40C..125C,reel 3000,gain=100V/V,16
+all,number,TP181A3-CR,SOT-363,-40C..125C,reel 3000,gain=200V/V,16

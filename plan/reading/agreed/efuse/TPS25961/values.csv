@@ -14,8 +14,8 @@ all,fast_delay,-,5us,-,-,7
 all,overload,-,limit,-,-,17
 all,after_fault,-,retry,-,-,19
 all,retry_time,-,110ms,-,-,7
-all,overvoltage_rise,?,?,?,-,6
-all,overvoltage_fall,?,?,?,-,14
+all,overvoltage_rise,5.55V,5.98V,6.5V,-,6
+all,overvoltage_fall,-,5.87V,-,-,14
 all,clamp_voltage,-,-,-,-,-
 all,slope_current,-,-,-,-,-
 all,slope_gain,-,-,-,-,-

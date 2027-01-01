@@ -1,0 +1,25 @@
+part,item,least,typical,most,condition,page
+all,channels,-,1x,-,-,5
+all,output,-,transistor,-,-,5
+PC817X3CSP9F,transfer,200%,-,400%,if=5mA vce=5V,3
+all,transfer_over_current,-,-,-,-,-
+all,transfer_over_temperature,-,-,-,-,-
+all,light_voltage,-,1.2V,1.4V,if=20mA,6
+all,light_curve,-,-,-,-,-
+all,light_reverse,-,-,6V,-,6
+all,light_threshold,-,-,-,-,-
+all,saturation,-,0.1V,0.2V,if=20mA ic=1mA,6
+all,dark_current,-,-,100nA,vce=50V,6
+all,rise_time,-,4us,18us,rl=100ohm,6
+all,fall_time,-,3us,18us,rl=100ohm,6
+all,fall_time_weak,-,-,-,-,-
+all,delay_on,-,-,-,-,-
+all,delay_off,-,-,-,-,-
+all,peak_current,-,-,-,-,-
+all,supply_voltage,-,-,-,-,-
+all,supply_current,-,-,-,-,-
+all,common_mode,-,-,-,-,-
+all,isolation,-,5kV,-,-,6
+all,working_voltage,-,-,-,-,-
+all,creepage,-,-,-,-,-
+PC817X2CSP9F,transfer,130%,-,260%,if=5mA vce=5V,3

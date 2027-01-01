@@ -2,7 +2,7 @@ part,item,value,case,ambient,packing,differs,page
 all,maker,"Murata Manufacturing Co.,Ltd.",-,-,-,-,1
 all,title,Specification of Piezoelectric Ceramic Resonator,-,-,-,-,1
 all,document,JGC42-8827A,-,-,-,-,1
-all,revision,?,-,-,-,-,1
+all,revision,A,-,-,-,-,1
 all,date,"April 23, 2019",-,-,-,-,1
 all,address,https://datasheet.lcsc.com/datasheet/pdf/135b2fdb150d1cffd097fd12e949f711.pdf?productCode=C341522,-,-,-,-,-
 all,sha256,4a441bf86c049f50cf56f83d3c343a75bec58332ff39bd2a4d1ef54bb2787f6b,-,-,-,-,-

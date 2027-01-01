@@ -1,0 +1,26 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Sunlord,-,-,-,-,1
+all,title,Specifications for Wire Molded SMD Power Inductors,-,-,-,-,1
+all,document,?,-,-,-,-,1
+all,revision,?,-,-,-,-,2
+all,date,2023/09/13,-,-,-,-,1
+all,address,https://www.alfatec.de/fileadmin/productfiles/datasheets/sunlord_mwsa_s_series.pdf,-,-,-,-,-
+all,sha256,a42edaeb8ac5719ed210e4e080217b8d555f8a028608ffa9208d0209b0385747,-,-,-,-,-
+all,pages,46,-,-,-,-,-
+all,number,MWSA1005S-100MT,MWSA1005S,?,?,-,18
+all,number,MWSA1005S-R22MT,MWSA1005S,?,?,inductance=0.22uH,18
+all,number,MWSA1005S-R68MT,MWSA1005S,?,?,inductance=0.68uH,18
+all,number,MWSA1005S-1R0MT,MWSA1005S,?,?,inductance=1.0uH,18
+all,number,MWSA1005S-1R5MT,MWSA1005S,?,?,inductance=1.5uH,18
+all,number,MWSA1005S-2R2MT,MWSA1005S,?,?,inductance=2.2uH,18
+all,number,MWSA1005S-3R3MT,MWSA1005S,?,?,inductance=3.3uH,18
+all,number,MWSA1005S-4R7MT,MWSA1005S,?,?,inductance=4.7uH,18
+all,number,MWSA1005S-5R6MT,MWSA1005S,?,?,inductance=5.6uH,18
+all,number,MWSA1005S-6R8MT,MWSA1005S,?,?,inductance=6.8uH,18
+all,number,MWSA1005S-150MT,MWSA1005S,?,?,inductance=15uH,18
+all,number,MWSA1005S-220MT,MWSA1005S,?,?,inductance=22uH,18
+all,number,MWSA1005S-330MT,MWSA1005S,?,?,inductance=33uH,18
+all,number,MWSA1005S-470MT,MWSA1005S,?,?,inductance=47uH,18
+all,number,MWSA1005S-680MT,MWSA1005S,?,?,inductance=68uH,18
+all,number,MWSA1005S-820MT,MWSA1005S,?,?,inductance=82uH,18
+all,number,MWSA1005S-101MT,MWSA1005S,?,?,inductance=100uH,18

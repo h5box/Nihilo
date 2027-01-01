@@ -1,0 +1,4 @@
+part,pad,name,kind
+all,1,IOUT,analog
+all,2,VSENSE+,?
+all,3,VSENSE-,analog

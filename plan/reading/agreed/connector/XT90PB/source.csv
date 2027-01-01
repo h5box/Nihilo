@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,"Changzhou Amass Electronics Co., Ltd.",-,-,-,-,2
+all,title,Amass Product Specification,-,-,-,-,2
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://datasheet.lcsc.com/datasheet/pdf/cf01a0831ef922bf08f54e29a423c648.pdf?productCode=C3040688,-,-,-,-,-
+all,sha256,f606db5f6a1565534fde2e20c330daeaa2512cff97dd2bd157e9c91e3f7977a1,-,-,-,-,-
+all,pages,3,-,-,-,-,-
+all,number,XT90PB-M.G.Y,XT90PB-M,-20C..120C,-,-,2

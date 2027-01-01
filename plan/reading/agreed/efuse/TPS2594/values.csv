@@ -23,10 +23,10 @@ TPS259474ARPWR,clamp_voltage,-,-,-,-,-
 TPS259470ARPWR,clamp_voltage,-,-,-,-,-
 all,slope_current,0.81uA,2.21uA,3.82uA,-,11
 all,slope_gain,-,-,-,-,-
-all,slope_open,-,?,-,-,11
+all,slope_open,-,12.14V/ms,-,-,11
 all,monitor_gain,165uA/A,182uA/A,200uA/A,-,10
 all,reverse,-,blocked,-,-,1
-all,reverse_threshold,?,?,?,-,10
+all,reverse_threshold,22.3mV,29.3mV,36.45mV,-,10
 TPS259474ARPWR,fault_ohms,-,-,-,-,-
 TPS259472ARPWR,fault_ohms,-,-,-,-,-
 all,fault_low,-,-,-,-,-

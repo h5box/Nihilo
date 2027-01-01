@@ -28,8 +28,8 @@ all,good_rise,-,-,-,-,-
 all,good_fall,92%,94%,97%,-,6
 all,inductor,-,4.7uH,-,vout=..4.2V,20
 all,input_capacitor,-,10uF,-,-,21
-all,output_capacitor,10uF,20uF,?,vout=..4.2V,21
-all,boot_capacitor,?,0.1uF,-,-,22
+all,output_capacitor,10uF,20uF,-,vout=..4.2V,21
+all,boot_capacitor,0.1uF,0.1uF,-,-,22
 all,discharge_ohms,-,-,-,-,-
 all,enable_high,-,-,-,-,-
 all,enable_low,-,-,-,-,-

@@ -7,12 +7,12 @@ all,interlock,-,no,-,-,-
 all,dead_time,-,-,-,-,-
 all,source_current,-,1.5A,-,-,3
 all,sink_current,-,1.5A,-,-,3
-TC4427ACOA713,pullup_ohms,-,7ohm,?,-,3
-TC4427ACOA713,pulldown_ohms,-,7ohm,?,-,3
+TC4427ACOA713,pullup_ohms,-,7ohm,10ohm,-,3
+TC4427ACOA713,pulldown_ohms,-,7ohm,10ohm,-,3
 all,rise_time,-,25ns,40ns,cl=1000pF,3
 all,fall_time,-,25ns,40ns,cl=1000pF,3
-TC4427ACOA713,delay_on,-,30ns,?,-,4
-TC4427ACOA713,delay_off,-,30ns,?,-,4
+TC4427ACOA713,delay_on,-,30ns,40ns,-,4
+TC4427ACOA713,delay_off,-,30ns,40ns,-,4
 all,delay_match,-,-,-,-,-
 all,boot_lockout_rise,-,-,-,-,-
 all,boot_lockout_fall,-,-,-,-,-

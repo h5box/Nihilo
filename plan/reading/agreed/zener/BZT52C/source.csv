@@ -2,7 +2,7 @@ part,item,value,case,ambient,packing,differs,page
 all,maker,"Zhuhai Hongjiacheng Technology co., Ltd",-,-,-,-,1
 all,title,BZT52C2V0 THRU BZT52C75 SURFACE MOUNT ZENER DIODES,-,-,-,-,1
 all,document,-,-,-,-,-,-
-all,revision,?,-,-,-,-,1
+all,revision,2.1,-,-,-,-,1
 all,date,-,-,-,-,-,-
 all,address,https://cdn.semikey.com/upload/pdfs/fb/85/fb85f2fa06aeb073d4b0af7f42ad54b0.pdf,-,-,-,-,-
 all,sha256,1e58426ecb363e87dbad0da3e5a12350aadc7203342e2c339877f1de5b2d7631,-,-,-,-,-

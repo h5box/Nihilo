@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,STMicroelectronics,-,-,-,-,1
+all,title,High voltage high and low-side driver,-,-,-,-,1
+all,document,DocID13990,-,-,-,-,1
+all,revision,4,-,-,-,-,1
+all,date,October 2015,-,-,-,-,1
+all,address,https://datasheet.lcsc.com/datasheet/pdf/ab523dd6e8b935ea1edca2a4263cb9b2.pdf?productCode=C155554,-,-,-,-,-
+all,sha256,64ba451a43fc2340b479e3772e4636d82f6702a702c90554ea485f485f0eb5dc,-,-,-,-,-
+all,pages,17,-,-,-,-,-
+all,number,L6387ED,SO-8,-,-,-,16
+all,number,L6387ED013TR,SO-8,-,-,-,16

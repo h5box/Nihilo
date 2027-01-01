@@ -1,0 +1,15 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Murata Power Solutions,-,-,-,-,1
+all,title,MGJ2 Series 5.2kVDC Isolated 2W Gate Drive DC-DC Converters,-,-,-,-,1
+all,document,KDC_MGJ2,-,-,-,-,1
+all,revision,M01,-,-,-,-,1
+all,date,-,-,-,-,-,-
+all,address,https://datasheet.lcsc.com/datasheet/pdf/304dfd3cc13522dd5e9186604a4f0290.pdf?productCode=C5185187,-,-,-,-,-
+all,sha256,91254f6ffa5cafd79fa046998a5c1e5189db5889c637366a9c448917795a09ea,-,-,-,-,-
+all,pages,12,-,-,-,-,-
+all,number,MGJ2D051505SC,SIP-7,-40C..95C,tube 25,-,1
+all,number,MGJ2D051509SC,SIP-7,-40C..100C,tube 25,output_voltage=15V/-8.7V,1
+all,number,MGJ2D051515SC,SIP-7,-40C..85C,tube 25,output_voltage=15V/-15V amps=67mA,1
+all,number,MGJ2D051802SC,SIP-7,-40C..85C,tube 25,output_voltage=18V/-2.5V,1
+all,number,MGJ2D052003SC,SIP-7,-40C..85C,tube 25,output_voltage=20V/-3.5V,1
+all,number,MGJ2D052005SC,SIP-7,-40C..95C,tube 25,output_voltage=20V/-5V,1

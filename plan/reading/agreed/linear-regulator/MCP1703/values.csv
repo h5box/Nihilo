@@ -5,8 +5,8 @@ all,reference_voltage,-,-,-,-,-
 all,adjust_current,-,-,-,-,-
 all,adjust_range,-,-,-,-,-
 MCP1703T-3302E/CB,dropout,-,525mV,725mV,iout=250mA,4
-all,current_limit,-,?,-,-,15
-all,short_current,-,?,-,-,3
+all,current_limit,-,500mA,-,-,15
+all,short_current,-,400mA,-,-,3
 all,quiescent_current,-,2.0uA,5uA,iout=0mA,3
 all,loaded_current,-,-,-,-,-
 all,shutdown_current,-,-,-,-,-

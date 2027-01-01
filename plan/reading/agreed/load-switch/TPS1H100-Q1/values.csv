@@ -18,7 +18,7 @@ all,discharge_ohms,-,-,-,-,-
 all,reverse,-,diode,-,-,6
 all,reverse_threshold,-,-,-,-,-
 all,status_low,-,-,-,-,-
-all,status_delay,-,?,-,-,7
+all,status_delay,-,600us,-,-,7
 all,input_capacitor,-,-,-,-,-
 all,enable_high,2V,-,-,-,6
 all,enable_low,-,-,0.8V,-,6
@@ -35,6 +35,6 @@ all,theta_jb,-,25.1C/W,-,-,5
 all,theta_jc_bottom,-,2.7C/W,-,-,5
 all,junction_most,-,-,150C,-,4
 all,shutdown_temperature,-,175C,-,-,7
-all,shutdown_release,-,?,-,-,7
+all,shutdown_release,-,155C,-,-,7
 all,shutdown_hysteresis,-,10C,-,-,7
 all,counts_from,-,-,-,-,-

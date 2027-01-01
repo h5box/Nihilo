@@ -10,7 +10,7 @@ all,travel,0.05mm,0.15mm,0.35mm,-,1
 all,bounce,-,-,5ms,-,1
 all,contact_ohms,-,-,100mohm,-,1
 all,open_ohms,100Mohm,-,-,-,1
-all,load_least,?,-,-,v=?,1
+all,load_least,10uA,-,-,v=1V,1
 all,cycles,200000x,-,-,-,1
 all,pulses,-,-,-,-,-
 all,detents,-,-,-,-,-

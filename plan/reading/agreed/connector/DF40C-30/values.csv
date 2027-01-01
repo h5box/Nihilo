@@ -4,12 +4,12 @@ all,rows,-,2x,-,-,6
 all,mount,-,surface,-,-,6
 all,facing,-,up,-,-,22
 all,first,-,-,-,-,-
-all,mates,-,?,-,-,14
+all,mates,-,DF40C-30DP-0.4V(##),-,-,14
 all,crimp,-,-,-,-,-
 all,wire,-,-,-,-,-
 all,ratings,-,-,-,-,-
 all,contact_ohms,-,-,90mohm,-,5
-all,withstand,-,?,-,-,5
+all,withstand,-,150V,-,-,5
 all,cycles,-,30x,-,-,5
 all,torque,-,-,-,-,-
 all,strip,-,-,-,-,-

@@ -1,6 +1,6 @@
 part,item,least,typical,most,condition,page
 all,channel,-,n,-,-,4
-all,transistors,-,?,-,-,4
+all,transistors,-,1x,-,-,4
 CSD87350Q5D:1,gate_threshold,1V,-,2.1V,id=250uA,4
 CSD87350Q5D:1,on_ohms,-,5mohm,6.8mohm,vgs=4.5V id=-,12
 all,on_ohms_hot,-,-,-,-,-
@@ -20,14 +20,14 @@ all,case_amps_package,-,-,-,-,-
 all,theta_jc,-,-,2C/W,-,3
 all,theta_jl,-,-,-,-,-
 all,gate_diode,-,no,-,-,17
-CSD87350Q5D:2,gate_threshold,?,-,?,id=250uA,4
-CSD87350Q5D:2,on_ohms,-,?,?,vgs=4.5V id=-,12
-CSD87350Q5D:2,transconductance,-,?,-,vds=15V id=20A,4
-CSD87350Q5D:2,input_capacitance,-,?,?,vds=15V,4
-CSD87350Q5D:2,output_capacitance,-,?,?,vds=15V,4
-CSD87350Q5D:2,reverse_capacitance,-,?,?,vds=15V,4
-CSD87350Q5D:2,gate_ohms,-,?,?,-,4
-CSD87350Q5D:2,gate_charge,-,?,?,vgs=4.5V vds=15V id=20A,4
-CSD87350Q5D:2,gate_source_charge,-,?,-,vds=15V id=20A,4
-CSD87350Q5D:2,gate_drain_charge,-,?,-,vds=15V id=20A,4
-CSD87350Q5D:2,diode_voltage,-,?,1V,is=20A,4
+CSD87350Q5D:2,gate_threshold,0.75V,-,1.4V,id=250uA,4
+CSD87350Q5D:2,on_ohms,-,2.1mohm,2.8mohm,vgs=4.5V id=-,12
+CSD87350Q5D:2,transconductance,-,157S,-,vds=15V id=20A,4
+CSD87350Q5D:2,input_capacitance,-,2950pF,3835pF,vds=15V,4
+CSD87350Q5D:2,output_capacitance,-,1300pF,1690pF,vds=15V,4
+CSD87350Q5D:2,reverse_capacitance,-,50pF,65pF,vds=15V,4
+CSD87350Q5D:2,gate_ohms,-,0.8ohm,2ohm,-,4
+CSD87350Q5D:2,gate_charge,-,20nC,26nC,vgs=4.5V vds=15V id=20A,4
+CSD87350Q5D:2,gate_source_charge,-,4.3nC,-,vds=15V id=20A,4
+CSD87350Q5D:2,gate_drain_charge,-,3.6nC,-,vds=15V id=20A,4
+CSD87350Q5D:2,diode_voltage,-,0.77V,1V,is=20A,4

@@ -1,6 +1,6 @@
 part,item,least,typical,most,condition,page
 all,output_voltage,-,3.0V,-,-,18
-all,output_tolerance,-3.0%,?,3.0%,-,5
+all,output_tolerance,-3.0%,-,3.0%,-,5
 all,reference_voltage,-,-,-,-,-
 all,adjust_current,-,-,-,-,-
 all,adjust_range,-,-,-,-,-
