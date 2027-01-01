@@ -1,6 +1,6 @@
 arm-driver2: judge b3b4e741e921cdd2ca45ba31d1831eece0a1d76f examples/arm-driver fab --effort 4
-16 attacks that are cheap and often deadly; scenario `released`, 3 s long, is the judge of most
-14/16 attacks, last miswire j1.P1 to INPUT (12V) for 1s
-16/16 attacks, last miswire j1.P2 to GND for 1s
-building the device as it is written
-looking for loads that are not at work in every scenario
+what the device does by itself when the world changes: 44 of 94 runs
+what the device does by itself when the world changes: 45 of 94 runs
+what the device does by itself when the world changes: 46 of 94 runs
+what the device does by itself when the world changes: 47 of 94 runs
+what the device does by itself when the world changes: 48 of 94 runs
