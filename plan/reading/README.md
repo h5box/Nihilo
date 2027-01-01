@@ -140,6 +140,25 @@ numbers at the end. The program then takes in each cell what two of the three ha
   look at all lines of the document that could be meant, and take the one that the rules name. What the two have written is not told, and
   you do not know it if you believe you can guess it. All the other numbers want the same care as ever.
 
+## The last numbers
+
+Since 1 January 2027, when everything above is read. 257 parts lack a few numbers each, and would be packages with them. [gaps.csv](gaps.csv) asks two of you for each of these
+parts, who have not read it before; `gaps.py` hands them out. What stands above about documents, refusals, helpers and what stays closed holds here too. What is new:
+
+    git fetch origin main && git merge --no-edit origin/main
+    python3 plan/reading/gaps.py next N 8          # your next eight parts, with what is asked, the document, and an empty list for each
+    python3 plan/reading/gaps.py check             # 0 faults
+    git add gaps && git commit -m "Gaps: eight parts" && git push origin reading/0N
+
+- **Only the cells that are asked for**, no whole form. A part has some three lines, so a helper takes three parts at once and is replaced after nine.
+- Read in forms.md what the item means before you open the document: most of these cells are open because two people took different lines of one table for it. Then look at every
+  line of the document that could be meant, and take the one that the rules name.
+- **The document is given.** If its address refuses you, look for the same edition at the maker's or at a distributor. If you do not find it, write `-` in every cell, and as `words` of the first one `no document`.
+- `value` is written as in the forms, with its unit in the same cell: `120mA`, `2.65mm`, `45C/W`; positions in `lands.csv` are millimetres without a unit. `condition` is written as there: `vgs=10V id=5A`.
+- **`page` and `words`**: the page as the reader of PDF counts it, and the words that stand beside the number there, twelve at most, such as `RthJA min. footprint`. Somebody else has to find the number with them in half a minute.
+- If the document does not say it, `-` is the right answer, and as good as a number. A number that was guessed is worse than none.
+- What you have pushed stays as it is when you see what somebody else has. Before each push open the documents of three numbers of your choice once more.
+
 ## Who reads which block
 
 Each block has 25 parts. The first list ends with block 25: in ten blocks everybody of the readers 1 to 5 meets everybody once; then the same ten
@@ -182,6 +201,9 @@ writes `third.csv` anew: a line that is there stays, so that a part keeps its re
 On 27 December, at 22:17 UTC, two readers had finished 642 parts, 586 of the first list. Of the 75270 numbers 69071 were equal; of the rest rules and
 look-ups left 1955 open. 346 parts had no open cell, and 269 were ready for `tools/parts`, which asks only for the numbers that its model needs. 224 parts
 of the first list went to a third reader: 103 that stop at an open cell, and 121 that wait for a model and have open cells as well.
+
+The last numbers: `python3 plan/reading/gaps.py give plan/reading/missing.csv F1 .. F7 > gaps.csv` says who is asked for what (F1 to F7 are the readers' `facts/`), and
+`gaps.py settle G1 .. G7 --to FILE` (their `gaps/`) collects what two have read alike and prints the rest. `missing.csv` comes from `tools/parts/lacking.py`.
 
 ## Left out for now
 
