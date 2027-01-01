@@ -175,7 +175,9 @@ heat_view heat_turn(int16_t wanted) {
         float hold = INTO_AIR * ((float)wanted - cold), missing = (float)wanted - tip;
         float watts = hold + integral + BY_TIP * missing + BY_HEATER * ((float)wanted + hold / BETWEEN - heater);
         if (watts > 0 && watts < most && missing < 15 && missing > -15)
-            integral += BY_TIME * missing * TURN_S;
+            /* What a joint took is given back sooner than it was learned: nobody wants the tip hotter when it is gone.
+             */
+            integral += (missing < -2 && integral > 0 ? 10 : 1) * BY_TIME * missing * TURN_S;
         watts = watts < 0 ? 0 : watts > most ? most : watts;
         int ms = (int)(watts / most * MOST_MS + 0.5f);
         given = most * (float)ms / MOST_MS;

@@ -388,20 +388,28 @@ int main(void) {
     for (uint32_t since = hal_millis(); hal_millis() - since < 100;)
         hal_idle();
     hal_watchdog_feed();
-    const char *why = heat_init();
+    /* Then nothing is switched on, the guard neither. */
+    const char *why = NULL;
+    if (hal_reset_reason() == HAL_RESET_WATCHDOG)
+        why = "the program has stood still, and was started again";
+    if (!why)
+        why = heat_init();
     hal_watchdog_feed();
     if (!why)
         why = drivers_init();
     if (why)
         fail(why);
-    else if (hal_reset_reason() == HAL_RESET_WATCHDOG)
-        fail("the program has stood still, and was started again");
     bool greeted = false;
     for (;;) {
         serve();
         if (!greeted && hal_usb_connected(BOARD_COMPUTER)) {
             greeted = true;
             say("start\n");
+            if (reason) {
+                say("Error:");
+                say(reason);
+                say("\n");
+            }
         }
         int c = hal_usb_get(BOARD_COMPUTER);
         if (c < 0) {

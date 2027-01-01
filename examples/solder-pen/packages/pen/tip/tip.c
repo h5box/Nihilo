@@ -60,7 +60,7 @@ static void power(nh_part *p, void *state, bool on) {
     tip *t = state;
     if (!on)
         return;
-    t->heater = t->tip = nh_stimulus(p, STIM_TEMPERATURE);
+    t->heater = t->tip = nh_stimulus(p, STIM_BEGINS);
     t->since = nh_now(p);
     t->unsettled = true;
     wire(p);

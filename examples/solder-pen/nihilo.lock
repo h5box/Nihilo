@@ -24,6 +24,10 @@ sha256 = "7c4a03b9d33cc7cbe278af34195224a8800e859ccad39e55f2121257f24d06ca"
 version = "1.0.0"
 sha256 = "7c1b9bf31a8ef30b81d70d3ec789892a743bd159e01c1ef08a0f19698ae5add6"
 
+[packages."diode/esd5z5v0"]
+version = "1.0.0"
+sha256 = "80b4acbe21a2baff02e7d5a23798e361f06c82a362746fe0b4eeb9b75cd71155"
+
 [packages."diode/smaj"]
 version = "1.0.0"
 sha256 = "69bf4e4f36e1c886d8b009167f5cf9f79b475df061c58210ce9c4a07e24fbbe0"
@@ -86,7 +90,7 @@ sha256 = "26c1aa40bd979d61b234bacf13fa07d86f3f01d649e257917a2ebe9f96dc52d2"
 
 [packages."pen/tip"]
 version = "1.0.0"
-sha256 = "b695ad5088ddd4be68f26da8f9daa4f796b88f8cfa49f95d297518cad1d4a2ce"
+sha256 = "4f5b80cfd439cb0c4ec6f0667cacc8a6faa9870953d17b22eb1ecf46a47f8a59"
 
 [packages."power/husb238"]
 version = "1.0.0"

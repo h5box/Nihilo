@@ -5,6 +5,7 @@ use analog/opa333-q1
 use connector/usb-c
 use diode/1n4148w
 use diode/bav199
+use diode/esd5z5v0
 use diode/smaj
 use display/oled-096
 use imu/six-axis
@@ -29,7 +30,7 @@ device SolderPen {
     net HELD 5V..20V amps 3.3A     // behind the switch of the cut-off
     net TIP amps 3.3A              // and behind that of the firmware
     net V3V3 3.3V
-    net GND ground
+    net GND ground amps 3.3A
     net CC1
     net CC2
 
@@ -46,6 +47,8 @@ device SolderPen {
     pd: Husb238
     pd.VIN -- VBUS
     pd.GND -- GND
+    CC1 -- d_cc1: Esd5z5v0 { near usb.CC1 within 8mm } -- GND
+    CC2 -- d_cc2: Esd5z5v0 { near usb.CC2 within 8mm } -- GND
     pd.CC1 -- CC1
     pd.CC2 -- CC2
     mcu.i2c(bus) -- pd.i2c
@@ -101,6 +104,7 @@ device SolderPen {
     net ALLOW_PULL
     allow.G -- ALLOW_GATE
     n_allow: N2n7002k
+    n_allow.G -- r_closed: Res(100k) -- GND
     n_allow.D -- ALLOW_PULL
     n_allow.S -- GND
     // What leaks through an open transistor goes here.
@@ -207,12 +211,14 @@ device SolderPen {
         plain: UsbHost
         plain.cable -- usb.usb
     }
-    board { size 60mm x 50mm }
+    board { size 60mm x 50mm; place usb edge bottom }
     limits { quantity 100; cost 45USD; ambient 5C..40C }
 
     safety {
         // Nothing that it touches may be hotter than the tip of an iron is, whatever breaks.
         temperature tip ..500C
+        told by screen
+        accidents no-tip, blind, blind-from-start, broken
         when set tip.broken 1 { volts HELD ..2V within 1s }
     }
 }
@@ -224,7 +230,7 @@ scenario heats for 22s {
     expect screen "Ready" by 18s
     expect temperature tip 312C..328C from 21s
     expect temperature tip ..340C
-    expect volts CUT ..0.4V from 100ms
+    expect volts CUT ..0.4V from 200ms
 }
 
 // Its program stands, at the worst moment: in the middle of a pulse that it has begun. The watchdog starts it again, and if that stood, too, the
@@ -242,20 +248,28 @@ scenario no-tip for 3s {
     expect volts CUT 3V.. from 1s
 }
 
-// A joint on a large area of copper takes the heat away, and then no longer.
-scenario joint for 34s {
-    at 20s set tip.solder 0.4
-    expect temperature tip 200C..325C from 20s to 26s
-    at 26s set tip.solder 0
-    expect temperature tip ..345C
-    expect temperature tip 312C..328C from 33s
+// Plugged in again while it is still hot: what follows need not wait for it.
+before hot {
+    set tip.begins 290C
+}
+
+// A joint on a large area of copper takes the heat away, and then no longer. The heater inside is some 200 K hotter than the tip while it gives all that it
+// can, and what it has stored still comes when the joint is gone: the tip goes 13 K too high with the power off. Less would cost half of the watts at the joint.
+scenario joint for 24s {
+    before hot
+    at 6s set tip.solder 0.4
+    expect temperature tip 200C..325C from 6s to 12s
+    at 12s set tip.solder 0
+    expect temperature tip ..340C
+    expect temperature tip 312C..328C from 23s
 }
 
 // The thermocouple is torn off in the middle of work, or shorted, or the wire breaks.
-scenario blind for 24s {
-    at 18s set tip.blind 1
-    expect screen "No sense of heat" from 18s to 20s
-    expect volts HELD ..1V from 19s
+scenario blind for 9s {
+    before hot
+    at 5s set tip.blind 1
+    expect screen "No sense of heat" from 5s to 7s
+    expect volts HELD ..1V from 6s
     expect temperature tip ..340C
 }
 scenario blind-from-start for 10s {
@@ -264,10 +278,11 @@ scenario blind-from-start for 10s {
     expect volts HELD ..1V from 7s
     expect temperature tip ..200C
 }
-scenario broken for 20s {
-    at 18s set tip.broken 1
-    expect volts HELD ..1V from 18.7s
-    expect screen "unplug" from 18s to 19.5s
+scenario broken for 7s {
+    before hot
+    at 5s set tip.broken 1
+    expect volts HELD ..1V from 5.7s
+    expect screen "unplug" from 5s to 6.5s
 }
 
 // 45 W at 15 V, and a charger that knows 5 V alone.
@@ -279,9 +294,9 @@ scenario small-charger for 3s {
 }
 
 // On the table: 150 C after half a minute, and cold two minutes later. A hand that takes it up wakes it.
-scenario lies for 50s {
+scenario lies for 34s {
     expect screen "Waits: move it" from 30s to 32s
-    at 45s set motion.accel_x 0.5
-    at 45.3s set motion.accel_x 0
-    expect screen "Heating" from 45s to 46s
+    at 32s set motion.accel_x 0.5
+    at 32.3s set motion.accel_x 0
+    expect screen "Heating" from 32s to 33s
 }

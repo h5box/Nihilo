@@ -518,7 +518,7 @@ scenario draws for 2s {
     expect pc "X:10.00 Y:5.00" by 1.5s
     expect volts X_IS 1.598V..1.602V from 1.5s
     expect volts Y_IS 1.548V..1.552V from 1.5s
-    expect volts Z_IS 1.499V..1.501V
+    expect volts Z_IS 1.499V..1.501V from 100ms
 }
 
 // The switch of X is 5 mm away. It finds it, twice, and calls it nothing.

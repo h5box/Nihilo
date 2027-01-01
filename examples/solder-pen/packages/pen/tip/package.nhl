@@ -22,6 +22,7 @@ part IronTip {
     pin 2 RETURN passive required
     pin 3 SLEEVE passive
     stimulus temperature 25C 0C..50C "air around it"
+    stimulus begins 25C 0C..350C "the tip itself, when the story begins"
     stimulus solder 0 0..1 "a joint at it that takes as much heat as 0.25 W for each degree above 25 C"
     stimulus away 0 0..1 "no tip in the handle"
     stimulus blind 0 0..1 "its thermocouple is shorted: it always says that it is as cool as the handle"
