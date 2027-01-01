@@ -1,6 +1,6 @@
-make-sign-6: judge fd0db19a2bdb928881c6ee4f18cc32697ce9ec86 examples/door-sign fab
-94/308 attacks, about 15 min left, last miswire usb.CC2 to SYS (3V) for 1s
-98/308 attacks, about 16 min left, last miswire usb.CC2 to VBUS (5V) for good
-100/308 attacks, about 15 min left, last miswire usb.CC2 to VBRIDGE (4.2V) for 1s
-104/308 attacks, about 16 min left, last miswire usb.CC2 to V3V3 (3.3V) for good
-109/308 attacks, about 16 min left, last miswire usb.DP1 to GND for good
+make-sign-7: judge c5d22d00fe73cd6c65fd2d81b20a71e57d2a92e4 examples/door-sign fab
+placing and routing the board
+distance for voltages that the scenarios showed: paper.VSL 35V, paper.VGL 40V, paper.FLYING 41V
+placing the parts: 0 of 4 attempts done, 10 s so far
+laying the tracks: 0 of 4 attempts done, 20 s so far; 22 of 62 nets fight for room
+laying the tracks: 1 of 4 attempts done, 30 s so far
