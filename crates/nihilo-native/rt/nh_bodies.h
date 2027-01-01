@@ -177,6 +177,7 @@ void nh_bodies_feel(const nh_machine *m, const nh_bodies *b, double seconds, dou
  *
  * `load` and `load_inertia` are what gears feel whose friction grows with their load: without the blow of a stop of the
  * link itself, which is hundreds of Nm for a moment and goes into the frame, but with the force that leans on the stop.
+ * Nor is that a load which brings a joint to rest: a hand that holds it, or dry friction.
  */
 typedef struct {
     double angle, speed, inertia, torque, load_inertia, load;
