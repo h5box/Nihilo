@@ -1,6 +1,6 @@
 cortex-open-native: test 72e923ba86079058241cc8500d6b034a81d12186 -p nihilo-native
-test two_controllers_talk ... ok
-test a_moment_right_after_that_of_a_core ... ok
-test two_large_flashes ... ok
-test wires_that_are_not_crossed ... ok
-test two_sizes_of_an_arm_chip ... ok
+test a_bridge_begins_and_stops ... ok
+test a_converter_that_waits_lets_its_input_through ... ok
+test a_full_cell_hardly_gives_anything ... ok
+test a_gate_takes_its_time ... ok
+test a_current_that_turns_around_counts ... ok
