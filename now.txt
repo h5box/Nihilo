@@ -1,6 +1,6 @@
 pp-simulator-5: part e227ad78f10f16d42d3bbaf235c149e341c41b37 simulator 1
-successes:
-    builtins_agree_with_the_host
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.39s
-     Running tests/ch32v003.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/a8ff33187b853a77/out/ch32v003-a8ff33187b853a77)
-running 23 tests
+test tft ... ok
+test wired_network ... ok
+test ws2812b ... ok
+test ws2812b_driver ... ok
+test relays ... ok
