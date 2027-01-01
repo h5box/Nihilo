@@ -1,6 +1,6 @@
-router-copper-n8: test a222d1d40aedb27cd53fbbce697a8c713b88d0a3 -p nihilo
-test walker has been running for over 60 seconds
-test gripper ... ok
-test wifi has been running for over 60 seconds
-test wifi ... ok
-test battery ... ok
+pp-finger-4: judge e227ad78f10f16d42d3bbaf235c149e341c41b37 examples/arm6 sim finger
+   Compiling nihilo-fab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-fab)
+   Compiling nihilo-decompile v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-decompile)
+   Compiling nihilo-solid v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-solid)
+    Finished `release` profile [optimized] target(s) in 3m 47s
+looks at everything that may fail while estop is pressed
