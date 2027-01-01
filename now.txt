@@ -1,6 +1,6 @@
 router-jan-n: test f8808d979b943c32993e9f5f1988362fc0763624 -p nihilo
-test a_controller_from_mujoco_on_the_whole_arm has been running for over 60 seconds
-test a_servo_from_the_box_gets_its_number has been running for over 60 seconds
-test keeps_what_it_promises has been running for over 60 seconds
-test no_pin_holds_the_stop has been running for over 60 seconds
-test a_servo_from_the_box_gets_its_number ... ok
+running 3 tests
+test room_for_what_is_kept ... ok
+test a_machine_is_packed_with_all_its_devices has been running for over 60 seconds
+test from_nothing_to_an_order_and_back has been running for over 60 seconds
+test a_machine_is_packed_with_all_its_devices ... ok
