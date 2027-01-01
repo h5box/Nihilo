@@ -1,6 +1,6 @@
 make-sign-7: judge c5d22d00fe73cd6c65fd2d81b20a71e57d2a92e4 examples/door-sign fab
-watching whether the device stays at work while `button` moves its supplies
-watching whether the device stays at work while `no-network` moves its supplies
-watching whether the device stays at work while `empty` moves its supplies
-watching whether the device stays at work while `hangs` moves its supplies
-watching whether the device stays at work while `hour` moves its supplies
+what the world does: 3 of 4 runs
+what the world does: 3 of 4 runs after 58 s, waiting for `cell.deviation` (58 s so far)
+what the world does: 3 of 4 runs after 88 s, waiting for `cell.deviation` (88 s so far)
+what the world does: 3 of 4 runs after 2 min, waiting for `cell.deviation` (2 min so far)
+what the world does: 3 of 4 runs after 2 min, waiting for `cell.deviation` (2 min so far)
