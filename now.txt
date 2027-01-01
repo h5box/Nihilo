@@ -1,2 +1,6 @@
 t-loose-native: test c1a9cb4cef7fa2762fad6265c547e2e0e22fb198 -p nihilo-native
-   Compiling nihilo-ir v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-ir)
+test interrupts_between_conditional_instructions has been running for over 60 seconds
+test interrupts_between_conditional_instructions ... ok
+test an_image_by_others ... ok
+test more_exceptions_at_random ... ignored, takes a long time
+test exceptions_at_random ... ok
