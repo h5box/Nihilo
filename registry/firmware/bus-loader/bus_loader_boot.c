@@ -240,6 +240,15 @@ static void hear(const hal_can_frame *f) {
     if (f->length < 1)
         return;
     l.heard = hal_millis();
+    if (f->data[0] != LOADER_HELLO && f->data[0] != LOADER_ENTER && f->data[1] != LOADER_PROTOCOL) {
+        if (f->data[0] != LOADER_DATA) {
+            uint32_t was = l.error;
+            l.error = LOADER_OTHER_PROTOCOL;
+            answer();
+            l.error = was;
+        }
+        return;
+    }
     switch (f->data[0]) {
     case LOADER_HELLO:
     case LOADER_ENTER:

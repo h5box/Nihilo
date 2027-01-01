@@ -1,9 +1,11 @@
 /* watch.c - plays a plan to the machine `watched`. crates/nihilo-motion/src/watch.rs asks.
  *
  * Doubles on standard input: how many steps; from one sample to the next; the first and the last of the steps that are
- * told; how many goals, moments and acts; and those, each beginning with its time. The answer: SAMPLE numbers for each
- * joint and seven for the base in each sample; then for each joint what it was beyond; steps that were not solved to
- * the end; nanoseconds of the clock on the wall for all of it. */
+ * told; how many goals, moments, acts, places and pushes; and those, each beginning with its time, a place with the
+ * link that stands there when it begins. The answer: SAMPLE numbers for each joint, seven for the base and for each
+ * other link that is free, and how many pads press on something, each with its pad, its block and newtons, in each
+ * sample; then for each joint what it was beyond; steps that were not solved to the end; nanoseconds of the clock on
+ * the wall for all of it. */
 #include "nh_watch.h"
 
 #include <math.h>
@@ -40,6 +42,22 @@ static double nanoseconds(void) {
     return (double)t.tv_sec * 1e9 + (double)t.tv_nsec;
 }
 
+/* A pad against a block: indices and newtons. */
+static void tell_touching(FILE *answer, const nh_machine *m, const nh_bodies *b) {
+    double all[NH_TOUCHING][3], count = 0;
+    for (int pad = 0; pad < m->pads; pad++) {
+        for (int block = 0; block < m->blocks; block++) {
+            const double newtons = nh_bodies_press(m, b, pad, block);
+            if (newtons > 0 && count < NH_TOUCHING) {
+                double *one = all[(int)count++];
+                one[0] = pad, one[1] = block, one[2] = newtons;
+            }
+        }
+    }
+    fwrite(&count, sizeof count, 1, answer);
+    fwrite(all, sizeof all[0], (size_t)count, answer);
+}
+
 int main(void) {
     question = QUESTION;
     FILE *answer = ANSWER;
@@ -49,21 +67,26 @@ int main(void) {
         fprintf(stderr, "%s\n", wrong);
         return 1;
     }
-    const double *head = numbers(7);
+    const double *head = numbers(9);
     const int64_t steps = (int64_t)head[0], every = (int64_t)head[1], from = (int64_t)head[2], to = (int64_t)head[3];
-    const size_t goals = (size_t)head[4], moments = (size_t)head[5], stops = (size_t)head[6],
-                 row = (size_t)w->joints + 1;
+    const size_t goals = (size_t)head[4], moments = (size_t)head[5], stops = (size_t)head[6], places = (size_t)head[7],
+                 pushes = (size_t)head[8], row = (size_t)w->joints + 1;
     const double *goal = numbers(goals * row), *way = numbers(moments * row), *stop = numbers(stops * 2);
+    const double *place = numbers(places * 8), *push = numbers(pushes * 8);
     nh_watch_state *s = malloc(nh_watch_size(w));
     if (!s)
         return 1;
     nh_watch_start(w, s);
-    size_t next = 0, seen = 0, stopped = 0;
+    for (const double *p = place; p < place + places * 8; p += 8)
+        nh_bodies_put(w->machine, &s->bodies, (int)p[0], p + 1, p + 4);
+    size_t next = 0, seen = 0, stopped = 0, pushed = 0;
     const double begun = nanoseconds();
     for (int64_t i = 0; i <= steps; i++) {
         const double time = nh_watch_time(w, s) + 1e-9;
         for (; stopped < stops && stop[stopped * 2] <= time; stopped++)
             nh_watch_stop(w, s, stop[stopped * 2 + 1] != 0);
+        for (; pushed < pushes && push[pushed * 8] <= time; pushed++)
+            nh_watch_push(s, (int)push[pushed * 8 + 1], push + pushed * 8 + 2, push + pushed * 8 + 5);
         for (; next < goals && goal[next * row] <= time; next++)
             nh_watch_go(w, s, goal + next * row + 1);
         while (seen + 1 < moments && way[(seen + 1) * row] <= time)
@@ -84,8 +107,13 @@ int main(void) {
             }
             double at[NH_LINKS][3], turn[NH_LINKS][4];
             nh_bodies_poses(w->machine, &s->bodies, at, turn);
-            fwrite(at[0], sizeof at[0], 1, answer);
-            fwrite(turn[0], sizeof turn[0], 1, answer);
+            for (int i = 0; i < w->machine->links; i++) {
+                if (i && w->machine->link[i].joint != NH_FREE)
+                    continue;
+                fwrite(at[i], sizeof at[i], 1, answer);
+                fwrite(turn[i], sizeof turn[i], 1, answer);
+            }
+            tell_touching(answer, w->machine, &s->bodies);
         }
         if (i < steps)
             nh_watch_step(w, s);

@@ -39,7 +39,13 @@ impl Design {
             let pin = |p: usize| self.def(f.part).pins[p].name.as_str();
             // The select line of a bus is a pin of its own: others have further ones.
             let select = f.pins.iter().find(|(role, _)| f.interface == Interface::Spi && role == "cs").map(|(_, p)| *p);
-            let pins: Vec<&str> = f.pins.iter().filter(|(_, p)| Some(*p) != select).map(|(_, p)| pin(*p)).collect();
+            let mut pins: Vec<&str> = f.pins.iter().filter(|(_, p)| Some(*p) != select).map(|(_, p)| pin(*p)).collect();
+            if f.interface == Interface::Spi {
+                // Nothing hangs on `miso` or `mosi` of some: then it has no pin, and HAL_NO_PIN stands in its place.
+                let roles = self.def(f.part).functions.iter().filter(|x| x.interface == f.interface).flat_map(|x| &x.roles);
+                let of = |role: &String| f.pins.iter().find(|(r, _)| r == role).map_or("NO_PIN", |(_, p)| pin(*p));
+                pins = roles.filter(|role| *role != "cs").map(of).collect();
+            }
             let (pins, peripheral) = (pins.join(", "), &f.peripheral);
             let attr = |k: &str| f.attrs.get(k).copied().unwrap_or(0);
             let value = match f.interface {

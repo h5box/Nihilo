@@ -4,7 +4,7 @@
 //! The simulation has this thread for itself. Each guest has two of its own, for what comes and for what goes, so nobody who
 //! is slow holds anybody up.
 
-use super::cable::{self, Cable, GRIP, REAL};
+use super::cable::{self, Cable, GRIP, Order, REAL};
 use super::now::{How, Senses, seen, tail};
 use super::past::{Past, World, redo, within_after};
 use super::port::refused;
@@ -17,7 +17,7 @@ use crate::brush::{self, Brush, Eye};
 use crate::page::{LINK, document};
 use crate::sight::Camera;
 use crate::sim::short;
-use crate::step::{Curve, Heard, PROTOCOL, Ready, Request, Server, Turn, unhex};
+use crate::step::{Curve, Heard, PROTOCOL, Place, Ready, Request, Server, Turn, unhex};
 use nihilo_ir::{Diag, Diags, Frame, Lens, PartId, PictureMode};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -137,9 +137,10 @@ enum More {
         press: u64,
     },
     LetGo,
-    /// These bytes in hexadecimal to the real board.
+    /// To the real board: these bytes in hexadecimal, or numbers by their names.
     Order {
-        send: String,
+        send: Option<String>,
+        numbers: Option<BTreeMap<String, f64>>,
     },
     /// What there is to say, once everything runs that has been saved until now.
     Now,
@@ -306,7 +307,7 @@ struct Wire<'a> {
     /// What has come since the last line of `listen`.
     fresh: Heard,
     /// What has been done to the device since then, by whom; by the scenario if by nobody. And where joints were put.
-    did: BTreeMap<Option<u64>, (World, BTreeMap<String, f64>)>,
+    did: BTreeMap<Option<u64>, (World, BTreeMap<String, Place>)>,
     /// The scenario that is played.
     story: Story,
     /// Simulated seconds for each of the clock.
@@ -1401,16 +1402,24 @@ impl Wire<'_> {
                 self.holds.take_if(|(other, _, _)| *other == who);
                 self.grips();
             }
-            More::Order { send } => {
-                let bytes =
-                    unhex(&send).ok_or_else(|| wrong(format!("`{send}` is no row of bytes"), "two hexadecimal digits for each byte"))?;
+            More::Order { send, numbers } => {
+                let order = match (send, numbers) {
+                    (Some(send), None) => {
+                        let bytes = unhex(&send);
+                        Order::Words(
+                            bytes.ok_or_else(|| wrong(format!("`{send}` is no row of bytes"), "two hexadecimal digits for each byte"))?,
+                        )
+                    }
+                    (None, Some(numbers)) => Order::Numbers(numbers),
+                    _ => return Err(wrong("an order is either `send` or `numbers`", "`{\"do\":\"order\",\"numbers\":{\"speed\":1.5}}`")),
+                };
                 self.board()?;
                 if self.holds.is_none_or(|(_, _, at)| at.elapsed() >= GRIP) {
                     let help = "a person presses it on the page and holds it: a program cannot do that";
                     return Err(refused("nobody holds the button", help));
                 }
                 self.commanding(who)?;
-                return Ok(json!({ "order": self.board()?.orders(bytes) }));
+                return Ok(json!({ "order": self.board()?.orders(order) }));
             }
             More::Restart => {
                 self.device()?;

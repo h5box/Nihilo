@@ -15,6 +15,9 @@
 8 t-finger-old judge b8f903047fa1cbf52a6fff2022e701081b9a2517 examples/arm6 sim finger
 10 t-check test 17536e9bca9ca121021accaf571e2b8bef8438c2 -p nihilo --test examples no_example_has_errors
 10 t-page test 17536e9bca9ca121021accaf571e2b8bef8438c2 -p nihilo --test page --test view --test dev --test words --test writing
+7 t-loose-native test c1a9cb4cef7fa2762fad6265c547e2e0e22fb198 -p nihilo-native
+8 t-loose-rest test c1a9cb4cef7fa2762fad6265c547e2e0e22fb198 -p nihilo-lang -p nihilo-motion -p nihilo-check -p nihilo-solid -p nihilo-lab
+10 t-repairs test 58aab894e62ce5d0d1c7599de3fa215de289247c -p nihilo --test brain --test fetch --test dev --test duck_wire --test packages
 8 make-sign-2 judge 82063a68123c982336929cddf285363b0c957001 examples/door-sign fab
 8 make-cell-light-2 judge 6aeb3bfd887d2cc221f0dea0af62bc821d6cef86 examples/blocks/cell-light fab
 8 make-pen-faults-1 judge f0e9bf60dfa024e582a88bd55ce87decb9b0fd09 examples/solder-pen faults allow heat n_allow n_heat amp judge gates tip

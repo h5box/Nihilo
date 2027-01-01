@@ -729,6 +729,8 @@ typedef struct nh_mover {
     void (*due)(nh_device *d);
     /* Puts a joint somewhere, at rest, before begin(). False: there is no such joint. */
     bool (*place)(nh_device *d, int link, double angle);
+    /* The same of something that nothing holds: seven numbers, x y z and the turn w x y z. */
+    bool (*put)(nh_device *d, int link, const double pose[7]);
     bool (*has)(int link);
     void (*act)(nh_device *d, const nh_act *a); /* from now on, whatever the scenario says */
     void (*forget)(nh_device *d);               /* all recorded moments but the last */

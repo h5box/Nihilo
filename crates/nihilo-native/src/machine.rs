@@ -6,7 +6,7 @@
 //! that a unit sees is right. How far that puts one ground above another is reckoned from the current in the cable
 //! after a run, see [`Whole::shifts`].
 
-use crate::body::{Driven, Motion, Moves, Track, Turned};
+use crate::body::{Driven, Motion, Moves, Recorded, Track, Turned};
 use crate::build::{Image, build_driven};
 use crate::firmware::{Firmware, build_firmware};
 use crate::gather::Gathered;
@@ -743,12 +743,12 @@ impl Stand {
 
     /// How everything moved since the scenario began.
     pub fn motion(&self, s: &mut Session) -> Result<Motion, Diag> {
-        s.motion(self.moving.bodies.links.len(), self.moving.loose(), false)
+        s.motion(Recorded::of(&self.moving), false)
     }
 
     /// How everything moved since it was asked the last time, for runs without an end. It begins with where the last one ended.
     pub fn moved(&self, s: &mut Session) -> Result<Motion, Diag> {
-        s.motion(self.moving.bodies.links.len(), self.moving.loose(), true)
+        s.motion(Recorded::of(&self.moving), true)
     }
 
     /// The machine as it moved, to look at: 100 pictures a second, with the torque of every gear.
@@ -759,13 +759,16 @@ impl Stand {
             self.moving.joints.iter().map(joint).collect()
         };
         let base: Vec<Pose> = (0..count).map_while(|i| motion.base_at(i as f64 * PICTURE)).collect();
-        self.moving.film(&self.whole.machine, PICTURE, &of(|t| &t.angle), &of(|t| &t.torque), &base)
+        let thing = |k: usize| (0..count).filter_map(|i| motion.things_at(i as f64 * PICTURE).get(k).copied()).collect();
+        let things: Vec<Vec<Pose>> = (0..motion.things.len()).map(thing).collect();
+        self.moving.film(&self.whole.machine, PICTURE, &of(|t| &t.angle), &of(|t| &t.torque), &base, &things)
     }
 
     /// Where joints stand at the beginning of a scenario, and what it does to them, for [`Session::begin_moving`].
     pub fn moves(&self, sc: &MachineScenario) -> Moves {
         let moves = |l: &usize| self.moving.bodies.links[*l].joint.axis().is_some();
         let pose = self.moving.start(sc).into_iter().enumerate().filter(|(l, _)| moves(l)).collect();
-        Moves { pose, acts: self.moving.acts(&self.whole.machine, sc) }
+        let places = self.moving.things.iter().copied().zip(self.moving.places(sc)).collect();
+        Moves { pose, places, acts: self.moving.acts(&self.whole.machine, sc) }
     }
 }

@@ -13,6 +13,7 @@
 #include "core.h"
 #include "nh_acts.h"
 
+#include <math.h>
 #include <string.h>
 
 #define STEP (500 * NH_US)
@@ -21,12 +22,13 @@
 /* kg m2: between two steps a shaft that goes along keeps its speed. */
 #define HEAVY 1e9
 
-/* Bytes of recorded motion. When there are more, every second moment goes, again and again. */
+/* Bytes of recorded motion, without what touches. When there are more, every second moment goes, again and again. */
 #define MOTION_KEPT ((size_t)32 << 20)
 
 typedef struct body {
     nh_time since;            /* the step under way began */
     nh_time every, next_look; /* moments that are recorded lie so far apart at least */
+    uint64_t moments, last;   /* how many are recorded, and where the last one begins */
 } body;
 
 static const size_t LENT = (sizeof(body) + 7) / 8 * 8;
@@ -48,22 +50,53 @@ static nh_bodies *bodies_of(nh_device *d) {
     return (nh_bodies *)((uint8_t *)body_of(d) + bodies_at());
 }
 
-/* Whether nothing holds the first link. */
-static bool loose(void) {
-    return nh_moving.links > 0 && nh_moving.link[0].joint == NH_FREE;
-}
-
+/* A moment is its time; of every link the angle, speed and torque of its joint, and the force on what lies in its way;
+ * where each free link is; and where there are pads, how many of them press on something, each with its pad, its
+ * block and N. */
 static size_t one_moment(void) {
-    return sizeof(nh_time) + 4 * sizeof(double) * (size_t)nh_moving.links + (loose() ? 7 * sizeof(double) : 0);
+    size_t free = 0;
+    for (int i = 0; i < nh_moving.links; i++) {
+        free += nh_moving.link[i].joint == NH_FREE;
+    }
+    return sizeof(nh_time) + 4 * sizeof(double) * (size_t)nh_moving.links + free * 7 * sizeof(double);
 }
 
-static void look_less(nh_device *d, nh_tape *t, size_t moment) {
-    size_t left = 0;
-    for (size_t i = 0; i < t->length; i += 2 * moment, left += moment) {
-        memmove(t->bytes + left, t->bytes + i, moment);
+typedef struct press {
+    uint16_t pad, block;
+    float newtons;
+} press;
+
+static bool touches(void) {
+    return nh_moving.pads > 0 && nh_moving.blocks > 0;
+}
+
+/* Of the moment that begins there, with what touches. */
+static size_t moment_at(const nh_tape *t, size_t at) {
+    size_t own = one_moment();
+    uint32_t count = 0;
+    if (!touches()) {
+        return own;
+    }
+    memcpy(&count, t->bytes + at + own, sizeof count);
+    return own + sizeof count + count * sizeof(press);
+}
+
+static void look_less(nh_device *d, nh_tape *t) {
+    body *b = body_of(d);
+    size_t left = 0, next;
+    uint64_t kept = 0, seen = 0;
+    for (size_t i = 0; i < t->length; i = next) {
+        size_t long_ = moment_at(t, i);
+        next = i + long_;
+        if (seen++ % 2 == 0) {
+            memmove(t->bytes + left, t->bytes + i, long_);
+            b->last = left;
+            left += long_;
+            kept++;
+        }
     }
     t->length = left;
-    body *b = body_of(d);
+    b->moments = kept;
     b->every = b->every ? 2 * b->every : 2 * STEP;
 }
 
@@ -74,10 +107,11 @@ static void record(nh_device *d) {
     if (d->now < body_of(d)->next_look) {
         return;
     }
-    size_t moment = one_moment();
-    if (t->length + moment > MOTION_KEPT / nh_tight) {
-        look_less(d, t, moment);
+    if ((body_of(d)->moments + 1) * one_moment() > MOTION_KEPT / nh_tight) {
+        look_less(d, t);
     }
+    body_of(d)->last = t->length;
+    body_of(d)->moments++;
     body_of(d)->next_look = d->now + body_of(d)->every;
     nh_add(t, &d->now, sizeof d->now);
     for (int i = 0; i < nh_moving.links; i++) {
@@ -85,9 +119,25 @@ static void record(nh_device *d) {
         double seen[4] = {s->angle, s->speed, s->passed, s->pinched};
         nh_add(t, seen, sizeof seen);
     }
-    if (loose()) {
-        nh_add(t, b->link[0].at, sizeof b->link[0].at);
-        nh_add(t, b->link[0].turn, sizeof b->link[0].turn);
+    for (int i = 0; i < nh_moving.links; i++) {
+        if (nh_moving.link[i].joint == NH_FREE) {
+            nh_add(t, b->link[i].at, sizeof b->link[i].at);
+            nh_add(t, b->link[i].turn, sizeof b->link[i].turn);
+        }
+    }
+    if (touches()) {
+        press all[NH_TOUCHING];
+        uint32_t count = 0;
+        for (int p = 0; p < nh_moving.pads; p++) {
+            for (int q = 0; q < nh_moving.blocks; q++) {
+                double newtons = nh_bodies_press(&nh_moving, b, p, q);
+                if (newtons > 0 && count < NH_TOUCHING) {
+                    all[count++] = (press){(uint16_t)p, (uint16_t)q, (float)newtons};
+                }
+            }
+        }
+        nh_add(t, &count, sizeof count);
+        nh_add(t, all, count * sizeof all[0]);
     }
 }
 
@@ -176,7 +226,7 @@ static void begin(nh_device *d) {
         nh_bodies_pinch(bodies_of(d), i, &none);
     }
     nh_tape_at(d, NH_MOTION)->length = 0;
-    body_of(d)->every = body_of(d)->next_look = 0;
+    body_of(d)->every = body_of(d)->next_look = body_of(d)->moments = body_of(d)->last = 0;
     record(d);
     begin_step(d);
 }
@@ -188,6 +238,25 @@ static bool place(nh_device *d, int link, double angle) {
     }
     end_step(d);
     nh_bodies_place(&nh_moving, bodies_of(d), link, angle, 0);
+    body_of(d)->next_look = d->now;
+    record(d);
+    begin_step(d);
+    return true;
+}
+
+static bool put(nh_device *d, int link, const double pose[7]) {
+    double length = 0;
+    for (int i = 0; i < 7; i++) {
+        if (!(fabs(pose[i]) < 1e6)) {
+            return false;
+        }
+        length += i < 3 ? 0 : pose[i] * pose[i];
+    }
+    if (link < 0 || link >= nh_moving.links || nh_moving.link[link].joint != NH_FREE || fabs(length - 1) > 1e-9) {
+        return false;
+    }
+    end_step(d);
+    nh_bodies_put(&nh_moving, bodies_of(d), link, pose, pose + 3);
     body_of(d)->next_look = d->now;
     record(d);
     begin_step(d);
@@ -227,16 +296,18 @@ static void act(nh_device *d, const nh_act *a) {
 
 static void forget(nh_device *d) {
     nh_tape *t = nh_tape_at(d, NH_MOTION);
-    size_t moment = one_moment();
-    if (t->length > moment) {
-        memmove(t->bytes, t->bytes + t->length - moment, moment);
+    body *b = body_of(d);
+    if (b->moments > 1) {
+        size_t moment = t->length - b->last;
+        memmove(t->bytes, t->bytes + b->last, moment);
         t->length = moment;
+        b->last = 0, b->moments = 1;
     }
-    body_of(d)->every = 0;
+    b->every = 0;
 }
 
 static uint32_t unsolved(nh_device *d) {
     return bodies_of(d)->unsolved;
 }
 
-const nh_mover nh_body = {size, start, begin, due, place, has, act, forget, unsolved};
+const nh_mover nh_body = {size, start, begin, due, place, put, has, act, forget, unsolved};
