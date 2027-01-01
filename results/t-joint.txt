@@ -1,0 +1,74 @@
+test 87558d174dd5ef774a96121f3a835e054fd5d5ad -p nihilo-native --test joint --test machine_drive --test host --test same_everywhere --test page
+passed, code 0, 147 s
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 49.15s
+test a_short_of_the_motor_does_not_pump_the_supply_up ... ok
+test a_step_at_speed_stays_on_its_axis ... ok
+test a_step_beyond_the_supply_does_not_overshoot ... ok
+test a_step_of_the_current_follows_the_formula ... ok
+test a_joint_that_falls_instead_of_sinking_does_not_start_again ... ok
+test a_cortex_m4_calculates_the_same ... ok
+test a_supply_that_gives_way_does_not_collapse ... ok
+test a_weak_supply_does_not_collapse ... ok
+test a_stop_from_full_speed_stays_below_the_limit ... ok
+test anything_at_any_time ... ok
+test an_encoder_behind_the_gear_tells_where_the_joint_is ... ok
+test braking_does_not_drive_the_supply_up ... ok
+test any_frame_at_any_time ... ok
+test calibration_bears_the_contacts_of_relays ... ok
+test every_test_of_the_program_is_run ... ok
+test calibration_refuses_what_is_broken ... ok
+test limits_hold ... ok
+test maths ... ok
+test calibration_finds_the_motor ... ok
+test nothing_moves_after_an_emergency_stop ... ok
+test positions_need_a_reference ... ok
+test shorts_switch_the_bridge_off ... ok
+test silence_has_the_reaction_that_was_chosen ... ok
+test stiffness_and_damping_are_what_they_say ... ok
+test it_builds_for_chips ... ok
+test the_board_does_not_go_on_with_one_way_to_stop ... ok
+test the_board_gives_the_torque_it_says ... ok
+test the_board_is_set_up_over_the_bus ... ok
+test the_board_notices_a_broken_encoder ... ok
+test the_board_stops_when_the_hub_is_gone ... ok
+test the_frames_are_what_the_document_says ... ok
+test the_lamp_flickers_without_the_bus_of_the_encoder ... ok
+test the_lamp_flickers_without_the_bus_of_the_hub ... ok
+test the_lamp_flickers_without_the_timer_of_the_motor ... ok
+test the_board_reads_its_thermometers ... ok
+test the_lamp_of_the_board_tells_its_states_apart ... ok
+test torn_flash_is_not_taken ... ok
+test torque_at_speed_is_the_same ... ok
+test torque_at_stall_is_kt_times_current ... ok
+test the_stop_line_needs_no_firmware_and_no_second_try ... ok
+test what_does_harm_is_watched_after_a_fault_too ... ok
+test what_can_wait_changes_nothing ... ok
+test without_encoder_it_stops ... ok
+test with_a_wrong_angle_it_does_not_run_away ... ok
+test a_blocked_rotor_does_not_burn ... ok
+test nothing_is_undefined ... ok
+test result: ok. 52 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.72s
+     Running tests/machine_drive.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/509fdf14dc306418/out/machine_drive-509fdf14dc306418)
+running 12 tests
+test a_hand_that_pushes_back ... ok
+test a_joint_that_is_blocked ... ok
+test a_gear_that_gives_way ... ok
+test a_gear_behind_a_rotor_that_only_the_model_knows ... ok
+test a_motor_swings_an_arm ... ok
+test a_hand_from_outside ... ok
+test a_motor_that_is_an_element ... ok
+test a_swing_in_a_snapshot ... ok
+test a_push_at_the_very_beginning ... ok
+test a_unit_as_somebody_set_it ... ok
+test a_shaft_that_goes_along ... ok
+test a_shaft_that_somebody_put_on_askew ... ok
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.17s
+     Running tests/page.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/b84fcf0c0ecca034/out/page-b84fcf0c0ecca034)
+running 1 test
+test a_page_says_and_shows_the_same ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.74s
+     Running tests/same_everywhere.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/b0956aa6dc0f7353/out/same_everywhere-b0956aa6dc0f7353)
+running 1 test
+test no_model_asks_the_system ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
