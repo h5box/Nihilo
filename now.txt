@@ -1,6 +1,2 @@
-t-joint: test 87558d174dd5ef774a96121f3a835e054fd5d5ad -p nihilo-native --test joint --test machine_drive --test host --test same_everywhere --test page
-   Compiling serde_derive v1.0.230
-   Compiling crypto-common v0.1.7
-   Compiling block-buffer v0.10.4
-   Compiling winnow v1.0.5
-   Compiling toml_parser v1.1.7+spec-1.1.0
+t-loose-native: test c1a9cb4cef7fa2762fad6265c547e2e0e22fb198 -p nihilo-native
+   Compiling nihilo-ir v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-ir)
