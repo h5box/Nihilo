@@ -1,6 +1,6 @@
 world-fetch: test 85458a64bc24f38d37235f2af8a00fcde5fd7d16 -p nihilo --test fetch --test templates --test examples --test project
-    Finished `test` profile [optimized + debuginfo] target(s) in 3m 52s
      Running tests/examples.rs (/opt/nihilo-worker/target/debug/build/nihilo/0b91437aa828e079/out/examples-0b91437aa828e079)
 running 2 tests
 test every_blind_example_still_plays has been running for over 60 seconds
 test no_example_has_errors has been running for over 60 seconds
+test no_example_has_errors ... ok
