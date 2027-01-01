@@ -1,0 +1,107 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."battery/bq25185"]
+version = "1.0.0"
+sha256 = "962720c8cdd1b1c74bbc18d1d813f93e504eafb149860a18915900508f60520b"
+
+[packages."battery/cells"]
+version = "1.0.0"
+sha256 = "10b64daf7eeda0ac2fe556626566a799a52c40435285fdc8e6ddeb800125245f"
+
+[packages."comms/usb-serial"]
+version = "1.0.0"
+sha256 = "895564d5930a86ea38ffe6ca6d5205d3ba93bcce76e10393c52863c8877a03db"
+
+[packages."connector/usb-c"]
+version = "1.0.0"
+sha256 = "3805b3028b606441524ce6beaeb05f19dd4b46f642b48f4645717f4d0afe5821"
+
+[packages."diode/b5819w"]
+version = "1.0.0"
+sha256 = "ae94e9aa0e3c9b6c653109a23983629c7f81bd9bf8d7cf70da4c04aeea371d5e"
+
+[packages."diode/usblc6-2sc6"]
+version = "1.0.0"
+sha256 = "c19a17c8fc2a6677db8ba7aec7aa47ca52dcb4fc6440808e701aa003b533b794"
+
+[packages."door/epaper42"]
+version = "1.0.0"
+sha256 = "359d62f73274a16130d1d3027a309256e97385ae96b82e0ed2a5f8af848b72dd"
+
+[packages."door/inner-lead"]
+version = "1.0.0"
+sha256 = "73ebabd72b3712524291581e5c93142796218d86702747bb3aba53aa24351d40"
+
+[packages."door/server"]
+version = "1.0.0"
+sha256 = "95fdbdf3c9eaa0e098716414a68214b15ed5bd720c39579e96e43a3d643b4026"
+
+[packages."inductor/fnr"]
+version = "1.0.0"
+sha256 = "af3ebb950bf5441eda64dcafa8cb23bbc9ccd457c659390b8fe4ca06dbc00da5"
+
+[packages."led/indicator"]
+version = "1.0.0"
+sha256 = "3dd5ee6207bfec0cddd6260bd9430b096795a5ca16bbaa0f2e75daca1e25a0dd"
+
+[packages."mcu/stm32"]
+version = "0.1.0"
+sha256 = "aa23ae965504afa3fad6317743232a38a14321b5238922f57d47c2377428cc4a"
+
+[packages."model/spi"]
+version = "1.0.0"
+sha256 = "01262acddac122a12a73f25040b8e00ce020a64c010f353b6e77a83c277bf74d"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+
+[packages."power/rt9013"]
+version = "1.0.0"
+sha256 = "b4a6d15450e6b8755617be46ef14de2e299a21c44ace2ad7f036896303911d93"
+
+[packages."power/xc6206"]
+version = "1.0.0"
+sha256 = "e9f36b5a7e30adccf8ab9422317efd07628d76832caa909c2fb9f896cb67b023"
+
+[packages."radio/esp-at"]
+version = "1.0.0"
+sha256 = "e14fbaa736606dba05e540af2c978101208d29de98219f3ca892b731027b2fb1"
+
+[packages."switch/ts1187a"]
+version = "1.0.0"
+sha256 = "57c23be1b196b0d71873388773bc723361a335e86de3f8e293215d38357bdfb5"
+
+[packages."transistor/ao3400a"]
+version = "1.0.0"
+sha256 = "42292a0372de415691b0ab588c2cc6f44d359b6492559ec9707dbab4bf4c14a2"
+
+[packages."transistor/mosfet"]
+version = "1.0.0"
+sha256 = "52f447418937dd22012c5283f14fba2877788dbff9aef45410b6c05e9e42ab8f"
+
+[packages."world/computer"]
+version = "1.0.0"
+sha256 = "233a7e1a6c61defa0328265c212df6526abf126d3c52d2b04c1462d1f22b5d96"
+
+[packages."world/usb-host"]
+version = "1.0.0"
+sha256 = "6cd9c620c4c11b01f393bd418638f9fbe4dd6946dbe8596c96f1eab6baae556a"
+
+[packages."world/wlan"]
+version = "1.0.0"
+sha256 = "45167f938ecb7cbf01c305c796cdcf72dd5b82e787add660d8e9dee863e679ef"
+
+[pins]
+"mcu.cell" = ["PA0"]
+"mcu.felt" = ["PB8"]
+"mcu.free" = ["PB5"]
+"mcu.net" = ["PA2", "PA3"]
+"mcu.paper" = ["PA5", "PA12", "PB4", "PA8"]
+"mcu.paper_busy" = ["PC14"]
+"mcu.paper_dc" = ["PA15"]
+"mcu.paper_reset" = ["PB3"]
+"mcu.plug" = ["PA1"]
+"mcu.radio_on" = ["PC6"]
+"mcu.take" = ["PC15"]
+"mcu.usb" = ["PB6", "PB7"]

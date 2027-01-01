@@ -2,6 +2,7 @@
 // what somebody looks at and has done stays. docs/DEV.md has the messages.
 
 import { cell, effect } from "./kit/core.js";
+import { PROTOCOL } from "./wire.js";
 import { blocks, change, found, from, now, own, served, wireAt } from "./store.js";
 
 /** The simulation comes last: it needs what the others say. */
@@ -104,6 +105,8 @@ export function follow() {
     if (typeof data !== "string") return;
     const said = JSON.parse(data);
     if (said.protocol) {
+      // The numbers say so as well, above the picture.
+      if (said.protocol !== PROTOCOL) return wire.close();
       if (said.check) complains(said.check);
       old.set(said.old);
       if (said.real) {

@@ -97,6 +97,7 @@ part Mt6701 {
         resistor draw VDD GND ohms 330ohm
     }
     behavior "mt6701.c" { symbol mt6701_model; supply VDD on 2.9V off 2.8V }
+    driver "mt6701_drv.c" "mt6701_drv.h"
     rating { junction -40C..150C; ambient -40C..125C; esd-hbm 6kV }
     source { cpl 270deg; datasheet "https://datasheet.lcsc.com/datasheet/pdf/65963bfeba229ba76186662bb29cdc3b.pdf" }
     footprint "SOIC-8" {

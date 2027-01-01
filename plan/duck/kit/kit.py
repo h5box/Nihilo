@@ -6,7 +6,7 @@
 
 OUT/duck is the directory, OUT/duck.zip the same. It begins with one page, in Chinese or with --en in English. Without --board that page says that the board cannot be
 ordered yet. Needs Python 3.9 and the package `markdown`; nothing of it is needed by whoever reads the pages."""
-import argparse, csv, html, re, shutil, sys, zipfile
+import argparse, csv, html, json, re, shutil, sys, zipfile
 from pathlib import Path
 
 import markdown
@@ -24,12 +24,14 @@ LOOKS = (
 )
 WORDS = {
     "zh": {
-        "start": "从这里开始", "back": "回到开始", "buy": "买什么", "print": "打印", "board": "主板", "first": "第一次上电", "steps": "组装",
+        "start": "从这里开始", "back": "回到开始", "buy": "买什么", "print": "打印", "board": "主板", "first": "第一次上电", "steps": "组装", "test": "上治具测板子",
+        "jig": "。做五块以上：先[上治具测一遍](test.html)",
         "no board": "**主板现在还不能订。** 工厂文件要等一次很长的检查跑完。买、打印、组装的说明都可以先看。",
         "colours": {"any colour": "随便什么颜色", "#111111": "黑", "#3a3d42": "炭黑", "#f08a1c": "橙", "#f4efe4": "暖白", "#ffffff": "白", "#1c1c1c": "黑"},
     },
     "en": {
-        "start": "START-HERE", "back": "Back to the beginning", "buy": "What to buy", "print": "Printing", "board": "The board", "first": "First steps", "steps": "Steps",
+        "start": "START-HERE", "back": "Back to the beginning", "buy": "What to buy", "print": "Printing", "board": "The board", "first": "First steps", "steps": "Steps", "test": "The test of a board",
+        "jig": ". From five boards on, [a jig](test.html) tests them",
         "no board": "**The board cannot be ordered yet.** Its files for the factory wait for the end of a long check. What to buy, how to print and how it goes together can be read already.",
         "colours": {"any colour": "any colour", "#111111": "black", "#3a3d42": "charcoal", "#f08a1c": "orange", "#f4efe4": "warm white", "#ffffff": "white", "#1c1c1c": "black"},
     },
@@ -160,15 +162,20 @@ def kit(solids, out, fab, lang):
     write = lambda name, title, text, start=False: (to / f"{name}.html").write_text(page(title, text, links, words, start), encoding="utf-8")  # noqa: E731
 
     board = "" if fab else f'<p class="no" markdown="0">{markdown.markdown(words["no board"])[3:-4]}</p>'
+    jig = fab and (fab / "test/jig.md").exists()
     steps = read(solids / ("steps.zh.html" if zh else "steps.html"))
     n = counted(solids, steps)
-    start = read(PLAN / f"kit/start{ending}").replace("{board}", board)
+    start = read(PLAN / f"kit/start{ending}").replace("{board}", board).replace("{test}", words["jig"] if jig else "")
     for name, number in n.items():
         start = start.replace(f"{{{name}}}", str(number))
     assert not re.search(r"\{\w+\}", start), "the first page asks for a number that nobody counts"
     write(words["start"], words["start"], start, True)
     write("buy", words["buy"], re.sub(r"\n(?:English|中文)[^\n]*\n", "\n", read(PLAN / f"buy/purchases{ending}"), count=1))
     write("print", words["print"], printing(solids, lang, words, n))
+    if jig:
+        does = len(json.loads(read(fab / "test/plan.json"))["steps"])
+        said = re.sub(r"^# .*\n", "", read(fab / "test/jig.md"), count=1)
+        write("test", words["test"], read(PLAN / f"kit/test{ending}").replace("{steps}", str(does)) + said)
     letter = sections(read(BOARD / ("HANDOVER.md" if zh else "HANDOVER.en.md")), FOR_BUILDERS[lang])
     top = "`board/report/board-top.png`" if fab else "`board/report/board-top.png`（和工厂文件一起来）" if zh else "`board/report/board-top.png` (it comes with the files for the factory)"
     letter = letter.replace("`device/pi/", "`programs/").replace("`device/build/fab", "`board").replace("`device/build/draft/board-top.png`", top)

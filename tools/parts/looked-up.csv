@@ -810,3 +810,72 @@ step-up/TPS61222,values,item=limit_kind,typical=?->peak,12,once
 step-up/TPS61099,values,+ item=ripple_current,typical=300mA,10,once
 step-up/TPS61222,limits,what=ambient,high=?->85C,3,once
 step-up/TPS61170,values,+ item=enable_dims,typical=yes,11,once
+analog-switch/TMUX6136,values,item=on_time,typical=66ns most=117ns,6,once
+current-sense-amplifier/INA293,values,item=gain_error,typical=0.02%,6,once
+current-sense-amplifier/INA2180,values,item=gain_error,typical=0.1%,8,once
+current-sense-amplifier/INA4180,values,item=gain_error,typical=0.1%,8,once
+aluminium-capacitor/TZV,case,item=span,typical=7.2mm,2,once
+bridge/ABS210,case,item=height,least=1.20mm most=1.70mm,4,once
+diode/STPS5L60,case,item=height,least=1.95mm most=2.65mm,11,once
+diode/STTH1R06,case,item=height,least=1.95mm most=2.65mm,6,once
+diode/1N4148WS,case,item=height,least=1.0mm most=1.2mm,4,once
+linear-regulator/MCP1702,limits,what=absolute pin=VIN,low=-0.3V,3,once
+linear-regulator/MCP1702,values,item=line_regulation,condition=vin=?->vin=..13.2V,3,once
+linear-regulator/ADM7150,values,item=line_regulation,condition=vin=?->vin=vout+1.2V..16V,3,once
+ntc/104NT-4,case,item=leads_down,least=65.1mm typical=67.5mm most=69.9mm,1,once
+relay/G2RL,values,item=coil_most,most=-,3,once
+relay/G2RL,values,item=case_x,typical=-12.1mm->3.75mm,5,once
+relay/G2RL,values,item=case_y,typical=-3.75mm->-12.1mm,5,once
+optocoupler/PC817X,case,item=height,least=3.05mm typical=3.85mm most=4.60mm,5,once
+step-down/MP2307,values,item=light_load,typical=-,1,once
+step-down/LM2675,values,item=inductor,typical=47uH condition=vout=?->vout=5V,1,once
+step-down/LM2675,values,item=output_capacitor,typical=68uF condition=vout=?->vout=5V,1,once
+shunt/BVS,case,item=height,least=0.77mm typical=0.92mm most=1.07mm,2,once
+tvs/TPD6E05U06,values,item=forward,typical=-0.6V->0.6V,12,once
+connector/BU2032SM,pins,pad=1,name=POS,1,once
+connector/BU2032SM,pins,pad=2,name=NEG,1,once
+connector/KEYSTONE-3034,pins,pad=2,name=NEG,1,once
+connector/KEYSTONE-3034,pins,pad=3,name=POS,1,once
+bipolar/MJD127,pins,pad=4,name=- kind=-,9,once
+led/LTST-C295KGKRKT,pins,pad=3,name=K->KG,2,once
+led/LTST-C295KGKRKT,pins,pad=4,name=K->KR,2,once
+relay/HF46F,pins,pad=1,name=COIL1,2,once
+relay/HF46F,pins,pad=2,name=NO,2,once
+relay/HF46F,pins,pad=3,name=COM,2,once
+relay/HF46F,pins,pad=4,name=COIL2,2,once
+relay/HF46F,lands,pad=2,x=0 y=-11.5,2,once
+relay/HF46F,lands,pad=3,x=0 y=-18.5,2,once
+relay/HF46F,lands,pad=4,x=4.7,2,once
+relay/HF46F,values,item=case_y,typical=-9.2mm,2,once
+switch/SS-5GL,limits,what=amps,high=5A,2,once
+switch/SS-5GL,limits,what=volts,high=8V,2,once
+tvs/SP0503BAHT,pins,pad=2,name=IO1,1,once
+tvs/SP0503BAHT,pins,pad=3,name=IO2,1,once
+tvs/SP0503BAHT,pins,pad=4,name=IO3,1,once
+switch/SKRK,values,item=bounce part=SKRKAEE020,most=10ms,B2,once
+switch/SKRK,values,item=open_ohms part=SKRKAEE020,least=100Mohm,B1,once
+switch/SKRK,limits,what=ambient part=SKRKAEE020,low=-40C high=85C,B1,once
+mosfet/AOTL66608,case,item=body_along,least=9.80mm most=10.00mm,B1,once
+connector/S-PH-SM4,lands,pad=M1,y=-5.75,1
+connector/S-PH-SM4,lands,pad=M2 part=S2B-PH-SM4-TB(LF)(SN),y=-5.75,1
+connector/S-PH-SM4,lands,pad=M2 part=S4B-PH-SM4-TB(LF)(SN),y=-5.75,1
+diode/1N5819HW,values,item=amps_temperature,typical=52C condition=where=ambient,3,once
+photorelay/GAQY211G2S,case,item=height,least=1.9mm typical=2.1mm most=2.3mm,4,once
+photorelay/GAQY212GS,case,item=height,least=1.9mm typical=2.1mm most=2.3mm,4,once
+connector/430450-6,limits,what=amps,high=5A,B1,once
+relay/JW1,lands,pad=2,x=0 y=-16.5,B7,once
+relay/JW1,lands,pad=3,x=0 y=-23.5,B7,once
+relay/JW1,lands,pad=4,x=7.6 y=-20,B7,once
+relay/JW1,lands,pad=5,x=7.6,B7,once
+relay/JW1,values,item=case_x,typical=3.8mm,B7,once
+relay/JW1,values,item=case_y,typical=-11.6mm,B7,once
+relay/HF32FA,values,item=case_x,typical=7.4mm->3.8mm,2,once
+relay/HF32FA,values,item=case_y,typical=-3.8mm->7.4mm,2,once
+relay/HF32FA,case,item=pitch,least=- most=-,2,once
+relay/HF32FA,case,item=body_across,least=- most=-,2,once
+relay/HF32FA,case,item=body_along,least=- most=-,2,once
+relay/FTR-F3,values,item=case_x,typical=-2.67mm->2.45mm,4,once
+relay/FTR-F3,values,item=case_y,typical=2.45mm->2.67mm,4,once
+relay/HFD3,values,item=case_x,typical=6.35mm->2.54mm,5,once
+relay/HFD3,values,item=case_y,typical=2.54mm->-6.35mm,5,once
+shunt/CSS2H-2512,case,item=body_across,least=6.20mm typical=6.35mm most=6.50mm,2,once

@@ -13,13 +13,13 @@ use crate::watch::{self, Read, Set, Told, set_up};
 use judge::judge;
 use lead::{Led, Machinery, lead};
 use nihilo_ir::machine::{
-    JointKind, Machine, MachineAction, MachineExpect, MachineExpectation, MachineScenario, Motion as Quantity, Stance,
+    JointKind, Machine, MachineAction, MachineExpect, MachineExpectation, MachineScenario, Motion as Quantity, Object, Stance,
 };
 use nihilo_ir::{CheckResult, Diag, Diags, Fidelity, Range, Severity, SimReport};
 use nihilo_lang::{CompiledMachine, MachineProject};
 use nihilo_motion::machine::{Moving, rotor};
 use nihilo_motion::watch::{BEYOND, Course, Member, Samples, Seen, Sort};
-use nihilo_native::{Motion, Track};
+use nihilo_native::{Motion, Press, Track};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -35,6 +35,8 @@ const EVERY: usize = 2;
 /// `examples/arm6` was 1 mm off and none of its joints more than half a degree.
 const PLACE: f64 = 0.01;
 const TILT: f64 = 2.0 * std::f64::consts::PI / 180.0;
+/// And by what share something presses more or less on something. An estimate, as the play in a gear takes a part of what a finger gives.
+const PRESSES: f64 = 0.1;
 
 /// Whether every joint that the scenario orders about has a board that hears it.
 fn has_boards(m: &Machine, sc: &MachineScenario) -> bool {
@@ -411,7 +413,13 @@ impl<'a> Quick<'a> {
             (track.angle, track.speed, track.torque) = (c.angle.clone(), c.speed.clone(), c.geared.clone());
         }
         let base = if self.m.loose.is_some() { seen.base.clone() } else { Vec::new() };
-        Motion { at: seen.at.clone(), links, base, unsolved: seen.unsolved }
+        // Pads that only the machine of a few numbers has stand behind the others.
+        let press = |all: &Vec<(usize, usize, f64)>| -> Vec<Press> {
+            let known = all.iter().filter(|(pad, ..)| *pad < self.moving.pads.len());
+            known.map(|&(pad, block, newtons)| Press { pad, block, newtons }).collect()
+        };
+        let touch = seen.touch.iter().map(press).collect();
+        Motion { at: seen.at.clone(), links, base, things: seen.things.clone(), touch, unsolved: seen.unsolved }
     }
 
     /// An expectation holds if it would also hold for whoever is so far beside; the `Err` says why nobody can tell.
@@ -426,6 +434,8 @@ impl<'a> Quick<'a> {
                 Stance::Tilt => TILT,
                 Stance::Height | Stance::Ahead | Stance::Aside => PLACE,
             },
+            // Whether it touches at all nobody has to measure.
+            MachineExpectation::Touch { .. } | MachineExpectation::TouchBy { .. } => PRESSES,
             _ => return Err("a machine of a few numbers for each joint does not tell it".into()),
         };
         let with = |by: f64| {
@@ -435,6 +445,9 @@ impl<'a> Quick<'a> {
                 | MachineExpectation::MotionBy { range, .. }
                 | MachineExpectation::Stands { range, .. }
                 | MachineExpectation::StandsBy { range, .. } => *range = Range::new(range.min + by, range.max - by),
+                MachineExpectation::Touch { range: Some(range), .. } | MachineExpectation::TouchBy { range: Some(range), .. } => {
+                    *range = Range::new(range.min * (1.0 + by), range.max * (1.0 - by));
+                }
                 _ => {}
             }
             nihilo_native::judge_motion(self.m, &self.moving, motion, &e)
@@ -457,6 +470,7 @@ pub fn left_out(m: &Machine, sc: &MachineScenario, played: &[usize]) -> Vec<Stri
     for (i, s) in sc.steps.iter().enumerate() {
         let what = match &s.action {
             MachineAction::Go { .. } | MachineAction::Follow { .. } | MachineAction::LetGo | MachineAction::Stop { .. } => continue,
+            MachineAction::Push { of: Object::Loose(_), .. } => continue,
             // Until the first order the boards are made ready, and here all are awake from the beginning.
             MachineAction::Unit { .. } if s.at < begins => continue,
             MachineAction::Unit { unit, .. } if played.contains(unit) => continue,
@@ -476,7 +490,7 @@ pub fn left_out(m: &Machine, sc: &MachineScenario, played: &[usize]) -> Vec<Stri
             }
             MachineAction::Load { joint, .. } => format!("what twists {}", m.joints[*joint].name),
             MachineAction::Pinch { joint, .. } => format!("what lies in the way of {}", m.joints[*joint].name),
-            MachineAction::Push { link, .. } => format!("what pushes {}", m.links[*link].name),
+            MachineAction::Push { of, .. } => format!("what pushes {}", m.called(*of)),
         };
         let what = format!("{what} at {} s was left out", short(s.at));
         if !out.contains(&what) {

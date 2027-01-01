@@ -211,6 +211,22 @@ pub enum Top {
     Dev(dev::Dev),
 }
 
+/// What everybody needs, in the order in which it is needed. These stay as they are from the first preview on.
+pub const DAILY: [&str; 9] = ["init", "add", "dev", "check", "sim", "view", "fab", "deploy", "explain"];
+
+/// The command line with a help that begins with what everybody needs.
+pub fn command_line() -> clap::Command {
+    let cli = <Cli as clap::CommandFactory>::command();
+    let wide = cli.get_subcommands().map(|c| c.get_name().len()).max().unwrap_or(0);
+    let line = |c: &clap::Command| format!("  {:wide$}  {}\n", c.get_name(), c.get_about().map(ToString::to_string).unwrap_or_default());
+    let daily: String = DAILY.iter().filter_map(|name| cli.find_subcommand(name)).map(line).collect();
+    let more: String = cli.get_subcommands().filter(|c| !DAILY.contains(&c.get_name())).map(line).collect();
+    let help = format!(
+        "{{about}}\n\n{{usage-heading}} {{usage}}\n\nEvery day:\n{daily}\nMore, and these may still change:\n{more}\nOptions:\n{{options}}"
+    );
+    cli.help_template(help)
+}
+
 /// Holds arguments that came as a JSON object against the rules of the command line: smallest and largest values, what
 /// excludes and what needs each other. They stand there once, so each is written as it would be typed.
 fn allowed(name: &str, args: &Value) -> Result<(), String> {

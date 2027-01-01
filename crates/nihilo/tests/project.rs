@@ -1688,6 +1688,24 @@ fn every_command_is_explained_by_its_help() {
     assert!(said(&["explain", "firmware"]).contains("\n  firmware/foc "));
 }
 
+/// Nobody has to read twenty-five lines to begin: what everybody needs stands first, and every command stands there once.
+#[test]
+fn help_begins_with_what_everybody_needs() {
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo")).arg("--help").output().unwrap();
+    let help = String::from_utf8(out.stdout).unwrap();
+    let names = |from: &str| -> Vec<String> {
+        let list = help.split_once(from).unwrap_or_else(|| panic!("{help}")).1.split("\n\n").next().unwrap();
+        list.lines().skip(1).map(|line| line.split_whitespace().next().unwrap().to_string()).collect()
+    };
+    assert_eq!(names("\nEvery day:"), ["init", "add", "dev", "check", "sim", "view", "fab", "deploy", "explain"]);
+    let more = names("\nMore, and these may still change:");
+    assert!(more.len() > 10 && more.iter().all(|m| !nihilo::DAILY.contains(&m.as_str())), "{more:?}");
+    for (name, ..) in nihilo::Command::all() {
+        assert!(nihilo::DAILY.contains(&name) || more.iter().any(|m| m == name), "{name}: {help}");
+    }
+    assert!(help.contains("--json") && help.contains("Usage: nihilo"), "{help}");
+}
+
 /// `world` is no package but where many are.
 #[test]
 fn a_directory_of_packages_is_explained_by_what_is_in_it() {

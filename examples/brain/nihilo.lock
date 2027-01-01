@@ -122,6 +122,10 @@ version = "1.0.0"
 sha256 = "67cb02067f4f902c92e3a7d8423e57b3f2fe42a7926dbe1651568b36e1c15713"
 from = "project"
 
+[packages.mushroom]
+version = "1.0.0"
+sha256 = "b715be0f69e64879fb71ba278da5115a7d393577787f3dae5c3018a35dd4ead2"
+
 [packages.passive]
 version = "1.0.0"
 sha256 = "3290e2973ea2ce4498f32bc37b2c7284b2066062752f6b6a7ba94ea02715f788"
@@ -156,6 +160,10 @@ from = "nihilo 0.1.0"
 version = "1.0.0"
 sha256 = "544afc11867797379affc38bc35746932a246445950230f55899619e8637af6d"
 from = "nihilo 0.1.0"
+
+[packages."transistor/ao3401a"]
+version = "1.0.0"
+sha256 = "49524fb6c22a49c54aa949d27f9448d6b2e52f036c6a04d230f036dfe9de8608"
 
 [packages."transistor/mosfet"]
 version = "1.0.0"

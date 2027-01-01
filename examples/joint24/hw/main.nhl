@@ -208,6 +208,8 @@ device Joint24 {
     // Six inputs. GAIN open is 20 V/V, IDRIVE open 120 mA up and 240 mA down.
     drv.MODE -- GND
     // High for a moment after waking up, so that the amplifiers find their zero.
+    // The program lifts it with the pull-up in the pin alone: solder to the ground beside it then costs 0.1 mA and not 66. At the worst 55 kohm (DS12589)
+    // from 3.2 V against 71 kohm in the driver (SLVSDJ3D: 70 uA at 5 V) make 1.8 V, and 1.5 V are enough.
     mcu.out(zero) -- drv.CAL
     // 18 kohm: 0.13 V across a transistor that conducts are 60 A when it is hot.
     drv.VDS -- rvds1: Res(22k) -- GND
@@ -443,7 +445,9 @@ device Joint24 {
     ntc_a: WirePad
     ntc_b: WirePad
     V3V3 -- rmotor: Res(10k) -- ntc_a.P
-    ntc_a.P -- rguard: Res(10k) -- mcu.adc(motor_ntc)
+    // Not beside the thermistor of the board: joined by solder they would be one temperature, and a hot motor on a cool board looked cool. Beside
+    // PB0 one pin is free and the other on ground but for a moment after waking up, which reads as no thermometer.
+    ntc_a.P -- rguard: Res(10k) -- mcu.adc(motor_ntc, in: PB0)
     mcu.adc(motor_ntc) -- dhigh: Diode4148 -- V3V3
     GND -- dlow: Diode4148 -- mcu.adc(motor_ntc)
     ntc_b.P -- GND

@@ -212,10 +212,15 @@ impl Hard {
         }
         if points.is_empty() && here.is_none() {
             // One of them may be in the other as a whole: then any corner is.
-            let first_in = |a: &Hard, b: &Hard, way: &Way| a.corners.first().is_some_and(|c| b.holds(way.point(*c)));
-            if first_in(other, self, &to) {
+            // A ray from one that lies in the other's face may say so as well, and then not all of them are between its ends.
+            let within = |a: &Hard, b: &Hard, way: &Way| {
+                let ends = b.bounds();
+                let between = |p: V| ends.is_some_and(|(low, high)| (0..3).all(|i| low[i] <= p[i] && p[i] <= high[i]));
+                a.corners.first().is_some_and(|c| b.holds(way.point(*c))) && a.corners.iter().all(|c| between(way.point(*c)))
+            };
+            if within(other, self, &to) {
                 points = other.corners.iter().map(|c| to.point(*c)).collect();
-            } else if first_in(self, other, &back) {
+            } else if within(self, other, &back) {
                 points = self.corners.clone();
             } else {
                 return None;

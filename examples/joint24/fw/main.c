@@ -411,7 +411,13 @@ static void period(void *context, const hal_motor_sample *now) {
     }
     hal_pin_write(BOARD_RELEASE, relays.is == PULLS || relays.is == LEADS || proves);
     hal_pin_write(BOARD_ENABLE, (relays.is == LEADS && rest <= WAKE) || proves);
-    hal_pin_write(BOARD_ZERO, rest <= ZERO_FROM && rest > ZERO_TO);
+    /* By the pull-up alone, so that CAL on ground overloads nothing. Else the pin is an output, and low. */
+    static bool lifts;
+    const bool lift = rest <= ZERO_FROM && rest > ZERO_TO;
+    if (lift != lifts) {
+        hal_pin_mode(BOARD_ZERO, lift ? HAL_IN_PULLUP : HAL_OUT);
+        lifts = lift;
+    }
 
     joint_sense in = {
         .bus = (float)now->input[0] / 65535.0f * BUS_FULL,

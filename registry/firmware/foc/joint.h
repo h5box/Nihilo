@@ -47,6 +47,7 @@ typedef enum {
     JOINT_NO_TURN,        /* calibration: the rotor did not follow the field */
     JOINT_WRONG_MOTOR,    /* calibration: other pole pairs than `poles` */
     JOINT_UNGUARDED,      /* one of two ways to stop does not work: see `unguarded` */
+    JOINT_OUTPUT,         /* an encoder behind the gear says nothing, or another place: joint_doubt() */
 } joint_fault;
 
 typedef enum {
@@ -91,10 +92,11 @@ typedef struct {
     /* Joint */
     float ratio; /* turns of the motor per turn of the joint */
     bool reversed;
-    float torque_max;       /* Nm */
-    float speed_max;        /* rad/s; above it no torque in the direction of the motion */
-    float low, high;        /* range of position, rad */
-    float patience_s;       /* without a command */
+    uint32_t output;  /* an encoder behind the gear, for joint-can: 0 none, 1 it counts up with the joint, 2 down */
+    float torque_max; /* Nm */
+    float speed_max;  /* rad/s; above it no torque in the direction of the motion */
+    float low, high;  /* range of position, rad */
+    float patience_s; /* without a command */
     joint_reaction silent;  /* then */
     joint_reaction failed;  /* after a fault */
     float damping;          /* Nm s/rad, of JOINT_DAMP */
@@ -206,6 +208,9 @@ void joint_temperatures(joint *j, float board, float motor);
  * on the rotor knows the rest. `zero_turn` is its reading where the joint is at 0. Only
  * while off. */
 bool joint_reference(joint *j, float position, uint32_t zero_turn);
+/* Somebody who knows better has found that the position is wrong, or that nobody can tell any more: a fault, and the
+ * reference is lost. */
+void joint_doubt(joint *j);
 /* Only while off. */
 bool joint_calibrate(joint *j);
 /* What a calibration found on this motor before. Only while off, and only if it makes sense with the

@@ -419,3 +419,22 @@ impl Host {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// On a Mac an object has no second name for a function, among others; clang says so on every system.
+    #[test]
+    fn a_mac_takes_our_mathematics() {
+        let dir = std::env::temp_dir().join(format!("nihilo-for-a-mac-{}", std::process::id()));
+        let cc = Cc::new(&dir).unwrap();
+        let web = cc.directory(WEB.iter().copied()).unwrap();
+        let mut flags = Host::Mac.flags(&cc).unwrap();
+        flags.extend(["--target=arm64-apple-macos13".into(), "-nostdlibinc".into(), format!("-I{}", web.display())]);
+        let mut library = musl(&cc, &flags).unwrap();
+        library.push((web.join("floats.c"), flags));
+        cc.objects(&library, Key::Path).map_err(|e| format!("{e:?}")).unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+}

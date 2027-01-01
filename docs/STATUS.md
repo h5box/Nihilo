@@ -5,9 +5,9 @@ finished, and pass on what concerns yours.
 
 ## Ten things to know
 
-1. **Nobody has built anything of this.** No board, joint or arm made by this compiler has been through a factory. Its firmware has run on one real
-   chip, an ESP32-C3 on a board from a shop ([TRUTH.md](TRUTH.md)). There it met a driver that lost data each time and had passed every test here. No
-   CH32V003, STM32 or RP2354A has run it: expect the like of them.
+1. **Nobody has built anything of this.** No board, joint or arm made by this compiler has been through a factory. Its firmware has run on two real
+   chips, both on boards from a shop ([TRUTH.md](TRUTH.md)): an ESP32-C3, where it met a driver that lost data each time and had passed every test
+   here, and an RP2040, there only out of its RAM. No CH32V003, STM32, AT32 or RP2354A has run it: expect the like of them.
 2. **Order five pieces first**, and look at the factory's preview yourself. Which way a part lies on its pads is calculated from drawings and
    confirmed for a few parts only; `order.md` names the others.
 3. **Nothing here makes a machine safe.** `check` searches for a way in which something stays alive after the emergency stop is pressed, and says that
