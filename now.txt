@@ -1,6 +1,6 @@
 m-duck-every: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/duck/board NIHILO_EVERY_BOARD=1 fab --effort 4
-attacks: 306 of 638 runs after 52 min, waiting for `bus MOTION_SDA low for 1s while pright takes 760mW` (12 min so far), `serial zero break of 100ms` (3 min so far), `serial zero random bytes 1 while s9 takes 16W` (70 s so far) and 1 more
-307/638 attacks, `bus MOTION_SDA low for 1s while pright takes 760mW` is under way for 12 min, last serial zero random bytes 1 while s9 takes 16W
-attacks: 307 of 638 runs after 53 min, waiting for `bus MOTION_SDA low for 1s while pright takes 760mW` (13 min so far), `serial zero break of 100ms` (3 min so far), `serial zero line without end while s9 takes 16W` (65 s so far) and 1 more
-308/638 attacks, `bus MOTION_SDA low for 1s while pright takes 760mW` is under way for 13 min, last serial zero line without end while s9 takes 16W
-attacks: 310 of 638 runs after 54 min, waiting for `serial zero break of 100ms` (4 min so far), `serial zero random bytes 1 while pullR takes 12W` (55 s so far), `serial zero line without end while pullR takes 12W` (36 s so far) and 1 more
+345/638 attacks, `serial zero random bytes 1 while pright takes 760mW` is under way for 4 min, last power-loss charger 184.4ms after power-up for 5ms
+348/638 attacks, `serial zero random bytes 1 while pright takes 760mW` is under way for 5 min, last power-loss pack 10us after power-up for 1ms
+351/638 attacks, `serial zero random bytes 1 while pright takes 760mW` is under way for 6 min, last power-loss pack 52.15us after power-up for 100ms
+356/638 attacks, `serial zero line without end while pright takes 760mW` is under way for 5 min, last power-loss pack 673.2us after power-up for 500ms
+360/638 attacks, `serial zero line without end while pright takes 760mW` is under way for 5 min, last power-loss pack 2.739ms after power-up for 5ms
