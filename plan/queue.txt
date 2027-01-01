@@ -2,3 +2,5 @@
 2 m-walks judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blind/turtle-car/walks fab --effort 4
 3 m-joint24 judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/joint24 fab --effort 4
 4 m-duck-every judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/duck/board NIHILO_EVERY_BOARD=1 fab --effort 4
+8 make-sign-1 judge 8ef6523e32f342319384d012316b31645d65a43e examples/door-sign fab
+8 make-cell-light-1 judge 8ef6523e32f342319384d012316b31645d65a43e examples/blocks/cell-light fab
