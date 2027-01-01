@@ -1,0 +1,130 @@
+use driver
+use eye
+
+// What the arm looks like: a kit of printed parts and six servos, bought or printed from the files of its makers, which are finer than these. NOTICE says where they come from.
+solid Servo { brief "servo"; file "parts/servo.stl" in mm; thin file 0.1mm; bought "STS3215-C018, 12 V" 55g; color "#2b2d31" }
+solid WristServo { brief "servo with one disc"; file "parts/servo_wrist.stl" in mm; thin file 0.1mm; bought "STS3215-C018, 12 V" 55g; color "#2b2d31" }
+solid BaseShell { brief "base"; file "parts/base.stl" in mm; thin file 0.1mm; bought "printed parts of the SO-101: base" 92g; color "#f0b428" }
+solid ShoulderShell { brief "shoulder"; file "parts/shoulder.stl" in mm; thin file 0.1mm; bought "printed parts of the SO-101: shoulder" 45g; color "#f0b428" }
+solid UpperShell { brief "upper arm"; file "parts/upper_arm.stl" in mm; thin file 0.1mm; bought "printed parts of the SO-101: upper arm" 48g; color "#f0b428" }
+solid LowerShell { brief "forearm"; file "parts/lower_arm.stl" in mm; thin file 0.1mm; bought "printed parts of the SO-101: forearm" 49g; color "#f0b428" }
+solid WristShell { brief "wrist"; file "parts/wrist.stl" in mm; thin file 0.1mm; bought "printed parts of the SO-101: wrist" 24g; color "#f0b428" }
+solid HandShell { brief "hand with the finger that stands still"; file "parts/hand.stl" in mm; thin file 0.1mm; bought "printed parts of the SO-101: hand with the finger that stands still" 32g; color "#f0b428" }
+solid MountShell { brief "mount for a camera at the hand"; file "parts/camera_mount.stl" in mm; thin file 0.1mm; bought "printed parts of the SO-101: mount for a camera at the hand" 13.4g; color "#f0b428" }
+solid JawShell { brief "finger that moves"; file "parts/jaw.stl" in mm; thin file 0.1mm; bought "printed parts of the SO-101: finger that moves" 12g; color "#f0b428" }
+assembly BaseLink { put Servo at 26.335mm 0mm 43.7mm; put BaseShell tilted glued }
+assembly ShoulderLink { put Servo at -30.399mm 0.422mm -41.7mm turn x 90deg turn y 90deg; put ShoulderShell tilted glued }
+assembly UpperLink { put Servo at -112.57mm -15.5mm 18.7mm turn x 180deg turn z -90deg; put UpperShell tilted glued }
+assembly LowerLink { put Servo at -122.4mm 5.2mm 18.7mm turn x 180deg turn z 180deg; put LowerShell tilted glued }
+assembly WristLink { put WristServo at 0mm -42.4mm 30.6mm turn x 90deg turn y 90deg; put WristShell tilted glued }
+assembly HandLink { put Servo at 7.7mm 0.1mm -23.4mm turn x -90deg; put HandShell tilted glued }
+
+machine So101 {
+    brief "The arm SO-101 at a table, with its board and a camera above"
+
+    driver: ArmDriver { on base at -60mm 0mm 40mm; mass 60g; without arm }
+
+    link base {
+        body BaseLink
+        mass 147g; centre 13.718mm -0.051971mm 33.484mm
+        inertia 0.00011469kgm2 0.00013612kgm2 0.00013036kgm2 -4.5979e-07kgm2 4.9715e-06kgm2 9.7527e-08kgm2
+    }
+    link shoulder {
+        body ShoulderLink
+        mass 100.006g; centre -30.76mm -0.017mm -25.271mm
+        inertia 8.3759e-05kgm2 8.104e-05kgm2 2.3978e-05kgm2 7.5552e-08kgm2 -1.1634e-06kgm2 1.5466e-07kgm2
+        box 46mm x 30mm x 20mm at -30.399mm 10.422mm -38.7mm turn x 90deg turn y 90deg
+        box 76mm x 50mm x 40mm at -25mm 20mm 0mm turn x 90deg turn y -90deg
+    }
+    joint shoulder_pan from base to shoulder { hinge 0 0 1; at 38.835mm 0mm 62.4mm turn x 180deg turn z 180deg; range -110deg..110deg; torque 3Nm; speed 4.9rad/s; drive driver/pan.OUT; safe coast }
+    link upper_arm {
+        body UpperLink
+        mass 103g; centre -89.847mm -8.382mm 18.409mm
+        inertia 4.08e-05kgm2 0.00014732kgm2 0.00014249kgm2 -1.9782e-05kgm2 -4.0302e-08kgm2 8.9733e-09kgm2
+        box 20mm x 140mm x 60mm at -60mm 0mm 50mm turn x 180deg turn z -90deg
+        box 20mm x 40mm x 30mm at -120mm -14mm 33.2mm turn x 180deg
+    }
+    joint shoulder_lift from shoulder to upper_arm { hinge 0 0 1; at -30.399mm -18.278mm -54.2mm turn x -90deg turn y -90deg; range -100deg..100deg; torque 3Nm; speed 4.9rad/s; drive driver/lift.OUT zero 100deg; safe coast }
+    link lower_arm {
+        body LowerLink
+        mass 104g; centre -98.07mm 3.2438mm 18.283mm
+        inertia 2.8744e-05kgm2 0.00015984kgm2 0.00014529kgm2 7.4115e-06kgm2 1.2641e-06kgm2 -4.9019e-08kgm2
+        box 140mm x 20mm x 60mm at -50mm 0mm 48.2mm turn x 180deg
+        box 46mm x 26mm x 36mm at -125mm 5mm 36mm turn x 180deg
+    }
+    joint elbow_flex from upper_arm to lower_arm { hinge 0 0 1; at -112.57mm -28mm 0mm turn z 90deg; range -96.83deg..85deg; torque 3Nm; speed 4.9rad/s; drive driver/elbow.OUT zero -96.8deg; safe coast }
+    link wrist {
+        body WristLink
+        mass 79g; centre -0.10331mm -38.614mm 28.116mm
+        inertia 3.6826e-05kgm2 2.5391e-05kgm2 2.1e-05kgm2 1.7893e-08kgm2 -5.2813e-08kgm2 3.6412e-06kgm2
+        box 58mm x 30mm x 36mm at 0mm -24.4mm 25.6mm turn x 90deg turn y 90deg
+        box 54mm x 20mm x 60mm at 0mm -50mm 19.1mm turn x -90deg turn y -90deg
+    }
+    joint wrist_flex from lower_arm to wrist { hinge 0 0 1; at -134.9mm 5.2mm 0mm turn z -90deg; range -95deg..95deg; torque 3Nm; speed 4.9rad/s; drive driver/wrist.OUT zero -50deg; safe coast }
+    link hand {
+        body HandLink
+        mass 87g; centre 0.214mm 0.245mm -25.187mm
+        inertia 2.7509e-05kgm2 4.3366e-05kgm2 3.4506e-05kgm2 -3.3524e-07kgm2 -5.7352e-06kgm2 -5.1785e-08kgm2
+        box 20mm x 20mm x 36mm at 0mm -0.218mm 18.95mm turn x 180deg
+        box 65mm x 30mm x 30mm at -2.5mm 0mm -37mm
+        box 20mm x 30mm x 10mm at -24mm 0mm -45mm
+        pad 0.75mm at -8.1mm 0mm -101mm
+        pad 0.75mm at -8.1mm 3.5mm -97.5mm
+        pad 0.75mm at -8.1mm -3.5mm -97.5mm
+        box 2mm x 8mm x 8mm at -9mm 0mm -102.2mm
+        box 2mm x 10mm x 12mm at -10.8mm 0mm -96.5mm
+        box 2mm x 18mm x 16mm at -12.5mm 0mm -80.7mm
+        box 2mm x 20mm x 16mm at -14.3mm 0mm -61mm
+    }
+    joint wrist_roll from wrist to hand { hinge 0 0 1; at 0mm -61.1mm 18.1mm turn x 90deg turn y 2.7891deg turn z 180deg; range -157.21deg..162.79deg; torque 3Nm; speed 4.9rad/s; drive driver/roll.OUT; safe coast }
+    link camera_mount {
+        body MountShell
+        mass 13.444g; centre -0.94002mm 51.171mm -36.481mm
+        inertia 4.2434e-06kgm2 2.2519e-06kgm2 4.5503e-06kgm2 1.7927e-08kgm2 -1.5935e-08kgm2 1.6708e-06kgm2
+        box 38mm x 38mm x 1mm at -1.0072mm 59.306mm -45.568mm turn x -33.213deg turn y -0.021954deg turn z 0.55028deg
+        box 30mm x 30mm x 6mm at -2.5mm 30mm -33mm
+        box 42mm x 42mm x 6mm at -1mm 58.432mm -42.558mm turn x -31.513deg
+    }
+    joint held from hand to camera_mount { fixed; at 0mm 0mm 0mm }
+    link jaw {
+        body JawShell
+        mass 12g; centre -1.575mm -30.024mm 19.276mm
+        inertia 6.6143e-06kgm2 1.8903e-06kgm2 5.2874e-06kgm2 -3.1981e-07kgm2 -5.9072e-09kgm2 -1.0995e-07kgm2
+        box 20mm x 20mm x 30mm at 0mm -13mm 4mm
+        pad 0.75mm at -12mm -78mm 19.2mm
+        pad 0.75mm at -12mm -74.5mm 22.5mm
+        pad 0.75mm at -12mm -74.5mm 15.5mm
+        box 2mm x 8mm x 8mm at -11.3mm -76mm 14.75mm
+        box 2mm x 10mm x 12mm at -9.3mm -67mm 12.75mm
+    }
+    joint gripper from hand to jaw { hinge 0 0 1; at 20.2mm 18.8mm -23.4mm turn x 90deg; range -10deg..100deg; torque 3Nm; speed 4.9rad/s; drive driver/gripper.OUT; safe coast }
+
+    link mast { box 15mm x 15mm x 600mm at 250mm 330mm 0mm; box 15mm x 345mm x 15mm at 250mm 165mm 599mm; mass 200g }
+    joint stands from base to mast { fixed; at 0mm 0mm 0mm }
+    eye: Eye { on mast at 250mm 0mm 599mm turn x 180deg; mass 4g; late 60ms }
+
+    scene {
+        friction 0.5 // of printed plastic on wood and on printed plastic: an estimate
+        link table { box 500mm x 720mm x 20mm; at 200mm 0mm -20mm; color "#c49a6c" }
+        // Where the blue block is to go.
+        link tray {
+            box 110mm x 110mm x 4mm
+            box 110mm x 4mm x 30mm at 0mm -53mm 4mm; box 110mm x 4mm x 30mm at 0mm 53mm 4mm
+            box 4mm x 102mm x 30mm at -53mm 0mm 4mm; box 4mm x 102mm x 30mm at 53mm 0mm 4mm
+            at 190mm -170mm 0mm; color "#a87b4f"
+        }
+        link block { box 30mm x 30mm x 30mm; mass 20g; loose at 265mm 60mm 0mm; color "#2b5fb0" }
+        link other { box 30mm x 30mm x 30mm; mass 20g; loose at 200mm 130mm 0mm turn z 20deg; color "#c8452f" }
+    }
+    limits { mass 2kg; ambient 5C..40C }
+}
+
+// What LeRobot does is not written here: README.md. The serial port belongs to a program of yours.
+scenario lerobot for 2s {
+    pose shoulder_lift -90deg
+    pose elbow_flex 85deg
+    pose wrist_flex 50deg
+    at 0s set driver/pc.program 0
+    at 0s set driver/supply.volts 12V
+    expect volts driver/VSERVO 11.5V..12V from 1s
+}

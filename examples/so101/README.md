@@ -1,0 +1,28 @@
+# SO-101
+
+The arm SO-101 of The Robot Studio on a table, with the board of [arm-driver](../arm-driver/README.md) behind it, a camera above it, a tray and two blocks. The board
+runs its real firmware, the six servos speak their own protocol, and LeRobot talks to them through a serial port as to a real arm: it does not know that there is none.
+
+    nihilo check                                                    # right after each change
+    nihilo dev --ports                                              # the arm, its page, and its serial port, build/live/driver/pc
+    PYTHONPATH=../../python python3 eyes.py                         # beside it: switches the supply on and passes the pictures of the camera on
+    python3 take.py build/live/driver/pc                            # beside both: LeRobot takes the blue block to the tray
+
+`eyes.py` and `take.py` need what `tools/lerobot.txt` names. LeRobot finds servos that have forgotten their calibration, as every new simulation has, and asks whether to use its
+file: Enter. The file is `calibration/simulated.json`: with it every joint is at 0 where the model of the arm has its 0, half way between its stops.
+
+`take.py` is told where the camera hangs, how large a block is and where the tray stands, and nothing else. `SO101Follower` and `ZMQCamera` are LeRobot's own, untouched; `eyes.py` speaks
+as LeRobot's image server does. Other programs of LeRobot find the arm the same way:
+
+    lerobot-teleoperate --robot.type=so101_follower --robot.port=build/live/driver/pc --robot.id=simulated --robot.calibration_dir=calibration ..
+
+## What to know
+
+- **Everything goes by the clock here**, for LeRobot does. A computer that simulates the arm at half its pace lets LeRobot wait twice as long for each answer, and it gives up after 50 ms: close what
+  else is running. The page tells the pace.
+- **The numbers of the arm** are those of the MuJoCo Menagerie: weights, joints and the small shapes on the fingers, and no link stands 5 µm beside that model in any pose
+  (`cargo test -p nihilo-motion --test so101`). Centres and moments of the links are told apart from the parts drawn here (J018), by up to 4 mm: they are filled evenly, real ones are not.
+- **The elbow** folds to 85 degrees, not to 97 as in that model: with the upper arm upright the hand is at the shoulder by then. Its makers let a person find the stops; so does `lerobot-calibrate`.
+- **The fingers** touch with three balls each, as in that model. Friction, 0.5, and the 60 ms of a picture are estimates.
+- **The board sits behind the base** at a place that nobody has made a holder for, and no cable is drawn.
+- Before you run it at a real arm read the README of the board, above all what the emergency stop does.

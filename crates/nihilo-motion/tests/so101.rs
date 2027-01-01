@@ -1,6 +1,6 @@
 //! The arm that `registry/world/so101` hangs on six servos is the one of `models/so101.xml`.
 
-use nihilo_motion::{SO101, mjcf};
+use nihilo_motion::{SO101, machine, mjcf};
 use std::path::Path;
 
 /// Friction, damping and inertia of the rotor belong to the servo, which brings its own.
@@ -29,4 +29,43 @@ fn the_table_in_the_package_is_that_of_the_model() {
         std::fs::write(&path, &table).unwrap();
     }
     assert!(std::fs::read_to_string(&path).unwrap() == table, "{} is older than the model", path.display());
+}
+
+/// `examples/so101` has the links and joints of the model, as a source says them: with all of them anywhere in their ranges its links are where the model has them,
+/// and each joint moves as much.
+#[test]
+fn the_machine_of_the_example_is_that_of_the_model() {
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/so101");
+    let Ok(nihilo_lang::Found::Machine(project)) = nihilo_lang::Found::load(&dir) else { panic!("no machine in {}", dir.display()) };
+    let c = nihilo_lang::compile_machine(&project);
+    let m = c.machine.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+    let (ours, _) = machine::Moving::new(&m, |_| Some(0.0));
+    let (ours, theirs) = (ours.bodies, mjcf::read("so101.xml", SO101).0.unwrap());
+    let axes = |b: &nihilo_motion::model::Bodies| -> Vec<(String, usize)> { b.axes().map(|(i, a)| (a.name.clone(), i)).collect() };
+    let (a, b) = (axes(&ours), axes(&theirs));
+    let order: Vec<usize> = a.iter().map(|(name, _)| b.iter().position(|(n, _)| n == name).unwrap()).collect();
+    assert_eq!(a.len(), 6);
+    for turn in 0..50 {
+        // Anywhere in the ranges of the model, each joint on a way of its own.
+        let (mut mine, mut angles) = (vec![0.0; ours.links.len()], vec![0.0; theirs.links.len()]);
+        for (i, (_, link)) in a.iter().enumerate() {
+            let there = b[order[i]].1;
+            let (low, high) = theirs.links[there].joint.axis().unwrap().range.unwrap();
+            mine[*link] = low + (high - low) * (0.5 + f64::from(turn) * 0.618_034 * (i + 1) as f64).fract();
+            angles[there] = mine[*link];
+        }
+        let (p, q) = (ours.poses(&mine), theirs.poses(&angles));
+        let (f, g) = (ours.felt(&mine), theirs.felt(&angles));
+        for (i, (name, link)) in a.iter().enumerate() {
+            let there = b[order[i]].1;
+            let (p, q) = (&p[*link], &q[there]);
+            let off = (0..3).map(|k| (p.at[k] - q.at[k]).powi(2)).sum::<f64>().sqrt();
+            let turned: f64 = (0..4).map(|k| p.turn.0[k] * q.turn.0[k]).sum::<f64>().abs();
+            assert!(off < 5e-6 && turned > 1.0 - 1e-9, "{name} at {angles:?}: {off} m beside its place, {turned}");
+            // kg m2, the rotor of the servo left out.
+            let rotor = theirs.links[there].joint.axis().unwrap().motor.as_ref().map_or(0.0, |m| m.rotor * m.ratio * m.ratio);
+            let (f, g) = (f[*link], g[there] - rotor);
+            assert!((f / g - 1.0).abs() < 1e-3, "{name} at {angles:?} moves {f} kg m2 instead of {g}");
+        }
+    }
 }
