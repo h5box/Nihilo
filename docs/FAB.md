@@ -27,6 +27,30 @@ An error at any stage, a scenario that fails, an attack that is not tolerated: n
 report, the page, `manifest.json` and `nihilo deploy` say what is lacking. With it `order.md`, "When the boards arrive", names the three
 largest groups of mistakes that the test does not find, and the parts to look at; and the places of the parts whose names found no room on the board.
 
+## A board that stays
+
+`nihilo fab` writes a board that passed into `nihilo.board` beside the source, and what is poured on it into `nihilo.copper`. From then on
+that is the board: no newer Nihilo and no empty cache moves anything on it, so the next ten are the ten you have. Commit both files. What
+you change in the source decides what becomes of it:
+
+| You change | The board |
+|---|---|
+| a value, a price, the firmware, a scenario | stays, and the rules judge it again |
+| a text on it | stays, and its texts are printed anew |
+| a part more or one with another name in the source, a connection more, pads that lie elsewhere | no longer fits: it is laid out anew, and `F037` says why |
+| anything else, as its size or a part less | stays if the rules find nothing wrong, and is laid out anew otherwise |
+| a current so much larger that a track gets too warm | the same |
+| nothing, and a newer Nihilo finds a fault in it | stays, and `F037` says so: you may have ordered it |
+
+What to do then:
+
+    F036  nihilo.board cannot be read   git checkout nihilo.board     or delete it, and the board is laid out anew
+    F037  it was laid out anew          nihilo fab                    keeps the new board once it passes; to keep the old one, undo the change
+    F037  its copper was poured anew    git checkout nihilo.copper    if boards are made already; otherwise nihilo fab writes it again
+
+To have another board although this one fits, delete `nihilo.board`, or try with `--effort 4` or `--seed 2`: what you ask for so is laid out
+without a look at the file, and takes its place once it passes.
+
 ## Board files
 
 Coordinates in all files are those of the layout: millimetres, lower-left corner of the board at (0, 0), y up, bottom layers not mirrored.
