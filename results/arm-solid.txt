@@ -1,0 +1,79 @@
+test 7d5aa811db2243c85055ba958d19672e33fbe1c5 -p nihilo-solid
+passed, code 0, 435 s
+
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.01s
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.62s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.96s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.85s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.95s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.66s
+test a_box_in_a_box ... ok
+test a_corner_in_a_plate ... ok
+test one_within_the_other ... ok
+test crossed_rods ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/links.rs (/opt/nihilo-worker/target/debug/build/nihilo-solid/5c37691d38073c9e/out/links-5c37691d38073c9e)
+running 3 tests
+test the_board_and_its_plugs_have_room ... ok
+test an_arm_can_be_put_together has been running for over 60 seconds
+test an_arm_moves_without_touching_itself has been running for over 60 seconds
+test an_arm_can_be_put_together ... ok
+test an_arm_moves_without_touching_itself ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 92.26s
+     Running tests/making.rs (/opt/nihilo-worker/target/debug/build/nihilo-solid/d289d92d6f5f21a2/out/making-d289d92d6f5f21a2)
+running 7 tests
+test a_sheet_may_be_thinner_than_a_shell ... ok
+test too_large_for_the_machine ... ok
+test an_end_mill_is_round ... ok
+test what_hangs_over_needs_support ... ok
+test a_tool_has_to_get_there ... ok
+test a_hole_that_ends_before_a_post ... ok
+test walls_are_as_thick_as_they_are ... ok
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.94s
+     Running tests/many.rs (/opt/nihilo-worker/target/debug/build/nihilo-solid/79f1bcc9b8d95718/out/many-79f1bcc9b8d95718)
+running 4 tests
+test volumes_of_random_brackets_3 ... ok
+test volumes_of_random_brackets_2 ... ok
+test volumes_of_random_brackets_1 ... ok
+test volumes_of_random_brackets_4 ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.88s
+     Running tests/refused.rs (/opt/nihilo-worker/target/debug/build/nihilo-solid/88b16d2a81f9558d/out/refused-88b16d2a81f9558d)
+running 2 tests
+test edges_are_found_by_the_names_of_sides ... ok
+test every_mistake_names_its_feature ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+     Running tests/sheet.rs (/opt/nihilo-worker/target/debug/build/nihilo-solid/c1761cc7629572de/out/sheet-c1761cc7629572de)
+running 4 tests
+test the_flat_sheet ... ok
+test bends_are_where_they_should_be ... ok
+test what_cannot_be_bent ... ok
+test a_bent_wall_holds_what_a_beam_does ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.81s
+     Running tests/source.rs (/opt/nihilo-worker/target/debug/build/nihilo-solid/40474825b44abf14/out/source-40474825b44abf14)
+running 12 tests
+test a_solid_says_what_lies_down ... ok
+test every_form ... ok
+test mistakes_about_a_file_are_answered ... ok
+test mistakes_about_a_skin_are_answered ... ok
+test mistakes_are_answered ... ok
+test holes_in_every_side ... ok
+test mistakes_in_a_gear_are_answered ... ok
+test a_bracket_with_a_motor ... ok
+test what_is_wrong_with_a_flange ... ok
+test the_solid_of_the_guide ... ok
+test a_sheet_with_flanges ... ok
+test screws_that_hold_a_shelf ... ok
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.94s
+     Running tests/strength.rs (/opt/nihilo-worker/target/debug/build/nihilo-solid/466c3d5481d6393c/out/strength-466c3d5481d6393c)
+running 7 tests
+test a_bracket_bends ... ok
+test a_hole_weakens ... ok
+test a_shaft_twists ... ok
+test what_is_missing_is_said ... ok
+test a_sharp_corner_is_not_certain ... ok
+test layers_part_first ... ok
+test rubber_is_not_reckoned ... ok
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.11s
+   Doc-tests nihilo_solid
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
