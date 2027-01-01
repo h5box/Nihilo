@@ -1,6 +1,6 @@
-pp-simulator-6: part e227ad78f10f16d42d3bbaf235c149e341c41b37 simulator 2
-test what_moves_no_volts_is_counted ... ok
-test who_leaves_the_range_says_so ... ok
-test who_waits_costs_nothing ... ok
-test what_a_supply_gives_is_as_smooth_as_its_volts ... ok
-test who_waits_at_an_input_is_called ... ok
+arm-joint24c: judge 54893280632fd0cd49d748f897aed3a567d3a8f8 examples/joint24 fab --effort 4
+GND carries 10A by what the source states of the nets beside it, and may have no neck
+distance for voltages that the scenarios showed: VIN 43V, VBUS 31V, BUS_GND 32V, MOTOR_U -47V, MOTOR_W 61V, let_in.VCAP 56V, rslow.B 43V, drv.VCP 42V, drv.GHA 35V, drv.GLA 31V, drv.GLB 32V, drv.GHB 35V, drv.GHC 35V, drv.GLC 31V, dcoil.K 37V, flows.B 31V, flows.C 31V
+placing the parts: 0 of 2 attempts done, 10 s so far
+placing the parts: 0 of 2 attempts done, 20 s so far
+placing the parts: 0 of 2 attempts done, 30 s so far
