@@ -41,6 +41,8 @@ scenario holds for 1500ms {
     at 300ms go left_out 0deg left_in 0deg right_in 0deg right_out 0deg
     expect angle left_pitch -1deg..1deg from 1s
     expect angle right_roll -1deg..1deg from 1s
+    // Two rods hold the foot level, 24 mm behind the ankle and its middle 25 mm ahead of it: 250 g x 9.81 x 25 / 24 / 2 = 1.28 N pushes each, but for friction.
+    expect rod left_out -1.4N..-1.1N from 1s
 }
 
 // The left foot pitches, the right one rolls: asin(24 / 35 x sin 15) = 10.2 deg.

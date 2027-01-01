@@ -6,8 +6,8 @@ use crate::crew::{Clock, UnderWay, interrupted};
 use crate::mad;
 use crate::redteam::{Listed, RedteamOptions};
 use nihilo_ir::machine::{
-    CableId, JointId, JointKind, Machine, MachineAction, MachineExpect, MachineExpectation, MachineScenario, MachineStep, Stop, StopId,
-    UnitId,
+    CableId, JointId, JointKind, Machine, MachineAction, MachineExpect, MachineExpectation, MachineScenario, MachineStep, Rod, Stop,
+    StopId, UnitId,
 };
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::{
@@ -164,14 +164,33 @@ fn unfit(sc: &MachineScenario, p: &Played) -> Option<Diag> {
     Some(Diag::error("R012", text).at_opt(first.span.as_ref()).help(format!("mend it first; `nihilo sim {}` shows it", sc.name)))
 }
 
-/// Where a scenario takes joints beyond what the source allows them. Only an error is a failure.
+/// Where a scenario takes joints and rods beyond what the source allows them. Only an error is a failure.
 pub fn overdriven(m: &Machine, moving: &Moving, motion: &Motion) -> Vec<Diag> {
     let one = |(j, link)| {
         let mut all = beyond(m, j, link, motion, None);
         all.extend(jolted(m, j, link, motion));
         all.into_iter().map(|d| Diag { code: "J027".into(), ..d }).collect::<Vec<_>>()
     };
-    joints_of(m, moving).flat_map(one).collect()
+    joints_of(m, moving).flat_map(one).chain(m.rods.iter().zip(&motion.rods).flat_map(|(r, pulls)| broken(r, &motion.at, pulls))).collect()
+}
+
+/// A rod that is drawn or pushed harder than it bears, or pushed until it bends aside. It needs no time for either.
+fn broken(r: &Rod, at: &[f64], pulls: &[f64]) -> Option<Diag> {
+    let most = |f: fn(f64) -> f64| at.iter().zip(pulls).map(|(t, v)| (*t, f(*v))).max_by(|a, b| a.1.total_cmp(&b.1));
+    let (hardest, pushed) = (most(f64::abs)?, most(|v| -v)?);
+    let newton = |v: f64| short(v, Unit::Newton);
+    let told = |(t, value): (f64, f64), limit: f64, text: String, help: &str| {
+        let data = json!({ "value": value, "limit": limit, "what": "rod", "at": t });
+        let text = format!("at {} `rod {}` {text}", short(t, Unit::Second), r.name);
+        Some(Diag::error("J049", text).at_opt(r.origin.as_ref()).about(&r.name).data(data).help(help))
+    };
+    if let Some(force) = r.force.filter(|f| hardest.1 > f * SLACK) {
+        let text = format!("has to bear {}, and bears {}", newton(hardest.1), newton(force));
+        return told(hardest, force, text, "a stronger rod and ends, a longer lever where it ends, or softer motion");
+    }
+    let euler = r.bends().filter(|e| pushed.1 > e * SLACK)?;
+    let text = format!("is pushed with {}, and bends aside under {}", newton(pushed.1), newton(euler));
+    told(pushed, euler, text, "a thicker or a shorter one, or softer motion")
 }
 
 /// A blow through a gear, shorter than what [`beyond`] tells. How hard it is depends on how far the gear gives way.
@@ -337,10 +356,12 @@ fn later(e: &mut MachineExpectation, at: f64) -> bool {
         },
         MachineExpectation::Motion { from, to, .. }
         | MachineExpectation::Stands { from, to, .. }
-        | MachineExpectation::Touch { from, to, .. } => window(from, *to),
+        | MachineExpectation::Touch { from, to, .. }
+        | MachineExpectation::Bears { from, to, .. } => window(from, *to),
         MachineExpectation::MotionBy { by, .. }
         | MachineExpectation::StandsBy { by, .. }
         | MachineExpectation::TouchBy { by, .. }
+        | MachineExpectation::BearsBy { by, .. }
         | MachineExpectation::Rest { by, .. } => deadline(by),
         MachineExpectation::Temperature { .. } | MachineExpectation::Sees { .. } | MachineExpectation::SeesBy { .. } => false,
     }
@@ -376,6 +397,10 @@ fn judge(stand: &Stand, calm: &Played, a: &Attack, cancel: &AtomicBool) -> Resul
     for (j, link) in joints(stand) {
         harm.extend(beyond(m, j, link, &p.motion, Some(&calm.motion)));
     }
+    let breaks =
+        |p: &Played| -> Vec<Diag> { m.rods.iter().zip(&p.motion.rods).filter_map(|(r, pulls)| broken(r, &p.motion.at, pulls)).collect() };
+    let before = breaks(calm);
+    harm.extend(breaks(&p).into_iter().filter(|d| before.iter().all(|b| b.subject != d.subject)));
     let missed: Vec<&CheckResult> = p.checks.iter().flatten().filter(|c| !c.passed).collect();
     match a.what {
         What::Stop(s) => {

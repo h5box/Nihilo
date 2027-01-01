@@ -264,6 +264,8 @@ impl Promise {
                 let range = range.unwrap_or(Range::new(0.0, f64::INFINITY));
                 (format!("{} touches {} by", m.called(*a), m.called(*b)), When::Sometime, (*from, *by), range)
             }
+            Of::Bears { rod, range, from, to } => (format!("rod {}", m.rods[*rod].name), When::Throughout, (*from, *to), *range),
+            Of::BearsBy { rod, range, from, by } => (format!("rod {} by", m.rods[*rod].name), When::Sometime, (*from, *by), *range),
             Of::Rest { joint: j, by } => {
                 let all = Range::new(0.0, machine::REST_SPEED);
                 (format!("rest {}", j.as_ref().map_or("", |j| joint(j).as_str())), When::Throughout, (*by, f64::INFINITY), all)

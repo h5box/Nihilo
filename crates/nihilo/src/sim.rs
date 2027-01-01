@@ -410,6 +410,7 @@ pub fn judged(r: &SimReport, more: &Moved, more_lines: &str) -> String {
     if shown.len() < more.joints.len() {
         let _ = writeln!(out, "  the other {} joints moved less than a degree or a millimetre", more.joints.len() - shown.len());
     }
+    more.rods.iter().for_each(|r| out.extend(["  ", &r.line(), "\n"]));
     out
 }
 
@@ -439,6 +440,36 @@ pub struct Moved {
     /// The boards were in their small form: what it says of single parts and of moments means nothing.
     pub small: bool,
     joints: Vec<Travel>,
+    rods: Vec<Borne>,
+}
+
+/// The most that a rod was drawn and pushed, N.
+#[derive(Clone, serde::Serialize)]
+struct Borne {
+    rod: String,
+    drawn: f64,
+    pushed: f64,
+    /// What the source says that it bears.
+    force: Option<f64>,
+}
+
+impl Borne {
+    fn all(m: &Machine, motion: &Motion) -> Vec<Borne> {
+        let most = |all: &[f64], sign: f64| all.iter().fold(0.0, |a: f64, v| a.max(sign * v));
+        let one = |(r, pulls): (&nihilo_ir::machine::Rod, &Vec<f64>)| Borne {
+            rod: r.name.clone(),
+            drawn: most(pulls, 1.0),
+            pushed: most(pulls, -1.0),
+            force: r.force,
+        };
+        m.rods.iter().zip(&motion.rods).map(one).collect()
+    }
+
+    fn line(&self) -> String {
+        let newton = |v: f64| format_si(rounded(v), Unit::Newton);
+        let bears = self.force.map(|f| format!(", bears {}", newton(f))).unwrap_or_default();
+        format!("rod {}  drawn with up to {}, pushed with up to {}{bears}", self.rod, newton(self.drawn), newton(self.pushed))
+    }
 }
 
 impl Moved {
@@ -564,6 +595,10 @@ pub fn motion_table(m: &Machine, bodies: &Moving, motion: &Motion) -> String {
         let (way, push) = if j.kind == JointKind::Slide { ("position", "force") } else { ("angle", "torque") };
         let _ = write!(out, ",{0}.{way},{0}.speed,{0}.{push}", j.name);
     }
+    let rods = || m.rods.iter().zip(&motion.rods);
+    for (r, _) in rods() {
+        let _ = write!(out, ",rod {}.force", r.name);
+    }
     if !motion.base.is_empty() {
         out += ",base.x,base.y,base.z,base.qw,base.qx,base.qy,base.qz";
     }
@@ -576,6 +611,9 @@ pub fn motion_table(m: &Machine, bodies: &Moving, motion: &Motion) -> String {
         for (_, link) in moving(m, bodies) {
             let t = &motion.links[link];
             let _ = write!(out, ",{:.6},{:.6},{:.6}", t.angle[i], t.speed[i], t.torque[i]);
+        }
+        for (_, pulls) in rods() {
+            let _ = write!(out, ",{:.6}", pulls[i]);
         }
         let things = motion.things.iter().filter_map(|t| t.get(i));
         for p in motion.base.get(i).into_iter().chain(things) {
@@ -685,6 +723,9 @@ impl Sim {
             told[i]["not_judged"] = json!(more[i].open);
             told[i]["cut"] = more[i].cut.iter().map(|(good, text)| json!({ "passed": good, "text": text })).collect();
             told[i]["joints"] = json!(more[i].joints);
+            if !more[i].rods.is_empty() {
+                told[i]["rods"] = json!(more[i].rods);
+            }
             if more[i].small {
                 told[i]["form"] = json!("small");
                 for n in told[i]["nodes"].as_array_mut().into_iter().flatten().filter_map(Value::as_object_mut) {
@@ -1025,7 +1066,7 @@ pub fn together(
         };
         diags.0.extend(r.checks.iter().filter_map(|c| from_the_start(&r, c, since(c)?)));
         runs.push(r);
-        more.push(Moved { open, cut, small: *small, joints: travels(m, &stand.moving, &p.motion) });
+        more.push(Moved { open, cut, small: *small, joints: travels(m, &stand.moving, &p.motion), rods: Borne::all(m, &p.motion) });
         tables.push(motion_table(m, &stand.moving, &p.motion));
         films.push(with_boards(m, &stand.moving, &dressed, stand.film(&p.motion)));
     }
