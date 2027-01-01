@@ -1,0 +1,85 @@
+judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blind/turtle-car/walks fab --effort 4
+stopped, code stopped, 21679 s
+
+warning[S041]: drvl, drvr and imu are supplied in `switched-off` and take no current at all, and `expect current pack ..100uA from 3.5s` counts on it: no chip takes nothing
+warning[S006]: mcu.PC13 left the guaranteed level 1 times in `start` without switching
+warning[P007]: imu gets 7.6 K warmer than the room while the device works hardest, and reads as much too high
+warning[P007]: rntc gets 13.5 K warmer than the room while the device works hardest, and reads as much too high
+warning[P013]: VBAT is made for 2A, and 216mA is the most that any scenario brings (`unplugged-asleep`): P001, P002 and P003 have judged no more than that
+warning[P013]: BATT is made for 2A, and 539mA is the most that any scenario brings (`pinched`): P001, P002 and P003 have judged no more than that
+warning[P013]: BATTOK is made for 2A, and 539mA is the most that any scenario brings (`pinched`): P001, P002 and P003 have judged no more than that
+warning[P013]: ML_A is made for 1.5A, and 494mA is the most that any scenario brings (`pinched`): P001, P002 and P003 have judged no more than that
+warning[P013]: ML_B is made for 1.5A, and 494mA is the most that any scenario brings (`pinched`): P001, P002 and P003 have judged no more than that
+warning[P013]: MR_A is made for 1.5A, and 237mA is the most that any scenario brings (`pinched-late`): P001, P002 and P003 have judged no more than that
+warning[P013]: MR_B is made for 1.5A, and 237mA is the most that any scenario brings (`pinched-late`): P001, P002 and P003 have judged no more than that
+warning[P004]: the high level of GO is 2.546V, only 235.9mV above the 2.31V that mcu.PC13 asks for at least
+attacks: 487 of 488 runs after 4.7 h, waiting for `operator sright hammered` (4.6 h so far)
+attacks: 487 of 488 runs after 4.7 h, waiting for `operator sright hammered` (4.6 h so far)
+attacks: 487 of 488 runs after 4.8 h, waiting for `operator sright hammered` (4.6 h so far)
+attacks: 487 of 488 runs after 4.8 h, waiting for `operator sright hammered` (4.6 h so far)
+attacks: 487 of 488 runs after 4.8 h, waiting for `operator sright hammered` (4.6 h so far)
+attacks: 487 of 488 runs after 4.8 h, waiting for `operator sright hammered` (4.6 h so far)
+attacks: 487 of 488 runs after 4.8 h, waiting for `operator sright hammered` (4.7 h so far)
+attacks: 487 of 488 runs after 4.8 h, waiting for `operator sright hammered` (4.7 h so far)
+attacks: 487 of 488 runs after 4.8 h, waiting for `operator sright hammered` (4.7 h so far)
+attacks: 487 of 488 runs after 4.8 h, waiting for `operator sright hammered` (4.7 h so far)
+attacks: 487 of 488 runs after 4.8 h, waiting for `operator sright hammered` (4.7 h so far)
+attacks: 487 of 488 runs after 4.8 h, waiting for `operator sright hammered` (4.7 h so far)
+attacks: 487 of 488 runs after 4.8 h, waiting for `operator sright hammered` (4.7 h so far)
+attacks: 487 of 488 runs after 4.8 h, waiting for `operator sright hammered` (4.7 h so far)
+attacks: 487 of 488 runs after 4.9 h, waiting for `operator sright hammered` (4.7 h so far)
+attacks: 487 of 488 runs after 4.9 h, waiting for `operator sright hammered` (4.7 h so far)
+attacks: 487 of 488 runs after 4.9 h, waiting for `operator sright hammered` (4.7 h so far)
+attacks: 487 of 488 runs after 4.9 h, waiting for `operator sright hammered` (4.7 h so far)
+attacks: 487 of 488 runs after 4.9 h, waiting for `operator sright hammered` (4.8 h so far)
+attacks: 487 of 488 runs after 4.9 h, waiting for `operator sright hammered` (4.8 h so far)
+attacks: 487 of 488 runs after 4.9 h, waiting for `operator sright hammered` (4.8 h so far)
+attacks: 487 of 488 runs after 4.9 h, waiting for `operator sright hammered` (4.8 h so far)
+attacks: 487 of 488 runs after 4.9 h, waiting for `operator sright hammered` (4.8 h so far)
+attacks: 487 of 488 runs after 4.9 h, waiting for `operator sright hammered` (4.8 h so far)
+attacks: 487 of 488 runs after 4.9 h, waiting for `operator sright hammered` (4.8 h so far)
+attacks: 487 of 488 runs after 4.9 h, waiting for `operator sright hammered` (4.8 h so far)
+attacks: 487 of 488 runs after 5.0 h, waiting for `operator sright hammered` (4.8 h so far)
+attacks: 487 of 488 runs after 5.0 h, waiting for `operator sright hammered` (4.8 h so far)
+attacks: 487 of 488 runs after 5.0 h, waiting for `operator sright hammered` (4.8 h so far)
+attacks: 487 of 488 runs after 5.0 h, waiting for `operator sright hammered` (4.8 h so far)
+attacks: 487 of 488 runs after 5.0 h, waiting for `operator sright hammered` (4.9 h so far)
+attacks: 487 of 488 runs after 5.0 h, waiting for `operator sright hammered` (4.9 h so far)
+attacks: 487 of 488 runs after 5.0 h, waiting for `operator sright hammered` (4.9 h so far)
+attacks: 487 of 488 runs after 5.0 h, waiting for `operator sright hammered` (4.9 h so far)
+attacks: 487 of 488 runs after 5.0 h, waiting for `operator sright hammered` (4.9 h so far)
+attacks: 487 of 488 runs after 5.0 h, waiting for `operator sright hammered` (4.9 h so far)
+attacks: 487 of 488 runs after 5.0 h, waiting for `operator sright hammered` (4.9 h so far)
+attacks: 487 of 488 runs after 5.0 h, waiting for `operator sright hammered` (4.9 h so far)
+attacks: 487 of 488 runs after 5.1 h, waiting for `operator sright hammered` (4.9 h so far)
+attacks: 487 of 488 runs after 5.1 h, waiting for `operator sright hammered` (4.9 h so far)
+attacks: 487 of 488 runs after 5.1 h, waiting for `operator sright hammered` (4.9 h so far)
+attacks: 487 of 488 runs after 5.1 h, waiting for `operator sright hammered` (4.9 h so far)
+attacks: 487 of 488 runs after 5.1 h, waiting for `operator sright hammered` (5.0 h so far)
+attacks: 487 of 488 runs after 5.1 h, waiting for `operator sright hammered` (5.0 h so far)
+attacks: 487 of 488 runs after 5.1 h, waiting for `operator sright hammered` (5.0 h so far)
+attacks: 487 of 488 runs after 5.1 h, waiting for `operator sright hammered` (5.0 h so far)
+attacks: 487 of 488 runs after 5.1 h, waiting for `operator sright hammered` (5.0 h so far)
+attacks: 487 of 488 runs after 5.1 h, waiting for `operator sright hammered` (5.0 h so far)
+attacks: 487 of 488 runs after 5.1 h, waiting for `operator sright hammered` (5.0 h so far)
+attacks: 487 of 488 runs after 5.1 h, waiting for `operator sright hammered` (5.0 h so far)
+attacks: 487 of 488 runs after 5.2 h, waiting for `operator sright hammered` (5.0 h so far)
+attacks: 487 of 488 runs after 5.2 h, waiting for `operator sright hammered` (5.0 h so far)
+attacks: 487 of 488 runs after 5.2 h, waiting for `operator sright hammered` (5.0 h so far)
+attacks: 487 of 488 runs after 5.2 h, waiting for `operator sright hammered` (5.0 h so far)
+attacks: 487 of 488 runs after 5.2 h, waiting for `operator sright hammered` (5.1 h so far)
+attacks: 487 of 488 runs after 5.2 h, waiting for `operator sright hammered` (5.1 h so far)
+attacks: 487 of 488 runs after 5.2 h, waiting for `operator sright hammered` (5.1 h so far)
+attacks: 487 of 488 runs after 5.2 h, waiting for `operator sright hammered` (5.1 h so far)
+attacks: 487 of 488 runs after 5.2 h, waiting for `operator sright hammered` (5.1 h so far)
+attacks: 487 of 488 runs after 5.2 h, waiting for `operator sright hammered` (5.1 h so far)
+attacks: 487 of 488 runs after 5.2 h, waiting for `operator sright hammered` (5.1 h so far)
+attacks: 487 of 488 runs after 5.2 h, waiting for `operator sright hammered` (5.1 h so far)
+attacks: 487 of 488 runs after 5.3 h, waiting for `operator sright hammered` (5.1 h so far)
+attacks: 487 of 488 runs after 5.3 h, waiting for `operator sright hammered` (5.1 h so far)
+attacks: 487 of 488 runs after 5.3 h, waiting for `operator sright hammered` (5.1 h so far)
+attacks: 487 of 488 runs after 5.3 h, waiting for `operator sright hammered` (5.1 h so far)
+attacks: 487 of 488 runs after 5.3 h, waiting for `operator sright hammered` (5.2 h so far)
+488/488 attacks, operator sright hammered has failed: R004 the device does not find back to work within 10 s: `twenty` misses expect desk "home within 2 cm" by 21s (seen: not received) (played from 11.01ks on); the firmware runs, without the supply VBAT stays at 1.5V, because something else feeds it, without the supply V3V3 stays at 1.49V, because something else feeds it; not even without the supply for 2 s
+looking for the pieces that are to blame
+the pieces to blame: 1 of 2 runs
