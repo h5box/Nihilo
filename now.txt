@@ -1,6 +1,6 @@
 make-pen-faults-5: judge 825f0b3cb27d73c37f4b4b50bb7a613013939697 examples/solder-pen faults allow heat n_heat amp judge gates tip clips
-round 1: 27 of 116 runs after 40 min, waiting for `amp.IN1N open` (3 min so far), `amp.IN1N to GND` (2 min so far), `amp.IN1N to V3V3` (2 min so far) and 1 more
-round 1: 27 of 116 runs after 40 min, waiting for `amp.IN1N open` (4 min so far), `amp.IN1N to GND` (3 min so far), `amp.IN1N to V3V3` (3 min so far) and 1 more
-round 1: 27 of 116 runs after 41 min, waiting for `amp.IN1N open` (4 min so far), `amp.IN1N to GND` (3 min so far), `amp.IN1N to V3V3` (3 min so far) and 1 more
-round 1: 27 of 116 runs after 41 min, waiting for `amp.IN1N open` (5 min so far), `amp.IN1N to GND` (4 min so far), `amp.IN1N to V3V3` (4 min so far) and 1 more
-round 1: 27 of 116 runs after 42 min, waiting for `amp.IN1N open` (5 min so far), `amp.IN1N to GND` (4 min so far), `amp.IN1N to V3V3` (4 min so far) and 1 more
+round 1: 31 of 116 runs after 51 min, waiting for `amp.IN1P open` (12 min so far), `amp.IN1P to V3V3` (6 min so far), `amp.OUT1 open` (3 min so far) and 1 more
+round 1: 32/116, about 2.0 h left
+round 1: 32 of 116 runs after 51 min, waiting for `amp.IN1P to V3V3` (7 min so far), `amp.OUT1 open` (4 min so far), `amp.OUT1 to GND` (2 min so far) and 1 more
+round 1: 33/116, about 2.0 h left
+round 1: 33 of 116 runs after 52 min, waiting for `amp.OUT1 open` (4 min so far), `amp.OUT1 to GND` (2 min so far), `amp.VCC open` (71 s so far) and 1 more
