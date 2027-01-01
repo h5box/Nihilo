@@ -1,6 +1,6 @@
 m-window2: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/roof-window/window fab --effort 4
-the undisturbed device: 3 of 5 runs
-the undisturbed device: 4 of 5 runs
-looking for the moments at which an attack hurts most
-bringing the device to the moments at which the attacks begin
-6 attacks that are cheap and often deadly; scenario `obeys`, 1.3 s long, is the judge of most
+200/284 attacks, about 2 min left, last tolerance resistors low capacitors low chips high supply low
+attacks: 212 of 284 runs after 7 min, waiting for `tolerance resistors low capacitors low chips low supply low` (52 s so far), `tolerance resistors high capacitors high chips high supply high` (36 s so far), `tolerance device 1` (33 s so far) and 1 more
+attacks: 212 of 284 runs after 7 min, waiting for `tolerance resistors low capacitors low chips low supply low` (82 s so far), `tolerance resistors high capacitors high chips high supply high` (66 s so far), `tolerance device 1` (63 s so far) and 1 more
+attacks: 212 of 284 runs after 8 min, waiting for `tolerance resistors low capacitors low chips low supply low` (2 min so far), `tolerance resistors high capacitors high chips high supply high` (2 min so far), `tolerance device 1` (2 min so far) and 1 more
+attacks: 212 of 284 runs after 8 min, waiting for `tolerance resistors low capacitors low chips low supply low` (2 min so far), `tolerance resistors high capacitors high chips high supply high` (2 min so far), `tolerance device 1` (2 min so far) and 1 more
