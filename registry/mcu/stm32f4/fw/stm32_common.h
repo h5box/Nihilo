@@ -48,6 +48,7 @@ void pin_signal(hal_signal to, int output, int pull);
 #define SYST_RVR 0xe000e014u
 #define SYST_CVR 0xe000e018u
 #define NVIC_ISER(irq) (0xe000e100u + 4 * ((uint32_t)(irq) / 32))
+#define NVIC_ICPR(irq) (0xe000e280u + 4 * ((uint32_t)(irq) / 32))
 #define NVIC_IPR(irq) (0xe000e400u + (uint32_t)(irq))
 #define SCB_ICSR 0xe000ed04u
 #define SCB_VTOR 0xe000ed08u

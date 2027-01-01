@@ -87,7 +87,7 @@ static inline uint32_t get32(const uint8_t *from) {
     return from[0] | (uint32_t)from[1] << 8 | (uint32_t)from[2] << 16 | (uint32_t)from[3] << 24;
 }
 
-/* STATUS: flags and error in bytes 1 and 2, then from byte 4 on next, version, crc and names */
+/* STATUS: flags, error and protocol in bytes 1 to 3, then from byte 4 on next, version, crc and names */
 static inline void status_frame(hal_can_frame *to, const loader_names *is_for, uint32_t serial, uint32_t flags,
                                 uint32_t error, uint32_t next, uint32_t version, uint32_t crc) {
     to->id = LOADER_FROM_NODE | serial;
@@ -99,6 +99,7 @@ static inline void status_frame(hal_can_frame *to, const loader_names *is_for, u
     to->data[0] = LOADER_STATUS;
     to->data[1] = (uint8_t)flags;
     to->data[2] = (uint8_t)error;
+    to->data[3] = LOADER_PROTOCOL;
     put32(to->data + 4, next);
     put32(to->data + 8, version);
     put32(to->data + 12, crc);

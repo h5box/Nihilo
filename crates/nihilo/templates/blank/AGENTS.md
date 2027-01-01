@@ -26,7 +26,9 @@ into the files a factory needs to build it. There is nothing to draw.
    Firmware includes `board.h`, which is generated: a function wired as
    `mcu.pwm(tone)` is `BOARD_TONE` there. Never write a pin name into firmware.
    `nihilo explain board.h` prints it. `nihilo explain hal` has the functions firmware
-   may call; `nihilo explain button.h` shows the header a part brings, and
+   may call. There is no C library, so no `printf`, `strlen` or `malloc`: `hal_text.h` has
+   the length of a text, comparing, numbers to text and back, and `memcpy` and its kind;
+   `sqrtf` is the only mathematics. `nihilo explain button.h` shows the header a part brings, and
    `nihilo explain button_held` where a name comes from.
 4. **Let it run while you write.** Start `nihilo dev` once, in the background, and leave it
    on: whatever is saved is checked, built and running again, at the second where it was.

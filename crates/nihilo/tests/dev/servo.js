@@ -20,13 +20,14 @@ const at = wire.replace(/^ws/, "http").replace(/wire$/, "");
     const sheet = page.getByRole("tabpanel"), says = (text) => sheet.getByText(text).first().waitFor();
     await says("It runs the program of this source.");
     await says("Accepts 1450 to 1550 us.");
+    await sheet.getByRole("textbox", { name: "Type a command" }).waitFor();
     // A number of a row, by its name: pulse and target in s, orders, refused, lost.
     const of = (name) => page.evaluate((name) => self.nihilo.now.measured()?.[self.nihilo.now.real().channels.findIndex((c) => c.name === name)], name);
     const is = (name, value, timeout) => page.waitForFunction(([name, value]) => {
       const { real, measured } = self.nihilo.now;
       return measured()?.[real().channels.findIndex((c) => c.name === name)] === value;
     }, [name, value], { timeout });
-    const hold = sheet.getByRole("button", { name: "Hold to allow commands" }), write = sheet.getByRole("textbox");
+    const hold = sheet.getByRole("button", { name: "Hold to allow commands" }), write = sheet.getByRole("spinbutton", { name: "pulse" });
     const held = (yes) => page.waitForFunction((yes) => self.nihilo.now.real().held === yes, yes);
     await is("pulse", 0);
     // Where a page stands still for longer than the grip lasts, the hand counts as gone and what is ordered is refused: a person sees that,
@@ -53,7 +54,7 @@ const at = wire.replace(/^ws/, "http").replace(/wire$/, "");
     await orders("1530", (timeout) => is("pulse", 1530e-6, timeout));
     const taken = await of("orders");
     if (picture) await page.screenshot({ path: picture });
-    await orders("1700", (timeout) => sheet.getByText("takes 1450 to 1550 us, and this is 1700").first().waitFor({ timeout }));
+    await orders("1700", (timeout) => sheet.getByText("takes 1450 to 1550 us for `pulse`, and this is 1700").first().waitFor({ timeout }));
     if (await of("orders") !== taken) throw new Error("the board has got a number that it does not take");
     await is("refused", 0);
     await page.mouse.up();

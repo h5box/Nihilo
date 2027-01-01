@@ -18,11 +18,8 @@ const FUNCTIONS: &[&str] = &[
     "rand", "realloc", "round", "sin", "snprintf", "sprintf", "sqrt", "sqrtf", "fmaf", "strcat", "strchr", "strcmp", "strcpy", "strlen",
     "strncmp", "strncpy", "strtol",
 ];
-const NO_LIBRARY: &str = "there is no C library; memcpy, memmove, memset, memcmp, sqrtf and fmaf exist and need a declaration";
-/// What people want of `string.h`, ready to be copied.
-const NO_STRINGS: &str = "there is no C library. memcpy, memmove, memset and memcmp exist: include <stddef.h> and declare the one you need, \
-                          such as `void *memset(void *, int, size_t);`. strlen and its kind do not: the length of a text in quotes is \
-                          `sizeof \"text\" - 1`, and any other takes a loop";
+const NO_LIBRARY: &str = "there is no C library. Include \"hal_text.h\": it declares memcpy, memmove, memset and memcmp and has the length of a \
+                          text, comparing, and numbers to text and back; of math.h there are sqrtf and fmaf, which need a declaration";
 
 /// Adds advice to what clang says about a source.
 pub fn compiling(found: Diags, job: &Job) -> Diags {
@@ -62,9 +59,6 @@ fn advice(message: &str, job: &Job) -> Option<String> {
 }
 
 fn missing_header(name: &str, job: &Job) -> String {
-    if name == "string.h" {
-        return NO_STRINGS.into();
-    }
     if HEADERS.contains(&name) {
         return NO_LIBRARY.into();
     }
