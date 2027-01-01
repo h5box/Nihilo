@@ -1,0 +1,97 @@
+judge b3b4e741e921cdd2ca45ba31d1831eece0a1d76f examples/joint24 fab --effort 4
+failed, code 1, 535 s
+
+warning[S006]: drv.ENABLE left the guaranteed level 2 times in `turned-while-off` without switching
+warning[S006]: let_in.EN_UVLO left the guaranteed level 3 times in `turned-while-off` without switching
+warning[S006]: mcu.PC13 left the guaranteed level 1 times in `phase-to-ground` without switching
+warning[S006]: mcu.PC15 left the guaranteed level 1 times in `supply-gone-brakes` without switching
+warning[S006]: mcu.PB1 left the guaranteed level 1 times in `stall` without switching
+warning[S006]: mcu.PB6 left the guaranteed level 1 times in `stop-brakes` without switching
+error[F001]: the parts do not fit on a board of 76 mm x 76 mm (they take 2448 of 4348 mm² of the component side and 505 of 4348 mm² of the solder side); in the best arrangement found in (J2) and spark (D14) need the same place on the board
+warning[P013]: VIN is made for 10A, and 476mA is the most that any scenario brings (`ten-amps`): P001, P002 and P003 have judged no more than that
+warning[P013]: VBUS is made for 10A, and 4.63A is the most that any scenario brings (`ten-amps`): P001, P002 and P003 have judged no more than that
+warning[P013]: LET is made for 10A, and 475mA is the most that any scenario brings (`ten-amps`): P001, P002 and P003 have judged no more than that
+warning[P013]: MOTOR_U is made for 10A, and no scenario tells what flows in it: P001, P002 and P003 have not judged it
+warning[P013]: MOTOR_W is made for 10A, and no scenario tells what flows in it: P001, P002 and P003 have not judged it
+warning[P013]: COIL_MIDDLE is made for 100mA, and 49.8mA is the most that any scenario brings (`ten-amps`): P001, P002 and P003 have judged no more than that
+warning[P013]: PHASE_U is made for 10A, and 3.73A is the most that any scenario brings (`sagging-supply-brakes`): P001, P002 and P003 have judged no more than that
+warning[P013]: SOURCE_U is made for 10A, and 1.87A is the most that any scenario brings (`sagging-supply-brakes`): P001, P002 and P003 have judged no more than that
+warning[P013]: SOURCE_V is made for 10A, and 4.28A is the most that any scenario brings (`ten-amps`): P001, P002 and P003 have judged no more than that
+warning[P013]: SOURCE_W is made for 10A, and 4.39A is the most that any scenario brings (`ten-amps`): P001, P002 and P003 have judged no more than that
+warning[P004]: the low level of HELD is 721.8mV, only 4.158mV below the 726mV that lifted.B asks for at most
+warning[P004]: the high level of COIL is 2.329V, only 19.39mV above the 2.31V that mcu.PC14 asks for at least
+warning[P004]: the high level of AWAY_U is 2.576V, only 265.6mV above the 2.31V that mcu.PC15 asks for at least
+warning[P004]: the high level of ENC_MISO is 2.638V, only 328mV above the 2.31V that mcu.PA6 asks for at least
+warning[S006]: drv.ENABLE left the guaranteed level 2 times in `turned-while-off` without switching
+warning[S006]: let_in.EN_UVLO left the guaranteed level 3 times in `turned-while-off` without switching
+warning[S006]: mcu.PC13 left the guaranteed level 1 times in `phase-to-ground` without switching
+     |
+ 174 |     mcu: Stm32g431cb(hse: 8MHz)
+     |     ^^^
+  help: another chip of the same type may switch there: filter the signal or drive it harder
+warning[S006]: mcu.PC15 left the guaranteed level 1 times in `supply-gone-brakes` without switching
+  --> hw/main.nhl:174:5
+     |
+ 174 |     mcu: Stm32g431cb(hse: 8MHz)
+     |     ^^^
+  help: another chip of the same type may switch there: filter the signal or drive it harder
+warning[S006]: mcu.PB1 left the guaranteed level 1 times in `stall` without switching
+  --> hw/main.nhl:174:5
+     |
+ 174 |     mcu: Stm32g431cb(hse: 8MHz)
+     |     ^^^
+  help: another chip of the same type may switch there: filter the signal or drive it harder
+warning[S006]: mcu.PB6 left the guaranteed level 1 times in `stop-brakes` without switching
+  --> hw/main.nhl:174:5
+     |
+ 174 |     mcu: Stm32g431cb(hse: 8MHz)
+     |     ^^^
+  help: another chip of the same type may switch there: filter the signal or drive it harder
+note[S046]: mcu goes 27.48ms without a rest in `turned-while-off`, from 177.6ms on, 3 times about so long, and else at most 193.3us
+  --> hw/main.nhl:174:5
+     |
+ 174 |     mcu: Stm32g431cb(hse: 8MHz)
+     |     ^^^
+  help: whatever its loop looks after has waited as long; cut the work into pieces with `hal_idle()` between them, or let an interrupt do what cannot wait
+note[S026]: bridges went by the mean of their pulses; every pulse of `ten-amps` from 10ms for 6ms gives 1.706V at V3V3 where the mean gives 1.708V (0.1 % of the nominal voltage, no other supply differs more), a swing of 1.485V there, not 1.487V, and 1.354A from the supply, not 1.353A; the heat of `dbuck` is 30.32mW, not 13.67uW, that of no other part differs more
+note[F035]: GND says nothing of its current, and through shunt_u up to 10A flow into it from SOURCE_U
+  --> hw/main.nhl:381:17
+     |
+ 381 |     SOURCE_U -- shunt_u: Shunt2m -- GND
+     |                 ^^^^^^^
+  help: the board is held to 10A there, by the `amps` of the nets beside it; if you know better, write `net GND ground amps 10A`
+error[F001]: the parts do not fit on a board of 76 mm x 76 mm (they take 2448 of 4348 mm² of the component side and 505 of 4348 mm² of the solder side); in the best arrangement found in (J2) and spark (D14) need the same place on the board
+  help: make the board larger, or let parts stand on the solder side with `place .. bottom`
+warning[P013]: VIN is made for 10A, and 476mA is the most that any scenario brings (`ten-amps`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: VBUS is made for 10A, and 4.63A is the most that any scenario brings (`ten-amps`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: LET is made for 10A, and 475mA is the most that any scenario brings (`ten-amps`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: MOTOR_U is made for 10A, and no scenario tells what flows in it: P001, P002 and P003 have not judged it
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: MOTOR_W is made for 10A, and no scenario tells what flows in it: P001, P002 and P003 have not judged it
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: COIL_MIDDLE is made for 100mA, and 49.8mA is the most that any scenario brings (`ten-amps`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: PHASE_U is made for 10A, and 3.73A is the most that any scenario brings (`sagging-supply-brakes`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: SOURCE_U is made for 10A, and 1.87A is the most that any scenario brings (`sagging-supply-brakes`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: SOURCE_V is made for 10A, and 4.28A is the most that any scenario brings (`ten-amps`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: SOURCE_W is made for 10A, and 4.39A is the most that any scenario brings (`ten-amps`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P004]: the low level of HELD is 721.8mV, only 4.158mV below the 726mV that lifted.B asks for at most
+  help: a weaker pull-up lets the line get lower, and so does a stronger driver
+warning[P004]: the high level of COIL is 2.329V, only 19.39mV above the 2.31V that mcu.PC14 asks for at least
+  help: look for a load that is too strong for its driver, or for a driver at a lower supply
+warning[P004]: the high level of AWAY_U is 2.576V, only 265.6mV above the 2.31V that mcu.PC15 asks for at least
+  help: look for a load that is too strong for its driver, or for a driver at a lower supply
+warning[P004]: the high level of ENC_MISO is 2.638V, only 328mV above the 2.31V that mcu.PA6 asks for at least
+  help: look for a load that is too strong for its driver, or for a driver at a lower supply
+no package: a factory gets nothing that is known to fail
+build/view.html shows a draft: nothing is verified before `nihilo fab` has made a package
+missing in it: layout, physics, cost, attacks, plan, coverage
+taken over from earlier runs: 82 of 1900 answers of simulations (29 had to start)
+/opt/nihilo-worker/cache-b3b4e741e921 holds 1550 MB, so that the next run is short, and may be deleted: results take up to 8192 MB (NIHILO_CACHE_MB), what was compiled goes 30 days after its last use
