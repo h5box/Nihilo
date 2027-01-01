@@ -1,0 +1,1503 @@
+test c52bdf365ddae41190000d4218c5c9270eb216eb -p nihilo-native
+stopped, code stopped, 614 s
+
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'a_plug_that_is_out_for_a_moment' (19815) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'a_settled_circuit_is_free' (19857) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'a_regulator_that_is_fed_through_its_enable_pin_stands_still' (19843) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'a_regulator_that_is_off_takes_nothing_for_itself' (19850) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'a_shunt_does_not_slow_the_supplies_down' (19858) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'a_slow_pass_has_no_levels_of_its_own' (19869) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'a_supply_and_what_it_feeds' (19877) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'a_supply_between_two_others' (19898) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'a_supply_at_rest_behind_a_switch' (19890) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'a_supply_lifted_by_a_signal' (19909) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'a_supply_at_rest_gets_a_load' (19897) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'a_stop_at_any_moment' (19870) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'a_supply_that_never_stands_still' (19937) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'a_supply_rests_while_its_load_changes' (19916) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'a_supply_settles' (19923) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'a_supply_that_comes_up_slowly' (19924) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'a_trial_gives_back_what_was_given' (19957) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'a_supply_that_swings_is_not_told_step_by_step' (19942) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'a_switch_with_a_limit_charges_on_a_line' (19949) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'a_switch_with_a_supply_of_its_own_lets_little_through' (19952) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'all_that_flows_through_two_ends' (19970) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'an_ideal_diode_in_the_heat_is_named' (19980) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'an_arc_stays_where_the_supply_is_stronger' (19971) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'an_input_that_turns_late_does_so_in_time' (19985) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'both_ways_see_the_same_edges' (19998) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'current_to_and_fro_in_a_capacitor' (20007) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'charge_is_conserved' (20005) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'charges_that_get_a_supply_up' (20006) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'currents_of_an_output' (20020) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'currents_that_follow_a_voltage' (20034) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'currents_of_protection' (20033) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'energy_is_conserved' (20054) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'hostile_circuits' (20056) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'eight_voltages_have_a_closed_solution' (20047) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'failures_are_explained' (20055) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'levels_follow_the_supply' (20061) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'levels_of_a_signal' (20087) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'levels_of_a_driver_whose_supply_sinks' (20080) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'levels_while_a_supply_comes_up' (20101) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'measurements_follow_from_the_voltages' (20122) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'levels_that_are_no_doubt' (20094) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'loads_that_take_all_that_a_regulator_gives' (20108) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'measurements_of_a_net' (20127) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'nets_at_rest_sleep_while_a_supply_moves' (20128) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'nobody_goes_back' (20148) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'no_pin_rises_above_a_supply_that_jumps' (20141) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'nothing_depends_on_what_lay_there' (20149) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'nothing_works_below_half_a_volt' (20168) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'nothing_depends_on_who_looks' (20156) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'many_lights_on_one_switch' (20109) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'nothing_leaves_the_range_of_its_sources' (20157) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'order_of_events' (20175) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'parts_that_find_no_rest' (20191) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'peaks_between_two_nets' (20192) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'peaks_go_on_when_steps_begin' (20205) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'peaks_of_pulses_long_over' (20213) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'protection_on_a_slope' (20229) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'peaks_of_short_pulses' (20222) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'pulses_on_a_supply_at_rest' (20236) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'supplies_without_capacitors_cost_little' (20244) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'the_end_of_protection' (20256) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'quiet_nets_cost_nothing' (20243) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'what_ends_with_a_supply' (20271) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'the_level_of_a_line_with_a_strict_input' (20263) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'volts_and_amperes_at_once' (20270) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'what_is_left_out_is_not_counted' (20284) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'what_switches_beside_an_edge_ends_no_level' (20285) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'when_most_is_drawn' (20286) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'whose_current_does_not_settle' (20305) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'windows_and_counts' (20313) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+thread 'wild_circuits' (20312) panicked at crates/nihilo-native/tests/circuit/device.rs:74:13:
+[
+    Diag {
+        code: "S010",
+        severity: Warning,
+        message: "'LATE' macro redefined [-Wmacro-redefined]",
+        span: Some(
+            Span {
+                file: "circuit.c",
+                line: 1612,
+                col: 9,
+                end_line: 1612,
+                end_col: 10,
+            },
+        ),
+        subject: [],
+        help: None,
+        data: Null,
+    },
+]
+    a_supply_that_swings_is_not_told_step_by_step
+    a_switch_with_a_limit_charges_on_a_line
+    a_switch_with_a_supply_of_its_own_lets_little_through
+    a_trial_gives_back_what_was_given
+    all_that_flows_through_two_ends
+    an_arc_stays_where_the_supply_is_stronger
+    an_ideal_diode_in_the_heat_is_named
+    an_input_that_turns_late_does_so_in_time
+    both_ways_see_the_same_edges
+    charge_is_conserved
+    charges_that_get_a_supply_up
+    current_to_and_fro_in_a_capacitor
+    currents_of_an_output
+    currents_of_protection
+    currents_that_follow_a_voltage
+    eight_voltages_have_a_closed_solution
+    energy_is_conserved
+    failures_are_explained
+    hostile_circuits
+    levels_follow_the_supply
+    levels_of_a_driver_whose_supply_sinks
+    levels_of_a_signal
+    levels_that_are_no_doubt
+    levels_while_a_supply_comes_up
+    loads_that_take_all_that_a_regulator_gives
+    many_lights_on_one_switch
+    measurements_follow_from_the_voltages
+    measurements_of_a_net
+    nets_at_rest_sleep_while_a_supply_moves
+    no_pin_rises_above_a_supply_that_jumps
+    nobody_goes_back
+    nothing_depends_on_what_lay_there
+    nothing_depends_on_who_looks
+    nothing_leaves_the_range_of_its_sources
+    nothing_works_below_half_a_volt
+    order_of_events
+    parts_that_find_no_rest
+    peaks_between_two_nets
+    peaks_go_on_when_steps_begin
+    peaks_of_pulses_long_over
+    peaks_of_short_pulses
+    protection_on_a_slope
+    pulses_on_a_supply_at_rest
+    quiet_nets_cost_nothing
+    supplies_without_capacitors_cost_little
+    the_end_of_protection
+    the_level_of_a_line_with_a_strict_input
+    volts_and_amperes_at_once
+    what_ends_with_a_supply
+    what_is_left_out_is_not_counted
+    what_switches_beside_an_edge_ends_no_level
+    when_most_is_drawn
+    whose_current_does_not_settle
+    wild_circuits
+    windows_and_counts
+test result: FAILED. 2 passed; 87 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.84s
+error: test failed, to rerun pass `-p nihilo-native --test circuit_rules`
+     Running tests/circuit_speed.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/9e398b75f2d24425/out/circuit_speed-9e398b75f2d24425)
+running 3 tests
+test among_quiet_nets ... ignored, measures time
+test large_board ... ignored, measures time
+test speed ... ignored, measures time
+test result: ok. 0 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/cortex.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/987f42b1c91dc727/out/cortex-987f42b1c91dc727)
+running 2 tests
+test does_what_the_manuals_say ... ok
+test does_so_under_sanitizers ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.16s
+     Running tests/crystal.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/c79bb30777a6c131/out/crystal-c79bb30777a6c131)
+running 4 tests
