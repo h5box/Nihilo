@@ -1,6 +1,6 @@
 m-duck-every: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/duck/board NIHILO_EVERY_BOARD=1 fab --effort 4
-what the world does: 6 of 102 runs
-what the world does: 6 of 102 runs after 4 min, waiting for `button.bounce` (4 min so far), `imu.gyro_z` (30 s so far), `imu.temperature` (30 s so far) and 1 more
-what the world does: 6 of 102 runs after 5 min, waiting for `button.bounce` (5 min so far), `imu.gyro_z` (60 s so far), `imu.temperature` (60 s so far) and 1 more
-what the world does: 7 of 102 runs
-what the world does: 8 of 102 runs
+what the world does: 39 of 102 runs
+what the world does: 40 of 102 runs
+what the world does: 40 of 102 runs after 15 min, waiting for `s5.temperature` (2 min so far), `s6.inertia` (73 s so far), `s6.high` (37 s so far) and 1 more
+what the world does: 41 of 102 runs
+what the world does: 42 of 102 runs
