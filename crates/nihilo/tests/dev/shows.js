@@ -58,12 +58,14 @@ const at = process.argv[2].replace(/^ws/, "http").replace(/wire$/, "");
     // What is ended is so when the server has said it: one that nobody ends stays.
     const taken = async () => { await there("one kind of rows and one of pictures, and no more", () => self.taken.size === 2); check("nothing is refused", !(await page.evaluate(() => self.refused.length)), await page.evaluate(() => self.refused)); };
     await taken();
-    // Whoever has no graphics card sees every frame of it as well: 20 s in which its lamp blinks, and the case is never black.
+    // For 20 s in which its lamp blinks, and for more than ten pictures, however long a busy computer without a graphics card takes for each: whatever has changed is drawn in the
+    // next frame that the browser gives, or in the one after it if that had begun, every time, and the case is never black.
     const watched = await page.evaluate(async () => {
-      const stage = self.nihilo.stage(), usual = stage.draw, wide = 80, dots = new Uint8Array(4 * wide * wide), black = [];
-      let frames = 0;
+      const stage = self.nihilo.stage(), usual = stage.draw, wide = 80, dots = new Uint8Array(4 * wide * wide), black = [], late = [];
+      let frames = 0, changes = 0, given = 0, waits = null;
       stage.draw = function (...a) {
         usual.apply(this, a);
+        waits = null;
         const { gl, canvas } = this;
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         gl.readPixels((canvas.width - wide) / 2, (canvas.height - wide) / 2, wide, wide, gl.RGBA, gl.UNSIGNED_BYTE, dots);
@@ -72,11 +74,22 @@ const at = process.argv[2].replace(/^ws/, "http").replace(/wire$/, "");
         frames++;
         if (dark > 0.6 * wide * wide) black.push(Math.round(performance.now()));
       };
-      await new Promise((done) => setTimeout(done, 20000));
-      delete stage.draw;
-      return { frames, black };
+      for (const name of ["freshen", "redraw"]) stage[name] = function () { changes++, (waits ??= given); return Object.getPrototypeOf(this)[name].call(this); };
+      const begin = performance.now();
+      await new Promise((done) => {
+        const next = () => {
+          // Two frames have been given since, and nothing was drawn in either.
+          if (waits !== null && given - waits > 1) late.push([changes, given - waits]), (waits = given);
+          given++;
+          if (performance.now() - begin > 20000 && frames > 10) done();
+          else requestAnimationFrame(next);
+        };
+        requestAnimationFrame(next);
+      });
+      for (const name of ["draw", "freshen", "redraw"]) delete stage[name];
+      return { frames, changes, given, late, black };
     });
-    check("it was drawn all the time, and never black", watched.frames > 10 && !watched.black.length, watched);
+    check("whatever changed was drawn at once, and never black", watched.changes > 10 && !watched.late.length && !watched.black.length, watched);
     const main = fs.readFileSync("fw/main.c", "utf8");
     for (let round = 1; round <= 3; round++) {
       const before = await page.evaluate(() => self.changed);

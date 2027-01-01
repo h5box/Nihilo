@@ -10,7 +10,7 @@ module.exports = (page) => async (wanted = "held") => {
       const { stopped, button } = self.nihilo.now.real();
       self.cleared ||= !stopped;
       if (button === wanted) return "so";
-      return (self.nihilo.now.unsent().includes("counts as let go") || (self.cleared && stopped)) && "spent";
+      return (self.nihilo.now.spent().includes("counts as let go") || (self.cleared && stopped)) && "spent";
     }, wanted);
     if ((await how.jsonValue()) === "so") return;
     await page.mouse.up();

@@ -37,7 +37,7 @@ export const now = {
   /** What people have said about things, where `nihilo dev` writes it down. */
   notes: cell([]),
   /** The board on a cable that `nihilo dev` looks at, as it tells of it, its last numbers, and what it has said to people. */
-  real: cell(null), measured: cell(null), said: cell(""), /** Why it did not take the last order. */ unsent: cell(""),
+  real: cell(null), measured: cell(null), said: cell(""), /** Why it did not take the last order. */ unsent: cell(""), /** Why the button counts as let go, though it is pressed. */ spent: cell(""),
   /** Nothing is drawn in space as long as somebody holds the button for it on a computer that takes too long for a picture. */
   resting: cell(false),
   /** Of a page that follows the source: what runs is of an older one; that runs is new, and the rest of the page is still computed; nobody
