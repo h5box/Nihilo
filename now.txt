@@ -1,6 +1,6 @@
 router-copper-n8: test a222d1d40aedb27cd53fbbce697a8c713b88d0a3 -p nihilo
-test a_board_that_is_too_small_is_drawn_all_the_same ... ok
-test a_broken_manifest_is_not_ignored ... ok
-test a_contact_without_room_is_heard_of_early ... ok
-test a_directory_is_named_as_people_do ... ok
-test a_board_that_cannot_be_made_is_attacked_a_little ... ok
+test a_body_of_32_joints_is_judged_by_its_hardest_seconds has been running for over 60 seconds
+test a_joint_that_has_warmed_up_is_judged_warm has been running for over 60 seconds
+test an_arm_that_is_too_weak_fails_by_its_full_joint has been running for over 60 seconds
+test a_joint_that_has_warmed_up_is_judged_warm ... ok
+test a_body_of_32_joints_is_judged_by_its_hardest_seconds ... ok
