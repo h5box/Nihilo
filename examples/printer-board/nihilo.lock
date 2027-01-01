@@ -1,144 +1,181 @@
 # Written by nihilo. Commit it; do not edit it.
 
+format = 1
+
 [packages."analog/comparator"]
 version = "1.0.0"
-sha256 = "a942d8da047cbd8c6f09d0990143c6b942edd9650090c37586cb4d983441b7cf"
+sha256 = "d788f151338e34a21058e897be5ad522404d00354d490c10ca90af51833ea971"
+from = "nihilo 0.1.0"
 
 [packages."block/stm32f405-core"]
 version = "1.0.0"
 sha256 = "4d00927ffe1f9564c89234841444ca14321c9a84bbcb7d6dc8c94a6724cbe73b"
+from = "nihilo 0.1.0"
 
 [packages."connector/jst-xh"]
 version = "1.0.0"
-sha256 = "847a48287229c103b4f354d66accea361ffe65eb0c2fce4f3dba92ee6049f6e1"
+sha256 = "4706d927be1035441c0b7aec0e3924e6b1bf8dfa0c42fb2c0dfc897c4564ccb2"
+from = "nihilo 0.1.0"
 
 [packages."connector/screw-terminal"]
 version = "1.0.0"
-sha256 = "193b3320dc9dd05fd221be40369a418d3c9096bbc623325740c38d16fcf06105"
+sha256 = "6ff7f029e6d878f6dd38f175b5aac1cc2619506efc4ac8f3556ccf97f0e227c9"
+from = "nihilo 0.1.0"
 
 [packages."connector/usb-c"]
 version = "1.0.0"
-sha256 = "3805b3028b606441524ce6beaeb05f19dd4b46f642b48f4645717f4d0afe5821"
+sha256 = "8f385287a8dafdb5354dc88516c0ff25f5f06133f6aed47ead0ca44bb6bc73dd"
+from = "nihilo 0.1.0"
 
 [packages."crystal/yxc-3225"]
 version = "1.0.0"
-sha256 = "d8dbc3770dcd52ebf7e674bdee1bbca99d1e13ffc1468c3a5a8c5ad6dc57acd4"
+sha256 = "50d8f6734e79414d64fe94deea6a6ac5838218ba5fe2481d154f6d437d092087"
+from = "nihilo 0.1.0"
 
 [packages."diode/m7"]
 version = "1.0.0"
-sha256 = "58d42d8ff52e6f3ddbe51791d6441c75adcb996e3da0a3fc3c86d7dfbe017802"
+sha256 = "8c999c42f4f52b47b6de5ae6e6961d14b15291f8174ebfa558a72e34589948e4"
+from = "nihilo 0.1.0"
 
 [packages."diode/series-pair"]
 version = "1.0.0"
-sha256 = "2657674f90f54576b11d406320b3bc58d49ea1c60cac4a1a1de6dcc6314ec7ed"
+sha256 = "7d9015bcc1e673ba7a7b047fde2388c34f666257a2af7a5f401b49a87fe8d267"
+from = "nihilo 0.1.0"
 
 [packages."diode/smbj"]
 version = "1.0.0"
-sha256 = "aa43b228afdb22f639a3869eeb1159c30819ef60074bebe7bc316ce989920410"
+sha256 = "6d9ad9ea870c7a54ed56831de65868635195f1fc68ab67aaaeaca8c307cda04d"
+from = "nihilo 0.1.0"
 
 [packages."diode/usblc6-2sc6"]
 version = "1.0.0"
-sha256 = "c19a17c8fc2a6677db8ba7aec7aa47ca52dcb4fc6440808e701aa003b533b794"
+sha256 = "4e40e028850c359e93fc2c5ef9773d4b262ff6543b496bb5a120385376390362"
+from = "nihilo 0.1.0"
 
 [packages."diode/zener"]
 version = "1.2.0"
-sha256 = "6789fdb5a918b193d41cc7dd8ef8ae8620877baf4c43d5fee7dba90ab631f631"
+sha256 = "a0608ae68c65e0836ed0d3e123f69d14cc46af3206dd27be6eb19239ef20fd22"
+from = "nihilo 0.1.0"
 
 [packages."fuse/0451"]
 version = "1.1.0"
-sha256 = "fa3ae2f1e5aa0e49f24958cc235ad13bca93babe328dc2df898825829136f538"
+sha256 = "99e1f37d93fd94aac149c35f22cb106d2333d242124ff3aeb05fbc30610baf22"
+from = "nihilo 0.1.0"
 
 [packages."inductor/fnr"]
 version = "1.0.0"
-sha256 = "af3ebb950bf5441eda64dcafa8cb23bbc9ccd457c659390b8fe4ca06dbc00da5"
+sha256 = "b397e2fb8ea9eb5b2647ab6a450ef31b7aea8501c17f1d628296f21cae96404d"
+from = "nihilo 0.1.0"
 
 [packages."led/indicator"]
 version = "1.0.0"
-sha256 = "3dd5ee6207bfec0cddd6260bd9430b096795a5ca16bbaa0f2e75daca1e25a0dd"
+sha256 = "5e5ed51e3767d0ab2baed5d5e01ffbd496258169d2dceaef748b8ae42ebd119a"
+from = "nihilo 0.1.0"
 
 [packages."mcu/stm32f4"]
 version = "0.1.0"
-sha256 = "053ad7a00420d8de39149f89890e6b5fb3cd8164dbdf1b723167eecd8fd1eabe"
+sha256 = "566e8806c0b2d20ac84039fe17fe4dacd146b0c1d99fc8a4c91c57f5bbad3ccb"
+from = "nihilo 0.1.0"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "5fc950328deab542a04db62aa11b91ea01a5f92a24178ce12dfa16e16bf26bd8"
+sha256 = "7f3d301d2550fe0a5395ad92af10a4b0920dd7e9d0b4999a39ae2e8479f5a432"
+from = "nihilo 0.1.0"
 
 [packages."model/flying"]
 version = "1.0.0"
 sha256 = "7b8088cb22b6fd3a0d70c3881fb961b1982a38bdda42caeab818858a6fd50c0d"
+from = "nihilo 0.1.0"
 
 [packages."model/gate"]
 version = "1.0.0"
 sha256 = "e03ce68563d3e9c44454a90aacd1848412fa6a32a412f1d7a078d54ac82829e9"
+from = "nihilo 0.1.0"
 
 [packages."model/ignored"]
 version = "1.0.0"
 sha256 = "25a23e3839c91c99d1046ea5964e36d18824b464572828648ee61272a6e9c8b9"
+from = "nihilo 0.1.0"
 
 [packages."model/step-down"]
 version = "1.0.0"
-sha256 = "f88d914e0a2ed30104788530fab017407d6e3f725d315bca9d42136bec58bea1"
+sha256 = "cbd1231a6e9262699d4424b842f900638f356c0860ef5b651a3b88e17dc01f12"
+from = "nihilo 0.1.0"
 
 [packages."motor-driver/trinamic"]
 version = "1.0.0"
-sha256 = "be25b73da3ba63436d0630a85bdfbfa8dcdc20763ae263e81fe85bd526433ea0"
+sha256 = "32e02f74421f281126a6b5b868e1a25aabc43dadf02c881029f68760f20aa611"
+from = "nihilo 0.1.0"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+sha256 = "3290e2973ea2ce4498f32bc37b2c7284b2066062752f6b6a7ba94ea02715f788"
+from = "nihilo 0.1.0"
 
 [packages."passive/hybrid"]
 version = "1.0.0"
-sha256 = "466c231dea029e43dae20fdb030bc38fd4003adb44567b59679beabca60b44eb"
+sha256 = "1462f518fc0e59d780808b908c059c167b803140aef05949ba2f4202d9679141"
+from = "nihilo 0.1.0"
 
 [packages."power/lm74502"]
 version = "1.0.0"
-sha256 = "36813694ea98b6296d267bb6bd7cb32ef6b05802183804497bd04527a8e62048"
+sha256 = "e06735d890bffa071dfad6c0f880ba76bc12f106329d58a2ae145da6bfb6b37d"
+from = "nihilo 0.1.0"
 
 [packages."power/tps560430"]
 version = "1.0.0"
-sha256 = "3290cc17673aef6b328a464f0adbd370e8ecb5342d3f923a166cabf86c14372c"
+sha256 = "6efdf28953ccf35ff6d325348961f398d0e7bb10af111aef4412afc5a9d3e9a6"
+from = "nihilo 0.1.0"
 
 [packages."printer/stepper"]
 version = "1.0.0"
 sha256 = "c58d581325f30c3ae771c83be440d3be291c5c1e88d556b5c79087a4a153760b"
+from = "project"
 
 [packages."transistor/ao3400a"]
 version = "1.0.0"
-sha256 = "42292a0372de415691b0ab588c2cc6f44d359b6492559ec9707dbab4bf4c14a2"
+sha256 = "544afc11867797379affc38bc35746932a246445950230f55899619e8637af6d"
+from = "nihilo 0.1.0"
 
 [packages."transistor/ao3422"]
 version = "1.0.0"
-sha256 = "022ecef9539f2cb53d0a5d8c5b7efdd916cfd72221b3820b53fea66bda61f6a5"
+sha256 = "5103e9881c623b60bca22b285bdc1fcf0495aabc97a496d4665446d9e56b77fc"
+from = "nihilo 0.1.0"
 
 [packages."transistor/aod4185"]
 version = "1.0.0"
-sha256 = "b454aeed858ea0966af34437f9b76de231a12d584363ca570fd9f4f3f10b64f0"
+sha256 = "9d9fffdd6e78d85a701b4373b9aae0bb7477108c4eb46b413212037a86458091"
+from = "nihilo 0.1.0"
 
 [packages."transistor/csd18532q5b"]
 version = "1.0.0"
-sha256 = "38fc30392bb5c8f2c58495755d166367b604472468bc0a03978213876f83632f"
+sha256 = "3880c2c4c8ff17e1e104efc6982b38ecc1fd8aef16c0e75a8989b0a91fe7f947"
+from = "nihilo 0.1.0"
 
 [packages."transistor/mosfet"]
 version = "1.0.0"
-sha256 = "52f447418937dd22012c5283f14fba2877788dbff9aef45410b6c05e9e42ab8f"
+sha256 = "36774c2246d47be935ecf493a85ce83dec9c81e94a38f48644c55ec977329851"
+from = "nihilo 0.1.0"
 
 [packages."world/bench-supply"]
 version = "1.0.0"
 sha256 = "e1c13011bc1f298dfd8453691fe21b5020fc49d6d354d813fdf9099e3091b702"
+from = "nihilo 0.1.0"
 
 [packages."world/computer"]
 version = "1.0.0"
 sha256 = "233a7e1a6c61defa0328265c212df6526abf126d3c52d2b04c1462d1f22b5d96"
+from = "nihilo 0.1.0"
 
 [packages."world/heated-body"]
 version = "1.0.0"
 sha256 = "cab423e68a9210329c9fa7214e58498fee1f875bfb9b211c13786cf9cdbb0337"
+from = "nihilo 0.1.0"
 
 [packages."world/usb-host"]
 version = "1.0.0"
 sha256 = "6cd9c620c4c11b01f393bd418638f9fbe4dd6946dbe8596c96f1eab6baae556a"
+from = "nihilo 0.1.0"
 
 [pins]
 "brain.mcu.alive" = ["PD2"]
