@@ -35,3 +35,10 @@
 7 pp-packages-14 part 4d3ea9b83b8606179aef04795312f79b5f9da766 packages 2
 8 pp-simulator-9 part 4d3ea9b83b8606179aef04795312f79b5f9da766 simulator
 7 pp-361b judge 4d3ea9b83b8606179aef04795312f79b5f9da766 examples/blower/drive faults --rounds 1 ha
+8 pp-stop-sim9 stop pp-simulator-9
+7 pp-g2-lab part 74004a8f09e2459815fba3eb7c917303d575a8f9 attacks and production test
+8 pp-g2-sim1 part 74004a8f09e2459815fba3eb7c917303d575a8f9 simulator 1
+7 pp-g2-sim2 part 74004a8f09e2459815fba3eb7c917303d575a8f9 simulator 2
+8 pp-g2-board1 part 74004a8f09e2459815fba3eb7c917303d575a8f9 board 1
+7 pp-g2-board2 part 74004a8f09e2459815fba3eb7c917303d575a8f9 board 2
+8 pp-g2-lang part 74004a8f09e2459815fba3eb7c917303d575a8f9 language, heat, case and bodies
