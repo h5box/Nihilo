@@ -1,6 +1,6 @@
 arm-bears-lab: test e1b47893b987faaeb39aef593158066a4fba3979 -p nihilo-lab
-test a_device_with_nothing_to_say ... ok
-test a_barrier_that_a_pin_blinds ... ok
-test harm_within_a_fifth_of_a_second ... ok
-test a_promise_after_an_act ... ok
-test a_barrier_behind_a_resistor ... ok
+test odd::a_scenario_that_pulls_the_plug ... ok
+test odd::a_story_that_is_too_long_for_every_knob ... ok
+test odd::a_supply_that_a_stop_takes_away ... ok
+test odd::a_step_that_was_missed ... ok
+test odd::a_supply_that_nobody_can_turn ... ok
