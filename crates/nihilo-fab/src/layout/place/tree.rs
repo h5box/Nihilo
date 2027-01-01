@@ -33,7 +33,7 @@ pub struct Tree {
     pub edges: Vec<Edge>,
     /// Ends that are not yet in the tree, with the shortest way to it.
     rest: Vec<(usize, Edge)>,
-    /// For every end the piece of the tree that it is in.
+    /// For every end another one of the same piece of the tree, or itself: who goes on from there comes to the same end for all of a piece.
     piece: Vec<usize>,
     sizes: Vec<usize>,
     /// The ways of every end: where its own begin in `ways`, which are other ends and edges.
@@ -99,8 +99,16 @@ impl Tree {
     }
 
     fn join(&mut self, i: usize, j: usize) {
-        let (from, to) = (self.piece[i], self.piece[j]);
-        self.piece.iter_mut().filter(|p| **p == from).for_each(|p| *p = to);
+        let (from, to) = (self.root(i), self.root(j));
+        self.piece[from] = to;
+    }
+
+    fn root(&mut self, mut i: usize) -> usize {
+        while self.piece[i] != i {
+            self.piece[i] = self.piece[self.piece[i]];
+            i = self.piece[i];
+        }
+        i
     }
 
     /// Joins the smallest piece with the closest end outside of it.
@@ -108,6 +116,9 @@ impl Tree {
         self.sizes.clear();
         self.sizes.resize(moved.len(), 0);
         let still = |i: &usize| !moved[*i];
+        for i in 0..moved.len() {
+            self.piece[i] = self.root(i);
+        }
         (0..moved.len()).filter(still).for_each(|i| self.sizes[self.piece[i]] += 1);
         let small = (0..moved.len()).filter(|p| self.sizes[*p] > 0).min_by_key(|p| self.sizes[*p]).expect("there is more than one piece");
         let mut best: Option<Edge> = None;

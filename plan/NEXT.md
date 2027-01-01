@@ -23,7 +23,7 @@ their branches. In this order:
    `duck/board`, which has passed (`results/m-duck.txt`).
 4. **Passed whole:** `blocks/two-supplies`, so `higher-of-two` can lose its "Draft"; `blind/roof-window/wall`; `blind/window-reminder`.
 5. **Speed.** A run of CI with all answers there took 43 minutes, one after a change of the simulator's core 70. The first run after the pause that changes nothing in the core shows what the
-   kept answers of the packages save. Next: adding a via asks all rules of the board again for each place it tries (`fab/layout`).
+   kept answers of the packages save. Next: [speed](reviews/speed.md), "Where to go on", at its end.
 6. **Parts.** One round of `plan/reading` with what the readers brought since 28 December, 17:46 UTC, then the packages from it.
 7. A bench test of the H-bridge once "did not come to an end" on a worker (`half-the-pulses`) and never again; the cause is not known.
    And the duck fell when it was asked for 0.15 m/s with its whole board (`walk.py --ahead 0.15 --seconds 6`, after 9.9 s; b8f903047), where it once walked 0.83 m and leaned 11.8°; at 0.1 m/s
