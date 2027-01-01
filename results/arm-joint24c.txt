@@ -1,0 +1,73 @@
+judge 54893280632fd0cd49d748f897aed3a567d3a8f8 examples/joint24 fab --effort 4
+stopped, code stopped, 606 s
+
+   Compiling schemars_derive v1.2.3
+   Compiling flate2 v1.1.11
+   Compiling signal-hook-registry v1.4.9
+   Compiling nihilo-native v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-native)
+   Compiling nihilo-check v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-check)
+   Compiling nihilo-physics v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-physics)
+   Compiling fdeflate v0.3.7
+   Compiling nihilo v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo)
+   Compiling dyn-clone v1.0.20
+   Compiling linux-raw-sys v0.12.1
+   Compiling schemars v1.2.3
+   Compiling png v0.18.1
+   Compiling nihilo-fab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-fab)
+   Compiling clap v4.6.10
+   Compiling nihilo-solid v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-solid)
+   Compiling nihilo-decompile v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-decompile)
+   Compiling serial2 v0.2.41
+    Finished `release` profile [optimized] target(s) in 5m 29s
+building the simulator
+playing all scenarios with the finer tolerances of `sim --fine`, except those that this has played before
+1/27: unplugged passed after 0.0 s
+2/27: pushed-in passed after 3.2 s
+3/27: wakes passed after 3.2 s
+4/27: brakes-without-supply passed after 0.6 s
+stall 0.2 of 0.3 s, silence 0.2 of 0.4 s, stop 0.2 of 0.3 s, stop-brakes 0.1 of 0.3 s
+5/27: stop passed after 6.9 s
+6/27: stall passed after 11.5 s
+7/27: silence passed after 11.9 s
+stop-brakes 0.3 of 0.3 s, supply-gone-brakes 0.1 of 0.4 s, sagging-supply-brakes 0.1 of 0.8 s, falls 0.1 of 0.7 s
+8/27: stop-brakes passed after 12.9 s
+supply-gone-brakes 0.2 of 0.4 s, sagging-supply-brakes 0.2 of 0.8 s, falls 0.3 of 0.7 s, spun-by-hand 0.1 of 0.4 s
+9/27: supply-gone-brakes passed after 16.1 s
+10/27: spun-by-hand passed after 10.4 s
+11/27: spun-fast passed after 5.1 s
+12/27: falls passed after 22.5 s
+13/27: contact-welded passed after 7.4 s
+14/27: asked-by-a-jig passed after 3.9 s
+15/27: stop-pin-held passed after 7.2 s
+16/27: magnet-lost passed after 6.6 s
+17/27: magnet-slips passed after 6.8 s
+18/27: phase-to-ground passed after 8.1 s
+sagging-supply-brakes 0.6 of 0.8 s, wrong-angle 0.3 of 0.4 s, strong 0.2 of 0.3 s, ten-amps 0.1 of 2.0 s
+19/27: wrong-angle passed after 11.7 s
+20/27: strong passed after 8.9 s
+sagging-supply-brakes 0.7 of 0.8 s, ten-amps 0.3 of 2.0 s, nobody-takes-it-back 0.2 of 0.3 s, too-hot 0.1 of 0.4 s
+21/27: sagging-supply-brakes passed after 51.5 s
+ten-amps 0.6 of 2.0 s, nobody-takes-it-back 0.3 of 0.3 s, too-hot 0.3 of 0.4 s, motor-too-hot 0.1 of 0.4 s
+22/27: nobody-takes-it-back passed after 14.1 s
+23/27: too-hot passed after 13.9 s
+ten-amps 0.8 of 2.0 s, motor-too-hot 0.2 of 0.4 s, turned-while-off 0.2 of 1.7 s, remembers 0.2 of 1.5 s
+ten-amps 0.9 of 2.0 s, motor-too-hot 0.4 of 0.4 s, turned-while-off 0.3 of 1.7 s, remembers 0.2 of 1.5 s
+24/27: motor-too-hot passed after 16.8 s
+ten-amps 1.1 of 2.0 s, turned-while-off 0.4 of 1.7 s, remembers 0.4 of 1.5 s
+ten-amps 1.1 of 2.0 s, turned-while-off 0.5 of 1.7 s, remembers 0.6 of 1.5 s
+ten-amps 1.2 of 2.0 s, turned-while-off 0.6 of 1.7 s, remembers 1.4 of 1.5 s
+25/27: remembers passed after 29.7 s
+ten-amps 1.4 of 2.0 s, turned-while-off 1.4 of 1.7 s
+ten-amps 1.6 of 2.0 s, turned-while-off 1.4 of 1.7 s
+ten-amps 1.7 of 2.0 s, turned-while-off 1.5 of 1.7 s
+ten-amps 1.8 of 2.0 s, turned-while-off 1.6 of 1.7 s
+ten-amps 1.9 of 2.0 s, turned-while-off 1.6 of 1.7 s
+26/27: turned-while-off passed after 57.1 s
+27/27: ten-amps passed after 81.6 s
+comparing the mean of the bridges with their pulses in `ten-amps`
+placing and routing the board
+GND carries 10A by what the source states of the nets beside it, and may have no neck
+distance for voltages that the scenarios showed: VIN 43V, VBUS 31V, BUS_GND 32V, MOTOR_U -47V, MOTOR_W 61V, let_in.VCAP 56V, rslow.B 43V, drv.VCP 42V, drv.GHA 35V, drv.GLA 31V, drv.GLB 32V, drv.GHB 35V, drv.GHC 35V, drv.GLC 31V, dcoil.K 37V, flows.B 31V, flows.C 31V
+placing the parts: 0 of 2 attempts done, 10 s so far
+placing the parts: 0 of 2 attempts done, 20 s so far
+placing the parts: 0 of 2 attempts done, 30 s so far
