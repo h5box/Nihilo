@@ -1136,6 +1136,18 @@ class Tables(unittest.TestCase):
             with Changed("h-bridge/BRIDGE5", "values.csv", old, "") as home:
                 self.assertRaises(Missing, written, home)
 
+    def test_one_input_drives_both_sides_with_the_dead_time_of_a_resistor(self):
+        files = written(os.path.join(EXAMPLES, "gate-driver/ONEIN"))
+        # 90 ns at 10 kohm and 270 at 100: 2 ns a kiloohm from 70 on.
+        for line in ("param dead_slope number 0.002", "param dead time 70ns", "param off time 30ns", "supply dt RDT VSS volts 3V ohms 2kohm", "HO follows IN"):
+            self.assertIn(line, files["package.nhl"])
+        # Up: 30 ns until the other one goes low, 90 of dead time and 4.7 to half of the gate; a tolerance of this writer on both sides.
+        least, most = re.search(r"expect volts h111.UP (\S+)mV\.\.(\S+)mV", files["test/main.nhl"]).groups()
+        self.assertTrue(float(least) < 124.7 < float(most))
+        for old in ("all,dead_ohms,5kohm,-,100kohm,-,2\n", "all,dead_time,-,270ns,-,rdt=100kohm,2\n"):
+            with Changed("gate-driver/ONEIN", "values.csv", old, "") as home:
+                self.assertRaises(Missing, written, home)
+
     def test_two_bridges_of_a_chip_have_their_own_shunts_and_one_sleep(self):
         files = written(os.path.join(EXAMPLES, "h-bridge/BRIDGE6"))
         for line in ("switch lb2 BOUT2 BISEN ron low_ohms", "switch ha1 VM AOUT1 ron high_ohms", "symbol h_bridge_pair_model", "supply inside VINT GND volts 0V", "need decoupling VINT 2.2uF within 4mm"):

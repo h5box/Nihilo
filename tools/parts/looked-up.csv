@@ -499,6 +499,19 @@ crystal/X3225-YXC,lands,+ part=all pad=1,x=-1.1 y=-0.85 width=1.4 height=1.2,1,o
 crystal/X3225-YXC,lands,+ part=all pad=2,x=1.1 y=-0.85 width=1.4 height=1.2,1,once
 crystal/X3225-YXC,lands,+ part=all pad=3,x=1.1 y=0.85 width=1.4 height=1.2,1,once
 crystal/X3225-YXC,lands,+ part=all pad=4,x=-1.1 y=0.85 width=1.4 height=1.2,1,once
+gate-driver/LM5106,values,+ item=dead_time condition=rdt=10kohm,typical=86ns,6,once
+gate-driver/LM5106,values,+ item=dead_ohms,least=5kohm most=100kohm,11,once
+gate-driver/LM5104,values,+ item=dead_time condition=rdt=100kohm,least=140ns typical=200ns most=270ns,5,once
+gate-driver/LM5104,values,+ item=dead_ohms,least=5kohm most=100kohm,10,once
+gate-driver/IR2184,limits,+ what=over-supply pin=VB,high=25V,2,once
+gate-driver/IR2184,limits,what=over-supply pin=VS,high=0.3V->-,2,once
+gate-driver/IR2184,limits,what=absolute pin=IN,high=10V,2,once
+gate-driver/IR2184,limits,what=absolute pin=nSD,high=10V,2,once
+gate-driver/IR2184,limits,what=operating pin=IN,high=5V,2,once
+gate-driver/IR2184,limits,what=operating pin=nSD,high=5V,2,once
+gate-driver/L6387E,limits,+ what=over-supply pin=VBOOT,high=18V,4,once
+gate-driver/L6387E,limits,what=over-supply pin=OUT,high=-18V->-,4,once
+gate-driver/L6387E,limits,what=operating pin=VCC,low=6.5V,6,once
 gate-driver/FAN7388,limits,+ what=over-supply pin=VB1,high=25V,5,once
 gate-driver/FAN7388,limits,+ what=over-supply pin=VB2,high=25V,5,once
 gate-driver/FAN7388,limits,+ what=over-supply pin=VB3,high=25V,5,once

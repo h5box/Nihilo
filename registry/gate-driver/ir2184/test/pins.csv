@@ -1,0 +1,9 @@
+part,pad,name,kind
+Ir2184,1,IN,input
+Ir2184,2,nSD,input
+Ir2184,3,COM,ground
+Ir2184,4,LO,passive
+Ir2184,5,VCC,power-in
+Ir2184,6,VS,passive
+Ir2184,7,HO,passive
+Ir2184,8,VB,passive

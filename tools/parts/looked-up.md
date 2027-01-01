@@ -15,6 +15,9 @@ document and goes into `looked-up.csv` with its page. These are the items, and t
 | switch, `case.csv` | bush | mm | | outer diameter of the bush of an encoder |
 | switch, `case.csv` | height | mm | | a limit switch: of its lever at rest; an encoder: of its body without the bush |
 | h-bridge | limit_constant | V | | the voltage at a shunt, if nothing outside sets the limit |
+| h-bridge | inner_voltage | V | | the supply that the chip makes at a pin of its own |
+| h-bridge | inner_capacitor | F | | what hangs at that pin |
+| gate-driver | dead_ohms | ohm | | least and most resistor that sets the dead time; `dead_time` then has its `rdt` at two of them |
 | step-up | power_gm | A/V | | of the form, but wider: the inverse of a sense resistance that the document works out at its COMP |
 | step-up | frequency | Hz | rt | a second line with another resistor: the two give the period without one and what each ohm adds |
 | step-up | frequency_range | Hz | | least and most that a resistor may set |

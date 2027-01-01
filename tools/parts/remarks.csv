@@ -13,3 +13,4 @@ DRV8848PWPR,13,"Left out: AIN1 or AIN2 left open makes one bridge of the two whe
 MAX40200AUK+T,2,"Its resistance is what the table has between its ends at 1 A. Left out: that it holds some voltage there at small currents too, 32 mV at 100 mA."
 MAX40203AUK+T,5,"Its resistance is what the table has between its ends at 1 A. Left out: that it holds some voltage there at small currents too, 14 mV at 1 mA."
 MAX40200AUK+T,8,"Its document names the drawing of its case, 21-0057, and does not show it: the measures are those of the same drawing in the document of the MAX40203, page 4."
+L6387ED,6,"Its document has no lowest supply: here it is the 6.5 V above which every piece works."
