@@ -1,5 +1,6 @@
 arm-joint24b: judge 346d298738d1f3b236b63900518e0207fd63c7ef examples/joint24 fab --effort 4
-   Compiling nihilo-ir v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-ir)
-   Compiling nihilo-lang v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lang)
-   Compiling nihilo-lab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lab)
-   Compiling nihilo v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo)
+laying the tracks: 680 s so far
+laying the tracks: 690 s so far; 87 of 113 nets fight for room
+laying the tracks: 700 s so far; 86 of 113 nets fight for room
+laying the tracks: 710 s so far; 71 of 113 nets fight for room
+laying the tracks: 720 s so far; 5 connections without a way
