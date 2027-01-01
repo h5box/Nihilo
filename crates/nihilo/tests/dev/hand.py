@@ -235,6 +235,12 @@ finger.stops()
 since = time.monotonic()
 waited = hears(lambda: not held, 2) - since
 assert waited < 0.5, waited
+# It goes on, and the finger has never moved: that it has to, somebody has to be told.
+for _ in range(3):
+    code, why = page.refused(do="hold", hand=word, press=finger.press)
+    assert code == "T019" and "counts as let go" in why, why
+    listens(0.1)
+assert not held
 
 # Whoever commands says nothing for more than a second: the button alone is not enough, and has to be pressed once more.
 finger = pressed(anew)
