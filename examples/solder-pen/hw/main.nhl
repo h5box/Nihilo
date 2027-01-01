@@ -1,0 +1,287 @@
+// A soldering iron at a USB-C charger: a pen with a tip of the TS100 kind, a small display, two buttons, and a cut-off that needs no firmware.
+// Its charger has the mains; here are 20 V at the most.
+use analog/lmv393
+use analog/opa333-q1
+use connector/usb-c
+use diode/1n4148w
+use diode/bav199
+use diode/smaj
+use display/oled-096
+use imu/six-axis
+use inductor/fnr
+use logic/sn74hc00
+use mcu/stm32
+use passive
+use passive/ntc
+use pen/tip
+use power/husb238
+use power/tps560430
+use switch/ts1187a
+use transistor/2n7002k
+use transistor/ao4407a
+use world/pd-charger
+use world/usb-host
+
+device SolderPen {
+    brief "Soldering iron at a USB-C charger of 65 W, for tips of the TS100 kind"
+
+    net VBUS 5V..20V amps 3.3A
+    net HELD 5V..20V amps 3.3A     // behind the switch of the cut-off
+    net TIP amps 3.3A              // and behind that of the firmware
+    net V3V3 3.3V
+    net GND ground
+    net CC1
+    net CC2
+
+    usb: UsbC
+    usb.VBUS -- VBUS
+    usb.GND -- GND
+    usb.SHELL -- GND
+    usb.CC1 -- CC1
+    usb.CC2 -- CC2
+    clamp: Smaj12a("SMAJ24A")
+    clamp.K -- VBUS
+    clamp.A -- GND
+    // It asks for 20 V by itself, and firmware asks for less where the charger cannot give what the tip takes at that.
+    pd: Husb238
+    pd.VIN -- VBUS
+    pd.GND -- GND
+    pd.CC1 -- CC1
+    pd.CC2 -- CC2
+    mcu.i2c(bus) -- pd.i2c
+
+    // 3.3 V: 1 V * (1 + 62k / 27k) = 3.30 V
+    buck: Tps560430
+    buck.VIN -- VBUS
+    buck.EN -- r_en: Res(100k) -- VBUS
+    buck.GND -- GND
+    net SWITCHED
+    net BOOST
+    net FEEDBACK
+    buck.SW -- SWITCHED -- coil: ShieldedInductor(15uH) -- V3V3
+    buck.CB -- BOOST
+    V3V3 -- r_up: Res(62k) -- FEEDBACK -- r_down: Res(27k) -- GND
+    buck.FB -- FEEDBACK
+    V3V3 -- c_out: Cap(22uF, volts: 10V) -- GND
+
+    mcu: Stm32g031g8
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    screen: Oled096
+    screen.VCC -- V3V3
+    screen.GND -- GND
+    mcu.i2c(bus) -- screen.i2c
+    motion: Lis2dw12
+    motion.VDD -- V3V3
+    motion.VDD_IO -- V3V3
+    motion.GND -- GND
+    motion.RES -- GND
+    motion.CS -- V3V3
+    motion."SDO/SA0" -- GND
+    mcu.i2c(bus) -- motion.i2c
+    mcu.in(more) -- more: Button -- GND
+    mcu.in(less) -- less: Button -- GND
+    VBUS -- r_v1: Res(100k) -- VOLTS -- r_v2: Res(15k) -- GND
+    net VOLTS
+    VOLTS -- c_volts: Cap(10nF) -- GND
+    mcu.adc(volts) -- VOLTS
+    // The handle at the cold end of the tip: what the thermocouple says is how much hotter the tip is.
+    V3V3 -- r_cold: Res(10k) -- COLD -- cold: Ntc10k -- GND
+    net COLD
+    COLD -- c_cold: Cap(100nF) -- GND
+    mcu.adc(cold) -- COLD
+
+    // ---- the two switches in a row between the charger and the tip
+    // `allow` is closed by the cut-off, `heat` by the firmware, 10 times a second.
+    allow: Ao4407a
+    allow.S -- VBUS
+    allow.D -- HELD
+    net ALLOW_GATE
+    VBUS -- r_ag1: Res(22k) -- ALLOW_GATE -- r_ag2: Res(22k) -- ALLOW_PULL
+    net ALLOW_PULL
+    allow.G -- ALLOW_GATE
+    n_allow: N2n7002k
+    n_allow.D -- ALLOW_PULL
+    n_allow.S -- GND
+    // What leaks through an open transistor goes here.
+    HELD -- r_bleed: Res(47k) -- GND
+    heat: Ao4407a
+    heat.S -- HELD
+    heat.D -- TIP
+    net HEAT_GATE
+    HELD -- r_hg1: Res(22k) -- HEAT_GATE -- r_hg2: Res(22k) -- HEAT_PULL
+    net HEAT_PULL
+    heat.G -- HEAT_GATE
+    n_heat: N2n7002k
+    n_heat.D -- HEAT_PULL
+    n_heat.S -- GND
+    net HEATING
+    mcu.out(heat) -- HEATING -- n_heat.G
+    HEATING -- r_h: Res(100k) -- GND
+    tip: IronTip
+    tip.HEAT -- TIP
+    tip.RETURN -- GND
+    // Whoever solders a live board does not join its supply with that of the charger, and a charge still finds its way out.
+    tip.SLEEVE -- r_sleeve: Res(1M) -- GND
+
+    // ---- what the thermocouple says, 221 times: 2.4 V are 434 degrees above the handle. Without a tip, or with a broken one, the
+    // megohm pulls it up, and that counts as too hot.
+    V3V3 -- r_open: Res(1M) -- TIP
+    net SEEN
+    TIP -- r_seen: Res(10k) -- SEEN -- c_seen: Cap(10nF, volts: 50V) -- GND
+    // The amplifier bears 10 mA in its own diodes, and 10 kohm let 1.7 through: a clamp outside would leak more than the thermocouple gives.
+    net LOUD
+    net BACK
+    amp: Opa333Q1
+    amp.VCC -- V3V3
+    amp.VEE -- GND
+    amp.IN1P -- SEEN
+    amp.IN1N -- BACK
+    amp.OUT1 -- LOUD
+    LOUD -- r_gain: Res(220k) -- BACK -- r_one: Res(1k) -- GND
+    mcu.adc(hot) -- LOUD
+    // Cold and unpowered, its heater is told by what 8 mA leave at it. A resistor of its own: 100 nA that leak out of a pin would lift the
+    // thermocouple by 40 degrees.
+    TIP -- r_peek: Res(22k) -- PEEK -- c_peek: Cap(10nF, volts: 50V) -- GND
+    net PEEK
+    // This pin of the controller bears 5 V and has no way up of its own.
+    clamps: Bav199
+    clamps.A1 -- GND
+    clamps.K1A2 -- PEEK
+    clamps.K2 -- V3V3
+    mcu.adc(peek) -- PEEK
+    mcu.out(probe) -- r_probe: Res(330) -- ASKED -- d_probe: Diode4148 -- TIP
+    net ASKED
+
+    // ---- the cut-off. While the tip heats, or is hotter than 460 C, or is not there, TIMER rises. Only a look at a cool tip between two pulses
+    // empties it. After 0.33 s without one, TRIPPED falls, and the latch keeps the tip off until the plug is pulled: a program that
+    // stands, a transistor that no longer opens and a thermocouple that is torn off all end there.
+    net LIMIT
+    V3V3 -- r_l1: Res(3.6k) -- LIMIT -- r_l2: Res(10k) -- GND
+    net TIMER
+    net EMPTY
+    V3V3 -- r_timer: Res(470k) -- TIMER -- c_timer: Cap(1uF, volts: 16V) -- GND
+    TIMER -- r_empty: Res(470) -- EMPTY
+    net HALF
+    V3V3 -- r_half1: Res(10k) -- HALF -- r_half2: Res(10k) -- GND
+    judge: Lmv393
+    judge.VCC -- V3V3
+    judge.GND -- GND
+    judge.INAP -- LOUD
+    judge.INAN -- LIMIT
+    judge.OUTA -- EMPTY
+    judge.INBP -- HALF
+    judge.INBN -- TIMER
+    net TRIPPED
+    judge.OUTB -- TRIPPED -- r_trip: Res(10k) -- V3V3
+    // The latch begins open: FRESH is low for the first milliseconds.
+    net FRESH
+    V3V3 -- r_fresh: Res(100k) -- FRESH -- c_fresh: Cap(100nF) -- GND
+    net CUT
+    net FREE
+    net ARMED
+    net CLOSED_LOW
+    net CLOSED
+    gates: Sn74hc00("SN74HC00PWR")
+    gates.VCC -- V3V3
+    gates.GND -- GND
+    gates.1A -- TRIPPED
+    gates.1B -- FREE
+    gates.1Y -- CUT
+    gates.2A -- FRESH
+    gates.2B -- CUT
+    gates.2Y -- FREE
+    // Both the latch and the firmware have to want it.
+    gates.3A -- FREE
+    gates.3B -- ARMED
+    gates.3Y -- CLOSED_LOW
+    gates.4A -- CLOSED_LOW
+    gates.4B -- CLOSED_LOW
+    gates.4Y -- CLOSED -- n_allow.G
+    mcu.out(arm) -- ARMED -- r_arm: Res(100k) -- GND
+    mcu.in(cut) -- CUT
+
+    harness {
+        charger: PdCharger(65W)
+        charger.cable -- usb.usb
+        plain: UsbHost
+        plain.cable -- usb.usb
+    }
+    board { size 60mm x 50mm }
+    limits { quantity 100; cost 45USD; ambient 5C..40C }
+
+    safety {
+        // Nothing that it touches may be hotter than the tip of an iron is, whatever breaks.
+        temperature tip ..500C
+        when set tip.broken 1 { volts HELD ..2V within 1s }
+    }
+}
+
+// Plugged in and held: it is at 320 C in 18 s. Miniware has 15 s from 30 to 300 C at 19 V for its own iron.
+scenario heats for 22s {
+    expect volts V3V3 3.2V..3.45V from 300ms
+    expect screen "Heating" by 3s
+    expect screen "Ready" by 18s
+    expect temperature tip 312C..328C from 21s
+    expect temperature tip ..340C
+    expect volts CUT ..0.4V from 100ms
+}
+
+// Its program stands, at the worst moment: in the middle of a pulse that it has begun. The watchdog starts it again, and if that stood, too, the
+// circuit would end it.
+scenario hangs for 6s {
+    at 3s hang mcu
+    expect temperature tip ..250C
+}
+
+// Nobody has put a tip in. It says so and does not heat, and the circuit has closed by itself.
+scenario no-tip for 3s {
+    set tip.away 1
+    expect screen "No tip: unplug" by 2s
+    expect volts HELD ..1V from 2s
+    expect volts CUT 3V.. from 1s
+}
+
+// A joint on a large area of copper takes the heat away, and then no longer.
+scenario joint for 34s {
+    at 20s set tip.solder 0.4
+    expect temperature tip 200C..325C from 20s to 26s
+    at 26s set tip.solder 0
+    expect temperature tip ..345C
+    expect temperature tip 312C..328C from 33s
+}
+
+// The thermocouple is torn off in the middle of work, or shorted, or the wire breaks.
+scenario blind for 24s {
+    at 18s set tip.blind 1
+    expect screen "No sense of heat" from 18s to 20s
+    expect volts HELD ..1V from 19s
+    expect temperature tip ..340C
+}
+scenario blind-from-start for 10s {
+    set tip.blind 1
+    expect screen "No sense of heat" by 7s
+    expect volts HELD ..1V from 7s
+    expect temperature tip ..200C
+}
+scenario broken for 20s {
+    at 18s set tip.broken 1
+    expect volts HELD ..1V from 18.7s
+    expect screen "unplug" from 18s to 19.5s
+}
+
+// 45 W at 15 V, and a charger that knows 5 V alone.
+scenario small-charger for 3s {
+    set charger.connected 0
+    set plain.connected 1
+    expect screen "Charger too weak" by 3s
+    expect volts HELD ..1V from 2s
+}
+
+// On the table: 150 C after half a minute, and cold two minutes later. A hand that takes it up wakes it.
+scenario lies for 50s {
+    expect screen "Waits: move it" from 30s to 32s
+    at 45s set motion.accel_x 0.5
+    at 45.3s set motion.accel_x 0
+    expect screen "Heating" from 45s to 46s
+}

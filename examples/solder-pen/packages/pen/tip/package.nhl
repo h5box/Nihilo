@@ -1,0 +1,43 @@
+package "1.0.0"
+brief "Tip of a soldering iron with its heater and its thermocouple in one rod of 5.5 mm"
+
+// What Miniware has published of its TS100, "Instruction Manual, Version 1.0.1": the heating unit is 72 + 33 mm long and 5.5 mm thick (2.2), and it
+// takes so long from 30 to 300 C (3): 40 s with 17 W at 12 V, 20 s with 30 W at 16 V, 15 s with 40 W at 19 V, 11 s with 65 W at 24 V. That is
+// 8.5 to 9 ohm; 8.7 here. Two masses, the heater and the tip, with what flows between them and from the tip into the air were fitted to the
+// four times: 39.6, 21.0, 15.8 and 10.3 s come out.
+//
+// Thermocouple and heater are one wire after the other between the same two contacts: what it says can be read only while nothing heats. No maker tells
+// how much it gives for a degree, nor where the contacts lie on the rod. 25 uV for a degree is an ESTIMATE, and so is every limit in
+// degrees that follows from it, until somebody has held a thermometer against a tip and turned `uv_per_degree` into what it was.
+//
+// Left out: that the wire changes its resistance, that heat goes with the fourth power, and the heat that creeps into the handle.
+part IronTip {
+    class other
+    off-board
+    mass 10g
+    brief "Soldering tip of the TS100 kind, 5.5 mm, heater of 8.7 ohm and thermocouple in a row"
+    param ohms resistance 8.7ohm "of the heater"
+    param uv_per_degree number 25 "what the thermocouple gives, an estimate"
+    pin 1 HEAT passive required
+    pin 2 RETURN passive required
+    pin 3 SLEEVE passive
+    stimulus temperature 25C 0C..50C "air around it"
+    stimulus solder 0 0..1 "a joint at it that takes as much heat as 0.25 W for each degree above 25 C"
+    stimulus away 0 0..1 "no tip in the handle"
+    stimulus blind 0 0..1 "its thermocouple is shorted: it always says that it is as cool as the handle"
+    stimulus broken 0 0..1 "the wire inside of it has broken"
+    model {
+        resistor wire HEAT MIDDLE ohms ohms
+        switch whole MIDDLE COUPLE ron 1mohm roff 1Gohm closed 1
+        supply couple COUPLE RETURN volts 0V ohms 0.1ohm
+    }
+    behavior "tip.c" { symbol iron_tip }
+    tells temperature
+    source {
+        maker "Miniware"; mpn "TS-BC2"; supplier "Pimoroni"
+        price 17USD
+        as-of "2027-01-01"
+        datasheet "https://cdn.shopify.com/s/files/1/0948/3076/files/TS100_Soldering_Iron_Instruction_Manual.pdf"
+    }
+    body 105mm x 5.5mm x 5.5mm color "#b9bcc0"
+}

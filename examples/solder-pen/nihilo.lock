@@ -1,0 +1,130 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."analog/lmv393"]
+version = "1.0.0"
+sha256 = "3dcf7768046fb9c1dc7750cec9ea8ee6ae84c9d0e7b531cd53a57ed0cbbf714e"
+
+[packages."analog/op-amp"]
+version = "1.0.0"
+sha256 = "d82439f1893d4584b2e50fd663fb444805fae2121b383985f985d6d5422a78f7"
+
+[packages."analog/opa333-q1"]
+version = "1.0.0"
+sha256 = "c7ca939807f63be548a0d6b108066bd2ac5125fe57b90fdfe748e6e95833aa5a"
+
+[packages."connector/usb-c"]
+version = "1.0.0"
+sha256 = "3805b3028b606441524ce6beaeb05f19dd4b46f642b48f4645717f4d0afe5821"
+
+[packages."diode/1n4148w"]
+version = "1.0.0"
+sha256 = "7c4a03b9d33cc7cbe278af34195224a8800e859ccad39e55f2121257f24d06ca"
+
+[packages."diode/bav199"]
+version = "1.0.0"
+sha256 = "7c1b9bf31a8ef30b81d70d3ec789892a743bd159e01c1ef08a0f19698ae5add6"
+
+[packages."diode/smaj"]
+version = "1.0.0"
+sha256 = "69bf4e4f36e1c886d8b009167f5cf9f79b475df061c58210ce9c4a07e24fbbe0"
+
+[packages."display/oled-096"]
+version = "1.0.0"
+sha256 = "e3fd39ebe7093ef2c88400a4612d9f2be8165dd94628ed72d7087335c9473f88"
+
+[packages."imu/six-axis"]
+version = "1.0.0"
+sha256 = "8983e68897db363cc819b3aa51932fd72bc532a371d70e3870b1315327adbbc5"
+
+[packages."inductor/fnr"]
+version = "1.0.0"
+sha256 = "af3ebb950bf5441eda64dcafa8cb23bbc9ccd457c659390b8fe4ca06dbc00da5"
+
+[packages."logic/gate"]
+version = "1.0.0"
+sha256 = "fd7c9eb6cbecfeccc22a23823a397228f1a809928cdcf0aa9adb0056757db2e5"
+
+[packages."logic/sn74hc00"]
+version = "1.0.0"
+sha256 = "3c1ccf06bbfb2328a45519e79e42accf7112ebaa91e4e74e5d622ac3c7181a88"
+
+[packages."mcu/stm32"]
+version = "0.1.0"
+sha256 = "aa23ae965504afa3fad6317743232a38a14321b5238922f57d47c2377428cc4a"
+
+[packages."model/comparator"]
+version = "1.0.0"
+sha256 = "ca9214e7d61d46815351c110bc4b10c45a104532ee7c0b5cf05501e14da04af4"
+
+[packages."model/converter"]
+version = "1.0.0"
+sha256 = "5fc950328deab542a04db62aa11b91ea01a5f92a24178ce12dfa16e16bf26bd8"
+
+[packages."model/gate"]
+version = "1.0.0"
+sha256 = "e03ce68563d3e9c44454a90aacd1848412fa6a32a412f1d7a078d54ac82829e9"
+
+[packages."model/regmap"]
+version = "1.0.0"
+sha256 = "9237f8e605fc06f08ceb3707f685e841253ae0c30c6b756ab37e920ab48b878c"
+
+[packages."model/step-down"]
+version = "1.0.0"
+sha256 = "f88d914e0a2ed30104788530fab017407d6e3f725d315bca9d42136bec58bea1"
+
+[packages."model/usbpd"]
+version = "1.0.0"
+sha256 = "9e533e71ab4385e92b125eabeb1c259a04de6e712ebae530be96e68a1f53a624"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+
+[packages."passive/ntc"]
+version = "1.0.0"
+sha256 = "26c1aa40bd979d61b234bacf13fa07d86f3f01d649e257917a2ebe9f96dc52d2"
+
+[packages."pen/tip"]
+version = "1.0.0"
+sha256 = "b695ad5088ddd4be68f26da8f9daa4f796b88f8cfa49f95d297518cad1d4a2ce"
+
+[packages."power/husb238"]
+version = "1.0.0"
+sha256 = "cc8ebf0a97ae1f54040159080c0e36cba7182ad46c3d6336e1f009d9508e7a6b"
+
+[packages."power/tps560430"]
+version = "1.0.0"
+sha256 = "3290cc17673aef6b328a464f0adbd370e8ecb5342d3f923a166cabf86c14372c"
+
+[packages."switch/ts1187a"]
+version = "1.0.0"
+sha256 = "57c23be1b196b0d71873388773bc723361a335e86de3f8e293215d38357bdfb5"
+
+[packages."transistor/2n7002k"]
+version = "1.0.0"
+sha256 = "97781b0dc4cdede608be8b154d8cfd89740cc5dd5fc5151631f8fa092e15d946"
+
+[packages."transistor/ao4407a"]
+version = "1.0.0"
+sha256 = "7eae1554623011c5e7d569be8d969832b82125f912a15aadc3bad8798751f3b0"
+
+[packages."world/pd-charger"]
+version = "1.0.0"
+sha256 = "a214db8aed6140003635bc903afdb1a257c05dbf3178aebbb885b1c4e174a68c"
+
+[packages."world/usb-host"]
+version = "1.0.0"
+sha256 = "6cd9c620c4c11b01f393bd418638f9fbe4dd6946dbe8596c96f1eab6baae556a"
+
+[pins]
+"mcu.arm" = ["PC6"]
+"mcu.bus" = ["PB7", "PB8"]
+"mcu.cold" = ["PA1"]
+"mcu.cut" = ["PA5"]
+"mcu.heat" = ["PA8"]
+"mcu.hot" = ["PA2"]
+"mcu.less" = ["PC15"]
+"mcu.more" = ["PC14"]
+"mcu.peek" = ["PA3"]
+"mcu.probe" = ["PB4"]
+"mcu.volts" = ["PA0"]

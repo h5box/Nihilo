@@ -41,3 +41,26 @@ What misled or did not help:
 - `pair` wants its nets declared before; the language reference does not say so.
 
 Guessed: what a shop asks for the glass (its page, not a distributor), the time that an access point takes, the self-discharge of the cell.
+
+Later, from the attacks and from the worker:
+- `nihilo redteam "one attack"` plays every scenario with moving supplies first. To see whether 22 ohm cure a spark took more than ten minutes for a device
+  that sleeps an hour in one of them. The command that a finding names should play that attack alone.
+- A socket for a cell cannot pass: 9 V fit into it. Every device with a cell has to solder it in (`battery/cell-pads`) or to protect itself against three
+  cells. `check` could say so in the first minute, when it sees a cell with a plug on a connector.
+
+## Solder pen (examples/solder-pen)
+
+Begun at 14:08, the first controlled tip at 320 C at 14:31, in the simulation. Board and case wait for two parts.
+
+What was right the first time:
+- A model of the tip with two masses, fitted to the four heating times in the maker's manual, and a controller that reckons with both: 2 C too much at the end, at
+  the first try. Nobody has to burn a tip for that.
+- `faults` and `safety` ask the right question before there is a board.
+
+What misled or did not help:
+- `diode/bav199` is bought because it leaks next to nothing, and leaks 44 nA in the simulation: its forward curve alone was fitted. 18 C too much at the
+  thermocouple, found in minutes only because every voltage can be looked at.
+- E041: a function of the controller may not be called like a net, `mcu.out(heat)` beside `net HEAT`. Four times in one day.
+- A step-down converter at 20 mA makes a minute of scenario two and a half minutes of waiting. The line `slow` says so, and by whom; that is good.
+- No maker says where the contacts of a TS100 tip lie, or what its thermocouple gives. What a designer knows from others' firmware is not a source here, rightly, and
+  so two numbers of this iron are estimates until somebody holds a thermometer to it.

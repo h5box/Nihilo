@@ -1,0 +1,4 @@
+[device]
+name = "solder-pen"
+version = "0.1.0"
+firmware = ["fw/main.c", "fw/heat.c"]
