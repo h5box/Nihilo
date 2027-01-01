@@ -72,6 +72,9 @@ pub struct Cutting {
     pub check: CheckResult,
 }
 
+/// Makes the image, in full or in the small form.
+type Builds = fn(&Project, &Design, &[Firmware], Option<&Driven>) -> Result<Image, Diags>;
+
 /// A [`Whole`] that is ready to run.
 pub struct Stand {
     pub whole: Whole,
@@ -359,11 +362,6 @@ impl Whole {
         Ok(Whole { machine: m.clone(), design, project, parts, nets, cables })
     }
 
-    /// All its boards with their circuits in the small form, see [`crate::small`]. Only `scenario()` can be played with it.
-    #[doc(hidden)]
-    pub fn small(&self, firmware: &[Firmware]) -> Result<Image, Diags> {
-        crate::small::build(&self.project, &self.design, firmware)
-    }
     pub fn part(&self, unit: UnitId, part: PartId) -> Option<PartId> {
         self.parts[unit][part]
     }
@@ -697,11 +695,21 @@ impl Whole {
 impl Stand {
     /// Compiles the firmware of all units and the simulator.
     pub fn build(m: &Machine, root: &Path, projects: &[&Project]) -> Result<Stand, Diags> {
+        Stand::with(m, root, projects, build_driven)
+    }
+
+    /// The same with the circuits of all boards in the small form, see [`crate::small`]: what it says is worth as much as the comparison of each
+    /// board with its own, and it says nothing of the parts, neither what flows in them nor how warm they get.
+    pub fn small(m: &Machine, root: &Path, projects: &[&Project]) -> Result<Stand, Diags> {
+        Stand::with(m, root, projects, crate::small::build_driven)
+    }
+
+    fn with(m: &Machine, root: &Path, projects: &[&Project], build: Builds) -> Result<Stand, Diags> {
         let whole = Whole::of(m, root, projects)?;
         let firmware = whole.firmware(projects)?;
         let (moving, notes) = Moving::new(m, |d| rotor(m, d));
         let driven = whole.driven(&moving)?;
-        let image = build_driven(&whole.project, &whole.design, &firmware, Some(&driven))?;
+        let image = build(&whole.project, &whole.design, &firmware, Some(&driven))?;
         Ok(Stand { whole, moving, image, notes })
     }
 

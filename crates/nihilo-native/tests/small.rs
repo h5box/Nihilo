@@ -332,7 +332,7 @@ fn boards_on_one_line_answer_as_in_full() {
     let (m, projects) = (c.machine.as_ref().unwrap(), c.devices.iter().map(|u| &u.project).collect::<Vec<_>>());
     let stand = Stand::build(m, &root, &projects).unwrap();
     let whole = &stand.whole;
-    let form = whole.small(&whole.firmware(&projects).unwrap()).unwrap();
+    let form = Stand::small(m, &root, &projects).unwrap().image;
     let mut sc = whole.scenario(m.scenarios.iter().find(|s| s.name == "all").unwrap()).unwrap();
     // All four have answered after 0.8 s.
     sc.duration = 1.0;

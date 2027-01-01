@@ -241,6 +241,10 @@ pub fn played_by<'a>(m: &'a Machine, d: &'a Design, runs: &'a [SimReport], more:
         one.promises.extend(more.cut.iter().map(|(good, text)| Promise { text, passed: Some(*good), measured: "", at: None }));
         one.promises.extend(more.open.iter().map(|text| Promise { text, passed: None, measured: "", at: None }));
         one.film = Some(way(m, film));
+        if more.small {
+            // It knows the mean, and no crests.
+            one.supply = None;
+        }
         out.runs.push(one);
     }
     let (of, meters) = (|r: &Run, id: &str| r.waves.iter().any(|w| w.id == id), things::meters(d));

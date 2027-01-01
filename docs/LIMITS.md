@@ -452,8 +452,9 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   by line and no time that the picture takes to the computer. Light and colours are those of the page, one lamp and an even room, not those of a real one; displays and lamps are dark. Its pixels are square: across
   it sees the angle that its maker says, up and down as much as its rows give, which can be a few degrees less or more than its maker says (66 x 41 degrees become 66 x 40.1). `expect eye sees ..` takes both angles of the maker. A picture of 1280 x 720 of a
   lever with four boards takes about a seventh of a second on four cores, so a camera of 50 pictures a second is far from the pace of the clock.
-- `nihilo small` has no rule for a bridge without a coil or a motor behind it (S042), and makes no small form of a machine. `--play` plays single devices
-  with it; nothing larger uses it so far. What is tried of a supply is its voltage and what is taken from it on the average of a millisecond; shorter peaks are not held against the form.
+- `nihilo small` has no rule for a bridge without a coil or a motor behind it (S042), and makes no small form of a machine; `sim`, `view` and `fab` make one of a large machine without joints (S055). `--play` plays single devices
+  with it. What is tried of a supply is its voltage and what is taken from it on the average of a millisecond; shorter peaks are not held against the form. A current that flows
+  evenly from its last change to the end of a run is missing from what is taken, and so a board that leaves its range by such a one alone is not told (S045).
   The range is that of all scenarios together: 5 V in the cold and 4 V in the heat count as 4 V in the cold, too. Not looked at at all are the speed of what turns
   and what a sensor feels. A form that leaves its range is not repaired, the whole scenario is played again in full.
   On 27 December the small form was equal, by the comparison at S043, in all scenarios of `examples/sentinel` (8), `room-climate` (4), `wifi-lamp` (2) and of the blind boards
