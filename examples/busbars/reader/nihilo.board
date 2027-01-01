@@ -1,0 +1,531 @@
+# The finished board of busbar-reader, written by nihilo. Commit it: as long as it is there and the source still fits it, nothing on the board
+# moves, whatever a later version of the program would do. Delete it to have the board laid out anew.
+
+format = 1
+
+# How much warmer than the board its copper gets at the warmest place of a large current; 0 if nowhere too warm.
+warm_kelvin = 0.0
+
+# Sums over what the source said when this board was made. One that differs tells that the board must be judged again.
+# The outline, layers, holes and rules of the board:
+shape = "982eb39c"
+# The texts and designators on it:
+letters = "00f19d6c"
+
+# Side, x and y in millimetres, degrees, and a sum over what the source and the package say of the part.
+[parts]
+"c_3" = "top 49.75 20.75 0 371095fb"
+"c_5" = "top 19 39 0 371095fb"
+"c_5b" = "top 17 41.25 180 371095fb"
+"c_line" = "top 33.25 2.25 180 7f4abf65"
+"c_log1" = "top 9.75 23 180 371095fb"
+"c_log2" = "top 9.5 30.25 0 371095fb"
+"d_log" = "top 12.25 17.75 270 83aee7b9"
+"d_surge" = "top 6.25 26.75 180 e7744cd8"
+"feed" = "top 16 5.6 0 82f4ce53"
+"input.c_slope" = "top 30.25 2.25 180 110227f5"
+"input.cdamp_1" = "top 31.75 19.5 270 2d02792b"
+"input.cdamp_2" = "top 31.75 24.25 90 5e0d4f5d"
+"input.chip" = "top 31.5 8.5 270 2be379ef"
+"input.cin" = "top 35.75 9.5 270 8ec8e8e9"
+"input.fuse" = "top 19.5 11 0 36939ee9"
+"input.r_amps" = "top 28 4.75 270 ef2aad30"
+"input.r_limit" = "top 30.25 3.75 180 9285da15"
+"input.r_low" = "top 29.75 13.25 180 5fb9aacb"
+"input.r_on" = "top 31.75 14 270 5fb9aacb"
+"input.rdamp_1" = "top 34.75 14 0 822c49ff"
+"input.rdamp_2" = "top 37 17.5 90 60a40d63"
+"input.rdamp_3" = "top 35.5 21 180 60a40d63"
+"input.tvs_1" = "top 28.25 17.75 90 d3ddc078"
+"input.tvs_2" = "top 25.5 10.25 270 e24a0324"
+"line" = "top 45 5.6 0 0fc5ebf0"
+"mcu" = "top 42.5 36.5 90 2d846d41"
+"mcu.c_pd7" = "top 42.25 31.5 0 a16e3aef"
+"mcu.c_vdd" = "top 46.75 33 90 d4609859"
+"oled" = "top 35 42 0 c29af316"
+"r_good" = "top 33.25 3.75 180 fbe9397f"
+"r_plug" = "top 14.5 11.5 90 60a40d63"
+"reg3" = "top 20.5 44.5 0 8197c66d"
+"reg3.c_vin" = "top 17.5 45 270 aab0448d"
+"reg3.c_vout" = "top 20.75 47 180 cf5edad9"
+"reg5" = "top 11 34 0 fea078dd"
+"rs.node.phy" = "top 45.25 22.75 270 fea315a4"
+"rs.node.phy.c_vcc" = "top 44.75 18.25 180 7b34eb35"
+"rs.node.r_listen" = "top 44.75 27.25 180 93c66704"
+"rs.node.r_rest" = "top 47.75 27.25 0 0d27dc82"
+"rs.r_end" = "top 47.75 14.25 0 02d6f9b3"
+"tp.input_fused" = "bottom 24 12.75 0 6c9b9183"
+"tp.modbus_rx" = "bottom 45.5 27.25 180 6c9b9183"
+"tp.modbus_tx" = "bottom 42.25 27.25 180 6c9b9183"
+"tp.pd1" = "bottom 41 39.5 180 6c9b9183"
+"tp.v3v3" = "bottom 45.5 33.5 0 6c9b9183"
+"tp.v5" = "bottom 18.75 42.25 270 6c9b9183"
+"tp.vlog" = "bottom 10.5 23.75 0 6c9b9183"
+
+# What the source says of the copper, and the pins.
+[nets]
+"V24" = "amps=1.8 volts=24 feed.P1 input.fuse.A r_plug.A supply.P"
+"VLINE" = "amps=1.6 volts=24 bars.P24 c_line.A input.chip.OUT line.P1 r_good.A"
+"VLOG" = "volts=24 c_log1.A c_log2.A d_log.K d_surge.K reg5.VIN tp.vlog.P"
+"V5" = "volts=5 c_5.A c_5b.A reg3.EN reg3.VIN reg3.c_vin.A reg5.VOUT tp.v5.P"
+"V3V3" = "amps=0.07 volts=3.3 c_3.A mcu.VDD mcu.c_vdd.A oled.VCC reg3.VOUT reg3.c_vout.A rs.node.phy.VCC rs.node.phy.c_vcc.A rs.node.r_rest.B tp.v3v3.P"
+"GND" = "amps=1.8 volts=0 bars.GND c_3.B c_5.B c_5b.B c_line.B c_log1.B c_log2.B d_surge.A feed.P2 input.cdamp_1.B input.cdamp_2.B input.chip.GND input.cin.B input.tvs_1.N input.tvs_2.N line.P2 mcu.VSS mcu.c_pd7.B mcu.c_vdd.B oled.GND reg3.GND reg3.c_vin.B reg3.c_vout.B reg5.GND rs.node.phy.GND rs.node.phy.c_vcc.B rs.node.r_listen.B supply.N"
+"input.amps" = "input.chip.IMON input.r_amps.A"
+"input.good" = "input.chip.FLT r_good.B"
+"input.fused" = "amps=1.8 volts=24 input.chip.IN input.cin.A input.fuse.B input.r_on.A input.rdamp_1.A input.tvs_1.P input.tvs_2.P tp.input_fused.P"
+"input.damp" = "amps=0.3 input.cdamp_1.A input.cdamp_2.A input.rdamp_3.B"
+"input.damp_2" = "amps=0.3 input.rdamp_1.B input.rdamp_2.A"
+"input.damp_3" = "amps=0.3 input.rdamp_2.B input.rdamp_3.A"
+"input.chip.UVLO" = "input.chip.UVLO input.r_low.A input.r_on.B"
+"input.quiet" = "amps=3 input.c_slope.B input.chip.OVP input.chip.POWERPAD input.chip.RTN input.r_amps.B input.r_limit.B input.r_low.B"
+"input.chip.ILIM" = "input.chip.ILIM input.r_limit.A"
+"input.chip.DVDT" = "input.c_slope.A input.chip.DVDT"
+"line.P3" = "bars.A line.P3 rs.node.phy.A rs.r_end.A"
+"line.P4" = "bars.B line.P4 rs.node.phy.B rs.r_end.B"
+"r_plug.B" = "d_log.A r_plug.B"
+"MODBUS_TX" = "mcu.PD5 rs.node.phy.D tp.modbus_tx.P"
+"MODBUS_RX" = "mcu.PD6 rs.node.phy.R rs.node.r_rest.A tp.modbus_rx.P"
+"mcu.PD7" = "mcu.PD7 mcu.c_pd7.A"
+"TALK" = "mcu.PC0 rs.node.phy.DE rs.node.phy.RE rs.node.r_listen.A"
+"BUS_SDA" = "mcu.PC1 oled.SDA"
+"BUS_SCL" = "mcu.PC2 oled.SCL"
+"mcu.PD1" = "mcu.PD1 tp.pd1.P"
+
+[copper]
+
+# Layer, width, from x y, to x y, net.
+tracks = [
+  "top 0.4 14.5 5.6 14.5 10.04 V24",
+  "top 0.4 15.2 9.6 16.2 9.6 V24",
+  "top 0.4 34 2.25 34 3.75 VLINE",
+  "top 0.4 34 3.75 34 4.2 VLINE",
+  "top 0.4 34 4.2 33.5 4.7 VLINE",
+  "top 0.4 34.2 4 37.685 4 VLINE",
+  "top 0.4 37.685 4 39.285 5.6 VLINE",
+  "top 0.4 33.5 4.7 33.4 4.7 VLINE",
+  "top 0.4 33.5 4.7 33.8 5 VLINE",
+  "top 0.4 12.25 19.715 10.67 21.295 VLOG",
+  "top 0.4 10.67 21.295 10.67 23 VLOG",
+  "top 0.4 10.6 23 10.6 24.7 VLOG",
+  "top 0.4 10.6 24.7 8.61 26.69 VLOG",
+  "bottom 0.4 10.6 24.7 10.6 23.75 VLOG",
+  "top 0.4 8.2 26.75 8.2 29.7 VLOG",
+  "top 0.4 8.2 30.8 8.2 34 VLOG",
+  "top 0.4 13.31 34.23 18.08 39 V5",
+  "top 0.4 17.7 39.6 17.7 41.25 V5",
+  "top 0.4 17.92 41.25 19 42.33 V5",
+  "top 0.4 19 42.33 19 42.8 V5",
+  "top 0.4 19 42.8 19.5 42.8 V5",
+  "bottom 0.4 19.5 42.8 18.85 42.15 V5",
+  "top 0.4 19 42.8 19 43.4 V5",
+  "top 0.4 19.6 43.5 20.1 44 V5",
+  "top 0.4 20.1 44 20.1 45 V5",
+  "top 0.4 20.1 45 19.65 45.45 V5",
+  "top 0.4 19.65 45.45 19.3 45.45 V5",
+  "top 0.4 17.8 45.5 19.3 45.5 V5",
+  "top 0.4 45.47 18.25 46.55 18.25 V3V3",
+  "top 0.2 46.55 18.25 47.155 18.855 V3V3",
+  "top 0.4 47.155 18.855 47.155 20.05 V3V3",
+  "top 0.4 47.155 20.2 48.5 20.2 V3V3",
+  "top 0.4 48.5 21.3 48.5 27.25 V3V3",
+  "top 0.4 48.3 27.5 48.3 30.8 V3V3",
+  "top 0.4 48.3 30.8 47.9 31.2 V3V3",
+  "top 0.2 47.9 31.2 47.8 31.3 V3V3",
+  "top 0.4 47.8 31.3 46.785 32.315 V3V3",
+  "top 0.4 46.735 32.265 46.1 32.9 V3V3",
+  "top 0.2 46.1 32.9 46 33 V3V3",
+  "top 0.2 46 33 46 34 V3V3",
+  "top 0.2 46 34 45.9 34.1 V3V3",
+  "top 0.2 45.9 34.1 45.9 34.2 V3V3",
+  "top 0.2 45.9 34.2 45.6 34.5 V3V3",
+  "top 0.4 45.6 34.5 45.5 34.5 V3V3",
+  "top 0.4 44.8 33.5 44.8 34.2 V3V3",
+  "top 0.4 44.8 34.2 40.5 38.5 V3V3",
+  "top 0.4 40.5 38.5 39.3 38.5 V3V3",
+  "top 0.4 39.3 38.5 28.7 49.1 V3V3",
+  "top 0.4 44.8 34.2 45.1 34.5 V3V3",
+  "top 0.4 45.1 34.5 45.5 34.5 V3V3",
+  "top 0.4 45.5 34.5 45.5 34.6 V3V3",
+  "bottom 0.4 45.5 34.6 45.5 33.5 V3V3",
+  "top 0.4 21.4 45.6 21.4 47 V3V3",
+  "top 0.4 21.47 47 26.6 47 V3V3",
+  "top 0.4 26.6 47 28.7 49.1 V3V3",
+  "top 0.4 28.7 49.1 33.895 54.295 V3V3",
+  "top 0.4 32.3 1.4 32.3 2 GND",
+  "top 0.4 29.1 6.2 29.1 6.8 GND",
+  "top 0.4 24.5 6.3 24.5 6.9 GND",
+  "top 0.4 35.2 7.7 35.2 8.2 GND",
+  "top 0.4 43.8 17.4 43.8 18 GND",
+  "top 0.4 31 18.5 31 19 GND",
+  "top 0.4 27.3 18.7 27.3 19.3 GND",
+  "top 0.4 42.8 19 43.2 19.4 GND",
+  "top 0.4 50.3 19.6 50.3 20.2 GND",
+  "top 0.4 8.5 21.9 8.5 22.4 GND",
+  "top 0.4 2.9 25.2 2.9 25.8 GND",
+  "top 0.4 31 26.2 31 26.7 GND",
+  "top 0.4 43.8 27.5 43.8 28.1 GND",
+  "top 0.4 10.8 29.7 11.3 29.7 GND",
+  "top 0.4 42.7 30.6 42.7 31.2 GND",
+  "top 0.4 43.5 32.5 43.5 33.5 GND",
+  "top 0.4 46.5 34 46.5 34.5 GND",
+  "top 0.4 19.6 37.9 19.6 38.4 GND",
+  "top 0.4 15.2 40.7 15.7 40.7 GND",
+  "top 0.4 17.2 43.5 17.2 44 GND",
+  "top 0.4 18.5 44.4 19.3 44.4 GND",
+  "top 0.4 20.1 46.1 20.1 47 GND",
+  "bottom 0.4 29.1 6.8 28.9 6.8 GND",
+  "bottom 0.4 28.9 6.8 28.2 6.1 GND",
+  "top 0.2 29.875 5.6 29.875 4.775 input.amps",
+  "top 0.2 29.875 4.775 29.6 4.5 input.amps",
+  "top 0.2 29.6 4.5 28.9 4.5 input.amps",
+  "top 0.2 28.9 4.5 27.95 5.45 input.amps",
+  "top 0.2 32.475 3.75 32.475 5.6 input.good",
+  "top 0.4 33.775 10.8 35.2 10.8 input.fused",
+  "top 0.4 21.955 11.8 23.9 11.8 input.fused",
+  "top 0.4 23.9 11.8 24.5 11.8 input.fused",
+  "bottom 0.4 23.9 11.8 23.9 12.75 input.fused",
+  "top 0.4 33.1 11.4 33.1 12.2 input.fused",
+  "top 0.4 33.8 12 33.6 12.2 input.fused",
+  "top 0.4 33.6 12.2 33.1 12.2 input.fused",
+  "top 0.4 25.545 12.625 28.25 15.33 input.fused",
+  "top 0.4 28.25 14.6 31.5 14.6 input.fused",
+  "top 0.4 32 14.6 33.29 14.6 input.fused",
+  "top 0.2 31.75 21 34.04 21 input.damp",
+  "top 0.2 31.75 20.975 31.75 22.775 input.damp",
+  "top 0.2 36.3 14 36.3 16.04 input.damp_2",
+  "top 0.2 36.96 18.96 36.96 21 input.damp_3",
+  "top 0.2 32.475 11.4 32.475 12.525 input.chip.UVLO",
+  "top 0.2 32.475 12.525 31.75 13.25 input.chip.UVLO",
+  "top 0.2 30.5 13.25 31.75 13.25 input.chip.UVLO",
+  "top 0.4 29.3 2.5 29.3 3.5 input.quiet",
+  "top 0.4 28.3 3.8 29.5 3.8 input.quiet",
+  "top 0.4 28 4 27.2 4.8 input.quiet",
+  "top 0.4 27.2 4.8 27.2 6.1 input.quiet",
+  "top 0.4 27.2 6.1 29.6 8.5 input.quiet",
+  "top 0.4 29.6 8.5 31.5 8.5 input.quiet",
+  "top 0.4 30 10 29.7 10 input.quiet",
+  "top 0.4 29.7 10 29.225 10.475 input.quiet",
+  "top 0.4 29.225 10.475 29.225 11.4 input.quiet",
+  "top 0.4 29.225 11.4 29.225 12.225 input.quiet",
+  "top 0.2 29.225 12.225 29.5 12.5 input.quiet",
+  "top 0.4 31.175 11.4 31.175 12.225 input.quiet",
+  "top 0.2 31.175 12.225 30.9 12.5 input.quiet",
+  "top 0.2 30.9 12.5 29.5 12.5 input.quiet",
+  "top 0.2 29.5 12.5 29.5 12.6 input.quiet",
+  "top 0.4 29.5 12.6 29.5 12.75 input.quiet",
+  "top 0.4 29.5 12.75 29 13.25 input.quiet",
+  "top 0.2 31 3.75 30.525 4.225 input.chip.ILIM",
+  "top 0.2 30.525 4.225 30.525 5.6 input.chip.ILIM",
+  "top 0.2 30.97 2.25 31.7 2.98 input.chip.DVDT",
+  "top 0.2 31.7 2.98 31.7 4.3 input.chip.DVDT",
+  "top 0.2 31.7 4.3 31.175 4.825 input.chip.DVDT",
+  "top 0.2 31.175 4.825 31.175 5.6 input.chip.DVDT",
+  "top 0.2 46.905 5.6 46.905 11.095 line.P3",
+  "top 0.2 46.905 11.095 44.275 13.725 line.P3",
+  "top 0.2 44.8 14.25 42.1 16.95 line.P3",
+  "top 0.2 42.1 16.95 42.1 20.4 line.P3",
+  "top 0.2 42.1 20.4 43 21.3 line.P3",
+  "top 0.2 43 21.3 43.9 21.3 line.P3",
+  "top 0.2 43.9 21.3 44.5 20.7 line.P3",
+  "top 0.2 50.7 5.6 50.7 14.25 line.P4",
+  "top 0.2 50.7 15.8 49.6 15.8 line.P4",
+  "top 0.2 49.6 15.8 47.3 18.1 line.P4",
+  "bottom 0.2 47.3 18.1 46.4 19 line.P4",
+  "top 0.2 46.4 19 46 19.4 line.P4",
+  "top 0.2 14.5 12.96 14.5 13.535 r_plug.B",
+  "top 0.2 14.5 13.535 12.25 15.785 r_plug.B",
+  "top 0.2 43.2 26.1 42.8 26.5 MODBUS_TX",
+  "top 0.2 42.8 26.5 40.225 29.075 MODBUS_TX",
+  "top 0.2 40.225 29.075 40.225 33.5 MODBUS_TX",
+  "bottom 0.2 42.8 26.5 42.15 27.15 MODBUS_TX",
+  "top 0.2 47 25.45 47 27.25 MODBUS_RX",
+  "top 0.2 46.975 27.225 46.3 27.9 MODBUS_RX",
+  "bottom 0.2 46.3 27.9 45.575 27.175 MODBUS_RX",
+  "top 0.2 40.9 33 40.7 32.8 MODBUS_RX",
+  "top 0.2 40.7 32.8 40.7 31 MODBUS_RX",
+  "top 0.2 40.7 31 42.9 28.8 MODBUS_RX",
+  "top 0.2 42.9 28.8 44.1 28.8 MODBUS_RX",
+  "top 0.2 44.1 28.8 44.8 28.1 MODBUS_RX",
+  "bottom 0.2 44.8 28.1 45.575 27.325 MODBUS_RX",
+  "top 0.2 41.525 31.5 41.525 33.5 mcu.PD7",
+  "top 0.2 44.615 25.45 45.885 25.45 TALK",
+  "top 0.2 45.7 25.45 45.7 27.25 TALK",
+  "top 0.2 45.5 27.25 45.5 28.8 TALK",
+  "top 0.2 45.5 28.8 45 29.3 TALK",
+  "top 0.2 45 29.3 45 32.4 TALK",
+  "top 0.2 45 32.4 45.425 32.825 TALK",
+  "top 0.2 45.425 32.825 45.425 33.5 TALK",
+  "top 0.2 45.4 39.5 45.4 47.5 BUS_SDA",
+  "top 0.2 45.4 47.5 38.625 54.275 BUS_SDA",
+  "top 0.2 44.775 39.5 44.775 45.625 BUS_SCL",
+  "top 0.2 44.775 45.625 36.105 54.295 BUS_SCL",
+  "top 0.2 40.875 39.5 40.875 40.375 mcu.PD1",
+  "top 0.2 40.875 40.375 41 40.5 mcu.PD1",
+  "bottom 0.2 41 40.5 41 39.5 mcu.PD1",
+  "bottom 0.2 30.15 9.85 30.60922 10.958655 input.quiet",
+  "bottom 0.2 45.25 25.45 44.905585 24.618508 TALK",
+  "bottom 0.2 32.475 4.49 33.375 4.49 input.good",
+  "bottom 0.2 31.7 2.98 30.868508 3.324415 input.chip.DVDT",
+  "bottom 0.2 13.9375 14.0975 14.281915 14.928992 r_plug.B",
+  "bottom 0.2 41.525 32.3 42.425 32.3 mcu.PD7",
+  "bottom 0.2 33 21 33.9 21 input.damp",
+  "bottom 0.2 32.4 12.6 33.3 12.6 input.chip.UVLO",
+  "bottom 0.2 36 15.2 36.9 15.2 input.damp_2",
+  "top 0.2 36.3 15.02 36 15.2 input.damp_2",
+  "bottom 0.2 36 21 36.9 21 input.damp_3",
+  "top 0.2 36.96 21 36 21 input.damp_3",
+  "bottom 0.2 30.4 4.4 30.4 6 input.chip.ILIM",
+  "top 0.2 30.525 4.225 30.4 4.4 input.chip.ILIM",
+]
+
+# Drill, diameter, x, y, net.
+vias = [
+  "0.3 0.6 30.15 9.85 input.quiet",
+  "0.3 0.6 30.15 8.5 input.quiet",
+  "0.3 0.6 30.15 7.15 input.quiet",
+  "0.3 0.6 31.5 9.85 input.quiet",
+  "0.3 0.6 31.5 8.5 input.quiet",
+  "0.3 0.6 31.5 7.15 input.quiet",
+  "0.3 0.6 32.85 9.85 input.quiet",
+  "0.3 0.6 32.85 8.5 input.quiet",
+  "0.3 0.6 32.85 7.15 input.quiet",
+  "0.3 0.6 10.6 24.7 VLOG",
+  "0.3 0.6 19.5 42.8 V5",
+  "0.3 0.6 45.5 34.6 V3V3",
+  "0.3 0.6 32.3 1.4 GND",
+  "0.3 0.6 24.5 6.3 GND",
+  "0.3 0.6 29.1 6.8 GND",
+  "0.3 0.6 35.2 7.7 GND",
+  "0.3 0.6 43.8 17.4 GND",
+  "0.3 0.6 27.3 18.7 GND",
+  "0.3 0.6 31 19 GND",
+  "0.3 0.6 42.8 19 GND",
+  "0.3 0.6 50.3 19.6 GND",
+  "0.3 0.6 8.5 21.9 GND",
+  "0.3 0.6 2.9 25.2 GND",
+  "0.3 0.6 31 26.7 GND",
+  "0.3 0.6 43.8 28.1 GND",
+  "0.3 0.6 11.3 29.7 GND",
+  "0.3 0.6 42.7 30.6 GND",
+  "0.3 0.6 43.5 32.5 GND",
+  "0.3 0.6 46.5 34.5 GND",
+  "0.3 0.6 19.6 37.9 GND",
+  "0.3 0.6 15.2 40.7 GND",
+  "0.3 0.6 17.2 43.5 GND",
+  "0.3 0.6 18.5 44.4 GND",
+  "0.3 0.6 20.1 46.1 GND",
+  "0.3 0.6 3.7 25.2 GND",
+  "0.3 0.6 4.5 25.2 GND",
+  "0.3 0.6 5.3 25.5 GND",
+  "0.3 0.6 28.5 3.1 GND",
+  "0.3 0.6 27.5 7.4 GND",
+  "0.3 0.6 27.6 3.1 GND",
+  "0.3 0.6 28.1 18.7 GND",
+  "0.3 0.6 28.9 18.7 GND",
+  "0.3 0.6 29.8 19 GND",
+  "0.3 0.6 24 9.1 GND",
+  "0.3 0.6 27 9.1 GND",
+  "0.3 0.6 24.8 9.3 GND",
+  "0.3 0.6 18.3 43.5 GND",
+  "0.3 0.6 20.5 43.4 GND",
+  "0.3 0.6 20.8 44.2 GND",
+  "0.3 0.6 44 41 GND",
+  "0.3 0.6 69 54 GND",
+  "0.3 0.6 44.5 47 GND",
+  "0.3 0.6 69 6 GND",
+  "0.3 0.6 46.5 59 GND",
+  "0.3 0.6 1 54 GND",
+  "0.3 0.6 66.5 29 GND",
+  "0.3 0.6 6 1 GND",
+  "0.3 0.6 54.5 1 GND",
+  "0.3 0.6 30 49 GND",
+  "0.3 0.6 59 43 GND",
+  "0.3 0.6 47.5 21.5 GND",
+  "0.3 0.6 13 59 GND",
+  "0.3 0.6 28.5 56 GND",
+  "0.3 0.6 15.5 11.5 GND",
+  "0.3 0.6 34.5 40.5 GND",
+  "0.3 0.6 1 9.5 GND",
+  "0.3 0.6 59.5 12.5 GND",
+  "0.3 0.6 64 59 GND",
+  "0.3 0.6 43.5 14.5 GND",
+  "0.3 0.6 1 38.5 GND",
+  "0.3 0.6 50 9 GND",
+  "0.3 0.6 15.5 14.5 GND",
+  "0.3 0.6 48.5 46.5 GND",
+  "0.3 0.6 55.5 53.5 GND",
+  "0.3 0.6 19.5 24.5 GND",
+  "0.3 0.6 7 46.5 GND",
+  "0.3 0.6 69 39.5 GND",
+  "0.3 0.6 58 24.5 GND",
+  "0.3 0.6 69 18.5 GND",
+  "0.3 0.6 43.5 2.5 GND",
+  "0.3 0.6 38.5 53 GND",
+  "0.3 0.6 15.5 3.5 GND",
+  "0.3 0.6 29 47.5 GND",
+  "0.3 0.6 39.5 30 GND",
+  "0.3 0.6 42 52 GND",
+  "0.3 0.6 25 32 GND",
+  "0.3 0.6 51.5 9 GND",
+  "0.3 0.6 35.5 43.5 GND",
+  "0.3 0.6 62.5 4.5 GND",
+  "0.3 0.6 40.5 49 GND",
+  "0.3 0.6 38.5 20 GND",
+  "0.3 0.6 51.5 29 GND",
+  "0.3 0.6 60 33 GND",
+  "0.3 0.6 54 37.5 GND",
+  "0.3 0.6 65.5 47 GND",
+  "0.3 0.6 7 34 GND",
+  "0.3 0.6 17 53 GND",
+  "0.3 0.6 9.5 7.5 GND",
+  "0.3 0.6 6 14.5 GND",
+  "0.3 0.6 12.5 21 GND",
+  "0.3 0.6 35 59 GND",
+  "0.3 0.6 35 13.5 GND",
+  "0.3 0.6 8.5 54 GND",
+  "0.3 0.6 22 59 GND",
+  "0.3 0.6 30.5 35.5 GND",
+  "0.3 0.6 26.5 48.5 GND",
+  "0.3 0.6 26 40 GND",
+  "0.3 0.6 23 13.5 GND",
+  "0.3 0.6 1 18 GND",
+  "0.3 0.6 61.5 19.5 GND",
+  "0.3 0.6 40 37.5 GND",
+  "0.3 0.6 21.5 1 GND",
+  "0.3 0.6 16.5 32.5 GND",
+  "0.3 0.6 13.5 48 GND",
+  "0.3 0.6 45.5 8.5 GND",
+  "0.3 0.6 65 10 GND",
+  "0.3 0.6 54 15 GND",
+  "0.3 0.6 42 24.5 GND",
+  "0.3 0.6 42 38 GND",
+  "0.3 0.6 60 50 GND",
+  "0.3 0.6 65 35.5 GND",
+  "0.3 0.6 56.5 6.5 GND",
+  "0.3 0.6 1 31 GND",
+  "0.3 0.6 35 51.5 GND",
+  "0.3 0.6 40 10.5 GND",
+  "0.3 0.6 46 41.5 GND",
+  "0.3 0.6 13 35.5 GND",
+  "0.3 0.6 9 39.5 GND",
+  "0.3 0.6 46.5 13 GND",
+  "0.3 0.6 65.5 22.5 GND",
+  "0.3 0.6 63.5 53.5 GND",
+  "0.3 0.6 53.5 59 GND",
+  "0.3 0.6 50 3.5 GND",
+  "0.3 0.6 18.5 7.5 GND",
+  "0.3 0.6 11 17 GND",
+  "0.3 0.6 19.5 17.5 GND",
+  "0.3 0.6 34 22.5 GND",
+  "0.3 0.6 33.5 31.5 GND",
+  "0.3 0.6 52 42.5 GND",
+  "0.3 0.6 55.5 46.5 GND",
+  "0.3 0.6 22.5 51.5 GND",
+  "0.3 0.6 49 54 GND",
+  "0.3 0.6 40 57 GND",
+  "0.3 0.6 6 59 GND",
+  "0.3 0.6 4.5 42 GND",
+  "0.3 0.6 1 45.5 GND",
+  "0.3 0.6 52 50 GND",
+  "0.3 0.6 59.5 56.5 GND",
+  "0.3 0.6 23 21 GND",
+  "0.3 0.6 26 24.5 GND",
+  "0.3 0.6 22 28.5 GND",
+  "0.3 0.6 37.5 3 GND",
+  "0.3 0.6 63.5 15 GND",
+  "0.3 0.6 14.5 26 GND",
+  "0.3 0.6 69 33 GND",
+  "0.3 0.6 61 38.5 GND",
+  "0.3 0.6 3.5 49.5 GND",
+  "0.3 0.6 37 26 GND",
+  "0.3 0.6 62.5 26.5 GND",
+  "0.3 0.6 64.5 41.5 GND",
+  "0.3 0.6 11 44 GND",
+  "0.3 0.6 55.5 20.5 GND",
+  "0.3 0.6 23.9 11.8 input.fused",
+  "0.3 0.6 47.3 18.1 line.P4",
+  "0.3 0.6 46.4 19 line.P4",
+  "0.3 0.6 42.8 26.5 MODBUS_TX",
+  "0.3 0.6 46.3 27.9 MODBUS_RX",
+  "0.3 0.6 44.8 28.1 MODBUS_RX",
+  "0.3 0.6 41 40.5 mcu.PD1",
+  "0.3 0.6 45.25 25.45 TALK",
+  "0.3 0.6 32.475 4.49 input.good",
+  "0.3 0.6 31.7 2.98 input.chip.DVDT",
+  "0.3 0.6 13.9375 14.0975 r_plug.B",
+  "0.3 0.6 41.525 32.3 mcu.PD7",
+  "0.3 0.6 33 21 input.damp",
+  "0.3 0.6 32.4 12.6 input.chip.UVLO",
+  "0.3 0.6 36 15.2 input.damp_2",
+  "0.3 0.6 36 21 input.damp_3",
+  "0.3 0.6 30.4 4.4 input.chip.ILIM",
+]
+
+# Places for a test probe: side, diameter, x, y, net.
+spots = [
+  "bottom 1 30.60922 10.958655 input.quiet",
+  "bottom 1 44.905585 24.618508 TALK",
+  "bottom 1 33.375 4.49 input.good",
+  "bottom 1 30.868508 3.324415 input.chip.DVDT",
+  "bottom 1 14.281915 14.928992 r_plug.B",
+  "bottom 1 42.425 32.3 mcu.PD7",
+  "bottom 1 33.9 21 input.damp",
+  "bottom 1 33.3 12.6 input.chip.UVLO",
+  "bottom 1 36.9 15.2 input.damp_2",
+  "bottom 1 36.9 21 input.damp_3",
+  "bottom 1 30.4 6 input.chip.ILIM",
+]
+
+# Side, x, y, degrees, text.
+texts = [
+  "top 14.1 7.53 0 24V",
+  "top 17.91 7.53 0 0V",
+  "top 39.28 7.53 0 24V",
+  "top 43.1 7.53 0 0V",
+  "top 46.91 7.53 0 A",
+  "top 50.72 7.53 0 B",
+  "top 52.13 20.75 0 C1",
+  "top 19 37.57 0 C2",
+  "top 14.54 41.75 0 C3",
+  "top 33.75 1.1 0 C4",
+  "top 12.21 23 0 C5",
+  "top 7.04 30.25 0 C6",
+  "top 14.38 17.75 90 D1",
+  "top 6.25 24.06 0 D2",
+  "top 10.86 2.2 0 J1",
+  "top 30.25 1.1 0 C7",
+  "top 33.71 18.02 0 C8",
+  "top 29.79 24.25 0 C9",
+  "top 34.98 6.25 0 U1",
+  "top 37.93 9.5 0 C10",
+  "top 19.5 13.3 0 F1",
+  "top 26.48 4.75 0 R1",
+  "top 32.26 15.8 0 R4",
+  "top 37.98 13.5 0 R5",
+  "top 35.4 17.5 90 R6",
+  "top 35.5 22.6 0 R7",
+  "top 28.25 22.28 90 D3",
+  "top 24.11 14.78 90 D4",
+  "top 52.24 7.53 0 J2",
+  "top 42.5 40.83 0 U2",
+  "top 42.25 30.35 0 C11",
+  "top 47.9 33 90 C12",
+  "top 35 56.63 0 U3",
+  "top 35.05 4.5 90 R8",
+  "top 12.57 11.5 0 R9",
+  "top 20.25 42.28 0 U4",
+  "top 15.6 45 0 C13",
+  "top 18.5 48.15 0 C14",
+  "top 11 40.28 0 U5",
+  "top 41.74 22.75 0 U6",
+  "top 42.03 17.5 0 C15",
+  "top 50.22 27.25 0 R11",
+  "top 47.75 11.85 0 R12",
+  "bottom 24.83 13.98 0 TP1",
+  "bottom 45.5 25.88 0 TP2",
+  "bottom 42.25 25.88 0 TP3",
+  "bottom 38.94 39.5 0 TP4",
+  "bottom 43.44 33.58 0 TP5",
+  "bottom 16.69 42.25 0 TP6",
+  "bottom 8.44 23.75 0 TP7",
+]

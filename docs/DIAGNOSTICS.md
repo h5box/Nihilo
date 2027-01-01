@@ -2322,6 +2322,26 @@ once. `report.md` has that current in its table of supplies, with the word that 
 better. Where the current of a scenario is larger, that one counts and this note is gone. If the current has no way that can be told, as with
 a single plug, the message asks for `amps`: a draft may leave ground a neck between the areas of the others.
 
+### F036 - `nihilo.board` cannot be read
+
+The finished board of the device stands in this file, and something in it is not what Nihilo writes: a merge left its marks, somebody changed a
+line, or a newer version of Nihilo wrote it. Nothing is laid out instead, for that would be another board without a word. Take the file back
+from your version control, renew the program, or delete the file to have the board laid out anew.
+
+### F037 - The kept board no longer fits
+
+A note. `nihilo fab` writes a board that passed into `nihilo.board`, and from then on that is the board: neither a new version of Nihilo nor an
+empty cache moves anything on it. Where the source or the currents of the scenarios have changed, the rules judge it again, and as long as it
+passes it stays, with its texts set anew if need be. Here it does not: a part has no place on it, a connection is missing, or a rule is broken,
+which the message names. The board was laid out anew. `nihilo fab` writes the new one once it passes; until then the file keeps the old one.
+
+Most of the copper is poured into the room that parts, tracks and vias leave. It lies in `nihilo.copper`, which nobody needs to read. Where
+that file is missing or belongs to another `nihilo.board`, as after a track was changed by hand, the note says that the copper was poured
+anew: nothing else moves, and it may differ a little from that of boards which are made already. Keep both files in your version control.
+
+It also says so where nothing has changed and a newer version of Nihilo finds something wrong with the kept board. Then it is not touched:
+somebody may have ordered it. Delete the file to have another one.
+
 ### F040 - The package is not what was verified
 
 `nihilo deploy` found no package, a file that differs from the manifest, a source that was

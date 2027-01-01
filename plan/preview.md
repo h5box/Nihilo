@@ -21,7 +21,7 @@ A line belongs here if changing it later would break what somebody has written (
 | 11 | **The verdict of a board counts in the machine** that it sits in; names of boards in faults, attacks and pages with it | [tasks/judge.md](tasks/judge.md), 2 | judge |
 | 12 | **Ten commands for everybody**, the others under "more", where they may still change | `init add update dev check sim view fab deploy explain` | coordinator |
 
-On 1 January, 16:50 UTC, nine of them are on the branch of the coordinator and being tested: 1, 3, 4, 5, 6, 8, 9, 10 and 12. Missing are 2, 7 and 11.
+On 1 January, 17:35 UTC, ten of them are on the branch of the coordinator and being tested: 1 to 6, 8, 9, 10 and 12. Missing are 7 and 11.
 
 ## What stays from then on
 
