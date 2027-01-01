@@ -656,8 +656,14 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
 #else
     double fewest = k->least > 0 ? k->least : ripple / 2, least = s->least = s->averaged ? -ripple / 2 : fewest;
 #endif
-    double most = k->most > 0 ? k->most - ripple / 2 : k->most_after + ripple / 2,
-           asked = converter_ask(p, k, s, missing, most);
+    double most = k->most > 0 ? k->most - ripple / 2 : k->most_after + ripple / 2;
+#ifndef CONVERTER_DIODE
+    /* A pulse that waits until the low side has less comes as soon as it does, so the valleys stay there. An average
+     * that left out whole periods instead would carry less. */
+    if (s->averaged && k->most_after > 0 && k->most_after + ripple / 2 < most)
+        most = k->most_after + ripple / 2;
+#endif
+    double asked = converter_ask(p, k, s, missing, most);
     /* Where the coil just empties itself the next pulse is due before it has stopped. */
 #ifdef CONVERTER_COMP
     if (asked == CONVERTER_NOTHING) {
@@ -717,7 +723,12 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
 #endif
     if (share < k->shortest * k->hertz)
         share = share < k->shortest * k->hertz / 2 ? 0 : k->shortest * k->hertz;
-    if ((k->most_after > 0 && amps - ripple / 2 > k->most_after) || s->blocked)
+#ifdef CONVERTER_DIODE
+    bool waits_for_less = k->most_after > 0 && amps - ripple / 2 > k->most_after;
+#else
+    bool waits_for_less = !s->averaged && k->most_after > 0 && amps - ripple / 2 > k->most_after;
+#endif
+    if (waits_for_less || s->blocked)
         share = 0;
 #ifdef CONVERTER_DIODE
     /* The pulse ends at the limit, wherever the output has gone since the last one. */
