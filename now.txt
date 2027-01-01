@@ -1,6 +1,6 @@
-t-world-program: test ea0de47a0aaf210745977a2bb059e65e7caf2e65 -p nihilo --test dev --test so101 --test fetch --test words --test writing
-test the_page_follows has been running for over 60 seconds
-test the_page_is_arranged has been running for over 60 seconds
-test the_program_in_the_guide_runs has been running for over 60 seconds
-test the_page_follows ... ok
-test two_at_once has been running for over 60 seconds
+router-neck-fab: test b7515d497a725ed39941698854256785e4e3aadb -p nihilo-fab
+test our_own_copper_on_more_layers has been running for over 60 seconds
+test kicad_plots_the_board_without_a_complaint ... ok
+test parts_lie_on_both_sides_and_at_any_angle ... ok
+test a_finished_board_comes_back_as_it_was ... ok
+test our_own_copper_on_more_layers ... ok
