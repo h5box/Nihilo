@@ -1,0 +1,7 @@
+# STMicroelectronics, DS0684, September 2024
+part,what,pin,low,high,page
+Sm6t,standoff,,,30.8V,3
+Sm6t,peak-amps,,,12A,3
+Sm6t,junction,,-55C,150C,2
+Sm6t,esd-contact,,,30kV,2
+Sm6t,ambient,,,,-

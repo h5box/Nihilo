@@ -39,9 +39,7 @@ part Lis2mdl {
     source {
         maker "STMicroelectronics"; mpn "LIS2MDLTR"; lcsc "C919695"
         cpl 0deg
-        price 5.5476USD; price 4.7288USD from 10; price 4.2404USD from 30
-        price 3.7488USD from 100; price 3.5219USD from 500; price 3.4183USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.st.com/resource/en/datasheet/lis2mdl.pdf"
+        datasheet "https://www.st.com/resource/en/datasheet/lis2mdl.pdf"
     }
     // Figure 9 draws the case and no land pattern: the lands are as large as its pads.
     footprint "LGA-12 2x2" {
@@ -90,9 +88,7 @@ part Mmc5603nj {
     source {
         maker "MEMSIC"; mpn "MMC5603NJ"; lcsc "C404328"
         cpl 0deg
-        price 0.2883USD from 5; price 0.2295USD from 50; price 0.2043USD from 150
-        price 0.1682USD from 500; price 0.1542USD from 2500; price 0.1459USD from 5000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/04cae59a31e0e5a1a28fd793c4cbc8bd.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/04cae59a31e0e5a1a28fd793c4cbc8bd.pdf"
     }
     // The balls want 0.23 mm; the factory places nothing on less than 0.25 mm.
     // That leaves 0.15 mm between two: a board needs `rules { clearance 0.15mm }`.
@@ -137,9 +133,7 @@ part Tmag5273a1 {
     source {
         maker "TI"; mpn "TMAG5273A1QDBVR"; lcsc "C3716049"
         cpl 180deg
-        price 3.386USD; price 2.917USD from 10; price 2.6378USD from 30
-        price 2.3554USD from 100; price 2.2249USD from 500; price 2.1654USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/cn/lit/ds/symlink/tmag5273.pdf"
+        datasheet "https://www.ti.com/cn/lit/ds/symlink/tmag5273.pdf"
     }
     // TI's land DBV0006A, drawing 4214840, revision G of August 2024.
     footprint "SOT-23-6" { dual 6 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm; pin1 -1.7mm 1.6mm }

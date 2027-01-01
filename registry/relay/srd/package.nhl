@@ -25,9 +25,7 @@ part Srd05 {
     source {
         maker "Songle Relay"; mpn "SRD-05VDC-SL-C"; lcsc "C35449"
         cpl 0deg; look-for "the single pin between the two of the coil"
-        price 0.4448USD; price 0.3456USD from 10; price 0.296USD from 30
-        price 0.253USD from 100; price 0.2414USD from 500; price 0.2332USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/9ddfe54b7529126320ff1ddcabf6bab7.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/9ddfe54b7529126320ff1ddcabf6bab7.pdf"
     }
     // The sheet shows holes and wiring from below; here they are seen from above.
     footprint "RELAY-SRD-C" {

@@ -166,8 +166,13 @@ fn solder_beside_the_thermometer_of_the_motor_hides_no_heat() {
     let pin =
         |name: &str| lock.lines().find_map(|l| l.strip_prefix(&format!("\"mcu.{name}\" = [\""))?.strip_suffix("\"]")).unwrap().to_string();
     let place = ROW.iter().position(|p| *p == pin("motor_ntc")).unwrap();
-    let uses =
-        [("board_ntc", "mcu.adc(board_ntc)"), ("supply", "mcu.adc(supply)"), ("zero", "mcu.out(zero)"), ("enable", "mcu.out(enable)")];
+    let uses = [
+        ("board_ntc", "mcu.adc(board_ntc)"),
+        ("supply", "mcu.adc(supply)"),
+        ("zero", "mcu.out(zero)"),
+        ("enable", "mcu.out(enable)"),
+        ("behind_cs", "mcu.out(behind_cs)"),
+    ];
     let free = |p: &str| !lock.contains(&format!("\"{p}\""));
     for beside in [ROW[place - 1], ROW[place + 1]] {
         let Some((name, net)) = uses.iter().find(|(name, _)| pin(name) == beside) else {

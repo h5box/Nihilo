@@ -13,6 +13,7 @@ import re
 import shutil
 import sys
 import tempfile
+import types
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -25,7 +26,7 @@ import ntc  # noqa: E402
 import parts  # noqa: E402
 import step_down  # noqa: E402
 from logic import level, line_through  # noqa: E402
-from package import lockout, stocked  # noqa: E402
+from package import cheapest_first, lockout, stocked  # noqa: E402
 from sheet import Missing, Open, Product, Sheet, Trouble, fill, number, si  # noqa: E402
 
 EXAMPLES = os.path.join(HERE, "examples")
@@ -91,7 +92,7 @@ class Tables(unittest.TestCase):
 
     def test_a_doubt_that_no_number_hangs_on_is_told_and_does_no_harm(self):
         with Changed("mosfet/COOL60", "source.csv", "May 2024", "?") as home:
-            _, files, notes = parts.package(home, SHOP)
+            _, files, notes, _ = parts.package(home, SHOP)
             self.assertIn("not needed, and still open: source.csv: date", notes)
             self.assertNotIn("?", files["package.nhl"])
 
@@ -120,6 +121,39 @@ class Tables(unittest.TestCase):
         for amps, volts in ((1, 0.55), (3, 0.85)):
             self.assertAlmostEqual(n * 0.02585 * math.log(amps / start) + amps * rs, volts, delta=0.01)
 
+    def test_a_charger_that_steps_down_has_shares_of_its_own_numbers(self):
+        """What the table has in volts, in per cent or at one current becomes what the model counts with."""
+        files = written(os.path.join(EXAMPLES, "charger/BUCK1"))
+        text = files["package.nhl"]
+        said = lambda key: re.search(r"param %s \S+ (\S+)" % key, text).group(1)
+        self.assertEqual([said(key) for key in ("full", "sense", "hertz", "slow", "slow_share", "end_share", "again", "after")], ["4.1V", "100mV", "400kHz", "0.665", "0.175", "0.16", "0.955", "0"])
+        # 50 mV at 10 mA, and 40 ns from 90 to 10 % of 2 nF: 2.2 times 9.09 ohm times that.
+        self.assertIn("switch d_up VCC DRV ron 5ohm", text)
+        self.assertIn("switch d_down DRV VG ron 9.09ohm", text)
+        self.assertIn("scenario tracks", files["test/main.nhl"])
+        self.assertIn("net B1 7.15V", files["test/wrong/too-many-cells.nhl"])
+        with Changed("charger/BUCK1", "values.csv", "all,frequency,-,400kHz,-,-,1\n", "") as home:
+            with self.assertRaises(Missing):
+                written(home)
+
+    def test_one_number_below_ground_is_no_highest_voltage(self):
+        """A table with a single column says "output to ground, -1 V": the switch pin goes up to the supply all the same."""
+        with Changed("step-down/DOWN2", "limits.csv", "all,absolute,SW,-0.3V,-,1\n", "all,absolute,SW,-1V,-1V,1\n") as home:
+            files = written(home)
+        self.assertNotIn("-1V", files["package.nhl"])
+        self.assertNotIn(",SW,", files["test/limits.csv"])
+
+    def test_a_diode_leaks_no_more_than_its_table_allows(self):
+        """One buys it for that: a start current from the forward curve alone may be a thousand times as large."""
+        line = "all,capacitance,-,-,2pF,vr=0V,2\n"
+        for usual, most in (("3pA", "5nA"), ("-", "10pA")):
+            with Changed("diode/TWO70", "values.csv", line, line + "all,reverse,-,%s,%s,vr=70V tj=25C,2\n" % (usual, most)) as home:
+                text = written(home)["package.nhl"]
+            start, n, rs = (number(re.search(r"diode d1 .*?\b%s (\S+)" % key, text).group(1)) for key in ("is", "n", "rs"))
+            self.assertLessEqual(start, number(most))
+            for amps, volts in ((1e-3, 0.715), (0.15, 1.25)):
+                self.assertAlmostEqual(n * 0.02585 * math.log(amps / start) + amps * rs, volts, delta=0.01)
+
     def test_versions_are_a_catalog(self):
         files = written(os.path.join(EXAMPLES, "linear-regulator/REG89"))
         self.assertEqual([line.split(",")[0] for line in files["reg89.csv"].splitlines()], ["mpn", "REG89-33", "REG89-50"])
@@ -135,7 +169,7 @@ class Tables(unittest.TestCase):
     def test_what_nobody_can_use_is_not_passed_over(self):
         for new, why in (("?", "open: what REG89-50 differs in"), ("colour=red", "missing: a use for colour")):
             with self.subTest(new), Changed("linear-regulator/REG89", "source.csv", "output_voltage=5V", new) as home:
-                _, files, notes = parts.package(home, SHOP)
+                _, files, notes, _ = parts.package(home, SHOP)
                 self.assertTrue(any(why in note for note in notes), notes)
                 self.assertNotIn("REG89-50", files["package.nhl"])
 
@@ -852,6 +886,30 @@ class Tables(unittest.TestCase):
         fill(rows, {"at": "+ item=output_low condition=vcc=5V|isink=1mA", "is": "most=0.4V", "page": "3"})
         self.assertEqual((rows[1]["condition"], rows[1]["most"], rows[1]["page"], rows[0]["most"]), ("vcc=5V isink=1mA", "0.4V", "3", "-"))
 
+    def test_prices_lie_beside_the_packages(self):
+        """A new price changes the table and no package; of rows that can stand for each other the cheapest comes first."""
+        home = os.path.join(EXAMPLES, "bipolar/BIP45")
+        sold = [{"number": "BIP45-16", "lcsc": "C2", "usd": "1:0.2 10:0.1", "as_of": "2026-12-26"}, {"number": "BIP45-25", "lcsc": "C1", "usd": "1:0.3", "as_of": "2026-12-27"}]
+        _, files, _, rows = parts.package(home, sold)
+        self.assertEqual([row["usd"] for row in rows], ["1:0.2 10:0.1", "1:0.3"])
+        self.assertFalse([name for name, text in files.items() if "2026-12-2" in text or "0.3" in text and "usd" in text])
+        later = parts.package(home, [dict(row, usd="1:7") for row in sold])
+        self.assertEqual(later[1], files)
+        with tempfile.TemporaryDirectory() as place:
+            path = os.path.join(place, "prices.csv")
+            parts.keep_prices(rows, path)
+            parts.keep_prices([dict(later[3][0], maker="A, Ltd."), dict(later[3][1], as_of="2026-12-01")], path)
+            with open(path, encoding="utf-8") as file:
+                lines = file.read().splitlines()
+        self.assertEqual([line.split(",")[0] for line in lines[1:]], ["lcsc", "C1", "C2"])
+        self.assertIn(',"A, Ltd.",BIP45-16,2026-12-26,1:7,', lines[3])
+        self.assertIn(",2026-12-27,1:0.3,", lines[2])
+        part = lambda number: types.SimpleNamespace(product=types.SimpleNamespace(number=number, sheet=types.SimpleNamespace(about={"maker": "M"})))
+        shop = [{"number": n, "usd": "1:%s" % usd} for n, usd in (("a", 3), ("b", 2), ("c", 1))]
+        order = lambda kind: cheapest_first([part(n) for n in "abcd"], {"volts": ["1V", "2V", "1V", "1V"]}, [("volts", kind)], shop)
+        self.assertEqual((order("voltage"), order("voltage at-least")), ([2, 1, 0, 3], [2, 1, 0, 3]))
+        self.assertEqual(cheapest_first([part(n) for n in "ab"], {"volts": ["1V", "2V"]}, [("volts", "voltage")], shop), [0, 1])
+
     def test_an_order_number_is_written_as_its_maker_writes_it(self):
         """The tables have `_` for a blank, and some numbers have a real one: the shop's list says which it is."""
         with Changed("switch/KEY4", "source.csv", "KEY4-160", "KEY4_160_LFS") as home:
@@ -1077,6 +1135,84 @@ class Tables(unittest.TestCase):
         for old in ("all,limit_constant,-,0.3V,-,-,2\n", "all,fault_low,-,-,0.4V,isink=4mA,2\n"):
             with Changed("h-bridge/BRIDGE5", "values.csv", old, "") as home:
                 self.assertRaises(Missing, written, home)
+
+    def test_one_input_drives_both_sides_with_the_dead_time_of_a_resistor(self):
+        files = written(os.path.join(EXAMPLES, "gate-driver/ONEIN"))
+        # 90 ns at 10 kohm and 270 at 100: 2 ns a kiloohm from 70 on.
+        for line in ("param dead_slope number 0.002", "param dead time 70ns", "param off time 30ns", "supply dt RDT VSS volts 3V ohms 2kohm", "HO follows IN"):
+            self.assertIn(line, files["package.nhl"])
+        # Up: 30 ns until the other one goes low, 90 of dead time and 4.7 to half of the gate; a tolerance of this writer on both sides.
+        least, most = re.search(r"expect volts h111.UP (\S+)mV\.\.(\S+)mV", files["test/main.nhl"]).groups()
+        self.assertTrue(float(least) < 124.7 < float(most))
+        for old in ("all,dead_ohms,5kohm,-,100kohm,-,2\n", "all,dead_time,-,270ns,-,rdt=100kohm,2\n"):
+            with Changed("gate-driver/ONEIN", "values.csv", old, "") as home:
+                self.assertRaises(Missing, written, home)
+
+    def test_a_bipolar_switch_loses_a_voltage_and_a_low_level_may_switch_it_on(self):
+        files = written(os.path.join(EXAMPLES, "step-down/DOWN4"))
+        for line in ("supply saturation VIN TOP volts 1V", "bridge stage TOP HALF FOOT", "param on_low number 1", "resistor en_pull EN GND", "need decoupling VIN 10uF"):
+            self.assertIn(line, files["package.nhl"])
+        # 5 V and 0.9 A from 12 V: 375 mA, and 1 V of the switch and 0.3 V of the diode cost 10 % of it at least.
+        least = re.findall(r"expect current s11 ([0-9.]+)mA", files["test/main.nhl"])[1]
+        self.assertTrue(375 < float(least) < 450)
+        self.assertIn("set e11.volts 0V", files["test/main.nhl"])
+        for line in ("1.25V", "2V", "5V"):
+            self.assertNotIn("at 1ms set e11.volts " + line, files["test/main.nhl"])
+        # Without that pin it runs with its supply.
+        with Changed("step-down/DOWN4", "pins.csv", "all,4,EN,input", "all,4,GND,ground") as home:
+            files = written(home)
+            self.assertNotIn("param on_low", files["package.nhl"])
+            self.assertNotIn("e11", files["test/main.nhl"])
+        with Changed("step-down/DOWN4", "values.csv", "all,saturation_volts,-,1V,1.2V,-,2\n", "") as home:
+            self.assertRaises(Missing, written, home)
+
+    def test_one_output_gets_one_of_two_supplies(self):
+        files = written(os.path.join(EXAMPLES, "load-switch/MUX2"))
+        # 800 us from a tenth to nine tenths of 5 V are 1 ms for all of it, and 1.32 ms for the 6.6 V of the element.
+        for line in ("param change time 10us", "param ramp time 1.32ms", "vih 1.1V vil 900mV", "ldo pass_2 VIN2 VOUT GND RUN_2", "need decoupling VIN2 1uF"):
+            self.assertIn(line, files["package.nhl"])
+        # 500 us and half of 1 ms after it was switched on at 2 ms the output is half way up.
+        least, most = (float(one) for one in re.search(r"expect volts O1 1.9V..3.1V from (\S+)ms to (\S+)ms", files["test/main.nhl"]).groups())
+        self.assertTrue(least < 3 < most < 3.1)
+        # While nothing holds 22 uF at 0.5 A for 10 us they lose 0.23 V; half as much again is allowed.
+        self.assertIn("expect volts O1 %s.." % si(4.6 - 0.05 - 1.5 * 0.5 * 10e-6 / 22e-6, "V", 4), files["test/main.nhl"])
+        for old in ("all,switch_time,-,10us,-,-,2\n", "all,threshold_mode,0.4V,-,1.2V,-,2\n"):
+            with Changed("load-switch/MUX2", "values.csv", old, "") as home:
+                self.assertRaises(Missing, written, home)
+
+    def test_a_switch_to_the_supply_tells_its_current_and_lets_a_coil_go(self):
+        files = written(os.path.join(EXAMPLES, "load-switch/HIGH4"))
+        for line in ("param mirror number 0.002", "param most current 10A", "param set_share number 2500", "switch pass VS OUT ron 80mohm roff 1Gohm limit 10A closed 0",
+                     "diode back OUT VS is 1e-9A rs 40mohm bv 45V", "diode ends GND IS is 1e-12A rs 10ohm bv 4.7V"):
+            self.assertIn(line, files["package.nhl"])
+        # 2 A make 4 mA, which are 2 V on 500 ohm; 2500 V over 5 kiloohm are half an ampere; 45 V below 12 V are -33 V.
+        for line in ("r1: BenchOhms(500ohm)", "q2: BenchOhms(5kohm)", "expect volts O3 -35.5V..-33V"):
+            self.assertIn(line, files["test/main.nhl"])
+        # Without that clamp the pages say so, and no coil is tried.
+        with Changed("load-switch/HIGH4", "values.csv", "all,clamp,40V,45V,50V,-,2\n", "") as home:
+            files = written(home)
+            self.assertIn("Give it a diode.", files["package.nhl"])
+            self.assertNotIn("BenchCoil", files["test/main.nhl"])
+        for old in ("all,sense_ratio,-,500x,-,-,2\n", "all,limit_volts,-,1.25V,-,-,2\n"):
+            with Changed("load-switch/HIGH4", "values.csv", old, "") as home:
+                self.assertRaises(Missing, written, home)
+
+    def test_two_bridges_of_a_chip_have_their_own_shunts_and_one_sleep(self):
+        files = written(os.path.join(EXAMPLES, "h-bridge/BRIDGE6"))
+        for line in ("switch lb2 BOUT2 BISEN ron low_ohms", "switch ha1 VM AOUT1 ron high_ohms", "symbol h_bridge_pair_model", "supply inside VINT GND volts 0V", "need decoupling VINT 2.2uF within 4mm"):
+            self.assertIn(line, files["package.nhl"])
+        # One chip with a winding at each bridge, and in the wrong device the other bridge rests.
+        self.assertIn("u11.BOUT1 -- x11P", files["test/main.nhl"])
+        self.assertIn("u.BIN1 -- GND", files["test/wrong/shorted.nhl"])
+        for file, old in (("values.csv", "all,inner_voltage,-,3.3V,-,-,2\n"), ("pins.csv", "all,8,nFAULT,open-drain\n")):
+            with Changed("h-bridge/BRIDGE6", file, old, "") as home:
+                self.assertRaises(Missing, written, home)
+
+    def test_a_motor_supply_and_a_shunt_may_have_other_names(self):
+        with Changed("h-bridge/BRIDGE5", "pins.csv", "ISEN,passive", "LSS,passive") as home:
+            text = written(home)["package.nhl"]
+            self.assertIn("switch l1 OUT1 LSS ron low_ohms", text)
+            self.assertIn("when the voltage at LSS is 300 mV", " ".join(text.split()))
 
     def test_a_coupler_may_bring_out_its_base_and_promise_only_the_least(self):
         with Changed("optocoupler/LIGHT80", "values.csv", "LIGHT80-B,transfer,130%,-,260%,if=5mA vce=5V,3", "LIGHT80-B,transfer,130%,-,-,if=5mA vce=5V,3") as home:

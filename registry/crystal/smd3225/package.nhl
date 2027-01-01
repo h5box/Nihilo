@@ -15,9 +15,7 @@ part Crystal8M {
     source {
         maker "YXC"; mpn "X32258MOB4SI"; lcsc "C2682775"
         cpl 0deg alike
-        price 0.1985USD from 5; price 0.1537USD from 50; price 0.1319USD from 150
-        price 0.1124USD from 500; price 0.0933USD from 3000; price 0.0901USD from 6000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/55cc440413c171e448b6351b146536e5.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/55cc440413c171e448b6351b146536e5.pdf"
     }
     // The maker's suggested layout, seen from above.
     footprint "SMD3225-4P" {

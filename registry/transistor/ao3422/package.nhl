@@ -21,7 +21,8 @@ part Ao3422 {
     behavior "model/gate/gate.c" { symbol gate_model }
     rating { watts 1.25W; volts 55V; amps 2.1A; peak-amps 10A; gate 12V; hot 1.4; theta-ja 115C/W; theta-jb 48C/W; junction -55C..150C; ambient -55C..150C }
     source {
-        maker "AOS"; mpn "AO3422"
+        maker "AOS"; mpn "AO3422"; lcsc "C37130"
+        cpl 180deg guessed
         datasheet "https://www.aosmd.com/res/datasheets/AO3422.pdf"
     }
     footprint "SOT-23" {

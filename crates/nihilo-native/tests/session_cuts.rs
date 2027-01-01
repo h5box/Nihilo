@@ -115,6 +115,7 @@ impl Subject {
                 5 => drop(s.batteries(0).unwrap()),
                 6 => drop(s.worked().unwrap()),
                 7..=13 => drop(s.volts(r.below(self.sc().nodes as u64) as usize, r.below(self.d.nets.len() as u64) as usize).unwrap()),
+                14..=16 => drop(s.glow(&[0], &[t, t]).unwrap()),
                 _ => {}
             }
         }

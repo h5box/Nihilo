@@ -63,9 +63,7 @@ part Tps63060dscr {
     source {
         maker "Texas Instruments"; mpn "TPS63060DSCR"; lcsc "C48567"
         cpl 270deg guessed
-        price 4.483USD; price 3.8159USD from 10; price 3.4192USD from 30
-        price 3.0176USD from 100; price 2.8324USD from 500; price 2.7488USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/tps63060.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps63060.pdf"
     }
     footprint "WSON-10" {
         dual 10 pitch 0.5mm span 2.95mm pad 0.85mm x 0.28mm rect
@@ -130,9 +128,7 @@ part Tps63061dscr {
     source {
         maker "Texas Instruments"; mpn "TPS63061DSCR"; lcsc "C2876326"
         cpl 270deg guessed
-        price 2.3243USD; price 1.9866USD from 10; price 1.7768USD from 30
-        price 1.5605USD from 100; price 1.4621USD from 500; price 1.4211USD from 1000
-        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/tps63060.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps63060.pdf"
     }
     footprint "WSON-10" {
         dual 10 pitch 0.5mm span 2.95mm pad 0.85mm x 0.28mm rect

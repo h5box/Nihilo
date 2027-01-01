@@ -24,9 +24,7 @@ part Ssm3j332r {
     source {
         maker "Toshiba"; mpn "SSM3J332R,LF"; lcsc "C146367"
         cpl 180deg guessed
-        price 0.0592USD; price 0.0474USD from 100; price 0.0415USD from 300
-        price 0.0332USD from 3000; price 0.0296USD from 6000; price 0.0279USD from 9000
-        as-of "2026-10-16"; datasheet "https://toshiba.semicon-storage.com/info/docget.jsp?did=2620"
+        datasheet "https://toshiba.semicon-storage.com/info/docget.jsp?did=2620"
     }
     footprint "SOT-23F" {
         sot 3 pitch 0.95mm span 2.1mm pad 0.9mm x 0.8mm rect

@@ -1,0 +1,19 @@
+# NXP Semiconductors, TJA1462, revision 3.0, 12 February 2025
+part,what,pin,low,high,page
+Tja1462,absolute,TXD,-0.3V,6V,13
+Tja1462,operating,VCC,4.5V,5.5V,15
+Tja1462,absolute,VCC,-0.3V,6V,13
+Tja1462,max,RXD,,1mA,16
+Tja1462,absolute,RXD,-0.3V,,13
+Tja1462,over-supply,RXD,,0.3V,13
+Tja1462,operating,VIO,2.95V,5.5V,15
+Tja1462,absolute,VIO,-0.3V,6V,13
+Tja1462,absolute,CANL,-36V,40V,13
+Tja1462,absolute,CANH,-36V,40V,13
+Tja1462,over-supply,CANH,,40V,13
+Tja1462,absolute,STB,-0.3V,6V,13
+Tja1462,watts,,,,-
+Tja1462,theta-ja,,,100C/W,15
+Tja1462,junction,,-40C,150C,15
+Tja1462,esd-hbm,,,4kV,13
+Tja1462,esd-bus,,,6kV,13

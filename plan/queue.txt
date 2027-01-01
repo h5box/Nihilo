@@ -1,38 +1,9 @@
 1 m-grip3 judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blower/grip fab --effort 4
 2 m-walks judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blind/turtle-car/walks fab --effort 4
-3 m-joint24 judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/joint24 fab --effort 4
 4 m-duck-every judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/duck/board NIHILO_EVERY_BOARD=1 fab --effort 4
-8 make-sign-1 judge 8ef6523e32f342319384d012316b31645d65a43e examples/door-sign fab
-8 make-cell-light-1 judge 8ef6523e32f342319384d012316b31645d65a43e examples/blocks/cell-light fab
-9 m-cell-light judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blocks/cell-light fab --effort 4
-10 m-hub judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/arm6/hub fab --effort 4
-9 m-brain judge bbdc4d44a4d45d1c5430b4c71bc98fab66065c9b examples/brain fab --effort 4
-6 t-help test 87558d174dd5ef774a96121f3a835e054fd5d5ad -p nihilo --lib --test words --test writing --test project
-7 t-joint test 87558d174dd5ef774a96121f3a835e054fd5d5ad -p nihilo-native --test joint --test machine_drive --test host --test same_everywhere --test page
-8 t-lang test 87558d174dd5ef774a96121f3a835e054fd5d5ad -p nihilo-lang -p nihilo-check
-6 t-explain test e744cc560d308c46e4c96c97bfc0b6655751b5d8 -p nihilo --lib explain
-8 t-finger-new judge 16cbe1ed99f70b3126e11e4b54dd32fa1bd94b88 examples/arm6 sim finger
-8 t-finger-old judge b8f903047fa1cbf52a6fff2022e701081b9a2517 examples/arm6 sim finger
-10 t-check test 17536e9bca9ca121021accaf571e2b8bef8438c2 -p nihilo --test examples no_example_has_errors
-10 t-page test 17536e9bca9ca121021accaf571e2b8bef8438c2 -p nihilo --test page --test view --test dev --test words --test writing
-7 t-loose-native test c1a9cb4cef7fa2762fad6265c547e2e0e22fb198 -p nihilo-native
-8 t-loose-rest test c1a9cb4cef7fa2762fad6265c547e2e0e22fb198 -p nihilo-lang -p nihilo-motion -p nihilo-check -p nihilo-solid -p nihilo-lab
-10 t-repairs test 58aab894e62ce5d0d1c7599de3fa215de289247c -p nihilo --test brain --test fetch --test dev --test duck_wire --test packages
-8 make-sign-2 judge 82063a68123c982336929cddf285363b0c957001 examples/door-sign fab
-8 make-cell-light-2 judge 6aeb3bfd887d2cc221f0dea0af62bc821d6cef86 examples/blocks/cell-light fab
-8 make-pen-faults-1 judge f0e9bf60dfa024e582a88bd55ce87decb9b0fd09 examples/solder-pen faults allow heat n_allow n_heat amp judge gates tip
-8 make-stop-sign-2 stop make-sign-2
-8 make-stop-cell-light-2 stop make-cell-light-2
-8 make-stop-pen-faults-1 stop make-pen-faults-1
-3 make-cell-light-3 judge 6aeb3bfd887d2cc221f0dea0af62bc821d6cef86 examples/blocks/cell-light fab
-10 make-sign-3 judge 82063a68123c982336929cddf285363b0c957001 examples/door-sign fab
-9 make-pen-faults-2 judge a11128bac47c372025016c7a65eceeb9fbc87b68 examples/solder-pen faults allow heat n_allow n_heat amp judge gates tip
-9 make-stop-pen-faults-2 stop make-pen-faults-2
-9 make-pen-faults-3 judge 381fc7de460f432d6cf6c27c1648e66741227e55 examples/solder-pen faults allow heat n_allow n_heat amp judge gates tip clips
-9 make-pen-fab-1 judge 381fc7de460f432d6cf6c27c1648e66741227e55 examples/solder-pen fab
-9 make-stop-pen-faults-3 stop make-pen-faults-3
-9 make-stop-pen-fab-1 stop make-pen-fab-1
 9 make-pen-faults-4 judge b597fbca44aba9742fbadc895fb3907727e1222e examples/solder-pen faults allow heat n_allow n_heat amp judge gates tip clips
 10 make-sign-4 judge 825f0b3cb27d73c37f4b4b50bb7a613013939697 examples/door-sign fab
 9 make-stop-pen-faults-4 stop make-pen-faults-4
 9 make-pen-faults-5 judge 825f0b3cb27d73c37f4b4b50bb7a613013939697 examples/solder-pen faults allow heat n_heat amp judge gates tip clips
+3 exact-brain judge 04cc420f23180d3dbc1bd896b4b76a501359a9ce examples/brain sim --exact works
+3 exact-hub judge 04cc420f23180d3dbc1bd896b4b76a501359a9ce examples/arm6/hub sim --exact

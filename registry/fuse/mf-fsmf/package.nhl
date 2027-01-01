@@ -18,9 +18,7 @@ part MfFsmf {
     source {
         maker "Bourns"; mpn "MF-FSMF050X-2"; lcsc "C210357"
         cpl 0deg guessed
-        price 0.0546USD; price 0.0428USD from 100; price 0.0369USD from 300
-        price 0.0325USD from 1000; price 0.0278USD from 4000; price 0.0261USD from 8000
-        as-of "2026-10-16"; datasheet "https://xonstorage.z8.web.core.windows.net/pdf/bourns_mffsmf025x2_apr22_xonlink.pdf"
+        datasheet "https://xonstorage.z8.web.core.windows.net/pdf/bourns_mffsmf025x2_apr22_xonlink.pdf"
     }
     footprint "0603-1.00" {
         dual 2 pitch 1mm span 1.7mm pad 0.7mm x 1mm rect

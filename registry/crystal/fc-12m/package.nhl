@@ -24,9 +24,7 @@ part Fc12m {
     source {
         maker "Seiko Epson Corporation"; mpn "X1A0000610006"; lcsc "C99009"
         cpl 0deg guessed
-        price 0.212USD; price 0.1653USD from 50; price 0.1425USD from 150
-        price 0.1223USD from 500; price 0.1087USD from 3000; price 0.1054USD from 6000
-        as-of "2026-10-15"; datasheet "https://download.epsondevice.com/td/pdf/td_xtal_32khz/FC-12M_X1A0000610006_en.pdf"
+        datasheet "https://download.epsondevice.com/td/pdf/td_xtal_32khz/FC-12M_X1A0000610006_en.pdf"
     }
     footprint "FC-12M" {
         dual 2 pitch 1mm span 1.5mm pad 0.7mm x 1.4mm rect

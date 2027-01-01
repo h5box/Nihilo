@@ -52,9 +52,7 @@ part Tps7a91 {
     source {
         maker "Texas Instruments"; mpn "TPS7A9101DSKR"; lcsc "C2878140"
         cpl 270deg guessed
-        price 0.836USD; price 0.6721USD from 10; price 0.5901USD from 30
-        price 0.5098USD from 100; price 0.4606USD from 500; price 0.436USD from 1000
-        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/tps7a91.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps7a91.pdf"
     }
     footprint "WSON-10" {
         dual 10 pitch 0.5mm span 2.3mm pad 0.6mm x 0.25mm rect

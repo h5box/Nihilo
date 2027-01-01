@@ -98,8 +98,7 @@ part Tmc2240 {
     source {
         maker "Analog Devices"; mpn "TMC2240ATJ+T"; lcsc "C7429724"
         cpl 0deg
-        price 5.4456USD; price 4.7883USD from 10; price 4.3676USD from 30; price 3.9601USD from 100
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/e3b9734d194e2923830b8a2c048e123f.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/e3b9734d194e2923830b8a2c048e123f.pdf"
     }
     // The datasheet names outline 21-0140 and land pattern 90-0013 and has neither. These pads are an estimate after
     // IPC-7351 for a case of 5 mm with 32 leads of 0.25 mm x 0.4 mm and a die pad of 3.1 mm.

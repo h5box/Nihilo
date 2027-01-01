@@ -1,0 +1,14 @@
+# Texas Instruments, SBVS235C, revision C, OCTOBER 2014–REVISED JULY 2019
+part,what,pin,low,high,page
+Tlv733p,absolute,EN,-0.3V,,5
+Tlv733p,over-supply,EN,,0.3V,5
+Tlv733p,absolute,IN,-0.3V,6.0V,5
+Tlv733p,operating,IN,1.4V,5.5V,5
+Tlv733p,absolute,OUT,-0.3V,3.6V,5
+Tlv733p,operating,OUT,,,-
+Tlv733p,amps,,,300mA,5
+Tlv733p,theta-ja,,,228.4C/W,5
+Tlv733p,junction,,-40C,125C,5
+Tlv733p,ambient,,-40C,125C,29
+Tlv733p,esd-hbm,,,2000V,5
+Tlv733p,watts,,,,-

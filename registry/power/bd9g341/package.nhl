@@ -1,0 +1,93 @@
+package "1.0.0"
+brief "Step-down, 76 V, 3.0 A, HTSOP-J8"
+
+use model/converter
+use model/step-down
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: ROHM Semiconductor, TSZ02201-0Q3Q0AJ00480-1-2,
+// revision 005, 24.Dec.2020.
+part Bd9g341 {
+    class regulator
+    brief "BD9G341AEFJ-E2, step-down, 76 V, 3.0 A, HTSOP-J8"
+    pin 1 LX power-out absolute ..80V required
+    pin 2 GND ground
+    pin 3 VC analog absolute ..7V required
+    pin 4 FB analog absolute ..7V required
+    pin 5 RT analog absolute ..7V required
+    pin 6 EN input vih 2.68V vil 2.02V absolute ..80V
+    pin 7 BST analog supply LX absolute ..85V over-supply 15V required
+    pin 8 VIN power-in operating 12V..76V absolute ..80V
+    pin EP EP ground
+    param feedback voltage 1V
+    param hertz frequency 200kHz
+    param gain number 41.9
+    param lag time 179us
+    param coil inductance 33uH
+    param most current 6A
+    param most_after current 0A
+    param least current 300mA
+    param rise time 20ms
+    param patience time 50us
+    param rest time 20ms
+    param shortest time 100ns
+    param widest number 0.9
+    param good_fall number 0.9
+    param good_rise number 0.93
+    param quiet current 1.5mA
+    param rest_amps current 150uA
+    param edge time 10ns
+    param charge number 1.2e-08
+    param high resistance 150mohm
+    param low resistance 50mohm
+    param comp_gain number 10000
+    param comp_ohms resistance 33.3Mohm
+    param comp_hurry voltage 100mV
+    param comp_low voltage 500mV
+    param comp_none voltage 485mV
+    param comp_amps number 10
+    param set_ohms resistance 47kohm
+    param set_volts voltage 0V
+    param slowest frequency 50kHz
+    param fastest frequency 750kHz
+    need decoupling VIN 10uF within 5mm
+    need decoupling BST to LX 100nF within 5mm
+    need diode GND to LX under VIN
+    assumes "VIN is what the document calls VCC."
+    assumes "The network at VC decides how quickly it answers and whether it holds still: the model takes the one that is on the board. Left out: the ramp that its document adds to the current."
+    assumes "A resistor from RT to ground sets the frequency: 200 kHz for 47 kohm, and the other way round for others."
+    assumes "The lowest voltage of LX is left out: the diode on the board carries the current of the coil below ground."
+    assumes "Left out: that it switches off at 150 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "What surely switches it off is an estimate, four fifths of the least that switches it on."
+    assumes "Its amplifier gives 300 uA for a volt and its switch 10 A for a volt at VC, as the document has them. Estimates: that the first amplifies 10000 times without a network, that it gives no more from a tenth of its voltage missing on, that VC goes down to 0.5 V, where pulses with a twentieth of its rating are left out, and what each edge costs (10 ns times input voltage and current, and 12 nC), and the shortest pulse, 100 ns."
+    assumes "That the frequency goes with the inverse of that resistance is an estimate from the one line of the table, and so is the voltage at RT."
+    assumes "`catch` is the diode on the board as an average of pulses sees it, 0.42 V, an estimate."
+    assumes "What an open EN rises to is an estimate."
+    assumes "How well the pad below takes the heat is an estimate, 10 K for each watt: the document has no number for it."
+    model {
+        bridge stage VIN HALF FOOT hertz 200kHz ron_high 145mohm ron_low 25mohm vf 4V on 0
+        supply catch GND FOOT volts 0.42V ohms 1mohm
+        resistor sense HALF LX ohms 5mohm
+        capacitor node LX GND farads 100pF esr 200ohm
+        load self VIN GND amps 150uA volts_min 1V
+        supply timer RT GND volts 0.5V ohms 47kohm
+        supply amplifier VC GND volts 0V ohms 33.3Mohm
+        resistor boot BST LX ohms 1Mohm
+        supply en_high EN GND volts 4.02V ohms 1Mohm
+    }
+    behavior "model/step-down/diode.c" { symbol step_down_model; supply VIN on 11.2V off 11V }
+    rating { watts 0.99W; amps 3.0A; theta-ja 125.3C/W; theta-jb 10C/W; junction ..150C; ambient -40C..85C }
+    source {
+        maker "ROHM Semiconductor"; mpn "BD9G341AEFJ-E2"; lcsc "C2981600"
+        cpl 0deg guessed
+        datasheet "https://fscdn.rohm.com/en/products/databook/datasheet/ic/power/switching_regulator/bd9g341aefj-e.pdf"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "HTSOP-J8" {
+        dual 8 pitch 1.27mm span 5.8mm..6.2mm lead 0.5mm..0.8mm x 0.38mm..0.47mm
+        thermal EP 2.4mm x 3.2mm vias
+        pin1 -4mm 1.905mm
+    }
+    body 3.9mm x 4.9mm x 1mm color "#202020"
+}

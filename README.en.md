@@ -226,6 +226,7 @@ Other beginnings: without `--from` a light that blinks, `battery` a thermometer 
 |---|---|
 | `init` | Start a project: a small device that works, and instructions for the agent |
 | `add` | Bring a part in; supply and buses are wired by their electrical types |
+| `update` | Take the packages of a newer version into `nihilo.lock`; `--show` only lists what is different |
 | `dev` | Work on a device while it runs: whatever is saved is checked, compiled and running again where it was, and pages and other programs look at one and the same device and operate it |
 | `check` | Static checks: voltages, currents, buses, pins, sizes, and whether anything can stay alive after the emergency stop |
 | `sim` | Run the real firmware on the simulated circuit, scenario by scenario. `--live` keeps pace with the clock, and other programs can talk to its serial ports |
@@ -263,7 +264,7 @@ Every command has `--help`, and `--json` prints one JSON object instead of text.
 
 - Eleven microcontrollers: CH32V003, ESP32-C3, STM32G031, STM32G431, STM32G474, STM32F103, STM32F405, AT32M412, AT32M416, RP2040, RP2354A. A device may have several, each with its own firmware. The radio of the ESP32-C3 is not used; a module that brings its firmware along does WLAN. No mains voltage.
 - Boards with two, four or six layers; enclosures and brackets printed or milled. The files follow the rules of JLCPCB. Prices for four and six layers are estimates, and nobody has ordered with these files.
-- 1310 order numbers that you can buy, each with its datasheet and a price with a date, and things that exist only in the simulation: USB host, terminal, router, load. Common circuits (RS-485, CAN, a supply of 3.3 V) take one line. What is missing you write in the project: `nihilo explain packages`, and for its model in C `nihilo explain model`.
+- 1467 order numbers that you can buy, each with its datasheet and a price with a date, and things that exist only in the simulation: USB host, terminal, router, load. Common circuits (RS-485, CAN, a supply of 3.3 V) take one line. What is missing you write in the project: `nihilo explain packages`, and for its model in C `nihilo explain model`.
 - Emergency stop: Nihilo searches for a way in which something stays alive after the button is pressed, and says if it found none. That does not replace a person who knows safety. When you switch on a machine that moves, stand back and keep a hand on the switch of the supply.
 - A whole machine runs slower than reality: one second of the arm with six joints takes a core about 100 s, of one joint 15 s, of the servo board 2 s.
 - It asks no supplier. Prices and stock are those of the day that each package names. Nothing is ordered by itself.

@@ -17,7 +17,7 @@ part FerriteBead {
     model { resistor r A B ohms ohms }
     // The current holds up to 85 C. Both work up to 125 C, but with no more than 1 A there.
     rating { amps amps; ambient -55C..85C }
-    source { maker "Murata"; cpl 0deg; as-of "2026-12-24" }
+    source { maker "Murata"; cpl 0deg }
     footprint "0603" {
         pad 1 rect 0.65mm x 0.7mm at -0.675mm 0mm
         pad 2 rect 0.65mm x 0.7mm at 0.675mm 0mm

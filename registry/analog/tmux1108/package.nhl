@@ -57,9 +57,7 @@ part Tmux1108 {
     source {
         maker "Texas Instruments"; mpn "TMUX1108PWR"; lcsc "C1021800"
         cpl 270deg guessed
-        price 3.3176USD; price 2.9193USD from 10; price 2.7177USD from 30
-        price 2.4456USD from 100; price 2.3489USD from 500; price 2.3079USD from 1000
-        as-of "2026-10-25"; datasheet "https://www.ti.com/lit/ds/symlink/tmux1108.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tmux1108.pdf"
     }
     footprint "TSSOP-16" {
         dual 16 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm rect

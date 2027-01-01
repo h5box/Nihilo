@@ -22,9 +22,7 @@ part Rb521s30 {
     source {
         maker "onsemi"; mpn "RB521S30T1G"; lcsc "C145179"
         cpl 0deg guessed
-        price 0.0659USD; price 0.0528USD from 100; price 0.0463USD from 300
-        price 0.0361USD from 3000; price 0.0322USD from 6000; price 0.0302USD from 9000
-        as-of "2026-10-16"; datasheet "https://www.onsemi.com/pdf/datasheet/rb521s30t1-d.pdf"
+        datasheet "https://www.onsemi.com/pdf/datasheet/rb521s30t1-d.pdf"
     }
     footprint "SOD-523" {
         dual 2 pitch 1mm span 1.32mm pad 0.48mm x 0.4mm rect

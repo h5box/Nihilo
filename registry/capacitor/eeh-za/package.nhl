@@ -25,9 +25,7 @@ part EehZa {
     source {
         maker "Panasonic"; mpn "EEHZA1H101P"; lcsc "C109086"
         cpl 0deg guessed
-        price 0.8114USD; price 0.6721USD from 10; price 0.6032USD from 30
-        price 0.5344USD from 100; price 0.4377USD from 500; price 0.4164USD from 1000
-        as-of "2026-10-15"; datasheet "https://industrial.panasonic.com/cdbs/www-data/pdf/RDD0000/DMD0000COL92.pdf"
+        datasheet "https://industrial.panasonic.com/cdbs/www-data/pdf/RDD0000/DMD0000COL92.pdf"
     }
     footprint "G" {
         dual 2 pitch 1mm span 8.7mm pad 4.1mm x 2mm rect

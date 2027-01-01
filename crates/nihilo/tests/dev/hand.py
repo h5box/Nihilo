@@ -110,10 +110,11 @@ class Pressed(threading.Thread):
         self.start()
 
     def run(self):
-        before = time.monotonic()
+        before, begins = time.monotonic(), True
         while self.stays:
             since = time.monotonic()
-            page.ask(do="hold", hand=word, press=self.press)
+            page.ask(do="hold", hand=word, press=self.press, begins=begins)
+            begins = False
             # No longer than this it can have been for who takes the signs.
             self.longest, before = max(self.longest, time.monotonic() - before), since
             time.sleep(0.1)
@@ -214,6 +215,19 @@ def anew():
     is_dark()
     shines()
 
+
+# The connection of the page breaks while somebody presses, and it comes back at once and goes on as if nothing had been. Nobody knows whether the finger is still there: that is no press.
+finger = pressed(anew)
+finger.stops()
+page.wire.close()
+page = Guest(wire)
+for _ in range(8):
+    code, why = page.refused(do="hold", hand=word, press=finger.press)
+    assert code == "T019" and "has not been pressed" in why, why
+    listens(0.1)
+assert not held and not other.ask(do="now")["real"]["held"]
+# That the lamp is dark the next press sees first.
+brain.ask(do="take")
 
 # The page hangs: no word any more, and nobody has said that the finger is gone.
 finger = pressed(anew)

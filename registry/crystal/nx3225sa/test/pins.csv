@@ -1,0 +1,5 @@
+part,pad,name,kind
+Nx3225sa,1,X1,passive
+Nx3225sa,2,GND,ground
+Nx3225sa,4,GND,ground
+Nx3225sa,3,X2,passive

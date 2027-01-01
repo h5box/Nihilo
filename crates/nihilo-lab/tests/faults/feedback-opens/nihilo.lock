@@ -1,23 +1,30 @@
 # Written by nihilo. Commit it; do not edit it.
 
+format = 1
+
 [packages."connector/header"]
 version = "1.0.0"
-sha256 = "a5a86d35c319af96b6d3c938dfeff9e9a8a01e2b1152112ef95920ae08609e70"
+sha256 = "1d651cba56b454ecc37062987e9612c16738ed39560d64ff4bbc0c421a246217"
+from = "nihilo 0.1.0"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+sha256 = "3290e2973ea2ce4498f32bc37b2c7284b2066062752f6b6a7ba94ea02715f788"
+from = "nihilo 0.1.0"
 
 [packages."power/lm317"]
 version = "1.0.0"
-sha256 = "5c45d2843e24d9f4dbad8ca02cd2581738f7222d6c40fa19edbcc5a7f309b03d"
+sha256 = "0576b67148145dbb39e28c0c6430ab74998fbf843efe867c409e27f8549b35cf"
+from = "nihilo 0.1.0"
 
 [packages.rig]
 version = "1.0.0"
 sha256 = "e8624484901119a8c080a2d114a8b85ed483b7321ca9dc64499942812c10ae27"
+from = "project"
 
 [packages."world/bench-supply"]
 version = "1.0.0"
 sha256 = "e1c13011bc1f298dfd8453691fe21b5020fc49d6d354d813fdf9099e3091b702"
+from = "nihilo 0.1.0"
 
 [pins]

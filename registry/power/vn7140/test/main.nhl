@@ -1,0 +1,104 @@
+// Its load gets what its ohms leave, its pin tells the current while it is asked.
+use passive
+use world/bench-supply
+use world/bench-load
+use world/bench-parts
+use power/vn7140
+
+device Test {
+    net GND ground
+    net V1 12V
+    net O1
+    net I1 5V
+    net D1 5V
+    net M1
+    u1: Vn7140
+    u1.VCC -- V1
+    u1.OUTPUT -- O1
+    u1.INPUT -- I1
+    u1.SEN -- D1
+    u1.MULTISENSE -- M1
+    u1.GND -- GND
+    net V3 12V
+    net O3
+    net I3 5V
+    net D3 5V
+    net M3
+    u3: Vn7140
+    u3.VCC -- V3
+    u3.OUTPUT -- O3
+    u3.INPUT -- I3
+    u3.SEN -- D3
+    u3.MULTISENSE -- M3
+    u3.GND -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        i1: BenchSupply
+        i1.P -- I1
+        i1.N -- GND
+        d1: BenchSupply
+        d1.P -- D1
+        d1.N -- GND
+        a1: BenchLoad
+        a1.P -- O1
+        a1.N -- GND
+        r1: BenchOhms(940ohm)
+        r1.A -- M1
+        r1.B -- GND
+        o1: BenchOhms(10kohm)
+        o1.A -- O1
+        o1.B -- GND
+        s3: BenchSupply
+        s3.P -- V3
+        s3.N -- GND
+        i3: BenchSupply
+        i3.P -- I3
+        i3.N -- GND
+        d3: BenchSupply
+        d3.P -- D3
+        d3.N -- GND
+        a3: BenchLoad
+        a3.P -- O3
+        a3.N -- GND
+        r3: BenchOhms(940ohm)
+        r3.A -- M3
+        r3.B -- GND
+        o3: BenchOhms(10kohm)
+        o3.A -- O3
+        o3.B -- GND
+        w3: BenchCoil(50mH, ohms: 20ohm)
+        w3.A -- O3
+        w3.B -- GND
+    }
+    board { test-points none }
+}
+
+scenario tells for 16ms {
+    set s1.volts 12V
+    set i1.volts 0V
+    set d1.volts 5V
+    expect volts O1 -50mV..0.1V from 1ms to 2ms
+    expect volts M1 ..20mV from 1ms to 2ms
+    at 2ms set i1.volts 5V
+    at 5ms set a1.amps 1A
+    expect volts O1 11.794V..11.826V from 6ms to 8ms
+    expect volts M1 1.96V..2.04V from 6ms to 8ms
+    at 8ms set d1.volts 0V
+    expect volts M1 ..20mV from 9ms to 10ms
+    at 10ms set d1.volts 5V
+    at 10ms set a1.amps 500mA
+    expect volts M1 0.97V..1.03V from 11ms to 12ms
+    at 12ms set a1.amps 0A
+    at 13ms set i1.volts 0V
+    expect volts M1 ..20mV from 15ms to 16ms
+    expect current s1 2.7uA..4.3uA from 15ms to 16ms
+    set s3.volts 12V
+    set i3.volts 5V
+    set d3.volts 0V
+    at 14ms set i3.volts 0V
+    expect volts O3 11.876V.. from 13ms to 14ms
+    expect volts O3 -36.5V..-34V from 14.1ms to 14.3ms
+    expect volts O3 -0.1V..0.1V from 15.9ms to 16ms
+}

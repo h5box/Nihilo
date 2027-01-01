@@ -37,9 +37,7 @@ part Fpc24 {
     source {
         maker "Jushuo"; mpn "AFC01-S24FCA-00"; lcsc "C262669"
         cpl 0deg
-        price 0.122USD from 5; price 0.099USD from 50; price 0.0875USD from 150
-        price 0.0789USD from 500; price 0.0627USD from 2000; price 0.0593USD from 4000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/97e3ba016a78286ffa6cfbc591e2beb6.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/97e3ba016a78286ffa6cfbc591e2beb6.pdf"
     }
     footprint "FPC-0.5-24-LOWER" {
         pad 1 rect 0.3mm x 1.3mm at -5.75mm 3.025mm
@@ -110,9 +108,7 @@ part Fpc22 {
     source {
         maker "Jushuo"; mpn "AFC01-S22FCA-00"; lcsc "C262668"
         cpl 0deg
-        price 0.1269USD from 5; price 0.1009USD from 50; price 0.0879USD from 150
-        price 0.0782USD from 500; price 0.0629USD from 2000; price 0.059USD from 4000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/599ced13aa56815b9cdbe2f9bfb59155.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/599ced13aa56815b9cdbe2f9bfb59155.pdf"
     }
     footprint "FPC-0.5-22-LOWER" {
         pad 1 rect 0.3mm x 1.3mm at -5.25mm 3.025mm

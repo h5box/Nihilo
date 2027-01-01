@@ -1,0 +1,29 @@
+package "1.0.0"
+brief "1 mohm, 1 %, 5 W, 2512"
+
+// Written by tools/parts from the tables that were read from its datasheet: Bourns, 06/17/20.
+part Css2h2512 {
+    class resistor
+    brief "CSS2H-2512R-1L00F, 1 mohm, 1 %, 5 W, 2512"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "Left out: that a piece is off by up to 1 % at 25 C, and by up to 75 ppm more for each degree, one way or the other."
+    assumes "`watts` holds up to 70 C at its terminals; from there it falls to nothing at 170 C."
+    assumes "It bears 25 W for 5 s."
+    assumes "Read by one person only so far, where all else was read by two: body across (page 2)."
+    model {
+        resistor r A B ohms 1mohm
+    }
+    rating { watts 5W; ambient -55C..170C }
+    source {
+        maker "Bourns"; mpn "CSS2H-2512R-1L00F"; lcsc "C4175647"
+        cpl 0deg guessed
+        datasheet "https://static.chipdip.ru/lib/659/DOC011659241.pdf"
+    }
+    footprint "2512" {
+        dual 2 pitch 1mm span 5.2mm pad 1.8mm x 3.4mm rect
+        pin1 -4mm 0mm
+    }
+    body 6.35mm x 3.05mm x 0.87mm color "#1c1c20"
+}

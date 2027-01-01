@@ -1,0 +1,8 @@
+# onsemi, MMBZ5221BLT1/D, November, 2026
+part,what,pin,low,high,page
+Mmbz52,theta-ja,,,556C/W,1
+Mmbz52,junction,,-65C,150C,1
+Mmbz52,esd-hbm,,,16kV,1
+Mmbz52,watts,,,225mW,1
+Mmbz52,amps,,,,-
+Mmbz52,ambient,,,,-

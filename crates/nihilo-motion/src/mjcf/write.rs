@@ -39,7 +39,10 @@ pub fn write(b: &Bodies) -> (String, Diags) {
         let mut behind = b.links.iter().filter(|c| c.parent == Some(i));
         let only = behind.next().filter(|_| behind.next().is_none());
         // Nothing that moves may be without mass there, but a body may have several joints.
-        let bare = l.mass.kg == 0.0 && l.solids.is_empty() && !b.frames.iter().any(|f| f.link == Some(i));
+        let bare = l.mass.kg == 0.0
+            && l.solids.is_empty()
+            && !b.frames.iter().any(|f| f.link == Some(i))
+            && !b.rods.iter().any(|r| r.link.contains(&Some(i)));
         if bare && l.joint.axis().is_some_and(rigid) && only.is_some_and(|c| c.joint.axis().is_some_and(rigid)) {
             w.merged.insert(i);
         }
@@ -57,6 +60,7 @@ pub fn write(b: &Bodies) -> (String, Diags) {
     );
     b.around.iter().for_each(|s| w.solid(s, 2));
     b.frames.iter().filter(|f| f.link.is_none()).for_each(|f| w.frame(f, 2));
+    w.balls(None, 2);
     for i in (0..b.links.len()).filter(|&i| b.links[i].parent.is_none()) {
         w.link(i, 2, Vec::new());
     }
@@ -73,6 +77,11 @@ fn rigid(a: &Axis) -> bool {
 /// Name of the joint between the link before the gear and the rotor.
 fn rotor(a: &Axis) -> String {
     format!("{}/rotor", a.name)
+}
+
+/// Name of the place where a rod ends.
+fn ball(r: &Rod, end: usize) -> String {
+    format!("{}/{}", r.name, ["from", "to"][end])
 }
 
 impl Writer<'_> {
@@ -107,6 +116,7 @@ impl Writer<'_> {
         self.inertial(l, depth + 1);
         l.solids.iter().for_each(|s| self.solid(s, depth + 1));
         self.b.frames.iter().filter(|f| f.link == Some(i)).for_each(|f| self.frame(f, depth + 1));
+        self.balls(Some(i), depth + 1);
         for c in children().collect::<Vec<_>>() {
             self.link(c, depth + 1, Vec::new());
         }
@@ -173,12 +183,26 @@ impl Writer<'_> {
         self.line(depth, &format!("<site name=\"{}\"{}/>", escaped(&f.name), place(f.pose)));
     }
 
+    /// The ends of rods on a link.
+    fn balls(&mut self, link: Option<usize>, depth: usize) {
+        for r in &self.b.rods {
+            for e in (0..2).filter(|e| r.link[*e] == link) {
+                self.line(depth, &format!("<site name=\"{}\" pos=\"{}\"/>", escaped(&ball(r, e)), list(&r.at[e])));
+            }
+        }
+    }
+
     /// Gears that give way, then what drives.
     fn motors(&mut self) {
         let axes: Vec<&Axis> = self.b.axes().map(|(_, a)| a).collect();
         let gears: Vec<(&Axis, Gear)> = axes.iter().filter_map(|a| Some((*a, a.motor.as_ref()?.gear?))).collect();
-        if !gears.is_empty() {
+        if !gears.is_empty() || !self.b.rods.is_empty() {
             self.line(1, "<tendon>");
+            for r in &self.b.rods {
+                self.line(2, &format!("<spatial name=\"{}\">", escaped(&r.name)));
+                (0..2).for_each(|e| self.line(3, &format!("<site site=\"{}\"/>", escaped(&ball(r, e)))));
+                self.line(2, "</spatial>");
+            }
             for (a, g) in gears {
                 let half = g.backlash / 2.0;
                 let head = format!(
@@ -190,9 +214,26 @@ impl Writer<'_> {
                 self.line(2, &format!("{head} springlength=\"{}\">", list(&[-half, half])));
                 self.line(3, &format!("<joint joint=\"{}\" coef=\"1\"/>", escaped(&rotor(a))));
                 self.line(3, &format!("<joint joint=\"{}\" coef=\"-1\"/>", escaped(&a.name)));
+                for &(over, by) in a.motor.iter().flat_map(|m| &m.over) {
+                    if let Some(o) = self.b.links[over].joint.axis() {
+                        self.line(3, &format!("<joint joint=\"{}\" coef=\"{}\"/>", escaped(&o.name), short(-by)));
+                    }
+                }
                 self.line(2, "</fixed>");
             }
             self.line(1, "</tendon>");
+        }
+        if !self.b.rods.is_empty() {
+            // As stiff as its step allows: the real ones are stiffer. Its length is that of the file's own pose, where all joints are at 0.
+            self.line(1, "<equality>");
+            for r in &self.b.rods {
+                let name = escaped(&r.name);
+                self.line(
+                    2,
+                    &format!("<tendon name=\"{name}\" tendon1=\"{name}\" solref=\"{} 1\" solimp=\"0.99 0.9999 0.0001\"/>", 2.0 * STEP),
+                );
+            }
+            self.line(1, "</equality>");
         }
         let driven: Vec<(&Axis, &Motor)> = axes.iter().filter_map(|a| Some((*a, a.motor.as_ref()?))).collect();
         let mut lost = Lost::default();

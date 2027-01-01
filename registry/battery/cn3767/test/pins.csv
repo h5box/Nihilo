@@ -1,0 +1,11 @@
+part,pad,name,kind
+Cn3767,1,VG,power-out
+Cn3767,2,GND,ground
+Cn3767,3,CHRG,open-drain
+Cn3767,4,DONE,open-drain
+Cn3767,5,COM,analog
+Cn3767,6,MPPT,analog
+Cn3767,7,BAT,analog
+Cn3767,8,CSP,analog
+Cn3767,9,VCC,power-in
+Cn3767,10,DRV,passive

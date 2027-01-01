@@ -53,9 +53,7 @@ part Sn74ahct245 {
     source {
         maker "Texas Instruments"; mpn "SN74AHCT245PWR"; lcsc "C10910"
         cpl 270deg guessed
-        price 0.5606USD; price 0.4344USD from 10; price 0.3787USD from 30
-        price 0.3115USD from 100; price 0.282USD from 500; price 0.2623USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/sn74ahct245.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/sn74ahct245.pdf"
     }
     footprint "TSSOP-20" {
         dual 20 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm rect

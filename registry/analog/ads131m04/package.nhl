@@ -51,10 +51,7 @@ part Ads131m04 {
     driver "ads131m04_drv.c" "ads131m04_drv.h"
     source {
         maker "Texas Instruments"; mpn "ADS131M04IPWR"; lcsc "C2862562"; cpl 270deg
-        price 4.7498USD; price 4.0839USD from 10; price 3.6877USD from 30
-        price 3.2866USD from 100; price 3.1024USD from 500; price 3.0186USD from 1000
         datasheet "https://www.ti.com/lit/ds/symlink/ads131m04.pdf"
-        as-of "2026-12-24"
     }
     footprint "TSSOP-20" {
         dual 20 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm

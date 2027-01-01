@@ -22,9 +22,7 @@ part Px {
     source {
         maker "Rubycon"; mpn "35PX470MEFC10X12.5"; lcsc "C127917"
         by-hand
-        price 0.1958USD; price 0.1571USD from 50; price 0.1405USD from 150
-        price 0.1002USD from 500; price 0.091USD from 2500; price 0.0854USD from 5000
-        as-of "2026-10-16"; datasheet "https://pajenicko.cz/index.php?route=product/product/get_file&file=Rubycon-PX-series-C239311.pdf"
+        datasheet "https://pajenicko.cz/index.php?route=product/product/get_file&file=Rubycon-PX-series-C239311.pdf"
     }
     // Holes and copper are estimates: 0.25 mm more than the thickest wire, and a ring around it.
     footprint "D10x12.5" {

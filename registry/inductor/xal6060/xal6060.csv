@@ -1,3 +1,3 @@
-mpn,lcsc,cpl,as_of,usd,value,dcr,amps,peak-amps
-XAL6060-472MEC,C7421717,0deg guessed,2026-09-21,1:12.8604 10:12.2605 30:11.2213 100:10.3149 102:10.3149 104:10.3149,4.7uH,14.40mohm,10.5A,10.5A
-XAL6060-103MEC,,,,,10uH,29.82mohm,7.0A,7.6A
+mpn,lcsc,cpl,value,dcr,amps,peak-amps
+XAL6060-472MEC,C7421717,0deg guessed,4.7uH,14.40mohm,10.5A,10.5A
+XAL6060-103MEC,,,10uH,29.82mohm,7.0A,7.6A

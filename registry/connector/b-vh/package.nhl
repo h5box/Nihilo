@@ -15,9 +15,7 @@ part BVhB2pVhLfSn {
     source {
         maker "JST"; mpn "B2P-VH(LF)(SN)"; lcsc "C160315"
         by-hand
-        price 0.0627USD; price 0.0515USD from 100; price 0.0456USD from 300
-        price 0.0409USD from 1000; price 0.0392USD from 5000; price 0.0381USD from 10000
-        as-of "2026-10-16"; datasheet "https://www.jst-mfg.com/product/pdf/eng/eVH.pdf"
+        datasheet "https://www.jst-mfg.com/product/pdf/eng/eVH.pdf"
     }
     // Copper around the holes is an estimate: the document draws none.
     footprint "top-2" {
@@ -43,9 +41,7 @@ part BVhB3pVhLfSn {
     source {
         maker "JST"; mpn "B3P-VH(LF)(SN)"; lcsc "C160316"
         by-hand
-        price 0.0886USD; price 0.0722USD from 50; price 0.0638USD from 150
-        price 0.0577USD from 1000; price 0.0527USD from 2000; price 0.0502USD from 5000
-        as-of "2026-10-16"; datasheet "https://www.jst-mfg.com/product/pdf/eng/eVH.pdf"
+        datasheet "https://www.jst-mfg.com/product/pdf/eng/eVH.pdf"
     }
     // Copper around the holes is an estimate: the document draws none.
     footprint "top-3" {
@@ -73,9 +69,7 @@ part BVhB4pVhLfSn {
     source {
         maker "JST"; mpn "B4P-VH(LF)(SN)"; lcsc "C160317"
         by-hand
-        price 0.1228USD; price 0.101USD from 50; price 0.0899USD from 150
-        price 0.0807USD from 500; price 0.0774USD from 2500; price 0.0753USD from 5000
-        as-of "2026-10-16"; datasheet "https://www.jst-mfg.com/product/pdf/eng/eVH.pdf"
+        datasheet "https://www.jst-mfg.com/product/pdf/eng/eVH.pdf"
     }
     // Copper around the holes is an estimate: the document draws none.
     footprint "top-4" {

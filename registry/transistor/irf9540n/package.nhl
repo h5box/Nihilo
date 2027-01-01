@@ -28,9 +28,7 @@ part Irf9540n {
     source {
         maker "International Rectifier"; mpn "IRF9540NPBF"; lcsc "C2575"
         by-hand
-        price 0.3588USD; price 0.2651USD from 50; price 0.2266USD from 150
-        price 0.1922USD from 500; price 0.1828USD from 2500; price 0.1771USD from 5000
-        as-of "2026-10-15"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/b5fd6d032aa1471ca3edd644b5952805.pdf?productCode=C2575"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/b5fd6d032aa1471ca3edd644b5952805.pdf?productCode=C2575"
     }
     // Holes and copper are estimates: 0.25 mm more than the widest lead, and a ring around it. Seen from its front lead 1 is on
     // the left; the tab is behind, in the air.

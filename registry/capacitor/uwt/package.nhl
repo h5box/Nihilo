@@ -24,9 +24,7 @@ part Uwt {
     source {
         maker "Nichicon"; mpn "UWT1H221MNL1GS"; lcsc "C125977"
         cpl 0deg guessed
-        price 0.2233USD; price 0.1749USD from 50; price 0.1512USD from 150
-        price 0.1302USD from 500; price 0.1243USD from 2500; price 0.1209USD from 5000
-        as-of "2026-10-16"; datasheet "https://www.nichicon.co.jp/english/series_items/catalog_pdf/e-uwt.pdf"
+        datasheet "https://www.nichicon.co.jp/english/series_items/catalog_pdf/e-uwt.pdf"
     }
     footprint "10x10" {
         dual 2 pitch 1mm span 8mm pad 4mm x 2.5mm rect

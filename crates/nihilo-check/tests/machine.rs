@@ -322,6 +322,37 @@ fn a_drive_holds_what_hangs_on_it() {
     assert_eq!(told(found("upright", HUB, LEAF, &GOOD.replace(arm, far).replace("torque 1Nm", "torque 1mNm"))), [""; 0]);
 }
 
+/// The weight hangs on a lever without a motor, 1 kg at 100 mm, and a rod at 50 mm of both pushes it up: 2 m g, and the motor holds m g l. The rod itself weighs
+/// 20.1 g, half at each end: 9.9 mN m more.
+#[test]
+fn a_drive_holds_through_a_rod() {
+    let lever = "link lever { mass 1kg; centre 100mm 0mm 0mm; inertia 1gcm2 1gcm2 1gcm2 }\n\
+        joint idle from base to lever { hinge y; at 0mm 0mm 200mm; range -60deg..60deg }\n\
+        rod tie from arm at 50mm 0mm 0mm to lever at 50mm 0mm 0mm { round 4mm; material 304; force 500N }\n";
+    let with = |torque: &str, lever: &str| {
+        let machine =
+            GOOD.replace("hinge z", "hinge y").replace("torque 1Nm", torque).replace("machine M {\n", &format!("machine M {{\n{lever}"));
+        let mut all = told(found("rod", HUB, LEAF, &machine));
+        all.iter_mut().for_each(|s| s.truncate(90));
+        all
+    };
+    assert_eq!(with("torque 0.992Nm", lever), [""; 0]);
+    assert_eq!(with("torque 0.99Nm", lever), ["J014! turn has to hold 990.9mNm against gravity, and its torque ends at 990mNm"]);
+    let rod = |old: &str, new: &str| with("torque 1Nm", &lever.replace(old, new));
+    assert!(
+        matches!(&rod("force 500N", "force 19N")[..], [one] if one.starts_with("J049! `rod tie` has to bear 19.72N")),
+        "{:?}",
+        rod("force 500N", "force 19N")
+    );
+    let silent = rod("; force 500N", "");
+    assert!(matches!(&silent[..], [one] if one.starts_with("J049 nobody says what `rod tie` bears: 19.72N")), "{silent:?}");
+    // pi2 E I / l2 = 200 GPa x 12.6 mm4 x 9.87 / (200 mm)2 = 620 N.
+    let length = format!("{:?}", rod("force 500N", "force 700N"));
+    assert!(length.contains("J049 `rod tie` bends aside under 620") && length.contains("less than its `force`"), "{length}");
+    let thin = format!("{:?}", rod("round 4mm", "round 1mm"));
+    assert!(thin.contains("J049! `rod tie` bends aside under 2.4"), "{thin}");
+}
+
 /// What turns about its own axis pulls at nothing, however that axis leans: no crumbs of sines and cosines.
 #[test]
 fn a_drive_that_holds_nothing() {

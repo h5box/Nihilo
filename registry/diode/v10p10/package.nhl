@@ -1,0 +1,44 @@
+package "1.0.0"
+brief "100 V, 10 A, SMPC"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Vishay, 89006, revision 07-Jan-2021,
+// 07-Jan-2021.
+part V10p10 {
+    class diode
+    brief "V10P10-M3/86A, 100 V, 10 A, SMPC"
+    pin 1 2 A passive
+    pin EP K passive
+    through A K
+    assumes "Backwards it leaks what the curve has at 25 C, whatever its voltage; `n` and `rs` follow from that and from two points forwards."
+    assumes "Left out: its capacitance, which the document does not tell."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The rated current holds up to 125 C at its lead."
+    assumes "It breaks down at 1.2 times the rated voltage, an estimate."
+    model {
+        diode d A K is 4.8e-06A n 1.199 rs 16.9mohm bv 120V rbv 1ohm
+    }
+    rating { watts 2W; volts 100V; amps 10A; peak-amps 180A; surge 10ms; theta-ja 60C/W; theta-jb 3C/W; junction -40C..150C; ambient -40C..150C; leaks 4.8uA..2.8mA }
+    source {
+        maker "Vishay"; mpn "V10P10-M3/86A"; lcsc "C50188"
+        cpl 0deg guessed
+        datasheet "https://www.vishay.com/docs/89006/v10p10.pdf"
+    }
+    footprint "SMPC" {
+        pad 1 rect 1.4mm x 1.27mm at -1.04mm 1.9025mm
+        pad 2 rect 1.4mm x 1.27mm at 1.04mm 1.9025mm
+        pad EP rect 4.8mm x 4.72mm at 0mm -1.9025mm no-paste
+        pad EP rect 1.3097mm x 1.2878mm at -1.6mm -0.3292mm
+        pad EP rect 1.3097mm x 1.2878mm at -1.6mm -1.9025mm
+        pad EP rect 1.3097mm x 1.2878mm at -1.6mm -3.4758mm
+        pad EP rect 1.3097mm x 1.2878mm at 0mm -0.3292mm
+        pad EP rect 1.3097mm x 1.2878mm at 0mm -1.9025mm
+        pad EP rect 1.3097mm x 1.2878mm at 0mm -3.4758mm
+        pad EP rect 1.3097mm x 1.2878mm at 1.6mm -0.3292mm
+        pad EP rect 1.3097mm x 1.2878mm at 1.6mm -1.9025mm
+        pad EP rect 1.3097mm x 1.2878mm at 1.6mm -3.4758mm
+        pin1 -2.44mm 1.9025mm
+    }
+    body 6.1mm x 4.3mm x 1.2mm color "#202020"
+}

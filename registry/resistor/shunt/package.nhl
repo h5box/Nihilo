@@ -18,7 +18,7 @@ part Shunt {
     // much more it bears for 5 seconds stands there for 1 mohm.
     rating { watts 3W; amps amps; peak-amps peak; ambient ambient }
     // Without a direction, so it lies right either way.
-    source { maker "Milliohm"; cpl 0deg; as-of "2026-12-24" }
+    source { maker "Milliohm"; cpl 0deg }
     // The wires that measure leave the pads on their inner sides, between them: at 1 mohm the solder
     // counts otherwise.
     footprint "2512" {

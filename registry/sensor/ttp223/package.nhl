@@ -28,9 +28,7 @@ part TouchKey {
     source {
         maker "TDSEMIC"; mpn "TTP223-BA6-TD"; lcsc "C42422127"
         cpl 0deg; look-for "the dot at pin 1"
-        price 0.1698USD from 5; price 0.1299USD from 50; price 0.1104USD from 150
-        price 0.093USD from 500; price 0.0883USD from 2500; price 0.0854USD from 5000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/add435ec1a0ed16562d3024215a96a36.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/add435ec1a0ed16562d3024215a96a36.pdf"
     }
     // The sheet has no pads: these are for its leads, 2.85 mm over all, 0.45 mm flat and 0.4 mm wide.
     footprint "SOT-23-6-TTP223" {

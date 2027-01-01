@@ -40,9 +40,7 @@ part Opa350 {
     source {
         maker "Texas Instruments"; mpn "OPA350UA/2K5"; lcsc "C13388"
         cpl 270deg guessed
-        price 2.4357USD; price 2.0883USD from 10; price 1.8703USD from 30
-        price 1.6473USD from 100; price 1.5457USD from 500; price 1.5031USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/opa350.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/opa350.pdf"
     }
     footprint "SOIC-8" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect

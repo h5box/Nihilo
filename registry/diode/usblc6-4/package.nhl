@@ -29,9 +29,7 @@ part Usblc64 {
     source {
         maker "STMicroelectronics"; mpn "USBLC6-4SC6"; lcsc "C111212"
         cpl 180deg guessed
-        price 0.2572USD; price 0.2046USD from 50; price 0.182USD from 150
-        price 0.1538USD from 500; price 0.1412USD from 3000; price 0.1336USD from 6000
-        as-of "2026-10-15"; datasheet "https://pccomponents.com/datasheets/ST_MI-USBLC64SC6.pdf"
+        datasheet "https://pccomponents.com/datasheets/ST_MI-USBLC64SC6.pdf"
     }
     footprint "SOT23-6L" {
         dual 6 pitch 0.95mm span 2.3mm pad 1.2mm x 0.6mm rect

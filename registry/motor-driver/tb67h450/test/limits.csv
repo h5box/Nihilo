@@ -1,0 +1,13 @@
+# Toshiba, revision 3.0, 2020-11-26
+part,what,pin,low,high,page
+Tb67h450,absolute,IN2,-0.4V,6.0V,11
+Tb67h450,absolute,IN1,-0.4V,6.0V,11
+Tb67h450,absolute,VREF,0V,5.5V,11
+Tb67h450,absolute,VM,-0.4V,50V,11
+Tb67h450,operating,VM,4.5V,44V,11
+Tb67h450,absolute,OUT1,,50V,11
+Tb67h450,absolute,OUT2,,50V,11
+Tb67h450,amps,,,3.0A,11
+Tb67h450,junction,,,150C,11
+Tb67h450,ambient,,-40C,85C,11
+Tb67h450,watts,,,2.85W,11

@@ -1,0 +1,12 @@
+# Analog Devices, 19-100354, 3/21
+part,what,pin,low,high,page
+Max40203,absolute,VDD,-0.3V,6V,2
+Max40203,operating,VDD,1.2V,5.5V,4
+Max40203,absolute,EN,-0.3V,6V,2
+Max40203,absolute,OUT,-0.3V,6V,2
+Max40203,operating,OUT,,,-
+Max40203,amps,,,1A,2
+Max40203,theta-ja,,,255.90C/W,3
+Max40203,junction,,,150C,2
+Max40203,ambient,,-40C,125C,4
+Max40203,watts,,,312.6mW,2

@@ -38,9 +38,7 @@ part Ap63205 {
     source {
         maker "Diodes Incorporated"; mpn "AP63205WU-7"; lcsc "C2071056"
         cpl 180deg
-        price 0.4653USD; price 0.3683USD from 10; price 0.319USD from 30
-        price 0.2763USD from 100; price 0.2532USD from 500; price 0.2467USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.diodes.com/assets/Datasheets/AP63200-AP63201-AP63203-AP63205.pdf"
+        datasheet "https://www.diodes.com/assets/Datasheets/AP63200-AP63201-AP63203-AP63205.pdf"
     }
     // Six leads 0.95 mm apart, 2.6 to 3.0 mm from tip to tip; IPC-7351, nominal.
     footprint "SOT-23-6" {

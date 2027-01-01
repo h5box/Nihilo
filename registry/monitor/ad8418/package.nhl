@@ -36,9 +36,7 @@ part Ad8418 {
     source {
         maker "Analog Devices"; mpn "AD8418BRMZ-RL"; lcsc "C147928"
         cpl 270deg guessed
-        price 3.6979USD; price 3.2586USD from 10; price 2.998USD from 30
-        price 2.6357USD from 100; price 2.5144USD from 500; price 2.4587USD from 1000
-        as-of "2026-10-16"; datasheet "https://static.chipdip.ru/lib/701/DOC027701625.pdf"
+        datasheet "https://static.chipdip.ru/lib/701/DOC027701625.pdf"
     }
     // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
     // No opening: it measures voltages at its pins.

@@ -13,15 +13,11 @@ part PhSide2 {
     plug "PHR-2"
     mate "housing PHR-2" {
         maker "JST"; mpn "PHR-2"; lcsc "C157955"
-        price 0.0143USD from 50; price 0.0118USD from 500; price 0.0104USD from 2000
-        price 0.0096USD from 5000; price 0.0089USD from 25000; price 0.0085USD from 50000
-        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/6c6fce4367275d84ec6a99bf09f1250f.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/6c6fce4367275d84ec6a99bf09f1250f.pdf"
     }
     mate each "contact SPH-002T-P0.5S for wires of AWG 24 to 30" {
         maker "JST"; mpn "SPH-002T-P0.5S"; lcsc "C111515"
-        price 0.0073USD from 100; price 0.0055USD from 1000; price 0.0047USD from 3000
-        price 0.0039USD from 8000; price 0.0037USD from 48000; price 0.0035USD from 96000
-        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/91225f8a61c6f7b7821281d8757bf5b1.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/91225f8a61c6f7b7821281d8757bf5b1.pdf"
     }
     pin 1 P1 passive max 2A
     pin 2 P2 passive max 2A
@@ -29,9 +25,7 @@ part PhSide2 {
     source {
         maker "JST"; mpn "S2B-PH-K-S(LF)(SN)"; lcsc "C173752"
         cpl 180deg
-        price 0.0401USD from 20; price 0.0321USD from 200; price 0.0276USD from 1000
-        price 0.025USD from 2000; price 0.0226USD from 10000; price 0.0214USD from 20000
-        as-of "2026-12-24"; datasheet "https://www.jst-mfg.com/product/pdf/eng/ePH.pdf"
+        datasheet "https://www.jst-mfg.com/product/pdf/eng/ePH.pdf"
     }
     footprint "JST-PH-S2B" {
         pad 1 tht rect 1.4mm x 1.75mm at -1mm 0mm drill 0.8mm
@@ -57,9 +51,7 @@ part PhSmd2 {
     source {
         maker "XYECONN"; mpn "XY-S2B-PH-SM4-TB"; lcsc "C54582899"
         cpl 0deg
-        price 0.0472USD from 10; price 0.0375USD from 100; price 0.0327USD from 300
-        price 0.0291USD from 1000; price 0.0262USD from 5000; price 0.0248USD from 10000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/989811e30ec9c4bae1f0bfff00a41c98.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/989811e30ec9c4bae1f0bfff00a41c98.pdf"
     }
     footprint "PH-SM4-2" {
         pad 1 rect 1mm x 3.5mm at -1mm 2.85mm

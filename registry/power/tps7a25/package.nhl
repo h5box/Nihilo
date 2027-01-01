@@ -32,9 +32,7 @@ part Tps7a25 {
     source {
         maker "Texas Instruments"; mpn "TPS7A2533DRVR"; lcsc "C2867820"
         cpl 270deg guessed
-        price 0.7114USD; price 0.6245USD from 10; price 0.5623USD from 30
-        price 0.5114USD from 100; price 0.4951USD from 500; price 0.4852USD from 1000
-        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/tps7a25.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps7a25.pdf"
     }
     footprint "WSON-6" {
         dual 6 pitch 0.65mm span 1.95mm pad 0.45mm x 0.3mm rect

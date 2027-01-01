@@ -89,9 +89,7 @@ part Tps61178 {
     source {
         maker "Texas Instruments"; mpn "TPS61178RNWR"; lcsc "C127918"
         cpl 0deg guessed
-        price 1.0868USD; price 0.8999USD from 10; price 0.7967USD from 30
-        price 0.6803USD from 100; price 0.577USD from 500; price 0.5541USD from 1000
-        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/tps61178.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps61178.pdf"
     }
     footprint "VQFN-HR-13" {
         pad 1 rect 0.7mm x 0.25mm at -1.6mm 1mm

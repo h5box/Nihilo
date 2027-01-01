@@ -1,0 +1,5 @@
+# Nichicon, CAT.8100M
+part,what,pin,low,high,page
+Lgu,volts,,,63V,3
+Lgu,amps,,,4160mA,3
+Lgu,ambient,,-40C,105C,1

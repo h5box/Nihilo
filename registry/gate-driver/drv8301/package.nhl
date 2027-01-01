@@ -158,9 +158,7 @@ part Drv8301 {
     source {
         maker "Texas Instruments"; mpn "DRV8301DCAR"; lcsc "C98969"
         cpl 270deg
-        price 4.6299USD; price 3.9710USD from 10; price 3.5800USD from 30
-        price 2.8686USD from 100; price 2.6863USD from 500; price 2.6041USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/drv8301.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/drv8301.pdf"
     }
     // The document has no land pattern. Ours, for the leads of drawing 4073259-3: 0.35 mm beyond the toe and
     // 0.3 mm behind the heel; the middle pad is as large as the largest metal of 4206320-15.
@@ -331,9 +329,7 @@ part Drv8302 {
     source {
         maker "Texas Instruments"; mpn "DRV8302DCAR"; lcsc "C79740"
         cpl 270deg
-        price 4.6365USD; price 3.9292USD from 10; price 3.5087USD from 30
-        price 3.0833USD from 100; price 2.8871USD from 500; price 2.7997USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/cn/lit/gpn/drv8302"
+        datasheet "https://www.ti.com/cn/lit/gpn/drv8302"
     }
     // The document has no land pattern. Ours, for the leads of drawing 4073259-3: 0.35 mm beyond the toe and
     // 0.3 mm behind the heel; the middle pad is as large as the largest metal of 4206320-15.

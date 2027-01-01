@@ -1,0 +1,20 @@
+# STMicroelectronics, DocID13990, revision 4, October 2015
+part,what,pin,low,high,page
+L6387e,absolute,LIN,-0.3V,,4
+L6387e,over-supply,LIN,,0.3V,4
+L6387e,absolute,HIN,-0.3V,,4
+L6387e,over-supply,HIN,,0.3V,4
+L6387e,operating,VCC,6.5V,17V,6
+L6387e,absolute,VCC,-0.3V,18V,4
+L6387e,absolute,LO,-0.3V,,4
+L6387e,over-supply,LO,,0.3V,4
+L6387e,absolute,VS,-3V,,4
+L6387e,operating,VS,-3V,580V,4
+L6387e,absolute,HO,-1V,,4
+L6387e,over-supply,HO,,0V,4
+L6387e,absolute,VB,-1V,618V,4
+L6387e,over-supply,VB,,18V,4
+L6387e,watts,,,,-
+L6387e,theta-ja,,,150C/W,4
+L6387e,junction,,-45C,125C,4
+L6387e,esd-hbm,,,2kV,4

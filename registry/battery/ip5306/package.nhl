@@ -51,9 +51,7 @@ part Ip5306 {
     source {
         maker "Injoinic"; mpn "IP5306"; lcsc "C181692"
         cpl 270deg
-        price 0.3482USD from 5; price 0.2824USD from 50; price 0.2503USD from 150
-        price 0.2217USD from 500; price 0.1717USD from 2500; price 0.167USD from 4000
-        as-of "2026-12-24"; datasheet "https://www.lcsc.com/datasheet/C181692.pdf"
+        datasheet "https://www.lcsc.com/datasheet/C181692.pdf"
     }
     // No land pattern in the sheet: pads for its leads (6.0 mm over all, 0.6 mm of foot, 0.43 mm wide), after IPC-7351, and
     // the size of its metal, 2.09 mm square, below.

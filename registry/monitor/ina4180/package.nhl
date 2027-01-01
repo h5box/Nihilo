@@ -1,0 +1,61 @@
+package "1.0.0"
+brief "4 amplifiers, 50 V/V, 210 kHz, one way, common mode -200 mV to 26 V, TSSOP-14"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, APRIL 2017 - REVISED JULY
+// 2022.
+part Ina4180 {
+    class sensor
+    brief "INA4180A2IPWR, 4 amplifiers, 50 V/V, 210 kHz, one way, common mode -200 mV to 26 V, TSSOP-14"
+    param gain number 50
+    pin 1 OUT1 analog supply VS absolute -0.3V.. over-supply 0.3V required
+    pin 2 IN1N analog operating -200mV..26V absolute -0.3V..26V required
+    pin 3 IN1P analog operating -200mV..26V absolute -0.3V..26V required
+    pin 4 VS power-in draws 1000uA operating 2.7V..5.5V absolute ..6V
+    pin 5 IN2P analog operating -200mV..26V absolute -0.3V..26V required
+    pin 6 IN2N analog operating -200mV..26V absolute -0.3V..26V required
+    pin 7 OUT2 analog supply VS absolute -0.3V.. over-supply 0.3V required
+    pin 8 OUT3 analog supply VS absolute -0.3V.. over-supply 0.3V required
+    pin 9 IN3N analog operating -200mV..26V absolute -0.3V..26V required
+    pin 10 IN3P analog operating -200mV..26V absolute -0.3V..26V required
+    pin 11 GND ground
+    pin 12 IN4P analog operating -200mV..26V absolute -0.3V..26V required
+    pin 13 IN4N analog operating -200mV..26V absolute -0.3V..26V required
+    pin 14 OUT4 analog supply VS absolute -0.3V.. over-supply 0.3V required
+    stimulus error 0V -150uV..150uV "offset at the input; above 0 it reads too much current from IN+ to IN-"
+    need decoupling VS 100nF within 4mm
+    assumes "At its output it bears no more than 1 nF."
+    assumes "Left out: noise; that its gain is off by up to 1 %; what an edge at both inputs leaves at the output, 100 dB less."
+    assumes "Where a short circuit of the load draws a large current, some ohms in series with each input save it from the edge."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That its output carries up to 5 mA is an estimate."
+    assumes "That its inputs take their current from 1 V on is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: gain error (page 8)."
+    model {
+        sense amplifier1 IN1P IN1N OUT1 GND VS GND gain 50 gbw 10.5MHz slew 2000000 vos error low 500uV high 20mV amps 5mA iq 172uA
+        load bias_p1 IN1P GND amps 100nA volts_min 1V
+        load bias_n1 IN1N GND amps 100nA volts_min 1V
+        sense amplifier2 IN2P IN2N OUT2 GND VS GND gain 50 gbw 10.5MHz slew 2000000 vos error low 500uV high 20mV amps 5mA iq 172uA
+        load bias_p2 IN2P GND amps 100nA volts_min 1V
+        load bias_n2 IN2N GND amps 100nA volts_min 1V
+        sense amplifier3 IN3P IN3N OUT3 GND VS GND gain 50 gbw 10.5MHz slew 2000000 vos error low 500uV high 20mV amps 5mA iq 172uA
+        load bias_p3 IN3P GND amps 100nA volts_min 1V
+        load bias_n3 IN3N GND amps 100nA volts_min 1V
+        sense amplifier4 IN4P IN4N OUT4 GND VS GND gain 50 gbw 10.5MHz slew 2000000 vos error low 500uV high 20mV amps 5mA iq 172uA
+        load bias_p4 IN4P GND amps 100nA volts_min 1V
+        load bias_n4 IN4N GND amps 100nA volts_min 1V
+    }
+    rating { watts 1W; theta-ja 115.9C/W; theta-jb 59.2C/W; junction ..150C; ambient -40C..125C; esd-hbm 3000V }
+    source {
+        maker "Texas Instruments"; mpn "INA4180A2IPWR"; lcsc "C2058137"
+        cpl 270deg guessed
+        datasheet "https://www.ti.com/lit/ds/symlink/ina180.pdf"
+    }
+    // No opening: it measures voltages at its pins.
+    footprint "TSSOP-14" {
+        dual 14 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm rect
+        pin1 -4.15mm 1.95mm
+    }
+    body 4.4mm x 5mm x 1.2mm color "#202020"
+}

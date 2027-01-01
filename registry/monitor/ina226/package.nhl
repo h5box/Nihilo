@@ -40,9 +40,7 @@ part Ina226 {
     source {
         maker "Texas Instruments"; mpn "INA226AIDGSR"; lcsc "C49851"
         cpl 270deg
-        price 0.6675USD; price 0.5541USD from 10; price 0.4752USD from 30
-        price 0.4094USD from 100; price 0.3897USD from 500; price 0.3765USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/ina226.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/ina226.pdf"
     }
     // The maker's land pattern: 0.5 mm apart, rows 4.4 mm.
     footprint "VSSOP-10" {

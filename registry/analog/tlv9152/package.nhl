@@ -38,9 +38,7 @@ part Tlv9151idbvr {
     source {
         maker "Texas Instruments"; mpn "TLV9151IDBVR"; lcsc "C1517408"
         cpl 180deg guessed
-        price 0.8065USD; price 0.6917USD from 10; price 0.6114USD from 30
-        price 0.5459USD from 100; price 0.5246USD from 500; price 0.5114USD from 1000
-        as-of "2026-10-31"; datasheet "https://www.ti.com/lit/ds/symlink/tlv9152.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tlv9152.pdf"
     }
     footprint "SOT-23-5" {
         sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
@@ -86,9 +84,7 @@ part Tlv9152idr {
     source {
         maker "Texas Instruments"; mpn "TLV9152IDR"; lcsc "C882649"
         cpl 270deg guessed
-        price 1.1818USD; price 0.9966USD from 10; price 0.895USD from 30
-        price 0.7803USD from 100; price 0.7294USD from 500; price 0.7065USD from 1000
-        as-of "2026-10-22"; datasheet "https://www.ti.com/lit/ds/symlink/tlv9152.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tlv9152.pdf"
     }
     footprint "SOIC-8" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect

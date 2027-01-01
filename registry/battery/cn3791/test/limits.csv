@@ -1,0 +1,14 @@
+# CONSONANCE, revision 1.0
+part,what,pin,low,high,page
+Cn3791,absolute,VG,-0.3V,30V,3
+Cn3791,over-supply,VG,,0.3V,3
+Cn3791,absolute,CHRG,-0.3V,30V,3
+Cn3791,absolute,DONE,-0.3V,30V,3
+Cn3791,absolute,COM,-0.3V,6.5V,3
+Cn3791,absolute,MPPT,-0.3V,6.5V,3
+Cn3791,absolute,BAT,-0.3V,6.5V,3
+Cn3791,absolute,CSP,-0.3V,6.5V,3
+Cn3791,absolute,VCC,-0.3V,30V,3
+Cn3791,operating,VCC,4.5V,28V,4
+Cn3791,absolute,DRV,-0.3V,30V,3
+Cn3791,ambient,,-40C,85C,4

@@ -4,6 +4,7 @@
 
 use arm
 use gripper
+use eye
 
 // Holds the palm above the end of the forearm: one plate on its four holes, the other below the palm.
 solid Bracket {
@@ -15,6 +16,14 @@ solid Bracket {
     round root 3mm foot.right side.front
     hole arm 3.4mm in side.back through at -7mm -8mm, 7mm -8mm, -7mm 8mm, 7mm 8mm
     hole palm 4.5mm in foot.left through at -44mm -15mm, -4mm -15mm, -44mm 15mm, -4mm 15mm
+}
+
+// What the cups look like. The fingers meet the plain cylinder of each cup below, which is as large.
+solid Cup {
+    brief "cup"
+    material "ABS"
+    cylinder outside 40mm x 70mm
+    cut cylinder inside 35mm x 70mm at 0mm 0mm 3mm
 }
 
 machine Fetch {
@@ -32,14 +41,30 @@ machine Fetch {
     link strip { box 3mm x 3.5mm x 24mm at 65mm -6.25mm -10mm; mass 0.5g; pad 3mm at 65mm -5mm -7mm; pad 3mm at 65mm -5mm 11mm }
     joint stuck from grip/finger to strip { fixed; at 0mm 0mm 0mm }
 
+    // A post behind the table holds a camera that looks straight down on it. It rides on nothing, so what moves in its picture has moved.
+    link mast { box 15mm x 15mm x 500mm at 262mm 190mm 0mm; box 15mm x 205mm x 15mm at 262mm 95mm 499mm; mass 150g }
+    joint stands from arm/foot to mast { fixed; at 0mm 0mm 0mm }
+    eye: Eye { on mast at 262mm 0mm 499mm turn x 180deg; mass 4g; late 60ms } // from the glass to the program: an estimate
+
     scene {
         friction 0.4                // of a cup on wood: an estimate
         friction cradle cup 0.8     // of soft rubber on a smooth cup: an estimate
         friction strip cup 0.8
-        link table { box 120mm x 200mm x 15mm; at 262mm 0mm 119mm }
-        link shelf { box 90mm x 260mm x 15mm; at 77mm -211mm 155mm turn z -70deg }
-        link cup   { cylinder 40mm x 70mm; mass 60g; loose at 240mm -2mm 134mm }
-        link other { cylinder 40mm x 70mm; mass 60g; loose at 150mm -190mm 170mm }
+        // A wooden table on four legs, and a shelf board between two sides.
+        link table {
+            box 120mm x 200mm x 15mm at 0mm 0mm 119mm
+            box 14mm x 14mm x 119mm at -48mm -88mm 0mm; box 14mm x 14mm x 119mm at 48mm -88mm 0mm
+            box 14mm x 14mm x 119mm at -48mm 88mm 0mm; box 14mm x 14mm x 119mm at 48mm 88mm 0mm
+            at 262mm 0mm 0mm; color "#c49a6c"
+        }
+        link shelf {
+            box 90mm x 260mm x 15mm at 0mm 0mm 155mm
+            box 90mm x 12mm x 155mm at 0mm -124mm 0mm; box 90mm x 12mm x 155mm at 0mm 124mm 0mm
+            at 77mm -211mm 0mm turn z -70deg; color "#a87b4f"
+        }
+        // The blue one is to be taken, the red one must not be touched.
+        link cup   { body Cup; cylinder 40mm x 70mm; mass 60g; loose at 240mm -2mm 134mm; color "#2b5fb0" }
+        link other { body Cup; cylinder 40mm x 70mm; mass 60g; loose at 150mm -190mm 170mm; color "#c8452f" }
     }
     limits { mass 2kg; ambient 5C..40C }
 }

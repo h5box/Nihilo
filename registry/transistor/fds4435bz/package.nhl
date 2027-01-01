@@ -23,9 +23,7 @@ part Fds4435bz {
     source {
         maker "onsemi"; mpn "FDS4435BZ"; lcsc "C23931"
         cpl 270deg guessed
-        price 0.369USD; price 0.3072USD from 50; price 0.2808USD from 150
-        price 0.2477USD from 500; price 0.233USD from 2500; price 0.2243USD from 5000
-        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/fds4435bz-d.pdf"
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/fds4435bz-d.pdf"
     }
     footprint "SOIC8" {
         dual 8 pitch 1.27mm span 5.6mm pad 1.75mm x 0.65mm rect

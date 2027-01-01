@@ -38,9 +38,7 @@ part Tlv9061 {
     source {
         maker "Texas Instruments"; mpn "TLV9061IDBVR"; lcsc "C398358"
         cpl 180deg guessed
-        price 0.093USD; price 0.0746USD from 50; price 0.0653USD from 150
-        price 0.0574USD from 500; price 0.0491USD from 3000; price 0.0473USD from 6000
-        as-of "2026-10-18"; datasheet "https://www.ti.com/lit/ds/symlink/tlv9061.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tlv9061.pdf"
     }
     footprint "SOT-23-5" {
         sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect

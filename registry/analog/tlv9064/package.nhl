@@ -53,9 +53,7 @@ part Tlv9064 {
     source {
         maker "Texas Instruments"; mpn "TLV9064IDR"; lcsc "C388176"
         cpl 270deg guessed
-        price 0.4656USD; price 0.3623USD from 10; price 0.318USD from 30
-        price 0.2639USD from 100; price 0.2394USD from 500; price 0.2246USD from 1000
-        as-of "2026-10-18"; datasheet "https://www.ti.com/lit/ds/symlink/tlv9062.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tlv9062.pdf"
     }
     footprint "SOIC-14" {
         dual 14 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect

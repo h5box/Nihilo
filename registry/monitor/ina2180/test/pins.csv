@@ -1,0 +1,9 @@
+part,pad,name,kind
+Ina2180,1,OUT1,analog
+Ina2180,2,IN1N,analog
+Ina2180,3,IN1P,analog
+Ina2180,4,GND,ground
+Ina2180,5,IN2P,analog
+Ina2180,6,IN2N,analog
+Ina2180,7,OUT2,analog
+Ina2180,8,VS,power-in

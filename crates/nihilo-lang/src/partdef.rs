@@ -5,11 +5,13 @@ use crate::family::Family;
 use crate::inspect::RowInfo;
 use crate::lands::PAD_SHAPES;
 use crate::parser::{Arg, Node as Syntax, Stmt, StmtKind, Value, Word};
+use crate::prices::Prices;
 use crate::read::{Args, Words, closest, each_node, interface, listed, lookup, mm, once, quantity, unit_ok, unknown, wrong};
 use crate::registry::{Package, Registry};
 use nihilo_ir::*;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
+use std::sync::Arc;
 
 #[derive(Clone, Debug)]
 pub struct PartTemplate {
@@ -27,6 +29,8 @@ pub struct PartTemplate {
     pub starts: Vec<(usize, String)>,
     /// What a solid must look like where the part sits, see `solid.rs`.
     pub mount: Option<Vec<Stmt>>,
+    /// Of what has none in its package.
+    pub prices: Arc<Prices>,
     /// There are complaints about its definition: what uses it adds none.
     pub broken: bool,
 }
@@ -330,6 +334,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
         differ_in: Rc::default(),
         starts: Vec::new(),
         mount: None,
+        prices: files.registry.prices.clone(),
         broken: false,
     };
     let before = diags.0.len();
@@ -696,6 +701,11 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
             }
         }
     }
+    if t.catalog.rows.is_empty() {
+        t.prices.fill(&mut t.source);
+    }
+    let beside = t.def.accessories.iter_mut().map(|a| &mut a.source).chain(t.def.mates.iter_mut().map(|m| &mut m.source));
+    beside.for_each(|s| t.prices.fill(s));
     t.broken = wrong(diags);
     t
 }
@@ -1306,7 +1316,7 @@ fn cell(column: &str, text: &str) -> ParamValue {
     }
 }
 
-fn csv_fields(line: &str) -> Result<Vec<String>, String> {
+pub fn csv_fields(line: &str) -> Result<Vec<String>, String> {
     let mut out = Vec::new();
     let mut field = String::new();
     let mut quoted = false;
@@ -2389,6 +2399,7 @@ impl PartTemplate {
             }
             // `check_catalog` has been through every row.
             let _ = row_source(row, &mut source);
+            self.prices.fill(&mut source);
             if let Some(ParamValue::Text(name)) = row.get("footprint") {
                 footprint = self.def.footprints.iter().position(|f| f.name == *name).unwrap_or(0);
             }
@@ -2443,7 +2454,8 @@ impl PartTemplate {
     }
 
     /// The best row that satisfies every parameter: one still recommended by its
-    /// maker, stocked on the assembly line, cheap - in this order. Before all that comes whether it
+    /// maker, stocked on the assembly line, cheap by a column `usd`, the first - in this order. The table of prices has no say: with a new
+    /// price in it a board would have another part than before. Before all that comes whether it
     /// bears `hot` around it, in °C. If none does, those that bear the most are left, and `check` judges it.
     fn pick(&self, env: &Row, hot: Option<f64>, at: &Span) -> Result<usize, Diag> {
         let at_least = |k: &str| self.params.iter().any(|p| p.name == k && p.at_least);
@@ -2508,6 +2520,7 @@ impl PartTemplate {
             let mut s = self.source.clone();
             // `check_catalog` has complained about what cannot be read.
             let _ = row_source(row, &mut s);
+            self.prices.fill(&mut s);
             (*line, s)
         };
         self.catalog.rows.iter().zip(&self.catalog.lines).map(of).collect()
@@ -2629,8 +2642,8 @@ pub fn same(a: f64, b: f64) -> bool {
     (a - b).abs() <= 1e-9 * a.abs().max(b.abs())
 }
 
-/// `0.0012` or `100:0.0012 1000:0.0009`.
-fn price_breaks(text: &str) -> Result<Vec<(u32, f64)>, String> {
+/// `100:0.0012 1000:0.0009`.
+pub fn price_breaks(text: &str) -> Result<Vec<(u32, f64)>, String> {
     let mut out = Vec::new();
     for item in text.split_whitespace() {
         let (q, p) = item.split_once(':').ok_or_else(|| format!("`{item}` is not `quantity:price`"))?;
@@ -2638,7 +2651,16 @@ fn price_breaks(text: &str) -> Result<Vec<(u32, f64)>, String> {
         out.push((q.parse().map_err(|_| bad(()))?, p.parse().map_err(|_| bad(()))?));
     }
     out.sort_by_key(|(q, _)| *q);
+    is_price(&out)?;
     Ok(out)
+}
+
+/// Any limit of the cost holds with a price below zero, or with one that is no number.
+fn is_price(breaks: &[(u32, f64)]) -> Result<(), String> {
+    match breaks.iter().find(|(_, usd)| !(usd.is_finite() && *usd > 0.0)) {
+        Some((_, usd)) => Err(format!("{usd} USD is no price")),
+        None => Ok(()),
+    }
 }
 
 fn row_source(row: &Row, s: &mut Sourcing) -> Result<(), String> {
@@ -2661,10 +2683,7 @@ fn row_source(row: &Row, s: &mut Sourcing) -> Result<(), String> {
         Some(ParamValue::Text(t)) => s.price_usd = price_breaks(t)?,
         None => {}
     }
-    // Any limit of the cost holds with a price below zero, or with one that is no number.
-    if let Some((_, usd)) = s.price_usd.iter().find(|(_, usd)| !(usd.is_finite() && *usd > 0.0)) {
-        return Err(format!("{usd} USD is no price"));
-    }
+    is_price(&s.price_usd)?;
     match row.get("basic") {
         Some(ParamValue::Num(q)) if q.value == 0.0 || q.value == 1.0 => s.basic = q.value == 1.0,
         Some(v) => return Err(format!("the column `basic` says 1 or 0, not `{v}`")),

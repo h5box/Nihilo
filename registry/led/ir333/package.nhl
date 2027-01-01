@@ -22,9 +22,7 @@ part Ir333 {
     source {
         maker "Everlight"; mpn "IR333-A"; lcsc "C264290"
         by-hand
-        price 0.0556USD; price 0.0436USD from 100; price 0.0374USD from 500
-        price 0.0328USD from 1000; price 0.0292USD from 5000; price 0.0276USD from 10000
-        as-of "2026-10-17"; datasheet "https://everlightamericas.com/datasheets/IR333-A.pdf"
+        datasheet "https://everlightamericas.com/datasheets/IR333-A.pdf"
     }
     // Holes and copper are estimates: 0.25 mm more than the thickest wire, and a ring around it.
     footprint "LED-5mm" {

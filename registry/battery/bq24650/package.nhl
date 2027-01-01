@@ -62,9 +62,7 @@ part Bq24650 {
     source {
         maker "Texas Instruments"; mpn "BQ24650RVAR"; lcsc "C53712"
         cpl 90deg
-        price 3.0128USD; price 2.6736USD from 10; price 2.4618USD from 30
-        price 2.2021USD from 100; price 2.1028USD from 500; price 2.0615USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/bq24650.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/bq24650.pdf"
     }
     // The maker's land pattern, 4211274.
     footprint "VQFN-16-3.5x3.5" {

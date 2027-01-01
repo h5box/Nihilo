@@ -1,0 +1,46 @@
+// C004
+// A tenth more than its supply pin bears.
+use passive
+use world/bench-supply
+use world/bench-load
+use world/bench-parts
+use power/tps1h100-q1
+
+device Wrong {
+    net GND ground
+    net V1 52.8V
+    net O1
+    net I1 5V
+    net D1 5V
+    net M1
+    u1: Tps1h100Q1
+    u1.VS -- V1
+    u1.OUT -- O1
+    u1.IN -- I1
+    u1.DIAG_EN -- D1
+    u1.CS -- M1
+    u1.GND -- GND
+    u1.EP -- GND
+    u1.CL -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        i1: BenchSupply
+        i1.P -- I1
+        i1.N -- GND
+        d1: BenchSupply
+        d1.P -- D1
+        d1.N -- GND
+        a1: BenchLoad
+        a1.P -- O1
+        a1.N -- GND
+        r1: BenchOhms(500ohm)
+        r1.A -- M1
+        r1.B -- GND
+        o1: BenchOhms(10kohm)
+        o1.A -- O1
+        o1.B -- GND
+    }
+    board { test-points none }
+}

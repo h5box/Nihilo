@@ -1,0 +1,15 @@
+part,pad,name,kind
+Tpd6e05u06,1,NC1,no-connect
+Tpd6e05u06,2,NC2,no-connect
+Tpd6e05u06,3,NC3,no-connect
+Tpd6e05u06,4,NC4,no-connect
+Tpd6e05u06,5,GND,ground
+Tpd6e05u06,10,GND,ground
+Tpd6e05u06,6,NC5,no-connect
+Tpd6e05u06,7,NC6,no-connect
+Tpd6e05u06,8,D3N,passive
+Tpd6e05u06,9,D3P,passive
+Tpd6e05u06,11,D2N,passive
+Tpd6e05u06,12,D2P,passive
+Tpd6e05u06,13,D1N,passive
+Tpd6e05u06,14,D1P,passive

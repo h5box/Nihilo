@@ -59,9 +59,7 @@ part Thvd1450 {
     rating { theta-ja 114.3C/W; junction ..150C; ambient -40C..125C; esd-hbm 8kV; esd-bus 18kV }
     source {
         maker "Texas Instruments"; mpn "THVD1450DR"; lcsc "C2671361"; cpl 270deg
-        price 1.4633USD from 1; price 1.2843USD from 10; price 1.1168USD from 30
-        price 0.9903USD from 100; price 0.9394USD from 500; price 0.9131USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/thvd1450.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/thvd1450.pdf"
     }
     footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
     body 3.9mm x 4.9mm x 1.75mm color "#202020"
@@ -114,9 +112,7 @@ part Thvd2450 {
     rating { theta-ja 115.9C/W; junction ..150C; ambient -40C..125C; esd-hbm 8kV; esd-bus 12kV }
     source {
         maker "Texas Instruments"; mpn "THVD2450DR"; lcsc "C2672621"; cpl 270deg
-        price 1.0741USD from 1; price 0.8774USD from 10; price 0.7799USD from 30
-        price 0.6825USD from 100; price 0.623USD from 500; price 0.5932USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/thvd2450.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/thvd2450.pdf"
     }
     footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
     body 3.9mm x 4.9mm x 1.75mm color "#202020"
@@ -168,9 +164,7 @@ part Sn65hvd75 {
     rating { theta-ja 110.7C/W; junction ..150C; ambient -40C..125C; esd-hbm 8kV; esd-bus 12kV }
     source {
         maker "Texas Instruments"; mpn "SN65HVD75DR"; lcsc "C57928"; cpl 270deg
-        price 0.9274USD from 1; price 0.8125USD from 10; price 0.7041USD from 30
-        price 0.6237USD from 100; price 0.5909USD from 500; price 0.5745USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/sn65hvd75.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/sn65hvd75.pdf"
     }
     footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
     body 3.9mm x 4.9mm x 1.75mm color "#202020"
@@ -223,9 +217,7 @@ part Sp3485 {
     rating { theta-ja 145C/W; junction ..150C; ambient -40C..85C }
     source {
         maker "MaxLinear"; mpn "SP3485EN-L/TR"; lcsc "C8963"; cpl 270deg
-        price 0.2301USD from 2; price 0.1762USD from 20; price 0.1499USD from 60
-        price 0.1264USD from 200; price 0.1199USD from 1000; price 0.1161USD from 2500
-        as-of "2026-12-24"; datasheet "https://www.maxlinear.com/ds/sp3485.pdf"
+        datasheet "https://www.maxlinear.com/ds/sp3485.pdf"
     }
     footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
     body 3.9mm x 4.9mm x 1.75mm color "#202020"
@@ -278,9 +270,7 @@ part Max3485 {
     rating { theta-ja 170C/W; junction ..150C; ambient -40C..85C }
     source {
         maker "MAXIM"; mpn "MAX3485ESA+T"; lcsc "C18148"; cpl 270deg
-        price 1.6375USD from 1; price 1.4161USD from 10; price 1.2591USD from 30
-        price 1.117USD from 100; price 1.0509USD from 500; price 1.0245USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/63780fc6a94040a19ad4ed675d1c9273.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/63780fc6a94040a19ad4ed675d1c9273.pdf"
     }
     footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
     body 3.9mm x 4.9mm x 1.75mm color "#202020"
@@ -334,9 +324,7 @@ part Sp485e {
     rating { theta-ja 152C/W; junction ..150C; ambient -40C..85C; esd-hbm 3kV; esd-bus 8kV }
     source {
         maker "MaxLinear"; mpn "SP485EEN-L/TR"; lcsc "C6855"; cpl 270deg
-        price 0.2433USD from 5; price 0.185USD from 50; price 0.1566USD from 150
-        price 0.1312USD from 500; price 0.1242USD from 2500; price 0.1201USD from 5000
-        as-of "2026-12-24"; datasheet "https://www.maxlinear.com/ds/sp481e_sp485e.pdf"
+        datasheet "https://www.maxlinear.com/ds/sp481e_sp485e.pdf"
     }
     footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
     body 3.9mm x 4.9mm x 1.75mm color "#202020"

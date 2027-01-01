@@ -54,9 +54,7 @@ part Tsc2046 {
     source {
         maker "Texas Instruments"; mpn "TSC2046IPWR"; lcsc "C8954"
         cpl 0deg; look-for "the dot at pin 1"
-        price 1.9747USD; price 1.7168USD from 10; price 1.5755USD from 30
-        price 1.4161USD from 100; price 1.2699USD from 500; price 1.2387USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tsc2046.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tsc2046.pdf"
     }
     footprint "TSSOP-16-TSC2046" {
         dual 16 pitch 0.65mm span 5.6mm pad 1.6mm x 0.35mm

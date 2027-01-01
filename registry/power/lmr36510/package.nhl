@@ -65,9 +65,7 @@ part Lmr36510 {
     source {
         maker "Texas Instruments"; mpn "LMR36510ADDAR"; lcsc "C1858393"
         cpl 0deg guessed
-        price 1.7637USD; price 1.4802USD from 10; price 1.3031USD from 30
-        price 1.1212USD from 100; price 1.0376USD from 500; price 1.0032USD from 1000
-        as-of "2026-11-05"; datasheet "https://www.ti.com/lit/ds/symlink/lmr36510.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/lmr36510.pdf"
     }
     footprint "HSOIC-8" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect

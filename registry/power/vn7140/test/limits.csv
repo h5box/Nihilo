@@ -1,0 +1,9 @@
+# STMicroelectronics, DS10830, revision 4, April 2019
+part,what,pin,low,high,page
+Vn7140,absolute,VCC,-0.3V,38V,5
+Vn7140,operating,VCC,4V,28V,6
+Vn7140,operating,OUTPUT,,,-
+Vn7140,theta-ja,,,71C/W,6
+Vn7140,junction,,-40C,150C,6
+Vn7140,esd-hbm,,,2000V,6
+Vn7140,watts,,,,-
