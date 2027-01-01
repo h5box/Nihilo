@@ -346,6 +346,17 @@ class Tables(unittest.TestCase):
         self.assertNotIn("one-pole", files["package.nhl"])
         with self.assertRaisesRegex(Missing, "supply_gap"), Changed("hall-linear/SOUTH1", "values.csv", "all,supply_gap,3.6V,-,4.5V,-,2\n", "") as home:
             written(home)
+        both = "all,rest,2.4V,2.5V,2.6V,vcc=5V,2\nall,rest,1.6V,1.65V,1.7V,vcc=3.3V,2\nall,ratiometric"
+        with Changed("hall-linear/SOUTH1", "values.csv", "all,rest_drift,-,0.03V,-,-,2\nall,ratiometric", "all,ratiometric") as home:
+            sheet = os.path.join(home, "values.csv")
+            with open(sheet, encoding="utf-8") as file:
+                table = file.read()
+            with open(sheet, "w", encoding="utf-8") as file:
+                file.write(table.replace("all,rest,0.45V,0.5V,0.55V,vcc=3V..5.5V,2\nall,ratiometric", both).replace("all,startup_time,-,100us,200us,-,2\n", ""))
+            files = written(home)
+        for line in ("param low-rest voltage 1.65V", "param rest voltage 2.5V", "param starts time 150us", "is an estimate after other linear Hall sensors"):
+            self.assertIn(line, files["package.nhl"])
+        self.assertIn("set s111.volts 5.25V", files["test/main.nhl"])
 
     def test_a_divider_that_chooses_becomes_a_table(self):
         """From the lowest share on, and each voltage at MODE that the page asks for lies closest to its own row."""

@@ -1,0 +1,4 @@
+mpn,lcsc,cpl,operate,release,operate-least,operate-most,release-least,release-most,takes,either
+DRV5032FADBZR,C140921,180deg guessed,3,1.5,1.5,4.8,0.5,3,1.6uA,1
+DRV5032AJDBZR,C266120,180deg guessed,7,5.6,4,9.5,3,7.5,1.6uA,1
+DRV5032DUDBZR,C882721,180deg guessed,2.5,1.8,1.2,3.9,0.9,3.5,1.6uA,0

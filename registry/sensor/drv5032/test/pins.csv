@@ -1,0 +1,5 @@
+# Texas Instruments SLVSDC7H, December 2024, page 3
+part,pad,name,kind
+Drv5032,1,VCC,power-in
+Drv5032,2,OUT,output
+Drv5032,3,GND,ground

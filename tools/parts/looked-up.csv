@@ -72,6 +72,10 @@ hall-linear/DRV5056,values,+ item=delay,typical=10us,5
 hall-linear/DRV5056,values,+ item=supply_gap,least=3.63V most=4.5V,5
 hall-linear/DRV5056,values,+ item=output_capacitor,typical=none,16
 hall-linear/DRV5053,values,+ item=swing_top,typical=1.8V,5
+hall-linear/DRV5055,values,+ item=delay,typical=10us,5,once
+hall-linear/DRV5055,values,+ item=supply_gap,least=3.63V most=4.5V,4,once
+hall-linear/DRV5055,values,+ item=supply_top,most=5.5V,4,once
+hall-linear/DRV5055,values,+ item=output_capacitor,typical=none,15,once
 hall-linear/DRV5056,values,+ item=supply_top,most=5.5V,4
 crystal/ABM3B,lands,+ pad=1,x=-2 y=-1.2 width=1.8 height=1.2,3
 crystal/ABM3B,lands,+ pad=2,x=2 y=-1.2 width=1.8 height=1.2,3
