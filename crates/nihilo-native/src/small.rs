@@ -236,7 +236,7 @@ fn firmware_turns(d: &Design, net: NetId) -> bool {
 /// Only what stands beside the device is on this net: an instrument says there what it measures, or it is told something.
 fn beside(d: &Design, net: NetId) -> bool {
     let pins = &d.nets[net].pins;
-    net != d.ground && !pins.is_empty() && pins.iter().all(|p| d.def(p.part).is_virtual())
+    !d.is_zero(net) && !pins.is_empty() && pins.iter().all(|p| d.def(p.part).is_virtual())
 }
 
 /// How far numbers are apart that a converter or a text has told.

@@ -265,7 +265,7 @@ pub fn wire(d: &mut Design, r: PinRef, net: NetId) {
 }
 
 pub fn add_net(d: &mut Design, name: String) -> NetId {
-    d.nets.push(Net { name, kind: NetKind::Signal, volts: None, class: NetClass::default(), pins: Vec::new(), origin: None });
+    d.nets.push(Net { name, kind: NetKind::Signal, volts: None, pins: Vec::new(), ..Net::default() });
     d.nets.len() - 1
 }
 

@@ -163,7 +163,8 @@ wants a condition whole and with its unit: `volts>=60V`.
 
 ### E022 - Something required is missing
 
-A device without a ground net, or with two that nothing connects; a file without a
+A device without a ground net, or with two that nothing connects and from the second of which
+no net counts: wire them, or say `net F24 24V over FGND` if that side stays apart. A file without a
 `device`; a model element without a parameter that has no default. In a package also: an
 input without a `supply` or thresholds in volts, plated holes without the length of the
 `leads`, a machine-placed part without `cpl`, an `mcu` without its memory or start-up files,
@@ -239,6 +240,9 @@ other get there fast: every level that uses the one below twice doubles their nu
 The wires connect two nets that were declared with different voltages, or a supply
 with ground. The place shown is the wire that brought them together. A `port` with a range, such as `port vin 4.5V..28V`, takes every supply
 that stays within it.
+
+With two grounds also: one supply has two names that count from different grounds, such as a net of the device without `over`
+and the port of a module on the other side. Write `over FGND` at the net.
 
 ### E051 - No two signals to lay side by side
 
@@ -326,6 +330,15 @@ scenarios say what that means. Write at least one.
 ### E084 - A budget of nothing
 
 `--budget` is the number of variants that may be simulated, so it is 1 or more.
+
+### E085 - Not yet with a second ground
+
+The device has a side with a ground of its own (`net FGND ground`, `net F24 24V over FGND`), and this stage knows one ground only. Rather than
+pour copper over the gap, or measure against the wrong side, it says so. `check` and `sim` know both.
+
+`sim` in turn measures every voltage against the ground of its net by letting both lie at 0 V. That is right as long as nothing holds one
+against the other. A resistor and a capacitor over the gap do not; a source of the harness between the two sides does, and so does a part that
+bridges them, such as a resistor from a supply of one side to a signal of the other. Then `expect volts` of a net on the other side is refused.
 
 ## Additions
 

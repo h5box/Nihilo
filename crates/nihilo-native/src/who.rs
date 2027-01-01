@@ -58,7 +58,7 @@ pub fn who(d: &Design, n: &NodeReport, net: NetId) -> Who {
                     shares.push(Share { part, to: None, way: Way::Takes, amps, at_end });
                 }
             }
-        } else if let Some(b) = n.batteries.iter().find(|b| b.part == part && net != d.ground) {
+        } else if let Some(b) = n.batteries.iter().find(|b| b.part == part && !d.is_zero(net)) {
             // Between its cells and its contacts lie its plug and its leads.
             shares.push(Share { part, to: None, way: if b.charged { Way::Either } else { Way::Gives }, amps, at_end });
             continue;

@@ -44,6 +44,21 @@ fn nets_at(d: &Design, name: &str) -> Vec<String> {
     nets.into_iter().map(|n| format!("`{}`", d.nets[n].name)).collect()
 }
 
+/// A net whose voltage somebody asks for. The simulation measures against the first ground, and lets the others lie there unless something
+/// holds them elsewhere.
+pub fn measured_net(d: &Design, arg: &Arg) -> Result<NetId, Diag> {
+    let net = find_net(d, arg)?;
+    let ground = d.ground_of(net);
+    if d.is_zero(ground) {
+        return Ok(net);
+    }
+    let [asked, own, first] = [net, ground, d.ground].map(|n| &d.nets[n].name);
+    let e = Diag::error("E085", format!("the voltage of {asked} counts from {own}, which something holds against {first}")).at(&arg.span);
+    Err(e.help(format!(
+        "`sim` measures against {first} only: take away what joins {own} and {first}, or look at what comes over to the other side"
+    )))
+}
+
 pub fn find_net(d: &Design, arg: &Arg) -> Result<NetId, Diag> {
     let name = match &arg.value {
         Value::Path(p) => p.dotted(),
@@ -806,7 +821,7 @@ fn expect(n: &Syntax, d: &Design, frame: Frame) -> Result<(Option<usize>, Expect
     let check = match first.word().unwrap_or("") {
         // expect volts V3V3 3.2V..3.4V from 10ms to 2s
         "volts" => {
-            let net = find_net(d, a.next("a net")?)?;
+            let net = measured_net(d, a.next("a net")?)?;
             let range = a.range(Unit::Volt)?;
             let (from, to) = window(&mut a)?;
             Expectation::Volts { net, range, from, to }

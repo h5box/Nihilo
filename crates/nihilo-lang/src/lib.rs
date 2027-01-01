@@ -30,6 +30,7 @@ mod read;
 mod registry;
 mod safety;
 mod scenario;
+mod sides;
 mod solid;
 
 pub use api::API;

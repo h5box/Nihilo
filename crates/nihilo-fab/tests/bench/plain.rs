@@ -100,6 +100,8 @@ pub fn design(name: &str, board: BoardSpec, parts: Vec<PlainPart>) -> Option<Des
             class: NetClass::default(),
             pins: pins.clone(),
             origin: None,
+            over: None,
+            apart: false,
         });
     }
     let grounds = (0..d.nets.len()).filter(|n| d.nets[*n].kind == NetKind::Ground);
