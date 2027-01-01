@@ -22,7 +22,8 @@ part Mmbt3904 {
     }
     rating { watts 200mW; volts 40V; amps 200mA; base 6V; theta-ja 625C/W; junction -55C..150C; ambient -55C..150C }
     source {
-        maker "JSCJ"; mpn "MMBT3904"
+        maker "JSCJ"; mpn "MMBT3904"; lcsc "C20526"
+        cpl 180deg guessed
         datasheet "https://www.jscj-elec.com/gallery/file/MMBT3904%20SOT-23V2.pdf"
     }
     footprint "SOT-23" {

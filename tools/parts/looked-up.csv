@@ -1117,3 +1117,4 @@ connector/ESQ-120,case,item=body_along,typical=51.31mm,1,once
 stepper/17HS19-2004S1,values,item=colours,typical=BLK|GRN|RED|BLU->black/green/red/blue,1
 stepper/17HS08-1004S,values,item=colours,typical=BLK|GRN|RED|BLU->black/green/red/blue,1
 stepper/14HS17-0504S,values,item=colours,typical=BLK|GRN|RED|BLU->black/green/red/blue,1
+tvs/TVS2200,limits,what=peak-amps,high=5A->40A,4,once

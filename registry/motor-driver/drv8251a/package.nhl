@@ -54,7 +54,8 @@ part Drv8251a {
     behavior "model/h-bridge/bridge.c" { symbol h_bridge_model; supply VM on 4.3V off 4.2V }
     rating { watts 3W; peak-amps 4.1A; theta-ja 40.4C/W; theta-jb 4.2C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 6000V }
     source {
-        maker "Texas Instruments"; mpn "DRV8251ADDAR"
+        maker "Texas Instruments"; mpn "DRV8251ADDAR"; lcsc "C5218844"
+        cpl 270deg guessed
         datasheet "https://www.ti.com/lit/ds/symlink/drv8251a.pdf"
     }
     footprint "SO-PowerPAD-8" {

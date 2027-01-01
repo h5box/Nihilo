@@ -1,0 +1,10 @@
+# Alpha & Omega Semiconductor, revision 1.1, July 2025
+part,what,pin,low,high,page
+Aotl66608,volts,,,60V,1
+Aotl66608,gate,,,20V,1
+Aotl66608,theta-ja,,,35C/W,1
+Aotl66608,junction,,-55C,175C,1
+Aotl66608,ambient,,,,-
+Aotl66608,watts,,,8.3W,1
+Aotl66608,amps,,,73.5A,1
+Aotl66608,peak-amps,,,1300A,1
