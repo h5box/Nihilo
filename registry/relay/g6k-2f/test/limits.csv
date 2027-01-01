@@ -1,0 +1,4 @@
+# Omron, K106-E1, revision 11, 0118(0207)(O)
+part,what,pin,low,high,page
+G6k2f,amps,,,1A,3
+G6k2f,ambient,,-40C,70C,3

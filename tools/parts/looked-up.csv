@@ -1118,3 +1118,14 @@ stepper/17HS19-2004S1,values,item=colours,typical=BLK|GRN|RED|BLU->black/green/r
 stepper/17HS08-1004S,values,item=colours,typical=BLK|GRN|RED|BLU->black/green/red/blue,1
 stepper/14HS17-0504S,values,item=colours,typical=BLK|GRN|RED|BLU->black/green/red/blue,1
 tvs/TVS2200,limits,what=peak-amps,high=5A->40A,4,once
+rs485/MAX485,limits,+ what=theta-ja,high=170C/W,2,once
+rs485/MAX3078E,limits,+ what=theta-ja,high=170C/W,2,once
+logic/SN74HCT245,values,+ item=direction_high,typical=a-to-b,3,once
+logic/SN74AHCT14,values,+ item=delay condition=vcc=4.5V..5.5V,typical=5.5ns most=9ns,6,once
+relay/HF46F,values,item=coil_most,most=130%,1,once
+relay/HF115F,values,item=coil_most,most=150%,1,once
+relay/G6K-2F,values,item=coil_most,most=150%,3,once
+rs232/ST3232,values,+ item=delay_receive,typical=0.2us,6,once
+relay/HF46F,values,item=switch_dc,condition=v=?->v=30V,1,once
+relay/G6K-2F,values,item=case_x,typical=3.8mm->3.5mm,6,once
+relay/G6K-2F,values,item=case_y,typical=3.5mm->-3.8mm,6,once
