@@ -122,6 +122,10 @@ class Small(unittest.TestCase):
         self.assertIn("parts with faults 1", self.take()[0])
         self.assertEqual(self.got("limits.csv"), ["all,theta-ja,,-,?,-"])
 
+    def test_an_order_number_may_hold_a_comma(self):
+        facts.LIST[PART]["numbers"] = "T1,LF"
+        self.assertEqual(small.read(self.at("a"), PART)[1], [])
+
 
 if __name__ == "__main__":
     unittest.main()

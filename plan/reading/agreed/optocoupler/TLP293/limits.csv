@@ -4,5 +4,5 @@ all,max,C,-,50mA,2
 all,volts,,-,80V,2
 all,watts,,-,200mW,2
 all,ambient,,-55C,125C,2
-all,junction,,-,?,2
+all,junction,,-,135C,2
 all,esd-hbm,,-,-,-

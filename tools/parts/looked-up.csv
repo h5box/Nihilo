@@ -774,3 +774,21 @@ bridge/ABS210,case,item=height,least=1.20mm most=1.70mm,4,once
 diode/STPS5L60,case,item=height,least=1.95mm most=2.65mm,11,once
 diode/STTH1R06,case,item=height,least=1.95mm most=2.65mm,6,once
 diode/1N4148WS,case,item=height,least=1.0mm most=1.2mm,4,once
+linear-regulator/MCP1702,limits,what=absolute pin=VIN,low=-0.3V,3,once
+linear-regulator/MCP1702,values,item=line_regulation,condition=vin=?->vin=..13.2V,3,once
+linear-regulator/ADM7150,values,item=line_regulation,condition=vin=?->vin=vout+1.2V..16V,3,once
+ntc/104NT-4,case,item=leads_down,least=65.1mm typical=67.5mm most=69.9mm,1,once
+relay/G2RL,values,item=coil_most,most=-,3,once
+relay/G2RL,values,item=case_x,typical=-12.1mm->3.75mm,5,once
+relay/G2RL,values,item=case_y,typical=-3.75mm->-12.1mm,5,once
+optocoupler/PC817X,case,item=height,least=3.05mm typical=3.85mm most=4.60mm,5,once
+step-down/MP2307,values,item=light_load,typical=-,1,once
+step-down/LM2675,values,item=inductor,typical=47uH condition=vout=?->vout=5V,1,once
+step-down/LM2675,values,item=output_capacitor,typical=68uF condition=vout=?->vout=5V,1,once
+shunt/BVS,case,item=height,least=0.77mm typical=0.92mm most=1.07mm,2,once
+tvs/TPD6E05U06,values,item=forward,typical=-0.6V->0.6V,12,once
+connector/BU2032SM,pins,pad=1,name=POS,1,once
+connector/BU2032SM,pins,pad=2,name=NEG,1,once
+connector/KEYSTONE-3034,pins,pad=2,name=NEG,1,once
+connector/KEYSTONE-3034,pins,pad=3,name=POS,1,once
+bipolar/MJD127,pins,pad=4,name=- kind=-,9,once
