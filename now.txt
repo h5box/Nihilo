@@ -1,6 +1,6 @@
 t-repairs: test 58aab894e62ce5d0d1c7599de3fa215de289247c -p nihilo --test brain --test fetch --test dev --test duck_wire --test packages
-test it_does_not_listen_to_itself ... ok
-test it_ends_after_its_seconds ... ok
-test it_serves_a_page ... ok
-test nobody_is_there_any_more ... ok
-test programs_that_know_of_ports_only ... ok
+test what_is_switched_off_takes_something ... ok
+test what_looks_and_listens_gets_an_opening ... ok
+test what_nobody_can_order_is_refused ... ok
+test what_the_two_readers_can_differ_in ... ok
+test which_way_round_pads_run ... ok
