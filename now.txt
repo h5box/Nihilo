@@ -1,6 +1,6 @@
 arm-bears-lab: test e1b47893b987faaeb39aef593158066a4fba3979 -p nihilo-lab
-test an_eeprom_that_is_written_again_and_again ... ok
-test settings_that_are_kept_all_the_time ... ok
-test levels_of_a_whole_port ... ok
-test a_lamp_on_a_pin_that_is_no_output has been running for over 60 seconds
-test a_lamp_on_the_pin_of_the_debugger has been running for over 60 seconds
+test a_device_with_nothing_to_say ... ok
+test a_barrier_that_a_pin_blinds ... ok
+test harm_within_a_fifth_of_a_second ... ok
+test a_promise_after_an_act ... ok
+test a_barrier_behind_a_resistor ... ok
