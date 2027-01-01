@@ -5,10 +5,10 @@ all,span,-,-,-,-
 all,span_along,-,-,-,-
 all,lead_length,-,-,-,-
 all,lead_width,-,?,-,3
-all,body_across,-,?,-,3
+all,body_across,-,9.4mm,-,3
 all,body_along,-,7.86mm,-,3
 all,height,-,8.5mm,-,3
-all,leads_down,-,?,-,3
+all,leads_down,-,-,-,3
 all,below_across,-,-,-,-
 all,below_along,-,-,-,-
 all,tab_width,-,-,-,-

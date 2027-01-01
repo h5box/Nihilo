@@ -15,7 +15,7 @@ all,tab_width,-,-,-,-
 all,tab_length,-,-,-,-
 all,land_pitch,-,0.50mm,-,20
 all,land_centres,-,-,-,-
-all,land_outer,?,-,-,20
+all,land_outer,5.23mm,-,-,20
 all,land_inner,3.20mm,-,3.45mm,20
 all,land_length,0.762mm,0.889mm,1.016mm,20
 all,land_width,0.267mm,0.305mm,0.343mm,20

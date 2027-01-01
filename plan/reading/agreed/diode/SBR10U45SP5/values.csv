@@ -16,3 +16,4 @@ all,reverse_curve,-,1470uA,-,tj=85C vr=9V,3
 all,capacitance,-,-,-,-,-
 all,recovery,-,-,-,-,-
 all,theta_jl,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-
