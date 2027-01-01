@@ -1,6 +1,6 @@
 make-cell-light-6: judge c5d22d00fe73cd6c65fd2d81b20a71e57d2a92e4 examples/blocks/cell-light fab
-74/336 attacks, `supply host with ripple of 1MHz` is under way for 2 min, last miswire power.j.CC1 to V5 (5V) for 1s
-79/336 attacks, `supply host with ripple of 1MHz` is under way for 3 min, last miswire power.j.CC1 to OUT (4.4V) without supply
-80/336 attacks, `supply host with ripple of 1MHz` is under way for 3 min, last miswire power.j.CC1 to V3V3 (3.3V) for 1s
-84/336 attacks, `supply host with ripple of 1MHz` is under way for 3 min, last miswire power.j.CC1 to cell.held (3.7V) for good
-91/336 attacks, about 13 min left, last miswire power.j.CC1 to cell.meter.REG25 (2.5V) without supply
+test plan: 160 of 257 good boards, about 4 min left
+test plan: 174 of 257 good boards, about 3 min left
+test plan: 176 of 257 good boards, about 3 min left
+test plan: 191 of 257 good boards, about 2 min left
+test plan: 192 of 257 good boards, about 2 min left
