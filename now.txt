@@ -1,6 +1,6 @@
 t-hub-arm: test e387b5d84d619784ead64a7aba1048d534a7920f -p nihilo --test arm --test project
-test moves_as_in_mujoco ... ok
-test a_controller_from_mujoco_on_the_whole_arm has been running for over 60 seconds
-test a_servo_from_the_box_gets_its_number has been running for over 60 seconds
-test keeps_what_it_promises has been running for over 60 seconds
-test no_pin_holds_the_stop has been running for over 60 seconds
+test what_the_source_makes_too_large_or_too_dear_is_said_first ... ok
+test who_takes_the_current ... ok
+test the_weight_has_a_limit has been running for over 60 seconds
+test what_is_drawn_is_ordered ... ok
+test the_weight_has_a_limit ... ok
