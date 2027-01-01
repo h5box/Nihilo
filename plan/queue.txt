@@ -11,3 +11,6 @@
 6 t-hub-firmware test e387b5d84d619784ead64a7aba1048d534a7920f -p nihilo-native --test hub --test group
 6 t-hub-arm test e387b5d84d619784ead64a7aba1048d534a7920f -p nihilo --test arm --test project
 10 make-sign-6 judge fd0db19a2bdb928881c6ee4f18cc32697ce9ec86 examples/door-sign fab
+5 t-world-rest test ea0de47a0aaf210745977a2bb059e65e7caf2e65 -p nihilo-lang --test machine --test guide
+5 t-world-check test ea0de47a0aaf210745977a2bb059e65e7caf2e65 -p nihilo-check --test rules examples_are_sound
+5 t-world-program test ea0de47a0aaf210745977a2bb059e65e7caf2e65 -p nihilo --test dev --test so101 --test fetch --test words --test writing
