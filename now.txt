@@ -1,6 +1,6 @@
-router-early-fab: test e90062a0e2503f976ea849adfc68cf21c306ce3e -p nihilo-fab
-test our_own_copper_on_more_layers ... ok
-test filling_the_areas_again_changes_hardly_anything ... ok
-test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 188.27s
-     Running tests/layout.rs (/opt/nihilo-worker/target/debug/build/nihilo-fab/90af2d0bd4ab3797/out/layout-90af2d0bd4ab3797)
-running 25 tests
+router-board-fab: test ef555544af9b1c046684f87af60a3c073656f8c5 -p nihilo-fab
+test a_plane_like_a_sieve ... ok
+test pads_below_the_case ... ok
+test circuit_read_back ... ok
+test turned_parts_on_both_sides ... ok
+test three_hundred_parts ... ok
