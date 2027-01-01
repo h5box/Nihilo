@@ -14,3 +14,7 @@
 2 arm-m4 stop arm-rods-lab
 7 arm-small test 4ce6ea9bbe8cc6e56b4ea1eb770f28134c6fb24e -p nihilo-native --test small
 7 arm-rods-lab7 test 4ce6ea9bbe8cc6e56b4ea1eb770f28134c6fb24e -p nihilo-lab
+7 arm-m5 stop arm-small
+7 arm-m6 stop arm-rods-lab7
+7 arm-small2 test c9ffa95dabbbecb07bfb9d6c4eb1b2e49927b713 -p nihilo-native --test small
+7 arm-rods-lab8 test c9ffa95dabbbecb07bfb9d6c4eb1b2e49927b713 -p nihilo-lab
