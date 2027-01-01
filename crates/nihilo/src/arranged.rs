@@ -257,6 +257,25 @@ mod tests {
         assert_eq!(got["looks"][0], json!({ "name": "Front", "turn": 0.0, "tilt": 10.0, "near": 1.0, "apart": 0.0 }));
     }
 
+    /// Whoever has only the documents writes it like this.
+    #[test]
+    fn the_examples_of_the_documents_hold() {
+        let (guide, codes) = (include_str!("../../../docs/LANGUAGE.md"), include_str!("../../../docs/DIAGNOSTICS.md"));
+        let there = json!({ "things": [
+            { "id": "sw.pressed", "kind": "button" }, { "id": "volts V5", "kind": "curve" }, { "id": "current usb", "kind": "curve" },
+        ] });
+        for (text, after) in [(guide, "## The page\n"), (codes, "### T021 - ")] {
+            let example = text.split(after).nth(1).unwrap().split("```toml\n").nth(1).unwrap().split("```").next().unwrap();
+            let (got, wrong) = arranged(example, &there, &[]);
+            assert!(wrong.0.is_empty(), "{after}: {wrong:#?}");
+            assert_eq!(got["panels"][0]["show"][1]["id"], "volts V5");
+        }
+        let page = guide.split("## The page\n").nth(1).unwrap().split("\n## ").next().unwrap();
+        for sheet in SHEETS {
+            assert!(page.contains(&format!("`{sheet}`")), "nobody says that there is {sheet}");
+        }
+    }
+
     /// Each mistake is said with its line, and the rest holds.
     #[test]
     fn a_mistake_costs_only_itself() {
