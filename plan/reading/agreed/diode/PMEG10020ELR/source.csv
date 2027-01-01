@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Nexperia,-,-,-,-,2
+all,title,"PMEG10020ELR 100 V, 2 A low leakage current Schottky barrier rectifier",-,-,-,-,1
+all,document,?,-,-,-,-,12
+all,revision,2,-,-,-,-,12
+all,date,7 May 2015,-,-,-,-,1
+all,address,https://docs.rs-online.com/336a/0900766b815f3a72.pdf,-,-,-,-,-
+all,sha256,3cef89681be7f628685ac324ee2d20c12718a7f887f9302dfd1a92ab19911b43,-,-,-,-,-
+all,pages,15,-,-,-,-,-
+all,number,PMEG10020ELRX,SOD123W,-55C..175C,-,-,2

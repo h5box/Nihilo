@@ -7,5 +7,5 @@ all,date,6/30/2017,-,-,-,-,1
 all,address,https://docs.rs-online.com/1f46/A700000013716981.pdf,-,-,-,-,-
 all,sha256,c4c411abb10a5627b6c8ef1722f8d339e21dc22b24d8bd0eb1719ed663832c2f,-,-,-,-,-
 all,pages,17,-,-,-,-,-
-all,number,MP9486AGN-Z,SOIC-8-EP,?,-,-,2
-all,number,MP9486AGN,SOIC-8-EP,?,-,-,2
+all,number,MP9486AGN-Z,SOIC-8-EP,-40C..125C,-,-,2
+all,number,MP9486AGN,SOIC-8-EP,-40C..125C,-,-,2

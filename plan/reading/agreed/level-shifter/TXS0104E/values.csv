@@ -1,6 +1,8 @@
 part,item,least,typical,most,condition,page
 all,lines,-,4x,-,-,1
 all,direction,-,auto,-,-,1
+all,direction_high,-,-,-,-,-
+all,enable_active,-,high,-,-,6
 all,drives,-,pass,-,-,19
 all,pull_ohms,-,10kohm,-,-,20
 all,hold_ohms,-,-,-,-,-

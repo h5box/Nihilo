@@ -3,7 +3,7 @@ all,frequency,-,16MHz,-,-,1
 all,load,-,-,-,-,-
 all,tolerance,?,-,?,-,1
 all,stability,-20ppm,-,20ppm,-,1
-all,aging,?,-,3ppm,-,1
+all,aging,-,-,3ppm,-,1
 all,esr,-,-,50ohm,-,1
 all,shunt,-,-,3pF,-,1
 all,drive,-,100uW,200uW,-,1

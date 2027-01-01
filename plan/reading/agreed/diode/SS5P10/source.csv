@@ -1,0 +1,13 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Vishay,-,-,-,-,1
+all,title,High Current Density Surface-Mount Schottky Barrier Rectifiers,-,-,-,-,1
+all,document,88984,-,-,-,-,1
+all,revision,24-Apr-2020,-,-,-,-,1
+all,date,24-Apr-2020,-,-,-,-,1
+all,address,https://www.vishay.com/docs/88984/ss5p10.pdf,-,-,-,-,-
+all,sha256,f6a4050587f0344a0ce4985ad38bc5ee1b3ae60ab83c1430ab4e8aaf13b9b3cf,-,-,-,-,-
+all,pages,5,-,-,-,-,-
+all,number,SS5P10-M3/86A,SMPC,-,reel 1500,-,2
+all,number,SS5P10HM3_A/I,SMPC,-,reel 6500,-,2
+all,number,SS5P10-M3/87A,SMPC,-,reel 6500,-,2
+all,number,SS5P10HM3_A/H,SMPC,-,reel 1500,-,2

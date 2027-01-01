@@ -2,7 +2,7 @@ part,item,value,case,ambient,packing,differs,page
 all,maker,Molicel,-,-,-,-,1
 all,title,Product Data Sheet Lithium-Ion Rechargeable Battery Model INR-21700-P42A,-,-,-,-,1
 all,document,-,-,-,-,-,-
-all,revision,?,-,-,-,-,1
+all,revision,1.7,-,-,-,-,1
 all,date,-,-,-,-,-,-
 all,address,https://www.molicel.com/wp-content/uploads/INR21700P42A_1.7_Product-Data-Sheet-of-INR-21700-P42A-80092.pdf,-,-,-,-,-
 all,sha256,dca433d5bba5c3b10d157fc3ab22ddaaa1b9d4162de70c7d76a347d925fe4db5,-,-,-,-,-

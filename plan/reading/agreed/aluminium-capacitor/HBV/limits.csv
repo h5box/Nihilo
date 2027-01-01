@@ -1,0 +1,5 @@
+part,what,pin,low,high,page
+HBV470M1KTR-1010,volts,,-,80V,2
+HBV470M1KTR-1010,ambient,,-55C,105C,1
+HBV101M1VTR-0608,volts,,-,-,-
+HBV101M1VTR-0608,ambient,,-,-,-

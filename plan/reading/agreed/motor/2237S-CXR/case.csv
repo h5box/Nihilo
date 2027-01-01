@@ -3,12 +3,12 @@ all,pads,-,2x,-,2
 all,pitch,-,16mm,-,2
 all,span,-,-,-,-
 all,span_along,-,-,-,-
-all,lead_length,?,?,?,2
+all,lead_length,-,-,-,-
 all,lead_width,-,2.8mm,-,2
 all,body_across,21.9mm,?,22mm,2
 all,body_along,21.9mm,?,22mm,2
 all,height,36.7mm,37mm,37.3mm,2
-all,leads_down,?,?,?,2
+all,leads_down,11.1mm,11.6mm,12.1mm,2
 all,below_across,-,-,-,-
 all,below_along,-,-,-,-
 all,tab_width,-,-,-,-

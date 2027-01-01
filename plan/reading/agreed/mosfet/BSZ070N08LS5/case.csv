@@ -18,7 +18,7 @@ all,land_centres,-,-,-,-
 all,land_outer,-,3.90mm,-,10
 all,land_inner,-,-,-,-
 all,land_length,-,1.00mm,-,10
-all,land_width,-,?,-,10
+all,land_width,-,0.34mm,-,10
 all,land_below_across,-,2.51mm,-,10
 all,land_below_along,-,2.29mm,-,10
 all,land_tab_width,-,-,-,-

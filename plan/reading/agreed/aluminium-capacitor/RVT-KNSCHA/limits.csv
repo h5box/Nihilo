@@ -1,0 +1,5 @@
+part,what,pin,low,high,page
+RVT100UF35V67RV0034,volts,,-,35V,3
+RVE100UF35V67RV0072,volts,,-,35V,3
+all,ambient,,-55C,105C,4
+189RV0038,volts,,-,63V,1

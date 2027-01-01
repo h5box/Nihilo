@@ -1,0 +1,17 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,SUPSiC,-,-,-,-,1
+all,title,1 Form A GAQY212GS SOP-4 Load Voltage:60V Load Current:0.8A,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,1,-,-,-,-,1
+all,date,"Dec, 2016",-,-,-,-,1
+all,address,https://img.eecart.com/dev/file/part/spec/81ee924d3a7f4241b427d986cca51ace.pdf,-,-,-,-,-
+all,sha256,5f0eed7cab03621e01e76d297d369fda1b74ce555deb9a20cbd280663de76689,-,-,-,-,-
+all,pages,5,-,-,-,-,-
+all,number,GAQY212GS,SOP-4,-40C..85C,reel 2000,-,1
+all,number,GAQY212GSX,SOP-4,?,?,amps=1.0A peak-amps=2.0A on_ohms=0.18ohm capacitance=68pF,B1
+all,title_b,GAQY212GSX Series PhotoRelay,-,-,-,-,B1
+all,revision_b,1,-,-,-,-,B1
+all,date_b,"Dec, 2016",-,-,-,-,B1
+all,address_b,https://uploadcdn.oneyac.com/attachments/files/brand_pdf/supsic/9D/AC/GAQY212GSX.pdf,-,-,-,-,-
+all,sha256_b,61369cf5a1ec4313bebd363a569b35afaab37c7d5d8085122733cc5c1056f470,-,-,-,-,-
+all,pages_b,6,-,-,-,-,-

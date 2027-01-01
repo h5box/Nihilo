@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Analog Devices,-,-,-,-,1
+all,title,"Ultra-Tiny nanoPower, 1A Ideal Diodes with Ultra-Low-Voltage Drop",-,-,-,-,1
+all,document,19-100354,-,-,-,-,1
+all,revision,?,-,-,-,-,1
+all,date,3/21,-,-,-,-,1
+all,address,https://datasheet.lcsc.com/datasheet/pdf/ab97fce6cd4e6407b7e1a87cb90f07dc.pdf?productCode=C2653639,-,-,-,-,-
+all,sha256,9bedd10eb692ad6845cd527fb3158280b0da4b2a6865f4ae88cea4f25858e633,-,-,-,-,-
+all,pages,19,-,-,-,-,-
+all,number,MAX40203AUK+T,SOT-23-5,-40C..125C,-,-,18

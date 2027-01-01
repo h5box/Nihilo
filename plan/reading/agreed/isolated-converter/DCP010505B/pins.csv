@@ -1,0 +1,8 @@
+part,pad,name,kind
+all,1,+VS,power-in
+all,2,-VS,ground
+all,5,-VOUT,ground
+all,6,+VOUT,power-out
+all,7,NC,no-connect
+all,8,SYNCOUT,output
+all,14,SYNCIN,input

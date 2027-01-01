@@ -10,15 +10,14 @@ all,input_capacitance,2025pF,2700pF,3375pF,vds=30V,4
 all,output_capacitance,495pF,660pF,825pF,vds=30V,4
 all,reverse_capacitance,8.5pF,28pF,56pF,vds=30V,4
 all,gate_ohms,-,1.3ohm,1.95ohm,-,4
-all,gate_charge,?,?,?,vgs=0V..10V vds=30V id=50A,4
+all,gate_charge,31nC,37nC,49nC,vgs=0V..10V vds=30V id=50A,4
 all,gate_source_charge,9nC,12nC,16.5nC,vds=30V id=50A,4
 all,gate_drain_charge,5nC,7nC,10.3nC,vds=30V id=50A,4
 all,plateau,4.0V,4.6V,5.2V,-,4
 all,diode_voltage,-,0.9V,1.2V,is=50A,5
 all,diode_current,-,-,100A,-,5
-all,case_amps,-,?,?,-,3
+all,case_amps,-,-,132A,-,3
 all,case_amps_package,-,-,-,-,-
-all,theta_jc,-,?,1.5K/W,-,3
+all,theta_jc,-,0.9K/W,1.5K/W,-,3
 all,theta_jl,-,-,-,-,-
 all,gate_diode,-,no,-,-,1
-all,gate_charge,?,?,?,vgs=10V vds=30V id=50A,3

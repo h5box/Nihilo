@@ -7,4 +7,4 @@ all,date,-,-,-,-,-,-
 all,address,https://datasheet.lcsc.com/datasheet/pdf/28bde6b2f6a53c067ef18a25e9ffed22.pdf,-,-,-,-,-
 all,sha256,055e347e76e74cbaf4803c1188041c9532d0a0c1a73183ceb4c7b70eca9f2123,-,-,-,-,-
 all,pages,9,-,-,-,-,-
-all,number,MT3608L,SOT-23-6,?,-,-,2
+all,number,MT3608L,SOT-23-6,-40C..85C,-,-,2

@@ -1,0 +1,29 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,-
+all,title,"INA241x -5V to 110V, Bidirectional, Ultra-Precise Current Sense Amplifier With Enhanced PWM Rejection",-,-,-,-,1
+all,document,SBOSA30D,-,-,-,-,1
+all,revision,D,-,-,-,-,1
+all,date,DECEMBER 2024,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/ina241a.pdf,-,-,-,-,-
+all,sha256,9246b5f4393601a142f8e9a35db462bb3e615dc954d9c805eaa241bc522eae9c,-,-,-,-,-
+all,pages,44,-,-,-,-,-
+all,number,INA241B1IDDFR,SOT-23-THIN-8,-40C..125C,reel 3000,-,29
+all,number,INA241A3IDGKR,VSSOP-8,-40C..125C,reel 2500,?,28
+all,number,INA241A1IDDFR,SOT-23-THIN-8,-40C..125C,reel 3000,?,28
+all,number,INA241A1IDGKR,VSSOP-8,-40C..125C,reel 2500,?,28
+all,number,INA241A2IDDFR,SOT-23-THIN-8,-40C..125C,reel 3000,?,28
+all,number,INA241A2IDGKR,VSSOP-8,-40C..125C,reel 2500,?,28
+all,number,INA241A3IDDFR,SOT-23-THIN-8,-40C..125C,reel 3000,?,28
+all,number,INA241A4IDDFR,SOT-23-THIN-8,-40C..125C,reel 3000,?,28
+all,number,INA241A4IDGKR,VSSOP-8,-40C..125C,reel 2500,?,28
+all,number,INA241A5IDDFR,SOT-23-THIN-8,-40C..125C,reel 3000,?,28
+all,number,INA241A5IDGKR,VSSOP-8,-40C..125C,reel 2500,?,28
+all,number,INA241B1IDGKR,VSSOP-8,-40C..125C,reel 2500,-,29
+all,number,INA241B2IDDFR,SOT-23-THIN-8,-40C..125C,reel 3000,gain=20V/V,29
+all,number,INA241B2IDGKR,VSSOP-8,-40C..125C,reel 2500,gain=20V/V,29
+all,number,INA241B3IDDFR,SOT-23-THIN-8,-40C..125C,reel 3000,gain=50V/V,29
+all,number,INA241B3IDGKR,VSSOP-8,-40C..125C,reel 2500,gain=50V/V,29
+all,number,INA241B4IDDFR,SOT-23-THIN-8,-40C..125C,reel 3000,gain=100V/V,29
+all,number,INA241B4IDGKR,VSSOP-8,-40C..125C,reel 2500,gain=100V/V,29
+all,number,INA241B5IDDFR,SOT-23-THIN-8,-40C..125C,reel 3000,gain=200V/V,29
+all,number,INA241B5IDGKR,VSSOP-8,-40C..125C,reel 2500,gain=200V/V,29

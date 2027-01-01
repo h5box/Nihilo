@@ -1,0 +1,17 @@
+part,item,least,typical,most,condition,page
+all,contacts,-,2x,-,-,2
+all,rows,-,1x,-,-,2
+all,mount,-,through,-,-,2
+all,facing,-,up,-,-,2
+all,first,-,-,-,-,-
+all,mates,-,XT30UW-F,-,-,2
+all,crimp,-,-,-,-,-
+all,wire,-,-,-,-,-
+all,ratings,-,-,-,-,-
+all,contact_ohms,-,-,1.2mohm,-,2
+all,withstand,-,-,-,-,-
+all,cycles,-,100x,-,-,2
+all,torque,-,-,-,-,-
+all,strip,-,-,-,-,-
+all,edge,-,-,-,-,-
+all,mated_height,-,-,-,-,-

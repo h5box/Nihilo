@@ -1,5 +1,5 @@
 part,item,least,typical,most,condition,page
-all,case_x,-,?,-,-,2
+all,case_x,-,8.7mm,-,-,2
 all,case_y,-,0mm,-,-,2
 all,contact_form,-,1c,-,-,1
 all,latching,-,no,-,-,1

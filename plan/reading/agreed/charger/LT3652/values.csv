@@ -1,7 +1,7 @@
 part,item,least,typical,most,condition,page
 all,topology,-,switching,-,-,1
 all,cells,-,-,-,-,-
-all,charge_voltage,-,-,?,-,7
+all,charge_voltage,-,-,-,-,7
 all,current_constant,95mV,100mV,105mV,-,3
 all,charge_current,-,-,-,-,-
 all,slow_threshold,-,70%,-,-,10

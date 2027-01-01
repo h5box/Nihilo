@@ -5,7 +5,7 @@ all,charge_voltage,4.16V,4.20V,4.23V,-,13
 all,current_constant,797V,890V,975V,-,13
 all,slow_threshold,2.9V,3V,3.1V,-,13
 all,slow_current,-,-,-,-,-
-all,end_current,9%,10%,11%,rset=?,13
+all,end_current,9%,10%,11%,rset=-,13
 all,again_threshold,60mV,100mV,140mV,-,13
 all,pass_ohms,-,-,-,-,-
 all,dropout,-,300mV,475mV,iout=1A,12

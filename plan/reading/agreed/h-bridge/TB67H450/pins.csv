@@ -7,4 +7,4 @@ all,5,VM,power-in
 all,6,OUT1,passive
 all,7,RS,passive
 all,8,OUT2,passive
-all,EP,EP,?
+all,EP,EP,no-connect

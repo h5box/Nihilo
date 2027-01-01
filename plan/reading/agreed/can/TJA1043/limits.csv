@@ -16,7 +16,7 @@ all,absolute,ERR_N,-0.3V,7V,13
 all,operating,VCC,4.5V,5.5V,14
 all,operating,VIO,2.8V,5.5V,14
 all,operating,VBAT,4.5V,40V,14
-all,max,RXD,-,?,14
+all,max,RXD,-,2mA,14
 all,max,INH,-,?,15
 all,max,ERR_N,-,?,15
 all,watts,,-,-,-

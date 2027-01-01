@@ -1,8 +1,8 @@
 part,item,value,case,ambient,packing,differs,page
 all,maker,Microchip,-,-,-,-,1
 all,title,MCP6541/1R/1U/2/3/4 Push-Pull Output Sub-Microamp Comparators,-,-,-,-,1
-all,document,?,-,-,-,-,1
-all,revision,?,-,-,-,-,45
+all,document,DS20001696L,-,-,-,-,1
+all,revision,L,-,-,-,-,45
 all,date,October 2022,-,-,-,-,45
 all,address,https://docs.rs-online.com/9d06/A700000014206529.pdf,-,-,-,-,-
 all,sha256,1198010a707924497aa5045cd040e1d04505855c6e902a987dad5a0ec76e1f08,-,-,-,-,-

@@ -14,7 +14,7 @@ all,date_b,2510,-,-,-,-,B1
 all,address_b,https://tech.alpsalpine.com/cms.media/product_catalog_ta_02_skrp_en_2cd80f610b.pdf,-,-,-,-,-
 all,sha256_b,649444e2b648c20cfa1ae929edac3fc6234fcd7da2a07a6c98a9673db39b159d,-,-,-,-,-
 all,pages_b,2,-,-,-,-,-
-all,number,SKRPABE010,SMD-4-4.2x3.2,-40C..90C,?,-,1
+all,number,SKRPABE010,SMD-4-4.2x3.2,-40C..90C,-,-,1
 all,number,SKRPAKE010,SMD-4-4.2x3.2,-,reel 4000,force=1.0N travel=0.15mm cycles=1000000,B1
 all,number,SKRPACE010,SMD-4-4.2x3.2,-,reel 4000,force=2.55N cycles=50000,B1
 all,number,SKRPAME010,SMD-4-4.2x3.2,-,reel 4000,force=3.0N,B1

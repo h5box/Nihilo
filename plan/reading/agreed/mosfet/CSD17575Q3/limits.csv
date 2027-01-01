@@ -4,5 +4,5 @@ all,amps,,-,27A,1
 all,peak-amps,,-,240A,1
 all,gate,,-,20V,1
 all,watts,,-,2.8W,1
-all,theta-ja,,-,?,3
+all,theta-ja,,-,55C/W,3
 all,junction,,-55C,150C,1

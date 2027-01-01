@@ -1,7 +1,7 @@
 part,item,value,case,ambient,packing,differs,page
 all,maker,onsemi,-,-,-,-,1
 all,title,FQP30N06L N-Channel QFET MOSFET,-,-,-,-,2
-all,document,?,-,-,-,-,2
+all,document,-,-,-,-,-,2
 all,revision,C1,-,-,-,-,2
 all,date,November 2013,-,-,-,-,2
 all,address,https://www.onsemi.com/download/data-sheet/pdf/fqp30n06l-d.pdf,-,-,-,-,-

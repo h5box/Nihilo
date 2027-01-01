@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,"TA-I TECHNOLOGY CO., LTD",-,-,-,-,1
+all,title,Lead-Free Current Sensing Resistors RLM Series (Halogen-Free) AEC-Q 200-Ver D qualified,-,-,-,-,1
+all,document,TRLM-XX0S001A,-,-,-,-,1
+all,revision,-,-,-,-,-,-
+all,date,2022/12/15,-,-,-,-,1
+all,address,https://www.tai.com.tw/files/uploads/Prod_spec/RLM.pdf,-,-,-,-,-
+all,sha256,1b85063e55cacc967fb56d517522ce21ff076ad6075a384f0c46722fab135b82,-,-,-,-,-
+all,pages,14,-,-,-,-,-
+all,number,RLM12FTCMR010,1206,-55C..170C,reel 5000,-,1
+all,number,RLM12FTCMR005,1206,-55C..170C,reel 5000,resistance=5mohm,1
+all,number,RLM12FTCMR002,1206,-55C..170C,reel 5000,resistance=2mohm,1

@@ -26,7 +26,7 @@ all,enable_active,-,high,-,-,4
 all,enable_open,-,-,-,-,-
 all,enable_ohms,-,-,-,-,-
 all,enable_current,-,0.01uA,0.1uA,-,6
-all,lockout_rise,?,?,?,-,6
+all,lockout_rise,1.5V,1.8V,2.0V,-,6
 all,lockout_fall,1.4V,1.5V,1.6V,-,6
 all,lockout_hysteresis,-,200mV,-,-,6
 all,theta_jb,-,17C/W,-,-,5

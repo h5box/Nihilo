@@ -14,7 +14,7 @@ all,line_regulation,-,0.0035mV/V,-,vin=1.4V..6.5V,5
 all,load_regulation,-,0.07mV/A,-,iout=5mA..4A,5
 all,startup_time,-,-,-,-,-
 all,input_capacitor,10uF,47uF,-,-,4
-all,output_capacitor,47uF,?,-,-,4
+all,output_capacitor,47uF,-,-,-,4
 all,output_esr,-,-,-,-,-
 all,discharge_ohms,-,-,-,-,-
 all,reverse,-,diode,-,-,18

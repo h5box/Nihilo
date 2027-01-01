@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Infineon,-,-,-,-,56
+all,title,BTS7004-1EPP PROFET™+2 12V Smart High-Side Power Switch,-,-,-,-,1
+all,document,Z8F65709152,-,-,-,-,56
+all,revision,1.03,-,-,-,-,1
+all,date,2019-10-15,-,-,-,-,1
+all,address,https://download.mikroe.com/documents/datasheets/BTS7004-1EPP%20Datasheet.pdf,-,-,-,-,-
+all,sha256,af8558c5a7e9ebca0065304c56ed387ebe2e824233b48bb75739401284ab3b58,-,-,-,-,-
+all,pages,56,-,-,-,-,-
+all,number,BTS7004-1EPP,PG-TSDSO-14,-,-,-,1

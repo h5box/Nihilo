@@ -1,0 +1,5 @@
+part,what,pin,low,high,page
+35ZLH680MEFC10X23,volts,,-,35V,2
+35ZLH220MEFC8X11.5,volts,,-,35V,2
+all,ambient,,-40C,105C,1
+50ZLH100MEFC8X11.5,volts,,-,50V,2

@@ -1,6 +1,6 @@
 part,what,pin,low,high,page
 all,max,A,-,25mA,13
-all,max,VO,-,?,14
+all,max,VO,-,100mA,14
 all,volts,,-,35V,13
 all,watts,,-,295mW,13
 all,ambient,,-40C,100C,13

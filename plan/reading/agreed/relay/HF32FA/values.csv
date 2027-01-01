@@ -14,7 +14,7 @@ HF32FA/012-HSL1,switch_dc,-,5A,-,v=30V,1
 HF32FA/012-HSL1,switch_ac,-,5A,-,v=250V,1
 all,operate_time,-,-,8ms,-,1
 all,release_time,-,-,4ms,-,1
-all,load_least,-,?,-,v=5V,1
+all,load_least,?,-,-,v=5V,1
 HF32FA/012-HSL1,cycles_loaded,-,100000x,-,-,1
 all,cycles_free,-,1000000x,-,-,1
 HF32FA-G/012-HSL1,coil_ohms,?,620ohm,?,-,B1

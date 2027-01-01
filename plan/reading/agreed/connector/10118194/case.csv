@@ -5,9 +5,9 @@ all,span,-,-,-,-
 all,span_along,-,-,-,-
 all,lead_length,-,-,-,-
 all,lead_width,0.17mm,0.25mm,0.33mm,B1
-all,body_across,?,5.0mm,?,B1
+all,body_across,-,5.0mm,-,B1
 all,body_along,6.88mm,6.90mm,6.96mm,B1
-all,height,?,?,?,B1
+all,height,-,2.4mm,-,B1
 all,leads_down,-,0.60mm,-,B1
 all,below_across,-,-,-,-
 all,below_along,-,-,-,-

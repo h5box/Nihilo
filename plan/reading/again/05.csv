@@ -1,10 +1,4 @@
 part,file,item,said
-switch/PEC12R,values.csv,poles,
-switch/PEC12R,values.csv,closes,
-switch/PEC12R,values.csv,force,
-switch/PEC12R,case.csv,pitch,
-switch/SKRP,source.csv,SKRPABE010,
-switch/SKRP,pins.csv,pad 1,
-switch/SKRP,pins.csv,pad 2,
-switch/SKRP,pins.csv,pad 3,
-switch/SKRP,pins.csv,pad 4,
+brushless/DF45M024053-A2,values.csv,step,
+analog-switch/SN74LVC1G66,values.csv,common,
+analog-switch/SN74LVC1G66,values.csv,chooses,

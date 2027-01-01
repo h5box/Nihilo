@@ -7,7 +7,7 @@ all,lead_length,-,-,-,-
 all,lead_width,-,-,-,-
 all,body_across,-,4.25mm,-,3
 BM04B-GHS-TBT(LF)(SN),body_along,-,8.25mm,-,3
-all,height,-,?,-,3
+all,height,-,-,-,3
 all,leads_down,-,-,-,-
 all,below_across,-,-,-,-
 all,below_along,-,-,-,-

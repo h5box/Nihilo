@@ -8,7 +8,7 @@ all,limit_current,9A,-,15A,-,6
 all,limit_constant,-,2000V,-,-,16
 all,limit_set,-,-,-,-,-
 all,short_current,-,-,-,-,-
-all,limit_delay,-,?,?,-,16
+all,limit_delay,-,-,1us,-,16
 all,on_delay,20us,50us,90us,vin=13.5V,7
 all,rise_time,-,-,-,-,-
 all,off_delay,20us,50us,90us,vin=13.5V,7

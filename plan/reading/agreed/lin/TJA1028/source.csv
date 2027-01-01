@@ -1,0 +1,17 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,NXP Semiconductors,-,-,-,-,1
+all,title,TJA1028 LIN transceiver with integrated voltage regulator,-,-,-,-,1
+all,document,TJA1028,-,-,-,-,25
+all,revision,5,-,-,-,-,1
+all,date,30 January 2023,-,-,-,-,1
+all,address,https://www.nxp.com/docs/en/data-sheet/TJA1028.pdf,-,-,-,-,-
+all,sha256,9a051660270817418b9c22d8bb028450b6b348f74f9ee3d57efb713a0923d62e,-,-,-,-,-
+all,pages,25,-,-,-,-,-
+all,number,TJA1028T/5V0/20/1J,SO8,-,-,-,2
+all,number,TJA1028T/3V3/10,SO8,-,-,data_rate=10.4kbit/s; regulator 3.3V,2
+all,number,TJA1028T/3V3/20,SO8,-,-,-; regulator 3.3V,2
+all,number,TJA1028T/5V0/10,SO8,-,-,data_rate=10.4kbit/s,2
+all,number,TJA1028AT,SO8,-,-,data_rate=10.4kbit/s; regulator 3.3V ISO 17987-4:2016,2
+all,number,TJA1028BT,SO8,-,-,-; regulator 3.3V ISO 17987-4:2016,2
+all,number,TJA1028CT,SO8,-,-,data_rate=10.4kbit/s; ISO 17987-4:2016,2
+all,number,TJA1028DT,SO8,-,-,-; ISO 17987-4:2016,2
