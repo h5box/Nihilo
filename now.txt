@@ -1,6 +1,6 @@
 m-grip3: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blower/grip fab --effort 4
-216/523 attacks, about 1.9 h left, serial drive line without end while chg takes 610mW has failed: R007 could not be simulated: `drive` is no terminal that takes text
-attacks: 216 of 523 runs after 83 min, waiting for `bus BUS_SDA low for 1s while chg takes 610mW` (5 min so far), `bus BUS_SCL low for 1s while chg takes 610mW` (5 min so far), `serial drive break of 100ms` (3 min so far) and 1 more
-attacks: 216 of 523 runs after 84 min, waiting for `bus BUS_SDA low for 1s while chg takes 610mW` (5 min so far), `bus BUS_SCL low for 1s while chg takes 610mW` (5 min so far), `serial drive break of 100ms` (3 min so far) and 1 more
-attacks: 216 of 523 runs after 84 min, waiting for `bus BUS_SDA low for 1s while chg takes 610mW` (6 min so far), `bus BUS_SCL low for 1s while chg takes 610mW` (6 min so far), `serial drive break of 100ms` (4 min so far) and 1 more
-attacks: 216 of 523 runs after 85 min, waiting for `bus BUS_SDA low for 1s while chg takes 610mW` (6 min so far), `bus BUS_SCL low for 1s while chg takes 610mW` (6 min so far), `serial drive break of 100ms` (4 min so far) and 1 more
+253/523 attacks, about 1.6 h left, last power-loss c1 at rest for 1s
+attacks: 254 of 523 runs after 1.6 h, waiting for `power-loss c1 at rest until BP is at 3.68V` (3 min so far), `power-loss c1 while the bus is busy until BP is at 3.68V` (2 min so far), `power-loss c1 10us after power-up for 1ms` (46 s so far) and 1 more
+255/523 attacks, about 1.6 h left, last power-loss c1 10us after power-up for 1ms
+256/523 attacks, about 1.6 h left, power-loss c1 22.9us after power-up for 20us has failed: R007 could not be simulated: this takes too long: 5.9e-05 s of the device took about 13 s of a processor, and the circuit has more to come
+257/523 attacks, about 1.6 h left, last power-loss c1 50.06us after power-up for 500ms
