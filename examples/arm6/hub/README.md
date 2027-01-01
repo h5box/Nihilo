@@ -130,6 +130,9 @@ supply, of the joints and of the servos.
 The lamp blinks as long as the program lives: a short flash each second while the arm is off, a short gap while it is held,
 five times a second when somebody has to do something.
 
+A wire of the servos that touches ground takes their 12 V away, and the program then switches their converter off, after 50 ms: by itself that would go on
+with 3.3 A on average, and its sheet allows 3 A. `power: short circuit at the servos: clear`, and the big joints hold the arm where it is.
+
 `safety` in `hw/main.nhl` says what the button has to do with any firmware, and `nihilo redteam "mad in stops"` tries 57 that
 hold the pins high, low, open or against each other. It does not try firmware that talks to the monitor. With the board as it is now that has not been run.
 

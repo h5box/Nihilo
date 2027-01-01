@@ -2,7 +2,6 @@
 // wire for the three servos of the wrist, one emergency stop for all, and lines of text over USB. README.md tells how
 // they talk.
 use passive
-use passive/electrolytic
 use mcu/stm32
 use logic/gate
 use transistor/ao3401a
@@ -18,6 +17,7 @@ use diode/schottky
 use diode/tvs
 use diode/smbj
 use diode/smbj33a
+use capacitor/eee-ft
 use capacitor/x7r-100v
 use diode/tvs-both
 use diode/zener
@@ -223,7 +223,12 @@ device Arm6Hub {
     buck12.vout -- dout: Schottky(5A, 40V) -- VSERVO
     buck12.vout -- dout2: Schottky(5A, 40V) -- VSERVO
     buck12.gnd -- GND
-    VSERVO -- bulk: Bulk470u25 -- GND
+    // A wire of the servos that touches ground would take the converter's own limit for good, 3.3 A on average, and it is made for 3 A. Firmware
+    // looks at VSERVO and switches it off. Without firmware it works, but then the switch above is open. 47 kohm: the contact beside EN has 24 V.
+    mcu.out(wrist) -- rwrist: Res(47k) -- buck12.u.EN
+    // 50 V and no more than 220 uF: 24 V that touch a servo's plug fill it at once. Of 470 uF for 25 V that took 830 mA, averaged over a second,
+    // where its sheet allows 670 mA.
+    VSERVO -- bulk: EeeFt -- GND
     // Servos that brake.
     VSERVO -- tservo: Tvs(24V) -- GND
     // Two of each: 24 V from a loose wire are too much heat for one.
@@ -444,6 +449,10 @@ device Arm6Hub {
         accident: BenchLoad
         accident.P -- V24
         accident.N -- GND
+        // 12 V of a servo's cable on ground.
+        bare: BareWire
+        bare.A -- VSERVO
+        bare.B -- GND
         // Where the cable of the button is worn.
         worn: PinchedCable
         worn.W1 -- stop.P1
@@ -483,7 +492,7 @@ device Arm6Hub {
             volts STOP ..0.3V within 2ms
         }
         // Wires have lost their skin already there.
-        accidents first-welded, second-welded, pinched
+        accidents first-welded, second-welded, pinched, servos-shorted
     }
 
     board {
@@ -606,6 +615,26 @@ scenario shorted for 2s {
     at 1200ms set accident.shorted 0
     at 1300ms send pc "clear\n"
     expect volts V24 22.5V..25.5V from 1400ms // of a supply that gives 5 % more or less
+}
+
+// 12 V of a servo's cable touch ground while the arm is held. The wrist gets nothing more, and the big joints hold the arm where it is.
+scenario servos-shorted for 1500ms {
+    set source.volts 24V
+    at 60ms set estop.pressed 1
+    at 80ms set estop.pressed 0
+    at 500ms send pc "here 0 0 0\n"
+    at 600ms send pc "start\n"
+    at 800ms set bare.touching 1
+    expect pc "stopped: joint 4 says nothing" by 860ms
+    expect pc "power: short circuit at the servos: clear" by 870ms
+    expect volts V24 22.5V..25.5V from 480ms
+    expect volts V12 -20mV..1V from 870ms to 1100ms
+    at 1100ms set bare.touching 0
+    at 1200ms send pc "start\n"
+    expect pc "no: " by 1210ms
+    expect volts VSERVO -20mV..1V from 870ms to 1300ms
+    at 1300ms send pc "clear\n"
+    expect volts VSERVO 11.3V..12.3V from 1400ms
 }
 
 // The stop cuts both supplies and reaches the joints by its own wire. Nothing moves again without a word.

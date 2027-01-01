@@ -1,5 +1,9 @@
 # Written by nihilo. Commit it; do not edit it.
 
+[packages."capacitor/eee-ft"]
+version = "1.0.0"
+sha256 = "addd322bbde094c604556afddccd65d4eee036a9b8158d496553dd8ec33213ff"
+
 [packages."capacitor/x7r-100v"]
 version = "1.0.0"
 sha256 = "24fbc98447bc7dd182bf12aedfb852351adde037353066fc5ef0bb22b95b18fd"
@@ -105,8 +109,8 @@ version = "1.1.0"
 sha256 = "fa3ae2f1e5aa0e49f24958cc235ad13bca93babe328dc2df898825829136f538"
 
 [packages.hub-bench]
-version = "1.0.0"
-sha256 = "3ddaec360566f3760008987109c6f8b8110aabbe2ccd4c5448ca774aaefb27b0"
+version = "1.1.0"
+sha256 = "b9d9dfb605ea3f6acd7c650c3a9766da616a8d031e509c902a73618d5c0dd4c9"
 
 [packages."inductor/fxl0630"]
 version = "1.0.0"
@@ -143,10 +147,6 @@ sha256 = "bda7c7d77ea0533a7b3dd6e87d1049ea0842e29855fc357cd2051467b220d365"
 [packages.passive]
 version = "1.0.0"
 sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
-
-[packages."passive/electrolytic"]
-version = "1.0.0"
-sha256 = "3521c8bf29721bb42e896f95336b7fdffcc436339d62467bb6661d59c96f26fe"
 
 [packages."passive/shunt"]
 version = "1.0.0"
@@ -207,3 +207,4 @@ sha256 = "6cd9c620c4c11b01f393bd418638f9fbe4dd6946dbe8596c96f1eab6baae556a"
 "mcu.supply" = ["PD2"]
 "mcu.volts_in" = ["PA0"]
 "mcu.volts_servos" = ["PA1"]
+"mcu.wrist" = ["PC6"]
