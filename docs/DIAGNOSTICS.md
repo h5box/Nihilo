@@ -2261,6 +2261,10 @@ empty cache moves anything on it. Where the source or the currents of the scenar
 passes it stays, with its texts set anew if need be. Here it does not: a part has no place on it, a connection is missing, or a rule is broken,
 which the message names. The board was laid out anew. `nihilo fab` writes the new one once it passes; until then the file keeps the old one.
 
+Most of the copper is poured into the room that parts, tracks and vias leave. It lies in `nihilo.copper`, which nobody needs to read. Where
+that file is missing or belongs to another `nihilo.board`, as after a track was changed by hand, the note says that the copper was poured
+anew: nothing else moves, and it may differ a little from that of boards which are made already. Keep both files in your version control.
+
 It also says so where nothing has changed and a newer version of Nihilo finds something wrong with the kept board. Then it is not touched:
 somebody may have ordered it. Delete the file to have another one.
 

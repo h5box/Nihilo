@@ -16,7 +16,7 @@ use crate::{Context, Done, Outcome, beds, cables, frame, labels, prints, record,
 use nihilo_fab::{Job, MachineCost, machine_cost};
 use nihilo_ir::machine::{Cable, Machine, MachineScenario, StopId, Wire};
 use nihilo_ir::*;
-use nihilo_lang::{BOARD_FILE, CompiledMachine, MANIFEST_FILE, MachineProject, Project, Used, read_file};
+use nihilo_lang::{BOARD_FILE, COPPER_FILE, CompiledMachine, MANIFEST_FILE, MachineProject, Project, Used, read_file};
 use nihilo_mech::enclosure;
 use nihilo_motion::machine::{Moving, rotor};
 use nihilo_native::{build_firmware, final_word};
@@ -111,7 +111,8 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
     }
     let now = state(project, &c)?;
     // The boards of its devices were finished meanwhile.
-    let touched: Vec<&str> = changed(&source, &now).into_iter().filter(|f| !f.ends_with(&format!("/{BOARD_FILE}"))).collect();
+    let of_board = |f: &str| [BOARD_FILE, COPPER_FILE].iter().any(|own| f.ends_with(&format!("/{own}")));
+    let touched: Vec<&str> = changed(&source, &now).into_iter().filter(|f| !of_board(f)).collect();
     if !touched.is_empty() {
         let text = format!("the source changed while the package was made: {}", touched.join(", "));
         out.diags.push(Diag::error("F040", text).help("run `nihilo fab` again, and leave the source alone until it is done"));

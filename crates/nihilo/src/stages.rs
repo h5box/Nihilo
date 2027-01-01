@@ -16,7 +16,7 @@ use nihilo_lab::faults::{self, FaultsOptions, FaultsReport};
 use nihilo_lab::kept::{self, Keep, Kept};
 use nihilo_lab::plan::good::Starts;
 use nihilo_lab::{RedteamOptions, Watch, coverage_kept, play, redteam_kept, shelf, test_plan_kept, text_of_jig};
-use nihilo_lang::{BOARD_FILE, Project, closest};
+use nihilo_lang::{BOARD_FILE, COPPER_FILE, Project, closest};
 use nihilo_native::session::{Tally, tally};
 use nihilo_native::{Firmware, Image, Overload, RunOptions, Window, build_firmware, build_with, cc, final_word, name_places, windows};
 use serde_json::json;
@@ -439,7 +439,7 @@ fn of_source(p: &Project) -> Option<String> {
 /// Currents by the state of the source: what flows is up to the firmware as well, and not to where the parts stand.
 fn of_currents(p: &Project) -> Option<String> {
     let mut source = source_state(p).ok()?;
-    source.remove(BOARD_FILE);
+    [BOARD_FILE, COPPER_FILE].iter().for_each(|f| drop(source.remove(*f)));
     Some(kept::name(&source.iter().flat_map(|(file, hash)| [&file[..], &hash[..]]).collect::<Vec<_>>()))
 }
 
@@ -484,7 +484,7 @@ pub fn unplayed(p: &Project, d: &Design) -> Option<String> {
 }
 
 pub fn currents_of(p: &Project) -> Option<Shown> {
-    Kept::of_this_program(p, "currents").get(&of_source(p)?)
+    Kept::of_this_program(p, "currents").get(&of_currents(p)?)
 }
 
 /// The test of finished boards, unless it was planned before for this circuit on this board.

@@ -1,6 +1,6 @@
 //! A finished board stays what it is, whatever the program would lay out today, as long as it fits the device.
 
-use nihilo_fab::{Board, Fit, LayoutOptions, Shown, board_text, drc, layout};
+use nihilo_fab::{Board, BoardText, Fit, LayoutOptions, Shown, board_text, drc, layout};
 use nihilo_ir::*;
 use nihilo_lang::{Project, compile};
 use std::sync::OnceLock;
@@ -24,8 +24,8 @@ fn changed(edits: &[(&str, &str)]) -> Design {
 }
 
 /// A board of the device that no placer would come to by itself: another seed.
-fn board() -> &'static (Layout, String) {
-    static MADE: OnceLock<(Layout, String)> = OnceLock::new();
+fn board() -> &'static (Layout, BoardText) {
+    static MADE: OnceLock<(Layout, BoardText)> = OnceLock::new();
     MADE.get_or_init(|| {
         let d = of(SOURCE);
         let l = layout(&d, &LayoutOptions { seed: 5, effort: 1 }).unwrap();
@@ -35,8 +35,12 @@ fn board() -> &'static (Layout, String) {
     })
 }
 
+fn read(t: &BoardText) -> Result<Board, String> {
+    Board::read(&t.board, Some(&t.copper))
+}
+
 fn fits(d: &Design) -> Fit {
-    Board::read(&board().1).unwrap().fits(d, &Shown::default())
+    read(&board().1).unwrap().fits(d, &Shown::default())
 }
 
 /// Where the parts stand, by name.
@@ -50,14 +54,14 @@ fn why(d: &Design) -> String {
     match fits(d) {
         Fit::Not(why) => why,
         Fit::Same(_) => panic!("it is the same"),
-        Fit::Good(_) => panic!("it is good"),
+        Fit::Good(_) | Fit::Poured(..) => panic!("it is good"),
     }
 }
 
 fn good(d: &Design) -> Layout {
     match fits(d) {
         Fit::Good(l) => l,
-        Fit::Same(_) => panic!("it is the same"),
+        Fit::Same(_) | Fit::Poured(..) => panic!("it is the same"),
         Fit::Not(why) => panic!("{why}"),
     }
 }
@@ -130,7 +134,7 @@ fn what_scenarios_show_is_asked_again() {
     let heavy = d.net_by_name("HEAVY").unwrap();
     let shown = |amps: f64| Shown { nets: vec![(heavy, amps)], ..Shown::default() };
     let l = layout(&d, &LayoutOptions { seed: 1, effort: 1 }).unwrap();
-    let kept = Board::read(&board_text(&d, &shown(0.5), &l).unwrap()).unwrap();
+    let kept = read(&board_text(&d, &shown(0.5), &l).unwrap()).unwrap();
     assert!(matches!(kept.fits(&d, &shown(0.4)), Fit::Same(_)), "less");
     assert!(matches!(kept.fits(&d, &shown(0.6)), Fit::Good(_)), "a little more");
     let Fit::Not(why) = kept.fits(&d, &shown(25.0)) else { panic!("25 A through a usual track") };
@@ -139,18 +143,15 @@ fn what_scenarios_show_is_asked_again() {
 
 #[test]
 fn a_damaged_file_is_told_and_nobody_panics() {
-    let text = &board().1;
-    let wrong = |text: String| Board::read(&text).unwrap_err();
+    let text = &board().1.board;
+    let wrong = |text: String| Board::read(&text, None).unwrap_err();
     assert!(wrong(text.replace("format = 1", "format = 2")).contains("format 2"));
     wrong(format!("<<<<<<< HEAD\n{text}"));
     wrong(text.replace("\"top ", "\"tap "));
-    wrong(text.replace("outer ", "outer 1;2 "));
-    wrong(text.replace("outer ", "outer 9223372036854775807,1 1,1 "));
-    wrong(text.replacen("area top", "outer", 1));
     let placed = text.lines().find(|l| l.starts_with("\"r\" = ")).unwrap();
     wrong(text.replace(placed, "\"r\" = \"top NaN 1 0 0\""));
     for cut in (0..text.len()).step_by(997).filter(|i| text.is_char_boundary(*i)) {
-        let _ = Board::read(&text[..cut]);
+        let _ = Board::read(&text[..cut], None);
     }
 }
 
@@ -160,4 +161,102 @@ fn a_missing_connection_is_not_kept() {
     let (l, d) = (&board().0, of(SOURCE));
     let hole = Unrouted { net: d.ground, from: (1.0, 1.0), to: (2.0, 2.0), obstacle: None };
     assert!(board_text(&d, &Shown::default(), &Layout { unrouted: vec![hole], ..l.clone() }).is_none());
+}
+
+/// What is poured follows from the rest: where its file is lost or of another board it is made anew, and the rules are content.
+#[test]
+fn copper_that_is_lost_is_poured_anew() {
+    let (old, text) = board();
+    let d = of(SOURCE);
+    let with = |copper: Option<&str>| match Board::read(&text.board, copper).unwrap().fits(&d, &Shown::default()) {
+        Fit::Poured(l, why) => (l, why),
+        Fit::Same(_) | Fit::Good(_) => panic!("nobody was told"),
+        Fit::Not(why) => panic!("{why}"),
+    };
+    let c = &text.copper;
+    let (l, why) = with(None);
+    assert!(why.contains("no file") && !drc(&d, &l).has_errors());
+    assert_eq!(Layout { pours: old.pours.clone(), ..l.clone() }, *old, "nothing else has moved");
+    let area = |l: &Layout| l.pours.iter().map(|p| nihilo_geom::area(&p.polygons)).sum::<f64>();
+    assert!((area(&l) / area(old) - 1.0).abs() < 0.01, "{} and {} mm2", area(&l), area(old));
+    for damaged in [
+        format!("<<<<<<< HEAD\n{c}"),
+        c.replace("format = 1", "format = 2"),
+        c.replace("outer ", "outer 1;2 "),
+        c.replace("outer ", "outer 9223372036854775807,1 1,1 "),
+        c.replacen("area top", "outer", 1),
+        c[..c.len() / 2].to_string(),
+    ] {
+        assert_ne!(damaged, *c);
+        assert_eq!(with(Some(&damaged)).0, l);
+    }
+    // Somebody moved a track by hand: the copper is that of another board.
+    let moved = Board::read(&text.board.replace("# The finished", "# My finished"), Some(c)).unwrap();
+    assert!(matches!(moved.fits(&d, &Shown::default()), Fit::Poured(_, why) if why.contains("another board")));
+    // Version control may give the lines other ends.
+    let dos = Board::read(&text.board.replace('\n', "\r\n"), Some(&c.replace('\n', "\r\n"))).unwrap();
+    assert!(matches!(dos.fits(&d, &Shown::default()), Fit::Same(_)));
+}
+
+/// People and agents read it, so a number has no more digits than the factory is told.
+#[test]
+fn numbers_are_whole_nanometres() {
+    let digits = |word: &str| word.split_once('.').map_or(0, |(_, after)| after.len());
+    let lines = board().1.board.lines().filter(|l| !l.starts_with('#'));
+    let long: Vec<&str> = lines.flat_map(|l| l.split([' ', '"'])).filter(|w| w.parse::<f64>().is_ok() && digits(w) > 6).collect();
+    assert!(long.is_empty(), "{long:?}");
+}
+
+/// Areas of a net that carries much take their shape from tracks that are gone once they are poured, and a pin that senses at a pad keeps out
+/// of them. Poured anew they are the same to a hair.
+#[test]
+fn rooms_are_poured_as_they_were() {
+    let plug = "part Plug { class other\nbrief \"Plug\"\npin 1 A passive\npin 2 B passive\nfootprint \"Plug\" {\n\
+                pad 1 tht circle 4mm x 4mm at 0mm 0mm drill 2mm\npad 2 tht circle 4mm x 4mm at 6mm 0mm drill 2mm\n}\n\
+                body 12mm x 6mm x 5mm leads 3mm color \"#202020\" }\n";
+    let d = of(&format!(
+        "use passive\nuse passive/shunt\n{plug}device Shunted {{\nnet GND ground\nnet IN 12V amps 6A\nnet OUT amps 6A\nnet FAR\nnet NEAR\na: Plug\nb: Plug\n\
+         a.A -- IN\na.B -- GND\nb.A -- OUT\nb.B -- GND\nIN -- shunt: Shunt2m -- OUT\n\
+         IN -- ra: Res(100) -- FAR -- ca: Cap(100nF) -- GND\nOUT -- rb: Res(100) -- NEAR -- cb: Cap(100nF) -- GND\n\
+         sense ra.A at shunt.A\nsense rb.A at shunt.B\n\
+         IN -- c1: Cap(10uF) -- GND\nIN -- c2: Cap(10uF) -- GND\nOUT -- c3: Cap(10uF) -- GND\nOUT -- c4: Cap(10uF) -- GND\n\
+         board {{ size 60mm x 40mm; layers 2; place a at 8mm 10mm rot 0deg; place b at 46mm 10mm rot 0deg }}\n}}"
+    ));
+    let mut under = 0;
+    for seed in 1..=4 {
+        let l = layout(&d, &LayoutOptions { seed, effort: 1 }).unwrap();
+        let text = board_text(&d, &Shown::default(), &l).unwrap();
+        let Fit::Poured(anew, _) = Board::read(&text.board, None).unwrap().fits(&d, &Shown::default()) else { panic!("seed {seed}") };
+        for (a, b) in l.pours.iter().zip(&anew.pours) {
+            let differs = nihilo_geom::area(&nihilo_geom::subtract(&a.polygons, &b.polygons))
+                + nihilo_geom::area(&nihilo_geom::subtract(&b.polygons, &a.polygons));
+            assert!(a.net == b.net && differs < 0.05, "seed {seed}: {differs} mm2 of {}", d.nets[a.net].name);
+        }
+        assert_eq!(l.pours.len(), anew.pours.len());
+        under += l.filling.under.len();
+    }
+    assert!(under > 0, "no board has what this is about");
+}
+
+/// The boards that the examples keep are read by every later program as they were: one that changes what it pours or how it reads breaks here.
+#[test]
+fn the_boards_of_the_examples_stay() {
+    let mut dirs = vec![std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples")];
+    let mut seen = 0;
+    while let Some(dir) = dirs.pop() {
+        let own = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().path());
+        dirs.extend(own.filter(|p| p.is_dir() && p.file_name().is_some_and(|n| n != "build")));
+        let Ok(board) = std::fs::read_to_string(dir.join("nihilo.board")) else { continue };
+        let copper = std::fs::read_to_string(dir.join("nihilo.copper")).unwrap_or_else(|e| panic!("{}: {e}", dir.display()));
+        let d = compile(&Project::load(&dir).unwrap()).design.unwrap();
+        let shown = Shown::default();
+        // Less current than the scenarios show is no reason for anything.
+        let Fit::Same(l) = Board::read(&board, Some(&copper)).unwrap().fits(&d, &shown) else { panic!("{}: another board", dir.display()) };
+        let errors = |l: &Layout| drc(&d, l).0.into_iter().filter(Diag::is_error).map(|x| x.message).collect::<Vec<_>>();
+        assert_eq!(errors(&l), Vec::<String>::new(), "{}", dir.display());
+        let Fit::Poured(anew, _) = Board::read(&board, None).unwrap().fits(&d, &shown) else { panic!("{}", dir.display()) };
+        assert_eq!(errors(&anew), Vec::<String>::new(), "{}, with its copper poured anew", dir.display());
+        seen += 1;
+    }
+    assert!(seen > 0);
 }

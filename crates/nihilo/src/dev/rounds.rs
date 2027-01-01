@@ -10,7 +10,7 @@ use crate::words::{Table, Words};
 use crate::{Context, check, page};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::{Diag, Diags, Fidelity, Severity};
-use nihilo_lang::{BOARD_FILE, Found, LOCK_FILE, MANIFEST_FILE, Project};
+use nihilo_lang::{BOARD_FILE, COPPER_FILE, Found, LOCK_FILE, MANIFEST_FILE, Project};
 use nihilo_native::Stand;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -130,7 +130,11 @@ fn below(dir: &Path, own: &[Same], into: &mut BTreeMap<PathBuf, (u64, Option<Sys
         let name = e.file_name();
         let name = name.to_string_lossy();
         let Ok(kind) = e.file_type() else { continue };
-        if name.starts_with('.') || name.ends_with('~') || name.ends_with(".log") || name == LOCK_FILE || name == BOARD_FILE {
+        if name.starts_with('.')
+            || name.ends_with('~')
+            || name.ends_with(".log")
+            || [LOCK_FILE, BOARD_FILE, COPPER_FILE].contains(&&name[..])
+        {
             continue;
         }
         if kind.is_dir() {
@@ -403,7 +407,9 @@ mod tests {
         let mut files = Files { roots: vec![dir.clone()], seen: BTreeMap::new(), own: Vec::new() };
         assert_eq!(files.look(false), ["hw/main.nhl", "nihilo.toml"]);
         assert!(files.look(false).is_empty());
-        for unseen in ["build/view.html", "nihilo.lock", "nihilo.board", ".git/index", "hw/.main.nhl.swp", "hw/main.nhl~", "dev.log"] {
+        for unseen in
+            ["build/view.html", "nihilo.lock", "nihilo.board", "nihilo.copper", ".git/index", "hw/.main.nhl.swp", "hw/main.nhl~", "dev.log"]
+        {
             write(unseen, "x");
         }
         assert!(files.look(false).is_empty(), "nobody has written these");

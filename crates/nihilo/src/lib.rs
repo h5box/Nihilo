@@ -246,7 +246,7 @@ fn allowed(name: &str, args: &Value) -> Result<(), String> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Effect {
     None,
-    /// Generated files only: `build/`, `nihilo.lock` and `nihilo.board`.
+    /// Generated files only: `build/`, `nihilo.lock`, `nihilo.board` and `nihilo.copper`.
     Build,
     /// Files people write.
     Source,

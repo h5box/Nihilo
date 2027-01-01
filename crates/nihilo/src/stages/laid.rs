@@ -8,7 +8,7 @@ use nihilo_fab::{Board, Fit, Heard, LayoutOptions, Shown};
 use nihilo_ir::*;
 use nihilo_lab::Watch;
 use nihilo_lab::kept::{self, Kept};
-use nihilo_lang::{BOARD_FILE, Project, read_file, replace_file};
+use nihilo_lang::{BOARD_FILE, COPPER_FILE, Project, read_file, replace_file};
 use serde::{Deserialize, Serialize};
 use std::io::ErrorKind;
 
@@ -51,9 +51,9 @@ pub fn laid_out_early(
 ) -> Result<Layout, Diags> {
     let store = Kept::made_by(p.build_dir(), "layout", LAYOUT);
     match of_the_file(p, design, shown, o)? {
-        Some(Told::Fits(l, _)) => {
+        Some(Told::Fits(l, _, _)) => {
             taken.add("boards laid out", (1, 1));
-            return Ok(l);
+            return Ok(*l);
         }
         Some(Told::Not(why)) => w.say(format!("{BOARD_FILE} no longer fits, so the board is laid out anew: {why}")),
         None => (),
@@ -74,8 +74,8 @@ pub fn laid_out_early(
 /// What the board that the project keeps comes to.
 #[derive(Serialize, Deserialize)]
 enum Told {
-    /// And whether the source still says what it said then.
-    Fits(Layout, bool),
+    /// And whether the source still says what it said then, and why its copper had to be poured anew, if it had.
+    Fits(Box<Layout>, bool, Option<String>),
     Not(String),
 }
 
@@ -84,24 +84,36 @@ fn of_the_file(p: &Project, design: &Design, shown: &Shown, o: &LayoutOptions) -
     if *o != LayoutOptions::default() {
         return Ok(None);
     }
-    let bytes = match read_file(&p.root.join(BOARD_FILE)) {
-        Ok(bytes) => bytes,
-        Err(e) if e.kind() == ErrorKind::NotFound => return Ok(None),
-        Err(e) => return Err(Diag::error("T001", format!("cannot read {BOARD_FILE}: {e}")).into()),
+    let of = |file: &str| match read_file(&p.root.join(file)) {
+        Ok(bytes) => Ok(Some(bytes)),
+        Err(e) if e.kind() == ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(Diag::error("T001", format!("cannot read {file}: {e}"))),
     };
+    let Some(bytes) = of(BOARD_FILE)? else { return Ok(None) };
+    let copper = of(COPPER_FILE)?;
     // The rules take seconds on a large board, and every command asks.
     let store = Kept::made_by(p.build_dir(), "layout", LAYOUT);
-    let name = kept::name(&["board", &sha256(&bytes), &kept::device(design), &format!("{shown:?}")]);
+    let name = kept::name(&[
+        "board",
+        &sha256(&bytes),
+        &copper.as_deref().map_or(String::new(), sha256),
+        &kept::device(design),
+        &format!("{shown:?}"),
+    ]);
     if let Some(told) = store.get(&name) {
         return Ok(Some(told));
     }
-    let board = String::from_utf8(bytes).map_err(|e| e.to_string()).and_then(|text| Board::read(&text)).map_err(|why| {
-        let help = format!("take {BOARD_FILE} back from your version control, or delete it to have the board laid out anew");
-        Diags::from(Diag::error("F036", format!("{BOARD_FILE} cannot be read: {why}")).help(help))
-    })?;
+    // What is no text belongs to no board.
+    let copper = copper.map(|bytes| String::from_utf8_lossy(&bytes).into_owned());
+    let board =
+        String::from_utf8(bytes).map_err(|e| e.to_string()).and_then(|text| Board::read(&text, copper.as_deref())).map_err(|why| {
+            let help = format!("take {BOARD_FILE} back from your version control, or delete it to have the board laid out anew");
+            Diags::from(Diag::error("F036", format!("{BOARD_FILE} cannot be read: {why}")).help(help))
+        })?;
     let told = match board.fits(design, shown) {
-        Fit::Same(l) => Told::Fits(l, true),
-        Fit::Good(l) => Told::Fits(l, false),
+        Fit::Same(l) => Told::Fits(Box::new(l), true, None),
+        Fit::Good(l) => Told::Fits(Box::new(l), false, None),
+        Fit::Poured(l, why) => Told::Fits(Box::new(l), false, Some(why)),
         Fit::Not(why) => Told::Not(why),
     };
     store.put(&name, &told);
@@ -118,22 +130,34 @@ pub fn said_of_the_file(p: &Project, design: &Design, shown: &Shown, o: &LayoutO
             );
             Some(Diag::note("F037", text).help(help))
         }
-        Told::Fits(_, true) if found.has_errors() => {
+        Told::Fits(_, true, _) if found.has_errors() => {
             let text = format!("this is the board of {BOARD_FILE}, and it stays as it is although something is wrong with it");
             Some(Diag::note("F037", text).help(format!("delete {BOARD_FILE} to have the board laid out anew")))
+        }
+        Told::Fits(_, _, Some(why)) => {
+            let text =
+                format!("the copper that is poured on the board of {BOARD_FILE} was poured anew: {COPPER_FILE} is of no use, for {why}");
+            let help = format!(
+                "no part, track or via has moved, and `nihilo fab` writes {COPPER_FILE} once nothing is wrong; if such boards are made already, take \
+                 that file back from your version control"
+            );
+            Some(Diag::note("F037", text).help(help))
         }
         Told::Fits(..) => None,
     }
 }
 
-/// Keeps a board that was judged beside the source, and returns what stands in the file now.
-pub fn keep_board(p: &Project, design: &Design, shown: &Shown, l: &Layout) -> Result<Option<Vec<u8>>, Diags> {
-    let Some(text) = nihilo_fab::board_text(design, shown, l) else { return Ok(None) };
-    let path = p.root.join(BOARD_FILE);
-    if read_file(&path).ok().as_deref() != Some(text.as_bytes()) {
-        replace_file(&path, &text).map_err(|e| Diag::error("T001", format!("cannot write {BOARD_FILE}: {e}")))?;
+/// Keeps a board that was judged beside the source, and returns what stands in its files now.
+pub fn keep_board(p: &Project, design: &Design, shown: &Shown, l: &Layout) -> Result<Vec<(&'static str, String)>, Diags> {
+    let Some(text) = nihilo_fab::board_text(design, shown, l) else { return Ok(Vec::new()) };
+    let files = vec![(BOARD_FILE, text.board), (COPPER_FILE, text.copper)];
+    for (file, text) in &files {
+        let path = p.root.join(file);
+        if read_file(&path).ok().as_deref() != Some(text.as_bytes()) {
+            replace_file(&path, text).map_err(|e| Diag::error("T001", format!("cannot write {file}: {e}")))?;
+        }
     }
-    Ok(Some(text.into_bytes()))
+    Ok(files)
 }
 
 fn laid(
@@ -318,7 +342,7 @@ mod tests {
         assert_ne!(other.placements, own.placements, "the test needs two boards");
         assert!(of_file(&d, &Diags::default()).is_none());
 
-        keep_board(&project, &d, &Shown::default(), &other).unwrap().unwrap();
+        assert_eq!(keep_board(&project, &d, &Shown::default(), &other).unwrap().len(), 2);
         let (l, said) = lay(&d, &usual);
         assert_eq!((l.as_ref(), said.contains("placing")), (Ok(&other), false), "{said}");
         assert!(laid_before(&project, &d, &Shown::default(), &usual) && of_file(&d, &Diags::default()).is_none());
@@ -327,6 +351,14 @@ mod tests {
         // A later program may find something wrong with it: that moves nothing, and it is said what can be done.
         let wrong = Diags::from(Diag::error("F001", "too close"));
         assert!(of_file(&d, &wrong).is_some_and(|x| x.0 == "F037" && x.1.contains("stays as it is")));
+
+        // Without the poured copper it is the same board, and that is said.
+        let copper = std::fs::read(root.join(COPPER_FILE)).unwrap();
+        std::fs::remove_file(root.join(COPPER_FILE)).unwrap();
+        let (l, said) = lay(&d, &usual);
+        assert_eq!((&l.unwrap().tracks, said.contains("placing")), (&other.tracks, false), "{said}");
+        assert!(of_file(&d, &Diags::default()).is_some_and(|x| x.0 == "F037" && x.1.contains("poured anew")));
+        std::fs::write(root.join(COPPER_FILE), copper).unwrap();
 
         let more = told("", "1k", "", "enclosure { wall 2mm }\nVCC -- r9: Res(1k) -- GND");
         let (l, said) = lay(&more, &usual);

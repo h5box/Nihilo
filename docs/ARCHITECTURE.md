@@ -74,7 +74,10 @@ against all. No test compares two operating systems.
 
 **The finished board** (`nihilo-fab/src/board.rs`, `nihilo/src/stages/laid.rs`) is no cache and belongs to the source: `nihilo fab` writes it
 into `nihilo.board` once it has passed, and every command takes it from there. Parts stand in it by their paths, nets by their names, every
-number to its last digit, and the corners of areas as ways in nanometres. Where the source says the same as then the file decides and nobody
+number in whole nanometres (`whole_nm`), which is what the factory gets. The areas lie in `nihilo.copper`, each corner as the way from the one
+before, with the sum over the board to which they belong: nine tenths of the bytes, and nobody reads them. Without that file `filled` pours
+them anew around what is on the board; `Layout::filling` keeps what they took their shape from besides, mostly tracks that they have replaced,
+and F037 says that it was done. Where the source says the same as then the file decides and nobody
 asks the rules whether the board may stay; what they find is told as ever. Where something is different (`Fit`) the copper of nets that are
 gone goes, texts are set anew, and then the rules decide: a finding, more heat than before or a case that no longer goes around it has the
 board laid out anew, with a word why (F037). `--seed` and `--effort` ask for another board and do not look at the file. So whoever changes the

@@ -1,8 +1,9 @@
 //! `nihilo.board`: the finished board of a device beside its source. Parts stand in it by their paths and nets by their names, so it
 //! outlives a change of the source, and it holds every number to the last digit, so it outlives any change of the program that laid it out.
+//! What is poured into the room that is left follows from that, and is most of it: it lies in `nihilo.copper` beside it, which nobody reads.
 
 use crate::drc::drc;
-use crate::layout::{Shown, lettered, pierced, warmest_kelvin};
+use crate::layout::{Shown, filled, lettered, pierced, warmest_kelvin};
 use nihilo_ir::*;
 use nihilo_mech::enclosure;
 use serde::Deserialize;
@@ -31,6 +32,39 @@ pub struct Board {
     #[serde(default)]
     volts: BTreeMap<String, f64>,
     copper: Lines,
+    /// The poured copper, or why it has to be poured anew.
+    #[serde(skip)]
+    poured: Poured,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+enum Poured {
+    Kept(Vec<String>),
+    Anew(String),
+}
+
+impl Default for Poured {
+    fn default() -> Poured {
+        Poured::Anew("there is no file with it".into())
+    }
+}
+
+/// What stands in `nihilo.copper`.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Copperfile {
+    format: u32,
+    board: String,
+    areas: Vec<String>,
+}
+
+/// A board as the two files that keep it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct BoardText {
+    /// `nihilo.board`.
+    pub board: String,
+    /// `nihilo.copper`.
+    pub copper: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
@@ -39,13 +73,19 @@ struct Lines {
     #[serde(default)]
     vias: Vec<String>,
     #[serde(default)]
+    late_vias: Vec<String>,
+    #[serde(default)]
     tracks: Vec<String>,
     #[serde(default)]
     spots: Vec<String>,
     #[serde(default)]
     texts: Vec<String>,
     #[serde(default)]
-    areas: Vec<String>,
+    under: Vec<String>,
+    #[serde(default)]
+    first: Vec<String>,
+    #[serde(default)]
+    cuts: Vec<String>,
 }
 
 /// What a board comes to for a device.
@@ -54,6 +94,8 @@ pub enum Fit {
     Same(Layout),
     /// Something is different, and the board is still good.
     Good(Layout),
+    /// The same with its areas poured anew, and why.
+    Poured(Layout, String),
     /// It has to be laid out anew, and why.
     Not(String),
 }
@@ -65,10 +107,15 @@ const IN_A_LINE: usize = 12;
 /// Corners of areas are whole nanometres.
 const PER_MM: f64 = 1e6;
 
-/// FNV-1a. It tells whether something has changed, and keeps nobody from anything.
+/// FNV-1a with 32 bits. It tells whether something has changed, and keeps nobody from anything.
 fn sum(text: &str) -> String {
-    let mix = |h: u64, b: u8| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3);
-    format!("{:016x}", text.bytes().fold(0xcbf2_9ce4_8422_2325, mix))
+    let mix = |h: u32, b: u8| (h ^ u32::from(b)).wrapping_mul(0x0100_0193);
+    format!("{:08x}", text.bytes().fold(0x811c_9dc5, mix))
+}
+
+/// To which `nihilo.board` copper belongs. Version control may have given the lines other ends.
+fn sum_of_file(text: &str) -> String {
+    sum(&text.replace("\r\n", "\n"))
 }
 
 /// What the source says of the board as a whole. All of it stands here by itself: a program that knows more of a board must not take an old
@@ -152,8 +199,8 @@ fn errors(d: &Design, shown: &Shown, l: &Layout) -> Vec<Diag> {
     drc(&shown.laid_for(d), l).0.into_iter().filter(Diag::is_error).collect()
 }
 
-/// The file for a finished layout. None where connections are missing: such a board is none to be kept.
-pub fn board_text(d: &Design, shown: &Shown, l: &Layout) -> Option<String> {
+/// The files for a finished layout. None where connections are missing: such a board is none to be kept.
+pub fn board_text(d: &Design, shown: &Shown, l: &Layout) -> Option<BoardText> {
     if !l.unrouted.is_empty() {
         return None;
     }
@@ -162,7 +209,12 @@ pub fn board_text(d: &Design, shown: &Shown, l: &Layout) -> Option<String> {
     let mut t = format!(
         "# The finished board of {}, written by nihilo. Commit it: as long as it is there and the source still fits it, nothing on the board\n\
          # moves, whatever a later version of the program would do. Delete it to have the board laid out anew.\n\n\
-         format = {FORMAT}\nwarm_kelvin = {:?}\nshape = \"{}\"\nletters = \"{}\"\n",
+         format = {FORMAT}\n\n\
+         # How much warmer than the board its copper gets at the warmest place of a large current; 0 if nowhere too warm.\n\
+         warm_kelvin = {:?}\n\n\
+         # Sums over what the source said when this board was made. One that differs tells that the board must be judged again.\n\
+         # The outline, layers, holes and rules of the board:\nshape = \"{}\"\n\
+         # The texts and designators on it:\nletters = \"{}\"\n",
         d.name.replace(['\n', '\r'], " "),
         warmest_kelvin(d, shown, l),
         shape(d),
@@ -212,21 +264,37 @@ pub fn board_text(d: &Design, shown: &Shown, l: &Layout) -> Option<String> {
         format!("{} {} {a} {b} {u} {v} {}", layer(x.layer), x.width_mm, name(x.net))
     };
     list("tracks", "Layer, width, from x y, to x y, net.", l.tracks.iter().map(track).collect());
-    list(
-        "vias",
-        "Drill, diameter, x, y, net.",
-        l.vias.iter().map(|v| format!("{} {} {} {} {}", v.drill_mm, v.diameter_mm, v.x_mm, v.y_mm, name(v.net))).collect(),
-    );
+    let via = |v: &Via| format!("{} {} {} {} {}", v.drill_mm, v.diameter_mm, v.x_mm, v.y_mm, name(v.net));
+    let (vias, late) = l.vias.split_at(l.vias.len() - l.filling.late.min(l.vias.len()));
+    list("vias", "Drill, diameter, x, y, net.", vias.iter().map(via).collect());
+    list("late_vias", "The same, of those that came when the copper was poured already.", late.iter().map(via).collect());
     let spot = |s: &Spot| format!("{} {} {} {} {}", face(s.face), s.diameter_mm, s.x_mm, s.y_mm, name(s.net));
     list("spots", "Places for a test probe: side, diameter, x, y, net.", l.spots.iter().map(spot).collect());
     let text = |x: &SilkText| format!("{} {} {} {} {}", face(x.face), x.x_mm, x.y_mm, x.rot_deg, x.text);
     list("texts", "Side, x, y, degrees, text.", l.texts.iter().map(text).collect());
+    let f = &l.filling;
     list(
-        "areas",
-        "Poured copper: each corner is so many nanometres to the right and up from the one before.",
-        areas(l, &|p: &Pour| format!("{} {}", layer(p.layer), name(p.net))),
+        "under",
+        "No longer there, but what the poured copper took its shape from. Tracks that it has replaced, as above.",
+        f.under.iter().map(track).collect(),
     );
-    Some(t)
+    list("first", "Nets that had the first choice of room for theirs.", f.first.iter().map(|n| name(*n).clone()).collect());
+    let cut = |c: &Neck| format!("{} {} {} {}", layer(c.layer), c.x_mm, c.y_mm, name(c.net));
+    list("cuts", "Places where a neck of it was taken out: layer, x, y, net.", f.cuts.iter().map(cut).collect());
+    let mut copper = format!(
+        "# The poured copper of {}, written by nihilo. Nobody needs to read this: it was worked out from nihilo.board, and is kept so that a\n\
+         # later version of the program, which might pour it differently, does not change this board. Commit both files. Where this one is\n\
+         # missing or belongs to another nihilo.board the copper is poured anew, and the rules judge it.\n\n\
+         format = {FORMAT}\n\n# The sum over the nihilo.board to which it belongs.\nboard = \"{}\"\n\n\
+         # Each corner is so many nanometres to the right and up from the one before.\nareas = [\n",
+        d.name.replace(['\n', '\r'], " "),
+        sum_of_file(&t)
+    );
+    for x in areas(l, &|p: &Pour| format!("{} {}", layer(p.layer), name(p.net))) {
+        let _ = writeln!(copper, "  {},", q(&x));
+    }
+    copper.push_str("]\n");
+    Some(BoardText { board: t, copper })
 }
 
 /// Every ring from its first corner on, each corner as the way from the one before it in nanometres: one that moves changes one line.
@@ -285,16 +353,76 @@ fn stand(line: &str) -> Option<Stand<'_>> {
     Some(Stand { face: face_of(w.next()?)?, at: numbers(&mut w)?, sum: w.next()? })
 }
 
+/// The areas that stand in `copper`, if it belongs to that board.
+fn areas_for(board: &str, copper: &str) -> Result<Vec<String>, String> {
+    let c: Copperfile = toml::from_str(copper).map_err(|e| e.message().to_string())?;
+    if c.format != FORMAT {
+        return Err(format!("it has format {}, and this version of nihilo knows format {FORMAT}", c.format));
+    }
+    if c.board != sum_of_file(board) {
+        return Err("it belongs to another board".into());
+    }
+    Ok(c.areas)
+}
+
+/// The areas of these lines, without those of nets that are gone.
+fn pours(areas: &[String], net: &dyn Fn(&str) -> Option<NetId>, layer: &dyn Fn(&str) -> Option<Copper>) -> Result<Vec<Pour>, String> {
+    let wrong = |line: &str| format!("`{line}` cannot be read");
+    let on = |name: &str| layer(name).ok_or_else(|| format!("there is no layer `{name}`"));
+    let mut out: Vec<Pour> = Vec::new();
+    let (mut last, mut gone) = ((0i64, 0i64), false);
+    for line in areas {
+        let (first, rest) = line.split_once(' ').unwrap_or((line, ""));
+        let points = match first {
+            "area" => {
+                let (name, n) = rest.split_once(' ').ok_or_else(|| wrong(line))?;
+                let (layer, net) = (on(name)?, net(n));
+                gone = net.is_none();
+                out.extend(net.map(|net| Pour { net, layer, polygons: Vec::new() }));
+                continue;
+            }
+            _ if gone => continue,
+            "outer" => {
+                last = (0, 0);
+                out.last_mut().ok_or_else(|| wrong(line))?.polygons.push(Polygon::default());
+                rest
+            }
+            "hole" => {
+                last = (0, 0);
+                out.last_mut().and_then(|p| p.polygons.last_mut()).ok_or_else(|| wrong(line))?.holes.push(Vec::new());
+                rest
+            }
+            _ => line,
+        };
+        let a = out.last_mut().and_then(|p| p.polygons.last_mut()).ok_or_else(|| wrong(line))?;
+        let ring = a.holes.last_mut().unwrap_or(&mut a.outer);
+        for point in points.split_whitespace() {
+            ring.push(corner(point, &mut last).ok_or_else(|| wrong(line))?);
+        }
+    }
+    Ok(out)
+}
+
 impl Board {
-    /// What stands in a file, or what is wrong with it.
-    pub fn read(text: &str) -> Result<Board, String> {
-        let b: Board = toml::from_str(text).map_err(|e| e.to_string().trim_end().replace('\n', "; "))?;
+    /// What stands in `nihilo.board`, or what is wrong with it. Without the right `nihilo.copper` it is as good, for that one can be made anew.
+    pub fn read(text: &str, copper: Option<&str>) -> Result<Board, String> {
+        let mut b: Board = toml::from_str(text).map_err(|e| e.to_string().trim_end().replace('\n', "; "))?;
         if b.format != FORMAT {
             return Err(format!("it has format {}, and this version of nihilo knows format {FORMAT}", b.format));
         }
         // Whatever cannot be read is told of now and not when somebody needs it.
         let whole = |_: &str| Some(0);
-        b.layout(&whole, &whole, &|_| Some(Copper::TOP)).map(|_| b)
+        let layer = |_: &str| Some(Copper::TOP);
+        b.layout(&whole, &whole, &layer)?;
+        b.poured = match copper.map(|c| areas_for(text, c)) {
+            None => Poured::default(),
+            Some(Err(why)) => Poured::Anew(why),
+            Some(Ok(areas)) => match pours(&areas, &whole, &layer) {
+                Ok(_) => Poured::Kept(areas),
+                Err(why) => Poured::Anew(why),
+            },
+        };
+        Ok(b)
     }
 
     /// With the numbers that parts, nets and layers have in a device. Copper of a net that is gone goes with it: whether anything is missing
@@ -317,17 +445,29 @@ impl Board {
             }
         }
         l.placements.sort_by_key(|p| p.part);
-        for line in &self.copper.tracks {
+        for (k, line) in self.copper.tracks.iter().chain(&self.copper.under).enumerate() {
             let mut w = line.splitn(7, ' ');
             let name = w.next().unwrap_or_default();
             let (Some([width_mm, a, b, u, v]), Some(n)) = (numbers(&mut w), w.next()) else { return Err(wrong(line)) };
             let layer = on(name)?;
-            l.tracks.extend(net(n).map(|net| Track { net, layer, width_mm, from: (a, b), to: (u, v) }));
+            let track = net(n).map(|net| Track { net, layer, width_mm, from: (a, b), to: (u, v) });
+            if k < self.copper.tracks.len() { l.tracks.extend(track) } else { l.filling.under.extend(track) }
         }
-        for line in &self.copper.vias {
+        l.filling.first = self.copper.first.iter().filter_map(|n| net(n)).collect();
+        for line in &self.copper.cuts {
+            let mut w = line.splitn(4, ' ');
+            let name = w.next().unwrap_or_default();
+            let (Some([x_mm, y_mm]), Some(n)) = (numbers(&mut w), w.next()) else { return Err(wrong(line)) };
+            let layer = on(name)?;
+            l.filling.cuts.extend(net(n).map(|net| Neck { net, layer, x_mm, y_mm }));
+        }
+        for (k, line) in self.copper.vias.iter().chain(&self.copper.late_vias).enumerate() {
             let mut w = line.splitn(5, ' ');
             let (Some([drill_mm, diameter_mm, x_mm, y_mm]), Some(n)) = (numbers(&mut w), w.next()) else { return Err(wrong(line)) };
-            l.vias.extend(net(n).map(|net| Via { net, x_mm, y_mm, drill_mm, diameter_mm }));
+            if let Some(net) = net(n) {
+                l.vias.push(Via { net, x_mm, y_mm, drill_mm, diameter_mm });
+                l.filling.late += usize::from(k >= self.copper.vias.len());
+            }
         }
         for line in &self.copper.spots {
             let mut w = line.splitn(5, ' ');
@@ -341,46 +481,18 @@ impl Board {
             let (Some(face), Some([x_mm, y_mm, rot_deg]), Some(text)) = (face, numbers(&mut w), w.next()) else { return Err(wrong(line)) };
             l.texts.push(SilkText { text: text.into(), face, x_mm, y_mm, rot_deg });
         }
-        let (mut last, mut gone) = ((0i64, 0i64), false);
-        for line in &self.copper.areas {
-            let (first, rest) = line.split_once(' ').unwrap_or((line, ""));
-            let points = match first {
-                "area" => {
-                    let (name, n) = rest.split_once(' ').ok_or_else(|| wrong(line))?;
-                    let (layer, net) = (on(name)?, net(n));
-                    gone = net.is_none();
-                    l.pours.extend(net.map(|net| Pour { net, layer, polygons: Vec::new() }));
-                    continue;
-                }
-                _ if gone => continue,
-                "outer" => {
-                    last = (0, 0);
-                    l.pours.last_mut().ok_or_else(|| wrong(line))?.polygons.push(Polygon::default());
-                    rest
-                }
-                "hole" => {
-                    last = (0, 0);
-                    l.pours.last_mut().and_then(|p| p.polygons.last_mut()).ok_or_else(|| wrong(line))?.holes.push(Vec::new());
-                    rest
-                }
-                _ => line,
-            };
-            let a = l.pours.last_mut().and_then(|p| p.polygons.last_mut()).ok_or_else(|| wrong(line))?;
-            let ring = a.holes.last_mut().unwrap_or(&mut a.outer);
-            for point in points.split_whitespace() {
-                ring.push(corner(point, &mut last).ok_or_else(|| wrong(line))?);
-            }
-        }
         Ok(l)
     }
 
     /// Whether it is still the board of this device. Where the source says the same as when it was laid out it is, and nobody asks the
     /// rules: that a newer version of the program is stricter is told, and moves nothing. Where something is different the rules decide.
     pub fn fits(&self, d: &Design, shown: &Shown) -> Fit {
-        match self.fitted(d, shown) {
-            Ok((l, true)) => Fit::Same(l),
-            Ok((l, false)) => Fit::Good(l),
-            Err(why) => Fit::Not(why),
+        match (self.fitted(d, shown), &self.poured) {
+            (Ok((l, _)), Poured::Anew(why)) => Fit::Poured(l, why.clone()),
+            (Ok((l, true)), _) => Fit::Same(l),
+            (Ok((l, false)), _) => Fit::Good(l),
+            (Err(why), Poured::Anew(lost)) => Fit::Not(format!("its copper had to be poured anew, for {lost}, and now {why}")),
+            (Err(why), _) => Fit::Not(why),
         }
     }
 
@@ -405,7 +517,12 @@ impl Board {
         }
         same &= named && self.nets.len() == now.len() && self.parts.len() == real.len();
         let layers: BTreeMap<String, Copper> = d.board.coppers().map(|c| (d.board.copper_name(c).into(), c)).collect();
-        let mut l = self.layout(&|p| real.get(p).copied(), &|n| nets.get(n).copied(), &|c| layers.get(c).copied())?;
+        let (net, layer) = (|n: &str| nets.get(n).copied(), |c: &str| layers.get(c).copied());
+        let mut l = self.layout(&|p| real.get(p).copied(), &net, &layer)?;
+        match &self.poured {
+            Poured::Kept(areas) => l.pours = pours(areas, &net, &layer)?,
+            Poured::Anew(_) => l = filled(d, shown, l),
+        }
         let more = |now: &BTreeMap<String, f64>, then: &BTreeMap<String, f64>| {
             now.iter().find(|(n, v)| v.abs() > LITTLE * then.get(*n).map_or(0.0, |v| v.abs())).map(|x| x.0.clone())
         };

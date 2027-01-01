@@ -13,7 +13,7 @@ use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use nihilo_lab::faults::FaultsReport;
 use nihilo_lab::{FIRST, RedteamOptions, Watch, sheet};
-use nihilo_lang::{BOARD_FILE, Found};
+use nihilo_lang::Found;
 use nihilo_mech::{Enclosure, Solid, jig};
 use nihilo_native::Firmware;
 use nihilo_solid::Assembled;
@@ -319,10 +319,9 @@ fn tested(s: &Sound, k: &mut Known, w: &mut Watch) -> Option<()> {
 /// Returns also what is wrong with how the page is to be arranged.
 fn write(s: &Sound, k: &Known, source: &mut Source) -> Result<(Results, Vec<Artifact>, Diags), Diags> {
     let d = &s.design;
-    if let Some(l) = &k.layout
-        && let Some(text) = keep_board(&s.project, d, &k.shown, l)?
-    {
-        source.insert(BOARD_FILE.into(), sha256(&text));
+    if let Some(l) = &k.layout {
+        let files = keep_board(&s.project, d, &k.shown, l)?;
+        source.extend(files.iter().map(|(file, text)| (file.to_string(), sha256(text.as_bytes()))));
     }
     let remarks = s.remarks(&k.found);
     let scene = k.scene(d, &remarks, true);

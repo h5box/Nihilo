@@ -3,7 +3,7 @@
 
 use crate::stages::{hex, turn};
 use nihilo_ir::*;
-use nihilo_lang::{BOARD_FILE, LOCK_FILE, MANIFEST_FILE, Project, read_file};
+use nihilo_lang::{BOARD_FILE, COPPER_FILE, LOCK_FILE, MANIFEST_FILE, Project, read_file};
 use nihilo_mech::Solid;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -208,7 +208,7 @@ pub fn sha256(bytes: &[u8]) -> String {
 pub fn source_state(p: &Project) -> Result<Source, Diags> {
     let m = &p.manifest;
     let mut names: Vec<String> = vec![MANIFEST_FILE.into(), LOCK_FILE.into()];
-    names.extend(Some(BOARD_FILE.into()).filter(|f: &String| p.root.join(f).exists()));
+    names.extend([BOARD_FILE, COPPER_FILE].map(String::from).into_iter().filter(|f| p.root.join(f).exists()));
     let mut dirs = vec!["packages".to_string()];
     for file in m.firmware_files().into_iter().chain([m.device.hardware.as_str()]) {
         names.push(file.to_string());
