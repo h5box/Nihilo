@@ -1,6 +1,6 @@
-parts-registry-3: part 8602ae4565d04b002fa667933fb98039411dfff1 packages 3
-test what_is_switched_off_takes_something ... ok
-test what_nobody_can_order_is_refused ... ok
-test what_the_two_readers_can_differ_in ... ok
-test which_way_round_pads_run ... ok
-test what_looks_and_listens_gets_an_opening ... ok
+router-jan-fab: test f8808d979b943c32993e9f5f1988362fc0763624 -p nihilo-fab
+     Running tests/layout.rs (/opt/nihilo-worker/target/debug/build/nihilo-fab/90af2d0bd4ab3797/out/layout-90af2d0bd4ab3797)
+running 25 tests
+test a_display_that_fits_on_its_side_only_is_turned_and_named ... ok
+test a_case_has_room_for_what_goes_through_it ... ok
+test a_part_larger_than_the_board ... ok
