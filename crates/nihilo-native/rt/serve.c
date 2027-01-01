@@ -16,7 +16,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define PROTOCOL 22
+#define PROTOCOL 23
 
 enum {
     START,
