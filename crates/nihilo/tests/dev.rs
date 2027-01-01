@@ -361,6 +361,29 @@ fn a_brain_in_python() {
     runs(c.current_dir(&dir.0).arg(script("live.py")).args([&at, env!("CARGO_BIN_EXE_nihilo")]));
 }
 
+/// A program does not wait for ever for a machine that cannot be built.
+#[test]
+fn a_brain_hears_that_nothing_runs() {
+    let Some(python) = python() else { return };
+    let _alone = alone();
+    let dir = lever("dev-wrong");
+    let main = dir.0.join("hw/main.nhl");
+    let source = std::fs::read_to_string(&main).unwrap();
+    std::fs::write(&main, source.replacen("machine ", "nonsense\nmachine ", 1)).unwrap();
+    let mut dev = Command::new(env!("CARGO_BIN_EXE_nihilo"));
+    dev.current_dir(&dir.0).args(["--json", "dev", "--steps", "--bare"]).stdout(Stdio::piped()).stderr(Stdio::null());
+    let mut live = Live(dev.spawn().unwrap());
+    let mut first = String::new();
+    BufReader::new(live.0.stdout.take().unwrap()).read_line(&mut first).unwrap();
+    let first: Value = serde_json::from_str(&first).unwrap();
+    assert_eq!(first["told"], "open", "{first}");
+    let at = first["wire"].as_str().unwrap();
+    let program = "import sys\nfrom nihilo_gym import Live, NihiloError\ntry:\n    Live(address=sys.argv[1])\nexcept NihiloError as e:\n    assert 'nonsense' in str(e), e\nelse:\n    sys.exit('it runs')\nprint('ok')";
+    let mut c = Command::new(python);
+    c.env("PYTHONPATH", Path::new(env!("CARGO_MANIFEST_DIR")).join("../../python"));
+    runs(c.current_dir(&dir.0).args(["-c", program, at]));
+}
+
 #[test]
 fn what_a_device_shows() {
     let Some(python) = python() else { return };
@@ -411,6 +434,21 @@ fn pictures_that_come_late() {
     std::fs::write(&main, source.replace(aside, &both)).unwrap();
     let (_live, at) = start(&dir.0, &["--steps"]);
     runs(Command::new(python).current_dir(&dir.0).arg(script("late.py")).arg(&at));
+}
+
+/// The light of the scene and that of a request, against the numbers of the package worked out in Python.
+#[test]
+fn pictures_in_little_light() {
+    let Some(python) = python() else { return };
+    let _alone = alone();
+    let dir = filmed("dev-light");
+    let main = dir.0.join("hw/main.nhl");
+    let source = std::fs::read_to_string(&main).unwrap();
+    let lit = source.replacen("scene {", "scene { light 400lx;", 1);
+    assert!(lit != source);
+    std::fs::write(&main, lit).unwrap();
+    let (_live, at) = start(&dir.0, &["--steps"]);
+    runs(Command::new(python).current_dir(&dir.0).arg(script("light.py")).arg(&at));
 }
 
 #[test]

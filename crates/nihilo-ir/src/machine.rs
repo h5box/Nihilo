@@ -81,6 +81,9 @@ pub struct Scene {
     pub loose: Vec<Loose>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub frictions: Vec<Friction>,
+    /// On what stands there.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub light_lx: Option<f64>,
 }
 
 /// Something that nothing moves.
