@@ -17,3 +17,4 @@
 10 t-page test 17536e9bca9ca121021accaf571e2b8bef8438c2 -p nihilo --test page --test view --test dev --test words --test writing
 8 make-sign-2 judge 82063a68123c982336929cddf285363b0c957001 examples/door-sign fab
 8 make-cell-light-2 judge 6aeb3bfd887d2cc221f0dea0af62bc821d6cef86 examples/blocks/cell-light fab
+8 make-pen-faults-1 judge f0e9bf60dfa024e582a88bd55ce87decb9b0fd09 examples/solder-pen faults allow heat n_allow n_heat amp judge gates tip
