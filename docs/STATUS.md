@@ -22,7 +22,7 @@ finished, and pass on what concerns yours.
    drivers take the simulated time to 1 % in 141 of 153 values. That is one chip of each kind. For all others the cycles come from manuals, and nobody has compared them.
 6. **The attacks are a list, not everything.** Not on it are mains, surge and burst, a charger that gives 9 to 20 V unasked, vibration, damp and a
    radio nearby. Two faults at the same moment are not played.
-7. **The test of finished boards finds a part of the mistakes** that an assembly line can make: 81 % on `sentinel`, 22 % on `examples/brain`, whose
+7. **The test of finished boards finds a part of the mistakes** that an assembly line can make: 81 % on `sentinel`, 49 % on `examples/brain`, whose
    board runs no firmware of ours. `report.md` says how many on yours, and names the others.
 8. **Mechanics are rigid bodies.** Links pass through each other, gears lose and give what the source says, and their life is a formula. Heat goes
    through still air, or along a board through air whose speed a scenario states and nobody computes.
