@@ -8,3 +8,5 @@
 2 m-walks-stop stop m-walks
 2 t-packages-1 part 1a3c939f050297a24a1cf4d626482a441891603b packages 1
 2 t-packages-2 part 1a3c939f050297a24a1cf4d626482a441891603b packages 2
+6 t-hub-firmware test e387b5d84d619784ead64a7aba1048d534a7920f -p nihilo-native --test hub --test group
+6 t-hub-arm test e387b5d84d619784ead64a7aba1048d534a7920f -p nihilo --test arm --test project
