@@ -1,6 +1,6 @@
 cortex-open-native: test 72e923ba86079058241cc8500d6b034a81d12186 -p nihilo-native
-test every_function_has_a_case ... ok
-test settings_stay_where_an_older_program_has_left_them has been running for over 60 seconds
-test a_clock_that_begins_anew_disturbs_no_driver ... ok
-test settings_stay_where_an_older_program_has_left_them ... ok
 test a_watchdog_that_bites_again_and_again_is_told ... ok
+test every_chip_does_what_hal_h_promises ... ok
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4477.78s
+     Running tests/esp32c3.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/f4acc1c97dbfbce1/out/esp32c3-f4acc1c97dbfbce1)
+running 28 tests
