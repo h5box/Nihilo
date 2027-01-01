@@ -1,5 +1,6 @@
 make-cell-light-3: judge 6aeb3bfd887d2cc221f0dea0af62bc821d6cef86 examples/blocks/cell-light fab
-   Compiling nihilo-ir v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-ir)
-   Compiling nihilo-lang v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lang)
-   Compiling nihilo-lab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lab)
-   Compiling nihilo v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo)
+336 more attacks; scenario `works`, 2.5 s long, is the judge of most
+5/336 attacks, about 24 min left, last supply host sags to 3.5V
+13/336 attacks, about 23 min left, last supply host behind 250mΩ of cable
+20/336 attacks, about 22 min left, last supply host plugged in under voltage
+32/336 attacks, about 19 min left, last supply pouch falls and rises slowly
