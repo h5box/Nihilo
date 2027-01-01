@@ -1116,6 +1116,23 @@ class Tables(unittest.TestCase):
             short = written(home)["package.nhl"]
             self.assertIn("D1", short)
 
+    def test_a_half_bridge_with_other_names_has_the_same_numbers(self):
+        def made(*names):
+            with Changed("gate-driver/HALF100") as home:
+                for file in ("pins.csv", "limits.csv", "values.csv"):
+                    with open(os.path.join(home, file), encoding="utf-8") as one:
+                        text = one.read()
+                    for old, new in zip(("HI", "LI", "HO", "LO", "HB", "HS"), names):
+                        text = re.sub(r"\b%s\b" % old, new, text)
+                    with open(os.path.join(home, file), "w", encoding="utf-8") as one:
+                        one.write(text)
+                return written(home)["package.nhl"].split("\n")
+
+        usual, other = made("HIN", "LIN", "HO", "LO", "VB", "VS"), made("IN_HI", "IN_LO", "DRV_HI", "DRV_LO", "VBOOT", "BRIDGE")
+        told = [line for line in other if "is what the document calls" in line]
+        self.assertEqual(len(told), 6)
+        self.assertEqual([line for line in other if line not in told], usual)
+
     def test_a_motor_keeps_to_its_own_line(self):
         with Changed("motor/SPIN") as home:
             files = written(home)
