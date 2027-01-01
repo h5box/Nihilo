@@ -258,6 +258,9 @@ pub struct Joint {
     /// Viscous friction, N m s/rad or N s/m.
     pub damping: f64,
     pub drive: Option<Drive>,
+    /// What it takes along behind the gear, such as a sensor for its angle.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub turns: Option<Turned>,
     pub safe: Safe,
     pub origin: Option<Span>,
 }
@@ -280,6 +283,18 @@ pub struct Drive {
     pub stiffness: Option<f64>,
     /// rad or m at the joint.
     pub backlash: f64,
+}
+
+/// A shaft that goes with a joint without turning it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Turned {
+    pub unit: UnitId,
+    pub part: PartId,
+    pub pin: usize,
+    /// Radians of the shaft for one of the joint, or for one metre.
+    pub ratio: f64,
+    /// Where the shaft stands when the joint is at 0, rad.
+    pub zero: f64,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

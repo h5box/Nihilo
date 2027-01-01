@@ -29,10 +29,12 @@ use imu/lsm6dsv16x
 use led/indicator
 use switch/ts1187a
 use transistor/ao3400a
+use transistor/ao3401a
 use transistor/mosfet
 use world/bench-load
 use rail
 use module
+use mushroom
 use world/can-node
 
 // One bus: the controller on SPI, its transceiver, and a cable like those between the joints.
@@ -256,15 +258,40 @@ device Brain {
 
     // ------------------------------------------------------------- the stop
 
-    // 3.3 V go through the contacts of the button, which open when it is pressed, and to every joint. A joint
+    // 3.3 V go through a contact of the button, which opens when it is pressed, and to every joint. A joint
     // without them lets go of its motor: a cut cable stops like the button. The plug of the button and that of the
     // battery are one hand apart: the diode keeps 24 V away from the 3.3 V, and the clamp lets them stand.
-    halt: Xh2
+    // The second contact opens with the first and has nothing to feed: only while it holds a gate at ground does `allows`
+    // give the line its supply. So one contact that has welded, or solder or a pinched cable that joins any two of the
+    // four wires, leaves the other way to stop.
+    halt: Xh4
+    net FED
     net LOOP
-    V3V3 -- keep: B5819w -- rloop: Res(470) -- LOOP -- halt.P1
+    net ALLOW
+    V3V3 -- allows.S
+    allows: Ao3401a
+    allows.D -- FED -- keep: B5819w -- rloop: Res(470) -- LOOP -- halt.P1
     halt.P2 -- STOP
+    halt.P3 -- ALLOW
+    // Not straight to ground: a battery that touches the wire would drive 30 A through the button.
+    net BACK
+    halt.P4 -- BACK -- rback: Res(10k) -- GND
+    allows.G -- rallow: Res(100k) -- V3V3
+    // 24 V on its wire stay before this transistor, as below on the line. The cable is a coil: what has touched
+    // it and lets go throws the wire below ground, and the gate bears 12 V. The diode holds it, as at the console.
+    qallow: Bss138
+    qallow.G -- FENCE
+    ALLOW -- rallowed: Res(1k) -- qallow.D
+    uallow: Diode4148
+    uallow.A -- GND
+    uallow.K -- qallow.D
+    qallow.S -- allows.G
+    dallow: BusClamp("PESD2CAN")
+    dallow.L1 -- ALLOW
+    dallow.L2 -- BACK
+    dallow.COM -- GND
     STOP -- rstop: Res(10k) -- GND
-    // One for each wire: a clamp that breaks between its two lines would bridge the button.
+    // One for each wire: a clamp that breaks between its two lines would bridge the contact.
     dloop: BusClamp("PESD2CAN")
     dloop.L1 -- LOOP
     dloop.L2 -- LOOP
@@ -386,6 +413,10 @@ device Brain {
         place rquiet near ears.A within 6mm
         place rsense near ears.Y within 8mm
         place pull near halt.P2 within 25mm
+        place qallow near halt.P3 within 25mm
+        place rallowed near halt.P3 within 25mm
+        place uallow near qallow.D within 5mm
+        place allows near qallow.S within 10mm
         // The supply has the corner for itself, away from the sensor.
         place input edge left at 14mm
         place buck at 14mm 28mm
@@ -406,6 +437,7 @@ device Brain {
         // Clamps stand where a spark comes in.
         place dloop near halt.P1 within 7mm
         place dstop near halt.P2 within 7mm
+        place dallow near halt.P3 within 7mm
         place dtalk near talk.P2 within 6mm
         // Far from what is warm. Its axes are those of the board: x to the right, y up.
         place imu at 76mm 10mm
@@ -415,7 +447,9 @@ device Brain {
     // Also with any one part of the board broken, for which `nihilo faults` looks. Below 0.9 V the inputs of the joints
     // read a zero for sure.
     safety {
-        when set button.shorted 0 { volts STOP ..0.8V within 1ms }
+        when set button.released 0 { volts STOP ..0.8V within 1ms }
+        // One contact has failed already there.
+        accidents first-welded, second-welded
     }
 
     harness {
@@ -423,9 +457,11 @@ device Brain {
         rail.P -- input.PLUS
         rail.N -- input.MINUS
         // The button of the stop, not pressed.
-        button: BenchLoad
-        button.P -- halt.P1
-        button.N -- halt.P2
+        button: Mushroom
+        button.A1 -- halt.P1
+        button.A2 -- halt.P2
+        button.B1 -- halt.P3
+        button.B2 -- halt.P4
         // What the module takes at most, beside what the simulated one does. It stands apart, for the heat
         // of the module is no longer what its current says: it slows down before it gets to 85 C.
         busy: BenchLoad
@@ -481,7 +517,6 @@ device Brain {
 // 24 V become 5 V, of these the module makes 3.3 V, and the closed button lets the joints work.
 scenario wakes for 40ms {
     set rail.volts 24V
-    set button.shorted 1
     expect volts V5 4.85V..5.2V from 22ms
     expect volts V3V3 3.1V..3.5V from 22ms
     expect volts STOP 2.8V..3.5V from 22ms
@@ -493,7 +528,6 @@ scenario wakes for 40ms {
 // converter keeps the voltage.
 scenario works for 60ms {
     set rail.volts 24V
-    set button.shorted 1
     at 25ms set busy.amps 0.85A over 1ms
     at 40ms set busy.amps 1.55A over 100us
     at 45ms set busy.amps 0.85A over 100us
@@ -504,7 +538,6 @@ scenario works for 60ms {
 // A bit of 115200 baud reaches the module past the pull inside it: 0.8 V are a zero, 2 V a one.
 scenario hears for 26ms {
     set rail.volts 24V
-    set button.shorted 1
     at 25ms set types.shorted 1
     at 25.0087ms set types.shorted 0
     expect volts low.GPIO15 2.3V..3.5V from 22ms to 24.9ms
@@ -516,7 +549,6 @@ scenario hears for 26ms {
 // Joints that brake lift the supply to 32 V. Everything goes on.
 scenario brakes for 45ms {
     set rail.volts 24V
-    set button.shorted 1
     at 25ms set rail.volts 32V over 2ms
     at 35ms set rail.volts 33V over 1ms
     // A supply that is 5 % low at first is no reason to open.
@@ -528,7 +560,6 @@ scenario brakes for 45ms {
 // What Linux writes into the controllers: 1 Mbit/s and 5 Mbit/s, one queue each way with 64 bytes to a frame.
 scenario buses for 30ms {
     set rail.volts 24V
-    set button.shorted 1
     at 25ms send spi0 "20 04 07 07 1E 00\n"
     at 25.05ms send spi0 "20 08 01 01 04 00\n"
     at 25.1ms send spi0 "20 0C 00 05 02 00\n"
@@ -575,7 +606,6 @@ scenario buses for 30ms {
 // It says who it is: 0x70 from the register 0x0F.
 scenario feels for 40ms {
     set rail.volts 24V
-    set button.shorted 1
     at 35ms send spi3 "8F 00\n"
     expect spi3 "FF 70" by 35.1ms
 }
@@ -583,9 +613,8 @@ scenario feels for 40ms {
 // The button opens the loop, and within a millisecond no joint has its permission.
 scenario stops for 30ms {
     set rail.volts 24V
-    set button.shorted 1
     expect volts STOP 2.8V..3.5V from 22ms to 25ms
-    at 25ms set button.shorted 0
+    at 25ms set button.released 0
     expect volts STOP -0.1V..0.3V from 26ms
     expect volts low.GPIO23 -0.1V..0.3V from 26ms
 }
@@ -593,9 +622,26 @@ scenario stops for 30ms {
 // The pin that only listens is an output, and high. The button is stronger.
 scenario overruled for 30ms {
     set rail.volts 24V
-    set button.shorted 1
     set mistake.high 1
-    at 25ms set button.shorted 0
+    at 25ms set button.released 0
     expect volts STOP 2.8V..3.5V from 22ms to 25ms
+    expect volts STOP -0.1V..0.3V from 26ms
+}
+
+// The first contact has welded: the other one takes the supply of the line away.
+scenario first-welded for 30ms {
+    set rail.volts 24V
+    set button.first_welded 1
+    expect volts STOP 2.8V..3.5V from 22ms to 25ms
+    at 25ms set button.released 0
+    expect volts STOP -0.1V..0.3V from 26ms
+}
+
+// The second one has: the first opens the line.
+scenario second-welded for 30ms {
+    set rail.volts 24V
+    set button.second_welded 1
+    expect volts STOP 2.8V..3.5V from 22ms to 25ms
+    at 25ms set button.released 0
     expect volts STOP -0.1V..0.3V from 26ms
 }

@@ -1,6 +1,6 @@
 part,item,least,typical,most,condition,page
-all,case_x,-,?,-,-,2
-all,case_y,-,?,-,-,2
+all,case_x,-,7.4mm,-,-,2
+all,case_y,-,-3.8mm,-,-,2
 all,contact_form,-,1a,-,-,1
 all,latching,-,no,-,-,1
 all,coil_voltage,-,12V,-,-,1
@@ -8,7 +8,7 @@ HF32FA/012-HSL1,coil_ohms,?,720ohm,?,-,1
 HF32FA/012-HSL1,coil_power,-,200mW,-,-,1
 all,pull_in,-,-,9.00V,-,1
 all,drop_out,0.60V,-,-,-,1
-all,coil_most,-,-,?,-,1
+all,coil_most,-,-,-,-,1
 all,contact_ohms,-,-,70mohm,-,1
 HF32FA/012-HSL1,switch_dc,-,5A,-,v=30V,1
 HF32FA/012-HSL1,switch_ac,-,5A,-,v=250V,1

@@ -10,7 +10,7 @@ all,pull_in,-,-,70%,-,3
 all,drop_out,10%,-,-,-,3
 all,coil_most,-,-,?,-,3
 all,contact_ohms,-,-,100mohm,-,2
-all,switch_dc,-,16A,-,v=?,2
+all,switch_dc,-,16A,-,v=30V,2
 all,switch_ac,-,16A,-,v=250V,2
 all,operate_time,-,-,15ms,-,4
 all,release_time,-,-,5ms,-,4

@@ -13,7 +13,7 @@ all,load_capacitance,-,-,1000pF,-,4
 all,output_ohms,-,20ohm,-,f=500Hz,4
 all,supply_current,-,6uA,12uA,-,3
 all,startup_time,-,800us,-,-,4
-MCP9700AT-E/TT,time_constant,-,?,-,-,4
+MCP9700AT-E/TT,time_constant,-,1.3s,-,-,4
 all,theta_jb,-,-,-,-,-
 all,theta_jc_bottom,-,-,-,-,-
 all,junction_most,-,-,150C,-,3

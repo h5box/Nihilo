@@ -8,7 +8,7 @@ all,common_low,-0.2V,-,-,-,7
 all,common_high,-,-,26V,-,7
 all,sense_range,?,-,-,-,26
 all,both_ways,-,no,-,-,26
-all,offset,?,?,150uV,-,8
+all,offset,-,25uV,150uV,-,8
 all,offset_drift,-,0.2uV/C,1uV/C,-,8
 all,common_rejection,84dB,100dB,-,-,8
 all,bias_current,-,0.1uA,-,-,8

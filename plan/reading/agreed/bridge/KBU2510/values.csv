@@ -1,5 +1,5 @@
 part,item,least,typical,most,condition,page
-all,amps_temperature,-,?,?,where=ambient,1
+all,amps_temperature,-,-,25C,where=ambient,1
 all,surge_time,-,8.3ms,-,-,1
 all,forward,-,-,1.05V,if=12.5A,2
 all,reverse,-,-,5uA,vr=1000V tj=25C,2

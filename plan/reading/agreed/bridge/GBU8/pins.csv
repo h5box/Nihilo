@@ -1,5 +1,5 @@
 part,pad,name,kind
-all,1,?,passive
+all,1,MINUS,passive
 all,2,AC1,passive
 all,3,AC2,passive
-all,4,?,passive
+all,4,PLUS,passive

@@ -7,8 +7,8 @@ all,enable_level,-,none,-,-,3
 all,output_low,-,0.002V,0.1V,vcc=2V isink=20uA,5
 all,output_low,-,0.001V,0.1V,vcc=4.5V isink=20uA,5
 all,output_low,-,0.001V,0.1V,vcc=6V isink=20uA,5
-all,output_low,-,0.17V,?,vcc=4.5V isink=4mA,5
-all,output_low,-,0.15V,?,vcc=6V isink=5.2mA,5
+all,output_low,-,0.17V,0.4V,vcc=4.5V isink=4mA,5
+all,output_low,-,0.15V,0.4V,vcc=6V isink=5.2mA,5
 all,output_high,1.9V,1.998V,-,vcc=2V isource=20uA,5
 all,output_high,4.4V,4.499V,-,vcc=4.5V isource=20uA,5
 all,output_high,5.9V,5.999V,-,vcc=6V isource=20uA,5
@@ -17,7 +17,7 @@ all,output_high,?,5.8V,-,vcc=6V isource=5.2mA,5
 all,delay,-,50ns,?,vcc=2V,6
 all,delay,-,10ns,?,vcc=4.5V,6
 all,delay,-,8ns,?,vcc=6V,6
-all,supply_current,-,-,?,vcc=6V,5
+all,supply_current,-,-,40uA,vcc=6V,5
 all,supply_current_step,-,-,-,-,-
 all,input_capacitance,-,3pF,10pF,-,5
 all,off_current,-,-,-,-,-
@@ -82,7 +82,7 @@ all,input_current,-,-,1uA,pin=3A,5
 all,input_current,-,-,1uA,pin=3B,5
 all,input_current,-,-,1uA,pin=4A,5
 all,input_current,-,-,1uA,pin=4B,5
-all,theta_jb,-,?,-,-,5
+all,theta_jb,-,89.5C/W,-,-,5
 all,theta_jc_bottom,-,-,-,-,-
 all,junction_most,-,-,150C,-,4
 all,shutdown_temperature,-,-,-,-,-

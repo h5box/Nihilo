@@ -6,7 +6,7 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
 
 ## 0. What the pause from 29 December to 1 January left
 
-Work goes on since 1 January 2027, 12:14 UTC. `main` was b8f903047 in between; each day every test was green on Linux, and the Mac red for a fault of ours, repaired in 476478138. What lay on the branches of the five then, and in which order it is taken up:
+Work goes on since 1 January 2027, 12:14 UTC, and on 4 January a first preview goes out: [preview.md](preview.md) comes before this page. `main` was b8f903047 in between; each day every test was green on Linux, and the Mac red for a fault of ours, repaired in 476478138. What lay on the branches of the five then, and in which order it is taken up:
 
 1. **Simulation, `claude/nihilo-power-physics` at b318f02b8** (by content, never the branch whole): monitors that read to one digit (200afe8c6, 7387cb951); the report of the red team names
    what the device said (d5bd6824d, 65da9b875); a regulator that is off gives nothing, now in the small form only: b3971b3ab needs f6e33c42a, which c3d611434 took out of the main line.
@@ -15,14 +15,16 @@ Work goes on since 1 January 2027, 12:14 UTC. `main` was b8f903047 in between; e
 2. **Boards that were refused, with the reason; none of them is to be ordered.** `blower/drive`: with every piece at its low end it does not see within 0.3 s that a wind drives the wheel too
    fast (`blown`), and `falls-silent` lets the pack's line reach 13.6 V of 13.5; it has no `safety` line. A crash of the simulation in `power-loss pack at rest until VBAT is at 3.32V` did not come
    again with three scenarios; the whole board has to say so. `blind/roof-window/window`: a wire of the motor's plug that slips to 5 V or 3.3 V gives 1.8 V at ISEN, which bears 1 V, and
-   2.6 W in the sense resistors. `brain`: the two contacts of its stop, `halt.P1` and `halt.P2`, joined by a bridge of solder in the scenario `stops`, leave 3 V at STOP (H003): nothing stops
-   then. A second contact, or an answer that says why not. `joint24`: both bridges of solder that were found there are repaired (docs/JOINT.md); its board has to be laid out and judged anew.
+   2.6 W in the sense resistors. `brain`: the stop
+   that one bridge of solder held open has a second way now, by a second pair of contacts, and 94 faults around it are played (its README); the whole `fab` has to say so.
+   `joint24` of 1 January: its lamp `dled` gets 87 °C of 85 beside the relays `ku` and `kw`, which make 1.0 and 1.6 W. `arm6/hub`: the two lines of its USB are of unequal length, a servo's plug on
+   ground takes 3.3 A from a converter for 3 A, and two wires of its stop that touch hold it open.
 3. **What GitHub worked on meanwhile** (`device.yml`; what the runs leave is kept 14 and 30 days): the faults of `arm-driver` in three shares, then its whole `fab` with `from` = the three;
    `blower/grip`; `blocks/wheel`; `turtle-car/walks`. On the branch of worker 3:
    `duck/board`, which has passed (`results/m-duck.txt`).
-4. **Passed whole:** `busbars/reader` (4dccc5d7e: 3 scenarios, 12 promises, 181 attacks, 79 dollars for one), `blocks/two-supplies`, so `higher-of-two` can lose its "Draft"; `blind/roof-window/wall`; `blind/window-reminder`.
+4. **Passed whole:** `busbars/reader` (4dccc5d7e: 3 scenarios, 12 promises, 181 attacks, 79 dollars for one), `blocks/two-supplies`, with which `higher-of-two` is no draft any more; `blind/roof-window/wall`; `blind/window-reminder`.
 5. **Speed.** A run of CI with all answers there took 43 minutes, one after a change of the simulator's core 70. The first run after the pause that changes nothing in the core shows what the
-   kept answers of the packages save. Next: adding a via asks all rules of the board again for each place it tries (`fab/layout`).
+   kept answers of the packages save. Next: [speed](reviews/speed.md), "Where to go on", at its end.
 6. **Parts.** The round of 1 January agreed on 1078 parts, and 73 new packages came of it. 257 more lack some three numbers each: [reading/gaps.csv](reading/gaps.csv) asks two readers for them. 153 wait for a
    program that writes their family.
 7. A bench test of the H-bridge once "did not come to an end" on a worker (`half-the-pulses`) and never again; the cause is not known.
@@ -57,6 +59,9 @@ Work goes on since 1 January 2027, 12:14 UTC. `main` was b8f903047 in between; e
    still goes wrong"]
 4. **The place after power-up.** Joints forget it, and somebody has to lift the arm into a pose that is known to 12 degrees. With a humanoid nobody can. A
    second encoder behind the gear would know it. [examples/arm6/hub/README.md, "Starting and stopping", 7]
+   Done: `turns` in a joint (docs/LANGUAGE.md), and the firmware with its tests (docs/JOINT.md, fault 16; a driver for the MT6701). Left: a plug on `joint24` with five wires, free are PA5, PA7, PB4, PB8,
+   PB10; a board of its own for the encoder; `git apply plan/behind.patch`, which is the board's program and its test on a board that is played; `arm6` with it. On wires of its own, not on those of the encoder
+   on the rotor: a cable that is torn must not take the commutation along.
 5. **How exact the hand is.** The play of the gears, 0.5 degrees in each drive, and their give stand in no number of `sim` and `motion`.
    [examples/arm6/README.md, "What is not modelled"]
 6. **A rod to the elbow.** Of the 2.9 Nm that hold the arm stretched out 2.1 are the link with the elbow's drive. With that drive at the shoulder the same motors

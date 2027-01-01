@@ -94,6 +94,7 @@ tests! {
     the_frames_are_what_the_document_says "wire"
     a_new_board_is_set_up_over_the_bus "node"
     torn_flash_is_not_taken "flash"
+    an_encoder_behind_the_gear_tells_where_the_joint_is "output"
     a_calibration_can_be_given_back "restore"
     any_frame_at_any_time "any-frame"
 }
@@ -120,7 +121,7 @@ fn nothing_is_undefined() {
     gcc.args(flags).arg(sanitize).args(includes(&dir)).args(sources(&dir)).arg("-o").arg(&exe).arg("-lm");
     let out = gcc.output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
-    for test in ["anything", "calibration-faults", "encoder", "limits", "reference", "flash", "any-frame"] {
+    for test in ["anything", "calibration-faults", "encoder", "limits", "reference", "flash", "output", "any-frame"] {
         succeed(&exe, test);
     }
 }

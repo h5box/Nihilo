@@ -22,7 +22,7 @@ sha256 = "25d9c1cb0a6f091de4b5e782ef679ebafaa4a5e6d442909673c1e9dc5aa1f712"
 
 [packages."encoder/magnetic"]
 version = "1.0.0"
-sha256 = "7b03bed2bc83207078cc7488e906d8352d63a476fbecd8a666b15a02579c0dcc"
+sha256 = "617483159daeb954ae20dc6dc0c79c5656ad694744bd66aedb7d6e8f225b0c81"
 
 [packages."inductor/ilhb1206"]
 version = "1.0.0"

@@ -1,5 +1,5 @@
 part,what,pin,low,high,page
 all,amps,,-,50mA,1
 all,volts,,-,12V,1
-SKRKAEE020,ambient,,?,?,B1
+SKRKAEE020,ambient,,-,-,B1
 SKRKAHE020,ambient,,-40C,85C,B1

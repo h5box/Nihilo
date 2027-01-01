@@ -33,9 +33,14 @@ typedef struct {
      * can be told so once: with `wakes_at_rest` it takes `rest` as its reference. */
     uint32_t wakes_at_rest;
     float rest;
-    joint_calibration given; /* written over the bus, not in use before JOINT_CAN_RESTORE */
-    bool save;               /* somebody wants joint_node_store() in flash */
-    uint32_t saved, unsaved; /* how often that went well, and how often not: main() counts */
+    /* An encoder behind the gear sees that turn: `output` of the configuration, joint_node_output(). What it says where
+     * the joint is at 0, in turns, or -1 as long as nobody has said so. */
+    float output_zero;
+    uint32_t output_turn;          /* its last reading */
+    uint8_t steady, blind, astray; /* readings in a row: in order, none, somewhere else */
+    joint_calibration given;       /* written over the bus, not in use before JOINT_CAN_RESTORE */
+    bool save;                     /* somebody wants joint_node_store() in flash */
+    uint32_t saved, unsaved;       /* how often that went well, and how often not: main() counts */
     uint8_t counter;
     bool heard, refused, told, rested, calibrating;
     joint_command held; /* a move that waits for the beat with the number `counter` */
@@ -57,6 +62,12 @@ bool joint_node_init(joint_node *n, joint *j, const joint_config *config, uint8_
 bool joint_node_hear(joint_node *n, const joint_can_frame *in, joint_can_frame *out);
 /* Whether that frame asks this joint, which is off, to calibrate: that takes an awake board. It counts as a call. */
 bool joint_node_calibrates(joint_node *n, const joint_can_frame *in);
+/* What an encoder behind the gear says, a hundred times a second: a fraction of a turn of the joint. Once it knows
+ * where the joint is at 0, a joint that wakes up takes its reference from it, without moving. It is a fault, and the
+ * reference is lost, if it says nothing for ten times or another place than the encoder on the rotor for three: a
+ * quarter of a turn of the rotor or more apart. So gear and encoder together may be wrong by that much, 6 degrees of
+ * the joint at 15:1. */
+void joint_node_output(joint_node *n, bool ok, uint32_t turn);
 /* What has to be said unasked: a new fault, once. Also takes the reference after waking up. */
 bool joint_node_speaks(joint_node *n, joint_can_frame *out);
 void joint_node_store(const joint_node *n, joint_stored *out);

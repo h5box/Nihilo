@@ -115,12 +115,11 @@ impl Neck {
     }
 }
 
-/// All necks in the copper of one net on one layer, the narrowest first: lines from rim
+/// All necks in `copper`, which is that of one net on one layer, the narrowest first: lines from rim
 /// to rim through the copper, shorter than a track is wide, that do not just cut a corner.
-pub fn necks(s: &Scene, layer: nihilo_ir::Copper, net: NetId, copper: &[Polygon]) -> Vec<Neck> {
+pub fn necks(s: &Scene, own: &[&Copper], copper: &[Polygon]) -> Vec<Neck> {
     let limit = s.d.board.rules.track_mm - 2.0 * NECK_MM;
-    let own = s.copper[layer.index()].iter().filter(|c| c.net == Some(net));
-    let slim: Vec<&Shape> = own.filter_map(|c| solid_width(s, c).filter(|(_, w)| *w < limit)).map(|(shape, _)| shape).collect();
+    let slim: Vec<&Shape> = own.iter().filter_map(|c| solid_width(s, c).filter(|(_, w)| *w < limit)).map(|(shape, _)| shape).collect();
     let mut found: Vec<Neck> = copper.iter().flat_map(|p| cuts(p, limit)).collect();
     // What is narrow as a whole is told as a whole.
     found.retain(|n| !slim.iter().any(|s| s.distance_to(n.at()) < NECK_MM));
@@ -260,10 +259,9 @@ fn middle(a: Point, b: Point) -> Point {
 /// The copper of one net on one layer as far as it carries: shrunk by half a track, less
 /// what a neck may lack and the same again, so that whatever falls apart here is a neck.
 /// What is narrow as a whole, and told as such, is taken as wide as it ought to be.
-pub fn sturdy(s: &Scene, layer: nihilo_ir::Copper, net: NetId) -> Vec<Polygon> {
+pub fn sturdy(s: &Scene, own: &[&Copper]) -> Vec<Polygon> {
     let must = s.d.board.rules.track_mm;
     let by = must / 2.0 - 2.0 * NECK_MM;
-    let own = s.copper[layer.index()].iter().filter(|c| c.net == Some(net));
     let whole = |c: &Copper| -> Polygon {
         match (&c.form, solid_width(s, c)) {
             (_, Some((shape, width))) => shape.grown((must - width).max(0.0) / 2.0).polygon(nihilo_geom::TOLERANCE_MM).into(),
@@ -271,5 +269,5 @@ pub fn sturdy(s: &Scene, layer: nihilo_ir::Copper, net: NetId) -> Vec<Polygon> {
             (Form::Solid(shape), None) => shape.polygon(nihilo_geom::TOLERANCE_MM).into(),
         }
     };
-    nihilo_geom::grow(&union(&own.map(whole).collect::<Vec<_>>(), &[]), -by)
+    nihilo_geom::grow(&union(&own.iter().map(|c| whole(c)).collect::<Vec<_>>(), &[]), -by)
 }

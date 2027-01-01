@@ -99,7 +99,11 @@ const edit = (file, old, now) => {
   // The new program runs, and only the rest of the page is still on its way: that is told apart, and goes with the page.
   const seen = (await page.evaluate(() => self.notices)).filter((n) => n.changed);
   check("the program is told to be old until the new one runs", lasts(seen, (n) => n.runs >= n.changed && n.stale) < 25, seen.filter((n) => n.runs >= n.changed && n.stale).slice(0, 5));
-  check("the page is told to be on its way after that", seen.some((n) => n.runs >= n.changed && n.page < n.changed && n.behind), seen.slice(-5));
+  // Where the board is known already the page may be there before the program runs, and then nothing of it is on its way.
+  const sooner = seen.some((n) => n.page >= n.changed && n.runs < n.changed);
+  check("the page is told to be on its way after that", sooner || seen.some((n) => n.runs >= n.changed && n.page < n.changed && n.behind), seen.slice(-5));
+  const silent = (n) => n.runs >= n.changed && n.page < n.changed && !n.behind;
+  check("nobody is left to find out that it is old", lasts(seen, silent) < 25, seen.filter(silent).slice(0, 5));
   await press();
   await says("poked");
 

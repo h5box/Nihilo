@@ -1,0 +1,32 @@
+package "1.0.0"
+brief "The header of connector/jst-ph that is soldered on the surface, for a cell that stays inside of the case"
+
+// PhSmd2 of connector/jst-ph with the same pads, but it reaches through no edge and the case has no opening for its plug. Its mouth looks down
+// (-y): the plug and its wires need some 10 mm of room there, which nothing here keeps free but the courtyard.
+part InnerLead {
+    class connector
+    brief "XYECONN XY-S2B-PH-SM4-TB, header for the plug of JST PH, 2 pins, 2.0 mm, lying, 2 A, within the case"
+    pin 1 P1 passive max 2A
+    pin 2 P2 passive max 2A
+    pin M1 TAB1 no-connect
+    pin M2 TAB2 no-connect
+    plug "PHR-2"
+    rating { amps 2A; volts 250V; ambient -25C..85C }
+    source {
+        maker "XYECONN"; mpn "XY-S2B-PH-SM4-TB"; lcsc "C54582899"
+        cpl 0deg
+        price 0.0472USD from 10; price 0.0375USD from 100; price 0.0327USD from 300
+        price 0.0291USD from 1000; price 0.0262USD from 5000; price 0.0248USD from 10000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/989811e30ec9c4bae1f0bfff00a41c98.pdf"
+    }
+    footprint "PH-SM4-2" {
+        pad 1 rect 1mm x 3.5mm at -1mm 2.85mm
+        pad 2 rect 1mm x 3.5mm at 1mm 2.85mm
+        pad M1 rect 1.5mm x 3.5mm at -3.35mm -2.85mm
+        pad M2 rect 1.5mm x 3.5mm at 3.35mm -2.85mm
+        // 3 mm for the plug in front of it, an estimate.
+        courtyard 8.7mm x 12.2mm at 0mm -1.3mm
+        pin1 -2.2mm 3.8mm
+    }
+    body 8mm x 7.6mm x 5.6mm at 0mm -0.6mm 0mm color "#e8e4d4"
+}
