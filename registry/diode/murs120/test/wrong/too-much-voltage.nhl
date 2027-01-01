@@ -1,0 +1,59 @@
+// S003
+// A tenth more than it blocks.
+use passive
+use diode/murs120
+use world/bench-supply
+
+device Wrong {
+    net V1 27.5V
+    net V2 55V
+    net V3 82.5V
+    net V4 110V
+    net V5 137.5V
+    net V6 165V
+    net V7 192.5V
+    net V8 220V
+    net LOW
+    net GND ground
+    d: Murs120(mpn: "MURS120T3G")
+    d.K -- V8
+    d.A -- LOW -- r: Res(1k) -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        s2: BenchSupply
+        s2.P -- V2
+        s2.N -- V1
+        s3: BenchSupply
+        s3.P -- V3
+        s3.N -- V2
+        s4: BenchSupply
+        s4.P -- V4
+        s4.N -- V3
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- V4
+        s6: BenchSupply
+        s6.P -- V6
+        s6.N -- V5
+        s7: BenchSupply
+        s7.P -- V7
+        s7.N -- V6
+        s8: BenchSupply
+        s8.P -- V8
+        s8.N -- V7
+    }
+    board { test-points none }
+}
+
+scenario blocks for 10ms {
+    set s1.volts 27.5V
+    set s2.volts 27.5V
+    set s3.volts 27.5V
+    set s4.volts 27.5V
+    set s5.volts 27.5V
+    set s6.volts 27.5V
+    set s7.volts 27.5V
+    set s8.volts 27.5V
+}

@@ -545,6 +545,18 @@ class Tables(unittest.TestCase):
                 with self.assertRaisesRegex(Missing, told):
                     written(home)
 
+    def test_a_diode_with_nothing_but_the_way_to_its_leads_says_so(self):
+        with Changed("diode/ONE40", "limits.csv", "all,theta-ja,,-,200C/W,1\n", "") as home:
+            with self.assertRaisesRegex(Missing, "theta_jl"):
+                written(home)
+            with open(os.path.join(home, "values.csv"), "a", encoding="utf-8") as more:
+                more.write("all,theta_jl,-,15C/W,-,-,2\n")
+            text = written(home)["package.nhl"]
+        self.assertIn("theta-jb 15C/W", text)
+        self.assertNotIn("theta-ja", text)
+        self.assertNotIn("watts", text)
+        self.assertIn("with the copper of the board", text)
+
     def test_a_lamp_of_three_colours_has_a_diode_for_each(self):
         files = written(os.path.join(EXAMPLES, "led/LAMP3"))
         text = files["package.nhl"]

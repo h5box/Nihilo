@@ -1,0 +1,33 @@
+package "1.0.0"
+brief "200 V, 1.0 A, SMB; and 1 more"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, MURS120T3/D, revision 21, September,
+// 2025.
+part Murs120 {
+    class diode
+    brief "MURS120, 200 V, 1.0 A, SMB; and 1 more"
+    param volts voltage at-least
+    catalog "murs120.csv"
+    pin 1 K passive
+    pin 2 A passive
+    through A K
+    assumes "Left out: that it conducts backwards for up to 35 ns after it has carried current."
+    assumes "The document has its thermal resistance to the leads alone: how hot it gets is judged with the copper of the board, and not before there is one."
+    assumes "The rated current holds up to 159 C at its lead."
+    assumes "It breaks down at 1.2 times the rated voltage, an estimate."
+    assumes "Left out: that it conducts backwards for up to 75 ns after it has carried current."
+    model {
+        diode d A K is is n n rs rs cj cj bv bv rbv 1ohm
+    }
+    rating { volts volts; amps 1.0A; peak-amps 35A; surge 8.3ms; theta-jb 13C/W; junction -65C..175C; ambient -65C..175C; esd-hbm 8kV }
+    source {
+        maker "onsemi"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/murs120t3-d.pdf"
+    }
+    footprint "SMB" {
+        dual 2 pitch 1mm span 4.42mm pad 2.159mm x 2.743mm rect
+        pin1 -3.7895mm 0mm
+    }
+    body 4.32mm x 3.56mm x 2.47mm color "#202020"
+}
