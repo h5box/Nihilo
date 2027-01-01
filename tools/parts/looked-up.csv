@@ -879,3 +879,69 @@ relay/FTR-F3,values,item=case_y,typical=2.45mm->2.67mm,4,once
 relay/HFD3,values,item=case_x,typical=6.35mm->2.54mm,5,once
 relay/HFD3,values,item=case_y,typical=2.54mm->-6.35mm,5,once
 shunt/CSS2H-2512,case,item=body_across,least=6.20mm typical=6.35mm most=6.50mm,2,once
+# What a charger that steps down does beside the lines of the form: its frequency, when it sleeps, what it holds its input at, and how its loop ends.
+charger/CN3791,values,item=charge_voltage,most=4.247V->4.242V,4,once
+charger/CN3791,values,item=lockout_rise,typical=3.8V->3.6V most=4.4V->4.1V,4,once
+charger/CN3791,values,item=lockout_fall,least=3.1V->- typical=- most=-,4,once
+charger/CN3791,values,+ item=frequency,least=240kHz typical=300kHz most=360kHz,4,once
+charger/CN3791,values,+ item=duty_most,typical=94%,4,once
+charger/CN3791,values,+ item=slow_hysteresis,typical=2.5%,4,once
+charger/CN3791,values,+ item=sleep_enter,least=0V typical=0.02V most=0.1V,4,once
+charger/CN3791,values,+ item=sleep_leave,least=0.26V typical=0.32V most=0.39V,4,once
+charger/CN3791,values,+ item=track_voltage,least=1.18V typical=1.205V most=1.23V,4,once
+charger/CN3791,values,+ item=over_rise,least=104% typical=107% most=110%,4,once
+charger/CN3791,values,+ item=over_fall,least=100% typical=102% most=104%,4,once
+charger/CN3791,values,+ item=gate_voltage,typical=6.3V,4,once
+charger/CN3791,values,+ item=gate_up_drop,typical=60mV condition=iout=10mA,4,once
+charger/CN3791,values,+ item=gate_fall,typical=40ns condition=load=2nF,4,once
+charger/CN3791,values,+ item=pull_down,typical=12mA condition=vout=1V,4,once
+charger/CN3765,values,+ item=frequency,least=260kHz typical=310kHz most=360kHz,4,once
+charger/CN3765,values,+ item=duty_most,typical=94%,4,once
+charger/CN3765,values,+ item=slow_hysteresis,typical=2.5%,4,once
+charger/CN3765,values,+ item=sleep_enter,least=0V typical=0.05V most=0.1V,4,once
+charger/CN3765,values,+ item=sleep_leave,least=0.2V typical=0.32V most=0.46V,4,once
+charger/CN3765,values,+ item=feedback_voltage,least=1.193V typical=1.205V most=1.217V,4,once
+charger/CN3765,values,+ item=held_voltage,typical=100%,4,once
+charger/CN3765,values,+ item=again_current,typical=58.8%,4,once
+charger/CN3765,values,+ item=over_rise,least=104% typical=107% most=110%,4,once
+charger/CN3765,values,+ item=over_fall,least=100% typical=102% most=104%,4,once
+charger/CN3765,values,+ item=gate_voltage,typical=6.3V,4,once
+charger/CN3765,values,+ item=gate_up_drop,typical=60mV condition=iout=10mA,4,once
+charger/CN3765,values,+ item=gate_fall,typical=40ns condition=load=2nF,4,once
+charger/CN3765,values,+ item=pull_down,typical=12mA condition=vout=1V,4,once
+charger/CN3765,values,item=current_constant,least=110mV most=130mV,4,once
+charger/CN3765,values,item=lockout_rise,least=4V typical=5.2V most=6.5V,4,once
+charger/CN3765,values,item=lockout_fall,least=- typical=- most=-,4,once
+charger/CN3765,values,item=input_capacitor,least=1uF most=10uF,8,once
+charger/CN3765,limits,what=absolute pin=BAT,high=27V,3,once
+charger/CN3765,limits,what=absolute pin=CSP,high=27V,3,once
+charger/CN3767,values,+ item=frequency,least=240kHz typical=300kHz most=360kHz,4,once
+charger/CN3767,values,+ item=duty_most,typical=94%,4,once
+charger/CN3767,values,+ item=sleep_enter,least=0V typical=0.05V most=0.1V,4,once
+charger/CN3767,values,+ item=sleep_leave,least=0.2V typical=0.32V most=0.46V,4,once
+charger/CN3767,values,+ item=track_voltage,least=1.18V typical=1.205V most=1.23V,4,once
+charger/CN3767,values,+ item=held_voltage,typical=91.57%,4,once
+charger/CN3767,values,+ item=over_rise,least=105% typical=107% most=109%,4,once
+charger/CN3767,values,+ item=over_fall,least=96% typical=98% most=100%,4,once
+charger/CN3767,values,+ item=pull_down,typical=12mA condition=vout=1V,4,once
+charger/CN3767,values,item=battery_drain,least=5uA typical=10uA most=15uA,4,once
+charger/TP5000,values,+ item=frequency,least=650kHz typical=800kHz most=950kHz,5,once
+charger/TP5000,values,+ item=duty_most,typical=100%,5,once
+charger/TP5000,values,+ item=slow_hysteresis,least=60mV typical=80mV most=100mV,5,once
+charger/TP5000,values,+ item=sleep_enter,least=5mV typical=30mV most=50mV,5,once
+charger/TP5000,values,+ item=sleep_leave,least=60mV typical=100mV most=140mV,5,once
+charger/TP5000,values,+ item=input_floor,least=4.1V typical=4.3V most=4.5V,5,once
+charger/TP5000,values,+ item=other_voltage,least=3.564V typical=3.6V most=3.636V,5,once
+charger/TP5000,values,+ item=filter_time,least=0.8ms typical=1.8ms most=4ms,5,once
+charger/TP5000,values,+ item=thermistor_counts,typical=VIN,5,once
+charger/TP5000,values,+ item=slow_ohms,typical=400kohm,8,once
+charger/TP5000,limits,what=amps,high=2A,1,once
+charger/TP5100,values,+ item=frequency,least=350kHz typical=400kHz most=500kHz,6,once
+charger/TP5100,values,+ item=duty_most,typical=100%,6,once
+charger/TP5100,values,+ item=slow_hysteresis,least=60mV typical=80mV most=100mV,6,once
+charger/TP5100,values,+ item=sleep_enter,least=5mV typical=30mV most=50mV,6,once
+charger/TP5100,values,+ item=sleep_leave,least=60mV typical=100mV most=140mV,6,once
+charger/TP5100,values,+ item=other_voltage,least=4.158V typical=4.2V most=4.242V,6,once
+charger/TP5100,values,+ item=filter_time,least=0.8ms typical=1.8ms most=4ms,7,once
+charger/TP5100,values,+ item=thermistor_counts,typical=VREG,7,once
+charger/TP5100,values,+ item=slow_ohms,typical=400kohm,12,once

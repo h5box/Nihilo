@@ -1,0 +1,70 @@
+// C004
+// More cells in series than its pins bear, by a tenth.
+use passive
+use world/bench-supply
+use world/bench-parts
+use transistor/ao3401a
+use battery/cn3765
+
+device Wrong {
+    net GND ground
+    net V1 11.5V
+    net B1 29.7V
+    net X1
+    net S1
+    u1: Cn3765
+    u1.VCC -- V1
+    u1.CSP -- S1
+    u1.BAT -- B1
+    u1.GND -- GND
+    net E1 29.7V
+    net G1
+    net VG1
+    u1.DRV -- G1
+    u1.VG -- VG1
+    q1: Ao3401a
+    q1.G -- G1
+    q1.S -- V1
+    q1.D -- X1
+    net C1
+    u1.COM -- C1
+    net F1
+    u1.FB -- F1
+    net L1_0
+    V1 -- r1_0: Res(10k) -- L1_0 -- u1.CHRG
+    net L1_1
+    V1 -- r1_1: Res(10k) -- L1_1 -- u1.DONE
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        k1: BenchSchottky
+        k1.A -- GND
+        k1.K -- X1
+        l1: BenchCoil(21uH, ohms: 20mohm)
+        l1.A -- X1
+        l1.B -- S1
+        r1: BenchOhms(120mohm)
+        r1.A -- S1
+        r1.B -- B1
+        c1: BenchFarads(10uF)
+        c1.A -- B1
+        c1.B -- GND
+        i1: BenchOhms(200mohm)
+        i1.A -- B1
+        i1.B -- E1
+        b1: BenchSupply
+        b1.P -- E1
+        b1.N -- GND
+        cc1: BenchFarads(220nF)
+        cc1.A -- C1
+        cc1.B -- GND
+        fa1: BenchOhms(59.71kohm)
+        fa1.A -- B1
+        fa1.B -- F1
+        fb1: BenchOhms(10kohm)
+        fb1.A -- F1
+        fb1.B -- GND
+    }
+    board { test-points none }
+}

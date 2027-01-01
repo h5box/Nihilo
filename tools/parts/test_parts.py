@@ -121,6 +121,21 @@ class Tables(unittest.TestCase):
         for amps, volts in ((1, 0.55), (3, 0.85)):
             self.assertAlmostEqual(n * 0.02585 * math.log(amps / start) + amps * rs, volts, delta=0.01)
 
+    def test_a_charger_that_steps_down_has_shares_of_its_own_numbers(self):
+        """What the table has in volts, in per cent or at one current becomes what the model counts with."""
+        files = written(os.path.join(EXAMPLES, "charger/BUCK1"))
+        text = files["package.nhl"]
+        said = lambda key: re.search(r"param %s \S+ (\S+)" % key, text).group(1)
+        self.assertEqual([said(key) for key in ("full", "sense", "hertz", "slow", "slow_share", "end_share", "again", "after")], ["4.1V", "100mV", "400kHz", "0.665", "0.175", "0.16", "0.955", "0"])
+        # 50 mV at 10 mA, and 40 ns from 90 to 10 % of 2 nF: 2.2 times 9.09 ohm times that.
+        self.assertIn("switch d_up VCC DRV ron 5ohm", text)
+        self.assertIn("switch d_down DRV VG ron 9.09ohm", text)
+        self.assertIn("scenario tracks", files["test/main.nhl"])
+        self.assertIn("net B1 7.15V", files["test/wrong/too-many-cells.nhl"])
+        with Changed("charger/BUCK1", "values.csv", "all,frequency,-,400kHz,-,-,1\n", "") as home:
+            with self.assertRaises(Missing):
+                written(home)
+
     def test_one_number_below_ground_is_no_highest_voltage(self):
         """A table with a single column says "output to ground, -1 V": the switch pin goes up to the supply all the same."""
         with Changed("step-down/DOWN2", "limits.csv", "all,absolute,SW,-0.3V,-,1\n", "all,absolute,SW,-1V,-1V,1\n") as home:
