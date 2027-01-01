@@ -1,0 +1,6 @@
+part,pad,x,y,width,height,drill,page
+all,1,0,0,-,-,0.7,3
+all,2,2,0,-,-,0.7,3
+B04B-PASK-1(LF)(SN),3,4,0,-,-,0.7,3
+B04B-PASK-1(LF)(SN),4,6,0,-,-,0.7,3
+B04B-PASK-1(LF)(SN),HOLE,-1.5,-1.7,-,-,1.1,3

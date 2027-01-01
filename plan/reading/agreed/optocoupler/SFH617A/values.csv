@@ -31,6 +31,6 @@ all,peak_current,-,-,-,-,-
 all,supply_voltage,-,-,-,-,-
 all,supply_current,-,-,-,-,-
 all,common_mode,-,-,-,-,-
-all,isolation,-,4470V,?,-,4
+all,isolation,-,4470V,-,-,4
 all,working_voltage,-,-,890V,-,4
 all,creepage,7mm,-,-,-,4

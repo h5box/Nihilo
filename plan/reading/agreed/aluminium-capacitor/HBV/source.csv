@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Lelon,-,-,-,-,1
+all,title,Conductive Polymer Hybrid Capacitors HBV Series,-,-,-,-,1
+all,document,?,-,-,-,-,1
+all,revision,?,-,-,-,-,1
+all,date,-,-,-,-,-,-
+all,address,https://file.aichiplink.com/static/lcsc/documents/2025-11-03/f18c4bd90e0706d5ded8223f606f103f.pdf,-,-,-,-,-
+all,sha256,135b7ab65b605007cf281ae3ca31439f3da7033fe7283d2b7729b013b52b85f9,-,-,-,-,-
+all,pages,2,-,-,-,-,-
+all,number,HBV470M1KTR-1010,D10xL10,-55C..105C,-,-,2
+all,number,HBV101M1VTR-0608,-,-,-,-,-

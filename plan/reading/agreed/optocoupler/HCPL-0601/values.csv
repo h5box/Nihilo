@@ -1,0 +1,26 @@
+part,item,least,typical,most,condition,page
+all,channels,-,1x,-,-,2
+all,output,-,open-collector,-,-,1
+all,transfer,-,-,-,-,-
+all,transfer_over_current,-,-,-,-,-
+all,transfer_over_temperature,-,-,-,-,-
+all,light_voltage,1.3V,-,1.80V,if=10mA,16
+all,light_curve,-,1.43V,-,if=1mA,22
+all,light_curve,-,1.49V,-,if=5mA,22
+all,light_curve,-,1.54V,-,if=20mA,22
+all,light_reverse,-,-,5V,-,14
+all,light_threshold,-,2.0mA,5.0mA,-,16
+all,saturation,-,?,?,if=5mA ic=13mA,16
+all,dark_current,-,?,?,vce=5.5V,16
+all,rise_time,-,24ns,-,rl=350ohm,18
+all,fall_time,-,10ns,-,rl=350ohm,18
+all,fall_time_weak,-,-,-,-,-
+all,delay_on,25ns,50ns,100ns,-,18
+all,delay_off,20ns,48ns,100ns,-,18
+all,peak_current,-,-,-,-,-
+all,supply_voltage,4.5V,-,5.5V,-,15
+all,supply_current,-,9.0mA,13.0mA,-,16
+all,common_mode,10000V/us,15000V/us,-,-,19
+all,isolation,3750V,-,-,-,20
+all,working_voltage,-,-,-,-,-
+all,creepage,4.8mm,-,-,-,10

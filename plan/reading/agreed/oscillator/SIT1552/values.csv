@@ -9,7 +9,7 @@ all,edge,-,100ns,200ns,cl=15pF,2
 all,duty,48%,-,52%,-,2
 all,supply_current,-,0.99uA,1.52uA,vcc=1.8V,1
 all,standby_current,-,-,-,-,-
-all,startup_time,-,180ms,?,-,1
+all,startup_time,-,180ms,380ms,-,1
 all,enable_high,-,-,-,-,-
 all,enable_low,-,-,-,-,-
 all,enable_rise,-,-,-,-,-

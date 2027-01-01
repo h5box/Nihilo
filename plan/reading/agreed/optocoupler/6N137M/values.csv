@@ -10,8 +10,8 @@ all,light_curve,-,1.36V,-,if=5mA,7
 all,light_curve,-,1.44V,-,if=20mA,7
 all,light_reverse,-,-,5.0V,-,4
 all,light_threshold,-,3mA,5mA,-,5
-all,saturation,-,?,?,if=5mA ic=13mA,5
-all,dark_current,-,-,?,vce=5.5V,5
+all,saturation,-,0.4V,0.6V,if=5mA ic=13mA,5
+all,dark_current,-,-,100uA,vce=5.5V,5
 all,rise_time,-,30ns,-,rl=350ohm,5
 all,fall_time,-,10ns,-,rl=350ohm,5
 all,fall_time_weak,-,-,-,-,-

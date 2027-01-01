@@ -6,7 +6,7 @@ all,adjust_current,-,0.01uA,0.1uA,-,5
 all,adjust_range,1.161V,-,90V,-,4
 all,dropout,-,290mV,-,iout=20mA,5
 all,dropout,-,0.78V,1.3V,iout=50mA,5
-all,current_limit,51mA,?,200mA,-,5
+all,current_limit,51mA,117mA,200mA,-,5
 all,short_current,-,-,-,-,-
 all,quiescent_current,-,25uA,65uA,iout=0mA,5
 all,loaded_current,-,25uA,-,iout=50mA,5

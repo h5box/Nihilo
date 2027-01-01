@@ -30,11 +30,11 @@ all,enable_rise,-,-,2V,-,7
 all,enable_fall,0.8V,-,-,-,7
 all,enable_active,-,high,-,-,7
 all,enable_open,-,on,-,-,7
-all,enable_ohms,-,?,-,-,17
+all,enable_ohms,-,1Mohm,-,-,17
 all,enable_current,-,-,-,-,-
 all,lockout_rise,15.1V,15.46V,15.9V,-,6
 all,lockout_fall,14V,14.47V,15.1V,-,6
-all,lockout_hysteresis,-,?,-,-,19
+all,lockout_hysteresis,-,1V,-,-,19
 all,theta_jb,-,10C/W,-,-,6
 all,theta_jc_bottom,-,3.6C/W,-,-,6
 all,junction_most,-,-,150C,-,5

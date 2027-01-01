@@ -7,10 +7,10 @@ all,date,-,-,-,-,-,-
 all,address,https://datasheet.lcsc.com/datasheet/pdf/bc4b96441f3f4cbdcc6cf9e3b6c93228.pdf?productCode=C95872,-,-,-,-,-
 all,sha256,ab203b9979af54e0a9bdd996c893841a2ca7de73eafdec1f0fd219738ef5c4ca,-,-,-,-,-
 all,pages,3,-,-,-,-,-
-all,number,M7,SMA,?,?,-,1
-all,number,M1,SMA,?,?,volts=50V,1
-all,number,M2,SMA,?,?,volts=100V,1
-all,number,M3,SMA,?,?,volts=200V,1
-all,number,M4,SMA,?,?,volts=400V,1
-all,number,M5,SMA,?,?,volts=600V,1
-all,number,M6,SMA,?,?,volts=800V,1
+all,number,M7,SMA,-,?,-,1
+all,number,M1,SMA,-,?,volts=50V,1
+all,number,M2,SMA,-,?,volts=100V,1
+all,number,M3,SMA,-,?,volts=200V,1
+all,number,M4,SMA,-,?,volts=400V,1
+all,number,M5,SMA,-,?,volts=600V,1
+all,number,M6,SMA,-,?,volts=800V,1

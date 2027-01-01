@@ -9,9 +9,9 @@ all,crimp,-,-,-,-,-
 all,wire,-,-,-,-,-
 all,ratings,-,-,-,-,-
 all,contact_ohms,-,-,90mohm,-,5
-all,withstand,-,?,-,-,5
+all,withstand,-,100V,-,-,5
 all,cycles,-,30x,-,-,5
 all,torque,-,-,-,-,-
 all,strip,-,-,-,-,-
 all,edge,-,-,-,-,-
-all,mated_height,?,-,?,-,4
+all,mated_height,-,-,-,-,4

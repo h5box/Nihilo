@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Nexperia,-,-,-,-,1
+all,title,74HC4053; 74HCT4053 Triple 2-channel analog multiplexer/demultiplexer,-,-,-,-,1
+all,document,74HC_HCT4053,-,-,-,-,1
+all,revision,?,-,-,-,-,1
+all,date,9 February 2023,-,-,-,-,1
+all,address,https://download.mikroe.com/documents/datasheets/74HC4053datasheet.pdf,-,-,-,-,-
+all,sha256,98ca3fd82db1fe3781b399d1f05a723383e8e908a37ac7620a6be257a6aa9e54,-,-,-,-,-
+all,pages,27,-,-,-,-,-
+all,number,"74HC4053D,653",SO16,-40C..125C,-,-,2
+all,number,"74HC4053PW,118",TSSOP16,-40C..125C,-,-,2

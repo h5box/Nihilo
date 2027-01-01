@@ -1,6 +1,6 @@
 part,what,pin,low,high,page
-all,amps,,-,?,3
-all,absolute,VCC,?,8.0V,3
+all,amps,,-,1.5mA,3
+all,absolute,VCC,-5.0V,8.0V,3
 all,absolute,OUTPUT,-,-,-
 all,operating,VCC,2.7V,6.5V,3
 all,watts,,-,-,-

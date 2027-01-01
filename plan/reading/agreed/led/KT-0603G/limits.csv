@@ -1,7 +1,7 @@
 part,what,pin,low,high,page
 all,amps,,-,20mA,3
 all,peak-amps,,-,60mA,3
-all,volts,,-,?,10
+all,volts,,-,-,10
 all,watts,,-,70mW,3
 all,ambient,,-40C,85C,3
 all,junction,,-,-,-

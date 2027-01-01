@@ -1,0 +1,5 @@
+part,what,pin,low,high,page
+all,absolute,+VS,-,7V,5
+all,operating,+VS,4.5V,5.5V,5
+all,amps,,-,200mA,3
+all,ambient,,-40C,100C,5

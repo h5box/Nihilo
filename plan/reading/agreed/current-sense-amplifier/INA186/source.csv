@@ -1,0 +1,19 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"INA186 Bidirectional, Low-Power, Zero-Drift, Wide Dynamic Range, Current-Sense Amplifier With Enable",-,-,-,-,1
+all,document,SBOS318B,-,-,-,-,1
+all,revision,B,-,-,-,-,1
+all,date,APRIL 2019 – REVISED JULY 2021,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/ina186.pdf,-,-,-,-,1
+all,sha256,9b6f07521db2cf0acc9b6e4c58a9ae604de75527744953904b3b5a683892e141,-,-,-,-,-
+all,pages,45,-,-,-,-,-
+all,number,INA186A1IDCKR,SC70-6,-40C..125C,reel 3000,-,32
+all,number,INA186A2IDCKR,SC70-6,-40C..125C,reel 3000,gain=50V/V,32
+all,number,INA186A1IDCKT,SC70-6,-40C..125C,reel 250,-,32
+all,number,INA186A2IDCKT,SC70-6,-40C..125C,reel 250,gain=50V/V,32
+all,number,INA186A3IDCKR,SC70-6,-40C..125C,reel 3000,gain=100V/V,32
+all,number,INA186A3IDCKT,SC70-6,-40C..125C,reel 250,gain=100V/V,32
+all,number,INA186A4IDCKR,SC70-6,-40C..125C,reel 3000,gain=200V/V,33
+all,number,INA186A4IDCKT,SC70-6,-40C..125C,-,gain=200V/V,33
+all,number,INA186A5IDCKR,SC70-6,-40C..125C,reel 3000,gain=500V/V,33
+all,number,INA186A5IDCKT,SC70-6,-40C..125C,-,gain=500V/V,33

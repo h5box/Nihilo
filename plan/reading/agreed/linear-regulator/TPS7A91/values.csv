@@ -13,8 +13,8 @@ all,shutdown_current,-,0.1uA,15uA,-,5
 all,line_regulation,-,0.005%/V,-,vin=1.4V..6.5V,5
 all,load_regulation,-,0.02%/A,-,iout=5mA..1A,5
 all,startup_time,-,-,-,-,-
-all,input_capacitor,10uF,?,-,-,4
-all,output_capacitor,10uF,?,-,-,4
+all,input_capacitor,10uF,10uF,-,-,4
+all,output_capacitor,10uF,10uF,-,-,4
 all,output_esr,-,-,-,-,-
 all,discharge_ohms,-,250ohm,-,-,6
 all,reverse,-,-,-,-,-

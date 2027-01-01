@@ -1,0 +1,12 @@
+part,what,pin,low,high,page
+SM6T36A,standoff,,-,30.8V,3
+SM6T36A,peak-amps,,-,12A,3
+all,watts,,-,-,-
+all,theta-ja,,-,-,-
+all,junction,,-55C,150C,2
+all,esd-contact,,-,30kV,2
+all,esd-hbm,,-,-,-
+SM6T15A,standoff,,-,12.8V,3
+SM6T15A,peak-amps,,-,28A,3
+SM6T68A,standoff,,-,58.1V,3
+SM6T68A,peak-amps,,-,6.5A,3

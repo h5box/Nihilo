@@ -1,0 +1,30 @@
+part,item,least,typical,most,condition,page
+all,kind,-,electrolyte,-,-,1
+63ZLJ220M10X16,capacitance,-,220uF,-,-,3
+all,tolerance,-20%,-,20%,-,1
+63ZLJ220M10X16,esr,-,-,0.058ohm,f=100kHz t=20C,3
+63ZLJ220M10X16,esr_cold,-,-,0.17ohm,f=100kHz t=-10C,3
+63ZLJ220M10X16,loss,-,-,0.09x,f=120Hz,1
+63ZLJ220M10X16,ripple,-,1700mA,-,f=100kHz t=105C,3
+all,ripple_low,-,-,-,-,-
+all,ripple_factor,-,0.50x,-,f=120Hz,1
+all,ripple_factor,-,0.73x,-,f=1kHz,1
+all,ripple_factor,-,0.92x,-,f=10kHz,1
+all,ripple_factor,-,1.00x,-,f=100kHz,1
+63ZLJ220M10X16,leakage,-,-,138.6uA,after=120s,1
+all,surge,-,-,-,-,-
+all,life,-,10000h,-,t=105C,1
+all,diameter,-,10mm,10.5mm,-,2
+all,vent,-,no,-,-,1
+100ZLJ100M10X20,capacitance,-,100uF,-,-,4
+80ZLJ100M10X16,capacitance,-,100uF,-,-,4
+100ZLJ100M10X20,esr,-,-,0.084ohm,f=100kHz t=20C,4
+100ZLJ100M10X20,esr_cold,-,-,0.34ohm,f=100kHz t=-10C,4
+100ZLJ100M10X20,loss,-,-,0.08x,f=120Hz,1
+80ZLJ100M10X16,loss,-,-,0.08x,f=120Hz,1
+100ZLJ100M10X20,ripple,-,1430mA,-,f=100kHz t=105C,4
+100ZLJ100M10X20,leakage,-,-,100uA,after=120s,1
+80ZLJ100M10X16,esr,-,-,0.11ohm,f=100kHz t=20C,3
+80ZLJ100M10X16,esr_cold,-,-,0.47ohm,f=100kHz t=-10C,3
+80ZLJ100M10X16,ripple,-,1040mA,-,f=100kHz t=105C,3
+80ZLJ100M10X16,leakage,-,-,80uA,after=120s,1

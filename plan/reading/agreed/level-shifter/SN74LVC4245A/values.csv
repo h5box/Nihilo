@@ -121,7 +121,7 @@ all,output_high,2V,-,-,pin=B2 vcc=3V isource=24mA,7
 all,output_high,2V,-,-,pin=B1 vcc=3V isource=24mA,7
 all,supply_order,-,?,-,-,11
 all,data_rate,-,-,-,-,-
-all,delay,1ns,-,?,-,7
+all,delay,1ns,-,6.3ns,-,7
 all,supply_current_a,-,-,?,-,6
 all,supply_current_b,-,-,?,-,7
 all,input_capacitance,-,11pF,-,-,6

@@ -1,0 +1,17 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,onsemi,-,-,-,-,-
+all,title,FDS6679AZ P-Channel PowerTrench MOSFET,-,-,-,-,2
+all,document,FDS6679AZ/D,-,-,-,-,2
+all,revision,2,-,-,-,-,2
+all,date,October-2017,-,-,-,-,2
+all,address,https://www.onsemi.com/download/data-sheet/pdf/fds6679az-d.pdf,-,-,-,-,-
+all,sha256,a18dda8eb1bae5d1f71a4b0ebebcbcf77b7c016e09932e67785cad70caebfd76,-,-,-,-,-
+all,pages,7,-,-,-,-,2
+all,title_b,SOIC8 CASE 751EB MECHANICAL CASE OUTLINE,-,-,-,-,B1
+all,document_b,98AON13735G,-,-,-,-,B1
+all,revision_b,A,-,-,-,-,B1
+all,date_b,24 AUG 2017,-,-,-,-,B1
+all,address_b,https://www.onsemi.com/download/package-drawing/pdf/751eb.pdf,-,-,-,-,-
+all,sha256_b,8c9c145bbf911fdf224a88e22a23e39876bd8e3867b8c36fb5371be30eae1d4d,-,-,-,-,-
+all,pages_b,1,-,-,-,-,B1
+all,number,FDS6679AZ,SO-8,-,reel 2500,-,2

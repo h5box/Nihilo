@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,STMicroelectronics,-,-,-,-,1
+all,title,TIP41C TIP42C Complementary power transistors,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,2,-,-,-,-,1
+all,date,November 2007,-,-,-,-,1
+all,address,https://static.chipdip.ru/lib/475/DOC048475229.pdf,-,-,-,-,-
+all,sha256,6ec6856bf16b8819d16113908bcf3cf2352cd6dbc2989fd083f0be257ebf53b0,-,-,-,-,-
+all,pages,13,-,-,-,-,-
+all,number,TIP41C,TO-220,-,-,-,1
+all,number,TIP42C,TO-220,-,-,polarity=pnp,1

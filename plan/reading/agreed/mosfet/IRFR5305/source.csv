@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Infineon,-,-,-,-,1
+all,title,IRFR5305PbF IRFU5305PbF HEXFET Power MOSFET,-,-,-,-,1
+all,document,PD-95025A,-,-,-,-,1
+all,revision,?,-,-,-,-,1
+all,date,12/13/04,-,-,-,-,1
+all,address,https://www.infineon.com/assets/row/public/documents/24/49/infineon-irfr5305-datasheet-en.pdf,-,-,-,-,-
+all,sha256,ea7ade7f5b738d1dfd906a3f770e39634b0adc7a56dfa84b3f2c3abd857971c2,-,-,-,-,-
+all,pages,12,-,-,-,-,-
+all,number,IRFR5305TRPBF,D-Pak,-,-,-,1
+all,number,IRFR5305PbF,D-Pak,-,-,-,1
+all,number,IRFR5305TRLPBF,DPAK,-,-,-,13

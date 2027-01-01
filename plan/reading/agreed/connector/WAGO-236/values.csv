@@ -2,7 +2,7 @@ part,item,least,typical,most,condition,page
 all,contacts,-,2x,-,-,3
 all,rows,-,1x,-,-,3
 all,mount,-,through,-,-,3
-all,facing,-,?,-,-,3
+all,facing,-,-,-,-,3
 all,first,-,-,-,-,-
 all,mates,-,-,-,-,-
 all,crimp,-,-,-,-,-

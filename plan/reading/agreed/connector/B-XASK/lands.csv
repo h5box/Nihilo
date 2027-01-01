@@ -1,0 +1,8 @@
+part,pad,x,y,width,height,drill,page
+all,1,0,0,-,-,0.9,1
+all,2,2.5,0,-,-,0.9,1
+B02B-XASK-1-A(LF)(SN),HOLE,-1.6,-1.6,-,-,1.2,1
+B03B-XASK-1-A(LF)(SN),HOLE,-1.6,-1.6,-,-,1.2,1
+B03B-XASK-1-A(LF)(SN),3,5,0,-,-,0.9,1
+B04B-XASK-1(LF)(SN),3,5,0,-,-,0.9,1
+B04B-XASK-1(LF)(SN),4,7.5,0,-,-,0.9,1

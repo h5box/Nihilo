@@ -1,0 +1,21 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Panasonic,-,-,-,-,1
+all,title,Conductive Polymer Aluminum Solid Capacitors Surface Mount Type SVPF series,-,-,-,-,1
+all,document,?,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,28-Jun-19,-,-,-,-,1
+all,address,https://industrial.panasonic.com/cdbs/www-data/pdf/AAB8000/AAB8000C177.pdf,-,-,-,-,-
+all,sha256,d9884e348623832afb8cbb12bbe979e4972fe4463f332ccbd3c0d173e2b03861,-,-,-,-,-
+all,pages,6,-,-,-,-,-
+all,number,20SVPF120M,C6,-55C..105C,reel 1000,-,2
+all,number,25SVPF47M,C6,-55C..105C,reel 1000,capacitance=47uF volts=25V esr=30mohm ripple=2800mA,2
+all,number,35SVPF22M,C6,-55C..105C,reel 1000,capacitance=22uF volts=35V esr=35mohm ripple=2600mA,2
+all,number,16SVPF180M,C6,-55C..105C,reel 1000,capacitance=180uF volts=16V esr=22mohm ripple=3300mA,2
+all,number,25SVPF56M,C6,-55C..105C,reel 1000,capacitance=56uF volts=25V esr=30mohm ripple=2800mA,2
+all,number,50SVPF10M,C6,-55C..105C,reel 1000,capacitance=10uF volts=50V esr=40mohm ripple=2500mA,2
+all,title_b,Conductive Polymer Aluminum Solid Capacitors Mounting specifications,-,-,-,-,B1
+all,document_b,AAB8000COL10,-,-,-,-,-
+all,date_b,31-Oct-25,-,-,-,-,B1
+all,address_b,https://industrial.panasonic.com/cdbs/www-data/pdf/AAB8000/AAB8000COL10.pdf,-,-,-,-,-
+all,sha256_b,cdcf08dd8351b5e568603a781b32938674042151fb58ce77c5347867f4d92b23,-,-,-,-,-
+all,pages_b,1,-,-,-,-,-

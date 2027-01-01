@@ -1,0 +1,6 @@
+part,pad,name,kind
+all,1,VOUT,analog
+all,2,+VS,power-in
+all,3,NC,no-connect
+all,4,nSHUTDOWN,input
+all,5,GND,ground

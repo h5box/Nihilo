@@ -10,6 +10,8 @@ all,torque_constant,-,0.035Nm/A,-,-,1
 all,free_current,-,0.2A,-,v=24V,1
 all,rated_torque,-,0.0625Nm,-,-,1
 all,rated_speed,-,4000rpm,-,-,1
+all,free_speed,-,6200rpm,-,-,1
+all,step,-,VW,-,halls=001,1
 all,rated_current,-,1.79A,-,-,1
 all,peak_torque,-,0.19Nm,-,-,1
 all,cogging,-,-,-,-,-
@@ -17,6 +19,6 @@ all,rotor_inertia,-,2.4e-6kgm2,-,-,1
 all,hall,-,yes,-,-,1
 all,thermal,-,-,-,-,-
 all,mass,-,0.3kg,-,-,1
-all,diameter,?,42mm,?,-,1
-all,length,?,41mm,?,-,1
-all,shaft_diameter,?,5mm,?,-,1
+all,diameter,41.7mm,42mm,42.3mm,-,1
+all,length,40mm,41mm,42mm,-,1
+all,shaft_diameter,4.987mm,5mm,5mm,-,1

@@ -1,0 +1,26 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,LMP8640/HV Precision High Voltage Current Sense Amplifiers,-,-,-,-,1
+all,document,SNOSB28,-,-,-,-,1
+all,revision,?,-,-,-,-,1
+all,date,OCTOBER 2026,-,-,-,-,1
+all,address,https://www.ti.com/lit/gpn/LMP8640,-,-,-,-,-
+all,sha256,1a43951b8d6a074c97c5fd7d5b9cfcf88e4e20b9ce5f6f21b74704ca9d9875da,-,-,-,-,-
+all,pages,33,-,-,-,-,-
+all,number,LMP8640MKX-T/NOPB,DDC,-40C..125C,reel 3000,-,25
+all,number,LMP8640HVMKX-H/NOPB,DDC,-40C..125C,reel 3000,gain=100V/V common_high=76V,24
+all,number,LMP8640HVMK-F/NOPB,DDC,-40C..125C,-,gain=50V/V common_high=76V,24
+all,number,LMP8640HVMK-H/NOPB,DDC,-40C..125C,-,gain=100V/V common_high=76V,24
+all,number,LMP8640HVMKE-F/NOPB,DDC,-40C..125C,-,gain=50V/V common_high=76V,24
+all,number,LMP8640HVMKE-H/NOPB,DDC,-40C..125C,-,gain=100V/V common_high=76V,24
+all,number,LMP8640HVMKX-F/NOPB,DDC,-40C..125C,reel 3000,gain=50V/V common_high=76V,24
+all,number,LMP8640HVMKX-T/NOPB,DDC,-40C..125C,reel 3000,common_high=76V,24
+all,number,LMP8640MK-F/NOPB,DDC,-40C..125C,-,gain=50V/V,25
+all,number,LMP8640MK-H/NOPB,DDC,-40C..125C,-,gain=100V/V,25
+all,number,LMP8640MK-T/NOPB,DDC,-40C..125C,-,-,25
+all,number,LMP8640MKE-F/NOPB,DDC,-40C..125C,-,gain=50V/V,25
+all,number,LMP8640MKE-H/NOPB,DDC,-40C..125C,-,gain=100V/V,25
+all,number,LMP8640MKE-T/NOPB,DDC,-40C..125C,-,-,25
+all,number,LMP8640MKX-F/NOPB,DDC,-40C..125C,reel 3000,gain=50V/V,25
+all,number,LMP8640MKX-H/NOPB,DDC,-40C..125C,reel 3000,gain=100V/V,25
+all,number,LMP8640QMKX-T/NOPB,SOT-23-THIN-6,-40C..125C,reel 3000,-,24

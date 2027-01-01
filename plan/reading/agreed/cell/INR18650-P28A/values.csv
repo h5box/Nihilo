@@ -1,9 +1,9 @@
 part,item,least,typical,most,condition,page
 all,chemistry,-,li-ion,-,-,1
 all,nominal_voltage,-,3.6V,-,-,1
-all,capacity,?,2800mAh,-,rate=-,1
+all,capacity,2700mAh,2800mAh,-,rate=-,1
 all,charge_voltage,-,4.2V,-,-,1
-all,charge_current,-,2.8A,?,-,1
+all,charge_current,-,2.8A,8.4A,-,1
 all,cutoff_voltage,-,2.5V,-,-,1
 all,ac_ohms,-,-,20mohm,-,1
 all,dc_ohms,-,20mohm,-,-,1

@@ -1,0 +1,70 @@
+part,item,least,typical,most,condition,page
+all,kind,-,hybrid,-,-,1
+EEHZK1V331P,capacitance,-,330uF,-,-,28
+all,tolerance,-20%,-,20%,-,27
+EEHZK1V331P,esr,-,-,20mohm,f=100kHz t=20C,28
+all,esr_cold,-,-,-,-,-
+EEHZK1V331P,loss,-,-,0.12x,f=120Hz,28
+EEHZK1V101XP,loss,-,-,0.12x,f=120Hz,28
+EEHZK1V181P,loss,-,-,0.12x,f=120Hz,28
+EEHZK1V331P,ripple,-,2800mA,-,f=100kHz t=125C,28
+all,ripple_low,-,-,-,-,-
+all,ripple_factor,-,?,-,f=100Hz..200Hz,28
+all,ripple_factor,-,?,-,f=200Hz..300Hz,28
+all,ripple_factor,-,?,-,f=300Hz..500Hz,28
+all,ripple_factor,-,?,-,f=500Hz..1kHz,28
+all,ripple_factor,-,?,-,f=1kHz..2kHz,28
+all,ripple_factor,-,?,-,f=2kHz..3kHz,28
+all,ripple_factor,-,?,-,f=3kHz..5kHz,28
+all,ripple_factor,-,?,-,f=5kHz..10kHz,28
+all,ripple_factor,-,?,-,f=10kHz..15kHz,28
+all,ripple_factor,-,?,-,f=15kHz..20kHz,28
+all,ripple_factor,-,?,-,f=20kHz..30kHz,28
+all,ripple_factor,-,?,-,f=30kHz..40kHz,28
+all,ripple_factor,-,?,-,f=40kHz..50kHz,28
+all,ripple_factor,-,?,-,f=50kHz..100kHz,28
+all,ripple_factor,-,?,-,f=100kHz..500kHz,28
+all,ripple_factor,-,?,-,f=500kHz..,28
+EEHZK1V331P,leakage,-,-,115.5uA,after=2min,27
+EEHZK1V331P,surge,-,?,-,-,27
+EEHZK1V101XP,surge,-,?,-,-,27
+EEHZK1V181P,surge,-,?,-,-,27
+all,life,-,4000h,-,t=125C,27
+EEHZK1V331P,diameter,9.5mm,10.0mm,10.5mm,-,27
+EEHZK1V331P,vent,-,yes,-,-,27
+all,ripple_factor,-,?,-,f=100Hz,2
+all,ripple_factor,-,?,-,f=200Hz,2
+all,ripple_factor,-,?,-,f=300Hz,2
+all,ripple_factor,-,?,-,f=500Hz,2
+all,ripple_factor,-,?,-,f=1kHz,2
+all,ripple_factor,-,?,-,f=2kHz,2
+all,ripple_factor,-,?,-,f=3kHz,2
+all,ripple_factor,-,?,-,f=5kHz,2
+all,ripple_factor,-,?,-,f=10kHz,2
+all,ripple_factor,-,?,-,f=15kHz,2
+all,ripple_factor,-,?,-,f=20kHz,2
+all,ripple_factor,-,?,-,f=30kHz,2
+all,ripple_factor,-,?,-,f=40kHz,2
+all,ripple_factor,-,?,-,f=50kHz,2
+all,ripple_factor,-,?,-,f=100kHz,2
+all,ripple_factor,-,?,-,f=500kHz,2
+EEHZK1V101XP,capacitance,-,100uF,-,-,28
+EEHZK1E101UP,capacitance,-,100uF,-,-,28
+EEHZK1V101XP,esr,-,-,35mohm,f=100kHz t=20C,28
+EEHZK1V101XP,ripple,-,1700mA,-,f=100kHz t=125C,28
+EEHZK1V101XP,leakage,-,-,35uA,after=2min,27
+EEHZK1V101XP,diameter,5.8mm,6.3mm,6.8mm,-,27
+EEHZK1E101UP,diameter,5.8mm,6.3mm,6.8mm,-,27
+EEHZK1V101XP,vent,-,no,-,-,27
+EEHZK1E101UP,vent,-,no,-,-,27
+EEHZK1V181P,vent,-,no,-,-,27
+EEHZK1E101UP,esr,-,-,50mohm,f=100kHz t=20C,30
+EEHZK1E101UP,loss,-,-,0.14x,f=120Hz,30
+EEHZK1E101UP,ripple,-,1300mA,-,f=100kHz t=125C,30
+EEHZK1E101UP,leakage,-,-,25uA,after=2min,29
+EEHZK1E101UP,surge,-,?,-,-,29
+EEHZK1V181P,capacitance,-,180uF,-,-,28
+EEHZK1V181P,esr,-,-,27mohm,f=100kHz t=20C,28
+EEHZK1V181P,ripple,-,2000mA,-,f=100kHz t=125C,28
+EEHZK1V181P,leakage,-,-,63uA,after=2min,27
+EEHZK1V181P,diameter,7.5mm,8.0mm,8.5mm,-,27

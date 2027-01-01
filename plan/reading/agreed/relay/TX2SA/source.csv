@@ -1,0 +1,27 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Panasonic,-,-,-,-,1
+all,title,Signal Relays (2A or less) TX RELAYS,-,-,-,-,1
+all,document,ASCTB18E,-,-,-,-,2
+all,revision,202204,-,-,-,-,2
+all,date,2022.4,-,-,-,-,1
+all,address,https://mediap.industry.panasonic.eu/assets/download-files/import/mech_eng_tx.pdf,-,-,-,-,-
+all,sha256,530b3e87303a77dd00e961fc72d9e3917254955ae14b269e52a085fd1e1b257e,-,-,-,-,-
+all,pages,15,-,-,-,-,-
+all,number,TX2SA-5V,TX2SA,-40C..85C,tube 40,-,3
+all,number,TX2SA-1.5V,TX2SA,-40C..85C,tube 40,coil_voltage=1.5V,3
+all,number,TX2SA-3V,TX2SA,-40C..85C,tube 40,coil_voltage=3V,3
+all,number,TX2SA-4.5V,TX2SA,-40C..85C,tube 40,coil_voltage=4.5V,3
+all,number,TX2SA-6V,TX2SA,-40C..85C,tube 40,coil_voltage=6V,3
+all,number,TX2SA-9V,TX2SA,-40C..85C,tube 40,coil_voltage=9V,3
+all,number,TX2SA-12V,TX2SA,-40C..85C,tube 40,coil_voltage=12V,3
+all,number,TX2SA-24V,TX2SA,-40C..85C,tube 40,coil_voltage=24V,3
+all,number,TX2SA-48V,TX2SA,-40C..70C,tube 40,coil_voltage=48V,3
+all,number,TX2SA-5V-Z,TX2SA,-40C..85C,reel 500,-,4
+all,number,TX2SA-1.5V-Z,TX2SA,-40C..85C,reel 500,coil_voltage=1.5V,4
+all,number,TX2SA-3V-Z,TX2SA,-40C..85C,reel 500,coil_voltage=3V,4
+all,number,TX2SA-4.5V-Z,TX2SA,-40C..85C,reel 500,coil_voltage=4.5V,4
+all,number,TX2SA-6V-Z,TX2SA,-40C..85C,reel 500,coil_voltage=6V,4
+all,number,TX2SA-9V-Z,TX2SA,-40C..85C,reel 500,coil_voltage=9V,4
+all,number,TX2SA-12V-Z,TX2SA,-40C..85C,reel 500,coil_voltage=12V,4
+all,number,TX2SA-24V-Z,TX2SA,-40C..85C,reel 500,coil_voltage=24V,4
+all,number,TX2SA-48V-Z,TX2SA,-40C..70C,reel 500,coil_voltage=48V,4

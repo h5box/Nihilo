@@ -1,6 +1,9 @@
 part,item,least,typical,most,condition,page
 all,switches,-,2x,-,-,1
 all,ways,-,2x,-,-,1
+all,common,-,D+/D-,-,-,3
+all,chooses,-,D1+ D1-/D2+ D2-,-,-,12
+all,enable_active,-,low,-,-,12
 all,on_ohms,-,18ohm,22.5ohm,vcc=3V,5
 all,on_ohms_flat,-,2ohm,-,vcc=3V,5
 all,off_leakage,-,-,1uA,-,5

@@ -21,7 +21,7 @@ all,slope_gain,23.75x,24.6x,25.5x,-,7
 all,slope_open,-,1.6ms,-,-,9
 all,monitor_gain,72uA/A,78.28uA/A,85uA/A,-,8
 all,reverse,-,blocked,-,-,1
-all,reverse_threshold,?,?,?,-,8
+all,reverse_threshold,5mV,10mV,15mV,-,8
 all,fault_ohms,40ohm,85ohm,160ohm,-,8
 all,fault_low,-,-,-,-,-
 all,enable_high,-,-,-,-,-
@@ -31,7 +31,7 @@ all,enable_fall,0.55V,0.76V,0.94V,-,7
 all,enable_active,-,high,-,-,5
 all,enable_open,-,-,-,-,-
 all,enable_ohms,-,-,-,-,-
-all,enable_current,-,-,?,-,7
+all,enable_current,-,-,-,-,-
 all,lockout_rise,?,?,?,-,7
 all,lockout_fall,?,?,?,-,7
 all,lockout_hysteresis,?,?,?,-,7
@@ -41,6 +41,7 @@ all,junction_most,-,-,150C,-,6
 all,shutdown_temperature,-,157C,-,-,8
 all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,10C,-,-,8
+all,counts_from,-,RTN,-,pin=IN,6
 all,counts_from,-,RTN,-,pin=OUT,6
 all,counts_from,-,RTN,-,pin=nFLT,6
 all,counts_from,-,RTN,-,pin=UVLO,6
@@ -50,4 +51,3 @@ all,counts_from,-,RTN,-,pin=dVdT,6
 all,counts_from,-,RTN,-,pin=ILIM,6
 all,counts_from,-,RTN,-,pin=IMON,6
 all,counts_from,-,RTN,-,pin=MODE,6
-all,counts_from,-,?,-,pin=IN,6

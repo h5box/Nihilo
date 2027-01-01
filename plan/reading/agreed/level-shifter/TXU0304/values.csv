@@ -39,10 +39,6 @@ all,output_low,-,-,0.8V,pin=A4Y vcc=4.5V isink=12mA,8
 all,output_low,-,-,0.8V,pin=B1Y vcc=4.5V isink=12mA,8
 all,output_low,-,-,0.8V,pin=B2Y vcc=4.5V isink=12mA,8
 all,output_low,-,-,0.8V,pin=B3Y vcc=4.5V isink=12mA,8
-all,output_high,?,-,-,pin=A4Y vcc=1.1V..5.5V isource=0.1mA,8
-all,output_high,?,-,-,pin=B1Y vcc=1.1V..5.5V isource=0.1mA,8
-all,output_high,?,-,-,pin=B2Y vcc=1.1V..5.5V isource=0.1mA,8
-all,output_high,?,-,-,pin=B3Y vcc=1.1V..5.5V isource=0.1mA,8
 all,output_high,0.82V,-,-,pin=A4Y vcc=1.1V isource=0.5mA,8
 all,output_high,0.82V,-,-,pin=B1Y vcc=1.1V isource=0.5mA,8
 all,output_high,0.82V,-,-,pin=B2Y vcc=1.1V isource=0.5mA,8

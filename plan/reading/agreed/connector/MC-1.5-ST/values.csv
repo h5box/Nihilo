@@ -2,8 +2,8 @@ part,item,least,typical,most,condition,page
 1803578,contacts,-,2x,-,-,7
 all,rows,-,1x,-,-,4
 all,mount,-,cable,-,-,4
-all,facing,-,?,-,-,4
-all,first,-,?,-,-,7
+all,facing,-,side,-,-,4
+all,first,-,right,-,-,7
 1803578,mates,-,1707007,-,-,B19
 all,crimp,-,-,-,-,-
 all,wire,16AWG,-,28AWG,-,4

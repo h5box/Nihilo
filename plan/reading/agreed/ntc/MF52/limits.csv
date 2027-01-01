@@ -1,0 +1,6 @@
+part,what,pin,low,high,page
+all,watts,,-,50mW,3
+all,amps,,-,-,-
+all,volts,,-,-,-
+MF52A103F3950_(A1),ambient,,?,125C,3
+MF52A103J3950_(A1),ambient,,-55C,125C,B2

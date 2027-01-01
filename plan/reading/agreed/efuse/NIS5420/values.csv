@@ -3,7 +3,7 @@ all,on_ohms,30mohm,39mohm,50mohm,-,4
 all,quiescent_current,-,-,450uA,-,4
 all,shutdown_current,-,-,150uA,-,4
 all,limit_constant,-,-,-,-,-
-all,limit_set,?,?,?,rset=20ohm,4
+all,limit_set,1.76A,2.1A,2.64A,rset=20ohm,4
 all,limit_open,-,-,-,-,-
 all,fast_trip,-,-,-,-,-
 all,fast_delay,-,-,-,-,-
@@ -17,7 +17,7 @@ all,slope_current,-,-,-,-,-
 all,slope_gain,-,-,-,-,-
 all,slope_open,-,2.0ms,-,-,4
 all,monitor_gain,-,1mA/A,-,-,4
-all,reverse,-,?,-,-,2
+all,reverse,-,diode,-,-,2
 all,reverse_threshold,-,-,-,-,-
 all,fault_ohms,-,-,-,-,-
 all,fault_low,-,-,-,-,-

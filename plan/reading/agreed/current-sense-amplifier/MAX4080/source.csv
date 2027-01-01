@@ -1,0 +1,24 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Maxim Integrated,-,-,-,-,1
+all,title,"MAX4080/MAX4081 76V, High-Side, Current-Sense Amplifiers with Voltage Output",-,-,-,-,1
+all,document,19-2562,-,-,-,-,1
+all,revision,6,-,-,-,-,1
+all,date,12/20,-,-,-,-,1
+all,address,https://datasheet.lcsc.com/datasheet/pdf/fa141d7c1eee8bcb073efdc1835edb34.pdf?productCode=C2057402,-,-,-,-,-
+all,sha256,2ddb0d3a504a10ba35e71d8fd9ec2cda9a558b3c154f54cb341b760c9041a32f,-,-,-,-,-
+all,pages,15,-,-,-,-,-
+all,title_b,"PACKAGE OUTLINE, .150"" SOIC",-,-,-,-,B1
+all,document_b,21-0041,-,-,-,-,B1
+all,revision_b,B,-,-,-,-,B1
+all,date_b,06/20/23,-,-,-,-,B2
+all,address_b,https://docs.rs-online.com/4b33/0900766b802baa7d.pdf,-,-,-,-,-
+all,sha256_b,f130c153e68e023668e387956b2b6bb3fe87c0fc3e1e47dea698108440803105,-,-,-,-,-
+all,pages_b,1,-,-,-,-,-
+all,number,MAX4080TASA+T,SOIC-8,-40C..125C,-,-,13
+all,number,MAX4080SASA+T,SOIC-8,-40C..125C,-,gain=60V/V,13
+all,number,MAX4080FASA+,SOIC-8,-40C..125C,-,gain=5V/V,1
+all,number,MAX4081FASA+,SOIC-8,-40C..125C,-,gain=5V/V both_ways=yes,13
+all,number,MAX4081TASA+,SOIC-8,-40C..125C,-,both_ways=yes,13
+all,number,MAX4081SASA+,SOIC-8,-40C..125C,-,gain=60V/V both_ways=yes,13
+all,number,MAX4080TASA+,SO-8,-40C..125C,-,-,13
+all,number,MAX4080SASA+,SO-8,-40C..125C,-,gain=60V/V,13

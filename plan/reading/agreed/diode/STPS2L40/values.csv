@@ -14,4 +14,4 @@ all,reverse_curve,-,8.2uA,-,tj=25C vr=8V,5
 all,reverse_curve,-,12.4mA,-,tj=125C vr=8V,5
 all,capacitance,-,-,-,-,-
 all,recovery,-,-,-,-,-
-all,theta_jl,-,?,?,-,2
+all,theta_jl,-,-,20C/W,-,2

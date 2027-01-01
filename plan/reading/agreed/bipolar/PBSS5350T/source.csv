@@ -1,0 +1,15 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Nexperia,-,-,-,-,2
+all,title,"PBSS5350T 50 V, 3 A PNP low VCEsat transistor",-,-,-,-,1
+all,document,?,-,-,-,-,9
+all,revision,?,-,-,-,-,9
+all,date,10 May 2022,-,-,-,-,1
+all,address,https://www.electricallearner.in/wp-content/uploads/2022/05/PBSS5350T.pdf,-,-,-,-,-
+all,sha256,5fdbb4bf620ee96b741e468c4ed30806f1ae3a00d072836535662573c2fb1a96,-,-,-,-,-
+all,pages,11,-,-,-,-,-
+all,number,"PBSS5350T,215",SOT23,-65C..150C,-,-,2
+all,title_b,"SOT23 plastic, surface-mounted package; 3 terminals; 1.9 mm pitch; 2.9 mm x 1.3 mm x 1 mm body",-,-,-,-,B1
+all,date_b,9 January 2017,-,-,-,-,B1
+all,address_b,https://www.nxp.com/docs/en/package-information/SOT23.pdf,-,-,-,-,-
+all,sha256_b,3582b0cf54696a26883f3316f2710e10e07eadbba603007b61552d66dd22bf3b,-,-,-,-,-
+all,pages_b,6,-,-,-,-,-

@@ -1,0 +1,19 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Nexperia,-,-,-,-,1
+all,title,"PDTC114E series NPN resistor-equipped transistors; R1 = 10 kΩ, R2 = 10 kΩ",-,-,-,-,1
+all,document,PDTC114E_SER,-,-,-,-,14
+all,revision,12,-,-,-,-,1
+all,date,21 December 2011,-,-,-,-,1
+all,address,https://xonstorage.z8.web.core.windows.net/pdf/191135link.pdf,-,-,-,-,-
+all,sha256,109f86b9bf403b1b57541c5d0c6e689c357f23397f4e5215ae2f44c9cdf60196,-,-,-,-,-
+all,pages,18,-,-,-,-,-
+all,number,"PDTC114ET,215",SOT23,-65C..150C,reel 3000,-,2
+all,number,"PDTC143ZT,215",SOT23,-65C..150C,reel 3000,base_ohms=4.7kohm shunt_ohms=47kohm,2
+all,number,"PDTC124ET,215",SOT23,-65C..150C,?,base_ohms=22kohm shunt_ohms=22kohm,2
+all,title_b,"PDTC143Z series NPN resistor-equipped transistors; R1 = 4.7 kΩ, R2 = 47 kΩ",-,-,-,-,B1
+all,document_b,PDTC143Z_SER,-,-,-,-,B1
+all,revision_b,8,-,-,-,-,B1
+all,date_b,5 December 2011,-,-,-,-,B1
+all,address_b,https://datasheet.lcsc.com/datasheet/pdf/b9056b88588587a38431ca348b3dcde2.pdf?productCode=C282553,-,-,-,-,-
+all,sha256_b,fb4a32b0837d067d7c555fda19d0c84647e27a2d3ca2e2e36b5f2af7a4ed487b,-,-,-,-,-
+all,pages_b,17,-,-,-,-,-

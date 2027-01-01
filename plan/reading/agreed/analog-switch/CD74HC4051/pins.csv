@@ -1,7 +1,7 @@
 part,pad,name,kind
 all,1,A4,analog
 all,2,A6,analog
-all,3,?,analog
+all,3,COM,analog
 all,4,A7,analog
 all,5,A5,analog
 all,6,nE,input

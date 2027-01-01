@@ -8,5 +8,5 @@ all,esr,-,-,70kohm,-,1
 all,shunt,-,1.05pF,-,-,1
 all,drive,-,0.1uW,1.0uW,-,1
 all,turnover,20C,25C,30C,-,1
-all,parabola,?,?,?,-,1
+all,parabola,0.028ppm,0.034ppm,0.040ppm,-,1
 all,capacitors,-,-,-,-,-

@@ -4,7 +4,7 @@ all,poles,-,1x,-,-,1
 all,positions,-,2x,-,-,1
 all,momentary,-,no,-,-,1
 all,joined,-,-,-,-,-
-all,closes,-,?,-,-,1
+all,closes,-,1-2/2-3,-,-,1
 all,force,-,-,-,-,-
 all,travel,-,1.5mm,-,-,1
 all,bounce,-,-,-,-,-

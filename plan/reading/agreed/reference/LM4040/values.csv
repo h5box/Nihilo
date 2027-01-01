@@ -15,7 +15,7 @@ all,shutdown_current,-,-,-,-,-
 LM4040C25IDBZR,cathode_least,-,45uA,80uA,-,10
 LM4040C25IDBZR,dynamic_ohms,-,0.3ohm,0.9ohm,-,10
 all,output_capacitor,-,-,-,-,-
-all,startup_time,?,-,-,-,28
+all,startup_time,-,-,-,-,28
 all,enable_high,-,-,-,-,-
 all,enable_low,-,-,-,-,-
 all,enable_rise,-,-,-,-,-

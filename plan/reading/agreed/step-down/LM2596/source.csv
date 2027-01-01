@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,onsemi,-,-,-,-,1
+all,title,"3.0 A, Step-Down Switching Regulator",-,-,-,-,1
+all,document,LM2596/D,-,-,-,-,1
+all,revision,2,-,-,-,-,1
+all,date,"November, 2026",-,-,-,-,1
+all,address,https://www.onsemi.com/download/data-sheet/pdf/lm2596-d.pdf,-,-,-,-,-
+all,sha256,cf528dc70864a4da0d18479cac43aae3a3e172509ade745bc3f458438ae0cb9f,-,-,-,-,-
+all,pages,27,-,-,-,-,-
+all,number,LM2596DSADJR4G,D2PAK-5,-40C..125C,reel 800,-,23
+all,number,LM2596DSADJG,D2PAK-5,-40C..125C,tube 50,-,23

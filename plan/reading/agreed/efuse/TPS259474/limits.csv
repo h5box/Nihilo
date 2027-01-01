@@ -1,6 +1,6 @@
 part,what,pin,low,high,page
 all,amps,,-,5.5A,8
-all,absolute,IN,?,28V,7
+all,absolute,IN,-15V,28V,7
 all,absolute,OUT,-0.3V,28V,7
 all,over-supply,OUT,-,21V,7
 all,absolute,EN/UVLO,-0.3V,6.5V,7

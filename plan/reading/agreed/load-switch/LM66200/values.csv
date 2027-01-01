@@ -25,7 +25,7 @@ all,input_capacitor,-,1uF,-,-,13
 all,enable_high,-,-,-,-,-
 all,enable_low,-,-,-,-,-
 all,enable_rise,0.8V,1V,1.2V,-,5
-all,enable_fall,?,?,?,-,5
+all,enable_fall,0.8V,1V,1.2V,-,5
 all,enable_active,-,low,-,-,3
 all,enable_open,-,-,-,-,-
 all,enable_ohms,-,-,-,-,-

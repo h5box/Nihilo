@@ -1,0 +1,8 @@
+part,pad,x,y,width,height,drill,page
+all,1,0,0,-,-,0.7,3
+all,2,2,0,-,-,0.7,3
+all,HOLE,-1.5,-2.1,-,-,1.1,3
+S02B-PASK-2(LF)(SN),HOLE,3.5,-2.1,-,-,1.1,3
+S04B-PASK-2(LF)(SN),3,4,0,-,-,0.7,3
+S04B-PASK-2(LF)(SN),4,6,0,-,-,0.7,3
+S04B-PASK-2(LF)(SN),HOLE,7.5,-2.1,-,-,1.1,3

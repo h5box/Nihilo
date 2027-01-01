@@ -2,7 +2,7 @@ part,item,least,typical,most,condition,page
 all,kind,-,series,-,-,1
 REF3330AIDBZR,output_voltage,-,3.0V,-,-,6
 all,accuracy,-0.15%,-,0.15%,-,6
-all,drift,-,?,30ppm/C,-,6
+all,drift,-,9ppm/C,30ppm/C,-,6
 all,adjust_range,-,-,-,-,-
 all,reference_current,-,-,-,-,-
 all,sink_current,-,-,5mA,-,5

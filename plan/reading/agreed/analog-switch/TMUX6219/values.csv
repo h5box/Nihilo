@@ -10,7 +10,7 @@ all,on_ohms,-,4.6ohm,8.4ohm,vcc=12V,10
 all,on_ohms,-,4.2ohm,7.6ohm,vcc=-8V..5V,12
 all,on_ohms,-,4ohm,10ohm,vcc=-5V..5V,14
 all,on_ohms_flat,-,0.3ohm,2ohm,vcc=36V,8
-all,off_leakage,-,0.05nA,?,-,6
+all,off_leakage,-,0.05nA,40nA,-,6
 all,off_capacitance,-,33pF,-,-,7
 all,on_capacitance,-,148pF,-,-,7
 all,on_time,-,110ns,200ns,vcc=36V,9
@@ -18,8 +18,8 @@ all,off_time,-,90ns,200ns,vcc=36V,9
 all,break_time,1ns,50ns,-,-,7
 all,charge,-,-10pC,-,-,7
 all,bandwidth,-,40MHz,-,-,7
-all,signal_low,?,?,-,-,5
-all,signal_high,-,?,?,-,5
+all,signal_low,0V,-,-,-,5
+all,signal_high,-,-,0V,-,5
 all,supply_current,-,28uA,70uA,-,8
 all,input_high,1.3V,-,-,pin=SEL vcc=-,6
 all,input_high,1.3V,-,-,pin=EN vcc=-,6
@@ -42,4 +42,3 @@ all,shutdown_hysteresis,-,-,-,-,-
 all,counts_from,-,VDD,-,pin=D,4
 all,counts_from,-,VDD,-,pin=S1,4
 all,counts_from,-,VDD,-,pin=S2,4
-all,counts_from,-,?,-,pin=SEL,4

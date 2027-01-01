@@ -1,0 +1,19 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Diodes,-,-,-,-,1
+all,title,SURFACE-MOUNT FAST SWITCHING DIODE,-,-,-,-,1
+all,document,DS30086,-,-,-,-,1
+all,revision,?,-,-,-,-,1
+all,date,October 2026,-,-,-,-,1
+all,address,https://www.diodes.com/assets/Datasheets/ds30086.pdf,-,-,-,-,-
+all,sha256,f3bdb7a3d28c04d0148c300ddb0307000291dfce3a1deef62b3906383371a3f1,-,-,-,-,-
+all,pages,5,-,-,-,-,-
+all,number,1N4148W-7-F,SOD123,?,reel 3000,-,1
+all,number,BAV16W-7-F,SOD123,?,reel 3000,-,1
+all,number,BAV16W-7-F-N,SOD123,-,reel 3000,-,1
+all,number,1N4148W-7-F-N,SOD123,-,reel 3000,-,1
+all,number,1N4148WQ-7-F,SOD123,?,reel 3000,-,1
+all,number,1N4148WQ-7-F-N,SOD123,-,reel 3000,-,1
+all,number,1N4148W-13-F,SOD123,?,reel 10000,-,1
+all,number,1N4148W-13-F-N,SOD123,-,reel 10000,-,1
+all,number,1N4148WQ-13-F,SOD123,?,reel 10000,-,1
+all,number,1N4148WQ-13-F-N,SOD123,-,reel 10000,-,1

@@ -12,7 +12,7 @@ all,leads_down,-,-,-,-
 all,below_across,3.93mm,-,-,9
 all,below_along,-,-,-,-
 all,tab_width,4.57mm,5.02mm,5.46mm,9
-all,tab_length,?,-,?,9
+all,tab_length,0.89mm,-,1.27mm,9
 all,land_pitch,-,-,-,-
 all,land_centres,-,-,-,-
 all,land_outer,-,-,-,-

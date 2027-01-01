@@ -1,0 +1,5 @@
+part,what,pin,low,high,page
+20SVPF120M,volts,,-,20V,2
+all,ambient,,-55C,105C,1
+25SVPF47M,volts,,-,25V,2
+35SVPF22M,volts,,-,35V,2

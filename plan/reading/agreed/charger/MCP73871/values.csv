@@ -6,7 +6,7 @@ all,current_constant,-,1000V,-,-,20
 all,charge_current,90mA,100mA,110mA,rset=10kohm,5
 all,charge_current,900mA,1000mA,1100mA,rset=1kohm,5
 all,slow_threshold,69%,72%,75%,-,6
-all,slow_current,7.5%,10%,12.5%,rset=?,6
+all,slow_current,7.5%,10%,12.5%,rset=1kohm..10kohm,6
 all,end_current,75mA,100mA,125mA,rset=10kohm,6
 all,again_threshold,-0.21V,-0.15V,-0.09V,-,6
 all,pass_ohms,-,200mohm,-,-,6
@@ -34,7 +34,7 @@ all,lockout_rise,-,-,-,-,-
 all,lockout_fall,-,-,-,-,-
 all,lockout_hysteresis,-,90mV,-,-,5
 all,theta_jb,-,-,-,-,-
-all,theta_jc_bottom,-,?,-,-,8
+all,theta_jc_bottom,-,8C/W,-,-,8
 all,junction_most,-,-,-,-,-
 all,shutdown_temperature,-,150C,-,-,7
 all,shutdown_release,-,-,-,-,-

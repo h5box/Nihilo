@@ -5,8 +5,8 @@ all,charge_voltage,4.16V,4.2V,4.23V,-,8
 all,current_constant,510V,540V,570V,-,8
 all,charge_current,-,-,-,-,-
 all,slow_threshold,2.4V,2.5V,2.6V,-,8
-all,slow_current,18%,20%,22%,rset=?,8
-all,end_current,9%,10%,11%,rset=?,8
+all,slow_current,18%,20%,22%,rset=1080ohm,8
+all,end_current,9%,10%,11%,rset=1kohm,8
 all,again_threshold,?,0.095V,?,-,8
 all,pass_ohms,-,-,-,-,-
 all,dropout,-,325mV,500mV,iout=0.5A,8

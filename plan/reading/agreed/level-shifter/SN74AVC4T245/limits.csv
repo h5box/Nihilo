@@ -3,8 +3,8 @@ all,absolute,VCCA,-0.5V,4.6V,6
 all,absolute,VCCB,-0.5V,4.6V,6
 all,absolute,1DIR,-0.5V,4.6V,6
 all,absolute,2DIR,-0.5V,4.6V,6
-all,absolute,1nOE,?,?,6
-all,absolute,2nOE,?,?,6
+all,absolute,1nOE,-0.5V,4.6V,6
+all,absolute,2nOE,-0.5V,4.6V,6
 all,absolute,1A1,-0.5V,4.6V,6
 all,over-supply,1A1,-,0.5V,6
 all,absolute,1A2,-0.5V,4.6V,6
@@ -25,8 +25,8 @@ all,operating,VCCA,1.2V,3.6V,7
 all,operating,VCCB,1.2V,3.6V,7
 all,operating,1DIR,0V,3.6V,7
 all,operating,2DIR,0V,3.6V,7
-all,operating,1nOE,?,?,7
-all,operating,2nOE,?,?,7
+all,operating,1nOE,0V,3.6V,7
+all,operating,2nOE,0V,3.6V,7
 all,operating,1A1,0V,3.6V,7
 all,operating,1A2,0V,3.6V,7
 all,operating,2A1,0V,3.6V,7
@@ -48,7 +48,3 @@ all,theta-ja,,-,102.8C/W,8
 all,junction,,-,-,-
 all,ambient,,-40C,85C,7
 all,esd-hbm,,-,8kV,6
-all,absolute,n1OE,?,?,6
-all,absolute,n2OE,?,?,6
-all,operating,n1OE,?,?,7
-all,operating,n2OE,?,?,7

@@ -2,7 +2,7 @@ part,item,value,case,ambient,packing,differs,page
 all,maker,"Leader Micro Electronics (Huizhou) Co., Ltd.",-,-,-,-,1
 all,title,Coin Type Vibration Motor,-,-,-,-,1
 all,document,Leader-2445,-,-,-,-,1
-all,revision,?,-,-,-,-,12
+all,revision,1,-,-,-,-,12
 all,date,2025.08.18,-,-,-,-,1
 all,address,https://atta.szlcsc.com/upload/public/pdf/source/20251110/932C23C05F5E823172A3B8C2E9CFB909.pdf,-,-,-,-,-
 all,sha256,f2909fd807ac99b3cb79dee0406f755468b6a24f0d3061a4de0cb207b6f8ee09,-,-,-,-,-
