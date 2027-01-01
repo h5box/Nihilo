@@ -120,6 +120,12 @@ datasheet demands, or forgave what the chip does not. Their own scenarios notice
 a package says little about its numbers. Of some 890 of the 1087 packages the pins and limits were read a second time.
 647 of them were written by a program, `tools/parts`, from tables that two readers had filled in from the same datasheet without seeing each other's;
 where the two differed a third one read it, or the document was looked up (`plan/reading`); a cell that only one person has read is named in the package. Nobody has held their curves against a real part.
+Thirty of these, drawn by lot on 1 January 2027, were read once more, ten numbers of each, by readers who had seen neither the tables nor the packages.
+Of the 300 numbers 269 came out the same. One of the other 31 was wrong in its package: pad 1 of the BQ2970 is 0.8 mm long in the maker's pattern, and not
+0.7 mm like the other five; its table says so now. None of the rest is a number that was misread: 14 only write a condition or a tolerance in another way,
+in 6 the same crystal is measured after a quarter turn, 4 are points of curves, which two people read up to 5 % apart, 2 take another line of the same table,
+and 4 measure another lead or give a pin another kind. The readers of this check are programs of the same make as those before them: what all of them
+misunderstand in the same way it cannot show.
 199 parts of the registry have a symbol in the library of KiCad 7, 73 of them written from tables: no pin of ours stands at another pad there, only the
 count differs for the IPT015N10N5, all of whose source pads are number 2 in KiCad. The comparison names three pins of the CD4053B: A, B and C are
 its common pins in KiCad and its addresses here and in the datasheet, and each stands at the same pad.

@@ -4,17 +4,21 @@ Devices designed with `nihilo` by somebody who does not read `crates/`. The five
 
 ## Worst five
 
-1. **The sheet for the order tells the buyer of a cell that nothing is soldered, and it is.** See "The package of cell-light": the one place where a wrong sentence can set
-   something on fire.
-2. **What a datasheet forbids stands in a comment of the package, and no check reads it.** I put 22 ohm into the USB wires of a bridge whose maker forbids just that, every spark test
+1. **What a datasheet forbids stands in a comment of the package, and no check reads it.** I put 22 ohm into the USB wires of a bridge whose maker forbids just that, every spark test
    turned green, and it went to the coordinator as a repair. Only an unrelated error of the layout made me read the package again.
-3. **A module that is switched off is fed through its serial lines, and nobody says so.** ESP32 behind a regulator that is off: its supply stayed at
+2. **A module that is switched off is fed through its serial lines, and nobody says so.** ESP32 behind a regulator that is off: its supply stayed at
    2.7 V for ever, through TX of the controller, which rests high. Neither `check` nor `sim` has a word about it. Seen only because a scenario
    happened to ask for the voltage. Every battery device with a switched module has this. Letter to parts-base.
-4. **Half a year cannot be proved by a day.** Sleep runs 790 times real time, but 42 times as soon as a display is there: 34 minutes for a day. The time
+3. **Half a year cannot be proved by a day.** Sleep runs 790 times real time, but 42 times as soon as a display is there: 34 minutes for a day. The time
    goes into the talk between simulator and program, two exchanges for each look of 10 ms, while nothing changes. Letter to simulation.
-5. **A text on a display can be expected only in the 8 x 8 font.** Whoever draws better letters can count pixels (`lit`) and look at pictures by
+4. **A text on a display can be expected only in the 8 x 8 font.** Whoever draws better letters can count pixels (`lit`) and look at pictures by
    eye. A picture to compare with (`expect paper.glass "test/busy.png"`) would do for every display.
+5. **One attack on a whole device costs as much as all its scenarios.** `redteam 'esd ...'` of the door sign plays every scenario first, ten minutes and more, before the spark that I
+   asked for. A device of forty lines around the same socket answers in 7 s. Nobody tells a maker to build such a bench, and who waits ten minutes for each try tries less.
+
+The sheet that told the buyer of a cell that nothing is soldered stood first here; it is repaired, see "The package of cell-light".
+
+Until 1 January, 16:30, all this was written without reading `crates/`. From then on I have read the files behind the sheet for the order and the jig, to repair them.
 
 ## Door sign (examples/door-sign)
 
@@ -54,6 +58,9 @@ Later, from the attacks and from the worker:
   antenna beside it, a plug for the cell inside: each took a package or another board of my own.
 
 ## The package of cell-light, read as its customer
+
+The first five points are repaired: `order.md` has a section for the leads, with the order of cutting, a place for each part without a printed name and the whole
+price at its head; `jig.md` names the holes and says what a multimeter alone finds.
 
 - **order.md, "What you buy and connect to the board", ends with "None of it is soldered to the board".** The cell is: its plug has to be cut off and its two leads soldered
   to `+` and `-`. Nowhere does the package say so, nor that both leads in one cut short a cell of lithium. The worst place for a wrong sentence.
