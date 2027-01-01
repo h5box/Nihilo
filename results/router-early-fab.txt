@@ -1,0 +1,82 @@
+test e90062a0e2503f976ea849adfc68cf21c306ce3e -p nihilo-fab
+stopped, code stopped, 605 s
+
+test result: ok. 99 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 58.43s
+test result: ok. 2 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 1.68s
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.38s
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 51.20s
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 35.64s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 38.46s
+test result: ok. 54 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.27s
+test result: ok. 9 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 46.72s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.05s
+test awkward_names ... ok
+test names_of_files ... ok
+test long_rows_are_split ... ok
+test quotes ... ok
+test archive ... ok
+test what_is_there_already ... ok
+test what_the_assembler_does_not_get ... ok
+test whole_library ... ok
+test purchase_adds_up ... ok
+test two_buyers ... ok
+test real_boards ... ok
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.25s
+     Running tests/files_order.rs (/opt/nihilo-worker/target/debug/build/nihilo-fab/874fc98c9b3ce3b5/out/files_order-874fc98c9b3ce3b5)
+running 15 tests
+test awkward_names ... ok
+test both_sides ... ok
+test bill_agrees_with_cost ... ok
+test five_of_the_example ... ok
+test hundred_of_the_example ... ok
+test every_field ... ok
+test screws_have_a_length ... ok
+test sockets_at_every_edge ... ok
+test what_parts_do_not_bear ... ok
+test fields_of_four_layers ... ok
+test without_assembler ... ok
+test what_the_designer_says ... ok
+test words_on_both_sides ... ok
+test odd_boards ... ok
+test what_hangs_on_the_board ... ok
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.34s
+     Running tests/files_text.rs (/opt/nihilo-worker/target/debug/build/nihilo-fab/7fccfcdafa071cc0/out/files_text-7fccfcdafa071cc0)
+running 8 tests
+test areas_inside_each_other ... ok
+test areas_that_touch_themselves ... ok
+test ink_and_outline ... ok
+test drills ... ok
+test copper ... ok
+test lists ... ok
+test mask_and_paste ... ok
+test heaps_of_areas ... ok
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+     Running tests/hard.rs (/opt/nihilo-worker/target/debug/build/nihilo-fab/2859c570fd1eab1b/out/hard-2859c570fd1eab1b)
+running 2 tests
+test boards_that_the_router_does_not_finish ... ignored, takes 7 minutes
+test the_places_still_fit_the_boards ... ok
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.30s
+     Running tests/keepout.rs (/opt/nihilo-worker/target/debug/build/nihilo-fab/8f0f1364620ab50c/out/keepout-8f0f1364620ab50c)
+running 2 tests
+test parts_on_the_other_side ... ok
+test copper_on_the_other_side ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.62s
+     Running tests/kicad.rs (/opt/nihilo-worker/target/debug/build/nihilo-fab/31a3b822b43c8350/out/kicad-31a3b822b43c8350)
+running 12 tests
+test courtyards_close_around_nothing ... ok
+test courtyards_may_touch ... ok
+test a_courtyard_may_have_gaps ... ok
+test kicad_measures_distances_by_voltage ... ok
+test kicad_opens_an_area_with_many_corners ... ok
+test kicad_finds_no_error_around_openings ... ok
+test only_what_hangs_on_a_strip_is_disputed ... ok
+test a_finished_board_comes_back_as_it_was has been running for over 60 seconds
+test kicad_plots_the_board_without_a_complaint ... ok
+test filling_the_areas_again_changes_hardly_anything has been running for over 60 seconds
+test a_finished_board_comes_back_as_it_was ... ok
+test parts_lie_on_both_sides_and_at_any_angle ... ok
+test our_own_copper_on_more_layers ... ok
+test filling_the_areas_again_changes_hardly_anything ... ok
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 188.27s
+     Running tests/layout.rs (/opt/nihilo-worker/target/debug/build/nihilo-fab/90af2d0bd4ab3797/out/layout-90af2d0bd4ab3797)
+running 25 tests
