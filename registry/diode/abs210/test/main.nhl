@@ -1,0 +1,40 @@
+// The currents of the table whichever way round the supply comes, with the voltages that it allows for two diodes.
+use passive
+use world/bench-source
+use world/bench-load
+use diode/abs210
+
+device Test {
+    net GND ground
+    net ONE11
+    net TWO11
+    net OUT11 10V
+    b11: Abs210
+    b11.AC1 -- ONE11
+    b11.AC2 -- TWO11
+    b11.PLUS -- OUT11
+    b11.MINUS -- GND
+    ONE11 -- ra11: Res(1M) -- GND
+    TWO11 -- rb11: Res(1M) -- GND
+    OUT11 -- rc11: Res(100k) -- GND
+    harness {
+        s11: BenchSource(0.05ohm)
+        s11.P -- ONE11
+        s11.N -- TWO11
+        l11: BenchLoad
+        l11.P -- OUT11
+        l11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario drops for 1000ms {
+    at 0ms set s11.volts 12V over 200us
+    at 1ms set l11.amps 2A
+    expect volts OUT11 9.689V..11.016V from 1.5ms to 2ms
+    at 2ms set l11.amps 0A
+    at 2.1ms set s11.volts -12V over 200us
+    at 3.1ms set l11.amps 2A
+    expect volts OUT11 9.689V..11.016V from 3.6ms to 4.1ms
+    at 4.1ms set l11.amps 0A
+}
