@@ -326,9 +326,10 @@ part Stm32g431cb {
         // Through SWDIO and SWCLK: https://github.com/stlink-org/stlink
         program "st-flash --reset write {image} 0x08000000" "STLINK-V3MINIE"
         // It stops the core before the first instruction of what is in the flash, and writes the RAM, two registers of the
-        // core, VTOR and bits of DBGMCU: https://openocd.org
+        // core, VTOR and bits of DBGMCU: https://openocd.org. It gets no working area: that lies at the beginning of the RAM, and
+        // what OpenOCD puts there to check the program would take the place of the program.
         ram-script "fw/g431xb-ram.ld"
-        ram-program "openocd -f interface/stlink.cfg -f target/stm32g4x.cfg -c \"init; reset halt; load_image {{image}} 0x20000000 bin; verify_image {{image}} 0x20000000 bin; mww 0xe000ed08 0x20000000; reg msp [mrw 0x20000000]; resume [mrw 0x20000004]; shutdown\"" "STLINK-V3MINIE"
+        ram-program "openocd -f interface/stlink.cfg -c \"set WORKAREASIZE 0\" -f target/stm32g4x.cfg -c \"init; reset halt; load_image {{image}} 0x20000000 bin; verify_image {{image}} 0x20000000 bin; mww 0xe000ed08 0x20000000; reg msp [mrw 0x20000000]; resume [expr {[mrw 0x20000004] - 1}]; shutdown\"" "STLINK-V3MINIE"
     }
 
     source {

@@ -66,8 +66,7 @@ static void plug(bool in) {
         settings_restart();
     } else {
         /* The bridge lives on the cable alone: a line that rests high would feed it. */
-        hal_pin_mode(BOARD_USB.tx.pin, HAL_IN_PULLDOWN);
-        hal_pin_mode(BOARD_USB.rx.pin, HAL_IN_PULLDOWN);
+        hal_uart_stop(BOARD_USB);
     }
 }
 

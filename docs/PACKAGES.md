@@ -43,6 +43,9 @@ part Sht40 {
 
 What the parts of the registry cost stands in a table beside them, `registry/prices.csv`, not in the packages.
 
+`needs nihilo 1` below the first line says for which Nihilo the package is written, as `nihilo = 1` does in `nihilo.toml` (docs/LANGUAGE.md); without it it is 1.
+It stands before the first block: a later Nihilo may have blocks that an older one cannot read.
+
 `datasheet` leads to the document that the numbers were taken from: on the page of the maker, where there is one that says the same. A
 shop's copy stays where the maker has changed the numbers since, or does not let programs in.
 

@@ -103,6 +103,13 @@ is 2, not 1 as for a device with errors.
 transistors. The message says what the file has that a package cannot hold, such as a pad that is turned by 45 degrees or a
 `.subckt`. Change it there, or write that line of the package yourself: docs/PACKAGES.md.
 
+### E006 - Written for a later Nihilo
+
+`nihilo = 2` in `nihilo.toml`, or `needs nihilo 2` in a package, and this program knows 1. It may hold words that did not
+exist yet, so nothing else of it is read. Take a newer program from where you have this one. The number says nothing about
+how new the program is that made the file: it rises only when something would mean another thing than before. Who
+lowers it by hand gets an error for each word that is unknown here, and no warning of one that has changed its meaning.
+
 ### E010 - Nothing by that name
 
 There is no such package, or it is damaged. `nihilo add` without arguments lists all
@@ -209,7 +216,8 @@ goes for what a part has one of, such as its `class`, `source`, `rating` or `bod
 ### E042 - These ends do not fit together
 
 A whole interface meets a single wire, or two interfaces of different kind. Name one
-wire, as in `mcu.i2c(bus).sda`.
+wire, as in `mcu.i2c(bus).sda`. Or an `spi` has neither `miso` nor `mosi` wired: one of them may
+stay open and then takes no pin, as with a display that says nothing, but not both.
 
 ### E043 - It has no way through
 
@@ -1598,7 +1606,9 @@ almost nothing beside their neighbours do that.
 
 Message and place come from clang. Firmware may use the freestanding headers (`stdint.h`,
 `stdbool.h`, `stddef.h`), `hal.h`, `board.h` and the drivers of the packages in use; there
-is no C library. The same code is used for the behavioural model of a package.
+is no C library, and so no `printf` and no `strlen`. `hal_text.h` has what of it a small device
+needs: `memcpy` and its kind, the length of a text, comparing two, and numbers to text and back.
+`nihilo explain hal_text.h` shows it. The same code is used for the behavioural model of a package.
 
 Firmware consists of files of the project and its packages. One that lies elsewhere is refused
 however it is included, and so are `.incbin` and `.include` of the assembler: nobody would
@@ -3866,7 +3876,8 @@ then, and a machine that has stopped does not go on by itself. None of this is a
 If the message says that the board has not answered, the order was sent, and it may have been taken or not: no answer came within a second, or the cable was pulled or the board
 began anew before it. Look at the board and at what it says before the next one.
 
-A program that says which numbers it takes, `live_takes()`, is sent no other: order one between the two that the message names.
+A program is sent the numbers that it takes, `takes` of `firmware/live`, and no others: order one that the message names, between its two limits. Of an order with several numbers none is sent then.
+It gets words only if it says that it reads them, `text`.
 
 A board that is reached through a network, `--device 192.168.3.112:3333`, is never moved, and neither is one whose program sets `look_only` of `firmware/live`: everybody in that network could be the one who
 orders, and a radio is late now and then. Whoever wants to move it plugs its cable in.

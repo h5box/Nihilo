@@ -1,0 +1,22 @@
+//! hal_spi_init, hal_spi_exchange
+//! needs HAL_HAS_SPI
+//! hears shows: word 12
+//! hears shows: word 34
+//! hears shows: let go
+use test/talk
+device SpiOut {
+    @chip
+    harness {
+        // As a display is wired, which says nothing: `miso` leads nowhere and has no pin.
+        shows: SpiPart
+        shows.GND -- GND
+        shows.SCK -- mcu.spi(bus).sck
+        shows.MOSI -- mcu.spi(bus).mosi
+        shows.CS -- mcu.spi(bus).cs
+    }
+}
+scenario it for 100ms {
+    @on
+    expect term "sent 0\n"
+    expect term "done"
+}

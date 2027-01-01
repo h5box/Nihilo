@@ -266,6 +266,15 @@ typedef struct {
 #define HAL_UART(tx, rx, unit) ((hal_uart){HAL_SIGNAL(tx, unit##_TX), HAL_SIGNAL(rx, unit##_RX), HAL_##unit})
 #define HAL_HALF(data, unit) ((hal_half){{HAL_SIGNAL(data, unit##_TX), HAL_NO_SIGNAL, HAL_##unit}})
 #define HAL_HALF_OF(uart) ((hal_half){uart})
+/* A line of the bus that leads nowhere has no pin. */
+#define HAL_AF_SPI1_MISO_NO_PIN 0
+#define HAL_AF_SPI1_MOSI_NO_PIN 0
+#define HAL_AF_SPI2_MISO_NO_PIN 0
+#define HAL_AF_SPI2_MOSI_NO_PIN 0
+#define HAL_AF_SPI3_MISO_NO_PIN 0
+#define HAL_AF_SPI3_MOSI_NO_PIN 0
+#define HAL_AF_SPI4_MISO_NO_PIN 0
+#define HAL_AF_SPI4_MOSI_NO_PIN 0
 #define HAL_SPI(sck, mosi, miso, unit)                                                                                 \
     ((hal_spi){HAL_SIGNAL(sck, unit##_SCK), HAL_SIGNAL(mosi, unit##_MOSI), HAL_SIGNAL(miso, unit##_MISO), HAL_##unit})
 #define HAL_CAN(tx, rx, unit) ((hal_can){HAL_SIGNAL(tx, unit##_TX), HAL_SIGNAL(rx, unit##_RX), HAL_##unit})

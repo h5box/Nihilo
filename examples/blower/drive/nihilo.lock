@@ -19,17 +19,17 @@ from = "nihilo 0.1.0"
 
 [packages."mcu/at32m41x"]
 version = "0.1.0"
-sha256 = "35e92acc6274f2a282a5e195a8eb6897bb6dfea9d9513316cd9d7a2236b18b70"
+sha256 = "08498dc5e9f55393d73e993b7074fff7c878b2a0501076350f04d7b0667954eb"
 from = "nihilo 0.1.0"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "6d53a287dffec4dd0308a2604199de060e0a28089c1551cf1f8962e880b022d7"
+sha256 = "507c06c074ed88c333735ca5cf5e0254fc626cdb800133027de5af5d7cf8501d"
 from = "nihilo 0.1.0"
 
 [packages."mcu/stm32f4"]
 version = "0.1.0"
-sha256 = "3bd658ec69853054d096c057ee4eb73300e50a2b1ce7af00bec84af49b3b8f85"
+sha256 = "566e8806c0b2d20ac84039fe17fe4dacd146b0c1d99fc8a4c91c57f5bbad3ccb"
 from = "nihilo 0.1.0"
 
 [packages."model/converter"]

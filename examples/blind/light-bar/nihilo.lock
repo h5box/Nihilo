@@ -24,7 +24,7 @@ from = "nihilo 0.1.0"
 
 [packages."mcu/esp32c3"]
 version = "1.0.0"
-sha256 = "b02ca2c2c0ade007ce6437318ccec02a5d5076431c959fda123dda86c85177d8"
+sha256 = "bdb55cc724d0536df84988ff8fa6da5b034bc302b1b0c0b72dc127ec91bd1117"
 from = "nihilo 0.1.0"
 
 [packages."monitor/tlv803"]
