@@ -265,7 +265,7 @@ nihilo view
 - **MCU**：CH32V003、ESP32-C3、STM32G031、STM32G431、STM32G474、STM32F103、STM32F405、AT32M412、AT32M416、RP2040、RP2354A。单台设备可含多颗，各自运行固件。ESP32-C3 的片上无线未建模，联网使用自带固件的外接模块
 - **电路板**：2 / 4 / 6 层，生产资料遵循嘉立创（JLCPCB）规则；4、6 层价格为估算，尚无实际订单
 - **结构件**：3D 打印或机加工，输出 STEP / STL
-- **元件库**：1501 个可直接订购的型号，均注明数据手册出处与价格日期；另有仅用于仿真的 USB 主机、串口终端、路由器与负载，以及 RS-485、CAN、3.3 V 电源等可复用电路模块。扩展方法见 `nihilo explain packages` 与 `nihilo explain model`
+- **元件库**：1594 个可直接订购的型号，均注明数据手册出处与价格日期；另有仅用于仿真的 USB 主机、串口终端、路由器与负载，以及 RS-485、CAN、3.3 V 电源等可复用电路模块。扩展方法见 `nihilo explain packages` 与 `nihilo explain model`
 - **仿真速度**：小型设备快于实时。整机仿真 1 秒的单核耗时：六轴机械臂约 100 秒，单关节 15 秒，舵机控制板 2 秒
 - **急停分析**：搜索急停后仍可能带电的路径。未找到路径不构成安全证明，不能替代功能安全工程师。首次上电时人员应远离，并可随时切断电源
 - **网络**：离线运行。价格与库存以元件包标注日期为准，不会自动下单
@@ -283,7 +283,7 @@ nihilo view
 |---|---|
 | `crates/` | 编译器源码，结构见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | `registry/` | 元件包：电气类型、封装、价格、仿真模型、固件驱动 |
-| `examples/` | [参考设计](examples/README.md)；另有入门工程 `sentinel`、`wifi-lamp`、`room-climate`（MQTT）、`lever`、`gripper`、`arm`、`two-legs`（`--from walker`），夹爪臂取杯子 [`fetch`](examples/fetch)，电路模块示例 `blocks`，真实芯片测量程序 `truth`，以及由需求文字生成的 [`blind`](examples/blind) |
+| `examples/` | [参考设计](examples/README.md)；另有入门工程 `sentinel`、`wifi-lamp`、`room-climate`（MQTT）、`lever`、`gripper`、`arm`、`two-legs`（`--from walker`），夹爪臂取杯子 [`fetch`](examples/fetch)，LeRobot 驱动的 [`so101`](examples/so101)，电路模块示例 `blocks`，真实芯片测量程序 `truth`，以及由需求文字生成的 [`blind`](examples/blind) |
 | `python/` | 训练接口 |
 | `docs/` | [语言](docs/LANGUAGE.md)、[元件包](docs/PACKAGES.md)、架构、[工厂规则](docs/FAB.md)、[物理模型](docs/PHYSICS.md)、[诊断代码](docs/DIAGNOSTICS.md)、现状、模型边界、估算值、真实芯片测量（英文） |
 
