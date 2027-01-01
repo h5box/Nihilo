@@ -66,7 +66,11 @@ export class WireSource {
     const wanted = curves.map((c, i) => [c.id, { curve: i }]).filter(([id]) => there.has(id));
     for (const x of lamps) wanted.push([`light ${x.id}`, { lamp: x.id }]);
     for (const x of sounds) wanted.push([`sound ${x.id}`, { sound: x.id }]);
-    if (there.has("base")) wanted.push(["base", { base: true }]);
+    // Links that hang on nothing: the base of a machine that walks, and what is loose around any.
+    links.forEach((l, i) => {
+      const id = [`place ${l.name}`, "base"].find((id) => there.has(id));
+      if (l.moves === "Free" && id) wanted.push([id, { free: i }]);
+    });
     const old = [this.rows, this.shows];
     this.rows = this.shows = null;
     for (const o of old) if (o) this.ask({ do: "stop", rows: o.number });
@@ -122,11 +126,12 @@ export class WireSource {
   }
   row(at, view) {
     const { goes, count } = this.rows, values = new Float32Array(count).fill(NaN);
-    let o = HEAD, base;
+    const free = new Map();
+    let o = HEAD;
     for (const to of goes) {
-      if (to.base) {
+      if (to.free !== undefined) {
         const all = Array.from({ length: 7 }, (_, i) => view.getFloat32(o + 4 * i, true));
-        (base = { at: all.slice(0, 3), turn: all.slice(3) }), (o += 28);
+        free.set(to.free, { at: all.slice(0, 3), turn: all.slice(3) }), (o += 28);
         continue;
       }
       const v = view.getFloat32(o, true);
@@ -135,7 +140,7 @@ export class WireSource {
       else if (to.lamp) this.hear({ is: "show", id: to.lamp, amps: Number.isNaN(v) ? 0 : v });
       else this.hear({ is: "show", id: to.sound, hertz: Number.isNaN(v) ? 0 : v, duty: 0.5 });
     }
-    const poses = this.joints.length || base ? posed(this.scene().links, new Map(this.joints.map((j) => [j.link, values[j.curve] || 0])), base) : null;
+    const poses = this.joints.length || free.size ? posed(this.scene().links, new Map(this.joints.map((j) => [j.link, values[j.curve] || 0])), free) : null;
     this.last = poses, this.values = values;
     if (this.held) this.pull();
     this.hear({ is: "row", at, values, poses });

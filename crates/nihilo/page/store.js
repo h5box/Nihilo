@@ -59,7 +59,9 @@ export const there = derived(() => (full() ? { ...what(), ...full() } : what()))
 function takes({ things, scenarios }) {
   if (about.peek().kind !== "machine") return full.set({ things, scenarios });
   const nodes = tree.peek(), here = (x) => { const at = nodes.get(x.of)?.at; return x.place && at?.part !== undefined ? { ...x, place: { ...x.place, ...at } } : x; };
-  full.set({ things: things.filter((x) => x.id !== "base").map(here), scenarios });
+  // Seven numbers that say where something is: they move the picture, and nobody draws a curve of them.
+  const places = new Set(["base", ...things.filter((x) => x.kind === "thing").map((x) => x.id.replace("thing", "place"))]);
+  full.set({ things: things.filter((x) => !places.has(x.id)).map(here), scenarios });
 }
 const things = (f) => derived(() => there().things.filter(f));
 export const joints = things((x) => x.kind === "joint");
