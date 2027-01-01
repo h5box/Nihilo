@@ -4,6 +4,35 @@ In the order of what it is worth to somebody who wants to build an arm, and late
 [README.md](README.md), what is written already and waits in [first-train.md](first-train.md), the smaller faults in [findings.md](findings.md). In brackets: where the proof is, or how to see it. `OLD/x` is a
 page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line still holds, and take it out in the commit that settles it.
 
+## 0. The pause from 29 December, and what comes first after it
+
+Nobody works from 29 December, about 09:00 UTC, until the person says that it goes on. `main` is b8f903047, green on GitHub. Each of the five has handed over; what is not in `main` yet lies on
+their branches. In this order:
+
+1. **Simulation, `claude/nihilo-power-physics` at b318f02b8** (by content, never the branch whole): monitors that read to one digit (200afe8c6, 7387cb951); the report of the red team names
+   what the device said (d5bd6824d, 65da9b875); a regulator that is off gives nothing, now in the small form only: b3971b3ab needs f6e33c42a, which c3d611434 took out of the main line.
+   Then b318f02b8, which has no test of its own yet: **a switch for a fault in a supply pin made a board a hundred times slower**, because the net behind it had no capacitance, was
+   taken for a signal and drew the bus into the circuit of the supply. Seven faults of `arm-driver` were never decided for that (H008). Measure `faults 'monitor.VBUS open'` before and after.
+2. **Boards that were refused, with the reason; none of them is to be ordered.** `blower/drive`: with every piece at its low end it does not see within 0.3 s that a wind drives the wheel too
+   fast (`blown`), and `falls-silent` lets the pack's line reach 13.6 V of 13.5; it has no `safety` line. A crash of the simulation in `power-loss pack at rest until VBAT is at 3.32V` did not come
+   again with three scenarios; the whole board has to say so. `blind/roof-window/window`: a wire of the motor's plug that slips to 5 V or 3.3 V gives 1.8 V at ISEN, which bears 1 V, and
+   2.6 W in the sense resistors. `brain`: the two contacts of its stop, `halt.P1` and `halt.P2`, joined by a bridge of solder in the scenario `stops`, leave 3 V at STOP (H003): nothing stops
+   then. A second contact, or an answer that says why not. `joint24`: `PA4` joined with `PA5` hides a hot motor, and `CAL` on ground draws 66 mA from `PB1`; repair both before the board is judged again.
+3. **What GitHub worked on meanwhile** (`device.yml`; what the runs leave is kept 14 and 30 days): the faults of `arm-driver` in three shares, then its whole `fab` with `from` = the three;
+   `blower/grip`; `busbars/reader` once more, with the sparks; `blocks/wheel`; `turtle-car/walks`. On the branch of worker 3:
+   `duck/board`, which has passed (`results/m-duck.txt`).
+4. **Passed whole:** `blocks/two-supplies`, so `higher-of-two` can lose its "Draft"; `blind/roof-window/wall`; `blind/window-reminder`.
+5. **Speed.** A run of CI with all answers there took 43 minutes, one after a change of the simulator's core 70. The first run after the pause that changes nothing in the core shows what the
+   kept answers of the packages save. Next: adding a via asks all rules of the board again for each place it tries (`fab/layout`).
+6. **Parts.** One round of `plan/reading` with what the readers brought since 28 December, 17:46 UTC, then the packages from it.
+7. A bench test of the H-bridge once "did not come to an end" on a worker (`half-the-pulses`) and never again; the cause is not known.
+   And the duck fell when it was asked for 0.15 m/s with its whole board (`walk.py --ahead 0.15 --seconds 6`, after 9.9 s; b8f903047), where it once walked 0.83 m and leaned 11.8°; at 0.1 m/s
+   it walks as ever: 0.6 m in 8 s, 11.9°. Find the commit between them.
+8. **A real board** (RP2040, then a ring of eight lamps, then the servo) is only asked for when the four systems are green, and nothing is connected before the person has agreed.
+9. **The four systems.** On 29 December Windows and both kinds of Linux are green, the gripper on Windows too; GitHub had no Mac. The same files come out on all three, but for two reports:
+   `sim` of the skeleton says how fast it ran (`pace`), and `fab --draft` of `blower/grip` on Windows left out how much of the firmware was played "since it takes long". So a clock decides what
+   a report holds: the first belongs out of the comparison or out of the file, the second has to be decided by counting.
+
 ## 1. What only a real part can say
 
 1. An RP2040 has answered on 26 December, from its RAM: cycles of the Cortex-M0+, the core of our STM32G031 too, its blocks, its drivers, its open pins and what it draws,

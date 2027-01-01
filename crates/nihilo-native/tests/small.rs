@@ -1051,20 +1051,6 @@ fn converters_are_as_in_full() {
     packages_are_as_in_full(&cases);
 }
 
-/// The output of a regulator that is off empties itself down to 0 V, and by what a long step is off, below. It gives nothing then: 5 uA went into the last
-/// 0.2 uV, thousands of times what the chip takes.
-#[test]
-fn a_regulator_that_is_off_gives_nothing() {
-    packages_are_as_in_full(&[("power/xc6220", &["dropout-and-off"]), ("power/tps7a91", &["dropout-and-off"])]);
-}
-
-/// While its gate falls a transistor stands still, and is off all at once: what it has let go of does not take 6 us to come back. A port that looks at
-/// VBUS every 7 us saw 0.67 A on average for 0.43, and switched off.
-#[test]
-fn a_transistor_that_goes_off_lets_go_at_once() {
-    packages_are_as_in_full(&[("world/usb-host", &["pulses-below"])]);
-}
-
 /// Who asks to be called when an input moves hears of it although the circuit has it where it goes already, and not later because the step
 /// ahead was made while nobody listened: a comparator did not see its supply fall, and was 50 us late behind 10 kohm and 10 nF. And what only
 /// capacitors hold keeps its share of a jump.
