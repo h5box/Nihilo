@@ -1,0 +1,32 @@
+// Half of the rated current goes there in one wire and comes back in the other.
+use world/bench-load
+use world/bench-supply
+use inductor/acm12v
+
+device Test {
+    net GND ground
+    net IN11
+    net OUT11
+    net BACK11
+    l11: Acm12v
+    l11."1A" -- IN11
+    l11."1B" -- OUT11
+    l11."2B" -- BACK11
+    l11."2A" -- GND
+    harness {
+        s11: BenchLoad
+        s11.P -- OUT11
+        s11.N -- BACK11
+        v11: BenchSupply
+        v11.P -- IN11
+        v11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario there-and-back for 10ms {
+    set v11.volts 5V
+    set s11.amps 4A
+    expect volts BACK11 23.28mV..24.72mV from 1ms
+    expect volts OUT11 4.77428V..4.77772V from 1ms
+}

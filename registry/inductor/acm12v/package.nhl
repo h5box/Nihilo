@@ -1,0 +1,29 @@
+package "1.0.0"
+brief "Common-mode choke, 700 ohm at 100 MHz, 8 A, ACM12V"
+
+// Written by tools/parts from the tables that were read from its datasheet: TDK, March 14, 2023.
+part Acm12v {
+    class inductor
+    brief "ACM12V-701-2PL-TL00, common-mode choke, 700 ohm at 100 MHz, 8 A, ACM12V"
+    pin 1 1A passive
+    pin 2 2A passive
+    pin 3 2B passive
+    pin 4 1B passive
+    assumes "One wire goes from 1A to 1B, the other from 2A to 2B. Only the resistance of each is here, the largest one: neither what it does against noise on both wires at once nor the little that it does to the signal between them."
+    assumes "Read by one person only so far, where all else was read by two: pitch (page 3)."
+    model {
+        resistor wire1 "1A" "1B" ohms 6mohm
+        resistor wire2 "2A" "2B" ohms 6mohm
+    }
+    rating { volts 80V; amps 8A; ambient -40C..125C }
+    source {
+        maker "TDK"; mpn "ACM12V-701-2PL-TL00"; lcsc "C136497"
+        cpl 0deg guessed
+        datasheet "https://static.chipdip.ru/lib/797/DOC059797765.pdf"
+    }
+    footprint "ACM12V" {
+        dual 4 pitch 5.2mm span 10.8mm pad 3.2mm x 2.7mm rect
+        pin1 -7.5mm 2.6mm
+    }
+    body 12mm x 11mm x 6mm color "#404048"
+}
