@@ -5,9 +5,10 @@
 use super::Spot;
 use super::missing::groups;
 use super::scene::Scene;
+use crate::drc::width;
 use crate::layout::pour::{Anchor, Fill, held_by};
-use nihilo_geom::{Shape, area, distance, grow, subtract};
-use nihilo_ir::{Design, Layout, Polygon};
+use nihilo_geom::{Shape, area, copper, distance, grow, point_segment, subtract, union};
+use nihilo_ir::{Design, Layout, Polygon, Track};
 
 /// Copper that is narrower than this is a neck.
 const NECK_MM: f64 = 1.5;
@@ -45,6 +46,14 @@ pub fn take_out(d: &Design, s: &Scene, l: &Layout, fills: &mut [Fill], hot: &[Sp
             fills[i] = old;
         }
     }
+}
+
+/// Whether the rule check finds the copper of a net narrower than a track where `t` would lie.
+pub fn is_at(d: &Design, l: &Layout, t: &Track) -> bool {
+    let limit = d.board.rules.track_mm - 2.0 * width::NECK_MM;
+    let areas = l.pours.iter().filter(|p| (p.net, p.layer) == (t.net, t.layer)).flat_map(|p| p.polygons.iter().cloned());
+    let whole = union(&areas.collect::<Vec<_>>(), &copper::of_net(d, l, t.layer, t.net));
+    whole.iter().flat_map(|p| width::cuts(p, limit)).any(|n| point_segment(n.at(), t.from, t.to) < t.width_mm / 2.0)
 }
 
 /// The narrow pieces of an area, each with a gap between the wide ones that it joins.
