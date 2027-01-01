@@ -5,6 +5,11 @@ brief "Camera Module 3 of the Raspberry Pi, 12 megapixels, with the usual and wi
 // board of 25 mm x 23.862 mm, whose face with the lens is at 0; the plug is on the other face, at the edge at +y. Lengths are good to 0.2 mm, says page 4.
 // The prices are those of products 5657 and 5658 of the shop, which had none of them on that day.
 // The brief names 480p120 too, but not how wide such a picture is.
+//
+// What light does to it is measured by Raspberry Pi and stands in libcamera, src/ipa/rpi/vc4/data/imx708.json and imx708_wide.json (github.com/raspberrypi/libcamera,
+// BSD-2-Clause): 977 lx, 10.672 ms and a gain of 1.12 make a mean of 8627 of 65536, with the wide lens 980 lx, 9.989 ms and 1.23 one of 8345. Taken for
+// a grey card of 18 %, an estimate, 16 and 17 lx s fill a white pixel. A pixel v of 65536 scatters by 2.5 v^0.5 at gain 1, which is 0.98 % of a full one. That is for
+// the sensor read out whole: libcamera counts on half of it where four pixels become one, as in both modes here, and the brief does not say that they do. The highest gain is in cam_helper_imx708.cpp: a register up to 960 for 1024 / (1024 - 960).
 part Camera3 {
     class sensor
     off-board
@@ -17,9 +22,11 @@ part Camera3 {
         mode 1920 x 1080 at 50Hz
         mode 1280 x 720 at 100Hz
         sharp 100mm..
+        light 16lxs noise 0.98% gain ..16
     }
     assumes "The brief names none of its 15 contacts and not what it draws, so nothing here is wired: count its supply yourself."
     assumes "Whether its smaller pictures show the whole view, the brief does not say; here they do."
+    assumes "Its noise is that of the light, as libcamera has it, and grows with the gain. What the darkness itself draws, hot pixels, colours of the lamp and the steps of the exposure on the way to a new light are left out."
     assumes "Which way up its picture is, the brief does not say: that it stands upright with the cable leaving downwards is an estimate. Look at a picture before you fix the camera."
     rating { ambient 0C..50C }
     source {
@@ -42,9 +49,11 @@ part Camera3Wide {
         mode 1920 x 1080 at 50Hz
         mode 1280 x 720 at 100Hz
         sharp 50mm..
+        light 17lxs noise 0.98% gain ..16
     }
     assumes "The brief names none of its 15 contacts and not what it draws, so nothing here is wired: count its supply yourself."
     assumes "Whether its smaller pictures show the whole view, the brief does not say; here they do."
+    assumes "Its noise is that of the light, as libcamera has it, and grows with the gain. What the darkness itself draws, hot pixels, colours of the lamp and the steps of the exposure on the way to a new light are left out."
     assumes "Which way up its picture is, the brief does not say: that it stands upright with the cable leaving downwards is an estimate. Look at a picture before you fix the camera."
     rating { ambient 0C..50C }
     source {

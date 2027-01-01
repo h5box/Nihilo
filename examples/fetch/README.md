@@ -42,6 +42,6 @@ fingers, which would have closed without it.
 - **The gripper sits 24 mm beside the forearm**, so that the upper arm gets past it when the elbow folds back. With the shoulder at -60 and the
   elbow at -110 degrees at once a finger meets the foot (J028): the firmware of the arm knows nothing of a gripper, keep out of there.
 - **All orders are in time, none waits for an answer** in the scenario. `brain.py` waits for each.
-- **The pictures are too good**: no noise, no blur, even light, and the camera hangs exactly where `looks.py` believes (docs/LIMITS.md). A real one has to be
-  measured first, and a threshold for blue will not do in every light. The 60 ms are an estimate; `late` in `hw/main.nhl` has them.
+- **The pictures are still too good**: they have noise and the exposure of the camera in 300 lx, `light` in the `scene` is another one, but no blur, one even light, and the camera hangs exactly
+  where `looks.py` believes (docs/LIMITS.md). A real one has to be measured first. The 60 ms are an estimate; `late` in `hw/main.nhl` has them.
 - Nothing of it has been built.

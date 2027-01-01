@@ -25,6 +25,7 @@ mod diff;
 mod dressed;
 mod evolve;
 mod explain;
+mod exposed;
 mod fab;
 mod faults;
 mod film;

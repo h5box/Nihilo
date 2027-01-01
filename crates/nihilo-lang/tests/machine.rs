@@ -910,6 +910,9 @@ fn what_a_camera_has_to_know() {
     let colours: Vec<_> =
         m.stands().iter().map(|s| &s.color).chain(m.loose_things().iter().map(|l| &l.color)).map(Option::as_deref).collect();
     assert_eq!(colours, [Some("#a0522d"), Some("#2b5fb0"), None]);
+    let lit = machine(&dir.0, &with_scene(&format!("light 50lx\n{scene}"), ""));
+    assert_eq!((m.scene.unwrap().light_lx, lit.scene.unwrap().light_lx), (None, Some(50.0)));
+    compare(&[("dark".to_string(), error(&dir.0, &with_scene(&format!("light 0lx\n{scene}"), "")), "E021")]);
 
     let write = |path: &str, text: &str| {
         std::fs::create_dir_all(dir.0.join(path).parent().unwrap()).unwrap();

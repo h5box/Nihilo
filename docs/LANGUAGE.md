@@ -908,8 +908,11 @@ scene {
     link cup   { cylinder 70mm x 95mm; mass 120g; loose at 250mm 100mm 210mm; color "#2b5fb0" }   // where it is when a scenario begins
     friction cup 0.4                                                // of the cup with everything
     friction finger cup 0.9                                         // of one pair, before all others
+    light 200lx                                                     // for the cameras; 300 lx if nothing is said, an estimate for a lit room
 }
 ```
+
+`light` falls on all that stands there, and a camera whose package knows what light does to it makes pictures of it that scatter the more the darker it is ([DEV.md](DEV.md), "Cameras").
 
 Boxes and cylinders hold up the pads of the machine; a link without a pad goes through them (J045), and `sim` says when (J026). `check` tells from which angle on one joint alone gets there (J028). A
 camera can be expected to see it, and does not see through it. `film.html` shows it, in the `color` of each link if it has one. What is `loose` may look

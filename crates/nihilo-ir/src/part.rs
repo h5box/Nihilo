@@ -1171,6 +1171,19 @@ pub struct Lens {
     pub modes: Vec<PictureMode>,
     /// From where to where it is sharp; without an end as far as one can see.
     pub sharp_mm: Option<(f64, Option<f64>)>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub light: Option<Sensitivity>,
+}
+
+/// What light does to a camera. Without these numbers its pictures are as clean and as bright as a drawing.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Sensitivity {
+    /// So much light on something white, for so long, fills its pixels at gain 1, lx s.
+    pub white_lxs: f64,
+    /// By how much a pixel that is just full differs from picture to picture, as a share of full: the scatter of the light itself,
+    /// which grows with the root of the light and, of a pixel as bright, with the root of the gain.
+    pub noise: f64,
+    pub gain_max: f64,
 }
 
 /// One kind of picture that a camera gives.

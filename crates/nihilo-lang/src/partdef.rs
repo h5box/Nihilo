@@ -2762,6 +2762,7 @@ mod tests {
             mode 1920 x 1080 at 50Hz
             mode 640 x 480 at 120Hz view 50deg x 38deg
             sharp 100mm..
+            light 16lxs noise 0.98% gain ..16
         }
     }"#;
 
@@ -2774,6 +2775,8 @@ mod tests {
         assert_eq!((l.modes[0].pixels, l.modes[0].hertz, l.modes[0].view_deg), ((1920, 1080), 50.0, None));
         assert_eq!(l.modes[1].view_deg, Some((50.0, 38.0)));
         assert_eq!(l.sharp_mm.map(|(near, far)| (near.round(), far)), Some((100.0, None)));
+        let light = l.light.unwrap();
+        assert_eq!((light.white_lxs, (light.noise * 1e4).round(), light.gain_max), (16.0, 98.0, 16.0));
         let l = template(&EYE.replace("looks z up y", "looks back x up back z"), &[]).0.def.lens.unwrap();
         assert_eq!((l.out, l.up), ((-1.0, 0.0, 0.0), (0.0, 0.0, -1.0)));
         // A bought module on a cable, whose maker does not name the contacts.
@@ -2788,6 +2791,9 @@ mod tests {
     fn a_lens_without_a_way_to_look_is_none() {
         for (old, new, code) in [
             ("looks z up y", "", "E022"),
+            ("gain ..16", "gain 2..16", "E021"),
+            ("gain ..16", "gain 16", "E021"),
+            ("16lxs", "16lx", "E021"),
             ("looks z up y", "looks z up back z", "E021"),
             ("view 66deg x 41deg", "", "E022"),
             ("view 66deg x 41deg", "view 41deg x 66deg", "E022"),

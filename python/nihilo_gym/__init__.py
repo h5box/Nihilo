@@ -134,9 +134,11 @@ class Live(Simulation):
         self.pictures = {}
         self._looks = {}
         self._read()
-        # It is being built.
-        while self.about["name"] is None:
-            self._hear()
+        if self.about["name"] is None:
+            # It is being built: this answer comes when it runs, or cannot.
+            now = self._ask(do="now")
+            if self.about["name"] is None:
+                raise NihiloError(now["failed"]["diagnostics"])
 
     def _hear(self):
         """One message; what nobody has asked for gives nothing."""
@@ -168,15 +170,21 @@ class Live(Simulation):
         self.seconds = answer["seconds"]
         return answer
 
-    def sees(self, camera, mode=0, one_in=1):
+    def sees(self, camera, mode=0, one_in=1, **how):
         """From now on `pictures[camera]` is the newest picture of this camera: one of `one_in` that it takes, in one of the
-        modes that `about["cameras"]` names. It gets here when the source says so (`late`), so it shows how things were."""
-        said = self._ask(do="sees", of=[camera], mode=mode, one_in=one_in)
+        modes that `about["cameras"]` names. It gets here when the source says so (`late`), so it shows how things were.
+        `light=50` is how many lx there are instead of those of the source, `noise=False` and `exposure=False` leave these out.
+        Asked again, the camera does as it was told last."""
+        for rows in [rows for rows, name in self._looks.items() if name == camera]:
+            self._ask(do="stop", rows=rows)
+            del self._looks[rows]
+        said = self._ask(do="sees", of=[camera], mode=mode, one_in=one_in, **how)
         self._looks[said["rows"]] = camera
 
     def restart(self):
         """The device begins anew at 0 s, and nothing has been done to it."""
         self._ask(do="restart")
+        self.pictures.clear()
 
     def go(self, **to):
         """Orders joints to places, rad or m, in the words of `commands` of the source, and does not wait for them."""
@@ -185,6 +193,17 @@ class Live(Simulation):
     def play(self, scenario):
         """The device begins anew at 0 s and plays this scenario of its source."""
         self._ask(do="play", scenario=scenario)
+        self.pictures.clear()
+
+    def gives(self):
+        """Gives the command back: somebody else may order now, such as a program that writes to a port of `--ports`."""
+        self._ask(do="give")
+
+    def waits(self):
+        """For the next picture, by the clock."""
+        before = {name: picture.seconds for name, picture in self.pictures.items()}
+        while all(before.get(name) == picture.seconds for name, picture in self.pictures.items()):
+            self._hear()
 
     def close(self):
         self._wire.close()
