@@ -87,9 +87,7 @@ part Tps61089 {
     source {
         maker "Texas Instruments"; mpn "TPS61089RNRR"; lcsc "C165129"
         cpl 0deg guessed
-        price 0.7163USD; price 0.577USD from 10; price 0.5082USD from 30
-        price 0.4393USD from 100; price 0.3984USD from 500; price 0.377USD from 1000
-        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/tps61089.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps61089.pdf"
     }
     footprint "VQFN-11-RNR" {
         pad 1 rect 0.25mm x 0.55mm at -0.75mm -1.175mm

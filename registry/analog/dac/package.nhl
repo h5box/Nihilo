@@ -34,9 +34,7 @@ part Mcp4725 {
     source {
         maker "Microchip"; mpn "MCP4725A0T-E/CH"; lcsc "C144198"
         cpl 180deg
-        price 0.9735USD; price 0.8561USD from 10; price 0.7438USD from 30
-        price 0.6611USD from 100; price 0.6264USD from 500; price 0.6099USD from 1000
-        as-of "2026-12-24"; datasheet "https://ww1.microchip.com/downloads/en/DeviceDoc/22039d.pdf"
+        datasheet "https://ww1.microchip.com/downloads/en/DeviceDoc/22039d.pdf"
     }
     footprint "SOT-23-6" {
         dual 6 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm
@@ -93,9 +91,7 @@ part Mcp4728 {
     source {
         maker "Microchip"; mpn "MCP4728T-E/UN"; lcsc "C478093"
         cpl 270deg
-        price 2.7092USD; price 2.3206USD from 10; price 2.0774USD from 30
-        price 1.6838USD from 100; price 1.5713USD from 500; price 1.5233USD from 1000
-        as-of "2026-12-24"; datasheet "https://ww1.microchip.com/downloads/en/DeviceDoc/22187E.pdf"
+        datasheet "https://ww1.microchip.com/downloads/en/DeviceDoc/22187E.pdf"
     }
     footprint "MSOP-10" {
         dual 10 pitch 0.5mm span 4.4mm pad 1.4mm x 0.3mm

@@ -262,7 +262,7 @@ fn machine_in(project: &MachineProject, place: &str) -> Option<MachineProject> {
     let dir = project.device_dir(place).filter(|dir| dir.join(crate::MANIFEST_FILE).is_file())?;
     // What is wrong with the manifest of a device is said where that is loaded.
     match Found::load(&dir) {
-        Ok(Found::Machine(m)) => Some(m),
+        Ok(Found::Machine(m)) => Some(MachineProject { any_package: project.any_package, ..m }),
         _ => None,
     }
 }
@@ -357,7 +357,8 @@ fn use_device(project: &MachineProject, place: &str, at: &Span, devices: &mut Ve
         }));
     };
     match Project::load(&dir) {
-        Ok(p) => {
+        Ok(mut p) => {
+            p.any_package = project.any_package;
             let compiled = compile(&p);
             devices.push(Used { place: place.into(), named: true, project: p, compiled });
         }

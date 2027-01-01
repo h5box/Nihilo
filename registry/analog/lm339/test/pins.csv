@@ -1,0 +1,15 @@
+part,pad,name,kind
+Lm339,1,OUT1,open-drain
+Lm339,2,OUT2,open-drain
+Lm339,3,VCC,power-in
+Lm339,4,IN2N,analog
+Lm339,5,IN2P,analog
+Lm339,6,IN1N,analog
+Lm339,7,IN1P,analog
+Lm339,8,IN3N,analog
+Lm339,9,IN3P,analog
+Lm339,10,IN4N,analog
+Lm339,11,IN4P,analog
+Lm339,12,GND,ground
+Lm339,13,OUT4,open-drain
+Lm339,14,OUT3,open-drain

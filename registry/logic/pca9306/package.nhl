@@ -30,9 +30,7 @@ part Pca9306 {
     source {
         maker "Texas Instruments"; mpn "PCA9306DCUR"; lcsc "C33196"
         cpl 270deg guessed
-        price 0.7245USD; price 0.6131USD from 10; price 0.559USD from 30
-        price 0.5049USD from 100; price 0.4721USD from 500; price 0.4557USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/pca9306.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/pca9306.pdf"
     }
     footprint "VSSOP-8" {
         dual 8 pitch 0.5mm span 3.1mm pad 0.85mm x 0.3mm rect

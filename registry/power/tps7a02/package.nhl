@@ -33,9 +33,7 @@ part Tps7a0233pdbvr {
     source {
         maker "Texas Instruments"; mpn "TPS7A0233PDBVR"; lcsc "C2887324"
         cpl 180deg guessed
-        price 1.1556USD; price 0.9655USD from 10; price 0.8622USD from 30
-        price 0.7458USD from 100; price 0.6934USD from 500; price 0.6688USD from 1000
-        as-of "2026-11-19"; datasheet "https://www.ti.com/lit/ds/symlink/tps7a02.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps7a02.pdf"
     }
     footprint "SOT-23-5" {
         sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
@@ -71,9 +69,7 @@ part Tps7a0218pdbvr {
     source {
         maker "Texas Instruments"; mpn "TPS7A0218PDBVR"; lcsc "C3748843"
         cpl 180deg guessed
-        price 0.7557USD; price 0.6245USD from 10; price 0.5573USD from 30
-        price 0.4934USD from 100; price 0.4541USD from 500; price 0.4344USD from 1000
-        as-of "2026-11-28"; datasheet "https://www.ti.com/lit/ds/symlink/tps7a02.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps7a02.pdf"
     }
     footprint "SOT-23-5" {
         sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect

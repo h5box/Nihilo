@@ -23,9 +23,7 @@ part Xt30Plug {
     source {
         maker "Changzhou Amass Electronics"; mpn "XT30PW-M30.G.Y"; lcsc "C431092"
         cpl 0deg
-        price 0.3761USD; price 0.3281USD from 10; price 0.2833USD from 30
-        price 0.2577USD from 100; price 0.2417USD from 500; price 0.2273USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/f40c503d729038bd14858056d73ccb74.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/f40c503d729038bd14858056d73ccb74.pdf"
     }
     footprint "XT30PW-M" {
         pad PLUS tht circle 3.5mm x 3.5mm at -2.5mm 0mm drill 1.9mm
@@ -53,9 +51,7 @@ part Xt30Socket {
     source {
         maker "Changzhou Amass Electronics"; mpn "XT30PW-F20.G.Y"; lcsc "C2913282"
         cpl 0deg
-        price 0.3345USD; price 0.3169USD from 10; price 0.2801USD from 30
-        price 0.2689USD from 100; price 0.2577USD from 500; price 0.2417USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/8e4f5fbe132d96575dda54e56e670896.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/8e4f5fbe132d96575dda54e56e670896.pdf"
     }
     footprint "XT30PW-F" {
         pad PLUS tht circle 3.5mm x 3.5mm at 2.5mm 0mm drill 1.9mm
@@ -83,9 +79,7 @@ part Xt60Plug {
     source {
         maker "Changzhou Amass Electronics"; mpn "XT60PW-M"; lcsc "C98732"
         cpl 0deg
-        price 0.5922USD; price 0.5558USD from 10; price 0.4648USD from 250
-        price 0.4483USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/e258adf1ce44622bb05a5787d35fc0fa.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/e258adf1ce44622bb05a5787d35fc0fa.pdf"
     }
     footprint "XT60PW-M" {
         pad PLUS tht circle 4.8mm x 4.8mm at 3.6mm 0mm drill 2.9mm
@@ -115,9 +109,7 @@ part Mr30Plug {
     source {
         maker "Changzhou Amass Electronics"; mpn "MR30PW-M30.G.Y"; lcsc "C19268036"
         cpl 0deg
-        price 0.4521USD; price 0.431USD from 10; price 0.3627USD from 50
-        price 0.3448USD from 100; price 0.3334USD from 500; price 0.3253USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/896f12f04b8835f31535d578c32418af.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/896f12f04b8835f31535d578c32418af.pdf"
     }
     footprint "MR30PW-M" {
         pad 1 tht rect 2.9mm x 2.9mm at -3.5mm 0mm drill 1.9mm
@@ -144,9 +136,7 @@ part Xt30Signal {
     source {
         maker "Changzhou Amass Electronics"; mpn "XT30PW(2+2)-M.G.B"; lcsc "C19268030"
         cpl 0deg
-        price 0.6155USD; price 0.578USD from 10; price 0.4816USD from 500
-        price 0.4621USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/8944965b55f2e42f32b9c15cf057ec85.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/8944965b55f2e42f32b9c15cf057ec85.pdf"
     }
     footprint "XT30PW-2+2-M" {
         pad PLUS tht circle 3.5mm x 3.5mm at -5mm 0mm drill 1.9mm

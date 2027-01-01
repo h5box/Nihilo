@@ -1,0 +1,10 @@
+part,pad,name,kind
+Mp4560,1,SW,power-out
+Mp4560,2,EN,input
+Mp4560,3,COMP,analog
+Mp4560,4,FB,analog
+Mp4560,5,GND,ground
+Mp4560,EP,GND,ground
+Mp4560,6,FREQ,analog
+Mp4560,7,VIN,power-in
+Mp4560,8,BST,analog

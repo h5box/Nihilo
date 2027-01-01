@@ -23,9 +23,7 @@ part Oscillator40MHz {
     source {
         maker "YXC Crystal Oscillators"; mpn "OT322540MJBA4SL"; lcsc "C2831396"
         cpl 0deg; look-for "the dot of the marking at pad 1"
-        price 0.5827USD; price 0.4563USD from 10; price 0.4005USD from 30
-        price 0.3332USD from 100; price 0.2758USD from 500; price 0.2577USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/b336a5b52993e15e0134a8f3d7decec7.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/b336a5b52993e15e0134a8f3d7decec7.pdf"
     }
     footprint "3225" {
         pad 1 rect 1.3mm x 1.2mm at -1.05mm -0.95mm

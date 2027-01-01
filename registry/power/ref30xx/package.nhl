@@ -20,9 +20,7 @@ part Ref3030 {
     source {
         maker "Texas Instruments"; mpn "REF3030AIDBZR"; lcsc "C38423"
         cpl 180deg
-        price 0.4881USD; price 0.3826USD from 10; price 0.3315USD from 30
-        price 0.2853USD from 100; price 0.2721USD from 500; price 0.2639USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/ref30.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/ref30.pdf"
     }
     // Three leads, two of them 1.9 mm apart, 2.1 to 2.64 mm from tip to tip.
     footprint "SOT-23" {
@@ -46,9 +44,7 @@ part Ref3033 {
     source {
         maker "Texas Instruments"; mpn "REF3033AIDBZR"; lcsc "C36658"
         cpl 180deg
-        price 0.4584USD; price 0.3582USD from 10; price 0.3089USD from 30
-        price 0.2662USD from 100; price 0.2531USD from 500; price 0.2465USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/ref30.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/ref30.pdf"
     }
     // Three leads, two of them 1.9 mm apart, 2.1 to 2.64 mm from tip to tip.
     footprint "SOT-23" {

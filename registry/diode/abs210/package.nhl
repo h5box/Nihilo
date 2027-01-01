@@ -1,0 +1,40 @@
+package "1.0.0"
+brief "Four diodes, 1000 V, 2.0 A, SOPA-4"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Diodes Incorporated, DS39047, revision 3 - 2,
+// March 2017.
+part Abs210 {
+    class diode
+    brief "ABS210-13, four diodes, 1000 V, 2.0 A, SOPA-4"
+    pin 1 PLUS passive
+    pin 2 AC1 passive
+    pin 3 MINUS passive
+    pin 4 AC2 passive
+    assumes "Through the highest forward voltages, which are all that the document has: a typical piece loses less."
+    assumes "How long it conducts backwards after it has carried current the document does not say: for the mains, not for a converter."
+    assumes "Two of its diodes are always in the way, and their heat is judged together."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The rated current holds up to 50 C at its ambient."
+    assumes "One forward voltage says nothing of the curve: `n` and `rs` are estimates."
+    assumes "It breaks down at 1.2 times the rated voltage, an estimate."
+    assumes "Read by one person only so far, where all else was read by two: height (page 4)."
+    model {
+        diode up1 AC1 PLUS is 1.15e-09A n 1.8 rs 55mohm cj 17pF bv 1200V rbv 1ohm
+        diode up2 AC2 PLUS is 1.15e-09A n 1.8 rs 55mohm cj 17pF bv 1200V rbv 1ohm
+        diode down1 MINUS AC1 is 1.15e-09A n 1.8 rs 55mohm cj 17pF bv 1200V rbv 1ohm
+        diode down2 MINUS AC2 is 1.15e-09A n 1.8 rs 55mohm cj 17pF bv 1200V rbv 1ohm
+    }
+    rating { watts 2W; volts 1000V; amps 2.0A; peak-amps 60A; surge 8.3ms; theta-ja 62.5C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "Diodes Incorporated"; mpn "ABS210-13"; lcsc "C513287"
+        cpl 270deg guessed
+        datasheet "https://ja-bots.com/wp-content/uploads/2025/04/ABS210-datasheet.pdf"
+    }
+    footprint "SOPA-4" {
+        dual 4 pitch 4mm span 5.45mm pad 1.45mm x 1mm rect
+        pin1 -3.95mm 2mm
+    }
+    body 4.4mm x 5.05mm x 1.7mm color "#202020"
+}

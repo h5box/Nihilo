@@ -13,6 +13,7 @@ import re
 import shutil
 import sys
 import tempfile
+import types
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -25,7 +26,7 @@ import ntc  # noqa: E402
 import parts  # noqa: E402
 import step_down  # noqa: E402
 from logic import level, line_through  # noqa: E402
-from package import lockout, stocked  # noqa: E402
+from package import cheapest_first, lockout, stocked  # noqa: E402
 from sheet import Missing, Open, Product, Sheet, Trouble, fill, number, si  # noqa: E402
 
 EXAMPLES = os.path.join(HERE, "examples")
@@ -91,7 +92,7 @@ class Tables(unittest.TestCase):
 
     def test_a_doubt_that_no_number_hangs_on_is_told_and_does_no_harm(self):
         with Changed("mosfet/COOL60", "source.csv", "May 2024", "?") as home:
-            _, files, notes = parts.package(home, SHOP)
+            _, files, notes, _ = parts.package(home, SHOP)
             self.assertIn("not needed, and still open: source.csv: date", notes)
             self.assertNotIn("?", files["package.nhl"])
 
@@ -120,6 +121,24 @@ class Tables(unittest.TestCase):
         for amps, volts in ((1, 0.55), (3, 0.85)):
             self.assertAlmostEqual(n * 0.02585 * math.log(amps / start) + amps * rs, volts, delta=0.01)
 
+    def test_one_number_below_ground_is_no_highest_voltage(self):
+        """A table with a single column says "output to ground, -1 V": the switch pin goes up to the supply all the same."""
+        with Changed("step-down/DOWN2", "limits.csv", "all,absolute,SW,-0.3V,-,1\n", "all,absolute,SW,-1V,-1V,1\n") as home:
+            files = written(home)
+        self.assertNotIn("-1V", files["package.nhl"])
+        self.assertNotIn(",SW,", files["test/limits.csv"])
+
+    def test_a_diode_leaks_no_more_than_its_table_allows(self):
+        """One buys it for that: a start current from the forward curve alone may be a thousand times as large."""
+        line = "all,capacitance,-,-,2pF,vr=0V,2\n"
+        for usual, most in (("3pA", "5nA"), ("-", "10pA")):
+            with Changed("diode/TWO70", "values.csv", line, line + "all,reverse,-,%s,%s,vr=70V tj=25C,2\n" % (usual, most)) as home:
+                text = written(home)["package.nhl"]
+            start, n, rs = (number(re.search(r"diode d1 .*?\b%s (\S+)" % key, text).group(1)) for key in ("is", "n", "rs"))
+            self.assertLessEqual(start, number(most))
+            for amps, volts in ((1e-3, 0.715), (0.15, 1.25)):
+                self.assertAlmostEqual(n * 0.02585 * math.log(amps / start) + amps * rs, volts, delta=0.01)
+
     def test_versions_are_a_catalog(self):
         files = written(os.path.join(EXAMPLES, "linear-regulator/REG89"))
         self.assertEqual([line.split(",")[0] for line in files["reg89.csv"].splitlines()], ["mpn", "REG89-33", "REG89-50"])
@@ -135,7 +154,7 @@ class Tables(unittest.TestCase):
     def test_what_nobody_can_use_is_not_passed_over(self):
         for new, why in (("?", "open: what REG89-50 differs in"), ("colour=red", "missing: a use for colour")):
             with self.subTest(new), Changed("linear-regulator/REG89", "source.csv", "output_voltage=5V", new) as home:
-                _, files, notes = parts.package(home, SHOP)
+                _, files, notes, _ = parts.package(home, SHOP)
                 self.assertTrue(any(why in note for note in notes), notes)
                 self.assertNotIn("REG89-50", files["package.nhl"])
 
@@ -851,6 +870,30 @@ class Tables(unittest.TestCase):
         rows = [{"part": "all", "item": "output_low", "least": "-", "typical": "-", "most": "-", "condition": "vcc=5V isink=-", "page": "8"}]
         fill(rows, {"at": "+ item=output_low condition=vcc=5V|isink=1mA", "is": "most=0.4V", "page": "3"})
         self.assertEqual((rows[1]["condition"], rows[1]["most"], rows[1]["page"], rows[0]["most"]), ("vcc=5V isink=1mA", "0.4V", "3", "-"))
+
+    def test_prices_lie_beside_the_packages(self):
+        """A new price changes the table and no package; of rows that can stand for each other the cheapest comes first."""
+        home = os.path.join(EXAMPLES, "bipolar/BIP45")
+        sold = [{"number": "BIP45-16", "lcsc": "C2", "usd": "1:0.2 10:0.1", "as_of": "2026-12-26"}, {"number": "BIP45-25", "lcsc": "C1", "usd": "1:0.3", "as_of": "2026-12-27"}]
+        _, files, _, rows = parts.package(home, sold)
+        self.assertEqual([row["usd"] for row in rows], ["1:0.2 10:0.1", "1:0.3"])
+        self.assertFalse([name for name, text in files.items() if "2026-12-2" in text or "0.3" in text and "usd" in text])
+        later = parts.package(home, [dict(row, usd="1:7") for row in sold])
+        self.assertEqual(later[1], files)
+        with tempfile.TemporaryDirectory() as place:
+            path = os.path.join(place, "prices.csv")
+            parts.keep_prices(rows, path)
+            parts.keep_prices([dict(later[3][0], maker="A, Ltd."), dict(later[3][1], as_of="2026-12-01")], path)
+            with open(path, encoding="utf-8") as file:
+                lines = file.read().splitlines()
+        self.assertEqual([line.split(",")[0] for line in lines[1:]], ["lcsc", "C1", "C2"])
+        self.assertIn(',"A, Ltd.",BIP45-16,2026-12-26,1:7,', lines[3])
+        self.assertIn(",2026-12-27,1:0.3,", lines[2])
+        part = lambda number: types.SimpleNamespace(product=types.SimpleNamespace(number=number, sheet=types.SimpleNamespace(about={"maker": "M"})))
+        shop = [{"number": n, "usd": "1:%s" % usd} for n, usd in (("a", 3), ("b", 2), ("c", 1))]
+        order = lambda kind: cheapest_first([part(n) for n in "abcd"], {"volts": ["1V", "2V", "1V", "1V"]}, [("volts", kind)], shop)
+        self.assertEqual((order("voltage"), order("voltage at-least")), ([2, 1, 0, 3], [2, 1, 0, 3]))
+        self.assertEqual(cheapest_first([part(n) for n in "ab"], {"volts": ["1V", "2V"]}, [("volts", "voltage")], shop), [0, 1])
 
     def test_an_order_number_is_written_as_its_maker_writes_it(self):
         """The tables have `_` for a blank, and some numbers have a real one: the shop's list says which it is."""

@@ -1,0 +1,26 @@
+# Texas Instruments, SNVS129G, revision G, JUNE 2025
+part,what,pin,low,high,page
+Lm2675mx50Nopb,absolute,CB,,,-
+Lm2675mx50Nopb,over-supply,CB,,8V,5
+Lm2675mx50Nopb,absolute,FB,-0.3V,14V,5
+Lm2675mx50Nopb,absolute,EN,-0.1V,6V,5
+Lm2675mx50Nopb,absolute,VIN,,45V,5
+Lm2675mx50Nopb,operating,VIN,6.5V,40V,5
+Lm2675mx50Nopb,amps,,,1A,1
+Lm2675mx50Nopb,theta-ja,,,105C/W,5
+Lm2675mx50Nopb,junction,,-40C,125C,5
+Lm2675mx50Nopb,ambient,,-40C,125C,31
+Lm2675mx50Nopb,esd-hbm,,,2000V,5
+Lm2675mx50Nopb,watts,,,,-
+Lm2675mxAdjNopb,absolute,CB,,,-
+Lm2675mxAdjNopb,over-supply,CB,,8V,5
+Lm2675mxAdjNopb,absolute,FB,-0.3V,14V,5
+Lm2675mxAdjNopb,absolute,EN,-0.1V,6V,5
+Lm2675mxAdjNopb,absolute,VIN,,45V,5
+Lm2675mxAdjNopb,operating,VIN,6.5V,40V,5
+Lm2675mxAdjNopb,amps,,,1A,1
+Lm2675mxAdjNopb,theta-ja,,,105C/W,5
+Lm2675mxAdjNopb,junction,,-40C,125C,5
+Lm2675mxAdjNopb,ambient,,-40C,125C,31
+Lm2675mxAdjNopb,esd-hbm,,,2000V,5
+Lm2675mxAdjNopb,watts,,,,-

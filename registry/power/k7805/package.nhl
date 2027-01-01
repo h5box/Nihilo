@@ -33,9 +33,7 @@ part K7805 {
     source {
         maker "YLPTEC"; mpn "K7805-1000R3"; lcsc "C2992391"
         cpl 0deg; look-for "the round mark on its face must lie at the square hole"
-        price 2.3804USD; price 2.0429USD from 10; price 1.8825USD from 44
-        price 1.6658USD from 88; price 1.5649USD from 484; price 1.5252USD from 880
-        as-of "2026-12-24"; datasheet "https://www.lcsc.com/datasheet/C2992391.pdf"
+        datasheet "https://www.lcsc.com/datasheet/C2992391.pdf"
     }
     // Pins of 0.7 by 0.25 mm, 2.54 mm apart, 2 mm behind the face with the letters.
     footprint "K78-1000R3" {

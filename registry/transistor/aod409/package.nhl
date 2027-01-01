@@ -25,9 +25,7 @@ part Aod409 {
     source {
         maker "Alpha & Omega Semiconductor"; mpn "AOD409"; lcsc "C36220"
         cpl 270deg guessed
-        price 0.4901USD; price 0.3934USD from 10; price 0.3459USD from 30
-        price 0.3033USD from 100; price 0.2607USD from 500; price 0.2541USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.aosmd.com/res/datasheets/AOD409.pdf"
+        datasheet "https://www.aosmd.com/res/datasheets/AOD409.pdf"
     }
     footprint "TO-252" {
         pad 1 rect 3mm x 1.5mm at -4.25mm 2.286mm

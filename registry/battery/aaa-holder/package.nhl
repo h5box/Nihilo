@@ -18,12 +18,11 @@ part AaaHolder3 {
         maker "MYOUNG"; mpn "BH-AAA-A1AJ024"; lcsc "C5290193"; by-hand
         look-for "both wires come out at the same end: plus in the row at the edge of the holder, minus in the middle row"
         // By hand: cut the wires after soldering; no cells in it while the board is soldered.
-        price 0.2752USD
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/bd007cc5368d8963174984e527d96dd0.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/bd007cc5368d8963174984e527d96dd0.pdf"
     }
-    // The two wires alone do not hold 35 g of cells when the device falls. The price is an estimate.
+    // The two wires alone do not hold 35 g of cells when the device falls.
     accessory 1 "bead of hot-melt glue, 30 mm long, between the long side of the holder and the board, after soldering" {
-        maker "any"; mpn "hot-melt glue 1 g"; price 0.01USD; as-of "2026-12-24"
+        maker "any"; mpn "hot-melt glue 1 g"
     }
     // Seen from above with the wires at the right end.
     footprint "BH-AAA-3" {
@@ -61,13 +60,10 @@ part AaaHolder2 {
         cpl 0deg
         look-for "both wires come out at the same end: minus below a spring, plus below a flat contact"
         // By hand: cut the wires after soldering; no cells in it while the board is soldered.
-        price 0.4786USD; price 0.3813USD from 10; price 0.34USD from 30
-        price 0.2773USD from 85; price 0.2542USD from 510; price 0.241USD from 1020
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/2c376764cb1499b81ff4b2d6f9e24f34.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/2c376764cb1499b81ff4b2d6f9e24f34.pdf"
     }
-    // The price is an estimate.
     accessory 1 "bead of hot-melt glue, 30 mm long, between the long side of the holder and the board, after soldering" {
-        maker "any"; mpn "hot-melt glue 1 g"; price 0.01USD; as-of "2026-12-24"
+        maker "any"; mpn "hot-melt glue 1 g"
     }
     // Seen from above with the wires at the right end.
     footprint "BH-AAA-2" {

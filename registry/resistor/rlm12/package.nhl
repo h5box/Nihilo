@@ -19,9 +19,7 @@ part Rlm12 {
     source {
         maker "TA-I TECHNOLOGY CO., LTD"; mpn "RLM12FTCMR010"; lcsc "C188070"
         cpl 0deg guessed
-        price 0.0407USD; price 0.0328USD from 200; price 0.0289USD from 600
-        price 0.024USD from 5000; price 0.0215USD from 10000; price 0.0204USD from 20000
-        as-of "2026-10-16"; datasheet "https://www.tai.com.tw/files/uploads/Prod_spec/RLM.pdf"
+        datasheet "https://www.tai.com.tw/files/uploads/Prod_spec/RLM.pdf"
     }
     footprint "1206" {
         dual 2 pitch 1mm span 3.3mm pad 1.7mm x 1.8mm rect

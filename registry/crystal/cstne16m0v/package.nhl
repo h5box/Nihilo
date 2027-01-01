@@ -26,9 +26,7 @@ part Cstne16m0v {
     source {
         maker "Murata Manufacturing Co.,Ltd."; mpn "CSTNE16M0V530000R0"; lcsc "C341521"
         cpl 0deg guessed
-        price 0.2436USD; price 0.1994USD from 50; price 0.1804USD from 150
-        price 0.1567USD from 500; price 0.1199USD from 3000; price 0.1135USD from 6000
-        as-of "2026-10-17"; datasheet "https://cdn.sparkfun.com/assets/1/a/1/2/f/SPEC-CSTNE16M0V530000R0_resonator_COM-27917.pdf"
+        datasheet "https://cdn.sparkfun.com/assets/1/a/1/2/f/SPEC-CSTNE16M0V530000R0_resonator_COM-27917.pdf"
     }
     footprint "SMD3213-3P" {
         pad 1 rect 1.9mm x 0.4mm at 0mm 1.2mm

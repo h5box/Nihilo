@@ -1,0 +1,4 @@
+part,pad,name,kind
+Mcp1702,1,GND,ground
+Mcp1702,2,VOUT,power-out
+Mcp1702,3,VIN,power-in

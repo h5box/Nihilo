@@ -80,9 +80,7 @@ part Opa2189idr {
     source {
         maker "Texas Instruments"; mpn "OPA2189IDR"; lcsc "C881489"
         cpl 270deg guessed
-        price 3.8995USD; price 3.3815USD from 10; price 3.1193USD from 30
-        price 2.7652USD from 100; price 2.639USD from 500; price 2.5849USD from 1000
-        as-of "2026-10-22"; datasheet "https://www.ti.com/lit/ds/symlink/opa189.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/opa189.pdf"
     }
     footprint "SOIC-8" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect

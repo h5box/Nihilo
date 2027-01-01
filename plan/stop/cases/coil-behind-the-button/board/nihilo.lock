@@ -1,40 +1,51 @@
 # Written by nihilo. Commit it; do not edit it.
 
+format = 1
+
 [packages."case/parts"]
 version = "1.0.0"
 sha256 = "72907350a3dcdf075f08237d3efa7295463cea31f903478db52a2478fb1e7faa"
+from = "project"
 
 [packages."diode/m7"]
 version = "1.0.0"
-sha256 = "58d42d8ff52e6f3ddbe51791d6441c75adcb996e3da0a3fc3c86d7dfbe017802"
+sha256 = "8c999c42f4f52b47b6de5ae6e6961d14b15291f8174ebfa558a72e34589948e4"
+from = "nihilo 0.1.0"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"
-sha256 = "06ecbba91b41de9c7ead0c8777ce3c2915bab5150c8fc7194ea76cd119477418"
+sha256 = "61fa360a29cb87066194a2a2961149d8833e550db69f7084ea072e0176002b9f"
+from = "nihilo 0.1.0"
 
 [packages."model/relay"]
 version = "1.0.0"
-sha256 = "aec64b913b18b446956abf4f2c8b16a9215eed6350970065ee9f8b029ab6ea71"
+sha256 = "c0ccd373fcc9e95215ddf91ec08af481abb170ddf8bbeac160e016a016022411"
+from = "nihilo 0.1.0"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+sha256 = "3290e2973ea2ce4498f32bc37b2c7284b2066062752f6b6a7ba94ea02715f788"
+from = "nihilo 0.1.0"
 
 [packages."relay/srd"]
 version = "1.0.0"
-sha256 = "2f2ff734840027da45164b09699e414f8db6459d112a2a918b297d1926013c33"
+sha256 = "ffa18f02fe51dad80e0dd3df8892e08bf6e5eb83bc547a0b46b3e25e72bc4098"
+from = "nihilo 0.1.0"
 
 [packages."transistor/ao3400a"]
 version = "1.0.0"
-sha256 = "34d28f59c2597eea8e0d17d6345a9ae530bfe8d14efc96174fa04c08997f41d7"
+sha256 = "544afc11867797379affc38bc35746932a246445950230f55899619e8637af6d"
+from = "nihilo 0.1.0"
 
 [packages."transistor/mosfet"]
 version = "1.0.0"
-sha256 = "b1e4fb82295ec0d3b2ab0c3d6e3d01aacd34533cfcb1ce99a797c08cb91d4875"
+sha256 = "36774c2246d47be935ecf493a85ce83dec9c81e94a38f48644c55ec977329851"
+from = "nihilo 0.1.0"
 
 [packages."world/bench-supply"]
 version = "1.0.0"
 sha256 = "e1c13011bc1f298dfd8453691fe21b5020fc49d6d354d813fdf9099e3091b702"
+from = "nihilo 0.1.0"
 
 [pins]
 "mcu.valve" = ["PC0"]

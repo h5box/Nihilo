@@ -73,8 +73,7 @@ part Bno055 {
         maker "Bosch Sensortec"; mpn "BNO055"; lcsc "C93216"
         lifecycle not-recommended // Bosch Sensortec's product page, 25 December 2026.
         cpl 0deg
-        price 10.1299USD; price 8.8014USD from 10; price 7.9925USD from 30; price 7.3151USD from 100
-        as-of "2026-12-24"; datasheet "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf"
+        datasheet "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf"
     }
     // Page 102 has the leads, no lands: these are as wide and go on for 0.1 mm to the edge of the case.
     footprint "LGA-28 5.2x3.8" {

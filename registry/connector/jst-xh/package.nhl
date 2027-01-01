@@ -14,15 +14,11 @@ part Xh2 {
     plug "XHP-2"
     mate "housing XHP-2" {
         maker "JST"; mpn "XHP-2"; lcsc "C144401"
-        price 0.0224USD from 50; price 0.0184USD from 500; price 0.0153USD from 2000
-        price 0.014USD from 5000; price 0.0128USD from 25000; price 0.0122USD from 50000
-        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/51bbcb0476af7caf7f697437212da775.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/51bbcb0476af7caf7f697437212da775.pdf"
     }
     mate each "contact SXH-001T-P0.6 for wires of AWG 22 to 28" {
         maker "JST"; mpn "SXH-001T-P0.6"; lcsc "C140573"
-        price 0.0116USD from 100; price 0.0088USD from 1000; price 0.0076USD from 3000
-        price 0.0066USD from 8000; price 0.0063USD from 48000; price 0.006USD from 96000
-        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/51bbcb0476af7caf7f697437212da775.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/51bbcb0476af7caf7f697437212da775.pdf"
     }
     pin 1 P1 passive max 3A
     pin 2 P2 passive max 3A
@@ -30,9 +26,7 @@ part Xh2 {
     source {
         maker "JST"; mpn "B2B-XH-A(LF)(SN)"; lcsc "C158012"
         cpl 0deg
-        price 0.0376USD from 20; price 0.0288USD from 200; price 0.0249USD from 1000
-        price 0.022USD from 2000; price 0.0208USD from 10000; price 0.02USD from 20000
-        as-of "2026-12-24"; datasheet "https://www.jst-mfg.com/product/pdf/eng/eXH.pdf"
+        datasheet "https://www.jst-mfg.com/product/pdf/eng/eXH.pdf"
     }
     footprint "JST-XH-B2B" {
         pad 1 tht rect 1.7mm x 1.95mm at -1.25mm 0mm drill 1mm
@@ -49,15 +43,11 @@ part Xh3 {
     plug "XHP-3"
     mate "housing XHP-3" {
         maker "JST"; mpn "XHP-3"; lcsc "C144402"
-        price 0.0264USD from 20; price 0.0218USD from 200; price 0.019USD from 1000
-        price 0.0175USD from 2000; price 0.0162USD from 10000; price 0.0155USD from 20000
-        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/51bbcb0476af7caf7f697437212da775.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/51bbcb0476af7caf7f697437212da775.pdf"
     }
     mate each "contact SXH-001T-P0.6 for wires of AWG 22 to 28" {
         maker "JST"; mpn "SXH-001T-P0.6"; lcsc "C140573"
-        price 0.0116USD from 100; price 0.0088USD from 1000; price 0.0076USD from 3000
-        price 0.0066USD from 8000; price 0.0063USD from 48000; price 0.006USD from 96000
-        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/51bbcb0476af7caf7f697437212da775.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/51bbcb0476af7caf7f697437212da775.pdf"
     }
     pin 1 P1 passive max 3A
     pin 2 P2 passive max 3A
@@ -66,9 +56,7 @@ part Xh3 {
     source {
         maker "JST"; mpn "B3B-XH-A(LF)(SN)"; lcsc "C144394"
         cpl 0deg
-        price 0.0484USD from 10; price 0.0386USD from 100; price 0.0336USD from 300
-        price 0.029USD from 1000; price 0.0276USD from 5000; price 0.0266USD from 10000
-        as-of "2026-12-24"; datasheet "https://www.jst-mfg.com/product/pdf/eng/eXH.pdf"
+        datasheet "https://www.jst-mfg.com/product/pdf/eng/eXH.pdf"
     }
     footprint "JST-XH-B3B" {
         pad 1 tht rect 1.7mm x 1.95mm at -2.5mm 0mm drill 1mm
@@ -86,15 +74,11 @@ part Xh4 {
     plug "XHP-4"
     mate "housing XHP-4" {
         maker "JST"; mpn "XHP-4"; lcsc "C144403"
-        price 0.0241USD from 20; price 0.0193USD from 200; price 0.0167USD from 1000
-        price 0.0151USD from 2000; price 0.0137USD from 10000; price 0.013USD from 20000
-        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/51bbcb0476af7caf7f697437212da775.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/51bbcb0476af7caf7f697437212da775.pdf"
     }
     mate each "contact SXH-001T-P0.6 for wires of AWG 22 to 28" {
         maker "JST"; mpn "SXH-001T-P0.6"; lcsc "C140573"
-        price 0.0116USD from 100; price 0.0088USD from 1000; price 0.0076USD from 3000
-        price 0.0066USD from 8000; price 0.0063USD from 48000; price 0.006USD from 96000
-        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/51bbcb0476af7caf7f697437212da775.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/51bbcb0476af7caf7f697437212da775.pdf"
     }
     pin 1 P1 passive max 3A
     pin 2 P2 passive max 3A
@@ -104,9 +88,7 @@ part Xh4 {
     source {
         maker "JST"; mpn "B4B-XH-A(LF)(SN)"; lcsc "C144395"
         cpl 0deg
-        price 0.0505USD from 10; price 0.0402USD from 100; price 0.0349USD from 500
-        price 0.0306USD from 1000; price 0.029USD from 5000; price 0.028USD from 10000
-        as-of "2026-12-24"; datasheet "https://www.jst-mfg.com/product/pdf/eng/eXH.pdf"
+        datasheet "https://www.jst-mfg.com/product/pdf/eng/eXH.pdf"
     }
     footprint "JST-XH-B4B" {
         pad 1 tht rect 1.7mm x 1.95mm at -3.75mm 0mm drill 1mm

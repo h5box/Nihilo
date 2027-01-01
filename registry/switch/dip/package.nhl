@@ -28,9 +28,7 @@ part Dip4 {
     source {
         maker "Kingtek"; mpn "DSHP04TSGET"; lcsc "C40736"
         cpl 0deg; look-for "ON stands on the side away from pin 1"
-        price 0.5403USD; price 0.4221USD from 10; price 0.363USD from 30
-        price 0.2973USD from 69; price 0.2825USD from 483; price 0.2743USD from 966
-        as-of "2026-12-25"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/e6712018caedadf4d8b6d09e71411ce5.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/e6712018caedadf4d8b6d09e71411ce5.pdf"
     }
     footprint "DSHP04" {
         pad 1 rect 0.76mm x 1.27mm at -1.905mm -3.81mm
@@ -76,9 +74,7 @@ part Dip6 {
     source {
         maker "Kingtek"; mpn "DSHP06TSGET"; lcsc "C40737"
         cpl 0deg; look-for "ON stands on the side away from pin 1"
-        price 0.672USD; price 0.5554USD from 10; price 0.4535USD from 50
-        price 0.3944USD from 100; price 0.3615USD from 500; price 0.3434USD from 1000
-        as-of "2026-12-25"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/0031e810b69f463ab86bf7feadc66a06.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/0031e810b69f463ab86bf7feadc66a06.pdf"
     }
     footprint "DSHP06" {
         pad 1 rect 0.76mm x 1.27mm at -3.175mm -3.81mm
@@ -134,9 +130,7 @@ part Dip8 {
     source {
         maker "Kingtek"; mpn "DSHP08TSGET"; lcsc "C40738"
         cpl 0deg; look-for "ON stands on the side away from pin 1"
-        price 0.7558USD; price 0.6227USD from 10; price 0.534USD from 39
-        price 0.4683USD from 117; price 0.4289USD from 507; price 0.4075USD from 1014
-        as-of "2026-12-25"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/1ebe3516832b46d986251f12af1146fe.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/1ebe3516832b46d986251f12af1146fe.pdf"
     }
     footprint "DSHP08" {
         pad 1 rect 0.76mm x 1.27mm at -4.445mm -3.81mm

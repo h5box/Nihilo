@@ -22,9 +22,7 @@ part N0467 {
     source {
         maker "Littelfuse"; mpn "0467001.NRHF"; lcsc "C151139"
         cpl 0deg guessed
-        price 0.0714USD; price 0.0564USD from 100; price 0.0489USD from 300
-        price 0.0432USD from 1000; price 0.0371USD from 5000; price 0.0348USD from 10000
-        as-of "2026-10-16"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/3a7f5be01ed364cde764f568fa575a2e.pdf?productCode=C3167403"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/3a7f5be01ed364cde764f568fa575a2e.pdf?productCode=C3167403"
     }
     footprint "0603" {
         dual 2 pitch 1mm span 1.778mm pad 0.762mm x 1.09mm rect

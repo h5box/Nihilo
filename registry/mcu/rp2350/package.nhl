@@ -223,8 +223,7 @@ part Rp2354a {
     source {
         maker "Raspberry Pi"; mpn "RP2354A"; lcsc "C41378174"
         cpl 270deg
-        price 1.24USD
-        as-of "2026-12-24"; datasheet "https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf"
+        datasheet "https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf"
     }
 
     // Figure 148
@@ -320,8 +319,7 @@ part Rp2350Coil {
         maker "Abracon"; mpn "AOTA-B201610S3R3-101-T"; lcsc "C42411119"
         // The angle is calculated from the tape on page 6. JLCPCB had none on 13 December 2026.
         cpl 0deg; look-for "the white dot has to lie at the chip's VREG_LX"
-        price 0.2853USD
-        as-of "2026-12-13"; datasheet "https://abracon.com/datasheets/AOTA-B201610S3R3-101-T.pdf"
+        datasheet "https://abracon.com/datasheets/AOTA-B201610S3R3-101-T.pdf"
     }
     footprint "0806-AOTA" {
         pad 1 rect 1mm x 1.6mm at -1mm 0mm
@@ -346,8 +344,7 @@ part Rp2350Crystal {
     source {
         maker "Abracon"; mpn "ABM8-272-T3"; lcsc "C20625731"
         cpl 0deg; look-for "half a turn does no harm"
-        price 0.6245USD
-        as-of "2026-12-22"; datasheet "https://abracon.com/datasheets/ABM8-272-T3.pdf"
+        datasheet "https://abracon.com/datasheets/ABM8-272-T3.pdf"
     }
     footprint "3225-ABM8" {
         pad 1 rect 1.25mm x 1.15mm at -1.225mm -0.925mm

@@ -8,7 +8,7 @@ use crate::netlist::group;
 use crate::parser::{Arg, Elem, Instance, Node as Syntax, Path, Seg, Stmt, StmtKind, Value, Word, parse};
 use crate::partdef::{NEAR_MM, PackageFiles, Param, ParamValue, PartTemplate, Row, SIDES, drivers, no_arguments, part_template};
 use crate::pins::{self, Failure, Request};
-use crate::project::{LockedPackage, OWN_PACKAGES, Project};
+use crate::project::{FROM_PROJECT, LockedPackage, OWN_PACKAGES, Project};
 use crate::read::{Args, closest, interface, no_block, once, quantity, unknown, wrong};
 use nihilo_ir::*;
 use std::cmp::Ordering;
@@ -152,6 +152,8 @@ pub struct Elab<'p> {
     footprints: BTreeMap<String, BTreeMap<String, Footprint>>,
     files: BTreeMap<String, FileScope>,
     pub locked: BTreeMap<String, LockedPackage>,
+    /// Packages that are not those of the lock file, and in what.
+    pub strange: Vec<String>,
     /// Files for firmware that a package brings whatever the parts are.
     pub libraries: BTreeMap<String, Vec<String>>,
     /// What a machine says of parts of the `harness`, by their paths.
@@ -216,6 +218,7 @@ impl<'p> Elab<'p> {
             footprints: BTreeMap::new(),
             files: BTreeMap::new(),
             locked: BTreeMap::new(),
+            strange: Vec::new(),
             libraries: BTreeMap::new(),
             given: BTreeMap::new(),
             parts: Vec::new(),
@@ -436,18 +439,23 @@ impl<'p> Elab<'p> {
         }
         self.loading.pop();
         let sha256 = pkg.sha256();
+        let owned = self.project.owns(path);
+        let mut from = if owned { FROM_PROJECT.into() } else { concat!("nihilo ", env!("CARGO_PKG_VERSION")).to_string() };
         // Who edits a package of the project knows that it changed.
-        if let Some(old) = self.project.lock.packages.get(path)
-            && old.sha256 != sha256
-            && !self.project.owns(path)
-        {
-            let versions = if old.version == version { String::new() } else { format!(" ({} -> {version})", old.version) };
-            self.diags.push(
-                Diag::note("E012", format!("package {path} changed since the lock file was written{versions}"))
-                    .help("rerun check, sim and redteam before trusting earlier results"),
-            );
+        if let Some(old) = self.project.lock.packages.get(path) {
+            if old.sha256 == sha256 && !old.from.is_empty() && (old.from == FROM_PROJECT) == owned {
+                from.clone_from(&old.from);
+            }
+            if old.sha256 != sha256 && !owned && !self.project.any_package {
+                let came = if old.from.is_empty() { String::new() } else { format!(" of {}", old.from) };
+                self.strange.push(if old.version == version {
+                    format!("{path} ({version}{came}, now with another content)")
+                } else {
+                    format!("{path} ({}{came}, now {version})", old.version)
+                });
+            }
         }
-        self.locked.insert(path.to_string(), LockedPackage { version, sha256 });
+        self.locked.insert(path.to_string(), LockedPackage { version, sha256, from });
     }
 
     /// Before the parts, so that they may stand in any order.

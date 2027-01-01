@@ -21,9 +21,7 @@ part Pmeg4030er {
     source {
         maker "Nexperia"; mpn "PMEG4030ER,115"; lcsc "C389355"
         cpl 0deg guessed
-        price 0.2741USD; price 0.2123USD from 50; price 0.1858USD from 150
-        price 0.1526USD from 500; price 0.1351USD from 3000; price 0.1263USD from 6000
-        as-of "2026-10-18"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/e067023646e33e78a624db81ec32c9c1.pdf?productCode=C389355"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/e067023646e33e78a624db81ec32c9c1.pdf?productCode=C389355"
     }
     footprint "SOD123W" {
         dual 2 pitch 1mm span 2.8mm pad 1.2mm x 1.2mm rect

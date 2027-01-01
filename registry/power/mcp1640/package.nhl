@@ -1,0 +1,67 @@
+package "1.0.0"
+brief "Step-up, 850 mA in its switch, SOT-23-6"
+
+use model/boost
+use model/step-down
+use model/step-up
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Microchip Technology, DS20002234E, revision E,
+// November 2021.
+part Mcp1640 {
+    class regulator
+    brief "MCP1640T-I/CHY, step-up, 850 mA in its switch, SOT-23-6"
+    pin 1 SW analog absolute ..6.5V required
+    pin 2 GND ground
+    pin 3 EN input supply VIN vih 0.9 vil 0.2 absolute -0.3V..6.5V over-supply 0V required
+    pin 4 VFB analog supply VIN absolute -0.3V..6.5V over-supply 0V required
+    pin 5 VOUT power-out absolute ..6.5V required
+    pin 6 VIN power-in operating 0.35V..5.5V absolute ..6.5V
+    param feedback voltage 1.21V
+    param hertz frequency 500kHz
+    param gain number 4.51
+    param lag time 127us
+    param coil inductance 4.7uH
+    param rise time 750us
+    param stop voltage 650V
+    param quiet current 0A
+    param rest_amps current 700nA
+    param edge time 10ns
+    param most current 421mA
+    param shortest time 100ns
+    param least_off time 200ns
+    param stop_back voltage 100mV
+    param lowest voltage 2V
+    param skips number 1
+    param quiet_out current 19uA
+    param charge number 8.5e-10
+    need decoupling VIN 4.7uF within 5mm
+    need decoupling VOUT 10uF within 5mm
+    assumes "Its document names no voltage at which it stops, so an open VFB lets the output rise without end."
+    assumes "The maker's example has 10 uF at its output and a coil of 4.7 uH."
+    assumes "Left out: that it switches off at 150 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "Estimates: how strongly it answers (one volt missing at VFB asks for 4.51 A, which makes the loop cross at 12 kHz with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times output voltage and current, and 0.85 nC)."
+    assumes "How much it lets through to an output below its input is an estimate, a tenth of its limit and a seventh more for each volt there."
+    assumes "At which input it starts is an estimate, a twentieth below the lowest."
+    model {
+        bridge stage INNER HALF GND hertz 500kHz ron_high 898mohm ron_low 599mohm vf 0.7V on 0
+        resistor sense SW HALF ohms 1mohm
+        resistor pass INNER VOUT ohms 1000Mohm
+        capacitor node SW GND farads 100pF esr 50ohm
+        load held VOUT GND amps 0A volts_min 0.5V
+        load self VIN GND amps 700nA volts_min 105mV
+    }
+    behavior "model/step-up/boost.c" { symbol step_up_model; supply VIN on 760mV off 308mV }
+    rating { watts 0.52W; theta-ja 190.5C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 3kV }
+    source {
+        maker "Microchip Technology"; mpn "MCP1640T-I/CHY"; lcsc "C44365"
+        cpl 180deg guessed
+        datasheet "https://store.comet.bg/download-file.php?id=5101"
+    }
+    footprint "SOT-23-6" {
+        dual 6 pitch 0.95mm span 2.8mm pad 1.1mm x 0.6mm rect
+        pin1 -2.45mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

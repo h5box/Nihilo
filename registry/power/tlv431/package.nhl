@@ -30,9 +30,7 @@ part Tlv431bidbzr {
     source {
         maker "Texas Instruments"; mpn "TLV431BIDBZR"; lcsc "C398375"
         cpl 180deg guessed
-        price 0.4819USD; price 0.3738USD from 10; price 0.3262USD from 30
-        price 0.2689USD from 100; price 0.2426USD from 500; price 0.2279USD from 1000
-        as-of "2026-10-18"; datasheet "https://www.ti.com/lit/ds/symlink/tlv431.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tlv431.pdf"
     }
     footprint "SOT-23" {
         sot 3 pitch 0.95mm span 2.1mm pad 1.3mm x 0.6mm rect
@@ -66,9 +64,7 @@ part Tlv431aidbzr {
     source {
         maker "Texas Instruments"; mpn "TLV431AIDBZR"; lcsc "C56765"
         cpl 180deg guessed
-        price 0.1259USD; price 0.0977USD from 50; price 0.0836USD from 150
-        price 0.073USD from 500; price 0.0681USD from 3000; price 0.0638USD from 6000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/tlv431.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tlv431.pdf"
     }
     footprint "SOT-23" {
         sot 3 pitch 0.95mm span 2.1mm pad 1.3mm x 0.6mm rect

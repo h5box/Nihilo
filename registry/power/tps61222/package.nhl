@@ -62,9 +62,7 @@ part Tps61222 {
     source {
         maker "Texas Instruments"; mpn "TPS61222DCKR"; lcsc "C116461"
         cpl 180deg guessed
-        price 0.777USD; price 0.636USD from 10; price 0.5672USD from 30
-        price 0.4967USD from 100; price 0.4557USD from 500; price 0.4344USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/tps61222.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps61222.pdf"
     }
     footprint "SC-70-6" {
         dual 6 pitch 0.65mm span 2.2mm pad 0.9mm x 0.4mm rect

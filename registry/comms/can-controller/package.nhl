@@ -37,10 +37,7 @@ part Mcp2518fd {
     driver "mcp2518fd_drv.c" "mcp2518fd_drv.h"
     source {
         maker "Microchip"; mpn "MCP2518FDT-E/SL"; lcsc "C626758"; cpl 270deg
-        price 1.4142USD; price 1.2306USD from 10; price 1.0553USD from 30
-        price 0.9263USD from 100; price 0.8717USD from 500; price 0.8452USD from 1000
         datasheet "https://ww1.microchip.com/downloads/en/DeviceDoc/External-CAN-FD-Controller-with-SPI-Interface-DS20006027B.pdf"
-        as-of "2026-12-24"
     }
     footprint "SOIC-14" {
         dual 14 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm
@@ -88,10 +85,7 @@ part Mcp2515 {
     driver "mcp2515_drv.c" "mcp2515_drv.h"
     source {
         maker "Microchip"; mpn "MCP2515T-I/SO"; lcsc "C153782"; cpl 270deg
-        price 1.5592USD; price 1.2917USD from 10; price 1.1456USD from 30
-        price 0.9815USD from 100; price 0.9077USD from 500; price 0.8748USD from 1100
         datasheet "https://ww1.microchip.com/downloads/en/DeviceDoc/MCP2515-Stand-Alone-CAN-Controller-with-SPI-20001801J.pdf"
-        as-of "2026-12-24"
     }
     footprint "SOIC-18W" {
         dual 18 pitch 1.27mm span 9.4mm pad 2mm x 0.6mm

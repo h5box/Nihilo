@@ -27,16 +27,12 @@ part Oled096 {
         maker "HS"; mpn "HS96L03W2C03"; lcsc "C5248080"
         // Its polariser would not survive the oven.
         by-hand; fitting "The short ends of the pin header go through the module."
-        price 2.2312USD; price 1.831USD from 10; price 1.6176USD from 30
-        price 1.4241USD from 70; price 1.3331USD from 490; price 1.2967USD from 980
-        as-of "2026-12-23"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/4cfb1fe29ff7e4fbff30eb4e2a452c3a.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/4cfb1fe29ff7e4fbff30eb4e2a452c3a.pdf"
     }
     accessory "pin header 1x4, 2.54 mm" {
         maker "XFCN"; mpn "PZ254V-11-04P"; lcsc "C2691448"
         by-hand
-        price 0.0261USD from 20; price 0.0199USD from 200; price 0.0157USD from 1000
-        price 0.0137USD from 2000; price 0.0129USD from 10000; price 0.0123USD from 20000
-        as-of "2026-12-23"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/3b85a1cdf6ed945f2e278f00c1e42442.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/3b85a1cdf6ed945f2e278f00c1e42442.pdf"
     }
     footprint "OLED-0.96-4P" {
         pad 1 tht rect 1.7mm x 1.7mm at -3.81mm 12.46mm drill 1.1mm

@@ -1,0 +1,14 @@
+# Analog Devices, D02731-0-11/17(O), revision O, 11/2017
+part,what,pin,low,high,page
+Ad8605,absolute,OUT1,,,-
+Ad8605,operating,VEE,-2.75V,0V,1
+Ad8605,absolute,IN1P,-2.75V,,8
+Ad8605,over-supply,IN1P,,0V,8
+Ad8605,absolute,IN1N,-2.75V,,8
+Ad8605,over-supply,IN1N,,0V,8
+Ad8605,absolute,VCC,,6V,8
+Ad8605,operating,VCC,1.35V,5.5V,1
+Ad8605,theta-ja,,,240C/W,8
+Ad8605,junction,,-65C,150C,8
+Ad8605,ambient,,-40C,125C,8
+Ad8605,watts,,,,-

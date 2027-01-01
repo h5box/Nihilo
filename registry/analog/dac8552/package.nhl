@@ -37,10 +37,7 @@ part Dac8552 {
     driver "dac8552_drv.c" "dac8552_drv.h"
     source {
         maker "Texas Instruments"; mpn "DAC8552IDGKR"; lcsc "C136020"; cpl 270deg
-        price 6.1496USD; price 5.5302USD from 10; price 4.8549USD from 30
-        price 4.4836USD from 100; price 4.3111USD from 500; price 4.2339USD from 1000
         datasheet "https://www.ti.com/lit/ds/symlink/dac8552.pdf"
-        as-of "2026-12-24"
     }
     // Wider than the DCU that is sold as VSSOP-8 as well.
     footprint "VSSOP-8-DGK" {

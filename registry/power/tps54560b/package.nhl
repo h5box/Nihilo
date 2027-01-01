@@ -50,9 +50,7 @@ part Tps54560b {
     source {
         maker "Texas Instruments"; mpn "TPS54560BDDAR"; lcsc "C1850354"
         cpl 270deg
-        price 0.8819USD; price 0.7308USD from 10; price 0.6241USD from 30
-        price 0.5371USD from 100; price 0.5091USD from 500; price 0.4911USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tps54560b.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps54560b.pdf"
     }
     // The maker's land pattern: rows 5.4 mm apart. The metal below is 2.6 by 3.1 mm where solder comes.
     footprint "HSOIC-8" {

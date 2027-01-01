@@ -54,3 +54,6 @@ document and goes into `looked-up.csv` with its page. These are the items, and t
 | fan | tach_low | V | | the voltage that it keeps then |
 | fan | tach_volts | V | | the highest that it bears |
 | fan | input_high, input_low | V | pin=PWM | |
+
+Where a document has two sets of drawings for one case, `old->new` chooses one of them for all dimensions and does not correct a
+reader: LMR14030, whose pages 28 to 30 are taken.

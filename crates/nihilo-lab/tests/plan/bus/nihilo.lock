@@ -1,32 +1,41 @@
 # Written by nihilo. Commit it; do not edit it.
 
+format = 1
+
 [packages."block/rs485"]
 version = "2.0.0"
 sha256 = "7eb176ea3c5680a1cb9268bfc260f3c3abbde531b4a2a45b67d4d08b78c14874"
+from = "nihilo 0.1.0"
 
 [packages."comms/rs485"]
 version = "1.0.0"
-sha256 = "d326bb1e97a6510fbcf79749af94f14a37756f91ec46da5cfa83d6186cc716d2"
+sha256 = "ee5aae801e11d0225c0e2e72887526ed35d70cd68b7abd2c911324c825260399"
+from = "nihilo 0.1.0"
 
 [packages."connector/header"]
 version = "1.0.0"
-sha256 = "a5a86d35c319af96b6d3c938dfeff9e9a8a01e2b1152112ef95920ae08609e70"
+sha256 = "1d651cba56b454ecc37062987e9612c16738ed39560d64ff4bbc0c421a246217"
+from = "nihilo 0.1.0"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"
-sha256 = "06ecbba91b41de9c7ead0c8777ce3c2915bab5150c8fc7194ea76cd119477418"
+sha256 = "61fa360a29cb87066194a2a2961149d8833e550db69f7084ea072e0176002b9f"
+from = "nihilo 0.1.0"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+sha256 = "3290e2973ea2ce4498f32bc37b2c7284b2066062752f6b6a7ba94ea02715f788"
+from = "nihilo 0.1.0"
 
 [packages."world/bench-supply"]
 version = "1.0.0"
 sha256 = "e1c13011bc1f298dfd8453691fe21b5020fc49d6d354d813fdf9099e3091b702"
+from = "nihilo 0.1.0"
 
 [packages."world/serial-node"]
 version = "1.0.0"
 sha256 = "b2170239ba2e698b20bf08bb9cb66ae9c470c9bbb33950f922b642b4b062bcab"
+from = "nihilo 0.1.0"
 
 [pins]
 "mcu.line" = ["PD5", "PD6"]

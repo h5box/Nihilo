@@ -1,19 +1,25 @@
 # Written by nihilo. Commit it; do not edit it.
 
+format = 1
+
 [packages."case/parts"]
 version = "1.0.0"
 sha256 = "412d36e8a77c9707dcfd64c3c96b3146b477b76f3df3eed94a778db12dbbd48e"
+from = "project"
 
 [packages."diode/m7"]
 version = "1.0.0"
-sha256 = "58d42d8ff52e6f3ddbe51791d6441c75adcb996e3da0a3fc3c86d7dfbe017802"
+sha256 = "8c999c42f4f52b47b6de5ae6e6961d14b15291f8174ebfa558a72e34589948e4"
+from = "nihilo 0.1.0"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+sha256 = "3290e2973ea2ce4498f32bc37b2c7284b2066062752f6b6a7ba94ea02715f788"
+from = "nihilo 0.1.0"
 
 [packages."power/lm317"]
 version = "1.0.0"
-sha256 = "5c45d2843e24d9f4dbad8ca02cd2581738f7222d6c40fa19edbcc5a7f309b03d"
+sha256 = "0576b67148145dbb39e28c0c6430ab74998fbf843efe867c409e27f8549b35cf"
+from = "nihilo 0.1.0"
 
 [pins]

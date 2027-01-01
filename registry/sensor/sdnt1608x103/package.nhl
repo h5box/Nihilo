@@ -27,9 +27,7 @@ part Sdnt1608x103 {
     source {
         maker "Shenzhen Sunlord Electronics Co., Ltd."; mpn "SDNT1608X103F3950FTF"; lcsc "C279936"
         cpl 0deg guessed
-        price 0.022USD; price 0.0174USD from 200; price 0.0154USD from 600
-        price 0.0139USD from 4000; price 0.0133USD from 8000; price 0.0129USD from 20000
-        as-of "2026-10-17"; datasheet "https://www.alfatec.de/fileadmin/productfiles/datasheets/sunlord_sdnt_series.pdf"
+        datasheet "https://www.alfatec.de/fileadmin/productfiles/datasheets/sunlord_sdnt_series.pdf"
     }
     // No opening: it has the temperature of the board, or of what its case or its leads touch.
     footprint "1608" {

@@ -41,9 +41,7 @@ part Df40c30 {
     source {
         maker "Hirose Electric Co., Ltd."; mpn "DF40C-30DS-0.4V(51)"; lcsc "C424642"
         cpl 0deg guessed
-        price 0.3546USD; price 0.2795USD from 50; price 0.2474USD from 150
-        price 0.2072USD from 500; price 0.1894USD from 2500; price 0.1787USD from 5000
-        as-of "2026-10-18"; datasheet "https://www.armdesigner.com/download/DF40_datasheet.pdf"
+        datasheet "https://www.armdesigner.com/download/DF40_datasheet.pdf"
     }
     footprint "DF40C-30DS" {
         pad 1 rect 0.7mm x 0.2mm at -1.54mm 2.8mm

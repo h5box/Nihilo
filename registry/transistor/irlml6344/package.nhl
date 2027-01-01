@@ -24,9 +24,7 @@ part Irlml6344 {
     source {
         maker "International Rectifier"; mpn "IRLML6344TRPBF"; lcsc "C53550"
         cpl 180deg guessed
-        price 0.1925USD; price 0.1525USD from 50; price 0.1353USD from 150
-        price 0.1138USD from 500; price 0.1043USD from 3000; price 0.0986USD from 6000
-        as-of "2026-10-15"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/7315a07892a30fcb4c99c87cd284d4a2.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/7315a07892a30fcb4c99c87cd284d4a2.pdf"
     }
     footprint "SOT-23" {
         sot 3 pitch 0.95mm span 1.77mm pad 0.972mm x 0.802mm rect

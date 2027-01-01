@@ -21,9 +21,7 @@ part Xc6206p332 {
     source {
         maker "Torex"; mpn "XC6206P332MR-G"; lcsc "C5446"
         cpl 180deg
-        price 0.1262USD from 5; price 0.0995USD from 50; price 0.0857USD from 150
-        price 0.0744USD from 500; price 0.0705USD from 3000; price 0.0678USD from 6000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/221c990eb3a74b8a8233f22168ce0d59.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/221c990eb3a74b8a8233f22168ce0d59.pdf"
     }
     // Three leads, two of them 1.9 mm apart, 2.1 to 2.64 mm from tip to tip.
     footprint "SOT-23" {

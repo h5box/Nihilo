@@ -22,9 +22,7 @@ part Mmbt2222al {
     source {
         maker "onsemi"; mpn "MMBT2222ALT1G"; lcsc "C82460"
         cpl 180deg guessed
-        price 0.0171USD; price 0.0129USD from 500; price 0.0111USD from 3000
-        price 0.0097USD from 6000; price 0.0091USD from 24000; price 0.0087USD from 51000
-        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/mmbt2222lt1-d.pdf"
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/mmbt2222lt1-d.pdf"
     }
     footprint "SOT-23" {
         sot 3 pitch 0.95mm span 1.95mm pad 0.95mm x 0.56mm rect

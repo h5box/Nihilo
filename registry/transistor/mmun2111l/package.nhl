@@ -23,9 +23,7 @@ part Mmun2111l {
     source {
         maker "onsemi"; mpn "MMUN2111LT1G"; lcsc "C97123"
         cpl 180deg guessed
-        price 0.0307USD; price 0.0225USD from 200; price 0.0181USD from 600
-        price 0.0153USD from 3000; price 0.0129USD from 9000; price 0.0117USD from 21000
-        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/dta114e-d.pdf"
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/dta114e-d.pdf"
     }
     footprint "SOT-23" {
         sot 3 pitch 0.95mm span 1.95mm pad 0.95mm x 0.56mm rect

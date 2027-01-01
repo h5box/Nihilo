@@ -16,9 +16,7 @@ part Smbj14a {
     source {
         maker "R+O"; mpn "SMBJ14A"; lcsc "C49066945"
         cpl 0deg; look-for "the band, which is the cathode, at the end with the dot"
-        price 0.0532USD from 10; price 0.0426USD from 100; price 0.0374USD from 300
-        price 0.0322USD from 3000; price 0.0291USD from 6000; price 0.0275USD from 9000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/724029a3e67217fc86f8ea36634255b7.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/724029a3e67217fc86f8ea36634255b7.pdf"
     }
     // The pads of both makers: 2.16 mm x 2.26 mm at least, 2.74 mm apart at most.
     footprint "SMB" {
@@ -45,9 +43,7 @@ part Smbj24ca {
     source {
         maker "Littelfuse"; mpn "SMBJ24CA"; lcsc "C83268"
         cpl 0deg
-        price 0.2743USD from 5; price 0.2158USD from 50; price 0.1907USD from 150
-        price 0.1594USD from 500; price 0.1454USD from 3000; price 0.1371USD from 6000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/4ab84a227fae39f9eac85241b8264ead.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/4ab84a227fae39f9eac85241b8264ead.pdf"
     }
     footprint "SMB" {
         pad 1 rect 2.2mm x 2.3mm at -2.46mm 0mm

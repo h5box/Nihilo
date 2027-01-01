@@ -165,8 +165,10 @@ def build(sheet, row):
             text = "supply %s " % (sw if name == boot else other if other in {n for n, _, _ in pins} else vin) + text
         if name == sw:
             top_sw = p.limit("absolute", sw)[1]
+            # One number below ground is how far the pin may go down, in whichever column it stands.
+            top_sw = top_sw if top_sw and number(top_sw) > 0 else None
             text = "absolute ..%s" % top_sw if top_sw else ""
-            part.limits[before:] = [(what, pin, "", high, page_) for what, pin, low, high, page_ in part.limits[before:] if what == "absolute" and high]
+            part.limits[before:] = [(what, pin, "", high, page_) for what, pin, low, high, page_ in part.limits[before:] if what == "absolute" and high and top_sw]
             if over and not top_sw:
                 part.notes.append("Nor is its highest here, %s above %s." % (words(p.limit("over-supply", sw, top=True)[1]), vin))
         if name == vin:

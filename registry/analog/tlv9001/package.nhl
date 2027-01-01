@@ -38,9 +38,7 @@ part Tlv9001 {
     source {
         maker "Texas Instruments"; mpn "TLV9001IDBVR"; lcsc "C398363"
         cpl 180deg guessed
-        price 0.0887USD; price 0.0707USD from 50; price 0.0615USD from 150
-        price 0.0538USD from 500; price 0.0487USD from 3000; price 0.0469USD from 6000
-        as-of "2026-10-18"; datasheet "https://www.ti.com/lit/ds/symlink/tlv9001.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tlv9001.pdf"
     }
     footprint "SOT-23-5" {
         sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect

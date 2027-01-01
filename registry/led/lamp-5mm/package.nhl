@@ -22,9 +22,7 @@ part LampGreen {
     source {
         maker "XINGLIGHT"; mpn "XL-502SYGD"; lcsc "C2895550"; by-hand
         fitting "The longer leg goes into the round pad. Lay a card of 0.5 mm under the lamp, solder for 3 s at most, take the card out"
-        price 0.0321USD from 20; price 0.0255USD from 200; price 0.0203USD from 1000
-        price 0.0181USD from 2000; price 0.0162USD from 10000; price 0.0152USD from 20000
-        as-of "2026-12-24"; datasheet "https://www.xinglight.cn/uploadfile/202602/dc9fed87e487a07.pdf"
+        datasheet "https://www.xinglight.cn/uploadfile/202602/dc9fed87e487a07.pdf"
     }
     footprint "LED-5" {
         pad 1 tht rect 1.8mm x 1.8mm at -1.27mm 0mm drill 0.9mm
@@ -48,9 +46,7 @@ part LampRed {
     source {
         maker "XINGLIGHT"; mpn "XL-502SURD"; lcsc "C2895492"; by-hand
         fitting "The longer leg goes into the round pad. Lay a card of 0.5 mm under the lamp, solder for 3 s at most, take the card out"
-        price 0.0317USD from 20; price 0.0248USD from 200; price 0.02USD from 1000
-        price 0.0177USD from 2000; price 0.0157USD from 10000; price 0.0146USD from 20000
-        as-of "2026-12-24"; datasheet "https://www.xinglight.cn/uploadfile/202602/2d8b22b5c70c622.pdf"
+        datasheet "https://www.xinglight.cn/uploadfile/202602/2d8b22b5c70c622.pdf"
     }
     footprint "LED-5" {
         pad 1 tht rect 1.8mm x 1.8mm at -1.27mm 0mm drill 0.9mm

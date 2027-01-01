@@ -19,9 +19,7 @@ part Blm31pg {
     source {
         maker "Murata"; mpn "BLM31PG121SN1L"; lcsc "C85841"
         cpl 0deg guessed
-        price 0.1582USD; price 0.1308USD from 50; price 0.1166USD from 150
-        price 0.105USD from 500; price 0.101USD from 3000; price 0.0982USD from 6000
-        as-of "2026-10-15"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/9602cf46f7d3ae202ab3d6cf7b817d12.pdf?productCode=C710524"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/9602cf46f7d3ae202ab3d6cf7b817d12.pdf?productCode=C710524"
     }
     footprint "1206" {
         dual 2 pitch 1mm span 3.15mm pad 1.15mm x 1.8mm rect

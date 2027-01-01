@@ -64,9 +64,7 @@ part Tps61170 {
     source {
         maker "Texas Instruments"; mpn "TPS61170DRVR"; lcsc "C15163"
         cpl 270deg guessed
-        price 0.9376USD; price 0.7475USD from 10; price 0.6524USD from 30
-        price 0.559USD from 100; price 0.4492USD from 500; price 0.4213USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/tps61170.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps61170.pdf"
     }
     footprint "WSON-6" {
         dual 6 pitch 0.65mm span 1.95mm pad 0.45mm x 0.3mm rect

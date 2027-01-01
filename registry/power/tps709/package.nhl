@@ -26,9 +26,7 @@ part Tps70933dbvr {
     source {
         maker "Texas Instruments"; mpn "TPS70933DBVR"; lcsc "C89347"
         cpl 180deg guessed
-        price 0.3391USD; price 0.2607USD from 50; price 0.2223USD from 150
-        price 0.1881USD from 500; price 0.1787USD from 3000; price 0.1731USD from 6000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/tps709.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps709.pdf"
     }
     footprint "SOT-23-5" {
         sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
@@ -58,9 +56,7 @@ part Tps70950dbvr {
     source {
         maker "Texas Instruments"; mpn "TPS70950DBVR"; lcsc "C96028"
         cpl 180deg guessed
-        price 0.5737USD; price 0.4606USD from 10; price 0.4033USD from 30
-        price 0.3475USD from 100; price 0.3131USD from 500; price 0.2967USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/tps709.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps709.pdf"
     }
     footprint "SOT-23-5" {
         sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect

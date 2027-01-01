@@ -18,9 +18,7 @@ part DcJack {
     source {
         maker "XUNPU"; mpn "DC-005-A200"; lcsc "C720557"
         cpl 0deg
-        price 0.1431USD from 5; price 0.1157USD from 50; price 0.1016USD from 150
-        price 0.0795USD from 500; price 0.0754USD from 2500; price 0.0727USD from 5000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/0f7696801952c83720863317845467ef.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/0f7696801952c83720863317845467ef.pdf"
     }
     footprint "DC-005" {
         pad 2 tht oval 4mm x 1.8mm at 0mm 0mm drill 3mm x 0.8mm
@@ -48,9 +46,7 @@ part DcJackWires {
     rating { amps 15A; volts 24V; ambient -40C..85C }
     source {
         maker "G-Switch"; mpn "DC-S016C-D025-15A"; lcsc "C18724110"; supplier "LCSC"
-        price 0.4172USD; price 0.3278USD from 10; price 0.2897USD from 30
-        price 0.2417USD from 100; price 0.2202USD from 500; price 0.207USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/a102188824b8ff24a49e77b023331756.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/a102188824b8ff24a49e77b023331756.pdf"
         fitting "a hole of 8 mm; wires of 1.5 mm2 or more, the centre to plus"
     }
 }

@@ -50,9 +50,7 @@ part As5047p {
     source {
         maker "ams"; mpn "AS5047P-ATSM"; lcsc "C962063"
         cpl 270deg
-        price 4.8895USD; price 4.2783USD from 10; price 3.6047USD from 30
-        price 3.1874USD from 100; price 3.0362USD from 500; price 2.9721USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/776f6a6e308f70089cb2114042c7e177.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/776f6a6e308f70089cb2114042c7e177.pdf"
     }
     footprint "TSSOP-14" {
         dual 14 pitch 0.65mm span 5.75mm pad 1.55mm x 0.4mm
@@ -195,9 +193,7 @@ part Mt6701qt {
     source {
         maker "MagnTek (Novosense)"; mpn "MT6701QT-STD"; lcsc "C2913974"
         cpl 0deg
-        price 1.9085USD; price 1.6722USD from 10; price 1.5053USD from 30; price 1.3533USD from 100
-        price 1.2839USD from 500; price 1.2558USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/935357a86952b28e12ac9bd3d186d5d1.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/935357a86952b28e12ac9bd3d186d5d1.pdf"
     }
     // The datasheet draws the case and no land: its leads of 0.24 x 0.4 mm, longer by 0.3 mm outwards.
     // The maker draws pads 0.24 mm wide; the factory places nothing on less than 0.25 mm.
@@ -314,9 +310,7 @@ part As5600 {
     source {
         maker "ams"; mpn "AS5600-ASOM"; lcsc "C79815"
         cpl 270deg
-        price 3.2504USD; price 2.8048USD from 10; price 2.5253USD from 30
-        price 2.2393USD from 100; price 1.7658USD from 500; price 1.7099USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/fab02cf30a2c48b5aeeebf03db9fe675.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/fab02cf30a2c48b5aeeebf03db9fe675.pdf"
     }
     footprint "SOIC-8" {
         dual 8 pitch 1.27mm span 4.95mm pad 1.95mm x 0.6mm
@@ -370,8 +364,7 @@ part Mt6835 {
     source {
         maker "MagnTek (Novosense)"; mpn "MT6835GT-STD-R"; lcsc "C2932578"
         cpl 270deg
-        price 4.9132USD; price 4.315USD from 10; price 3.9332USD from 30; price 3.5628USD from 100
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/e1290fdd030e8bf1f4b58d146e21ad32.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/e1290fdd030e8bf1f4b58d146e21ad32.pdf"
     }
     footprint "TSSOP-16" {
         dual 16 pitch 0.65mm span 5.75mm pad 1.55mm x 0.4mm
@@ -426,8 +419,7 @@ part Kth7812 {
     source {
         maker "Conntek"; mpn "KTH7812-X-N-QN16"; lcsc "C20623408"
         cpl 0deg
-        price 2.5997USD; price 2.2019USD from 10; price 1.9527USD from 30; price 1.6969USD from 100; price 1.583USD from 500
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/6a65102faf26d15151a5e829c3e38425.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/6a65102faf26d15151a5e829c3e38425.pdf"
     }
     // The datasheet has no land pattern: its leads of 0.24 x 0.29 mm, longer by 0.3 mm outwards.
     footprint "QFN-16 3x3" {

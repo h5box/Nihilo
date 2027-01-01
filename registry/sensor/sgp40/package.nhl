@@ -34,8 +34,7 @@ part Sgp40 {
         maker "Sensirion"; mpn "SGP40-D-R4"; lcsc "C2874215"
         cpl 0deg; look-for "turned by half a turn it covers its pads as well, only the dot tells"
         handling last no-wash // page 16
-        price 7.4533USD; price 6.4585USD from 10; price 5.8513USD from 30; price 5.3433USD from 100
-        as-of "2026-12-24"; datasheet "https://sensirion.com/media/documents/296373BB/6203C5DF/Sensirion_Gas_Sensors_Datasheet_SGP40.pdf"
+        datasheet "https://sensirion.com/media/documents/296373BB/6203C5DF/Sensirion_Gas_Sensors_Datasheet_SGP40.pdf"
     }
     footprint "DFN-6-2.44x2.44" {
         dual 6 pitch 0.8mm span 2.3mm pad 0.55mm x 0.4mm

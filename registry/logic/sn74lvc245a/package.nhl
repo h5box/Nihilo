@@ -53,9 +53,7 @@ part Sn74lvc245a {
     source {
         maker "Texas Instruments"; mpn "SN74LVC245APWR"; lcsc "C7848"
         cpl 270deg guessed
-        price 0.3472USD; price 0.2654USD from 50; price 0.2254USD from 150
-        price 0.1897USD from 500; price 0.18USD from 2000; price 0.1741USD from 4000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/sn74lvc245a.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/sn74lvc245a.pdf"
     }
     footprint "TSSOP-20" {
         dual 20 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm rect

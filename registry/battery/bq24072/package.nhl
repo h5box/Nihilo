@@ -65,9 +65,7 @@ part Bq24072 {
     source {
         maker "Texas Instruments"; mpn "BQ24072RGTR"; lcsc "C140288"
         cpl 90deg guessed
-        price 1.0966USD; price 0.9196USD from 10; price 0.8229USD from 30
-        price 0.7131USD from 100; price 0.6639USD from 500; price 0.6426USD from 1000
-        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/bq24072.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/bq24072.pdf"
     }
     // The maker's land pattern: 0.5 mm apart, 2.1 to 3.8 mm; the metal below is 1.7 mm square.
     footprint "VQFN-16" {
@@ -148,9 +146,7 @@ part Bq24073 {
     source {
         maker "Texas Instruments"; mpn "BQ24073RGTR"; lcsc "C15220"
         cpl 90deg guessed
-        price 0.9048USD; price 0.7278USD from 10; price 0.6393USD from 30
-        price 0.5524USD from 100; price 0.4901USD from 500; price 0.4639USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/bq24072.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/bq24072.pdf"
     }
     // The maker's land pattern: 0.5 mm apart, 2.1 to 3.8 mm; the metal below is 1.7 mm square.
     footprint "VQFN-16" {
@@ -231,9 +227,7 @@ part Bq24075 {
     source {
         maker "Texas Instruments"; mpn "BQ24075RGTR"; lcsc "C15464"
         cpl 90deg guessed
-        price 1.0769USD; price 0.8655USD from 10; price 0.759USD from 30
-        price 0.654USD from 100; price 0.5901USD from 500; price 0.5573USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/bq24072.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/bq24072.pdf"
     }
     // The maker's land pattern: 0.5 mm apart, 2.1 to 3.8 mm; the metal below is 1.7 mm square.
     footprint "VQFN-16" {

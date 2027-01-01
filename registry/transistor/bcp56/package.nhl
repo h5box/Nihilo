@@ -25,9 +25,7 @@ part Bcp56 {
     source {
         maker "onsemi"; mpn "BCP56T1G"; lcsc "C46807"
         cpl 180deg guessed
-        price 0.35USD; price 0.2923USD from 50; price 0.2676USD from 150
-        price 0.2315USD from 1000; price 0.2179USD from 2000; price 0.2095USD from 5000
-        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/bcp56t1-d.pdf"
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/bcp56t1-d.pdf"
     }
     footprint "SOT-223" {
         sot 4 pitch 2.3mm span 6.3mm pad 2mm x 1.5mm rect tab 3.8mm

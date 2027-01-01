@@ -18,9 +18,7 @@ part Gz1608 {
     source {
         maker "Sunlord"; mpn "GZ1608D601TF"; lcsc "C1002"
         cpl 0deg guessed; basic
-        price 0.0116USD; price 0.0092USD from 200; price 0.0081USD from 600
-        price 0.0073USD from 4000; price 0.007USD from 8000; price 0.0068USD from 20000
-        as-of "2026-10-15"; datasheet "https://static.chipdip.ru/lib/160/DOC013160124.pdf"
+        datasheet "https://static.chipdip.ru/lib/160/DOC013160124.pdf"
     }
     footprint "0603" {
         dual 2 pitch 1mm span 1.4mm pad 0.7mm x 0.7mm rect

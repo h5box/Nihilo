@@ -33,9 +33,7 @@ part Sn74lvc1g32 {
     source {
         maker "Texas Instruments"; mpn "SN74LVC1G32DBVR"; lcsc "C10096"
         cpl 180deg guessed
-        price 0.0715USD; price 0.0569USD from 100; price 0.0497USD from 300
-        price 0.0402USD from 3000; price 0.0358USD from 6000; price 0.0337USD from 9000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/sn74lvc1g32.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/sn74lvc1g32.pdf"
     }
     footprint "SOT-23-5" {
         sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect

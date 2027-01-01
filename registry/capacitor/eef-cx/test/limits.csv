@@ -1,0 +1,5 @@
+# Panasonic, 29-May-26
+part,what,pin,low,high,page
+EefCx,volts,,,6.3V,2
+EefCx,amps,,,5100mA,2
+EefCx,ambient,,-55C,105C,1

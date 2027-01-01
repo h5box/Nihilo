@@ -35,9 +35,7 @@ part Tlv1701aidbvr {
     source {
         maker "Texas Instruments"; mpn "TLV1701AIDBVR"; lcsc "C130035"
         cpl 180deg guessed
-        price 0.9524USD; price 0.7737USD from 10; price 0.6852USD from 30
-        price 0.5967USD from 100; price 0.5442USD from 500; price 0.5164USD from 1000
-        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/tlv1701.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tlv1701.pdf"
     }
     footprint "SOT-23-5" {
         sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
@@ -78,9 +76,7 @@ part Tlv1702aidgkr {
     source {
         maker "Texas Instruments"; mpn "TLV1702AIDGKR"; lcsc "C2870937"
         cpl 270deg guessed
-        price 1.1048USD; price 0.9196USD from 10; price 0.7475USD from 30
-        price 0.6327USD from 100; price 0.5819USD from 500; price 0.559USD from 1000
-        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/tlv1701.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tlv1701.pdf"
     }
     footprint "VSSOP-8" {
         dual 8 pitch 0.65mm span 4.4mm pad 1.4mm x 0.45mm rect

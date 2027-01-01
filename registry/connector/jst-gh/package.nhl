@@ -15,15 +15,11 @@ part Gh3 {
     plug "GHR-03V-S"
     mate "housing GHR-03V-S" {
         maker "JST"; mpn "GHR-03V-S"; lcsc "C160417"
-        price 0.0392USD from 20; price 0.0324USD from 200; price 0.0287USD from 600
-        price 0.026USD from 3000; price 0.0241USD from 9000; price 0.023USD from 21000
-        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/6c69dfd9744c15167b2bdb9469440f45.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/6c69dfd9744c15167b2bdb9469440f45.pdf"
     }
     mate each "contact SSHL-002T-P0.2 for wires of AWG 26 to 30" {
         maker "JST"; mpn "SSHL-002T-P0.2"; lcsc "C189897"
-        price 0.0108USD from 100; price 0.0081USD from 1000; price 0.0069USD from 3000
-        price 0.0061USD from 10000; price 0.0057USD from 35000; price 0.0055USD from 105000
-        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/145d85af57fc54ac5a4f36dce2b36dd3.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/145d85af57fc54ac5a4f36dce2b36dd3.pdf"
     }
     pin 1 P1 passive max 1A
     pin 2 P2 passive max 1A
@@ -35,9 +31,7 @@ part Gh3 {
     source {
         maker "JST"; mpn "SM03B-GHS-TB(LF)(SN)"; lcsc "C514175"
         cpl 180deg
-        price 0.1718USD from 5; price 0.1428USD from 50; price 0.1284USD from 150
-        price 0.1175USD from 500; price 0.1088USD from 2500; price 0.1044USD from 5000
-        as-of "2026-12-24"; datasheet "https://www.jst.com/wp-content/uploads/2025/06/eGH.pdf"
+        datasheet "https://www.jst.com/wp-content/uploads/2025/06/eGH.pdf"
     }
     footprint "JST-GH-SM03B" {
         pad 1 rect 0.6mm x 1.7mm at -1.25mm 1.85mm
@@ -58,15 +52,11 @@ part Gh4 {
     plug "GHR-04V-S"
     mate "housing GHR-04V-S" {
         maker "JST"; mpn "GHR-04V-S"; lcsc "C160418"
-        price 0.069USD from 10; price 0.0581USD from 100; price 0.0526USD from 300
-        price 0.0484USD from 1000; price 0.0436USD from 6000; price 0.0419USD from 12000
-        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/6c69dfd9744c15167b2bdb9469440f45.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/6c69dfd9744c15167b2bdb9469440f45.pdf"
     }
     mate each "contact SSHL-002T-P0.2 for wires of AWG 26 to 30" {
         maker "JST"; mpn "SSHL-002T-P0.2"; lcsc "C189897"
-        price 0.0108USD from 100; price 0.0081USD from 1000; price 0.0069USD from 3000
-        price 0.0061USD from 10000; price 0.0057USD from 35000; price 0.0055USD from 105000
-        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/145d85af57fc54ac5a4f36dce2b36dd3.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/145d85af57fc54ac5a4f36dce2b36dd3.pdf"
     }
     pin 1 P1 passive max 1A
     pin 2 P2 passive max 1A
@@ -79,9 +69,7 @@ part Gh4 {
     source {
         maker "JST"; mpn "SM04B-GHS-TB(LF)(SN)"; lcsc "C189895"
         cpl 180deg
-        price 0.3069USD from 5; price 0.27USD from 50; price 0.2542USD from 150
-        price 0.2345USD from 500; price 0.2234USD from 2500; price 0.2181USD from 5000
-        as-of "2026-12-24"; datasheet "https://www.jst.com/wp-content/uploads/2025/06/eGH.pdf"
+        datasheet "https://www.jst.com/wp-content/uploads/2025/06/eGH.pdf"
     }
     footprint "JST-GH-SM04B" {
         pad 1 rect 0.6mm x 1.7mm at -1.875mm 1.85mm
@@ -103,15 +91,11 @@ part Gh6 {
     plug "GHR-06V-S"
     mate "housing GHR-06V-S" {
         maker "JST"; mpn "GHR-06V-S"; lcsc "C22465348"
-        price 0.0619USD from 10; price 0.051USD from 100; price 0.0456USD from 300
-        price 0.0415USD from 1000; price 0.0348USD from 6000; price 0.0332USD from 12000
-        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/1df620d954a289ce770a36dffadff75e.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/1df620d954a289ce770a36dffadff75e.pdf"
     }
     mate each "contact SSHL-002T-P0.2 for wires of AWG 26 to 30" {
         maker "JST"; mpn "SSHL-002T-P0.2"; lcsc "C189897"
-        price 0.0108USD from 100; price 0.0081USD from 1000; price 0.0069USD from 3000
-        price 0.0061USD from 10000; price 0.0057USD from 35000; price 0.0055USD from 105000
-        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/145d85af57fc54ac5a4f36dce2b36dd3.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/145d85af57fc54ac5a4f36dce2b36dd3.pdf"
     }
     pin 1 P1 passive max 1A
     pin 2 P2 passive max 1A
@@ -126,9 +110,7 @@ part Gh6 {
     source {
         maker "JST"; mpn "SM06B-GHS-TB(LF)(SN)"; lcsc "C133065"
         cpl 180deg
-        price 0.2621USD from 5; price 0.2151USD from 50; price 0.1949USD from 150
-        price 0.1698USD from 500; price 0.1586USD from 2500; price 0.1519USD from 5000
-        as-of "2026-12-24"; datasheet "https://www.jst.com/wp-content/uploads/2025/06/eGH.pdf"
+        datasheet "https://www.jst.com/wp-content/uploads/2025/06/eGH.pdf"
     }
     footprint "JST-GH-SM06B" {
         pad 1 rect 0.6mm x 1.7mm at -3.125mm 1.85mm
@@ -152,15 +134,11 @@ part GhXunpu4 {
     plug "GHR-04V-S"
     mate "housing GHR-04V-S" {
         maker "JST"; mpn "GHR-04V-S"; lcsc "C160418"
-        price 0.069USD from 10; price 0.0581USD from 100; price 0.0526USD from 300
-        price 0.0484USD from 1000; price 0.0436USD from 6000; price 0.0419USD from 12000
-        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/6c69dfd9744c15167b2bdb9469440f45.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/6c69dfd9744c15167b2bdb9469440f45.pdf"
     }
     mate each "contact SSHL-002T-P0.2 for wires of AWG 26 to 30" {
         maker "JST"; mpn "SSHL-002T-P0.2"; lcsc "C189897"
-        price 0.0108USD from 100; price 0.0081USD from 1000; price 0.0069USD from 3000
-        price 0.0061USD from 10000; price 0.0057USD from 35000; price 0.0055USD from 105000
-        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/145d85af57fc54ac5a4f36dce2b36dd3.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/145d85af57fc54ac5a4f36dce2b36dd3.pdf"
     }
     pin 1 P1 passive max 1A
     pin 2 P2 passive max 1A
@@ -173,9 +151,7 @@ part GhXunpu4 {
     source {
         maker "XUNPU"; mpn "WAFER-GH1.25-4PWB"; lcsc "C3029379"
         cpl 180deg
-        price 0.1173USD from 5; price 0.0946USD from 50; price 0.0828USD from 150
-        price 0.0683USD from 1000; price 0.0649USD from 2000; price 0.0627USD from 5000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/5c4d105101b024bc166f53bad04f46f5.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/5c4d105101b024bc166f53bad04f46f5.pdf"
     }
     footprint "WAFER-GH1.25-4PWB" {
         pad 1 rect 0.6mm x 1.7mm at -1.875mm 1.85mm
@@ -197,15 +173,11 @@ part Gh8 {
     plug "GHR-08V-S"
     mate "housing GHR-08V-S" {
         maker "JST"; mpn "GHR-08V-S"; lcsc "C485357"
-        price 0.0444USD from 10; price 0.0436USD from 100; price 0.0431USD from 300
-        price 0.0426USD from 1000
-        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/b3ecb1f66f95a78afd3a49a21e48bedf.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/b3ecb1f66f95a78afd3a49a21e48bedf.pdf"
     }
     mate each "contact SSHL-002T-P0.2 for wires of AWG 26 to 30" {
         maker "JST"; mpn "SSHL-002T-P0.2"; lcsc "C189897"
-        price 0.0108USD from 100; price 0.0081USD from 1000; price 0.0069USD from 3000
-        price 0.0061USD from 10000; price 0.0057USD from 35000; price 0.0055USD from 105000
-        as-of "2026-12-27"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/145d85af57fc54ac5a4f36dce2b36dd3.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/145d85af57fc54ac5a4f36dce2b36dd3.pdf"
     }
     pin 1 P1 passive max 1A
     pin 2 P2 passive max 1A
@@ -222,9 +194,7 @@ part Gh8 {
     source {
         maker "SHOU HAN"; mpn "SH-SM08B-GHS-TB(LF)(SN)"; lcsc "C42376901"
         cpl 0deg
-        price 0.0853USD from 5; price 0.0674USD from 50; price 0.0584USD from 150
-        price 0.0517USD from 1500; price 0.0463USD from 3000; price 0.0436USD from 4500
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/33c0ef3da25418584342882e1ea0948f.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/33c0ef3da25418584342882e1ea0948f.pdf"
     }
     // The drawing numbers no contact; the numbers are those of the original by JST.
     footprint "SHOUHAN-GH-SM08B" {

@@ -25,9 +25,7 @@ part Pdtc114 {
     source {
         maker "Nexperia"; mpn "PDTC114ET,215"; lcsc "C75554"
         cpl 180deg guessed
-        price 0.0271USD; price 0.0214USD from 200; price 0.0182USD from 600
-        price 0.0163USD from 3000; price 0.0146USD from 9000; price 0.0138USD from 21000
-        as-of "2026-10-15"; datasheet "https://xonstorage.z8.web.core.windows.net/pdf/191135link.pdf"
+        datasheet "https://xonstorage.z8.web.core.windows.net/pdf/191135link.pdf"
     }
     footprint "SOT23" {
         sot 3 pitch 0.95mm span 2mm pad 0.7mm x 0.6mm rect
