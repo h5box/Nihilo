@@ -7,7 +7,7 @@ use crate::stages::{Seen, Sound, attacked, broken, covered, keep_report, left_be
 use crate::steps::{self, Drawn};
 use crate::weight::Weight;
 use crate::words::{Table, Words};
-use crate::{Context, Done, Outcome, beds, board_picture, jig_sheet, prints, redteam, report, sim, solids, view, whole};
+use crate::{Context, Done, Outcome, beds, board_picture, jig_sheet, prints, redteam, report, sim, solids, verdict, view, whole};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
@@ -227,6 +227,7 @@ fn stages(s: &Sound, o: &LayoutOptions, k: &mut Known, w: &mut Watch) -> Option<
     // Without a promise there is nothing to keep, and without firmware nothing that runs.
     if !k.found.has_errors() {
         k.simulate(s, nihilo_native::final_word(&s.design), w);
+        k.found.extend(verdict::by_mean(&s.design, &k.runs));
     }
     if k.runs.is_empty() {
         return None;
@@ -557,7 +558,7 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
         case: r.enclosure.iter().flat_map(Enclosure::printed).map(|s| s.name.clone()).collect(),
         solids: solids::bodies(&s.solids, &r.assembled),
         untested: r.test.is_none(),
-        unfound: r.test.as_ref().map(|t| report::unfound(d, &t.coverage)).unwrap_or_default(),
+        unfound: r.test.iter().flat_map(|t| report::unfound(d, &t.coverage).into_iter().take(3)).collect(),
         air: report::by_air(d, &r.physics).into_iter().map(|line| format!("The heat was {line}.")).collect(),
         untried: r.faults.as_ref().map(|f| f.open()).unwrap_or_default(),
     };
@@ -607,7 +608,14 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
     if let Some(f) = &r.faults {
         p.add("report/faults.md", "what every single broken part does", f.page().into_bytes());
     }
-    p.add("report/report.md", "all results in words", report::full(&r.laid, r, &s.remarks(found)).into_bytes());
+    let verdict = verdict::BoardVerdict::of(d, r, found);
+    p.add(
+        verdict::FILE,
+        "what the board was asked and what nobody has judged, for the machines with it",
+        serde_json::to_vec_pretty(&verdict).unwrap_or_default(),
+    );
+    let words = report::full(&r.laid, r, &s.remarks(found)) + &verdict::section(&verdict);
+    p.add("report/report.md", "all results in words", words.into_bytes());
     for (name, png) in pictures(d, l, false) {
         p.add(&format!("report/{name}"), "how the board will look", png);
     }

@@ -73,10 +73,9 @@ fn unnoticed(d: &Design, c: &Coverage) -> Option<String> {
     (!names.is_empty()).then(|| format!("a board passes even without {}{rest}", names[..names.len() - more].join(", ")))
 }
 
-/// The mistakes that the test does not find, by what a person looks at to find them: the three largest groups,
+/// The mistakes that the test does not find, by what a person looks at to find them: the largest group first,
 /// each with the parts that have most of them.
 pub fn unfound(d: &Design, c: &Coverage) -> Vec<String> {
-    const GROUPS: usize = 3;
     const NAMED: usize = 8;
     let looks = [
         ("Contacts of plugs that are loose or soldered together", "Plug a real cable into"),
@@ -121,9 +120,10 @@ pub fn unfound(d: &Design, c: &Coverage) -> Vec<String> {
         most.sort_by_key(|(_, n)| std::cmp::Reverse(*n));
         let names: Vec<&str> = most.iter().take(NAMED).map(|(part, _)| d.parts[*part].refdes.as_str()).collect();
         let rest = if most.len() > NAMED { format!(" and {} more", most.len() - NAMED) } else { String::new() };
-        format!("{what}: {} possible mistakes. {look} {}{rest}.", all(parts), names.join(", "))
+        let n = all(parts);
+        format!("{what}: {n} possible mistake{}. {look} {}{rest}.", if n == 1 { "" } else { "s" }, names.join(", "))
     };
-    groups.iter().take(GROUPS).map(told).collect()
+    groups.iter().map(told).collect()
 }
 
 /// `9 contacts and 3 plugs`
@@ -738,7 +738,8 @@ mod tests {
         let c = Coverage { reasons: vec![String::new(); faults.len()], faults, harmless: vec![8], ..Coverage::default() };
         let told = unfound(&d, &c);
         let name = |part: PartId| d.parts[part].refdes.as_str();
-        assert_eq!(told.len(), 3, "{told:?}");
+        assert_eq!(told.len(), 4, "{told:?}");
+        assert!(told[3].contains(": 1 possible mistake. ") && told[3].ends_with(&format!("{}.", name(chip))), "{told:?}");
         assert!(
             told[0].starts_with("Capacitors that are missing or not soldered, which others beside them hide: 3 ")
                 && told[0].ends_with(&format!("{}.", name(cap))),

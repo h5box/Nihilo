@@ -2811,6 +2811,14 @@ notice that the fan is stuck, the inlet is covered or a wire is off. No scenario
 the full load, `at 1s air 0m/s`, with what the board can feel of it: the thermometer that gets warmer, the current of
 the fan, its speed. If the program switches off in time this warning goes, and if it does not P001 says so.
 
+### P017 - How hot this diode gets was not judged
+
+A converter that switches one half itself has the other in a diode beside it. `fab` computes such a converter by the mean of its pulses, and there
+the current of the diode is counted in the chip: the report shows next to no heat in the diode and more than there is in the chip, or less than
+in both together (docs/LIMITS.md, "A step-down converter whose diode is a part of its own"). Whether the diode carries the current and blocks the voltage `check`
+judges by its datasheet (C074). `nihilo sim --exact --json NAME` computes every pulse of a scenario and says under `parts` how many
+watts the diode takes; multiply that by its `theta-ja`. Until then give it copper and room, and take one for more than it needs.
+
 ## Reading boards back
 
 `nihilo decompile` tells with these what it could not read, what it assumed and what is left to

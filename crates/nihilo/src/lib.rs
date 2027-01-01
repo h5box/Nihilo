@@ -72,6 +72,7 @@ mod step_picture;
 mod steps;
 mod things;
 mod update;
+mod verdict;
 pub mod view;
 mod warmth;
 mod watch;

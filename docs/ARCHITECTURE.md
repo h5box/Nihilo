@@ -604,6 +604,17 @@ Files that somebody added to the old one, such as the results of tested boards, 
 every file in it and of every source file it was made from. `deploy` checks both and that nothing was added, and stops
 there: money is spent by people.
 
+### The verdict of a board in its machine
+
+`report/verdict.json` in the package of a board (`crates/nihilo/src/verdict.rs`) says what the board was asked alone: scenarios, attacks, broken parts, its test, and
+what the stages could not judge, which `report.md` lists as well. `fab` of a machine makes the packages of its boards first, takes one that is whole and belongs to its source
+without asking anything again, and takes its verdict over for every unit that is such a board: sixty equal boards are judged once. What a verdict rests on is the seal
+of the package, which covers the sources of the board, the sums of its part packages and all files; `report/boards.json` of the machine names it. A changed board so loses its own verdict
+and no other. Names become those of the machine by `in_unit`, `q.G` of the unit `tip1` is `tip1/q.G`, and `of_unit` leads back; nothing else builds such names.
+
+The machine judges what only the whole can do wrong, in its own scenarios and attacks, in full or, where that takes too long, with the small forms of its
+boards, which are tried with what they meet there (see "The small form of a board").
+
 ### Adding a stage
 
 1. Its report is a type in `nihilo-ir`; its function takes the `Design` and the results of earlier stages and gives the
