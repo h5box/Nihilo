@@ -4,4 +4,4 @@
 3 exact-hub judge 04cc420f23180d3dbc1bd896b4b76a501359a9ce examples/arm6/hub sim --exact
 7 t-pairs-joint test 965f086536ebb26c3947ed26df35f041eb1ab5bf -p nihilo-fab --test pairs joint
 3 exact-brain-who judge 04cc420f23180d3dbc1bd896b4b76a501359a9ce examples/brain sim --exact --who SW --who V5 works
-7 t-wifi test f8c3c8ab30b2218bfacf52a6fee4f00f17d251d7 -p nihilo --test wifi_lamp a_driver_that
+3 t-boards test df31f2e0389ed6fac2fca06d3e8350b33540b3fa -p nihilo --test chain --test project --test wifi_lamp
