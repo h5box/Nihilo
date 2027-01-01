@@ -1,6 +1,6 @@
 //! `build/solids/bones`: what somebody has to know who draws a skin around a machine.
 
-use crate::frame::Frame;
+use crate::frame::{self, Frame};
 use crate::openings;
 use nihilo_ir::Diag;
 use nihilo_ir::machine::{Joint, JointKind, Machine};
@@ -80,6 +80,15 @@ pub fn files(f: &Frame, m: &Machine) -> Result<Vec<(String, Vec<u8>)>, Diag> {
         links.push(told);
         whole.extend(own);
     }
+    for (_, solid, at) in frame::rods(m)? {
+        whole.push(solid.mesh(ERROR_MM)?.placed(&at));
+    }
+    let rods: Vec<Value> = (m.rods.iter())
+        .map(|r| {
+            let ends = r.ends.map(|e| json!({ "link": m.links[e.link].name, "at_mm": zero[e.link].point(e.at_mm).map(round) }));
+            json!({ "rod": r.name, "ends": ends, "length_mm": round(r.length_mm), "round_mm": r.round_mm })
+        })
+        .collect();
     let joints: Vec<Value> = (m.joints.iter())
         .map(|j| {
             let mut told = json!({
@@ -121,7 +130,7 @@ pub fn files(f: &Frame, m: &Machine) -> Result<Vec<(String, Vec<u8>)>, Diag> {
     let table = json!({
         "machine": m.name, "version": m.version,
         "axes": "millimetres and degrees, in the axes of the link that stands still, with all joints at 0; `turned` has the axes of a link as columns",
-        "joints": joints, "links": links, "parts": parts, "openings": wanted, "openings_without_a_place": unknown,
+        "joints": joints, "links": links, "rods": rods, "parts": parts, "openings": wanted, "openings_without_a_place": unknown,
     });
     out.push(("bones/bones.json".into(), (serde_json::to_string_pretty(&table).unwrap_or_default() + "\n").into_bytes()));
     Ok(out)

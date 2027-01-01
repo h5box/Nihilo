@@ -225,8 +225,9 @@ chip, and this one has 1.1. Espressif calls the hardware the same; the functions
   knows the cup only as the load at its shaft. The page shows a cup where it begins, and in the page's own simulation links pass through it.
 - **How stiff a pad is**, is an estimate unless the source says it. `check` does not count what a leg has to bear when a loose machine
   stands on it: only a scenario shows that.
-- **Rods.** A `rod` is a spring without play between two points. It is not drawn in the film, goes through everything, and its balls tilt as far as they like. `check` says what it
-  bears under the weight of a machine that stands still; what it bears in a scenario nobody adds up, and its ends are not among the parts that `fab` orders. `watch` and `sim --quick` do not
+- **Rods.** A `rod` is a spring without play between two points. It goes through everything, and its balls tilt as far as they like. Pictures and solids show it as a round bar from ball to ball
+  without its ends, 2 mm thick where nobody says how thick it is, and the solids leave such a one out. Its ends are not among the parts that `fab` orders. In `redteam` a rod counts as broken
+  only where the scenario without an attack has not broken it already. `watch` and `sim --quick` do not
   calculate a machine with rods or with a belt `over` a joint, and say so.
 - **Blows.** The end of a joint is as good as rigid and does not bounce, and the force of a blow depends on the step of time: take none for a design.
 - **Friction** is the same at rest and in motion, and at every temperature. A gear that passes on less than half its power locks itself, which a real

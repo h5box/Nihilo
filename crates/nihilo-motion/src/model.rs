@@ -67,6 +67,8 @@ pub struct Rod {
     /// N/m and N s/m.
     pub stiffness: f64,
     pub damping: f64,
+    /// m, of a round one: to draw it. It touches nothing.
+    pub radius: Option<f64>,
 }
 
 /// A ball on a link, or with radius 0 a corner, that gives way like a spring.

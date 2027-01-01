@@ -902,7 +902,7 @@ assembly that it is, `body Arm` in the machine the assembly of the whole, with a
 inertia from these solids, whatever they become; `mass from body and 12g` adds screws and wires, spread as the body is, or in one place, `and 12g at 0mm 0mm 30mm`. A board that is a unit with a
 `mass` of its own is `bought "main board" 0g` there. `nihilo solids` then writes `machine.step`
 and `machine.md`: what to make, to buy and to do; `check` compares mass and inertia (J018, J019). For whoever draws a skin around it, `bones/` has the parts
-of every link, the room that it sweeps while its joint moves, and in `bones.json` joints, boxes and openings.
+of every link, the room that it sweeps while its joint moves, and in `bones.json` joints, rods, boxes and openings.
 
 **Joints** make a tree of links; the one that no joint goes `to` stands still, z up. In a machine that walks nothing holds it:
 
@@ -968,8 +968,8 @@ rod left from crank at 40mm 0mm 0mm to foot at 40mm 30mm 0mm { round 5mm; materi
 A rod has a ball at each end, `at` in the frame of its link, and turns about itself as it likes. Its length is not written: it is the distance of its ends while all joints are at 0.
 `round` and `material`, one of those of a `solid`, say how much it gives and weighs; `stiffness 2MN/m` and `mass 12g` count instead, with the ball ends. Half of its weight goes with each
 end. `force` is what it bears, drawn or pushed. Links and joints still make a tree, and a rod that holds nothing that moves is a mistake (J050). Play in the balls, how far
-they tilt, and what the rod hits are left out. A `pose` in a scenario puts the joints that have one there, and the others follow: those without a `drive` first, those with one
-only if they must (J048). `check` says what a rod bears under the weight (J049), and the motors hold that weight through it. `examples/two-legs/ankles` has four of them.
+they tilt, and what the rod hits are left out. `expect rod left -200N..900N from 1s` in a scenario, or `.. by 2s`, holds what draws at it against a range, less than 0 where it is pushed. A `pose` in a scenario puts the joints that have one there, and the others follow: those without a `drive` first, those with one
+only if they must (J048). `check` says what a rod bears under the weight, and a scenario that asks more of it than its `force` fails (J049). The motors hold that weight through it. `examples/two-legs/ankles` has four of them.
 
 **Cables** join two connectors. Without any `wire` contacts of the same name are joined, except `no-connect`.
 
@@ -1051,7 +1051,7 @@ scenario reach for 3s {
 - What nothing can judge makes a scenario `NOT JUDGED`.
 
 `sim` writes `build/sim/SCENARIO/motion.csv`, angles in radians; `--wave tip/V5` records a net; `--frames` writes the film of each
-scenario, `film.html` beside it, with the links as the solids of their `body`. The camera goes along with a machine that goes away. `nihilo motion --play way.csv` does that with a way that
+scenario, `film.html` beside it, with the links as the solids of their `body` and rods from ball to ball. The camera goes along with a machine that goes away. `nihilo motion --play way.csv` does that with a way that
 something else has worked out, such as a gait, and says what hits what on it (J026, J041): `time` in s, `JOINT.angle` in rad or
 `JOINT.position` in m, and for a base that moves `base.x`, `y`, `z` in m and `base.qw`, `qx`, `qy`, `qz`. `redteam` cuts and opens cables, holds
 joints and presses each stop while a joint is at its fastest (R003, R015, R016, R017), and lets firmware go mad after each stop (J025).
