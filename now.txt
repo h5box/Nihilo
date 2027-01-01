@@ -1,6 +1,6 @@
 m-duck-every: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/duck/board NIHILO_EVERY_BOARD=1 fab --effort 4
-816/1632 runs, about 63 min left
-820/1632 runs, about 63 min left
-822/1632 runs, `hand` is under way for 80 s
-824/1632 runs, `hand` is under way for 2 min
-828/1632 runs, about 64 min left
+900/1632 runs, about 60 min left
+firmware gone mad: 85 of 102 runs after 11 min, waiting for `hand` (52 s so far)
+902/1632 runs, about 60 min left
+904/1632 runs, `hand` is under way for 68 s
+906/1632 runs, `hand` is under way for 2 min
