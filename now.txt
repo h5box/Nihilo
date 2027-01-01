@@ -1,6 +1,6 @@
-make-cell-light-6: judge c5d22d00fe73cd6c65fd2d81b20a71e57d2a92e4 examples/blocks/cell-light fab
-test plan: 1 of 1 faulty boards
-test plan: 1 of 1 faulty boards
-test plan: 8 of 66 extreme boards, about 40 s left
-test plan: 16 of 66 extreme boards, about 40 s left
-test plan: 24 of 66 extreme boards, about 30 s left
+m-window2: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/roof-window/window fab --effort 4
+the undisturbed device: 3 of 5 runs
+the undisturbed device: 4 of 5 runs
+looking for the moments at which an attack hurts most
+bringing the device to the moments at which the attacks begin
+6 attacks that are cheap and often deadly; scenario `obeys`, 1.3 s long, is the judge of most
