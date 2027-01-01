@@ -75,3 +75,5 @@ held(("1", 1)).goes()
 until(lit(0))
 held(("1", 1), ("0", 0), ("1", 1)).goes()
 until(lit(0))
+# It says a row every 50 ms: some more, to be held against the simulation.
+time.sleep(1)

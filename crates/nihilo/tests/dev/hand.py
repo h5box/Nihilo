@@ -192,8 +192,10 @@ def commands():
     # By their names, and both or none.
     drives(left=1.5, right=-1.25)
     for wrong, why in [({"left": 0, "right": 5.01}, "-5 to 5 rad/s for `right`"), ({"middle": 1}, "no number `middle`"), ({}, "has no number")]:
-        code, said = brain.refused(do="order", numbers=wrong)
-        assert code == "T019" and why in said, (wrong, said)
+        got = brain.ask(do="order", numbers=wrong)
+        hears(lambda: got["order"] in orders)
+        said = orders[got["order"]]
+        assert said["taken"] is False and said["error"][0]["code"] == "T019" and why in said["error"][0]["message"], (wrong, said)
     assert brain.refused(do="order", numbers={"left": 0}, send="30")[0] == "T016"
     assert wheels() == [1.5, -1.25]
 
