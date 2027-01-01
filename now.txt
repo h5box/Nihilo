@@ -1,6 +1,6 @@
 m-brain: judge bbdc4d44a4d45d1c5430b4c71bc98fab66065c9b examples/brain fab --effort 4
-test plan: 100 of 526 faulty boards, about 9 min left
-test plan: 110 of 526 faulty boards, about 9 min left
-test plan: 120 of 526 faulty boards, about 9 min left
-test plan: 130 of 526 faulty boards, about 9 min left
-test plan: 140 of 526 faulty boards, about 9 min left
+test plan: 480 of 526 faulty boards, about 60 s left
+test plan: 490 of 526 faulty boards, about 50 s left
+test plan: 500 of 526 faulty boards, about 40 s left
+test plan: 510 of 526 faulty boards, about 20 s left
+test plan: 520 of 526 faulty boards
