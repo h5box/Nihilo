@@ -1,0 +1,4 @@
+[device]
+name = "door-sign"
+version = "0.1.0"
+firmware = ["fw/main.c", "fw/fetch.c", "fw/letters.c", "fw/page.c", "fw/settings.c", "fw/words.c"]
