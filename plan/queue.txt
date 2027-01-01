@@ -5,3 +5,9 @@
 7 t-pairs-joint test 965f086536ebb26c3947ed26df35f041eb1ab5bf -p nihilo-fab --test pairs joint
 3 exact-brain-who judge 04cc420f23180d3dbc1bd896b4b76a501359a9ce examples/brain sim --exact --who SW --who V5 works
 3 t-boards test df31f2e0389ed6fac2fca06d3e8350b33540b3fa -p nihilo --test chain --test project --test wifi_lamp
+8 pp-finger-3 judge a764bd2c8d201261b15b752a112fe5088d0be9d3 examples/arm6 sim finger
+8 pp-packages-3 part a764bd2c8d201261b15b752a112fe5088d0be9d3 packages 1
+8 pp-lab-3 part a764bd2c8d201261b15b752a112fe5088d0be9d3 attacks and production test
+7 pp-packages-4 part a764bd2c8d201261b15b752a112fe5088d0be9d3 packages 2
+7 pp-simulator-3 part a764bd2c8d201261b15b752a112fe5088d0be9d3 simulator 1
+7 pp-simulator-4 part a764bd2c8d201261b15b752a112fe5088d0be9d3 simulator 2
