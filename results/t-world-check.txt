@@ -1,0 +1,12 @@
+test ea0de47a0aaf210745977a2bb059e65e7caf2e65 -p nihilo-check --test rules examples_are_sound
+passed, code 0, 40 s
+
+   Compiling nihilo-geom v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-geom)
+   Compiling nihilo-motion v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-motion)
+   Compiling nihilo-mech v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-mech)
+   Compiling nihilo-check v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-check)
+    Finished `test` profile [optimized + debuginfo] target(s) in 38.10s
+     Running tests/rules.rs (/opt/nihilo-worker/target/debug/build/nihilo-check/93f771a63e4d7f9c/out/rules-93f771a63e4d7f9c)
+running 1 test
+test examples_are_sound ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 122 filtered out; finished in 0.08s
