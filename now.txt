@@ -1,6 +1,6 @@
-world-loose-program: test 947dc4ec18d3a3a53c2fbb681851813f5a87ad97 -p nihilo
-test battery has been running for over 60 seconds
-test gripper has been running for over 60 seconds
-test lever has been running for over 60 seconds
-test lever ... ok
-test sentinel has been running for over 60 seconds
+arm-bears-lab: test e1b47893b987faaeb39aef593158066a4fba3979 -p nihilo-lab
+test an_eeprom_that_is_written_again_and_again ... ok
+test settings_that_are_kept_all_the_time ... ok
+test levels_of_a_whole_port ... ok
+test a_lamp_on_a_pin_that_is_no_output has been running for over 60 seconds
+test a_lamp_on_the_pin_of_the_debugger has been running for over 60 seconds
