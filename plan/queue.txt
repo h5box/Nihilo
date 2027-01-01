@@ -13,3 +13,7 @@
 6 t-hub-firmware test e387b5d84d619784ead64a7aba1048d534a7920f -p nihilo-native --test hub --test group
 6 t-hub-arm test e387b5d84d619784ead64a7aba1048d534a7920f -p nihilo --test arm --test project
 10 make-sign-6 judge fd0db19a2bdb928881c6ee4f18cc32697ce9ec86 examples/door-sign fab
+7 pp-packages-9 part 1c71a549f57c7aa9aa204c6fcefd25fe5552de6e packages 1
+8 pp-packages-10 part 1c71a549f57c7aa9aa204c6fcefd25fe5552de6e packages 2
+7 pp-simulator-7 part 1c71a549f57c7aa9aa204c6fcefd25fe5552de6e simulator
+8 pp-bench-5 test 1c71a549f57c7aa9aa204c6fcefd25fe5552de6e -p nihilo --test bench_packages
