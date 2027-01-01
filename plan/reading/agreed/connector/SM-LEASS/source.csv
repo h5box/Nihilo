@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,JST,-,-,-,-,1
+all,title,LEA CONNECTOR,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://www.jst.com/wp-content/uploads/2025/06/eLEA.pdf,-,-,-,-,-
+all,sha256,1661d4d4d31f67641ff2b0be5a98d42df6a60baf9548655996ec52b0b0d481df,-,-,-,-,-
+all,pages,3,-,-,-,-,-
+all,number,SM02B-LEASS-TF,SM02B-LEASS,-55C..105C,reel 2000,-,2

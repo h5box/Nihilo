@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Same Sky,-,-,-,-,1
+all,title,DC POWER JACK,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,1.06,-,-,-,-,3
+all,date,09/30/2025,-,-,-,-,1
+all,address,https://www.sameskydevices.com/product/resource/pj-063ah.pdf,-,-,-,-,-
+all,sha256,b7f2319d6cdbe0016ec4dd051f389199b5bf766eedf2423a8f81d7f62bdb7378,-,-,-,-,-
+all,pages,3,-,-,-,-,-
+all,number,PJ-063AH,PJ-063AH,-25C..85C,-,-,1

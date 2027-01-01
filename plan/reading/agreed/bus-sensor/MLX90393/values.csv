@@ -1,0 +1,35 @@
+part,item,least,typical,most,condition,page
+all,bus,-,i2c/spi,-,-,19
+all,address,-,0x0c/0x0d/0x0e/0x0f,-,-,25
+all,identity,-,-,-,-,-
+all,bus_clock,-,-,400kHz,bus=i2c,27
+all,bus_clock,-,-,10MHz,bus=spi,24
+all,range,-,-,50mT,what=field,1
+all,resolution,-,16bit,-,what=field,14
+all,resolution,-,16bit,-,what=temperature,1
+all,sensitivity,-,0.161uT/LSB,-,what=field range=-,14
+all,sensitivity,-,45.2LSB/C,-,what=temperature range=-,11
+all,error,-3C,-,3C,what=temperature range=-,11
+all,noise,-,-,-,-,-
+all,noise_density,-,-,-,-,-
+all,rate,-,-,716.9Hz,what=field,33
+all,supply_current,-,2.29mA,3mA,mode=normal,10
+all,supply_current,-,100uA,-,mode=low,10
+all,supply_current,1uA,2.4uA,5uA,mode=sleep,10
+all,startup_time,-,0.6ms,1.5ms,-,13
+all,field_of_view,-,-,-,-,-
+all,cable,-,-,-,-,-
+all,input_high,-,-,-,-,-
+all,input_low,-,-,-,-,-
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,-,-,-,-
+all,input_pull,-,-,-,-,-
+all,input_current,-,-,-,-,-
+all,theta_jb,-,-,-,-,-
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,-,-,-
+all,shutdown_temperature,-,-,-,-,-
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,-,-,-,-
+all,counts_from,-,VDD,-,pin=VDD_IO,9

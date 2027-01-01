@@ -403,7 +403,8 @@ class Part:
             place = (complex(float(cells["x"]), float(cells["y"])) - at[names[0]]) * turn
             cells["x"], cells["y"] = ("%g" % (round(number, 3) + 0.0) for number in (place.real, place.imag))
             cells["width"], cells["height"] = (cells["width"], cells["height"])[::step]
-            cells["drill"] = "x".join(cells["drill"].split("x")[::step])
+            if re.fullmatch(RULES["drill"], cells["drill"]):
+                cells["drill"] = "x".join("%g" % float(side) for side in cells["drill"].split("x")[::step])
             first = [other.cells["pad"] for other in rows].index(cells["pad"])
             out.append((first, round(place.real, 1), round(place.imag, 1), Row(row.line, cells, row.odd)))
         return [found[3] for found in sorted(out, key=lambda found: found[:3])]

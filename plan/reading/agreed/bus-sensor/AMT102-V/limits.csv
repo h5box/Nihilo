@@ -1,0 +1,14 @@
+part,what,pin,low,high,page
+all,absolute,B,-,-,-
+all,absolute,5V,-,-,-
+all,absolute,A,-,-,-
+all,absolute,X,-,-,-
+all,operating,5V,3.6V,5.5V,1
+all,max,B,-,2mA,1
+all,max,A,-,2mA,1
+all,max,X,-,2mA,1
+all,watts,,-,-,-
+all,theta-ja,,-,-,-
+all,junction,,-,-,-
+all,ambient,,-40C,100C,2
+all,esd-hbm,,-,-,-

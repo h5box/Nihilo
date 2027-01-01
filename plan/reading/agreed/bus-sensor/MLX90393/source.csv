@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Melexis,-,-,-,-,1
+all,title,MLX90393 Triaxis Magnetic Node,-,-,-,-,1
+all,document,3901090393,-,-,-,-,1
+all,revision,012,-,-,-,-,1
+all,date,"NOV 18, 2025",-,-,-,-,1
+all,address,https://www.melexis.com/-/media/files/documents/datasheets/mlx90393-datasheet-melexis.pdf,-,-,-,-,-
+all,sha256,b622dfc463eeb13cee8397ad3f01a5df2d8c506197fdb37154845449845cbfa2,-,-,-,-,-
+all,pages,45,-,-,-,-,-
+all,number,MLX90393ELW-ABA-011-RE,QFN-16,-40C..85C,-,-,4

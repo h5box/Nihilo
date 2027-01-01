@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,JST,-,-,-,-,1
+all,title,NSH CONNECTOR,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://www.jst.com/wp-content/uploads/2025/06/eNSH.pdf,-,-,-,-,-
+all,sha256,39722f2d3660144a7c5628337b9cfa373f2c4c3f8a0219ed4cf7263ad4c627d4,-,-,-,-,-
+all,pages,4,-,-,-,-,-
+all,number,BM04B-NSHSS-TBT,BM04B-NSHSS,-25C..85C,reel 1000,-,3

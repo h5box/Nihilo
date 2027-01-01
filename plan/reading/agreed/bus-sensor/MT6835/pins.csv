@@ -1,0 +1,17 @@
+part,pad,name,kind
+all,1,U,output
+all,2,V,output
+all,3,W,output
+all,4,CAL_EN,input
+all,5,MISO,output
+all,6,MOSI,input
+all,7,SCK,input
+all,8,CSN,input
+all,9,VDD,power-in
+all,10,OUT,output
+all,11,TEST,analog
+all,12,VSS,ground
+all,13,TEST_EN,input
+all,14,Z,output
+all,15,B,output
+all,16,A,output

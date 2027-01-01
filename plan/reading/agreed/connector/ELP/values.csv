@@ -1,0 +1,17 @@
+part,item,least,typical,most,condition,page
+all,contacts,-,2x,-,-,3
+all,rows,-,1x,-,-,1
+all,mount,-,cable,-,-,1
+all,facing,-,-,-,-,-
+all,first,-,-,-,-,-
+all,mates,-,ELR-02V,-,-,3
+all,crimp,-,SLF-01T-P1.3E,-,-,2
+all,wire,16AWG,-,26AWG,-,1
+all,ratings,-,-,-,-,-
+all,contact_ohms,-,-,7mohm,-,1
+all,withstand,-,1500V,-,-,1
+all,cycles,-,-,-,-,-
+all,torque,-,-,-,-,-
+all,strip,-,-,-,-,-
+all,edge,-,-,-,-,-
+all,mated_height,-,-,-,-,-
