@@ -6,8 +6,8 @@ from pathlib import Path
 
 from guest import Guest, save
 
-# One that thinks for long: it reads nothing, and neither does its library.
-brain, idle = Guest(sys.argv[1]), Guest(sys.argv[1], max_queue=1)
+# One that thinks for long: it reads nothing, and neither does its library, which would hang up by itself if its pings were not answered.
+brain, idle = Guest(sys.argv[1]), Guest(sys.argv[1], max_queue=1, ping_interval=None)
 brain.ask(do="listen")
 number = brain.ask(do="sees", of=["aside"], mode=1, one_in=50)["rows"]
 idle.ask(do="sees", of=["aside"], mode=1, one_in=50)
