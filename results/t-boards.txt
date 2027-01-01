@@ -1,0 +1,74 @@
+test df31f2e0389ed6fac2fca06d3e8350b33540b3fa -p nihilo --test chain --test project --test wifi_lamp
+failed, code 101, 2833 s
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1079.00s
+test a_word_that_moves_keeps_the_board ... ok
+test a_promise_that_changes_keeps_the_board ... ok
+test help_begins_with_what_everybody_needs ... FAILED
+test how_long_a_battery_lasts ... ok
+test loads_are_judged ... ok
+test every_command_is_explained_by_its_help has been running for over 60 seconds
+test every_command_is_explained_by_its_help ... ok
+test metal_keeps_away_from_contacts ... ok
+test names_of_all_scripts ... ok
+test every_example_passes_its_check has been running for over 60 seconds
+test mistakes_have_codes ... ok
+test headers_are_explained_by_name has been running for over 60 seconds
+test headers_are_explained_by_name ... ok
+test only_files_of_the_project ... ok
+test own_packages_change_without_a_word ... ok
+test no_package_with_an_empty_chip ... ok
+test screws_that_go_nowhere ... ok
+test names_without_room_are_told ... ok
+test solids_are_written ... ok
+test solids_are_put_together ... ok
+test templates_keep_their_promises has been running for over 60 seconds
+test templates_start_clean has been running for over 60 seconds
+test the_example_to_copy_from_works_as_it_stands ... ok
+test the_first_steps_are_told_from_where_one_stands ... ok
+test the_lamp_of_the_guide_bears_a_spark ... ok
+test the_sample_takes_another_name ... ok
+test the_size_has_what_stands_out_of_the_case ... ok
+test templates_start_clean ... ok
+test the_size_is_that_of_the_whole ... ok
+test the_size_with_the_plug_in ... ok
+test templates_keep_their_promises ... ok
+test two_adds_at_once_both_count ... ok
+test what_a_part_forgets_is_told ... ok
+test what_a_solid_holds ... ok
+test the_test_of_the_boards_can_wait has been running for over 60 seconds
+test what_is_compiled_is_shared_and_no_result ... ok
+test the_weight_has_a_limit has been running for over 60 seconds
+test the_test_of_the_boards_can_wait ... ok
+test what_is_printed_lies_on_its_best_side ... ok
+test what_is_written_for_a_later_nihilo_says_so ... ok
+test what_stands_in_the_way_of_a_fixed_part_is_known_before_the_layout ... ok
+test what_stays_on_the_disk_is_told ... ok
+test what_the_source_makes_too_large_or_too_dear_is_said_first ... ok
+test who_takes_the_current ... ok
+test what_is_drawn_is_ordered ... ok
+test the_weight_has_a_limit ... ok
+test every_example_passes_its_check ... ok
+failures:
+---- help_begins_with_what_everybody_needs stdout ----
+thread 'help_begins_with_what_everybody_needs' (30011) panicked at crates/nihilo/tests/project.rs:1814:5:
+assertion `left == right` failed
+  left: ["init", "add", "update", "dev", "check", "sim", "view", "fab", "deploy", "explain"]
+ right: ["init", "add", "dev", "check", "sim", "view", "fab", "deploy", "explain"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+failures:
+    help_begins_with_what_everybody_needs
+test result: FAILED. 90 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1084.62s
+error: test failed, to rerun pass `-p nihilo --test project`
+     Running tests/wifi_lamp.rs (/opt/nihilo-worker/target/debug/build/nihilo/ac6a450d551c2882/out/wifi_lamp-ac6a450d551c2882)
+running 7 tests
+test a_room_without_its_sensor ... ok
+test a_broker_that_is_told_no_time ... ok
+test a_driver_that_does_not_listen ... ok
+test the_jig_sees_a_room_without_its_sensor ... ok
+test it_does_what_its_source_says ... ok
+test another_controller ... ok
+test a_room_reports ... ok
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 58.52s
+error: 1 target failed:
+    `-p nihilo --test project`
