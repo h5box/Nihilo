@@ -18,3 +18,9 @@
 8 make-sign-2 judge 82063a68123c982336929cddf285363b0c957001 examples/door-sign fab
 8 make-cell-light-2 judge 6aeb3bfd887d2cc221f0dea0af62bc821d6cef86 examples/blocks/cell-light fab
 8 make-pen-faults-1 judge f0e9bf60dfa024e582a88bd55ce87decb9b0fd09 examples/solder-pen faults allow heat n_allow n_heat amp judge gates tip
+8 make-stop-sign-2 stop make-sign-2
+8 make-stop-cell-light-2 stop make-cell-light-2
+8 make-stop-pen-faults-1 stop make-pen-faults-1
+3 make-cell-light-3 judge 6aeb3bfd887d2cc221f0dea0af62bc821d6cef86 examples/blocks/cell-light fab
+10 make-sign-3 judge 82063a68123c982336929cddf285363b0c957001 examples/door-sign fab
+9 make-pen-faults-2 judge a11128bac47c372025016c7a65eceeb9fbc87b68 examples/solder-pen faults allow heat n_allow n_heat amp judge gates tip
