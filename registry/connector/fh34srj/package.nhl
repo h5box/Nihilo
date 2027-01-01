@@ -1,0 +1,45 @@
+package "1.0.0"
+brief "10 contacts, 0.5 mm, from the side, 0.5 A"
+
+// Written by tools/parts from the tables that were read from its datasheet: Hirose Electric, Nov.1.2018.
+part Fh34srj {
+    class connector
+    brief "FH34SRJ-10S-0.5SH(50), 10 contacts, 0.5 mm, from the side, 0.5 A"
+    pin 1 P1 passive max 0.5A
+    pin 2 P2 passive max 0.5A
+    pin 3 P3 passive max 0.5A
+    pin 4 P4 passive max 0.5A
+    pin 5 P5 passive max 0.5A
+    pin 6 P6 passive max 0.5A
+    pin 7 P7 passive max 0.5A
+    pin 8 P8 passive max 0.5A
+    pin 9 P9 passive max 0.5A
+    pin 10 P10 passive max 0.5A
+    pin M1 TAB1 no-connect
+    pin M2 TAB2 no-connect
+    assumes "The document draws no edge of the board: half a millimetre before the pads is an estimate."
+    rating { volts 50V; amps 0.5A; ambient -55C..85C }
+    source {
+        maker "Hirose Electric"; mpn "FH34SRJ-10S-0.5SH(50)"; lcsc "C324723"
+        cpl 0deg guessed
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/b22b198a99883d4e7c81e9e66baf2abb.pdf?productCode=C324723"
+    }
+    footprint "FH34SRJ-10S" {
+        pad 1 rect 0.3mm x 0.8mm at 2.25mm 0mm
+        pad 2 rect 0.3mm x 0.8mm at 1.75mm 0mm
+        pad 3 rect 0.3mm x 0.8mm at 1.25mm 0mm
+        pad 4 rect 0.3mm x 0.8mm at 0.75mm 0mm
+        pad 5 rect 0.3mm x 0.8mm at 0.25mm 0mm
+        pad 6 rect 0.3mm x 0.8mm at -0.25mm 0mm
+        pad 7 rect 0.3mm x 0.8mm at -0.75mm 0mm
+        pad 8 rect 0.3mm x 0.8mm at -1.25mm 0mm
+        pad 9 rect 0.3mm x 0.8mm at -1.75mm 0mm
+        pad 10 rect 0.3mm x 0.8mm at -2.25mm 0mm
+        pad M1 rect 0.4mm x 0.8mm at -3.25mm -2.5mm
+        pad M2 rect 0.4mm x 0.8mm at 3.25mm -2.5mm
+        pin1 3.1mm 0mm
+        edge bottom 3.4mm
+    }
+    body 7mm x 3.8mm x 1mm at 0mm -1.5mm 0mm color "#e8e4d4"
+    opening plug 8.1mm x 2.2mm at 0mm -3.4mm 0.5mm
+}

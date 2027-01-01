@@ -7,4 +7,6 @@ Me6206,absolute,Vin,,6.5V,2
 Me6206,operating,Vin,-,6V,5
 Me6206,amps,,,300mA,5
 Me6206,ambient,,-25C,85C,2
+Me6206,theta-ja,,,,-
+Me6206,junction,,,,-
 Me6206,watts,,,0.3W,2

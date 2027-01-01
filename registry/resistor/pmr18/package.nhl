@@ -1,0 +1,29 @@
+package "1.0.0"
+brief "10 mohm, 1 %, 1 W, PMR18-10m"
+
+// Written by tools/parts from the tables that were read from its datasheet: ROHM, 2026.08.05. The case is drawn in Metal
+// plate shunt resistors <ultra low ohmic> PMR series.
+part Pmr18 {
+    class resistor
+    brief "PMR18EZPFU10L0, 10 mohm, 1 %, 1 W, PMR18-10m"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "Left out: that a piece is off by up to 1 % at 25 C, and by up to 100 ppm more for each degree, one way or the other."
+    assumes "`watts` holds up to 80 C at its terminals; from there it falls to nothing at 155 C."
+    assumes "It bears 2.5 W for 2 s."
+    model {
+        resistor r A B ohms 10mohm
+    }
+    rating { watts 1W; ambient -55C..155C }
+    source {
+        maker "ROHM"; mpn "PMR18EZPFU10L0"; lcsc "C308574"
+        cpl 0deg guessed
+        datasheet "https://fscdn.rohm.com/en/products/databook/datasheet/passive/resistor/chip_resistor/pmr18-e.pdf"
+    }
+    footprint "PMR18-10m" {
+        dual 2 pitch 1mm span 2.3mm pad 1.7mm x 1.8mm rect
+        pin1 -2.5mm 0mm
+    }
+    body 3.2mm x 1.6mm x 0.43mm color "#1c1c20"
+}
