@@ -1,0 +1,24 @@
+// The currents of the table, with the voltages that it allows.
+use passive
+use world/bench-source
+use led/ltst-c191kgkt
+
+device Test {
+    net GND ground
+    net LIT11
+    d11: LtstC191kgkt
+    d11.A -- LIT11
+    d11.K -- GND
+    harness {
+        s11: BenchSource(5000ohm)
+        s11.P -- LIT11
+        s11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario shines for 100ms {
+    at 1ms set s11.volts 102.16V
+    expect volts LIT11 1.9V..2.412V from 1.5ms to 2ms
+    at 2ms set s11.volts 0V
+}

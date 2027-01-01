@@ -1,0 +1,12 @@
+# Microne, a document without number or date
+part,what,pin,low,high,page
+Me6206,absolute,Vout,-0.3V,,2
+Me6206,over-supply,Vout,,0.3V,2
+Me6206,operating,Vout,,,-
+Me6206,absolute,Vin,,6.5V,2
+Me6206,operating,Vin,-,6V,5
+Me6206,amps,,,300mA,5
+Me6206,theta-ja,,,230C/W,4
+Me6206,junction,,-40C,150C,4
+Me6206,ambient,,-40C,85C,2
+Me6206,watts,,,0.54W,2

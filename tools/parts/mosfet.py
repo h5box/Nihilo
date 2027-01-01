@@ -3,7 +3,7 @@
 import math
 from case import case_name
 from package import Part, call, derived_watts, words
-from sheet import Missing, Product, number, plain, si
+from sheet import Missing, Product, ends, number, plain, si
 
 GROUP = "transistor"
 TITLE = "Field-effect transistor"
@@ -65,7 +65,7 @@ def charges(p, part):
     for line in lines:
         vds = line.condition.get("vds") or "-"
         if drain and (line.typical or line.most) and "-" not in (vds, line.condition.get("vgs", "-")):
-            vds, vgs, total = number(vds), number(line.condition["vgs"]), number(line.typical or line.most)
+            vds, vgs, total = number(vds), ends(line.condition["vgs"])[1], number(line.typical or line.most)
             cgd = drain / vds
             cgs = (total - cgd * (vgs + vds)) / vgs
             if cgs > 0:

@@ -1,0 +1,58 @@
+package "1.0.0"
+brief "1.17 V to 90 V, 50 mA, HVSSOP-8"
+
+use model/ldo
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SBVS162B, revision B, MARCH
+// 2011–REVISED JULY 2015.
+part Tps7a4001 {
+    class regulator
+    brief "TPS7A4001DGNR, 1.17 V to 90 V, 50 mA, HVSSOP-8"
+    pin 1 OUT power-out absolute -0.3V..105V supply IN over-supply 0.3V
+    pin 2 FB analog absolute -0.3V..2V over-supply 0.3V required
+    pin 3 NC1 no-connect
+    pin 4 GND ground
+    pin 5 EN input vih 1.5V vil 400mV absolute -0.3V..105V over-supply 0.3V required
+    pin 6 NC2 no-connect
+    pin 7 NC3 no-connect
+    pin 8 IN power-in operating 7V..100V absolute -0.3V..105V
+    pin EP EP ground
+    param reference voltage 1.173V
+    param rise time 1ms
+    param quiet current 25uA
+    param rest current 4.1uA
+    need decoupling IN 10uF within 4mm
+    need decoupling OUT 10uF within 4mm
+    assumes "The resistors at FB make its output, FB times one and their ratio; the document has it for 1.17 V to 90 V."
+    assumes "Left out: what the output loses with load and input, 0.31 % at the output and 0.03 % at the input."
+    assumes "Left out: that it switches off at 170 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "How it answers is an estimate: 1 mV less at FB for each ampere, and that within a microsecond."
+    assumes "The document has no time for the start: 1 ms is an estimate."
+    assumes "From output to input when the input collapses first: the diode of the pass transistor, whose resistance is an estimate."
+    model {
+        ldo reg IN MADE HELD GO volts 1mV dropout_ohms 15.6ohm limit 117mA out_ohms 10mohm line 0 en_volts 0.5V
+        resistor lead MADE OUT ohms 1mohm
+        supply ref WANTED GND volts 0V ohms 1ohm
+        sense follow WANTED FB HELD MADE IN GND gain 10 gbw 10MHz ohms 100ohm ib 10nA
+        supply go GO HELD volts 0V ohms 1kohm
+        load self IN GND amps 4.1uA volts_min 1V
+        diode back OUT IN is 1e-12A rs 11ohm
+    }
+    behavior "model/ldo/adjust.c" { symbol ldo_adjust; supply IN on 1.3V off 1.2V }
+    rating { watts 1.4W; amps 50mA; theta-ja 66.7C/W; theta-jb 15.5C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2500V }
+    source {
+        maker "Texas Instruments"; mpn "TPS7A4001DGNR"; lcsc "C55006"
+        cpl 0deg guessed
+        price 2.2096USD; price 1.8358USD from 10; price 1.631USD from 30
+        price 1.2736USD from 100; price 1.172USD from 500; price 1.1245USD from 1000
+        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/tps7a4001.pdf"
+    }
+    footprint "HVSSOP-8" {
+        dual 8 pitch 0.65mm span 4.4mm pad 1.4mm x 0.45mm rect
+        thermal EP 2mm x 3mm vias
+        pin1 -3.4mm 0.975mm
+    }
+    body 3mm x 3mm x 1.1mm color "#202020"
+}

@@ -1,0 +1,4 @@
+# Molicel, a document without number or date
+part,what,pin,low,high,page
+Inr18650P26a,amps,,,35A,1
+Inr18650P26a,ambient,,-40C,60C,1

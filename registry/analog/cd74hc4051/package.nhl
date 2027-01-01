@@ -24,7 +24,7 @@ part Cd74hc4051 {
     pin 13 A0 analog supply VCC absolute -0.5V.. over-supply 0.5V leakage 2uA max 25mA
     pin 14 A1 analog supply VCC absolute -0.5V.. over-supply 0.5V leakage 2uA max 25mA
     pin 15 A2 analog supply VCC absolute -0.5V.. over-supply 0.5V leakage 2uA max 25mA
-    pin 16 VCC power-in draws 160uA operating 2V..6V absolute -0.5V..7V
+    pin 16 VCC power-in draws 320uA operating 2V..6V absolute -0.5V..7V
     param volts_1 voltage 4.5V
     param ron_1 resistance 90ohm
     param volts_2 voltage 6V
@@ -33,7 +33,7 @@ part Cd74hc4051 {
     param ron_3 resistance 80ohm
     param on time 57ns
     param off time 57ns
-    param quiet current 160uA
+    param quiet current 320uA
     param enable number 0
     need decoupling VCC 100nF within 5mm
     assumes "What it chooses at address 0, 1 and so on, A: A0, A1, A2, A3, A4, A5, A6, A7."
@@ -41,7 +41,7 @@ part Cd74hc4051 {
     assumes "The levels of its inputs are straight lines over the supply that lie inside what the document guarantees. Its times are the longest at the highest supply; at a lower one it is slower, here it is not."
     assumes "Its lower supply is at ground here, where the document allows it to be below."
     assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
-    assumes "Read by one person only so far, where all else was read by two: a pin (page 3), off leakage (page 10), on time (page 16), off time (page 14), supply current (page 10), common (page 3), chooses (page 25), enable active (page 25), absolute (page 6), over-supply (page 6)."
+    assumes "Read by one person only so far, where all else was read by two: a pin (page 3), off leakage (page 10), on time (page 16), off time (page 14), common (page 3), chooses (page 25), enable active (page 25), absolute (page 6), over-supply (page 6)."
     model {
         switch x0 A0 A ron 80ohm roff 1Gohm
         switch x1 A1 A ron 80ohm roff 1Gohm

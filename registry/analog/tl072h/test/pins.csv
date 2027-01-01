@@ -1,0 +1,9 @@
+part,pad,name,kind
+Tl072h,1,OUTA,analog
+Tl072h,2,INAN,analog
+Tl072h,3,INAP,analog
+Tl072h,4,VEE,power-in
+Tl072h,5,INBP,analog
+Tl072h,6,INBN,analog
+Tl072h,7,OUTB,analog
+Tl072h,8,VCC,power-in

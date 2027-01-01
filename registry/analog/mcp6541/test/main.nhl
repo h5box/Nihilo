@@ -1,0 +1,57 @@
+// Inputs far apart, then a little beyond where it switches and half-way there, with a load at each output; its current and its delay.
+use passive
+use world/bench-supply
+use analog/mcp6541
+
+device Test {
+    net GND ground
+    net V11 5V
+    net P11
+    net N11
+    net L11
+    u11: Mcp6541
+    u11.VCC -- V11
+    u11.GND -- GND
+    u11.IN1P -- P11
+    u11.IN1N -- N11
+    net O11_1
+    u11.OUT1 -- O11_1 -- r11_1: Res(2.7kohm) -- L11
+    harness {
+        v11: BenchSupply
+        v11.P -- V11
+        v11.N -- GND
+        p11: BenchSupply
+        p11.P -- P11
+        p11.N -- GND
+        n11: BenchSupply
+        n11.P -- N11
+        n11.N -- GND
+        l11: BenchSupply
+        l11.P -- L11
+        l11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario compares for 8ms {
+    set v11.volts 5V
+    set n11.volts 2.5V
+    set l11.volts 5V
+    set p11.volts 2.3V
+    expect volts O11_1 169.6mV..187.5mV from 1000us to 1900us
+    at 2ms set p11.volts 2.7V
+    expect volts O11_1 169.6mV..187.5mV from 2000us to 2003.6us
+    expect volts O11_1 4.95V..5.05V from 2010us to 2900us
+    expect current v11 570nA..631nA from 2.1ms to 2.9ms
+    at 3ms set l11.volts 0V
+    at 4ms set l11.volts 5V
+    expect volts O11_1 4.8125V..4.8304V from 3100us to 3900us
+    at 4ms set p11.volts 2.499175V
+    expect volts O11_1 4.95V..5.05V from 4100us to 4900us
+    at 5ms set p11.volts 2.496525V
+    expect volts O11_1 169.6mV..187.5mV from 5104us to 5900us
+    at 6ms set p11.volts 2.500825V
+    expect volts O11_1 169.6mV..187.5mV from 6100us to 6900us
+    at 7ms set p11.volts 2.503475V
+    expect volts O11_1 4.95V..5.05V from 7104us to 7900us
+}

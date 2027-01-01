@@ -1,0 +1,10 @@
+part,pad,name,kind
+Tcan1044,1,TXD,input
+Tcan1044,2,GND,ground
+Tcan1044,3,VCC,power-in
+Tcan1044,4,RXD,output
+Tcan1044,5,VIO,power-in
+Tcan1044,6,CANL,analog
+Tcan1044,7,CANH,analog
+Tcan1044,8,STB,input
+Tcan1044,EP,EP,ground

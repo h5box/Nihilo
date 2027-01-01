@@ -12,6 +12,12 @@ NAMES = {"vin": ("VCC", "VIN", "VDD", "IN"), "bat": ("BAT", "VBAT", "OUT"), "pro
          "good": ("PG",), "en": ("CE", "EN"), "ts": ("TS", "TEMP", "NTC")}
 
 
+def resistor(line):
+    """Whether the line holds at one resistor and not over a range of them."""
+    rset = line.condition.get("rset", "-")
+    return split(rset) and ".." not in rset
+
+
 def share(p, item, whole, order=("typical", "least", "most")):
     """A number that is printed as itself or in per cent of another, as itself."""
     line = (p.lines(item) or [None])[0]
@@ -33,7 +39,7 @@ def build(sheet, row):
     if p.text("feeds_system") == "yes":
         raise Missing("a model for a charger that also feeds the device")
     volts = p.need("charge_voltage")
-    table = [(number(line.condition["rset"]), number(line.typical or line.most or line.least)) for line in p.lines("charge_current") if split(line.condition.get("rset", "-"))]
+    table = [(number(line.condition["rset"]), number(line.typical or line.most or line.least)) for line in p.lines("charge_current") if resistor(line)]
     constant = p.value("current_constant", ("typical", "least", "most"))
     if not constant and not table:
         raise Missing("current_constant or charge_current with its resistor")
@@ -50,7 +56,7 @@ def build(sheet, row):
     slow, slow_line = share(p, "slow_threshold", volts), (p.lines("slow_current") or [None])[0]
     if slow and slow_line:
         rset = slow_line.condition.get("rset", "-")
-        whole = constant / number(rset) if split(rset) else most
+        whole = constant / number(rset) if resistor(slow_line) else most
         slow_share = share(p, "slow_current", whole) / whole
     else:
         slow, slow_share = 0.0, 0.1
@@ -59,7 +65,7 @@ def build(sheet, row):
     if not end_line:
         raise Missing("end_current")
     rset = end_line.condition.get("rset", "-")
-    whole = constant / number(rset) if split(rset) else most
+    whole = constant / number(rset) if resistor(end_line) else most
     end = share(p, "end_current", whole) / whole
     again = share(p, "again_threshold", volts)
     if again is None:

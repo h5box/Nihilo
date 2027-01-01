@@ -1,0 +1,12 @@
+# Microchip Technology Inc., DS20001423, revision K, November 2022
+part,what,pin,low,high,page
+Tc4427a,absolute,INA,-5V,,3
+Tc4427a,over-supply,INA,,0.3V,3
+Tc4427a,absolute,INB,-5V,,3
+Tc4427a,over-supply,INB,,0.3V,3
+Tc4427a,operating,VDD,4.5V,18V,3
+Tc4427a,absolute,VDD,,22V,3
+Tc4427a,watts,,,470mW,3
+Tc4427a,theta-ja,,,149.5C/W,4
+Tc4427a,junction,,,150C,4
+Tc4427a,ambient,,0C,70C,4

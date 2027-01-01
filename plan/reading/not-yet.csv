@@ -42,3 +42,8 @@ mosfet,number,1,64,92,BSC010N04LS,the land below its case reaches the pads of it
 diode,number,5,35,47,MBRS1100 MURS120 MURS320 STPS5L60 STTH1R06,"resistance from the junction to the air: the first three documents have that to the lead alone; the last two draw it over the copper, but only an older revision could be fetched"
 reference,number,1,14,15,ADR4525,its dropout is told at 0 and at 2 mA only: what 10 mA need is open
 level-shifter,model,2,13,13,SN74AXC1T45 SN74LVC4245A,"SN74AXC1T45 works from 0.65 V on, and the model of the translators waits for 1.5 V at the second supply; SN74LVC4245A wants 5 V at one side and 3.3 V at the other, and its test has one voltage"
+mosfet,number,3,78,92,BSC030N08NS5 BSZ070N08LS5 IPT007N06N,"where their pads stand: lands.csv, off a drawing; those that follow from the sizes of the case touch each other"
+diode,model,1,46,47,PMEG10020ELR,its two tables of the forward voltage lie on no one curve: 14 mV off in its own test
+isolated-converter,model,2,13,13,B0505S-3WR2 IB0505LS-1WR3,the first sags 7 mV more in the bench than its test reckons; the second has its short counted into the mean of its current
+linear-regulator,model,1,52,53,LM2940,"it wants a capacitor with 0.1 to 1 ohm, and the bench has ceramic ones only"
+op-amp,model,1,32,37,TLV8802,6 kHz wide: it needs longer than its test waits to come back from a supply

@@ -1,0 +1,5 @@
+# Rubycon Corporation, a document without number or date
+part,what,pin,low,high,page
+Zlj,volts,,,63V,3
+Zlj,amps,,,1700mA,3
+Zlj,ambient,,-40C,105C,1
