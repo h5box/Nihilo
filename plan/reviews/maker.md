@@ -64,3 +64,19 @@ What misled or did not help:
 - A step-down converter at 20 mA makes a minute of scenario two and a half minutes of waiting. The line `slow` says so, and by whom; that is good.
 - No maker says where the contacts of a TS100 tip lie, or what its thermocouple gives. What a designer knows from others' firmware is not a source here, rightly, and
   so two numbers of this iron are estimates until somebody holds a thermometer to it.
+
+## Printer board (examples/printer-board)
+
+Begun at 14:42; at 14:59 four drivers answered, the guard closed and the computer had its greeting, in the simulation.
+
+What was right the first time:
+- S047 ("the firmware switches `beat`, but the pin is no output"), S002 (the clamp of the USB socket fed the computer from behind) and the note of the driver about
+  "a byte without its stop bit": three mistakes of mine, each found in a minute, and each would have cost a day on a real board.
+
+What misled or did not help:
+- The worst: four drivers that chop cannot be simulated in a useful time. Ten millimetres of one carriage take minutes, and a whole judgement plays thousands of such
+  stories. A printer, a plotter, a CNC and a slider are the same board.
+- There is no stepping motor in the registry, only a winding in the tests of the drivers. I wrote one that turns, lags and loses steps.
+- A test of a package of the project (`packages/my/level/test/`, docs/PACKAGES.md) does not find the package that it tests: E010 `there is no package`.
+- No sense resistor between 10 milliohms and 0.56 ohm: 110 or 150 milliohms, 1206, is what every board with a TMC2209 has.
+- E041 a fifth time: `mcu.adc(hot)` beside `net HOT`.

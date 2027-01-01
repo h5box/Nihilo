@@ -1,0 +1,4 @@
+[device]
+name = "stepper-of-printer"
+version = "1.0.0"
+hardware = "main.nhl"

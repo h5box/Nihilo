@@ -1,0 +1,4 @@
+[device]
+name = "printer-board"
+version = "0.1.0"
+firmware = ["fw/main.c", "fw/motion.c", "fw/heat.c", "fw/drivers.c"]

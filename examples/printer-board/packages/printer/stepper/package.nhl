@@ -1,0 +1,74 @@
+package "1.0.0"
+brief "NEMA 17 stepping motor with a rotor that turns, lags and loses steps"
+
+// STEPPERONLINE, drawing "17HS19-2004S1" of 2020-10-30: 2 A a phase, 1.40 ohm, 3.0 mH, 0.59 Nm with both phases at 2 A, 1.8 degrees, 82 g cm2.
+// So one phase turns the rotor by 0.59 / (2 * sqrt 2) = 0.209 Nm for each ampere, and its voltage is as many volts for each radian in a second.
+// What hangs on the shaft is the user's: `kilos` of a carriage on a belt whose pulley moves it by `mm_per_turn`, and its friction. Left out: the torque
+// without current, iron, and that the torque grows less than the current.
+//
+// WHERE is an instrument, 10 mV for each millimetre that the carriage really stands from where it began, 1.5 V being 0: a firmware knows only
+// what it has asked for.
+part Nema17 {
+    class motor
+    off-board
+    brief "STEPPERONLINE 17HS19-2004S1, 2 A, 1.4 ohm, 3 mH, 0.59 Nm, 1.8 degrees, with a carriage on its belt"
+    param kilos number 0.4 "what it moves, an estimate"
+    param mm_per_turn number 40 "40 for a pulley of 20 teeth of 2 mm, 8 for a usual lead screw"
+    param newtons number 2 "of friction, an estimate"
+    pin 1 A1 passive required
+    pin 2 A2 passive required
+    pin 3 B1 passive required
+    pin 4 B2 passive required
+    pin 5 WHERE power-out
+    pin 6 GND ground
+    stimulus jammed 0 0..1 "somebody holds the carriage"
+    stimulus push 0 -50..50 "newtons on the carriage, along its way"
+    stimulus unplugged 0 0..1 "its plug has come loose"
+    model {
+        inductor la A1 A3 henries 3mH
+        resistor ra A3 A4 ohms 1.4ohm
+        supply ea A4 A5 volts 0V ohms 1mohm
+        switch pa A5 A2 ron 1mohm roff 1Gohm closed 1
+        inductor lb B1 B3 henries 3mH
+        resistor rb B3 B4 ohms 1.4ohm
+        supply eb B4 B5 volts 0V ohms 1mohm
+        switch pb B5 B2 ron 1mohm roff 1Gohm closed 1
+        supply place WHERE GND volts 1.5V ohms 1ohm
+    }
+    behavior "stepper.c" { symbol nema17 }
+    source {
+        maker "STEPPERONLINE"; mpn "17HS19-2004S1"; supplier "STEPPERONLINE"
+        price 9.62USD; price 8.03USD from 100
+        as-of "2027-01-01"; datasheet "https://www.omc-stepperonline.com/download/17HS19-2004S1.pdf"
+    }
+    rating { amps 2A; ambient -10C..50C }
+    body 42.3mm x 42.3mm x 48mm color "#303030"
+}
+
+// For tests: as many steps as `to` says, no faster than `hertz`, with a ramp, since a carriage does not start at once.
+part Stepping {
+    class harness
+    brief "Steps with a ramp, until there are as many as wanted"
+    pin 1 VCC power-in
+    pin 2 GND ground
+    pin 3 STEP output supply VCC drive 50ohm
+    pin 4 DIR output supply VCC drive 50ohm
+    stimulus to 0 -100000..100000 "steps made in all, forward less backward"
+    stimulus hertz 8kHz 100Hz..100kHz "steps in a second at most"
+    stimulus ramp 80000 100..1000000 "by how many steps in a second it grows faster in each second"
+    behavior "stepping.c" { symbol stepping; supply VCC on 2.5V off 2V }
+}
+
+// A switch at the end of an axis, which the carriage presses below `at` millimetres; PLACE is WHERE of its motor.
+part EndSwitch {
+    class harness
+    brief "Closes as long as the carriage is at the end of its way"
+    pin 1 PLACE analog
+    pin 2 GND ground
+    pin 3 A passive
+    pin 4 B passive
+    param at number 0 "millimetres"
+    stimulus loose 0 0..1 "its plug has come loose"
+    model { switch contact A B ron 50mohm roff 100Mohm closed 0 }
+    behavior "end-switch.c" { symbol end_switch }
+}

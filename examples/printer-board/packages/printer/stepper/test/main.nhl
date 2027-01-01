@@ -1,0 +1,104 @@
+// A carriage goes as far as it is asked to, a held one loses steps and a driver that is off holds nothing.
+use passive
+use motor-driver/trinamic
+use printer/stepper
+use world/bench-supply
+
+device Axis {
+    net V24 24V
+    net V33 3.3V
+    net GND ground
+    net REST
+    net PLACE
+
+    driver: Tmc2209
+    driver.VS -- V24
+    driver.VCC_IO -- V33
+    driver.GND -- GND
+    driver.PAD -- GND
+    driver.VCP -- c_pump: Cap(100nF) -- V24
+    driver."5VOUT" -- c_five: Cap(4.7uF) -- GND
+    driver.CPO -- c_fly: Cap(22nF) -- driver.CPI
+    V24 -- c_bulk: Cap(100nF) -- GND
+    V33 -- c_io: Cap(100nF) -- GND
+    driver.ENN -- REST
+    driver.CLK -- GND
+    driver.MS1_AD0 -- V33
+    driver.MS2_AD1 -- V33
+    driver.SPREAD -- GND
+    driver.PDN_UART -- V33
+    driver.BRA -- r_a1: PowerRes(560mohm) -- GND
+    driver.BRA -- r_a2: PowerRes(560mohm) -- GND
+    driver.BRB -- r_b1: PowerRes(560mohm) -- GND
+    driver.BRB -- r_b2: PowerRes(560mohm) -- GND
+
+    motor: Nema17
+    motor.A1 -- driver.OA1
+    motor.A2 -- driver.OA2
+    motor.B1 -- driver.OB1
+    motor.B2 -- driver.OB2
+    motor.WHERE -- PLACE
+    motor.GND -- GND
+
+    harness {
+        supply24: BenchSupply
+        supply24.P -- V24
+        supply24.N -- GND
+        supply33: BenchSupply
+        supply33.P -- V33
+        supply33.N -- GND
+        off: BenchSupply
+        off.P -- REST
+        off.N -- GND
+        steps: Stepping
+        steps.VCC -- V33
+        steps.GND -- GND
+        steps.STEP -- driver.STEP
+        steps.DIR -- driver.DIR
+    }
+}
+
+before supplied {
+    set supply24.volts 24V
+    set supply33.volts 3.3V
+    set off.volts 0V
+}
+
+// 80 steps are a millimetre: 20 mm there, 10 mm back. 10 mV stand for a millimetre.
+scenario there-and-back for 1.2s {
+    before supplied
+    at 100ms set steps.to 1600
+    at 700ms set steps.to 800
+    expect volts PLACE 1.695V..1.705V from 500ms to 700ms
+    expect volts PLACE 1.595V..1.605V from 1.1s
+}
+
+// Held for a while it stands, and afterwards it is somewhere else, by whole four steps.
+scenario held for 800ms {
+    before supplied
+    at 100ms set steps.to 1600
+    at 200ms set motor.jammed 1
+    at 400ms set motor.jammed 0
+    expect volts PLACE ..1.68V from 700ms
+}
+
+// 325 mV stand on 280 milliohms and the 20 inside: 1.08 A peak, or 0.59 Nm * 1.08 / 2.83 = 0.226 Nm at the edge of a step. On a pulley of 20 teeth,
+// 6.37 mm, that is 35 N: 20 N move the carriage by a tenth of a millimetre, and 50 N take it along.
+scenario holds for 500ms {
+    before supplied
+    at 200ms set motor.push 20
+    expect volts PLACE 1.495V..1.51V
+}
+
+scenario gives-way for 500ms {
+    before supplied
+    at 200ms set motor.push 50
+    expect volts PLACE 1.8V.. from 400ms
+}
+
+scenario off for 500ms {
+    before supplied
+    set off.volts 3.3V
+    at 200ms set motor.push 20
+    expect volts PLACE 1.8V.. from 400ms
+}

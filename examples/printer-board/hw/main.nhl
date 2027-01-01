@@ -1,0 +1,559 @@
+// The board of a small 3D printer: four silent motors, a hot end and a bed at a 24 V supply that one buys ready-made. A computer sends it G-code
+// over USB. Both heaters stand behind a switch that no program can close by itself: see "the guard".
+
+use analog/comparator
+use block/stm32f405-core
+use connector/jst-xh
+use connector/screw-terminal
+use connector/usb-c
+use diode/m7
+use diode/series-pair
+use diode/smbj
+use diode/usblc6-2sc6
+use diode/zener
+use fuse/0451
+use inductor/fnr
+use led/indicator
+use motor-driver/trinamic
+use passive
+use passive/hybrid
+use power/lm74502
+use power/tps560430
+use printer/stepper
+use transistor/ao3400a
+use transistor/ao3422
+use transistor/aod4185
+use transistor/csd18532q5b
+use world/bench-supply
+use world/computer
+use world/heated-body
+use world/usb-host
+
+// One motor. 325 mV stand on 280 milliohms and the 20 in the chip at full current: 1.08 A peak, 0.77 A rms. Written out of the datasheet,
+// chapter 8; the address is for the wire, on which all four hang.
+module Axis {
+    port v24 24V
+    port v3v3 3.3V
+    port gnd ground
+    port step
+    port dir
+    port rest
+    port wire
+    port low_bit
+    port high_bit
+    port a1
+    port a2
+    port b1
+    port b2
+    net SENSE_A amps 1.1A
+    net SENSE_B amps 1.1A
+    chip: Tmc2209
+    chip.VS -- v24
+    chip.VCC_IO -- v3v3
+    chip.GND -- gnd
+    chip.PAD -- gnd
+    chip.STEP -- step
+    chip.DIR -- dir
+    chip.ENN -- rest
+    chip.PDN_UART -- wire
+    chip.MS1_AD0 -- low_bit
+    chip.MS2_AD1 -- high_bit
+    // Silent; the firmware lets it change to the louder kind when a motor is fast.
+    chip.SPREAD -- gnd
+    chip.STDBY -- gnd
+    chip.CLK -- gnd
+    chip.VCP -- c_pump: Cap(100nF, 16V) { near chip.VCP within 5mm } -- v24
+    chip.CPO -- c_fly: Cap(22nF, 50V) { near chip.CPO within 5mm } -- chip.CPI
+    chip."5VOUT" -- c_five: Cap(4.7uF) { near chip."5VOUT" within 5mm } -- gnd
+    v24 -- c_near: Cap(100nF, 50V) { near chip.VS within 4mm } -- gnd
+    v24 -- c_bulk: Cap(10uF, 50V) { near chip.VS within 10mm } -- gnd
+    v3v3 -- c_io: Cap(100nF) { near chip.VCC_IO within 5mm } -- gnd
+    chip.BRA -- SENSE_A
+    chip.BRB -- SENSE_B
+    SENSE_A -- r_a1: PowerRes(560mohm) { near chip.BRA within 8mm } -- gnd
+    SENSE_A -- r_a2: PowerRes(560mohm) { near chip.BRA within 8mm } -- gnd
+    SENSE_B -- r_b1: PowerRes(560mohm) { near chip.BRB within 8mm } -- gnd
+    SENSE_B -- r_b2: PowerRes(560mohm) { near chip.BRB within 8mm } -- gnd
+    chip.OA1 -- a1
+    chip.OA2 -- a2
+    chip.OB1 -- b1
+    chip.OB2 -- b2
+}
+
+// A thermistor of 100 kohm at 25 C, B 3950 K. 24 V of the heater beside it on its wire end in the 10 kohm.
+module Feeler {
+    port v3v3 3.3V
+    port gnd ground
+    port probe
+    port value
+    // 24 V on the wire leave 91 mW in it.
+    v3v3 -- r_pull: Res(4.7k, footprint: "0603") -- probe
+    probe -- r_guard: Res(10k, footprint: "0603") -- value
+    value -- c_value: Cap(100nF) -- gnd
+    // A spark, and what 24 V leave.
+    gnd -- pair.A
+    pair: SeriesPair("BAV99,215")
+    pair.K -- v3v3
+    pair.AK -- value
+}
+
+// 24 V to a fan or a heater, and the way to ground.
+module Fan {
+    port v24 24V
+    port gnd ground
+    port on
+    port minus
+    q: Ao3422
+    q.S -- gnd
+    q.D -- minus
+    on -- r_gate: Res(100) -- q.G -- r_off: Res(100k) -- gnd
+    minus -- d_back: M7 -- v24
+}
+
+device PrinterBoard {
+    brief "Board of a small 3D printer: four silent motors, hot end, bed, two fans, G-code over USB"
+
+    net INPUT 24V amps 8A
+    net VIN 24V amps 8A
+    net BETWEEN 24V amps 8A
+    net V24 24V amps 8A
+    net HOT 24V amps 5A
+    net V3V3 3.3V
+    net GND ground amps 8A
+    net VBUS 5V
+
+    // ------------------------------------------------------------ the supply
+    //
+    // Two transistors back to back: one opens above 28.6 V, because the chips of the motors end at 32, the other when the two wires are exchanged.
+    power: Screw2
+    power.P1 -- INPUT -- fuse: Fuse2410(10A) -- VIN
+    power.P2 -- GND
+    VIN -- t_in: Smbj24ca -- GND
+    VIN -- c_in: Cap(10uF, 50V) { near q_high.D within 8mm } -- GND
+    q_high: Csd18532q5b
+    q_high.D -- VIN
+    q_high.S -- BETWEEN
+    q_turned: Csd18532q5b
+    q_turned.S -- BETWEEN
+    q_turned.D -- V24
+    net GATE
+    q_high.G -- GATE
+    q_turned.G -- GATE
+    gate: Lm74502
+    gate.VS -- VIN
+    gate.GND -- GND
+    gate.EN_UVLO -- r_en: Res(100k) -- VIN
+    gate.SRC -- BETWEEN
+    gate.GATE -- GATE
+    gate.VCAP -- c_lift1: Cap(100nF, 50V) -- VIN
+    gate.VCAP -- c_lift2: Cap(100nF, 50V) -- VIN
+    // 24 V within some 20 ms, so that the capacitors do not pull at the supply.
+    GATE -- r_slope: Res(10k) -- c_slope: Cap(22nF, 50V) -- GND
+    r_slope.B -- z_gate: Zener(12V) -- BETWEEN
+    net TOO_MUCH
+    VIN -- r_much1: Res(220k) -- TOO_MUCH -- r_much2: Res(10k) -- GND
+    gate.OV -- TOO_MUCH
+    V24 -- bulk1: Hybrid100u50 -- GND
+    V24 -- bulk2: Hybrid100u50 -- GND
+
+    buck: Tps560430
+    buck.VIN -- V24
+    buck.EN -- r_start: Res(100k) -- V24
+    buck.GND -- GND
+    V24 -- c_buck1: Cap(4.7uF, 50V) { near buck.VIN within 4mm } -- GND
+    V24 -- c_buck2: Cap(100nF, 50V) { near buck.VIN within 3mm } -- GND
+    net SWITCHED amps 1A
+    net BOOST
+    net FEEDBACK
+    buck.SW -- SWITCHED -- coil: ShieldedInductor(15uH) -- V3V3
+    buck.CB -- BOOST
+    BOOST -- c_boost: Cap(100nF) { near buck.CB within 4mm } -- SWITCHED
+    buck.FB -- FEEDBACK
+    V3V3 -- r_fb1: Res(51k) -- FEEDBACK -- r_fb2: Res(22k) -- GND
+    V3V3 -- c_out1: Cap(22uF) -- GND
+    V3V3 -- c_out2: Cap(22uF) -- GND
+
+    // ------------------------------------------------------------ the controller and its computer
+    brain: Stm32f405Core
+    brain.v3v3 -- V3V3
+    brain.gnd -- GND
+
+    usb: UsbC
+    usb.VBUS -- VBUS
+    usb.GND -- GND
+    usb.SHELL -- GND
+    usb.CC1 -- r_cc1: Res(5.1k) -- GND
+    usb.CC2 -- r_cc2: Res(5.1k) -- GND
+    clamp: Usblc6
+    // Not to VBUS: the line that the chip holds up would feed a computer that sleeps.
+    clamp.VBUS -- V3V3
+    clamp.GND -- GND
+    clamp.IO1 -- usb.DP1 -- usb.DP2
+    clamp.IO2 -- usb.DN1 -- usb.DN2
+    VBUS -- c_usb: Cap(1uF, 25V) -- GND
+    VBUS -- r_empty: Res(10k) -- GND
+    brain.mcu.usbfs(computer).dp -- r_dp: Res(22ohm) -- clamp.IO1
+    brain.mcu.usbfs(computer).dm -- r_dm: Res(22ohm) -- clamp.IO2
+
+    brain.mcu.out(alive) -- r_alive: Res(1k) -- lamp: Led(green) -- GND
+
+    // ------------------------------------------------------------ the motors
+    net REST
+    net WIRE
+    brain.mcu.out(rest) -- REST
+    V3V3 -- r_rest: Res(10k) -- REST
+    brain.mcu.half(tmc) -- r_wire: Res(1k) -- WIRE
+    V3V3 -- r_idle: Res(10k) -- WIRE
+
+    x: Axis
+    x.v24 -- V24
+    x.v3v3 -- V3V3
+    x.gnd -- GND
+    x.rest -- REST
+    x.wire -- WIRE
+    x.low_bit -- GND
+    x.high_bit -- GND
+    brain.mcu.out(x_step) -- x.step
+    brain.mcu.out(x_dir) -- x.dir
+    jx: Xh4
+    jx.P1 -- x.a1
+    jx.P2 -- x.a2
+    jx.P3 -- x.b1
+    jx.P4 -- x.b2
+
+    y: Axis
+    y.v24 -- V24
+    y.v3v3 -- V3V3
+    y.gnd -- GND
+    y.rest -- REST
+    y.wire -- WIRE
+    y.low_bit -- V3V3
+    y.high_bit -- GND
+    brain.mcu.out(y_step) -- y.step
+    brain.mcu.out(y_dir) -- y.dir
+    jy: Xh4
+    jy.P1 -- y.a1
+    jy.P2 -- y.a2
+    jy.P3 -- y.b1
+    jy.P4 -- y.b2
+
+    z: Axis
+    z.v24 -- V24
+    z.v3v3 -- V3V3
+    z.gnd -- GND
+    z.rest -- REST
+    z.wire -- WIRE
+    z.low_bit -- GND
+    z.high_bit -- V3V3
+    brain.mcu.out(z_step) -- z.step
+    brain.mcu.out(z_dir) -- z.dir
+    jz: Xh4
+    jz.P1 -- z.a1
+    jz.P2 -- z.a2
+    jz.P3 -- z.b1
+    jz.P4 -- z.b2
+
+    e: Axis
+    e.v24 -- V24
+    e.v3v3 -- V3V3
+    e.gnd -- GND
+    e.rest -- REST
+    e.wire -- WIRE
+    e.low_bit -- V3V3
+    e.high_bit -- V3V3
+    brain.mcu.out(e_step) -- e.step
+    brain.mcu.out(e_dir) -- e.dir
+    je: Xh4
+    je.P1 -- e.a1
+    je.P2 -- e.a2
+    je.P3 -- e.b1
+    je.P4 -- e.b2
+
+    // Switches at the ends, closed there.
+    net X_END
+    net Y_END
+    net Z_END
+    jxe: Xh2
+    jye: Xh2
+    jze: Xh2
+    jxe.P2 -- GND
+    jye.P2 -- GND
+    jze.P2 -- GND
+    V3V3 -- r_xe: Res(10k) -- jxe.P1 -- r_xe2: Res(1k) -- X_END -- c_xe: Cap(100nF) -- GND
+    V3V3 -- r_ye: Res(10k) -- jye.P1 -- r_ye2: Res(1k) -- Y_END -- c_ye: Cap(100nF) -- GND
+    V3V3 -- r_ze: Res(10k) -- jze.P1 -- r_ze2: Res(1k) -- Z_END -- c_ze: Cap(100nF) -- GND
+    brain.mcu.in(x_stop) -- X_END
+    brain.mcu.in(y_stop) -- Y_END
+    brain.mcu.in(z_stop) -- Z_END
+
+    // ------------------------------------------------------------ the heaters
+    net NOZZLE_MINUS amps 2A
+    net BED_MINUS amps 4A
+    jn: Pluggable2
+    jn.P1 -- HOT
+    jn.P2 -- NOZZLE_MINUS
+    jb: Pluggable2
+    jb.P1 -- HOT
+    jb.P2 -- BED_MINUS
+    q_nozzle: Csd18532q5b
+    q_nozzle.S -- GND
+    q_nozzle.D -- NOZZLE_MINUS
+    brain.mcu.out(melt) -- r_nozzle: Res(100) -- q_nozzle.G -- r_nozzle_off: Res(100k) -- GND
+    q_bed: Csd18532q5b
+    q_bed.S -- GND
+    q_bed.D -- BED_MINUS
+    brain.mcu.out(warm) -- r_bed: Res(100) -- q_bed.G -- r_bed_off: Res(100k) -- GND
+
+    net NOZZLE_FELT
+    net BED_FELT
+    jnt: Xh2
+    jnt.P1 -- NOZZLE_FELT
+    jnt.P2 -- GND
+    jbt: Xh2
+    jbt.P1 -- BED_FELT
+    jbt.P2 -- GND
+    f_nozzle: Feeler
+    f_nozzle.v3v3 -- V3V3
+    f_nozzle.gnd -- GND
+    f_nozzle.probe -- NOZZLE_FELT
+    f_nozzle.value -- NOZZLE_SEEN
+    f_bed: Feeler
+    f_bed.v3v3 -- V3V3
+    f_bed.gnd -- GND
+    f_bed.probe -- BED_FELT
+    f_bed.value -- BED_SEEN
+    net NOZZLE_SEEN
+    net BED_SEEN
+    brain.mcu.adc(nozzle) -- NOZZLE_SEEN
+    brain.mcu.adc(bed) -- BED_SEEN
+
+    // ------------------------------------------------------------ the guard
+    //
+    // HOT is there only while ARMED is high. The firmware pumps it up by moving `beat`, and it falls within half a second when that ends; and
+    // each of four comparators pulls it down: nozzle above 283 C, bed above 129 C, either thermistor shorted (0 ohm is hotter than all) or
+    // broken. No program can speak against them.
+    net ARMED
+    net PUMPED
+    brain.mcu.out(beat) -- r_beat: Res(330) -- c_pump: Cap(100nF) -- PUMPED
+    pump: SeriesPair("BAT54S")
+    pump.A -- GND
+    pump.AK -- PUMPED
+    pump.K -- ARMED
+    ARMED -- c_hold: Cap(1uF) -- GND
+    ARMED -- r_hold: Res(220k) -- GND
+    q_arm: Ao3400a
+    q_arm.G -- ARMED
+    q_arm.S -- GND
+    net CLOSES
+    q_arm.D -- r_arm: Res(10k) -- CLOSES
+    V24 -- r_open: Res(10k) -- CLOSES
+    q_hot: Aod4185
+    q_hot.S -- V24
+    q_hot.D -- HOT
+    q_hot.G -- CLOSES
+    // What a lead stores when the switch opens, and what leaks through it.
+    GND -- d_hot: M7 -- HOT
+    HOT -- r_bleed: Res(10k, footprint: "0603") -- GND
+    // The firmware looks whether it has opened.
+    HOT -- r_look1: Res(100k) -- HOT_SEEN -- r_look2: Res(10k) -- GND
+    net HOT_SEEN
+    HOT_SEEN -- c_look: Cap(10nF) -- GND
+    brain.mcu.adc(heat_there) -- HOT_SEEN
+
+    // 3.25 V, 1.35 V, 0.145 V.
+    net OPEN_AT
+    net BED_AT
+    net NOZZLE_AT
+    V3V3 -- r_l1: Res(1.5k) -- OPEN_AT
+    OPEN_AT -- r_l2: Res(62k) -- BED_AT
+    BED_AT -- r_l3: Res(39k) -- NOZZLE_AT
+    NOZZLE_AT -- r_l4: Res(4.7k) -- GND
+    judge: Lm339
+    judge.VCC -- V24
+    judge.GND -- GND
+    judge.IN1P -- NOZZLE_SEEN
+    judge.IN1N -- NOZZLE_AT
+    judge.IN2P -- BED_SEEN
+    judge.IN2N -- BED_AT
+    judge.IN3P -- OPEN_AT
+    judge.IN3N -- NOZZLE_SEEN
+    judge.IN4P -- OPEN_AT
+    judge.IN4N -- BED_SEEN
+    judge.OUT1 -- ARMED
+    judge.OUT2 -- ARMED
+    judge.OUT3 -- ARMED
+    judge.OUT4 -- ARMED
+
+    // ------------------------------------------------------------ the fans
+    net COOL_MINUS amps 1A
+    net BLOW_MINUS amps 1A
+    cool: Fan
+    cool.v24 -- V24
+    cool.gnd -- GND
+    cool.minus -- COOL_MINUS
+    brain.mcu.out(cooling) -- cool.on
+    jc: Xh2
+    jc.P1 -- V24
+    jc.P2 -- COOL_MINUS
+    blow: Fan
+    blow.v24 -- V24
+    blow.gnd -- GND
+    blow.minus -- BLOW_MINUS
+    brain.mcu.pwm(blowing) -- blow.on
+    jp: Xh2
+    jp.P1 -- V24
+    jp.P2 -- BLOW_MINUS
+
+    // ------------------------------------------------------------ the printer around it
+    //
+    // X and Y: a pulley of 20 teeth of 2 mm. Z: a lead screw of 8 mm. The extruder: a gear that pushes 8 mm of filament a turn.
+    mx: Nema17(kilos: 0.3)
+    mx.A1 -- jx.P1
+    mx.A2 -- jx.P2
+    mx.B1 -- jx.P3
+    mx.B2 -- jx.P4
+    mx.GND -- GND
+    my: Nema17(kilos: 0.5)
+    my.A1 -- jy.P1
+    my.A2 -- jy.P2
+    my.B1 -- jy.P3
+    my.B2 -- jy.P4
+    my.GND -- GND
+    mz: Nema17(kilos: 1, mm_per_turn: 8, newtons: 10)
+    mz.A1 -- jz.P1
+    mz.A2 -- jz.P2
+    mz.B1 -- jz.P3
+    mz.B2 -- jz.P4
+    mz.GND -- GND
+    me: Nema17(kilos: 0.01, mm_per_turn: 8, newtons: 15)
+    me.A1 -- je.P1
+    me.A2 -- je.P2
+    me.B1 -- je.P3
+    me.B2 -- je.P4
+    me.GND -- GND
+    net X_IS
+    net Y_IS
+    net Z_IS
+    net E_IS
+    mx.WHERE -- X_IS
+    my.WHERE -- Y_IS
+    mz.WHERE -- Z_IS
+    me.WHERE -- E_IS
+
+    harness {
+        supply: BenchSupply
+        supply.P -- INPUT
+        supply.N -- GND
+        host: UsbHost
+        host.cable -- usb.usb
+        pc: Computer
+        pc.GND -- GND
+        pc.DP -- usb.DP1
+        pc.DM -- usb.DN1
+        x_switch: EndSwitch(at: -5)
+        x_switch.PLACE -- X_IS
+        x_switch.GND -- GND
+        x_switch.A -- jxe.P1
+        x_switch.B -- jxe.P2
+        y_switch: EndSwitch(at: -5)
+        y_switch.PLACE -- Y_IS
+        y_switch.GND -- GND
+        y_switch.A -- jye.P1
+        y_switch.B -- jye.P2
+        z_switch: EndSwitch(at: -1)
+        z_switch.PLACE -- Z_IS
+        z_switch.GND -- GND
+        z_switch.A -- jze.P1
+        z_switch.B -- jze.P2
+        e_watch: EndSwitch
+        e_watch.PLACE -- E_IS
+        e_watch.GND -- GND
+        // 40 W, and a block of aluminium of 11 g in a sock of silicone: estimates.
+        nozzle: HeatedBody(ohms: 14.4ohm, kelvin_per_watt: 11, joules_per_kelvin: 12, lag: 1s, bears: 320)
+        nozzle.H1 -- jn.P1
+        nozzle.H2 -- jn.P2
+        nozzle.T1 -- jnt.P1
+        nozzle.T2 -- jnt.P2
+        nozzle.GND -- GND
+        // 72 W below 120 x 120 x 3 mm of aluminium: 117 g, 105 J/K, and the glass on it. Estimates.
+        plate: HeatedBody(ohms: 8ohm, kelvin_per_watt: 1.8, joules_per_kelvin: 180, lag: 2s, bears: 150)
+        plate.H1 -- jb.P1
+        plate.H2 -- jb.P2
+        plate.T1 -- jbt.P1
+        plate.T2 -- jbt.P2
+        plate.GND -- GND
+    }
+
+    board {
+        size 120mm x 90mm
+        corner 3mm
+        layers 4
+        screws "M3" inset 4mm
+        place power edge top at 16mm
+        place usb edge left at 45mm
+    }
+
+    limits { quantity 100; cost 60USD; ambient 5C..40C }
+}
+
+before on-the-table {
+    set supply.volts 24V
+}
+
+// It answers, and says what it is.
+scenario answers for 3s {
+    before on-the-table
+    expect volts V3V3 3.2V..3.45V from 100ms
+    expect volts HOT 23V.. from 1s
+    at 1.5s send pc "M115\n"
+    expect pc "FIRMWARE_NAME" by 2s
+    at 2s send pc "M105\n"
+    expect pc "ok T:2" by 2.5s
+}
+
+// 10 mm in X and 5 in Y: the carriages stand there, not only in the head of the firmware. 10 mV are a millimetre.
+scenario draws for 2s {
+    before on-the-table
+    at 500ms send pc "G1 X10 Y5 F6000\nM114\n"
+    expect pc "X:10.00 Y:5.00" by 1.5s
+    expect volts X_IS 1.598V..1.602V from 1.5s
+    expect volts Y_IS 1.548V..1.552V from 1.5s
+    expect volts Z_IS 1.499V..1.501V
+}
+
+// The switch of X is 5 mm away. It finds it, twice, and calls it nothing.
+scenario homes for 3s {
+    before on-the-table
+    at 500ms send pc "G28 X\nG1 X10 F6000\nM114\n"
+    expect pc "X:10.00" by 2.8s
+    // 10 mm from where the switch closes at -5.
+    expect volts X_IS 1.545V..1.555V from 2.8s
+}
+
+// A nozzle at 200 C.
+scenario melts for 130s {
+    before on-the-table
+    at 1s send pc "M109 S200\n"
+    expect pc "ok" by 110s
+    expect temperature nozzle 196C..204C from 115s
+    expect temperature nozzle ..206C
+}
+
+// The program stands while the heater is on.
+scenario hangs for 20s {
+    before on-the-table
+    at 1s send pc "M104 S200\n"
+    at 15s hang brain.mcu
+    expect volts HOT ..2V from 15.8s to 16.5s
+    expect pc "stood still" by 18s
+    expect temperature nozzle ..100C
+}
+
+// The thermistor is pulled out of the block while it heats.
+scenario loose for 60s {
+    before on-the-table
+    at 1s send pc "M104 S200\n"
+    at 25s set nozzle.loose 1
+    expect pc "nozzle: heats and does not get warmer" by 58s
+    expect temperature nozzle ..290C
+}
