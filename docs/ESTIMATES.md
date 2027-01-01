@@ -27,7 +27,7 @@ one that bears more has none. An input with one voltage for both thresholds goes
 | LCM0720A | the mass, the inductance and how heavy the rotor is, so how soon it is at its speed; that it does not start below the 2.5 V at which every piece has to |
 | LoudPiezo | the pump and drivers of its MAX3232: 5.5 V behind 30 ohm, switches of 120 ohm, and the voltages from which on it works. RS-232 does not pass through it. The piezo is a capacitor with 50 ohm; how loud it is nobody computes |
 | Lamps of 5 mm | 10 ohm in the curve of either; how much they bear the wrong way round is not in their sheets |
-| OLED modules | 300 ohm in series with SDA for its acknowledge; the current of a picture grows with its lit pixels; how high the one of 0.91 inch stands above the board |
+| OLED module | 300 ohm in series with SDA for its acknowledge; the current of a picture grows with its lit pixels; how high the one of 0.91 inch stands above the board |
 | SN74LVC1G74 | the supply from which on it works; the red team tries both ways in which it can wake up. Left out: inputs that change more slowly than 10 ns a volt |
 | SHT40 | the heater settles with 2 s; reading the serial number takes 1 ms; a supply that changes faster than 20 V/ms is noted when it comes up, not later |
 | TMP117 | writing the configuration starts the cycle of conversions anew; the contents of EEPROM1 to EEPROM3 are made up; what a read beyond a register brings is 0xff. Left out: the SMBus alert response, and an EEPROM that keeps its contents without supply |

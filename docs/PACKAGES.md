@@ -41,7 +41,7 @@ part Sht40 {
 }
 ```
 
-What the parts of the registry cost stands in a table beside them, not in the packages: docs/PARTS.md, "What parts cost".
+What the parts of the registry cost stands in a table beside them, `registry/prices.csv`, not in the packages.
 
 `datasheet` leads to the document that the numbers were taken from: on the page of the maker, where there is one that says the same. A
 shop's copy stays where the maker has changed the numbers since, or does not let programs in.

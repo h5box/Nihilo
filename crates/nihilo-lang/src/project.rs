@@ -126,7 +126,7 @@ pub struct LockedPackage {
     pub version: String,
     /// Of all its files but its tests. What a part costs is no part of them.
     pub sha256: String,
-    /// The program that brought it, `nihilo 0.1.0`, or [`FROM_PROJECT`]. As long as the content is the same, the first one stays.
+    /// The program that brought it, as in "nihilo 0.1.0", or [`FROM_PROJECT`]. As long as the content is the same, the first one stays.
     #[serde(default)]
     pub from: String,
 }
