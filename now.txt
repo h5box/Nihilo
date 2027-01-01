@@ -1,6 +1,6 @@
 t-page: test 17536e9bca9ca121021accaf571e2b8bef8438c2 -p nihilo --test page --test view --test dev --test words --test writing
-test a_board_on_a_cable ... ok
-test a_brain_in_python ... ok
-test a_board_on_the_page ... ok
-test a_brain_that_looks ... ok
-test a_browser_comes ... ok
+test one_face_for_everything has been running for over 60 seconds
+test what_comes_to_rest_keeps_its_light has been running for over 60 seconds
+test what_is_no_board_is_not_drawn_as_one has been running for over 60 seconds
+test what_is_no_board_is_not_drawn_as_one ... ok
+test no_light_changes_by_itself ... ok
