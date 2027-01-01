@@ -1,6 +1,6 @@
 m-duck-every: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/duck/board NIHILO_EVERY_BOARD=1 fab --effort 4
-test plan: where VL to DL ends, which climbs for seconds, on 512 good boards
-test plan: where VR to V3 ends, which climbs for seconds, on 512 good boards
-test plan: where VR to DR ends, which climbs for seconds, on 512 good boards
-test plan: where VN to ON ends, which climbs for seconds, on 512 good boards
-test plan: where VN to DN ends, which climbs for seconds, on 512 good boards
+test plan: 33 of 751 faulty boards, about 78 min left
+test plan: 40 of 751 faulty boards, about 71 min left
+test plan: 42 of 751 faulty boards, about 78 min left
+test plan: 46 of 751 faulty boards, about 85 min left
+test plan: 50 of 751 faulty boards, about 86 min left
