@@ -1,6 +1,6 @@
 m-grip3: judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blower/grip fab --effort 4
-attacks: 133 of 523 runs after 53 min, waiting for `esd +4kV on usb.CC2 at rest` (50 s so far), `esd +4kV on usb.CC2 while the bus is busy` (44 s so far), `esd -4kV on usb.CC2 at rest` (37 s so far) and 1 more
-134/523 attacks, about 2.5 h left, last esd -4kV on usb.CC2 at rest
-attacks: 137 of 523 runs after 54 min, waiting for `esd +8kV on usb.CC2 while the bus is busy` (45 s so far), `esd -8kV on usb.CC2 at rest` (43 s so far), `esd -8kV on usb.CC2 while the bus is busy` (31 s so far) and 1 more
-138/523 attacks, about 2.5 h left, last esd -8kV on usb.CC2 at rest
-140/523 attacks, about 2.4 h left, last esd -8kV on usb.CC2 while the bus is busy
+154/523 attacks, about 2.4 h left, last miswire usb.CC2 to V33 (3.3V) for 1s
+attacks: 155 of 523 runs after 63 min, waiting for `miswire usb.CC2 to GND for good` (2 min so far), `miswire usb.CC2 to V33 (3.3V) for good` (87 s so far), `miswire usb.CC2 to V33 (3.3V) without supply` (56 s so far) and 1 more
+156/523 attacks, about 2.4 h left, last miswire usb.CC2 to V25 (2.5V) for 1s
+attacks: 158 of 523 runs after 65 min, waiting for `miswire usb.CC2 to V33 (3.3V) for good` (3 min so far), `miswire usb.CC2 to V25 (2.5V) for good` (59 s so far), `miswire usb.CC2 to V25 (2.5V) without supply` (34 s so far) and 1 more
+159/523 attacks, about 2.4 h left, last miswire usb.CC2 to V33 (3.3V) for good
