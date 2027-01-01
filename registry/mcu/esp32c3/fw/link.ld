@@ -43,6 +43,10 @@ SECTIONS {
         *(.flashmode)
         . = ALIGN(4);
         _eflashmode = .;
+        /* What the program has in RAM begins at a whole word, whatever the length of the drivers: a loop at half a word
+         * takes other times, and a function may be there for its time. */
+        *(EXCLUDE_FILE(*program-[0-9][0-9][0-9].o) .ramcode)
+        . = ALIGN(4);
         *(.ramcode)
         *(.text.memcpy .text.memmove .text.memset .text.memcmp .text.__*)
         . = ALIGN(16);
