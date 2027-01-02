@@ -1,6 +1,6 @@
-judge-t-nihilo2: test ce7c99156b99d28ce689cf80d41757d886894969 -p nihilo
-test lever has been running for over 60 seconds
-test lever ... ok
-test sentinel has been running for over 60 seconds
-test sentinel ... ok
-test walker has been running for over 60 seconds
+arm-fetch1: judge 3c815bc0eaf5e3b6fe687eaa7b7307a43d1cf3f4 examples/fetch fab
+   Compiling nihilo-lang v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lang)
+   Compiling nihilo-fab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-fab)
+   Compiling nihilo v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo)
+   Compiling nihilo-native v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-native)
+   Compiling nihilo-decompile v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-decompile)
