@@ -1,6 +1,6 @@
 t-page-native: test 599682987ef897d08e981ff62abd1f0ad969503a -p nihilo-native
-test the_judge_looks_at_the_edges ... ok
-test spoilt_joints_are_refused has been running for over 60 seconds
-test what_a_supply_gives_is_as_smooth_as_its_volts ... ok
-test what_comes_too_late_is_refused ... ok
-test what_flows_between_two_supplies_is_as_in_full ... ok
+running 1 test
+test tinyusb_is_a_serial_port ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/two_grounds.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/bf4e8d4d4abac5fe/out/two_grounds-bf4e8d4d4abac5fe)
+running 1 test
