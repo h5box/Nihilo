@@ -43,3 +43,5 @@
 10 roof-old-fine judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/roof-window sim worst_set_stops_at_40 --whole --fine
 10 roof-old-exact judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/roof-window sim worst_set_stops_at_40 --whole --exact
 9 make-hub-2-off stop make-hub-2
+3 make-walks-3 judge 193dcc35bde3ca917144095e9b997da34a913c94 examples/blind/turtle-car/walks fab --effort 4
+6 make-car-3 judge 193dcc35bde3ca917144095e9b997da34a913c94 examples/blind/turtle-car/car fab --effort 4
