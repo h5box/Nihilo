@@ -1,6 +1,6 @@
 judge-t-nihilo2: test ce7c99156b99d28ce689cf80d41757d886894969 -p nihilo
-test what_the_small_form_was_not_tried_with_is_played_in_full ... ok
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 37.20s
-     Running tests/brain.rs (/opt/nihilo-worker/target/debug/build/nihilo/fca2fc5a1ef7892b/out/brain-fca2fc5a1ef7892b)
 running 3 tests
-test a_crossed_bus_is_noticed ... ok
+test room_for_what_is_kept ... ok
+test a_machine_is_packed_with_all_its_devices has been running for over 60 seconds
+test from_nothing_to_an_order_and_back has been running for over 60 seconds
+test a_machine_is_packed_with_all_its_devices ... ok
