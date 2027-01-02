@@ -1,0 +1,79 @@
+part 74004a8f09e2459815fba3eb7c917303d575a8f9 board 1
+passed, code 0, 4071 s
+
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 40.70s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 35.45s
+test result: ok. 9 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 28.20s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.57s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s
+     Running tests/pairs.rs (/opt/nihilo-worker/target/debug/build/nihilo-fab/c399f8923c4952fb/out/pairs-c399f8923c4952fb)
+running 11 tests
+test lengths_are_made_equal ... ok
+test others_leave_the_straight_way_free ... ok
+test out_of_narrow_pins_and_around_the_corner ... ok
+test slow_edges_only_get_a_word ... ok
+test through_a_protector_that_stands_across ... ok
+test three_pairs_of_a_camera ... ok
+test usb_on_four_layers ... ok
+test through_the_board_and_back ... ok
+test both_ends_face_each_other has been running for over 60 seconds
+test joint::is_routed_and_kicad_has_nothing_against_it has been running for over 60 seconds
+test what_cannot_be_a_pair ... ok
+test both_ends_face_each_other ... ok
+test joint::is_routed_and_kicad_has_nothing_against_it ... ok
+successes:
+successes:
+    both_ends_face_each_other
+    joint::is_routed_and_kicad_has_nothing_against_it
+    lengths_are_made_equal
+    others_leave_the_straight_way_free
+    out_of_narrow_pins_and_around_the_corner
+    slow_edges_only_get_a_word
+    three_pairs_of_a_camera
+    through_a_protector_that_stands_across
+    through_the_board_and_back
+    usb_on_four_layers
+    what_cannot_be_a_pair
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3809.06s
+     Running tests/reads.rs (/opt/nihilo-worker/target/debug/build/nihilo-fab/beedf01110abeae6/out/reads-beedf01110abeae6)
+running 3 tests
+test a_current_that_was_seen ... ok
+test boards_that_stay_cool ... ok
+test boards_that_get_warm has been running for over 60 seconds
+test boards_that_get_warm ... ok
+successes:
+successes:
+    a_current_that_was_seen
+    boards_that_get_warm
+    boards_that_stay_cool
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 69.44s
+     Running tests/route.rs (/opt/nihilo-worker/target/debug/build/nihilo-fab/1f6013bb0a32c9c8/out/route-1f6013bb0a32c9c8)
+running 13 tests
+test campaign ... ignored, takes minutes; run it by hand after changes
+test ground_can_be_there_twice_or_not_at_all ... ok
+test pads_that_lie_on_each_other_are_connected ... ok
+test fine_pads_and_other_rules ... ok
+test strange_input_is_survived ... ok
+test tangles ... ignored, takes minutes; run it by hand after changes
+test heat_goes_through_the_board ... ok
+test the_same_input_gives_the_same_bytes ... ok
+test the_audit_finds_planted_faults ... ok
+test what_cannot_be_connected_is_told ... ok
+test small_boards_are_complete ... ok
+test more_layers ... ok
+test the_sample_is_complete_wherever_its_parts_are ... ok
+successes:
+successes:
+    fine_pads_and_other_rules
+    ground_can_be_there_twice_or_not_at_all
+    heat_goes_through_the_board
+    more_layers
+    pads_that_lie_on_each_other_are_connected
+    small_boards_are_complete
+    strange_input_is_survived
+    the_audit_finds_planted_faults
+    the_same_input_gives_the_same_bytes
+    the_sample_is_complete_wherever_its_parts_are
+    what_cannot_be_connected_is_told
+test result: ok. 11 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 24.64s
