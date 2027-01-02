@@ -1,0 +1,8 @@
+- Per Table 9-1 (p.21), TLV70433DBVR (no M3 suffix) is the legacy chip; M3 numbers are the new chip redesign (30 V abs max VIN, 500 mA max ICL, 170.8 C/W RθJA, 1 uF min COUT, 3.4 uA typ / 4.5 uA max IGND at 100 mA).
+- The tables speak of VIN and VOUT; the pins are called IN and OUT.
+- For the legacy chip, Table 6.1 (p.4) lists VOUT abs max -0.3 V to 5.0 V without a VIN + 0.3 V clause (unlike the new chip), though Section 8.2.2.3 (p.16) warns against VOUT > VIN + 0.3 V due to reverse current through the PMOS body diode.
+- Table 6.3 (p.5) lists VOUT 1.205 V to 5 V for the family; TLV70433 is fixed 3.3 V.
+- Load regulation (p.6) prints three lines for VOUT >= 3.3 V (0-10 mA typ 7 mV, 0-50 mA typ 35 mV, 0-100 mA typ 50 mV max 75 mV); entered the first per rule 6d, though 0-100 mA covers the widest load range and has a max limit.
+- Table 6.3 (p.5) gives CIN min 0 and nom 0.047 uF (effective); Table 5-1 (p.3) recommends 0.1 uF nominal assuming 50% derating.
+- Page 1 cites 3.4 uA at 100 mA (new chip); legacy chip Table 6.4 (p.6) is 3.2 uA typ / 5.5 uA max at 100 mA.
+- No enable pin, UVLO, ESR limit, startup time, or thermal shutdown is specified (thermal shutdown discussion was deleted in Rev E, p.2).

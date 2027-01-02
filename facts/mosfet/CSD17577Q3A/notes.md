@@ -1,0 +1,7 @@
+- Page 1 Product Summary contradicts Section 5.1 Electrical Characteristics (p. 3) on gate charge: page 1 prints typ Qg (4.5 V) = 12 nC and Qgd = 2.5 nC, while page 3 prints typ Qg (4.5 V) = 13 nC and Qgd = 2.8 nC (table on p. 3 used).
+- Section 5.2 Thermal Information (p. 3) gives RthetaJA max 55 C/W on 1 in^2 2 oz Cu (no typ); page 1 footnote (1) cites typical 50 C/W for the 2.5 W / 19 A ambient ratings, and page 4 gives max 190 C/W on minimum pad area.
+- Page 11 Package Option Addendum also lists CSD17577Q3A.B and CSD17577Q3AT.B, omitted per the TI `.B` plating rule.
+- RDS(on) at 125 C appears only in curves, not tables; no continuous body-diode current or gate plateau voltage is tabulated.
+- Package leads 1-4 have length 0.25-0.55 mm while drain leads 5-8 extending from the thermal pad have length 0.32-0.52 mm (lead_length records leads 1-4).
+- lands.csv is used because pads 1-4 (0.6x0.3 mm, discrete) and drain fingers 5-8 (0.635x0.3 mm, merged into the off-center 1.775x2.45 mm EP) do not stand in equal rows.
+- Section 7.2 specifies solder-mask-defined pads where dimensioned outlines are solder mask openings and underlying metal extends >= 0.05 mm on all sides; six optional 0.2 mm thermal vias inside EP are omitted.

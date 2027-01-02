@@ -1,0 +1,14 @@
+part,what,pin,low,high,page
+all,absolute,VDD,-0.3V,20.0V,5
+all,absolute,OUTA OUTB,-0.3V,-,5
+all,over-supply,OUTA OUTB,-,0.3V,5
+all,absolute,INA INB,-6.5V,20V,5
+all,absolute,ENA ENB,-0.3V,20V,5
+all,operating,VDD,4.5V,18V,5
+all,operating,INA INB,-5V,18V,5
+all,operating,ENA ENB,0V,18V,5
+all,watts,,-,-,-
+all,theta-ja,,-,128C/W,6
+all,junction,,-40C,140C,5
+all,ambient,,-40C,140C,6
+all,esd-hbm,,-,4000V,5

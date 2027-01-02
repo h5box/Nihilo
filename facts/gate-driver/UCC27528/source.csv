@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,UCC2752x Dual 5-A High-Speed Low-Side Gate Driver Based on CMOS Input Threshold Logic,,,,,1
+document,SLUSBD0E,,,,,1
+revision,E,,,,,2
+date,DECEMBER 2014,,,,,1
+address,https://www.ti.com/lit/ds/symlink/ucc27528.pdf,,,,,-
+sha256,47b2a2ada59890775707fc0afd1a6fa824e08144160873f4fc4a5dabe0165333,,,,,-
+pages,36,,,,,-
+number,UCC27528DR,SOIC-8,-40C..140C,reel 2500,-,27
+number,UCC27528D,SOIC-8,-40C..140C,tube 75,-,27

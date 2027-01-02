@@ -1,0 +1,6 @@
+OUTA/OUTB also allow -2.0 V to VDD+0.3 V for repetitive pulses < 200 ns, and continuous output current is limited to 0.3 A DC (5 A is for 0.5 us pulses, p. 5).
+supply_current is `-`: Table 7.5 (p. 6) only gives UVLO startup current I_DD(off) at VDD=3.4 V (55/125/225 uA for INA=INB=VDD, 25/125/225 uA for INA=INB=GND); active static I_DD at 12 V is only in Fig. 7 (p. 8, ~0.48 mA at 25 C, ~0.65 mA at 140 C) and non-spec Section 9 text (p. 21, "< 0.6 mA" misciting Fig. 6, and typo "I_DD = 6 mA" on p. 22).
+R_OH (2.5/5/7.5 ohm, p. 6) is only the DC P-channel pull-up FET; a parallel N-channel FET pulses briefly at turn-on for ~1.5x R_OL effective pull-up resistance (p. 15).
+Table 7.5 thresholds are specified at VDD=12 V; Fig. 21 (p. 10) at VDD=4.5 V shows typical enable thresholds (~1.63 V / ~0.91 V) below Table 7.5 minimums (1.7 V / 0.95 V).
+Internal contradictions: Table 1 (p. 11) says 13 ns typ propagation delay vs 17 ns typ in Table 7.6 (p. 7) for input-to-output (13 ns is EN-to-output); Section 8.3.1 (p. 12) says 4.25 V UVLO and 350 mV hysteresis vs 4.20 V and 0.30 V in Table 7.5 (p. 6); p. 20 has typo "UCC278525".
+Pull resistors (465 kohm down on INA/INB, 500 kohm up on ENA/ENB) are from Fig. 22 (p. 11); floating inputs hold outputs low while floating ENA/ENB enable outputs.

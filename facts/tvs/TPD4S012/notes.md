@@ -1,0 +1,6 @@
+- TPD4S012 protects four lines with two different ratings: VBUS (0-15 V operating, VBR 20-24 V, C 11-15 pF at 5 V, IVBUS 0.1-0.5 uA at 19 V) and D+/D-/ID (0-5.5 V operating, VBR 6-9 V, C 0.8-1 pF at 2.5 V, IIO 0.1-0.5 uA at 2.5 V).
+- Following rule 1.6 (lowest voltage for `capacitance`, first printed otherwise), `standoff` (15 V) and `reverse` (at 19 V) come from the VBUS rows printed first, while `breakdown` (6-9 V), `capacitance` (at 2.5 V), and `forward` come from the D+/D-/ID rows; note the operating voltage for D+/D-/ID is 5.5 V.
+- `dynamic_ohms` takes the first printed row (1.2 ohm, positive ESD at 1.5 A); negative ESD is 1 ohm at 1 A.
+- No clamping voltage (`clamp`) table is printed (only curves in Figures 3, 4, and 7-15), and no steady power dissipation (`watts`) or junction temperature (`junction`) is given (only free-air TA -40..85 C and storage Tstg -65..125 C).
+- In `case.csv`, `lead_length` (0.25-0.35 mm) and `land_length` (0.3 mm) are for the five standard pads (`5X`); pad 1 is extended to 0.3-0.4 mm (0.35 mm land) as a Pin 1 indicator.
+- Section 8.2.2.1 (page 10) says VBUS is tolerant up to 16 V, whereas sections 6.3 and 9 specify 15 V operating (20 V abs max).

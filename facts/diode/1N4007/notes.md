@@ -1,0 +1,8 @@
+- `onsemi.com` returned HTTP 403 on `robots.txt`; used onsemi's Rev. 17 datasheet (`1N4001/D`, Nov 2021) served by LCSC.
+- Non-`G` legacy order codes (`1N4001`..`1N4007`, `1N4001RL`..`1N4007RL`) on p.5 differ only in `(Pb-Free)` designation (footnote notes package is inherently Pb-Free) and were omitted per Section 2.
+- `theta-ja` on p.2 refers to Note 1 (p.4), which lists typical still-air values for Mounting Methods 1 (`52/65/72 C/W` at `L = 1/8, 1/4, 1/2"`), 2 (`67/80/87 C/W`), and 3 (`50 C/W`); took `52C/W` as first printed.
+- `IFSM = 30 A (for 1 cycle)` at rated 60 Hz load conditions (p.2); pulse width in ms is not printed, so `surge_time` is `-`.
+- Full-cycle average ratings at `IO = 1.0 A`, `TL = 75 C`, 1-inch leads (`VF(AV) <= 0.8 V`, `IR(AV) <= 30 uA`, p.2) are not static `vF`/`IR` and were excluded from `forward`/`reverse`.
+- `forward_curve` (Figure 1, p.3) is plotted vs `TC` and starts at `IF = 0.1 A`, so the `0.01 A` (1/100 of `amps`) point is off-scale and omitted.
+- Junction capacitance is given only as a curve (Figure 3, p.3), not in a table, so `capacitance` is `-` per Rule 3.
+- Case 59-10 (JEDEC DO-41, p.6) has straight unformed axial leads (`K >= 25.40 mm` per end; uncontrolled lead diameter within `F <= 1.27 mm` of body) and no recommended footprint, so `span`, `pitch`, `lead_length`, `leads_down`, and all `land_*` are `-`.
