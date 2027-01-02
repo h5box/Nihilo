@@ -26,3 +26,5 @@
 6 m-hub2 judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/arm6/hub fab --effort 4
 10 m-window2 judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/roof-window/window fab --effort 4
 5 m-drive2-stop stop m-drive2
+10 m-wall2 judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/roof-window/wall fab --effort 4
+10 m-roof2 judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/roof-window fab --effort 4
