@@ -1,0 +1,17 @@
+test 9d41e0f4f026ca5f66c84930f45396c5cc413684 -p nihilo --lib the_boards_of_examples_4 -- --ignored --nocapture
+passed, code 0, 594 s
+
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.23s
+     Running unittests src/lib.rs (/opt/nihilo-worker/target/debug/build/nihilo/5f6ddb9797587834/out/nihilo-5f6ddb9797587834)
+running 1 test
+arm6: no board of its own
+test stages::boards::the_boards_of_examples_4 has been running for over 60 seconds
+blind/hand-warmer: 520acf3e242b: 0 missing, 0.0 K too warm, 0 errors, 783 mm of track, 199 vias; 0 times other places; 22 s played, 45 s laid out
+blind/window-reminder: fa52452b69e3: 0 missing, 0.0 K too warm, 0 errors, 454 mm of track, 163 vias; 0 times other places; 502 s played, 9 s laid out
+blower: no board of its own
+busbars/four: no board of its own
+gripper: no board of its own
+joint24/pair/hub: 781975fc39ca: 0 missing, 0.0 K too warm, 0 errors, 360 mm of track, 169 vias; 0 times other places; 0 s played, 10 s laid out
+two-legs: no board of its own
+test stages::boards::the_boards_of_examples_4 ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 591.18s
