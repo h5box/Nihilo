@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"THVD1400, THVD1420 3.3-V to 5-V RS-485 Transceivers in Small Package with ±12-kV IEC ESD Protection",,,,,1
+document,SLLSF78B,,,,,1
+revision,B,,,,,1
+date,OCTOBER 2021,,,,,1
+address,https://www.ti.com/lit/ds/symlink/thvd1400.pdf,,,,,-
+sha256,5ba9785d9fb8dc878b90fd196ff5faed27b5fff0ddfccb8346a82ac3c6a5c47f,,,,,-
+pages,33,,,,,-
+number,THVD1400DR,SOIC-8,-40C..125C,reel 2500,-,23
+number,THVD1420DR,SOIC-8,-40C..125C,reel 2500,data_rate=12Mbit/s,23

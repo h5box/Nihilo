@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,SN74AVC1T45 Single-Bit Dual-Supply Bus Transceiver With Configurable Voltage Translation and 3-State Outputs,,,,,1
+document,SCES530L,,,,,1
+revision,L,,,,,22
+date,JANUARY 2026,,,,,1
+address,https://www.ti.com/lit/ds/symlink/sn74avc1t45.pdf,,,,,-
+sha256,de9ae63b763d0829fef536a3ddcdbfa15e853a98e5ec371cdb976047d7d7a8e8,,,,,-
+pages,42,,,,,-
+number,SN74AVC1T45DCKR,SC70-6,-40C..85C,reel 3000,-,23
+number,SN74AVC1T45DCKT,SC70-6,-40C..85C,reel 250,-,24

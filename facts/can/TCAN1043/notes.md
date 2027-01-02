@@ -1,0 +1,10 @@
+- Two DMT-14 drawings are attached (DMT0014A p52, 0.9 mm max height; DMT0014B p55, 0.8..1.0 mm height with optional wettable flank) with identical dimensions except height; used first-printed DMT0014A matching the p51 generic view.
+- Thermal pad (EP, pad 15) is absent from Table 5-1 and never tied to GND; marked no-connect (must be soldered to PCB per p52 note 3).
+- INH is a high-side-only high-voltage logic output (drives VSUP minus diode drop or Hi-Z in sleep, sleep leakage ±5 uA); marked output.
+- EN and nSTB select normal, silent, standby, and sleep (plus transitional Go-to-Sleep); recorded deepest mode sleep in modes.
+- Page 1 headline lists ±8 kV IEC ESD (ISO 10605 powered contact discharge in Table 6.3), while Table 6.3 IEC 61000-4-2 unpowered contact discharge is ±15000 V (updated in Rev B); HBM is ±4000 V (VSUP/INH), ±6000 V (other pins), ±16000 V (CANH/CANL).
+- Section 6.6 gives typical operating power dissipation (58 mW at TJ=27C, 126 mW at TJ=150C), not a package max dissipation rating at TA=25C; watts left as -.
+- Recessive V_O(R) TYP is printed as 0.5 x VCC (formula -> -); receiver_threshold V_IT is 500..900 mV for |VCM|<=20 V (first printed) and 400..1000 mV for |VCM|<=30 V; lockout is falling UV_VCC (3.5 V min, 3.9 V typ; rising 4.1/4.4 V; UV_SUP 3.0..4.2 V; UV_VIO 1.3..2.75 V).
+- WAKE thresholds are relative to VSUP (VIH >= VSUP - 1.9 V, VIL <= VSUP - 3.5 V -> -), and WAKE adaptively pulls up when high or down when low (should not float).
+- H variants add ±70 V bus/VSUP/INH/WAKE fault rating (VSUP operating up to 60 V); G variants support 5 Mbit/s CAN FD.
+- Table 6.7 p9 prints a misprint on RXD V_OL test condition (I_O = -2 mA instead of +2 mA).

@@ -1,0 +1,9 @@
+pad,name,kind
+1,SW,power-out
+2,BST,analog
+3,RCL,analog
+4,RTN,ground
+5,FB,analog
+6,RT/SD,input
+7,VCC,power-out
+8,VIN,power-in

@@ -1,0 +1,6 @@
+- Table 5.5 (p. 8) misprints VOL at 1.65 V / 8 mA as 045 (missing decimal point for 0.45 V); copied as printed per rule 11.
+- Table 5.5 (p. 8) prints VOH at 100 uA / 1.2V..3.6V as VCCO - 0.2 V; omitted from output_high per rule 5 as section level-shifter defines no below-VCC format.
+- Table 5.3 footnote 3 (p. 7) states all control inputs and data I/Os have weak pulldowns, contradicting p. 1 description stating A/B inputs must be driven HIGH or LOW.
+- Table 5.5 (p. 8) lists II (1 uA max) for DIR only; A and B input_current uses IOZ / Ioff (5 uA max).
+- Section 7.3.2 (p. 15) states data rate "up to 500Mbps" (most), whereas p. 1 Features calls 500 Mbps a "Typical maximum data rate" (for 1.8V..3.3V to 3.3V).
+- VCCA and VCCB operate in any voltage order (1.2V to 3.6V each), though Section 8.3.1 (p. 19) recommends powering up VCCA before or with VCCB; Table 5.1 footnote 3 (p. 6) notes output voltage may exceed limits up to 6.5 V if output current limits are observed.

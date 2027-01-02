@@ -1,0 +1,22 @@
+part,what,pin,low,high,page
+all,esd-bus,,-,15000V,6
+all,absolute,VSUP,-0.3V,58V,5
+all,absolute,VCC VIO,-0.3V,7V,5
+all,absolute,CANH CANL,-58V,58V,5
+all,over-supply,CANH,-,58V,5
+all,absolute,TXD EN nSTB,-0.3V,7V,5
+all,absolute,RXD nFAULT,-0.3V,7V,5
+all,absolute,INH,-0.3V,58V,5
+all,over-supply,INH,-,0.3V,5
+all,absolute,WAKE,-0.3V,58V,5
+all,over-supply,WAKE,-,0.3V,5
+all,operating,VSUP,4.5V,45V,6
+all,operating,VCC,4.5V,5.5V,6
+all,operating,VIO,2.8V,5.5V,6
+all,max,RXD nFAULT,-,2mA,6
+all,max,INH,-,1mA,6
+all,watts,,-,-,-
+all,theta-ja,,-,33.1C/W,6
+all,junction,,-55C,150C,5
+all,ambient,,-55C,125C,6
+all,esd-hbm,,-,4000V,5

@@ -1,0 +1,4 @@
+- Continuous-time spinning-current sensor (no sleep mode): section 7.3.5 (p.12) mentions a nominal 16.67 us internal sampling period (2-sample moving average), while Table 6.6 (p.4) specifies 30 kHz sensing bandwidth; recorded 30 kHz in `rate` and left `period` and `supply_peak` as `-`.
+- `OUT` is an open-drain output rated up to 5.5 V operating (6.0 V abs max) independently of `VCC` (p.3, p.4, p.13), so it has no `over-supply` constraint; external pull-up resistor must be > 500 ohm (p.13) and `VCC` requires a >= 0.1 uF bypass capacitor (p.3).
+- At power-on, `OUT` is invalid for up to `t_ON` = 70 us and remains indeterminate if the magnetic field lies between `B_RP` and `B_OP` (p.8-9).
+- Package Option Addendum (p.19) marks `DRV5021A*QDBZT` variants Obsolete with `-` for package qty/carrier (and omits them from p.21-22); `.A` variants on p.19 are excluded per rules, and A2/A3 options are distinguished by `operate` and `release` per p.1 and p.4.

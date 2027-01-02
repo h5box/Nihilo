@@ -1,0 +1,8 @@
+- Table 6.1 (p4) misprints `SW to GND (steady-state)` as `-1 V` under `MAX` with `MIN` blank (copied as printed); physically it is the steady-state minimum negative voltage on SW.
+- Table 6.1 lists two relative limits for `BST`: `BST to SW` (14 V max, used for `over-supply` / `counts_from=SW`) and `BST to VCC` (100 V max); it gives `Tstg` (-55 to 150 C) but no absolute maximum junction temperature (`junction_most` is `-`).
+- `RT/SD` serves both as on-time programming resistor pin (`RT`) and active-high shutdown input (`SD`, 0.7 V typ rising, 35 mV hysteresis); switching frequency depends on both `VOUT` and `RT` (not listed in specs; p14 example uses 324 kohm for 223 kHz at 10 V).
+- `on_time_least` (400 ns, p3/p11) is the minimum recommended on-time for current-limit operation; Table 6.5 specifies the on-time generator down to 300 ns typ (200-420 ns) at VIN = 95 V, RON = 200 kohm.
+- `lockout_rise` (5.3 V) and `lockout_hysteresis` (190 mV) are on the internal `VCC` bias rail (tracks VIN within 100-150 mV below 8.5 V); bootstrap gate-drive UVLO is 3.8 V typ (2.8-4.8 V).
+- Overload protection uses cycle-by-cycle peak limiting (0.51 A typ) with forced off-time increasing up to 35 us at FB = 0 V (`foldback`).
+- Figure 10 (p13) misprints `L1` as `220 PH` instead of `220 uH` (Table 1 p14); `input_capacitor` sums parallel `C1` (1 uF) and HF bypass `C5` (0.1 uF), and `C2` needs series `R3` (3.0 ohm in Fig 10) for >=25 mVp-p FB ripple.
+- Orderable WSON (`NGU`) variants and `.A`/`.B` plating variants on p22 are omitted per form rules; `ambient` (-40 to 125 C) comes from p22 Op temp.

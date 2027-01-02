@@ -1,0 +1,16 @@
+pad,name,kind
+1,TXD,input
+2,GND,ground
+3,VCC,power-in
+4,RXD,output
+5,VIO,power-in
+6,EN,input
+7,INH,output
+8,nFAULT,output
+9,WAKE,input
+10,VSUP,power-in
+11,NC,no-connect
+12,CANL,analog
+13,CANH,analog
+14,nSTB,input
+EP,EP,no-connect
