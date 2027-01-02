@@ -1,6 +1,6 @@
 m-reader3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/busbars/reader fab --effort 4
-test plan: whether good boards come up: 126 of 128 runs
-test plan: whether good boards come up: 127 of 128 runs
-test plan: 10 of 129 good boards, about 10 min left
-test plan: 12 of 129 good boards, about 17 min left
-test plan: 16 of 129 good boards, about 16 min left
+test plan: 48 of 129 good boards, about 1.6 h left
+test plan: 58 of 129 good boards, about 72 min left
+test plan: 59 of 129 good boards, about 70 min left
+test plan: 60 of 129 good boards, about 69 min left
+test plan: 61 of 129 good boards, about 68 min left
