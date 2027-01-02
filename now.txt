@@ -1,6 +1,6 @@
 arm-driver3: judge d9c0208287261b1598303676cf50b77db9a5f7ba examples/arm-driver fab --effort 4
-firmware gone mad: 47 of 48 runs after 71 s, waiting for `shorted` (58 s so far)
-1200/1200 runs
-building the device
-watching the sound device in 28 stories
-582 circuits in 16 images
+round 1: 235 of 582 runs after 5 min, waiting for `mcu.IO0 to mcu.IO1` (34 s so far), `mcu.IO1 open` (34 s so far), `mcu.IO1 to V3V3` (33 s so far) and 1 more
+round 1: 235 of 582 runs after 6 min, waiting for `mcu.IO0 to mcu.IO1` (64 s so far), `mcu.IO1 open` (64 s so far), `mcu.IO1 to V3V3` (63 s so far) and 1 more
+round 1: 235 of 582 runs after 6 min, waiting for `mcu.IO0 to mcu.IO1` (2 min so far), `mcu.IO1 open` (2 min so far), `mcu.IO1 to V3V3` (2 min so far) and 1 more
+round 1: 235 of 582 runs after 7 min, waiting for `mcu.IO0 to mcu.IO1` (2 min so far), `mcu.IO1 open` (2 min so far), `mcu.IO1 to V3V3` (2 min so far) and 1 more
+round 1: 235 of 582 runs after 7 min, waiting for `mcu.IO0 to mcu.IO1` (3 min so far), `mcu.IO1 open` (3 min so far), `mcu.IO1 to V3V3` (3 min so far) and 1 more
