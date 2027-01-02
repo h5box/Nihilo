@@ -28,6 +28,10 @@
 5 m-drive2-stop stop m-drive2
 10 m-wall2 judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/roof-window/wall fab --effort 4
 10 m-roof2 judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/roof-window fab --effort 4
+2 m-brain3 judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/brain fab --effort 4
+4 m-duck3 judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/duck/board fab --effort 4
+5 m-reader3 judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/busbars/reader fab --effort 4
+6 m-fetch judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/fetch fab --effort 4
 7 judge-t-lab test 8ff3d43874f78d7ee9b69b8408c48dc1c10b9a93 -p nihilo-lab
 7 judge-t-nihilo test 8ff3d43874f78d7ee9b69b8408c48dc1c10b9a93 -p nihilo
 7 judge-price-grip test 8ff3d43874f78d7ee9b69b8408c48dc1c10b9a93 --release -p nihilo --test changed grip -- --ignored --nocapture

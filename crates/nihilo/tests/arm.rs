@@ -337,8 +337,17 @@ fn a_controller_from_mujoco_on_the_whole_arm() {
     // Steps from the last order make up for it. The electronics cost little beside the servo.
     assert_eq!([reached(told_ideal), reached(told_servos), reached(told_whole)], [8, 8, 8]);
     assert!((end(told_whole) - end(told_servos)).abs() < 1.0);
-    // Three times as fast it is still good on ideal joints, and swings here.
-    assert!(reached(fast_ideal) == 8 && reached(fast_servos) < 4 && reached(fast_whole) < 4);
+    // Three times as fast it is still good on ideal joints, and swings here. How many goals are reached and how far off the end
+    // is are chaotic then: 10 urad more at the start change them. That it goes to and fro does not change.
+    let swing = |r: &Value| r["swing_mm"].as_f64().unwrap();
+    let beyond = |r: &Value| r["beyond_mm"].as_f64().unwrap();
+    for calm in [told_ideal, told_servos, told_whole, fast_ideal] {
+        assert!(swing(calm) < 2.0 && beyond(calm) < 30.0, "{calm}");
+    }
+    assert_eq!(reached(fast_ideal), 8);
+    for r in [fast_servos, fast_whole] {
+        assert!(swing(r) > 15.0 && swing(r) > 20.0 * swing(fast_ideal) && beyond(r) > 50.0 && reached(r) < 8, "{r}");
+    }
     for r in [seen_whole, told_whole] {
         assert!(r["lost"] == 0 && r["garbled"] == 0 && r["longest_wait_ms"].as_f64().unwrap() < 8.0, "{r}");
         assert!(r["lowest_volts"].as_f64().unwrap() > 11.8, "{r}");
