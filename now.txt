@@ -1,6 +1,6 @@
 pp-grip-fab-2: judge 55c25bb639a61533a4790e39174840f1588a699e examples/blower/grip fab --effort 4
-watching whether the device stays at work while `runs-empty` moves its supplies
-letting the device come to work for `runs-empty`: 30 s so far
-letting the device come to work for `runs-empty`: 60 s so far
-playing `runs-empty`: 30 s so far
-playing `runs-empty`: 60 s so far
+letting the device come to work for `charges-to-the-end`: 30 s so far
+letting the device come to work for `charges-to-the-end`: 60 s so far
+playing `charges-to-the-end`: 30 s so far
+playing `charges-to-the-end`: 60 s so far
+watching whether the device stays at work while `evens-the-cells` moves its supplies
