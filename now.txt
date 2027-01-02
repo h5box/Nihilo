@@ -1,6 +1,6 @@
 m-brain3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/brain fab --effort 4
-test plan: where gate.OVP to GND ends, which climbs for seconds, on 256 good boards
-test plan: where rover1.B to GND ends, which climbs for seconds, on 256 good boards
-test plan: where FB to GND ends, which climbs for seconds, on 256 good boards
-test plan: where FBMID to GND ends, which climbs for seconds, on 256 good boards
-test plan: where CS0 to GND ends, which climbs for seconds, on 256 good boards
+test plan: 100 of 526 faulty boards, about 8 min left
+test plan: 110 of 526 faulty boards, about 8 min left
+test plan: 120 of 526 faulty boards, about 8 min left
+test plan: 130 of 526 faulty boards, about 8 min left
+test plan: 140 of 526 faulty boards, about 8 min left
