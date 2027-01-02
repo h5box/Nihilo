@@ -1,6 +1,6 @@
 judge-t-lab2: test ce7c99156b99d28ce689cf80d41757d886894969 -p nihilo-lab
-test two_that_nobody_hears_of ... ok
-test halves_from_two_machines_are_a_whole ... ok
-test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 605.37s
-     Running tests/habits.rs (/opt/nihilo-worker/target/debug/build/nihilo-lab/cf81c9500f581ddf/out/habits-cf81c9500f581ddf)
-running 5 tests
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 54.07s
+     Running tests/plan.rs (/opt/nihilo-worker/target/debug/build/nihilo-lab/60d8a8067b46fe6b/out/plan-60d8a8067b46fe6b)
+running 50 tests
+test a_brick_that_stays_at_home ... ok
+test a_light_without_a_chip ... ok
