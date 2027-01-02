@@ -47,3 +47,6 @@
 7 pp-drive-fab-stop stop pp-drive-fab
 7 pp-drive-fab-3 judge 97f949c4f8b9e991121e7e89bd34a6f9f3a3eb57 examples/blower/drive fab --effort 4
 1 pp-grip-fab judge a45914509665ec2814d41c15e14868eb3ec248d4 examples/blower/grip fab --effort 4
+7 pp-p018-mad test a45914509665ec2814d41c15e14868eb3ec248d4 -p nihilo-lab --test mad
+7 pp-p018-small test a45914509665ec2814d41c15e14868eb3ec248d4 -p nihilo-native --test small --test means
+8 pp-p018-packages test a45914509665ec2814d41c15e14868eb3ec248d4 -p nihilo --test packages --test bench_packages
