@@ -1,6 +1,6 @@
 m-walks2: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/turtle-car/walks fab --effort 4
-firmware gone mad: 118 of 120 runs after 7 min, waiting for `slippery` (7 min so far)
-719/4320 runs, `slippery` is under way for 7 min
-firmware gone mad: 119 of 120 runs after 7 min, waiting for `slippery` (7 min so far)
-firmware gone mad: 119 of 120 runs after 8 min, waiting for `slippery` (8 min so far)
-firmware gone mad: 119 of 120 runs after 8 min, waiting for `slippery` (8 min so far)
+1240/4320 runs, about 1.7 h left
+1260/4320 runs, about 1.7 h left
+1280/4320 runs, about 1.6 h left
+1300/4320 runs, `lost-count-turning` is under way for 38 s
+firmware gone mad: 119 of 120 runs after 88 s, waiting for `lost-count-turning` (88 s so far)
