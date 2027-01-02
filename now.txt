@@ -1,6 +1,6 @@
 pp-grip-fab-2: judge 55c25bb639a61533a4790e39174840f1588a699e examples/blower/grip fab --effort 4
-short-of-20-mohm 4.8 of 5.7 s, short-of-50-mohm 2.7 of 5.7 s, short-of-100-mohm 2.4 of 5.7 s, half-broken-transistor 1.7 of 6.7 s
-short-of-50-mohm 4.3 of 5.7 s, short-of-100-mohm 3.5 of 5.7 s, half-broken-transistor 2.3 of 6.7 s, short-of-1-ohm 0.1 of 6.7 s
-short-of-50-mohm 5.0 of 5.7 s, short-of-100-mohm 4.5 of 5.7 s, half-broken-transistor 2.8 of 6.7 s, short-of-1-ohm 0.8 of 6.7 s
-half-broken-transistor 3.5 of 6.7 s, short-of-1-ohm 1.6 of 6.7 s, short-that-comes-and-goes 0.3 of 5.0 s, short-with-the-button-held 0.2 of 5.5 s
-half-broken-transistor 4.5 of 6.7 s, short-of-1-ohm 1.9 of 6.7 s, short-that-comes-and-goes 1.2 of 5.0 s, short-with-the-button-held 1.2 of 5.5 s
+plug-pulled-and-put-back 9.9 of 11.0 s, taps-crossed 6.5 of 7.0 s, joint-gets-bad 1.2 of 5.0 s, shunt-bridged 0.2 of 5.2 s
+joint-gets-bad 1.7 of 5.0 s, shunt-bridged 1.3 of 5.2 s, switch-stays-closed 0.2 of 10.0 s, thermistor-breaks 0.1 of 6.7 s
+joint-gets-bad 2.1 of 5.0 s, shunt-bridged 1.6 of 5.2 s, switch-stays-closed 1.2 of 10.0 s, thermistor-breaks 1.2 of 6.7 s
+joint-gets-bad 2.6 of 5.0 s, shunt-bridged 2.0 of 5.2 s, switch-stays-closed 1.6 of 10.0 s, thermistor-breaks 1.6 of 6.7 s
+joint-gets-bad 3.2 of 5.0 s, shunt-bridged 2.6 of 5.2 s, switch-stays-closed 1.9 of 10.0 s, thermistor-breaks 1.9 of 6.7 s
