@@ -1,6 +1,6 @@
 m-duck3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/duck/board fab --effort 4
-attacks: 460 of 638 runs after 1.9 h, waiting for `stimulus imu.accel_x at -50` (34 s so far), `stimulus imu.accel_x at 50` (31 s so far), `stimulus imu.accel_x from end to end` (30 s so far) and 1 more
-attacks: 460 of 638 runs after 1.9 h, waiting for `stimulus imu.accel_x at -50` (64 s so far), `stimulus imu.accel_x at 50` (61 s so far), `stimulus imu.accel_x from end to end` (60 s so far) and 1 more
-461/638 attacks, about 43 min left, last stimulus imu.accel_x at -50
-attacks: 464 of 638 runs after 1.9 h, waiting for `stimulus imu.accel_y at 50` (49 s so far), `stimulus imu.accel_y from end to end` (45 s so far), `stimulus imu.accel_z at -50` (44 s so far) and 1 more
-465/638 attacks, about 42 min left, last stimulus imu.accel_y at 50
+525/638 attacks, about 26 min left, last stimulus s3.low at 63.4
+528/638 attacks, about 25 min left, last stimulus s3.temperature at 100C
+532/638 attacks, about 24 min left, last stimulus s4.low at 177.9
+536/638 attacks, about 23 min left, last stimulus s4.temperature at 100C
+540/638 attacks, about 22 min left, last stimulus s3.inertia at 1
