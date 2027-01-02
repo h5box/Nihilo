@@ -1,6 +1,6 @@
 m-brain3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/brain fab --effort 4
-test plan: 480 of 526 faulty boards, about 60 s left
-test plan: 490 of 526 faulty boards, about 40 s left
-test plan: 500 of 526 faulty boards, about 30 s left
-test plan: 510 of 526 faulty boards, about 20 s left
-test plan: 520 of 526 faulty boards
+no room for the names of C9, C12, C17, C19, R3, R15, D10, C26, R22
+build/fab: 46 files; order.md says how to order, `nihilo deploy` prepares it
+build/view.html: the page for whoever decides
+taken over from earlier runs: 5622738 of 18238173 answers of simulations (13668 had to start)
+/opt/nihilo-worker/cache-79c921c8c45f holds 573 MB, so that the next run is short, and may be deleted: results take up to 8192 MB (NIHILO_CACHE_MB), what was compiled goes 30 days after its last use
