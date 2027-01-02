@@ -1,6 +1,6 @@
 m-reader3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/busbars/reader fab --effort 4
-attacks: 0 of 7 runs after 4 min, waiting for `supply supply reversed` (4 min so far), `esd +8kV on feed.P1 at rest` (4 min so far), `esd +8kV on line.P1 at rest` (4 min so far) and 1 more
-attacks: 0 of 7 runs after 4 min, waiting for `supply supply reversed` (4 min so far), `esd +8kV on feed.P1 at rest` (4 min so far), `esd +8kV on line.P1 at rest` (4 min so far) and 1 more
-attacks: 0 of 7 runs after 5 min, waiting for `supply supply reversed` (5 min so far), `esd +8kV on feed.P1 at rest` (5 min so far), `esd +8kV on line.P1 at rest` (5 min so far) and 1 more
-attacks: 0 of 7 runs after 5 min, waiting for `supply supply reversed` (5 min so far), `esd +8kV on feed.P1 at rest` (5 min so far), `esd +8kV on line.P1 at rest` (5 min so far) and 1 more
-attacks: 0 of 7 runs after 6 min, waiting for `supply supply reversed` (6 min so far), `esd +8kV on feed.P1 at rest` (6 min so far), `esd +8kV on line.P1 at rest` (6 min so far) and 1 more
+5/7 attacks, about 2 min left, last supply supply reversed
+attacks: 5 of 7 runs after 14 min, waiting for `miswire line.P1 to GND for 1s` (8 min so far), `miswire line.P3 to GND for 1s` (8 min so far)
+attacks: 5 of 7 runs after 14 min, waiting for `miswire line.P1 to GND for 1s` (8 min so far), `miswire line.P3 to GND for 1s` (8 min so far)
+attacks: 5 of 7 runs after 15 min, waiting for `miswire line.P1 to GND for 1s` (9 min so far), `miswire line.P3 to GND for 1s` (9 min so far)
+attacks: 5 of 7 runs after 15 min, waiting for `miswire line.P1 to GND for 1s` (9 min so far), `miswire line.P3 to GND for 1s` (9 min so far)
