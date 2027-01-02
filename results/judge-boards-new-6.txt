@@ -1,0 +1,19 @@
+test f7e92350455e56702a9970fcf53a3928008a4de4 -p nihilo --lib the_boards_of_examples_6 -- --ignored --nocapture
+passed, code 0, 4461 s
+
+   Compiling nihilo-fab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-fab)
+   Compiling nihilo v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo)
+    Finished `test` profile [optimized + debuginfo] target(s) in 1m 00s
+     Running unittests src/lib.rs (/opt/nihilo-worker/target/debug/build/nihilo/5f6ddb9797587834/out/nihilo-5f6ddb9797587834)
+running 1 test
+test stages::boards::the_boards_of_examples_6 has been running for over 60 seconds
+arm6/hub: 54465f033648: 0 missing, 0.0 K too warm, 0 errors, 1712 mm of track, 510 vias; 0 times other places; 297 s played, 294 s laid out
+blind/light-bar: 19bedd7f61e6: 0 missing, 0.0 K too warm, 0 errors, 810 mm of track, 191 vias; 0 times other places; 13 s played, 116 s laid out
+blocks/knob: 2a776fbe8b52: 0 missing, 0.0 K too warm, 0 errors, 354 mm of track, 290 vias; 1 times other places; 77 s played, 183 s laid out
+blower/grip: 3f982baf72a1: 0 missing, 0.0 K too warm, 0 errors, 1608 mm of track, 343 vias; 0 times other places; 1365 s played, 107 s laid out
+busbars/row: no board of its own
+joint24: 6f9dcd9865b0: 0 missing, 43.6 K too warm, 0 errors, 2563 mm of track, 807 vias; 3 times other places; 209 s played, 1677 s laid out
+lever/hub: 7c4b571da0d5: 0 missing, 0.0 K too warm, 0 errors, 111 mm of track, 69 vias; 0 times other places; 0 s played, 2 s laid out
+two-legs/board: a1afb4d2bf26: 0 missing, 0.0 K too warm, 0 errors, 276 mm of track, 129 vias; 0 times other places; 11 s played, 37 s laid out
+test stages::boards::the_boards_of_examples_6 ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 4396.48s
