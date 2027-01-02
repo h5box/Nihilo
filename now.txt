@@ -1,6 +1,6 @@
 m-duck3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/duck/board fab --effort 4
-525/638 attacks, about 26 min left, last stimulus s3.low at 63.4
-528/638 attacks, about 25 min left, last stimulus s3.temperature at 100C
-532/638 attacks, about 24 min left, last stimulus s4.low at 177.9
-536/638 attacks, about 23 min left, last stimulus s4.temperature at 100C
-540/638 attacks, about 22 min left, last stimulus s3.inertia at 1
+620/638 attacks, about 3 min left, last stimulus senses.pace at 0
+629/638 attacks, about 90 s left, last stimulus wornR.touches at 1
+attacks: 636 of 638 runs after 2.3 h, waiting for `stimulus slipped.touches at 1` (76 s so far), `stimulus zero.quack at 1` (41 s so far)
+637/638 attacks, last stimulus slipped.touches at 1
+attacks: 637 of 638 runs after 2.3 h, waiting for `stimulus zero.quack at 1` (2 min so far)
