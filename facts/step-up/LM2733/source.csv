@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,LM2733 0.6- and 1.6-MHz Boost Converters With 40-V Internal FET Switch in SOT-23,,,,,1
+document,SNVS209G,,,,,1
+revision,G,,,,,1
+date,NOVEMBER 2002 – REVISED MAY 2019,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lm2733.pdf,,,,,-
+sha256,e50a1d9a54bc5b8a033cae97b51f31e5a475af2bb373f9835b8d9709be96d5f2,,,,,-
+pages,27,,,,,-
+number,LM2733XMFX/NOPB,SOT-23-5,-40C..125C,reel 3000,-,20
+number,LM2733XMF/NOPB,SOT-23-5,-40C..125C,reel 1000,-,20
+number,LM2733YMF/NOPB,SOT-23-5,-40C..125C,reel 1000,frequency=600kHz,20
+number,LM2733YMFX/NOPB,SOT-23-5,-40C..125C,reel 3000,frequency=600kHz,20

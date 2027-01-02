@@ -1,0 +1,8 @@
+- Edition SCES517K (Revised November 2023, 37 pages) matches expected sha256.
+- Features (p.1) states 1.4 V to 3.6 V supply range, while Description (p.1) and Recommended Operating Conditions (p.5) specify 1.2 V to 3.6 V; 1.2 V..3.6 V is used from Table 5.3.
+- Table 5.3 (p.5) labels control-input VIH/VIL rows as "DIR (referenced to VCCA)" without listing nOE, while Features (p.1) and Section 6.1 (p.15) state both control inputs (DIR and nOE) are referenced to VCCA; applied to DIR/nOE.
+- Active-state output voltage in Table 5.3 is 0 V to VCCO (3-state VO and VI are 0 V to 3.6 V); abs max active-state VO is VCCA+0.5 V / VCCB+0.5 V (up to 4.6 V in Hi-Z/power-off or if output current limit is observed).
+- VOH at IOH = -100 uA is printed as the formula VCCO - 0.2 V (omitted from numeric rows); VOH at 1.4 V / 6 mA is 1 V over -40C..125C (1.05 V over -40C..85C), and A-to-B delay at 3.3 V is 0.5..9.7 ns over -40C..125C (0.5..2.5 ns over -40C..85C).
+- Cio max 7 pF (and control-input Ci 3.5 pF typ / 4.5 pF max) is specified only in the -40C..85C column (blank for +125C).
+- Figure 7-3 (p.19) has misnumbered right-side pins (16..10..13), and Table 4-1 (p.3) prints VCCA instead of VCCB in the VCCB description; Figure 4-1 and Table 4-1 pin assignments (p.3) are authoritative.
+- Tie nOE to VCCA through a pull-up resistor to hold outputs Hi-Z during power-up/power-down; do not leave unused inputs floating.

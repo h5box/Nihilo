@@ -1,0 +1,6 @@
+- `amps` is `-` because Section 6.3 Recommended Operating Conditions promises no output current (1 A min is the switch current limit at <= 50% duty cycle, and decreases at higher duty cycles per Figs. 26-27, p. 15).
+- `junction_most` = 125 C comes from Footnote (3) of Section 6.1 Absolute Maximum Ratings (p. 3), as Table 6.1 has no separate TJ row; Footnote (3) states RthetaJA = 210 C/W in text but uses 265 in the denominator of its power dissipation formula.
+- `SHDNTH` (p. 4) gives MIN 1.5 V (ON) and MAX 0.50 V (OFF) with no TYP, so recorded as `enable_high`/`enable_low`; Section 7.4.1 (p. 11) warns nSHDN must not be left unterminated.
+- `output_capacitor` = 4.7 uF is from Figure 24 (p. 12); Section 8.2.2.2 (p. 13) recommends 4.7-10 uF (requiring 10 uF for VOUT < 10 V, and larger values allowed).
+- Although internally compensated, Section 8.2.2.4 (p. 13) notes an external feedforward capacitor Cf across R1 is required for loop stability.
+- Non-synchronous boost topology leaves a direct DC path from VIN through L1 and external Schottky diode D1 to VOUT while shut down (`disconnects=no`).

@@ -1,0 +1,6 @@
+- Q2 (WSON-6 / DQK) has 6 side pads (1,2,5,6=D, 3=G, 4=S) plus TWO separate exposed thermal pads explicitly numbered 7 (S) and 8 (D) on pp.8-9; kept pad numbers 7 and 8 in pins.csv and lands.csv (8 pads total).
+- Asymmetric dual-thermal-pad recommended PCB pattern (p.9, top view, pad 7 offset +0.095mm in x toward Source pad 4 and pad 8 at y=+0.325mm) is recorded in lands.csv, with all `land_*` in case.csv set to `-`. `below_across`/`below_along` in case.csv give the main Drain pad 8 (1+-0.1 x 0.95+-0.1 mm); Source pad 7 is 0.75+-0.1 x 0.3+-0.05 mm (p.8).
+- Thermal resistance contradiction: Section 5.2 Thermal Characteristics (p.3) prints R_thetaJA = 60 C/W max on 1-in2 2-oz Cu (used for `theta-ja` per priority rule; p.4 also shows 210 C/W max / 165 C/W typ on minimum Cu), while p.1 Abs Max footnote (1) states R_thetaJA = 45 C/W on 1-in2 2-oz Cu for ID = 14.4 A and PD = 2.7 W.
+- Abs Max (p.1, TA = 25C) prints ID = 14.4 A (TA=25C, 1-in2 Cu -> `amps`) and ID = 22 A (Package Limit -> `case_amps_package`); no TC=25C silicon-limited current is printed (`case_amps` = `-`).
+- Single-pulse avalanche energy EAS = 20 mJ at ID = 20 A, L = 0.1 mH, RG = 25 ohm (p.1); pulsed IDM = 76 A is for 10 us, <=2% duty cycle.
+- POA (p.11) lists only CSD13202Q2 plus plating suffixes `.B` and `G4.B` (omitted); sha256 matches the previously recorded edition.

@@ -1,0 +1,6 @@
+- Table 8-1 (p. 26) states LP2980AIM5X-3.3/NOPB ships as either Legacy chip (CSO: DLN/GF8) or New chip (CSO: RFB). Per Rule 6d, Legacy chip (A grade, first printed) is recorded where both appear; New chip specs are recorded where only it is tabulated (COUT ESR 0..1 ohm, UVLO, Tsd+ 170C / Tsd- 150C).
+- New chip differs in: AMR IN & ON/OFF 18V, OUT VIN+0.3 or 9V; HBM 3000V; ROC VIN 2.5..16V, ON/OFF 0..16V, COUT 1..200uF (2.2uF nom); RthJA 178.6 C/W, RthJB 47.2 C/W; output tolerance +/-1.0% (both grades); shutdown current 1.12/2.25 uA; active output pulldown when disabled (resistance not specified).
+- current_limit uses IO(PK) = 110 mA min / 150 mA typ (p. 6); IO(SC) = 150 mA typ is equal (brick-wall limit, no foldback), so short_current is -.
+- input_capacitor lists 1 uF NOM (p. 3) and >=1 uF required for legacy chip (pp. 2, 21).
+- enable_high (1.6 V min) and enable_low (0.18 V max) omit TYP values lying beyond those bounds (1.4 V and 0.55 V, p. 6); ON/OFF must not be left floating (p. 23).
+- Omitted TI .A and .B plating variants (/NO.A, /NO.B, /NOPB.A, /NOPB.B) from source.csv.

@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,SN74AVC8T245 8-Bit Dual-Supply Bus Transceiver With Configurable Voltage Translation and 3-State Outputs,,,,,1
+document,SCES517K,,,,,1
+revision,K,,,,,1
+date,NOVEMBER 2023,,,,,1
+address,https://www.ti.com/lit/ds/symlink/sn74avc8t245.pdf,,,,,-
+sha256,7b3fa8f3d8a970b275972fcc0c4e11b1687bba66df910bc195ecdaed820c9302,,,,,-
+pages,37,,,,,-
+number,SN74AVC8T245PWR,TSSOP-24,-40C..125C,reel 2000,-,22
+number,SN74AVC8T245PW,TSSOP-24,-40C..125C,tube 60,-,22

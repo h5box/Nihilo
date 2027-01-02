@@ -1,0 +1,29 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"LP2980-N Micropower, 50mA, Ultra-Low Dropout Regulator in SOT-23 Package",,,,,1
+document,SNOS733R,,,,,1
+revision,R,,,,,1
+date,FEBRUARY 2025,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lp2980-n.pdf,,,,,-
+sha256,90963cebfc469733dcd1e906c4aa8d3226ea183862f2c04f29cdf9d870977af0,,,,,-
+pages,38,,,,,-
+number,LP2980AIM5X-3.3/NOPB,SOT-23-5,-40C..125C,reel 3000,-,28
+number,LP2980AIM5-2.5/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.5V,28
+number,LP2980AIM5-3.0/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.0V,28
+number,LP2980AIM5-3.3/NOPB,SOT-23-5,-40C..125C,reel 3000,-,28
+number,LP2980AIM5-4.7/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=4.7V,28
+number,LP2980AIM5-5.0/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=5.0V,28
+number,LP2980AIM5X-2.5/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.5V,28
+number,LP2980AIM5X-3.0/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.0V,28
+number,LP2980AIM5X-4.7/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=4.7V,28
+number,LP2980AIM5X-5.0/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=5.0V,28
+number,LP2980IM5-2.5/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=2.5V output_tolerance=3.5%,28
+number,LP2980IM5-3.0/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.0V output_tolerance=3.5%,28
+number,LP2980IM5-3.3/NOPB,SOT-23-5,-40C..125C,reel 3000,output_tolerance=3.5%,28
+number,LP2980IM5-3.8/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=3.8V output_tolerance=3.5%,29
+number,LP2980IM5-4.7/NOPB,SOT-23-5,-40C..125C,reel 1000,output_voltage=4.7V output_tolerance=3.5%,29
+number,LP2980IM5-5.0/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=5.0V output_tolerance=3.5%,29
+number,LP2980IM5X-2.5/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.5V output_tolerance=3.5%,29
+number,LP2980IM5X-3.0/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.0V output_tolerance=3.5%,29
+number,LP2980IM5X-3.3/NOPB,SOT-23-5,-40C..125C,reel 3000,output_tolerance=3.5%,29
+number,LP2980IM5X-5.0/NOPB,SOT-23-5,-40C..125C,reel 3000,output_voltage=5.0V output_tolerance=3.5%,29

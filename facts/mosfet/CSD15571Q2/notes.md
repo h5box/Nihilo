@@ -1,0 +1,6 @@
+- WSON-6 (Q2/DQK) has two exposed bottom pads (p.1, 6, 7): large Drain pad EP1 (D1 x E1, 0.95x1.00mm nom; PCB 1.05x1.10mm) and smaller Source pad EP2 (D2=0.30mm; PCB 0.40x0.85mm). case.csv below_* gives EP1.
+- Misprint on p.6 Mechanical Data table: E2 (full height of EP2) is printed as 0.280 TYP (same as gap K), whereas E3 (half-span from centerline) is 0.470 TYP and E - 2*L - K - K4 = 0.750 mm (consistent with 0.85 mm PCB pad on p.7).
+- theta-ja in limits.csv is 65 C/W max on 1 in^2 2-oz Cu from the Thermal Characteristics table (p.2); p.1 Abs Max footnote 1 uses RthJA = 50 C/W on 1 in^2 Cu (giving PD = 2.5 W and ID = 10 A), and p.3 gives 235 C/W max / 190 C/W typ on minimum pad area.
+- Abs Max (p.1) lists Continuous Drain Current (Package Limit) = 22 A (entered as case_amps_package) alongside TA=25C Continuous Drain Current = 10 A (amps), with no TC=25C silicon limit printed (case_amps = -).
+- Pulsed drain current IDM = 52 A is rated for 10 us pulse, <=2% duty cycle (p.1 footnote 2); single-pulse avalanche EAS = 18 mJ (ID = 19 A, L = 0.1 mH, RG = 25 ohm).
+- Package Option Addendum (p.9) also lists CSD15571Q2.B and CSD15571Q2G4.B, omitted as TI plating/environmental suffixes.

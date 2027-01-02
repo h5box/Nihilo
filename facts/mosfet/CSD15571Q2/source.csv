@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,20-V N-Channel NexFET™ Power MOSFETs,,,,,1
+document,SLPS435,,,,,1
+revision,*,,,,,1
+date,AUGUST 2013,,,,,1
+address,https://www.ti.com/lit/ds/symlink/csd15571q2.pdf,,,,,-
+sha256,a6f518d13e6c9d3b379fe10010387128cc79f5686d48d83d6231a9590c112fdb,,,,,-
+pages,10,,,,,-
+number,CSD15571Q2,WSON-6,-55C..150C,reel 3000,-,9
