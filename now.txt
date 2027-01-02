@@ -1,6 +1,6 @@
 make-hub-3: judge 87dba1bd4757b94bc134bf6b7c09132be9961ac6 examples/arm6/hub fab --effort 4
-attacks: 0 of 21 runs after 30 s, waiting for `supply source reversed` (30 s so far), `esd +8kV on bus.P1 at rest` (30 s so far), `esd +8kV on bus.P2 at rest` (30 s so far) and 1 more
-1/21 attacks, last supply source reversed
-attacks: 1 of 21 runs after 70 s, waiting for `esd +8kV on bus.P1 at rest` (70 s so far), `esd +8kV on bus.P2 at rest` (70 s so far), `esd +8kV on bus.P3 at rest` (70 s so far) and 1 more
-attacks: 5 of 21 runs after 2 min, waiting for `esd +8kV on j4.P2 at rest` (30 s so far), `esd +8kV on joints.PLUS at rest` (30 s so far), `esd +8kV on stop.P1 at rest` (30 s so far) and 1 more
-6/21 attacks, about 3 min left, last esd +8kV on stop.P1 at rest
+what the world does: 0 of 13 runs after 30 s, waiting for `estop.pressed` (30 s so far), `monitor.temperature` (30 s so far), `monitor.deviation` (30 s so far) and 1 more
+what the world does: 1 of 13 runs after 62 s, waiting for `monitor.temperature` (62 s so far), `monitor.deviation` (62 s so far), `monitor.clock` (62 s so far) and 1 more
+what the world does: 2 of 13 runs
+what the world does: 2 of 13 runs after 2 min, waiting for `monitor.temperature` (2 min so far), `monitor.deviation` (2 min so far), `monitor.clock` (2 min so far) and 1 more
+what the world does: 2 of 13 runs after 2 min, waiting for `monitor.temperature` (2 min so far), `monitor.deviation` (2 min so far), `monitor.clock` (2 min so far) and 1 more
