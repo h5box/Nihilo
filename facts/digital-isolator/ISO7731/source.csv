@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"ISO773x High-Speed, Robust-EMC Reinforced and Basic Triple-Channel Digital Isolators",,,,,1
+document,SLLSES0K,,,,,1
+revision,K,,,,,1
+date,SEPTEMBER 2025,,,,,1
+address,https://www.ti.com/lit/ds/symlink/iso7731.pdf,,,,,-
+sha256,5eb4c2421135775a77947de7d8de8008a9722428ebb79ceea61e1a184e138fbb,,,,,-
+pages,49,,,,,-
+number,ISO7731DWR,SOIC-16W,-55C..125C,reel 2000,-,36
+number,ISO7730DWR,SOIC-16W,-55C..125C,reel 2000,forward=3 back=0,36
+number,ISO7730FDWR,SOIC-16W,-55C..125C,reel 2000,forward=3 back=0 rest_level=low,36
+number,ISO7731BDWR,SOIC-16W,-55C..125C,reel 2000,working_voltage=1000V,36
+number,ISO7731FBDWR,SOIC-16W,-55C..125C,reel 2000,rest_level=low working_voltage=1000V,36
+number,ISO7731FDWR,SOIC-16W,-55C..125C,reel 2000,rest_level=low,36

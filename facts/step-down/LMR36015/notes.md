@@ -1,0 +1,9 @@
+- SW to PGND absolute max allows -3.5 V to 66.3 V for < 10 ns transients (page 5); in recommended operation EN and PG must not exceed VIN + 0.3 V (page 5 note 2); NC pin 3 is externally tied to SW on PCB to ease C_BOOT routing.
+- Section 10.2.1.2.3 (page 20) refers to Section 8.5 for output voltage range, but no VOUT min/max range is printed there (output_range is -).
+- EN falling threshold for VOUT is given only as hysteresis (110 mV typ below V_EN-VOUT-H), so enable_fall is -; internal VCC standby thresholds are <= 1.14 V rising and >= 0.3 V falling.
+- UVLO is sensed on internal VCC (3.6/3.8/4.0 V rising, 3.1/3.3/3.5 V falling), which approximates VIN while the LDO is in dropout (page 15).
+- Power-Good rising threshold from below (95% typ) is taken from Figure 9-2 (page 12); Table 8.5 lists V_PG-LOW-DN (90/93/95%) and 2% typ hysteresis, plus upper window V_PG-HIGH-UP (105/107/110%).
+- Table 10-1 (400 kHz, 3.3 V, page 19) gives C_IN = 4.7 uF + 2 x 220 nF (= 5.14 uF) and C_OUT = 2 x 22 uF min / 2 x 47 uF nom; Section 10.2.1.2.6 (page 23) requires >= 4.7 uF minimum ceramic C_IN.
+- Package RNX0012A (pages 44-45, height 1 mm max) is used for LMR36015ARNXR; wettable-flank RNX0012B (pages 47-48, height 0.8..0.9 mm) has identical body, leads, and land pattern.
+- Pad 12 (SW) is 0.2..0.3 x 1.525..1.725 mm on the package; because pads have unequal pitches and pad 12 is elongated, recommended lands are in lands.csv (pads 1, 2, 10-12 are solder-mask-defined with exposed pad 0.6x0.25 / 0.25x1.825 mm and metal >= 0.05 mm larger all around).
+- Six .A lead-finish variants on page 39 are omitted per forms.md; ambient -40C..150C is taken from Op temp on page 39.

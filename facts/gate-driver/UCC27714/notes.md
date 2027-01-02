@@ -1,0 +1,8 @@
+- Separate logic ground VSS (pin 3) and driver return COM (pin 5): VSS may differ from COM by -7 V to 6 V abs max (p.4) / -6 V to 5 V recommended (p.5); HI, LI and EN/NC voltages are referenced to VSS.
+- Abs max (p.4) gives no voltage limit for HS against COM; HO DC min is HS - 0.3 V (transient <100 ns: HS - 2 V for HO, -2 V for LO).
+- No cross-conduction interlock: HO and LO can be high simultaneously (p.16, p.23). External bootstrap diode required; no thermal shutdown.
+- Page 6 Electrical Characteristics are tested at VDD = VHB = 15 V (text p.17 notes input thresholds are independent of VDD); footnote (1) about ROH is misprinted on the RLOL/RHOL row instead of RLOH/RHOH.
+- Page 1 says VDD range 10 V to 20 V in Features/Description, while Rev B (p.2, p.5) lowered Recommended Operating MAX of VDD, HB-HS and inputs from 18 V to 17 V (20 V is abs max).
+- Standard 14-pin SOIC (D0014A) with all 14 leads/pads present; pins 8, 9, 10 and 14 are NC for HV creepage separation.
+- Omitted `.B` and `G4` orderable variants (p.38, where those suffixes list Op temp -40 to 150 C vs -40 to 125 C for UCC27714D/DR).
+- File sha256 matches the expected edition (46 pages including Nov 2025 addendum and Aug 2026 package materials).

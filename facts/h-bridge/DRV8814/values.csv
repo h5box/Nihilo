@@ -1,0 +1,44 @@
+item,least,typical,most,unit,condition,page
+bridges,-,2,-,x,-,8
+high_ohms,-,0.2,-,ohm,-,6
+low_ohms,-,0.2,-,ohm,-,6
+both_ohms,-,-,-,-,-,-
+phase_forward,-,high,-,-,-,10
+limit_constant,-,-,-,-,-,-
+sense_gain,-,5,-,V/V,-,6
+mirror_ratio,-,-,-,-,-,-
+trip_current,3,-,-,A,-,6
+trip_delay,-,-,-,-,-,-
+retry_time,-,-,-,-,-,-
+off_time,-,-,-,-,-,-
+blank_time,-,3.75,-,us,-,6
+dead_time,-,-,-,-,-,-
+input_delay,-,-,-,-,-,-
+sleep_delay,-,-,-,-,-,-
+wake_time,-,1,-,ms,-,12
+pwm_most,-,-,100,kHz,-,5
+supply_current,-,5,8,mA,-,6
+sleep_current,-,10,20,uA,-,6
+diode_voltage,-,-,-,-,-,-
+fault_low,-,-,0.5,V,isink=5mA,6
+input_high,2,-,-,V,pin=nRESET/nSLEEP/APHASE/AENBL/BENBL/BPHASE/AI0/AI1/BI0/BI1 vcc=-,6
+input_high,2,-,-,V,pin=DECAY vcc=-,6
+input_low,-,0.6,0.7,V,pin=nRESET/nSLEEP/APHASE/AENBL/BENBL/BPHASE/AI0/AI1/BI0/BI1 vcc=-,6
+input_low,-,-,0.8,V,pin=DECAY vcc=-,6
+input_rise,-,-,-,-,-,-
+input_fall,-,-,-,-,-,-
+input_ohms,-,-,-,-,-,-
+input_pull,-,-,-,-,-,-
+input_current,-,-,100,uA,pin=nRESET/nSLEEP/APHASE/AENBL/BENBL/BPHASE/AI0/AI1/BI0/BI1,6
+input_current,-,-,40,uA,pin=DECAY,6
+input_current,-,-,1,uA,pin=nFAULT,6
+lockout_rise,-,7.8,8.2,V,-,6
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,-,-,-,-,-,-
+theta_jb,-,5.6,-,C/W,-,5
+theta_jc_bottom,-,1.4,-,C/W,-,5
+junction_most,-,-,150,C,-,5
+shutdown_temperature,150,160,180,C,-,6
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-

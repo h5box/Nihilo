@@ -1,0 +1,6 @@
+- New edition/sha256: downloaded PDF sha256 is `bdf47fadb56764bcc2be6725456091ab10689f5793dcc4a2ee65c80151bdbf98` (expected `239c48fa...`); base datasheet remains SCHS057C (Revised September 2003), while TI refreshed Package Materials Information (1-Jan-2027) and Disclaimer (2027).
+- `source.csv` lists `CD4081BM96`, `CD4081BM`, and `CD4081BMT` (Obsolete, packing `-` on p. 17; older 2009 addendum p. 6 showed qty 250) in SOIC-14 (D), omitting TI `.A`/`E4`/`G4` plating suffixes, other packages, and different-pinout/function parts `CD4073B*` (3x3-in) and `CD4082B*` (2x4-in).
+- `limits.csv` `max` takes `IOL Min.` at VDD = 15 V, +125 C (2.4 mA; 3.4 mA at +25 C); no output voltage AMR, `theta-ja`, `junction`, or ESD rating is printed (PD derates 12 mW/C from +100 C to +125 C).
+- `output_low` and `output_high` copy the unloaded `VOL Max.`/`VOH Min.` rows on p. 2 (no test current printed, `isink=-`/`isource=-`); loaded `IOL`/`IOH` min specs are given separately at 5/10/15 V.
+- `supply_current` uses the highest supply row in the `IDD` table (`vcc=20V`: 0.02 uA typ at 25 C, 150 uA max at +125 C; 100% tested at 20 V), though recommended operating VDD is 3-18 V (at 15 V: 0.01 uA typ / 30 uA max).
+- `case.csv` uses the D0014A SOIC-14 outline and land pattern on pp. 23-24 (body and lead dimensions match the older p. 14 drawing).

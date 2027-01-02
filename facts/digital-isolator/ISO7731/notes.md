@@ -1,0 +1,8 @@
+- `source.csv` includes all 6 DW-16 orderable numbers on p. 36 (excluding `.A`): ISO7730DWR/ISO7730FDWR are 3-forward/0-reverse (different pinout on pins 5, 7, 12); ISO7731BDWR/ISO7731FBDWR are basic-insulation (1000 Vrms working voltage).
+- `max` output current is 2 mA at 3.3 V per forms.md (Table 5.3 p. 5 also lists 4 mA at 5 V and 1 mA at 2.5 V; abs max `I_O` is +/-15 mA on p. 4).
+- `watts` is `P_S = 1536 mW` at `T_A = 25C` for DW-16 from Safety Limiting Values (p. 10); `P_D = 160 mW` on p. 6 is operating dissipation at 50 MHz, 5.5 V, `T_J = 150C`.
+- `output_high` at 5 V (`I_OH = -4 mA`, p. 11) prints `V_CCO - 0.4 V` min and `4.8 V` typ (0.2 V below 5 V supply).
+- `input_current` for `EN1/EN2` is 30 uA max at 3.3 V and 2.5 V (p. 13, 15) vs 28 uA max at 5 V (p. 11); `INx` is 10 uA max at all supplies.
+- `input_ohms` and `input_pull` come from Figure 7-3 (p. 27): 1.5 Mohm pull-up on `INx` (non-F version; F-suffix pulls down) and 2 Mohm pull-up on `ENx`.
+- Both `input_high`/`input_low` (Table 5.3, p. 5) and Schmitt `input_rise`/`input_fall` thresholds (Tables 5.9/5.11/5.13, p. 11/13/15) are given.
+- `case.csv` land pattern uses the `HV / ISOLATION OPTION` (8.1 mm clearance/creepage: centres 9.75, pad 1.65 x 0.6 mm, p. 44) to preserve >8 mm creepage (p. 8 note 1), rather than the 7.3 mm IPC-7351 nominal option (centres 9.3, pad 2 x 0.6 mm).

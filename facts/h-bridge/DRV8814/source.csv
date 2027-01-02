@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,DRV8814 DC Motor Driver IC,,,,,1
+document,SLVSAB9E,,,,,1
+revision,E,,,,,1
+date,NOVEMBER 2015,,,,,1
+address,https://www.ti.com/lit/ds/symlink/drv8814.pdf,,,,,-
+sha256,1e5553015721f72bc6c4d6db5ddb01701a06cb0c5b674466e7761c1549dac279,,,,,-
+pages,30,,,,,-
+number,DRV8814PWPR,HTSSOP-28,-40C..85C,reel 2000,-,19

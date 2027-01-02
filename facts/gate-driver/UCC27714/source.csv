@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"UCC27714 High-Speed, 600-V High-Side Low-Side Gate Driver with 4-A Peak Output",,,,,1
+document,SLUSBY6B,,,,,1
+revision,B,,,,,1
+date,MARCH 2017,,,,,1
+address,https://www.ti.com/lit/ds/symlink/ucc27714.pdf,,,,,-
+sha256,07d4571e781c05a956a8edc380fb1d50fb4a35192db05519a65a3711930a4b44,,,,,-
+pages,46,,,,,-
+number,UCC27714DR,SOIC-14,-40C..125C,reel 2500,-,38
+number,UCC27714D,SOIC-14,-40C..125C,tube 50,-,38

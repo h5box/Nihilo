@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"CD4073B, CD4081B, CD4082B Types CMOS AND Gates",,,,,1
+document,SCHS057C,,,,,1
+revision,C,,,,,1
+date,September 2003,,,,,1
+address,https://www.ti.com/lit/ds/symlink/cd4081b.pdf,,,,,-
+sha256,bdf47fadb56764bcc2be6725456091ab10689f5793dcc4a2ee65c80151bdbf98,,,,,-
+pages,34,,,,,-
+number,CD4081BM96,SOIC-14,-55C..125C,reel 2500,-,17
+number,CD4081BM,SOIC-14,-55C..125C,tube 50,-,17
+number,CD4081BMT,SOIC-14,-55C..125C,-,-,17
