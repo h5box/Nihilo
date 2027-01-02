@@ -1,6 +1,6 @@
 m-duck3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/duck/board fab --effort 4
-1118/1632 runs, about 48 min left
-1120/1632 runs, about 48 min left
-firmware gone mad: 101 of 102 runs after 14 min, waiting for `table` (54 s so far)
-1122/1632 runs, about 48 min left
-1127/1632 runs, about 48 min left
+1303/1632 runs, about 31 min left
+1306/1632 runs, `stuck` is under way for 80 s
+1310/1632 runs, about 31 min left
+1313/1632 runs, about 30 min left
+firmware gone mad: 91 of 102 runs after 13 min, waiting for `stuck` (2 min so far)
