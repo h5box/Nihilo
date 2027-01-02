@@ -90,9 +90,9 @@ the data sheet of the AON6512 says 17 at the most, on a board of its own.
 | The supply here stays below the 36 V that the converter bears | the clamp in the handle. A program gone mad brought 89 A into the windings, the gate driver or the handle let go, and what the windings held came back: 33 V for some 20 us when the cells take nothing back, 35 V with capacitors that have a fifth less and a clamp at the end of its tolerance. The transistors block 30 V and bear the rest: 123 mJ once, by their data sheet, and the windings hold 30 at the most. **The six capacitors are made for 25 V**, and what they bear for a moment their maker does not say |
 | With `HOLD` low the bridge is off | the gate driver itself: its input hangs at the wire, and the controller listens through 10 kohm. Until 1 January it was the other way round, and a controller that held its pin high kept the driver awake, with 3.0 V at its input |
 
-**When a part breaks**: `nihilo faults` knows 535 ways for that here, which make 399 circuits. Sixteen of them were played, each from one moment on, at 8000 turns. Twelve
+**When a part breaks**: `nihilo faults` knows 559 ways for that here, which make 417 circuits. Sixteen of them were played before the gates had their resistors, each from one moment on, at 8000 turns. Twelve
 kept all of these lines, among them a transistor of either side that conducts for good, one whose three ends are one, a short circuit in the capacitors of either supply and a controller that
-stands still. Four the simulation could not follow: a transistor of either side or a shunt that opens, and a winding in short circuit. **The other 383 nobody has played.**
+stands still. Four the simulation could not follow: a transistor of either side or a shunt that opens, and a winding in short circuit. **The other 401 nobody has played.**
 
 **What this board cannot keep:**
 
@@ -114,7 +114,7 @@ test jig wants needles 2.4 mm apart and cannot write the program here.
 
 ## What has been played
 
-All 21 scenarios of `hw/main.nhl`, with the program as it is here and the nihilo of 1 January, by the mean of the pulses. They hold:
+All 22 scenarios of `hw/main.nhl`, with the program as it is here and the nihilo of 1 January, by the mean of the pulses. They hold:
 
 | | turns a minute | the supply here, V; at most 13.5 are allowed | |
 |---|---|---|---|
@@ -126,6 +126,7 @@ All 21 scenarios of `hw/main.nhl`, with the program as it is here and the nihilo
 | `wind` | | 12.26 to 13.07 | |
 | `blown` | | 12.05 to 13.12 | `e 6` after 0.16 s of wind |
 | `blown-when-empty` | | 8.95 to 10.66 | the same with cells of 9.6 V |
+| `wind-and-off` | | 12.27 to 13.06 | the handle switches the driver off in that wind: 26 C in the transistors after 0.1 s |
 | `falls-silent` | 19 920 to 20 000 | 11.56 to 13.05 | |
 | `cut-off` | 26 360 to 26 370 | 13.0 at most | |
 | `covered` | 11 930 to 12 040 | | |
@@ -188,6 +189,11 @@ as in turbo, and the warmth that it counts for the motor some 3 K too low, by es
 - **DRV8323H**: drives the gates, looks at each transistor, amplifies the three shunts and needs four resistors less than its relatives
   that are set by resistors, for its inputs are tied to ground or left open. Its gate current of 0.12 A costs a quarter of a watt more than the
   next step would, which needs one resistor more (75 kohm from IDRIVE to DVDD).
+- **2.2 kohm at the gate of each transistor**, to the phase at an upper one and to ground at a lower one. Asleep, the driver holds an upper gate at its source by 480 kohm and a lower one by 150 (data sheet
+  SLVSDJ3D, `ROFF` and 8.4.1.1). When compressed air turns the wheel and the handle lets go of `HOLD`, the phases swing by 13 V within some 20 us, and that lifted the gates past
+  their threshold through the transistors themselves: 30 W in each of the upper three for as long as the air blew, found by `nihilo faults` on 1 January. With the
+  resistors the transistors have little more than the warmth of their diodes, also with a threshold of 0.65 V, which is the lowest of the sheet when it is hot, by estimate. One of them open
+  leaves its transistor where all were before; nobody has played that. They cost 0.26 W while the motor runs, and the charge pump of the driver gives 12 mA of the 17 that it has at 9 V.
 - **AT32M412**: a Cortex-M4 with a unit for numbers with a point, two converters that look at two currents at once. `nihilo sim turbo` counts
   it busy for 46 % of the time.
 - **No electrolytic capacitor**: six of 22 uF beside the transistors do without one. There is no room for it in the hub, and the scenarios show how

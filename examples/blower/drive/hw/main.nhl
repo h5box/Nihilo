@@ -111,6 +111,14 @@ device BlowerDrive {
     // are off whatever the program does: the controller only listens, and if its pin drove 3.3 V the 10 kohm would leave 40 mV of them here.
     // With a wire that is broken the 100 kohm inside of ENABLE do the same, as long as that pin listens. A gate that is up when the driver
     // falls asleep would float (8.4.1.1), so the same line stops the timer by its brake input.
+    //
+    // Asleep the driver holds an upper gate at its source by 480 kohm and a lower one by 150, and by nothing else (SLVSDJ3D, ROFF and 8.4.1.1).
+    // A wheel that compressed air drives to 40 000 turns swings each phase by 13 V within some 20 us, and through the 10.3 nC between gate and
+    // drain that lifts a gate that hangs so to 1.5 V: with the threshold of the sheet, 1 to 2 V, all three upper ones led a little for as long
+    // as the air blew, 30 W in each. So 2.2 kohm hold each gate, those of the upper ones at the phase and those of the lower ones at ground,
+    // `rha` to `rlc`. Of a pair with the lowest threshold, 0.65 V when it is hot (an estimate: 4 to 5 mV less for each degree), they leave some
+    // tenths of a watt more than its diode has. They cost 0.26 W while the bridge works; the charge pump gives 7 mA of that, which with the 5 mA
+    // for three gates at 30 kHz are 12 of the 17 that it has at 9 V.
     drv.ENABLE -- ENABLE -- rhold: Res0402(10k) -- mcu.in(hold, pin: PA15)
     V3V3 -- rfault: Res0402(10k) -- mcu.in(fault, pin: PB5) -- drv.nFAULT
 
@@ -123,6 +131,8 @@ device BlowerDrive {
     la.D -- PHASE_A
     la.G -- drv.GLA
     la.S -- SOURCE_A
+    drv.GHA -- rha: Res0402(2.2k) -- PHASE_A
+    drv.GLA -- rla: Res0402(2.2k) -- GND
     SOURCE_A -- rsa: Shunt2m -- GND
     out_a: MotorWire
     out_a.P -- PHASE_A
@@ -136,6 +146,8 @@ device BlowerDrive {
     lb.D -- PHASE_B
     lb.G -- drv.GLB
     lb.S -- SOURCE_B
+    drv.GHB -- rhb: Res0402(2.2k) -- PHASE_B
+    drv.GLB -- rlb: Res0402(2.2k) -- GND
     SOURCE_B -- rsb: Shunt2m -- GND
     out_b: MotorWire
     out_b.P -- PHASE_B
@@ -149,6 +161,8 @@ device BlowerDrive {
     lc.D -- PHASE_C
     lc.G -- drv.GLC
     lc.S -- SOURCE_C
+    drv.GHC -- rhc: Res0402(2.2k) -- PHASE_C
+    drv.GLC -- rlc: Res0402(2.2k) -- GND
     SOURCE_C -- rsc: Shunt2m -- GND
     out_c: MotorWire
     out_c.P -- PHASE_C
@@ -254,7 +268,7 @@ device BlowerDrive {
         current pack ..18A
         // The line of the handle stops the bridge without the program.
         when set handle.holds 1 { volts ENABLE ..0.8V within 20ms; current pack ..0.3A within 20ms }
-        accidents blown, blown-when-empty, wind, upper-breaks, lower-breaks
+        accidents blown, blown-when-empty, wind, wind-and-off, upper-breaks, lower-breaks
     }
 
     board {
@@ -292,14 +306,17 @@ device BlowerDrive {
         place out_a at 8.2mm 9.81mm
         place la at 8.2mm 14.19mm rot 270deg
         place rsa at 8.2mm 18.37mm rot 180deg
+        place rha at 6.2mm 9.5mm rot 90deg
         place hb at 14.1mm 5.43mm rot 270deg
         place out_b at 14.1mm 9.81mm
         place lb at 14.1mm 14.19mm rot 270deg
         place rsb at 14.1mm 18.37mm rot 180deg
+        place rhb at 12.1mm 9.5mm rot 90deg
         place hc at 20mm 5.43mm rot 270deg
         place out_c at 20mm 9.81mm
         place lc at 20mm 14.19mm rot 270deg
         place rsc at 20mm 18.37mm rot 180deg
+        place rhc at 18mm 9.5mm rot 90deg
         place bat at 3.7mm 6.7mm
         place minus at 24.5mm 6.7mm
         place row at 14.1mm 0.95mm
@@ -324,6 +341,12 @@ device BlowerDrive {
         place cb6 at 20mm 7.05mm rot 180deg
         place drv bottom
         place drv at 11.5mm 15.6mm rot 180deg
+        place rla bottom
+        place rla at 6.9mm 16.8mm
+        place rlb bottom
+        place rlb at 9.3mm 19.8mm
+        place rlc bottom
+        place rlc at 11.3mm 19.8mm
         place mcu bottom
         place mcu at 19.9mm 15.2mm rot 90deg
         place cpump bottom
@@ -373,9 +396,9 @@ device BlowerDrive {
         place rhold bottom
         place rhold at 16.2mm 2.1mm rot 180deg
         test-points none
-        text "A" at 6.45mm 9.81mm
-        text "B" at 12.35mm 9.81mm
-        text "C" at 18.25mm 9.81mm
+        text "A" at 9.95mm 9.81mm
+        text "B" at 15.85mm 9.81mm
+        text "C" at 21.75mm 9.81mm
         text "+" at 3.7mm 9.05mm
         text "-" at 24.5mm 9.05mm
         text "1" at 9.95mm 0.95mm
@@ -499,6 +522,20 @@ scenario wind for 200ms {
     set handle.rpm 8000
     set fan.blown 0.08
     expect volts VBAT ..13.5V from 60ms
+}
+
+// The handle switches the driver off while the wind turns the wheel: asleep it holds the gates by next to nothing, and what the swinging
+// phases push through the transistors into them has to go away through `rha` to `rlc`.
+scenario wind-and-off for 300ms {
+    once in 1min "as `blown`, and somebody lets go of the switch"
+    set pack.volts 12.6V
+    set handle.rpm 8000
+    set fan.blown 0.08
+    at 200ms set handle.holds 1
+    expect volts ENABLE ..0.1V from 201ms
+    expect volts VBAT ..13.5V from 60ms
+    expect temperature ha ..40C
+    expect temperature la ..40C
 }
 
 // The handle falls silent, and nothing takes back what the fan gives: within 300 ms nobody pushes it any more. Nothing brakes it either, for

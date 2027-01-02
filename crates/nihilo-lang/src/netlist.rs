@@ -354,7 +354,10 @@ pub fn name_clashes(e: &Elab, g: &Groups, diags: &mut Diags) {
     let Some(first) = g.ground() else { return };
     let named: BTreeSet<usize> = (e.terminals.iter())
         .filter_map(|t| match t {
-            Terminal::Net(d) if let Over::Said(ground, _) = d.over => g.of[ground],
+            Terminal::Net(d) => match d.over {
+                Over::Said(ground, _) => g.of[ground],
+                _ => None,
+            },
             _ => None,
         })
         .collect();
