@@ -1,0 +1,7 @@
+- Package option addendum (p. 11) also lists .B and G4 variants (CSD17573Q5B.B, CSD17573Q5BG4, CSD17573Q5BG4.B, CSD17573Q5BT.B), omitted per forms.md.
+- Drain leads 5-8 are physically continuous with the exposed bottom drain pad EP, and merge into a single notched copper pad (4.440 x 4.520 mm) on the PCB pattern (p. 9).
+- theta-ja uses Thermal Information (p. 3, max 50 C/W on 1 in^2 2-oz Cu); p. 1 Abs Max note 1 cites typical 40 C/W on the same board (basis for 43 A and 3.2 W), and p. 4 shows max 125 C/W on minimum pad.
+- No body-diode continuous current or hot RDS(on) table row is printed (only typical curves on pp. 5-6).
+- Package drawing (p. 8) gives L (0.46/0.56/0.66 mm) for leads 1-4 and H (0.36/0.46/0.56 mm) for drain fingers 5-8; below_along uses D2 (4.12/4.22/4.32 mm), while recessed pad width D3 is 3.90/4.00/4.10 mm.
+- Recommended PCB pattern (p. 9) omits overall outer span (sum 6.912 mm; half-span to CL is 3.456 mm); gap from merged drain pad to pads 1-4 is 1.100 mm, and drain fingers project 0.590 mm with 0.560 mm gaps.
+- Section 6.4 (p. 7) has only a generic ESD handling caution for MOS gates; no gate protection diode is shown or named.

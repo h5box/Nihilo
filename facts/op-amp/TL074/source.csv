@@ -1,0 +1,21 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TL07xx Low-Noise, FET-Input Operational Amplifiers",,,,,1
+document,SLOS080W,,,,,1
+revision,W,,,,,1
+date,JULY 2025,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tl074.pdf,,,,,-
+sha256,e884f5ddb351d5652c811182d05e696dc57f101c3c7a40b63f23d072e3b9136a,,,,,-
+pages,89,,,,,-
+number,TL074CDR,SOIC-14,0C..70C,reel 2500,-,39
+number,TL074CPWR,TSSOP-14,0C..70C,reel 2000,-,40
+number,TL074ACD,SOIC-14,0C..70C,-,offset=6mV,39
+number,TL074ACDR,SOIC-14,0C..70C,reel 2500,offset=6mV,39
+number,TL074BCD,SOIC-14,0C..70C,-,offset=3mV,39
+number,TL074BCDR,SOIC-14,0C..70C,reel 2500,offset=3mV,39
+number,TL074CD,SOIC-14,0C..70C,-,-,39
+number,TL074CPW,TSSOP-14,0C..70C,-,-,40
+number,TL074HIDR,SOIC-14,-40C..125C,reel 2500,offset=4mV supply_current=1125uA,40
+number,TL074HIPWR,TSSOP-14,-40C..125C,reel 2000,offset=4mV supply_current=1125uA,40
+number,TL074ID,SOIC-14,-40C..85C,-,offset=6mV,40
+number,TL074IDR,SOIC-14,-40C..85C,reel 2500,offset=6mV,40

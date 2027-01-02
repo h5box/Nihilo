@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,CSD17573Q5B 30-V N-Channel NexFET™ Power MOSFETs,,,,,1
+document,SLPS492B,,,,,1
+revision,B,,,,,1
+date,APRIL 2017,,,,,1
+address,https://www.ti.com/lit/ds/symlink/csd17573q5b.pdf,,,,,-
+sha256,37b81a7bc6743f48838f43ead51b741a6648d03be88cb50fcc5f4818fd874a24,,,,,-
+pages,13,,,,,-
+number,CSD17573Q5B,VSON-CLIP-8,-55C..150C,reel 2500,-,11
+number,CSD17573Q5BT,VSON-CLIP-8,-55C..150C,reel 250,-,11

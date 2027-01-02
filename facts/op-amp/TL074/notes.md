@@ -1,0 +1,8 @@
+- Per page 10 and Table 9-1 (page 34), non-H/non-M parts such as TL074C may use either the legacy (SFAB) or new (RFB, TL07xH) die; electrical values here are taken from Sections 5.8 and 5.9 titled for TL07xC (which omit ISC and CLOAD, given only in Section 5.7 for TL07xH).
+- In Sections 5.1, 5.3, 5.8, and 5.9, TL074CDR (D) and TL074CPWR (PW) fall under "All other devices" (not NS/PS packages or TL07xM), giving 42 V abs-max supply, 4.5..40 V recommended supply, and 5.25 MHz GBW.
+- Input absolute max ratings are (VCC-) - 0.5 V to (VCC+) + 0.5 V, differential VS + 0.2 V, and input current +/-10 mA; recommended operating input voltage is (VCC-) + 4 V to (VCC+) + 0.1 V (Section 5.3).
+- Section 8.3 (page 32) cautions against supply voltages above 36 V (+/-18 V), contradicting Section 5.1 (42 V) and 5.3 (40 V) for non-NS/PS/M devices.
+- Page 1 Description says 1.5 kV HBM ESD, whereas Section 5.2 ESD Ratings (page 10) specifies +/-2000 V HBM (used here).
+- Table 5.6 (page 12) omits RthetaJA and RthetaJB for PW (TSSOP-14), giving only RthetaJC(top) = 14.5 C/W, and mislabels FK/J/N/NS/W packages as "TSSOP".
+- Section 5.8 specifies AOL at VO = 0 V with no RL stated (25 V/mV min at 25 C, 15 V/mV min full range), and VOM at RL = 10 kohm (25 C) and RL >= 10 kohm (full range) both give +/-12 V min.
+- Addendum lists TL074ACD, TL074BCD, TL074CD, TL074CPW, and TL074ID as Obsolete with no carrier quantity.

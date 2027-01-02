@@ -1,0 +1,5 @@
+- Continuous spinning-current sensor (no sleep mode): samples every 16.67 us and averages two samples (p. 12), giving 30 kHz bandwidth and 13 us typ / 25 us max propagation delay (p. 4); period is left `-` because it does not sleep between samples.
+- Open-drain OUT requires a pullup resistor (> 500 ohm, <= Vref/100 uA) and may be pulled up to 0 V..5.5 V independent of VCC (p. 13); VCC requires a >= 0.1 uF ceramic bypass capacitor (p. 3, p. 17).
+- If powered on with magnetic field between BRP and BOP, OUT stays indeterminate until the field crosses BOP or BRP (p. 8, p. 10).
+- Page 4 thermal table misprints psi_JT and psi_JB as YJT and YJB; page 17 section 9 refers to VCC as "(VM)".
+- Page 19 lists *QDBZT orderables as Obsolete with `-` for package qty/carrier.

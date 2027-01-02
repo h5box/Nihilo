@@ -1,0 +1,21 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,"Axial Lead Rectifiers 1N5820, 1N5821, 1N5822",,,,,1
+document,1N5820/D,,,,,1
+revision,11,,,,,1
+date,"November, 2023",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/1n5820-d.pdf,,,,,-
+sha256,1cd5bde56a1d7058bca73624c38d9b65f293def61d7086c78db523f125daa3d0,,,,,-
+pages,9,,,,,-
+number,1N5822RLG,DO-201AD,-,reel 1500,-,7
+number,1N5820,DO-201AD,-,bag 500,volts=20V,7
+number,1N5820G,DO-201AD,-,bag 500,volts=20V,7
+number,1N5820RL,DO-201AD,-,reel 1500,volts=20V,7
+number,1N5820RLG,DO-201AD,-,reel 1500,volts=20V,7
+number,1N5821,DO-201AD,-,bag 500,volts=30V,7
+number,1N5821G,DO-201AD,-,bag 500,volts=30V,7
+number,1N5821RL,DO-201AD,-,reel 1500,volts=30V,7
+number,1N5821RLG,DO-201AD,-,reel 1500,volts=30V,7
+number,1N5822,DO-201AD,-,bag 500,-,7
+number,1N5822G,DO-201AD,-,bag 500,-,7
+number,1N5822RL,DO-201AD,-,reel 1500,-,7

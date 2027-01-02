@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"DRV5021 Low-Voltage, Unipolar, Digital-Switch Hall Effect Sensor",,,,,1
+document,SBAS913,,,,,1
+revision,*,,,,,2
+date,DECEMBER 2018,,,,,1
+address,https://www.ti.com/lit/ds/symlink/drv5021.pdf,,,,,-
+sha256,5d5b4909ef2bae5f000686f47c7b946444a962845f5af26ea3505295815ce6b7,,,,,-
+pages,26,,,,,-
+number,DRV5021A1QDBZR,SOT-23,-40C..125C,reel 3000,-,19
+number,DRV5021A1QDBZT,SOT-23,-40C..125C,-,-,19
+number,DRV5021A2QDBZR,SOT-23,-40C..125C,reel 3000,operate=9.2mT release=7.0mT,19
+number,DRV5021A2QDBZT,SOT-23,-40C..125C,-,operate=9.2mT release=7.0mT,19
+number,DRV5021A3QDBZR,SOT-23,-40C..125C,reel 3000,operate=17.9mT release=14.1mT,19
+number,DRV5021A3QDBZT,SOT-23,-40C..125C,-,operate=17.9mT release=14.1mT,19

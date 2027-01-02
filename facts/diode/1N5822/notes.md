@@ -1,0 +1,8 @@
+- RthetaJA of 28 C/W (p. 2) requires Mounting Method 3 (2.5 x 2.5 in copper, L = 1/2 in); on small-copper PCBs it is 50 to 55 C/W (Note 5, p. 5).
+- IO = 3.0 A holds up to TL = 95 C (cathode lead 1/32 in from case) only for VR(equiv) <= 0.2 VR(dc); thermal runaway limits TA to 80 C even at zero forward power at 40 V DC (p. 2, Note 3).
+- IFSM = 80 A is for one 60 Hz half-wave cycle (8.3 ms pulse) at TL = 75 C under rated load.
+- Electrical characteristics (VF, iR) are specified at lead temperature TL = 25 C / 100 C (300 us, 2% duty pulse test).
+- Fig. 7 (typical VF) is a single shared curve for 1N5820-1N5822 and starts at 0.05 A, so 0.03 A (1/100 of 3.0 A) is off-scale and omitted.
+- Capacitance is shown only as a curve (Fig. 10, p. 6), and RthetaJL only as a curve vs lead length (Fig. 4, p. 4; Note 4 gives per-side model components RthetaJ = 10 C/W typ, 16 C/W max, parallel = 5 / 8 C/W at L = 0), so both are `-`.
+- Axial leads are straight unformed wires (K >= 25.40 mm each side, p. 8), so span, lead_length, and leads_down are `-`; body_along and height are the cylinder diameter B.
+- The ordering table (p. 7) lists both non-Pb-Free and G (Pb-Free) variants; all 12 full order numbers are included in source.csv.

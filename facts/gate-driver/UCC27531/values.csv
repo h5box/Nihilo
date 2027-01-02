@@ -1,0 +1,46 @@
+item,least,typical,most,unit,condition,page
+outputs,-,1,-,x,-,1
+arrangement,-,low-side,-,-,-,1
+control,-,-,-,-,-,-
+inverted,-,none,-,-,-,4
+interlock,-,no,-,-,-,-
+dead_time,-,-,-,-,-,-
+source_current,-,2.5,-,A,-,8
+sink_current,-,5,-,A,-,8
+pullup_ohms,7,12,20,ohm,-,8
+pulldown_ohms,0.3,0.65,1.25,ohm,-,8
+rise_time,-,15,-,ns,cl=1.8nF,8
+fall_time,-,7,-,ns,cl=1.8nF,8
+delay_on,-,17,26,ns,-,8
+delay_off,-,17,26,ns,-,8
+delay_match,-,-,-,-,-,-
+boot_lockout_rise,-,-,-,-,-,-
+boot_lockout_fall,-,-,-,-,-,-
+boot_lockout_hysteresis,-,-,-,-,-,-
+boot_operating,-,-,-,-,-,-
+supply_current,-,-,1,mA,-,26
+boot_current,-,-,-,-,-,-
+boot_diode,-,no,-,-,-,-
+boot_diode_voltage,-,-,-,-,-,-
+input_high,-,-,-,-,-,-
+input_low,-,-,-,-,-,-
+input_rise,1.8,2,2.2,V,pin=IN vcc=18V,8
+input_rise,1.7,1.9,2.1,V,pin=EN vcc=18V,8
+input_fall,0.8,1,1.2,V,pin=IN vcc=18V,8
+input_fall,0.8,1,1.2,V,pin=EN vcc=18V,8
+input_ohms,-,230,-,kohm,pin=IN,16
+input_ohms,-,500,-,kohm,pin=EN,16
+input_pull,-,down,-,-,pin=IN,16
+input_pull,-,up,-,-,pin=EN,16
+input_current,-,-,-,-,-,-
+lockout_rise,8,8.9,9.8,V,-,7
+lockout_fall,7.3,8.2,9.1,V,-,7
+lockout_hysteresis,-,0.7,-,V,-,7
+theta_jb,-,28.3,-,C/W,-,7
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,6
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VDD,-,-,pin=OUTL,6
+counts_from,-,VDD,-,-,pin=OUTH,6
