@@ -1,6 +1,6 @@
 m-brain2: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/brain fab --effort 4
-test plan: where LOOP to GND ends, which climbs for seconds, on 256 good boards
-test plan: where FED to GND ends, which climbs for seconds, on 256 good boards
-test plan: where allows.G to GND ends, which climbs for seconds, on 256 good boards
-test plan: where keep.K to GND ends, which climbs for seconds, on 256 good boards
-test plan: where FENCE to GND ends, which climbs for seconds, on 256 good boards
+test plan: where V5 to FBMID ends, which climbs for seconds, on 256 good boards
+test plan: where V5 to low.nRPIBOOT ends, which climbs for seconds, on 256 good boards
+test plan: where V5 to USB_N ends, which climbs for seconds, on 256 good boards
+test plan: where V5 to USB_P ends, which climbs for seconds, on 256 good boards
+test plan: where RTN to LIMIT ends, which climbs for seconds, on 256 good boards
