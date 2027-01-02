@@ -1,0 +1,8 @@
+- Table 6.3 (p. 6) misprints VOUT MAX as 33 V (missing minus sign and swapped with MIN VREF) and lists VEN as 0 to VIN (ignoring positive enable up to 15 V); Section 8.1 (p. 14) also misprints "150-mA" instead of 200 mA.
+- Dual-polarity enable: EN turns on for VEN >= 2 V (up to 15 V) or VEN <= -2 V (down to VIN), and off for -0.4 V <= VEN <= 0.4 V; positive levels are entered per rule 1.6d. Do not float EN (p. 23).
+- Table 6.1 limits OUT, FB, EN, and NR/SS to -0.3 V..36 V relative to IN (entered as over-supply 36V from IN; the -0.3 V lower bound below IN is not representable in over-supply).
+- Table 6.5 lists both VFB = -1.176 V typ (at the FB pin, used for reference_voltage) and VREF = -1.202/-1.179/-1.166 V (internal reference at NR/SS).
+- Table 6.5 prints adjust_range as -33 V to VREF (symbolic max -> -); Section 9.1.1 (p. 17) gives -1.174 V to -33 V and p. 1 gives -1.18 V to -33 V.
+- Pin 7 is DNC (must not be routed to any net, including GND or IN), whereas pin 3 (NC) and PowerPAD (EP) may be tied to GND (p. 24 requires tying PowerPAD to GND).
+- Thermal pad land on p. 40 is solder-mask-defined: copper pad is 2 x 3 mm (used in case.csv per forms.md); solder mask opening is 1.57 x 1.89 mm.
+- Startup time is capacitor-programmable via NR/SS (tSS = 0.9 ms/nF, Eq. 1 p. 15); abs max TJ is 125 C (p. 5), while thermal shutdown triggers at 170 C and resets at 150 C.

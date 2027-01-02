@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,DRV8832 Low-Voltage Motor Driver IC,,,,,1
+document,SLVSAB3I,,,,,1
+revision,I,,,,,1
+date,JANUARY 2016,,,,,1
+address,https://www.ti.com/lit/ds/symlink/drv8832.pdf,,,,,-
+sha256,4e5c8cbcc3e062709cf7000f36b3ca4ed77ac0cef5dad61ffd06dd965727f216,,,,,-
+pages,31,,,,,-
+number,DRV8832DGQR,HVSSOP-10,-40C..85C,reel 2500,-,19
+number,DRV8832DGQ,HVSSOP-10,-40C..85C,-,-,19

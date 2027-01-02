@@ -1,0 +1,6 @@
+- SOT-563 (DRL) and SC70 (DCK) packages have completely different pinouts (Table 4-1, p. 3); pins.csv is for the SOT-563 (DRL) package of INA185A1IDRLR.
+- Input offset voltage VOS (A1) is ±25 uV typ / ±135 uV max at VIN+ = 0 V (first line, entered), rising to ±100 uV typ / ±450 uV max at VIN+ = 12 V (p. 5).
+- Input bias current IIB jumps from -6 uA typ at VCM = 0 V (first line, entered without sign) to +75 uA typ at VCM = 12 V (VCM > VS, p. 5 & 16); when VS = 0 V, Figure 5-21 shows shutdown input current via ~500 kohm paths (no table value).
+- PSRR is printed as ±8 uV/V typ / ±30 uV/V max (not dB) on p. 5, so rejection is `-` with the uV/V values noted behind `;`.
+- Gain error for A1 is ±0.05% typ, ±0.2% max (p. 5). Positive output swing VSP is (V+) - 0.026 V max in Section 5.5 (p. 5), whereas Section 6.3.5 prose (p. 13) says 25 mV.
+- In case.csv for DRL0006A (p. 31), lead_length is the bottom-view terminal length on the board (0.2-0.4 mm); the top-view protrusion past the body is 0.1-0.3 mm. Three Obsolete DRLT numbers on p. 27 have no packing quantity (`-`).

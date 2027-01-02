@@ -1,0 +1,8 @@
+- SW to GND has an extended transient limit of -10V for pulses up to 50ns (p.4 Note 3).
+- Page 5 RDS(ON) lists two rows for SO PowerPAD (0.10 typ / 0.16 max at 25C, and 0.20 max over -40..125C, though TI omitted the temperature text on the second row).
+- Page 5 IEN (6uA typ) is specified at EN=0V (internal pullup current; active in EN divider per p.9); EN has an internal ~6V zener (limit zener current <100uA, p.9).
+- Internal -ADJ compensation is optimized for VOUT <= 5V (higher VOUT is still possible, p.13); requires >=5mA load to recharge the 10nF boot cap (p.9).
+- Figure 14 (p.14, 3.3V/3A) shows C2=22uF electrolytic in parallel with C1=6.8uF ceramic (summed to 28.8uF) and C4=120uF (p.16 text recommends >=100uF output cap).
+- Figure 14 text says VIN 5.5V to 42V while the diagram and Table 8.2.1.1 say 4.5V to 42V; p.19 Equation 18 misprints the diode loss formula in place of inductor loss.
+- Page 33 thermal pad 9 is solder-mask defined: copper pad is 2.95 x 4.9 mm (entered in case.csv), solder mask opening is 2.71 x 3.4 mm.
+- LM22676QMR* parts on pp.21-22 are AEC-Q100 Grade 1 automotive versions in the same DDA-8 case; .A/.B plating variants omitted.

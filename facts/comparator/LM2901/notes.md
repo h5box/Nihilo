@@ -1,0 +1,7 @@
+- Datasheet covers B-versions (LM339B/LM2901B, 36V) and classic non-B versions; LM2901DR is classic non-B, non-A, non-V (2-30V operating, 36V abs max). Section 6.2 leaves MIN blank for VCC and VO (unlike B-version -0.3V).
+- Pin names follow Table 5-1 (OUT1/OUT2/IN1-/IN1+/IN2-/IN2+); note Table 5-1 descriptions transpose channel numbers 1 and 2 relative to Figure 5-1 (pin 1 OUT1 belongs to pins 6/7 IN1-/IN1+, pin 2 OUT2 to pins 4/5 IN2-/IN2+).
+- Output max sink current uses 4mA VOL test current (IOL min is 6mA at VOL=1.5V; abs max IO is 20mA). output_low combines 25C typ 150mV (500mV max at 25C) with full-range max 700mV per rule 6c.
+- VICR (p. 11) prints 0 to VCC-1.5V (25C) and 0 to VCC-2V (full range) both in the MIN column; full-range values (0V and -2V) are entered in least.
+- Section 6.15 prints a single response time for both transitions: 1.3us (100mV step, 5mV overdrive) and 0.3us (TTL step), entered for both delay_falling and delay_rising.
+- Supply current 0.8/2mA is first printed line (VCC=5V, 25C, all 4 comparators); at VCC=30V it is 1/2.5mA.
+- source.csv includes all SOIC-14 (D) numbers from the addendum (including Obsolete tube variants with packing -) and omits .A/E4/G3/G4 lead-plating variants.

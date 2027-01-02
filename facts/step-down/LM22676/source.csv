@@ -1,0 +1,21 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"LM22676/-Q1 42 V, 3 A SIMPLE SWITCHER® Step-Down Voltage Regulator with Features",,,,,1
+document,SNVS587L,,,,,1
+revision,L,,,,,1
+date,NOVEMBER 2014,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lm22676.pdf,,,,,-
+sha256,204d6ecc647f21e31a598c1f337de55b0a953c26bb37dbc190ddbc9eb5937ea1,,,,,-
+pages,35,,,,,-
+number,LM22676MRX-ADJ/NOPB,SOIC-8-EP,-40C..125C,reel 2500,-,21
+number,LM22676MR-5.0/NOPB,SOIC-8-EP,-40C..125C,tube 95,output_voltage=5.0V,21
+number,LM22676MR-ADJ/NOPB,SOIC-8-EP,-40C..125C,tube 95,-,21
+number,LM22676MRE-5.0/NOPB,SOIC-8-EP,-40C..125C,reel 250,output_voltage=5.0V,21
+number,LM22676MRE-ADJ/NOPB,SOIC-8-EP,-40C..125C,reel 250,-,21
+number,LM22676MRX-5.0/NOPB,SOIC-8-EP,-40C..125C,reel 2500,output_voltage=5.0V,21
+number,LM22676QMR-5.0/NOPB,SOIC-8-EP,-40C..125C,tube 95,output_voltage=5.0V,21
+number,LM22676QMR-ADJ/NOPB,SOIC-8-EP,-40C..125C,tube 95,-,22
+number,LM22676QMRE-5.0/NOPB,SOIC-8-EP,-40C..125C,reel 250,output_voltage=5.0V,22
+number,LM22676QMRE-ADJ/NOPB,SOIC-8-EP,-40C..125C,reel 250,-,22
+number,LM22676QMRX-5.0/NOPB,SOIC-8-EP,-40C..125C,reel 2500,output_voltage=5.0V,22
+number,LM22676QMRX-ADJ/NOPB,SOIC-8-EP,-40C..125C,reel 2500,-,22

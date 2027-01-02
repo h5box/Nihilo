@@ -1,0 +1,9 @@
+- Only HVSSOP-10 (DGQ) orderable numbers are listed in `source.csv`: `DRV8832DGQR` and obsolete `DRV8832DGQ` (`.B` plating variant and VSON/DRC numbers omitted per forms.md).
+- Absolute Maximum Ratings (page 4) lists only `VCC` and generic "Input pin voltage" (applied to `I` pins `IN1`, `IN2`, `VSET`), with no voltage limits for `OUT1`, `OUT2`, `ISENSE`, `FAULTn`, or `VREF` (page 13 notes an ESD diode from `FAULTn` to `VCC`).
+- Recommended Operating Conditions lists 1 A for both continuous and peak H-bridge current (Absolute Maximum Ratings says peak is "Internally limited"; page 1 diagram says 1.3 A peak, matching min `IOCP`).
+- `FAULTn` `VOL = 0.5 V` at `IOL = 4 mA` (page 5) is printed in the TYP column with footnote "Not production tested"; `max` for `FAULTn` uses that 4 mA test current.
+- `high_ohms` (250 mohm) and `low_ohms` (200 mohm) are the 25 C TYP rows (page 5); MAX values (400 mohm / 320 mohm) are specified only at TJ = 85 C.
+- `limit_constant` (160-240 mV) is `VILIM` across `RISENSE` to ground (`ILIMIT = VILIM / RISENSE`); page 9 notes a ~3 us filter before PWM duty reduction and page 8 notes up to 12 ms duty ramp from sleep/brake to 100%.
+- Thermal shutdown hysteresis `THYS` is referenced in Table 2 (page 10) without a numeric value.
+- Page 24 bottom view misnumbers the 10-pin DGQ package as pins 1-4 and 5-8 (5 leads per side are drawn; top view and page 25 correctly number 1-5 and 6-10).
+- Page 25 thermal pad copper is 2.2 x 3.1 mm (`land_below_across`/`land_below_along`), with a 1.83 x 2.1 mm solder-mask-defined opening.
