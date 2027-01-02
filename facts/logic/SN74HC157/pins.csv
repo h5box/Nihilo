@@ -1,0 +1,17 @@
+pad,name,kind
+1,nA/B,input
+2,1A,input
+3,1B,input
+4,1Y,output
+5,2A,input
+6,2B,input
+7,2Y,output
+8,GND,ground
+9,3Y,output
+10,3B,input
+11,3A,input
+12,4Y,output
+13,4B,input
+14,4A,input
+15,nG,input
+16,VCC,power-in

@@ -1,0 +1,6 @@
+- Pinout contradiction: page 3 Pin Configuration assigns pin 9 = 1Y4 and pin 10 = 1A4 (used in pins.csv), whereas the functional block diagrams on pages 1 and 8 swap pins 9 and 10 (9 = 1A4, 10 = 1Y4).
+- Page 4 Table 5.1 gives only clamp currents IIK/IOK (±20 mA for VI/VO < 0 or > VCC) and no absolute voltage ratings for inputs or outputs; continuous IO is ±35 mA (±70 mA through VCC/GND).
+- Page 1 Features states ±6 mA output drive at 5 V, while page 5 Table 5.4 tests VOH/VOL at ±4 mA (4.5 V) and ±5.2 mA (6 V); Table 5.2 omits IOH/IOL, so max is 5.2 mA from VOL at 6 V.
+- Three-state off-state output leakage IOZ is ±5 uA max (at VCC = 6 V, page 5); no partial-power-down Ioff (VCC = 0 V) is specified.
+- Two separate active-low output enables control two banks: 1nOE controls 4 buffers (1A1..1A4 -> 1Y1..1Y4) and 2nOE controls 2 buffers (2A1..2A2 -> 2Y1..2Y2).
+- Page 19 draws the D (SOIC-16) outline without a recommended land pattern; SN74HC367D and SN74HC367DT are marked Obsolete on page 11.

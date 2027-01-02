@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,SNx4HC157 Quadruple 2-Line to 1-Line Data Selectors/Multiplexers,,,,,1
+document,SCLS113F,,,,,1
+revision,F,,,,,1
+date,FEBRUARY 2025,,,,,1
+address,https://www.ti.com/lit/ds/symlink/sn74hc157.pdf,,,,,-
+sha256,b538506b021f7c25c9a5f76e014b69ac9ff9fcb9a8a031ba989d8a8989e40fe3,,,,,-
+pages,37,,,,,-
+number,SN74HC157DR,SOIC-16,-40C..85C,reel 2500,-,17
+number,SN74HC157D,SOIC-16,-40C..85C,-,-,17
+number,SN74HC157DT,SOIC-16,-40C..85C,-,-,17

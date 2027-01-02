@@ -1,0 +1,20 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"LM5100A/B/C, LM5101A/B/C 3-A, 2-A, and 1-A High-Voltage, High-Side and Low-Side Gate Drivers",,,,,1
+document,SNOSAW2Q,,,,,1
+revision,Q,,,,,1
+date,NOVEMBER 2015,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lm5101a.pdf,,,,,-
+sha256,b3eddeb81b3ef98bb00d21da6b57f77effc6d2d266b9c23b162fcc0c358e90b1,,,,,-
+pages,48,,,,,-
+number,LM5101AMX/NOPB,SOIC-8,-40C..125C,reel 2500,-,24
+number,LM5100AM/NOPB,SOIC-8,-40C..125C,tube 95,input_rise=5.4V,23
+number,LM5100AMX/NOPB,SOIC-8,-40C..125C,reel 2500,input_rise=5.4V,23
+number,LM5100BMA/NOPB,SOIC-8,-40C..125C,tube 95,input_rise=5.4V source_current=2A sink_current=2A,23
+number,LM5100BMAX/NOPB,SOIC-8,-40C..125C,reel 2500,input_rise=5.4V source_current=2A sink_current=2A,24
+number,LM5100CMAX/NOPB,SOIC-8,-40C..125C,reel 2500,input_rise=5.4V source_current=1A sink_current=1A,24
+number,LM5101AM/NOPB,SOIC-8,-40C..125C,tube 95,-,24
+number,LM5101BMA/NOPB,SOIC-8,-40C..125C,tube 95,source_current=2A sink_current=2A,25
+number,LM5101BMAX/NOPB,SOIC-8,-40C..125C,reel 2500,source_current=2A sink_current=2A,25
+number,LM5101CMA/NOPB,SOIC-8,-40C..125C,tube 95,source_current=1A sink_current=1A,26
+number,LM5101CMAX/NOPB,SOIC-8,-40C..125C,reel 2500,source_current=1A sink_current=1A,26

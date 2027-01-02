@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,ON Semiconductor,,,,,1
+title,SS22 - S210 Schottky Rectifier,,,,,2
+document,-,,,,,-
+revision,1.1.2,,,,,2
+date,October 2013,,,,,2
+address,https://www.rcscomponents.kiev.ua/datasheets/2288212-ss28.pdf,,,,,-
+sha256,6691f4365dc09380b51856026e4ee7c45343644a61a15ec942b2aac9e16e65f9,,,,,-
+pages,7,,,,,-
+number,SS24,DO-214AA,-,-,-,2
+number,SS22,DO-214AA,-,-,volts=20V,2
+number,SS23,DO-214AA,-,-,volts=30V,2
+number,SS25,DO-214AA,-,-,volts=50V,2
+number,SS26,DO-214AA,-,-,volts=60V,2
+number,SS28,DO-214AA,-,-,volts=80V,2
+number,SS29,DO-214AA,-,-,volts=90V,2
+number,S210,DO-214AA,-,-,volts=100V,2

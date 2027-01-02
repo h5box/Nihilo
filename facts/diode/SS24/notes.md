@@ -1,0 +1,7 @@
+- Document is ON Semiconductor's Fairchild-heritage `SS22 - S210` Rev. 1.1.2 (which lists orderable part `SS24`; onsemi's newer `SS29/D` edition is blocked on `onsemi.com`, and `SS24/D` is a separate series for `SS24T3G`).
+- `source.csv`: Ordering table (p. 2) states "Tape and Reel" without a quantity, so `packing` is `-`.
+- `forward` and `reverse` (p. 3): Electrical Characteristics prints only a single "Value" column with no "Max" label, so values are placed in `typical` per Rule 4 (comparison with Figs. 2–3 shows they are maximum limits).
+- `amps_temperature`: Abs Max table (p. 2) gives `IF(AV) = 2.0 A` at `TA = 75°C` (`where=ambient`); Fig. 1 (p. 4) shows the 2 A plateau to `TL ≈ 105°C` on an 8×8 mm pad.
+- `forward_curve`: Fig. 2 (p. 4) starts at `0.1 A`, so `0.02 A` (1/100 of `amps`) is not plotted; note Fig. 2 also misprints `f = 1.0 MHz, Vsig = 50mVp-p` copied from Fig. 4.
+- `reverse_curve`: Fig. 3 (p. 4) labels the x-axis `VR [V]` up to 140 V (likely a misprint for `% of VRRM`, since all curves break down near 120); read literally at `VR = 8 V` per Rule 11 (at `x = 20`, `SS22-24` is ~0.005 mA at 25°C and ~0.9 mA at 100°C).
+- `capacitance`: Only given in Fig. 4 curve (~220 pF at 4 V, p. 4), not in any table, so `-` per Rule 3. Note 1 on p. 3 misprints "FE-4 PCB".

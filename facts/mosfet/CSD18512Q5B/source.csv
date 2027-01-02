@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,CSD18512Q5B 40 V N-channel NexFET™ power MOSFET,,,,,1
+document,SLPS624A,,,,,1
+revision,A,,,,,1
+date,MARCH 2019,,,,,1
+address,https://www.ti.com/lit/ds/symlink/csd18512q5b.pdf,,,,,-
+sha256,ecc99ad2dae3abe0b2ead6835651dcedb705a6b408d1bceecab71c485e19b17e,,,,,-
+pages,15,,,,,-
+number,CSD18512Q5B,VSON-CLIP-8,-55C..150C,reel 2500,-,11
+number,CSD18512Q5BT,VSON-CLIP-8,-55C..150C,reel 250,-,11

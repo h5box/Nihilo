@@ -1,0 +1,7 @@
+- Datasheet covers LM5100A/B/C (CMOS inputs) and LM5101A/B/C (TTL inputs) at 3A/2A/1A; all specs are for LM5101AMX/NOPB (LM5101A, 8-pin SOIC D package without exposed pad).
+- ESD HBM rating (p.5, footnote 1) is 2 kV on all pins except Pin 2 (HB), Pin 3 (HO), and Pin 4 (HS) rated at 1000 V; lowest value (1000V) recorded.
+- Absolute maximum HS-to-VSS footnote 3 (p.5) states negative transients at HS must never be more negative than VDD - 15 V (e.g. -5 V at VDD = 10 V); HB-to-HS min is -0.3 V and HO min is VHS - 0.3 V.
+- Thermal table (p.6) prints RθJA = 170 C/W for 8-pin SOIC and dashes for RθJB and RθJC(bot) (14.9 and 4.4 C/W apply only to 8-pin WSON).
+- Output resistances ROH/ROL are not given in ohms; Section 7.5 (p.7) specifies VOL (0.12V typ / 0.25V max) and VOH (0.24V typ / 0.45V max) at 100 mA for LM5101A.
+- Switching Characteristics (p.8) also lists 3V-to-9V rise/fall times at CL = 0.1 uF (430 ns / 260 ns for LM5101A) besides the first-printed CL = 1000 pF line (8 ns); p.8 has text typos ("LO turnon" on tHPLH row, "LO on and HO off" on tMOFF row) and p.6 labels rising input threshold as VIL.
+- Ambient temperature (-40C..125C) is taken from Package Option Addendum (p.24) because Sections 7.3/7.5/7.6 specify TJ only.

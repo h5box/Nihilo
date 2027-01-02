@@ -1,0 +1,8 @@
+- Page 3 Pin Functions table has TYPE column misprints (1Y-4Y marked I, 2A and 2B marked O); pins.csv uses actual directions from descriptions and functional diagrams.
+- Page 4 Table 4.1 gives only clamp currents IIK/IOK (±20 mA for VI/VO < 0 or > VCC) and no absolute voltage ratings for inputs or outputs; continuous IO is ±35 mA (±70 mA through VCC/GND).
+- Page 4 Table 4.2 omits IOH/IOL, so max (7.8 mA) is taken from the VOL test current at 6 V on page 5 (page 1 headline states ±6 mA at 5 V).
+- Ambient temperature contradicts itself: page 4 Table 4.2 prints -55 to 125 C for SN74HC157 (updated in Rev F), while page 17 Package Option Addendum still prints -40 to 85 C.
+- Page 1 still states 80 uA max ICC, while page 5 Table 4.4 gives 160 uA max over the SN74HC157 temperature range (8 uA at 25 C).
+- gate_inputs is 2 (data inputs A and B per 2:1 multiplexer, excluding shared select nA/B and strobe nG); delay is A or B to Y at CL = 50 pF (first path of first switching table).
+- Page 26 draws the D (SOIC-16) outline without a recommended land pattern; SN74HC157D and SN74HC157DT are marked Obsolete on page 17.
+- Section 6.3.2 on page 8 includes boilerplate about TTL-compatible CMOS inputs, though Table 4.2 specifies standard CMOS thresholds and Table 4.4 has no delta ICC.
