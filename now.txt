@@ -1,6 +1,6 @@
 m-walks2: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/turtle-car/walks fab --effort 4
-round 1: 771/771
-round 1: 1 of 67 runs after 47 s, waiting for `drvl.GND open` (47 s so far), `drvl.IN2 to V3V3` (47 s so far), `mcu.PA5 to mcu.PA6` (47 s so far) and 1 more
-round 1: 1 of 67 runs after 77 s, waiting for `drvl.GND open` (77 s so far), `drvl.IN2 to V3V3` (77 s so far), `mcu.PA5 to mcu.PA6` (77 s so far) and 1 more
-round 1: 1 of 67 runs after 2 min, waiting for `drvl.GND open` (2 min so far), `drvl.IN2 to V3V3` (2 min so far), `mcu.PA5 to mcu.PA6` (2 min so far) and 1 more
-round 1: 1 of 67 runs after 2 min, waiting for `drvl.GND open` (2 min so far), `drvl.IN2 to V3V3` (2 min so far), `mcu.PA5 to mcu.PA6` (2 min so far) and 1 more
+round 1: 18 of 67 runs after 11 min, waiting for `drvl.OUT1 to GND` (5 min so far), `drvr.OUT1 to GND` (2 min so far), `qeye through` (41 s so far) and 1 more
+round 1: 19/67, about 23 min left
+round 1: 22/67, about 20 min left
+round 1: 24/67, about 19 min left
+round 1: 26/67, about 17 min left
