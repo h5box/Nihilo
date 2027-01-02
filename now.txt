@@ -1,6 +1,6 @@
 m-walks2: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/turtle-car/walks fab --effort 4
-3180/4320 runs, `frost-weekend` is under way for 15 min
-3183/4320 runs, `frost-weekend` is under way for 16 min
-3186/4320 runs, `frost-weekend` is under way for 16 min
-3191/4320 runs, about 61 min left
-3196/4320 runs, about 61 min left
+3540/4320 runs, about 42 min left
+3560/4320 runs, about 41 min left
+3580/4320 runs, `plugged-in` is under way for 43 s
+firmware gone mad: 119 of 120 runs after 2 min, waiting for `plugged-in` (2 min so far)
+3600/4320 runs, about 38 min left
