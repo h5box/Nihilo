@@ -1,0 +1,29 @@
+package "1.0.0"
+brief "10 mohm, 1 %, 1 W, 1206"
+
+// Written by tools/parts from the tables that were read from its datasheet: TA-I TECHNOLOGY CO., LTD, TRLM-XX0S001A,
+// 2022/12/15.
+part Rlm12 {
+    class resistor
+    brief "RLM12FTCMR010, 10 mohm, 1 %, 1 W, 1206"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "Left out: that a piece is off by up to 1 % at 25 C, and by up to 50 ppm more for each degree, one way or the other."
+    assumes "`watts` holds up to 70 C around it; from there it falls to nothing at 170 C."
+    assumes "It bears 5 W for 5 s."
+    model {
+        resistor r A B ohms 10mohm
+    }
+    rating { watts 1W; ambient -55C..170C }
+    source {
+        maker "TA-I TECHNOLOGY CO., LTD"; mpn "RLM12FTCMR010"; lcsc "C188070"
+        cpl 0deg guessed
+        datasheet "https://www.tai.com.tw/files/uploads/Prod_spec/RLM.pdf"
+    }
+    footprint "1206" {
+        dual 2 pitch 1mm span 3.3mm pad 1.7mm x 1.8mm rect
+        pin1 -3mm 0mm
+    }
+    body 3.2mm x 1.6mm x 0.8mm color "#1c1c20"
+}

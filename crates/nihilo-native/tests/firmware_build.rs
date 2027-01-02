@@ -318,13 +318,13 @@ fn mistakes_in_sources() {
         (
             &[("fw/main.c", "#include <string.h>\nint main(void) { return 0; }\n")],
             &[
-                "S010 fw/main.c:1:10: 'string.h' file not found [there is no C library. memcpy, memmove, memset and memcmp exist: include <stddef.h> and declare the one you need, such as `void *memset(void *, int, size_t);`. strlen and its kind do not: the length of a text in quotes is `sizeof \"text\" - 1`, and any other takes a loop]",
+                "S010 fw/main.c:1:10: 'string.h' file not found [there is no C library. Include \"hal_text.h\": it declares memcpy, memmove, memset and memcmp and has the length of a text, comparing, and numbers to text and back; of math.h there are sqrtf and fmaf, which need a declaration]",
             ],
         ),
         (
             &[("fw/main.c", "int printf(const char *, ...);\nint main(void) {\n    printf(\"x\");\n    return 0;\n}\n")],
             &[
-                "S010 fw/main.c:3:5: nothing defines `printf` [there is no C library; memcpy, memmove, memset, memcmp, sqrtf and fmaf exist and need a declaration]",
+                "S010 fw/main.c:3:5: nothing defines `printf` [text leaves through a serial port, hal_uart_puts(BOARD_.., text), as `nihilo explain example` shows; there is no C library. Include \"hal_text.h\": it declares memcpy, memmove, memset and memcmp and has the length of a text, comparing, and numbers to text and back; of math.h there are sqrtf and fmaf, which need a declaration]",
             ],
         ),
         (
@@ -336,6 +336,13 @@ fn mistakes_in_sources() {
             &[
                 "S010 fw/main.c:2:25: use of undeclared identifier 'BOARD_LVL' [board.h has BOARD_LEVEL]",
                 "S010 fw/main.c:2:37: use of undeclared identifier 'BOARD_SPEED' [board.h has BOARD_BUS, BOARD_LED, BOARD_LEVEL, BOARD_REMAP_I2C1, BOARD_BUS_HERTZ, BOARD_ENV_ADDRESS, BOARD_BUS_R_SCL_OHMS, BOARD_BUS_R_SDA_OHMS, BOARD_CS_PICOFARADS, BOARD_RLED_OHMS, BOARD_RUP_OHMS, BOARD_V3_MILLIVOLTS]",
+            ],
+        ),
+        (
+            &[("fw/main.c", "int main(void) {\n    digitalWrite(1, 1);\n    hal_delay_ms(5);\n    return 0;\n}\n")],
+            &[
+                "S010 fw/main.c:2:5: call to undeclared function 'digitalWrite'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration] [here it is hal_pin_write(); `nihilo explain hal` has all functions]",
+                "S010 fw/main.c:3:5: call to undeclared function 'hal_delay_ms'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration] [here it is hal_sleep_ms(); `nihilo explain hal` has all functions]",
             ],
         ),
         (
@@ -370,7 +377,7 @@ fn mistakes_in_sources() {
         (
             &[("fw/main.c", "#include \"hal_cam.h\"\nint main(void) { return 0; }\n")],
             &[
-                "S010 fw/main.c:1:10: 'hal_cam.h' file not found [there are board.h, hal.h, hal_can.h, hal_dac.h, hal_encoder.h, hal_half.h, hal_i2s.h, hal_motor.h, hal_sleep.h, hal_spi.h, hal_store.h, hal_timer.h, hal_usb.h, thermo.h, and your own files relative to the one that includes them]",
+                "S010 fw/main.c:1:10: 'hal_cam.h' file not found [there are board.h, hal.h, hal_can.h, hal_dac.h, hal_encoder.h, hal_half.h, hal_i2s.h, hal_motor.h, hal_sleep.h, hal_spi.h, hal_store.h, hal_text.h, hal_timer.h, hal_usb.h, thermo.h, and your own files relative to the one that includes them]",
             ],
         ),
         (

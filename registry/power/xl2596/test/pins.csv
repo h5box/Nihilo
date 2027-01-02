@@ -1,0 +1,13 @@
+part,pad,name,kind
+Xl2596s50e1,1,VIN,power-in
+Xl2596s50e1,2,SW,power-out
+Xl2596s50e1,3,GND,ground
+Xl2596s50e1,4,FB,analog
+Xl2596s50e1,5,EN,input
+Xl2596s50e1,EP,EP,ground
+Xl2596sAdje1,1,VIN,power-in
+Xl2596sAdje1,2,SW,power-out
+Xl2596sAdje1,3,GND,ground
+Xl2596sAdje1,4,FB,analog
+Xl2596sAdje1,5,EN,input
+Xl2596sAdje1,EP,EP,ground

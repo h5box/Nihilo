@@ -5,14 +5,19 @@ real wires and through the real firmware of the machine. `Live` does the same to
 while others look on. `MachineEnv` makes an environment of Gymnasium of it. Nothing here is compiled; the program `nihilo` has to be installed.
 """
 
+import collections
 import json
 import math
 import pathlib
+import struct
 import subprocess
 
 import gymnasium
 
-__all__ = ["Live", "MachineEnv", "NihiloError", "Simulation"]
+__all__ = ["Live", "MachineEnv", "NihiloError", "Picture", "Simulation"]
+
+Picture = collections.namedtuple("Picture", "seconds width height pixels")
+Picture.__doc__ = """What a camera saw at that simulated time: red, green and blue of each pixel, rows from the top down."""
 
 
 class NihiloError(RuntimeError):
@@ -55,7 +60,8 @@ class Simulation:
     def step(self, seconds, send=None, set=None, volts=()):
         """Sends bytes to terminals and turns stimuli, then moves on. The answer has `heard`, bytes by terminal, and
         `log`, what parts have said; with `volts` the voltages of these nets at the end; of a
-        machine `joints`: `angle`, `speed` and `torque` of each as they are in truth, which no program on the machine knows."""
+        machine `joints`: `angle`, `speed` and `torque` of each as they are in truth, which no program on the machine knows, `things`, where
+        each that is loose in its scene stands, `at` and `turn`, and `touching`, what presses on what with how many newtons."""
         send = {name: data.hex() for name, data in (send or {}).items()}
         answer = self._ask(do="step", seconds=float(seconds), send=send, set=set or {}, volts=list(volts))
         answer["heard"] = {name: bytes.fromhex(data) for name, data in answer["heard"].items()}
@@ -63,12 +69,14 @@ class Simulation:
         return answer
 
     def touch(self, place=None, load=None, block=None, push=None):
-        """What the world does to the bodies of a machine, from now on: `place` puts joints somewhere, at rest; `load`
-        twists them, in N m; `block` holds them (True) or lets go (False); `push` presses on links:
+        """What the world does to the bodies of a machine, from now on: `place` puts joints somewhere, at rest, and what is
+        loose in its scene, `{"cup": {"at": [0.1, 0, 0.2], "turn": [1, 0, 0, 0]}}`, m and a quaternion w, x, y, z; `load`
+        twists them, in N m; `block` holds them (True) or lets go (False); `push` presses on links and things:
         `{"arm": {"newtons": [1, 0, 0], "at_mm": [0, 0, 180]}}`. It lasts until something else is said about the same."""
         push = {name: {k: [float(x) for x in v] for k, v in p.items()} for name, p in (push or {}).items()}
-        floats = [{name: float(x) for name, x in (d or {}).items()} for d in (place, load)]
-        return self._ask(do="touch", place=floats[0], load=floats[1], block=block or {}, push=push)
+        plain = lambda x: {k: [float(v) for v in x[k]] for k in x} if isinstance(x, dict) else float(x)
+        place, load = [{name: plain(x) for name, x in (d or {}).items()} for d in (place, load)]
+        return self._ask(do="touch", place=place, load=load, block=block or {}, push=push)
 
     def keep(self):
         """Remembers everything as it is now and gives its number."""
@@ -122,15 +130,25 @@ class Live(Simulation):
         self.seconds = self.about["seconds"]
         # Simulated seconds for each of the clock, as it was told last: 1 if it keeps up.
         self.pace = math.nan
+        # The newest picture of each camera that somebody looks through.
+        self.pictures = {}
+        self._looks = {}
         self._read()
-        # It is being built.
-        while self.about["name"] is None:
-            self._hear()
+        if self.about["name"] is None:
+            # It is being built: this answer comes when it runs, or cannot.
+            now = self._ask(do="now")
+            if self.about["name"] is None:
+                # A source with mistakes fails its check and is not built at all.
+                raise NihiloError((now["failed"] or now["check"])["diagnostics"])
 
     def _hear(self):
         """One message; what nobody has asked for gives nothing."""
         message = self._wire.recv()
         if isinstance(message, bytes):
+            if message[0] == 3:
+                rows, _, seconds, width, height = struct.unpack_from("<HIdHH", message, 2)
+                if rows in self._looks:
+                    self.pictures[self._looks[rows]] = Picture(seconds, width, height, message[20:])
             return None
         said = json.loads(message)
         if said.get("told") == "new":
@@ -153,9 +171,21 @@ class Live(Simulation):
         self.seconds = answer["seconds"]
         return answer
 
+    def sees(self, camera, mode=0, one_in=1, **how):
+        """From now on `pictures[camera]` is the newest picture of this camera: one of `one_in` that it takes, in one of the
+        modes that `about["cameras"]` names. It gets here when the source says so (`late`), so it shows how things were.
+        `light=50` is how many lx there are instead of those of the source, `noise=False` and `exposure=False` leave these out.
+        Asked again, the camera does as it was told last."""
+        for rows in [rows for rows, name in self._looks.items() if name == camera]:
+            self._ask(do="stop", rows=rows)
+            del self._looks[rows]
+        said = self._ask(do="sees", of=[camera], mode=mode, one_in=one_in, **how)
+        self._looks[said["rows"]] = camera
+
     def restart(self):
         """The device begins anew at 0 s, and nothing has been done to it."""
         self._ask(do="restart")
+        self.pictures.clear()
 
     def go(self, **to):
         """Orders joints to places, rad or m, in the words of `commands` of the source, and does not wait for them."""
@@ -164,6 +194,17 @@ class Live(Simulation):
     def play(self, scenario):
         """The device begins anew at 0 s and plays this scenario of its source."""
         self._ask(do="play", scenario=scenario)
+        self.pictures.clear()
+
+    def gives(self):
+        """Gives the command back: somebody else may order now, such as a program that writes to a port of `--ports`."""
+        self._ask(do="give")
+
+    def waits(self):
+        """For the next picture, by the clock."""
+        before = {name: picture.seconds for name, picture in self.pictures.items()}
+        while all(before.get(name) == picture.seconds for name, picture in self.pictures.items()):
+            self._hear()
 
     def close(self):
         self._wire.close()

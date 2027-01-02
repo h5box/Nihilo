@@ -34,9 +34,7 @@ part Lp590733 {
     source {
         maker "Texas Instruments"; mpn "LP5907MFX-3.3/NOPB"; lcsc "C80670"
         cpl 180deg
-        price 0.164USD from 5; price 0.126USD from 50; price 0.1075USD from 150
-        price 0.091USD from 500; price 0.0865USD from 3000; price 0.0837USD from 6000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/lp5907.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/lp5907.pdf"
     }
     // Five leads 0.95 mm apart, 2.6 to 3.0 mm from tip to tip; IPC-7351, nominal.
     footprint "SOT-23-5" {

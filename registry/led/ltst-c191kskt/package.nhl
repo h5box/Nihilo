@@ -20,9 +20,7 @@ part LtstC191kskt {
     source {
         maker "Lite-On"; mpn "LTST-C191KSKT"; lcsc "C125100"
         cpl 0deg guessed
-        price 0.0196USD; price 0.0154USD from 500; price 0.0131USD from 1500
-        price 0.0117USD from 5000; price 0.0105USD from 25000; price 0.0098USD from 50000
-        as-of "2026-10-16"; datasheet "https://cdn.promelec.ru/upload/items/2020/01/14/LTST-C191KSKT.PDF"
+        datasheet "https://cdn.promelec.ru/upload/items/2020/01/14/LTST-C191KSKT.PDF"
     }
     footprint "0603" {
         dual 2 pitch 1mm span 1.5mm pad 0.8mm x 0.8mm rect

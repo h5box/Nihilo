@@ -1,0 +1,7 @@
+part,what,pin,low,high,page
+all,absolute,VS,-0.3V,45V,1
+all,absolute,IN DEN CL IS,-0.3V,7V,1
+all,operating,VS,5V,36V,1
+all,amps,,-,4A,1
+all,theta-ja,,-,50C/W,1
+all,junction,,-40C,150C,1

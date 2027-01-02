@@ -1,0 +1,459 @@
+# The finished board of room-climate, written by nihilo. Commit it: as long as it is there and the source still fits it, nothing on the board
+# moves, whatever a later version of the program would do. Delete it to have the board laid out anew.
+
+format = 1
+
+# How much warmer than the board its copper gets at the warmest place of a large current; 0 if nowhere too warm.
+warm_kelvin = 0.0
+
+# Sums over what the source said when this board was made. One that differs tells that the board must be judged again.
+# The outline, layers, holes and rules of the board:
+shape = "ca76c336"
+# The texts and designators on it:
+letters = "c4c35732"
+
+# Side, x and y in millimetres, degrees, and a sum over what the source and the package say of the part.
+[parts]
+"bus.r_scl" = "top 50.5 24.5 270 9d1d1126"
+"bus.r_sda" = "top 52.25 24.5 270 9d1d1126"
+"env" = "top 55 25 0 aa8aa17a"
+"env.c_vdd" = "top 58.5 25.25 90 a77a5695"
+"mcu" = "top 34.25 32.75 0 2d846d41"
+"mcu.c_pd7" = "top 29.25 33.5 270 bae84bb8"
+"mcu.c_vdd" = "top 29.25 30.75 90 0e58adda"
+"r8" = "top 24.25 37 90 fbe9397f"
+"radio" = "top 20 44.4 0 495ddf74"
+"radio.c_3v3" = "top 10.25 47.5 90 5020b7e0"
+"radio.c_3v32" = "top 12 47.5 90 024c5d31"
+"radio.c_en" = "top 12 41.25 270 1d5b8340"
+"ren" = "top 12 44.25 270 fbe9397f"
+"rlight" = "top 29.5 27.75 270 fbe9397f"
+"tboot" = "bottom 23.5 39.5 0 6c9b9183"
+"tp.gnd" = "bottom 23.5 43.75 180 6c9b9183"
+"tp.pd1" = "bottom 37.25 34.5 90 6c9b9183"
+"tp.radio_rx" = "bottom 26.5 35.5 0 6c9b9183"
+"tp.radio_tx" = "bottom 26.5 39.5 0 6c9b9183"
+"tp.usb_damp" = "bottom 22.25 15 270 6c9b9183"
+"tp.v3v3" = "bottom 13.75 46.5 0 6c9b9183"
+"tp.vbus" = "bottom 26 15 90 6c9b9183"
+"trx" = "bottom 26.5 43.75 180 6c9b9183"
+"ttx" = "bottom 26.5 46.75 0 6c9b9183"
+"usb.cdamp" = "top 20.25 15 180 bfa0dd39"
+"usb.cin" = "top 32.75 18.5 180 0d2e1bf1"
+"usb.cout" = "top 29.5 21.5 270 6e0ef4bf"
+"usb.j" = "top 20 3.185 0 a5d29c90"
+"usb.ldo" = "top 32.25 21.5 90 12923e34"
+"usb.rcc1" = "top 18.25 9.5 90 c52ea431"
+"usb.rcc2" = "top 21.5 9.5 90 c8199b5c"
+"usb.rdamp" = "top 24.5 15 180 c13d4e52"
+"usb.tvs" = "top 13.5 5.25 270 c0addb8a"
+"waiting" = "top 29.5 25 90 8d3212da"
+
+# What the source says of the copper, and the pins.
+[nets]
+"VBUS" = "volts=5 host.VBUS tp.vbus.P usb.cin.A usb.j.VBUS usb.ldo.EN usb.ldo.VIN usb.rdamp.A usb.tvs.K"
+"V3V3" = "volts=3.3 bus.r_scl.B bus.r_sda.B env.VDD env.c_vdd.A mcu.VDD mcu.c_vdd.A r8.A radio.3V3 radio.c_3v3.A radio.c_3v32.A ren.A tp.v3v3.P usb.cout.A usb.ldo.VOUT"
+"GND" = "volts=0 env.VSS env.c_vdd.B host.GND mcu.VSS mcu.c_pd7.B mcu.c_vdd.B radio.GND radio.c_3v3.B radio.c_3v32.B radio.c_en.B tp.gnd.P usb.cdamp.B usb.cin.B usb.cout.B usb.j.GND usb.j.SHELL usb.ldo.GND usb.rcc1.B usb.rcc2.B usb.tvs.A waiting.K"
+"usb.j.CC1" = "host.CC1 usb.j.CC1 usb.rcc1.A"
+"usb.j.CC2" = "host.CC2 usb.j.CC2 usb.rcc2.A"
+"usb.damp" = "volts=5 tp.usb_damp.P usb.cdamp.A usb.rdamp.B"
+"RADIO_TX" = "mcu.PD5 radio.IO6 tp.radio_tx.P"
+"RADIO_RX" = "mcu.PD6 radio.IO7 tp.radio_rx.P"
+"mcu.PD7" = "mcu.PD7 mcu.c_pd7.A"
+"LIGHT" = "mcu.PC0 rlight.A"
+"BUS_SDA" = "bus.r_sda.A env.SDA mcu.PC1"
+"BUS_SCL" = "bus.r_scl.A env.SCL mcu.PC2"
+"mcu.PD1" = "mcu.PD1 tp.pd1.P"
+"radio.EN" = "radio.EN radio.c_en.A ren.B"
+"radio.IO8" = "r8.B radio.IO8"
+"radio.IO9" = "radio.IO9 tboot.P"
+"radio.IO20" = "radio.IO20 trx.P"
+"radio.IO21" = "radio.IO21 ttx.P"
+"rlight.B" = "rlight.B waiting.A"
+
+[copper]
+
+# Layer, width, from x y, to x y, net.
+tracks = [
+  "top 0.4 17.6 6.86 17.6 6.3 VBUS",
+  "top 0.2 17.6 6.3 18 5.9 VBUS",
+  "top 0.4 18 5.9 18.1 5.8 VBUS",
+  "top 0.4 18.1 5.8 21.9 5.8 VBUS",
+  "top 0.4 21.9 5.8 22 5.9 VBUS",
+  "top 0.2 22 5.9 22.4 6.3 VBUS",
+  "top 0.4 22.4 6.3 22.4 6.86 VBUS",
+  "top 0.4 13.5 6.7 14.7 7.9 VBUS",
+  "top 0.4 14.7 7.9 17.2 7.9 VBUS",
+  "top 0.4 17.2 7.9 17.3 7.8 VBUS",
+  "top 0.2 17.3 7.8 17.4 7.7 VBUS",
+  "top 0.4 17.4 7.7 17.5 7.6 VBUS",
+  "top 0.4 17.5 7.6 17.5 6.86 VBUS",
+  "top 0.4 22.5 6.86 22.5 11.54 VBUS",
+  "top 0.4 22.5 11.54 25.96 15 VBUS",
+  "top 0.4 26.4 15.7 26.9 15.7 VBUS",
+  "top 0.4 26.9 15.7 27 15.6 VBUS",
+  "bottom 0.4 27 15.6 26.2 14.8 VBUS",
+  "top 0.4 26.9 15.7 31.4 20.2 VBUS",
+  "top 0.4 33.2 18.8 33.2 20.3 VBUS",
+  "top 0.4 31.3 20.6 31.6 20.9 VBUS",
+  "top 0.2 31.6 20.9 31.7 21 VBUS",
+  "top 0.4 31.7 21 31.8 21.1 VBUS",
+  "top 0.4 31.8 21.1 32.7 21.1 VBUS",
+  "top 0.4 32.7 21.1 32.8 21 VBUS",
+  "top 0.2 32.8 21 32.9 20.9 VBUS",
+  "top 0.4 32.9 20.9 33.2 20.6 VBUS",
+  "top 0.4 29.5 22.7 31.3 22.7 V3V3",
+  "top 0.4 31.2 22.6 32.1 21.7 V3V3",
+  "top 0.4 32.1 21.7 42.6 21.7 V3V3",
+  "top 0.4 42.6 21.7 46.3 18 V3V3",
+  "top 0.4 46.3 18 47.7 18 V3V3",
+  "top 0.4 47.7 18 50.2 20.5 V3V3",
+  "top 0.4 50.2 20.5 50.2 23.6 V3V3",
+  "top 0.4 29.39 22.31 28.6 23.1 V3V3",
+  "top 0.4 28.6 23.1 28.6 29.38 V3V3",
+  "top 0.4 28.6 29.38 29.25 30.03 V3V3",
+  "top 0.4 50.8 23.6 52 23.6 V3V3",
+  "top 0.4 52.25 23.75 55.65 23.75 V3V3",
+  "top 0.4 55.65 23.75 56 24.1 V3V3",
+  "top 0.4 56 24.1 56 24.6 V3V3",
+  "top 0.2 55.852 24.6 56 24.6 V3V3",
+  "top 0.4 56 24.6 58.5 24.6 V3V3",
+  "top 0.4 29 30.3 28.3 30.3 V3V3",
+  "top 0.4 28.3 30.3 24.5 34.1 V3V3",
+  "top 0.4 24.5 34.1 24.5 36.1 V3V3",
+  "top 0.4 29.25 30.03 29.695 30.475 V3V3",
+  "top 0.4 29.695 30.475 31.25 30.475 V3V3",
+  "top 0.4 24.25 36.25 14.15 36.25 V3V3",
+  "top 0.4 14.15 36.25 11 39.4 V3V3",
+  "top 0.4 11 39.4 11 44 V3V3",
+  "top 0.4 11 44 12 45 V3V3",
+  "top 0.4 11.7 45.2 11.7 46.5 V3V3",
+  "top 0.4 10.25 46.78 12 46.78 V3V3",
+  "top 0.4 12 46.7 12.9 46.7 V3V3",
+  "top 0.4 12.9 46.7 13.8 46.7 V3V3",
+  "top 0.4 12.9 46.7 12.9 46.8 V3V3",
+  "bottom 0.4 12.9 46.8 13.45 46.8 V3V3",
+  "bottom 0.4 13.45 46.8 13.75 46.5 V3V3",
+  "top 0.4 12.4 3.3 12.9 3.3 GND",
+  "top 0.4 15.675 6.86 16.8 6.86 GND",
+  "top 0.4 23.4 6.4 24.325 6.4 GND",
+  "top 0.4 17.4 10.1 18 10.1 GND",
+  "top 0.4 20.7 10.1 21.2 10.1 GND",
+  "top 0.4 19 13.9 19 14.4 GND",
+  "top 0.4 31.8 17.6 31.8 18.2 GND",
+  "top 0.4 32.1 19.5 32.1 20 GND",
+  "top 0.4 28.9 19.7 28.9 20.2 GND",
+  "top 0.4 29.3 23.5 29.3 24.1 GND",
+  "top 0.2 55.852 25.4 56 25.4 GND",
+  "top 0.4 56 25.4 56.4 25.4 GND",
+  "top 0.4 57.6 25.7 58.2 25.7 GND",
+  "top 0.4 28.4 31.2 29 31.2 GND",
+  "top 0.4 30.2 31.8 31.25 31.8 GND",
+  "top 0.4 28.4 32.5 29 32.5 GND",
+  "top 0.4 13.8 38.7 13.8 39.2 GND",
+  "top 0.4 16.7 38.7 16.7 39.2 GND",
+  "top 0.4 25.7 38.7 25.7 39.2 GND",
+  "top 0.4 11.7 39.7 11.7 40.3 GND",
+  "top 0.4 13.3 40.3 13.8 40.3 GND",
+  "top 0.4 13.3 47.5 13.8 47.5 GND",
+  "top 0.4 13.3 48.3 13.8 48.3 GND",
+  "top 0.4 11.7 48.5 11.7 49 GND",
+  "top 0.4 15.1 48.5 15.1 49 GND",
+  "top 0.4 15.9 48.5 15.9 49 GND",
+  "top 0.4 16.7 48.5 16.7 49 GND",
+  "top 0.4 17.5 48.5 17.5 49 GND",
+  "top 0.4 18.3 48.5 18.3 49 GND",
+  "top 0.4 19.1 48.5 19.1 49 GND",
+  "top 0.4 19.9 48.5 19.9 49 GND",
+  "top 0.4 20.7 48.5 20.7 49 GND",
+  "top 0.4 21.5 48.5 21.5 49 GND",
+  "top 0.4 22.3 48.5 22.3 49 GND",
+  "top 0.4 23.1 48.5 23.1 49 GND",
+  "top 0.4 23.9 48.5 23.9 49 GND",
+  "top 0.4 24.7 48.5 24.7 49 GND",
+  "top 0.4 9.7 48.8 9.7 49.3 GND",
+  "top 0.4 13.3 49.1 13.8 49.1 GND",
+  "top 0.4 26.2 49.1 26.7 49.1 GND",
+  "bottom 0.4 23.5 43.7 24.4 43.7 GND",
+  "top 0.2 18.75 6.86 18.75 8.25 usb.j.CC1",
+  "top 0.2 18.75 8.25 18.25 8.75 usb.j.CC1",
+  "top 0.2 21.75 6.86 21.75 8.75 usb.j.CC2",
+  "top 0.4 22 14.1 22.14 14.1 usb.damp",
+  "top 0.4 22.14 14.1 23.04 15 usb.damp",
+  "top 0.4 22 14.1 21.135 14.965 usb.damp",
+  "bottom 0.4 22 14.1 22 15 usb.damp",
+  "top 0.2 31.25 35.025 30.575 35.025 RADIO_TX",
+  "top 0.2 30.575 35.025 27 38.6 RADIO_TX",
+  "bottom 0.2 27 38.6 26.3 39.3 RADIO_TX",
+  "top 0.2 21.6 39.8 22.2 40.4 RADIO_TX",
+  "top 0.2 22.2 40.4 25 40.4 RADIO_TX",
+  "bottom 0.2 25 40.4 25.9 39.5 RADIO_TX",
+  "bottom 0.2 25.9 39.5 26.5 39.5 RADIO_TX",
+  "top 0.2 31.25 34.375 30.425 34.375 RADIO_RX",
+  "top 0.2 30.425 34.375 29.3 35.5 RADIO_RX",
+  "top 0.2 29.3 35.5 27.4 35.5 RADIO_RX",
+  "top 0.2 27.4 35.5 25.9 37 RADIO_RX",
+  "top 0.2 25.9 37 23.8 37 RADIO_RX",
+  "top 0.2 23.8 37 22.4 38.4 RADIO_RX",
+  "top 0.2 22.4 38.4 22.4 39.5 RADIO_RX",
+  "bottom 0.2 27.4 35.5 26.5 35.5 RADIO_RX",
+  "top 0.2 31.25 33.725 29.745 33.725 mcu.PD7",
+  "top 0.2 29.745 33.725 29.25 34.22 mcu.PD7",
+  "top 0.2 29.5 28.5 30.8 29.8 LIGHT",
+  "top 0.2 52 25.25 52 28.4 BUS_SDA",
+  "top 0.2 52 28.4 47.9 32.5 BUS_SDA",
+  "top 0.2 47.9 32.5 40.6 32.5 BUS_SDA",
+  "top 0.2 40.6 32.5 37.925 29.825 BUS_SDA",
+  "top 0.2 37.925 29.825 37.25 29.825 BUS_SDA",
+  "top 0.2 52.25 25.4 54.147998 25.4 BUS_SDA",
+  "top 0.2 54.148 24.548 54.1 24.5 BUS_SCL",
+  "top 0.2 54.1 24.5 51.25 24.5 BUS_SCL",
+  "top 0.2 51.25 24.5 50.5 25.25 BUS_SCL",
+  "top 0.2 50.2 25.4 50.2 29.4 BUS_SCL",
+  "top 0.2 50.2 29.4 47.6 32 BUS_SCL",
+  "top 0.2 47.6 32 40.9 32 BUS_SCL",
+  "top 0.2 40.9 32 38.1 29.2 BUS_SCL",
+  "top 0.2 38.1 29.2 36.6 29.2 BUS_SCL",
+  "top 0.2 36.6 29.2 36.2 29.6 BUS_SCL",
+  "top 0.2 36.2 29.6 36.2 30 BUS_SCL",
+  "top 0.2 36.2 30 36.675 30.475 BUS_SCL",
+  "top 0.2 36.675 30.475 37.25 30.475 BUS_SCL",
+  "top 0.2 37.25 34.4 36.2 34.4 mcu.PD1",
+  "bottom 0.2 36.2 34.4 37.25 34.4 mcu.PD1",
+  "top 0.2 11.7 41.97 11.7 43.5 radio.EN",
+  "top 0.2 14.1 42.8 12.7 42.8 radio.EN",
+  "top 0.2 12.7 42.8 12 43.5 radio.EN",
+  "top 0.2 24.25 37.75 23.95 37.75 radio.IO8",
+  "top 0.2 23.95 37.75 23.2 38.5 radio.IO8",
+  "top 0.2 23.2 38.5 23.2 39.5 radio.IO8",
+  "top 0.2 24 39.5 24 38.7 radio.IO9",
+  "bottom 0.2 24 38.7 23.5 39.2 radio.IO9",
+  "bottom 0.2 23.5 39.2 23.5 39.5 radio.IO9",
+  "top 0.2 25.9 44.4 26.4 44.4 radio.IO20",
+  "top 0.2 26.4 44.4 26.7 44.7 radio.IO20",
+  "bottom 0.2 26.7 44.7 26.7 43.75 radio.IO20",
+  "top 0.2 26.2 45.2 26.8 45.8 radio.IO21",
+  "bottom 0.2 26.8 45.8 26.8 46.45 radio.IO21",
+  "bottom 0.2 26.8 46.45 26.5 46.75 radio.IO21",
+  "top 0.2 29.5 25.7 29.5 27 rlight.B",
+  "bottom 0.2 52 26.0375 52.9 26.0375 BUS_SDA",
+  "bottom 0.2 53.74375 24.5 53.28453 23.391345 BUS_SCL",
+  "bottom 0.2 18.75 7.9025 19.65 7.9025 usb.j.CC1",
+  "bottom 0.2 21.75 7.994 22.386396 8.630396 usb.j.CC2",
+  "bottom 0.2 30.12125 33.725 31.02125 33.725 mcu.PD7",
+  "bottom 0.2 30.28 29.28 31.18 29.28 LIGHT",
+  "bottom 0.2 23.2 38.5 23.2 36.9 radio.IO8",
+  "bottom 0.2 29.5 26.35 30.4 26.35 rlight.B",
+  "bottom 0.2 13 42.6 13.9 42.6 radio.EN",
+  "top 0.2 13.05 42.8 13 42.6 radio.EN",
+]
+
+# Drill, diameter, x, y, net.
+vias = [
+  "0.3 0.6 18.025 46.375 GND",
+  "0.3 0.6 20 46.375 GND",
+  "0.3 0.6 21.975 46.375 GND",
+  "0.3 0.6 18.025 44.4 GND",
+  "0.3 0.6 20 44.4 GND",
+  "0.3 0.6 21.975 44.4 GND",
+  "0.3 0.6 18.025 42.425 GND",
+  "0.3 0.6 20 42.425 GND",
+  "0.3 0.6 21.975 42.425 GND",
+  "0.3 0.6 27 15.6 VBUS",
+  "0.3 0.6 12.9 46.8 V3V3",
+  "0.3 0.6 12.4 3.3 GND",
+  "0.3 0.6 17.4 10.1 GND",
+  "0.3 0.6 20.7 10.1 GND",
+  "0.3 0.6 19 13.9 GND",
+  "0.3 0.6 31.8 17.6 GND",
+  "0.3 0.6 32.1 19.5 GND",
+  "0.3 0.6 28.9 19.7 GND",
+  "0.3 0.6 29.3 23.5 GND",
+  "0.3 0.6 56.4 25.4 GND",
+  "0.3 0.6 57.6 25.7 GND",
+  "0.3 0.6 28.4 31.2 GND",
+  "0.3 0.6 30.2 31.8 GND",
+  "0.3 0.6 28.4 32.5 GND",
+  "0.3 0.6 13.8 38.7 GND",
+  "0.3 0.6 16.7 38.7 GND",
+  "0.3 0.6 25.7 38.7 GND",
+  "0.3 0.6 11.7 39.7 GND",
+  "0.3 0.6 13.3 40.3 GND",
+  "0.3 0.6 24.4 43.7 GND",
+  "0.3 0.6 13.3 47.5 GND",
+  "0.3 0.6 13.3 48.3 GND",
+  "0.3 0.6 15.1 48.5 GND",
+  "0.3 0.6 15.9 48.5 GND",
+  "0.3 0.6 16.7 48.5 GND",
+  "0.3 0.6 17.5 48.5 GND",
+  "0.3 0.6 18.3 48.5 GND",
+  "0.3 0.6 19.1 48.5 GND",
+  "0.3 0.6 19.9 48.5 GND",
+  "0.3 0.6 20.7 48.5 GND",
+  "0.3 0.6 21.5 48.5 GND",
+  "0.3 0.6 22.3 48.5 GND",
+  "0.3 0.6 23.1 48.5 GND",
+  "0.3 0.6 23.9 48.5 GND",
+  "0.3 0.6 24.7 48.5 GND",
+  "0.3 0.6 11.7 49 GND",
+  "0.3 0.6 13.3 49.1 GND",
+  "0.3 0.6 26.7 49.1 GND",
+  "0.3 0.6 9.7 49.3 GND",
+  "0.3 0.6 31 21.3 GND",
+  "0.3 0.6 31.2 19 GND",
+  "0.3 0.6 33.9 19.5 GND",
+  "0.3 0.6 14.4 2.8 GND",
+  "0.3 0.6 14.6 3.6 GND",
+  "0.3 0.6 12.4 4.1 GND",
+  "0.3 0.6 48.5 20 GND",
+  "0.3 0.6 51 26.5 GND",
+  "0.3 0.6 13 43.5 GND",
+  "0.3 0.6 1 27 GND",
+  "0.3 0.6 55 1 GND",
+  "0.3 0.6 48 43.5 GND",
+  "0.3 0.6 21 35.5 GND",
+  "0.3 0.6 45.5 31 GND",
+  "0.3 0.6 43 9 GND",
+  "0.3 0.6 38.5 31.5 GND",
+  "0.3 0.6 53 16.5 GND",
+  "0.3 0.6 1 9.5 GND",
+  "0.3 0.6 59 48.5 GND",
+  "0.3 0.6 8 18.5 GND",
+  "0.3 0.6 6.5 37 GND",
+  "0.3 0.6 15.5 26 GND",
+  "0.3 0.6 37.5 1 GND",
+  "0.3 0.6 35.5 42.5 GND",
+  "0.3 0.6 49.5 32 GND",
+  "0.3 0.6 1 44.5 GND",
+  "0.3 0.6 56 38.5 GND",
+  "0.3 0.6 41 22.5 GND",
+  "0.3 0.6 59 9.5 GND",
+  "0.3 0.6 41 49 GND",
+  "0.3 0.6 25.5 28 GND",
+  "0.3 0.6 3.5 1 GND",
+  "0.3 0.6 44 18.5 GND",
+  "0.3 0.6 43.5 37 GND",
+  "0.3 0.6 49.5 29 GND",
+  "0.3 0.6 46.5 2.5 GND",
+  "0.3 0.6 34 7.5 GND",
+  "0.3 0.6 36 27.5 GND",
+  "0.3 0.6 9 29.5 GND",
+  "0.3 0.6 21 21.5 GND",
+  "0.3 0.6 37.5 13.5 GND",
+  "0.3 0.6 51.5 7 GND",
+  "0.3 0.6 14 33.5 GND",
+  "0.3 0.6 9 10.5 GND",
+  "0.3 0.6 29 11.5 GND",
+  "0.3 0.6 48 12.5 GND",
+  "0.3 0.6 59 19 GND",
+  "0.3 0.6 10 42 GND",
+  "0.3 0.6 59 33 GND",
+  "0.3 0.6 51 49 GND",
+  "0.3 0.6 24.5 15.5 GND",
+  "0.3 0.6 54.5 23 GND",
+  "0.3 0.6 30.5 36.5 GND",
+  "0.3 0.6 4.5 14 GND",
+  "0.3 0.6 12.5 15 GND",
+  "0.3 0.6 3.5 32 GND",
+  "0.3 0.6 1 19 GND",
+  "0.3 0.6 4.5 23 GND",
+  "0.3 0.6 29 43.5 GND",
+  "0.3 0.6 54.5 44.5 GND",
+  "0.3 0.6 33 47.5 GND",
+  "0.3 0.6 6 6 GND",
+  "0.3 0.6 16 19 GND",
+  "0.3 0.6 11.5 22.5 GND",
+  "0.3 0.6 19.5 29.5 GND",
+  "0.3 0.6 45.5 20 GND",
+  "0.3 0.6 39.5 21 GND",
+  "0.3 0.6 35 34 GND",
+  "0.3 0.6 32 2.5 GND",
+  "0.3 0.6 41 4 GND",
+  "0.3 0.6 42 42.5 GND",
+  "0.3 0.6 6.5 45.5 GND",
+  "0.3 0.6 3 49 GND",
+  "0.3 0.6 54 11 GND",
+  "0.3 0.6 53 28.5 GND",
+  "0.3 0.6 22 37.5 GND",
+  "0.3 0.6 1 38 GND",
+  "0.3 0.6 37.5 38 GND",
+  "0.3 0.6 49 38 GND",
+  "0.3 0.6 59 42 GND",
+  "0.3 0.6 44.5 25.5 GND",
+  "0.3 0.6 41 29 GND",
+  "0.3 0.6 53.5 34.5 GND",
+  "0.3 0.6 25.5 36 GND",
+  "0.3 0.6 30.5 28.5 GND",
+  "0.3 0.6 34.5 22.5 GND",
+  "0.3 0.6 22 14.1 usb.damp",
+  "0.3 0.6 27 38.6 RADIO_TX",
+  "0.3 0.6 25 40.4 RADIO_TX",
+  "0.3 0.6 27.4 35.5 RADIO_RX",
+  "0.3 0.6 36.2 34.4 mcu.PD1",
+  "0.3 0.6 24 38.7 radio.IO9",
+  "0.3 0.6 26.7 44.7 radio.IO20",
+  "0.3 0.6 26.8 45.8 radio.IO21",
+]
+
+# The same, of those that came when the copper was poured already.
+late_vias = [
+  "0.3 0.6 52 26.0375 BUS_SDA",
+  "0.3 0.6 53.74375 24.5 BUS_SCL",
+  "0.3 0.6 18.75 7.9025 usb.j.CC1",
+  "0.3 0.6 21.75 7.994 usb.j.CC2",
+  "0.3 0.6 30.121249999999993 33.725 mcu.PD7",
+  "0.3 0.6 30.28 29.28 LIGHT",
+  "0.3 0.6 23.2 38.5 radio.IO8",
+  "0.3 0.6 29.5 26.35 rlight.B",
+  "0.3 0.6 13 42.6 radio.EN",
+]
+
+# Places for a test probe: side, diameter, x, y, net.
+spots = [
+  "bottom 1 52.9 26.0375 BUS_SDA",
+  "bottom 1 53.28453 23.391345 BUS_SCL",
+  "bottom 1 19.65 7.9025 usb.j.CC1",
+  "bottom 1 22.386396 8.630396 usb.j.CC2",
+  "bottom 1 31.02125 33.725 mcu.PD7",
+  "bottom 1 31.18 29.28 LIGHT",
+  "bottom 1 23.2 36.9 radio.IO8",
+  "bottom 1 30.4 26.35 rlight.B",
+  "bottom 1 13.9 42.6 radio.EN",
+]
+
+# Side, x, y, degrees, text.
+texts = [
+  "top 50.5 22.45 90 R1",
+  "top 52.75 22.22 90 R2",
+  "top 55 26.48 0 U1",
+  "top 58.5 27.08 0 C1",
+  "top 34.25 36.73 0 U2",
+  "top 27.62 33.75 0 C2",
+  "top 27.62 30.5 0 C3",
+  "top 24 35.2 0 R3",
+  "top 20 38.07 0 U3",
+  "top 8.49 47.5 0 C4",
+  "top 10.37 40.73 0 C6",
+  "top 10.54 44.25 0 R4",
+  "top 28.04 27.75 0 R5",
+  "bottom 22.68 40.73 0 TP1",
+  "bottom 22.59 44.98 0 TP2",
+  "bottom 37.25 35.73 0 TP3",
+  "bottom 27.41 36.73 0 TP4",
+  "bottom 27.41 40.73 0 TP5",
+  "bottom 22.25 16.23 0 TP6",
+  "bottom 15.81 46.5 0 TP7",
+  "bottom 26.5 16.23 0 TP8",
+  "bottom 26.75 42.38 0 TP9",
+  "bottom 27.83 47.98 0 TP10",
+  "top 20.25 16.43 0 C7",
+  "top 33.25 17.35 0 C8",
+  "top 27.74 21.5 0 C9",
+  "top 25.77 3.47 0 J1",
+  "top 32.25 23.83 0 U4",
+  "top 18.25 11.3 0 R6",
+  "top 21.5 11.3 0 R7",
+  "top 24.5 16.6 0 R8",
+  "top 11.65 5.25 0 D1",
+  "top 28.04 25 0 D2",
+]

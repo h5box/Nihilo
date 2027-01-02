@@ -42,6 +42,6 @@ def framed(content):
     return b"".join(bytes([len(p) + 1]) + p for p in whole.split(b"\0")) + b"\0"
 
 
-hello = b"H" + bytes([1, 0, 1]) + struct.pack("<I", said)
+hello = b"H" + bytes([2, 0, 1, 0]) + struct.pack("<I", said)
 row = b"R\0" + struct.pack("<Ii", 2_500_000, -1500)
 print(said, (framed(hello) + framed(b"N\0" + struct.pack("<i", 1000) + b"turn\0rad") + framed(row)).hex())

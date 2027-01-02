@@ -1,0 +1,32 @@
+package "1.0.0"
+brief "85 V, 160 mA, SOT23"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Nexperia, revision 3, 1 September 2020.
+part Bav199 {
+    class diode
+    brief "BAV199,215, 85 V, 160 mA, SOT23"
+    pin 1 A1 passive
+    pin 2 K2 passive
+    pin 3 K1A2 passive
+    assumes "Backwards it leaks 3pA, as the table has it at 25 C, whatever its voltage; `n` and `rs` follow from that and from two points forwards."
+    assumes "Left out: that it conducts backwards for up to 800 ns after it has carried current."
+    assumes "Heat is judged of both together, current and voltage of the first alone."
+    assumes "It breaks down at 1.2 times the rated voltage, an estimate."
+    model {
+        diode d1 A1 K1A2 is 3e-12A n 1.383 rs 1.11ohm cj 2pF bv 102V rbv 1ohm
+        diode d2 K1A2 K2 is 3e-12A n 1.383 rs 1.11ohm cj 2pF bv 102V rbv 1ohm
+    }
+    rating { watts 250mW; volts 85V; amps 160mA; peak-amps 1A; surge 1ms; theta-ja 500C/W; theta-jb 360C/W; junction ..150C; ambient ..150C }
+    source {
+        maker "Nexperia"; mpn "BAV199,215"; lcsc "C40919"
+        cpl 180deg guessed
+        datasheet "https://img.quarktwin.com/product/pdf/0ff499dec55689b5052d1e84e6655b88.pdf"
+    }
+    footprint "SOT23" {
+        sot 3 pitch 0.95mm span 2mm pad 0.7mm x 0.6mm rect
+        pin1 -1.85mm 0.95mm
+    }
+    body 1.3mm x 2.9mm x 1.1mm color "#202020"
+}

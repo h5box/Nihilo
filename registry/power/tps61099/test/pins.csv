@@ -1,0 +1,15 @@
+part,pad,name,kind
+Tps61099drvr,1,GND,ground
+Tps61099drvr,2,VOUT,power-out
+Tps61099drvr,3,FB,analog
+Tps61099drvr,4,EN,input
+Tps61099drvr,5,SW,analog
+Tps61099drvr,6,VIN,power-in
+Tps61099drvr,EP,EP,ground
+Tps610995drvr,1,GND,ground
+Tps610995drvr,2,VOUT,power-out
+Tps610995drvr,3,FB,analog
+Tps610995drvr,4,EN,input
+Tps610995drvr,5,SW,analog
+Tps610995drvr,6,VIN,power-in
+Tps610995drvr,EP,EP,ground

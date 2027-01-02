@@ -122,9 +122,7 @@ part Drv8323h {
     source {
         maker "Texas Instruments"; mpn "DRV8323HRTAR"; lcsc "C701783"
         cpl 270deg
-        price 1.6232USD; price 1.3541USD from 10; price 1.2064USD from 30
-        price 0.9126USD from 100; price 0.8387USD from 500; price 0.8043USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/drv8323.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/drv8323.pdf"
     }
     // The land pattern RTA0040B of the datasheet.
     // The maker draws pads 0.22 mm wide; the factory places nothing on less than 0.25 mm.
@@ -279,9 +277,7 @@ part Drv8323s {
     source {
         maker "Texas Instruments"; mpn "DRV8323SRTAR"; lcsc "C701784"
         cpl 270deg
-        price 5.2854USD; price 4.6677USD from 10; price 4.3013USD from 30
-        price 3.9316USD from 100; price 3.7607USD from 500; price 3.6835USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/drv8323.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/drv8323.pdf"
     }
     // The land pattern RTA0040B of the datasheet.
     // The maker draws pads 0.22 mm wide; the factory places nothing on less than 0.25 mm.
@@ -440,7 +436,7 @@ part Drv8323rs {
         resistor lc_off GLC PGND ohms 150k
         diode hc_clamp SHC GHC is 1e-14A rs 0.5ohm bv 16.5V
         supply so_c SOC AGND volts 0V ohms 10ohm
-        // The converter of `buck.h`. The diode on the board flows in the part in `fast`: 0.38 V and 50 mohm, an estimate.
+        // The converter of `buck.h`. Without a diode on the board its current flows in the part in `fast`: 0.38 V and 50 mohm, an estimate.
         bridge stage VIN HALF FOOT hertz 700kHz ron_high 900mohm ron_low 50mohm vf 3V on 0
         supply catch BGND FOOT volts 0.38V ohms 1mohm
         resistor sense HALF SW ohms 5mohm
@@ -457,9 +453,7 @@ part Drv8323rs {
     source {
         maker "Texas Instruments"; mpn "DRV8323RSRGZR"; lcsc "C545497"
         cpl 270deg
-        price 9.9657USD; price 8.6312USD from 10; price 7.8186USD from 30
-        price 7.1382USD from 100
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/drv8323.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/drv8323.pdf"
     }
     // The land pattern RGZ0048A of the datasheet.
     // The maker draws pads 0.24 mm wide; the factory places nothing on less than 0.25 mm.
@@ -629,9 +623,7 @@ part Drv8353s {
     source {
         maker "Texas Instruments"; mpn "DRV8353SRTAR"; lcsc "C701785"
         cpl 270deg
-        price 3.4171USD; price 2.9094USD from 10; price 2.6072USD from 30
-        price 2.3033USD from 100; price 2.1620USD from 500; price 2.0979USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/drv8353.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/drv8353.pdf"
     }
     // The land pattern RTA0040B of the datasheet.
     // The maker draws pads 0.22 mm wide; the factory places nothing on less than 0.25 mm.

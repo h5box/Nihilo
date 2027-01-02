@@ -115,6 +115,7 @@ impl Subject {
                 5 => drop(s.batteries(0).unwrap()),
                 6 => drop(s.worked().unwrap()),
                 7..=13 => drop(s.volts(r.below(self.sc().nodes as u64) as usize, r.below(self.d.nets.len() as u64) as usize).unwrap()),
+                14..=16 => drop(s.glow(&[0], &[t, t]).unwrap()),
                 _ => {}
             }
         }
@@ -187,7 +188,8 @@ fn branches(subject: Subject, rounds: u64) {
     whole.run_until(subject.end()).unwrap();
     let whole = outcome(&mut whole);
     let mut r = Random(0xb4a9c);
-    let file = fake::own_file(&format!("{}-{}.snapshot", subject.d.name, subject.scenario));
+    // Another test plays the same scenario with less room at the same time.
+    let file = fake::own_file(&format!("{}-{}-{}.snapshot", subject.d.name, subject.scenario, subject.tweaks.tight));
     let mut other = subject.idle();
     for round in 0..rounds {
         let mut s = subject.begun();

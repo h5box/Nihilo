@@ -1,0 +1,17 @@
+# Texas Instruments, SCES794G, revision G, September 2021
+part,what,pin,low,high,page
+Sn74lvc1g74,absolute,VCC,-0.5V,6.5V,5
+Sn74lvc1g74,operating,VCC,1.65V,5.5V,6
+Sn74lvc1g74,absolute,CLK,-0.5V,6.5V,5
+Sn74lvc1g74,absolute,D,-0.5V,6.5V,5
+Sn74lvc1g74,absolute,CLR,-0.5V,6.5V,5
+Sn74lvc1g74,absolute,PRE,-0.5V,6.5V,5
+Sn74lvc1g74,absolute,Q,-0.5V,6.5V,5
+Sn74lvc1g74,over-supply,Q,,0.5V,5
+Sn74lvc1g74,max,Q,,32mA,6
+Sn74lvc1g74,absolute,NQ,-0.5V,6.5V,5
+Sn74lvc1g74,over-supply,NQ,,0.5V,5
+Sn74lvc1g74,max,NQ,,32mA,6
+Sn74lvc1g74,theta-ja,,,227C/W,6
+Sn74lvc1g74,ambient,,-40C,125C,6
+Sn74lvc1g74,esd-hbm,,,2000V,5

@@ -39,9 +39,7 @@ part Sn74lvc1g66 {
     source {
         maker "Texas Instruments"; mpn "SN74LVC1G66DBVR"; lcsc "C133643"
         cpl 180deg guessed
-        price 0.1446USD; price 0.1145USD from 50; price 0.0994USD from 150
-        price 0.0881USD from 500; price 0.0712USD from 3000; price 0.0668USD from 6000
-        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/sn74lvc1g66.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/sn74lvc1g66.pdf"
     }
     footprint "SOT-23-5" {
         sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect

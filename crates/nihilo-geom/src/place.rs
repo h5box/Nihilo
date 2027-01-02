@@ -464,7 +464,9 @@ pub fn needs(d: &Design, part: PartId) -> Needs {
     let ((bx, by, low), (w, h, height)) = (body.offset_mm, body.size_mm);
     n.body = (height > 0.0).then(|| (around((bx, by), (w, h)), low, low + height));
     let upwards = body.openings.iter().filter(|o| o.kind != OpeningKind::Plug);
-    n.open = upwards.map(|o| (around((o.at_mm.0, o.at_mm.1), o.size_mm), o.at_mm.2)).collect();
+    // Of a shaft z is the tip: beside it others may be as high as the body that it comes out of.
+    let below = |o: &Opening| if o.kind == OpeningKind::Shaft { body.top_mm() } else { o.at_mm.2 };
+    n.open = upwards.map(|o| (around((o.at_mm.0, o.at_mm.1), o.size_mm), below(o))).collect();
     n
 }
 

@@ -1,0 +1,6 @@
+# YAGEO (Brightking), revision 3, November 08, 2024
+part,what,pin,low,high,page
+N330kd10,standoff,,,26V,4
+N330kd10,peak-amps,,,500A,4
+N330kd10,watts,,,0.05W,4
+N330kd10,ambient,,-40C,105C,2

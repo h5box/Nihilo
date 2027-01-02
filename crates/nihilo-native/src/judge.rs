@@ -347,9 +347,12 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
             out.push(broken);
         }
         let expects = d.stories().filter(|s| s.name == r.scenario).flat_map(|s| &s.expects);
-        let by = |e: &&Expect| matches!(e.check, Expectation::Lit { by: Some(_), .. } | Expectation::Color { by: Some(_), .. });
+        let by = |e: &&Expect| {
+            use Expectation::{Color, Lit, Shows};
+            matches!(e.check, Lit { by: Some(_), .. } | Color { by: Some(_), .. } | Shows { by: Some(_), .. })
+        };
         let since = |e: &Expect| match e.check {
-            Expectation::Lit { from, .. } | Expectation::Color { from, .. } => from,
+            Expectation::Lit { from, .. } | Expectation::Color { from, .. } | Expectation::Shows { from, .. } => from,
             _ => 0.0,
         };
         let begins: BTreeMap<&str, f64> = expects.filter(by).map(|e| (e.text.as_str(), since(e))).collect();
@@ -553,6 +556,9 @@ fn missed(d: &Design, r: &SimReport, c: &CheckResult) -> Diag {
             | Expectation::Color { part, .. }
             | Expectation::ColorThroughout { part, .. },
         ) => format!("`{sim} --frames` shows what `{}` looks like whenever it changes", d.parts[*part].path),
+        Some(Expectation::Shows { .. } | Expectation::ShowsThroughout { .. }) => {
+            format!("`{sim}` writes below build/sim what it showed and where that differs")
+        }
         Some(Expectation::Fault { part, .. }) => {
             let path = &d.parts[*part].path;
             let log = r.nodes.get(c.node).map_or(&[][..], |n| &n.log);
@@ -571,6 +577,10 @@ fn missed(d: &Design, r: &SimReport, c: &CheckResult) -> Diag {
         Some(Expectation::Temperature { part, .. }) if !d.def(*part).tells_temperature => {
             let theta = d.def(*part).ratings.theta_ja.unwrap_or(0.0);
             format!("that is the air and {theta} K for each watt that `{}` turned into heat in this window", d.parts[*part].path)
+        }
+        Some(Expectation::Amps { part, .. }) => {
+            let net = d.parts[*part].pins.iter().flatten().find(|n| **n != d.ground).map_or("NET", |n| d.nets[*n].name.as_str());
+            format!("`{sim} --wave {net}` shows the voltage at `{}`, and when", d.parts[*part].path)
         }
         _ => format!("`{sim} --wave NET` shows what a net does"),
     };
@@ -610,7 +620,9 @@ fn reached(d: &Design, r: &SimReport, c: &CheckResult) -> BTreeSet<NetId> {
         | Expectation::Lit { part, .. }
         | Expectation::LitThroughout { part, .. }
         | Expectation::Color { part, .. }
-        | Expectation::ColorThroughout { part, .. } => d.parts[*part].pins.iter().flatten().copied().collect(),
+        | Expectation::ColorThroughout { part, .. }
+        | Expectation::Shows { part, .. }
+        | Expectation::ShowsThroughout { part, .. } => d.parts[*part].pins.iter().flatten().copied().collect(),
     };
     open.retain(|net| d.nets[*net].kind == NetKind::Signal);
     let mut reached: BTreeSet<NetId> = open.iter().copied().collect();
@@ -747,7 +759,12 @@ fn fed_by_signals(d: &Design, n: &NodeReport) -> Option<String> {
             format!("{} from {net} through the protection of {}", format_si(s.clamp_sustained_amps, Unit::Ampere), d.pin_path(s.pin))
         })
         .collect();
-    (!said.is_empty()).then(|| format!("in this scenario signals fed supplies of the device: {}", said.join(", ")))
+    (!said.is_empty()).then(|| {
+        format!(
+            "in this scenario signals fed supplies of the device: {}. A resistor in that line and a load on the supply prevent it, as `nihilo explain example` shows for a serial port",
+            said.join(", ")
+        )
+    })
 }
 
 /// The supply current the source allows.
@@ -803,7 +820,7 @@ fn empties(d: &Design, runs: &[SimReport], out: &mut Diags) {
             format_si(b.amps, Unit::Ampere),
             lasting(*wanted)
         );
-        let net = d.parts[b.part].pins.iter().flatten().find(|n| **n != d.ground).map_or("NET", |n| d.nets[*n].name.as_str());
+        let net = d.parts[b.part].pins.iter().flatten().find(|n| !d.is_zero(**n)).map_or("NET", |n| d.nets[*n].name.as_str());
         out.push(
             Diag::error("S029", text)
                 .at_opt(at)
@@ -832,7 +849,7 @@ fn feeds_alone(d: &Design, part: PartId, net: NetId, sources: &BTreeSet<PartId>,
     };
     let reached = |without: Option<PartId>| {
         let node = |id: PartId, n: &Node| match n {
-            Node::Pin(i) => d.parts[id].pins[*i].map(Ok).filter(|n| *n != Ok(d.ground)),
+            Node::Pin(i) => d.parts[id].pins[*i].filter(|n| !d.is_zero(*n)).map(Ok),
             Node::Internal(name) => Some(Err((id, name.clone()))),
         };
         let mut open = vec![Ok(net)];
@@ -927,7 +944,7 @@ fn misnamed(d: &Design, runs: &[SimReport], out: &mut Diags) {
     /// What a battery does between full and empty is no other voltage.
     const APART: f64 = 0.2;
     let feeders = crate::circuit::feeders(d);
-    let own_ground = |r: &PinRef| d.ground_pin(*r).and_then(|pin| d.parts[r.part].pins[pin]).is_some_and(|net| net != d.ground);
+    let own_ground = |r: &PinRef| d.ground_pin(*r).and_then(|pin| d.parts[r.part].pins[pin]).is_some_and(|net| !d.is_zero(net));
     // How far a voltage lies outside of what a net is said to have, as a share of that.
     let off = |id: NetId, volts: f64| {
         let net = &d.nets[id];
@@ -1589,6 +1606,25 @@ fn undebugged(d: &Design, runs: &[SimReport], out: &mut Diags) {
     }
 }
 
+/// What makes this pin of a function work: a bus has a call that begins it, and `hal_pin_mode()` would take the pin away from it.
+fn begins(f: Option<&PinFunction>, pin: usize) -> String {
+    let output = || "make it one before: hal_pin_mode(.., HAL_OUT)".to_string();
+    let Some(f) = f else { return output() };
+    let name = format!("BOARD_{}", macro_name(&f.label));
+    let (call, more) = match f.interface {
+        // Whoever talks to the part switches its select line.
+        Interface::Spi if f.pins.iter().any(|(role, p)| *p == pin && role == "cs") => return output(),
+        Interface::I2c => (format!("hal_i2c_init({name}, 400000)"), ""),
+        Interface::Spi => (format!("hal_spi_init({name}, 1000000, 0)"), ", with the clock and the mode of the part"),
+        Interface::Uart => (format!("hal_uart_init({name}, 115200)"), ", with the rate of the other side"),
+        Interface::Half => (format!("hal_half_init({name}, 1000000, HAL_NO_PIN)"), ", with the rate of the other side"),
+        Interface::Can => (format!("hal_can_init({name}, 500000, 0)"), ", with the rate of the bus"),
+        Interface::I2s => (format!("hal_i2s_init({name}, 48000)"), ", with the rate of the sound"),
+        _ => return output(),
+    };
+    format!("nobody has begun `{}`: call {call} before anything goes over it{more}", f.label)
+}
+
 /// Pins to which firmware gives levels and that it has never made outputs.
 fn unseen(d: &Design, runs: &[SimReport], out: &mut Diags) {
     let mut first: BTreeMap<PinRef, (f64, &SimReport)> = BTreeMap::new();
@@ -1607,7 +1643,7 @@ fn unseen(d: &Design, runs: &[SimReport], out: &mut Diags) {
             Diag::warning("S047", text)
                 .at_opt(used.and_then(|f| f.origin.as_ref()).or(d.parts[pin.part].origin.as_ref()))
                 .about(path)
-                .help("make it one before: hal_pin_mode(.., HAL_OUT)")
+                .help(begins(used, pin.pin))
                 .data(serde_json::json!({ "scenario": r.scenario, "after": after, "function": used.map(|f| &f.label) })),
         );
     }

@@ -19,6 +19,10 @@ fn run(source: &str) -> Compiled {
 
 /// A device that brings packages of its own, `(path, text of package.nhl)`.
 fn run_with(packages: &[(&str, String)], source: &str) -> Compiled {
+    run_with_lock(packages, source, Lock::default())
+}
+
+fn run_with_lock(packages: &[(&str, String)], source: &str, lock: Lock) -> Compiled {
     let mut project = Project::detached();
     project.registry = Registry::default();
     project.registry.add_dir(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/registry"));
@@ -29,6 +33,7 @@ fn run_with(packages: &[(&str, String)], source: &str) -> Compiled {
         project.registry.insert(Package { path: path.to_string(), files });
     }
     project.overlay.insert("hw/main.nhl".into(), source.into());
+    project.lock = lock;
     compile(&project)
 }
 
@@ -706,6 +711,54 @@ fn more_than_one_kind_of_bus() {
     assert_eq!(told, "E042 the right side has no `tx`; ");
 }
 
+/// A display says nothing and a converter is told nothing: the line that leads nowhere takes no pin.
+#[test]
+fn a_line_of_spi_that_leads_nowhere_takes_no_pin() {
+    const OUT: &str = "function out pin { map P6; map P7; map P8 }";
+    let chip = BUSES.replace(OUT, "function out pin { map P4; map P5; map P6; map P7; map P8 }");
+    let with = |lock: &[(&str, &[&str])], body: &str| {
+        let head = format!("{HEAD}use test/buses\n");
+        let text = device(&format!("mcu: Brain\nV3 -- mcu.VDD\nGND -- mcu.VSS\nf: Flash\nV3 -- f.VCC\nGND -- f.VSS\n{body}"));
+        let pins = lock.iter().map(|(k, v)| (k.to_string(), v.iter().map(|n| n.to_string()).collect())).collect();
+        run_with_lock(&[("test/buses", chip.clone())], &text.replace(HEAD, &head), Lock { pins, ..Lock::default() })
+    };
+    let pins = |c: &Compiled, label: &str| c.lock.pins[&format!("mcu.{label}")].join(" ");
+    let bus = |c: &Compiled| {
+        let d = c.design.as_ref().unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+        d.defines(d.part_by_path("mcu").unwrap()).into_iter().find(|x| x.name == "BUS").unwrap().value
+    };
+    const SHOWS: &str = "mcu.spi(bus).sck -- f.CK\nmcu.spi(bus).mosi -- f.SI\nmcu.out(cs) -- f.CS\n";
+
+    // Its pin is there for others, and no net is left behind.
+    let c = with(&[], SHOWS);
+    assert_eq!((bus(&c).as_str(), pins(&c, "bus").as_str()), ("HAL_SPI(P3, NO_PIN, P5, SPI1)", "P3 - P5"));
+    assert_eq!(pins(&c, "cs"), "P4");
+    let d = c.design.as_ref().unwrap();
+    assert!(d.nets.iter().all(|n| n.pins.len() > 1 || !n.name.contains("miso")), "{:#?}", d.nets);
+    assert_eq!(d.functions.iter().find(|f| f.label == "bus").unwrap().pins.len(), 2);
+    let c = with(&[], "mcu.spi(bus).sck -- f.CK\nmcu.spi(bus).miso -- f.SO\nmcu.out(cs) -- f.CS\n");
+    assert_eq!((bus(&c).as_str(), pins(&c, "bus").as_str()), ("HAL_SPI(P3, P4, NO_PIN, SPI1)", "P3 P4 -"));
+    assert_eq!(pins(&c, "cs"), "P5");
+
+    // A pin that the source names is meant, and so is a wire in another place of the device.
+    let c = with(&[], &SHOWS.replacen("spi(bus)", "spi(bus, miso: P4)", 1));
+    assert_eq!((pins(&c, "bus").as_str(), pins(&c, "cs").as_str()), ("P3 P4 P5", "P6"));
+    let c = with(&[], &format!("{SHOWS}mcu.spi(bus).miso -- f.SO\n"));
+    assert_eq!(bus(&c), "HAL_SPI(P3, P4, P5, SPI1)");
+
+    // A lock file from when it still had a pin moves nothing, and neither does one without.
+    let moved = |c: &Compiled| c.diags.0.iter().any(|d| d.code == "E062");
+    let c = with(&[("mcu.bus", &["P3", "P4", "P5"]), ("mcu.cs", &["P7"])], SHOWS);
+    assert_eq!((pins(&c, "bus").as_str(), pins(&c, "cs").as_str(), moved(&c)), ("P3 - P5", "P7", false));
+    let c = with(&[("mcu.bus", &["P3", "-", "P5"]), ("mcu.cs", &["P7"])], &format!("{SHOWS}mcu.spi(bus).miso -- f.SO\n"));
+    assert_eq!((pins(&c, "bus").as_str(), pins(&c, "cs").as_str(), moved(&c)), ("P3 P4 P5", "P7", false));
+
+    let c = with(&[], "mcu.spi(bus).sck -- f.CK\nmcu.out(cs) -- f.CS\n");
+    let wrong: Vec<&Diag> = c.diags.0.iter().filter(|d| d.is_error()).collect();
+    assert_eq!(wrong.len(), 1, "{wrong:#?}");
+    assert!(wrong[0].code == "E042" && wrong[0].message.contains("neither `miso` nor `mosi`"), "{wrong:#?}");
+}
+
 #[test]
 fn mistakes_are_named() {
     assert_eq!(codes(&device("V3 -- V5")), ["E050"]);
@@ -818,6 +871,15 @@ fn one_mistake_gives_one_message() {
     // Whatever hangs on a part that could not be built stays silent.
     let broken = "a: Ress(1k)\nV3 -- a -- GND\na.A -- V5\nboard { place a near mcu.VDD }";
     assert!(error(&device(&format!("{MCU}{broken}")), "E030").starts_with("unknown part or module `Ress`; did you mean `Res`?"));
+    // What others call it.
+    let long = broken.replace("Ress(1k)", "Resistor(1k)");
+    assert!(error(&device(&format!("{MCU}{long}")), "E030").ends_with("the nearest are `Res` of passive"));
+    // A part by what it is, not by the name that the source gives it.
+    let pressed = format!("{}scenario s for 1s {{ at 0s press button }}\n", device(&format!("{MCU}r: Res(1k)\nV3 -- r -- GND")));
+    assert_eq!(error(&pressed, "E040"), "there is no part `button`; a part is called by the name before its `:`; here are mcu, r");
+    // The beginning of a longer name, as of an order number without the letters of its case.
+    let short = broken.replace("Ress(1k)", "TestPo");
+    assert!(error(&device(&format!("{MCU}{short}")), "E030").ends_with("did you mean `TestPoint`?"));
     let e = error(&device("V3 -- r: Res(1k) -- GND\nr.A -- V5\nr.A -- V5"), "E050");
     assert!(e.starts_with("V3 (3.3V) and V5 (5V) are wired together"), "{e}");
 }
@@ -1026,6 +1088,104 @@ fn a_memory_that_is_filled() {
     assert!(error("at 0s { fill mem \"other.bin\" }").starts_with("T001 cannot read other.bin"));
     assert_eq!(error("fill mem \"../other.bin\""), "T001 ../other.bin is not in the project");
     assert!(error("fill mem 5").starts_with("E021 "));
+}
+
+/// A picture that a display is compared with is read once, and travels with the promise.
+#[test]
+fn a_picture_that_a_display_shows() {
+    let dir = std::env::temp_dir().join(format!("nihilo-pictures-{}", std::process::id()));
+    std::fs::create_dir_all(dir.join("test")).unwrap();
+    let write = |name: &str, color: png::ColorType, depth: png::BitDepth, palette: Option<Vec<u8>>, data: &[u8]| {
+        let mut out = Vec::new();
+        let mut e = png::Encoder::new(&mut out, 2, 2);
+        e.set_color(color);
+        e.set_depth(depth);
+        palette.into_iter().for_each(|p| e.set_palette(p));
+        e.write_header().unwrap().write_image_data(data).unwrap();
+        std::fs::write(dir.join("test").join(name), out).unwrap();
+    };
+    use png::{BitDepth::*, ColorType::*};
+    write("grey.png", Grayscale, Eight, None, &[255, 0, 127, 128]);
+    // As the program for this writes them that knows that two colours are enough: a bit for each point, rows begin anew.
+    write("bits.png", Indexed, One, Some(vec![0, 0, 0, 255, 255, 255]), &[0b1000_0000, 0b0100_0000]);
+    write("red.png", Rgb, Eight, None, &[255, 0, 0, 0, 255, 0, 0, 0, 255, 9, 9, 9]);
+    write("solid.png", Rgba, Eight, None, &[255; 16]);
+    write("glass.png", Rgba, Eight, None, &[[255; 15].as_slice(), &[254]].concat());
+    std::fs::write(dir.join("test/text.png"), "no picture").unwrap();
+    let good = std::fs::read(dir.join("test/red.png")).unwrap();
+    std::fs::write(dir.join("test/half.png"), &good[..good.len() / 2]).unwrap();
+
+    // Three times as large, a point that is off in the second, and one row too many.
+    let enlarged = |name: &str, height: u32, spot: Option<usize>| {
+        let mut all: Vec<u8> = (0..height as usize * 6).map(|i| if i / 6 / 3 % 2 == i % 6 / 3 { 255 } else { 0 }).collect();
+        spot.into_iter().for_each(|i| all[i] = 9);
+        let mut out = Vec::new();
+        let mut e = png::Encoder::new(&mut out, 6, height);
+        e.set_color(Grayscale);
+        e.write_header().unwrap().write_image_data(&all).unwrap();
+        std::fs::write(dir.join("test").join(name), out).unwrap();
+    };
+    enlarged("large.png", 6, None);
+    enlarged("spot.png", 6, Some(7));
+    enlarged("high.png", 9, None);
+
+    let source =
+        device("oled: Panel\nV3 -- oled.VDD\nGND -- oled.VSS\nsign: Sign\nV3 -- sign.VDD\nGND -- sign.VSS\nV3 -- r: Res(1k) -- GND");
+    let with = |line: &str| {
+        let mut p = Project::detached();
+        p.registry = Registry::default();
+        p.registry.add_dir(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/registry"));
+        p.root = dir.clone();
+        p.overlay.insert("hw/main.nhl".into(), format!("{source}\nscenario s for 5s {{ {line} }}"));
+        compile(&p)
+    };
+    let check = |line: &str| {
+        let c = with(line);
+        assert!(!c.diags.has_errors(), "{line}: {:?}", c.diags);
+        c.design.unwrap().scenarios[0].expects[0].clone()
+    };
+    let e = check("expect oled shows \"test/grey.png\" by 3s");
+    assert_eq!(e.text, "expect oled shows \"test/grey.png\" by 3s");
+    let Expectation::Shows { picture, differ, from: 0.0, by: Some(3.0), .. } = e.check else { panic!("{e:?}") };
+    assert_eq!((picture.file.as_str(), picture.width, picture.height, picture.lit()), ("test/grey.png", 2, 2, 2));
+    assert!(differ.contains(0.0) && !differ.contains(1.0));
+    let of = |file: &str| match check(&format!("expect oled shows \"test/{file}\" from 1s")).check {
+        Expectation::ShowsThroughout { picture, from: 1.0, to: 5.0, .. } => picture,
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(nihilo_ir::base64::decode(&of("red.png").pixels).unwrap(), [255, 0, 0, 0, 255, 0, 0, 0, 255, 9, 9, 9]);
+    assert_eq!((of("bits.png").lit(), of("solid.png").lit()), (2, 4));
+    // Where the package says how many points there are a picture may be an enlargement, as `nihilo sim` writes them, and nothing else.
+    let Expectation::Shows { picture, .. } = check("expect sign shows \"test/large.png\" by 3s").check else { panic!() };
+    assert_eq!((picture.width, picture.height, picture.lit()), (2, 2, 2));
+    assert_eq!(nihilo_ir::base64::decode(&picture.pixels).unwrap(), [[255; 3], [0; 3], [0; 3], [255; 3]].concat());
+    assert_eq!(of("large.png").width, 6);
+    // Each of the three colours is as bright as any.
+    assert_eq!(of("red.png").lit(), 3);
+    assert!(
+        matches!(check("expect oled shows \"test/red.png\" ..20").check, Expectation::Shows { differ, by: None, .. } if differ.max == 20.0)
+    );
+
+    let error = |line: &str| {
+        let c = with(line);
+        let all: Vec<String> = c.diags.0.iter().filter(|d| d.is_error()).map(|d| format!("{} {}", d.code, d.message)).collect();
+        all.join("; ")
+    };
+    assert_eq!(
+        error("expect oled shows \"test/no.png\""),
+        format!("T001 {}", "cannot read test/no.png: No such file or directory (os error 2)")
+    );
+    assert!(error("expect oled shows \"test/text.png\"").starts_with("E072 test/text.png is no picture"));
+    assert!(error("expect oled shows \"test/half.png\"").ends_with("it is damaged"));
+    assert!(error("expect sign shows \"test/spot.png\"").ends_with("it is 3 times as large as the display, and no plain enlargement"));
+    assert!(error("expect sign shows \"test/high.png\"").ends_with("it has 6 x 9 points, and the display 2 x 2"));
+    assert!(error("expect oled shows \"test/glass.png\"").ends_with("transparent"));
+    assert!(error("expect r shows \"test/red.png\"").starts_with("E021 "));
+    assert!(error("expect oled shows red").starts_with("E021 "));
+    assert!(error("expect oled shows \"test/red.png\" 5..").starts_with("E070 a display that shows just this picture"));
+    // So many may differ that one that is dark will do.
+    assert!(error("expect oled shows \"test/red.png\" ..3 by 3s").starts_with("E070 everything is dark at the start"));
+    std::fs::remove_dir_all(&dir).unwrap();
 }
 
 #[test]
@@ -2483,4 +2643,117 @@ fn fine_pins_get_finer_rules() {
     assert_eq!(rules(0.4, "rules { edge 0.4mm }").0, [0.15, 0.15, 0.5, 0.3]);
     // Copper of 70 um is not etched as finely.
     assert_eq!(rules(0.4, "copper 70um").0, [0.16, 0.16, 0.5, 0.3]);
+}
+
+/// Chips and resistors on two sides. `Bench` is a source beside the board.
+const FAR: &str = "net FGND ground\nnet F3 3.3V over FGND\nnet LONE over FGND\nfar: Probe\nfar.VDD -- F3\nfar.VSS -- FGND\n\
+                   far.SDA -- up: Res(1k) -- F3\nfar.SCL -- a: Res(1k) -- b: Res(1k) -- FGND\nmcu: Tiny\nV3 -- mcu.VDD\nGND -- mcu.VSS\n\
+                   V5 -- c: Res(1k) -- d: Res(1k) -- GND\nLONE -- e: Res(1k) -- F3";
+
+#[test]
+fn every_net_counts_from_the_ground_of_its_side() {
+    let d = design(&device(FAR));
+    let net = |name: &str| d.net_called(name).unwrap_or_else(|| panic!("no net {name}"));
+    let (ground, far) = (net("GND"), net("FGND"));
+    assert_eq!((d.ground, d.further_grounds().collect::<Vec<_>>()), (ground, vec![far]));
+    for (name, own) in [
+        ("V3", ground),
+        ("V5", ground),
+        ("GND", ground),
+        ("c.B", ground),
+        ("FGND", far),
+        ("F3", far),
+        ("LONE", far),
+        ("far.SDA", far),
+        ("far.SCL", far),
+        ("a.B", far),
+    ] {
+        assert_eq!(d.nets[d.ground_of(net(name))].name, d.nets[own].name, "{name}");
+    }
+    // What is added for a chip stands on its side.
+    let cap = d.parts.iter().find(|p| p.path == "far.c_vdd").expect("a capacitor for the chip on the far side");
+    assert_eq!(cap.pins, [Some(net("F3")), Some(far)]);
+    assert!(d.is_zero(far) && d.is_zero(ground) && !d.is_zero(net("F3")));
+    // With one ground nothing is different from before.
+    let one = design(&device("V5 -- c: Res(1k) -- d: Res(1k) -- GND"));
+    assert!(one.nets.iter().all(|n| n.over.is_none() && !n.apart) && one.further_grounds().next().is_none());
+}
+
+#[test]
+fn the_first_ground_is_the_one_of_the_device() {
+    let source = "module Side { port g ground; port v 3.3V; v -- r: Res(1k) -- g }\n";
+    let body = "one: Side\none.g -- FGND\none.v -- F3\nnet GND ground\nnet FGND ground\nnet F3 3.3V over FGND\nnet V3 3.3V\nV3 -- r: Res(1k) -- GND";
+    let d = design(&format!("{HEAD}{source}device T {{\n{body}\n}}\n"));
+    assert_eq!(d.nets[d.ground].name, "GND");
+    assert_eq!(d.nets[d.ground_of(d.net_called("F3").unwrap())].name, "FGND");
+}
+
+#[test]
+fn a_second_ground_has_to_be_meant() {
+    // Forgotten, as before.
+    let text = error(&device("net AGND ground\nAGND -- r: Res(1k) -- V3\nGND -- r2: Res(1k) -- V3"), "E022");
+    assert!(text.contains("write `GND -- AGND`") && text.contains("net F24 24V over AGND"), "{text}");
+    // Two names of one ground stay that.
+    let d = design(&device("net AGND ground\nnet A3 3.3V over AGND\nAGND -- GND\nA3 -- r: Res(1k) -- GND"));
+    assert!(d.further_grounds().next().is_none() && d.nets.iter().all(|n| n.over.is_none()));
+    assert!(error(&device("net F3 3.3V over FGND\nF3 -- r: Res(1k) -- GND"), "E021").contains("FGND is no net here"));
+    assert!(error(&device("net F3 3.3V over V3\nF3 -- r: Res(1k) -- GND"), "E021").contains("V3 is no ground"));
+    assert_eq!(codes(&device("net F3 3.3V over\nF3 -- r: Res(1k) -- GND"))[0], "E021");
+    assert_eq!(codes(&device("net FGND ground over GND\nFGND -- GND"))[0], "E021");
+}
+
+#[test]
+fn one_supply_counts_from_one_ground() {
+    let source = "module Side { port g ground; port v 3.3V; v -- r: Res(1k) -- g }\n";
+    let wired = |net: &str| {
+        format!(
+            "{HEAD}{source}device T {{\nnet GND ground\nnet FGND ground\n{net}\none: Side\none.g -- FGND\none.v -- F3\nnet V5 5V over FGND\nV5 -- r: Res(1k) -- FGND\n}}\n"
+        )
+    };
+    assert!(design(&wired("net F3 3.3V over FGND")).further_grounds().count() == 1);
+    let text = error(&wired("net F3 3.3V"), "E050");
+    assert!(text.contains("F3 counts from GND") && text.contains("over FGND"), "{text}");
+}
+
+#[test]
+fn a_voltage_between_the_grounds_is_refused_by_name() {
+    let play =
+        |joint: &str, what: &str| device(&format!("{FAR}\n{joint}")) + &format!("scenario s for 1ms {{ expect volts {what} 0V..5V }}\n");
+    // A source, a switch or a way through a part of the other side holds them; a resistor or a capacitor over the gap does not.
+    let held = "harness { lift: Bench\nlift.P -- FGND\nlift.N -- GND }";
+    let text = error(&play(held, "F3"), "E085");
+    assert!(text.contains("the voltage of F3 counts from FGND, which lift holds against GND"), "{text}");
+    assert!(run(&play(held, "V3")).design.is_some());
+    assert!(!design(&device(&format!("{FAR}\n{held}"))).is_zero(design(&device(&format!("{FAR}\n{held}"))).net_called("FGND").unwrap()));
+    for free in ["", "FGND -- gap: Cap(100nF) -- GND", "FGND -- bleeds: Res(10k) -- GND\nFGND -- gap: Cap(100nF) -- GND"] {
+        assert!(run(&play(free, "F3")).design.is_some(), "{free}: {:#?}", run(&play(free, "F3")).diags.0);
+    }
+}
+
+/// A capacitor from the supply of one side to the ground of the other would join them.
+#[test]
+fn what_is_added_stays_on_its_side() {
+    let gap = "package \"1.0.0\"\npart Gap {\nclass logic\npin 1 VA power-in operating 3V..5.5V\npin 2 GA ground\npin 3 GB ground\n\
+               pin 4 VB power-in against GB operating 3V..5.5V\npin 5 IA input supply VA vih 0.7 vil 0.3\npin 6 IB input against GB supply VB vih 0.7 vil 0.3\n\
+               need decoupling VA 100nF\nneed decoupling VB 100nF\nneed pull-down IA 10k\nneed pull-down IB 10k\n\
+               footprint \"g\" { dual 6 pitch 1.27mm span 5mm pad 1mm x 0.5mm }\n}\n";
+    let body = |near: (&str, &str), far: (&str, &str)| {
+        format!(
+            "use chip/gap\n{}",
+            device(&format!(
+                "net FGND ground\nnet F3 3.3V over FGND\ng: Gap\ng.V{0} -- V3\ng.G{0} -- GND\ng.V{1} -- {2}\ng.G{1} -- {3}",
+                near.0, near.1, far.0, far.1
+            ))
+        )
+    };
+    for (near, far_side) in [("A", "B"), ("B", "A")] {
+        let c = run_with(&[("chip/gap", gap.into())], &body((near, far_side), ("F3", "FGND")));
+        let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+        let pins = |path: &str| d.parts[d.part_by_path(path).unwrap_or_else(|| panic!("no {path}"))].pins.clone();
+        let (far, side) = (d.net_called("FGND"), far_side.to_lowercase());
+        assert_eq!((pins(&format!("g.c_v{side}"))[1], pins(&format!("g.r_i{side}"))[1]), (far, far));
+        let side = near.to_lowercase();
+        assert_eq!((pins(&format!("g.c_v{side}"))[1], pins(&format!("g.r_i{side}"))[1]), (Some(d.ground), Some(d.ground)));
+        assert!(d.is_zero(far.unwrap()));
+    }
 }

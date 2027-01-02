@@ -63,7 +63,7 @@ pub fn held_corners(d: &Design, placements: &[Placement]) -> usize {
             let (at, (w, h)) = (p.apply((o.at_mm.0, o.at_mm.1)), o.size_mm);
             match o.kind {
                 OpeningKind::Window => Some(Shape::rect(at, (w + 1.6, h + 1.6), p.rot_deg, 0.0)),
-                OpeningKind::Light | OpeningKind::Button => Some(Shape::disc(at, w + 1.6)),
+                OpeningKind::Light | OpeningKind::Button | OpeningKind::Shaft => Some(Shape::disc(at, w + 1.6)),
                 OpeningKind::Plug => {
                     assert!(d.footprint(p.part).edge.is_some(), "no part of the registry is plugged in from above");
                     None

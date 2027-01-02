@@ -192,13 +192,35 @@ impl Design {
         let slot = deep / 2.0 + StandSize::AIR_MM + StandSize::LIP_MM + TOE_MM;
         Some(StandSize { plate_mm: PLATE_MM, half_mm: slot.max(high * StandSize::TILT_DEG.to_radians().tan_()) })
     }
-    /// How far the highest of buttons, lamps and displays stands out of the lid.
+    /// How far the highest of shafts, buttons, lamps and displays stands out of the lid.
     pub fn stands_out_mm(&self) -> f64 {
         let plunger = |deep: f64| if deep > REACHABLE_MM { PLUNGER_OUT_MM } else { -deep };
         let buttons = self.behind_the_lid(OpeningKind::Button).map(|(_, deep, _)| plunger(deep));
-        let own =
-            [OpeningKind::Light, OpeningKind::Window].into_iter().flat_map(|kind| self.behind_the_lid(kind)).map(|(_, deep, _)| -deep);
+        let own = [OpeningKind::Shaft, OpeningKind::Light, OpeningKind::Window]
+            .into_iter()
+            .flat_map(|kind| self.behind_the_lid(kind))
+            .map(|(_, deep, _)| -deep);
         buttons.chain(own).fold(0.0, f64::max)
+    }
+    /// How far the longest shaft of a part on the solder side comes out of the floor.
+    pub fn shaft_below_mm(&self) -> f64 {
+        let outside = self.enclosure.as_ref().map_or(0.0, |e| e.below_mm + e.wall_mm);
+        let below = self.real_parts().map(|(id, _)| id).filter(|id| self.is_below(*id));
+        below.map(|id| self.body(id).tip_mm() - outside).fold(0.0, f64::max)
+    }
+    /// The part whose shaft is what makes the device as high as it is, and how far that ends outside of lid or floor, or above a bare board.
+    pub fn highest_shaft_mm(&self) -> Option<(PartId, f64)> {
+        let e = self.enclosure.as_ref();
+        let lid = e.map_or(0.0, |e| self.stack().above_mm + e.above_mm + e.wall_mm);
+        let floor = e.map_or(0.0, |e| e.below_mm + e.wall_mm);
+        let out = |id: PartId| {
+            let outside = if self.is_below(id) { floor } else { lid };
+            let others = if e.is_none() { self.body(id).top_mm() } else { outside };
+            (self.body(id).tip_mm() > others).then(|| (id, self.body(id).tip_mm() - outside))
+        };
+        let least = |id: PartId| if self.is_below(id) || e.is_none() { 0.0 } else { self.stands_out_mm() };
+        let shafts = self.real_parts().filter_map(|(id, _)| out(id)).filter(|(id, mm)| *mm >= least(*id));
+        shafts.max_by(|a, b| a.1.total_cmp(&b.1))
     }
     /// Which parts reach over the edges of the board, and how far, as the source places them.
     pub fn over_edges_mm(&self) -> Vec<(PartId, Side, f64)> {
@@ -244,7 +266,7 @@ impl Design {
     }
     /// Whether something of the part is meant to be reached through a wall: a socket or a button.
     pub fn looks_out(&self, part: PartId) -> bool {
-        let opened = |o: &Opening| matches!(o.kind, OpeningKind::Plug | OpeningKind::Button);
+        let opened = |o: &Opening| matches!(o.kind, OpeningKind::Plug | OpeningKind::Button | OpeningKind::Shaft);
         self.def(part).class == PartClass::Connector || self.body(part).openings.iter().any(opened)
     }
     /// Outside of what is delivered (x, y, z): the enclosure with its ears, its feet and what stands out of its
@@ -263,9 +285,10 @@ impl Design {
         };
         let (x, y) = (on(Side::Left) + on(Side::Right), on(Side::Top) + on(Side::Bottom));
         let deep = |z: f64| {
-            let out = self.stands_out_mm();
+            let (out, under) = (self.stands_out_mm(), self.shaft_below_mm());
             // Its foot reaches as far to the front as to the back.
-            stand.map_or(z + out + e.and_then(|e| e.feet).map_or(0.0, |f| f.out_mm()), |s| s.half_mm + s.half_mm.max(z / 2.0 + out))
+            let feet = e.and_then(|e| e.feet).map_or(0.0, |f| f.out_mm());
+            stand.map_or(z + out + feet.max(under), |s| s.half_mm.max(z / 2.0 + under) + s.half_mm.max(z / 2.0 + out))
         };
         self.outer_mm().map(|(w, h, z)| (w + x, h + y, deep(z))).unwrap_or_else(|| {
             let b = &self.board;
@@ -273,7 +296,7 @@ impl Design {
             for (id, _) in self.real_parts() {
                 let body = self.body(id);
                 let (own, other) = if self.is_below(id) { (&mut below, &mut above) } else { (&mut above, &mut below) };
-                *own = own.max(body.top_mm());
+                *own = own.max(body.top_mm()).max(body.tip_mm());
                 *other = other.max(body.leads_mm - b.thickness_mm);
             }
             for body in &b.bodies {
@@ -371,6 +394,30 @@ impl Design {
         let def = self.def(r.part);
         let supply = def.pin(def.pins[r.pin].supply.as_deref()?)?;
         self.parts[r.part].pins[supply]
+    }
+
+    /// The ground that the voltage of a net counts from; of a ground that itself.
+    pub fn ground_of(&self, net: NetId) -> NetId {
+        self.nets[net].over.unwrap_or(self.ground)
+    }
+
+    /// Grounds beside the first one: of a side that an isolator, a coupler or a converter with two windings keeps apart.
+    pub fn further_grounds(&self) -> impl Iterator<Item = NetId> {
+        (0..self.nets.len()).filter(|n| self.nets[*n].over == Some(*n))
+    }
+
+    /// Whether a simulation lets this net lie at 0 V for good. Beside the first ground those do that nothing holds against it: two
+    /// circuits that meet at one point only send no current through it, and each keeps the voltages that it has alone.
+    pub fn is_zero(&self, net: NetId) -> bool {
+        net == self.ground || self.nets[net].over == Some(net) && !self.nets[net].apart
+    }
+
+    /// What a stage says that knows one ground only.
+    pub fn one_ground_only(&self, what: &str) -> Option<Diag> {
+        let other = &self.nets[self.further_grounds().next()?];
+        let text = format!("{what} knows one ground, and the device has {} beside {}", other.name, self.nets[self.ground].name);
+        let help = "`check` and `sim` know both; nothing else does yet";
+        Some(Diag::error("E085", text).at_opt(other.origin.as_ref()).about(&other.name).help(help))
     }
 
     /// The ground pin that what is said of a pin counts from: the one that it names, else the first of the part that is wired,
@@ -488,6 +535,12 @@ pub struct Net {
     /// What the source says about it for the copper.
     #[serde(default, skip_serializing_if = "NetClass::is_plain")]
     pub class: NetClass,
+    /// The ground that its voltage counts from, where that is not [`Design::ground`]. A further ground counts from itself.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub over: Option<NetId>,
+    /// Of a further ground: more than a resistor or a capacitor leads from it to another one, so that it has a voltage against that.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub apart: bool,
     pub pins: Vec<PinRef>,
     pub origin: Option<Span>,
 }

@@ -1,6 +1,7 @@
 //! Many jobs, few processors.
 
-use crate::kept::Keep;
+use crate::kept::{Keep, order};
+use crate::times;
 use nihilo_ir::*;
 use nihilo_native::{At, Image, Moves, RunOptions, Session, SessionOptions, run_while};
 use serde::Serialize;
@@ -13,6 +14,75 @@ use std::time::{Duration, Instant};
 
 /// Nobody waits longer than this without a word.
 const PATIENCE: Duration = Duration::from_secs(5);
+
+/// The least time between two words on how far something is, in milliseconds. 0: every one is told.
+static EVERY: AtomicU64 = AtomicU64::new(0);
+
+/// From now on whoever waits hears of each piece of work where it begins and where it ends, and in between how far it is once in `every`: for a command
+/// that writes into a file or to another program, where each line stays and somebody may pay for it. What nobody may miss is told at once all the same.
+pub fn steps_every(every: Duration) {
+    EVERY.store(every.as_millis() as u64, Ordering::Relaxed);
+}
+
+/// What is told of a job that is done.
+#[derive(Clone, Debug, PartialEq)]
+pub enum News {
+    /// How far it all is. The next of these makes it old.
+    Far(String),
+    /// What somebody may be waiting for, such as that one has failed.
+    Heard(String),
+}
+
+impl News {
+    fn map(self, f: impl Fn(String) -> String) -> News {
+        match self {
+            News::Far(text) => News::Far(f(text)),
+            News::Heard(text) => News::Heard(f(text)),
+        }
+    }
+}
+
+/// Which words of one piece of work are told.
+struct Steps {
+    every: Duration,
+    began: Instant,
+    said: Option<Instant>,
+    /// What has not been told yet.
+    held: Option<String>,
+}
+
+impl Steps {
+    fn new(every: Duration, began: Instant) -> Steps {
+        Steps { every, began, said: None, held: None }
+    }
+
+    fn says(&mut self, text: String, now: Instant) -> Option<String> {
+        (self.said, self.held) = (Some(now), None);
+        Some(text)
+    }
+
+    /// After a job: the first time at once.
+    fn hears(&mut self, news: News, now: Instant) -> Option<String> {
+        match news {
+            News::Heard(text) => self.says(text, now),
+            News::Far(text) if self.said.is_none_or(|said| now - said >= self.every) => self.says(text, now),
+            News::Far(text) => {
+                self.held = Some(text);
+                None
+            }
+        }
+    }
+
+    /// While nothing is done for long. What was to be heard of when this work began has been said.
+    fn waits(&mut self, text: String, now: Instant) -> Option<String> {
+        if now - self.said.unwrap_or(self.began) >= self.every { self.says(text, now) } else { None }
+    }
+
+    /// Where it ends: how far it came.
+    fn ends(self) -> Option<String> {
+        self.held
+    }
+}
 
 /// The line to whoever waits for a long command.
 pub struct Watch<'a> {
@@ -126,6 +196,7 @@ pub fn said(seconds: f64) -> Option<String> {
 
 impl Watch<'_> {
     pub fn say(&mut self, what: impl AsRef<str>) {
+        times::turns_to(what.as_ref());
         (self.progress)(what.as_ref());
     }
 
@@ -156,7 +227,7 @@ impl Watch<'_> {
         &mut self,
         jobs: &[J],
         f: impl Fn(&J) -> R + Sync,
-        news: impl FnMut(usize, &R) -> Option<String>,
+        news: impl FnMut(usize, &R) -> Option<News>,
     ) -> Result<Vec<R>, Diags> {
         self.each_meanwhile(jobs, f, news, PATIENCE, || None)
     }
@@ -180,7 +251,7 @@ impl Watch<'_> {
         keep.count(known, jobs.len());
         let mut clock = Clock::new(left.len());
         let news = |n: usize, _: &_| {
-            clock.strikes(n, few).then(|| format!("{}{}", word(known + n, jobs.len()), clock.left(n, &UnderWay::default())))
+            clock.strikes(n, few).then(|| News::Far(format!("{}{}", word(known + n, jobs.len()), clock.left(n, &UnderWay::default()))))
         };
         let one = |i: &usize| {
             let r = f(&jobs[*i])?;
@@ -212,7 +283,7 @@ impl Watch<'_> {
         patience: Duration,
     ) -> Result<Vec<R>, Diags> {
         let total = jobs.len();
-        let news = |done: usize, _: &R, _: &UnderWay| (done < total).then(|| format!("{what}: {done} of {total} runs"));
+        let news = |done: usize, _: &R, _: &UnderWay| (done < total).then(|| News::Far(format!("{what}: {done} of {total} runs")));
         self.each_named_within(what, jobs, name, f, news, patience)
     }
 
@@ -224,7 +295,7 @@ impl Watch<'_> {
         jobs: &[J],
         name: impl Fn(&J) -> String,
         f: impl Fn(&J) -> R + Sync,
-        news: impl FnMut(usize, &R, &UnderWay) -> Option<String>,
+        news: impl FnMut(usize, &R, &UnderWay) -> Option<News>,
     ) -> Result<Vec<R>, Diags> {
         self.each_named_within(what, jobs, name, f, news, NEWS)
     }
@@ -235,17 +306,20 @@ impl Watch<'_> {
         jobs: &[J],
         name: impl Fn(&J) -> String,
         f: impl Fn(&J) -> R + Sync,
-        mut news: impl FnMut(usize, &R, &UnderWay) -> Option<String>,
+        mut news: impl FnMut(usize, &R, &UnderWay) -> Option<News>,
         patience: Duration,
     ) -> Result<Vec<R>, Diags> {
         let (started, total, ready) = (Instant::now(), jobs.len(), Cell::new(0));
         // When each began, in milliseconds and one more; 0 is what is not under way.
         let begun: Vec<AtomicU64> = jobs.iter().map(|_| AtomicU64::new(0)).collect();
+        let took: Vec<AtomicU64> = jobs.iter().map(|_| AtomicU64::new(0)).collect();
         let now = || started.elapsed().as_millis() as u64;
         let one = |i: &usize| {
-            begun[*i].store(now() + 1, Ordering::Relaxed);
+            let at = now();
+            begun[*i].store(at + 1, Ordering::Relaxed);
             let r = f(&jobs[*i]);
             begun[*i].store(0, Ordering::Relaxed);
+            took[*i].store(now() - at, Ordering::Relaxed);
             r
         };
         let under_way = || {
@@ -269,7 +343,30 @@ impl Watch<'_> {
             let far = format!("{what}: {} of {total} runs after {}", ready.get(), lasted(started.elapsed()));
             Some(under_way().words().map_or(far.clone(), |who| format!("{far}, waiting for {who}")))
         };
-        self.each_meanwhile(&(0..total).collect::<Vec<_>>(), one, told, patience, meanwhile)
+        let names: Vec<String> = jobs.iter().map(&name).collect();
+        let done = self.in_turn(&order::queue(&names), one, told, patience, meanwhile);
+        for (name, took) in names.iter().zip(&took) {
+            let long = Duration::from_millis(took.load(Ordering::Relaxed));
+            order::took(name, long);
+            times::worked_on(|| name.clone(), long);
+        }
+        done
+    }
+
+    /// As [`Watch::each_meanwhile`] for the jobs with these numbers, which are all up to their count: they are begun as they stand there, and the results come
+    /// in the order of their numbers.
+    fn in_turn<R: Send>(
+        &mut self,
+        queue: &[usize],
+        f: impl Fn(&usize) -> R + Sync,
+        news: impl FnMut(usize, &R) -> Option<News>,
+        patience: Duration,
+        meanwhile: impl FnMut() -> Option<String>,
+    ) -> Result<Vec<R>, Diags> {
+        let done = self.each_meanwhile(queue, f, news, patience, meanwhile)?;
+        let mut all: Vec<(usize, R)> = queue.iter().copied().zip(done).collect();
+        all.sort_by_key(|(i, _)| *i);
+        Ok(all.into_iter().map(|(_, r)| r).collect())
     }
 
     /// The same; `meanwhile` is asked for a word whenever nothing was done for so long.
@@ -277,7 +374,7 @@ impl Watch<'_> {
         &mut self,
         jobs: &[J],
         f: impl Fn(&J) -> R + Sync,
-        mut news: impl FnMut(usize, &R) -> Option<String>,
+        mut news: impl FnMut(usize, &R) -> Option<News>,
         patience: Duration,
         mut meanwhile: impl FnMut() -> Option<String>,
     ) -> Result<Vec<R>, Diags> {
@@ -285,6 +382,7 @@ impl Watch<'_> {
         let threads = crowd(jobs.len());
         let mut results: Vec<Option<R>> = jobs.iter().map(|_| None).collect();
         let (send, receive) = mpsc::channel();
+        let mut steps = Steps::new(Duration::from_millis(EVERY.load(Ordering::Relaxed)), Instant::now());
         thread::scope(|s| {
             for _ in 0..threads {
                 let (send, next, f, cancel) = (send.clone(), &next, &f, self.cancel);
@@ -292,8 +390,11 @@ impl Watch<'_> {
                     while !cancel.load(Ordering::Relaxed) {
                         let i = next.fetch_add(1, Ordering::Relaxed);
                         let Some(job) = jobs.get(i) else { break };
+                        let begun = Instant::now();
+                        let r = f(job);
+                        times::worked(begun.elapsed());
                         // The receiver outlives this scope.
-                        let _ = send.send((i, f(job)));
+                        let _ = send.send((i, r));
                     }
                 });
             }
@@ -305,14 +406,17 @@ impl Watch<'_> {
                         done += 1;
                         let text = news(done, &r);
                         results[i] = Some(r);
-                        text
+                        text.and_then(|news| steps.hears(news, Instant::now()))
                     }
-                    Err(RecvTimeoutError::Timeout) => meanwhile(),
+                    Err(RecvTimeoutError::Timeout) => meanwhile().and_then(|text| steps.waits(text, Instant::now())),
                     Err(RecvTimeoutError::Disconnected) => break,
                 };
                 if let Some(text) = text {
                     (self.progress)(&text);
                 }
+            }
+            if let Some(text) = steps.ends() {
+                (self.progress)(&text);
             }
         });
         let all: Option<Vec<R>> = results.into_iter().collect();
@@ -368,9 +472,10 @@ pub fn play(
 }
 
 /// What came of a run in a line: nobody has to wait for the last of forty to hear which promise the first one broke.
-fn verdict(r: &SimReport) -> String {
+fn verdict(r: &SimReport) -> News {
     let word_for = if r.passed { "passed" } else { "failed" };
-    word(word_for, r.host_seconds, &missed(r))
+    let text = word(word_for, r.host_seconds, &missed(r));
+    if r.passed { News::Far(text) } else { News::Heard(text) }
 }
 
 /// The promises that a run broke, and what its parts would not have forgiven.
@@ -403,44 +508,91 @@ pub fn word(verdict: &str, host_seconds: f64, why: &[String]) -> String {
 pub fn side_by_side<R: Send>(
     scenarios: &[(&str, f64)],
     run: impl Fn(usize, At) -> Result<R, Diag> + Sync,
-    verdict: impl Fn(&R) -> String,
+    verdict: impl Fn(&R) -> News,
     w: &mut Watch,
 ) -> Result<Vec<Result<R, Diag>>, Diags> {
     // Where each one is, in simulated milliseconds.
     let reached: Vec<AtomicU64> = scenarios.iter().map(|_| AtomicU64::new(0)).collect();
     let cancel = w.cancel;
     let one = |i: &usize| {
+        let begun = Instant::now();
         let r = run(*i, &|seconds| {
             reached[*i].store((seconds * 1000.0) as u64, Ordering::Relaxed);
             if cancel.load(Ordering::Relaxed) { Err(interrupted()) } else { Ok(()) }
         });
-        (*i, r)
+        times::worked_on(|| scenarios[*i].0.to_string(), begun.elapsed());
+        (*i, r, begun.elapsed())
     };
-    let news = |done, (i, r): &(usize, Result<R, Diag>)| {
+    let news = |done, (i, r, _): &(usize, Result<R, Diag>, Duration)| {
         // It is over, and no longer under way.
         reached[*i].store(0, Ordering::Relaxed);
         let said = match r {
             Ok(r) => verdict(r),
             Err(_) if cancel.load(Ordering::Relaxed) => return None,
-            Err(e) => format!("broke down: {}", e.message),
+            Err(e) => News::Heard(format!("broke down: {}", e.message)),
         };
-        Some(format!("{done}/{}: {} {said}", scenarios.len(), scenarios[*i].0))
+        Some(said.map(|said| format!("{done}/{}: {} {said}", scenarios.len(), scenarios[*i].0)))
     };
     let under_way = || {
         let all = scenarios.iter().zip(&reached).map(|(sc, at)| (sc, at.load(Ordering::Relaxed) as f64 / 1000.0));
         let words: Vec<String> = all.filter(|(_, at)| *at > 0.0).map(|((name, of), at)| format!("{name} {at:.1} of {of:.1} s")).collect();
         (!words.is_empty()).then(|| words.join(", "))
     };
-    let done = w.each_meanwhile(&(0..scenarios.len()).collect::<Vec<_>>(), one, news, PATIENCE, under_way)?;
+    let names: Vec<String> = scenarios.iter().map(|(name, _)| name.to_string()).collect();
+    let done = w.in_turn(&order::queue(&names), one, news, PATIENCE, under_way)?;
     if cancel.load(Ordering::Relaxed) {
         return Err(interrupted().into());
     }
-    Ok(done.into_iter().map(|(_, r)| r).collect())
+    done.iter().for_each(|(i, _, long)| order::took(&names[*i], *long));
+    Ok(done.into_iter().map(|(_, r, _)| r).collect())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// What failed the last time is begun first, then what nobody knows yet and what was near to a limit, then the longest; and the results come as
+    /// if nobody had turned them.
+    #[test]
+    fn what_failed_the_last_time_goes_first() {
+        let dir = std::env::temp_dir().join(format!("nihilo-order-{}", std::process::id()));
+        let jobs = ["a", "b", "c", "d", "e", "long", "new"];
+        let play = |jobs: &[&str]| {
+            let begun = std::sync::Mutex::new(Vec::new());
+            let (mut quiet, cancel) = (|_: &str| {}, AtomicBool::new(false));
+            let mut w = Watch { progress: &mut quiet, cancel: &cancel };
+            let one = |job: &&str| {
+                begun.lock().unwrap().push(job.to_string());
+                // Longer than what counts as an answer that was there.
+                thread::sleep(Duration::from_millis(if *job == "long" { 400 } else { 120 }));
+                job.to_string()
+            };
+            let done = w.each_named("letters", jobs, |j| j.to_string(), one, |_, _, _| None).unwrap();
+            assert_eq!(done, jobs);
+            begun.into_inner().unwrap()
+        };
+        let of = |device: &str| order::Order::of(&dir, &["letters", device]);
+        {
+            let _order = of("lamp");
+            play(&jobs[..6]);
+            order::judged("d", true, 1.5);
+            order::judged("b", false, 0.95);
+            order::judged("c", false, 0.2);
+        }
+        {
+            let _order = of("lamp");
+            assert_eq!(order::queue(&jobs.map(String::from))[..4], [3, 6, 1, 5]);
+            assert_eq!(play(&jobs)[0], "d");
+            // Another device has another past, and this one goes on after it.
+            {
+                let _other = of("clock");
+                assert_eq!(order::queue(&jobs.map(String::from)), [0, 1, 2, 3, 4, 5, 6]);
+            }
+            assert_eq!(order::queue(&jobs.map(String::from))[0], 3);
+        }
+        assert_eq!(order::queue(&jobs.map(String::from)), [0, 1, 2, 3, 4, 5, 6]);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 
     #[test]
     fn results_come_in_the_order_of_the_jobs() {
@@ -453,7 +605,7 @@ mod tests {
             thread::sleep(std::time::Duration::from_millis(40 - j));
             j * j
         };
-        let done = w.each(&jobs, slow_first, |n, _| Some(format!("{n}"))).unwrap();
+        let done = w.each(&jobs, slow_first, |n, _| Some(News::Far(format!("{n}")))).unwrap();
         assert_eq!(done, jobs.iter().map(|j| j * j).collect::<Vec<_>>());
         assert_eq!(said, (1..=40).map(|n| n.to_string()).collect::<Vec<_>>());
     }
@@ -470,8 +622,10 @@ mod tests {
             if i == 1 { Err(Diag::error("S020", "no solution")) } else { Ok(i) }
         };
         let judged = |i: &usize| match i {
-            0 => word("passed", 0.4, &[]),
-            _ => word("failed", 61.23, &["`expect volts V3V3 3V..`, seen: 2.1V", "u: too hot", "u: too hot"].map(String::from)),
+            0 => News::Far(word("passed", 0.4, &[])),
+            _ => {
+                News::Heard(word("failed", 61.23, &["`expect volts V3V3 3V..`, seen: 2.1V", "u: too hot", "u: too hot"].map(String::from)))
+            }
         };
         let all = side_by_side(&[("good", 1.0), ("wild", 1.0), ("bad", 1.0)], run, judged, &mut w).unwrap();
         assert_eq!(all.iter().map(Result::is_ok).collect::<Vec<_>>(), [true, false, true]);
@@ -487,6 +641,35 @@ mod tests {
         assert_eq!(said.len(), 3);
         let many: Vec<String> = (0..9).map(|n| format!("reason {n}")).collect();
         assert_eq!(word("failed", 1.0, &many), "failed after 1.0 s: reason 0; reason 1; reason 2; reason 3; and 5 more");
+    }
+
+    /// Where each line stays, a piece of work is told where it begins and where it ends, and once in so long in between. What has failed is told at once.
+    #[test]
+    fn few_words_where_nobody_watches() {
+        let began = Instant::now();
+        let told = |every: u64, jobs: &[(u64, News)]| {
+            let mut steps = Steps::new(Duration::from_secs(every), began);
+            let mut said: Vec<String> =
+                jobs.iter().filter_map(|(at, news)| steps.hears(news.clone(), began + Duration::from_millis(*at))).collect();
+            said.extend(steps.ends());
+            said
+        };
+        let far = |ms: u64, n: usize| (1..=n).map(|i| (ms * i as u64, News::Far(format!("{i} of {n}")))).collect::<Vec<_>>();
+        assert_eq!(told(10, &far(3, 64)), ["1 of 64", "64 of 64"]);
+        assert_eq!(told(10, &far(1000, 25)), ["1 of 25", "11 of 25", "21 of 25", "25 of 25"]);
+        // Whatever comes more seldom is told as it always was, and so is everything on a screen.
+        assert_eq!(told(10, &far(12_000, 5)).len(), 5);
+        assert_eq!(told(0, &far(3, 64)).len(), 64);
+        assert_eq!(told(10, &far(3, 1)), ["1 of 1"]);
+        assert!(told(10, &[]).is_empty());
+        let mut some = far(3, 9);
+        some[4].1 = News::Heard("5 of 9, `esd` has failed".into());
+        assert_eq!(told(10, &some), ["1 of 9", "5 of 9, `esd` has failed", "9 of 9"]);
+        // Signs of life in between, and none of them left over at the end.
+        let mut steps = Steps::new(Duration::from_secs(10), began);
+        let lives: Vec<u64> =
+            (1..=7).map(|i| 5 * i).filter(|s| steps.waits("still".into(), began + Duration::from_secs(*s)).is_some()).collect();
+        assert_eq!((lives, steps.ends()), (vec![10, 20, 30], None));
     }
 
     #[test]
@@ -528,7 +711,7 @@ mod tests {
             asked += 1;
             (asked == 2).then(|| "still at it".to_string())
         };
-        w.each_meanwhile(&[1], slow, |_, _| Some("done".into()), Duration::from_millis(20), meanwhile).unwrap();
+        w.each_meanwhile(&[1], slow, |_, _| Some(News::Far("done".into())), Duration::from_millis(20), meanwhile).unwrap();
         assert_eq!(said, ["still at it", "done"]);
         assert!(asked >= 3, "{asked}");
     }

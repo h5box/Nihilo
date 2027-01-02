@@ -63,6 +63,9 @@ assert abs(end[2][0] - last["volts"]["tip/V3V3"]) < 0.05 and abs(end[2][2] - las
 
 # One commands, and the world does what it wants.
 assert brain.hello["cameras"] == {} and brain.refused(do="sees", of=["eye"]) == ("T016", "nothing is drawn here")
+# Who says which protocol it speaks is told when that is another one, and nothing of the request is done.
+assert brain.hello["protocol"] == 1 and "error" not in brain.ask(do="give", protocol=1) and "error" not in brain.ask(do="take", protocol=1)
+assert brain.refused(do="take", protocol=2) == ("T016", "this `nihilo dev` speaks protocol 1 of the wire, not 2")
 code, text = other.refused(do="step", seconds=0.1)
 assert code == "T016" and "guest 1" in text, text
 assert other.refused(do="step", seconds=0, send={"hub/term": "00"})[0] == "T016"

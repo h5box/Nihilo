@@ -1,0 +1,25 @@
+// C004
+// A tenth more than its supply bears.
+use passive
+use world/bench-supply
+use gate-driver/tc4427a
+
+device Wrong {
+    net MAIN 24.2V
+    net V5 5V
+    net GND ground
+    u: Tc4427a
+    u.VDD -- MAIN
+    u.GND -- GND
+    u.INA -- GND
+    u.INB -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        five: BenchSupply
+        five.P -- V5
+        five.N -- GND
+    }
+    board { test-points none }
+}

@@ -1,0 +1,80 @@
+// S003
+// A short to ground takes more than the bridge may carry. It lets go, and its pin is low until it tries again.
+use passive
+use world/bench-load
+use world/bench-supply
+use world/bench-parts
+use motor-driver/drv8411a
+
+device Wrong {
+    net GND ground
+    net MOTOR 5V
+    net V33 3.3V
+    net A
+    net B
+    net VREF
+    u: Drv8411a
+    u.VM -- MOTOR
+    u.PGNDA -- GND
+    u.PGNDB -- GND
+    u.GND -- GND
+    u.EP -- GND
+    u.AIN1 -- A
+    u.AIN2 -- B
+    net uF
+    u.nFAULT -- uF -- up_u: Res(10k) -- V33
+    net uP
+    net uN
+    net uW
+    u.AOUT1 -- uP
+    u.AOUT2 -- uN
+    net uR
+    u.AIPROPI -- uR
+    u.VREF -- VREF
+    u.BIN1 -- GND
+    u.BIN2 -- GND
+    u.BIPROPI -- GND
+    harness {
+        coil_u: BenchCoil(4.17mH, ohms: 1mohm)
+        coil_u.A -- uP
+        coil_u.B -- uW
+        ohms_u: BenchOhms(4.167ohm)
+        ohms_u.A -- uW
+        ohms_u.B -- uN
+        sense_u: BenchOhms(5.556kohm)
+        sense_u.A -- uR
+        sense_u.B -- GND
+        sMOTOR: BenchSupply
+        sMOTOR.P -- MOTOR
+        sMOTOR.N -- GND
+        sV33: BenchSupply
+        sV33.P -- V33
+        sV33.N -- GND
+        sA: BenchSupply
+        sA.P -- A
+        sA.N -- GND
+        sB: BenchSupply
+        sB.P -- B
+        sB.N -- GND
+        sVREF: BenchSupply
+        sVREF.P -- VREF
+        sVREF.N -- GND
+        short: BenchLoad
+        short.P -- uP
+        short.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario shorted for 5.8ms {
+    set sMOTOR.volts 5V
+    set sV33.volts 3.3V
+    set sA.volts 3.3V
+    set sB.volts 0V
+    set sVREF.volts 2V
+    at 2.1ms set short.shorted 1
+    at 2.3ms set short.shorted 0
+    expect volts uF 3.2V.. from 1ms to 2.1ms
+    expect volts uF ..200mV from 2.15ms to 3.54ms
+    expect volts uF 3.2V.. from 4.22ms
+}

@@ -1,0 +1,69 @@
+package "1.0.0"
+brief "1 of 8, 60 ohm, 5 V to 24 V, SOT-23-THIN-16"
+
+use model/analog-switch
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SCDS445E, revision E,
+// SEPTEMBER 2024.
+part Tmux4051 {
+    class logic
+    brief "TMUX4051DYYR, 1 of 8, 60 ohm, 5 V to 24 V, SOT-23-THIN-16"
+    pin 1 S4 analog supply VCC absolute -0.3V.. over-supply 0.5V capacitance 3pF leakage 1uA max 10mA
+    pin 2 S6 analog supply VCC absolute -0.3V.. over-supply 0.5V capacitance 3pF leakage 1uA max 10mA
+    pin 3 D analog supply VCC absolute -0.3V.. over-supply 0.5V capacitance 10pF leakage 1uA max 10mA
+    pin 4 S7 analog supply VCC absolute -0.3V.. over-supply 0.5V capacitance 3pF leakage 1uA max 10mA
+    pin 5 S5 analog supply VCC absolute -0.3V.. over-supply 0.5V capacitance 3pF leakage 1uA max 10mA
+    pin 6 EN input supply VCC vih 1.35V vil 800mV absolute -0.5V..28V leakage 1uA required
+    pin 7 VSS ground
+    pin 8 GND ground
+    pin 9 A2 input supply VCC vih 1.35V vil 800mV absolute -0.5V..28V leakage 1uA required
+    pin 10 A1 input supply VCC vih 1.35V vil 800mV absolute -0.5V..28V leakage 1uA required
+    pin 11 A0 input supply VCC vih 1.35V vil 800mV absolute -0.5V..28V leakage 1uA required
+    pin 12 S3 analog supply VCC absolute -0.3V.. over-supply 0.5V capacitance 3pF leakage 1uA max 10mA
+    pin 13 S0 analog supply VCC absolute -0.3V.. over-supply 0.5V capacitance 3pF leakage 1uA max 10mA
+    pin 14 S1 analog supply VCC absolute -0.3V.. over-supply 0.5V capacitance 3pF leakage 1uA max 10mA
+    pin 15 S2 analog supply VCC absolute -0.3V.. over-supply 0.5V capacitance 3pF leakage 1uA max 10mA
+    pin 16 VCC power-in draws 80uA operating 5V..24V absolute -0.5V..28V
+    param volts_1 voltage 0V
+    param ron_1 resistance 60ohm
+    param volts_2 voltage 10V
+    param ron_2 resistance 60ohm
+    param volts_3 voltage 24V
+    param ron_3 resistance 60ohm
+    param on time 230ns
+    param off time 140ns
+    param quiet current 80uA
+    param enable number 0
+    need decoupling VCC 100nF within 5mm
+    assumes "What it chooses at address 0, 1 and so on, D: S0, S1, S2, S3, S4, S5, S6, S7."
+    assumes "Its resistance is the typical one of the document over the whole range of the signal; between the supplies of the table it goes with 1 / V. Left out: that it goes with the signal, and the charge that it injects."
+    assumes "The levels of its inputs are straight lines over the supply that lie inside what the document guarantees. Its times are the longest at the highest supply; at a lower one it is slower, here it is not."
+    assumes "Its lower supply is at ground here, where the document allows it to be below."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: on capacitance (page 11), charge (page 11), bandwidth (page 11)."
+    model {
+        switch x0 S0 D ron 60ohm roff 1Gohm
+        switch x1 S1 D ron 60ohm roff 1Gohm
+        switch x2 S2 D ron 60ohm roff 1Gohm
+        switch x3 S3 D ron 60ohm roff 1Gohm
+        switch x4 S4 D ron 60ohm roff 1Gohm
+        switch x5 S5 D ron 60ohm roff 1Gohm
+        switch x6 S6 D ron 60ohm roff 1Gohm
+        switch x7 S7 D ron 60ohm roff 1Gohm
+    }
+    behavior "model/analog-switch/switch.c" { symbol analog_switch_model; supply VCC on 4.75V off 4.5V }
+    rating { watts 0.89W; theta-ja 138.9C/W; theta-jb 69.1C/W; junction ..150C; ambient -55C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TMUX4051DYYR"; lcsc "C22428440"
+        cpl 180deg guessed
+        datasheet "https://www.ti.com/lit/ds/symlink/tmux4051.pdf"
+    }
+    footprint "SOT-23-THIN-16" {
+        dual 16 pitch 0.5mm span 3mm pad 1.05mm x 0.3mm rect
+        pin1 -2.525mm 1.75mm
+    }
+    body 2mm x 4.2mm x 1.1mm color "#202020"
+}

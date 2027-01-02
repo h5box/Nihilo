@@ -55,9 +55,7 @@ part Tps259474 {
     source {
         maker "Texas Instruments"; mpn "TPS259474LRPWR"; lcsc "C2864845"
         cpl 270deg
-        price 1.4534USD; price 1.1986USD from 10; price 1.0588USD from 30
-        price 0.901USD from 100; price 0.832USD from 500; price 0.7991USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tps25947.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps25947.pdf"
     }
     // The maker's land pattern, page 73, pin 1 at the upper left. The pads in the corners are angles, drawn as two rectangles.
     footprint "VQFN-HR-10" {

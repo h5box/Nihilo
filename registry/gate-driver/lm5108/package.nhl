@@ -47,7 +47,8 @@ part Lm5108 {
     behavior "model/gate-driver/driver.c" { symbol half_model; supply VDD on 5V off 4.5V }
     rating { watts 2.1W; theta-ja 47.3C/W; theta-jb 4.4C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 500V }
     source {
-        maker "Texas Instruments"; mpn "LM5108DRCR"
+        maker "Texas Instruments"; mpn "LM5108DRCR"; lcsc "C2676946"
+        cpl 270deg guessed
         datasheet "https://www.ti.com/lit/ds/symlink/lm5108.pdf"
     }
     footprint "VSON-10" {

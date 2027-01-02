@@ -1,0 +1,6 @@
+part,pad,name,kind
+Mic5504,1,VIN,power-in
+Mic5504,2,GND,ground
+Mic5504,3,EN,input
+Mic5504,4,NC,no-connect
+Mic5504,5,VOUT,power-out

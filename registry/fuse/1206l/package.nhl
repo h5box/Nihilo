@@ -1,0 +1,36 @@
+package "1.0.0"
+brief "Resettable, 0.50 A, 6 V, 1206-0.75; and 1 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: Littelfuse, revision GD, 02/26/24.
+part N1206l {
+    class fuse
+    brief "1206L, resettable, 0.50 A, 6 V, 1206-0.75; and 1 more"
+    param amps current
+    catalog "n1206l.csv"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "As high as it may be an hour after soldering or tripping. The simulated one does not trip: whatever is more than it holds is told."
+    assumes "1206L050YR trips at 1 A, and lets 8.00 A pass for up to 0.10 s."
+    assumes "1206L050YR holds 0.71 A at -40 C, 0.64 A at -20 C, 0.57 A at 0 C, 0.50 A at 20 C, 0.42 A at 40 C, 0.39 A at 50 C, 0.35 A at 60 C, 0.31 A at 70 C, 0.25 A at 85 C."
+    assumes "1206L110THYR trips at 2.2 A, and lets 8.00 A pass for up to 0.10 s."
+    assumes "1206L110THYR holds 1.64 A at -40 C, 1.46 A at -20 C, 1.30 A at 0 C, 1.10 A at 20 C, 0.92 A at 40 C, 0.83 A at 50 C, 0.80 A at 60 C, 0.65 A at 70 C, 0.52 A at 85 C."
+    model {
+        resistor r A B ohms ohms
+    }
+    rating { volts volts; amps amps; peak-amps 100A; ambient -40C..85C }
+    source {
+        maker "Littelfuse"; datasheet "https://static.chipdip.ru/lib/613/DOC055613052.pdf"
+    }
+    footprint "1206-0.75" {
+        dual 2 pitch 1mm span 2.8mm pad 1mm x 1.8mm rect
+        pin1 -2.4mm 0mm
+        body 3.2mm x 1.65mm x 0.75mm color "#2f5d3a"
+    }
+    footprint "1206-0.60" {
+        dual 2 pitch 1mm span 2.8mm pad 1mm x 1.8mm rect
+        pin1 -2.4mm 0mm
+        body 3.2mm x 1.65mm x 0.6mm color "#2f5d3a"
+    }
+    body 3.2mm x 1.65mm x 0.75mm color "#2f5d3a"
+}

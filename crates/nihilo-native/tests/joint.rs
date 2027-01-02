@@ -94,6 +94,7 @@ tests! {
     the_frames_are_what_the_document_says "wire"
     a_new_board_is_set_up_over_the_bus "node"
     torn_flash_is_not_taken "flash"
+    an_encoder_behind_the_gear_tells_where_the_joint_is "output"
     a_calibration_can_be_given_back "restore"
     any_frame_at_any_time "any-frame"
 }
@@ -120,7 +121,7 @@ fn nothing_is_undefined() {
     gcc.args(flags).arg(sanitize).args(includes(&dir)).args(sources(&dir)).arg("-o").arg(&exe).arg("-lm");
     let out = gcc.output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
-    for test in ["anything", "calibration-faults", "encoder", "limits", "reference", "flash", "any-frame"] {
+    for test in ["anything", "calibration-faults", "encoder", "limits", "reference", "flash", "output", "any-frame"] {
         succeed(&exe, test);
     }
 }
@@ -139,6 +140,8 @@ fn board24() -> &'static Path {
             ("host/hal_motor.h", include_str!("../fw/hal_motor.h")),
             ("host/hal_spi.h", include_str!("../fw/hal_spi.h")),
             ("host/hal_store.h", include_str!("../fw/hal_store.h")),
+            ("mt6701_drv.h", include_str!("../../../registry/encoder/magnetic/mt6701_drv.h")),
+            ("mt6701_drv.c", include_str!("../../../registry/encoder/magnetic/mt6701_drv.c")),
             ("main.c", include_str!("../../../examples/joint24/fw/main.c")),
         ];
         let cc = cc();
@@ -151,6 +154,7 @@ fn board24() -> &'static Path {
         let mut units: Vec<_> =
             sources(&dir).filter(|f| own(f.strip_prefix(&dir).unwrap().to_str().unwrap())).map(|f| (f, flags.clone())).collect();
         units.push((dir.join("main.c"), flags.clone()));
+        units.push((dir.join("mt6701_drv.c"), flags.clone()));
         units.push((dir.join("host/board24.c"), flags[..flags.len() - 1].to_vec()));
         let built = cc.objects(&units, Key::Path).unwrap();
         for b in &built {
@@ -174,6 +178,7 @@ boards! {
     a_brake_that_is_broken_is_told_before_the_start "broken-brake"
     a_joint_that_falls_instead_of_sinking_does_not_start_again "weak-brake"
     the_board_notices_a_broken_encoder "encoder-wire"
+    the_board_reads_the_encoder_behind_the_gear "output-wire"
     a_fault_of_the_gate_driver_ends_with_a_sleep "gate-driver"
     the_board_stops_when_the_hub_is_gone "hub-is-gone"
     the_board_reads_its_thermometers "thermometers"

@@ -2,7 +2,7 @@
 
 use crate::{Context, Done, Outcome, fail};
 use nihilo_ir::{Diag, Diags, ElementKind, Lifecycle, PartDef, PinKind, Quantity, Range, Sourcing, Unit, format_si};
-use nihilo_lang::{PackageInfo, PartInfo, Project, closest, describe};
+use nihilo_lang::{PackageInfo, PartInfo, Project, closest, describe_all};
 use serde_json::{Map, Value, json};
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
@@ -76,8 +76,8 @@ impl Parts {
         let project = ctx.project().unwrap_or_else(|_| Project::detached());
         let mut all = Vec::new();
         let mut broken = Diags::default();
-        for path in project.registry.paths() {
-            match describe(&project, path) {
+        for (_, info) in describe_all(&project) {
+            match info {
                 Ok(info) => info.parts.iter().filter(|p| !p.def.is_virtual()).for_each(|p| products(&info, p, self.count, &mut all)),
                 // One package that cannot be read hides itself only, and says so.
                 Err(why) => broken.0.extend(why.0),
@@ -366,7 +366,10 @@ fn tell(found: &[Product], silent: usize, conditions: &[Condition], count: u32) 
         let _ = writeln!(s, "{silent} more do not say one of these numbers");
     }
     if !found.is_empty() {
-        let _ = writeln!(s, "\nprices are for {count}, as the packages have them; `nihilo explain <package>` shows one");
+        let _ = writeln!(
+            s,
+            "\nprices are for {count}, as the registry has them; `nihilo explain <package>` shows a part and the day of its price"
+        );
         if shown.iter().any(|p| p.feeder) {
             let _ = writeln!(
                 s,

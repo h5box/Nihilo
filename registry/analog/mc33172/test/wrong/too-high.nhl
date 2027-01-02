@@ -1,0 +1,25 @@
+// C004
+// A tenth more than its supply pin bears.
+use passive
+use analog/mc33172
+use world/bench-supply
+
+device Wrong {
+    net MAIN 48.4V
+    net IN
+    net GND ground
+    MAIN -- a: Res(100k) -- IN -- b: Res(10k) -- GND
+    u: Mc33172dr2g
+    u.VCC -- MAIN
+    u.VEE -- GND
+    u.INAP -- IN
+    u.OUTA -- u.INAN
+    u.INBP -- IN
+    u.OUTB -- u.INBN
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

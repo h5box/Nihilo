@@ -1,0 +1,7 @@
+# JST, a document without number or date
+part,what,pin,low,high,page
+B2psVh,max,P1,,10A,1
+B2psVh,max,P2,,10A,1
+B2psVh,amps,,,10A,1
+B2psVh,volts,,,250V,1
+B2psVh,ambient,,-25C,85C,1

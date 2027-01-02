@@ -36,7 +36,7 @@ machine Vent {
     }
     win: Win {
         on roof at 40mm -200mm 20mm
-        without feeds wall sash
+        without feeds wall sash slip
     }
 
     cable power from wall/j_power to win/j_power {

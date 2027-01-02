@@ -967,6 +967,47 @@ fn a_regulator_that_is_fed_through_its_enable_pin_stands_still() {
     }
 }
 
+/// The far side of an isolator wakes up: a switch that lets 10 mA through feeds the upper transistor of an output, and nothing holds the volts
+/// between both. First the transistor has to stand far in its bend to take 10 mA, for the line is still low. From below that bend a round of
+/// Newton leads to the supply, from there back below it, and with every sixth round going half its way that was a circle of six, for ever.
+#[test]
+fn a_switch_at_its_limit_wakes_up_in_front_of_a_transistor() {
+    let mut b = Bench::new();
+    b.source("supply", "IN", 2.5, 0.05);
+    b.source("knob", "EN", 0.0, 1.0);
+    b.source("far", "FAR", 0.0, 0.05);
+    let pins: Vec<_> = ["IN", "EN", "OUT", "GND"].into_iter().map(|name| (pin(name, PinKind::Passive), Some(name))).collect();
+    let switch = [("volts", 10.0), ("dropout_ohms", 1.0), ("limit", 10e-3), ("en_volts", 1.0)];
+    let elements: [Inside; 3] = [
+        (Ldo, &["IN", "on", "GND", "EN"], &switch),
+        (Resistor, &["on", "GND"], &[("ohms", 100e3)]),
+        (Pmos, &["OUT", "GND", "on"], &[("vto", 1.0), ("kp", 5.0), ("rds", 49.0)]),
+    ];
+    b.assembly("u1", PartClass::Other, &pins, &elements);
+    b.resistor("load", "OUT", "FAR", 1e3);
+    let d = Device::of(&b);
+    for volts in (0..14).map(|n| 2.0 + 0.1 * f64::from(n)) {
+        for far in (0..10).map(|n| 0.1 * f64::from(n)) {
+            let mut s = Script::default();
+            s.at(0.0, at_once(d.param("supply.e.volts"), volts)).at(0.0, at_once(d.param("far.e.volts"), far));
+            s.at(1e-6, at_once(d.param("knob.e.volts"), 3.0));
+            // The channel, its resistance and the load share what the switch leaves.
+            let [mut amps, mut channel] = [0.0, 0.0];
+            for _ in 0..50 {
+                let on = volts - 1.05 * amps;
+                channel = amps / (5.0 * (on - 1.0 - channel / 2.0));
+                amps = (on - channel - far) / 1049.05;
+            }
+            for fidelity in BOTH {
+                let run = d.run(&measured(&s, 1e-4), &[fidelity]);
+                let what = format!("behind the transistor, {volts} V over {far} V, {fidelity}");
+                assert!(run.error().is_none(), "{what}: {:?}", run.error());
+                near(&what, run.net(d.net("OUT")).last, far + 1000.05 * amps, 1e-3);
+            }
+        }
+    }
+}
+
 /// A switch with a supply of its own, as the VBIAS of a TPS22860 is one, lets 0.3 V through as well as 5 V: it draws nothing from its input for itself.
 #[test]
 fn a_switch_with_a_supply_of_its_own_lets_little_through() {
@@ -2316,6 +2357,61 @@ fn a_net_that_turns_around() {
     }
 }
 
+/// A row of equal resistors with equal capacitors from each joint to ground, which is how a telegraph cable was reckoned first: each mode is a
+/// sine along the row, and the end of it has to come to rest without one step of a solver.
+/// The capacitors count by themselves, for each may have a resistance inside.
+#[test]
+fn eight_voltages_have_a_closed_solution() {
+    for esr in [0.0, 1e-3] {
+        row_of_four(esr);
+    }
+}
+
+fn row_of_four(esr: f64) {
+    const ROW: usize = 4;
+    let (ohms, farads, begin) = (1e3, 100e-9, 1e-3);
+    let mut b = stiff();
+    b.element("sw", Switch, &["V5", "N1"], &[("ron", ohms), ("roff", 1e12)]);
+    for i in 1..=ROW {
+        b.element(&format!("c{i}"), Capacitor, &[&format!("N{i}"), "GND"], &[("farads", farads), ("esr", esr)]);
+        if i < ROW {
+            b.resistor(&format!("r{i}"), &format!("N{i}"), &format!("N{}", i + 1), ohms);
+        }
+    }
+    b.chip("u", None, 0.0, 0.0, &[(input("P"), Some(&format!("N{ROW}")))]);
+    let d = Device::of(&b);
+    let nets: Vec<usize> = (1..=ROW).map(|i| d.net(&format!("N{i}"))).collect();
+    let names = nets.iter().map(|n| n.to_string()).collect::<Vec<_>>().join(" ");
+    let mut s = Script::default();
+    s.at(begin, at_once(d.param("sw.e.closed"), 1.0));
+    let times: Vec<f64> = [0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0].map(|t| t * ohms * farads).to_vec();
+    let mut text = s.text();
+    for t in &times {
+        text += &format!("{} volts {names}\n", ps(begin + t));
+    }
+    text += &format!("{} end\n", ps(50e-3));
+    let volts = |i: usize, t: f64| {
+        let mode = |m: usize| {
+            let angle = (2 * m - 1) as f64 * std::f64::consts::PI / (2 * ROW + 1) as f64;
+            let rate = 4.0 * (angle / 2.0).sin().powi(2) / (ohms * farads);
+            2.0 / (2 * ROW + 1) as f64 / (angle / 2.0).tan() * (i as f64 * angle).sin() * (-rate * t).exp()
+        };
+        5.0 * (1.0 - (1..=ROW).map(mode).sum::<f64>())
+    };
+    for fidelity in BOTH {
+        let run = d.run(&text, &[fidelity, "time"]);
+        assert!(run.error().is_none(), "{:?}", run.error());
+        for (t, (_, seen)) in times.iter().zip(run.volts()) {
+            for (i, v) in seen.iter().enumerate() {
+                // The pins of the parts add 4 to 6 pF to 100 nF.
+                near(&format!("{fidelity}, {esr} ohm: N{} after {t} s", i + 1), *v, volts(i + 1, *t), 0.5e-3);
+            }
+        }
+        // Those of the supply, more of them where it is looked at closely. With the row in steps there are 400 and more.
+        assert!(run.time().solves < 200.0, "{fidelity}, {esr} ohm: {} solves", run.time().solves);
+    }
+}
+
 /// Ten thousand times 1 nF is charged from 3.3 V and emptied into ground: not a
 /// thousandth of the charge gets lost between the supply and the pin.
 #[test]
@@ -2423,7 +2519,7 @@ fn survives(name: &str, b: &Bench, extra: &str) -> Run {
         for i in 1..=20 {
             text += &format!("{} volts {list}\n", ps(i as f64 * 1e-3));
         }
-        let run = d.try_run(&format!("{text}{0} stats\n{0} end\n", ps(20e-3)), &[fidelity]).unwrap_or_else(|e| panic!("{name}: {e}"));
+        let run = d.try_run(&format!("{text}{0} stats\n{0} end\n", ps(50e-3)), &[fidelity]).unwrap_or_else(|e| panic!("{name}: {e}"));
         assert!(run.error().is_none(), "{name} {fidelity}: {:?}", run.error());
         for (t, volts) in run.volts() {
             assert!(volts.iter().all(|v| v.abs() < 100.0), "{name} {fidelity} at {t}: {volts:?}");

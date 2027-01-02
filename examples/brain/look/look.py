@@ -30,9 +30,9 @@ with connect(open("build/dev/wire").read(), max_size=None) as wire:
         if not picture:
             continue
         width, height = struct.unpack_from("<HH", picture, 16)
-        # One row of pixels, a little above the middle. Behind the table it is bright, and the first of three bytes is red.
+        # One row of pixels, a little above the middle; the first of three bytes is red. Behind the table it is bright: how bright hangs on the exposure.
         row = picture[20 + 3 * width * (height // 2 - 20) :][: 3 * width : 3]
-        dark = [x for x, red in enumerate(row) if red < 190]
+        dark = [x for x, red in enumerate(row) if red < 0.75 * max(row)]
         if dark:
             # What is right of the middle is to the right, and that is less. Half of the way: the picture may be from before the last turn.
             angle -= math.atan((sum(dark) / len(dark) - width / 2) / focus) / 2

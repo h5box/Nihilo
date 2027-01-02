@@ -44,9 +44,7 @@ part Ts5a23157 {
     source {
         maker "Texas Instruments"; mpn "TS5A23157DGSR"; lcsc "C11133"
         cpl 270deg guessed
-        price 0.4721USD; price 0.3787USD from 10; price 0.3377USD from 30
-        price 0.2885USD from 100; price 0.2656USD from 500; price 0.2525USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/ts5a23157.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/ts5a23157.pdf"
     }
     footprint "VSSOP-10" {
         dual 10 pitch 0.5mm span 4.4mm pad 1.45mm x 0.3mm rect

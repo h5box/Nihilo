@@ -5,6 +5,7 @@ mod cli;
 use cli::{Dir, copied, copy, nihilo};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
+use std::ffi::OsStr;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -67,6 +68,10 @@ fn seen_by(script: &str, made: &Path) -> Option<Value> {
 }
 
 fn seen_on(script: &str, page: &Path) -> Option<Value> {
+    seen(script, &[page.as_os_str()])
+}
+
+fn seen(script: &str, args: &[&OsStr]) -> Option<Value> {
     let ask = "process.exit(require('fs').existsSync(require('playwright').chromium.executablePath()) ? 0 : 1)";
     if !Command::new("node").args(["-e", ask]).output().is_ok_and(|o| o.status.success()) {
         println!("node, Playwright or its Chromium is not installed: nobody has looked at the page");
@@ -78,7 +83,7 @@ fn seen_on(script: &str, page: &Path) -> Option<Value> {
         static BROWSER: Mutex<()> = Mutex::new(());
         let _alone = BROWSER.lock().unwrap_or_else(|e| e.into_inner());
         let begin = Instant::now();
-        let out = Command::new("node").arg(&script).arg(page).output().unwrap();
+        let out = Command::new("node").arg(&script).args(args).output().unwrap();
         println!("{:.1} s: {script}", begin.elapsed().as_secs_f64());
         out
     };
@@ -86,6 +91,11 @@ fn seen_on(script: &str, page: &Path) -> Option<Value> {
     let told: Value = serde_json::from_slice(&out.stdout).unwrap();
     assert!(told["problems"].as_array().unwrap().is_empty(), "{:#}", told["problems"]);
     Some(told)
+}
+
+#[test]
+fn a_pulse_does_not_press_a_curve_flat() {
+    seen_on("curves.mjs", Path::new("-"));
 }
 
 #[test]
@@ -113,31 +123,139 @@ fn one_face_for_everything() {
     }
 }
 
-/// Who makes a page for the first time gets it before the small form has been held against the device in full, and it says so.
+/// Who makes a page for the first time gets it before the board is laid out, and again before the small form has been held against the device
+/// in full, and each time it says so. Who makes it again waits for neither.
 #[test]
 fn the_page_is_there_before_the_comparison() {
     let dir = Dir::new("page-early");
     let at = dir.0.join("lens");
     copy(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/page/lens"), &at);
-    let setup = || {
+    let data = || {
         let page = std::fs::read_to_string(at.join("build/page.html")).unwrap();
         let data = page.split("id=\"data\"").nth(1).and_then(|t| t.split_once('>')).and_then(|t| t.1.split_once("</script>")).unwrap().0;
-        serde_json::from_str::<Value>(data).unwrap()["own"]["setup"].take()
+        serde_json::from_str::<Value>(data).unwrap()
     };
+    let routed = |page: &Value| page["scene"]["models"][0]["routed"].as_bool().unwrap();
     let mut run = Command::new(env!("CARGO_BIN_EXE_nihilo"));
     let mut run = run.current_dir(&at).args(["view", "--page"]).stdout(Stdio::null()).stderr(Stdio::piped()).spawn().unwrap();
-    let (mut early, mut compared) = (None, false);
+    let (mut before, mut best, mut compared) = (Vec::new(), Vec::new(), false);
     for line in BufReader::new(run.stderr.take().unwrap()).lines().map(Result::unwrap) {
         if line.contains("can be opened already") {
-            early = Some(setup());
+            before.push(data());
+        }
+        if line.contains("shows the best board so far") {
+            assert_eq!(before.len(), 1, "only where there is none yet");
+            best.push(data());
         }
         compared |= line.contains("holding the small form");
-        assert!(!compared || early.is_some(), "{line}");
+        assert!(!compared || before.len() == 2, "{line}");
+        assert!(!line.contains("placing and routing") || before.len() == 1, "{line}");
     }
     assert!(run.wait().unwrap().success() && compared);
-    let (early, late) = (early.unwrap(), setup());
+    let late = data();
+    let stands = |page: &Value| (routed(page), page["scene"]["models"][0]["early"] == true);
+    assert_eq!(before.iter().chain([&late]).map(stands).collect::<Vec<_>>(), [(false, false), (true, false), (true, false)]);
+    assert!(!best.is_empty() && best.iter().all(|page| stands(page) == (true, true) && page["own"]["kind"] == "own"));
+    assert!(before[0]["own"]["kind"] == "own", "it moves before there is a board");
+    let (early, late) = (&before[1]["own"]["setup"], &late["own"]["setup"]);
     assert!(early["tried"].is_null() && early["stories"].as_array().unwrap().iter().all(|s| s["open"] == true), "{early:#}");
     assert!(late["tried"].is_array() && late["stories"][0]["open"] == false, "{late:#}");
+    let again = Command::new(env!("CARGO_BIN_EXE_nihilo")).current_dir(&at).args(["view", "--page"]).output().unwrap();
+    assert!(!String::from_utf8_lossy(&again.stderr).contains("build/page.html"));
+}
+
+/// The reasons why something was not judged are sentences of the stages, and the page says them in the language of the reader. If one is written anew the page has to know it.
+#[test]
+fn what_nobody_has_judged() {
+    let src = |file: &str| std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(file)).unwrap();
+    let (verdict, report, physics) = (src("src/verdict.rs"), src("src/report.rs"), src("../nihilo-physics/src/judge.rs"));
+    let (stages, faults) = (src("src/stages.rs"), src("../nihilo-lab/src/faults/report.rs"));
+    let groups = [
+        "Contacts of plugs that are loose or soldered together",
+        "Capacitors that are missing or not soldered, which others beside them hide",
+        "Parts against surges that are missing, turned around or not soldered",
+        "Mistakes that no instrument shows, for the board works with them",
+        "Solder between two leads",
+        "Leads that are not soldered",
+        "Other parts that are missing or turned around",
+    ];
+    // Where it is written, a piece of it as it stands there, one such sentence, and what of it is the same in every language.
+    let mut all = vec![
+        (&verdict, "no scenario would notice what it does", "no scenario would notice what it does".to_string(), vec![]),
+        (
+            &verdict,
+            "its package names no temperature that it bears",
+            "its package names no temperature that it bears, so nobody has judged how warm it gets".into(),
+            vec![],
+        ),
+        (
+            &verdict,
+            "what happens when one of its parts breaks: the source has no `safety`",
+            "what happens when one of its parts breaks: the source has no `safety`, which says what has to hold then".into(),
+            vec!["safety"],
+        ),
+        (
+            &verdict,
+            "how a finished board is tested: that was not worked out yet",
+            "how a finished board is tested: that was not worked out yet".into(),
+            vec![],
+        ),
+        (
+            &verdict,
+            "{path} carries the pulses of {}, of which these runs have only the mean",
+            "catch carries the pulses of buck, of which these runs have only the mean: its current was counted in buck, and how hot it gets was not judged".into(),
+            vec!["catch", "buck"],
+        ),
+        (
+            &physics,
+            "{net} is made for {made}, and {seen} is the most that any scenario brings (`{scenario}`)",
+            "V5 is made for 3 A, and 1.2 A is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that".into(),
+            vec!["V5", "3 A", "1.2 A", "works"],
+        ),
+        (
+            &physics,
+            "{net} is made for {made}, and no scenario tells what flows in it",
+            "V5 is made for 3 A, and no scenario tells what flows in it: P001, P002 and P003 have not judged it".into(),
+            vec!["V5", "3 A"],
+        ),
+        (
+            &physics,
+            "{pin} feeds {net} with up to {amps} and touches no contact of the board",
+            "bat.P1 feeds VBAT with up to 2 A and touches no contact of the board: where it comes in nobody can tell, so P002 and P003 have not judged VBAT".into(),
+            vec!["bat.P1", "VBAT", "2 A"],
+        ),
+        (
+            &physics,
+            "{path} makes {} and gets {:.0} C inside. Its package names the air that it bears, {limit:.0} C, and what is around it gets {around:.0} C",
+            "coil makes 1.5 W and gets 131 C inside. Its package names the air that it bears, 85 C, and what is around it gets 60 C: whether its inside bears its own heat was not judged".into(),
+            vec!["coil", "1.5 W", "131", "85", "60"],
+        ),
+        (&stages, "off in {}: not played here", "pins come off in `a`, `b`: not played here".into(), vec!["a", "b"]),
+        (&faults, "scenario `{s}`: it has several devices", "scenario `pair`: it has several devices".into(), vec!["pair"]),
+    ];
+    for group in groups {
+        let said = format!("the test does not find: {group}: 3 possible mistakes. Look at U2, D2 and 4 more.");
+        all.push((&report, group, said, vec!["3", "U2, D2"]));
+    }
+    for (file, piece, ..) in &all {
+        assert!(file.contains(piece), "{piece:?} is said in other words now: page/panels/judged.js has to know them");
+    }
+    let sentences = json!(all.iter().map(|(_, _, why, names)| json!({ "why": why, "names": names })).collect::<Vec<_>>()).to_string();
+    let page = made("lever").at.join("build/page.html");
+    if let Some(told) = seen("judged.mjs", &[page.as_os_str(), sentences.as_ref()]) {
+        println!("{told:#}");
+    }
+}
+
+/// Who has opened the page before the board was finished need not open it again.
+#[test]
+fn a_draft_becomes_the_page() {
+    let dir = Dir::new("page-renews");
+    let at = dir.0.join("lens");
+    copy(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/page/lens"), &at);
+    if let Some(told) = seen("renews.mjs", &[at.as_os_str(), env!("CARGO_BIN_EXE_nihilo").as_ref()]) {
+        println!("{told}");
+    }
 }
 
 /// A step-up converter that is computed pulse by pulse is slow in its small form, too. Nobody waits for a comparison of it, and whoever plays
@@ -241,15 +359,28 @@ fn a_machine_knows_what_its_boards_have_shown() {
         let data = page.split("id=\"data\"").nth(1).and_then(|t| t.split_once('>')).and_then(|t| t.1.split_once("</script>")).unwrap().0;
         serde_json::from_str::<Value>(data).unwrap()["report"].clone()
     };
-    assert_eq!(reports(), json!([null, null]));
+    // What the source says alone is there at once. Nobody claims a run or a temperature, and what was not done is named.
+    let only_said = |r: &Value, name: &str, laid: bool| {
+        assert!(r["device"]["name"] == name && r["runs"] == json!([]) && r["heat"].is_null() && r["facts"]["promises"].is_null(), "{r:#}");
+        let missing = r["verdict"]["missing"].as_array().unwrap();
+        assert!(r["verdict"]["ready"] == false && ["runs", "physics"].iter().all(|m| missing.contains(&json!(m))), "{r:#}");
+        assert_eq!(missing.contains(&json!("layout")), !laid, "{r:#}");
+        assert!(r["facts"]["cost"]["each_usd"].as_f64().unwrap() > 0.0 && !r["parts"].as_array().unwrap().is_empty(), "{r:#}");
+    };
+    let before = reports();
+    let first = before[0]["device"]["name"].as_str().unwrap();
+    only_said(&before[0], first, false);
+    only_said(&before[1], "lever-tip", false);
     assert!(nihilo(&at.join("tip"), &["view", "--page"])["ok"] == true);
     let after = reports();
-    assert!(after[0].is_null() && after[1]["device"]["name"] == "lever-tip", "{after:#}");
+    only_said(&after[0], first, false);
+    assert!(after[1]["device"]["name"] == "lever-tip", "{after:#}");
     assert!(after[1]["runs"][0]["passed"] == true && after[1]["heat"]["board_c"].is_number(), "{after:#}");
     let source = at.join("tip/fw/main.c");
     let text = std::fs::read_to_string(&source).unwrap();
     std::fs::write(&source, text.replace("touched", "poked")).unwrap();
-    assert_eq!(reports(), json!([null, null]));
+    // Another program runs on the same board.
+    only_said(&reports()[1], "lever-tip", true);
 }
 
 /// Everything that a device can be asked or told is in the description, each once, and belongs to something of the tree.
@@ -319,6 +450,67 @@ fn what_comes_to_rest_keeps_its_light() {
     }
 }
 
+/// The light goes from one side to the other on the way below a device and never jumps; a display that shows something else, or an arm that reaches
+/// farther, changes no dot of what stands still.
+#[test]
+fn no_light_changes_by_itself() {
+    for name in ["sentinel", "arm6", "skeleton"] {
+        if let Some(told) = seen_by("calm.mjs", &made(name).at) {
+            println!("{name}: {told}");
+        }
+    }
+}
+
+/// Around a cup on a table one saw each place from which the light was looked at, as an arc of its own.
+#[test]
+fn shadows_are_soft() {
+    let dir = Dir::new("page-soft");
+    std::fs::create_dir_all(dir.0.join("hw")).unwrap();
+    std::fs::write(dir.0.join("nihilo.toml"), "[machine]\nname = \"still\"\n").unwrap();
+    let source = "machine Still {
+    link stand { box 200mm x 200mm x 20mm; material PETG }
+    link arm { box 20mm x 20mm x 200mm at 0mm 0mm 100mm; material aluminium }
+    joint swing from stand to arm { hinge y; at -80mm 0mm 20mm; endless }
+    scene {
+        friction 0.6
+        link table { box 400mm x 300mm x 20mm; at 300mm 0mm 120mm }
+        link cup { cylinder 80mm x 110mm; at 250mm -40mm 140mm }
+        link block { box 60mm x 60mm x 60mm; at 380mm 60mm 140mm turn z 30deg }
+    }
+}
+";
+    std::fs::write(dir.0.join("hw/main.nhl"), source).unwrap();
+    let v = nihilo(&dir.0, &["view", "--page"]);
+    assert!(v["ok"] == true, "{v:#}");
+    if let Some(told) = seen_on("soft.mjs", &dir.0.join("build/page.html")) {
+        println!("{told}");
+    }
+}
+
+/// Something thin and high stood between the places from which a light was looked at, and threw a pale shadow on the ground for each of them.
+#[test]
+fn a_mast_throws_one_shadow() {
+    let dir = Dir::new("page-mast");
+    std::fs::create_dir_all(dir.0.join("hw")).unwrap();
+    std::fs::write(dir.0.join("nihilo.toml"), "[machine]\nname = \"mast\"\n").unwrap();
+    let source = "machine Mast {
+    link base { box 120mm x 120mm x 20mm; material PETG }
+    link arm { box 20mm x 20mm x 60mm at 0mm 0mm 30mm; material aluminium }
+    joint swing from base to arm { hinge y; at -40mm 0mm 20mm; endless }
+    scene {
+        friction 0.6
+        link mast { box 15mm x 15mm x 500mm; at 300mm 0mm 0mm }
+    }
+}
+";
+    std::fs::write(dir.0.join("hw/main.nhl"), source).unwrap();
+    let v = nihilo(&dir.0, &["view", "--page"]);
+    assert!(v["ok"] == true, "{v:#}");
+    if let Some(told) = seen_on("mast.mjs", &dir.0.join("build/page.html")) {
+        println!("{told}");
+    }
+}
+
 /// A cell in the closed handle of a fan shone through its side as a thin line.
 #[test]
 fn nothing_shines_through_a_closed_shell() {
@@ -352,6 +544,8 @@ fn a_machine_that_goes_away_stays_on_the_picture() {
     link crate { box 200mm x 200mm x 200mm; material PETG }
     link arm { box 20mm x 20mm x 200mm at 0mm 0mm 100mm; material aluminium }
     joint swing from crate to arm { hinge y; at 0mm 0mm 100mm; endless }
+    // Around the axis of the joint: its length is the same at every angle.
+    rod stay from crate at 0mm -80mm 100mm to arm at 0mm -80mm 250mm { round 12mm; material 304; force 1kN }
     scene { friction 0.6; link shelf { box 100mm x 100mm x 300mm; at 0mm 200mm 0mm } }
 }
 ";
@@ -381,7 +575,7 @@ fn what_is_no_board_is_not_drawn_as_one() {
         .unwrap();
     let main = std::fs::read_to_string(at.join("hw/main.nhl")).unwrap();
     let more = "    aside: Eye { on stand at 0mm -500mm 160mm turn x -90deg; mass 4g }
-    scene { friction 0.6; link shelf { box 200mm x 30mm x 20mm; at -300mm 500mm 300mm } }
+    scene { friction 0.6; link shelf { box 200mm x 30mm x 20mm; box 10mm x 30mm x 300mm at -90mm 0mm -300mm; box 10mm x 30mm x 300mm at 90mm 0mm -300mm; at -300mm 500mm 300mm } }
     cable lead";
     let main = main.replace("use tip\n", "use tip\nuse eye\n").replacen("    cable lead", more, 1);
     std::fs::write(at.join("hw/main.nhl"), main).unwrap();
@@ -402,5 +596,9 @@ fn what_is_no_board_is_not_drawn_as_one() {
     assert!(half.iter().zip([25.0, 23.862, 6.98]).all(|(a, b)| (a - b).abs() < 1e-9), "{eye:#}");
     if let Some(told) = looked(&at) {
         println!("{told}");
+    }
+    // A board on two legs, and each of the three has its own place.
+    if let Some(told) = seen_on("stands.mjs", &at.join("build/page.html")) {
+        assert_eq!(told["drawn"], 3, "{told}");
     }
 }

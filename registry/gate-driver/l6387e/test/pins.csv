@@ -1,0 +1,9 @@
+part,pad,name,kind
+L6387e,1,LIN,input
+L6387e,2,HIN,input
+L6387e,3,VCC,power-in
+L6387e,4,GND,ground
+L6387e,5,LO,passive
+L6387e,6,VS,passive
+L6387e,7,HO,passive
+L6387e,8,VB,passive

@@ -78,13 +78,14 @@ fn words_meet_whatever_names_a_part() {
     assert_eq!(of("ss34", "mpn"), ["SS34"]);
     assert_eq!(of("C8678", "mpn"), ["SS34"]);
     // As people write it: a kind of part with its hyphen, the short word for a linear regulator, a value.
-    assert!(of("load-switch", "package").contains(&"power/sy6280".to_string()));
+    assert!(of("load-switch", "package").contains(&"power/tps22918".to_string()));
     assert!(of("ldo", "package").contains(&"power/ap2112k".to_string()));
     let large = of("capacitor 22uF", "package");
     assert!(large.contains(&"passive".to_string()), "{large:?}");
     assert_eq!(large.len(), of("capacitor value=22uF", "package").len());
     // A limit with two ends, a supply, a price without its unit.
-    assert!(of("sensor supply=3.3V ambient>=85C ambient<=-40C", "package").contains(&"sensor/sht40".to_string()));
+    // Of more than fifty it shows the cheapest, so a word more stands here than people need.
+    assert!(of("sensor humidity supply=3.3V ambient>=85C ambient<=-40C", "package").contains(&"sensor/sht40".to_string()));
     assert!(!of("sensor supply=12V", "package").contains(&"sensor/sht40".to_string()));
     let cheap = ask(&dir, "diode usd<0.02");
     let parts = cheap["result"]["parts"].as_array().unwrap();

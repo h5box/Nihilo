@@ -6,7 +6,7 @@ use nihilo_ir::{Action, Design, EventKind, Expectation, Fidelity, Frame, Scenari
 use nihilo_lang::{Found, Project, compile_machine};
 use nihilo_native::build::{Image, Pieces, assemble};
 use nihilo_native::small::{Apart, Quiet, Runs, apart};
-use nihilo_native::{RunOptions, Session, SessionOptions, Stand, build_firmware, circuit, run_scenario, small};
+use nihilo_native::{RunOptions, Session, SessionOptions, Stand, Within, build_firmware, circuit, run_scenario, small};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -332,7 +332,7 @@ fn boards_on_one_line_answer_as_in_full() {
     let (m, projects) = (c.machine.as_ref().unwrap(), c.devices.iter().map(|u| &u.project).collect::<Vec<_>>());
     let stand = Stand::build(m, &root, &projects).unwrap();
     let whole = &stand.whole;
-    let form = whole.small(&whole.firmware(&projects).unwrap()).unwrap();
+    let form = Stand::small(m, &root, &projects).unwrap().image;
     let mut sc = whole.scenario(m.scenarios.iter().find(|s| s.name == "all").unwrap()).unwrap();
     // All four have answered after 0.8 s.
     sc.duration = 1.0;
@@ -709,6 +709,52 @@ fn a_full_cell_hardly_gives_anything() {
     assert!((amps - 2.5).abs() < 0.1, "{said}");
 }
 
+const STEADY: &str = r#"
+use passive
+use world/bench-load
+use world/bench-supply
+device Trial {
+    brief "A load behind one ohm that is switched on once and for all"
+    net V5 5V amps 1A
+    net GND ground
+    net OUT
+    V5 -- r: Res(1) -- OUT
+    V5 -- c: Cap(10uF, volts: 25V) -- GND
+    harness {
+        bench: BenchSupply
+        bench.P -- V5
+        bench.N -- GND
+        load: BenchLoad
+        load.P -- OUT
+        load.N -- GND
+    }
+    board { size 20mm x 20mm }
+    limits { supply-current 1A }
+}
+scenario steady for 900ms {
+    at 0ms set bench.volts 5V
+    at 100ms set load.amps 10.86mA
+}
+"#;
+
+/// What is taken was counted whenever it changed, and so a current that goes on to the end counted for nothing.
+#[test]
+fn a_current_that_never_changes_is_taken_all_the_same() {
+    let p = fake::project(STEADY);
+    let d = fake::compile(&p);
+    let (image, sc) = (small::build(&p, &d, &[]).unwrap(), fake::scenario(&d, "steady"));
+    let net = d.nets.iter().position(|n| n.name == "V5").unwrap();
+    let tried = play(&image, &d, sc).nodes[0].tried.clone().unwrap();
+    let amps = tried.amps.iter().find(|a| a.0 == net).unwrap().1;
+    assert!((amps - 10.86e-3).abs() < 1e-6, "{amps} A");
+
+    let within = vec![Within { net, low: -1.0, high: 6.0, amps: 5e-3 }];
+    let o = RunOptions { within, ..RunOptions::default() };
+    let run = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &o).unwrap();
+    let left = run.nodes[0].tried.as_ref().unwrap().left.unwrap();
+    assert!(left.taken && left.net == net && (left.number - 10.86e-3).abs() < 1e-6, "{left:?}");
+}
+
 #[test]
 fn who_leaves_the_range_says_so() {
     let Some((d, _)) = fake::example() else { return };
@@ -910,8 +956,9 @@ fn a_joint_turns_as_in_full() {
                 let wrong = judged(&weak).wrong;
                 assert_eq!(wrong.iter().any(|w| w.contains("TORQUE")), shown > 0.0, "{name}: {wrong:?}");
                 assert_eq!(shown > 1.0, name == "silence", "{shown}");
-                // The supply in its first frame, in 10 mV: 23.98 V in full with coarse tolerances, 24.00 V with fine ones and in the small form,
-                // which lie 0.02 mV apart at the pin and at both sides of an edge of the converter. 24.02 V is neither.
+                // The supply is the same to 0.1 mV, 0.01 mV in truth, and lies where the converter goes from one number to the next, which are
+                // 12.7 mV apart. So a run may read either, and never anything else. In the frame, in 10 mV, they are 23.98 V and 24.00 V. 24.02 V
+                // is neither.
                 if name == "silence" {
                     let volts = |r: &SimReport| {
                         let said = r.nodes[0].consoles["hub"].lines().find(|l| l.starts_with("181##10")).unwrap().to_string();
@@ -923,10 +970,22 @@ fn a_joint_turns_as_in_full() {
                         volts(&hushed),
                         volts(&quiet[0].1)
                     );
-                    assert!(volts(&quiet[0].1).abs_diff(volts(&hushed)) <= 1);
+                    let runs = [&quiet[0].0, &hushed, &quiet[0].1];
+                    let (vbus, pin) = (d.net_called("VBUS").unwrap(), d.net_called("supply").unwrap());
+                    let held = runs.map(|r| r.nodes[0].nets[vbus].final_volts);
+                    println!("VBUS at the end: {held:?} V");
+                    assert!(held.iter().all(|v| (v - held[1]).abs() < 1e-4), "{held:?}");
+                    let codes =
+                        runs.map(|r| &r.nodes[0].readings.iter().find(|q| d.pins_on(pin).any(|(at, _)| at == q.pin)).unwrap().codes);
+                    for c in codes {
+                        assert_eq!(c.len(), codes[1].len());
+                        assert!(c.iter().zip(codes[1]).all(|(a, b)| a.1.abs_diff(b.1) <= 1));
+                    }
+                    assert!(runs.iter().all(|r| matches!(volts(r), 2398..=2400)));
                     let mut off = quiet.clone();
                     let text = off[0].1.nodes[0].consoles.get_mut("hub").unwrap();
-                    *text = text.replacen("6009", "6209", 1);
+                    let (first, rest) = text.split_once("181##10").unwrap();
+                    *text = format!("{first}181##10{}6209{}", &rest[..19], &rest[23..]);
                     assert_eq!(volts(&off[0].1), 2402);
                     let wrong = judged_by(small, &off).wrong;
                     assert!(wrong.iter().any(|w| w.contains("hub reads")), "{wrong:?}");
@@ -1039,7 +1098,7 @@ fn an_arc_goes_out_as_in_full() {
 #[test]
 fn converters_are_as_in_full() {
     let cases = [
-        ("power/sy8089", &["little", "sag"][..]),
+        ("power/tlv62569", &["little", "sag"][..]),
         ("power/tps54202", &["stepped", "slow-rise"]),
         ("power/ap63205", &["efficient"]),
         ("power/mp1584", &["loads", "sag"]),
@@ -1049,6 +1108,20 @@ fn converters_are_as_in_full() {
         ("power/tps61023", &["stepped"]),
     ];
     packages_are_as_in_full(&cases);
+}
+
+/// The output of a regulator that is off empties itself down to 0 V, and by what a long step is off, below. It gives nothing then: 5 uA went into the last
+/// 0.2 uV, thousands of times what the chip takes.
+#[test]
+fn a_regulator_that_is_off_gives_nothing() {
+    packages_are_as_in_full(&[("power/xc6220", &["dropout-and-off"]), ("power/tps7a91", &["dropout-and-off"])]);
+}
+
+/// While its gate falls a transistor stands still, and is off all at once: what it has let go of does not take 6 us to come back. A port that looks at
+/// VBUS every 7 us saw 0.67 A on average for 0.43, and switched off.
+#[test]
+fn a_transistor_that_goes_off_lets_go_at_once() {
+    packages_are_as_in_full(&[("world/usb-host", &["pulses-below"])]);
 }
 
 /// Who asks to be called when an input moves hears of it although the circuit has it where it goes already, and not later because the step
@@ -1501,5 +1574,28 @@ fn spoilt_joints_are_refused() {
             println!("{name}, {}: {:?}\n    {:#?}", s.name, a.measured, a.wrong);
             assert_eq!(a.wrong.iter().any(|w| w.starts_with(why)), s.name != "nothing", "{name}, {}: {:#?}", s.name, a.wrong);
         }
+    }
+}
+
+/// What firmware reads of a current in the first periods behind a jump of the duty, when it changes the most, is what it reads in full: an
+/// amplifier whose chip looked at it once in a period told that of 1.7 us before, three steps of the converter beside.
+#[test]
+fn currents_that_change_are_read_as_in_full() {
+    let p = fake::copied("../../examples/joint24");
+    let d = fake::compile(&p);
+    let form = small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap();
+    // The joint holds until nobody has spoken to it for 100 ms.
+    let sc = Scenario { duration: 0.2906, expects: Vec::new(), ..small::quiet(&d, fake::scenario(&d, "silence")) };
+    let [full, small] = [&nihilo_native::build(&p, &d).unwrap(), &form].map(|image| play(image, &d, &sc));
+    for pin in ["amps_v", "amps_w"] {
+        let last = |r: &SimReport| -> Vec<u32> {
+            let of = |pin: nihilo_ir::PinRef| d.parts[pin.part].pins[pin.pin];
+            let codes = &r.nodes[0].readings.iter().find(|r| of(r.pin) == d.net_called(pin)).unwrap().codes;
+            codes.iter().filter(|(t, _)| *t > 0.2901).map(|(_, code)| *code).collect()
+        };
+        let (full, small) = (last(&full), last(&small));
+        assert!(full.iter().max().unwrap() - full.iter().min().unwrap() > 200, "{pin} changes: {full:?}");
+        assert_eq!(full.len(), small.len());
+        assert!(full.iter().zip(&small).all(|(a, b)| a.abs_diff(*b) <= 1), "{pin}: {full:?} in full, {small:?}");
     }
 }

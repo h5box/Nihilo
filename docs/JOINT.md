@@ -43,7 +43,7 @@ have been converted fills a `joint_sense`, calls `joint_step()`, writes duties a
 **Command.** `torque = kp (position - p) + kd (speed - v) + torque`, at the joint, within `limit`. A
 stiffness needs a reference first: the encoder on the rotor does not know which turn of the gear it
 is in. `joint_reference(j, about, zero)` takes a position that is right within half a turn of the
-rotor. A lost encoder loses the reference as well.
+rotor. A lost encoder loses the reference as well. An encoder behind the gear can say it instead of somebody: "On the bus".
 
 **Current loop.** Zero of the controller on the pole of the motor, gain 1 / (1 + sqrt `delay`)^2 per period.
 What the current does then does not depend on the motor, foc.h has the formula: at 20 kHz and with a delay of half
@@ -144,6 +144,22 @@ Written parameters are lost with the supply unless they are saved. A calibration
 With `wakes_at_rest` the joint takes the position `rest` as its reference when it gets its supply: only for a
 machine that cannot move without it by more than half a turn of a rotor.
 
+An encoder behind the gear, absolute within a turn of the joint, makes `wakes_at_rest` and action 3 needless: whoever has one on the board calls
+`joint_node_output()` with its reading a hundred times a second. Parameter 28, `output_encoder`, says that there is one: 1 counts up with the joint, 2 down.
+Action 4, "the joint is at 0 now", keeps its reading too, as parameter 29, `output_zero`, in turns; until then it counts for nothing, so a motor can be
+calibrated on the bench without it. From then on a joint that gets its supply knows its place 40 ms after that encoder has woken up, without moving: the encoder behind the gear says
+which turn the rotor is in, the one on the rotor the rest. The range, parameters 5 and 6, may not be wider than one turn, or the joint waits for action 3 as before.
+
+- It says nothing for 0.1 s, because a wire is off or its magnet is gone: fault 16. The joint does what `failed` says and forgets its place. After `clear` it is the same again
+  until the cause is gone; then the place comes back by itself.
+- The two are a quarter of a turn of the rotor apart or more, for 30 ms: fault 16 as well. At 15:1 that is 6 degrees of the joint, so encoder, play and what the load bends have
+  to stay below that together. A sensor that counts the wrong way is found at once, or where the joint wakes up near 0 or a place at which both fit, after 3 degrees of movement.
+- **What nobody sees:** a magnet that has slipped behind the gear by nearly a whole turn of the rotor, 24 degrees at 15:1, or a multiple of it, while the supply was off. The joint then
+  believes to be one such turn beside its place. Glue it, and look at the arm after work on it.
+
+`examples/joint24` has a plug for such an encoder, and `examples/joint24/behind` is one, an MT6701 on a board of 28 x 26 mm. The scenario `turned-while-off` turns the joint by four turns of its
+rotor while nothing has a supply, asks for a torque afterwards, and then cuts the wire.
+
 | fault | | fault | |
 |---|---|---|---|
 | 1 | too much current, or the gate driver | 9 | silence |
@@ -153,7 +169,7 @@ machine that cannot move without it by more than half a turn of a rotor.
 | 5 | encoder | 13 | calibration: the rotor does not follow |
 | 6 | angle does not fit to the induced voltage | 14 | calibration: other pole pairs |
 | 7 | too hot | 15 | one of two ways to stop does not work, or a relay of the brake; parameter 27 at 1: it fell when it was let go |
-| 8 | thermometer | | |
+| 8 | thermometer | 16 | an encoder behind the gear says nothing, or another place than the one on the rotor |
 
 ## Several joints as one arm
 
@@ -438,11 +454,12 @@ For the controller each fault was put in at one moment of each of the 23 stories
 
 Ten faults of the whole board were shown by no story then. The scenario `motor-too-hot` was written for the two that concern the thermistor of the motor, and they were played in it by hand:
 
-- `PA5` open: the joint says fault 8, no thermometer, and lets go.
-- `PA4` joined with `PA5`: **the joint does not notice it.** It sees one temperature for board and motor, somewhere between both, so with a motor of 82 C on a cool board it goes on pushing.
-  What it reckons for the winding starts from that temperature and is too low as well. Nothing in the firmware tells this from two parts that are equally warm.
+- The pin of that thermistor open: the joint says fault 8, no thermometer, and lets go.
+- That pin joined with the pin beside it. Until 1 January 2027 this was the one of the thermistor of the board, `PA4` beside `PA5`, and the joint did not notice: it saw one temperature for both and
+  pushed on with a motor of 82 C on a cool board. Now the motor has `PB0`. `PA7` beside it selects the encoder behind the gear and is high but for 0.1 ms in 10 ms, which reads as a cut wire, and `PB1`, the pin of `CAL`, is on ground, which reads as no thermometer: fault 8 both.
 
-With `CAL` of the driver on ground the joint in that scenario works as before, while `PB1` gives 66 mA where 20 mA are its limit, as long as it holds `CAL` high. The crystal has no circuit in
+`CAL` of the driver on ground drew 66 mA from `PB1`, which bears 20. Now only the pull-up in the pin lifts it, and the joint works as before. By hand it still reaches 1.8 V with the worst
+resistors, where 1.5 V are asked for; the model of the driver does not have the resistor to ground at `CAL`, so no simulation shows that. `crates/nihilo/tests/joint.rs` plays both bridges of solder. The crystal has no circuit in
 the simulation, so a shorted capacitor beside it changes nothing there and says nothing about a real board. Not looked at again: `PB1` open, `cmotor` open, `PA14` or `PB8` on ground, the
 pull-up of the USB.
 

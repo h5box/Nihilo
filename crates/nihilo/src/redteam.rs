@@ -2,11 +2,12 @@
 
 use crate::check::checked_machine;
 use crate::sim::{stand, told_from_here};
-use crate::stages::{attacked, built, left_behind, sound, torn_left_out, write_all};
-use crate::{Context, Done, Outcome, picture};
+use crate::stages::{attacked, built, left_behind, share, sound, torn_left_out, write_all};
+use crate::{Context, Done, Outcome, picture, verdict};
 use nihilo_ir::machine::Machine;
 use nihilo_ir::*;
-use nihilo_lab::{FIRST, Listed, RedteamOptions, assault, attacks_on};
+use nihilo_lab::kept::order::{self, Order};
+use nihilo_lab::{FIRST, Listed, RedteamOptions, assault, attacks_on, kind};
 use nihilo_lang::{CompiledMachine, Found, MachineProject};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -22,7 +23,8 @@ pub struct Redteam {
     /// Attacks or kinds of attacks to run, by the names an earlier run printed; everything when nothing is named.
     /// `first` stands for those that are cheap and often deadly and are always made first: a spark into each
     /// contact, wires that slip to the contact beside, a supply the wrong way round.
-    /// Up to three attacks show waves, which are in build/redteam as tables
+    /// Up to three attacks show waves, which are in build/redteam as tables.
+    /// In a machine `tip1/esd` is the sparks into the board of the unit `tip1`, and `tip1` everything that is done to it
     #[serde(default)]
     attacks: Vec<String>,
     /// Chooses the random moments and values; the same seed gives the same attacks
@@ -78,7 +80,7 @@ impl Redteam {
     /// Cables, joints and stops of a machine; its devices have attacks of their own.
     fn machine(&self, project: &MachineProject, ctx: &mut Context) -> Done {
         let (c, mut diags) = checked_machine(project, false, ctx.progress)?;
-        diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
+        diags.0.retain(|x| x.severity > Severity::Note);
         let mut out = Outcome { diags, sources: c.sources.clone(), ..Outcome::default() };
         // A stop that does not cut is no reason not to press it.
         let unsound = out.diags.0.iter().any(|x| x.is_error() && x.code != "J020");
@@ -86,7 +88,13 @@ impl Redteam {
             out.text = "nothing is built from a machine with errors\n".into();
             return Ok(out);
         };
+        let board = |names: &[String], ctx: &mut Context| Redteam { attacks: names.to_vec(), ..self.clone() }.run(ctx);
         if m.scenarios.is_empty() && m.stops.is_empty() {
+            if !self.attacks.is_empty() && self.attacks.iter().all(|name| verdict::of_unit(m, name).is_some()) {
+                let asked = verdict::asked(m, &self.attacks).unwrap_or_default();
+                out.result = json!({ "boards": verdict::each_board(&c, m, &asked, ctx, &mut out, board)? });
+                return Ok(out);
+            }
             let help = "write a `scenario` in which it moves; `nihilo explain language`, Machines, shows how";
             return Err(Diag::error("E040", "the machine has no scenario and no stop, so there is nothing to attack").help(help).into());
         }
@@ -99,11 +107,23 @@ impl Redteam {
             }
         };
         out.diags.extend(stand.notes.clone());
+        // What is no attack on the machine, and names a unit, is one on the board of that.
+        let all = match self.attacks.is_empty() && !self.list {
+            true => Ok(Vec::new()),
+            false => attacks_on(&stand, &mut ctx.watch()),
+        };
+        let own = |name: &&String| all.iter().flatten().any(|a| a.name == **name || a.kind == **name);
+        let (mine, rest): (Vec<String>, Vec<String>) =
+            self.attacks.iter().cloned().partition(|name| own(&name) || verdict::of_unit(m, name).is_none());
+        let options = RedteamOptions { only: mine, ..options };
         if self.list {
-            match attacks_on(&stand, &mut ctx.watch()) {
+            match all {
                 Ok(all) => {
                     out.text = catalog("machine", &all);
                     out.result = json!({ "attacks": all });
+                    let asked = verdict::asked(m, &[]).unwrap_or_default();
+                    let boards = verdict::each_board(&c, m, &asked, ctx, &mut out, board)?;
+                    out.result["boards"] = json!(boards);
                 }
                 Err(wrong) => {
                     out.diags.extend(wrong);
@@ -112,10 +132,30 @@ impl Redteam {
             }
             return Ok(out);
         }
-        match assault(&stand, &options, &mut ctx.watch()) {
+        if !rest.is_empty() {
+            let asked = verdict::asked(m, &rest).map_err(|name| verdict::no_unit(m, &name, "esd"))?;
+            out.result = json!({ "boards": verdict::each_board(&c, m, &asked, ctx, &mut out, board)? });
+            if options.only.is_empty() {
+                return Ok(out);
+            }
+        }
+        let order = Order::of(&project.root.join("build"), &["attacks", &stand.whole.design.name]);
+        let made = assault(&stand, &options, &mut ctx.watch());
+        made.iter().flat_map(|r| &r.attacks).for_each(|a| order::judged(&a.name, !a.survived(), share(&a.findings)));
+        drop(order);
+        match made {
             Ok(report) => {
-                out.text = text(&report, !self.attacks.is_empty());
+                let asked = out.result["boards"].take();
+                out.text += &text(&report, !self.attacks.is_empty());
                 out.result = digest(&stand.whole.design, &report);
+                if self.attacks.is_empty() {
+                    let boards = verdict::Boards::all(&c, m);
+                    out.text += "what was judged of each board alone, and counts here:\n";
+                    boards.iter().for_each(|b| out.text.extend(["  ", &b.line(), "\n"]));
+                    out.result["boards"] = json!(boards);
+                } else if !asked.is_null() {
+                    out.result["boards"] = asked;
+                }
                 out.diags.extend(not_there(&report, "machine"));
                 let mut found = findings(&report);
                 for x in &mut found.0 {
@@ -366,6 +406,13 @@ pub fn judged(r: &RedteamReport) -> String {
             writeln!(out, "  not by `{}`, which promises more: a dead device keeps {} as well", p.scenario, listed(&p.kept_by_the_dead, 3))
         };
     }
+    if !r.after_power_up.is_empty() {
+        let _ = writeln!(
+            out,
+            "  but at work not by {}: that is kept from power-up on only, and judges the attacks that begin there",
+            listed(&r.after_power_up, 3)
+        );
+    }
     out
 }
 
@@ -404,9 +451,15 @@ pub fn text(r: &RedteamReport, all: bool) -> String {
         for a in shown.iter().take(most) {
             let at = format_si(two_digits(a.at), Unit::Second);
             let _ = writeln!(out, "        {}: {}, {at} after the start   {}", a.name, word(a.verdict), a.reproduce);
+            if all {
+                a.words.iter().filter_map(said).for_each(|line| out += &format!("            {line}\n"));
+            }
         }
         if shown.len() > most {
             let _ = writeln!(out, "        and {} more   nihilo redteam {kind}", shown.len() - most);
+        }
+        if !all {
+            out += &news(&of);
         }
     }
     for kind in &r.nothing_of {
@@ -415,6 +468,49 @@ pub fn text(r: &RedteamReport, all: bool) -> String {
     let attacks = if r.attacks.len() == 1 { "attack" } else { "attacks" };
     let _ = writeln!(out, "{} {attacks}, {:.0} s simulated in {:.0} s", r.attacks.len(), r.seconds, r.host_seconds);
     out
+}
+
+/// What one terminal or display got during an attack.
+fn said(w: &Words) -> Option<String> {
+    let new = w.new.iter().take(NAMED).map(|l| format!("`{}`", short(l))).collect::<Vec<_>>().join(", ");
+    let more = w.new.len().saturating_sub(NAMED);
+    let more = if more > 0 { format!(" and {more} more") } else { String::new() };
+    match (w.new.is_empty(), w.last.is_empty()) {
+        (true, true) => None,
+        (true, false) => Some(format!("{} ends on `{}`", w.by, short(&w.last))),
+        // Whatever came new came last as well, or there would be a last line.
+        (false, _) => Some(format!("{} said {new}{more}, never heard undisturbed, and ends on `{}`", w.by, short(&w.last))),
+    }
+}
+
+/// What a device said in attacks of one kind and says in none of its scenarios when nobody disturbs it: that has no judge but who reads it.
+fn news(of: &[&AttackResult]) -> String {
+    let mut all: Vec<(&str, String, &str, &str, usize)> = Vec::new();
+    for a in of {
+        for (w, line) in a.words.iter().flat_map(|w| w.new.iter().map(move |l| (w, l))) {
+            let kind = kind(line);
+            match all.iter_mut().find(|(by, k, ..)| *by == w.by && *k == kind) {
+                Some((.., count)) => *count += 1,
+                None => all.push((&w.by, kind, line, &a.name, 1)),
+            }
+        }
+    }
+    let mut out = String::new();
+    for (by, _, line, first, count) in all.iter().take(NAMED) {
+        let _ = writeln!(out, "        {by} said `{}` in {count} of {}, never heard undisturbed: `{first}`", short(line), of.len());
+    }
+    if all.len() > NAMED {
+        let _ = writeln!(out, "        and {} other lines", all.len() - NAMED);
+    }
+    out
+}
+
+/// A line may be as long as the run.
+fn short(line: &str) -> String {
+    match line.char_indices().nth(60) {
+        Some((end, _)) => format!("{}..", &line[..end]),
+        None => line.to_string(),
+    }
 }
 
 /// A file or directory name that shells and people can handle.
@@ -462,10 +558,10 @@ fn digest(d: &Design, r: &RedteamReport) -> Value {
             a.waves.iter().map(|w| json!({ "net": d.nets[w.net].name, "file": format!("build/redteam/{}", file(d, a, w)) })).collect();
         json!({
             "name": a.name, "category": a.category, "verdict": a.verdict, "tolerated": a.tolerated,
-            "also_in": a.also_in, "findings": a.findings, "at": a.at, "reproduce": a.reproduce, "waves": waves,
+            "also_in": a.also_in, "words": a.words, "findings": a.findings, "at": a.at, "reproduce": a.reproduce, "waves": waves,
         })
     };
-    json!({ "attacks": r.attacks.iter().map(attack).collect::<Vec<_>>(), "seconds": r.seconds, "host_seconds": r.host_seconds, "judged_by": r.judged_by, "judged_seconds": r.judged_seconds, "passed_over": r.passed_over })
+    json!({ "attacks": r.attacks.iter().map(attack).collect::<Vec<_>>(), "seconds": r.seconds, "host_seconds": r.host_seconds, "judged_by": r.judged_by, "judged_seconds": r.judged_seconds, "passed_over": r.passed_over, "after_power_up": r.after_power_up })
 }
 
 #[cfg(test)]
@@ -480,6 +576,7 @@ mod tests {
             tolerated,
             judged_by: None,
             also_in: Vec::new(),
+            words: Vec::new(),
             findings,
             at: 0.012,
             reproduce: format!("nihilo redteam '{name}'"),
@@ -495,6 +592,7 @@ mod tests {
             judged_by: Some("boot".into()),
             judged_seconds: 2.5,
             passed_over: Vec::new(),
+            after_power_up: Vec::new(),
             at_work: Vec::new(),
             nothing_of: Vec::new(),
         }
@@ -521,6 +619,8 @@ mod tests {
                 "  not by `idle`: a dead device, or one whose firmware stands still, passes it as well",
             ]
         );
+        let greets = RedteamReport { after_power_up: vec!["expect term \"hello\" by 1s".into()], ..r.clone() };
+        assert!(judged(&greets).contains("\n  but at work not by `expect term \"hello\" by 1s`: that is kept from power-up on only"));
         assert_eq!(judged(&RedteamReport { judged_by: None, ..r }), "");
     }
 
@@ -543,6 +643,28 @@ mod tests {
         assert!(text.contains("FAIL  power-loss     2 attacks: 1 unharmed, 1 stuck\n"), "{text}");
         assert!(text.contains("power-loss at 12ms: stuck, 12ms after the start   nihilo redteam 'power-loss at 12ms'"), "{text}");
         assert!(!text.contains("at 14ms"), "{text}");
+    }
+
+    /// Nobody judges that a window says MAGNET while somebody holds it, but its designer has to hear of it.
+    #[test]
+    fn what_nobody_has_judged_is_told() {
+        let words =
+            |new: &[&str], last: &str| Words { by: "wall".into(), new: new.iter().map(|s| s.to_string()).collect(), last: last.into() };
+        let of =
+            |name: &str, words: Words| AttackResult { words: vec![words], ..attack(name, Verdict::Unharmed, Verdict::Recovered, vec![]) };
+        let mut r = report(vec![
+            of("block hinge in opens_when_hot", words(&["MAGNET 3"], "OPEN")),
+            of("block hinge in shuts", words(&["MAGNET 14"], "MAGNET 14")),
+            of("block hinge in rain", words(&[], "SHUT")),
+        ]);
+        let seen = text(&r, false);
+        assert!(seen.contains("wall said `MAGNET 3` in 2 of 3, never heard undisturbed: `block hinge in opens_when_hot`\n"), "{seen}");
+        assert!(!seen.contains("SHUT"), "{seen}");
+        r.attacks.remove(1);
+        let seen = text(&r, true);
+        assert!(seen.contains("            wall said `MAGNET 3`, never heard undisturbed, and ends on `OPEN`\n"), "{seen}");
+        assert!(seen.contains("            wall ends on `SHUT`\n"), "{seen}");
+        assert_eq!(short(&"é".repeat(61)), "é".repeat(60) + "..");
     }
 
     #[test]

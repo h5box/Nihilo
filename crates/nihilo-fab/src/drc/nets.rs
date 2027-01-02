@@ -2,13 +2,14 @@
 //! together on a layer, joined by the holes that reach through the board.
 
 use super::fault::{Fault, Faults, Owner, list, short, side, spot};
-use super::scene::{Area, Scene, closest, pad_name, pad_path};
+use super::scene::{self, Form, Scene, What, closest, pad_name, pad_path};
 use super::width::{Neck, necks, sturdy};
-use nihilo_geom::Point;
+use nihilo_geom::{Indexed, Point, Shape, share};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::{Copper, *};
 use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 /// So many pads of a piece are named.
 const NAMED: usize = 4;
@@ -29,7 +30,7 @@ impl<'a> Net<'a> {
         let layers = s.d.board.coppers().zip(areas);
         let areas: Vec<(Copper, Polygon)> = layers.flat_map(|(layer, own)| own.into_iter().map(move |p| (layer, p))).collect();
         // The areas around a point.
-        let fast: Vec<(Copper, Area)> = areas.iter().map(|(layer, p)| (*layer, Area::new(p))).collect();
+        let fast: Vec<(Copper, Indexed)> = areas.iter().map(|(layer, p)| (*layer, Indexed::new(p))).collect();
         let at = |p: Point, on: &dyn Fn(Copper) -> bool| -> Vec<usize> {
             (0..fast.len()).filter(|i| on(fast[*i].0) && fast[*i].1.contains(p)).collect()
         };
@@ -93,29 +94,164 @@ struct Piece {
     pads: Vec<usize>,
 }
 
-pub fn check(s: &Scene, out: &mut Faults, whole: &mut Diags) {
-    for net in 0..s.d.nets.len() {
-        let layers = s.d.board.coppers();
-        let copper: Vec<_> = layers.clone().map(|layer| s.of_net(layer, net)).collect();
-        let thin: Vec<(Copper, Neck)> =
-            layers.clone().flat_map(|l| necks(s, l, net, &copper[l.index()]).into_iter().map(move |n| (l, n))).collect();
-        let full = Net::new(s, net, copper);
-        let sturdy = Net::new(s, net, layers.map(|l| sturdy(s, l, net)).collect());
-        let (apart, hanging) = (full.pieces(), sturdy.pieces());
-        // Pieces that only a neck joins do not count as joined.
-        let torn = hanging.len() > apart.len();
-        for (layer, n) in &thin {
-            out.add(neck(s, net, *layer, n, torn));
-        }
-        let missing = unrouted(&full, &apart, net);
-        let left = apart.len() - missing.joined;
-        whole.extend(missing.found);
-        if left > 1 {
-            whole.push(in_pieces(&full, &apart, net, &missing.ends));
-        } else if torn && thin.is_empty() {
-            whole.push(by_a_thread(&sturdy, &hanging, net));
+/// What was found out about the nets of a layout, for the next one that differs from it in a few places: a net whose copper has not
+/// changed is not looked at again, nor is a layer of one that has. Of one design, with its parts where they are.
+#[derive(Default)]
+pub struct Seen(Vec<Vec<Look>>);
+
+/// So many layouts back: one is tried, and where it is wrong the next starts from the one before.
+const BACK: usize = 2;
+
+/// A net as it was, and what came of it.
+struct Look {
+    /// By layer.
+    copper: Vec<Vec<Bit>>,
+    unrouted: Vec<Unrouted>,
+    laid: Vec<Arc<Laid>>,
+    faults: Vec<Fault>,
+    whole: Diags,
+}
+
+/// The copper of a net on a layer.
+struct Laid {
+    joined: Vec<Polygon>,
+    necks: Vec<Neck>,
+    sturdy: Vec<Polygon>,
+}
+
+/// A piece of copper without its place in the lists of the layout, which others move.
+#[derive(Clone, PartialEq)]
+enum Bit {
+    Pad(PartId, usize, Shape),
+    Track(Shape),
+    Via(Shape),
+    Spot(Shape),
+    Area(Polygon),
+}
+
+impl Bit {
+    fn new(c: &scene::Copper) -> Bit {
+        match (&c.form, c.what) {
+            (Form::Area(a), _) => Bit::Area(a.polygon.clone()),
+            (Form::Solid(s), What::Pad(part, i)) => Bit::Pad(part, i, s.clone()),
+            (Form::Solid(s), What::Track(_)) => Bit::Track(s.clone()),
+            (Form::Solid(s), What::Spot(_)) => Bit::Spot(s.clone()),
+            (Form::Solid(s), What::Via(_) | What::Area(..)) => Bit::Via(s.clone()),
         }
     }
+
+    fn is(&self, c: &scene::Copper) -> bool {
+        match (self, &c.form, c.what) {
+            (Bit::Area(p), Form::Area(a), _) => p == a.polygon,
+            (Bit::Pad(part, i, s), Form::Solid(x), What::Pad(p, k)) => (*part, *i) == (p, k) && s == x,
+            (Bit::Track(s), Form::Solid(x), What::Track(_))
+            | (Bit::Via(s), Form::Solid(x), What::Via(_))
+            | (Bit::Spot(s), Form::Solid(x), What::Spot(_)) => s == x,
+            _ => false,
+        }
+    }
+}
+
+fn is_same(was: &[Bit], now: &[&scene::Copper]) -> bool {
+    was.len() == now.len() && was.iter().zip(now).all(|(a, b)| a.is(b))
+}
+
+/// Something to work out about a net on a layer.
+enum Part {
+    Joined(Vec<Polygon>, Vec<Neck>),
+    Sturdy(Vec<Polygon>),
+}
+
+impl Seen {
+    pub fn check(&mut self, s: &Scene, out: &mut Faults, whole: &mut Diags) {
+        let layers = s.copper.len();
+        self.0.resize_with(s.d.nets.len(), Vec::new);
+        let mut own: Vec<Vec<Vec<&scene::Copper>>> = vec![vec![Vec::new(); layers]; s.d.nets.len()];
+        for (layer, all) in s.copper.iter().enumerate() {
+            for c in all {
+                if let Some(net) = c.net {
+                    own[net][layer].push(c);
+                }
+            }
+        }
+        let unrouted = |net: NetId| s.l.unrouted.iter().filter(move |u| u.net == net);
+        let fresh: Vec<NetId> = (0..own.len())
+            .filter(|net| {
+                let looks = &mut self.0[*net];
+                let same = |x: &Look| x.unrouted.iter().eq(unrouted(*net)) && x.copper.iter().zip(&own[*net]).all(|(a, b)| is_same(a, b));
+                let known = looks.iter().position(same);
+                // The one that was of use last stays longest.
+                known.into_iter().for_each(|i| looks[..=i].rotate_right(1));
+                known.is_none()
+            })
+            .collect();
+        let laid = |net: NetId, layer: usize| {
+            let known = self.0[net].iter().find(|x| is_same(&x.copper[layer], &own[net][layer]));
+            known.map(|x| x.laid[layer].clone())
+        };
+        let mut laid: BTreeMap<(NetId, usize), Option<Arc<Laid>>> =
+            fresh.iter().flat_map(|net| (0..layers).map(move |k| (*net, k))).map(|at| (at, laid(at.0, at.1))).collect();
+        let missing = laid.iter().filter(|(_, x)| x.is_none()).map(|(at, _)| *at);
+        let mut tasks: Vec<(NetId, usize, bool)> = missing.flat_map(|(net, k)| [(net, k, false), (net, k, true)]).collect();
+        // The largest first, or it is waited for at the end.
+        let size = |c: &&scene::Copper| if let Form::Area(a) = &c.form { a.edges.len() } else { 1 };
+        tasks.sort_by_key(|(net, k, _)| std::cmp::Reverse(own[*net][*k].iter().map(size).sum::<usize>()));
+        let parts = share::each(&tasks, |(net, k, is_sturdy)| {
+            let own = &own[*net][*k];
+            if *is_sturdy {
+                return Part::Sturdy(sturdy(s, own));
+            }
+            let joined = scene::joined(own);
+            let necks = necks(s, own, &joined);
+            Part::Joined(joined, necks)
+        });
+        let mut halves: BTreeMap<(NetId, usize), Laid> = BTreeMap::new();
+        for ((net, k, _), part) in tasks.into_iter().zip(parts) {
+            let one = halves.entry((net, k)).or_insert_with(|| Laid { joined: Vec::new(), necks: Vec::new(), sturdy: Vec::new() });
+            match part {
+                Part::Joined(joined, necks) => (one.joined, one.necks) = (joined, necks),
+                Part::Sturdy(sturdy) => one.sturdy = sturdy,
+            }
+        }
+        halves.into_iter().for_each(|(at, one)| *laid.entry(at).or_default() = Some(Arc::new(one)));
+        let looks = share::each(&fresh, |net| {
+            let laid: Vec<Arc<Laid>> = (0..layers).filter_map(|k| laid[&(*net, k)].clone()).collect();
+            let (faults, whole) = look(s, *net, &laid);
+            let copper = own[*net].iter().map(|all| all.iter().map(|c| Bit::new(c)).collect()).collect();
+            Look { copper, unrouted: unrouted(*net).cloned().collect(), laid, faults, whole }
+        });
+        for (net, look) in fresh.into_iter().zip(looks) {
+            self.0[net].insert(0, look);
+            self.0[net].truncate(BACK);
+        }
+        for look in self.0.iter().filter_map(|x| x.first()) {
+            look.faults.iter().for_each(|f| out.add(f.clone()));
+            whole.extend(look.whole.clone());
+        }
+    }
+}
+
+/// Whether a net is one piece, and where it is so only by a neck.
+fn look(s: &Scene, net: NetId, laid: &[Arc<Laid>]) -> (Vec<Fault>, Diags) {
+    let (mut faults, mut whole) = (Vec::new(), Diags::default());
+    let thin: Vec<(Copper, &Neck)> = s.d.board.coppers().zip(laid).flat_map(|(l, x)| x.necks.iter().map(move |n| (l, n))).collect();
+    let full = Net::new(s, net, laid.iter().map(|x| x.joined.clone()).collect());
+    let sturdy = Net::new(s, net, laid.iter().map(|x| x.sturdy.clone()).collect());
+    let (apart, hanging) = (full.pieces(), sturdy.pieces());
+    // Pieces that only a neck joins do not count as joined.
+    let torn = hanging.len() > apart.len();
+    for (layer, n) in &thin {
+        faults.push(neck(s, net, *layer, n, torn));
+    }
+    let missing = unrouted(&full, &apart, net);
+    let left = apart.len() - missing.joined;
+    whole.extend(missing.found);
+    if left > 1 {
+        whole.push(in_pieces(&full, &apart, net, &missing.ends));
+    } else if torn && thin.is_empty() {
+        whole.push(by_a_thread(&sturdy, &hanging, net));
+    }
+    (faults, whole)
 }
 
 /// Pins that are to take their voltage at one other pin. Without the pads of that one the copper
@@ -356,7 +492,7 @@ fn shortest(net: &Net, piece: &Piece, all: &[&Piece], down: bool) -> Option<Way>
     for other in all.iter().filter(|o| !std::ptr::eq(**o, piece)) {
         for (to_layer, to) in rims(other) {
             let to = Polygon::from(to);
-            let there = Area::new(&to);
+            let there = Indexed::new(&to);
             for (layer, from) in mine.iter().filter(|m| down || m.0 == to_layer) {
                 for i in 0..from.len() {
                     let (a, b) = (from[i], from[(i + 1) % from.len()]);

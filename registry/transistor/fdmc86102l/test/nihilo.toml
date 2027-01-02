@@ -1,0 +1,4 @@
+[device]
+name = "fdmc86102l-test"
+version = "0.1.0"
+hardware = "main.nhl"

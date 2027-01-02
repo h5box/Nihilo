@@ -5,12 +5,11 @@ use model/converter
 use power/tps54560b
 
 // Texas Instruments SNVSB93 (TPS54360B), pages 3 to 9 and 11 to 33. Typical values. The TPS54560B with less current.
-// In `fast` the current of the diode on the board flows in the part, through a Schottky diode for 60 V with 0.38 V and
-// 20 mohm, an estimate; its own ratings and heat are checked in `exact` alone, where it carries the current itself. The
-// edges cost 22 ns times input voltage and current and 3 nC in each period, from figure 43. In `exact` the capacitors
-// at SW take these 3 nC and more.
-// Left out: the slope compensation, the clock at RT/CLK, the weaker amplifier during the start and the new start after an overload, the thermal
-// shutdown, the pauses in which BOOT is charged again.
+// In `fast` the diode on the board has the mean of its current and its heat; where there is none the part takes the
+// current through one for 60 V with 0.38 V and 20 mohm, an estimate. The edges cost 22 ns times input voltage and
+// current and 3 nC in each period, from figure 43. In `exact` the capacitors at SW take these 3 nC and more. Left out:
+// the slope compensation, the clock at RT/CLK, the weaker amplifier during the start and the new start after an
+// overload, the thermal shutdown, the pauses in which BOOT is charged again.
 // Plugged in live at the end of a cable, its input needs `Hybrid(56uF)` beside the ceramic: see `model/converter`.
 part Tps54360b {
     class regulator
@@ -32,7 +31,7 @@ part Tps54360b {
     need decoupling BOOT to SW 100nF within 5mm
     model {
         bridge stage VIN HALF FOOT hertz 500kHz ron_high 92mohm ron_low 20mohm vf 3V on 0
-        // The diode on the board, for `fast`.
+        // For `fast`, where no diode is on the board.
         supply catch GND FOOT volts 0.38V ohms 1mohm
         // Part of the switch: what flows through it is the current of the coil.
         resistor sense HALF SW ohms 5mohm
@@ -51,9 +50,7 @@ part Tps54360b {
     source {
         maker "Texas Instruments"; mpn "TPS54360BDDAR"; lcsc "C524806"
         cpl 270deg
-        price 0.737USD; price 0.609USD from 10; price 0.5187USD from 30
-        price 0.4432USD from 100; price 0.4317USD from 500; price 0.4186USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tps54360b.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps54360b.pdf"
     }
     // The maker's land pattern: rows 5.4 mm apart. The metal below is 2.6 by 3.1 mm where solder comes.
     footprint "HSOIC-8" {

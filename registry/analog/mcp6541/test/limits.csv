@@ -1,0 +1,16 @@
+# Microchip, DS20001696L, revision L, October 2022
+part,what,pin,low,high,page
+Mcp6541,absolute,OUT1,-0.3V,,3
+Mcp6541,over-supply,OUT1,,0.3V,3
+Mcp6541,max,OUT1,,30mA,3
+Mcp6541,absolute,IN1P,-1.0V,,3
+Mcp6541,over-supply,IN1P,,1.0V,3
+Mcp6541,absolute,IN1N,-1.0V,,3
+Mcp6541,over-supply,IN1N,,1.0V,3
+Mcp6541,absolute,VCC,,7.0V,3
+Mcp6541,operating,VCC,1.6V,5.5V,3
+Mcp6541,theta-ja,,,220.7C/W,6
+Mcp6541,junction,,,150C,3
+Mcp6541,ambient,,-40C,85C,6
+Mcp6541,esd-hbm,,,4kV,3
+Mcp6541,watts,,,,-

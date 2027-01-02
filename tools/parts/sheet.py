@@ -10,7 +10,7 @@ import re
 
 PREFIX = {"": 1.0, "p": 1e-12, "n": 1e-9, "u": 1e-6, "m": 1e-3, "k": 1e3, "M": 1e6, "G": 1e9}
 BASE = {"Ah": 1.0, "g": 1.0, "N": 1.0, "gf": 9.80665e-3, "kgf": 9.80665, "V": 1.0, "A": 1.0, "W": 1.0, "ohm": 1.0, "F": 1.0, "H": 1.0, "Hz": 1.0, "s": 1.0, "S": 1.0, "C": 1.0, "K": 1.0, "x": 1.0, "%": 0.01,
-        "Nm": 1.0, "AWG": 1.0, "A2s": 1.0, "mm2": 1.0, "xVCC": 1.0, "ppm": 1.0, "deg": 1.0, "bit": 1.0, "T": 1.0, "rpm": 1.0, "kgm2": 1.0, "gcm2": 1e-7}
+        "Nm": 1.0, "AWG": 1.0, "A2s": 1.0, "mm2": 1.0, "xVCC": 1.0, "ppm": 1.0, "deg": 1.0, "bit": 1.0, "T": 1.0, "G": 1e-4, "bps": 1.0, "rpm": 1.0, "kgm2": 1.0, "gcm2": 1e-7}
 NUMBER = re.compile(r"([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)\s*(.*)")
 
 
@@ -115,7 +115,9 @@ def conditions(text):
 
 
 def spelled(name):
-    """A name of a pin as the language takes it: `IN+` is `INP`, `EN/UVLO` is `EN_UVLO`."""
+    """A name of a pin as the language takes it: `IN+` is `INP`, `EN/UVLO` is `EN_UVLO`, and `IN-2` is `IN2N`."""
+    # A sign in the middle would be a mere stroke, and both inputs had one name.
+    name = re.sub(r"^(\w*IN)([-+])_?([A-D1-4])$", r"\1\3\2", name)
     name = re.sub(r"\+$|\+(?= )", "P", re.sub(r"-$|-(?= )", "N", name))
     name = re.sub(r"[^A-Za-z0-9]+", "_", re.sub(r"^\+", "P", re.sub(r"^-", "N", name))).strip("_")
     return name or "NC"
@@ -267,7 +269,8 @@ class Product:
                 # The table has lines for this very number, which say the same and more.
                 return out
             line = out[0] if out else Line(item, [None, None, None], Told(item, {}), "-")
-            return [Line(item, [line.cells[0], self.differs[item], line.cells[2]], line.condition, line.page)]
+            low, dots, high = self.differs[item].partition("..")
+            return [Line(item, [low, None, high] if dots else [line.cells[0], low, line.cells[2]], line.condition, line.page)]
         return out
 
     def text(self, item, end="typical", default=None):

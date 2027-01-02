@@ -1,0 +1,59 @@
+package "1.0.0"
+brief "Isolated converter, 4.5 V to 5.5 V in, 5 V, 200 mA, not regulated, SIP-7"
+
+use model/isolated-converter
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: EVISUN, revision 1.0.
+part F0505s1wr3 {
+    class regulator
+    brief "F0505S-1WR3, isolated converter, 4.5 V to 5.5 V in, 5 V, 200 mA, not regulated, SIP-7"
+    param nominal voltage 5V
+    param gives voltage 5.5646V
+    param regulated number 0
+    param follows number 1.2
+    param idle current 6mA
+    param ratio number 1.1194
+    pin 1 PVin power-in operating 4.5V..5.5V
+    pin 2 NVin ground
+    pin 5 NVout ground required
+    pin 7 PVout power-out against NVout absolute -0.3V..8V
+    need decoupling PVin 2.2uF within 10mm
+    assumes "Its numbers hold from 10 % of its load on; with less its output climbs further than here."
+    assumes "Left out: the ripple of 30 mV; that it takes a moment to start; that more than 2.4 mF at its output may keep it from starting."
+    assumes "It was tested with 3000 V between both sides for a minute. That is no voltage to work at, and nothing here checks the distance between them."
+    assumes "Above 85 C it may give less, 80 % at 105 C, which nothing here checks."
+    assumes "`theta-ja` is what its case gets warmer at full load, over what it loses then."
+    assumes "The document has no highest voltage for its output: 1.6 times its own is an estimate."
+    assumes "The 2.2 uF that it asks for at its input are an estimate: the form of the readers does not have it."
+    assumes "The supply at which it starts, three fifths of the lowest, the capacitor of 1 uF at its output, and twice its rated current into a short circuit are estimates."
+    model {
+        resistor sees PVin half ohms 500kohm
+        resistor rests half NVin ohms 500kohm
+        load take PVin NVin amps 0A volts_min 1V
+        supply turns TOP NVout volts 0V ohms 1mohm
+        load most TOP MID amps 400mA volts_min 100mV
+        resistor winding MID UP ohms 1.04ohm
+        diode rectifier UP PVout is 1uA n 1.05 rs 1mohm tc_v 0
+        capacitor output PVout NVout farads 1uF esr 10mohm
+        resistor leak NVin NVout ohms 1Gohm
+        capacitor gap NVin NVout farads 20pF
+    }
+    behavior "model/isolated-converter/isolated-converter.c" { symbol isolated_converter_model; supply PVin on 2.7V off 2.43V }
+    rating { amps 200mA; theta-ja 167C/W; ambient -40C..85C }
+    source {
+        maker "EVISUN"; mpn "F0505S-1WR3"; lcsc "C7465182"
+        by-hand
+        datasheet "https://www.evisun.cn/wp-content/uploads/2024/11/F_S-1WR3.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    // Nothing of one side belongs near the other, below it either.
+    footprint "SIP-7" {
+        pad 1 tht rect 1.7mm x 1.7mm at -7.62mm 0mm drill 1.1mm
+        pad 2 tht oval 1.7mm x 1.7mm at -5.08mm 0mm drill 1.1mm
+        pad 5 tht oval 1.7mm x 1.7mm at 2.54mm 0mm drill 1.1mm
+        pad 7 tht oval 1.7mm x 1.7mm at 7.62mm 0mm drill 1.1mm
+        pin1 -9.17mm 0mm
+    }
+    body 6mm x 19.65mm x 10.16mm leads 4.1mm color "#202020"
+}

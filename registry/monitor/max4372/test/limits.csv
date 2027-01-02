@@ -1,0 +1,10 @@
+# Maxim Integrated, 19-1548, revision 5, 5/11
+part,what,pin,low,high,page
+Max4372,absolute,OUT,-0.3V,15V,2
+Max4372,absolute,VCC,-0.3V,30V,2
+Max4372,operating,VCC,2.7V,28V,2
+Max4372,absolute,RSP,-0.3V,30V,2
+Max4372,operating,RSP,0V,28V,2
+Max4372,absolute,RSN,-0.3V,30V,2
+Max4372,operating,RSN,0V,28V,2
+Max4372,ambient,,-40C,85C,2

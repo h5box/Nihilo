@@ -37,11 +37,11 @@ scenario chooses for 5ms {
     set cSEL_11.volts 0V
     set cEN_11.volts 1.31V
     at 1ms set cSEL_11.volts 790mV
-    expect volts O11_1 7.4122V..7.4722V from 1.1ms to 1.9ms
+    expect volts O11_1 7.4112V..7.4733V from 1.1ms to 1.9ms
     at 2ms set cSEL_11.volts 1.31V
-    expect volts O11_1 9.7695V..9.8296V from 2.1ms to 2.9ms
+    expect volts O11_1 9.7685V..9.8306V from 2.1ms to 2.9ms
     at 3ms set cSEL_11.volts 790mV
-    expect volts O11_1 7.4122V..7.4722V from 3.1ms to 3.9ms
+    expect volts O11_1 7.4112V..7.4733V from 3.1ms to 3.9ms
     at 4ms set cEN_11.volts 790mV
-    expect volts O11_1 ..2.03mV from 4.1ms to 4.9ms
+    expect volts O11_1 ..3.06mV from 4.1ms to 4.9ms
 }

@@ -1,6 +1,7 @@
 """Operational amplifiers: one, two or four, with one supply or two. Their pins get the names of analog/op-amp, so that one takes the
 place of another."""
 
+import math
 import re
 from case import case_name
 from package import Part, call, derived_watts, stocked, words
@@ -132,6 +133,7 @@ def build(sheet, row):
     part.uses = ["passive", "analog/op-amp"]
     part.params = []
     part.extra += ["param floor voltage " + si(floor_, "V"), "param headroom voltage " + si(-room, "V"), "param least voltage " + si(least, "V"), "param most voltage " + si(top, "V")]
+    bears = p.limit("absolute", upper[0])[1]
     for name, kind, pads in pins:
         to = names.get(name, "GND" if p.raw[name] == "EP" and kind == "ground" and not lower else name)
         text = part.absolute(name, to, top / 2 if lower and kind == "analog" else 0.0).strip()
@@ -140,6 +142,13 @@ def build(sheet, row):
             text = "absolute -%s.." % si(top / 2, "V", 4)
             part.limits.append(("absolute", to, "", "", "-"))
         if to == "VCC":
+            high = p.limit("absolute", name)[1]
+            if lower and high and number(high) < top <= 2 * number(high):
+                # Both supplies bear so much beside a ground between them: with VEE at ground VCC bears the sum.
+                both = bears = si(2 * number(high), "V", 4)
+                text = text.replace("..%s" % high, "..%s" % both)
+                part.limits = [(*line[:3], both, line[4]) if line[:2] == ("absolute", "VCC") else line for line in part.limits]
+                part.notes.append("The document has %s for each supply beside a ground between them: with VEE at ground VCC bears %s." % (words(high), words(both)))
             begins = least / 2 if lower else least
             text = "operating %s..%s %s" % (si(begins, "V"), si(top, "V"), text)
             part.limits.append(("operating", "VCC", si(begins, "V"), si(top, "V"), p.limit("operating", name)[2]))
@@ -187,14 +196,14 @@ def build(sheet, row):
     volts = min(max(least, 5.0), top)
     part.told = dict(many=many, vee=vee, volts=volts, middle=min(max(volts / 2, floor_ + 0.05), volts + room - 0.05), gbw=gbw, slew=slew, own=own * many, bias=bias, ohms=ohms, floor=floor_, room=room,
                      iq=iq[0], share=share, top=top, idle=[name for name, kind, _ in pins if kind == "no-connect"], swings=[(p.lines("swing_low") or [None], swings[0]), (p.lines("swing_high") or [None], swings[1])],
-                     absolute=p.limit("absolute", upper[0])[1], offset=offset, amps=amps, gain=gain)
+                     absolute=bears, offset=offset, amps=amps, gain=gain)
     return part
 
 
 def bench(names):
     """Followers at rest, one of them after a step, and one more that a load pulls away from each supply."""
     device, harness, steps, drive = [], [], [], []
-    slow = 0.0
+    slow = pulls = 0.0
     for g, (name, group) in enumerate(names):
         for i, part in enumerate(group[:3]):
             t, n = part.told, "%d%d" % (g + 1, i + 1)
@@ -242,7 +251,10 @@ def bench(names):
                 steps += ["expect volts N%s_%d %s..%s from 5ms" % (n, k + 1, si(below - 0.003 - 3 * t["volts"] / t["gain"], "V", 5), si(below + 0.003 + 3 * t["volts"] / t["gain"], "V", 5)) for k in range(many)]
             harness += ["q%s: BenchSupply" % n, "q%s.P -- W%s" % (n, n), "q%s.N -- GND" % n, "m%s: BenchSupply" % n, "m%s.P -- M%s" % (n, n), "m%s.N -- GND" % n, "d%s: BenchSupply" % n, "d%s.P -- D%s" % (n, n), "d%s.N -- GND" % n]
             steps += ["set q%s.volts %s" % (n, si(t["volts"], "V")), "set m%s.volts %s" % (n, si(t["volts"] / 2, "V", 4)), "set d%s.volts %s" % (n, si(mid + 0.1, "V", 4)), "at 6ms set d%s.volts %s" % (n, si(mid - 0.1, "V", 4))]
-            for (lines, (ohms, base, _, several)), when, sign in ((t["swings"][1], "from 4ms to 6ms", -1), (t["swings"][0], "from 9ms to 12ms", 1)):
+            # It is turned at 6 ms, and a slow one is long on its way down.
+            there = max(9.0, math.ceil(6 + 1.5e3 * t["volts"] / t["slew"]))
+            pulls = max(pulls, there + 3)
+            for (lines, (ohms, base, _, several)), when, sign in ((t["swings"][1], "from 4ms to 6ms", -1), (t["swings"][0], "from %sms to %sms" % (plain(there), plain(there + 3)), 1)):
                 line = heaviest(lines)
                 # What a line through the numbers of the table says for the current that the same load takes at this supply. One number
                 # alone does not tell a resistance from a voltage: then it may be all of either.
@@ -256,7 +268,7 @@ def bench(names):
     whole = 10 + 1e3 * slow + 2
     text = "// Followers at rest and after a step, and an amplifier that a load pulls away from the supplies.\nuse passive\nuse world/bench-supply\nuse %s\n\ndevice Test {\n    net GND ground\n" % names[0][1][0].path
     text += "".join("    %s\n" % line for line in device) + "    harness {\n" + "".join("        %s\n" % line for line in harness)
-    text += "    }\n    board { test-points none }\n}\n\nscenario follows for %sms {\n" % plain(float(max(13, int(whole) + 1))) + "".join("    %s\n" % line for line in steps + drive) + "}\n"
+    text += "    }\n    board { test-points none }\n}\n\nscenario follows for %sms {\n" % plain(float(max(13, int(whole) + 1, int(pulls) + 1))) + "".join("    %s\n" % line for line in steps + drive) + "}\n"
     files = {"main.nhl": text}
     if names[0][1][0].told["absolute"]:
         files["wrong/too-high.nhl"] = too_high(names[0][0], names[0][1])

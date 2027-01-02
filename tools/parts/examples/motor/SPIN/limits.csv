@@ -1,0 +1,4 @@
+part,what,pin,low,high,page
+SPIN12,amps,,-,1.7A,1
+SPIN24,amps,,-,0.85A,1
+all,ambient,,-10C,50C,1

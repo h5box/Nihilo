@@ -1,0 +1,35 @@
+package "1.0.0"
+brief "Hybrid aluminium, 100 uF, 50 V, 28 mohm, G"
+
+// Written by tools/parts from the tables that were read from its datasheet: Panasonic, 2026.5. The case is drawn in
+// Conductive Polymer Hybrid Aluminum Electrolytic Capacitors Mounting specification.
+part EehZa {
+    class capacitor
+    brief "EEHZA1H101P, hybrid aluminium, 100 uF, 50 V, 28 mohm, G"
+    param hours number 10000
+    pin 1 PLUS passive
+    pin 2 MINUS passive
+    through PLUS MINUS
+    need polarity PLUS MINUS
+    assumes "Its series resistance is that at 100 kHz at 20 C; in the cold it is several times that."
+    assumes "`amps` is the ripple current at 100 kHz and 105 C."
+    assumes "At 100 Hz it may be only 0.15 times that."
+    assumes "`hours` is how long it lasts at 105 C with that ripple."
+    assumes "It has a vent that needs room above it."
+    assumes "For a moment it bears more than `volts`, which nobody counts on here."
+    assumes "Left out: that a piece is off by up to 20 %, its leakage, and that it dries out."
+    model {
+        capacitor c PLUS MINUS farads 100uF esr 28mohm
+    }
+    rating { volts 50V; amps 2000mA; ambient -55C..105C }
+    source {
+        maker "Panasonic"; mpn "EEHZA1H101P"; lcsc "C109086"
+        cpl 0deg guessed
+        datasheet "https://industrial.panasonic.com/cdbs/www-data/pdf/RDD0000/DMD0000COL92.pdf"
+    }
+    footprint "G" {
+        dual 2 pitch 1mm span 8.7mm pad 4.1mm x 2mm rect
+        pin1 -6.9mm 0mm
+    }
+    body 10.3mm x 10.3mm x 10.5mm color "#c8ccd0"
+}

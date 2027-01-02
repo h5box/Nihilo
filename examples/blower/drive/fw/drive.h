@@ -21,7 +21,7 @@ typedef enum {
     DRIVE_HOT,
     DRIVE_VOLTS,  /* the cells are empty */
     DRIVE_LOST,   /* the rotor is not where it should be, over and over */
-    DRIVE_FAST,   /* it turns faster than the wheel bears */
+    DRIVE_FAST,   /* it turns faster than the wheel bears, or than the supply can hold, and something else turns it */
     DRIVE_ASTRAY, /* a phase takes current that does not come back through the two others */
 } drive_error;
 
@@ -47,6 +47,7 @@ typedef struct drive_config {
     float supply_long; /* A out of the pack for good, */
     float supply_most; /* and for `supply_s` */
     float supply_s;
+    float supply_back; /* A into the pack: more than that for `fault_s` comes only from a rotor that is driven */
     float volts_full;  /* from here down less current is taken out of the pack, */
     float volts_least; /* and here it stops */
     float pack_ohms;   /* between the cells and the place where the supply is measured */
@@ -129,6 +130,8 @@ typedef struct drive {
     float warmth; /* A2 s above `amps_long` */
     float empty;  /* s for which the supply was too low, */
     float fast;   /* and the rotor too fast, */
+    float back;   /* and current has gone back into the pack, */
+    float before; /* which it did when the rotor turned so fast, rad/s */
     float astray; /* A, the sum of the three currents, smoothed: */
     float creeps; /* by this share of what is missing in a period, */
     float due;    /* and by this one at the next look, for all periods since the last */

@@ -24,9 +24,7 @@ part Csd19537q3 {
     source {
         maker "Texas Instruments"; mpn "CSD19537Q3T"; lcsc "C134143"
         cpl 270deg guessed
-        price 2.2391USD; price 1.8637USD from 10; price 1.6588USD from 30
-        price 1.2572USD from 250; price 1.154USD from 500; price 1.1081USD from 1000
-        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/csd19537q3.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/csd19537q3.pdf"
     }
     footprint "VSON-8" {
         dual 8 pitch 0.65mm span 2.87mm pad 0.63mm x 0.5mm rect

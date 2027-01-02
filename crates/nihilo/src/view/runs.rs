@@ -241,6 +241,10 @@ pub fn played_by<'a>(m: &'a Machine, d: &'a Design, runs: &'a [SimReport], more:
         one.promises.extend(more.cut.iter().map(|(good, text)| Promise { text, passed: Some(*good), measured: "", at: None }));
         one.promises.extend(more.open.iter().map(|text| Promise { text, passed: None, measured: "", at: None }));
         one.film = Some(way(m, film));
+        if more.small {
+            // It knows the mean, and no crests.
+            one.supply = None;
+        }
         out.runs.push(one);
     }
     let (of, meters) = (|r: &Run, id: &str| r.waves.iter().any(|w| w.id == id), things::meters(d));
@@ -322,9 +326,9 @@ fn done(m: &Machine, action: &MachineAction) -> Option<String> {
             let unit = if m.joints[*j].kind == JointKind::Slide { "N" } else { "Nm" };
             format!("{torque} {unit} on {}{}", joint(*j), long(hold))
         }
-        MachineAction::Push { link, newtons, hold, .. } => {
+        MachineAction::Push { of, newtons, hold, .. } => {
             let much = newtons.iter().map(|n| n * n).sum::<f64>().sqrt();
-            format!("{much:.1} N on {}{}", m.links[*link].name, long(hold))
+            format!("{much:.1} N on {}{}", m.called(*of), long(hold))
         }
         MachineAction::Pinch { joint: j, hold, .. } => format!("something is in the way of {}{}", joint(*j), long(hold)),
         MachineAction::Go { to } => format!("go {}", to.iter().map(|&(j, at)| place(j, at)).collect::<Vec<_>>().join(", ")),

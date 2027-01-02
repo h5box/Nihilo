@@ -1,0 +1,57 @@
+package "1.0.0"
+brief "Analog temperature sensor, 19.5 mV for each degree, 3.1 V to 5.5 V, SOT-23"
+
+use model/analog-temperature
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SBOS857E, revision E, MAY
+// 2019.
+part Tmp236 {
+    class sensor
+    brief "TMP236A4DBZR, analog temperature sensor, 19.5 mV for each degree, 3.1 V to 5.5 V, SOT-23"
+    param points number 5
+    param t1 number 0
+    param v1 voltage 400mV
+    param t2 number 25
+    param v2 voltage 888mV
+    param t3 number 50
+    param v3 voltage 1.375V
+    param t4 number 100
+    param v4 voltage 2.35V
+    param t5 number 125
+    param v5 voltage 2.8424V
+    param t6 number 125
+    param v6 voltage 2.8424V
+    param t7 number 125
+    param v7 voltage 2.8424V
+    param t8 number 125
+    param v8 voltage 2.8424V
+    pin 1 VDD power-in draws 15uA operating 3.1V..5.5V absolute ..6V
+    pin 2 OUT analog supply VDD absolute -0.3V.. over-supply 0.3V max 500uA
+    pin 3 GND ground
+    param starts time 800us
+    param takes current 10uA
+    stimulus temperature 25C -10C..125C "of the chip"
+    stimulus deviation 0 -4..4 bench -1..1 "degrees by which this piece is off; above 0 it tells too much"
+    need decoupling VDD 100nF within 10mm
+    assumes "Its voltage goes straight between the points of the table of its document; what it bends in between is left out."
+    assumes "Left out: that it follows the air slowly; noise; and that it needs more supply than its lowest where its voltage is high."
+    assumes "Its output bears 1000 pF straight at it; behind more it wants a resistor, which nothing here checks."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The supply at which it begins to work is an estimate, a twentieth below the lowest."
+    model {
+        supply level OUT GND volts 0V ohms 20ohm
+    }
+    behavior "model/analog-temperature/analog-temperature.c" { symbol analog_temperature_model; supply VDD on 2.94V off 2.79V }
+    rating { watts 0.74W; theta-ja 167C/W; theta-jb 146C/W; junction ..150C; ambient -40C..150C; esd-hbm 4000V }
+    source {
+        maker "Texas Instruments"; mpn "TMP236A4DBZR"; lcsc "C2872164"
+        cpl 180deg guessed
+        datasheet "https://www.ti.com/lit/ds/symlink/tmp235.pdf"
+    }
+    // No opening: it has the temperature of the board, by its legs.
+    footprint "SOT-23" {
+        sot 3 pitch 0.95mm span 2.1mm pad 1.3mm x 0.6mm rect
+        pin1 -2.2mm 0.95mm
+    }
+    body 1.3mm x 2.92mm x 1.12mm color "#202020"
+}

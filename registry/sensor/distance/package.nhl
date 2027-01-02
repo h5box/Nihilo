@@ -24,7 +24,7 @@ part HcSr04 {
     driver "hcsr04_drv.c" "hcsr04_drv.h"
     source {
         maker "ElecFreaks"; mpn "HC-SR04"; supplier "Adafruit"
-        price 3.95USD; as-of "2026-12-25"; datasheet "https://cdn.sparkfun.com/datasheets/Sensors/Proximity/HCSR04.pdf"
+        datasheet "https://cdn.sparkfun.com/datasheets/Sensors/Proximity/HCSR04.pdf"
         fitting "Its two cans must look out freely, and nothing may stand in the cone of 15 degrees in front of them. GND goes on first, says its maker."
     }
 }
@@ -55,7 +55,7 @@ part Gp2y0a21 {
     rating { ambient -10C..60C }
     source {
         maker "Sharp"; mpn "GP2Y0A21YK0F"; lcsc "C148469"; supplier "LCSC"
-        price 5.9877USD; as-of "2026-12-25"; datasheet "https://www.pololu.com/file/0J85/gp2y0a21yk0f.pdf"
+        datasheet "https://www.pololu.com/file/0J85/gp2y0a21yk0f.pdf"
         fitting "Two screws M3, 37 mm apart. Its plug is a JST PH with 3 contacts. Do not wash it, and keep fingers off its lenses."
     }
 }

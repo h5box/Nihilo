@@ -1,6 +1,6 @@
 // What was: numbers of each moment, and curves of them, one under the other with one time axis.
 
-import { clamp, counted, fixed, seconds, si } from "./kit/numbers.js";
+import { clamp, counted, fixed, seconds, shown, si } from "./kit/numbers.js";
 import { paint } from "./kit/style.js";
 
 /** Seconds that are kept, and rows in them at the most. */
@@ -52,6 +52,27 @@ function round(span, count) {
   return [1, 2, 5, 10].map((x) => x * ten).find((x) => x >= step * 0.999);
 }
 
+/** Of how many strokes one may stand out without the others being drawn flat for it, and by how many times what the others need. */
+const SELDOM = 0.02, FAR = 8;
+/** From where to where a curve is drawn. What is there for a moment only and far outside, as the current that fills the capacitors when a cable is put
+ *  in, would make a straight line of all the rest: it is `cut`, `[from, value, to]` for each place where the curve goes out of the picture, and its
+ *  value is written there. Nothing is cut for the sake of a rest in which less than `least` happens. */
+export function range(lines, bands, least = 0) {
+  const all = [...lines.flat(), ...bands.map((b) => b.slice(1))].map(([, v, w]) => [v, w]), few = Math.floor(all.length * SELDOM);
+  if (!all.length) return { low: 0, top: 1, cut: [] };
+  const lows = all.map((a) => a[0]).sort((a, b) => a - b), tops = all.map((a) => a[1]).sort((a, b) => b - a), usual = [lows[few], tops[few]];
+  const needs = few > 0 && usual[1] - usual[0] > least ? FAR * Math.max(usual[1] - usual[0], ...usual.map(Math.abs)) : Infinity, near = (v) => v >= usual[0] - needs && v <= usual[1] + needs, low = lows.find(near), top = tops.find(near);
+  const cut = [];
+  for (const line of lines) line.forEach(([t, v, w], i) => {
+    const out = w > top ? w : v < low ? v : null, before = cut.at(-1);
+    if (out === null) return;
+    // Strokes beside each other are one pulse.
+    if (before && before.line === line && before.i === i - 1 && before[1] > top === out > top) (before.i = i), (before[2] = t), (before[1] = out > top ? Math.max(before[1], out) : Math.min(before[1], out));
+    else cut.push(Object.assign([t, out, t], { line, i }));
+  });
+  return { low, top, cut: cut.map(([from, v, to]) => [from, v, to]) };
+}
+
 /** Draws one curve. `from`, `to`: seconds at both ends; `pointer`: the moment that is looked at, or null. */
 export function curve(canvas, history, index, { from, to, limits, least, pointer, unit }) {
   const dense = Math.min(devicePixelRatio || 1, 2), wide = canvas.clientWidth, high = canvas.clientHeight;
@@ -61,16 +82,14 @@ export function curve(canvas, history, index, { from, to, limits, least, pointer
   const c = canvas.getContext("2d"), { lines, bands } = history.strokes(index, from, to, wide);
   c.setTransform(dense, 0, 0, dense, 0, 0);
   c.clearRect(0, 0, wide, high);
-  let [low, top] = [Infinity, -Infinity];
-  for (const [, v, w] of [...lines.flat(), ...bands.map((b) => b.slice(1))]) { if (v < low) low = v; if (w > top) top = w; }
-  if (!(low <= top)) [low, top] = [0, 1];
+  let { low, top, cut } = range(lines, bands, least);
   // Noise of a thousandth is no curve: nothing is drawn larger than it is worth.
   const room = Math.max(top - low, least, Math.abs(top) * 0.02), middle = (low + top) / 2;
   if (low >= 0 && low < room) (low = 0), (top = Math.max(top, room));
   else if (top - low < room) (low = middle - room / 2), (top = middle + room / 2);
   // A limit is shown as soon as something comes near it.
   for (const l of limits ?? []) { if (l > top && top > 0.6 * l) top = l * 1.02; if (l < low && low < 0.6 * l) low = l * 1.02; }
-  const [up, down] = [5, high - 5], x = (t) => ((t - from) / (to - from)) * wide, y = (v) => down - ((v - low) / (top - low || 1)) * (down - up);
+  const [up, down] = [cut.some((c) => c[1] > top) ? 20 : 5, high - (cut.some((c) => c[1] < low) ? 20 : 5)], x = (t) => ((t - from) / (to - from)) * wide, y = (v) => down - ((v - low) / (top - low || 1)) * (down - up);
   const [grid, soft, series, limit] = ["line", "soft", "series", "limit"].map(paint);
   c.font = `13px ${getComputedStyle(document.body).fontFamily}`;
   c.lineWidth = 1;
@@ -95,6 +114,14 @@ export function curve(canvas, history, index, { from, to, limits, least, pointer
   c.beginPath();
   for (const line of lines) line.forEach(([t, v, w, last], i) => { const px = x(t); i ? c.lineTo(px, y(v)) : c.moveTo(px, y(v)); if (w > v) c.lineTo(px, y(w)), c.lineTo(px, y(last)); });
   c.stroke();
+  // What goes out of the picture says how far.
+  c.textBaseline = "middle";
+  let last = -Infinity;
+  for (const [a, v] of cut) {
+    const text = `${v > top ? "\u2191" : "\u2193"} ${shown(v, unit)}`, room = c.measureText(text).width, at = clamp(x(a) + 6, 44, wide - room - 4);
+    if (at < last + 8) continue;
+    c.fillStyle = series, c.fillText(text, at, v > top ? 9 : high - 9), (last = at + room);
+  }
   // The numbers stand on the ground of the page, so that the curve does not go through them.
   c.textBaseline = "middle";
   const digits = clamp(-Math.floor(Math.log10(step * times) + 1e-9), 0, 6);

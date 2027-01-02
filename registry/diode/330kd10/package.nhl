@@ -1,0 +1,36 @@
+package "1.0.0"
+brief "Varistor, 26 V stand-off, clamps 5 A at 65 V, D10-330K"
+
+// Written by tools/parts from the tables that were read from its datasheet: YAGEO (Brightking), revision 3, November 08,
+// 2024. The case is drawn in METAL OXIDE VARISTORS POWER SUPPLY 14D series.
+part N330kd10 {
+    class diode
+    brief "330KD10, varistor, 26 V stand-off, clamps 5 A at 65 V, D10-330K"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    assumes "It is the piece that clamps worst: the highest voltage of the table at 1 mA, and then straight lines through 65 V at 5 A and 70 V at 10 A and 103 V at 100 A."
+    assumes "Beyond 100 A its document has no voltage for this number; the model goes on straight, which is more than a real one would let stand."
+    assumes "Left out: what it leaks at its working voltage; that it is worn a little by each surge; the energy of a single surge, 4.0 J at the most by its document."
+    model {
+        diode up1 m1 A is 1e-12A n 1 cj 2nF bv 35.74V rbv 5.7ohm
+        diode down1 m1 B is 1e-12A n 1 cj 2nF bv 35.74V rbv 5.7ohm
+        diode up2 m2 A is 1e-12A n 1 cj 2nF bv 64.23V rbv 1.21ohm
+        diode down2 m2 B is 1e-12A n 1 cj 2nF bv 64.23V rbv 1.21ohm
+        diode up3 m3 A is 1e-12A n 1 cj 2nF bv 69.17V rbv 579mohm
+        diode down3 m3 B is 1e-12A n 1 cj 2nF bv 69.17V rbv 579mohm
+    }
+    rating { watts 0.05W; peak-amps 500A; ambient -40C..105C; standoff 26V }
+    source {
+        maker "YAGEO (Brightking)"; mpn "330KD10"; lcsc "C269019"
+        by-hand
+        datasheet "https://yageogroup.com/content/datasheet/asset/file/10D_1"
+    }
+    // Holes and copper are estimates: 0.25 mm more than the thickest wire, and a ring around it.
+    footprint "D10-330K" {
+        pad 1 tht rect 1.8mm x 1.8mm at -3.75mm 0mm drill 1.1mm
+        pad 2 tht oval 1.8mm x 1.8mm at 3.75mm 0mm drill 1.1mm
+        pin1 -5.35mm 0mm
+    }
+    body 11.25mm x 3.6mm x 16mm leads 3.5mm color "#2a62a8"
+}

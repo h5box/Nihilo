@@ -1,0 +1,16 @@
+part,pad,name,kind
+Bts70041epp,1,GND,ground
+Bts70041epp,2,IN,input
+Bts70041epp,3,DEN,input
+Bts70041epp,4,IS,analog
+Bts70041epp,5,NC1,no-connect
+Bts70041epp,6,NC2,no-connect
+Bts70041epp,7,NC3,no-connect
+Bts70041epp,8,OUT,power-out
+Bts70041epp,9,OUT,power-out
+Bts70041epp,10,OUT,power-out
+Bts70041epp,12,OUT,power-out
+Bts70041epp,13,OUT,power-out
+Bts70041epp,14,OUT,power-out
+Bts70041epp,11,NC4,no-connect
+Bts70041epp,EP,VS,power-in

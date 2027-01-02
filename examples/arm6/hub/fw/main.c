@@ -106,7 +106,7 @@ static void listen(void) {
  * to do something. */
 static bool lamp(uint32_t ticks) {
     const uint32_t ms = ticks * (1000 / HUB_HERTZ);
-    if (arm.group.state == JOINT_GROUP_STOPPED || arm.rail.state >= RAIL_SHORTED || !arm.proven)
+    if (arm.group.state == JOINT_GROUP_STOPPED || arm.rail.state >= RAIL_SHORTED || arm.servos_shorted || !arm.proven)
         return ms % 200 < 100;
     return ms % 1000 < (arm.group.state == JOINT_GROUP_ON ? 900 : 100);
 }
@@ -115,6 +115,8 @@ int main(void) {
     hal_init();
     hal_pin_mode(BOARD_SUPPLY, HAL_OUT);
     hal_pin_write(BOARD_SUPPLY, false);
+    hal_pin_mode(BOARD_WRIST, HAL_OUT);
+    hal_pin_write(BOARD_WRIST, true);
     hal_pin_mode(BOARD_STATUS, HAL_OUT);
     hal_pin_mode(BOARD_CHAIN, HAL_IN);
     hal_pin_mode(BOARD_PERMITTED, HAL_IN);
@@ -152,6 +154,7 @@ int main(void) {
         see.known = measured && (closed || limit_ma == CLOSING_MA);
         closed = hub_tick(&arm, &see);
         hal_pin_write(BOARD_SUPPLY, closed);
+        hal_pin_write(BOARD_WRIST, hub_feeds_servos(&arm));
         stuck = full ? stuck + 1 : 0;
         if (stuck == STUCK_TICKS) {
             (void)join_bus();

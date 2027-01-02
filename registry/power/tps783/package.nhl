@@ -27,9 +27,7 @@ part Tps783 {
     source {
         maker "Texas Instruments"; mpn "TPS78330DDCR"; lcsc "C118221"
         cpl 180deg guessed
-        price 0.6245USD; price 0.5016USD from 10; price 0.4492USD from 30
-        price 0.3836USD from 100; price 0.3344USD from 500; price 0.3164USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/tps783.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps783.pdf"
     }
     footprint "SOT-23-5" {
         sot 5 pitch 0.95mm span 2.7mm pad 1.1mm x 0.6mm rect

@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 /// Two things that touch, ohm. The same as in the mistakes of an assembly line.
 pub const TOUCH_OHMS: f64 = 0.05;
 /// Of a wire that a switch stands for, ohm: a tenth of a millivolt at one ampere.
-const WIRE_OHMS: f64 = 1e-4;
+pub const WIRE_OHMS: f64 = 1e-4;
 /// Of nothing at all, ohm.
 const AIR_OHMS: f64 = 1e12;
 
@@ -46,7 +46,8 @@ pub fn switched(d: &Design, wanted: Vec<Switch>, path: &str) -> Switched {
                     design.parts[x.part].pins[x.pin] = Some(own);
                 }
                 let (name, kind, volts) = (format!("({})", d.pin_path(r)), design.nets[net].kind, design.nets[net].volts);
-                design.nets.push(Net { name, kind, volts, class: NetClass::default(), pins: goes, origin: None });
+                let over = design.nets[net].over;
+                design.nets.push(Net { name, kind, volts, over, pins: goes, ..Net::default() });
                 loose.insert(r, own);
                 ([own, net], true)
             }
@@ -251,6 +252,7 @@ pub fn extra_def(name: &str, pins: Vec<PinDef>) -> PartDef {
         fails: Vec::new(),
         tells_temperature: false,
         lens: None,
+        screen: None,
         span: None,
     }
 }

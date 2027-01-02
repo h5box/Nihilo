@@ -4,11 +4,13 @@ import { h } from "../kit/core.js";
 import { Facts, More, Note, Section, lazy } from "../kit/widgets.js";
 import { plain, seconds, shown } from "../kit/numbers.js";
 import { T, t, wordOf, told } from "../kit/words.js";
-import { about as about_, panels, played, report, titled, view } from "../store.js";
-import { Which, about } from "../sheet.js";
+import { spelled } from "../names.js";
+import { about as about_, judged, panels, played, report, called, view } from "../store.js";
+import { Which, about, least } from "../sheet.js";
+import { Judged } from "./judged.js";
 
 const share = (s) => `${plain(s.good)} / ${plain(s.all)}`;
-const named = (table, key) => wordOf(table, key) ?? titled(key);
+const named = (table, key) => wordOf(table, key) ?? spelled(key);
 /** From the best to the worst. */
 const VERDICTS = ["unharmed", "recovered", "unknown", "shifted", "stuck", "damaged"];
 const worse = (a, b) => VERDICTS.indexOf(a) > VERDICTS.indexOf(b);
@@ -24,16 +26,16 @@ function Verdict() {
 }
 
 function Results() {
-  const { facts: f } = about(), over = (value, limit, unit) => (limit != null ? `${shown(value, unit)} / ${shown(limit, unit)}` : shown(value, unit));
+  const { facts: f } = about(), usd = (v) => `$${plain(v, { maximumFractionDigits: 2 })}`, over = (value, limit, unit) => (limit != null ? `${shown(value, unit)} / ${shown(limit, unit)}` : shown(value, unit));
   const box = (v) => v.map((x) => plain(x, { maximumFractionDigits: 1 })).join(" × ");
   return h(Facts, { of: [
     f.promises && [T("requirements"), share(f.promises)], f.attacks && [T("stress"), share(f.attacks)], f.test && [T("test_coverage"), share(f.test)],
-    f.cost && [T("unit_cost", { n: plain(f.cost.quantity) }), f.cost.limit_usd != null ? `$${plain(f.cost.each_usd, { maximumFractionDigits: 2 })} / $${plain(f.cost.limit_usd, { maximumFractionDigits: 2 })}` : `$${plain(f.cost.each_usd, { maximumFractionDigits: 2 })}`],
+    f.cost && [T("unit_cost", { n: plain(f.cost.quantity) }), least() + usd(f.cost.each_usd) + (f.cost.limit_usd != null ? ` / ${usd(f.cost.limit_usd)}` : "")],
     [T("size"), `${box(f.size.mm)}\u00a0mm`], f.size.limit_mm && [T("size_limit"), `${box(f.size.limit_mm)}\u00a0mm`], f.supply && [T("average_current"), over(f.supply.avg_amps, f.supply.limit_amps, "A")],
   ].filter(Boolean) });
 }
 
-const Run = ({ of: r }) => h(More, { id: `check:${r.name}`, open: view.open, title: [h("span", { class: "grow" }, titled(r.name)), h("span", { class: `num ${r.promises.every((p) => p.passed) ? "" : "over"}` }, share({ good: r.promises.filter((p) => p.passed).length, all: r.promises.length }))] },
+const Run = ({ of: r }) => h(More, { id: `check:${r.name}`, open: view.open, title: [h("span", { class: "grow" }, called(r.name)), h("span", { class: `num ${r.promises.every((p) => p.passed) ? "" : "over"}` }, share({ good: r.promises.filter((p) => p.passed).length, all: r.promises.length }))] },
   lazy(() => (r.promises.length ? h("ul", { class: "lines" }, r.promises.map((p) => h("li", {}, h("span", {}, h("code", {}, p.text), h("small", {}, () => t("measured", { value: p.measured }), p.at != null && [" · ", seconds(p.at, 3)])), h(Mark, { good: p.passed })))) : h(Note, {}, T("no_requirements")))));
 
 const Attack = ({ of: k }) => h(More, { id: `attack:${k.name}`, open: view.open, title: [h("span", { class: "grow" }, () => named("attacks", k.name)), h("span", { class: `num ${k.stood.harmful ? "over" : ""}` }, share(k.stood))] },
@@ -55,7 +57,7 @@ function Production({ of: { contacts, steps, faults, missed } }) {
 /** The scenarios of a machine, which belong to no board. */
 function Machine() {
   const runs = () => about_().kind === "machine" ? played()?.runs ?? [] : [];
-  return () => runs().length > 0 && h(Section, { title: T("scenarios") }, h("ul", { class: "lines" }, runs().map((r) => h("li", {}, h("span", {}, titled(r.name), r.promises.filter((p) => !p.passed).map((p) => h("small", {}, p.text))), h(Mark, { good: r.passed ? (r.promises.some((p) => p.passed === null) ? null : true) : false })))),
+  return () => runs().length > 0 && h(Section, { title: T("scenarios") }, h("ul", { class: "lines" }, runs().map((r) => h("li", {}, h("span", {}, called(r.name), r.promises.filter((p) => !p.passed).map((p) => h("small", {}, p.text))), h(Mark, { good: r.passed ? (r.promises.some((p) => p.passed === null) ? null : true) : false })))),
     about_().doubts?.length > 0 && h("ul", { class: "lines" }, about_().doubts.map((d) => h("li", {}, h("span", { class: "over" }, d)))));
 }
 
@@ -68,17 +70,18 @@ function Gaps() {
 }
 
 panels.add({
-  id: "checks", order: 70, title: T("checks"), when: () => !!report()?.length || !!played()?.runs.length,
+  id: "checks", order: 70, title: T("checks"), when: () => !!report()?.length || !!played()?.runs.length || !!judged(),
   view: () => [
-    h(Machine), h(Which), () => {
+    h(Machine), () => about_().kind === "machine" && h(Judged), h(Which), () => {
       const r = about();
       if (!r) return report()?.length > 0 && h(Note, {}, told("no_report"));
       return [
         h(Verdict), h(Results),
-        r.runs.length > 0 && h(Section, { title: T("requirements") }, r.runs.map((of) => h(Run, { of })), r.unplayed.length > 0 && h(Note, {}, () => `${t("not_run")} ${r.unplayed.map(titled).join(t("comma"))}`)),
+        r.runs.length > 0 && h(Section, { title: T("requirements") }, r.runs.map((of) => h(Run, { of })), r.unplayed.length > 0 && h(Note, {}, () => `${t("not_run")} ${r.unplayed.map(called).join(t("comma"))}`)),
         r.attacks.length > 0 && h(Section, { title: T("stress") }, r.attacks.map((of) => h(Attack, { of }))),
         r.test && h(Production, { of: r.test }),
         r.found.length > 0 && h(Section, { title: T("findings", { n: plain(r.found.length) }) }, h("ul", { class: "lines" }, r.found.map((of) => h(Finding, { of })))),
+        about_().kind === "device" && h(Judged),
         h(Section, { title: T("open_items") }, Gaps),
       ];
     },

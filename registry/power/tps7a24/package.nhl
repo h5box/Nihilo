@@ -29,9 +29,7 @@ part Tps7a24 {
     source {
         maker "Texas Instruments"; mpn "TPS7A2433DBVR"; lcsc "C2866134"
         cpl 180deg guessed
-        price 0.3574USD; price 0.2795USD from 50; price 0.2461USD from 150
-        price 0.2044USD from 500; price 0.1859USD from 3000; price 0.1748USD from 6000
-        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/tps7a24.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps7a24.pdf"
     }
     footprint "SOT-23-5" {
         sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect

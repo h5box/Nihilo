@@ -1,0 +1,72 @@
+package "1.0.0"
+brief "4.2 V, 1 A, WSON-10"
+
+use model/cell-charger
+use model/charger
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLUS941H, revision H,
+// SEPTEMBER 2009-REVISED FEBRUARY 2021.
+part Bq24040 {
+    class other
+    brief "BQ24040DSQR, 4.2 V, 1 A, WSON-10"
+    pin 1 IN power-in operating 3.5V..28V absolute -0.3V..30V
+    pin 2 ISET analog absolute -0.3V..7V required
+    pin 3 VSS ground
+    pin 4 PRE_TERM analog absolute -0.3V..7V optional
+    pin 5 PG open-drain drive 80ohm absolute -0.3V..7V optional
+    pin 6 NC no-connect
+    pin 7 ISET2 analog absolute -0.3V..7V required
+    pin 8 CHG open-drain drive 80ohm absolute -0.3V..7V optional
+    pin 9 TS analog absolute -0.3V..7V required
+    pin 10 OUT power-out operating 0V..4.23V absolute -0.3V..7V
+    pin EP EP ground
+    param full voltage 4.2V
+    param again voltage 4.105V
+    param slow voltage 2.5V
+    param slow_share number 0.2
+    param end_share number 0.1
+    param amp_ohms number 540
+    param prog_volts voltage 1V
+    param most_ohms resistance 27kohm
+    param least_ohms resistance 529ohm
+    param out_ohms resistance 30mohm
+    param theta number 63.5
+    param less_from number 125
+    param busy current 800uA
+    param idle current 125uA
+    param cold number 1.23
+    param hot number 0.178
+    param shares number 0
+    need decoupling IN 1uF within 10mm
+    need decoupling OUT 1uF within 10mm
+    assumes "Left out: the current out of TS; the voltage there is what the board makes of it."
+    assumes "Left out: what happens at PRE_TERM."
+    assumes "ISET2 is on ground, where the resistor at ISET says the current: left out are its other two levels, which choose 100 and 500 mA."
+    assumes "Left out: that it gives up after 38800 s."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That it gives nothing any more 10 K above 125 C is an estimate."
+    assumes "Estimates: 1 V at ISET with its full current, 30 mohm in its output, 0.1 V that the input has to be above the cell, and that the slow charge ends a fiftieth of the voltage higher than it begins."
+    assumes "A resistor at ISET of more than fifty times the smallest one counts as none, an estimate."
+    assumes "Read by one person only so far, where all else was read by two: slow current (page 8), end current (page 8), standby current (page 7), input capacitor (page 4), output capacitor (page 4)."
+    model {
+        ldo pass IN OUT VSS enable volts 4.2V dropout_ohms 650mohm limit 0.01A iq 0A en_volts 1V out_ohms 30mohm line 0
+        supply run enable VSS volts 0V ohms 1kohm
+        supply prog ISET VSS volts 0V ohms 1kohm
+        load rest IN VSS amps 125uA volts_min 0.5V
+        load leak OUT VSS amps 1uA volts_min 0.5V
+    }
+    behavior "model/cell-charger/charge.c" { symbol cell_charger_model; supply IN on 3.3V off 3.07V }
+    rating { watts 1.5W; amps 1A; theta-ja 63.5C/W; theta-jb 7.5C/W; junction 0C..125C; ambient 0C..125C; esd-hbm 3000V }
+    source {
+        maker "Texas Instruments"; mpn "BQ24040DSQR"; lcsc "C81080"
+        cpl 270deg guessed
+        datasheet "https://www.ti.com/lit/ds/symlink/bq24040.pdf"
+    }
+    footprint "WSON-10" {
+        dual 10 pitch 0.4mm span 1.9mm pad 0.5mm x 0.2mm rect
+        thermal EP 0.9mm x 1.5mm vias 1 x 1
+        pin1 -1.7mm 0.8mm
+    }
+    body 2mm x 2mm x 0.8mm color "#202020"
+}

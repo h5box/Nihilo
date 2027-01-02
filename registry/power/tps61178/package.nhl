@@ -1,0 +1,111 @@
+package "1.0.0"
+brief "Step-up, 8 A in its switch, VQFN-HR-13"
+
+use model/boost
+use model/step-down
+use model/step-up-comp
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSDA7E, revision E, AUGUST
+// 2019.
+part Tps61178 {
+    class regulator
+    brief "TPS61178RNWR, step-up, 8 A in its switch, VQFN-HR-13"
+    pin 1 FREQ_SYNC analog absolute -0.3V..7V required
+    pin 2 AGND ground
+    pin 3 ILIMIT analog absolute -0.3V..7V required
+    pin 4 COMP analog absolute -0.3V..7V required
+    pin 5 FB analog absolute -0.3V..7V required
+    pin 6 PGND ground
+    pin 7 SW analog absolute -0.3V..23V required
+    pin 8 VOUT power-out absolute -0.3V..23V required
+    pin 9 DISDRV open-drain absolute -0.3V..23V optional
+    pin 10 VCC power-out operating 2.43V..6.6V absolute -0.3V..7V
+    pin 11 EN input vih 1.2V vil 400mV absolute -0.3V..23V
+    pin 12 VIN power-in operating 2.7V..20V absolute -0.3V..23V
+    pin 13 BST analog supply SW absolute -0.3V.. over-supply 7V required
+    param feedback voltage 1.198V
+    param hertz frequency 500kHz
+    param coil inductance 3.3uH
+    param rise time 3.2ms
+    param stop voltage 21V
+    param quiet current 1.5uA
+    param rest_amps current 1uA
+    param edge time 10ns
+    param most current 8A
+    param shortest time 105ns
+    param least_off time 140ns
+    param stop_back voltage 500mV
+    param lowest voltage 2.7V
+    param quiet_out current 250uA
+    param charge number 8e-09
+    param comp_gain number 10000
+    param comp_ohms resistance 51.3Mohm
+    param comp_hurry voltage 120mV
+    param comp_low voltage 1.0267V
+    param comp_none voltage 1V
+    param comp_amps number 12
+    param set_ohms resistance 342kohm
+    param set_delay time 20.43ns
+    param set_slope number 5.788e-12
+    param set_to_sw number 0
+    param slowest frequency 200kHz
+    param fastest frequency 2.2MHz
+    param bound_ohms resistance 80.6kohm
+    need decoupling VIN 22uF within 5mm
+    need decoupling VOUT 22uF within 5mm
+    need decoupling VCC 1uF within 4mm
+    need decoupling BST to SW 100nF within 5mm
+    assumes "Left out: what happens at DISDRV."
+    assumes "The maker's example has 66 uF at its output and a coil of 3.3 uH."
+    assumes "The network at COMP decides how quickly it answers and whether it holds still: the model takes the one that is on the board. Left out: the ramp that its document adds to the current."
+    assumes "A resistor from FREQ_SYNC to ground sets the frequency: 500 kHz with 342 kohm, 2.2 MHz with 75 kohm, and by the line through these two periods with others. It is measured once, when the part is switched on; the voltage at FREQ_SYNC then is not that of the chip."
+    assumes "A resistor from ILIMIT to ground sets its limit: 8 A with 80.6 kohm, and with others as its inverse goes, up to twice that. It is measured once, when the part is switched on; the voltage at ILIMIT then is not that of the chip."
+    assumes "Left out: that it switches off at 150 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "What each edge costs is an estimate, 10 ns times output voltage and current and 8 nC."
+    assumes "How much it lets through to an output below its input is an estimate, a tenth of its limit and a seventh more for each volt there."
+    assumes "Its amplifier gives 195 uA for a volt and its switch 12 A for a volt at COMP, as the document has them. Estimates: that the first amplifies 10000 times without a network, that it gives no more from a tenth of its voltage missing on, that no current is asked for with 1 V at COMP, and that it stays so high that a pulse has a twenty-fifth of the limit."
+    assumes "How much its inner supply at VCC gives, 40 mA, and that it lacks 20 mV for each mA, are estimates."
+    assumes "The diode of its upper switch leads from the input to the output while it is off; that it has 0.7 V with 1 A is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: frequency (page 6), frequency range (page 1), enable open (page 6), the pads on the board (page 38), inner voltage (page 5)."
+    model {
+        resistor en_pull EN AGND ohms 800kohm
+        bridge stage INNER HALF AGND hertz 500kHz ron_high 14mohm ron_low 15mohm vf 0.7V on 0
+        resistor sense SW HALF ohms 1mohm
+        resistor pass INNER VOUT ohms 1000Mohm
+        capacitor node SW AGND farads 100pF esr 50ohm
+        load held VOUT AGND amps 0A volts_min 0.5V
+        supply amplifier COMP AGND volts 0V ohms 51.3Mohm
+        supply timer FREQ_SYNC AGND volts 0.5V ohms 1Gohm
+        supply bound ILIMIT AGND volts 0.5V ohms 80.6kohm
+        ldo inner VIN VCC AGND VIN volts 6V dropout_ohms 20ohm limit 40mA iq 0A en_volts 1V out_ohms 1ohm
+        resistor boot BST SW ohms 1Mohm
+        diode body SW VOUT is 1pA n 1
+        load self VIN AGND amps 1uA volts_min 810mV
+    }
+    behavior "model/step-up-comp/boost.c" { symbol step_up_model; supply VIN on 2.6V off 2.2V }
+    rating { watts 1.6W; theta-ja 60.2C/W; theta-jb 0.9C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS61178RNWR"; lcsc "C127918"
+        cpl 0deg guessed
+        datasheet "https://www.ti.com/lit/ds/symlink/tps61178.pdf"
+    }
+    footprint "VQFN-HR-13" {
+        pad 1 rect 0.7mm x 0.25mm at -1.6mm 1mm
+        pad 2 rect 0.7mm x 0.25mm at -1.6mm 0.5mm
+        pad 3 rect 0.7mm x 0.25mm at -1.6mm 0mm
+        pad 4 rect 0.7mm x 0.25mm at -1.6mm -0.5mm
+        pad 5 rect 0.7mm x 0.25mm at -1.6mm -1mm
+        pad 6 rect 0.25mm x 3.4mm at -0.55mm 0mm
+        pad 7 rect 0.25mm x 3.4mm at 0mm 0mm
+        pad 8 rect 0.25mm x 3.4mm at 0.55mm 0mm
+        pad 9 rect 0.7mm x 0.25mm at 1.6mm -1mm
+        pad 10 rect 0.7mm x 0.25mm at 1.6mm -0.5mm
+        pad 11 rect 0.7mm x 0.25mm at 1.6mm 0mm
+        pad 12 rect 0.7mm x 0.25mm at 1.6mm 0.5mm
+        pad 13 rect 0.7mm x 0.25mm at 1.6mm 1mm
+        pin1 -2.65mm 1mm
+    }
+    body 3.5mm x 3mm x 1mm color "#202020"
+}

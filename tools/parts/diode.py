@@ -72,7 +72,31 @@ def fit(p, part, amps):
             return leak, steep, rest
     at, volts = picked[-1]
     start = at * math.exp(-(volts - at * rs) / (n * WARM))
+    # Backwards the same `is` flows. Where the table allows less, its number counts, and two points forwards make the rest.
+    usual, most = cold_leak(p)
+    if most and start > 1.1 * most and len(picked) > 1:
+        (a, u), (c, w) = picked[0], picked[-1]
+        for bears in (usual, most):
+            first, last = (WARM * math.log(amps_ / bears) for amps_ in (a, c))
+            steep = (w * a - u * c) / (last * a - first * c)
+            rest = (w - steep * last) / c
+            if 0.7 <= steep <= 2.5 and rest >= 0:
+                break
+        if rest < 0:
+            steep, rest = w / last, 0.0
+        part.notes.append("Backwards it leaks %s, as the table has it at 25 C, whatever its voltage; `n` and `rs` follow from that and from two points forwards." % si(bears, "A"))
+        return bears, steep, rest
     return start, n, rs
+
+
+def cold_leak(p):
+    """What flows backwards at 25 degrees as a rule and at most, of the line with the smallest limit: that is the one of the lowest voltage."""
+    out = []
+    for line in p.lines("reverse"):
+        most, usual = (number(text) if text and split(text) else None for text in (line.most, line.typical))
+        if (most or usual) and abs(number(line.condition.get("tj", "25C")) - 25) < 1:
+            out.append((most or usual, usual or most))
+    return min(out)[::-1] if out else (None, None)
 
 
 def build(sheet, row):
@@ -123,14 +147,16 @@ def build(sheet, row):
         part.rate("peak-amps", peak[1], peak[2])
         if time and 1e-3 <= number(time) <= 0.02:
             part.ratings["surge"] = part.atom("surge", time)
+    jl = p.text("theta_jl") or p.text("theta_jl", "most")
     if "theta-ja" in part.ratings:
         derived_watts(part)
     else:
         part.rate_as_read("watts")
         if "watts" not in part.ratings:
-            raise Missing("limits theta-ja or watts")
-    jl = p.text("theta_jl") or p.text("theta_jl", "most")
-    if jl and "theta-ja" in part.ratings:
+            if not jl:
+                raise Missing("limits theta-ja or watts, or theta_jl")
+            part.notes.append("The document has its thermal resistance to the leads alone: how hot it gets is judged with the copper of the board, and not before there is one.")
+    if jl and ("theta-ja" in part.ratings or "watts" not in part.ratings):
         part.ratings["theta-jb"] = part.atom("theta_jb", jl)
     leaks = points(p, "reverse_curve", "tj")
     if len(leaks) > 1 and leaks[0][0] < 40 and 85 <= leaks[-1][0] <= 125:

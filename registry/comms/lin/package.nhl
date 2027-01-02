@@ -44,9 +44,7 @@ part Tja1021t {
     driver "lin_drv.c" "lin_drv.h"
     source {
         maker "NXP"; mpn "TJA1021T/20/CM,118"; lcsc "C128810"; cpl 270deg
-        price 0.4172USD from 1; price 0.3166USD from 10; price 0.2688USD from 30
-        price 0.2259USD from 100; price 0.2144USD from 500; price 0.2062USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.nxp.com/docs/en/data-sheet/TJA1021.pdf"
+        datasheet "https://www.nxp.com/docs/en/data-sheet/TJA1021.pdf"
     }
     // SOT96-1 is MS-012, for which TI's D0008A gives the land pattern.
     footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }

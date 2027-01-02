@@ -2,10 +2,11 @@ package "0.1.0"
 brief "What the board behind the motor meets in the blower: the pack behind the switch of the handle, the board there, and an eye on the shaft"
 
 // Three cells INR-18650-P30B of 45 mohm together, as the board in the handle counts with them, 7 mohm for twice 150 mm of wire of 0.75 mm2,
-// and 19 mohm for the switch, the shunt and the contacts there: an estimate. 0.3 uH for wires and cells is one, too.
+// and 19 mohm for the switch, the shunt and the contacts there: an estimate. 0.3 uH for wires and cells is one, too. That switch opens by
+// itself, and stays open, when more than 33.3 A have flowed for 70 us or 22.2 A for 1.28 s: its monitor, as `grip/fw/pack.c` sets it.
 part Pack {
     class harness
-    brief "Three cells in a row behind the switch in the handle, with their wires"
+    brief "Three cells in a row behind the switch in the handle, which opens at a short circuit, with their wires"
     pin 1 PLUS power-out
     pin 2 MINUS ground
     stimulus volts 11.1V 0V..12.6V "voltage of the three cells without a load"
@@ -18,9 +19,11 @@ part Pack {
         switch gate CELLS WIRE ron 1mohm roff 100Mohm closed 1
         diode one-way CELLS WIRE is 1e-3A n 0.02 rs 1mohm tc_v 0
         inductor wire WIRE LEAVES henries 0.3uH
-        switch handle LEAVES PLUS ron 1mohm roff 100Mohm closed closed
+        switch handle LEAVES PLUS ron 1mohm roff 100Mohm closed 1
         // Where the current of the wire goes while the switch opens.
         capacitor spark LEAVES MINUS farads 100nF esr 1ohm
+        // The SMBJ16A behind that switch, with the numbers of `diode/tvs`: it takes what a motor gives back when the switch is open.
+        diode clamp MINUS PLUS is 1.8e-14A n 1 rs 0.105ohm cj 250pF bv 18.75V rbv 314mohm
     }
     behavior "pack.c" { symbol pack }
 }

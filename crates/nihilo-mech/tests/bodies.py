@@ -206,8 +206,16 @@ class Item:
         pads = [q for q in self.p["pads"] if q["drill"]]
         return [self.box(q["at"], q["size"], -self.p["leads"] - air, -self.t, air, f"a lead of {self.name}") for q in pads]
 
+    def shafts(self):
+        """What comes out of the body, as wide as its hole but for a quarter of a millimetre all round."""
+        out = []
+        for o in self.openings("shaft"):
+            low, high = sorted((self.z(self.p["offset"][2] + self.p["size"][2]), self.z(o["at"][2])))
+            out.append(cylinder(*self.at(*o["at"][:2]), min(o["size"]) / 2 - 0.25, low, high, f"the shaft of {self.name}"))
+        return out
+
     def blocks(self, air=0.0):
-        return [b for b in [self.body(air)] if b] + self.leads(air)
+        return [b for b in [self.body(air)] if b] + self.leads(air) + self.shafts()
 
     def openings(self, kind):
         return [o for o in self.p["openings"] if o["kind"] == kind]

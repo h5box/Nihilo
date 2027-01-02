@@ -108,6 +108,8 @@ def build(sheet, row):
             part.estimate("The document has no highest voltage for its output: 1.6 times its own is an estimate.")
         elif name == gout:
             text = "required"
+        if name == vout:
+            text = "against %s %s" % (gout, text)
         part.pin(name, kind, pads, text)
     numbers = [("nominal", "voltage", si(middle, "V", 4)), ("gives", "voltage", si(gives, "V", 5)), ("regulated", "number", "1" if how == "yes" else "0"), ("follows", "number", plain(follows)),
                ("idle", "current", si(idle, "A")), ("ratio", "number", plain((full - idle) / rated, 5))]

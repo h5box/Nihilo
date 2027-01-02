@@ -417,8 +417,8 @@ fn programs_that_are_no_image() {
         format!("printf '{octal}' >&0; exec sleep 100")
     };
     is(start(&impostor("short", &greeting(1, 40))), "S021", "nonsense");
-    is(start(&impostor("later", &greeting(19, 47))), "S022", "the image speaks protocol 19, not 18: build it again");
-    is(start(&impostor("empty", &greeting(18, 47))), "S022", "the image was built from another design");
+    is(start(&impostor("later", &greeting(24, 47))), "S022", "the image speaks protocol 24, not 23: build it again");
+    is(start(&impostor("empty", &greeting(23, 47))), "S022", "the image was built from another design");
 }
 
 #[test]
@@ -555,6 +555,14 @@ fn wrong_requests() {
     begin(&expect(Expectation::Pulses { net: 0, range: any, from: 0.0, to: 1.0 }), plain(), "1 s is not within the scenario");
     begin(&expect(Expectation::Amps { part: parts, range: any, from: 0.0, to: 1e-3 }), plain(), "there is no part");
     begin(&expect(Expectation::Lit { part: part("chip"), range: any, from: 0.0, by: None }), plain(), "`chip` is no display");
+    let shows = |width, height, pixels: &[u8]| {
+        let pixels = nihilo_ir::base64::encode(pixels);
+        let picture = Box::new(nihilo_ir::Picture { file: "x.png".into(), width, height, pixels });
+        expect(Expectation::Shows { part: part("sign"), picture, differ: any, from: 0.0, by: None })
+    };
+    begin(&shows(2, 2, &[0; 11]), plain(), "a picture of the wrong length");
+    begin(&shows(0, 2, &[]), plain(), "no display has 0 x 2 points");
+    begin(&shows(8192, 1, &[0; 3 * 8192]), plain(), "no display has 8192 x 1 points");
     begin(&expect(Expectation::Received { part: part("sign"), text: "x".into(), from: 0.0, by: 0.0 }), plain(), "`sign` is no terminal");
     begin(&expect(Expectation::NotReceived { part: part("term"), text: String::new(), from: 0.0, to: 0.0 }), plain(), "an empty text");
     let mut absent = sc.clone();
@@ -852,8 +860,8 @@ fn stories_out_of_order() {
             w.extend([from.to_ne_bytes(), to.to_ne_bytes()].concat());
             w.extend([0; 8 + 8 + 4]);
         }
-        // No bodies are put anywhere, and nothing is done to them.
-        w.extend([0; 4 + 4]);
+        // No bodies and no loose things are put anywhere, and nothing is done to them.
+        w.extend([0; 4 + 4 + 4]);
         w
     };
     let mut says = |request: Vec<u8>| {
@@ -970,7 +978,7 @@ impl Forge<'_> {
                     self.text();
                 });
                 // There are no bodies: one time in eight something is said about them all the same.
-                for size in [4 + 8, 8 + 8 + 1 + 4 + 8 + 48] {
+                for size in [4 + 8, 4 + 7 * 8, 8 + 8 + 1 + 4 + 8 + 48] {
                     let count = (self.r.below(8) == 0) as u32;
                     self.w.extend(count.to_ne_bytes());
                     (0..count * size).for_each(|_| self.u8(1));

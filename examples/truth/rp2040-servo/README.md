@@ -10,13 +10,17 @@ What it does not do: it never writes the flash, and it is gone when the board is
 |---|---|
 | Pulses | 50 in a second, only while somebody holds the button **and** has said where to since they pressed it. The light of the board is green meanwhile |
 | They end | with the button, 0.3 s after the last sign of the computer, and with the program if it hangs: each pulse has to be asked for anew |
-| How far | 1.45 to 1.55 ms at first. `wide` allows 1.2 to 1.8 ms until the board is unplugged, or until `narrow`. More does not leave the computer, the program refuses it, and it could not make a pulse of 2.1 ms if it wanted to |
+| How far | 1.45 to 1.55 ms at first. `wide` allows 1.2 to 1.8 ms until the board is unplugged, or until `narrow`. More does not leave the computer, the board refuses it, and its program could not make a pulse of 2.1 ms if it wanted to |
 | How fast | 5 us from one pulse to the next, 0.25 ms in a second |
 | When it is switched on | nothing moves, and the ring is dark |
 | The ring | dark while nobody holds the button. No light gets more than 16 of 255 of a colour, and all eight together are told no more than 40 mA, whatever is asked for |
 
 Without pulses an analog servo stops holding its place and turns off, says [Pololu](https://www.pololu.com/blog/17/servo-control-interface-in-detail); some digital ones hold the last place. The label of this one says ANALOG. So whoever lets go of the button lets go of the
 shaft: it stands, and can be turned by hand. **The first pulse after that is not slow**: the servo hurries to it from wherever its shaft stands, as fast as it can.
+
+## Before any wire
+
+**First the board alone, with nothing at its pins**: all steps of [rp2040-live](../rp2040-live/README.md). Only when its own light has obeyed and gone out with the button does a wire go to this board.
 
 ## First the ring
 
@@ -38,8 +42,8 @@ You need one diode of silicon for the ring, a 1N4007 or another of its kind, not
 
    Copy that file onto the drive. The drive vanishes, and a serial port appears: `/dev/ttyACM0` on Linux, `/dev/cu.usbmodem...` on macOS, `COM3` or another number on Windows. The ring stays dark.
 4. `nihilo dev --device /dev/ttyACM0`, open the address that it prints, and choose "Real board".
-5. Click into the text field and type `red`. **Then** hold the button with the mouse, and press Enter: all eight are a dim red until you let go. In the same way `green`, `blue`, `white` and `dark`. If red and green are the other way round, or blue is weak, that is worth writing down.
-6. `1500`: one or two lights in the middle of the ring. `1550`, then `1450`: they move on by one light and a half, in half a second. This is the pulse that the servo will get.
+5. Click into "Type a command" and type `red`. **Then** hold the button with the mouse, and press Enter: all eight are a dim red until you let go. In the same way `green`, `blue`, `white` and `dark`. If red and green are the other way round, or blue is weak, that is worth writing down.
+6. In the field "pulse" above it, in the same way, `1500`: one or two lights in the middle of the ring. `1550`, then `1450`: they move on by one light and a half, in half a second. This is the pulse that the servo will get.
 
 ## Then the servo
 
@@ -54,9 +58,9 @@ You need one diode of silicon for the ring, a 1N4007 or another of its kind, not
    | orange | 0 | GPIO0 |
 
 2. Plug the board in with BOOT held, and copy the same file as before. The servo may twitch once when it gets its supply. Then it does not move.
-3. Type `1500`, hold, Enter. The horn goes to the middle, at once, and holds. Let go: the ring is dark, and the servo is free.
+3. Type `1500` into "pulse", hold, Enter. The horn goes to the middle, at once, and holds. Let go: the ring is dark, and the servo is free.
 4. `1550`, then `1450`, then `1500`. The horn turns by some degrees each time. Which way, and by how many, no document says for certain: 5 degrees or 9 from the middle, and a photograph of each place tells.
-5. Only if all that went as it should: `wide`, then `1200` and `1800`. If it hums or stops before the end, let go: that is where its own stop is.
+5. Only if all that went as it should: `wide` into "Type a command", then `1200` and `1800` into "pulse". If it hums or stops before the end, let go: that is where its own stop is.
 6. **Unplug the board before a wire is moved.**
 
 If anything is not as it is written here, let go of the button. If that does not help, pull the plug.

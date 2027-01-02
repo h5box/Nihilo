@@ -1,0 +1,72 @@
+package "1.0.0"
+brief "Steps down, 14.8 V, 4 A, SSOP-10"
+
+use model/step-down-charger
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: ShangHai Consonance, revision 1.0.
+part Cn3767 {
+    class other
+    brief "CN3767, steps down, 14.8 V, 4 A, SSOP-10"
+    pin 1 VG power-out supply VCC absolute -0.3V.. over-supply 0.3V
+    pin 2 GND ground
+    pin 3 CHRG open-drain drive 83.3ohm absolute -0.3V..33V optional
+    pin 4 DONE open-drain drive 83.3ohm absolute -0.3V..33V optional
+    pin 5 COM analog absolute ..6.5V required
+    pin 6 MPPT analog absolute ..6.5V required
+    pin 7 BAT analog absolute -0.3V..28V required
+    pin 8 CSP analog absolute -0.3V..28V required
+    pin 9 VCC power-in operating 6.6V..30V absolute -0.3V..33V
+    pin 10 DRV passive supply VCC absolute -0.3V.. over-supply 0.3V required
+    param hertz frequency 300kHz
+    param sense voltage 120mV
+    param full voltage 14.8V
+    param slow number 0.75
+    param slow_back number 0.025
+    param slow_share number 0.175
+    param end_share number 0.38
+    param after number 0.9157
+    param again number 0.8395
+    param again_share number 0
+    param filter time 1ms
+    param asleep voltage 50mV
+    param awake voltage 320mV
+    param too_much number 1.07
+    param too_much_off number 0.98
+    param widest number 0.94
+    param shortest time 100ns
+    param busy current 1mA
+    param idle current 1mA
+    param track voltage 1.205V
+    param gate_volts voltage 6.3V
+    need decoupling VCC 10uF within 10mm
+    need decoupling VG to VCC 100nF within 10mm
+    assumes "How far the cell has to fall for the slow charge to come back is an estimate, 2.5 % of its voltage."
+    assumes "How long the current has to be small for the end is an estimate, 1 ms."
+    assumes "That it makes no pulse of less than 100 ns is an estimate, and so is how fast its two loops answer: the compensation that the document asks for is on the board, and does nothing here."
+    assumes "How far it pulls the gate of the switch below its supply is an estimate, 6.3 V, as its maker's others do."
+    assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    assumes "How strong it drives the gate is an estimate: 6 ohm up and 9 ohm down, as its maker's others do."
+    assumes "At which input it starts is an estimate, 6.27 V; that it stops at 5.2 V is the document's."
+    assumes "Read by one person only so far, where all else was read by two: frequency (page 4), duty most (page 4), sleep enter (page 4), sleep leave (page 4), track voltage (page 4), held voltage (page 4), over rise (page 4), over fall (page 4), pull down (page 4), battery drain (page 4)."
+    model {
+        load self VCC GND amps 1mA volts_min 1V
+        supply gate VCC VG volts 0V ohms 1ohm
+        switch d_up VCC DRV ron 6ohm roff 1Gohm closed 1
+        switch d_down DRV VG ron 9ohm roff 1Gohm
+        load leak BAT GND amps 10uA volts_min 0.5V
+    }
+    behavior "model/step-down-charger/charge.c" { symbol step_down_charger_model; supply VCC on 6.27V off 5.2V }
+    rating { ambient -40C..85C }
+    source {
+        maker "ShangHai Consonance"; mpn "CN3767"; lcsc "C81968"
+        cpl 270deg guessed
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/f575a4a7203543d09bb198026327c14a.pdf?productCode=C81968"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "SSOP-10" {
+        dual 10 pitch 1mm span 5.8mm..6.2mm lead 0.4mm..1.27mm x 0.3mm..0.45mm
+        pin1 -4mm 2mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}

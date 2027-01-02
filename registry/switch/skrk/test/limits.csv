@@ -1,0 +1,5 @@
+# Alps Alpine, 2510
+part,what,pin,low,high,page
+Skrk,volts,,,12V,1
+Skrk,amps,,,50mA,1
+Skrk,ambient,,-40C,85C,B1

@@ -1,0 +1,12 @@
+part,pad,name,kind
+Bq24040,1,IN,power-in
+Bq24040,2,ISET,analog
+Bq24040,3,VSS,ground
+Bq24040,4,PRE_TERM,analog
+Bq24040,5,PG,open-drain
+Bq24040,6,NC,no-connect
+Bq24040,7,ISET2,analog
+Bq24040,8,CHG,open-drain
+Bq24040,9,TS,analog
+Bq24040,10,OUT,power-out
+Bq24040,EP,EP,ground

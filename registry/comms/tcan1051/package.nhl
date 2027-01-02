@@ -51,9 +51,7 @@ part Tcan1051 {
     source {
         maker "Texas Instruments"; mpn "TCAN1051HVDR"; lcsc "C130130"
         cpl 270deg guessed
-        price 1.29USD; price 1.0786USD from 10; price 0.9638USD from 30
-        price 0.8327USD from 100; price 0.7737USD from 500; price 0.7475USD from 1000
-        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/tcan1051hv.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tcan1051hv.pdf"
     }
     footprint "SOIC-8" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect

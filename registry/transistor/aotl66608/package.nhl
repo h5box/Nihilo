@@ -1,0 +1,66 @@
+package "1.0.0"
+brief "N-channel, 60 V, 73.5 A, 850 uohm at 6 V, TOLLA"
+
+use model/gate
+
+// Written by tools/parts from the tables that were read from its datasheet: Alpha & Omega Semiconductor, revision 1.1, July
+// 2025. The case is drawn in TOLLA PACKAGE OUTLINE.
+part Aotl66608 {
+    class transistor
+    brief "AOTL66608, N-channel, 60 V, 73.5 A, 850 uohm at 6 V, TOLLA"
+    pin 1 G passive required
+    pin 2 3 4 5 6 7 8 S passive required
+    pin EP D passive required
+    param least voltage 2.1V
+    param most voltage 3.3V
+    assumes "The capacitances of the gate take the charge that the document tells, which is what switching costs."
+    assumes "The slope of the current with the voltage (`lambda`) and that of the body diode (`body_n`, `body_rs`) are estimates; the diode goes through the voltage of the table."
+    assumes "Read by one person only so far, where all else was read by two: body along (page B1)."
+    model {
+        nmos n1 D G S vto 2.093V kp 866 lambda 0.01 rds 554uohm cgs 13.8nF cgd 1.67nF cds 4.14nF body_is 8.49e-10A body_n 1.2 body_rs 2.1mohm
+    }
+    behavior "model/gate/gate.c" { symbol gate_model }
+    rating { watts 8.3W; volts 60V; amps 73.5A; peak-amps 1300A; gate 20V; hot 1.47; theta-ja 35C/W; theta-jb 0.2C/W; junction -55C..175C; ambient -55C..175C }
+    source {
+        maker "Alpha & Omega Semiconductor"; mpn "AOTL66608"; lcsc "C3281870"
+        cpl 0deg guessed
+        datasheet "https://www.aosmd.com/sites/default/files/res/datasheets/AOTL66608.pdf"
+    }
+    footprint "TOLLA" {
+        pad 1 rect 1mm x 2.61mm at -4.3mm -4.075mm
+        pad 2 rect 0.9mm x 2.61mm at -2.95mm -4.075mm
+        pad 3 rect 1mm x 2.61mm at -1.8mm -4.075mm
+        pad 4 rect 1mm x 2.61mm at -0.6mm -4.075mm
+        pad 5 rect 1mm x 2.61mm at 0.6mm -4.075mm
+        pad 6 rect 1mm x 2.61mm at 1.8mm -4.075mm
+        pad 7 rect 1mm x 2.61mm at 3mm -4.075mm
+        pad 8 rect 1.1mm x 2.61mm at 4.25mm -4.075mm
+        pad EP rect 10.2mm x 7.45mm at 0mm 4.075mm no-paste
+        pad EP rect 1.3915mm x 1.5245mm at -4.25mm 6.8688mm
+        pad EP rect 1.3915mm x 1.5245mm at -4.25mm 5.0063mm
+        pad EP rect 1.3915mm x 1.5245mm at -4.25mm 3.1438mm
+        pad EP rect 1.3915mm x 1.5245mm at -4.25mm 1.2812mm
+        pad EP rect 1.3915mm x 1.5245mm at -2.55mm 6.8688mm
+        pad EP rect 1.3915mm x 1.5245mm at -2.55mm 5.0063mm
+        pad EP rect 1.3915mm x 1.5245mm at -2.55mm 3.1438mm
+        pad EP rect 1.3915mm x 1.5245mm at -2.55mm 1.2812mm
+        pad EP rect 1.3915mm x 1.5245mm at -0.85mm 6.8688mm
+        pad EP rect 1.3915mm x 1.5245mm at -0.85mm 5.0063mm
+        pad EP rect 1.3915mm x 1.5245mm at -0.85mm 3.1438mm
+        pad EP rect 1.3915mm x 1.5245mm at -0.85mm 1.2812mm
+        pad EP rect 1.3915mm x 1.5245mm at 0.85mm 6.8688mm
+        pad EP rect 1.3915mm x 1.5245mm at 0.85mm 5.0063mm
+        pad EP rect 1.3915mm x 1.5245mm at 0.85mm 3.1438mm
+        pad EP rect 1.3915mm x 1.5245mm at 0.85mm 1.2812mm
+        pad EP rect 1.3915mm x 1.5245mm at 2.55mm 6.8688mm
+        pad EP rect 1.3915mm x 1.5245mm at 2.55mm 5.0063mm
+        pad EP rect 1.3915mm x 1.5245mm at 2.55mm 3.1438mm
+        pad EP rect 1.3915mm x 1.5245mm at 2.55mm 1.2812mm
+        pad EP rect 1.3915mm x 1.5245mm at 4.25mm 6.8688mm
+        pad EP rect 1.3915mm x 1.5245mm at 4.25mm 5.0063mm
+        pad EP rect 1.3915mm x 1.5245mm at 4.25mm 3.1438mm
+        pad EP rect 1.3915mm x 1.5245mm at 4.25mm 1.2812mm
+        pin1 -5.5mm -4.075mm
+    }
+    body 10.38mm x 9.9mm x 2.4mm color "#202020"
+}

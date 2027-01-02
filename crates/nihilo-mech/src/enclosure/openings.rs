@@ -26,6 +26,8 @@ pub(super) struct Hole {
     at: Point,
     pub centre: Point,
     size: (f64, f64),
+    /// Where a shaft ends above the surface that its part stands on.
+    tip: Option<f64>,
     /// What goes through it, if a button is out of reach.
     pub plunger: Option<Plunger>,
     /// Outline of all of it.
@@ -63,7 +65,7 @@ impl Case<'_> {
                 let centre = item.opening_centre(o);
                 let (w, h) = o.clear_mm();
                 let outline = |by: f64| match o.kind {
-                    OpeningKind::Button | OpeningKind::Light | OpeningKind::Sound => circle(centre, w / 2.0 + by),
+                    kind if kind.is_round() => circle(centre, w / 2.0 + by),
                     _ => item.rect((o.at_mm.0, o.at_mm.1), (w + 2.0 * by, h + 2.0 * by)),
                 };
                 holes.push(Hole {
@@ -73,6 +75,7 @@ impl Case<'_> {
                     at: (o.at_mm.0, o.at_mm.1),
                     centre,
                     size: (w, h),
+                    tip: (o.kind == OpeningKind::Shaft).then_some(o.at_mm.2),
                     plunger: Plunger::of(self.d, item.part, o),
                     whole: outline(0.0),
                     around: outline(WALL_MM),
@@ -107,6 +110,18 @@ impl Case<'_> {
 
     fn check_place(&mut self, h: &Hole) {
         let (name, whole) = (self.d.parts[h.part].path.clone(), std::slice::from_ref(&h.whole));
+        let outside = if h.below { self.base.outside } else { self.lid.outside };
+        if let Some(short) = h.tip.map(|tip| outside - tip).filter(|short| *short > -1e-9) {
+            let half = if h.below { "floor" } else { "lid" };
+            let message = format!("the shaft of {name} ends {short:.1} mm below the outside of the {half}: nobody can turn it");
+            let why = self
+                .d
+                .highest()
+                .filter(|who| !h.below && *who != name)
+                .map_or(String::new(), |who| format!("; {who} makes the case as high as it is"));
+            self.refuse(Some(h.part), message, format!("take one with a longer shaft, or a lower case{why}"));
+            return;
+        }
         let r = h.whole.bounds();
         if !exact::subtract(whole, &[self.outline(WALL_MM)]).is_empty() {
             let (o, corner) = (self.outline(WALL_MM).bounds(), self.spec.corner_mm);
@@ -132,7 +147,7 @@ impl Case<'_> {
             if a.below != b.below {
                 continue;
             }
-            if [a, b].iter().all(|h| h.kind != OpeningKind::Button) {
+            if [a, b].iter().all(|h| !matches!(h.kind, OpeningKind::Button | OpeningKind::Shaft)) {
                 let webs = webs(&a.whole, &b.whole);
                 holes[i].open.extend(webs);
                 continue;

@@ -1,0 +1,34 @@
+// S003
+// A tenth more than it blocks.
+use passive
+use diode/stps5l60
+use world/bench-supply
+
+device Wrong {
+    net V1 22V
+    net V2 44V
+    net V3 66V
+    net LOW
+    net GND ground
+    d: Stps5l60
+    d.K -- V3
+    d.A -- LOW -- r: Res(1k) -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        s2: BenchSupply
+        s2.P -- V2
+        s2.N -- V1
+        s3: BenchSupply
+        s3.P -- V3
+        s3.N -- V2
+    }
+    board { test-points none }
+}
+
+scenario blocks for 10ms {
+    set s1.volts 22V
+    set s2.volts 22V
+    set s3.volts 22V
+}

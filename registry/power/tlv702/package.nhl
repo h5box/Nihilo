@@ -27,9 +27,7 @@ part Tlv70233 {
     source {
         maker "Texas Instruments"; mpn "TLV70233DBVR"; lcsc "C26833"
         cpl 180deg
-        price 0.1762USD from 5; price 0.1391USD from 50; price 0.1232USD from 150
-        price 0.1034USD from 500; price 0.0946USD from 3000; price 0.0892USD from 6000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tlv702.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tlv702.pdf"
     }
     // Five leads 0.95 mm apart, 2.6 to 3.0 mm from tip to tip; IPC-7351, nominal.
     footprint "SOT-23-5" {
@@ -63,9 +61,7 @@ part Tlv70033 {
     source {
         maker "Texas Instruments"; mpn "TLV70033DDCR"; lcsc "C11337"
         cpl 180deg
-        price 0.4008USD from 5; price 0.3294USD from 50; price 0.2988USD from 150
-        price 0.2606USD from 500; price 0.2437USD from 3000; price 0.2335USD from 6000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tlv700.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tlv700.pdf"
     }
     // Five leads 0.95 mm apart, 2.6 to 3.0 mm from tip to tip; IPC-7351, nominal.
     footprint "SOT-23-5" {

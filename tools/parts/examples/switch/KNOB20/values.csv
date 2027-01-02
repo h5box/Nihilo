@@ -9,3 +9,4 @@ all,open_ohms,100Mohm,-,-,-,1
 all,cycles,20000x,-,-,-,1
 all,pulses,-,20x,-,-,1
 all,detents,-,20x,-,-,1
+all,shaft,-,15mm,-,-,2

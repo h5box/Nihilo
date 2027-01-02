@@ -1,0 +1,29 @@
+// S003
+// Something holds its shaft for good.
+use world/bench-supply
+use world/tachometer
+use motor/2237s-cxr
+
+device Wrong {
+    net GND ground
+    net RPM
+    net V1 12V
+    m: N2237sCxr(mpn: "2237S012CXR")
+    m.M1 -- V1
+    m.M2 -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        t: Tachometer
+        t.SHAFT -- m.SHAFT
+        t.RPM -- RPM
+        t.GND -- GND
+    }
+    board { test-points none }
+}
+
+scenario held for 400ms {
+    set t.load 0.1368
+    set s1.volts 12V
+}

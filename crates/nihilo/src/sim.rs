@@ -1,5 +1,6 @@
 //! `nihilo sim`
 
+use crate::between::{self, Between};
 use crate::check::checked_machine;
 use crate::dressed::Wardrobe;
 use crate::hits::Hits;
@@ -11,7 +12,8 @@ use crate::warmth::Boards;
 use crate::{Context, Done, picture};
 use nihilo_ir::machine::{CableEnd, JointKind, Machine, MachineAction, MachineExpectation, MachineScenario, MachineStep, REST_SPEED};
 use nihilo_ir::*;
-use nihilo_lab::side_by_side;
+use nihilo_lab::kept::order::{self, Order};
+use nihilo_lab::{News, side_by_side};
 use nihilo_lang::{CompiledMachine, Found, MachineProject, Project};
 use nihilo_motion::film::Film;
 use nihilo_motion::machine::Moving;
@@ -20,7 +22,7 @@ use nihilo_motion::{Shape, Solid};
 use nihilo_native::firmware::clock_from;
 use nihilo_native::judge::lasting;
 use nihilo_native::who::{Share, Way, Who, who};
-use nihilo_native::{At, Motion, RunOptions, Session, Stand, build_firmware, findings, from_the_start, name_places};
+use nihilo_native::{At, Motion, RunOptions, Session, Stand, broken_promises, build_firmware, findings, from_the_start, name_places};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -197,6 +199,7 @@ impl Sim {
         if usual.is_none() && self.scenarios.is_empty() {
             keep_currents(&s, fidelity, &runs);
         }
+        let mistaken = mistaken(d, &runs);
         for n in runs.iter_mut().flat_map(|r| &mut r.nodes) {
             n.waves.retain(|w| waves.contains(&w.net));
             n.waves.sort_by_key(|w| waves.iter().position(|net| *net == w.net));
@@ -211,7 +214,9 @@ impl Sim {
         if !kept.is_empty() {
             let _ = writeln!(text, "nothing has changed for {} since an earlier run, so it was not repeated", kept.join(", "));
         }
-        let (mut result, files) = (json!({ "runs": digest(d, &runs), "kept": kept }), files(d, &runs));
+        let (mut told, mut files) = (digest(d, &runs), files(d, &runs));
+        tell_mistaken(mistaken, &mut text, &mut told, &mut files);
+        let mut result = json!({ "runs": told, "kept": kept });
         self.tell_who(d, &runs, &mut text, &mut result)?;
         let images = shown(&files);
         found.extend(findings(d, &runs));
@@ -270,23 +275,26 @@ impl Sim {
                     if r.nodes.len() > 1 {
                         let _ = writeln!(out, "  node {i}");
                     }
-                    self.node(d, r, i, n, &mut out);
+                    self.node(d, r, i, n, more.small, &mut out);
                 }
             }
         }
         out
     }
 
-    fn node(&self, d: &Design, r: &SimReport, node: usize, n: &NodeReport, out: &mut String) {
+    fn node(&self, d: &Design, r: &SimReport, node: usize, n: &NodeReport, small: bool, out: &mut String) {
         let amps = |a: f64| format_si(rounded(a), Unit::Ampere);
-        let _ = writeln!(
-            out,
-            "  supply    {} on average, {} at most, at {}{}",
-            amps(n.supply.avg_amps),
-            amps(n.supply.peak_amps),
-            format_si(rounded(n.supply.peak_at), Unit::Second),
-            unsettled(d, n).map_or(String::new(), |name| format!(", before {name} has come up"))
-        );
+        let _ = match small {
+            true => writeln!(out, "  supply    {} on average", amps(n.supply.avg_amps)),
+            false => writeln!(
+                out,
+                "  supply    {} on average, {} at most, at {}{}",
+                amps(n.supply.avg_amps),
+                amps(n.supply.peak_amps),
+                format_si(rounded(n.supply.peak_at), Unit::Second),
+                unsettled(d, n).map_or(String::new(), |name| format!(", before {name} has come up"))
+            ),
+        };
         for b in &n.batteries {
             let _ = write!(out, "  battery   {}: {} on average", d.parts[b.part].path, amps(b.amps));
             if let Some(lasts) = b.lasts() {
@@ -358,9 +366,16 @@ impl Sim {
             let all: Vec<&Frame> = n.frames.iter().filter(|f| f.part == part).collect();
             let Some(last) = all.last() else { continue };
             if picture::is_picture(last) {
-                let dark = if picture::is_dark(last) { "dark  " } else { "" };
-                let _ = writeln!(out, "  {} at {} s  {dark}{}", d.parts[part].path, short(last.at), frame_file(d, r, node, last));
-                if last.channels == 1 && dark.is_empty() {
+                let (lit, all_of_it) = picture::lit(last);
+                let what = if lit == 0 { "dark".into() } else { format!("{lit} of {all_of_it} pixels lit") };
+                let many = match all.len() {
+                    _ if !self.frames => String::new(),
+                    1 => ", 1 picture".into(),
+                    n => format!(", {n} pictures"),
+                };
+                let _ = writeln!(out, "  {} at {} s  {what}{many}  {}", d.parts[part].path, short(last.at), frame_file(d, r, node, last));
+                // Kilobytes that only somebody reads who has asked for them: the file shows the same.
+                if self.frames && last.channels == 1 && lit > 0 {
                     let lines = picture::braille(last).unwrap_or_default();
                     out.extend(lines.lines().map(|l| format!("    {l}\n")));
                 }
@@ -382,6 +397,9 @@ pub fn judged(r: &SimReport, more: &Moved, more_lines: &str) -> String {
         false => "passed",
     };
     let _ = writeln!(out, "{:12} {verdict}   {} s simulated, {} times real time", r.scenario, short(r.seconds), pace(r));
+    if more.small {
+        out += "  every board in its small form\n";
+    }
     let width = r.checks.iter().map(|c| c.text.chars().count()).max().unwrap_or(0);
     for c in &r.checks {
         let sign = if c.passed { "ok  " } else { "FAIL" };
@@ -396,11 +414,12 @@ pub fn judged(r: &SimReport, more: &Moved, more_lines: &str) -> String {
     if shown.len() < more.joints.len() {
         let _ = writeln!(out, "  the other {} joints moved less than a degree or a millimetre", more.joints.len() - shown.len());
     }
+    more.rods.iter().for_each(|r| out.extend(["  ", &r.line(), "\n"]));
     out
 }
 
 /// What is known of a run of a machine as soon as it is over. Temperatures and what is seen of a movement are judged once all are.
-fn told_at_once(m: &Machine, moving: &Moving, p: &nihilo_native::Played) -> String {
+fn told_at_once(m: &Machine, moving: &Moving, p: &nihilo_native::Played) -> News {
     let mut why = nihilo_lab::missed(&p.report);
     let checks = p.checks.iter().flatten().filter(|c| !c.passed).map(|c| format!("`{}`, seen: {}", c.text, c.measured));
     why.extend(checks);
@@ -412,22 +431,55 @@ fn told_at_once(m: &Machine, moving: &Moving, p: &nihilo_native::Played) -> Stri
         true if p.checks.iter().any(Option::is_none) => "broke nothing so far, and the rest is judged when all are over,",
         true => "passed",
     };
-    nihilo_lab::word(word, p.report.host_seconds, &why)
+    let text = nihilo_lab::word(word, p.report.host_seconds, &why);
+    if word == "failed" { News::Heard(text) } else { News::Far(text) }
 }
 
 /// What a run of a machine has besides the report of its devices.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Moved {
     /// Expectations that nothing judges, as they are written.
     pub open: Vec<String>,
     /// What the nets had that a stop cuts, and whether it may be so.
     pub cut: Vec<(bool, String)>,
+    /// The boards were in their small form: what it says of single parts and of moments means nothing.
+    pub small: bool,
     joints: Vec<Travel>,
+    rods: Vec<Borne>,
+}
+
+/// The most that a rod was drawn and pushed, N.
+#[derive(Clone, serde::Serialize)]
+struct Borne {
+    rod: String,
+    drawn: f64,
+    pushed: f64,
+    /// What the source says that it bears.
+    force: Option<f64>,
+}
+
+impl Borne {
+    fn all(m: &Machine, motion: &Motion) -> Vec<Borne> {
+        let most = |all: &[f64], sign: f64| all.iter().fold(0.0, |a: f64, v| a.max(sign * v));
+        let one = |(r, pulls): (&nihilo_ir::machine::Rod, &Vec<f64>)| Borne {
+            rod: r.name.clone(),
+            drawn: most(pulls, 1.0),
+            pushed: most(pulls, -1.0),
+            force: r.force,
+        };
+        m.rods.iter().zip(&motion.rods).map(one).collect()
+    }
+
+    fn line(&self) -> String {
+        let newton = |v: f64| format_si(rounded(v), Unit::Newton);
+        let bears = self.force.map(|f| format!(", bears {}", newton(f))).unwrap_or_default();
+        format!("rod {}  drawn with up to {}, pushed with up to {}{bears}", self.rod, newton(self.drawn), newton(self.pushed))
+    }
 }
 
 impl Moved {
     pub fn new(open: Vec<String>, joints: Vec<Travel>) -> Moved {
-        Moved { open, cut: Vec::new(), joints }
+        Moved { open, joints, ..Moved::default() }
     }
 }
 
@@ -440,7 +492,7 @@ fn unsettled<'a>(d: &'a Design, n: &NodeReport) -> Option<&'a str> {
 }
 
 /// How far a joint went, how fast, and what its gear gave at most.
-#[derive(serde::Serialize)]
+#[derive(Clone, serde::Serialize)]
 pub struct Travel {
     joint: String,
     #[serde(skip)]
@@ -548,8 +600,15 @@ pub fn motion_table(m: &Machine, bodies: &Moving, motion: &Motion) -> String {
         let (way, push) = if j.kind == JointKind::Slide { ("position", "force") } else { ("angle", "torque") };
         let _ = write!(out, ",{0}.{way},{0}.speed,{0}.{push}", j.name);
     }
+    let rods = || m.rods.iter().zip(&motion.rods);
+    for (r, _) in rods() {
+        let _ = write!(out, ",rod {}.force", r.name);
+    }
     if !motion.base.is_empty() {
         out += ",base.x,base.y,base.z,base.qw,base.qx,base.qy,base.qz";
+    }
+    for thing in m.loose_things().iter().take(motion.things.len()) {
+        ["x", "y", "z", "qw", "qx", "qy", "qz"].iter().for_each(|what| out += &format!(",{}.{what}", thing.name));
     }
     out.push('\n');
     for i in (0..motion.at.len()).step_by(motion.at.len().div_ceil(MOMENTS).max(1)) {
@@ -558,7 +617,11 @@ pub fn motion_table(m: &Machine, bodies: &Moving, motion: &Motion) -> String {
             let t = &motion.links[link];
             let _ = write!(out, ",{:.6},{:.6},{:.6}", t.angle[i], t.speed[i], t.torque[i]);
         }
-        if let Some(p) = motion.base.get(i) {
+        for (_, pulls) in rods() {
+            let _ = write!(out, ",{:.6}", pulls[i]);
+        }
+        let things = motion.things.iter().filter_map(|t| t.get(i));
+        for p in motion.base.get(i).into_iter().chain(things) {
             p.at.iter().chain(&p.turn.0).for_each(|x| {
                 let _ = write!(out, ",{:.6}", x + 0.0);
             });
@@ -575,7 +638,7 @@ impl Sim {
             return Err(Diag::error("T002", "`--wrap` is for a single device: run it in the directory of one").into());
         }
         let (c, mut diags) = checked_machine(project, false, ctx.progress)?;
-        diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
+        diags.0.retain(|x| x.severity > Severity::Note);
         let mut out = crate::Outcome { diags, sources: c.sources.clone(), ..crate::Outcome::default() };
         let Some(m) = c.machine.as_ref().filter(|_| !out.diags.has_errors()) else {
             out.text = "nothing is built from a machine with errors\n".into();
@@ -646,8 +709,8 @@ impl Sim {
             }
         }
         let fidelity = self.fidelity();
-        let played =
-            together(&project.root, &c, m, &scenarios, Seen::Named { wave: &self.wave, frames: self.frames }, Some(fidelity), false, ctx)?;
+        let how = How { fidelity: Some(fidelity), loads: false, whole };
+        let played = together(&project.root, &c, m, &scenarios, Seen::Named { wave: &self.wave, frames: self.frames }, how, ctx)?;
         let Together { design: d, runs, more, mut tables, films, dressed, diags, .. } = match played {
             Ok(played) => played,
             Err(diags) => {
@@ -661,10 +724,21 @@ impl Sim {
         out.text += &self.text(&d, &runs, &more, detailed);
         let mut told = digest(&d, &runs);
         let mut files = files(&d, &runs);
+        tell_mistaken(mistaken(&d, &runs), &mut out.text, &mut told, &mut files);
         for (i, r) in runs.iter().enumerate() {
             told[i]["not_judged"] = json!(more[i].open);
             told[i]["cut"] = more[i].cut.iter().map(|(good, text)| json!({ "passed": good, "text": text })).collect();
             told[i]["joints"] = json!(more[i].joints);
+            if !more[i].rods.is_empty() {
+                told[i]["rods"] = json!(more[i].rods);
+            }
+            if more[i].small {
+                told[i]["form"] = json!("small");
+                for n in told[i]["nodes"].as_array_mut().into_iter().flatten().filter_map(Value::as_object_mut) {
+                    ["parts", "nets", "strains"].iter().for_each(|key| drop(n.remove(*key)));
+                    n["supply"] = json!({ "avg_amps": n["supply"]["avg_amps"] });
+                }
+            }
             if !more[i].joints.is_empty() || m.loose.is_some() {
                 told[i]["motion"] = json!(format!("build/sim/{}/motion.csv", r.scenario));
                 files.push((format!("{}/motion.csv", r.scenario), std::mem::take(&mut tables[i]).into_bytes()));
@@ -710,7 +784,13 @@ pub fn has_board(d: &Design) -> bool {
 pub fn simply(d: &Design, name: &str, at: Pose) -> Vec<Solid> {
     let one = |name: &str, size: (f64, f64, f64), middle: [f64; 3]| {
         let half = [size.0, size.1, size.2].map(|x| x * 0.5e-3);
-        Solid { name: name.into(), pose: at.carry(Pose::NONE.moved(middle.map(|x| x * 1e-3))), shape: Shape::Box { half }, hard: false }
+        Solid {
+            name: name.into(),
+            pose: at.carry(Pose::NONE.moved(middle.map(|x| x * 1e-3))),
+            shape: Shape::Box { half },
+            hard: false,
+            colour: None,
+        }
     };
     if has_board(d) {
         let b = &d.board;
@@ -763,6 +843,17 @@ pub struct Together {
     pub diags: Diags,
 }
 
+/// How scenarios of a machine are played.
+#[derive(Clone, Copy)]
+pub struct How {
+    /// Without one it is that of the final word.
+    pub fidelity: Option<Fidelity>,
+    /// Whether it is told what that does to the boards.
+    pub loads: bool,
+    /// Every board in full, however long that takes; else the boards of a [`large`](between::large) scenario are in their small form.
+    pub whole: bool,
+}
+
 /// Of a unit, what the source of its device says is told from the directory of the machine.
 fn from_here(c: &CompiledMachine, m: &Machine, unit: &str, span: &mut Option<Span>) {
     if let (Some(u), Some(s)) = (m.units.iter().find(|u| u.name == unit), span) {
@@ -807,50 +898,118 @@ pub enum Seen<'a> {
     Told,
 }
 
-/// Plays scenarios of a machine side by side, without a fidelity with that of the final word, and with `loads` tells what that
-/// does to its boards. The inner `Err` is what is wrong with its firmware.
-#[allow(clippy::too_many_arguments)]
+/// What is recorded in the runs of a machine.
+fn recorded(stand: &Stand, scenarios: &[&MachineScenario], seen: Seen) -> Result<RunOptions, Diags> {
+    let d = &stand.whole.design;
+    let nets: Vec<&str> = d.nets.iter().map(|n| n.name.as_str()).collect();
+    let called = |name: &String| d.net_called(name).map_or(name.clone(), |n| d.nets[n].name.clone());
+    Ok(match seen {
+        Seen::Named { wave, frames } => {
+            let waves = by_name("net", &wave.iter().map(called).collect::<Vec<_>>(), &nets)?;
+            RunOptions { waves, frames_every: frames.then_some(LOOK_EVERY), ..RunOptions::default() }
+        }
+        Seen::Told => crate::view::recorded(d, &scenarios.iter().filter_map(|sc| stand.whole.scenario(sc).ok()).collect::<Vec<_>>()),
+    })
+}
+
+/// Plays these of the scenarios, all at once.
+#[expect(clippy::too_many_arguments)]
+fn side(
+    root: &Path,
+    stand: &Stand,
+    m: &Machine,
+    scenarios: &[&MachineScenario],
+    which: &[usize],
+    fidelity: Fidelity,
+    options: &RunOptions,
+    ctx: &mut Context,
+) -> Result<Vec<Result<nihilo_native::Played, Diag>>, Diags> {
+    let long: Vec<_> = which.iter().map(|i| (scenarios[*i].name.as_str(), scenarios[*i].duration)).collect();
+    let verdict = |p: &nihilo_native::Played| told_at_once(m, &stand.moving, p);
+    let run = |i: usize, at: At| stand.play_while(&mut stand.start(fidelity)?, scenarios[which[i]], options, at);
+    let _order = Order::of(&root.join("build"), &["scenarios", &stand.whole.design.name]);
+    let all = side_by_side(&long, run, verdict, &mut ctx.watch())?;
+    all.iter().zip(&long).filter_map(|(r, (name, _))| Some((name, r.as_ref().ok()?))).for_each(|(name, p)| {
+        order::judged(name, !p.report.passed, 0.0);
+    });
+    Ok(all)
+}
+
+/// Plays scenarios of a machine side by side. The inner `Err` is what is wrong with its firmware.
 pub fn together(
     root: &Path,
     c: &CompiledMachine,
     m: &Machine,
     scenarios: &[&MachineScenario],
     seen: Seen,
-    fidelity: Option<Fidelity>,
-    loads: bool,
+    how: How,
     ctx: &mut Context,
 ) -> Result<Result<Together, Diags>, Diags> {
-    let stand = match stand(root, c, m, ctx) {
-        Ok(stand) => stand,
-        Err(wrong) => return Ok(Err(wrong)),
+    let (mut small, mut diags) = if how.whole { (vec![false; scenarios.len()], Diags::default()) } else { between::chosen(m, scenarios) };
+    let named = |which: &[bool]| scenarios.iter().zip(which).filter(|(_, w)| **w).map(|(sc, _)| sc.name.as_str()).collect::<Vec<_>>();
+    let mut between = None;
+    if small.contains(&true) {
+        match Between::new(root, c, m, ctx)? {
+            Ok(b) => between = Some(b),
+            Err(why) => {
+                let said = between::in_full(&named(&small), &why);
+                ctx.watch().say(&said.message);
+                diags.push(said);
+                small.fill(false);
+            }
+        }
+    }
+    // First those that are soon over. What leaves the range of a board is played in full like the others.
+    let mut played: Vec<Option<Result<nihilo_native::Played, Diag>>> = scenarios.iter().map(|_| None).collect();
+    if let Some(b) = &mut between {
+        let options = recorded(&b.stand, scenarios, seen)?;
+        let which: Vec<usize> = (0..scenarios.len()).filter(|i| small[*i]).collect();
+        let runs = side(root, &b.stand, m, scenarios, &which, Fidelity::Fast, &options, ctx)?;
+        let whole: Vec<_> = which.iter().zip(&runs).filter_map(|(i, p)| Some((*i, &p.as_ref().ok()?.report))).collect();
+        let void = b.void(&whole.iter().map(|(i, r)| (scenarios[*i], *r)).collect::<Vec<_>>(), ctx)?;
+        for ((i, _), why) in whole.iter().zip(void) {
+            if let Some(why) = why {
+                let said = between::left(&scenarios[*i].name, &why);
+                ctx.watch().say(&said.message);
+                diags.push(said);
+                small[*i] = false;
+            }
+        }
+        for (i, p) in which.into_iter().zip(runs).filter(|(i, _)| small[*i]) {
+            played[i] = Some(p);
+        }
+        if small.contains(&true) {
+            diags.push(b.told(m, &named(&small)));
+        }
+    }
+    let full = if small.contains(&false) || small.is_empty() {
+        match stand(root, c, m, ctx) {
+            Ok(stand) => Some(stand),
+            Err(wrong) => return Ok(Err(wrong)),
+        }
+    } else {
+        None
     };
-    let mut diags = Diags::default();
+    if let Some(stand) = &full {
+        let fidelity = how.fidelity.unwrap_or_else(|| nihilo_native::final_word(&stand.whole.design));
+        let which: Vec<usize> = (0..scenarios.len()).filter(|i| !small[*i]).collect();
+        for (i, p) in which.iter().zip(side(root, stand, m, scenarios, &which, fidelity, &recorded(stand, scenarios, seen)?, ctx)?) {
+            played[*i] = Some(p);
+        }
+    }
+    let Some(stand) = full.as_ref().or(between.as_ref().map(|b| &b.stand)) else { unreachable!("one of them plays") };
     diags.extend(stand.notes.clone());
     let mut d = stand.whole.design.clone();
     for p in &mut d.parts {
         let unit = p.path.rsplit_once('/').map_or(String::new(), |(unit, _)| unit.into());
         from_here(c, m, &unit, &mut p.origin);
     }
-    let nets: Vec<&str> = d.nets.iter().map(|n| n.name.as_str()).collect();
-    let called = |name: &String| d.net_called(name).map_or(name.clone(), |n| d.nets[n].name.clone());
-    let options = match seen {
-        Seen::Named { wave, frames } => {
-            let waves = by_name("net", &wave.iter().map(called).collect::<Vec<_>>(), &nets)?;
-            RunOptions { waves, frames_every: frames.then_some(LOOK_EVERY), ..RunOptions::default() }
-        }
-        Seen::Told => crate::view::recorded(&d, &scenarios.iter().filter_map(|sc| stand.whole.scenario(sc).ok()).collect::<Vec<_>>()),
-    };
-    let long: Vec<_> = scenarios.iter().map(|sc| (sc.name.as_str(), sc.duration)).collect();
-    let verdict = |p: &nihilo_native::Played| told_at_once(m, &stand.moving, p);
-    let fidelity = fidelity.unwrap_or_else(|| nihilo_native::final_word(&d));
-    let run = |i: usize, at: At| stand.play_while(&mut stand.start(fidelity)?, scenarios[i], &options, at);
-    let all = side_by_side(&long, run, verdict, &mut ctx.watch())?;
     let (mut runs, mut more, mut tables, mut films) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     let hits = Hits::new(m, &stand.moving, c.bodies.as_ref());
     diags.extend(hits.notes.clone());
     let dressed = Wardrobe::new(m, &stand.moving, c.bodies.as_ref());
     let mut boards = Boards::new(c, m, &stand.whole);
-    for (sc, p) in scenarios.iter().zip(all) {
+    for ((sc, p), small) in scenarios.iter().zip(played.into_iter().flatten()).zip(&small) {
         let mut p = match p {
             Ok(p) => p,
             Err(e) => {
@@ -920,7 +1079,7 @@ pub fn together(
         };
         diags.0.extend(r.checks.iter().filter_map(|c| from_the_start(&r, c, since(c)?)));
         runs.push(r);
-        more.push(Moved { open, cut, joints: travels(m, &stand.moving, &p.motion) });
+        more.push(Moved { open, cut, small: *small, joints: travels(m, &stand.moving, &p.motion), rods: Borne::all(m, &p.motion) });
         tables.push(motion_table(m, &stand.moving, &p.motion));
         films.push(with_boards(m, &stand.moving, &dressed, stand.film(&p.motion)));
     }
@@ -928,7 +1087,13 @@ pub fn together(
     for (id, unit) in m.units.iter().enumerate() {
         name_places(&c.devices[unit.design].project, &m.device(id), &format!("{}/", unit.name), &mut runs);
     }
-    let mut found = findings(&d, &runs);
+    // Of a small form nothing but its promises may be asked.
+    let of = |which: bool| {
+        runs.iter().zip(&more).filter(|(_, more): &(_, &Moved)| more.small == which).map(|(r, _)| r.clone()).collect::<Vec<_>>()
+    };
+    let (boards_in_full, boards_small) = (of(false), of(true));
+    let mut found = findings(&d, &boards_in_full);
+    found.extend(broken_promises(&d, &boards_small));
     for x in found.0.iter_mut().filter(|x| x.code == "S001") {
         let sc = scenarios.iter().find(|sc| x.data["scenario"] == sc.name.as_str());
         let cuts = sc.map(|sc| cuts(m, sc, x.data["at"].as_f64().unwrap_or(sc.duration))).unwrap_or_default();
@@ -938,9 +1103,9 @@ pub fn together(
         }
     }
     diags.extend(found);
-    diags.extend(stand.whole.apart(&runs));
-    if loads {
-        diags.extend(boards.findings(&runs, &mut ctx.watch()));
+    diags.extend(stand.whole.apart(&boards_in_full));
+    if how.loads {
+        diags.extend(boards.findings(&boards_in_full, &mut ctx.watch()));
     }
     let bodies = &stand.moving.bodies;
     let still = with_boards(m, &stand.moving, &dressed, Film::new(bodies, 1.0, &[bodies.poses(&bodies.at_start())]));
@@ -1116,6 +1281,55 @@ fn files(d: &Design, runs: &[SimReport]) -> Vec<(String, Vec<u8>)> {
     out
 }
 
+/// A promise of a picture that was broken.
+struct Mistaken {
+    /// The number of its run.
+    run: usize,
+    text: String,
+    /// What the display showed, and where that differs if it has the size of the picture. By path.
+    files: Vec<(String, Vec<u8>)>,
+}
+
+fn mistaken(d: &Design, runs: &[SimReport]) -> Vec<Mistaken> {
+    let mut all = Vec::new();
+    for (run, r) in runs.iter().enumerate() {
+        let expects: Vec<&Expect> = d.stories().filter(|s| s.name == r.scenario).flat_map(|s| &s.expects).collect();
+        for (i, c) in r.checks.iter().enumerate().filter(|(_, c)| !c.passed) {
+            let promised = expects.iter().find(|e| e.text == c.text && e.origin == c.span).map(|e| &e.check);
+            let Some(Expectation::Shows { part, picture, .. } | Expectation::ShowsThroughout { part, picture, .. }) = promised else {
+                continue;
+            };
+            let until = c.at.map_or(f64::INFINITY, |at| at + 1e-9);
+            let mut frames = r.nodes.get(c.node).into_iter().flat_map(|n| &n.frames);
+            let Some(seen) = frames.rfind(|f| f.part == *part && f.at <= until) else { continue };
+            let name = |what: &str| format!("build/sim/{}/{}-{}-{what}.png", folder(r, c.node), d.parts[*part].path, i + 1);
+            // The first has the size of a file to compare with, so that it can become one.
+            let pictures = [(name("seen"), Some(seen.clone()), 1), (name("differs"), picture::difference(picture, seen), 4)];
+            let files = pictures.into_iter().filter_map(|(name, f, scale)| Some((name, picture::png(&f?, scale)?))).collect();
+            all.push(Mistaken { run, text: c.text.clone(), files });
+        }
+    }
+    all
+}
+
+fn tell_mistaken(all: Vec<Mistaken>, text: &mut String, told: &mut [Value], files: &mut Vec<(String, Vec<u8>)>) {
+    for m in all {
+        let names: Vec<&String> = m.files.iter().map(|f| &f.0).collect();
+        let _ = match names[..] {
+            [seen, differs] => {
+                writeln!(text, "`{}`: {seen} is what it showed, and in {differs} what is missing is red and what is too much blue", m.text)
+            }
+            _ => names.iter().try_for_each(|seen| writeln!(text, "`{}`: {seen} is what it showed", m.text)),
+        };
+        if !told[m.run]["mistaken"].is_array() {
+            told[m.run]["mistaken"] = json!([]);
+        }
+        let said = json!({ "text": m.text, "files": names });
+        told[m.run]["mistaken"].as_array_mut().into_iter().for_each(|all| all.push(said.clone()));
+        files.extend(m.files.into_iter().map(|(name, bytes)| (name.trim_start_matches("build/sim/").to_string(), bytes)));
+    }
+}
+
 /// A few pictures from the whole run, the last one among them.
 fn shown(files: &[(String, Vec<u8>)]) -> Vec<(String, Vec<u8>)> {
     let all: Vec<_> = files.iter().filter(|(name, _)| name.ends_with(".png")).collect();
@@ -1242,12 +1456,18 @@ mod tests {
             "  supply    12.35mA on average, 50mA at most, at 155ms, before V3V3 has come up",
             "    | T=23.0",
             "  0V..3.3V  build/sim/boot/V3V3.csv  lowest at 0s, highest at 100ms",
-            "  oled at 0.3 s  build/sim/boot/oled-0.3s.png",
+            "  oled at 0.3 s  1 of 8192 pixels lit, 2 pictures  build/sim/boot/oled-0.3s.png",
             "    ⠁⠀",
             "  dled  0.1 s #000000, 0.3 s #00c800",
         ] {
             assert!(text.contains(line), "{line}\n{text}");
         }
+        // Who has not asked for pictures reads where they are, and not the picture in letters.
+        let asked = Sim { frames: false, ..sim.clone() }.text(&d, &runs, &[], true);
+        assert!(
+            asked.contains("  oled at 0.3 s  1 of 8192 pixels lit  build/sim/boot/oled-0.3s.png\n") && !asked.contains('\u{2801}'),
+            "{asked}"
+        );
         // A rail that is switched on much later has nothing to do with it.
         let mut later = runs[0].clone();
         later.nodes[0].nets[rail].settled_at = Some(0.4);
@@ -1287,7 +1507,7 @@ mod tests {
         slow[0].nodes[0].frames.retain(|f| f.at < 0.2);
         let text = sim.text(&d, &slow, &[], true);
         assert!(text.contains("2.5 s simulated, 0.4 times real time"), "{text}");
-        assert!(text.contains("  oled at 0.1 s  dark  build/sim/boot/oled-0.1s.png\n") && !text.contains('\u{2800}'), "{text}");
+        assert!(text.contains("  oled at 0.1 s  dark, 1 picture  build/sim/boot/oled-0.1s.png\n") && !text.contains('\u{2800}'), "{text}");
         assert_eq!(digest[0]["nodes"][0]["waves"][0]["net"], "V3V3");
     }
 

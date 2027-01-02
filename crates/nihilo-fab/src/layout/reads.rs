@@ -94,6 +94,7 @@ fn def(def: &PartDef) -> PartDef {
         fails: _,
         tells_temperature: _,
         lens: _,
+        screen: _,
         span: _,
     } = def;
     // Only that there is a model.
@@ -159,6 +160,7 @@ fn def(def: &PartDef) -> PartDef {
         fails: Vec::new(),
         tells_temperature: false,
         lens: None,
+        screen: None,
         span: None,
     }
 }

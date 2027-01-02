@@ -920,9 +920,18 @@ pub struct EdgeReport {
     /// What the interface standard allows, when there is one.
     pub limit_seconds: Option<f64>,
     /// Lowest high level and highest low level, against the receiver's
-    /// thresholds.
-    pub high_margin_volts: f64,
-    pub low_margin_volts: f64,
+    /// thresholds. None where no run has shown such a level while the supplies were there.
+    #[serde(default)]
+    pub high_margin_volts: Option<f64>,
+    #[serde(default)]
+    pub low_margin_volts: Option<f64>,
+}
+
+impl EdgeReport {
+    /// The smaller one of both margins, V.
+    pub fn least_margin(&self) -> Option<f64> {
+        self.high_margin_volts.into_iter().chain(self.low_margin_volts).reduce(f64::min)
+    }
 }
 
 /// Rough estimate of the far field at 3 m from loop area and edge rate. An early
@@ -1396,6 +1405,16 @@ pub enum Verdict {
     Damaged,
 }
 
+/// What came to a terminal, or stood on a display that some scenario reads, during an attack and after it.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Words {
+    pub by: String,
+    /// Lines that no undisturbed run of its scenarios has, whatever numbers are in them, each kind once.
+    pub new: Vec<String>,
+    /// The last line.
+    pub last: String,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct AttackResult {
     /// `esd +8kV on link.P2`
@@ -1412,6 +1431,9 @@ pub struct AttackResult {
     /// Scenarios that were played from their beginning besides, with a device like this.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub also_in: Vec<String>,
+    /// What the device told its owner, which nobody has judged.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub words: Vec<Words>,
     /// What broke and by how much.
     pub findings: Vec<Diag>,
     /// When it begins, seconds after the supply came for the first time.
@@ -1437,6 +1459,10 @@ pub struct RedteamReport {
     /// Scenarios that would come before that one.
     #[serde(default)]
     pub passed_over: Vec<PassedOver>,
+    /// Promises of that scenario which the device keeps from power-up on and not whenever the scenario begins, as a greeting: attacks on a
+    /// device at work are not judged by them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub after_power_up: Vec<String>,
     /// Loads that are off all through that scenario, and for each the one that shows them at work:
     /// some attacks are made again there.
     #[serde(default)]

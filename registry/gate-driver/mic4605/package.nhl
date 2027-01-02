@@ -47,9 +47,7 @@ part Mic4605 {
     source {
         maker "Microchip"; mpn "MIC4605-1YM-TR"; lcsc "C628051"
         cpl 270deg guessed
-        price 1.2999USD; price 1.0802USD from 10; price 0.9589USD from 30
-        price 0.8229USD from 100; price 0.7622USD from 500; price 0.7344USD from 1000
-        as-of "2026-10-20"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/0612082348cfaab3cefd48dee3f0d96b.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/0612082348cfaab3cefd48dee3f0d96b.pdf"
     }
     footprint "SOIC-8" {
         dual 8 pitch 1.27mm span 5.5mm pad 2.2mm x 0.7mm rect

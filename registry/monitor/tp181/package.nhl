@@ -1,0 +1,43 @@
+package "1.0.0"
+brief "50 V/V, 48 kHz, both ways, common mode -300 mV to 36 V, SOT-363"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: 3PEAK, AA20260409A4, revision A.4, 2026-04-20.
+part Tp181 {
+    class sensor
+    brief "TP181A1-CR, 50 V/V, 48 kHz, both ways, common mode -300 mV to 36 V, SOT-363"
+    param gain number 50
+    pin 1 REF analog required
+    pin 2 GND ground
+    pin 3 VP power-in draws 150uA operating 2.7V..30V absolute ..42V
+    pin 4 INP analog operating -300mV..36V absolute -0.3V..42V required
+    pin 5 INN analog operating -300mV..36V absolute -0.3V..42V required
+    pin 6 OUT analog required
+    stimulus error 0V -100uV..100uV "offset at the input; above 0 it reads too much current from IN+ to IN-"
+    need decoupling VP 100nF within 4mm
+    assumes "At its output it bears no more than 1 nF."
+    assumes "Left out: noise; that its gain is off by up to 1 %; what an edge at both inputs leaves at the output, 120 dB less."
+    assumes "Where a short circuit of the load draws a large current, some ohms in series with each input save it from the edge."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That its output carries up to 5 mA is an estimate."
+    assumes "That its inputs take their current from 1 V on is an estimate."
+    model {
+        sense amplifier INP INN OUT REF VP GND gain 50 gbw 2.4MHz slew 600000 vos error low 10mV high 20mV amps 5mA iq 120uA
+        load bias_p INP GND amps 35uA volts_min 1V
+        load bias_n INN GND amps 35uA volts_min 1V
+    }
+    rating { watts 0.55W; theta-ja 227C/W; junction ..150C; ambient -40C..125C; esd-hbm 2kV }
+    source {
+        maker "3PEAK"; mpn "TP181A1-CR"; lcsc "C2902349"
+        cpl 180deg guessed
+        datasheet "https://static.3peak.com/res/doc/ds/Datasheet_TP181.pdf"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    // No opening: it measures voltages at its pins.
+    footprint "SOT-363" {
+        dual 6 pitch 0.65mm span 2.15mm..2.45mm lead 0.26mm..0.46mm x 0.15mm..0.35mm
+        pin1 -2.125mm 0.65mm
+    }
+    body 1.25mm x 2.1mm x 1.1mm color "#202020"
+}

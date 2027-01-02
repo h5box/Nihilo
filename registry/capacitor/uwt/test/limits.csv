@@ -1,0 +1,5 @@
+# Nichicon, CAT.8100N, revision N
+part,what,pin,low,high,page
+Uwt,volts,,,50V,3
+Uwt,amps,,,220mA,3
+Uwt,ambient,,-55C,105C,1

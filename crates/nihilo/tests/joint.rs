@@ -137,3 +137,58 @@ fn a_joint_that_carries_more_lags_by_what_its_spring_gives() {
         assert!((apart / reckoned - 1.0).abs() < 0.1, "{scenario}: {apart} rad, and by hand {reckoned}");
     }
 }
+
+/// A copy of `examples/joint24` whose scenario `motor-too-hot` plays with a short between two nets, closed at a time, and what `sim` says of it.
+fn hot_with_a_short(dir: &str, between: [&str; 2], at: &str) -> serde_json::Value {
+    let project = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/joint24");
+    let dir = Dir::new(dir);
+    copy(&project, &dir.0);
+    let main = dir.0.join("hw/main.nhl");
+    let text = std::fs::read_to_string(&main).unwrap();
+    let harness = "        brake: Brake\n";
+    assert_eq!(text.matches(harness).count(), 1);
+    let [a, b] = between;
+    let text = text.replace(harness, &format!("{harness}        solder: Short\n        solder.A -- {a}\n        solder.B -- {b}\n"));
+    let (before, story) = text.split_once("scenario motor-too-hot ").unwrap();
+    let hot = "    at 200ms set m.iron";
+    let story = story.replacen(hot, &format!("    at {at} set solder.closed 1\n{hot}"), 1);
+    std::fs::write(&main, format!("{before}scenario motor-too-hot {story}")).unwrap();
+    nihilo(&dir.0, &["sim", "motor-too-hot"])
+}
+
+/// Solder between the thermometer of the motor and the pin beside it: a hot motor is not pushed on. Either the joint still sees the heat, or it
+/// says that it has no thermometer; in both cases its torque is gone at the end.
+#[test]
+fn solder_beside_the_thermometer_of_the_motor_hides_no_heat() {
+    // DS12589, UFQFPN48: pins 11 to 18.
+    const ROW: [&str; 8] = ["PA3", "PA4", "PA5", "PA6", "PA7", "PB0", "PB1", "PB2"];
+    let lock = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/joint24/nihilo.lock")).unwrap();
+    let pin =
+        |name: &str| lock.lines().find_map(|l| l.strip_prefix(&format!("\"mcu.{name}\" = [\""))?.strip_suffix("\"]")).unwrap().to_string();
+    let place = ROW.iter().position(|p| *p == pin("motor_ntc")).unwrap();
+    let uses = [
+        ("board_ntc", "mcu.adc(board_ntc)"),
+        ("supply", "mcu.adc(supply)"),
+        ("zero", "mcu.out(zero)"),
+        ("enable", "mcu.out(enable)"),
+        ("behind_cs", "mcu.out(behind_cs)"),
+    ];
+    let free = |p: &str| !lock.contains(&format!("\"{p}\""));
+    for beside in [ROW[place - 1], ROW[place + 1]] {
+        let Some((name, net)) = uses.iter().find(|(name, _)| pin(name) == beside) else {
+            assert!(free(beside), "{beside} beside the thermometer is used, and nobody says here how to join it");
+            continue;
+        };
+        let v = hot_with_a_short(&format!("joint24-solder-{name}"), ["mcu.adc(motor_ntc)", net], "150ms");
+        let checks = v["result"]["runs"][0]["checks"].as_array().unwrap();
+        let torque = checks.iter().find(|c| c.to_string().contains("volts TORQUE")).unwrap_or_else(|| panic!("{v:#}"));
+        assert_eq!(torque["passed"], true, "{beside}, {name}: {v:#}");
+    }
+}
+
+/// `CAL` of the driver on ground: the pin that lifts it bears that, and the joint works as before.
+#[test]
+fn cal_on_ground_overloads_nothing() {
+    let v = hot_with_a_short("joint24-cal", ["drv.CAL", "GND"], "0ms");
+    assert_eq!(v["ok"], true, "{v:#}");
+}

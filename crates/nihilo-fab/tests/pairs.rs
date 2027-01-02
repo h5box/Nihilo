@@ -200,6 +200,30 @@ fn through_a_protector_that_stands_across() {
     assert_eq!(found.0.iter().map(|f| f.code.as_str()).collect::<Vec<_>>(), ["F025"], "{}", found.render(&Default::default()));
 }
 
+/// Pins 0.5 mm apart, out of which the pair has to run straight for a little while, and a plug with such contacts around the
+/// corner: as USB comes in on the board between the joints of an arm.
+#[test]
+fn out_of_narrow_pins_and_around_the_corner() {
+    let source = "use connector/usb-c\nuse passive\nuse protection/tpd2s701\ndevice Corner {
+        net V5 5V\nnet V33 3.3V\nnet GND ground\nnet DP\nnet DN\n
+        j: UsbC\nj.VBUS -- V5\nj.GND -- GND\nj.SHELL -- GND
+        j.CC1 -- r1: Res(5.1k) -- GND\nj.CC2 -- r2: Res(5.1k) -- GND
+        g: Tpd2s701\ng.VPWR -- V5\ng.VREF -- V33\ng.GND -- GND\ng.EN -- GND\ng.MODE -- GND
+        V5 -- c1: Cap(1uF, volts: 25V) -- GND\nV33 -- c2: Cap(1uF) -- GND
+        pair DP DN 90ohm\ng.VDP -- j.DP1 -- j.DP2 -- DP\ng.VDM -- j.DN1 -- j.DN2 -- DN
+        board { size 40mm x 40mm; layers 4; test-points none\nplace j edge top at 20mm; place g at 18.75mm 30.5mm rot 180deg; place c1 at 22.75mm 29.75mm rot 180deg; place r1 at 22.75mm 31.25mm rot 0deg }
+    }";
+    let mut project = Project::detached();
+    project.overlay.insert("hw/main.nhl".into(), source.into());
+    let c = compile(&project);
+    let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+    let l = laid("corner", &d);
+    let of_pair: Vec<String> =
+        drc(&d, &l).0.iter().filter(|f| ["F023", "F025", "F026"].contains(&&f.code[..])).map(|f| f.message.clone()).collect();
+    assert_eq!(of_pair, [""; 0]);
+    assert_eq!(used(&d, &l).1, 0, "both stay on their side");
+}
+
 /// Something lies across the whole board: the pair goes below it and comes back, on a board with
 /// six layers above a plane of its own on either side.
 #[test]

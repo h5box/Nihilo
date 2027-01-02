@@ -1,0 +1,30 @@
+package "1.0.0"
+brief "Zener diode, 4.7 V, SOD-123"
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, MMSZ2V4T1/D, August, 2019.
+part Mmsz47 {
+    class diode
+    brief "MMSZ4V7T1G, Zener diode, 4.7 V, SOD-123"
+    pin 1 K passive
+    pin 2 A passive
+    through K A
+    assumes "The document has no capacitance: here it has none."
+    assumes "A straight line through 4.7 V at 5 mA, with the highest resistance of the table: below that current a real one gives way earlier. That its voltage moves with the temperature is left out."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The document names no highest current: `amps` is its dissipation divided by its voltage."
+    assumes "How steep it is forwards is an estimate; it goes through the voltage of the table."
+    model {
+        diode d A K is 3.46e-15A n 1.2 rs 1ohm bv 4.3V rbv 80ohm
+    }
+    rating { watts 0.36W; amps 0.072A; theta-ja 340C/W; junction -55C..150C; ambient -55C..150C; esd-hbm 16kV }
+    source {
+        maker "onsemi"; mpn "MMSZ4V7T1G"; lcsc "C9995"
+        cpl 0deg guessed
+        datasheet "https://www.farnell.com/datasheets/4159360.pdf"
+    }
+    footprint "SOD-123" {
+        dual 2 pitch 1mm span 3.27mm pad 0.91mm x 1.22mm rect
+        pin1 -2.59mm 0mm
+    }
+    body 2.69mm x 1.6mm x 1.35mm color "#202020"
+}

@@ -1,0 +1,7 @@
+part,pad,name,kind
+Tps61222,1,VIN,power-in
+Tps61222,2,FB,analog
+Tps61222,3,GND,ground
+Tps61222,4,VOUT,power-out
+Tps61222,5,SW,analog
+Tps61222,6,EN,input

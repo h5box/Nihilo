@@ -42,7 +42,9 @@ part Ch343p {
     pin 14 DSR input cell in
     pin 15 CTS input cell in
     pin 16 RI input cell in
-    // 12 Mbit/s: nothing may stand in these wires, no resistors either.
+    // 12 Mbit/s: no resistors in these wires, the manual forbids them on page 2.
+    need series DP none
+    need series DM none
     port usb usbfs { dp DP; dm DM }
     // As the controller sees it: its TX leads to RXD.
     port uart uart { tx RXD; rx TXD }
@@ -58,9 +60,7 @@ part Ch343p {
     rating { ambient -40C..85C; esd-hbm 5kV }
     behavior "ch343.c" { symbol ch343; supply VDD5 on 2.9V off 2.7V }
     source { maker "WCH"; mpn "CH343P"; lcsc "C2846043"; datasheet "https://www.wch-ic.com/downloads/CH343DS1_PDF.html"
-        price 1.0002USD; price 0.8852USD from 10; price 0.7752USD from 30
-        price 0.6931USD from 100; price 0.6471USD from 500; price 0.6307USD from 1000; cpl 270deg
-        as-of "2026-12-24"
+        cpl 270deg
     }
     footprint "QFN-16-3x3" {
         pad 1 roundrect 0.75mm x 0.28mm at -1.475mm 0.75mm
@@ -121,7 +121,9 @@ part Ch9102f {
     pin 22 DSR input cell in
     pin 23 DTR output cell out
     pin 24 DCD input cell in
-    // 12 Mbit/s: nothing may stand in these wires, no resistors either.
+    // 12 Mbit/s: no resistors in these wires, the manual forbids them on page 2.
+    need series DP none
+    need series DM none
     port usb usbfs { dp DP; dm DM }
     // As the controller sees it: its TX leads to RXD.
     port uart uart { tx RXD; rx TXD }
@@ -137,9 +139,7 @@ part Ch9102f {
     rating { ambient -40C..85C; esd-hbm 5kV }
     behavior "ch9102.c" { symbol ch9102; supply VDD5 on 2.9V off 2.7V }
     source { maker "WCH"; mpn "CH9102F"; lcsc "C2858418"; datasheet "https://www.wch-ic.com/downloads/CH9102DS1_PDF.html"
-        price 1.2521USD; price 1.0357USD from 10; price 0.9168USD from 30
-        price 0.783USD from 100; price 0.6905USD from 500; price 0.6624USD from 1000; cpl 270deg
-        as-of "2026-12-24"
+        cpl 270deg
     }
     footprint "QFN-24-4x4" {
         pad 1 roundrect 0.75mm x 0.28mm at -1.975mm 1.25mm

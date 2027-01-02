@@ -57,9 +57,7 @@ part Tps560430 {
     source {
         maker "Texas Instruments"; mpn "TPS560430XDBVR"; lcsc "C524782"
         cpl 180deg guessed
-        price 0.5049USD; price 0.4197USD from 10; price 0.359USD from 30
-        price 0.3082USD from 100; price 0.2934USD from 500; price 0.2836USD from 1000
-        as-of "2026-10-19"; datasheet "https://www.ti.com/lit/ds/symlink/tps560430.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps560430.pdf"
     }
     footprint "SOT-23-6" {
         dual 6 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect

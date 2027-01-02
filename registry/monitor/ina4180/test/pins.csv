@@ -1,0 +1,15 @@
+part,pad,name,kind
+Ina4180,1,OUT1,analog
+Ina4180,2,IN1N,analog
+Ina4180,3,IN1P,analog
+Ina4180,4,VS,power-in
+Ina4180,5,IN2P,analog
+Ina4180,6,IN2N,analog
+Ina4180,7,OUT2,analog
+Ina4180,8,OUT3,analog
+Ina4180,9,IN3N,analog
+Ina4180,10,IN3P,analog
+Ina4180,11,GND,ground
+Ina4180,12,IN4P,analog
+Ina4180,13,IN4N,analog
+Ina4180,14,OUT4,analog

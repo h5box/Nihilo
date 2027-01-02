@@ -1,0 +1,5 @@
+part,pad,name,kind
+Sit1552,1,GND,ground
+Sit1552,4,GND,ground
+Sit1552,2,OUT,output
+Sit1552,3,VCC,power-in

@@ -1,0 +1,64 @@
+// The example of the maker: it comes up, carries a third and nine tenths of what this example can, and is switched off.
+use passive
+use world/bench-supply
+use world/bench-load
+use world/bench-parts
+use power/mcp1640
+
+device Test {
+    net GND ground
+    net V11 3.6V
+    net O11 5V
+    net X11
+    net E11
+    u11: Mcp1640
+    u11.VIN -- V11
+    u11.EN -- E11
+    u11.GND -- GND
+    u11.SW -- X11
+    u11.VOUT -- O11
+    net F11
+    u11.VFB -- F11
+    harness {
+        s11: BenchSupply
+        s11.P -- V11
+        s11.N -- GND
+        e11: BenchSupply
+        e11.P -- E11
+        e11.N -- GND
+        l11: BenchCoil(4.7uH, ohms: 20mohm)
+        c11: BenchFarads(10uF)
+        c11.A -- O11
+        c11.B -- GND
+        a11: BenchLoad
+        a11.P -- O11
+        a11.N -- GND
+        l11.A -- V11
+        l11.B -- X11
+        u_11: BenchOhms(313.22kohm)
+        u_11.A -- O11
+        u_11.B -- F11
+        d_11: BenchOhms(100kohm)
+        d_11.A -- F11
+        d_11.B -- GND
+    }
+    board { test-points none }
+}
+
+scenario converts for 9.182532ms {
+    set s11.volts 0V
+    at 0ms set s11.volts 3.6V over 1ms
+    set e11.volts 0V
+    at 1.3ms set e11.volts 3.6V
+    expect volts O11 -20mV..30mV from 1.1ms to 1.28ms
+    expect volts O11 4.7954V..5.3046V from 3.862199ms to 4.462199ms
+    at 4.462199ms set a11.amps 106mA
+    expect volts O11 4.7954V..5.2046V from 5.662199ms to 6.262199ms
+    expect current s11 149.8mA..192.6mA from 5.662199ms to 6.262199ms
+    at 6.262199ms set a11.amps 288mA
+    expect volts O11 4.7954V..5.2046V from 7.462199ms to 8.062199ms
+    expect current s11 422.5mA..543.2mA from 7.462199ms to 8.062199ms
+    at 8.062199ms set e11.volts 0V
+    expect volts O11 -50mV..250mV from 8.782532ms to 9.182532ms
+    expect current s11 350nA..2.346uA from 8.982532ms to 9.182532ms
+}

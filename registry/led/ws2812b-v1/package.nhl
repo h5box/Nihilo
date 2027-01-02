@@ -36,8 +36,7 @@ part Ws2812bV1 {
         // Whoever sells it now sells V5 or V6 under this number: ask which.
         maker "Worldsemi"; mpn "WS2812B"; supplier "Adafruit"
         cpl 0deg guessed
-        price 0.45USD // ten of them, product 1655 with the datasheet of 2013; none in stock
-        as-of "2026-12-28"; datasheet "https://cdn-shop.adafruit.com/datasheets/WS2812B.pdf"
+        datasheet "https://cdn-shop.adafruit.com/datasheets/WS2812B.pdf"
     }
     footprint "WS2812B" {
         pad 1 rect 1.5mm x 1mm at -2.45mm 1.65mm

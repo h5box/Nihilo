@@ -1,0 +1,6 @@
+# Faulhaber, 2026 Jul. 28
+part,what,pin,low,high,page
+1717T012SR,amps,,,0.282A,1
+1717T012SR,ambient,,-30C,85C,1
+1717T006SR,amps,,,0.564A,1
+1717T006SR,ambient,,-30C,85C,1

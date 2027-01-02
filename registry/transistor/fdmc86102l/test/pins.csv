@@ -1,0 +1,10 @@
+part,pad,name,kind
+Fdmc86102l,1,S,passive
+Fdmc86102l,2,S,passive
+Fdmc86102l,3,S,passive
+Fdmc86102l,4,G,passive
+Fdmc86102l,5,D,passive
+Fdmc86102l,6,D,passive
+Fdmc86102l,7,D,passive
+Fdmc86102l,8,D,passive
+Fdmc86102l,EP,D,passive

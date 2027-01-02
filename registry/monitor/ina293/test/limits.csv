@@ -1,0 +1,15 @@
+# Texas Instruments, SBOS470B, revision B, DECEMBER 2019 – REVISED AUGUST 2022
+part,what,pin,low,high,page
+Ina293,absolute,OUT,-0.3V,,4
+Ina293,over-supply,OUT,,0.3V,4
+Ina293,absolute,INP,-20V,120V,4
+Ina293,operating,INP,-4V,110V,5
+Ina293,absolute,INN,-20V,120V,4
+Ina293,operating,INN,-4V,110V,5
+Ina293,absolute,Vs,-0.3V,22V,4
+Ina293,operating,Vs,2.7V,20V,5
+Ina293,theta-ja,,,184.7C/W,5
+Ina293,junction,,,150C,4
+Ina293,ambient,,-40C,125C,5
+Ina293,esd-hbm,,,2000V,4
+Ina293,watts,,,,-

@@ -1,0 +1,9 @@
+part,pad,name,kind
+Ad8418,1,NIN,analog
+Ad8418,2,GND,ground
+Ad8418,3,VREF2,analog
+Ad8418,4,NC,no-connect
+Ad8418,5,OUT,analog
+Ad8418,6,VS,power-in
+Ad8418,7,VREF1,analog
+Ad8418,8,PIN,analog

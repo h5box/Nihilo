@@ -18,8 +18,9 @@
 
 /* What an input sees of a sender: nothing, everything, everything upside down, or a line that never
  * rises. */
-/* FOUGHT: another one drives the same pair, so only what both say comes through. */
-enum { NOTHING, CLEAN, FLIPPED, LOW, FOUGHT };
+/* FOUGHT: another one drives the same pair, so only what both say comes through. RESTS: a target of SPI or I2S that
+ * gets the clock but no data; it reads the level of its pin. */
+enum { NOTHING, CLEAN, FLIPPED, LOW, FOUGHT, RESTS };
 
 /* A way is looked at again after this time, because supplies and ramps move. */
 #define HOLDS NH_MS
@@ -1038,7 +1039,7 @@ static void find_targets(nh_device *d, int from) {
         uint32_t late = latest(data), first = clock.mark < clock.space ? clock.mark : clock.space;
         data.mark = data.space = late > first ? late - first : 0;
         /* A target hears something as soon as there is a clock. */
-        data.how = data.how == NOTHING ? FLIPPED : data.how;
+        data.how = data.how == NOTHING ? RESTS : data.how;
         *to = data;
         answer.mark = answer.space = sum(latest(answer), latest(clock));
         *back = answer;
@@ -1790,10 +1791,11 @@ static void clock_through(nh_device *d, int from, int to, int until) {
     int bits = bits_of(m), size = word_of(t);
     bool low_first = m->flags & NH_LSB, own_low_first = t->set && t->as.flags & NH_LSB;
     bool shifted = t->set && (t->as.flags ^ m->flags) & NH_CPHA;
+    bool rests = there.how != RESTS || t->pins[1] < 0 || nh_circuit_level(nh_circuit_at(d), t->pins[1]);
     for (; t->fed < until; t->fed++) {
         int i = t->fed, bit = nth(nh_value(m), bits, shifted && i + 1 < bits ? i + 1 : i, low_first);
         bool late = 2 * (uint64_t)latest(there) > m->bit_ps;
-        bit = there.how == CLEAN && !late ? bit : there.how == LOW ? 0 : 1;
+        bit = there.how == CLEAN && !late ? bit : there.how == LOW ? 0 : rests;
         nh_time begins = c->begun + (nh_time)i * m->bit_ps;
         t->word.from = t->got ? t->word.from : begins;
         int answer = nth(begins < t->settles ? t->before : t->out, size, t->got, own_low_first);

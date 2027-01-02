@@ -205,8 +205,15 @@ impl Add {
         } else {
             source.statements(&wrote)
         }
+        let serial = harness && wrote.iter().any(|l| l.contains(".uart("));
         added.wrote = nets.into_iter().chain(wrote).collect();
         added.open = open;
+        if serial {
+            added.open.push(format!(
+                "no plug of the board leads to {name}, and its wire feeds the device while that has no supply of its own: \
+                 `nihilo explain example` shows a plug and the two resistors"
+            ));
+        }
         added.name = Some(name);
         added.r#type = Some(chosen.to_string());
         Ok(added)

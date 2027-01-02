@@ -1,0 +1,145 @@
+package "1.0.0"
+brief "Step-down, 40 V, 3 A, 5 V, TO263-5L; and 1 more"
+
+use model/converter
+use model/step-down
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: XLSEMI, revision 2.7.
+part Xl2596s50e1 {
+    class regulator
+    brief "XL2596S-5.0E1, step-down, 40 V, 3 A, 5 V, TO263-5L"
+    pin 1 VIN power-in operating 4.5V..40V absolute -0.3V..45V
+    pin 2 SW power-out required
+    pin 3 GND ground
+    pin 4 FB analog supply VIN absolute -0.3V.. over-supply 0V required
+    pin 5 EN input vih 1.4V vil 800mV supply VIN absolute -0.3V.. over-supply 0V
+    pin EP EP ground
+    param feedback voltage 5V
+    param hertz frequency 150kHz
+    param gain number 29.5
+    param lag time 239us
+    param coil inductance 22uH
+    param most current 4.8A
+    param most_after current 0A
+    param least current 0A
+    param rise time 1ms
+    param patience time 0s
+    param rest time 0s
+    param shortest time 100ns
+    param widest number 1
+    param good_fall number 0.9
+    param good_rise number 0.93
+    param quiet current 2mA
+    param rest_amps current 80uA
+    param edge time 10ns
+    param charge number 1.2e-08
+    param high resistance 10mohm
+    param low resistance 50mohm
+    param on_low number 1
+    need decoupling VIN 10uF within 5mm
+    need diode GND to SW under VIN
+    assumes "The lowest voltage of SW is left out: the diode on the board carries the current of the coil below ground."
+    assumes "Nor is its highest here, 0 V above VIN."
+    assumes "The document has 470 uF at its input, several side by side: asked for is one of 10 uF beside the part, the others are up to whoever uses it."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "Its switch is a bipolar one and loses 1.3 V whatever flows, as the document has it for one current; that it is no less with less is an estimate."
+    assumes "How long its soft start takes is an estimate, 1 ms."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 29.5 A, which makes the loop cross at a fifteenth of its frequency with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times input voltage and current, and 12 nC), and the shortest pulse, 100 ns."
+    assumes "An average of pulses has the diode of the board. Where there is none `catch` stands for it: 0.42 V, an estimate."
+    assumes "At which input it starts is an estimate, a twentieth below the lowest."
+    assumes "How well the pad below takes the heat is an estimate, 2 K for each watt: the document has no number for it."
+    assumes "Read by one person only so far, where all else was read by two: saturation volts (page 7)."
+    model {
+        supply saturation VIN TOP volts 1.3V ohms 1mohm
+        bridge stage TOP HALF FOOT hertz 150kHz ron_high 5mohm ron_low 25mohm vf 4V on 0
+        supply catch GND FOOT volts 0.42V ohms 1mohm
+        resistor sense HALF SW ohms 5mohm
+        capacitor node SW GND farads 100pF esr 200ohm
+        load self VIN GND amps 80uA volts_min 1V
+        resistor en_pull EN GND ohms 1Mohm
+    }
+    behavior "model/step-down/diode.c" { symbol step_down_model; supply VIN on 4.27V off 3.96V }
+    rating { watts 3.3W; amps 3A; theta-ja 30C/W; theta-jb 2C/W; junction -40C..125C; esd-hbm 2000V }
+    source {
+        maker "XLSEMI"; mpn "XL2596S-5.0E1"; lcsc "C74190"
+        cpl 0deg guessed
+        datasheet "https://www.xlsemi.com/datasheet/XL2596-EN.pdf"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "TO263-5L" {
+        sot 5 pitch 1.7mm span 13mm..14.35mm lead 1.68mm..2.28mm x 0.71mm..0.97mm
+        thermal EP 7.11mm x 8.33mm vias
+        pin1 -8.075mm 1.7mm
+    }
+    body 8.7mm x 10.16mm x 4.77mm color "#202020"
+}
+
+part Xl2596sAdje1 {
+    class regulator
+    brief "XL2596S-ADJE1, step-down, 40 V, 3 A, TO263-5L"
+    pin 1 VIN power-in operating 4.5V..40V absolute -0.3V..45V
+    pin 2 SW power-out required
+    pin 3 GND ground
+    pin 4 FB analog supply VIN absolute -0.3V.. over-supply 0V required
+    pin 5 EN input vih 1.4V vil 800mV supply VIN absolute -0.3V.. over-supply 0V
+    pin EP EP ground
+    param feedback voltage 1.23V
+    param hertz frequency 150kHz
+    param gain number 120
+    param lag time 239us
+    param coil inductance 47uH
+    param most current 4.8A
+    param most_after current 0A
+    param least current 0A
+    param rise time 1ms
+    param patience time 0s
+    param rest time 0s
+    param shortest time 100ns
+    param widest number 1
+    param good_fall number 0.9
+    param good_rise number 0.93
+    param quiet current 2mA
+    param rest_amps current 80uA
+    param edge time 10ns
+    param charge number 1.2e-08
+    param high resistance 10mohm
+    param low resistance 50mohm
+    param on_low number 1
+    need decoupling VIN 10uF within 5mm
+    need diode GND to SW under VIN
+    assumes "The lowest voltage of SW is left out: the diode on the board carries the current of the coil below ground."
+    assumes "Nor is its highest here, 0 V above VIN."
+    assumes "The document has 470 uF at its input, several side by side: asked for is one of 10 uF beside the part, the others are up to whoever uses it."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "Its switch is a bipolar one and loses 1.3 V whatever flows, as the document has it for one current; that it is no less with less is an estimate."
+    assumes "How long its soft start takes is an estimate, 1 ms."
+    assumes "Estimates: how strongly it answers (one volt missing at FB asks for 120 A, which makes the loop cross at a fifteenth of its frequency with the coil and the capacitor of the maker's example), and what each edge costs (10 ns times input voltage and current, and 12 nC), and the shortest pulse, 100 ns."
+    assumes "An average of pulses has the diode of the board. Where there is none `catch` stands for it: 0.42 V, an estimate."
+    assumes "At which input it starts is an estimate, a twentieth below the lowest."
+    assumes "How well the pad below takes the heat is an estimate, 2 K for each watt: the document has no number for it."
+    assumes "Read by one person only so far, where all else was read by two: saturation volts (page 7)."
+    model {
+        supply saturation VIN TOP volts 1.3V ohms 1mohm
+        bridge stage TOP HALF FOOT hertz 150kHz ron_high 5mohm ron_low 25mohm vf 4V on 0
+        supply catch GND FOOT volts 0.42V ohms 1mohm
+        resistor sense HALF SW ohms 5mohm
+        capacitor node SW GND farads 100pF esr 200ohm
+        load self VIN GND amps 80uA volts_min 1V
+        resistor en_pull EN GND ohms 1Mohm
+    }
+    behavior "model/step-down/diode.c" { symbol step_down_model; supply VIN on 4.27V off 3.96V }
+    rating { watts 3.3W; amps 3A; theta-ja 30C/W; theta-jb 2C/W; junction -40C..125C; esd-hbm 2000V }
+    source {
+        maker "XLSEMI"; mpn "XL2596S-ADJE1"; lcsc "C74188"
+        cpl 0deg guessed
+        datasheet "https://www.xlsemi.com/datasheet/XL2596-EN.pdf"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "TO263-5L" {
+        sot 5 pitch 1.7mm span 13mm..14.35mm lead 1.68mm..2.28mm x 0.71mm..0.97mm
+        thermal EP 7.11mm x 8.33mm vias
+        pin1 -8.075mm 1.7mm
+    }
+    body 8.7mm x 10.16mm x 4.77mm color "#202020"
+}

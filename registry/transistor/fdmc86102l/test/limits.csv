@@ -1,0 +1,10 @@
+# onsemi, FDMC86102L/D, revision 4, November, 2026
+part,what,pin,low,high,page
+Fdmc86102l,volts,,,100V,2
+Fdmc86102l,gate,,,20V,2
+Fdmc86102l,theta-ja,,,53C/W,2
+Fdmc86102l,junction,,-55C,150C,2
+Fdmc86102l,ambient,,,,-
+Fdmc86102l,watts,,,2.3W,2
+Fdmc86102l,amps,,,7A,2
+Fdmc86102l,peak-amps,,,30A,2

@@ -145,6 +145,14 @@ point. If the diode takes the current to zero before the next switch closes, the
 where the coil has no voltage, at the share `z`. The current of the supply follows from the energy: what
 the middle gets and what the resistances lose, `r²/3` for the ripple included.
 
+A converter without a low side of its own needs a diode on the board. Its package gives `low` of the bridge a net of its
+own, held at the volts of such a diode by a `supply` of the package. Where a diode leads from ground to the middle (either
+behind up to 1 ohm), one with its parameters takes the place of that supply, and its current and heat count as those of the
+one on the board. Through it flows `low · i`, the mean of what the real one carries, so it has `low · is` and `rs / low`:
+its voltage is that of the real one at `i`, and the product the mean of its heat. The real one is charged once only, and
+blocks what the middle has while the high side is closed. With `on < 0.5` a wire takes its place, and in `Exact`, where
+`low` never closes, it carries nothing.
+
 Bridges on one coil or motor take ripple from each other. They are the arms of a star with `n`
 arms (a coil has two, each with half of it):
 `r = x / (L · hertz) · (g(D,D) - Σ g(D,Dj) / n)` with `g(a,b) = min(a,b)/2 - a·b/2`.
@@ -274,6 +282,7 @@ for so long: its sources, its capacitors as C / h, and those behind a resistor o
 the wire reckons at once with what the rail gives way: by 1 / G for each ampere more than the rail has heard of, times the
 number of such wires, as if the others did the same. Then no error grows, however long the step is, and what is assumed
 too much of a unit that is alone is put right in the next steps. That takes the longer the more is assumed.
+A unit at rest gives way to nothing before its net has moved by half a millivolt: nobody reckons with an answer of it.
 
 Nodes inside of a part that only resistors, coils, switches and sources lead to have no voltage of their own that a
 formula could get wrong, so they do not make steps shorter.
@@ -294,7 +303,7 @@ the supply nets as fixed voltages.
 - An input whose datasheet gives one voltage for both directions goes low again 5 mV below
   it. The solver knows a net that moves to some 0.5 mV, and without that way the input would
   go on and off while the net passes.
-- Up to four voltages between which there are only resistors, switches and capacitors
+- Up to eight voltages between which there are only resistors, switches and capacitors
   without `v_half` are solved in the same way: each is a sum of as many exponentials.
   What is inside a capacitor with `esr` counts as a voltage of its own. A diode from one
   of them to ground is no more than its `cj` while it blocks: when neither `Is` nor one of
@@ -397,7 +406,11 @@ way, by so much within 10 ns: its curve may lead a millivolt past where it ends,
 turned for nothing.
 
 `nh_circuit_volt_seconds()` is the integral of a voltage since the start, for converters that gather all through a
-conversion. What a step ends at is right to its tolerance, and so is this.
+conversion. What a step ends at is right to its tolerance, and so is this. A net that follows a supply hears of it only
+when that has moved by a band, and stands still in between; both ends of a shunt would be apart by that band. So the
+copy of a supply counts what it stood at, and what the supply itself had more goes into the integral of the net by as
+much as the net follows it: across 5 mohm at 12 V the mean of 1.1 ms is right to 2.5 uV in all three forms
+(`tests/gathered.rs`). Before, an INA226 read 7.5 uV too much in full, and up to 24 mV in the small form.
 
 Newton iterates until every node moves by less than 10 µV, and every sixth time goes half the
 way, so that no two points can send it to each other for ever. What is inside a capacitor whose

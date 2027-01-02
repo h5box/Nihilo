@@ -18,9 +18,7 @@ part Pa2512 {
     source {
         maker "Yageo"; mpn "PA2512FKF7T0R001E"; lcsc "C723380"
         cpl 0deg guessed
-        price 0.3769USD; price 0.2985USD from 50; price 0.2649USD from 150
-        price 0.223USD from 500; price 0.199USD from 2500; price 0.1877USD from 4000
-        as-of "2026-10-21"; datasheet "https://yageogroup.com/content/datasheet/asset/file/PYU-PA_E_51_ROHS"
+        datasheet "https://yageogroup.com/content/datasheet/asset/file/PYU-PA_E_51_ROHS"
     }
     footprint "2512" {
         dual 2 pitch 1mm span 4.32mm pad 3.05mm x 3.68mm rect

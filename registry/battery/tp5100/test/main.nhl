@@ -1,0 +1,93 @@
+// All its current goes into a good cell, little into an empty one, half where that is enough, and none into a full one until that has lost some.
+use passive
+use world/bench-supply
+use world/bench-parts
+use battery/tp5100
+
+device Test {
+    net GND ground
+    net V11 11.4V
+    net B11 7.56V
+    net X11
+    net S11
+    u11: Tp5100
+    u11.VIN -- V11
+    u11.VS -- S11
+    u11.BAT -- B11
+    u11.GND -- GND
+    u11.EP -- GND
+    net E11
+    u11.LX -- X11
+    net R11
+    u11.VREG -- R11
+    R11 -- cr11: Cap(100nF) -- GND
+    u11.CS -- R11
+    u11.RTRICK -- GND
+    net T11
+    u11.TS -- T11
+    net L11_0
+    V11 -- r11_0: Res(10k) -- L11_0 -- u11.CHRG
+    net L11_1
+    V11 -- r11_1: Res(10k) -- L11_1 -- u11.STDBY
+    harness {
+        s11: BenchSupply
+        s11.P -- V11
+        s11.N -- GND
+        k11: BenchSchottky
+        k11.A -- GND
+        k11.K -- X11
+        l11: BenchCoil(16uH, ohms: 20mohm)
+        l11.A -- X11
+        l11.B -- S11
+        r11: BenchOhms(100mohm)
+        r11.A -- S11
+        r11.B -- B11
+        c11: BenchFarads(10uF)
+        c11.A -- B11
+        c11.B -- GND
+        i11: BenchOhms(200mohm)
+        i11.A -- B11
+        i11.B -- E11
+        b11: BenchSupply
+        b11.P -- E11
+        b11.N -- GND
+        t11: BenchSupply
+        t11.P -- T11
+        t11.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario charges for 68ms {
+    set s11.volts 11.4V
+    set t11.volts 2.06V
+    set b11.volts 7.392V
+    expect current b11 940mA..1.06A from 6ms to 8ms
+    expect volts L11_0 ..0.8V from 6ms to 8ms
+    expect volts L11_1 10.3V.. from 6ms to 8ms
+    at 8ms set b11.volts 5.202V
+    expect current b11 270mA..330mA from 14ms to 16ms
+    expect volts L11_0 ..0.8V from 14ms to 16ms
+    expect volts L11_1 10.3V.. from 14ms to 16ms
+    at 16ms set b11.volts 8.275V
+    expect current b11 440mA..560mA from 30ms to 32ms
+    expect volts L11_0 ..0.8V from 30ms to 32ms
+    expect volts L11_1 10.3V.. from 30ms to 32ms
+    at 32ms set b11.volts 8.4336V
+    expect current b11 ..1mA from 50ms to 52ms
+    expect volts L11_0 10.3V.. from 50ms to 52ms
+    expect volts L11_1 ..0.8V from 50ms to 52ms
+    at 52ms set b11.volts 8.325V
+    expect current b11 ..1mA from 54ms to 56ms
+    expect volts L11_0 10.3V.. from 54ms to 56ms
+    expect volts L11_1 ..0.8V from 54ms to 56ms
+    at 56ms set b11.volts 8.0025V
+    expect current b11 300mA..1.06A from 62ms to 64ms
+    expect volts L11_0 ..0.8V from 62ms to 64ms
+    expect volts L11_1 10.3V.. from 62ms to 64ms
+    at 64ms set t11.volts 742mV
+    at 64ms set b11.volts 7.392V
+    expect current b11 ..1mA from 66ms to 68ms
+    expect volts L11_0 10.3V.. from 66ms to 68ms
+    expect volts L11_1 10.3V.. from 66ms to 68ms
+}

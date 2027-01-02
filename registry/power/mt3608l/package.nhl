@@ -38,9 +38,7 @@ part Mt3608l {
     source {
         maker "Aerosemi"; mpn "MT3608L"; lcsc "C2932326"
         cpl 180deg
-        price 0.0395USD from 5; price 0.0308USD from 50; price 0.0262USD from 150
-        price 0.0225USD from 500; price 0.0219USD from 3000; price 0.021USD from 6000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/28bde6b2f6a53c067ef18a25e9ffed22.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/28bde6b2f6a53c067ef18a25e9ffed22.pdf"
     }
     // The maker's land pattern, page 8.
     footprint "SOT-23-6" {

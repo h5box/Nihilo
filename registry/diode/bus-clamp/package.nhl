@@ -26,7 +26,7 @@ part BusClamp {
     }
     // Of the current, that of the first line alone is judged. No document says how much heat they bear for long.
     rating { peak-amps ipp; esd-contact contact; esd-hbm hbm; junction junction }
-    source { cpl 180deg; look-for "the single leg lies on the pad that stands alone"; as-of "2026-12-24" }
+    source { cpl 180deg; look-for "the single leg lies on the pad that stands alone" }
     footprint "SOT-23" {
         pad 1 rect 0.9mm x 0.8mm at -1mm 0.95mm
         pad 2 rect 0.9mm x 0.8mm at -1mm -0.95mm

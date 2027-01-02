@@ -64,9 +64,7 @@ part Mp2315 {
     source {
         maker "Monolithic Power Systems"; mpn "MP2315GJ-Z"; lcsc "C45889"
         cpl 180deg guessed
-        price 2.2963USD; price 2.0948USD from 50; price 1.8667USD from 100
-        price 1.6652USD from 500; price 1.531USD from 1000; price 1.4369USD from 3000
-        as-of "2026-10-15"; datasheet "https://atta.szlcsc.com/upload/public/pdf/source/20240315/E986BDF075E08D3649664A84BD5F173B.pdf"
+        datasheet "https://atta.szlcsc.com/upload/public/pdf/source/20240315/E986BDF075E08D3649664A84BD5F173B.pdf"
     }
     footprint "TSOT23-8" {
         dual 8 pitch 0.65mm span 2.6mm pad 1.2mm x 0.4mm rect

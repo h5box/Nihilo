@@ -148,9 +148,33 @@ pub fn states_tried(factors: &[Factor]) -> (Vec<Factor>, Vec<usize>) {
 /// that is nearly empty takes what a full one does not. Each state is on some board at both
 /// of its ends. Fails if one of them does not start with all that the jig can give, or cannot be written.
 pub fn hungriest(d: &Design, good: &Stand, factors: &[Factor], wires: &Wires, f: &[Firmware], w: &mut Watch) -> Result<f64, Diags> {
+    hungriest_counted(d, good, factors, wires, f, w).map(|(amps, _)| amps)
+}
+
+/// How much there is to compute for all that is measured on one board while it is off, see [`Bench::labour`].
+pub fn rest_labour(d: &Design, good: &Stand, wires: &Wires) -> Result<f64, Diag> {
+    let mut b = Bench::new(good, &good.design, Room::USUAL)?;
+    let mut sum = 0.0;
+    for c in at_rest(d, wires, &clamps(d, good)?) {
+        b.step(&c.step.action);
+        // Each reading begins from a board at rest, and the count with it.
+        sum += b.labour()?;
+    }
+    Ok(sum)
+}
+
+/// [`hungriest`], and how much there was to compute for all these boards together, see [`Bench::labour`].
+pub fn hungriest_counted(
+    d: &Design,
+    good: &Stand,
+    factors: &[Factor],
+    wires: &Wires,
+    f: &[Firmware],
+    w: &mut Watch,
+) -> Result<(f64, f64), Diags> {
     let (states, boards) = states_tried(factors);
     if wires.feeds.is_empty() {
-        return Ok(0.0);
+        return Ok((0.0, 0.0));
     }
     let writes = !f.is_empty() && wires.program.len() == f.len();
     let one = |run: &usize| {
@@ -178,10 +202,10 @@ pub fn hungriest(d: &Design, good: &Stand, factors: &[Factor], wires: &Wires, f:
         if writes {
             b.idle(station::GAZE);
         }
-        Ok(b.most_amps)
+        Ok((b.most_amps, b.labour()?))
     };
-    let amps = w.each(&boards, one, |_, _| None)?.into_iter().collect::<Result<Vec<f64>, Diag>>()?;
-    Ok(amps.into_iter().fold(0.0, f64::max))
+    let all = w.each(&boards, one, |_, _| None)?.into_iter().collect::<Result<Vec<(f64, f64)>, Diag>>()?;
+    Ok(all.into_iter().fold((0.0, 0.0), |(amps, labour), (a, l)| (amps.max(a), labour + l)))
 }
 
 /// The same current, or as much more as every good board needs to come up. A charger whose cell is full takes next to nothing

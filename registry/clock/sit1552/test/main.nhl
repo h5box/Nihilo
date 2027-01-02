@@ -1,0 +1,39 @@
+// Nothing before its time; then its frequency.
+use passive
+use logic/sn74lvc1g34
+use world/bench-supply
+use clock/sit1552
+
+device Test {
+    net GND ground
+    net V 1.8V
+    net CLOCK
+    net TWICE
+    x: Sit1552
+    x.VCC -- V
+    x.GND -- GND
+    x.OUT -- CLOCK
+    // Somebody has to hear it.
+    g: Sn74lvc1g34
+    g.VCC -- V
+    g.GND -- GND
+    g.A -- CLOCK
+    g.Y -- TWICE -- t: TestPoint
+    harness {
+        s: BenchSupply
+        s.P -- V
+        s.N -- GND
+    }
+    board {
+        test-points none
+        // The pads of the part leave no more.
+        rules { clearance 0.1595mm }
+    }
+}
+
+scenario runs for 381.11553ms {
+    set s.volts 1.8V
+    expect pulses CLOCK 0 from 0ms to 361ms
+    expect frequency CLOCK 32.735232kHz..32.800768kHz from 380.2ms to 381.11553ms
+    expect current s 891nA.. from 380.2ms to 381.11553ms
+}

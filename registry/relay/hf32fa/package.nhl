@@ -1,0 +1,53 @@
+package "1.0.0"
+brief "Relay, coil 12 V 720 ohm, one contact that closes, 5 A at 30 V DC, THT-4"
+
+use model/relay
+
+// Written by tools/parts from the tables that were read from its datasheet: Hongfa, 2026. The case is drawn in HF32FA-G
+// Subminiature Intermediate Power Relay.
+part Hf32fa {
+    class switch
+    brief "HF32FA/012-HSL1, relay, coil 12 V 720 ohm, one contact that closes, 5 A at 30 V DC, THT-4"
+    param coil-volts voltage 12V
+    param pull-in voltage 9V
+    param drop-out voltage 600mV
+    param releases voltage 600mV
+    param coil-most voltage 20.4V
+    param operate time 8ms
+    param release time 4ms
+    param closed-ohms resistance 70mohm
+    param metal-ohms resistance 5mohm
+    param breaks current 5A
+    param breaks-volts voltage 30V
+    pin 1 COIL1 passive
+    pin 2 COIL2 passive
+    pin 3 COM passive
+    pin 4 NO passive
+    param contacts text "COM NO: COIL1 COIL2"
+    assumes "It is the worst relay of its kind: slow, hard to start and hard to stop, with the most that its contact may have. Left out: that it bounces, that a contact welds, and that a warm coil has more resistance and needs more voltage."
+    assumes "What its contacts switch is direct current with a resistive load; for alternating current the document allows other numbers, which nothing here checks, nor that some contacts want a least current, or film stays on them."
+    assumes "The document has no inductance of the coil: 3 ms of current that goes on, times its resistance, are an estimate."
+    assumes "That of the resistance of a closed contact at most 5 mohm belong to terminals and springs is an estimate. The rest gets less with the current, as the spot grows on which it touches."
+    assumes "Read by one person only so far, where all else was read by two: case x (page 2), case y (page 2), pitch (page 2), body across (page 2), body along (page 2), coil most (page 1)."
+    model {
+        inductor coil COIL1 COIL2 henries 2.16H dcr 720ohm
+        switch no COM NO ron 70mohm roff 1Gohm arc 30V
+    }
+    behavior "model/relay/relay.c" { symbol relay_model }
+    rating { amps 5A; ambient -40C..85C }
+    source {
+        maker "Hongfa"; mpn "HF32FA/012-HSL1"; lcsc "C41117"
+        by-hand
+        datasheet "https://wiki.wirenboard.com/wiki/images/0/07/HF32FA.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    // No opening: its contacts are in a case of their own.
+    footprint "THT-4" {
+        pad 1 tht rect 1.7mm x 1.7mm at -3.8mm -7.62mm drill 1.1mm
+        pad 2 tht oval 1.7mm x 1.7mm at 3.8mm -7.62mm drill 1.1mm
+        pad 3 tht oval 2mm x 2mm at 3.8mm 7.62mm drill 1.4mm
+        pad 4 tht oval 2mm x 2mm at -2.55mm 7.62mm drill 1.4mm
+        pin1 -5.35mm -7.62mm
+    }
+    body 10.1mm x 17.6mm x 12.7mm at 0mm -0.22mm 0mm leads 3.6mm color "#3a3f45"
+}

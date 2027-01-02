@@ -74,6 +74,8 @@ static struct {
     nh_time busy; /* the bus, until then */
     bool torn;    /* the cable */
     uint32_t seed, spoils, frames;
+    uint8_t speaks; /* another protocol, if not 0 */
+    loader_status said, refused;
 } hub;
 
 static uint32_t hub_millis(void) {
@@ -83,7 +85,10 @@ static int hub_sends(hal_can bus, const hal_can_frame *f) {
     (void)bus;
     if (hub.queued == 3)
         return HAL_EFULL;
-    hub.queue[hub.queued++] = *f;
+    hub.queue[hub.queued] = *f;
+    if (hub.speaks)
+        hub.queue[hub.queued].data[1] = hub.speaks;
+    hub.queued++;
     return 0;
 }
 
@@ -131,6 +136,10 @@ static void bus_goes(void *arg) {
     memcpy(f.data, m->data, m->length);
     hub.busy = bench_now(b) + lasts(f.length);
     bench_over(b, PORT, true);
+    uint32_t serial;
+    CHECK(bus_update_status(&f, &serial, &hub.said) && serial == loader_serial());
+    if (hub.said.error)
+        hub.refused = hub.said;
     if (hub.works)
         CHECK(bus_update_heard(&hub.job, &f));
 }
@@ -313,6 +322,28 @@ TEST(refuses) {
     CHECK(stands(PROGRAM_AT, &old));
 }
 
+/* A loader stays for ever, and the hub may be a later one. What it finds out by, HELLO, ENTER and STATUS, goes on; the
+ * rest would mean something else. */
+TEST(another_protocol) {
+    for (int speaks = 0; speaks < 256; speaks += 51) {
+        board_new();
+        lives_for(5 * NH_MS);
+        hub.speaks = (uint8_t)speaks;
+        update_begins(&new);
+        enough = hub_is_ready;
+        CHECK(lives() == PROGRAM_RETURNED);
+        CHECK(hub.said.protocol == 1);
+        if (!speaks) {
+            CHECK(hub.state == 1 && board.version == 2);
+            continue;
+        }
+        CHECK(hub.state == HAL_ERANGE && board.version == 1 && stands(PROGRAM_AT, &old));
+        CHECK(hub.refused.error == 6 && hub.refused.protocol == 1 && hub.refused.flags & LOADER_RUNS);
+        for (uint32_t i = 0; i < 2 * PAGE; i++)
+            CHECK(rig_flash()[STAGED_AT + i] == 0xff);
+    }
+}
+
 /* The supply fails at any moment, once or many times. The board always has a program, and the hub finishes. */
 TEST(the_supply_fails) {
     uint32_t seed = 5;
@@ -407,6 +438,7 @@ int main(void) {
     RUN(brings_a_program);
     RUN(the_largest);
     RUN(refuses);
+    RUN(another_protocol);
     RUN(the_supply_fails);
     RUN(a_bad_bus);
     RUN(the_cable_is_torn);

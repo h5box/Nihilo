@@ -1,0 +1,28 @@
+package "1.0.0"
+brief "2 contacts, 7.2 mm, from above, 20 A"
+
+// Written by tools/parts from the tables that were read from its datasheet: Changzhou Amass Electronics Co., Ltd., a
+// document without number or date.
+part Xt60pb {
+    class connector
+    brief "XT60PB-M.G.Y, 2 contacts, 7.2 mm, from above, 20 A"
+    pin 1 P1 passive max 20A
+    pin 2 P2 passive max 20A
+    assumes "The document marks no contact 1: look at the part beside the drawing before you wire it."
+    assumes "Where its body lies over its contacts is taken for the middle, an estimate."
+    assumes "Read by one person only so far, where all else was read by two: height (page 3), first (page 3), mated height (page 3)."
+    rating { volts 500V; amps 20A; ambient -20C..120C }
+    source {
+        maker "Changzhou Amass Electronics Co., Ltd."; mpn "XT60PB-M.G.Y"; lcsc "C19268037"
+        by-hand
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/ac3e984e4e880d174bc8bce4a23dd7f9.pdf?productCode=C19268037"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    footprint "XT60PB-M" {
+        pad 1 tht rect 4.7mm x 4.7mm at -3.6mm 0mm drill 4.1mm
+        pad 2 tht oval 4.7mm x 4.7mm at 3.6mm 0mm drill 4.1mm
+        pin1 -6.65mm 0mm
+    }
+    body 16mm x 8.1mm x 16mm leads 3mm color "#e8e4d4"
+    opening window 17mm x 9.35mm at 0mm 0mm 16mm
+}

@@ -1,0 +1,62 @@
+package "1.0.0"
+brief "CAN up to 1 Mbit/s, 4.5 V to 5.5 V, SOIC-8; and 1 more"
+
+use comms/can
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Microchip, DS21667F, revision F, July 2010.
+part Mcp2551 {
+    class logic
+    brief "MCP2551, CAN up to 1 Mbit/s, 4.5 V to 5.5 V, SOIC-8; and 1 more"
+    param version text
+    catalog "mcp2551.csv"
+    pin 1 TXD input supply VCC vih 2V vil 800mV pull 25kohm absolute -0.3V.. over-supply 0.3V
+    pin 2 VSS ground
+    pin 3 VCC power-in draws 75mA operating 4.5V..5.5V absolute ..7.0V
+    pin 4 RXD output supply VCC drive 100ohm max 8mA absolute -0.3V.. over-supply 0.3V
+    pin 5 VREF power-out absolute -0.3V.. over-supply 0.3V optional
+    pin 6 CANL analog absolute -42V..42V capacitance 20pF required
+    pin 7 CANH analog absolute -42V..42V capacitance 20pF required
+    pin 8 RS input supply VCC vih 0.75 vil 0.3 required absolute -0.3V.. over-supply 0.3V
+    param send time 97.5ns
+    param receive time 65ns
+    param timeout time 2.63ms
+    param turn time 10us
+    param amps_off current 5uA
+    param amps_standby current 365uA
+    param amps_silent current 10mA
+    param amps_normal current 10mA
+    port can can { tx TXD; rx RXD }
+    port bus canbus { h CANH; l CANL }
+    need decoupling VCC 100nF within 5mm
+    assumes "VCC is what the document calls VDD."
+    assumes "The document has the highest delay only, and so has the model: 70 ns."
+    assumes "The document has the highest delay only, and so has the model: 125 ns."
+    assumes "The document has the highest delay from TXD to RXD only, and so has the model: 130 ns."
+    assumes "The document has the highest current with a bus at rest only, and so has the model: 10 mA."
+    assumes "The document has the highest current in standby only, and so has the model: 365 uA."
+    assumes "Left out: what happens at VREF."
+    assumes "Left out: the current of the bits while frames pass, and that it is woken by the bus."
+    assumes "The document has the way from TXD to RXD alone: half of it for either direction is an estimate."
+    assumes "That it takes 10 us to change its mode, and that it draws 5 uA while it is off, are estimates."
+    assumes "The resistance of RXD, 100 ohm, is an estimate."
+    assumes "How warm it gets is an estimate, 170 K for each watt: the document has no number for it."
+    model {
+        switch dominant_h VCC CANH ron 36.7ohm
+        switch dominant_l CANL VSS ron 36.7ohm
+        switch middle_h VCC m ron 10kohm
+        switch middle_l m VSS ron 10kohm
+        resistor in_h m CANH ohms 22.5kohm
+        resistor in_l m CANL ohms 22.5kohm
+    }
+    behavior "comms/can/can.c" { symbol can_transceiver; supply VCC on 3.85V off 3.7V }
+    rating { theta-ja 170C/W; junction -40C..150C; ambient -40C..85C; esd-hbm 4kV }
+    source {
+        maker "Microchip"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/f9338d897e8d4e9bb1ca84be9c795572.pdf"
+    }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 1.905mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}

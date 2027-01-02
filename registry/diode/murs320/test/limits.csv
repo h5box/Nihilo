@@ -1,0 +1,14 @@
+# onsemi, MURS320T3/D, revision 22, November, 2025
+part,what,pin,low,high,page
+MURS320T3G,volts,,,200V,2
+MURS320T3G,amps,,,3.0A,2
+MURS320T3G,esd-hbm,,,8kV,1
+MURS320T3G,junction,,-65C,175C,2
+MURS320T3G,ambient,,,,-
+MURS320T3G,peak-amps,,,100A,2
+MURS360T3G,volts,,,600V,1
+MURS360T3G,amps,,,3.0A,2
+MURS360T3G,esd-hbm,,,8kV,1
+MURS360T3G,junction,,-65C,175C,2
+MURS360T3G,ambient,,,,-
+MURS360T3G,peak-amps,,,100A,2

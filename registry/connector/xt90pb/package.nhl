@@ -1,0 +1,28 @@
+package "1.0.0"
+brief "2 contacts, 11 mm, from above, 30 A"
+
+// Written by tools/parts from the tables that were read from its datasheet: Changzhou Amass Electronics Co., Ltd., a
+// document without number or date.
+part Xt90pb {
+    class connector
+    brief "XT90PB-M.G.Y, 2 contacts, 11 mm, from above, 30 A"
+    pin 1 P1 passive max 30A
+    pin 2 P2 passive max 30A
+    assumes "The document marks no contact 1: look at the part beside the drawing before you wire it."
+    assumes "Where its body lies over its contacts is taken for the middle, an estimate."
+    assumes "Read by one person only so far, where all else was read by two: first (page 3)."
+    rating { amps 30A; ambient -20C..120C; wires 3.3mm2..8.4mm2 }
+    source {
+        maker "Changzhou Amass Electronics Co., Ltd."; mpn "XT90PB-M.G.Y"; lcsc "C3040688"
+        by-hand
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/cf01a0831ef922bf08f54e29a423c648.pdf?productCode=C3040688"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    footprint "XT90PB-M" {
+        pad 1 tht rect 6.7mm x 6.7mm at -5.5mm 0mm drill 6.1mm
+        pad 2 tht oval 6.7mm x 6.7mm at 5.5mm 0mm drill 6.1mm
+        pin1 -9.55mm 0mm
+    }
+    body 21.3mm x 10.7mm x 20.7mm leads 2.8mm color "#e8e4d4"
+    opening window 22.3mm x 11.95mm at 0mm 0mm 20.7mm
+}

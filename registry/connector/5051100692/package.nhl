@@ -1,0 +1,40 @@
+package "1.0.0"
+brief "6 contacts, 0.5 mm, from the side, 0.5 A"
+
+// Written by tools/parts from the tables that were read from its datasheet: Molex, 08/16/2021. The case is drawn in 0.5 FPC
+// CONN ZIF E/O 2CONT TYPE HSG ASSY.
+part N5051100692 {
+    class connector
+    brief "5051100692, 6 contacts, 0.5 mm, from the side, 0.5 A"
+    pin 1 P1 passive max 0.5A
+    pin 2 P2 passive max 0.5A
+    pin 3 P3 passive max 0.5A
+    pin 4 P4 passive max 0.5A
+    pin 5 P5 passive max 0.5A
+    pin 6 P6 passive max 0.5A
+    pin M1 TAB1 no-connect
+    pin M2 TAB2 no-connect
+    assumes "The document marks no contact 1: look at the part beside the drawing before you wire it."
+    assumes "The document draws no edge of the board: half a millimetre before the pads is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: body across (page B7)."
+    rating { volts 50V; amps 0.5A; ambient -40C..105C }
+    source {
+        maker "Molex"; mpn "5051100692"; lcsc "C779386"
+        cpl 0deg guessed
+        datasheet "https://asset.conrad.com/media10/add/160267/c1/-/en/002449167DS00/datasheet-3036160-molex-konektor-ffc-fpc-pocet-polov-6-raster-roztec-05-mm-5051100692-1-ks-tape-on-full-reel.pdf"
+    }
+    footprint "FFC-0.5-6P" {
+        pad 1 rect 0.3mm x 1mm at -1.25mm 0mm
+        pad 2 rect 0.3mm x 1mm at -0.75mm 0mm
+        pad 3 rect 0.3mm x 1mm at -0.25mm 0mm
+        pad 4 rect 0.3mm x 1mm at 0.25mm 0mm
+        pad 5 rect 0.3mm x 1mm at 0.75mm 0mm
+        pad 6 rect 0.3mm x 1mm at 1.25mm 0mm
+        pad M1 rect 2mm x 1.3mm at -3.55mm -2.7mm
+        pad M2 rect 2mm x 1.3mm at 3.55mm -2.7mm
+        pin1 -2.1mm 0mm
+        edge bottom 3.85mm
+    }
+    body 7.7mm x 5.25mm x 1.9mm at 0mm -1.225mm 0mm color "#e8e4d4"
+    opening plug 8.8mm x 3.1mm at 0mm -3.85mm 0.95mm
+}

@@ -1,0 +1,91 @@
+package "1.0.0"
+brief "30 contacts, 0.4 mm, from above, 0.3 A"
+
+// Written by tools/parts from the tables that were read from its datasheet: Hirose Electric, ELC4-311351-01, revision 0,
+// Jan. 2025.
+part Df40c30p {
+    class connector
+    brief "DF40C-30DP-0.4V(51), 30 contacts, 0.4 mm, from above, 0.3 A"
+    pin 1 P1 passive max 0.3A
+    pin 2 P2 passive max 0.3A
+    pin 3 P3 passive max 0.3A
+    pin 4 P4 passive max 0.3A
+    pin 5 P5 passive max 0.3A
+    pin 6 P6 passive max 0.3A
+    pin 7 P7 passive max 0.3A
+    pin 8 P8 passive max 0.3A
+    pin 9 P9 passive max 0.3A
+    pin 10 P10 passive max 0.3A
+    pin 11 P11 passive max 0.3A
+    pin 12 P12 passive max 0.3A
+    pin 13 P13 passive max 0.3A
+    pin 14 P14 passive max 0.3A
+    pin 15 P15 passive max 0.3A
+    pin 16 P16 passive max 0.3A
+    pin 17 P17 passive max 0.3A
+    pin 18 P18 passive max 0.3A
+    pin 19 P19 passive max 0.3A
+    pin 20 P20 passive max 0.3A
+    pin 21 P21 passive max 0.3A
+    pin 22 P22 passive max 0.3A
+    pin 23 P23 passive max 0.3A
+    pin 24 P24 passive max 0.3A
+    pin 25 P25 passive max 0.3A
+    pin 26 P26 passive max 0.3A
+    pin 27 P27 passive max 0.3A
+    pin 28 P28 passive max 0.3A
+    pin 29 P29 passive max 0.3A
+    pin 30 P30 passive max 0.3A
+    pin M1 TAB1 no-connect
+    pin M2 TAB2 no-connect
+    pin M3 TAB3 no-connect
+    pin M4 TAB4 no-connect
+    plug "DF40B-30DS-0.4V(51)"
+    assumes "Takes DF40B-30DS-0.4V(51)."
+    assumes "Where its body lies over its contacts is taken for the middle, an estimate."
+    rating { volts 30V; amps 0.3A; ambient -35C..85C }
+    source {
+        maker "Hirose Electric"; mpn "DF40C-30DP-0.4V(51)"; lcsc "C429942"
+        cpl 0deg guessed
+        datasheet "https://www.armdesigner.com/download/DF40_datasheet.pdf"
+    }
+    footprint "DF40C-30DP" {
+        pad 1 rect 0.66mm x 0.23mm at -1.355mm 2.8mm
+        pad 2 rect 0.66mm x 0.23mm at -1.355mm 2.4mm
+        pad 3 rect 0.66mm x 0.23mm at -1.355mm 2mm
+        pad 4 rect 0.66mm x 0.23mm at -1.355mm 1.6mm
+        pad 5 rect 0.66mm x 0.23mm at -1.355mm 1.2mm
+        pad 6 rect 0.66mm x 0.23mm at -1.355mm 0.8mm
+        pad 7 rect 0.66mm x 0.23mm at -1.355mm 0.4mm
+        pad 8 rect 0.66mm x 0.23mm at -1.355mm 0mm
+        pad 9 rect 0.66mm x 0.23mm at -1.355mm -0.4mm
+        pad 10 rect 0.66mm x 0.23mm at -1.355mm -0.8mm
+        pad 11 rect 0.66mm x 0.23mm at -1.355mm -1.2mm
+        pad 12 rect 0.66mm x 0.23mm at -1.355mm -1.6mm
+        pad 13 rect 0.66mm x 0.23mm at -1.355mm -2mm
+        pad 14 rect 0.66mm x 0.23mm at -1.355mm -2.4mm
+        pad 15 rect 0.66mm x 0.23mm at -1.355mm -2.8mm
+        pad 16 rect 0.66mm x 0.23mm at 1.355mm -2.8mm
+        pad 17 rect 0.66mm x 0.23mm at 1.355mm -2.4mm
+        pad 18 rect 0.66mm x 0.23mm at 1.355mm -2mm
+        pad 19 rect 0.66mm x 0.23mm at 1.355mm -1.6mm
+        pad 20 rect 0.66mm x 0.23mm at 1.355mm -1.2mm
+        pad 21 rect 0.66mm x 0.23mm at 1.355mm -0.8mm
+        pad 22 rect 0.66mm x 0.23mm at 1.355mm -0.4mm
+        pad 23 rect 0.66mm x 0.23mm at 1.355mm 0mm
+        pad 24 rect 0.66mm x 0.23mm at 1.355mm 0.4mm
+        pad 25 rect 0.66mm x 0.23mm at 1.355mm 0.8mm
+        pad 26 rect 0.66mm x 0.23mm at 1.355mm 1.2mm
+        pad 27 rect 0.66mm x 0.23mm at 1.355mm 1.6mm
+        pad 28 rect 0.66mm x 0.23mm at 1.355mm 2mm
+        pad 29 rect 0.66mm x 0.23mm at 1.355mm 2.4mm
+        pad 30 rect 0.66mm x 0.23mm at 1.355mm 2.8mm
+        pad M1 rect 0.66mm x 0.35mm at -1.355mm 3.275mm
+        pad M2 rect 0.66mm x 0.35mm at -1.355mm -3.275mm
+        pad M3 rect 0.66mm x 0.35mm at 1.355mm -3.275mm
+        pad M4 rect 0.66mm x 0.35mm at 1.355mm 3.275mm
+        pin1 -2.385mm 2.8mm
+    }
+    body 1.85mm x 7.52mm x 1.29mm color "#e8e4d4"
+    opening window 2.85mm x 8.77mm at 0mm 0mm 1.29mm
+}

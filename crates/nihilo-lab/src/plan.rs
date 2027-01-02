@@ -42,8 +42,20 @@ pub struct Work {
     pub good: usize,
     /// With one mistake each. They are tried to choose the steps, and again with the finished plan.
     pub bad: usize,
-    /// Roughly, on this computer.
+    /// Seconds of a usual processor for all of them, counted and not timed: the same on every computer.
+    pub labour: f64,
+    /// Roughly, by the clock of this computer: for whoever waits, and for no decision.
     pub seconds: f64,
+}
+
+/// More seconds of a processor than this are more than whoever asks for a draft waits for: a minute of four of them.
+const PATIENCE: f64 = 240.0;
+
+impl Work {
+    /// Whether it is left to a command that may take long. What a draft says must not hang on how quick a computer is or what else it does.
+    pub fn is_long(&self) -> bool {
+        self.labour > PATIENCE
+    }
 }
 
 impl std::fmt::Display for Work {
@@ -71,9 +83,18 @@ pub fn starts(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Watch
     let factors = spread::factors(d);
     let begun = Instant::now();
     let tried = draft::states_tried(&factors).1.len();
-    draft::hungriest(d, &good, &factors, &wires, f, w)?;
+    let (_, labour) = draft::hungriest_counted(d, &good, &factors, &wires, f, w)?;
+    let on = begun.elapsed();
+    let begun = Instant::now();
+    let off = draft::rest_labour(d, &good, &wires)?;
     let (good, bad) = (spread::runs(factors.len()), cases(d, &faults::faults(d, l)).len());
-    Ok(Work { good, bad, seconds: crew::ahead(begun.elapsed(), tried, good + 2 * bad) })
+    let boards = good + 2 * bad;
+    Ok(Work {
+        good,
+        bad,
+        labour: (labour / tried.max(1) as f64 + off) * boards as f64,
+        seconds: crew::ahead(on, tried, boards) + crew::ahead(begun.elapsed(), 1, boards),
+    })
 }
 
 /// Works out the test of a finished board.
@@ -83,6 +104,9 @@ pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Wa
 
 /// The same; keeps each board that was tried. `keep` is named after all other arguments.
 pub fn test_plan_kept(p: &Project, d: &Design, l: &Layout, f: &[Firmware], keep: &Keep, w: &mut Watch) -> Result<TestPlan, Diags> {
+    if let Some(unable) = d.one_ground_only("the production test") {
+        return Err(unable.into());
+    }
     w.say("test plan: contacts and good boards");
     let mut notes = Vec::new();
     let mut wires = wires::wires(d, l, f, &mut notes);

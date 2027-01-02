@@ -12,6 +12,8 @@ const boards = derived(() => {
 });
 export const board = derived(() => Math.min(view.board(), Math.max(boards().length - 1, 0)));
 export const model = derived(() => scene().models[scene().boards[board()]?.model]);
+/** Before what a board costs whose parts stand in rows: parts on both sides and more holes only add to it. */
+export const least = () => (model()?.routed === false ? "\u2265\u00a0" : "");
 /** What the stages have found out about it, or nothing. */
 export const about = derived(() => report()?.[board()] ?? null);
 /** The board for which the scene stands while a sheet about boards is open. */

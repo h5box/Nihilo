@@ -1,0 +1,6 @@
+# FAULHABER, 2026 Jul. 28
+part,what,pin,low,high,page
+2642W024CR,amps,,,1.08A,1
+2642W024CR,ambient,,-30C,125C,1
+2642W012CR,amps,,,2.13A,1
+2642W012CR,ambient,,-30C,125C,1

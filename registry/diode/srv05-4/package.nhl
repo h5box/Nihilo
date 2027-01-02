@@ -31,9 +31,7 @@ part Srv05 {
     source {
         maker "ProTek Devices"; mpn "SRV05-4-P-T7"; lcsc "C85364"
         cpl 180deg; basic
-        price 0.2046USD from 5; price 0.1666USD from 50; price 0.1503USD from 150
-        price 0.13USD from 500; price 0.1106USD from 3000; price 0.1051USD from 6000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/0b2cf2fdd2f14e66be3175076b23ed3e.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/0b2cf2fdd2f14e66be3175076b23ed3e.pdf"
     }
     // Page 6, "Pad layout dimensions".
     footprint "SOT-23-6" {

@@ -48,7 +48,7 @@ fn distances_are_those_of_mujoco() {
             3 => Shape::Capsule { radius: a, half: b },
             _ => Shape::Ellipsoid { half: [a, b, c] },
         };
-        said.push(Solid { name: format!("s{i}"), pose: Pose { at: r.three(0.45), turn: r.turn() }, shape, hard: true });
+        said.push(Solid { name: format!("s{i}"), pose: Pose { at: r.three(0.45), turn: r.turn() }, shape, hard: true, colour: None });
     }
     // Each of the first five against all others.
     let robots: Vec<_> = (0..5)
@@ -283,8 +283,13 @@ fn small_steps_stay_small() {
 
 #[test]
 fn room_to_turn() {
-    let ball =
-        |x: f64| Solid { name: String::new(), pose: Pose::NONE.moved([x, 0.0, 0.0]), shape: Shape::Ball { radius: 0.05 }, hard: true };
+    let ball = |x: f64| Solid {
+        name: String::new(),
+        pose: Pose::NONE.moved([x, 0.0, 0.0]),
+        shape: Shape::Ball { radius: 0.05 },
+        hard: true,
+        colour: None,
+    };
     let mut b = two_rods();
     b.links[1].solids.push(ball(0.3));
     let axis = b.links[1].joint.axis_mut().unwrap();

@@ -54,9 +54,7 @@ part Tps25940 {
     source {
         maker "Texas Instruments"; mpn "TPS25940AQRVCRQ1"; lcsc "C2155806"
         cpl 90deg
-        price 1.869USD; price 1.7553USD from 10; price 1.6861USD from 30
-        price 1.6136USD from 100; price 1.5806USD from 500; price 1.5658USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tps25940-q1.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps25940-q1.pdf"
     }
     // The maker's land pattern, RVC0020A, 4219150/B.
     footprint "WQFN-20" {

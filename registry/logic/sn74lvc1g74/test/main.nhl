@@ -1,0 +1,106 @@
+// Table 8-1 of SCES794G row by row, and the latch that one uses it for: something trips it, and only a person lets it go.
+use passive
+use logic/sn74lvc1g74
+use world/bench-supply
+
+device FlipFlop {
+    net V3V3 3.3V
+    net GND ground
+    net CLK
+    net D
+    net PRE
+    net CLR
+    net Q
+    net NQ
+    u: Sn74lvc1g74
+    u.VCC -- V3V3
+    u.GND -- GND
+    u.CLK -- CLK
+    u.D -- D
+    u.PRE -- PRE
+    u.CLR -- CLR
+    u.Q -- Q -- rq: Res(1k) -- GND
+    u.NQ -- NQ -- rn: Res(1k) -- GND
+
+    // Halves the clock: D is the opposite of what it remembers. Without a hand at PRE or CLR it starts as it likes.
+    net HALF
+    net NOT_HALF
+    h: Sn74lvc1g74
+    h.VCC -- V3V3
+    h.GND -- GND
+    h.CLK -- CLK
+    h.D -- NOT_HALF
+    h.NQ -- NOT_HALF
+    h.PRE -- V3V3
+    h.CLR -- V3V3
+    h.Q -- HALF -- rh: Res(1k) -- GND
+
+    harness {
+        v: BenchSupply
+        v.P -- V3V3
+        v.N -- GND
+        clk: BenchSupply
+        clk.P -- CLK
+        clk.N -- GND
+        d: BenchSupply
+        d.P -- D
+        d.N -- GND
+        pre: BenchSupply
+        pre.P -- PRE
+        pre.N -- GND
+        clr: BenchSupply
+        clr.P -- CLR
+        clr.N -- GND
+    }
+    board { test-points none }
+}
+
+// 700 mV at 32 mA are 21.9 ohm: at 1 kohm 3.229 V are left of 3.3 V. Levels come 10 mV beyond what the part guarantees, 2 V and 0.8 V.
+scenario the-table for 12ms {
+    set v.volts 3.3V
+    at 0s { set pre.volts 3.3V; set clr.volts 0V; set d.volts 0V; set clk.volts 0V }
+    expect volts Q ..1mV from 0.1ms to 2ms             // cleared
+    expect volts NQ 3.22V..3.24V from 0.1ms to 2ms
+    at 1ms set clr.volts 3.3V
+    at 2ms set pre.volts 0V
+    expect volts Q 3.22V..3.24V from 2.1ms to 6ms      // set, and stays without PRE
+    expect volts NQ ..1mV from 2.1ms to 6ms
+    at 3ms set pre.volts 3.3V
+    at 4ms set d.volts 3.3V
+    at 5ms set d.volts 0V                              // D alone does nothing
+    at 6ms set clk.volts 3.3V                          // the edge takes it
+    expect volts Q ..1mV from 6.00002ms to 8ms
+    expect volts NQ 3.22V..3.24V from 6.00002ms to 8ms
+    at 6.5ms set d.volts 3.3V                          // nothing while CLK stays high
+    at 7ms set clk.volts 0V                            // nor when it falls
+    at 8ms set clk.volts 3.3V
+    expect volts Q ..1mV from 7.9ms to 8.000001ms      // 2.2 ns at least
+    expect volts Q 3.22V..3.24V from 8.00002ms to 9ms  // 8.2 ns at most
+    at 9ms { set clr.volts 0V; set pre.volts 0V }
+    expect volts Q 3.22V..3.24V from 9.1ms to 10ms     // both low: both high
+    expect volts NQ 3.22V..3.24V from 9.1ms to 10ms
+    at 10ms set pre.volts 3.3V
+    expect volts Q ..1mV from 10.1ms
+    at 11ms { set clk.volts 0V }
+    at 11.5ms { set clk.volts 3.3V }                   // CLR counts more than CLK
+}
+
+scenario halves-a-clock for 9ms {
+    at 0s { set v.volts 3.3V; set pre.volts 0V; set clr.volts 3.3V; set d.volts 0V; set clk.volts 0V }
+    at 1ms set clk.volts 3.3V
+    at 2ms set clk.volts 0V
+    at 3ms set clk.volts 3.3V
+    at 4ms set clk.volts 0V
+    at 5ms set clk.volts 3.3V
+    expect volts HALF ..1mV from 0.1ms to 1ms
+    expect volts HALF 3.22V..3.24V from 1.1ms to 3ms
+    expect volts HALF ..1mV from 3.1ms to 5ms
+    expect volts HALF 3.22V..3.24V from 5.1ms
+}
+
+scenario may-wake-the-other-way for 3ms {
+    at 0s { set v.volts 3.3V; set h.wakes_high 1; set pre.volts 0V; set clr.volts 3.3V; set d.volts 0V; set clk.volts 0V }
+    at 1ms set clk.volts 3.3V
+    expect volts HALF 3.22V..3.24V from 0.1ms to 1ms
+    expect volts HALF ..1mV from 1.1ms
+}

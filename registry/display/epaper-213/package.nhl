@@ -13,6 +13,7 @@ use display/oled-096
 // It works from 0 to 50 C.
 part Epaper213 {
     class display
+    screen 122 x 250
     off-board
     mass 28g
     brief "Waveshare 2.13inch e-Paper HAT V4, 122 x 250 pixels in black and white, SPI, 3 s for a picture"
@@ -40,7 +41,7 @@ part Epaper213 {
     driver "epaper.c" "epaper.h" "display/oled-096/font8x8.h"
     source {
         maker "Waveshare"; mpn "2.13inch e-Paper HAT"; supplier "Waveshare"
-        price 14.99USD; as-of "2026-12-25"; datasheet "https://files.waveshare.com/upload/4/4e/2.13inch_e-Paper_V4_Specification.pdf"
+        datasheet "https://files.waveshare.com/upload/4/4e/2.13inch_e-Paper_V4_Specification.pdf"
         fitting "Its plug takes the cable of 8 wires that comes with it. Hold the glass by its edges and do not bend the film."
     }
 }

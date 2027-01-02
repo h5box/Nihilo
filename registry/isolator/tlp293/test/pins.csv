@@ -1,0 +1,5 @@
+part,pad,name,kind
+Tlp293,1,A,passive
+Tlp293,2,K,passive
+Tlp293,3,E,passive
+Tlp293,4,C,passive

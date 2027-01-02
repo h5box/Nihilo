@@ -1,0 +1,14 @@
+# Monolithic Power Systems, revision 1.01, 2/27/2014
+part,what,pin,low,high,page
+Mp4560,absolute,EN,-0.3V,5V,2
+Mp4560,absolute,COMP,-0.3V,5V,2
+Mp4560,absolute,FB,-0.3V,5V,2
+Mp4560,absolute,FREQ,-0.3V,5V,2
+Mp4560,absolute,VIN,-0.3V,60V,2
+Mp4560,operating,VIN,3.8V,55V,2
+Mp4560,absolute,BST,,,-
+Mp4560,over-supply,BST,,5V,2
+Mp4560,amps,,,2A,1
+Mp4560,theta-ja,,,50C/W,2
+Mp4560,junction,,-40C,125C,2
+Mp4560,watts,,,2.5W,2

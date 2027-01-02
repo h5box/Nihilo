@@ -34,9 +34,7 @@ part Tps22919 {
     source {
         maker "Texas Instruments"; mpn "TPS22919DCKR"; lcsc "C2149796"
         cpl 180deg guessed
-        price 0.1225USD; price 0.0963USD from 50; price 0.0832USD from 150
-        price 0.0709USD from 500; price 0.063USD from 3000; price 0.0591USD from 6000
-        as-of "2026-11-09"; datasheet "https://www.ti.com/lit/ds/symlink/tps22919.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps22919.pdf"
     }
     footprint "SC70-6" {
         dual 6 pitch 0.65mm span 2.2mm pad 0.9mm x 0.4mm rect

@@ -18,7 +18,7 @@ part ShieldedInductor {
     model { inductor l A B henries value dcr dcr }
     // 20 % either way. The range includes its own warmth. The document says nothing of the voltage it bears.
     rating { amps amps; peak-amps isat; ambient -40C..125C }
-    source { maker "cjiang"; cpl 0deg; as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/a0b12ba9dfe6b9e66b6bb852b7c71c03.pdf" }
+    source { maker "cjiang"; cpl 0deg; datasheet "https://datasheet.lcsc.com/datasheet/pdf/a0b12ba9dfe6b9e66b6bb852b7c71c03.pdf" }
     footprint "FNR4030S" {
         pad 1 rect 1.1mm x 3.7mm at -1.5mm 0mm
         pad 2 rect 1.1mm x 3.7mm at 1.5mm 0mm

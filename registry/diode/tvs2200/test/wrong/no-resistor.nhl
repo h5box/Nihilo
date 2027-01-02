@@ -1,0 +1,23 @@
+// C020
+// Nothing limits the current out of the supply, which stands above its voltage.
+use diode/tvs2200
+use world/bench-supply
+
+device Wrong {
+    net V1 18.2V
+    net V2 36.4V
+    net GND ground
+    d: Tvs2200
+    d.IN -- V2
+    d.GND -- GND
+    d.EP -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        s2: BenchSupply
+        s2.P -- V2
+        s2.N -- V1
+    }
+    board { test-points none }
+}

@@ -15,8 +15,10 @@ pub struct Request {
     pub label: String,
     /// Pins the source insists on: role -> pin index.
     pub fixed: BTreeMap<String, usize>,
-    /// Pins recorded in the lock file.
-    pub locked: Option<Vec<usize>>,
+    /// Pins recorded in the lock file, `None` for a role that had none.
+    pub locked: Option<Vec<Option<usize>>>,
+    /// Roles that lead nowhere and get no pin.
+    pub open: Vec<usize>,
     /// Pins that would not survive what other parts put on the wire.
     pub unfit: Vec<usize>,
 }
@@ -27,8 +29,8 @@ pub type Choice = usize;
 #[derive(Debug, Default, PartialEq)]
 pub struct Assignment {
     pub choices: Vec<Choice>,
-    /// The pin of every role, per request.
-    pub pins: Vec<Vec<usize>>,
+    /// The pin of every role, per request; `None` for an open one.
+    pub pins: Vec<Vec<Option<usize>>>,
     /// Requests that could not keep the pins of the lock file.
     pub moved: Vec<usize>,
     /// PWM outputs on one timer: they have the same frequency.
@@ -90,7 +92,16 @@ pub fn assign(def: &PartDef, requests: &[Request], taken: &[usize]) -> Result<As
     for (i, r) in requests.iter().enumerate() {
         let f = function(def, r.interface).ok_or(Failure::NoFunction { request: i })?;
         let ok = |role: usize, pin: usize| !taken.contains(&pin) && r.fixed.get(&f.roles[role]).is_none_or(|p| *p == pin);
-        let all = f.maps.iter().enumerate().map(|(choice, m)| Way { choice, pins: m.pins.clone() });
+        // An open role holds a pin that no chip has and nobody else wants, so that the search needs to know nothing of it.
+        let nowhere = |role: usize| def.pins.len() + requests[..i].iter().map(|r| r.open.len()).sum::<usize>() + role;
+        let pins = |m: &FunctionMap| {
+            let of = |(role, pins): (usize, &Vec<usize>)| match r.open.iter().position(|o| *o == role) {
+                Some(k) => vec![nowhere(k)],
+                None => pins.clone(),
+            };
+            m.pins.iter().enumerate().map(of).collect()
+        };
+        let all = f.maps.iter().enumerate().map(|(choice, m)| Way { choice, pins: pins(m) });
         let all: Vec<Way> = all.filter_map(|w| w.with(ok)).collect();
         if all.is_empty() {
             return Err(Failure::BadPins { request: i });
@@ -154,8 +165,12 @@ pub fn assign(def: &PartDef, requests: &[Request], taken: &[usize]) -> Result<As
     for (k, &a) in pwm.iter().enumerate() {
         shared.extend(pwm[k + 1..].iter().filter(|&&b| map(a).peripheral == map(b).peripheral).map(|&b| (a, b)));
     }
-    // Also those whose old pins the source has given away.
-    let moved = (0..requests.len()).filter(|&i| requests[i].locked.as_ref().is_some_and(|old| *old != pins[i])).collect();
+    let there = |p: usize| Some(p).filter(|p| *p < def.pins.len());
+    let pins: Vec<Vec<Option<usize>>> = pins.into_iter().map(|all| all.into_iter().map(there).collect()).collect();
+    // Also those whose old pins the source has given away. A role that is new or has gone moves nothing.
+    let elsewhere = |(old, new): (&Option<usize>, &Option<usize>)| old.is_some() && new.is_some() && old != new;
+    let has_moved = |old: &Vec<Option<usize>>, new: &[Option<usize>]| old.len() != new.len() || old.iter().zip(new).any(elsewhere);
+    let moved = (0..requests.len()).filter(|&i| requests[i].locked.as_ref().is_some_and(|old| has_moved(old, &pins[i]))).collect();
     Ok(Assignment { moved, shared, choices, pins })
 }
 
@@ -181,7 +196,8 @@ impl<'a> Search<'a> {
     /// The options that leave the request where the lock file has it.
     fn keep(&self, i: usize, options: &[Way]) -> Vec<Way> {
         let Some(pins) = &self.requests[i].locked else { return Vec::new() };
-        options.iter().filter(|w| w.pins.len() == pins.len()).filter_map(|w| w.with(|role, p| pins[role] == p)).collect()
+        let stays = |role: usize, p: usize| p >= self.def.pins.len() || pins[role].is_none_or(|old| old == p);
+        options.iter().filter(|w| w.pins.len() == pins.len()).filter_map(|w| w.with(stays)).collect()
     }
 
     /// Pairs of PWM outputs that share a timer.
@@ -196,8 +212,11 @@ impl<'a> Search<'a> {
     /// Which line a pin has that wakes the chip, where inputs have to share them: `attr line-by-number`.
     fn line(&self, i: usize, choice: Choice, pin: usize) -> Option<&'a str> {
         let by_number = self.requests[i].interface == Interface::Input && self.map(i, choice).attrs.get(LINE_BY_NUMBER) == Some(&1);
+        if !by_number {
+            return None;
+        }
         let name = &self.def.pins[pin].name;
-        by_number.then(|| &name[name.trim_end_matches(|c: char| c.is_ascii_digit()).len()..])
+        Some(&name[name.trim_end_matches(|c: char| c.is_ascii_digit()).len()..])
     }
 
     /// Two inputs on one line cannot both wake the chip. So each gets one of its own as long as there is a pin for
@@ -393,7 +412,7 @@ impl<'a> Search<'a> {
     }
 
     fn reason(&self, options: &[Vec<Way>], taken: &[usize]) -> Failure {
-        let needed = self.requests.iter().map(|r| function(self.def, r.interface).unwrap().roles.len()).sum();
+        let needed = self.requests.iter().map(|r| function(self.def, r.interface).unwrap().roles.len() - r.open.len()).sum();
         let of_use = |pin: &usize| {
             let asked = |f: &&FunctionDef| self.requests.iter().any(|r| r.interface == f.interface);
             let reaches = |f: &FunctionDef| f.maps.iter().any(|m| m.pins.iter().any(|p| p.contains(pin)));
@@ -587,12 +606,13 @@ mod tests {
             fails: Vec::new(),
             tells_temperature: false,
             lens: None,
+            screen: None,
             span: None,
         }
     }
 
     fn req(interface: Interface, label: &str) -> Request {
-        Request { interface, label: label.into(), fixed: BTreeMap::new(), locked: None, unfit: vec![] }
+        Request { interface, label: label.into(), fixed: BTreeMap::new(), locked: None, open: vec![], unfit: vec![] }
     }
 
     #[test]
@@ -632,15 +652,15 @@ mod tests {
         def.functions.push(FunctionDef { interface: Interface::Input, against: None, roles: vec!["pin".into()], maps: vec![any] });
         let keys = |n: usize| (0..n).map(|i| req(Interface::Input, &format!("key{i}"))).collect::<Vec<_>>();
         let pins = |all: &[Request], taken: &[usize]| {
-            assign(&def, all, taken).unwrap().pins.into_iter().map(|p| def.pins[p[0]].name.clone()).collect::<Vec<_>>()
+            assign(&def, all, taken).unwrap().pins.into_iter().map(|p| def.pins[p[0].unwrap()].name.clone()).collect::<Vec<_>>()
         };
         let lines = |all: &[String]| all.iter().map(|p| p[1..].to_string()).collect::<BTreeSet<_>>().len();
         assert_eq!(lines(&pins(&keys(3), &[])), 3);
         // There are three lines, and the board that exists counts more.
         assert_eq!(lines(&pins(&keys(5), &[])), 3);
         let mut old = keys(2);
-        old[0].locked = Some(vec![0]);
-        old[1].locked = Some(vec![5]);
+        old[0].locked = Some(vec![Some(0)]);
+        old[1].locked = Some(vec![Some(5)]);
         assert_eq!(pins(&old, &[]), ["A0", "C0"]);
         old[1].locked = None;
         old[1].fixed.insert("pin".into(), 3);
@@ -671,10 +691,10 @@ mod tests {
     fn respects_lock_and_directly_wired_pins() {
         let def = chip();
         let mut r = req(Interface::Output, "led");
-        r.locked = Some(vec![5]);
+        r.locked = Some(vec![Some(5)]);
         assert_eq!(
             assign(&def, std::slice::from_ref(&r), &[]).unwrap(),
-            Assignment { choices: vec![5], pins: vec![vec![5]], ..Default::default() }
+            Assignment { choices: vec![5], pins: vec![vec![Some(5)]], ..Default::default() }
         );
         assert_eq!(assign(&def, &[r], &[5, 0]).unwrap().choices, [1]);
         let mut sda = req(Interface::I2c, "bus");
@@ -687,9 +707,9 @@ mod tests {
     fn what_is_locked_moves_only_when_it_must() {
         let def = chip();
         let mut led = req(Interface::Output, "led");
-        led.locked = Some(vec![0]);
+        led.locked = Some(vec![Some(0)]);
         let mut lamp = req(Interface::Output, "lamp");
-        lamp.locked = Some(vec![2]);
+        lamp.locked = Some(vec![Some(2)]);
         // One of the two is in the way of the bus, whichever way it goes.
         let got = assign(&def, &[led.clone(), lamp.clone(), req(Interface::I2c, "bus")], &[]).unwrap();
         assert_eq!((got.moved.len(), got.choices[0] == 0 || got.choices[1] == 2), (1, true), "{got:?}");
@@ -738,15 +758,15 @@ mod tests {
         let def = free_chip();
         let bus = req(Interface::I2c, "bus");
         // Both signals like what stands first; with pin 0 gone the first one moves alone.
-        assert_eq!(assign(&def, std::slice::from_ref(&bus), &[]).unwrap().pins, [[0, 1]]);
-        assert_eq!(assign(&def, std::slice::from_ref(&bus), &[0]).unwrap().pins, [[2, 1]]);
+        assert_eq!(assign(&def, std::slice::from_ref(&bus), &[]).unwrap().pins, [[Some(0), Some(1)]]);
+        assert_eq!(assign(&def, std::slice::from_ref(&bus), &[0]).unwrap().pins, [[Some(2), Some(1)]]);
         // One way serves any number of plain outputs, each on a pin of its own.
         let outs: Vec<Request> = (0..6).map(|i| req(Interface::Output, &i.to_string())).collect();
-        assert_eq!(assign(&def, &outs, &[]).unwrap().pins, [[0], [1], [2], [3], [4], [5]]);
+        assert_eq!(assign(&def, &outs, &[]).unwrap().pins, [0, 1, 2, 3, 4, 5].map(|p| [Some(p)]));
         // The lock file holds pins that are not the favourites.
-        let locked = Request { locked: Some(vec![2, 3]), ..bus.clone() };
+        let locked = Request { locked: Some(vec![Some(2), Some(3)]), ..bus.clone() };
         let got = assign(&def, &[locked, req(Interface::Output, "led")], &[]).unwrap();
-        assert_eq!((got.pins, got.moved), (vec![vec![2, 3], vec![0]], vec![]));
+        assert_eq!((got.pins, got.moved), (vec![vec![Some(2), Some(3)], vec![Some(0)]], vec![]));
         // Two buses fill all but two pins, whatever they would like best.
         let got = assign(&def, &[bus.clone(), Request { label: "b".into(), ..bus.clone() }], &[]).unwrap();
         let mut all = got.pins.concat();
@@ -755,7 +775,29 @@ mod tests {
         assert_eq!((all.len(), got.choices), (4, vec![0, 1]));
         // Nobody gets a pin that would not survive while there is another for that signal.
         let weak = Request { unfit: vec![0], ..bus };
-        assert_eq!(assign(&def, &[weak], &[]).unwrap().pins, [[2, 1]]);
+        assert_eq!(assign(&def, &[weak], &[]).unwrap().pins, [[Some(2), Some(1)]]);
+    }
+
+    #[test]
+    fn a_role_that_leads_nowhere_gets_no_pin() {
+        let def = free_chip();
+        let open = |label: &str, role: usize| Request { open: vec![role], ..req(Interface::I2c, label) };
+        let led = || req(Interface::Output, "led");
+        // Its pin is there for others; the signal that is used has the pin that it likes best.
+        let outs: Vec<Request> = (0..5).map(|i| req(Interface::Output, &i.to_string())).collect();
+        let got = assign(&def, &[vec![open("bus", 1)], outs].concat(), &[]).unwrap();
+        assert_eq!(got.pins[0], [Some(0), None]);
+        // Two of them do not take each other's place.
+        let got = assign(&def, &[open("a", 1), open("b", 0), led()], &[]).unwrap();
+        assert!(got.pins[0][0].is_some() && got.pins[0][1].is_none() && got.pins[1][0].is_none() && got.pins[1][1].is_some(), "{got:?}");
+        // A lock file of before names a pin for it: the rest stays, and nothing has moved.
+        let old = Request { locked: Some(vec![Some(2), Some(3)]), ..open("bus", 1) };
+        let got = assign(&def, &[old, led()], &[]).unwrap();
+        assert_eq!((&got.pins[0][..], &got.moved[..]), (&[Some(2), None][..], &[][..]));
+        // The other way round: it is wired now, and the one that was there stays.
+        let now = Request { locked: Some(vec![Some(2), None]), ..req(Interface::I2c, "bus") };
+        let got = assign(&def, &[now, led()], &[]).unwrap();
+        assert!(got.pins[0][0] == Some(2) && got.pins[0][1].is_some() && got.moved.is_empty(), "{got:?}");
     }
 
     /// Any answer is checked against trying everything.
@@ -777,7 +819,7 @@ mod tests {
                 if below(4) == 0 {
                     let f = function(&def, r.interface).unwrap();
                     let m = &f.maps[below(f.maps.len() as u64) as usize];
-                    r.locked = Some(m.pins.iter().map(|p| p[below(p.len() as u64) as usize]).collect());
+                    r.locked = Some(m.pins.iter().map(|p| Some(p[below(p.len() as u64) as usize])).collect());
                 }
             }
             // Every map with every pick of pins.
@@ -809,7 +851,8 @@ mod tests {
                     })
                     .collect();
                 if (0..pick.len()).all(|i| sound(pick[i]) && (0..i).all(|j| fits(pick[i], pick[j]))) {
-                    let moved = pick.iter().zip(&rs).filter(|(m, r)| r.locked.as_ref().is_some_and(|l| *l != m.1)).count();
+                    let moved =
+                        pick.iter().zip(&rs).filter(|(m, r)| r.locked.as_ref().is_some_and(|l| !l.iter().flatten().eq(&m.1))).count();
                     let shares = |i: usize, j: usize| {
                         rs[i].interface == Interface::Pwm
                             && rs[j].interface == Interface::Pwm
@@ -821,7 +864,9 @@ mod tests {
             }
             match (assign(&def, &rs, &[]), best) {
                 (Ok(a), Some((least, shared))) => {
-                    let pick = |i: usize| (&function(&def, rs[i].interface).unwrap().maps[a.choices[i]], a.pins[i].clone());
+                    let pick = |i: usize| {
+                        (&function(&def, rs[i].interface).unwrap().maps[a.choices[i]], a.pins[i].iter().flatten().copied().collect())
+                    };
                     let pick: Vec<Pick> = (0..rs.len()).map(pick).collect();
                     assert!((0..pick.len()).all(|i| maps[i].contains(&pick[i]) && sound(&pick[i])), "round {round}: {a:?}");
                     assert!((0..pick.len()).all(|i| (0..i).all(|j| fits(&pick[i], &pick[j]))), "round {round}: {a:?}");

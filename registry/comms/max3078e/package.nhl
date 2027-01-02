@@ -1,0 +1,69 @@
+package "1.0.0"
+brief "RS-485 up to 16 Mbit/s, 2.97 V to 3.63 V, sure of an idle bus, SOIC-8"
+
+use comms/rs485
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Maxim Integrated, 19-2668, revision 4, 1/16. The
+// case is drawn in PACKAGE OUTLINE, .150" SOIC.
+part Max3078e {
+    class logic
+    brief "MAX3078EESA+T, RS-485 up to 16 Mbit/s, 2.97 V to 3.63 V, sure of an idle bus, SOIC-8"
+    pin 1 RO output supply VCC drive 50ohm max 1mA absolute -0.3V.. over-supply 0.3V
+    pin 2 RE input supply VCC vih 2V vil 800mV pull 1.82Mohm absolute -0.3V..6V
+    pin 3 DE input supply VCC vih 2V vil 800mV pull 10kohm absolute -0.3V..6V
+    pin 4 DI input supply VCC vih 2V vil 800mV required absolute -0.3V..6V
+    pin 5 GND ground
+    pin 6 A analog absolute -8V..13V capacitance 15pF required
+    pin 7 B analog absolute -8V..13V capacitance 15pF required
+    pin 8 VCC power-in draws 1.5mA operating 2.97V..3.63V absolute ..6V
+    param send time 50ns
+    param receive time 40ns
+    param on time 150ns
+    param off time 100ns
+    param awake time 4us
+    param rises voltage -125mV
+    param falls voltage -140mV
+    param amps_both current 800uA
+    param amps_driver current 800uA
+    param amps_receiver current 800uA
+    param amps_off current 50nA
+    param pulls number 1
+    port line uart { tx DI; rx RO }
+    port bus rs485 { a A; b B }
+    need decoupling VCC 100nF within 5mm
+    assumes "The document has the highest delay of the driver only, and so has the model: 50 ns."
+    assumes "The document has the highest time to switch the driver on only, and so has the model: 150 ns."
+    assumes "The document has the highest time to switch the driver off only, and so has the model: 100 ns."
+    assumes "The document has the lowest voltage of its driver only, and so has the model."
+    assumes "Left out: the current of its driver while characters pass."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That it needs 4 us out of shutdown, and that the driver alone draws as much as both, are estimates."
+    assumes "The capacitance of its bus pins, 15 pF, and the resistance of RO, 50 ohm, are estimates."
+    assumes "Below which supply it stops is an estimate, 15 % under the lowest that it is made for."
+    assumes "Read by one person only so far, where all else was read by two: theta-ja (page 2)."
+    model {
+        diode up_a VCC UP_A is 1uA n 0.05 tc_v 0
+        switch high_a UP_A A ron 31.9ohm
+        switch low_a A DOWN_A ron 31.9ohm
+        diode down_a DOWN_A GND is 1uA n 0.05 tc_v 0
+        diode up_b VCC UP_B is 1uA n 0.05 tc_v 0
+        switch high_b UP_B B ron 31.9ohm
+        switch low_b B DOWN_B ron 31.9ohm
+        diode down_b DOWN_B GND is 1uA n 0.05 tc_v 0
+        resistor in_a A GND ohms 96kohm
+        resistor in_b B GND ohms 96kohm
+    }
+    behavior "comms/rs485/rs485.c" { symbol rs485_transceiver; supply VCC on 2.63V off 2.52V }
+    rating { watts 0.73W; theta-ja 170C/W; junction ..150C; ambient -40C..85C; esd-hbm 15kV; esd-bus 6kV }
+    source {
+        maker "Maxim Integrated"; mpn "MAX3078EESA+T"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/d6248354f4ff4c4a1f3080c9c9101aed.pdf"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.8mm..6.2mm lead 0.4mm..1.27mm x 0.35mm..0.49mm
+        pin1 -4mm 1.905mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}

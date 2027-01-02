@@ -1,0 +1,15 @@
+# Written by nihilo. Commit it; do not edit it.
+
+format = 1
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "3290e2973ea2ce4498f32bc37b2c7284b2066062752f6b6a7ba94ea02715f788"
+from = "nihilo 0.1.0"
+
+[packages."sensor/camera-module-3"]
+version = "1.0.0"
+sha256 = "8eb1604c6ccd8632b2bd0e622ef2b48efe4787978b2c3003008dd008d927e20f"
+from = "nihilo 0.1.0"
+
+[pins]

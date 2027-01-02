@@ -52,9 +52,7 @@ part Tja1027 {
     source {
         maker "NXP Semiconductors"; mpn "TJA1027T/20"; lcsc "C194371"
         cpl 0deg guessed
-        price 0.6475USD; price 0.5213USD from 10; price 0.4574USD from 30
-        price 0.3934USD from 100; price 0.3508USD from 500; price 0.3311USD from 1000
-        as-of "2026-10-17"; datasheet "https://static.chipdip.ru/lib/784/DOC050784748.pdf"
+        datasheet "https://static.chipdip.ru/lib/784/DOC050784748.pdf"
     }
     footprint "SO8" {
         dual 8 pitch 1.27mm span 5.3mm pad 1.3mm x 0.6mm rect

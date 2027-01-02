@@ -31,9 +31,7 @@ part Lm4040c25idbzr {
     source {
         maker "Texas Instruments"; mpn "LM4040C25IDBZR"; lcsc "C44215"
         cpl 180deg guessed
-        price 0.7196USD; price 0.5868USD from 10; price 0.5196USD from 30
-        price 0.4541USD from 100; price 0.3607USD from 500; price 0.341USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/lm4040.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/lm4040.pdf"
     }
     footprint "SOT-23-3" {
         sot 3 pitch 0.95mm span 2.1mm pad 1.3mm x 0.6mm rect
@@ -68,9 +66,7 @@ part Lm4040c30idbzr {
     source {
         maker "Texas Instruments"; mpn "LM4040C30IDBZR"; lcsc "C181416"
         cpl 180deg guessed
-        price 0.9737USD; price 0.7868USD from 10; price 0.6934USD from 30
-        price 0.6USD from 100; price 0.5196USD from 500; price 0.4918USD from 1000
-        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/lm4040.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/lm4040.pdf"
     }
     footprint "SOT-23-3" {
         sot 3 pitch 0.95mm span 2.1mm pad 1.3mm x 0.6mm rect

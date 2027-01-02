@@ -1,0 +1,4 @@
+[device]
+name = "mp4560-test"
+version = "0.1.0"
+hardware = "main.nhl"

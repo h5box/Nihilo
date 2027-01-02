@@ -1,0 +1,4 @@
+[device]
+name = "mc33172-test"
+version = "0.1.0"
+hardware = "main.nhl"

@@ -1,0 +1,125 @@
+package "1.0.0"
+brief "Optocoupler, 200 to 400 % at 5 mA, 80 V, SSOP-4-LTV217; and 1 more"
+
+use model/optocoupler
+
+// Written by tools/parts from the tables that were read from its datasheet: Lite-On, 10/27/2016.
+part Ltv217Tp1CG {
+    class other
+    brief "LTV-217-TP1-C-G, optocoupler, 200 to 400 % at 5 mA, 80 V, SSOP-4-LTV217"
+    param light-reverse voltage 6V
+    param bears voltage 80V
+    param gain number 300
+    param dark current 1nA
+    param share-500ua number 0.37
+    param share-1ma number 0.54
+    param share-2ma number 0.73
+    param share-5ma number 1
+    param share-10ma number 1.18
+    param share-20ma number 1.22
+    param share-50ma number 0.73
+    param share-m40c number 0.76
+    param share-0c number 0.93
+    param share-50c number 0.89
+    param share-75c number 0.82
+    param share-100c number 0.69
+    param most-light current 50mA
+    param most-amps current 50mA
+    pin 1 A passive max 50mA required
+    pin 2 K passive required
+    pin 3 E passive required
+    pin 4 C passive max 50mA required
+    stimulus ratio 3 2..4 bench 2..4 "collector current of this very piece for each milliampere in its light, at 5 mA and 25 C"
+    assumes "How the ratio changes with the light and with the warmth was read off curves that show a typical piece; the model multiplies the two, though with little light the warmth takes more."
+    assumes "The light is looked at every 10 us: an edge comes over up to that much later. Left out: the few percent that the current grows with the voltage at the collector, what goes from one side to the other through the capacitance between them, and that the ratio falls over the years."
+    assumes "Held against figures of the EL357N that it was not made from (registry/model/optocoupler/test), the model has up to half too much current at 0.4 V, and needs twice as long as the figure with 100 kohm, two thirds with 1 kohm."
+    assumes "It was tested with 3750 V between both sides for a minute. That is no voltage to work at, and nothing here checks the distance between them."
+    assumes "The document has no typical current in the dark: a hundredth of the highest is an estimate."
+    assumes "The document has no typical ratio: the middle of its ends is an estimate."
+    assumes "The document has only the most that stays while it is saturated: three quarters of it are an estimate."
+    assumes "The document does not say how slow it is with 10 kohm at its collector: that it needs 88 us from 90 to 10 %, as others of its kind, is an estimate."
+    assumes "The gain of its transistor by itself, 300, how it works backwards, its capacitance at the base and the 30 pF of its light are estimates; what comes over, how much voltage stays and how slow it is come from the document."
+    assumes "Read by one person only so far, where all else was read by two: height (page 3)."
+    model {
+        resistor light A lamp ohms 1.59ohm
+        diode glows lamp K is 1.63e-17A n 1.29 cj 30pF
+        supply glow warm E volts 5V ohms 1ohm
+        load photo warm base amps 0A
+        resistor series C inner ohms 67.7ohm
+        npn pass inner base E is 1e-14A bf 300 br 0.15 cbe 66.7pF cbc 13.3pF
+    }
+    behavior "model/optocoupler/optocoupler.c" { symbol optocoupler_model }
+    rating { watts 200mW; volts 80V; junction ..125C; ambient -55C..110C; esd-hbm 8000V }
+    source {
+        maker "Lite-On"; mpn "LTV-217-TP1-C-G"; lcsc "C133123"
+        cpl 270deg guessed
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/7468c795506b4597aa563091891b18b0.pdf?productCode=C133123"
+    }
+    // Nothing of either side belongs between the rows of pads.
+    footprint "SSOP-4-LTV217" {
+        dual 4 pitch 1.27mm span 6.25mm pad 1.5mm x 0.8mm rect
+        pin1 -4.375mm 0.635mm
+        keepout 4.25mm x 2.6mm
+    }
+    body 4.4mm x 2.6mm x 2.42mm color "#202020"
+}
+
+part Ltv217BG {
+    class other
+    brief "LTV-217-B-G, optocoupler, 130 to 260 % at 5 mA, 80 V, SSOP-4-LTV217"
+    param light-reverse voltage 6V
+    param bears voltage 80V
+    param gain number 300
+    param dark current 1nA
+    param share-500ua number 0.37
+    param share-1ma number 0.54
+    param share-2ma number 0.73
+    param share-5ma number 1
+    param share-10ma number 1.18
+    param share-20ma number 1.22
+    param share-50ma number 0.73
+    param share-m40c number 0.76
+    param share-0c number 0.93
+    param share-50c number 0.89
+    param share-75c number 0.82
+    param share-100c number 0.69
+    param most-light current 50mA
+    param most-amps current 50mA
+    pin 1 A passive max 50mA required
+    pin 2 K passive required
+    pin 3 E passive required
+    pin 4 C passive max 50mA required
+    stimulus ratio 1.95 1.3..2.6 bench 1.3..2.6 "collector current of this very piece for each milliampere in its light, at 5 mA and 25 C"
+    assumes "How the ratio changes with the light and with the warmth was read off curves that show a typical piece; the model multiplies the two, though with little light the warmth takes more."
+    assumes "The light is looked at every 10 us: an edge comes over up to that much later. Left out: the few percent that the current grows with the voltage at the collector, what goes from one side to the other through the capacitance between them, and that the ratio falls over the years."
+    assumes "Held against figures of the EL357N that it was not made from (registry/model/optocoupler/test), the model has up to half too much current at 0.4 V, and needs twice as long as the figure with 100 kohm, two thirds with 1 kohm."
+    assumes "It was tested with 3750 V between both sides for a minute. That is no voltage to work at, and nothing here checks the distance between them."
+    assumes "The document has no typical current in the dark: a hundredth of the highest is an estimate."
+    assumes "The document has no typical ratio: the middle of its ends is an estimate."
+    assumes "The document has only the most that stays while it is saturated: three quarters of it are an estimate."
+    assumes "The document does not say how slow it is with 10 kohm at its collector: that it needs 88 us from 90 to 10 %, as others of its kind, is an estimate."
+    assumes "The gain of its transistor by itself, 300, how it works backwards, its capacitance at the base and the 30 pF of its light are estimates; what comes over, how much voltage stays and how slow it is come from the document."
+    assumes "Read by one person only so far, where all else was read by two: height (page 3)."
+    model {
+        resistor light A lamp ohms 1.59ohm
+        diode glows lamp K is 1.63e-17A n 1.29 cj 30pF
+        supply glow warm E volts 5V ohms 1ohm
+        load photo warm base amps 0A
+        resistor series C inner ohms 62.6ohm
+        npn pass inner base E is 1e-14A bf 300 br 0.15 cbe 66.7pF cbc 13.3pF
+    }
+    behavior "model/optocoupler/optocoupler.c" { symbol optocoupler_model }
+    rating { watts 200mW; volts 80V; junction ..125C; ambient -55C..110C; esd-hbm 8000V }
+    source {
+        maker "Lite-On"; mpn "LTV-217-B-G"; lcsc "C115450"
+        cpl 270deg guessed; basic
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/7468c795506b4597aa563091891b18b0.pdf?productCode=C133123"
+    }
+    // Nothing of either side belongs between the rows of pads.
+    footprint "SSOP-4-LTV217" {
+        dual 4 pitch 1.27mm span 6.25mm pad 1.5mm x 0.8mm rect
+        pin1 -4.375mm 0.635mm
+        keepout 4.25mm x 2.6mm
+    }
+    body 4.4mm x 2.6mm x 2.42mm color "#202020"
+}

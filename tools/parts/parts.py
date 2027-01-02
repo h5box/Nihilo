@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes packages of the registry from the tables of datasheets, one directory of tables for each part.
 
-    parts.py write TABLES.. --to DIR [--shop shop.csv]    DIR/<group>/<name>/ with its test; what cannot be written is told
+    parts.py write TABLES.. --to DIR [--shop shop.csv]    DIR/<group>/<name>/ with its test, and DIR/prices.csv; what cannot be written is told
     parts.py check TABLES..                               the same without writing
     parts.py compare TABLES.. --registry DIR --nihilo PROGRAM    beside the packages that somebody has written by hand
 
@@ -15,12 +15,12 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from package import directory, write  # noqa: E402
+from package import PRICE_COLUMNS, cell, directory, price_key, price_rows, write  # noqa: E402
 from sheet import Missing, Open, Sheet, Trouble, table  # noqa: E402
 
 FAMILIES = {"mosfet": "mosfet", "linear-regulator": "linear_regulator", "connector": "connector", "diode": "diode", "inductor": "inductor", "bipolar": "bipolar",
             "supervisor": "supervisor", "load-switch": "load_switch",
-            "zener": "zener", "tvs": "tvs", "fuse": "fuse", "ptc": "fuse", "op-amp": "op_amp", "comparator": "comparator", "analog-switch": "analog_switch", "level-shifter": "level_shifter", "cell": "cell", "cell-protector": "cell_protector", "brushless": "brushless", "oscillator": "oscillator", "logic": "logic",
+            "zener": "zener", "tvs": "tvs", "fuse": "fuse", "ptc": "fuse", "op-amp": "op_amp", "comparator": "comparator", "analog-switch": "analog_switch", "level-shifter": "level_shifter", "cell": "cell", "cell-protector": "cell_protector", "brushless": "brushless", "motor": "motor", "stepper": "stepper", "oscillator": "oscillator", "logic": "logic",
             "step-down": "step_down", "step-up": "step_up", "buck-boost": "buck_boost",
             "charger": "charger", "led": "led", "bridge": "bridge", "crystal": "crystal", "ferrite-bead": "ferrite_bead", "choke": "choke", "reference": "reference", "can": "can", "rs485": "rs485", "rs232": "rs232", "lin": "lin", "fan": "fan", "gate-driver": "gate_driver",
             "h-bridge": "h_bridge", "hall-switch": "hall_switch", "hall-linear": "hall_linear",
@@ -39,7 +39,7 @@ def homes(places):
 
 
 def package(home, shop):
-    """(path below the registry, {file: text}, notes); raises Trouble."""
+    """(path below the registry, {file: text}, notes, rows of prices.csv); raises Trouble."""
     sheet = Sheet(home)
     if sheet.family not in FAMILIES:
         raise Trouble("nobody has written the family `%s` yet" % sheet.family)
@@ -76,7 +76,7 @@ def package(home, shop):
     if not any(row.get("usd") for row in shop if row["number"] in {r["value"] for r in rows}):
         notes.append("no price")
     title = parts[0].brief.split(", ", 1)[-1] + ("; and %d more" % (len(parts) - 1) if len(parts) > 1 else "")
-    return path, write(parts, shop, title[0].upper() + title[1:], getattr(parts[0], "bench", family.bench)), notes
+    return path, write(parts, shop, title[0].upper() + title[1:], getattr(parts[0], "bench", family.bench)), notes, price_rows(parts, shop)
 
 
 def by_hand(path):
@@ -94,6 +94,17 @@ def save(files, home):
             file.write(text)
 
 
+def keep_prices(rows, path):
+    """Puts these rows in the place of those with the same number, unless somebody has looked later, and leaves all others."""
+    above = "# What parts cost, docs/PARTS.md: USD a piece from so many pieces on, as the shop showed it on that day.\n"
+    known = {}
+    for row in table(path) + rows:
+        if row["as_of"] >= known.get(price_key(row), row)["as_of"]:
+            known[price_key(row)] = row
+    lines = [",".join(PRICE_COLUMNS)] + [",".join(cell(row[c]) for c in PRICE_COLUMNS) for _, row in sorted(known.items(), key=lambda x: x[0])]
+    save({os.path.basename(path): above + "\n".join(lines) + "\n"}, os.path.dirname(path))
+
+
 def main(words):
     options, places = {}, []
     words = list(words)
@@ -109,10 +120,11 @@ def main(words):
         from compare import compare
         return compare(homes(places[1:]), options["--registry"], options["--nihilo"], package)
     shop, done, failed = table(options["--shop"]) if "--shop" in options else [], 0, 0
+    prices = []
     for home in homes(places[1:]):
         name = "/".join(os.path.normpath(home).split(os.sep)[-2:])
         try:
-            path, files, notes = package(home, shop)
+            path, files, notes, sold = package(home, shop)
         except Trouble as why:
             print("%s: no package, %s: %s" % (name, type(why).__name__.lower().replace("trouble", "refused"), why))
             unread = Sheet(home).open_cells() if isinstance(why, Open) else []
@@ -127,9 +139,12 @@ def main(words):
                 failed += 1
                 continue
             save(files, target)
+            prices += sold
         done += 1
         for note in notes:
             print("%s: %s" % (name, note))
+    if prices:
+        keep_prices(prices, os.path.join(options["--to"], "prices.csv"))
     print("%d packages, %d parts without one" % (done, failed))
     return failed > 0 if places[0] == "check" else 0
 

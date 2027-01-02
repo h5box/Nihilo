@@ -1,0 +1,4 @@
+# Nanotec, ST4118D3004-A, revision 2, 23.06.16
+part,what,pin,low,high,page
+St4118d3004,amps,,,3.0A,1
+St4118d3004,ambient,,-10C,50C,1

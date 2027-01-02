@@ -3,7 +3,7 @@
 import math
 from case import case_name
 from package import Part, call, words
-from sheet import Missing, Product, number, plain, si, split
+from sheet import Missing, Product, ends, number, plain, si, split
 from shunt import spread
 
 GROUP = "capacitor"
@@ -56,7 +56,7 @@ def build(sheet, row):
     part.model.append("capacitor c PLUS MINUS farads %s esr %s" % (part.atom("value", si(farads, "F")), part.atom("esr", si(ohms, "ohm"))))
     place, hot = (ripple.condition.get(what, "-") for what in ("f", "t"))
     notes.append("`amps` is the ripple current%s%s%s." % (" at " + words(place) if place != "-" else "", " and " + words(hot) if hot != "-" else "", "" if p.lines("ripple") else ", the only one that the document has"))
-    factors = sorted((number(line.condition["f"]), number(line.typical or line.least or line.most)) for line in p.lines("ripple_factor") if line.condition.get("f", "-") != "-")
+    factors = sorted((ends(line.condition["f"])[0], number(line.typical or line.least or line.most)) for line in p.lines("ripple_factor") if line.condition.get("f", "-") != "-")
     if factors and factors[0][1] < 1:
         notes.append("At %s it may be only %s times that." % (words(si(factors[0][0], "Hz")), plain(factors[0][1])))
     hours = split(p.text("life") or p.text("life", "least") or "")
@@ -68,8 +68,7 @@ def build(sheet, row):
         notes.append("`hours` is how long it lasts%s with that ripple." % (" at " + words(p.lines("life")[0].condition["t"]) if p.lines("life")[0].condition.get("t", "-") != "-" else ""))
     if p.text("vent") == "yes":
         notes.append("It has a vent that needs room above it.")
-    surge = p.value("surge")
-    if surge:
+    if any(line.cells != [None] * 3 for line in p.lines("surge")):
         notes.append("For a moment it bears more than `volts`, which nobody counts on here.")
     notes.append("Left out: that a piece is off by up to %s %%, its leakage, and that it dries out." % plain(100 * share))
     part.notes += notes

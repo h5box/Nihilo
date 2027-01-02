@@ -5,11 +5,15 @@
  * called BOARD_BUZZ. Pins, peripherals and remapping therefore exist in one
  * place only. Each microcontroller package implements this header.
  *
+ * There is no C library. Words and numbers as text, memcpy and its kind are in hal_text.h.
+ *
  * Handles are small values, passed by value. Functions that can fail return 0
  * or a negative HAL_E* code.
  */
 #ifndef HAL_H
 #define HAL_H
+
+#define NIHILO_API 1 /* what a source, a package and C are written against: `nihilo = 1` in nihilo.toml */
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -82,6 +86,10 @@ int hal_uart_get(hal_uart port);
 int hal_uart_format(hal_uart port, char parity, int stop_bits);
 /* Bytes dropped since hal_uart_init() because their parity or stop bit was wrong. */
 uint32_t hal_uart_damaged(hal_uart port);
+/* Lets go of the port, until hal_uart_init() begins anew. What has been written goes out first. Then both pins are
+ * inputs with a resistor to ground: a line at rest is high, and through it a chip whose supply has been switched off
+ * lives on. What has come in can still be fetched; what is written is dropped. */
+void hal_uart_stop(hal_uart port);
 
 /* Square wave; duty in 1/1000. A frequency or duty of 0 parks the output at
  * its inactive level. Outputs on one timer share the frequency of the latest

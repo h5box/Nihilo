@@ -25,6 +25,7 @@ static void frame_to(hal_can_frame *f, uint32_t serial, uint8_t what, uint8_t le
     for (int i = 0; i < length; i++)
         f->data[i] = 0;
     f->data[0] = what;
+    f->data[1] = LOADER_PROTOCOL;
 }
 
 static int say(const bus_update *u, uint8_t what) {
@@ -80,6 +81,7 @@ static int fails(const loader_status *s) {
     switch (s->error) {
     case LOADER_WRONG_BOARD:
     case LOADER_TOO_LARGE:
+    case LOADER_OTHER_PROTOCOL:
         return HAL_ERANGE;
     case LOADER_DAMAGED:
         return HAL_EDATA;
@@ -188,6 +190,7 @@ bool bus_update_status(const hal_can_frame *frame, uint32_t *serial, loader_stat
     *serial = frame->id & LOADER_SERIAL;
     status->flags = frame->data[1];
     status->error = frame->data[2];
+    status->protocol = frame->data[3];
     status->next = get32(frame->data + 4);
     status->version = get32(frame->data + 8);
     status->crc = get32(frame->data + 12);

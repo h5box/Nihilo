@@ -4,10 +4,10 @@
 mod cli;
 
 use nihilo::Context;
-use nihilo::dev::port::{Board, News};
+use nihilo::dev::port::{Board, Button, News, framed};
 use nihilo::dev::record::{Record, What};
 use nihilo::step::Server;
-use nihilo_ir::{Action, Fidelity};
+use nihilo_ir::{Action, Diag, Fidelity};
 use nihilo_lang::{Project, compile};
 use nihilo_native::build_firmware;
 use serde_json::{Value, json};
@@ -145,7 +145,7 @@ impl Table {
         if let Some(r) = &mut self.record {
             for n in &news {
                 // Every order here is a 1.
-                let order = |taken| What::Order { send: hex(b"1"), taken };
+                let order = |taken| What::Order { send: hex(b"1"), numbers: None, taken };
                 let what = if let News::Order { taken, .. } = n { Some(order(*taken)) } else { What::of(n) };
                 what.into_iter().for_each(|w| r.keeps(self.now, w).unwrap());
             }
@@ -153,8 +153,22 @@ impl Table {
         self.news.extend(news);
     }
 
+    /// Nothing goes to the board.
+    fn keeps_still(&mut self, seconds: f64) {
+        if seconds > 0.0 {
+            let heard = self.step(seconds, &[], &json!({}));
+            self.board.hears(self.now, &heard);
+            self.takes_news();
+        }
+    }
+
     fn goes(&mut self, seconds: f64) {
         (0..(seconds / LOOK).round() as usize).for_each(|_| self.look());
+    }
+
+    /// One number by its name.
+    fn sets_number(&mut self, name: &str, value: f64) -> Result<u8, Diag> {
+        self.board.sets(self.now, &[(name.to_string(), value)].into()).map(|(number, _)| number)
     }
 
     fn is_lit(&self) -> bool {
@@ -237,7 +251,7 @@ fn it_says_what_is_true() {
     t.goes(0.5);
     let Some(News::Here { channels, right: true, .. }) = t.news.first() else { panic!("{:?}", t.news) };
     let names: Vec<_> = channels.iter().map(|c| (c.name.as_str(), c.unit.as_str())).collect();
-    assert_eq!(names, [("volts VSENSE", "V"), ("volts V3V3", "V"), ("lit", "")]);
+    assert_eq!(names, [("volts VSENSE", "V"), ("volts V3V3", "V"), ("lit", ""), ("left", "rad/s"), ("right", "rad/s")]);
     for volts in [3.3, 3.0] {
         t.step(0.05, &[], &json!({ "main.volts": volts }));
         t.news.clear();
@@ -262,6 +276,57 @@ fn it_says_what_is_true() {
     assert!(t.news.contains(&News::Order { number: 1, taken: Some(true) }));
 }
 
+/// `left` and `right` of the program: several at one moment, none of them if one is beyond its limits, and limits that change while it runs.
+#[test]
+fn numbers_by_their_names() {
+    let mut t = Table::new(program());
+    t.goes(0.5);
+    let limits = |t: &Table| -> Vec<(String, f64, f64)> {
+        let here = t.news.iter().rev().find_map(|n| if let News::Here { takes, texts: true, .. } = n { Some(takes) } else { None });
+        here.unwrap().iter().map(|x| (x.name.clone(), x.least(), x.most())).collect()
+    };
+    assert_eq!(limits(&t), [("left".into(), -5.0, 5.0), ("right".into(), -5.0, 5.0)]);
+    let both = |left: f64, right: f64| [("left".to_string(), left), ("right".to_string(), right)].into();
+    let wheels = |t: &Table| -> Vec<[f64; 2]> { t.rows().iter().map(|r| [r.1[3], r.1[4]]).collect() };
+    let answers =
+        |t: &Table| -> Vec<_> { t.news.iter().filter_map(|n| if let News::Order { taken, .. } = n { *taken } else { None }).collect() };
+
+    t.board.presses(t.now).unwrap();
+    t.news.clear();
+    t.board.sets(t.now, &both(1.5, -1.25)).unwrap();
+    t.goes(0.2);
+    let seen = wheels(&t);
+    assert!(seen.iter().all(|w| [[0.0, 0.0], [1.5, -1.25]].contains(w)) && seen.last() == Some(&[1.5, -1.25]), "{seen:?}");
+    assert_eq!(answers(&t), [true]);
+
+    // Somebody else at the end of the line, who does not know the limits: the board takes none of the two, and neither a
+    // number that it does not have, one twice, nor half a one.
+    let set = |which: u8, value: i32| [&[which][..], &value.to_le_bytes()].concat();
+    let wrong = [[set(0, 100), set(1, 501)].concat(), set(0, -501), set(2, 0), [set(0, 1), set(0, 2)].concat(), set(0, 100)[..4].to_vec()];
+    for (i, body) in wrong.iter().enumerate() {
+        t.news.clear();
+        let said = framed(&[&[b'V', 100 + i as u8][..], body].concat());
+        let heard = t.step(LOOK, &[&[0][..], &said].concat(), &json!({}));
+        t.board.hears(t.now, &heard);
+        t.goes(0.1);
+        assert_eq!(wheels(&t).last(), Some(&[1.5, -1.25]), "{i}");
+    }
+
+    // Its limits change, and the computer knows it without having asked.
+    t.news.clear();
+    t.board.sets(t.now, &both(5.0, 5.0)).unwrap();
+    t.goes(0.2);
+    assert_eq!((wheels(&t).last(), answers(&t)), (Some(&[5.0, 5.0]), vec![true]));
+    assert_eq!(limits(&t), [("left".into(), -5.0, 5.0), ("right".into(), -2.5, 2.5)]);
+    assert!(t.sets_number("right", 2.51).unwrap_err().message.contains("-2.5 to 2.5 rad/s for `right`"));
+    t.sets_number("right", 2.5).unwrap();
+    t.goes(0.1);
+    assert_eq!(wheels(&t).last(), Some(&[5.0, 2.5]), "the other one stays");
+    t.board.lets_go();
+    t.goes(0.1);
+    assert_eq!(wheels(&t).last(), Some(&[0.0, 0.0]));
+}
+
 #[test]
 fn letting_go_stops_it() {
     let mut t = Table::ready();
@@ -280,6 +345,75 @@ fn letting_go_stops_it() {
     let dead = t.dark_after(0.35);
     assert!(dead > 0.15, "{dead}");
     println!("dark {:.0} ms after letting go, {:.0} ms after the last word of a computer", 1e3 * told, 1e3 * dead);
+}
+
+const NONE: [u8; 0] = [];
+
+/// Of which presses the board says that it has heard, in all that has come from it
+fn heard_of(said: &[u8]) -> Vec<u8> {
+    let frames = said.split_inclusive(|b| *b == 0);
+    frames.filter_map(|f| (1..=u8::MAX).find(|n| framed(&[b'W', *n]) == f)).collect()
+}
+
+/// Whoever asks gets to know that the board has heard of this press, and only while what is ordered counts.
+#[test]
+fn it_says_that_it_has_heard_of_the_button() {
+    let mut t = Table::ready();
+    let sign = |press: u8| framed(&[b'A', press]);
+    let asks = |press: u8| framed(&[b'W', press]);
+    let mut says = |bytes: &[Vec<u8>]| {
+        let mut said = t.step(LOOK, &bytes.concat(), &json!({}));
+        for _ in 0..9 {
+            said.extend(t.step(LOOK, &[], &json!({})));
+        }
+        heard_of(&said)
+    };
+    // Once for each time, and nothing of itself.
+    assert_eq!(says(&[sign(7)]), NONE);
+    assert_eq!(says(&[sign(7), asks(7)]), [7]);
+    assert_eq!(says(&[sign(7)]), NONE);
+    assert_eq!(says(&[sign(7), asks(7)]), [7]);
+    assert_eq!(says(&[asks(6)]), NONE, "of another press");
+    // Nobody holds it any more.
+    assert_eq!(says(&[framed(b"X"), asks(7)]), NONE);
+    assert_eq!(says(&[sign(9), asks(9)]), [9]);
+    // It has stopped by itself: the same press does not count again, the next one does.
+    for _ in 0..8 {
+        says(&[]);
+    }
+    assert_eq!(says(&[sign(9), asks(9)]), NONE);
+    assert_eq!(says(&[sign(10), asks(10)]), [10]);
+}
+
+/// The computer says that the button is held when the board has said so, be the question or the answer lost, and that nobody knows when it says nothing of it.
+#[test]
+fn the_button_waits_for_the_board() {
+    let mut t = Table::ready();
+    let goes = |t: &mut Table, seconds: f64| (t.goes(seconds), t.board.button()).1;
+    t.board.presses(t.now).unwrap();
+    assert_eq!(t.board.button(), Button::Pressed);
+    assert_eq!(goes(&mut t, 0.05), Button::Held);
+    assert_eq!(goes(&mut t, 2.0), Button::Held);
+    t.board.lets_go();
+    assert_eq!(goes(&mut t, 0.1), Button::Free);
+    // One of the two ways is cut: what is asked does not get there, and then what is answered.
+    for way in [false, true] {
+        t.board.presses(t.now).unwrap();
+        t.cable = (way, !way);
+        assert_eq!(goes(&mut t, 0.6), Button::Pressed);
+        if !way {
+            assert_eq!(goes(&mut t, 0.6), Button::Unanswered);
+        }
+        t.cable = (true, true);
+        assert_eq!(goes(&mut t, 0.2), Button::Held);
+        t.board.lets_go();
+        t.goes(0.1);
+    }
+    // It costs no row.
+    t.news.clear();
+    t.board.presses(t.now).unwrap();
+    t.goes(1.0);
+    assert!(t.rows().windows(2).all(|w| (w[1].0 - w[0].0 - 0.01).abs() < 0.002), "{:?}", t.rows());
 }
 
 /// All signs are on their way for longer than the board waits, and come then, with an order behind them; and what it says meanwhile is lost. It does not go
@@ -347,9 +481,51 @@ fn a_record_of_signs_that_were_late() {
     record.flushes().unwrap();
     let v = cli::nihilo(&device(), &["compare", record.path().to_str().unwrap(), "alone"]);
     std::fs::remove_dir_all(&dir).unwrap();
-    assert!(v["ok"] == true && v["result"]["real"].as_array().unwrap().len() == 3, "{v:#}");
+    let all: Vec<&str> = v["result"]["real"].as_array().unwrap().iter().map(|x| x["name"].as_str().unwrap()).collect();
+    assert!(v["ok"] == true && all == ["left", "lit", "right", "volts V3V3", "volts VSENSE"], "{v:#}");
     let run = &v["result"]["runs"][0];
     assert!(run["orders"] == 4 && run["stopped"] == 3 && v["diagnostics"].as_array().is_none_or(Vec::is_empty), "{v:#}");
+}
+
+/// Somebody lets go as soon as the board has said once that its light shines, and has ordered that at whatever moment between two rows, of which there is one each 50 ms. What the board has answered
+/// before a row it has done before that row, so the simulated one says each of these short lights as well. This board falls behind the clock each time, as one that is simulated on a computer with much
+/// to do: so the record does not know to 10 ms when the order got there.
+#[test]
+fn a_record_of_lights_as_short_as_a_row() {
+    const BEHIND: f64 = 0.008;
+    let board = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/truth/stm32g431-live");
+    let (program, _) = built(&board);
+    let dir = std::env::temp_dir().join(format!("nihilo-short-{}", std::process::id()));
+    std::fs::remove_dir_all(&dir).ok();
+    let mut t = Table::of(board.clone(), program, "pc", &["VREF"]);
+    t.record = Some(Record::begin(&dir).unwrap());
+    t.goes(0.5);
+    for ms in 0..50 {
+        t.board.presses(t.now).unwrap();
+        t.goes(0.1);
+        let since = t.now;
+        // The clock of the computer goes on, and the board does not.
+        t.now += BEHIND;
+        t.board.orders(t.now, b"1").unwrap();
+        t.news.clear();
+        while t.rows().last().is_none_or(|r| r.1[1] == 0.0) {
+            assert!(t.now - since < 0.2, "{ms}: {:?}", t.news);
+            t.look();
+        }
+        t.board.lets_go();
+        t.goes(0.095);
+        assert_eq!(t.rows().last().unwrap().1[1], 0.0, "{ms}");
+        // The next one comes at another moment between two rows.
+        let some = f64::from((51 - (((t.now - since - BEHIND) * 1000.0).round() as i32 + 100) % 50) % 50) / 1000.0;
+        t.keeps_still(some);
+    }
+    t.goes(0.2);
+    let mut record = t.record.take().unwrap();
+    record.flushes().unwrap();
+    let v = cli::nihilo(&board, &["compare", record.path().to_str().unwrap()]);
+    std::fs::remove_dir_all(&dir).unwrap();
+    let all = v["result"]["real"].as_array().unwrap_or_else(|| panic!("{v:#}"));
+    assert!(v["ok"] == true && all.len() == 4 && v["result"]["runs"][0]["orders"] == 50, "{v:#}");
 }
 
 /// The cable is pulled at each byte of what lights the lamp.
@@ -576,6 +752,7 @@ fn a_servo_hears_pulses_while_somebody_holds() {
         (out, apart)
     };
     let near = |a: f64, b: f64| (a - b).abs() < 11.0;
+    let goes_to = |t: &mut Table, us: f64| t.sets_number("pulse", us).unwrap_or_else(|e| panic!("{us}: {e:?}"));
     let order = |t: &mut Table, what: &str| {
         t.board.orders(t.now, what.as_bytes()).unwrap_or_else(|e| panic!("{what}: {e:?}"));
     };
@@ -592,15 +769,15 @@ fn a_servo_hears_pulses_while_somebody_holds() {
 
     t.goes(1.0);
     assert_eq!(ring(&mut t), DARK);
-    let Some(News::Here { right: true, takes: Some(takes), .. }) = t.news.first() else { panic!("{:?}", t.news) };
-    assert_eq!((takes.least, takes.most), (1450, 1550));
+    let Some(News::Here { right: true, texts: true, takes, .. }) = t.news.first() else { panic!("{:?}", t.news) };
+    assert!(takes.len() == 1 && (takes[0].least(), takes[0].most()) == (1450.0, 1550.0) && takes[0].unit == "us");
     assert!(pulses(&mut t, 0.1).0.is_empty(), "nobody has said anything");
     // To press the button moves nothing yet.
     t.board.presses(t.now).unwrap();
     assert!(pulses(&mut t, 0.1).0.is_empty());
 
     // It begins in the middle, and goes no faster than 5 us with each pulse.
-    order(&mut t, "1540\n");
+    goes_to(&mut t, 1540.0);
     let (long, apart) = pulses(&mut t, 0.25);
     assert!(long.len() >= 11 && apart.iter().all(|a| (19_900.0..21_500.0).contains(a)), "{long:?} {apart:?}");
     for (i, us) in long.iter().enumerate() {
@@ -612,9 +789,9 @@ fn a_servo_hears_pulses_while_somebody_holds() {
     let red = |r: u8| [r, 0, 0];
     assert_eq!(ring(&mut t), [red(0), red(0), red(0), red(0), red(15), red(0), red(0), red(0)]);
 
-    // More than it takes does not leave the computer, and the program does not take it either, should it get there.
-    assert!(t.board.orders(t.now, b"1560").unwrap_err().message.contains("1450 to 1550 us"));
-    order(&mut t, "1560us");
+    // More than it takes does not leave the computer, and a number is no word.
+    assert!(t.sets_number("pulse", 1560.0).unwrap_err().message.contains("1450 to 1550 us"));
+    order(&mut t, "1560");
     t.goes(0.1);
     assert_eq!(last(&t)[..4], [1540e-6, 1540e-6, 1.0, 1.0]);
 
@@ -633,7 +810,7 @@ fn a_servo_hears_pulses_while_somebody_holds() {
     assert!(pulses(&mut t, 0.05).0.is_empty());
 
     // The computer dies with the finger on the button.
-    order(&mut t, "1500");
+    goes_to(&mut t, 1500.0);
     t.goes(0.2);
     t.cable = (false, true);
     t.goes(0.31);
@@ -648,8 +825,8 @@ fn a_servo_hears_pulses_while_somebody_holds() {
     t.board.presses(t.now).unwrap();
     order(&mut t, "wide");
     t.goes(0.1);
-    assert!(t.board.orders(t.now, b"1801").is_err() && t.board.orders(t.now, b"1199").is_err());
-    order(&mut t, "1800");
+    assert!(t.sets_number("pulse", 1801.0).is_err() && t.sets_number("pulse", 1199.0).is_err());
+    goes_to(&mut t, 1800.0);
     t.goes(1.5);
     let (long, _) = pulses(&mut t, 0.05);
     assert!(long.len() >= 2 && long.iter().all(|us| near(*us, 1800.0)), "{long:?}");
@@ -660,7 +837,7 @@ fn a_servo_hears_pulses_while_somebody_holds() {
     assert!(pulses(&mut t, 0.1).0.is_empty());
 
     // The program hangs, while the button is held and the cable is whole.
-    order(&mut t, "1500");
+    goes_to(&mut t, 1500.0);
     t.goes(0.1);
     assert!(pulses(&mut t, 0.05).0.len() >= 2);
     let part = t.server.design.part_by_path("brain.mcu").unwrap();
@@ -709,7 +886,7 @@ fn a_port_that_gives_up_frees_the_servo() {
         let mut t = Table::of(dir.clone(), program, "pc", &["VBUS", "servo.SIG"]);
         t.goes(1.0);
         t.board.presses(t.now).unwrap();
-        t.board.orders(t.now, b"1550").unwrap();
+        t.sets_number("pulse", 1550.0).unwrap();
         let mut least = f64::INFINITY;
         for _ in 0..100 {
             t.look();
@@ -787,6 +964,12 @@ fn through_a_network() {
     }
     wired.board.hears(wired.now, &heard);
     assert!(wired.board.news().contains(&News::Order { number: 1, taken: Some(false) }));
+    t.board.hears(t.now, &heard);
+    let mut heard = t.step(LOOK, &[framed(&[b'A', 7]), framed(&[b'W', 7])].concat(), &json!({}));
+    for _ in 0..40 {
+        heard.extend(t.step(LOOK, &[], &json!({})));
+    }
+    assert_eq!(heard_of(&heard), NONE, "no button counts here");
     t.board.hears(t.now, &heard);
 
     // Held up on the way: late, and nothing is lost.

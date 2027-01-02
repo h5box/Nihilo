@@ -1,0 +1,23 @@
+// A cell on its pads feeds a resistor, and nothing plugs in there that is not a cell.
+use battery/cell-pads
+use battery/cells
+use passive
+
+device CellPadsTest {
+    net BAT 3V..4.2V
+    net GND ground
+    pads: CellPads
+    pads.PLUS -- BAT
+    pads.MINUS -- GND
+    cell: Lp503035
+    cell.PLUS -- pads.PLUS
+    cell.MINUS -- pads.MINUS
+    BAT -- load: Res(1k) -- GND
+    board { test-points none }
+}
+
+// 4.2 V less what 4 mA lose in 0.15 ohm.
+scenario feeds for 100ms {
+    expect volts BAT 4.19V..4.2V from 10ms
+    expect current load 4.1mA..4.3mA from 10ms
+}

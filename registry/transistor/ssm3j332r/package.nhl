@@ -1,0 +1,34 @@
+package "1.0.0"
+brief "P-channel, 30 V, 6 A, 76.5 mohm at 1.8 V, SOT-23F"
+
+use model/gate
+
+// Written by tools/parts from the tables that were read from its datasheet: Toshiba, revision 5.0, 2026-05-26. The case is
+// drawn in SOT-23F Land pattern dimensions for reference only (mm).
+part Ssm3j332r {
+    class transistor
+    brief "SSM3J332R,LF, P-channel, 30 V, 6 A, 76.5 mohm at 1.8 V, SOT-23F"
+    pin 1 G passive required
+    pin 2 S passive required
+    pin 3 D passive required
+    param least voltage 500mV
+    param most voltage 1.2V
+    assumes "The capacitances of the gate take the charge that the document tells, which is what switching costs."
+    assumes "The slope of the current with the voltage (`lambda`) and that of the body diode (`body_n`, `body_rs`) are estimates; the diode goes through the voltage of the table."
+    assumes "That its resistance is 1.7 times as high at 125 C is an estimate: no table of the document tells it, and a curve, if there is one, was not read."
+    model {
+        pmos p1 D G S vto 918mV kp 25.8 lambda 0.01 rds 31.6mohm cgs 1.19nF cgd 147pF cds 15pF body_is 7.55e-12A body_n 1.2 body_rs 8.33mohm
+    }
+    behavior "model/gate/gate.c" { symbol gate_model }
+    rating { watts 1W; volts 30V; amps 6A; peak-amps 24A; gate 12V; hot 1.7; theta-ja 125C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "Toshiba"; mpn "SSM3J332R,LF"; lcsc "C146367"
+        cpl 180deg guessed
+        datasheet "https://toshiba.semicon-storage.com/info/docget.jsp?did=2620"
+    }
+    footprint "SOT-23F" {
+        sot 3 pitch 0.95mm span 2.1mm pad 0.9mm x 0.8mm rect
+        pin1 -2mm 0.95mm
+    }
+    body 1.8mm x 2.9mm x 0.88mm color "#202020"
+}

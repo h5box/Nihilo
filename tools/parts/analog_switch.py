@@ -28,7 +28,10 @@ def chosen(p, names, many, ways):
 
     if p.text("chooses"):
         common = [of(one, "common") for one in re.split(r"[/ ]", p.text("common") or "")]
-        table = [[of(one, "chooses") for one in place.split()] for place in p.text("chooses").split("/")]
+        # `NC/NO` is short for `NC1 NC2/NO1 NO2` where the pins are numbered by their switch.
+        places = [["%s%d" % (place, k + 1) for k in range(many)] if many > 1 and place + "1" in names and place not in names else place.split()
+                  for place in p.text("chooses").split("/")]
+        table = [[of(one, "chooses") for one in place] for place in places]
         table = [place * many if place == [None] else place for place in table]
         if len(common) != many or any(len(place) != many for place in table):
             raise Missing("chooses and common: one pin for each of its switches")
@@ -47,13 +50,22 @@ def supplies(p):
         span, text = line.condition.get("vcc", "-"), line.typical or line.most
         if span == "-" or not text:
             continue
-        ends = [number(end if re.search("[A-Z]$", end) else end + "V") for end in span.split("..")]
-        found.setdefault(sum(ends) / len(ends), number(text))
+        # Between supplies of +-15 V there are 30 V.
+        wide = 2 if span.startswith("±") else 1
+        ends = [number(end if re.search("[A-Z]$", end) else end + "V") for end in span.removeprefix("±").split("..")]
+        found.setdefault(wide * sum(ends) / len(ends), number(text))
     if not found:
         raise Missing("on_ohms with its vcc")
     volts = sorted(found)
     middle = volts[len(volts) // 2] if len(volts) > 2 else volts[-1]
     return [(v, found[v]) for v in (volts[0], middle, volts[-1])]
+
+
+def resistance(points, volts):
+    """What model/analog-switch has at this supply: straight lines over 1 / V through the lines of the table."""
+    (low, first), (high, second) = points[:2] if volts <= points[1][0] else points[1:]
+    value = second + (1 / volts - 1 / high) / (1 / low - 1 / high) * (first - second) if low < high else second
+    return max(value, points[2][1] / 2)
 
 
 def build(sheet, row):
@@ -62,6 +74,10 @@ def build(sheet, row):
     many, ways = int(p.need("switches")), int(p.need("ways"))
     if many not in (1, 2, 3) or ways > (2 if many == 3 else 8):
         raise Missing("a model for %d switches of %d ways" % (many, ways))
+    renamed = []
+    if many == 3:
+        # The model has a control of each of three switches as A, B and C.
+        pins, renamed = p.called(pins, A=("S1",), B=("S2",), C=("S3",))
     inputs = [name for name, kind, _ in pins if kind == "input"]
     enable = next((name for name in inputs if name in ENABLES), None)
     wanted = [name for name in inputs if name != enable]
@@ -153,6 +169,7 @@ def build(sheet, row):
     for k, letter in zip(range(many), "xyz"):
         part.model += ["switch %s%d %s %s ron %s roff 1Gohm" % (letter, i, way, common[k], si(ohms[1][1], "ohm")) for i, way in enumerate(table[k]) if way]
     part.behavior = ['behavior "model/analog-switch/switch.c" { symbol analog_switch_model; supply VCC on %s off %s }' % (si(0.95 * supply[0], "V"), si(0.9 * supply[0], "V"))]
+    part.notes += renamed
     places = "; ".join("%s: %s" % (common[k], ", ".join(way or "nothing" for way in table[k])) for k in range(many))
     part.notes.append("What it chooses at address 0, 1 and so on, %s." % places)
     typical = all(one.typical for one in p.lines("on_ohms"))
@@ -173,7 +190,7 @@ def build(sheet, row):
     part.draw([one[0] for one in part.table])
     # A supply of the bench ends at 30 V.
     volts = min(ohms[-1][0], supply[1], 30.0)
-    part.told = dict(common=common, table=table, control=control, apart=apart, enable=enable, active=p.text("enable_active"), volts=volts, ohms=ohms[-1][1], on=on, off=off, quiet=quiet,
+    part.told = dict(common=common, table=table, control=control, apart=apart, enable=enable, active=p.text("enable_active"), volts=volts, ohms=resistance(ohms, volts), on=on, off=off, quiet=quiet,
                      vih=at(vih, volts), vil=at(vil, volts), leak=leak or 0.0, grounds=[foot if name == lower else name for name, kind, _ in pins if kind == "ground" or name == lower],
                      absolute=p.limit("absolute", vcc)[1])
     return part

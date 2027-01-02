@@ -20,6 +20,9 @@
  *
  * The loader keeps the bus, the rates and the name of the device with which a probe has once written it.
  *
+ * What the loader and the hub say has a number, LOADER_PROTOCOL, which each of them tells the other: a loader stays
+ * as it is, and a later hub has to know how to speak to it.
+ *
  * While the loader runs all pins but those of the bus rest: a bridge is off.
  *
  * Programs are not signed. Whoever can write to the bus can replace them.

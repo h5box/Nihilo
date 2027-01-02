@@ -1,0 +1,84 @@
+package "1.0.0"
+brief "2 contacts, 3.96 mm, from above, 10 A; and 2 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: JST, a document without number or date.
+part BVhB2pVhLfSn {
+    class connector
+    brief "B2P-VH(LF)(SN), 2 contacts, 3.96 mm, from above, 10 A"
+    pin 1 P1 passive max 10A
+    pin 2 P2 passive max 10A
+    plug "VHR-2N"
+    assumes "Takes VHR-2N with contacts SVH-21T-P1.1."
+    assumes "How far its leads reach down is an estimate, 3 mm."
+    assumes "Where its body lies over its contacts is taken for the middle, an estimate."
+    rating { volts 250V; amps 10A; ambient -25C..85C; wires 0.33mm2..1.3mm2 }
+    source {
+        maker "JST"; mpn "B2P-VH(LF)(SN)"; lcsc "C160315"
+        by-hand
+        datasheet "https://www.jst-mfg.com/product/pdf/eng/eVH.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    footprint "top-2" {
+        pad 1 tht rect 2.35mm x 2.35mm at -1.98mm 0mm drill 1.75mm
+        pad 2 tht oval 2.35mm x 2.35mm at 1.98mm 0mm drill 1.75mm
+        pin1 -3.855mm 0mm
+    }
+    body 7.86mm x 8.5mm x 9.4mm leads 3mm color "#e8e4d4"
+    opening window 8.86mm x 9.75mm at 0mm 0mm 9.4mm
+}
+
+part BVhB3pVhLfSn {
+    class connector
+    brief "B3P-VH(LF)(SN), 3 contacts, 3.96 mm, from above, 10 A"
+    pin 1 P1 passive max 10A
+    pin 2 P2 passive max 10A
+    pin 3 P3 passive max 10A
+    plug "VHR-3N"
+    assumes "Takes VHR-3N with contacts SVH-21T-P1.1."
+    assumes "How far its leads reach down is an estimate, 3 mm."
+    assumes "Where its body lies over its contacts is taken for the middle, an estimate."
+    rating { volts 250V; amps 10A; ambient -25C..85C; wires 0.33mm2..1.3mm2 }
+    source {
+        maker "JST"; mpn "B3P-VH(LF)(SN)"; lcsc "C160316"
+        by-hand
+        datasheet "https://www.jst-mfg.com/product/pdf/eng/eVH.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    footprint "top-3" {
+        pad 1 tht rect 2.35mm x 2.35mm at -3.96mm 0mm drill 1.75mm
+        pad 2 tht oval 2.35mm x 2.35mm at 0mm 0mm drill 1.75mm
+        pad 3 tht oval 2.35mm x 2.35mm at 3.96mm 0mm drill 1.75mm
+        pin1 -5.835mm 0mm
+    }
+    body 11.82mm x 8.5mm x 9.4mm leads 3mm color "#e8e4d4"
+    opening window 12.82mm x 9.75mm at 0mm 0mm 9.4mm
+}
+
+part BVhB4pVhLfSn {
+    class connector
+    brief "B4P-VH(LF)(SN), 4 contacts, 3.96 mm, from above, 10 A"
+    pin 1 P1 passive max 10A
+    pin 2 P2 passive max 10A
+    pin 3 P3 passive max 10A
+    pin 4 P4 passive max 10A
+    plug "VHR-4N"
+    assumes "Takes VHR-4N with contacts SVH-21T-P1.1."
+    assumes "How far its leads reach down is an estimate, 3 mm."
+    assumes "Where its body lies over its contacts is taken for the middle, an estimate."
+    rating { volts 250V; amps 10A; ambient -25C..85C; wires 0.33mm2..1.3mm2 }
+    source {
+        maker "JST"; mpn "B4P-VH(LF)(SN)"; lcsc "C160317"
+        by-hand
+        datasheet "https://www.jst-mfg.com/product/pdf/eng/eVH.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    footprint "top-4" {
+        pad 1 tht rect 2.35mm x 2.35mm at -5.94mm 0mm drill 1.75mm
+        pad 2 tht oval 2.35mm x 2.35mm at -1.98mm 0mm drill 1.75mm
+        pad 3 tht oval 2.35mm x 2.35mm at 1.98mm 0mm drill 1.75mm
+        pad 4 tht oval 2.35mm x 2.35mm at 5.94mm 0mm drill 1.75mm
+        pin1 -7.815mm 0mm
+    }
+    body 15.78mm x 8.5mm x 9.4mm leads 3mm color "#e8e4d4"
+    opening window 16.78mm x 9.75mm at 0mm 0mm 9.4mm
+}

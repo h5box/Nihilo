@@ -5,6 +5,8 @@ mod cli;
 use cli::{Dir, codes, nihilo, nihilo_with};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 
 #[test]
 fn templates_start_clean() {
@@ -72,11 +74,25 @@ fn every_example_passes_its_check() {
     found.sort();
     assert!(found.len() > 10, "{found:?}");
     let bad = |project: &PathBuf| {
-        let made = nihilo(project, &["check"]);
-        (made["ok"] != true).then(|| format!("{}: {:#}", project.strip_prefix(&dir.0).unwrap().display(), made["diagnostics"]))
+        let name = project.strip_prefix(&dir.0).unwrap().display();
+        let Ok(made) = std::panic::catch_unwind(|| nihilo(project, &["check"])) else {
+            return Some(format!("{name}: no answer, see above"));
+        };
+        (made["ok"] != true).then(|| format!("{name}: {:#}", made["diagnostics"]))
     };
-    let bad: Vec<String> = found.iter().filter_map(bad).collect();
-    assert!(bad.is_empty(), "{}", bad.join("\n"));
+    // Two at a time, for the tests beside this one need processors as well. What is wrong is told in the order of the names.
+    let (next, told) = (AtomicUsize::new(0), Mutex::new(Vec::new()));
+    let work = || {
+        while let Some((i, project)) = Some(next.fetch_add(1, Relaxed)).and_then(|i| Some((i, found.get(i)?))) {
+            let bad = bad(project);
+            told.lock().unwrap().extend(bad.map(|what| (i, what)));
+        }
+    };
+    std::thread::scope(|s| (0..2).for_each(|_| drop(s.spawn(work))));
+    let mut told = told.into_inner().unwrap();
+    told.sort();
+    assert_eq!(next.into_inner(), found.len() + 2, "not all were looked at");
+    assert!(told.is_empty(), "{}", told.into_iter().map(|x| x.1).collect::<Vec<_>>().join("\n"));
 }
 
 /// Whoever starts from one starts from a device that keeps its promises, under whatever name.
@@ -686,6 +702,73 @@ fn the_lamp_of_the_guide_bears_a_spark() {
     assert!(!found["result"].is_null() && broken == 0, "{found:#}");
 }
 
+/// The first device of the README says its name and its version once after power-up. The attacks have to hear that as `sim` does, and
+/// blame a device that says something else.
+#[test]
+fn the_attacks_hear_the_greeting_of_the_sentinel() {
+    let dir = Dir::new("greeting");
+    nihilo(&dir.0, &["init", "--from", "sentinel", "--name", "guard"]);
+    let attacked = || nihilo(&dir.0, &["redteam", "esd +8kV on usb.j.VBUS at rest"]);
+    let good = attacked();
+    assert!(good["ok"] == true && !codes(&good).contains(&"R012"), "{good:#}");
+    // It comes once, so this spark into a device at work is not judged by it, and that is said.
+    assert_eq!(good["result"]["after_power_up"], serde_json::json!(["expect term \"guard 0.1.0\" by 1s"]), "{good:#}");
+    let main = dir.0.join("fw/main.c");
+    let program = std::fs::read_to_string(&main).unwrap();
+    assert!(program.contains("BOARD_VERSION"));
+    std::fs::write(&main, program.replace("BOARD_VERSION", "\"9\"")).unwrap();
+    let bad = attacked();
+    let blamed = bad["diagnostics"].as_array().unwrap().iter().find(|d| d["code"] == "R012").unwrap_or_else(|| panic!("{bad:#}"));
+    assert!(blamed["severity"] == "warning" && blamed["message"].as_str().unwrap().contains("guard 0.1.0"), "{blamed:#}");
+}
+
+/// What `nihilo explain example` tells people to copy, put into the project that `init` makes, as it says there. Without the two
+/// resistors, or with the pin read by hand, it fails in the way that it warns of.
+#[test]
+fn the_example_to_copy_from_works_as_it_stands() {
+    let dir = Dir::new("example");
+    nihilo(&dir.0, &["init", "--name", "lamp"]);
+    let told = nihilo(&dir.0, &["explain", "example"])["result"]["text"].as_str().unwrap().to_string();
+    let block = |begins: &str| {
+        let from = told.find(begins).unwrap_or_else(|| panic!("no {begins} in {told}"));
+        &told[from..from + told[from..].find("\n```").unwrap()]
+    };
+    let (source, program) = (block("// Lamp:"), block("#include \"board.h\""));
+    let plays = |source: &str, program: &str| {
+        std::fs::write(dir.0.join("hw/main.nhl"), source).unwrap();
+        std::fs::write(dir.0.join("fw/main.c"), program).unwrap();
+        nihilo(&dir.0, &["sim"])
+    };
+    let good = plays(source, program);
+    assert_eq!((good["ok"].as_bool(), codes(&good)), (Some(true), vec![]), "{good:#}");
+    let attacked = nihilo(&dir.0, &["redteam", "miswire"]);
+    assert!(attacked["ok"] == true && !attacked["result"].is_null(), "{attacked:#}");
+
+    let wired = source.replace("rrx: Res(4.7k)", "rrx: Res(1)").replace("V3V3 -- rbleed: Res(3.3k) -- GND", "");
+    assert_ne!(wired, source);
+    let fed = plays(&wired, program);
+    assert!(fed["ok"] == false && fed["diagnostics"].to_string().contains("as `nihilo explain example` shows"), "{fed:#}");
+
+    let by_hand = program.replace("button_pressed(&key)", "!hal_pin_read(BOARD_KEY)");
+    assert_ne!(by_hand, program);
+    assert_eq!(plays(source, &by_hand)["ok"], false);
+
+    // `add` cannot know where the plug is to be, and says so.
+    let blank = Dir::new("example-add");
+    nihilo(&blank.0, &["init", "--name", "lamp"]);
+    let added = nihilo(&blank.0, &["add", "world/terminal", "--name", "term"]);
+    assert!(added["result"]["added"][0]["open"].to_string().contains("`nihilo explain example`"), "{added:#}");
+
+    // Words that people ask for first lead there, also several of them without quotes.
+    for asked in [&["serial"][..], &["printf"], &["serial", "port"]] {
+        let found = nihilo(&dir.0, &[&["explain"], asked].concat());
+        assert!(found["result"]["text"].as_str().is_some_and(|t| t.contains("`nihilo explain example`")), "{asked:?}: {found:#}");
+    }
+    let several = nihilo(&dir.0, &["explain", "press", "a", "button"]);
+    assert_eq!(codes(&several), ["E010"]);
+    assert!(several.to_string().contains("`nihilo explain press`, `nihilo explain button`"), "{several:#}");
+}
+
 /// What the gear of the guide does, and one that is asked for too much.
 #[test]
 fn a_gear_is_judged() {
@@ -984,6 +1067,73 @@ fn own_packages_change_without_a_word() {
     }
 }
 
+/// What is written for a later Nihilo may hold words that this one does not know: it says that, and not which word it is.
+#[test]
+fn what_is_written_for_a_later_nihilo_says_so() {
+    let dir = Dir::new("later");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let (manifest, main) = (dir.0.join("nihilo.toml"), dir.0.join("hw/main.nhl"));
+    let (told, text) = (std::fs::read_to_string(&manifest).unwrap(), std::fs::read_to_string(&main).unwrap());
+    assert!(told.starts_with("nihilo = 1\n\n[device]\n"), "{told}");
+    let answer = |told: &str| {
+        std::fs::write(&manifest, told).unwrap();
+        nihilo(&dir.0, &["check"])
+    };
+    let later = answer(&format!("{}colour = 7\n", told.replace("nihilo = 1", "nihilo = 2\nlanguage = \"new\"")));
+    assert_eq!(codes(&later), ["E006"]);
+    let said = &later["diagnostics"][0];
+    assert!(said["message"].as_str().unwrap().contains("nihilo.toml is written for Nihilo 2, and this program knows 1"), "{said}");
+    assert!(said["help"].as_str().unwrap().contains("newer program"), "{said}");
+    assert_eq!(codes(&answer("nihilo = 2\n[machine]\nname = \"thing\"\nwings = 2\n")), ["E006"]);
+    // Nobody has to say it.
+    assert_eq!(codes(&answer(&told.replace("nihilo = 1\n\n", ""))), [""; 0]);
+    for wrong in ["nihilo = 0", "nihilo = \"1\"", "nihilo = 1.5", "nihilo = -1"] {
+        let said = answer(&told.replace("nihilo = 1", wrong));
+        assert_eq!(codes(&said), ["E002"], "{wrong}");
+        assert!(said["diagnostics"][0]["help"].as_str().unwrap().contains("`nihilo = 1`"), "{said}");
+    }
+    let below = answer(&told.replace("nihilo = 1\n\n[device]", "[device]\nnihilo = 1"));
+    assert_eq!(codes(&below), ["E002"]);
+    assert!(below["diagnostics"][0]["help"].as_str().unwrap().contains("above `[device]`"), "{below}");
+
+    std::fs::write(&manifest, &told).unwrap();
+    std::fs::write(&main, format!("use test/mark\n{}", text.replacen(" {\n", " {\n    mark: Mark\n    mark.gnd -- GND\n", 1))).unwrap();
+    let package = dir.0.join("packages/test/mark/package.nhl");
+    std::fs::create_dir_all(package.parent().unwrap()).unwrap();
+    let answer = |needs: &str, more: &str| {
+        std::fs::write(&package, format!("package \"1.0.0\"{needs}\nmodule Mark {{ port gnd ground }}\n{more}")).unwrap();
+        nihilo(&dir.0, &["check"])
+    };
+    assert_eq!(codes(&answer("\nneeds nihilo 1", "")), [""; 0]);
+    for needs in ["\nneeds nihilo 2", "; needs nihilo 2 // for the \u{a7}"] {
+        let later = answer(needs, "\u{a7} what = { no one )\n");
+        assert_eq!(codes(&later), ["E006"], "{needs}");
+        let said = &later["diagnostics"][0];
+        assert!(said["message"].as_str().unwrap().contains("the package test/mark is written for Nihilo 2"), "{said}");
+        assert_eq!(said["span"]["line"], if needs.starts_with(';') { 1 } else { 2 }, "{said}");
+    }
+    for (needs, code) in [("0", "E021"), ("1 2", "E021"), ("\"1\"", "E021"), ("", "E021"), ("1\nneeds nihilo 1", "E041")] {
+        assert_eq!(codes(&answer(&format!("\nneeds nihilo {needs}"), "")), [code], "{needs}");
+    }
+    assert_eq!(codes(&answer("\nneeds water 1", "")), ["E021"]);
+}
+
+/// A new project says for which Nihilo it is, and each device of a machine does.
+#[test]
+fn a_new_project_says_what_it_is_written_for() {
+    for from in ["blank", "battery", "wifi", "sentinel", "lever", "gripper", "arm", "walker"] {
+        let dir = Dir::new(&format!("for-{from}"));
+        let made = nihilo(&dir.0, &["init", "--name", "thing", "--from", from]);
+        let files = made["result"]["files"].as_array().unwrap().iter().map(|f| f.as_str().unwrap());
+        let manifests: Vec<&str> = files.filter(|f| f.ends_with("nihilo.toml")).collect();
+        assert!(!manifests.is_empty(), "{made}");
+        for file in manifests {
+            let text = std::fs::read_to_string(dir.0.join(file)).unwrap();
+            assert!(text.starts_with("nihilo = 1\n\n") && text.matches("nihilo = ").count() == 1, "{from} {file}: {text}");
+        }
+    }
+}
+
 /// A board that exists has its pins in `nihilo.lock`. Whoever brings it without that file is told, once.
 #[test]
 fn a_lost_lock_file_is_told() {
@@ -1115,20 +1265,85 @@ fn add_inserts_lines_and_touches_nothing_else() {
     assert_eq!(std::fs::read_to_string(&main).unwrap(), tight);
 }
 
+/// The same lock file, but for the hash of the first package that did not come from the project.
+fn as_if_changed(lock: &Path) -> (String, String) {
+    let text = std::fs::read_to_string(lock).unwrap();
+    let at = text.find("sha256 = \"").unwrap() + 10;
+    let other = format!("{}{}{}", &text[..at], "0".repeat(64), &text[at + 64..]);
+    std::fs::write(lock, &other).unwrap();
+    (text, other)
+}
+
+/// A device was judged with the packages that its lock file names. Others are an error for every command, and only `update` takes them.
 #[test]
-fn what_updates_the_lock_file_says_so() {
+fn a_lock_file_locks() {
     let dir = Dir::new("lock");
     nihilo(&dir.0, &["init", "--name", "thing"]);
     assert_eq!(nihilo(&dir.0, &["check"])["ok"], true);
+    let lock = dir.0.join("nihilo.lock");
+    let (text, other) = as_if_changed(&lock);
+    assert!(text.contains("\nformat = 1\n") && text.contains(concat!("from = \"nihilo ", env!("CARGO_PKG_VERSION"), "\"")), "{text}");
+    for command in [&["check"][..], &["check", "--locked"], &["sim"], &["redteam"], &["fab"], &["view"]] {
+        let found = nihilo(&dir.0, command);
+        assert_eq!((found["ok"].clone(), &codes(&found)[..1]), (false.into(), &["E012"][..]), "{command:?}: {found:#}");
+        assert_eq!(std::fs::read_to_string(&lock).unwrap(), other, "{command:?}");
+    }
+    // Two states with other packages are compared, for that is what one wants to know.
+    assert_eq!(nihilo(&dir.0, &["diff", "."])["ok"], true);
+
+    let shown = nihilo(&dir.0, &["update", "--show"]);
+    let told = shown["result"]["packages"].as_array().unwrap();
+    assert!(told.len() == 1 && told[0].as_str().unwrap().contains(": another content under the same version "), "{shown:#}");
+    assert_eq!((&shown["result"]["written"], std::fs::read_to_string(&lock).unwrap()), (&false.into(), other));
+    let taken = nihilo(&dir.0, &["update"]);
+    assert_eq!((&taken["result"]["written"], &taken["result"]["packages"]), (&true.into(), &shown["result"]["packages"]));
+    assert_eq!(std::fs::read_to_string(&lock).unwrap(), text);
+    assert_eq!(nihilo(&dir.0, &["check", "--locked"])["ok"], true);
+    assert_eq!(nihilo(&dir.0, &["update"])["result"]["packages"], serde_json::json!([]));
+
+    // Where the device does not compile with them, nothing is written.
+    let (_, other) = as_if_changed(&lock);
     let main = dir.0.join("hw/main.nhl");
-    let text = std::fs::read_to_string(&main).unwrap();
-    std::fs::write(&main, &text[..text.find("scenario").unwrap()]).unwrap();
+    let source = std::fs::read_to_string(&main).unwrap();
+    std::fs::write(&main, source.replacen("    board {", "    x: Nothing\n    board {", 1)).unwrap();
+    let broken = nihilo(&dir.0, &["update"]);
+    assert_eq!((codes(&broken), &broken["result"]["written"]), (vec!["E030"], &false.into()), "{broken:#}");
+    assert_eq!(std::fs::read_to_string(&lock).unwrap(), other);
+}
+
+/// Which pins a board has stands in the same file, and stays when the packages change. That the file is older than its number
+/// does not matter to either.
+#[test]
+fn an_update_keeps_the_pins() {
+    let dir = Dir::new("lock-pins");
+    nihilo(&dir.0, &["init", "--name", "thing", "--from", "battery"]);
+    nihilo(&dir.0, &["check"]);
     let lock = dir.0.join("nihilo.lock");
     let text = std::fs::read_to_string(&lock).unwrap();
-    let at = text.find("sha256 = \"").unwrap() + 10;
-    std::fs::write(&lock, format!("{}{}{}", &text[..at], "0".repeat(64), &text[at + 64..])).unwrap();
-    assert_eq!(codes(&nihilo(&dir.0, &["fab"])), ["E012", "E040"]);
-    assert_eq!(std::fs::read_to_string(&lock).unwrap(), text);
+    let (before, pins) = text.split_once("[pins]").unwrap();
+    // The source names no pin for these: a row that is turned round has to stay turned round.
+    let mut rows: Vec<&str> = pins.trim().lines().collect();
+    let names: Vec<String> = rows.iter().map(|r| r.split(" = ").nth(1).unwrap().to_string()).collect();
+    let single: Vec<usize> = (0..rows.len()).filter(|i| !names[*i].contains(',')).collect();
+    let swapped: Vec<String> = match single[..] {
+        [a, b, ..] => {
+            let of = |i: usize, to: usize| format!("{} = {}", rows[i].split(" = ").next().unwrap(), names[to]);
+            vec![of(a, b), of(b, a)]
+        }
+        _ => Vec::new(),
+    };
+    if let [a, b] = &swapped[..] {
+        (rows[single[0]], rows[single[1]]) = (a, b);
+    }
+    let old = before.replace("format = 1\n", "").lines().filter(|l| !l.starts_with("from = ")).collect::<Vec<_>>().join("\n");
+    std::fs::write(&lock, format!("{old}\n[pins]\n{}\n", rows.join("\n"))).unwrap();
+    as_if_changed(&lock);
+    assert_eq!(codes(&nihilo(&dir.0, &["check"])), ["E012"]);
+    let done = nihilo(&dir.0, &["update"]);
+    assert_eq!((&done["result"]["written"], &done["result"]["pins"]), (&true.into(), &serde_json::json!([])), "{done:#}");
+    let now = std::fs::read_to_string(&lock).unwrap();
+    assert!(!swapped.is_empty() && swapped.iter().all(|row| now.contains(&**row)), "{swapped:?}\n{now}");
+    assert!(now.starts_with(before), "{now}");
 }
 
 /// A scenario that expects nothing passes whatever the device does.
@@ -1621,6 +1836,24 @@ fn every_command_is_explained_by_its_help() {
     assert!(attack.starts_with("`nihilo redteam` does this") && attack.contains(said(&["redteam", "--help"]).trim_end()), "{attack}");
     assert!(said(&["explain", "motion"]).contains("use firmware/motion"));
     assert!(said(&["explain", "firmware"]).contains("\n  firmware/foc "));
+}
+
+/// Nobody has to read twenty-five lines to begin: what everybody needs stands first, and every command stands there once.
+#[test]
+fn help_begins_with_what_everybody_needs() {
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo")).arg("--help").output().unwrap();
+    let help = String::from_utf8(out.stdout).unwrap();
+    let names = |from: &str| -> Vec<String> {
+        let list = help.split_once(from).unwrap_or_else(|| panic!("{help}")).1.split("\n\n").next().unwrap();
+        list.lines().skip(1).map(|line| line.split_whitespace().next().unwrap().to_string()).collect()
+    };
+    assert_eq!(names("\nEvery day:"), ["init", "add", "update", "dev", "check", "sim", "view", "fab", "deploy", "explain"]);
+    let more = names("\nMore, and these may still change:");
+    assert!(more.len() > 10 && more.iter().all(|m| !nihilo::DAILY.contains(&m.as_str())), "{more:?}");
+    for (name, ..) in nihilo::Command::all() {
+        assert!(nihilo::DAILY.contains(&name) || more.iter().any(|m| m == name), "{name}: {help}");
+    }
+    assert!(help.contains("--json") && help.contains("Usage: nihilo"), "{help}");
 }
 
 /// `world` is no package but where many are.
@@ -2200,7 +2433,8 @@ fn a_stop_is_seen_to_stop() {
     write("nihilo.toml", "[machine]\nname = \"stopped\"\n");
     write("rail/nihilo.toml", "[device]\nname = \"rail\"\n");
     let button = "package \"1.0.0\"\npart Button { class switch; pin 1 A passive; pin 2 B passive; through A B; stimulus pressed 0 0..1 \"a hand\"\n\
-        model { switch s A B ron 50mohm roff 100Mohm closed 1 }\nbehavior \"stop.c\" { symbol stop_button }\n\
+        model { switch first A B ron 50mohm roff 100Mohm closed 1; switch second A B ron 50mohm roff 100Mohm closed 1 }\n\
+        behavior \"stop.c\" { symbol stop_button }\n\
         footprint \"K\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n";
     write("rail/packages/b/button/package.nhl", button);
     write("rail/packages/b/button/stop.c", include_str!("../../../examples/arm6/hub/packages/stop-button/stop.c"));
@@ -2599,8 +2833,7 @@ scenario works for 40ms {
 }
 ";
 
-/// The mean has no current in the diode, and the pulses that are computed beside it have 1.6 A. What the runs of such
-/// a device have shown is known to a draft as well.
+/// The diode on the board carries 1.6 A. What the runs of such a device have shown is known to a draft as well.
 #[test]
 fn a_diode_that_its_converter_burns_is_no_package() {
     let dir = Dir::new("burnt");

@@ -15,7 +15,8 @@ part N532610N0532610271 {
     assumes "The document draws no edge of the board: half a millimetre before the pads is an estimate."
     rating { volts 125V; amps 0.8A; ambient -40C..85C; wires 0.032mm2..0.13mm2 }
     source {
-        maker "Molex"; mpn "0532610271"
+        maker "Molex"; mpn "0532610271"; lcsc "C177225"
+        cpl 0deg guessed
         datasheet "https://docs.rs-online.com/e77d/0900766b81380110.pdf"
     }
     footprint "53261-02" {
@@ -44,7 +45,8 @@ part N532610N0532610471 {
     assumes "The document draws no edge of the board: half a millimetre before the pads is an estimate."
     rating { volts 125V; amps 0.8A; ambient -40C..85C; wires 0.032mm2..0.13mm2 }
     source {
-        maker "Molex"; mpn "0532610471"
+        maker "Molex"; mpn "0532610471"; lcsc "C696092"
+        cpl 0deg guessed
         datasheet "https://docs.rs-online.com/e77d/0900766b81380110.pdf"
     }
     footprint "53261-04" {

@@ -222,8 +222,13 @@ fn a_run_that_somebody_watches() {
     assert!(heard.borrow().len() > 20 && heard.borrow().is_sorted());
     // In one go, as a session is run by hand.
     let mut s = LEVER.stand.start(Fidelity::Fast).unwrap();
-    s.begin_moving(&LEVER.stand.whole.design, &LEVER.stand.whole.scenario(&sc).unwrap(), &RunOptions::default(), &LEVER.stand.moves(&sc))
-        .unwrap();
+    s.begin_moving(
+        &LEVER.stand.whole.design,
+        &LEVER.stand.whole.scenario(&sc).unwrap(),
+        &RunOptions::default(),
+        &LEVER.stand.moves(&sc).unwrap(),
+    )
+    .unwrap();
     s.run_until(sc.duration).unwrap();
     let nodes = s.finish().unwrap().nodes;
     assert_eq!((&nodes[0].nets, &nodes[0].consoles), (&watched.report.nodes[0].nets, &watched.report.nodes[0].consoles));

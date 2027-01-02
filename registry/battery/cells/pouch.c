@@ -18,12 +18,19 @@
 #define SELF_OHMS 1e6
 #define SENSE_OHMS 100e6
 #define STEP (200 * NH_US)
+/* While nothing lasts and all is far from where it would begin, it looks only as often as this, and when the voltage at
+ * its leads has moved. */
+#define REST (20 * NH_MS)
+#define LOOP_OHMS 0.15 /* from PLUS through the cell to MINUS: a current moves the voltage between them by so much */
+#define CALM_LOOKS 5
 /* Delays in steps. */
 enum { FULL_LATE = 6000, EMPTY_LATE = 750, AMPS_LATE = 40, SHORT_LATE = 2, CHARGE_LATE = 500 };
 
 typedef struct guard {
     bool full, empty, over, said, said_air;
-    uint16_t full_for, empty_for, over_for, short_for, charged_for, air_for;
+    bool rests;
+    uint16_t full_for, empty_for, over_for, short_for, charged_for, air_for, calm_for;
+    nh_time due; /* the next step */
 } guard;
 
 /* Counts how long `seen` lasts; true when that is long enough. */
@@ -42,17 +49,43 @@ static void plug(nh_part *p) {
     nh_tune(p, ELEM_PLUG_CLOSED, nh_stimulus(p, STIM_CONNECTED) > 0.5);
 }
 
+static double least(double a, double b) {
+    return a < b ? a : b;
+}
+
+/* Whether somebody else says when a voltage or a current has gone half the way to where something begins. */
+static bool can_rest(nh_part *p, const guard *g, double cell, double into) {
+    double more = nh_stimulus(p, STIM_DEVIATION);
+    if (g->full || g->empty || g->over || into > CHARGED_AMPS)
+        return false;
+    double amps = least(MOST_AMPS + AMPS_SPREAD * more + into, 1.05 * CHARGE_AMPS - into);
+    double volts = least(FULL + FULL_SPREAD * more - cell, cell - EMPTY - EMPTY_SPREAD * more);
+    /* Two pins make the voltage, and each may move. */
+    double way = least(amps * LOOP_OHMS, volts) / 4;
+    return way > 1e-3 && nh_call_when(p, PIN_PLUS, way) && nh_call_when(p, PIN_MINUS, way);
+}
+
+static void again(nh_part *p, guard *g, nh_time after) {
+    g->due = nh_now(p) + after;
+    nh_wake_at(p, g->due);
+}
+
 static void power(nh_part *p, void *state, bool on) {
     if (!on)
         return;
     *(guard *)state = (guard){0};
     show(p, state);
     plug(p);
-    nh_wake_at(p, nh_now(p) + STEP);
+    again(p, state, STEP);
 }
 
 static void wake(nh_part *p, void *state) {
     guard *g = state, before = *g;
+    /* A call that is left from a rest: the delays are counted in steps, and this is none. */
+    if (!g->rests && nh_now(p) < g->due) {
+        nh_wake_at(p, g->due);
+        return;
+    }
     double more = nh_stimulus(p, STIM_DEVIATION);
     /* From plus to minus inside: what goes into it. */
     double into = nh_amps(p, ELEMENT_CELL);
@@ -89,7 +122,9 @@ static void wake(nh_part *p, void *state) {
                  COLDEST_CHARGE, WARMEST_CHARGE);
         g->said_air = true;
     }
-    nh_wake_at(p, nh_now(p) + STEP);
+    bool lasting = g->full_for || g->empty_for || g->over_for || g->short_for || g->charged_for || g->air_for;
+    g->rests = lasts(&g->calm_for, !lasting, CALM_LOOKS) && can_rest(p, g, cell, into);
+    again(p, g, g->rests ? REST : STEP);
 }
 
 static void stimulus(nh_part *p, void *state, int index, double value) {
@@ -99,6 +134,12 @@ static void stimulus(nh_part *p, void *state, int index, double value) {
     if (index == STIM_CHARGE && value > 0.01 && g->empty) {
         g->empty = false;
         show(p, g);
+    }
+    /* What it has reckoned with is no longer so. */
+    if (g->rests) {
+        g->rests = false;
+        g->calm_for = 0;
+        again(p, g, STEP);
     }
 }
 

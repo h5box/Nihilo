@@ -1,0 +1,12 @@
+part,pad,name,kind
+Tps61089,1,FSW,analog
+Tps61089,2,VCC,power-out
+Tps61089,3,FB,analog
+Tps61089,4,COMP,analog
+Tps61089,5,GND,ground
+Tps61089,6,VOUT,power-out
+Tps61089,7,EN,input
+Tps61089,8,ILIM,analog
+Tps61089,9,VIN,power-in
+Tps61089,10,BOOT,analog
+Tps61089,11,SW,analog

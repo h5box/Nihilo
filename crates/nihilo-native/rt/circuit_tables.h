@@ -52,12 +52,16 @@ typedef struct nh_step {
 /* Newton's rounds, 0 when they did not get anywhere. */
 typedef int nh_solver(const nh_step *s);
 
-/* A junction that starts with too much voltage loses 25.7 mV of it with each: from 0.6 V that takes
- * 23, and more with the halves of NH_PATIENCE (registry/battery/bq76952/test). */
-#define NH_ROUNDS 40
+#define NH_ROUNDS (13 * NH_PATIENCE) /* the last goes all its way: it tells what does not settle */
 /* Every so many rounds one goes half its way: two points on both sides of a bend could send it to
  * each other for ever. Few steps take that long. */
 #define NH_PATIENCE 6
+/* After so many it is the other way round: all go half their way but every NH_PATIENCE-th, which says whether that was
+ * all. What goes round in a circle of NH_PATIENCE rounds, the half one among them, would do so for ever: a regulator at
+ * its limit that wakes up in front of a transistor did in a quarter of all cases (registry/isolator/adum1201). Not
+ * sooner: a junction that starts with too much voltage loses 25.7 mV of it with each round, from 0.6 V that takes 23,
+ * and more with the halves (registry/battery/bq76952/test, registry/battery/bq76920/test). */
+#define NH_ENDLESS 40
 /* Solved when no node moves by more than this, V. */
 #define NH_STILL 10e-6
 /* The curvature of a junction is 1/(2 n Vt), so after a move below 400 uV the next
@@ -148,7 +152,7 @@ typedef struct nh_ldo {
     double limit, shorted, per_volts; /* per_volts is 0 without foldback */
     double iq;
     double per_waking; /* 1 / V from half of NH_IQ_VOLTS to where it can give all */
-    double ramp;       /* 0..1, set for every step */
+    double ramp;       /* 0..1, set for every step; below 0: off, see nh_regulator_zone() */
 } nh_ldo;
 typedef struct nh_store {
     double farads, per_half, esr; /* per_half is 0 for a constant capacitance */
@@ -282,6 +286,10 @@ static inline nh_plane nh_channel(const nh_fet *m, double vgs, double vds, int *
  * without rounding. */
 enum { NH_REG_OFF, NH_REG_ON, NH_REG_DROPOUT, NH_REG_LIMIT, NH_REG_FOLDED, NH_REG_SHORTED, NH_REG_FAINT };
 static inline int nh_regulator_zone(const nh_ldo *l, double vin, double vout) {
+    /* The small form says so of one that is off: by what a long step is off its output lies 0.1 uV below 0 V, and to
+     * hold it there would take microamperes. */
+    if (l->ramp < 0)
+        return NH_REG_OFF;
     double i = (l->ramp * (l->volts + l->line * (vin - l->volts)) - vout) * l->per_out;
     int zone = NH_REG_ON;
     double drop = (vin - l->dropout_volts - vout) * l->per_drop;
@@ -1014,6 +1022,10 @@ typedef struct nh_element_def {
     int behind;  /* of a supply: the coil between it and everything else, or -1 */
     int mate;    /* of a bridge: the next one with the same choke or star, round in a ring */
     int pair;    /* of a bridge that is in no design: the transistors it stands for; of these too; or -1 */
+    /* A diode in no design carries on the average what one on the board carries while a converter does not. `stands` of
+     * a bridge is the first of them below its low side, of that the bridge, and `mate` the next one; `like` of it is
+     * the diode on the board, whose parameters it has, and of that the one that stands for it. -1 for all others. */
+    int stands, like;
     /* For clusters in closed form: meters for its current, the voltage across it
      * and its heat, or -1. */
     int amps, volts, heat;
@@ -1089,7 +1101,7 @@ typedef struct nh_gauge_def {
 } nh_gauge_def;
 
 /* Most voltages that have a closed solution together. */
-#define NH_STATES 4
+#define NH_STATES 8
 
 typedef struct nh_cluster_def {
     nh_solver *solve;

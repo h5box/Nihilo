@@ -1,0 +1,65 @@
+package "1.0.0"
+brief "RS-485 up to 50 Mbit/s, 4.5 V to 5.5 V, sure of an idle bus, D"
+
+use comms/rs485
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLLSEV1C, revision C,
+// December 2018.
+part Thvd1550 {
+    class logic
+    brief "THVD1550DR, RS-485 up to 50 Mbit/s, 4.5 V to 5.5 V, sure of an idle bus, D"
+    pin 1 R output supply VCC drive 50ohm max 8mA
+    pin 2 RE input supply VCC vih 2V vil 800mV pull 2Mohm absolute -0.3V..5.7V
+    pin 3 DE input supply VCC vih 2V vil 800mV pull 2Mohm absolute -0.3V..5.7V
+    pin 4 D input supply VCC vih 2V vil 800mV pull 550kohm absolute -0.3V..5.7V
+    pin 5 GND ground
+    pin 6 A analog absolute -18V..18V max 60mA capacitance 15pF required
+    pin 7 B analog absolute -18V..18V max 60mA capacitance 15pF required
+    pin 8 VCC power-in draws 1mA operating 4.5V..5.5V absolute -0.5V..7V
+    param send time 10ns
+    param receive time 30ns
+    param on time 10ns
+    param off time 10ns
+    param awake time 4us
+    param rises voltage -85mV
+    param falls voltage -135mV
+    param amps_both current 700uA
+    param amps_driver current 700uA
+    param amps_receiver current 400uA
+    param amps_off current 100nA
+    param pulls number 1
+    port line uart { tx D; rx R }
+    port bus rs485 { a A; b B }
+    need decoupling VCC 100nF within 5mm
+    assumes "Left out: the current of its driver while characters pass."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That it needs 4 us out of shutdown, and that the driver alone draws as much as both, are estimates."
+    assumes "The capacitance of its bus pins, 15 pF, and the resistance of R, 50 ohm, are estimates."
+    assumes "The document does not tell its share of a unit load: a whole one is an estimate."
+    assumes "Below which supply it stops is an estimate, 15 % under the lowest that it is made for."
+    model {
+        diode up_a VCC UP_A is 1uA n 0.05 tc_v 0
+        switch high_a UP_A A ron 22.7ohm
+        switch low_a A DOWN_A ron 22.7ohm
+        diode down_a DOWN_A GND is 1uA n 0.05 tc_v 0
+        diode up_b VCC UP_B is 1uA n 0.05 tc_v 0
+        switch high_b UP_B B ron 22.7ohm
+        switch low_b B DOWN_B ron 22.7ohm
+        diode down_b DOWN_B GND is 1uA n 0.05 tc_v 0
+        resistor in_a A GND ohms 12kohm
+        resistor in_b B GND ohms 12kohm
+    }
+    behavior "comms/rs485/rs485.c" { symbol rs485_transceiver; supply VCC on 3.98V off 3.82V }
+    rating { watts 1.1W; theta-ja 112.4C/W; theta-jb 62.0C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 8kV; esd-bus 18kV }
+    source {
+        maker "Texas Instruments"; mpn "THVD1550DR"; lcsc "C191018"
+        cpl 0deg guessed
+        datasheet "https://www.ti.com/lit/ds/symlink/thvd1550.pdf"
+    }
+    footprint "D" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -3.975mm 1.905mm
+    }
+    body 3.895mm x 4.905mm x 1.75mm color "#202020"
+}

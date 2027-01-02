@@ -145,6 +145,12 @@ device Win {
     bridge.ISEN -- SENSE
     SENSE -- r_sense1: PowerRes(0.56ohm) -- GND
     SENSE -- r_sense2: PowerRes(0.56ohm) -- GND
+    // A wire of 5 or 3.3 V that touches the motor while that side of the bridge is on ground drives up to 6.4 A through it, the
+    // most at which a piece ends a short by itself (datasheet of the DRV8870, IOCP). These keep ISEN below its 1 V until the
+    // program lets go. Of the 940 mA that the motor gets at the most they take 1 mA, and some 30 when they are 85 C hot (an
+    // estimate from the leakage in their datasheet); of the 450 by which the program knows a motor that is held, 3.
+    SENSE -- d_isen1: Schottky(2A, volts: 100V) -- GND
+    SENSE -- d_isen2: Schottky(2A, volts: 100V) -- GND
     V3V3 -- r_limit1: Res(12k) -- LIMIT
     LIMIT -- r_limit2: Res(47k) -- GND
     LIMIT -- c_limit: Cap(100nF) -- GND
@@ -163,6 +169,11 @@ device Win {
     j_motor.P2 -- M2
     M1 -- d_m1: TvsBoth40 -- GND
     M2 -- d_m2: TvsBoth40 -- GND
+    // At rest the bridge has let go, and what a spark of -8 kV leaves of itself behind the bead, 4.2 A, would all go through its
+    // diodes, whose 6 kV of the human body model are 4 A. These end it at the screw. On the chip's side of the beads their 80 pF
+    // would be discharged through the sense resistors at every change of the bridge.
+    GND -- d_low1: Schottky(2A, volts: 100V) -- M1
+    GND -- d_low2: Schottky(2A, volts: 100V) -- M2
 
     harness {
         motor: GearMotor
@@ -188,6 +199,12 @@ device Win {
         sash.SHAFT -- gear.HINGE
         between: Between
         between.SHAFT -- gear.HINGE
+        // Another supply in the house, and a wire of it that slips to a screw of the motor.
+        net OTHER 5V
+        slip: StrayWire
+        slip.FROM -- OTHER
+        slip.N -- GND
+        slip.P -- j_motor.P1
     }
 
     board {
@@ -375,6 +392,34 @@ scenario tight for 2.2s {
     expect wall never "HAND"
     expect between never "12 N"
     expect current motor ..5mA from 2.1s
+}
+
+// A wire of 5 V touches a screw of the motor while the window closes and that side of the bridge is on ground. Through a long
+// thin wire 4 A flow, which the bridge does not take for a short yet: the program has to let go. It does, says STUCK, and with
+// the wire away the window goes on. From this very moment on the motor runs on far enough for the program to take it for the
+// wind, which must not make it short the motor, and the wire, once more.
+// What ISEN bears is -0.5 to 1 V (TI, DRV8870, SLVSCY8B, table 6.1). It stands at 0.72 V. With the worst pieces the bridge takes
+// the wire for a short after all, tries again 3 ms later, and when its limit then pulls the other side from 22 V to ground a
+// spike of less than 1 ns comes on top, 0.98 V: the simulated bridge switches without the slopes of a real one.
+scenario foreign_wire for 1.5s {
+    at 100ms set wall.order 1
+    at 400ms set wall.order 2
+    at 655ms set slip.touching 1
+    expect wall "STUCK\n" by 800ms
+    expect volts SENSE -0.5V..1V
+    expect volts SENSE ..0.05V from 665ms to 1s
+    at 900ms set slip.touching 0
+    at 950ms set wall.order 0
+    at 1.15s set wall.order 2
+    expect wall "closing\n" from 1.15s to 1.4s
+}
+
+// The same while it rests: the bridge has let go of the motor, and nothing flows.
+scenario foreign_wire_at_rest for 1s {
+    at 100ms set wall.order 1
+    at 400ms set wall.order 0
+    at 700ms set slip.touching 1
+    expect volts SENSE ..0.05V from 700ms
 }
 
 // The magnets have turned on the shaft by 1.5 degrees, so little that nobody sees it: the frame lets the window through

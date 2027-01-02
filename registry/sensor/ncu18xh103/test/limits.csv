@@ -1,0 +1,4 @@
+# Murata, R03E, Mar.6,2020
+part,what,pin,low,high,page
+Ncu18xh103,volts,,,5V,12
+Ncu18xh103,ambient,,-40C,150C,12

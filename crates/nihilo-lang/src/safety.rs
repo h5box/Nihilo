@@ -4,7 +4,7 @@
 use crate::parser::{Arg, Node as Syntax, Value};
 use crate::partdef::ElementTemplate;
 use crate::read::{Args, closest, each_node, once, quantity, wrong};
-use crate::scenario::{device_step, find_net, find_part};
+use crate::scenario::{device_step, find_net, find_part, measured_net};
 use nihilo_ir::*;
 
 const PROMISES: &[&str] = &["volts", "current", "frequency", "temperature"];
@@ -109,7 +109,7 @@ fn promise(n: &Syntax, span: &Span, d: &Design, sources: &impl Fn(&Span) -> Stri
     let mut a = Args::new(n);
     let first = a.next(if n.head.text == "volts" || n.head.text == "frequency" { "a net" } else { "a part" })?;
     let (what, unit) = match n.head.text.as_str() {
-        "volts" => (Promised::Volts { net: find_net(d, first)? }, Unit::Volt),
+        "volts" => (Promised::Volts { net: measured_net(d, first)? }, Unit::Volt),
         "frequency" => {
             let net = find_net(d, first)?;
             if !d.pins_on(net).any(|(r, _)| d.def(r.part).listens(r.pin)) {

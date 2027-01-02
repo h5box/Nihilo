@@ -1,0 +1,31 @@
+// Its speed without a load, and with the rated torque what the document's straight line from there to its stall torque has left.
+use world/bench-supply
+use world/tachometer
+use motor/1717t-sr
+
+device Test {
+    net GND ground
+    net RPM
+    net V1 12V
+    m: N1717tSr(mpn: "1717T012SR")
+    m.M1 -- V1
+    m.M2 -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        t: Tachometer
+        t.SHAFT -- m.SHAFT
+        t.RPM -- RPM
+        t.GND -- GND
+    }
+    board { test-points none }
+}
+
+scenario turns for 600ms {
+    set s1.volts 12V
+    expect volts RPM 137.1V..144.9V from 250ms to 295ms
+    at 300ms set t.load 0.00184
+    expect volts RPM 89.96V..95.05V from 500ms
+    expect current s1 247.6mA..262.9mA from 500ms
+}

@@ -1,0 +1,42 @@
+package "1.0.0"
+brief "20 V/V, 275 kHz, one way, common mode 0 V to 28 V, SOT-23-5"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Maxim Integrated, 19-1548, revision 5, 5/11.
+part Max4372 {
+    class sensor
+    brief "MAX4372TEUK+T, 20 V/V, 275 kHz, one way, common mode 0 V to 28 V, SOT-23-5"
+    param gain number 20
+    pin 1 GND ground
+    pin 2 OUT analog absolute -0.3V..15V required
+    pin 3 VCC power-in draws 60uA operating 2.7V..28V absolute -0.3V..30V
+    pin 4 RSP analog operating 0V..28V absolute -0.3V..30V required
+    pin 5 RSN analog operating 0V..28V absolute -0.3V..30V required
+    stimulus error 0V -1.3mV..1.3mV "offset at the input; above 0 it reads too much current from IN+ to IN-"
+    need decoupling VCC 100nF within 4mm
+    assumes "At its output it bears no more than 1 nF."
+    assumes "Left out: noise; that its gain is off by up to 2.5 %; what an edge at both inputs leaves at the output, 85 dB less."
+    assumes "Where a short circuit of the load draws a large current, some ohms in series with each input save it from the edge."
+    assumes "The document has no slew rate: as much as its bandwidth needs for its whole supply is an estimate."
+    assumes "That its output carries up to 5 mA is an estimate."
+    assumes "That its inputs take their current from 1 V on is an estimate."
+    model {
+        sense amplifier RSP RSN OUT GND VCC GND gain 20 gbw 5.5MHz slew 4.84e+07 vos error low 2.6mV high 100mV amps 5mA iq 30uA
+        load bias_p RSP GND amps 1uA volts_min 1V
+        load bias_n RSN GND amps 1uA volts_min 1V
+    }
+    rating { ambient -40C..85C }
+    source {
+        maker "Maxim Integrated"; mpn "MAX4372TEUK+T"; lcsc "C78703"
+        cpl 180deg guessed
+        datasheet "https://static.chipdip.ru/lib/012/DOC014012504.pdf"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    // No opening: it measures voltages at its pins.
+    footprint "SOT-23-5" {
+        sot 5 pitch 0.95mm span 2.6mm..3mm lead 0.35mm..0.6mm x 0.35mm..0.5mm
+        pin1 -2.4mm 0.95mm
+    }
+    body 1.625mm x 2.9mm x 1.45mm color "#202020"
+}
