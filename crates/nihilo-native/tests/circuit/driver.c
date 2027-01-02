@@ -82,9 +82,9 @@ static void print_stats(nh_time t) {
     nh_circuit_stats(circuit, t, nets, pins, parts, &supply);
     for (int i = 0; i < driver_nets; i++) {
         const nh_net_stats *n = &nets[i];
-        printf("net %d %.12g %.12g %.12g %.12g %.12g %.12g %.12g %.12g %.12g %.12g %.12g %.12g %.12g\n", i, n->min,
-               n->max, n->volt_seconds, n->last, n->settled_at, n->settled_min, n->settled_max, n->lowest_high,
-               n->highest_low, n->rise, n->fall, n->rises, n->falls);
+        printf("net %d %.12g %.12g %.12g %.12g %.12g %.12g %.12g %.12g %.12g %.12g %.12g %.12g %.12g %.12g\n", i,
+               n->min, n->max, n->volt_seconds, n->last, n->settled_at, n->settled_min, n->settled_max, n->lowest_high,
+               n->highest_low, n->rise, n->fall, n->rises, n->falls, n->swings);
     }
     for (int i = 0; i < driver_pins; i++) {
         const nh_pin_stats *p = &pins[i];
