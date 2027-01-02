@@ -1,0 +1,7 @@
+- `IS/ID(CONT)` in Absolute Maximum Ratings (p.4) is printed as `IDC ± 10%` referring to Recommended Operating Conditions `IDC` (`150 mA` at `25 C`, `120 mA` at `85 C`, `60 mA` at `125 C`, `50 mA` at `130 C`); used `150mA` (first printed / 25 C).
+- `Ptot = 500 mW` (p.4) for PW package derates linearly above `TA = 88 C` by `8.08 mW/C`.
+- `SEL1`–`SEL4` are fail-safe logic inputs rated up to `6 V` abs max / `5.5 V` operating even when `VDD = 0 V`; unused `SELx` must be tied to `GND` or `VDD` (no internal pull resistor).
+- Table 6.5 (p.7) specifies one combined `tTRAN` (`12 ns` typ, `19 ns` max at `5 V ±10%`) defined for both 10% rise and 10% fall transitions (Figure 7-4, p.18); entered for both `on_time` and `off_time`.
+- `tOPEN(BBM)` break-before-make delay is for `TMUX1113` only (not `TMUX1112`), so `break_time` is `-`.
+- `TMUX1112` has four independent active-high SPST switches (`SELx=1` connects `Dx` to `Sx`) with no separate enable pin (`enable_active` is `-`).
+- Package Option Addendum (p.33) `.A`/`G4` plating variants and `RSVR` (UQFN-16) parts were omitted per Section 2.

@@ -1,0 +1,9 @@
+- BQ24079 regulates VBAT(REG) to 4.100 V (4.20 V on BQ24072/73/74/75), has SYSOFF on pin 15, and regulates OUT to 5.5 V.
+- IN operating voltage range is 4.35-6.4 V (Table 8.3, p.10); IN tolerates up to 26 V with OVP suspending operation above 6.6 V typ.
+- nPGOOD and nCHG max sink current is 5 mA from VOL test conditions (p.14); abs max sink current is 15 mA (p.10).
+- IIN "Standby current" (41.3/50 uA at 6 V, p.12) is USB suspend mode (EN1=EN2=HI, Q1 off), not post-charge; after charge ends the power-path LDO stays active at ICC (1.1/1.5 mA).
+- IPRECHG is printed only as KPRECHG/RISET (70/88/106 A*ohm, p.13), not in A or %; end_current is 9/10/11% normally and 2.7/3.3/4.0% in USB100 mode.
+- VRCH (p.13) is printed as VBAT(REG) minus 140/100/60 mV, entered as positive drop 60/100/140 mV.
+- nCE is active-low with ~285 kohm internal pulldown, but Table 7-1 (p.8) warns not to leave it unconnected; enable_current is IIL max 1 uA at 0 V (on), while IIH is max 10 uA at 1.4 V (off).
+- Op temp (p.45) is -40..85 C and ROC TJ (p.10) is -40..125 C, while EC tables (pp.12-14) state 0 <= TJ <= 125 C and Abs Max header (p.10) says 0..125 C free-air.
+- Fig. 7-3 (p.8) labels BQ24079 as RGT0016B, whereas Table 6 (p.6) and the package outline (pp.52-53) specify RGT0016C.

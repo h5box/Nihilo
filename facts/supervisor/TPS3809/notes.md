@@ -1,0 +1,7 @@
+- `V_OH` (p. 5) is printed only as formulas (`VDD - 0.2 V` at VDD = 2.5..6 V, IOH = -500 uA; `VDD - 0.4 V` at 3.3 V/-2 mA and 6 V/-4 mA), so `output_high` is `-` per rule 1.5.
+- `max` for `nRESET` uses the 3.3 V guaranteed `VOL` test current (`2 mA`, p. 5) per section 4 (`VOL` also tests `4 mA` at 6 V; AMR is +/-5 mA, and startup sink current before normal operation is limited to `50 uA`).
+- `glitch` records `t_w` (10 us min pulse width at VDD, Section 7.5, p. 6); Section 7.6 also specifies `t_PHL` = 10 us typ (VDD to nRESET propagation delay).
+- Section 7.3 prints power dissipation (`437 mW` at TA < 25 C) and derating (`3.5 mW/C`) without printing `R_thetaJA`, `TJ(max)`, or ESD HBM ratings; none are computed per rule 1.1.
+- Footnote (2) on p. 5 warns not to operate continuously at 6.5 V for more than 1000 h; Table 7.4 power-up reset voltage requires `t_r,VDD >= 15 us/V`.
+- Cover header dates Revision D as `DECEMBER 2020`, while Section 4 Revision History (p. 2) lists `Revision D (January 2021)`.
+- `.A` and `G4` (including `1G4`) variants on p. 10 are omitted from `source.csv` per section 2.

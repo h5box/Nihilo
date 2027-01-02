@@ -1,0 +1,7 @@
+- Table 6.1 (p. 4) gives no absolute maximum voltage limits for VI or VO, only clamp current limits IIK = ±20 mA (VI < 0 or VI > VCC) and IOK = ±20 mA (VO < 0 or VO > VCC), plus continuous output current IO = ±25 mA and VCC/GND current ±50 mA; `max` in limits.csv is the guaranteed VOL test current 5.2 mA at VCC = 6 V (p. 5).
+- No ESD ratings table or HBM value is given in this datasheet (`esd-hbm` is `-`).
+- Misprint: Table 6.4 (p. 5) prints "VI = VCC or 0" twice under ICC test conditions instead of "IO = 0" (Table 6.5 on p. 6 prints "IO = 0").
+- Table 6.6 (p. 6) omits CL in the table header; Figure 7-1 (p. 8) specifies CL = 50 pF.
+- In source.csv, SN74HC10D and SN74HC10DT appear in the SOIC (D) 14-pin package on p. 15 as Obsolete with `-` for qty/carrier; `.A`, `G4`, and `G4.A` plating variants are omitted.
+- Inputs have clamping diodes to both VCC and GND (Fig. 8-1, p. 10), cannot stand above VCC without clamp current, and unused inputs must be tied to VCC or GND.
+- For output_low and output_high, `typical` is taken at 25 °C and `most`/`least` over -40 °C to 85 °C from Table 6.4 (p. 5).

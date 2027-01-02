@@ -1,0 +1,35 @@
+item,value,case,ambient,packing,differs,page
+maker,ON Semiconductor,,,,,1
+title,BC856ALT1G Series General Purpose Transistors PNP Silicon,,,,,1
+document,BC856ALT1/D,,,,,1
+revision,15,,,,,1
+date,"October, 2016",,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/77f6baa343fe4c866abc9ac3282147e4.pdf?productCode=C463416,,,,,-
+sha256,1bb7859ad0564d083fa3eecb659e4fc89ec2bf2d79c757c1df5752a6fc137fc0,,,,,-
+pages,8,,,,,-
+number,BC857BLT1G,SOT-23,-,reel 3000,-,6
+number,BC856ALT1G,SOT-23,-,reel 3000,volts=65V gain=125..250,6
+number,SBC856ALT1G,SOT-23,-,reel 3000,volts=65V gain=125..250; AEC-Q101,6
+number,BC856ALT3G,SOT-23,-,reel 10000,volts=65V gain=125..250,6
+number,BC856BLT1G,SOT-23,-,reel 3000,volts=65V,6
+number,SBC856BLT1G,SOT-23,-,reel 3000,volts=65V; AEC-Q101,6
+number,BC856BLT3G,SOT-23,-,reel 10000,volts=65V,6
+number,SBC856BLT3G,SOT-23,-,reel 10000,volts=65V; AEC-Q101,6
+number,BC857ALT1G,SOT-23,-,reel 3000,gain=125..250,6
+number,SBC857ALT1G,SOT-23,-,reel 3000,gain=125..250; AEC-Q101,6
+number,SBC857BLT1G,SOT-23,-,reel 3000,-; AEC-Q101,6
+number,BC857BLT3G,SOT-23,-,reel 10000,-,6
+number,NSVBC857BLT3G,SOT-23,-,reel 10000,-; AEC-Q101,6
+number,BC857CLT1G,SOT-23,-,reel 3000,gain=420..800,6
+number,SBC857CLT1G,SOT-23,-,reel 3000,gain=420..800; AEC-Q101,6
+number,BC857CLT3G,SOT-23,-,reel 10000,gain=420..800,6
+number,BC858ALT1G,SOT-23,-,reel 3000,volts=30V gain=125..250,6
+number,BC858BLT1G,SOT-23,-,reel 3000,volts=30V,6
+number,NSVBC858BLT1G,SOT-23,-,reel 3000,volts=30V; AEC-Q101,6
+number,BC858BLT3G,SOT-23,-,reel 10000,volts=30V,6
+number,BC858CLT1G,SOT-23,-,reel 3000,volts=30V gain=420..800,6
+number,BC858CLT3G,SOT-23,-,reel 10000,volts=30V gain=420..800,6
+number,BC859BLT1G,SOT-23,-,reel 3000,volts=30V; low-noise,6
+number,BC859BLT3G,SOT-23,-,reel 10000,volts=30V; low-noise,6
+number,BC859CLT1G,SOT-23,-,reel 3000,volts=30V gain=420..800; low-noise,6
+number,BC859CLT3G,SOT-23,-,reel 10000,volts=30V gain=420..800; low-noise,6
