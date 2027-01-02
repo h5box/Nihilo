@@ -1,6 +1,6 @@
 arm-joint24j: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/joint24 fab --effort 4
-laying the tracks: 0 of 2 attempts done, 210 s so far
-laying the tracks: 0 of 2 attempts done, 220 s so far; 114 of 114 nets fight for room
-laying the tracks: 0 of 2 attempts done, 230 s so far; 66 of 114 nets fight for room
-laying the tracks: 0 of 2 attempts done, 240 s so far; 49 of 114 nets fight for room
-laying the tracks: 0 of 2 attempts done, 250 s so far; 2 connections without a way
+the undisturbed device: 4 of 5 runs
+looking for the moments at which an attack hurts most
+bringing the device to the moments at which the attacks begin
+13 attacks that are cheap and often deadly; scenario `strong`, 0.29 s long, is the judge of most
+9/13 attacks, last esd +8kV on power.PLUS at rest
