@@ -1,0 +1,8 @@
+- List number TPS259741LRPWR is not in SLVSGG5D; TPS25974LRPWR (latch-off, circuit-breaker, OVLO, PG/PGTH, VQFN-HR-10 RPW) is read instead; case column in case.csv/lands.csv is `-` to match the unknown list row.
+- TPS25974x has PG and PGTH instead of FLT (R_FLTB 12.4 ohm is TPS25970x only), and adjustable OVLO instead of OVC (TPS25972x only); latch-off L variant has no auto-retry timer (A variant t_TSD,RST is 110 ms typ).
+- Single HFET has body diode from OUT to IN with no reverse-current blocking; OUT bears -0.8 V pulse (<1 us) in abs max.
+- PG max 242 uA is the larger V_PGD test current (unpowered V_IN < V_UVP(F)); powered V_PGD gives no test current; I_Q(OFF) in UVLO off-state is 67/131 uA vs shutdown I_SD 2.3/25 uA.
+- theta-ja uses JEDEC 2s2p board 71.8 C/W (custom 8-via board is 49.7 C/W); abs max T_J is internally limited.
+- on_ohms uses first line 2.7-4V (10 mohm typ; 4-23V is 9.8 mohm typ; both 18.3 mohm max); slope_open uses first line 2.7V (8.922 V/ms; 21.45 at 12V, 34.16 at 23V).
+- RPW0010A has two central power bars (pads 5/6, 0.25-0.35 x 1.9-2.1 mm) and four L-shaped corner pads (1/4/7/10), entered as two overlapping copper rectangles per corner pad in lands.csv (NSMD preferred).
+- Recommended conditions also specify external capacitor ratings C_dVdt >= V_IN+5V, C_ITIMER >= 4V, and R_ILM 715..6650 ohm; EN/UVLO and OVLO must not be left floating.

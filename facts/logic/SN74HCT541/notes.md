@@ -1,0 +1,6 @@
+- Table 5.1 (Absolute Maximum Ratings) gives no voltage limits for inputs (VI) or outputs (VO), only clamp currents IIK/IOK of +/-20 mA when VI or VO < 0 or > VCC, continuous IO of +/-35 mA, and +/-70 mA through VCC/GND.
+- Table 5.2 (Recommended Operating Conditions) lists no IOH/IOL, so output `max` current (6 mA) comes from the largest VOL test current in Table 5.4 (page 5); VI and VO upper operating limits are VCC (`-` in `limits.csv`).
+- All electrical, switching, and ambient specifications use the SN74HCT541 column (-40 C to 85 C), not SN54HCT541 (-55 C to 125 C); Table 5.2 has a single VIH/VIL row covering the full 4.5 V to 5.5 V supply range (`vcc=-`).
+- Table 5.4 gives 3-state off-state output leakage IOZ (+/-5 uA max at VCC = 5.5 V) rather than power-off Ioff, so `off_current` is `-`.
+- `delay` is taken from the first switching table (Table 5.5, CL = 50 pF; Table 5.6 also prints CL = 150 pF); Table 5.3 gives RthJA = 109.1 C/W and RthJB = 77.6 C/W for DW (not psiJB = 77.1 C/W), with RthJC(bot) N/A.
+- Obsolete SN74HCT541DW (no carrier/qty printed) is listed alongside SN74HCT541DWR for SOIC (DW); `.A`, `E4`, and `G4` lead-plating variants are omitted. All unused inputs must be held at VCC or GND.

@@ -1,0 +1,6 @@
+- Section 5.1 prints I_S/I_D (CONT) as I_DC +/- 10% referring to section 5.3 I_DC, which is 150 mA at Tj = 25 C (derating to 120 mA at 85 C, 60 mA at 125 C, 50 mA at 130 C); amps takes 150 mA (first printed).
+- Section 5.1 P_tot is 500 mW up to TA = 53 C for DGS(VSSOP) (derating above 53 C by 5.16 mW/C); junction takes absolute max 150 C since section 5.3 specifies TA only.
+- No t_ON or t_OFF enable times exist (no EN pin); sections 5.5-5.8 specify channel-to-channel switching time t_TRAN (12 ns typ / 19 ns max at VDD = 5V +/-10%, 10% output threshold), so on_time and off_time are -.
+- SEL1 and SEL2 independently control switches 1 and 2 (SELx=0 joins SxB to Dx, SELx=1 joins SxA to Dx); both support fail-safe logic up to 5.5 V operating (6 V abs max) regardless of VDD.
+- The four electrical tables specify VDD = 5V/3.3V/1.8V/1.2V +/-10%, entered as ranges 4.5V..5.5V, 2.97V..3.63V, 1.62V..1.98V, and 1.08V..1.32V per forms.md.
+- TMUX1136DGSR.A (lead finish variant) and USON TMUX1136DQAR* (different case) on page 28 are omitted.

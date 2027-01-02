@@ -1,0 +1,11 @@
+pad,name,kind
+1,SEL1,input
+2,S1A,analog
+3,GND,ground
+4,S2A,analog
+5,SEL2,input
+6,D2,analog
+7,S2B,analog
+8,VDD,power-in
+9,S1B,analog
+10,D1,analog

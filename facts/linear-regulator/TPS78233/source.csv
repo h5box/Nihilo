@@ -1,0 +1,25 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS782 500-nA IQ, 150-mA, Ultra-Low Quiescent Current Low-Dropout Linear Regulator",,,,,1
+document,SBVS115D,,,,,1
+revision,D,,,,,1
+date,JANUARY 2015,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps782.pdf,,,,,-
+sha256,9653fde60c81756687276b26797e95f319be09725463953c9bcf2faa5c5906cb,,,,,-
+pages,36,,,,,-
+number,TPS78233DDCR,TSOT-23-5,-40C..125C,reel 3000,-,19
+number,TPS78233DDCT,TSOT-23-5,-40C..125C,reel 250,-,19
+number,TPS78218DDCR,TSOT-23-5,-40C..125C,reel 3000,output_voltage=1.8V,16
+number,TPS78218DDCT,TSOT-23-5,-40C..125C,reel 250,output_voltage=1.8V,16
+number,TPS78223DDCR,TSOT-23-5,-40C..125C,reel 3000,output_voltage=2.3V,16
+number,TPS78223DDCT,TSOT-23-5,-40C..125C,reel 250,output_voltage=2.3V,17
+number,TPS78225DDCR,TSOT-23-5,-40C..125C,reel 3000,output_voltage=2.5V,17
+number,TPS78225DDCT,TSOT-23-5,-40C..125C,reel 250,output_voltage=2.5V,17
+number,TPS78227DDCR,TSOT-23-5,-40C..125C,reel 3000,output_voltage=2.7V,17
+number,TPS78227DDCT,TSOT-23-5,-40C..125C,reel 250,output_voltage=2.7V,17
+number,TPS78228DDCR,TSOT-23-5,-40C..125C,reel 3000,output_voltage=2.8V,18
+number,TPS78228DDCT,TSOT-23-5,-40C..125C,reel 250,output_voltage=2.8V,18
+number,TPS78230DDCR,TSOT-23-5,-40C..125C,reel 3000,output_voltage=3.0V,18
+number,TPS78230DDCT,TSOT-23-5,-40C..125C,reel 250,output_voltage=3.0V,18
+number,TPS78236DDCR,TSOT-23-5,-40C..125C,reel 3000,output_voltage=3.6V,19
+number,TPS78236DDCT,TSOT-23-5,-40C..125C,reel 250,output_voltage=3.6V,19

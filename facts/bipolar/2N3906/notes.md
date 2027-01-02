@@ -1,0 +1,7 @@
+- Fairchild/onsemi datasheet 2N3906/MMBT3906/PZT3906 Rev. 1.2.2 (April 2014); PDF has 13 pages (p.1 is the ON Semiconductor cover, so viewer page = printed page + 1).
+- Only 2N3906BU uses the straight-lead TO-92 (Bulk) case (Fig.16 p.8, 1.27 mm pitch); 2N3906TA/TAR/TF/TFR use the formed bent-lead J61Z case (Fig.17 p.9, 2.54 mm pitch), MMBT3906 is SOT-23, PZT3906 is SOT-223.
+- Packing is printed as Bulk 10000 on p.2 (entered as bag 10000).
+- Per forms.md rule 1.9 for PNP transistors, all voltages and currents are entered without minus signs.
+- Thermal ratings (625 mW, 200 C/W RthJA, 83.3 C/W RthJC) are taken from the 2N3906 column on p.3 (FR-4 76x114x1.57 mm min land pattern).
+- No peak collector current (note 1 p.3 gives steady-state only) and no VBE(on) table row are printed (Fig.4 p.5 is a curve only).
+- TO-92 (Bulk) drawing (p.8) gives lead width 0.36..0.56 mm (front) and lead thickness 0.30..0.52 mm (side), with no recommended PCB footprint or drill size (all land_* are -).

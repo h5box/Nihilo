@@ -1,0 +1,8 @@
+- On the DDC (TSOT-23-5) package, pin 4 is a second GND (not NC) and there is no exposed thermal pad (RthetaJC(bot) is - on p. 4; the 6-pin DRV package has NC and thermal pad).
+- EN input levels (VIH min 1.2 V, VIL max 0.4 V) appear in the Pin Functions table (p. 3) and Table 6.5 conditions/footnotes (p. 5), not as rows in Table 6.5; Fig. 11 (p. 7) plots typical thresholds.
+- ISHDN max 130 nA (p. 5) is specified only over TJ = -40 C to 100 C, narrower than the -40 C to 125 C operating junction range.
+- VOUT DC accuracy over line/load/temp (p. 5) prints -3% MIN, +/-2% TYP, 3% MAX (at 25 C: -2%, +/-1%, +2%); line reg (+/-1%) and load reg (+/-2%) are printed only in the TYP column.
+- Abs max TJ is 160 C (p. 4, higher than Tstg max 150 C); VEN and VOUT abs max are VIN + 0.3 V; Table 6.3 VOUT 1.8-4.2 V is the family fixed-output option range.
+- Active output pulldown resistance is 10 kohm (Block Diagram p. 10, Eq. 1 p. 11) and requires VIN > 2.2 V; thermal shutdown is 160 C / reset 140 C (hysteresis not printed as a number).
+- Input capacitor is 0.1 uF for stable operation / 1.0 uF typical in the Pin Functions table (p. 3), while Section 8.2.2.1 (p. 12) notes it is not strictly required for low-impedance sources.
+- source.csv lists all 16 DDC order numbers from pp. 16-19 (1.8/2.3/2.5/2.7/2.8/3.0/3.3/3.6 V, DDCR 3000 and DDCT 250), omitting .A/G4/G4.A plating variants and DRV (WSON-6) parts.
