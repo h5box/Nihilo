@@ -1,7 +1,6 @@
 1 m-grip3 judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blower/grip fab --effort 4
 2 m-walks judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blind/turtle-car/walks fab --effort 4
 4 m-duck-every judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/duck/board NIHILO_EVERY_BOARD=1 fab --effort 4
-9 make-pen-faults-5 judge 825f0b3cb27d73c37f4b4b50bb7a613013939697 examples/solder-pen faults allow heat n_heat amp judge gates tip clips
 3 exact-hub judge 04cc420f23180d3dbc1bd896b4b76a501359a9ce examples/arm6/hub sim --exact
 7 t-pairs-joint test 965f086536ebb26c3947ed26df35f041eb1ab5bf -p nihilo-fab --test pairs joint
 3 exact-brain-who judge 04cc420f23180d3dbc1bd896b4b76a501359a9ce examples/brain sim --exact --who SW --who V5 works
@@ -28,6 +27,9 @@
 10 m-window2 judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/roof-window/window fab --effort 4
 6 make-hub-firmware test 2c1f5710541fdbb48934a2d2565a52c8a1a12f08 -p nihilo-native --test hub --test group
 6 make-hub-arm test 2c1f5710541fdbb48934a2d2565a52c8a1a12f08 -p nihilo --test arm
-9 make-stop-pen-faults-5 stop make-pen-faults-5
 9 make-hub-1 judge c20c93f93935a3467f75ca8d42f024bd3b8468a3 examples/arm6/hub fab --effort 4
-9 make-pen-red-1 judge b19823473ba54e44346ac29dc542d0f6c56d2a7e examples/solder-pen redteam
+5 m-drive2-stop stop m-drive2
+10 m-wall2 judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/roof-window/wall fab --effort 4
+10 m-roof2 judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/roof-window fab --effort 4
+9 make-stop-hub-1 stop make-hub-1
+9 make-hub-2 judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/arm6/hub fab --effort 4

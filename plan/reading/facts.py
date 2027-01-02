@@ -21,9 +21,9 @@ from pathlib import Path
 HERE = os.path.dirname(os.path.abspath(__file__))
 # Who reads a block; 11 has the first pair again. Five blocks in a row give all the same load, ten bring everybody together.
 PAIRS = ((1, 2), (3, 4), (5, 1), (2, 3), (4, 5), (1, 3), (2, 4), (3, 5), (4, 1), (5, 2))
-# The first list ends with block 25. The second one is read by two others, who have it to themselves.
-FIRST_LIST, SECOND_PAIR = 25, (6, 7)
-READERS = tuple(range(1, 8))
+# The first list ends with block 25. The second one is read by two others, who have it to themselves, and what comes after it by two more.
+FIRST_LIST, SECOND_LIST, THIRD_LIST, SECOND_PAIR, THIRD_PAIR = 25, 45, 61, (6, 7), (8, 9)
+READERS = tuple(range(1, 10))
 HEADS = {
     "source.csv": "item value case ambient packing differs page".split(),
     "pins.csv": "pad name kind".split(),
@@ -39,7 +39,7 @@ KINDS = "no-connect ground power-in power-out passive open-drain bidir output in
 PIN_LIMITS = {"absolute": KINDS[2:], "operating": ["power-in"], "max": ["output", "open-drain", "bidir"], "over-supply": []}
 LIMIT_UNITS = {"amps": "A", "peak-amps": "A", "max": "A", "watts": "W", "theta-ja": "C/W", "junction": "C", "ambient": "C"}
 DRAWN = ("connector", "switch", "relay")  # families whose pads do not stand in equal rows
-WORDS = {"missing.csv": ("no-document", "refused", "other-part", "no-number"), "again.csv": ("corrected", "confirmed", "")}
+WORDS = {"missing.csv": ("no-document", "refused", "marked", "other-part", "no-number"), "again.csv": ("corrected", "confirmed", "")}
 DIFFER = "part file item A B page_A page_B readers said_A said_B C third decided".split()  # C: the third reading; third: whom it bears out
 AGAIN = "part file item said".split()
 # Millimetres: two who add up other dimensions of the same drawing are a rounding apart, which no pad notices.
@@ -158,6 +158,8 @@ LIST = {row["family"] + "/" + row["name"]: row for row in csv.DictReader(Path(HE
 ELSEWHERE = {row["family"] + "/" + row["name"] for row in csv.DictReader(Path(HERE, "elsewhere.csv").read_text("utf-8").splitlines())}
 # What two have read, looked at twice and still differ in: `family/NAME` -> who reads it as the third, and which edition.
 THIRD = {row["part"]: row for row in csv.DictReader(Path(HERE, "third.csv").read_text("utf-8").splitlines())}
+# Where the document of a part has been seen, so that its two readers have one edition.
+DOCUMENTS = {row["part"]: row for row in csv.DictReader(Path(HERE, "documents.csv").read_text("utf-8").splitlines())}
 
 
 def load(where):
@@ -490,7 +492,7 @@ def hold(a, b, decided, c=None):
 
 
 def who_reads(block):
-    return PAIRS[(block - 1) % len(PAIRS)] if block <= FIRST_LIST else SECOND_PAIR
+    return PAIRS[(block - 1) % len(PAIRS)] if block <= FIRST_LIST else SECOND_PAIR if block <= SECOND_LIST else THIRD_PAIR
 
 
 def compare(readers, to):
@@ -601,6 +603,8 @@ def next_part(reader, facts, many=1):
         print("First the second look: %d lines of facts/again.csv have no word under `said` (README.md)." % look)
     gone = [row.cells.get("family", "") + "/" + row.cells.get("name", "") for row in table(beside.get("missing.csv", ""))[1]]
     mine = [name for name, row in LIST.items() if int(row["block"]) and reader in who_reads(int(row["block"]))]
+    # The fourth list comes before the third: a program makes packages of nearly all its parts at once.
+    mine.sort(key=lambda name: SECOND_LIST < int(LIST[name]["block"]) <= THIRD_LIST)
     others = [name for name, row in THIRD.items() if int(row["reader"]) == reader and name not in mine]
     places = [(name, "Block %s, part %d of your %d" % (LIST[name]["block"], n, len(mine))) for n, name in enumerate(mine, 1)]
     left = many
@@ -614,8 +618,10 @@ def next_part(reader, facts, many=1):
         print("%s: %s, %s\nNumbers: %s\nForm: forms.md, section %s" % (place, name, row["maker"], row["numbers"], row["family"]))
         if name in others:
             print("Document: this edition and no other: {edition}, {address}\nLook twice at: {look}".format(**THIRD[name]))
+        elif name in DOCUMENTS:
+            print("Document: {document}\nIts sha256 was {sha256}; if yours has another one there is a new edition: read that, and say so in notes.md".format(**DOCUMENTS[name]))
         if faults is None:
-            lay(name, home, THIRD[name]["address"] if name in others else "")
+            lay(name, home, THIRD[name]["address"] if name in others else DOCUMENTS.get(name, {"document": ""})["document"])
         print(home, "is laid out" if faults is None else "is begun and has %d faults" % len(faults))
         left -= 1
     if left == many:

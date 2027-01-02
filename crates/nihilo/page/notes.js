@@ -22,8 +22,9 @@ export const Remark = () => () => {
   if (!secretary()) return null;
   const node = chosen(), spot = view.spot(), id = node?.id ?? (spot && spotKind(spot));
   const add = (text) => secretary.peek()?.({ add: { text, about: id ?? undefined, from: fromOf(node, spot) ?? undefined, ...(spot && { on: spot.on, at_mm: spot.at_mm }) } });
-  return [list(now.notes().filter((n) => n.about === id)), h(Prompt, { on: add, label: T("say_note") })];
+  // The field stays as it is when notes come and go: somebody may be writing in it.
+  return [() => list(now.notes().filter((n) => n.about === id)), h(Prompt, { on: add, label: T("say_note") })];
 };
 /** All of them, with room for one about the whole. */
-export const Remarks = () => () => secretary() && h(Section, { title: T("notes") }, list(now.notes()), !chosen() && !view.spot() && h(Remark), h("p", { class: "small soft" }, T("note_about")));
+export const Remarks = () => () => secretary() && h(Section, { title: T("notes") }, () => list(now.notes()), !chosen() && !view.spot() && h(Remark), h("p", { class: "small soft" }, T("note_about")));
 export const spotName = (spot) => T(`spot_${spotKind(spot)}`);

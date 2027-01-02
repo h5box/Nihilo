@@ -34,9 +34,10 @@ near the other block have not been tried. With a compiler running beside it LeRo
 
 ## What to know
 
-- **Do not squeeze.** The first `take.py` sent the jaw 14 degrees further than the block lets it. The servo of the gripper pushed with all it has for 2 s and reported too much current; in some of the
-  runs the board saw that report, held the arm still over the tray, ignored what LeRobot wrote, and took the supply away some seconds later. LeRobot noticed at the very end, when no servo answered. Now the jaw goes
-  some 3 degrees too far. Register 17 of number 200 on the bus says why the board stopped (`../arm-driver/fw/guard.h`).
+- **Do not squeeze.** The first `take.py` sent the jaw 14 degrees further than the block lets it. LeRobot sets the servo of the gripper to report too much current from 1.6 A for 2 s, and the board made it
+  weaker only above 2.0 A: in some of the runs it saw that report, held the arm still over the tray, ignored what LeRobot wrote, and took the supply away some seconds later. LeRobot noticed at the very
+  end, when no servo answered. The board now makes the gripper weaker after a second above 1.5 A; a test shows that with the settings of LeRobot, these runs have not been played again. The jaw goes some
+  3 degrees too far since then. Register 17 of number 200 on the bus says why the board stopped (`../arm-driver/fw/guard.h`).
 
 - **Everything goes by the clock here**, for LeRobot does. A computer that simulates the arm at half its pace lets LeRobot wait twice as long for each answer, and it gives up after 50 ms; a picture older than 1 s it refuses as well. Close what
   else is running. The page tells the pace.
