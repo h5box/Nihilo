@@ -1,6 +1,6 @@
 make-hub-3: judge 87dba1bd4757b94bc134bf6b7c09132be9961ac6 examples/arm6/hub fab --effort 4
-moves 1.2 of 3.0 s, shorted 0.7 of 2.0 s, servos-shorted 0.5 of 1.5 s, stops 0.4 of 3.0 s
-moves 1.3 of 3.0 s, shorted 0.8 of 2.0 s, servos-shorted 0.6 of 1.5 s, stops 0.5 of 3.0 s
-moves 1.3 of 3.0 s, shorted 0.8 of 2.0 s, servos-shorted 0.6 of 1.5 s, stops 0.5 of 3.0 s
-moves 1.4 of 3.0 s, shorted 0.8 of 2.0 s, servos-shorted 0.7 of 1.5 s, stops 0.6 of 3.0 s
-moves 1.4 of 3.0 s, shorted 0.9 of 2.0 s, servos-shorted 0.7 of 1.5 s, stops 0.6 of 3.0 s
+pinched 2.2 of 3.1 s
+pinched 2.4 of 3.1 s
+pinched 2.8 of 3.1 s
+11/11: pinched passed after 223.4 s
+comparing the mean of the bridges with their pulses in `moves`
