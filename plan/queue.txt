@@ -45,3 +45,6 @@
 9 make-hub-2-off stop make-hub-2
 3 make-walks-3 judge 193dcc35bde3ca917144095e9b997da34a913c94 examples/blind/turtle-car/walks fab --effort 4
 6 make-car-3 judge 193dcc35bde3ca917144095e9b997da34a913c94 examples/blind/turtle-car/car fab --effort 4
+3 make-walks-3-off stop make-walks-3
+3 make-walks-4 judge 08d730a31d67914b09099b4872b95e7fca29a980 examples/blind/turtle-car/walks fab --effort 4
+6 make-car-4 judge 08d730a31d67914b09099b4872b95e7fca29a980 examples/blind/turtle-car/car fab --effort 4
