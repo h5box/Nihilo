@@ -14,7 +14,7 @@ use crate::view::machine::page;
 use crate::wiring::{self, Side};
 use crate::words::Words;
 use crate::{Context, Done, Outcome, beds, cables, frame, labels, prints, record, solids};
-use nihilo_fab::{Job, MachineCost, machine_cost};
+use nihilo_fab::{Bought, Job, MachineCost, machine_cost};
 use nihilo_ir::machine::{Cable, Machine, MachineScenario, StopId, Wire};
 use nihilo_ir::*;
 use nihilo_lang::{BOARD_FILE, COPPER_FILE, CompiledMachine, MANIFEST_FILE, MachineProject, Project, Used, read_file};
@@ -100,7 +100,10 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
             out.diags.extend(found);
         }
     }
-    for used in &c.devices {
+    for (design, used) in c.devices.iter().enumerate() {
+        if is_bought(m, design, used) {
+            continue;
+        }
         complete &= device(options, used, ctx, &mut out)?;
         if ctx.cancelled() {
             return Ok(out);
@@ -129,7 +132,7 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
     }
 
     let mut p = Package::named(&m.name, &m.version, m.limits.quantity, &now);
-    for used in &c.devices {
+    for (used, _) in c.devices.iter().zip(&boards).filter(|(_, b)| !b.bought) {
         copy(used, &mut p)?;
     }
     let images = programs(m, &c.devices, ctx)?;
@@ -283,6 +286,20 @@ fn programs(m: &Machine, devices: &[Used], ctx: &mut Context) -> Result<Vec<Imag
 fn in_a_name(defines: &BTreeMap<String, String>) -> String {
     let all = defines.iter().map(|(k, v)| format!("{k}-{v}")).collect::<Vec<_>>().join("-");
     all.chars().map(|c| if c.is_ascii_alphanumeric() || c == '_' || c == '.' { c } else { '-' }).take(40).collect()
+}
+
+/// Whether a device is nothing but what is bought: no pin of it has a net, nothing of it is soldered, drawn or programmed, no cable leads to
+/// it, and its source promises nothing. Then there is nothing to make or to judge, and it goes on the list of what to buy.
+pub fn is_bought(m: &Machine, design: usize, used: &Used) -> bool {
+    let (d, c) = (&m.designs[design], &used.compiled);
+    let loose = |(id, p): (PartId, &Part)| {
+        let def = d.def(id);
+        def.off_board && !def.is_virtual() && !d.is_bare(id) && p.pins.iter().all(Option::is_none)
+    };
+    let cabled = || m.cables.iter().flat_map(|c| [c.from.unit, c.to.unit]).any(|unit| m.units[unit].design == design);
+    let drawn = d.enclosure.is_some() || !(c.solids.is_empty() && c.gears.is_empty() && c.assemblies.is_empty());
+    let promised = !d.stated.is_empty() || d.safety.is_some() || d.stories().next().is_some();
+    !d.parts.is_empty() && d.parts.iter().enumerate().all(loose) && d.firmware.is_empty() && !drawn && !promised && !cabled()
 }
 
 /// Whether a device has a package that belongs to its source. An earlier one is as good as a new
@@ -481,10 +498,16 @@ fn every_wire(m: &Machine) -> String {
 /// What all machines cost: each kind of board is an order of its own, what a person buys is bought once.
 fn costs(options: &Fab, m: &Machine, devices: &[Used], ctx: &mut Context) -> Result<(MachineCost, Vec<Vec<Side>>), Diags> {
     let mut boards = Vec::new();
-    for used in devices {
+    let mut bought = Vec::new();
+    for (i, used) in devices.iter().enumerate() {
         let Some(d) = &used.compiled.design else {
             return Err(Diag::error("E010", format!("{} has errors", used.place)).into());
         };
+        if is_bought(m, i, used) {
+            let all = |l: BomLine| Bought { description: l.description, source: l.source, count: f64::from(l.count * each(m, i)) };
+            bought.push((&used.place, d.bom(1).into_iter().map(all).collect()));
+            continue;
+        }
         // Its scenarios have run for its package and are kept: they say what the board was made for.
         let mut progress = |line: &str| (ctx.progress)(&format!("{}: {line}", used.place));
         let mut inner = Context { dir: used.project.root.clone(), progress: &mut progress, cancel: ctx.cancel.clone() };
@@ -504,17 +527,19 @@ fn costs(options: &Fab, m: &Machine, devices: &[Used], ctx: &mut Context) -> Res
         let there = Placed { design: d, layout: &l, enclosure: case.as_ref() };
         let (together, _) = pieces::assembled(&used.compiled.assemblies, &solids, Some(d), Some(there));
         let plastic = bodies(case.as_ref(), &solids, &together);
-        boards.push((used, d, l, plastic));
+        boards.push((i, used, d, l, plastic));
     }
-    let jobs = boards.iter().enumerate().map(|(i, (used, d, l, plastic))| Job {
-        name: &used.place,
-        d,
-        l,
-        bodies: plastic.clone(),
-        each: each(m, i),
-    });
-    let cost = machine_cost(&jobs.collect::<Vec<_>>(), m.limits.quantity);
-    Ok((cost, boards.iter().enumerate().map(|(i, (_, d, l, _))| wiring::sides(m, i, d, l)).collect()))
+    let jobs = boards.iter().map(|(i, used, d, l, plastic)| Job { name: &used.place, d, l, bodies: plastic.clone(), each: each(m, *i) });
+    let mut cost = machine_cost(&jobs.collect::<Vec<_>>(), m.limits.quantity);
+    for (place, all) in bought {
+        cost.add(place, all);
+    }
+    // By the number of the device; what is only bought has no board and so no side.
+    let mut sides: Vec<Vec<Side>> = devices.iter().map(|_| Vec::new()).collect();
+    for (i, _, d, l, _) in &boards {
+        sides[*i] = wiring::sides(m, *i, d, l);
+    }
+    Ok((cost, sides))
 }
 
 /// What to order, and what it costs.
@@ -694,6 +719,10 @@ fn sheet(
         }
         false => "- Every device was attacked alone. Together they were only simulated as above.\n",
     };
+    let bought: Vec<&str> = boards.iter().filter(|b| b.bought).map(|b| b.device.as_str()).collect();
+    if !bought.is_empty() {
+        let _ = writeln!(s, "- Nothing was simulated or attacked of what is only bought: {}.", bought.join(", "));
+    }
     if played.is_empty() && m.units.iter().any(|u| !u.defines.is_empty()) {
         s += "- Firmware with macros of its own was compiled, not simulated.\n";
     }

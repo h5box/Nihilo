@@ -382,7 +382,10 @@ does every `solid` printed in one of these; the report names the others, TPU amo
 500, 0.0054 from 10,000.
 
 **A machine of several boards** is an order for each kind of board, and each costs what it costs alone. Only parts and screws that a person
-buys are bought once for all boards.
+buys are bought once for all boards. A device that is nothing but bought parts, such as a camera on the cable of a computer, needs
+neither a scenario nor a package: `purchase.csv` lists it, with the date of its price or without a price, and `order.md` says "bought,
+nothing to make". That holds only while no pin of it has a net, no cable of the machine leads to it, nothing of it is on a board, drawn or
+programmed, and its source states no limits, board, safety or scenario. With any of these it is judged like all others.
 
 ## Ordering
 
