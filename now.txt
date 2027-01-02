@@ -1,6 +1,6 @@
 m-duck3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/duck/board fab --effort 4
-laying the tracks: 138 s so far; filling the areas
-laying the tracks: 148 s so far; filling the areas
-laying the tracks: 158 s so far; looking where the copper gets warm
-laying the tracks: 0 of 2 attempts done, 168 s so far
-laying the tracks: 0 of 2 attempts done, 178 s so far; 48 of 118 nets fight for room
+a good board in the jig
+to come: the attacks, then build/fab is written; then its test, 512 good boards and 751 with a mistake each, those twice, roughly 3.4 h
+building the device
+watching whether the device stays at work while `all_at_once` moves its supplies
+watching whether the device stays at work while `everyday` moves its supplies
