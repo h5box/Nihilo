@@ -1,6 +1,6 @@
 m-brain3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/brain fab --effort 4
-round 1: 200/674, `buck.SW open` is under way for 85 s
-round 1: 250/674, `buck.SW open` is under way for 2 min
-round 1: 300/674, `buck.SW open` is under way for 2 min
-round 1: 350/674, about 2 min left
-round 1: 400/674, about 2 min left
+round 1: 36 of 37 runs after 6 min, waiting for `busy.N to busy.P` (6 min so far)
+round 1: 36 of 37 runs after 7 min, waiting for `busy.N to busy.P` (7 min so far)
+round 1: 36 of 37 runs after 7 min, waiting for `busy.N to busy.P` (7 min so far)
+round 1: 36 of 37 runs after 8 min, waiting for `busy.N to busy.P` (8 min so far)
+round 1: 36 of 37 runs after 8 min, waiting for `busy.N to busy.P` (8 min so far)
