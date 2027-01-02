@@ -1,6 +1,6 @@
 arm-joint24j: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/joint24 fab --effort 4
-the sound device: 22 of 27 runs after 8 min, waiting for `ten-amps` (85 s so far), `too-hot` (65 s so far), `motor-too-hot` (44 s so far) and 1 more
-the sound device: 22 of 27 runs after 8 min, waiting for `ten-amps` (2 min so far), `too-hot` (2 min so far), `motor-too-hot` (74 s so far) and 1 more
-the sound device: 24 of 27 runs after 9 min, waiting for `ten-amps` (3 min so far), `turned-while-off` (2 min so far), `remembers` (56 s so far)
-the sound device: 24 of 27 runs after 10 min, waiting for `ten-amps` (3 min so far), `turned-while-off` (3 min so far), `remembers` (86 s so far)
-1020 circuits in 29 images
+round 1: 15 of 1020 runs after 13 min, waiting for `again.VCC open` (11 min so far), `again.c_vcc short` (9 min so far), `at_u.crowd open` (32 s so far) and 1 more
+round 1: 15 of 1020 runs after 14 min, waiting for `again.VCC open` (12 min so far), `again.c_vcc short` (10 min so far), `at_u.crowd open` (62 s so far) and 1 more
+round 1: 15 of 1020 runs after 14 min, waiting for `again.VCC open` (12 min so far), `again.c_vcc short` (10 min so far), `at_u.crowd open` (2 min so far) and 1 more
+round 1: 16/1020, `again.VCC open` is under way for 13 min
+round 1: 17 of 1020 runs after 15 min, waiting for `again.VCC open` (13 min so far), `again.c_vcc short` (11 min so far), `at_u.rb double` (30 s so far) and 1 more
