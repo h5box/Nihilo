@@ -404,6 +404,7 @@ device TurtleCar {
         current ml ..2A
         current mr ..2A
         volts AWAKE_AT_CHARGER ..0.8V within 50ms
+        exclude watch "it only measures, in the simulator: on the table there is no such thing and it has no wires that could touch"
     }
 
     limits {

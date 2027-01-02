@@ -179,3 +179,12 @@ What misled or did not help:
 - A test of a package of the project (`packages/my/level/test/`, docs/PACKAGES.md) does not find the package that it tests: E010 `there is no package`.
 - No sense resistor between 10 milliohms and 0.56 ohm: 110 or 150 milliohms, 1206, is what every board with a TMC2209 has.
 - E041 a fifth time: `mcu.adc(hot)` beside `net HOT`.
+
+## The toy car at a charger (examples/blind/turtle-car)
+
+- "No motor while 5 V are at the socket" has no words in `safety`: `when` takes an act such as `set plug.there 1`, and with the plug in and no voltage there is nothing
+  to promise. What helps is a part of the harness that says both at once on a net of its own (`my/plug`, `ChargerWatch`), as the blower does for its speed.
+- Such a part is then broken like a cable: `watch.SLEEP to watch.VBUS` and a transistor of the board as second fault were "dangerous", though the wires of a voltmeter in the
+  simulator touch nothing. It wants `exclude watch "..."`. A word in the package that it only looks would spare everybody that line.
+- A fault that one car in fifty squares has (a wheel that stops at the very edge of a slot) was found by the red team only as "stop" in four attacks that
+  looked like four different causes, and three of them were gone with the next build. Nothing says that a device hangs by a hair. A thousand cheap runs did (`turtle-car/many`).
