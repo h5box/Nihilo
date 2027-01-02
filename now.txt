@@ -1,6 +1,6 @@
 arm-joint24j: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/joint24 fab --effort 4
-round 1: 341 of 1020 runs after 4.1 h, waiting for `drv.low_rail high` (76 s so far), `drv.low_rail low` (71 s so far), `drv.low_rail off` (49 s so far) and 1 more
-round 1: 341 of 1020 runs after 4.1 h, waiting for `drv.low_rail high` (2 min so far), `drv.low_rail low` (2 min so far), `drv.low_rail off` (79 s so far) and 1 more
-round 1: 342/1020, about 8.0 h left
-round 1: 344 of 1020 runs after 4.1 h, waiting for `drv.low_rail through` (2 min so far), `drv.mode_down double` (41 s so far), `drv.mode_down half` (35 s so far) and 1 more
-round 1: 345/1020, about 7.9 h left
+round 1: 372 of 1020 runs after 4.4 h, waiting for `edge.VCC open` (7 min so far), `enc.CLK open` (90 s so far), `enc.CLK to GND` (85 s so far) and 1 more
+round 1: 372 of 1020 runs after 4.4 h, waiting for `edge.VCC open` (8 min so far), `enc.CLK open` (2 min so far), `enc.CLK to GND` (2 min so far) and 1 more
+round 1: 373/1020, about 7.6 h left
+round 1: 373 of 1020 runs after 4.4 h, waiting for `edge.VCC open` (8 min so far), `enc.CLK open` (3 min so far), `enc.CLK to V3V3` (2 min so far) and 1 more
+round 1: 374/1020, about 7.6 h left
