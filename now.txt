@@ -1,6 +1,6 @@
 m-roof3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/blind/roof-window fab --effort 4
-wall: test plan: whether good boards come up: 126 of 128 runs
-wall: test plan: whether good boards come up: 127 of 128 runs
-wall: test plan: 16 of 129 good boards, about 2 min left
-wall: test plan: 32 of 129 good boards, about 70 s left
-wall: test plan: 48 of 129 good boards, about 60 s left
+window: looking for loads that are not at work in every scenario
+window: what takes power: 1 of 17 runs
+window: what takes power: 2 of 17 runs
+window: what takes power: 3 of 17 runs
+window: what takes power: 4 of 17 runs
