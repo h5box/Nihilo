@@ -1,0 +1,6 @@
+- Table 6.1 (p. 4) misprints the 5.5 A (8/20 us) peak pulse current row as "Peak pulse power (tp = 8/20 us)"; p. 1 Features confirms it is 5.5 A peak pulse current.
+- Pin 5 (VCC) is marked `power-in` per Pin Functions (p. 3, "Power-supply input", 0.9-5.5 V, ICC 1 nA typ / 100 nA max), though Section 9 (p. 9) notes the device is passive and VCC may also be bypassed with 0.1 uF without a supply (for signals up to 10 V, p. 8).
+- Positive channel clamp voltages in Table 6.5 (p. 5) are printed as formulas (VCC + 25 V, VCC + 60 V, VCC + 100 V) and omitted per Rule 1.5; only the numeric negative-transient clamp rows (HBM 10 A, IEC contact 24 A, IEC air-gap 45 A, not production tested) are recorded, and no 8/20 us clamping voltage is given.
+- Channel leakage (1 nA max) is specified at Vi/o = GND or VCC with VCC = 5 V +-10% (4.5-5.5 V); channel capacitance (1.5 pF typ) is at VCC = 5 V, bias VCC/2 (2.5 V).
+- On DRL0005A (p. 19), lead protrusion beyond the body is 0.1-0.3 mm (top view), while full bottom terminal foot length is 0.2-0.4 mm (bottom view, used for `lead_length`).
+- `.B` and `G4` plating variants (`TPD3E001DRLR.B`, `TPD3E001DRLRG4`) on p. 11 are omitted per forms.md Section 2.

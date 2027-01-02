@@ -1,0 +1,8 @@
+- Package option addendum (pp. 23-24) also lists .A, .B, E4, and G4 variants of SN74AVC1T45DCKR/DCKT, omitted per forms.md.
+- Misprint in 5.5 Electrical Characteristics (p. 8): VOL max at 1.65 V, 8 mA is printed as 045 instead of 0.45 V; copied verbatim per forms.md.
+- VOH at 100 uA (1.2V..3.6V) is printed as the formula VCCO - 0.2 V (omitted from output_high); VOL and VOH at 1.2 V, 3 mA give only 25 C typical values.
+- Section 5.3 footnote (3) (p. 7) states all control inputs and data I/Os have weak pulldowns (input_pull=down), contradicting p. 1 Description which states A/B inputs must have a logic HIGH or LOW applied to prevent excess ICC and ICCZ.
+- No separate active-input II row is given for A/B; input_current for A/B uses IOZ (and Ioff), both 5 uA max over -40 to 85 C.
+- input_capacitance is Cio = 6 pF for data ports A/B (p. 9); control input DIR capacitance is Ci = 2.5 pF typ (p. 8).
+- VCCA and VCCB may be supplied at any independent voltage 1.2..3.6 V (supply_order=any), though Section 8.3.1 (p. 19) recommends powering up VCCA before or with VCCB.
+- In active output state, recommended VO is 0..VCCO (p. 7) and Abs Max VO is -0.5..VCCA+0.5 / VCCB+0.5 V (p. 6; up to 6.5 V if output current rating is observed).

@@ -1,0 +1,9 @@
+- `IN` endures 22 V for 10 ms transient (p. 6). `PGOOD` and `nFLT` abs max sink current is 10 mA (p. 6); their pull-down resistances on p. 8 are tested at 5 mA sinking.
+- `quiescent_current` and `shutdown_current` take the first line printed on p. 7 (VIN = 3 V); at 12 V / 18 V, IQ(ON) is 140/199/260 uA and 140/202/270 uA, IQ(OFF) is 6/15/20 uA and 8/18.5/25 uA.
+- `fast_trip` is `-` because p. 8 gives a formula `I(FASTRIP) = 1.5 * I(LIM) + 0.375 A`. Shorted `ILIM` pin limits to 0.55/0.67/0.8 A (UL60950); DMODE high halves `I(LIM)` (p. 8).
+- `slope_open` takes the first open-pin line in Table 7.6 (p. 9: 0.12 ms typ to 4.5 V); p. 9 also prints 0.25/0.37/0.5 ms to 11 V, and p. 23 text states 30 V/ms internal ramp rate.
+- `reverse_threshold` copies `V(REVTH) = V(IN) - V(OUT) = -15 / -9.3 / -3 mV` as printed on p. 8 (blocks when OUT exceeds IN by 3 to 15 mV; forward recovery `V(FWDTH)` = 86/100/114 mV).
+- `EN/UVLO` must not be left floating (p. 22); below `V(SHUTF)` (0.3/0.47/0.63 V, p. 7) the part enters low-IQ shutdown.
+- `lockout_fall` is 2.18 V from Block Diagram Fig. 48 (p. 20, consistent with `V(UVR)` 2.3 V minus `V(UVRhys)` 116 mV and Fig. 1); p. 25 text casually prints `V(UVF) = 2.1 V`.
+- `WQFN-20` (RVC0020A, 3 x 4 mm): `across` is the 3 mm axis (between 6-pin rows 1-6 and 11-16, `land_centres` = 2.8 mm); `land_centres` along the 4 mm axis (rows 7-10 to 17-20) is 3.8 mm (p. 56).
+- On p. 50, `TPS25944LRVCR` and `TPS25944LRVCT` list Op Temp `-40 to 85 C`, unlike `-40 to 125 C` for all other variants and p. 4 Device Comparison Table.

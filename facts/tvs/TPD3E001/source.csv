@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TPD3E001 Low-Capacitance 3-Channel ESD-Protection for High-Speed Data Interfaces,,,,,1
+document,SLLS683F,,,,,1
+revision,F,,,,,1
+date,OCTOBER 2015,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tpd3e001.pdf,,,,,-
+sha256,b74a39e9610fc6d83bdb569f1513d22f3feb863c1cfe8c28bfe130f78cf918ce,,,,,-
+pages,25,,,,,-
+number,TPD3E001DRLR,SOT-5X3,-40C..85C,reel 4000,-,11

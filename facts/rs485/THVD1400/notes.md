@@ -1,0 +1,7 @@
+- Table 5.1 (p. 4) specifies IO = +/-24 mA abs max for receiver output R but gives no abs max voltage rating for R.
+- Table 5.2 (p. 4) rates HBM ESD at +/-16 kV on bus pins A/B and +/-4 kV on all other pins (lowest value 4000 V entered for esd-hbm).
+- Table 5.7 (p. 7) lists supply current at VCC = 3.6 V first (entered per rule 6d); at VCC = 5.5 V, current_both increases to 1700 typ / 3000 max uA and current_receiver to 800 typ / 1000 max uA.
+- Driver enable time jumps from 200 typ / 650 max ns (receiver enabled) to 4 typ / 10 max us when waking from shutdown (receiver disabled, p. 7).
+- Table 4-1 (p. 3) gives 2 Mohm internal pull-up on nRE and 2 Mohm pull-down on DE; p. 13 states D also has an internal pull-up to VCC without specifying its resistance.
+- Table 5.7 (p. 6) prints VOC(SS) typical as VCC/2 (omitted as formula) and RL=54 ohm driver_difference rises to 2.1 min / 3 typ V for 4.5 V <= VCC <= 5.5 V.
+- Table 5.6 (p. 5) gives operating power dissipation under load at TA = 125 C (up to 235 mW for THVD1400), not a 25 C package power rating.

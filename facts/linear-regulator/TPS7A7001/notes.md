@@ -1,0 +1,9 @@
+- Two DDA package drawings appear in the PDF: DDA (R-PDSO-G8) on pp. 19-21 (taken, first printed) and DDA0008B on pp. 22-24 (exposed pad 2.11-2.71 x 2.8-3.4 mm; land centres 5.4 mm, pads 1.55 x 0.6 mm).
+- Output voltage accuracy (p. 6) has two full-temp lines at IOUT=10 mA: ±2% at VIN=VOUT+0.5 V (taken per rule 6d) and ±3% over full VIN=1.425-6.5 V (footnote 3 notes high-dissipation points at 0.5-2 A are untested).
+- Shutdown current contradicts itself: p. 6 EC table specifies 5 uA max, while p. 1 says "1-uA Quiescent Current in Shutdown Mode" and p. 8 says "less than 1 uA".
+- IEN (p. 6) is only given at VEN=0 V (disabled, 0.2 uA max), not while enabled, so enable_current is `-`; recommended operating VEN max is printed only as VIN, so operating EN high is `-`.
+- IGND (p. 6, 3 mA max) is specified with a 50-ohm load resistor between OUT and GND rather than an explicit IOUT current.
+- No maximum adjustable VOUT is specified (only "from 0.5 V" on p. 1; dropout is tested over 0.5-5.0 V on p. 6).
+- Output capacitors above 47 uF (up to 200 uF) require a feedforward capacitor of at least 220 pF (pp. 5, 10); Figs. 1-2 show a minimum ESR around 1-10 mohm in addition to the < 1 ohm max on p. 10.
+- Table 6.3 specifies CIN 1-10 uF while section 8.1.1 says CIN is not required for stability; PowerPAD is strongly recommended to connect to GND (Fig. 8) though it may be left floating on a thermal plane.
+- The block diagram (p. 8) shows a UVLO block, but no UVLO thresholds are printed; TPS7A7001DDA.B and TPS7A7001DDAR.B (p. 15) are omitted as lead-finish variants.
