@@ -1,6 +1,6 @@
 judge-t-nihilo2: test ce7c99156b99d28ce689cf80d41757d886894969 -p nihilo
-test what_was_forgotten_is_no_defect ... ok
-test surroundings_come_from_a_scenario ... ok
-test a_watchdog_is_in_the_record has been running for over 60 seconds
-test a_watchdog_is_in_the_record ... ok
-test solder_between_two_pads has been running for over 60 seconds
+test battery has been running for over 60 seconds
+test gripper has been running for over 60 seconds
+test lever has been running for over 60 seconds
+test lever ... ok
+test sentinel has been running for over 60 seconds
