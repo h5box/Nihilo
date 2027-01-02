@@ -1,6 +1,6 @@
 make-hub-1: judge c20c93f93935a3467f75ca8d42f024bd3b8468a3 examples/arm6/hub fab --effort 4
-228/536 attacks, `miswire j4.P2 to V12 (12V) for good` is under way for 7 min, last miswire joints.PLUS to V5 (5V) without supply
-230/536 attacks, `miswire j4.P2 to V12 (12V) for good` is under way for 8 min, last miswire joints.PLUS to V5 (5V) for good
-attacks: 231 of 536 runs after 65 min, waiting for `miswire j4.P2 to V12 (12V) for good` (9 min so far), `miswire joints.PLUS to V3V3 (3.3V) for good` (2 min so far), `miswire stop.P1 to GND for 1s` (35 s so far) and 1 more
-232/536 attacks, `miswire j4.P2 to V12 (12V) for good` is under way for 9 min, last miswire joints.PLUS to V3V3 (3.3V) for good
-234/536 attacks, `miswire j4.P2 to V12 (12V) for good` is under way for 10 min, last miswire stop.P1 to GND for good
+256/536 attacks, about 80 min left, last miswire stop.P3 to V5 (5V) without supply
+258/536 attacks, about 80 min left, last miswire stop.P3 to V3V3 (3.3V) for 1s
+260/536 attacks, about 79 min left, last miswire stop.P3 to V5 (5V) for good
+attacks: 260 of 536 runs after 76 min, waiting for `miswire stop.P3 to V3V3 (3.3V) for good` (83 s so far), `miswire stop.P4 to GND for 1s` (38 s so far), `miswire stop.P4 to GND for good` (32 s so far) and 1 more
+261/536 attacks, about 79 min left, last miswire stop.P3 to V3V3 (3.3V) for good
