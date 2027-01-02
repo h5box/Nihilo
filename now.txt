@@ -1,6 +1,6 @@
 m-walks2: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/turtle-car/walks fab --effort 4
-attacks: 233 of 488 runs after 8 min, waiting for `operator sgo hammered` (3 min so far), `operator sright pressed for good` (56 s so far), `operator sright hammered` (53 s so far) and 1 more
-attacks: 233 of 488 runs after 8 min, waiting for `operator sgo hammered` (3 min so far), `operator sright pressed for good` (86 s so far), `operator sright hammered` (83 s so far) and 1 more
-234/488 attacks, `operator sgo hammered` is under way for 4 min, last operator sright pressed for good
-240/488 attacks, `operator sgo hammered` is under way for 4 min, last operator sclear pressed for good while drvl takes 3.9W
-249/488 attacks, `operator sgo hammered` is under way for 4 min, last operator sright pressed for good while drvl takes 3.9W
+attacks: 324 of 488 runs after 18 min, waiting for `operator sgo hammered` (13 min so far), `tolerance device 2` (3 min so far), `stimulus desk.grip at 250m` (2 min so far) and 1 more
+325/488 attacks, `operator sgo hammered` is under way for 13 min, last stimulus desk.grip at 250m
+attacks: 326 of 488 runs after 19 min, waiting for `operator sgo hammered` (14 min so far), `tolerance device 2` (4 min so far), `stimulus desk.bright at 200m` (32 s so far) and 1 more
+attacks: 326 of 488 runs after 20 min, waiting for `operator sgo hammered` (15 min so far), `tolerance device 2` (4 min so far), `stimulus desk.bright at 200m` (62 s so far) and 1 more
+327/488 attacks, `operator sgo hammered` is under way for 15 min, last tolerance device 2
