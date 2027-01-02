@@ -1,6 +1,6 @@
 arm-joint24j: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/joint24 fab --effort 4
-round 1: 175 of 1020 runs after 2.7 h, waiting for `dcoil open` (5 min so far), `dfloor open` (5 min so far), `dled short` (2 min so far) and 1 more
-round 1: 176/1020, about 12.9 h left
-round 1: 176 of 1020 runs after 2.7 h, waiting for `dcoil open` (6 min so far), `dfloor open` (5 min so far), `dlow open` (62 s so far) and 1 more
-round 1: 176 of 1020 runs after 2.7 h, waiting for `dcoil open` (7 min so far), `dfloor open` (6 min so far), `dlow open` (2 min so far) and 1 more
-round 1: 177/1020, about 12.9 h left
+round 1: 198 of 1020 runs after 2.9 h, waiting for `dcoil open` (15 min so far), `drv.EP to drv.GHA` (2 min so far), `drv.EP to drv.GHB` (63 s so far) and 1 more
+round 1: 198 of 1020 runs after 2.9 h, waiting for `dcoil open` (16 min so far), `drv.EP to drv.GHA` (2 min so far), `drv.EP to drv.GHB` (2 min so far) and 1 more
+round 1: 199/1020, `dcoil open` is under way for 16 min
+round 1: 199 of 1020 runs after 2.9 h, waiting for `dcoil open` (17 min so far), `drv.EP to drv.GHB` (2 min so far), `drv.EP to drv.GHC` (2 min so far) and 1 more
+round 1: 200/1020, `dcoil open` is under way for 17 min
