@@ -1,6 +1,6 @@
 m-walks2: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/turtle-car/walks fab --effort 4
-how pieces differ: 197 of 200 runs
-how pieces differ: 198 of 200 runs
-how pieces differ: 199 of 200 runs
-how pieces differ, the usual ones: 1 of 3 runs
-how pieces differ, the usual ones: 2 of 3 runs
+attacks: 233 of 488 runs after 8 min, waiting for `operator sgo hammered` (3 min so far), `operator sright pressed for good` (56 s so far), `operator sright hammered` (53 s so far) and 1 more
+attacks: 233 of 488 runs after 8 min, waiting for `operator sgo hammered` (3 min so far), `operator sright pressed for good` (86 s so far), `operator sright hammered` (83 s so far) and 1 more
+234/488 attacks, `operator sgo hammered` is under way for 4 min, last operator sright pressed for good
+240/488 attacks, `operator sgo hammered` is under way for 4 min, last operator sclear pressed for good while drvl takes 3.9W
+249/488 attacks, `operator sgo hammered` is under way for 4 min, last operator sright pressed for good while drvl takes 3.9W
