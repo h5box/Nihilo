@@ -1,6 +1,6 @@
 m-window2: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/roof-window/window fab --effort 4
-firmware gone mad: 35 of 36 runs after 2 min, waiting for `towel` (2 min so far)
-firmware gone mad: 35 of 36 runs after 3 min, waiting for `towel` (2 min so far)
-144/216 runs, about 4 min left
-160/216 runs, about 3 min left
-171/216 runs, `towel_half_way` is under way for 47 s
+test plan: where MOST to GND ends, which climbs for seconds, on 256 good boards
+test plan: where VMOT to OUT2 ends, which climbs for seconds, on 256 good boards
+test plan: where VMOT to RTN ends, which climbs for seconds, on 256 good boards
+test plan: where VMOT to fuse.DVDT ends, which climbs for seconds, on 256 good boards
+test plan: where VMOT to r_plug.B ends, which climbs for seconds, on 256 good boards
