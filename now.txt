@@ -1,6 +1,6 @@
 m-reader3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/busbars/reader fab --effort 4
-151/174 attacks, about 37 min left, last tolerance device 17
-attacks: 154 of 174 runs after 4.5 h, waiting for `tolerance device 21` (45 s so far), `tolerance device 22` (35 s so far), `tolerance device 23` (35 s so far) and 1 more
-155/174 attacks, about 30 min left, last tolerance device 23
-158/174 attacks, about 24 min left, last tolerance device 24
-attacks: 158 of 174 runs after 4.6 h, waiting for `stimulus bars.answering at 60` (61 s so far), `stimulus bars.hottest at 1` (54 s so far), `stimulus bars.hottest at 60` (45 s so far) and 1 more
+test plan: whether good boards come up: 126 of 128 runs
+test plan: whether good boards come up: 127 of 128 runs
+test plan: 10 of 129 good boards, about 10 min left
+test plan: 12 of 129 good boards, about 17 min left
+test plan: 16 of 129 good boards, about 16 min left
