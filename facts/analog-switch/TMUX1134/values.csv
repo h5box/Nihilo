@@ -1,0 +1,45 @@
+item,least,typical,most,unit,condition,page
+switches,-,4,-,x,-,1
+ways,-,2,-,x,-,1
+common,-,D1/D2/D3/D4,-,-,-,25
+chooses,-,SxB/SxA,-,-,-,25
+enable_active,-,-,-,-,-,-
+on_ohms,-,2,4.9,ohm,vcc=4.5V..5.5V,6
+on_ohms,-,3.7,9.8,ohm,vcc=2.97V..3.63V,8
+on_ohms,-,2,4.9,ohm,vcc=2.25V..2.75V; vss=-2.75V..-2.25V,9
+on_ohms,-,40,80,ohm,vcc=1.62V..1.98V,11
+on_ohms,-,70,105,ohm,vcc=1.08V..1.32V,12
+on_ohms_flat,-,0.85,1.6,ohm,vcc=4.5V..5.5V,6
+off_leakage,-,0.003,0.9,nA,-,6
+off_capacitance,-,6,-,pF,-,7
+on_capacitance,-,20,-,pF,-,7
+on_time,-,-,-,-,-,-
+off_time,-,-,-,-,-,-
+break_time,1,8,-,ns,-,7
+charge,-,-1,-,pC,-,7
+bandwidth,-,220,-,MHz,-,7
+signal_low,0,-,-,V,-,5
+signal_high,-,-,0,V,-,5
+supply_current,-,0.008,1,uA,-,7
+input_high,1.49,-,-,V,pin=SEL1/SEL2/SEL3/SEL4 vcc=4.5V..5.5V,7
+input_high,1.35,-,-,V,pin=SEL1/SEL2/SEL3/SEL4 vcc=2.97V..3.63V,8
+input_high,1.2,-,-,V,pin=SEL1/SEL2/SEL3/SEL4 vcc=2.25V..2.75V; vss=-2.75V..-2.25V,10
+input_high,1.07,-,-,V,pin=SEL1/SEL2/SEL3/SEL4 vcc=1.62V..1.98V,11
+input_high,0.96,-,-,V,pin=SEL1/SEL2/SEL3/SEL4 vcc=1.08V..1.32V,13
+input_low,-,-,0.87,V,pin=SEL1/SEL2/SEL3/SEL4 vcc=4.5V..5.5V,7
+input_low,-,-,0.8,V,pin=SEL1/SEL2/SEL3/SEL4 vcc=2.97V..3.63V,8
+input_low,-,-,0.73,V,pin=SEL1/SEL2/SEL3/SEL4 vcc=2.25V..2.75V; vss=-2.75V..-2.25V,10
+input_low,-,-,0.68,V,pin=SEL1/SEL2/SEL3/SEL4 vcc=1.62V..1.98V,11
+input_low,-,-,0.36,V,pin=SEL1/SEL2/SEL3/SEL4 vcc=1.08V..1.32V,13
+input_rise,-,-,-,-,-,-
+input_fall,-,-,-,-,-,-
+input_ohms,-,-,-,-,-,-
+input_pull,-,-,-,-,-,-
+input_current,-,-,0.05,uA,pin=SEL1/SEL2/SEL3/SEL4,7
+theta_jb,-,53.6,-,C/W,-,6
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,5
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VDD,-,-,pin=S1A/S1B/S2A/S2B/S3A/S3B/S4A/S4B/D1/D2/D3/D4,5

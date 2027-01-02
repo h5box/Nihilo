@@ -1,0 +1,7 @@
+- SHA-256 matches expected SNOSAW2Q (Nov 2015, 48 pages); TI `.A`/`.B` plating variants and non-SOIC-8 packages (DDA, DGN, DPR, NGT) omitted from `source.csv`.
+- Specs are for `LM5101AMX/NOPB` (LM5101A: 3 A peak, TTL inputs, SOIC-8 with no exposed pad); other SOIC-8 variants in `source.csv` differ in CMOS threshold (`input_rise=5.4V` for LM5100x) and/or peak drive current (2 A for B, 1 A for C).
+- ESD HBM is 2000 V on most pins, but footnote (1) on p. 5 rates pins 2, 3, and 4 (HB, HO, HS) at 1000 V, so `esd-hbm` takes the lowest value (1000 V).
+- Abs max (p. 5): HO min is `VHS - 0.3 V`, HB-HS min is `-0.3 V`, and HS negative transients must not go below `VDD - 15 V` (footnote 3); HB operating limits (`VHS + 8` to `VHS + 14`) go in `boot_operating`.
+- Table 7.4 (p. 6) gives only `RthJA = 170 C/W` for SOIC-8 (`RthJB` and `RthJC` are blank); ambient range (`-40C..125C`) comes from the Package Option Addendum (p. 24), as Sections 7.3-7.6 specify `TJ` only.
+- Table 7.5 (p. 6) prints only the rising input threshold (`VIL`, Rising Edge: 1.3/1.8/2.3 V) and 50 mV hysteresis; falling input and UVLO thresholds and output pullup/pulldown resistances are not printed.
+- Switching table (p. 8) misprints `tHPLH` as "LO turnon" (condition `HI Rising to HO Rising`), `tMOFF` as "LO on and HO off", and `tF` as "3 V to 9 V"; rise/fall times use the first row (`CL = 1000 pF`, 8 ns; `0.1 uF` rows give 430 ns / 260 ns).

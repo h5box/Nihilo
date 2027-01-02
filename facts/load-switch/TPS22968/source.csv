@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS22968 Dual Channel, Ultra-Low Resistance Load Switch",,,,,1
+document,SLVSCG3F,,,,,1
+revision,F,,,,,1
+date,JULY 2017,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps22968.pdf,,,,,-
+sha256,ed99e01fa1b0f6701b18ec48e887344e96037ae2691a220c6f1494a55e5e99f4,,,,,-
+pages,33,,,,,-
+number,TPS22968DPUR,WSON-14,-40C..105C,reel 3000,-,26
+number,TPS22968DPUT,WSON-14,-40C..105C,reel 250,-,26
+number,TPS22968NDPUR,WSON-14,-40C..105C,reel 3000,discharge_ohms=-,26
+number,TPS22968NDPUT,WSON-14,-40C..105C,reel 250,discharge_ohms=-,26

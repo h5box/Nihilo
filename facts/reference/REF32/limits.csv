@@ -1,0 +1,12 @@
+part,what,pin,low,high,page
+all,amps,,-,10mA,5
+all,absolute,ENABLE,-,-,-
+all,absolute,IN,-,7.5V,4
+all,absolute,OUT_S,-,-,-
+all,absolute,OUT_F,-,-,-
+all,operating,IN,-,5.5V,5
+all,watts,,-,-,-
+all,theta-ja,,-,200C/W,6
+all,junction,,-,150C,4
+all,ambient,,-40C,125C,21
+all,esd-hbm,,-,4kV,4

@@ -1,0 +1,7 @@
+- Rev D (April 2026) increased quiescent current by 10 uA (110 uA typ at 25 C, 130 uA max at 25 C, 145 uA max over 0..125 C, p. 6); p. 1 title still says 100 uA while Features says 110 uA.
+- Section 5.1 Absolute Maximum Ratings (p. 4) only specifies Input voltage +7.5 V (no min, and no ratings for ENABLE, OUT_S, OUT_F) and Junction temperature +150 C (no min).
+- POWER SUPPLY V_IN min on p. 5 is printed as V_OUT + 0.05 V (1.8 V only for REF3212), so operating IN low is -; p. 1 and p. 11 also mention 5 mV above V_OUT at no load.
+- Section 5.3 (p. 6) lists Specified ambient -40 to +125 C (matching Op temp on p. 21, used) and Operating -55 to +135 C (same as Abs Max p. 4).
+- Temp drift on p. 5 has two ranges: 0..125 C (4 typ / 7 max ppm/C) and -40..125 C (10.5 typ / 20 max ppm/C, used for widest specified range).
+- Short-circuit current is 50 mA sourcing (used) and 40 mA sinking (p. 5); stable with any capacitive load and requires no output capacitor (p. 1, 15; 0.47 uF recommended on IN).
+- GND_S is classified as ground (Kelvin ground sense tied to GND_F at load, max 200 mV differential, p. 14); REF3225AIDBVR is marked NRND in the addendum (p. 21).

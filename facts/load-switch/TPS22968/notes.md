@@ -1,0 +1,8 @@
+- TPS22968N (also in source.csv) omits Quick Output Discharge (discharge_ohms=-); TPS22968DPUR includes QOD (RPD=270 ohm typ).
+- Table 7.1 (p. 4) omits CT1/CT2 absolute max ratings (-), though p. 16 specifies external CT capacitors rated >=25 V.
+- Table 7.3 (p. 4) gives VIN1,2 max as VBIAS and VOUT1,2 max as VIN (text p. 1, 23 gives VIN range 0.8-5.5 V; p. 15 notes functional if VIN > VBIAS with higher RON).
+- Electrical characteristics are from Table 7.5 (VBIAS=5 V, p. 5); Table 7.6 (p. 6) gives VBIAS=2.5 V (including VIN=2.5 V at 30/46 mohm).
+- quiescent_current is IQ,VBIAS (both channels on); shutdown_current is ISD,VBIAS (VIN not specified); leakage is ISD,VIN1,2 per channel (VOUT=0 V).
+- on_delay (tD), rise_time (tR), and off_delay (tOFF) are from Table 7.7 (p. 7) at VIN=VON=VBIAS=5 V, CT=1000 pF; Table 1 (p. 16) gives rise times for CT=0..10000 pF.
+- Package DPU (p. 30) merges outer pin pairs (1-2, 6-7, 8-9, 13-14) to 0.55..0.65 mm wide; lead_width is the single-pin 0.15..0.25 mm (6X), matching the 14 equal 0.20 mm PCB lands (p. 32).
+- Datasheet misprints: p. 3 Pin Functions calls VOUT1 "Switch 2 output"; Fig. 9 (p. 9) y-axis says mOhm instead of Ohm; TOC page numbers on p. 2 are off by 1 from PDF pages.

@@ -1,0 +1,6 @@
+- `amps`: Table 6.1 AMR (p. 5) prints `IDC ± 10%` referring to Table 6.3 ROC, where `IDC = 150 mA` at Tj = 25 C (derating to 120 mA at 85 C, 60 mA at 125 C, 50 mA at 130 C).
+- `absolute`: Table 6.1 (p. 5) prints `VS`/`VD` min as `-0.5 V` (footnote: with respect to ground), likely a misprint for `VSS - 0.5 V` in dual-supply operation; copied as printed.
+- `theta-ja`/`theta_jb`: Table 6.4 (p. 6) header for TMUX1134 misprints `16 PINS` instead of `20 PINS` (102.2 C/W matches p. 5 note 6 derating 9.78 mW/C for TSSOP-20).
+- `chooses`: Table 8-2 (p. 25) connects `SxB` at `SELx = 0` and `SxA` at `SELx = 1` (opposite polarity to TMUX1133).
+- `on_time`/`off_time` & `off_leakage`: TMUX1134 has no `EN` pin (`tON(EN)`/`tOFF(EN)` and `ID(OFF)` are TMUX1133-only); channel transition time `tTRAN` is 12 ns typ / 19 ns max at 5 V (p. 7).
+- `source.csv`: Omitted TI `.A`/`G4`/`G4.A` plating variants and 16-pin `TMUX1133PWR` (different package) from p. 32 addendum.

@@ -1,0 +1,6 @@
+- Package KTT0002A (TO-263-2 / D2PAK) has two solderable leads (1=G, 3=S) plus exposed cooling tab 4 (EP=D); pin 2 is a cut stub (1.75 mm max) connected to pad 4 (p. 13 Note 3) with no PCB land (p. 14).
+- Absolute Maximum Ratings header says TA = 25 C (p. 1), but ID (279 A silicon / 200 A package) and PD = 300 W are at TC = 25 C (300 W = (175-25)/0.5 C/W, vs ~2.4 W at RthJA = 62 C/W); amps and watts are -.
+- No hot RDS(on) (>100 C), gate plateau voltage, or continuous body-diode current IS is printed in tables (only curves in Section 3.3).
+- Package outline (p. 13) prints 2X [5.08] between pins 1 and 3 (two leads, 5.08 mm apart; p. 14 prints (5.08)); lead_width uses foot width 0.77..0.90 mm (upper shoulder is 1.23..1.36 mm).
+- Cooling tab/exposed pad 4 lies on the board as 7.08..7.48 mm (across) x 8.15..8.55 mm (along) on p. 13 (1.17..1.40 mm protrudes past body), entered as tab_length/tab_width and land_tab_length/land_tab_width.
+- Land pattern (p. 14) gives pad 1/3 center to PKG CL = 6.9 mm and PKG CL to pad 4 center = 3.4 mm (sum 10.3 mm), not land_centres directly; land_centres is left as -.
