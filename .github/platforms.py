@@ -110,9 +110,9 @@ def tell(nihilo, at, name, words, failed):
 
 
 def tidy(at):
-    """Takes away what belongs to this computer: what is kept, and where the boards of a machine lie that is judged in full."""
-    for cache in list(at.rglob("build/cache")):
-        shutil.rmtree(cache)
+    """Takes away what belongs to this computer: what is kept, how a `dev` went that ran here, and where the boards of a machine lie that is judged in full."""
+    for own in [*at.rglob("build/cache"), *at.rglob("build/dev")]:
+        shutil.rmtree(own)
     for lies in list(at.rglob("build/judge/*/nihilo.toml")):
         lies.unlink()
 

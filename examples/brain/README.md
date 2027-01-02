@@ -74,29 +74,26 @@ hexadecimal bytes is one transfer, and the answer is another line.
 
 ## What is known of this board
 
-On 1 January 2027, as it stands here:
+On 2 January 2027, as it stands here:
 
 | | |
 |---|---|
-| Board | 100 x 80 mm, 4 layers, 111 parts; `nihilo fab --draft` lays it out with no connection missing |
+| Board | 100 x 80 mm, 4 layers, 104 parts that the factory puts on |
 | Scenarios | 10 of 10 pass |
-| Attacks | 397, none damages a part, 30 no scenario can judge (`nihilo redteam`) |
-| Faults around the stop | 94 ways to break a part, each at all moments (`nihilo faults --rounds 2 halt allows ..`): 31 are noticed and safe, 57 do no harm, of 6 no scenario tells what they do, among them `pull` open. None is dangerous, and none stayed undecided |
+| Attacks | 397: 367 survived, 30 no scenario can judge |
+| Faults around the stop, on 1 January | 94 ways to break a part, each at all moments (`nihilo faults --rounds 2 halt allows ..`): 31 are noticed and safe, 57 do no harm, of 6 no scenario tells what they do, among them `pull` open. None is dangerous, and none stayed undecided |
 | Price of a device | 137.72 USD if five are made |
 
 99.35 USD of the price are the module with 2 GB (92.50) and its cooler (6.85), which you buy and put on yourself. Not in it: shipping, taxes, what gold on the pads
 may cost more, the supply of 24 V, cables and their plugs, a case, a button for `halt`.
 
-**There is no package for the factory of this board.** `nihilo fab` has not come to its end with it. These are still open:
+`nihilo fab --effort 4` has come to its end with this board on 2 January 2027, in 82 minutes on four cores: every scenario passed, KiCad finds no violation that counts and no open
+connection, and the package for the factory is complete. What it leaves open:
 
-- The whole of `fab` with the 111 parts: the fine simulation, the board in KiCad, the files.
-- What the test at the factory finds. It was 22 % of 791 mistakes of the assembly on 25 December 2026, with 91 parts, and nobody has counted since.
-- Faults in the rest of the board with the new stop, and two at once.
-- `buck.SW`, `gate.RTN` or `low.GND` open, `OSC1` of each of the two CAN controllers at ground, and `osc.GND` at `osc.OUT`: on 29 December they took too long to be judged.
-
-`nihilo fab` has come to its end once, on 24 December 2026, with the board of then: 91 parts, without the buffer, the clamps and the second way of the stop. It took
-1 h 50 min on four cores that had other work beside it, 7 of 7 scenarios passed, 311 of 311 attacks were survived, and KiCad found no violation, no open connection and no wrong
-footprint. A device cost 135.39 USD if five are made and 115.63 USD if fifty are, the bare boards for fifty by an estimate from a price of 2024.
+- The test at the factory finds 49 % of 903 mistakes of the assembly, 69 % of the 641 that an instrument can show. The board passes it without `catch`, `dallow`, `dloop`, `dstop`,
+  `dtalk`, `high` and nine parts more: `order.md` says where to look with a magnifier.
+- Six broken parts take too long to be judged: `buck.SW` open; `gate.RTN` open, and `cslope` shorted after it; `busy` shorted, and `buck.EP` at `buck.SW` after it; `OSC1` of each of
+  the two CAN controllers at ground; `osc.GND` at `osc.OUT`. Nobody can say whether anything dangerous follows.
 
 ### What was found, and what came of it
 
@@ -132,7 +129,7 @@ The warnings that stand are printed at each run; the ones that matter are below.
   warmer Linux slows it down; plan for moving air then.
 - The sensor gets 11 K warmer than the room when the device works hardest, by calculation: what it says about temperature
   is too high by that much.
-- The diode `catch` of the converter gets 108 C of 125 C allowed, in a room of 40 C, by calculation.
+- The diode `catch` of the converter gets 104 C of 125 C allowed, in a room of 40 C, by calculation.
 - Copper with 33 V between it lies 0.15 mm apart at six places, where 0.3 mm are advised (P011). The factory can make it, but a
   hole in the mask and dirt could join it.
 - What a long cable does when it is plugged in under voltage. The fuse, the clamp and the switch behind the plug are there for it.
