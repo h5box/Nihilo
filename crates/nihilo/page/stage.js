@@ -195,10 +195,10 @@ export function string() {
 /** Keeps what is looked at out from under the title and the bar, which are as high as their words. A short title in the corner of a wide picture is in nobody's way. What is told there now and then counts for nothing: the
  *  picture would go up and down with it. */
 function clears(canvas) {
-  const room = canvas.parentElement, all = [".top header", ".bar"].map((name) => room.querySelector(name)).filter(Boolean);
+  const room = canvas.parentElement, all = [".top header", ".top .found", ".bar"].map((name) => room.querySelector(name)).filter(Boolean);
   const looks = () => {
-    const { top, bottom, left, width } = room.getBoundingClientRect(), [title, bar] = [".top header", ".bar"].map((name) => room.querySelector(name)?.getBoundingClientRect());
-    stage.peek().cover(title?.height && (width < 700 || title.right - left > width / 3) ? title.bottom - top : 0, bar?.height ? bottom - bar.top : 0);
+    const { top, bottom, left, width } = room.getBoundingClientRect(), [title, bar] = [".top header", ".bar"].map((name) => room.querySelector(name)?.getBoundingClientRect()), stays = room.querySelector(".top .stays")?.getBoundingClientRect();
+    stage.peek().cover(title?.height && (width < 700 || title.right - left > width / 3) ? Math.max(title.bottom, stays?.bottom ?? 0) - top : 0, bar?.height ? bottom - bar.top : 0);
   };
   const seen = new ResizeObserver(looks);
   all.forEach((x) => seen.observe(x));

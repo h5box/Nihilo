@@ -62,7 +62,6 @@ const doubts = derived(() => {
     const unit = left.taken ? "A" : "V";
     out.push(t(left.taken ? "left_amps" : "left_volts", { net: left.net, number: shown(left.number, unit), low: shown(known.low, "V"), high: shown(left.taken ? known.amps : known.high, unit) }));
   }
-  if (tried === null) out.push(t("never"));
   const story = stories?.find((s) => s.name === now.scenario());
   if (story?.differs) out.push(t("differs"));
   if (story?.open && tried !== null) out.push(t("open_story"));
@@ -70,12 +69,15 @@ const doubts = derived(() => {
   return out;
 });
 
+/** Nobody has held the simple circuits against the full ones: that holds as long as the page does. */
+const unproved = () => own()?.setup?.tried === null;
+
 const CHOICES = { own: "simple", pose: "posing", recorded: "replay", wire: "full" };
 /** The same by its name in the texts: a run may have been worked out by something less than the full simulation. */
 const origin = () => (from() === "recorded" && played()?.by ? played().by : from());
 /** Where the numbers come from, and how fast. All of it stays one line: whoever reaches for a slider must not see it jump away. */
 function Origin() {
-  const slow = () => now.pace() !== null && now.pace() < 0.97, state = () => (now.broken() ? "broken" : doubts().length ? "doubt" : slow() ? "slow" : "runs");
+  const slow = () => now.pace() !== null && now.pace() < 0.97, state = () => (now.broken() ? "broken" : unproved() || doubts().length ? "doubt" : slow() ? "slow" : "runs");
   const most = () => t("busy_with", { what: now.most().map((m) => (m.id ? called(m.id) : m.by ? t("circuit_by", { part: called(m.by) }) : t("circuit"))).join(", ") });
   // Joints whose few numbers nobody has held against the joint in full.
   const loose = () => (from() === "own" ? (own().setup.joints ?? []).filter((j) => j.apart === null).length : 0);
@@ -99,6 +101,8 @@ function Notices() {
     return h("li", { class: d.severity }, node ? h("button", { type: "button", onClick: () => goTo(node) }, text) : text);
   };
   const all = derived(() => [
+    // First, for it stays as long as the page does: the others come and go below it, and the picture leaves it room (`clears` in stage.js).
+    unproved() && h("li", { class: "warning stays" }, t("never")),
     now.gone() || now.cut() ? h("li", {}, told("gone")) : now.stale() ? h("li", { class: "old" }, t("stale")) : now.behind() && h("li", { class: "note", role: "status" }, t("behind")),
     now.anew() && h("li", { class: "note", role: "status" }, t("anew")),
     now.broken() && h("li", {}, t("broken", { why: now.broken() })),

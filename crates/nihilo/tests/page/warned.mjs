@@ -12,5 +12,11 @@ const first = await warned();
 await page.getByLabel("Scenario").selectOption("works");
 for (const end = Date.now() + 60000; (await page.evaluate(() => nihilo.now.scenario())) !== "works"; await page.waitForTimeout(100)) if (Date.now() > end) throw new Error("the scenario does not begin");
 const later = await warned();
+// On a telephone it lies over the picture from one side to the other, and it stays: the device has its place below it.
+await page.setViewportSize({ width: 390, height: 844 });
+const lies = () => page.evaluate(() => { const s = nihilo.stage(), room = s.canvas.getBoundingClientRect(); return [document.querySelector("ul.found li.warning").getBoundingClientRect().bottom - room.top, s.covered[0]]; });
+let [words, free] = await lies();
+for (const end = Date.now() + 10000; free < words - 1 && Date.now() < end; [words, free] = await lies()) await page.waitForTimeout(100);
+if (free < words - 1) problems.push(`the warning reaches down to ${words} px, and the picture begins at ${free}`);
 await browser.close();
 console.log(JSON.stringify({ problems, first, later }));

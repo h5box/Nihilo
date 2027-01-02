@@ -51,6 +51,7 @@ panels.add({
       terminals().map((x) => h(Terminal, { of: x })),
       h(Cameras),
       rest.length > 0 && h(More, { id: "rest", open: view.open, title: T("more") }, lazy(() => rest.map(one))),
+      () => controls().length + joints().length + terminals().length + Object.keys(now.cameras()).length === 0 && h(Note, {}, T("no_controls")),
     ];
   },
 });

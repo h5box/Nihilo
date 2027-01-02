@@ -292,6 +292,8 @@ fn a_lamp_below_a_cover() {
     let open: Vec<_> = stories.iter().map(|s| (s["name"].as_str().unwrap(), s["open"].as_bool().unwrap())).collect();
     assert_eq!(open, [("dark", false), ("hour", true)]);
     assert_eq!(data["report"][0]["unplayed"], json!(["hour"]));
+    // Nobody can press or pull anything here, and the sheet for it says so.
+    looked(&at);
     let Some(told) = seen_by("halo.mjs", &at) else { return };
     let seen = told["seen"].as_array().unwrap();
     assert_eq!(seen.len(), 2 * 4 * 12);
