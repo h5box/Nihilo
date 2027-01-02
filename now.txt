@@ -1,3 +1,6 @@
 m-wall2: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/roof-window/wall fab --effort 4
-building the simulator
-playing all scenarios with the finer tolerances of `sim --exact`, except those that this has played before
+test plan: 16 of 129 good boards, about 2 min left
+test plan: 32 of 129 good boards, about 80 s left
+test plan: 48 of 129 good boards, about 70 s left
+test plan: 64 of 129 good boards, about 50 s left
+test plan: 80 of 129 good boards, about 40 s left
