@@ -6,6 +6,7 @@ use super::attack::{Attack, Cause, During, Move, Start, TURNED, time, volts};
 use super::bench::{Bench, Run};
 use super::device::{Feed, rails};
 use super::harm::{self, Harm, Hung};
+use super::listen::{self, Listened};
 use super::proof::{Eye, Held, Proof};
 use super::said::{self, Said};
 use super::whole::Plays;
@@ -15,7 +16,7 @@ use nihilo_native::judge::Overload;
 use nihilo_native::{RunOptions, Snapshot};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
 
 /// Attacks shorter than this are over before a device could keep a promise; the
 /// scenario begins after them. Longer ones happen while it runs.
@@ -70,6 +71,9 @@ pub struct Stand<'a> {
     pub plays: Plays,
     /// What to keep of the fine runs.
     moments: Vec<Start>,
+    /// What the undisturbed device said by itself, and how much work it is worth to hear more of that.
+    pub heard: Mutex<Vec<Listened>>,
+    pub ear_work: f64,
 }
 
 struct States {
@@ -121,6 +125,12 @@ pub struct Seen {
 }
 
 impl<'a> Stand<'a> {
+    /// The same, and whoever waits for long is told of what.
+    pub fn told(bench: Bench<'a>, feeds: Vec<Feed>, proof: Proof, w: &mut Watch) -> Result<Stand<'a>, Diags> {
+        let what = format!("letting the device come to work for `{}`", proof.scenario.name);
+        Ok(w.waits(&what, || Stand::new(bench, feeds, proof, Vec::new(), &[]))??)
+    }
+
     /// Starts devices and lets them come to work.
     pub fn new(bench: Bench<'a>, mut feeds: Vec<Feed>, proof: Proof, others: Vec<Proof>, moments: &[Start]) -> Result<Stand<'a>, Diag> {
         let fast = States::new(&bench, &feeds, &proof, Fidelity::Fast, moments)?;
@@ -153,6 +163,8 @@ impl<'a> Stand<'a> {
             plain: None,
             plays: Plays::default(),
             moments: Vec::new(),
+            heard: Mutex::default(),
+            ear_work: listen::WORK,
         })
     }
 
@@ -260,10 +272,7 @@ impl<'a> Stand<'a> {
                 }
             }
         }
-        for p in proofs.iter_mut().filter(|p| p.times_a_silence()) {
-            let sure = self.undisturbed(Start::Working(0.0), |run| p.never_by_chance(d, run))?;
-            p.again.iter_mut().zip(sure).filter(|(_, sure)| !sure).for_each(|(held, _)| *held = Held::No);
-        }
+        self.hear_out(&mut proofs, w)?;
         Ok(proofs)
     }
 
