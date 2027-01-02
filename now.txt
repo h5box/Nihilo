@@ -1,6 +1,6 @@
 judge-boards-new-1: test f7e92350455e56702a9970fcf53a3928008a4de4 -p nihilo --lib the_boards_of_examples_1 -- --ignored --nocapture
-running 1 test
-arm: no board of its own
 blind/busbar-thermometer: 77e9878f97a9: 0 missing, 0.0 K too warm, 0 errors, 387 mm of track, 112 vias; 0 times other places; 41 s played, 10 s laid out
 test stages::boards::the_boards_of_examples_1 has been running for over 60 seconds
 blind/roof-window/window: 7fd235aa2b97: 0 missing, 0.0 K too warm, 0 errors, 530 mm of track, 246 vias; 0 times other places; 155 s played, 30 s laid out
+blocks/two-supplies: 6650674f73ef: 0 missing, 0.0 K too warm, 0 errors, 273 mm of track, 323 vias; 1 times other places; 119 s played, 303 s laid out
+brain/look/eye: no board of its own
