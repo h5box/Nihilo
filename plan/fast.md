@@ -67,7 +67,7 @@ The three longest parts of a full run, by the clock of run 53251223709 on 79c921
 |---|---|---|
 | `program 1` | 45: 6 to build, 36 of tests | `project` 17.5: `every_example_passes_its_check` begins after 7 minutes and checks the examples one after the other for 10.5, the last half with little beside it. `view` 10: three looks at the page of 7 to 8 each, side by side. `changed` 3.3, all of it `a_price_asks_no_simulation_again`, which judges `lever/tip` from nothing twice |
 | `program 3` | 44: 6 to build, 35 of tests | `dev` 14.5: `what_it_shows_is_on_the_page` begins after 9 minutes and takes 5.4. `quick` 9.7: `an_arm_that_is_too_weak_fails_by_its_full_joint` takes all of it, the last 5 minutes alone. `joint` 3.8, `replay` 3.5 |
-| `simulator 2` | 40: 25 of tests | **10.8 are no test: `apt-get` fetched the 110 MB of `gcc-arm-none-eabi` at 180 kB/s** and stood still twice for five minutes. `small` 7: `spoilt_joints_are_refused` 4.5 |
+| `simulator 2` | 40: 25 of tests | **10.8 are no test: `apt-get` fetched the 110 MB of `gcc-arm-none-eabi` at 180 kB/s** and stood still twice for five minutes; `simulator 1` had it within 44 s in the same run. `small` 7: `spoilt_joints_are_refused` 4.5 |
 
 Cheapest first, none of it done: keep that compiler from one run to the next as the referees are kept; check the examples side by side; begin the longest test of a program first.
 
