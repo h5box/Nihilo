@@ -1,6 +1,6 @@
 m-brain2: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/brain fab --effort 4
-test plan: where allows.G to FENCE ends, which climbs for seconds, on 256 good boards
-test plan: where allows.G to qallow.D ends, which climbs for seconds, on 256 good boards
-test plan: where FENCE to qstop.S ends, which climbs for seconds, on 256 good boards
-test plan: where FENCE to qtx.S ends, which climbs for seconds, on 256 good boards
-test plan: where FENCE to qrx.S ends, which climbs for seconds, on 256 good boards
+test plan: 20 of 526 faulty boards, about 13 min left
+test plan: 30 of 526 faulty boards, about 11 min left
+test plan: 40 of 526 faulty boards, about 10 min left
+test plan: 50 of 526 faulty boards, about 10 min left
+test plan: 60 of 526 faulty boards, about 10 min left
