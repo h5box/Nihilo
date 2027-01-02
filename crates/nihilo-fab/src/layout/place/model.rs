@@ -678,7 +678,7 @@ impl Stance {
         let live = if d.nets.iter().any(is_high) { Face::ALL.map(live) } else { Default::default() };
         let hole = |o: &Opening| {
             let ((x, y, _), (w, h)) = (o.at_mm, o.size_mm);
-            let is_round = matches!(o.kind, OpeningKind::Button | OpeningKind::Light | OpeningKind::Sound);
+            let is_round = o.kind.is_round();
             // What is round has the smaller of the two as its diameter.
             let (w, h) = if is_round { (w.min(h), w.min(h)) } else { (w, h) };
             let area = RectMm { x0: x - w / 2.0, y0: y - h / 2.0, x1: x + w / 2.0, y1: y + h / 2.0 };

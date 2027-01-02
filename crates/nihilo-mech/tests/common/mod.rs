@@ -48,7 +48,7 @@ pub fn device(parts: &str, board: &str, enclosure: &str) -> Design {
 
 fn project(parts: &str, board: &str, enclosure: &str) -> Project {
     let source = format!(
-        "use sensor/sht40\nuse display/oled-096\nuse led/indicator\nuse led/ws2812b\nuse switch/ts1187a\nuse sounder/mlt8530\n\
+        "use sensor/sht40\nuse display/oled-096\nuse led/indicator\nuse led/ws2812b\nuse switch/ts1187a\nuse switch/ec11e\nuse switch/pec11r\nuse sounder/mlt8530\n\
          use connector/header\nuse connector/usb-c\nuse power/usb-c-3v3\nuse mcu/ch32v003\nuse passive\n\
          device Try {{\n net GND ground\n {parts}\n board {{\n {board}\n }}\n enclosure {{ {enclosure} }}\n}}\n"
     );
@@ -251,6 +251,13 @@ pub fn devices_with(more_parts: &str, more_board: &str) -> Vec<(&'static str, De
             "led: Led(red); s: Mlt8530; sw: Button",
             "size 38mm x 28mm; corner 2mm; screws \"M2.5\" inset 3.5mm; place s bottom; place sw bottom",
             "above 2.4mm; below 9mm",
+        ),
+        (
+            "knobs",
+            "k: Knob; p: Pec11r(mpn: \"PEC11R-4215F-S0024\"); sw: Button; o: Oled096",
+            "size 84mm x 40mm; corner 2mm; screws \"M2.5\" inset 3.5mm; place o at 20mm 20mm; place k at 46mm 20mm rot 90deg; \
+             place p at 66mm 20mm rot 30deg",
+            "",
         ),
         (
             "screws in the middle",

@@ -1226,6 +1226,10 @@ impl Body {
     pub fn top_mm(&self) -> f64 {
         self.offset_mm.2 + self.size_mm.2
     }
+    /// Where its longest shaft ends above the board; 0 without one.
+    pub fn tip_mm(&self) -> f64 {
+        self.openings.iter().filter(|o| o.kind == OpeningKind::Shaft).map(|o| o.at_mm.2).fold(0.0, f64::max)
+    }
     /// A window as large as the part lets it reach through the lid, as pin
     /// headers do. Such a part does not make the enclosure taller.
     pub fn reaches_through_lid(&self) -> bool {
@@ -1244,7 +1248,7 @@ impl Body {
 pub struct Opening {
     pub kind: OpeningKind,
     /// Centre relative to the footprint origin. z is above the board surface; for
-    /// a button it is the top of the actuator at rest.
+    /// a button it is the top of the actuator at rest, for a shaft its tip.
     pub at_mm: (f64, f64, f64),
     /// Width and height of the opening. Of a round one the smaller of both is the
     /// diameter.
@@ -1258,10 +1262,7 @@ impl Opening {
     /// Width and height that are cut out: both are the diameter of a round one.
     pub fn clear_mm(&self) -> (f64, f64) {
         let (w, h) = self.size_mm;
-        match self.kind {
-            OpeningKind::Button | OpeningKind::Light | OpeningKind::Sound => (w.min(h), w.min(h)),
-            OpeningKind::Plug | OpeningKind::Window | OpeningKind::Vent => (w, h),
-        }
+        if self.kind.is_round() { (w.min(h), w.min(h)) } else { (w, h) }
     }
 }
 
@@ -1274,12 +1275,20 @@ pub enum OpeningKind {
     Window,
     /// Round hole in the lid for a finger or a plunger.
     Button,
+    /// Round hole in the lid through which a shaft comes out, for a knob.
+    Shaft,
     /// Small round hole in the lid for light.
     Light,
     /// Air slots in the lid above the part.
     Vent,
     /// Small sound hole pattern in the lid.
     Sound,
+}
+
+impl OpeningKind {
+    pub fn is_round(self) -> bool {
+        matches!(self, OpeningKind::Button | OpeningKind::Shaft | OpeningKind::Light | OpeningKind::Sound)
+    }
 }
 
 // ---------------------------------------------------------------------------

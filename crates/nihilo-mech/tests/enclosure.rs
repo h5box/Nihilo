@@ -411,6 +411,73 @@ fn the_size_is_that_of_the_closed_case() {
     assert_eq!(size.2 - lid.2, 1.0, "a plunger stands out");
 }
 
+/// The shafts of three knobs, drawn here from the documents of their makers: Alps, EC11E with push-on switch, drawing 5; Bourns, PEC11R, pages 2
+/// and 3. They go through the lid and meet nothing that is printed, and the size is that up to their tips.
+#[test]
+fn a_shaft_comes_out_of_the_lid() {
+    // Diameter of the shaft and its end above the board, diameter of the bush and its end.
+    let knobs = [
+        ("Knob", (6.0, 24.5), (7.0, 11.5)),
+        ("Pec11r(mpn: \"PEC11R-4215F-S0024\")", (6.0, 21.5), (7.0, 11.5)),
+        ("Pec11r(mpn: \"PEC11R-4220F-S0024\")", (6.0, 26.5), (7.0, 13.5)),
+    ];
+    let board = "size 40mm x 30mm; corner 2mm; screws \"M2.5\" inset 3.5mm; place k at 20mm 15mm";
+    for (knob, shaft, bush) in knobs {
+        let d = common::device(&format!("k: {knob}"), board, "wall 2mm; below 4mm");
+        let l = scatter(&d, 1).unwrap();
+        let e = enclosure(&d, &l).unwrap().unwrap();
+        let k = d.part_by_path("k").unwrap();
+        // The lugs of both stand on a line through the shaft.
+        let lug = d.footprint(k).pads.iter().find(|p| p.drill.is_some_and(|(w, h)| w != h)).unwrap();
+        let at = l.placement(k).unwrap().apply((0.0, lug.y));
+        for s in e.printed() {
+            for (wide, end) in [shaft, bush] {
+                let mut left = s.clone();
+                left.cut(0.0, end, &[circle(at, wide / 2.0)]);
+                assert!((left.volume() - s.volume()).abs() < 1e-6, "{knob}: {} is in the way of what is {wide} mm wide", s.name);
+            }
+        }
+        assert_eq!(e.printed().count(), 2, "{knob}: nothing is to be printed for it");
+        let high = 2.0 + 4.0 + 1.6 + shaft.1;
+        assert!((d.size_mm().2 - high).abs() < 1e-6, "{knob}: {} mm high, and not {high}", d.size_mm().2);
+    }
+}
+
+/// Where a shaft ends inside, nobody can turn it; on the solder side it goes through the floor; without a case it is the height all the same.
+#[test]
+fn a_shaft_has_to_end_outside() {
+    let knob = "k: Pec11r(mpn: \"PEC11R-4215F-S0024\")";
+    let board = |side: &str| format!("size 40mm x 30mm; corner 2mm; screws \"M2.5\" inset 3.5mm; place k at 20mm 15mm{side}");
+    let made = |side: &str, case: &str| {
+        let d = common::device(knob, &board(side), case);
+        let l = scatter(&d, 1).unwrap();
+        let made = enclosure(&d, &l).map(|e| e.unwrap()).map_err(|diags| diags.render(&Default::default()));
+        (d.size_mm().2, made)
+    };
+    // The tip is 21.5 mm above the board, the body 6.5 mm high: the outside of a lid 2 mm thick is at 20.5 and at 23 mm.
+    assert!(made("", "wall 2mm; above 12mm").1.is_ok());
+    let short = made("", "wall 2mm; above 14.5mm").1.unwrap_err();
+    assert!(short.contains("the shaft of k ends 1.5 mm below the outside of the lid: nobody can turn it"), "{short}");
+    // Floor: 7 mm and 2 mm below the board, so that 12.5 mm of the shaft stand out under it.
+    let (high, e) = made("; place k bottom", "wall 2mm; below 7mm; above 4mm");
+    let e = e.unwrap();
+    for s in e.printed() {
+        let mut left = s.clone();
+        left.cut(-1.6 - 21.5, -1.6, &[circle((20.0, 15.0), 3.0)]);
+        assert!((left.volume() - s.volume()).abs() < 1e-6, "{} is in the way", s.name);
+    }
+    // Its leads are 3.7 mm long, and above them are the 4 mm and the lid.
+    let leads = 3.7 - 1.6;
+    assert!((high - (2.0 + 4.0 + leads + 1.6 + 21.5)).abs() < 1e-6, "{high}");
+    let short = made("; place k bottom", "wall 2mm; below 21mm; above 4mm").1.unwrap_err();
+    assert!(short.contains("1.5 mm below the outside of the floor"), "{short}");
+    for side in ["", "; place k bottom"] {
+        let mut bare = common::device(knob, &board(side), "");
+        bare.enclosure = None;
+        assert!((bare.size_mm().2 - (21.5 + 1.6 + leads)).abs() < 1e-6, "{side}: {}", bare.size_mm().2);
+    }
+}
+
 /// `opens` makes the hole above one lamp larger, and that of its twin stays.
 #[test]
 fn a_larger_opening_above_one_lamp() {

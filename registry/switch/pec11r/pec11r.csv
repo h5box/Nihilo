@@ -1,3 +1,3 @@
-mpn,lcsc,cpl,presses
-PEC11R-4215F-S0024,C143790,0deg guessed,30000
-PEC11R-4220F-S0024,C143797,0deg guessed,30000
+mpn,lcsc,cpl,footprint,presses
+PEC11R-4215F-S0024,C143790,0deg guessed,PEC11R-4xxxF-Sxxxx-15mm,30000
+PEC11R-4220F-S0024,C143797,0deg guessed,PEC11R-4xxxF-Sxxxx-20mm,30000

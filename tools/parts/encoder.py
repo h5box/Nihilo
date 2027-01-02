@@ -54,14 +54,17 @@ def build(p):
     bush = p.size("bush")
     if not bush:
         raise Missing("case bush, the width of what stands out of a panel")
-    part.notes.append("Its body is told without the bush and the shaft above it.")
+    # Counted from the face of the case that the bush stands on: how far what the lid leaves open goes up above the board.
+    shaft = p.need("shaft")
+    part.notes.append("Its body is told without the bush and the shaft above it: where the shaft ends stands with the opening for it.")
     part.estimate("That a quarter of a millimetre of air is around its bush is an estimate.")
     # The lugs stand beside its shaft.
     beside = sorted({line.split(" at ")[1].split()[1] for line in part.lands if line.split()[1] in lugs}) or ["0mm"]
     if len(beside) != 1:
         raise Missing("lands: its lugs on one line through the shaft")
     part.at = " at 0mm %s 0mm" % beside[0]
-    part.top = ["opening button %smm x %smm at 0mm %s %smm" % (plain(bush + 0.5), plain(bush + 0.5), beside[0], plain(part.body[2]))]
+    part.top = ["opening shaft %smm x %smm at 0mm %s %smm" % (plain(bush + 0.5), plain(bush + 0.5), beside[0], plain(part.body[2] + shaft))]
+    part.shape = "%s-%smm" % (case_name(p), plain(shaft))
     part.told = dict(kind="encoder", ohms=number(on), chatter=chatter, detents=detents, amps=amps)
     return part
 

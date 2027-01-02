@@ -610,13 +610,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                 let openings = std::mem::take(&mut def.body.openings);
                 def.body = Body { openings, ..body(&mut a)? };
             }
-            "opening" => {
-                let kind = a.one_of("an opening kind", OPENINGS)?;
-                let size_mm = a.size2()?;
-                let at_mm = if a.eat("at") { (a.mm()?, a.mm()?, a.mm()?) } else { (0.0, 0.0, 0.0) };
-                let plugged_mm = if kind == OpeningKind::Plug && a.eat("plugged") { Some(a.size()?) } else { None };
-                def.body.openings.push(Opening { kind, at_mm, size_mm, plugged_mm });
-            }
+            "opening" => def.body.openings.push(opening(&mut a)?),
             "lens" => def.lens = crate::lens::lens(n, diags),
             "screen" => def.screen = Some(crate::lens::pixels(&mut a)?),
             "through" => {
@@ -936,7 +930,9 @@ fn finish(t: &mut PartTemplate, name: &Word, pins_at: &[Span], diags: &mut Diags
     let openings = def.body.openings.clone();
     for fp in &mut def.footprints {
         if let Some(b) = &mut fp.body {
-            b.openings = openings.clone();
+            if b.openings.is_empty() {
+                b.openings = openings.clone();
+            }
         }
         if fp.courtyard == RectMm::default() {
             fp.courtyard = around(fp, fp.body.as_ref().unwrap_or(&def.body), DesignRules::PART_GAP_MM / 2.0);
@@ -1005,6 +1001,15 @@ fn around(fp: &Footprint, body: &Body, margin_mm: f64) -> RectMm {
 const STANDS_ON_LEGS_MM: f64 = 0.5;
 
 /// `body 1.6mm x 0.8mm x 0.45mm [at 0mm 0mm 0mm] [leads 3mm] [color "#202020"]`
+/// `plug 13mm x 7.2mm at 0mm 0mm 1.6mm plugged 9.6mm`
+fn opening(a: &mut Args) -> Result<Opening, Diag> {
+    let kind = a.one_of("an opening kind", OPENINGS)?;
+    let size_mm = a.size2()?;
+    let at_mm = if a.eat("at") { (a.mm()?, a.mm()?, a.mm()?) } else { (0.0, 0.0, 0.0) };
+    let plugged_mm = if kind == OpeningKind::Plug && a.eat("plugged") { Some(a.size()?) } else { None };
+    Ok(Opening { kind, at_mm, size_mm, plugged_mm })
+}
+
 fn body(a: &mut Args) -> Result<Body, Diag> {
     let mut b = Body::default();
     let (x, y) = a.size2()?;
@@ -1086,6 +1091,7 @@ const OPENINGS: &Words<OpeningKind> = &[
     ("plug", OpeningKind::Plug),
     ("window", OpeningKind::Window),
     ("button", OpeningKind::Button),
+    ("shaft", OpeningKind::Shaft),
     ("light", OpeningKind::Light),
     ("vent", OpeningKind::Vent),
     ("sound", OpeningKind::Sound),
@@ -2106,10 +2112,11 @@ fn mcu_info(n: &Syntax, files: &PackageFiles, diags: &mut Diags) -> McuInfo {
 // ------------------------------------------------------------------- geometry
 
 const FOOTPRINT_WORDS: &[&str] =
-    &["pad", "hole", "dual", "quad", "sot", "grid", "thermal", "body", "courtyard", "silk", "pin1", "edge", "keepout"];
+    &["pad", "hole", "dual", "quad", "sot", "grid", "thermal", "body", "opening", "courtyard", "silk", "pin1", "edge", "keepout"];
 
 pub fn footprint(name: String, block: &[Stmt], diags: &mut Diags) -> Footprint {
     let mut fp = Footprint { name, ..Default::default() };
+    let (mut has_body, mut opens) = (false, None);
     once(block, &["courtyard", "body", "pin1", "edge"], diags);
     each_node(block, "a footprint", FOOTPRINT_WORDS, diags, |n, _, _| {
         let mut a = Args::new(n);
@@ -2162,7 +2169,14 @@ pub fn footprint(name: String, block: &[Stmt], diags: &mut Diags) -> Footprint {
                 fp.courtyard = area(&mut a)?;
             }
             "body" => {
-                fp.body = Some(body(&mut a)?);
+                let openings = fp.body.take().unwrap_or_default().openings;
+                fp.body = Some(Body { openings, ..body(&mut a)? });
+                has_body = true;
+            }
+            "opening" => {
+                let one = opening(&mut a)?;
+                fp.body.get_or_insert_default().openings.push(one);
+                opens.get_or_insert(n.head.span.clone());
             }
             // keepout 1.5mm x 1.5mm [at 0mm 0mm] [vias | through]
             "keepout" => {
@@ -2195,6 +2209,10 @@ pub fn footprint(name: String, block: &[Stmt], diags: &mut Diags) -> Footprint {
         a.done()?;
         Ok(true)
     });
+    if let Some(at) = opens.filter(|_| !has_body) {
+        let text = format!("footprint {} has an `opening`, and no `body` that it belongs to", fp.name);
+        diags.push(Diag::error("E022", text).at(&at).help("write its `body` beside it, or the `opening` beside the `body` of the part"));
+    }
     fp
 }
 

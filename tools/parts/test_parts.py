@@ -759,6 +759,16 @@ class Tables(unittest.TestCase):
         text = written(os.path.join(EXAMPLES, "switch/KNOB20"))
         for line in ("pin 1 D passive", "pin M1 M2 FRAME passive", "param detents number 20", "stimulus chatter 3ms", "drill 1.9mm x 3.9mm", "body 12mm x 13mm x 6mm at 0mm 0.25mm 0mm leads 3.5mm"):
             self.assertIn(line, text["package.nhl"])
+        # The body of 6 mm, and a shaft of 15 mm on it; where two lengths are sold, each has its own opening.
+        self.assertIn("    opening shaft 7.5mm x 7.5mm at 0mm 0.25mm 21mm", text["package.nhl"].splitlines())
+        row = "all,number,KNOB20-T,KN-7,-20C..70C,-,%s,1"
+        with Changed("switch/KNOB20", "source.csv", row % "-", "\n".join((row % "shaft=15mm", row.replace("20-T", "20-U") % "shaft=20mm"))) as home:
+            two = written(home)
+        tips = [line.split()[-1] for line in two["package.nhl"].splitlines() if line.startswith("        opening shaft")]
+        self.assertEqual(tips, ["21mm", "26mm"])
+        self.assertIn("KN-7-20mm", two["knob20.csv"])
+        with Changed("switch/KNOB20", "values.csv", "shaft,-,15mm", "shaft,-,-") as home, self.assertRaises(Missing):
+            written(home)
         # A detent takes 50 ms: A closes after an eighth of it.
         self.assertIn("expect volts Ak11 ..54uV from 19.35ms to 41.15ms", text["test/main.nhl"])
         with Changed("switch/KNOB20", "values.csv", "detents,-,20x", "detents,-,40x") as home, self.assertRaises(Missing):
