@@ -1,6 +1,6 @@
 arm-bears-native: test e1b47893b987faaeb39aef593158066a4fba3979 -p nihilo-native
-test an_arc_goes_out_as_in_full ... ok
-test both_inputs_of_a_comparator_see_the_same_supply ... ok
-test currents_that_change_are_read_as_in_full ... ok
-test an_ear_may_be_one_last_digit_off ... ok
-test readings_off_by_two_are_refused ... ok
+test every_part_on_spi_knows_its_mode ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 232.26s
+     Running tests/spi_target.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/86117640dabd7ea8/out/spi_target-86117640dabd7ea8)
+running 3 tests
+test a_g031_answers_an_esp32c3 ... ok
