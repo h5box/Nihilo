@@ -365,6 +365,12 @@ Economic takes parts on one side, none marked `standard-only`, boards from 10 x 
 The table has no column for copper, and no other public page says whether Economic takes other than 1 oz (read on 2 January 2027). Such a board
 stays with Economic; `order.md` says that the page may refuse it, and what Standard costs more.
 
+Where both services can be chosen for an order Standard costs at least 14.93 more, and what is missing to that is taken as a handling fee (the
+factory's page of prices, read on 2 January 2027). So Economic is always the cheaper one where it can be had, however many parts are Extended. The
+bill of `fab` has no such fee: it takes Standard only where the rules above leave no choice, and there the text of the page names none, though
+its table has "≥ $14.93" in the column of Standard without a condition. Who chooses Standard where Economic
+can be had pays what is missing.
+
 Everything else is Standard, up to 460 x 500 mm, which adds rails of 5 mm on two sides and brings boards to at least 70 x 70 mm. Neither
 puts parts on a single board.
 

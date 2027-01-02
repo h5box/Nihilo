@@ -5,7 +5,7 @@
 
 use crate::assembly::{Placed, comment, designators, kinds};
 use crate::bodies::{Bodies, OwnSolid};
-use crate::cost::{AS_OF, charges, holder_usd, unlike_quoted, vias_cost_more, x_ray_usd};
+use crate::cost::{APART_USD, AS_OF, charges, holder_usd, unlike_quoted, vias_cost_more, x_ray_usd};
 use crate::gerber::number;
 use crate::layout::unnamed;
 use crate::markdown::Page;
@@ -378,7 +378,7 @@ impl<'a> Sheet<'a> {
             p.say(format!(
                 "The board has copper of {} um ({} oz). The factory's table of the boards that the Economic service takes names layers, thickness, \
                  color, finish and number, and does not say whether it takes such copper. If the page does not let you choose Economic, take \
-                 Standard, for {more}; the factory then adds edge rails and fiducials in place of tooling holes.",
+                 Standard: {more}. The factory then adds edge rails and fiducials in place of tooling holes.",
                 number(um),
                 number(um / 35.0)
             ));
@@ -410,7 +410,18 @@ impl<'a> Sheet<'a> {
     fn copper_in_doubt(&self) -> Option<(f64, String)> {
         let (um, other) = self.o.in_doubt()?;
         let sum = |o: &Order| charges(o).iter().map(|c| c.usd).sum::<f64>();
-        Some((um, format!("{:.2} USD more for this order", sum(&other) - sum(&self.o))))
+        let apart = sum(&other) - sum(&self.o);
+        let more = if apart < APART_USD {
+            format!(
+                "{APART_USD} USD more for this order if the page offers both services, the least that the factory takes between them, and {:.2} USD \
+                 {} if it offers only that one",
+                apart.abs(),
+                if apart < 0.0 { "less" } else { "more" }
+            )
+        } else {
+            format!("{apart:.2} USD more for this order")
+        };
+        Some((um, more))
     }
 
     /// What the factory has to mind with the parts that it puts on, as the packages say it.

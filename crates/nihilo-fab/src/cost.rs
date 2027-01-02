@@ -75,6 +75,12 @@ pub fn cost(d: &Design, l: &Layout, bodies: &Bodies, devices: u32) -> CostReport
 /// What an order pays in the Economic service for each product that is not on the assembly line. The Standard one takes half of that for every product.
 pub const FEEDER_USD: f64 = 3.07;
 
+/// "When both Economic PCBA and Standard PCBA are available for the same order, the total price difference between the two options must be at least
+/// $14.93. If the difference is less than $14.93, the shortfall is charged as a handling fee."
+/// (https://jlcpcb.com/help/article/pcb-assembly-price, read on 2027-01-02.) No order of ours has it in its bill: we take the Standard service only
+/// where there is no other, and of that the page names no fee.
+pub const APART_USD: f64 = 14.93;
+
 /// Whether an order with this part pays for a feeder, on any board that does not need the Standard service.
 pub fn needs_feeder(def: &PartDef, source: &Sourcing) -> bool {
     let fitted = !source.by_hand && source.lcsc.is_some() && source.cpl.is_some() && def.on_board();
