@@ -1,0 +1,64 @@
+item,least,typical,most,unit,condition,page
+bridges,-,2,-,x,-,1
+high_ohms,-,-,-,-,-,-
+low_ohms,-,-,-,-,-,-
+both_ohms,-,305,355,mohm,; VCC=5V VM=5V,6
+phase_forward,-,low,-,-,-,11
+limit_constant,-,-,-,-,-,-
+sense_gain,-,-,-,-,-,-
+mirror_ratio,-,-,-,-,-,-
+trip_current,1.6,-,3.5,A,-,6
+trip_delay,-,1,-,us,-,6
+retry_time,-,1,-,ms,-,6
+off_time,-,-,-,-,-,-
+blank_time,-,-,-,-,-,-
+dead_time,-,100,-,ns,-,6
+input_delay,-,-,300,ns,-,7
+sleep_delay,-,-,-,-,-,-
+wake_time,-,-,-,-,-,-
+pwm_most,-,-,250,kHz,-,5
+supply_current,-,85,200,uA,; No PWM,6
+sleep_current,-,5,-,nA,; VM=2V,6
+diode_voltage,-,-,-,-,-,-
+fault_low,-,-,-,-,-,-
+input_high,0.5,-,-,xVCC,pin=BIN2/BENBL vcc=-,6
+input_high,0.5,-,-,xVCC,pin=BIN1/BPHASE vcc=-,6
+input_high,0.5,-,-,xVCC,pin=AIN2/AENBL vcc=-,6
+input_high,0.5,-,-,xVCC,pin=AIN1/APHASE vcc=-,6
+input_high,0.5,-,-,xVCC,pin=MODE vcc=-,6
+input_low,-,-,0.3,xVCC,pin=BIN2/BENBL vcc=-,6
+input_low,-,-,0.3,xVCC,pin=BIN1/BPHASE vcc=-,6
+input_low,-,-,0.3,xVCC,pin=AIN2/AENBL vcc=-,6
+input_low,-,-,0.3,xVCC,pin=AIN1/APHASE vcc=-,6
+input_low,-,-,0.3,xVCC,pin=MODE vcc=-,6
+input_rise,-,-,-,-,-,-
+input_fall,-,-,-,-,-,-
+input_ohms,-,100,-,kohm,pin=BIN2/BENBL,6
+input_ohms,-,100,-,kohm,pin=BIN1/BPHASE,6
+input_ohms,-,100,-,kohm,pin=AIN2/AENBL,6
+input_ohms,-,100,-,kohm,pin=AIN1/APHASE,6
+input_ohms,-,100,-,kohm,pin=MODE,6
+input_pull,-,down,-,-,pin=BIN2/BENBL,6
+input_pull,-,down,-,-,pin=BIN1/BPHASE,6
+input_pull,-,down,-,-,pin=AIN2/AENBL,6
+input_pull,-,down,-,-,pin=AIN1/APHASE,6
+input_pull,-,down,-,-,pin=MODE,6
+input_current,-,-,50,uA,pin=BIN2/BENBL,6
+input_current,-,-,50,uA,pin=BIN1/BPHASE,6
+input_current,-,-,50,uA,pin=AIN2/AENBL,6
+input_current,-,-,50,uA,pin=AIN1/APHASE,6
+input_current,-,-,50,uA,pin=MODE,6
+lockout_rise,-,-,-,-,-,-
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,-,-,-,-,-,-
+theta_jb,-,19.9,-,C/W,-,5
+theta_jc_bottom,-,6.9,-,C/W,-,5
+junction_most,-,-,150,C,-,5
+shutdown_temperature,150,160,180,C,-,6
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VCC,-,-,pin=BIN2/BENBL,5
+counts_from,-,VCC,-,-,pin=BIN1/BPHASE,5
+counts_from,-,VCC,-,-,pin=AIN2/AENBL,5
+counts_from,-,VCC,-,-,pin=AIN1/APHASE,5
+counts_from,-,VCC,-,-,pin=MODE,5

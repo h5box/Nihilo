@@ -1,0 +1,8 @@
+- Pin Functions (p.3) has TYPE typos: 1Y/2Y/3Y/4Y are listed as I and 2A/2B as O, contradicting their descriptions and logic diagrams (p.1, p.8).
+- Rev F (Feb 2025) raised SN74HC157 Recommended Operating TA to -55..125 C (p.4), but the Package Option Addendum (p.17) still prints Op temp -40 to 85 C, and p.1 Features still states 80 uA max ICC while Table 4.4 (p.5) gives 160 uA over temp (8 uA at 25 C).
+- Section 4.1 Absolute Maximum Ratings (p.4) gives no VI or VO voltage limits, only IIK/IOK = +-20 mA for VI,VO < 0 or > VCC, IO = +-35 mA, and +-70 mA total through VCC/GND.
+- Output max current uses Table 4.4 VOL test current at highest supply (6 V): 7.8 mA (6 mA at 4.5 V), since Table 4.2 lists no IOH/IOL.
+- gate_inputs is 2 (data inputs xA, xB per 2:1 mux, excluding shared nA/B select and nG strobe); delay uses the first printed path (A or B to Y, CL = 50 pF; nA/B to Y has typ 67/18/14 ns with the same max).
+- Section 6.3.2 (p.8) includes boilerplate for TTL-compatible CMOS inputs, though Table 4.2 gives standard CMOS thresholds and no delta-ICC is specified.
+- SN74HC157D and SN74HC157DT are marked Obsolete on p.17; p.26 gives the D (SOIC-16) mechanical outline with no recommended land pattern.
+- Pin 1 (nA/B) is given its own rows in values.csv because its name contains a slash.

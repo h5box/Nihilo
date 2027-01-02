@@ -1,0 +1,7 @@
+- CTRL is listed as TYPE I (p. 3) but has an internal open-drain ACKN-MOSFET for EasyScale acknowledge (p. 6, 16-17), so classified open-drain with max=- (p. 6 tests with 15 kohm pull-up to VIN; p. 17 advises limiting push-pull fault current to 500 uA).
+- Recommended Operating Conditions (p. 4) gives VO min as VIN (so output_range least is -); typical application (p. 1, 12) uses L=10 uH, CIN=4.7 uF (p. 12 recommends 1-4.7 uF), CO=1 uF, and 220 nF on COMP.
+- Table 7.4 (p. 5) only specifies IQ while PWM switching with no load (2.3 mA max); no non-switching quiescent current is printed.
+- Soft-start ramps FB in 32 steps of 213 us (total ramp time not printed) and halves ILIM to 0.7 A typ for 5 ms (tHalf_LIM, p. 5, 9).
+- No ESD ratings (HBM or CDM) are printed in SLVS790E.
+- EasyScale caveat (p. 20): increasing VFB from 0 mV via EasyScale can bypass soft-start and overshoot SW past 40 V; start at >=10 mV or pull CTRL low >2.5 ms first.
+- Datasheet misprints: CRTL for CTRL (p. 5, 17); GND as TYPE O and SW as TYPE I (p. 3); Table 1 (p. 6) says ILOAD=3500 mA for Fig. 5 (350 mA); Fig. 3 (p. 7) y-axis says A instead of mA; Gea printed in umho (= uA/V, p. 5).

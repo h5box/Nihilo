@@ -1,0 +1,9 @@
+- Table 6.1 prints V_EN and V_OUT max as V_IN + 0.3 V with no fixed ceiling, and lists V_FB (-0.3 V to 1.6 V) for the adjustable version without naming NR.
+- Table 6.3 lists V_OUT (V_FB to 6 V) without a footnote, but page 7 confirms it is the adjustable version's output range; Table 6.3 has no V_EN or T_J row.
+- Table 6.1 calls T_J (-40 to 150 C) "Operating junction temperature" under absolute maximum ratings, whereas page 7 and page 12 specify operating T_J as -40 to 125 C.
+- Pin Functions (page 4) states the exposed thermal pad must be tied to GND (EP marked ground), while section 10.3 (page 17) says it can be grounded or left floating.
+- DC output accuracy (V_OUT > 2.2 V) prints +/-1% in the TYP column alongside -2% MIN and 2% MAX; typical is left - as a symmetric spread.
+- Table 6.3 prints C_OUT as NOM 2 uF with MIN blank (and C_IN NOM 1 uF); page 4 and section 8.2.1.1 state 2 uF minimum, 2.2 uF ceramic typical, and C_IN optional (though page 4 says 0.1-1 uF must be placed).
+- The 400-ohm active pulldown (page 11) only engages on ~5% output overshoot while enabled, not to discharge the output in shutdown (discharge_ohms is -).
+- Section 8.1 (page 13) misprints ground current as 5 uA typical instead of 45 uA; a 500 uA minimum load is required near 125 C for full accuracy (pages 5 and 11).
+- DRB thermal pad (1.5 x 1.75 mm) has four 0.23 mm tie-bar tabs extending to the body edges (0.825 mm extensions on the page 37 land pattern).

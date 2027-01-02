@@ -1,0 +1,7 @@
+pad,name,kind
+1,VIN,power-in
+2,CTRL,open-drain
+3,SW,analog
+4,GND,ground
+5,COMP,analog
+6,FB,analog

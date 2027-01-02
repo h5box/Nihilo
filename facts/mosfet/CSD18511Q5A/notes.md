@@ -1,0 +1,6 @@
+- `theta-ja`: Table 5.2 (p. 3) gives only MAX 50 C/W on 1 in^2 2-oz Cu; p. 1 AMR footnote (1) also mentions typical 40 C/W on 1 in^2 Cu, and p. 4 adds MAX 125 C/W on minimum pad area.
+- `transconductance`: Table 5.1 (p. 3) prints gfs = 5.2 S at VDS = 20 V, ID = 24 A, likely a misprint compared with Fig. 3 (slope > 100 S); copied as printed.
+- `on_ohms_hot` and `diode_current` are not printed in any table (hot RDS(on) appears only in Figs. 7 and 8).
+- `source.csv`: Omitted TI `.B` plating variants (`CSD18511Q5A.B`, `CSD18511Q5AT.B`) from the p. 11 addendum.
+- `case.csv`: Taken from section 7.1 Q5A outline (p. 8, first printed, full MIN/NOM/MAX); `lead_length` is L (pins 1-4; drain fingers H are 0.41..0.71 mm). The appended 02/2025 DQJ0008A outline (p. 12) agrees on min/max except `below_along` (3.91..4.11 vs 3.61..4.02 mm) and omits nominals and min height.
+- `lands.csv`: Asymmetric Q5A land pattern (pins 5-8 fused into off-center EP) uses p. 13 DQJ0008A nominal layout (X dimensions match p. 9 F1-F11 midpoints; p. 9 omits pitch/nominals and its F4/F5 max sum conflicts with F2/F3 max). Optional 9x 0.2 mm thermal vias (p. 13 note 8) are omitted.

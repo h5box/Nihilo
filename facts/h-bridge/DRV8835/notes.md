@@ -1,0 +1,6 @@
+- VM (0..11 V) has no undervoltage lockout (p. 14); UVLO is on logic supply VCC only (rising max 2 V, falling max 1.9 V, p. 6), so lockout_* are left as - per forms.md.
+- Peak motor drive output current is printed as "Internally limited" in Absolute Maximum Ratings (p. 5), so peak-amps is -.
+- Absolute Maximum Ratings (p. 5) does not specify voltage ratings for output pins AOUT1, AOUT2, BOUT1, BOUT2 (left as -).
+- IVM has two no-load lines on p. 6: 85/200 uA (No PWM, entered for supply_current) and 650/2000 uA (50 kHz PWM); IVMQ has two lines: 5 nA typ at VM = 2 V (first printed, entered for sleep_current) and 10/95 nA at VM = 5 V.
+- Table 2 on p. 10 mentions an nSLEEP pin, which is a datasheet misprint; DRV8835 has no nSLEEP pin and enters sleep mode when VCC = 0 V (Section 7.4.2, p. 11).
+- In Phase/Enable mode (MODE = 1), xPHASE = 0 drives xOUT1 high and xOUT2 low (Forward), so phase_forward is low (Table 4, p. 11).

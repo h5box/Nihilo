@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,DRV8835 Dual Low-Voltage H-Bridge IC,,,,,1
+document,SLVSB18H,,,,,1
+revision,H,,,,,1
+date,AUGUST 2016,,,,,1
+address,https://www.ti.com/lit/ds/symlink/drv8835.pdf,,,,,-
+sha256,e939c81cd004a29c9c93758586db687c80adcbc15e72e100d347b2f579c4901e,,,,,-
+pages,25,,,,,-
+number,DRV8835DSSR,WSON-12,-40C..85C,reel 3000,-,18
