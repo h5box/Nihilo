@@ -1,6 +1,6 @@
 m-reader3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/busbars/reader fab --effort 4
-11/174 attacks, about 6.5 h left, last supply supply falls and rises slowly
-attacks: 13 of 174 runs after 32 min, waiting for `supply supply sags to 2.4V` (3 min so far), `supply supply behind 3Ω of cable` (39 s so far), `supply supply bounces while it is plugged in` (36 s so far) and 1 more
-attacks: 13 of 174 runs after 33 min, waiting for `supply supply sags to 2.4V` (3 min so far), `supply supply behind 3Ω of cable` (69 s so far), `supply supply bounces while it is plugged in` (66 s so far) and 1 more
-attacks: 13 of 174 runs after 33 min, waiting for `supply supply sags to 2.4V` (4 min so far), `supply supply behind 3Ω of cable` (2 min so far), `supply supply bounces while it is plugged in` (2 min so far) and 1 more
-14/174 attacks, about 5.5 h left, last supply supply behind 3Ω of cable
+attacks: 17 of 174 runs after 52 min, waiting for `supply supply plugged in under voltage` (20 min so far), `supply supply with ripple of 1kHz` (13 min so far), `supply supply with ripple of 10kHz` (10 min so far) and 1 more
+attacks: 17 of 174 runs after 52 min, waiting for `supply supply plugged in under voltage` (20 min so far), `supply supply with ripple of 1kHz` (13 min so far), `supply supply with ripple of 10kHz` (10 min so far) and 1 more
+attacks: 17 of 174 runs after 53 min, waiting for `supply supply plugged in under voltage` (21 min so far), `supply supply with ripple of 1kHz` (14 min so far), `supply supply with ripple of 10kHz` (11 min so far) and 1 more
+attacks: 17 of 174 runs after 53 min, waiting for `supply supply plugged in under voltage` (21 min so far), `supply supply with ripple of 1kHz` (14 min so far), `supply supply with ripple of 10kHz` (11 min so far) and 1 more
+18/174 attacks, about 6.9 h left, last supply supply plugged in under voltage
