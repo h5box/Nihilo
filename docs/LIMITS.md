@@ -87,11 +87,16 @@ No factory has made a board from these files. The ten most important things, and
   more (LMR14050, 0.15 W for 0.11 W). At some milliamperes, where the pulses come in groups, the diode has up to 10 % less, and the chip between
   25 % less (TPS54331) and 45 % more (TPS54360B), of 0.02 W. A diode behind more than 1 ohm or behind
   a contact, as in the runs in which its pins come off, is not seen, nor is the
-  body diode of a transistor in its place: there the chip stands for it, and its heat is missing.
+  body diode of a transistor in its place: there the chip stands for it, and its heat is missing. P017 names it where a package is made; behind
+  more than 1 ohm `check` refuses it (C074).
 - **Shorts.** A dead short is where plain `sim` is least exact: up to four times the energy that `--exact` finds in the parts. No attack shorts a
   supply inside the device for good; `nihilo faults` does.
-- **Two grounds.** A part may stand on two (`against` in its package), as `isolator/iso1540` does. What a steep edge between them does, and whether
-  copper and creepage are wide enough for the voltage, nothing checks. No ground bounces between two boards. A chip whose ground pin lies elsewhere, such as
+- **Two grounds.** A part may stand on two (`against` in its package), as `isolator/iso1540` does, and a device may have two (`over FGND`). `check` and
+  `sim` know them; `layout`, `fab`, `redteam` and `faults` refuse such a device by name (E085). In `sim` both lie at 0 V as long as only
+  resistors and capacitors lead from one to the other: what a steep edge between them does is left out then, and a short from one side to the
+  other draws a current that it would not draw on a bench where the sides float. `check` finds
+  what joins the sides and is not made for it (C086); whether the distance over the gap is enough for the voltage, and whether an isolator, a
+  resistor or a capacitor over it bears that, nothing checks. No ground bounces between two boards. A chip whose ground pin lies elsewhere, such as
   the guard of a cell, is judged by the highest and the lowest voltage of both nets over the whole run: it can have 7 V where S003 counts 3.7 V.
 - **Tracks** are ideal while the device runs: no resistance, no inductance, nothing from one to the next. Their loss and heat are computed after the
   run (P002, P003), so a device that would stumble over the drop runs on.
@@ -532,7 +537,7 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
 
 ## What a source cannot say
 
-- Two grounds, mains voltage, an FPGA, a radio of one's own.
+- A board with two grounds, mains voltage, an FPGA, a radio of one's own.
 - Different devices in one scenario, but in a machine: `nodes` are copies of one, on one serial line.
 - That a warning is accepted, and why. It comes with every run and stands in the report.
 - A promise that begins with an event: a promise looks at a fixed stretch of its scenario. It counts pulses, not bursts or pauses. Leave room at both

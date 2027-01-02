@@ -107,7 +107,7 @@ fn henries_per_metre(w: &Wire) -> f64 {
 
 fn is_ground(m: &Machine, end: &CableEnd, at: PinRef) -> bool {
     let d = m.design(end.unit);
-    d.parts[at.part].pins[at.pin] == Some(d.ground)
+    d.parts[at.part].pins[at.pin].is_some_and(|net| d.is_zero(net))
 }
 
 /// Whether a wire joins the grounds of two units.
@@ -171,10 +171,13 @@ impl Builder<'_> {
                 if n == d.ground {
                     return self.d.ground;
                 }
-                self.d.nets.push(Net { name: name(&net.name), pins: Vec::new(), ..net.clone() });
+                self.d.nets.push(Net { name: name(&net.name), over: None, pins: Vec::new(), ..net.clone() });
                 self.d.nets.len() - 1
             })
             .collect();
+        for (n, net) in d.nets.iter().enumerate().filter(|(n, _)| *n != d.ground) {
+            self.d.nets[nets[n]].over = net.over.map(|ground| nets[ground]);
+        }
         let parts: Vec<Option<PartId>> = (d.parts.iter().enumerate())
             .map(|(p, part)| {
                 let pins = part.pins.iter().map(|n| n.map(|n| nets[n])).collect();

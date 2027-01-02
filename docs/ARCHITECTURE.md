@@ -213,6 +213,11 @@ Of several controllers the one that is furthest behind goes on, at equal times t
 
 The voltage of a net is the truth. Pins are never copied to each other; they are conductances into one node.
 
+A device may have further grounds (`Net::over`, `Design::ground_of`). `nihilo_native::number` gives them the node of the first one as long as
+nothing but resistors and capacitors leads from one to the other (`Design::is_zero`): two circuits that meet at one point send no current
+through it, so each keeps the voltages that it has alone, and every voltage is one against its own ground. `tests/two_grounds.rs` compares that
+with the same device whose sides float. What knows one ground only asks `Design::one_ground_only` first.
+
 - An input goes high above its `vih` and low below its `vil`, at the present voltage of its supply: the levels that the
   datasheet guarantees are those that count.
 - A model of behaviour is off and draws nothing until its supply is above `supply_on`. After it was below `supply_off`

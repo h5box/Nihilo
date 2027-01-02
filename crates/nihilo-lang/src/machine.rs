@@ -4,7 +4,8 @@ use crate::parser::{Arg, Instance, Node as Syntax, StmtKind, Value, Word, parse}
 use crate::project::{Found, MachineProject, Project};
 use crate::read::{Args, Words, closest, each_node, once, quantity, range, said_once, unknown, with_beginnings, with_files, wrong};
 use crate::scenario::{
-    Frame, alone_at, device_expects, device_step, find_net, find_part, moment, setting, source_text, stimulus, takes_text, window,
+    Frame, alone_at, device_expects, device_step, find_net, find_part, measured_net, moment, setting, source_text, stimulus, takes_text,
+    window,
 };
 use crate::{Compiled, compile};
 use nihilo_ir::machine::*;
@@ -2303,7 +2304,7 @@ impl Builder<'_> {
                 }
                 "cuts" => {
                     let unit = self.of_unit(&mut a, "a net of a unit, such as power/VSERVO")?;
-                    let net = find_net(self.m.design(unit), a.next("a net")?)?;
+                    let net = measured_net(self.m.design(unit), a.next("a net")?)?;
                     let mut range = a.range(Measure::Volt)?;
                     // `..1V` allows as much below ground as above.
                     if range.min == f64::NEG_INFINITY && range.max >= 0.0 {

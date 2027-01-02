@@ -820,7 +820,7 @@ fn empties(d: &Design, runs: &[SimReport], out: &mut Diags) {
             format_si(b.amps, Unit::Ampere),
             lasting(*wanted)
         );
-        let net = d.parts[b.part].pins.iter().flatten().find(|n| **n != d.ground).map_or("NET", |n| d.nets[*n].name.as_str());
+        let net = d.parts[b.part].pins.iter().flatten().find(|n| !d.is_zero(**n)).map_or("NET", |n| d.nets[*n].name.as_str());
         out.push(
             Diag::error("S029", text)
                 .at_opt(at)
@@ -849,7 +849,7 @@ fn feeds_alone(d: &Design, part: PartId, net: NetId, sources: &BTreeSet<PartId>,
     };
     let reached = |without: Option<PartId>| {
         let node = |id: PartId, n: &Node| match n {
-            Node::Pin(i) => d.parts[id].pins[*i].map(Ok).filter(|n| *n != Ok(d.ground)),
+            Node::Pin(i) => d.parts[id].pins[*i].filter(|n| !d.is_zero(*n)).map(Ok),
             Node::Internal(name) => Some(Err((id, name.clone()))),
         };
         let mut open = vec![Ok(net)];
@@ -944,7 +944,7 @@ fn misnamed(d: &Design, runs: &[SimReport], out: &mut Diags) {
     /// What a battery does between full and empty is no other voltage.
     const APART: f64 = 0.2;
     let feeders = crate::circuit::feeders(d);
-    let own_ground = |r: &PinRef| d.ground_pin(*r).and_then(|pin| d.parts[r.part].pins[pin]).is_some_and(|net| net != d.ground);
+    let own_ground = |r: &PinRef| d.ground_pin(*r).and_then(|pin| d.parts[r.part].pins[pin]).is_some_and(|net| !d.is_zero(net));
     // How far a voltage lies outside of what a net is said to have, as a share of that.
     let off = |id: NetId, volts: f64| {
         let net = &d.nets[id];
