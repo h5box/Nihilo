@@ -1,6 +1,6 @@
 make-hub-3: judge 87dba1bd4757b94bc134bf6b7c09132be9961ac6 examples/arm6/hub fab --effort 4
-attacks: 187 of 536 runs after 75 min, waiting for `miswire bus.P3 to VSERVO (12V) for good` (2 min so far), `miswire bus.P3 to V5 (5V) for 1s` (65 s so far), `miswire bus.P3 to V5 (5V) for good` (58 s so far) and 1 more
-188/536 attacks, about 2.3 h left, last miswire bus.P3 to VSERVO (12V) for good
-attacks: 190 of 536 runs after 76 min, waiting for `miswire bus.P3 to V5 (5V) for good` (2 min so far), `miswire bus.P3 to V3V3 (3.3V) for 1s` (38 s so far), `miswire bus.P3 to V3V3 (3.3V) for good` (38 s so far) and 1 more
-191/536 attacks, about 2.3 h left, last miswire bus.P3 to V3V3 (3.3V) without supply
-194/536 attacks, about 2.2 h left, last miswire bus.P3 to V3V3 (3.3V) for good
+attacks: 223 of 536 runs after 1.6 h, waiting for `miswire joints.PLUS to INPUT (24V) for good` (3 min so far), `miswire joints.PLUS to VSERVO (12V) for 1s` (63 s so far), `miswire joints.PLUS to VSERVO (12V) for good` (35 s so far) and 1 more
+224/536 attacks, about 2.2 h left, last miswire joints.PLUS to VSERVO (12V) without supply
+226/536 attacks, about 2.2 h left, last miswire joints.PLUS to INPUT (24V) for good
+attacks: 226 of 536 runs after 1.6 h, waiting for `miswire joints.PLUS to VSERVO (12V) for good` (2 min so far), `miswire joints.PLUS to V5 (5V) for 1s` (60 s so far), `miswire joints.PLUS to V5 (5V) for good` (38 s so far) and 1 more
+227/536 attacks, about 2.2 h left, last miswire joints.PLUS to V5 (5V) without supply
