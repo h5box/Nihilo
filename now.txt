@@ -1,6 +1,6 @@
-arm-bears-nihilo: test e1b47893b987faaeb39aef593158066a4fba3979 -p nihilo
-test a_package_uses_the_files_of_another ... ok
-test a_header_of_several_controllers_is_the_one_of_the_project ... ok
-test a_program_for_each_controller ... ok
-test a_program_that_goes_wrong_is_told_by_its_line ... ok
-test a_package_without_a_jig_says_so ... ok
+m-reader3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/busbars/reader fab --effort 4
+changes 13.7 of 14.0 s
+changes 13.8 of 14.0 s
+changes 13.9 of 14.0 s
+3/3: changes passed after 421.5 s
+comparing the mean of the bridges with their pulses in `changes`
