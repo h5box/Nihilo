@@ -1,6 +1,6 @@
 m-walks2: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/turtle-car/walks fab --effort 4
-firmware gone mad: 119 of 120 runs after 3 min, waiting for `edge-aside` (3 min so far)
-firmware gone mad: 119 of 120 runs after 4 min, waiting for `edge-aside` (4 min so far)
-firmware gone mad: 119 of 120 runs after 4 min, waiting for `edge-aside` (4 min so far)
-firmware gone mad: 119 of 120 runs after 5 min, waiting for `edge-aside` (5 min so far)
-firmware gone mad: 119 of 120 runs after 5 min, waiting for `edge-aside` (5 min so far)
+2900/4320 runs, about 74 min left
+2920/4320 runs, about 73 min left
+2940/4320 runs, about 71 min left
+2960/4320 runs, about 70 min left
+2980/4320 runs, about 68 min left
