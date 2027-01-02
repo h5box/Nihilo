@@ -42,3 +42,5 @@
 6 judge-t-nihilo2 test ce7c99156b99d28ce689cf80d41757d886894969 -p nihilo
 7 judge-stop-lab stop judge-t-lab
 7 judge-stop-nihilo stop judge-t-nihilo
+7 judge-t-lab3 test 528cff0707caa581b5357d95ed44033a8a34dccf -p nihilo-lab
+6 judge-t-nihilo3 test 528cff0707caa581b5357d95ed44033a8a34dccf -p nihilo
