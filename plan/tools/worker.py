@@ -126,7 +126,7 @@ def alive(job):
         return False
 
 
-def end(job):
+def end_all_of(job):
     """Everything that began with the job: `timeout` has a group of its own, so the session says who belongs to it."""
     leader, again = (job / "group").read_text().strip(), True
     while again:
@@ -241,7 +241,7 @@ def serve(me):
                 publish(me, {"now.txt": f"{name}: {' '.join(wanted[name])}\n" + "\n".join(r[:300] for r in rows[-5:]) + "\n"}, f"{name} goes on")
                 stopped = {w[1] for w in lines(me)[0].values() if w[0] == "stop"}
         if name in stopped and alive(job):
-            end(job)
+            end_all_of(job)
         if (job / "code").exists() or name in stopped:
             how = finish(me, name, wanted[name])
             told.append(f"TELL {whose[name]}: {name} {how}")
