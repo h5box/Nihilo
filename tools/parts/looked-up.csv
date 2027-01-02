@@ -401,6 +401,8 @@ switch/D2F,case,+ item=height,typical=11.5mm,4,once
 switch/PEC11R,case,item=height,typical=6.5mm,2,once
 switch/PEC11R,case,+ item=bush,typical=7mm,2,once
 switch/PEC11R,case,item=pitch,typical=5.0mm->2.5mm,2,once
+switch/PEC11R,values,+ item=shaft part=PEC11R-4215F-S0024,typical=15mm,3,once
+switch/PEC11R,values,+ item=shaft part=PEC11R-4220F-S0024,typical=20mm,3,once
 switch/JS202011,case,item=leads_down,typical=3.0mm,3,once
 level-shifter/SN74LVC1T45,values,+ item=direction_high,typical=a-to-b,14,once
 level-shifter/SN74LVC2T45,values,+ item=direction_high,typical=a-to-b,15,once

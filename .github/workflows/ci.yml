@@ -39,6 +39,7 @@ jobs:
       - run: python3 plan/reading/test_gaps.py
       - run: python3 plan/reading/test_small.py
       - run: python3 tools/test_tests.py
+      - run: python3 tools/test_archive_readme.py
       - run: python3 .github/test_kept.py
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
@@ -145,11 +146,29 @@ jobs:
           .venv-lerobot/bin/pip install --cache-dir ~/lerobot -r tools/lerobot.txt
           .venv-lerobot/bin/python -c 'import bam.actuators, lerobot.motors.feetech'
           echo "NIHILO_LEROBOT=$PWD/.venv-lerobot/bin/python" >> "$GITHUB_ENV"
+      # Not among the packages above: whichever part ends first puts those away for all, and most have no use for these. What is not
+      # here, or is not what the list of the release says, apt fetches as ever: eleven minutes, on a bad day.
+      - uses: actions/cache@v5
+        if: ${{ startsWith(matrix.part, 'simulator') }}
+        with:
+          path: ~/packages-arm
+          key: gcc-arm-${{ steps.this.outputs.month }}
+          restore-keys: gcc-arm-
       - name: GCC for images by others, and ST's library
         if: ${{ startsWith(matrix.part, 'simulator') }}
         run: |
-          sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi libnewlib-arm-none-eabi ninja-build
-          sudo chown -R "$USER" ~/packages
+          mkdir -p ~/packages-arm/partial
+          arm() {
+            sudo apt-get install -y --no-install-recommends -o Dir::Cache::archives="$HOME/packages-arm" \
+              gcc-arm-none-eabi libnewlib-arm-none-eabi ninja-build
+          }
+          # Of what is kept apt looks at the size only.
+          arm || {
+            echo "::warning::the packages that were kept are broken or the mirror failed: all of them are fetched anew"
+            sudo rm -f ~/packages-arm/*.deb
+            arm
+          }
+          sudo chown -R "$USER" ~/packages-arm
           arm-none-eabi-gcc --version
           sudo tools/st-library.sh
           sudo tools/krc-firmware.sh

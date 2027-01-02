@@ -285,9 +285,12 @@ checks.places = async (browser) => {
   if (!near(lid.low[2], base.high[2], 0.02)) wrong("a gap between base and lid:", base.high[2], lid.low[2]);
   const { mm } = data.report[0].facts.size;
   for (const k of [0, 1]) if (!near(lid.high[k] - lid.low[k], mm[k], 0.02)) wrong("the lid is", lid.high[k] - lid.low[k], "wide, not", mm[k]);
+  const shafts = new Map(job.parts.filter((p) => p.shaft).map((p) => [p.part, p.outer]));
   for (const b of own) for (const k of [0, 1, 2]) {
     const [low, high] = [Math.min(lid.low[k], base.low[k]), Math.max(k === 2 ? top : lid.high[k], base.high[k])];
-    if (b.low[k] < low - 0.01 || b.high[k] > high + 0.01) wrong(parts[b.part].path, "sticks out of the case in", "xyz"[k]);
+    // Nothing but a shaft for a knob, and that up to its tip.
+    const [least, most] = k === 2 && shafts.has(b.part) ? shafts.get(b.part).map((c) => c[k]) : [low, high];
+    if (b.low[k] < Math.min(low, least) - 0.01 || b.high[k] > Math.max(high, most) + 0.01) wrong(parts[b.part].path, "sticks out of the case in", "xyz"[k]);
   }
 
   // The board as it is drawn is the picture of the board, seen from anywhere.

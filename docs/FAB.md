@@ -251,6 +251,7 @@ says what to change.
 - **Buttons.** Where the actuator is more than 1 mm below the outer face of the lid there is a plunger: a shaft 0.4 mm thinner than the
   hole, from 0.2 mm above the actuator to 1 mm above the lid, with a collar 0.1 mm under the lid or in a pocket of it. In the floor it ends
   flush.
+- **Shafts** of encoders and potentiometers come out through a round hole. The knob that goes onto one is not in the list of parts: `order.md` says so.
 - Nothing is thinner than 0.8 mm, nothing overhangs by more than 45 degrees except bridges of up to 10 mm.
 
 STEP files are exact solids in millimetres, STL files the same shape within 0.01 mm, in the coordinates of the board.
@@ -382,7 +383,10 @@ does every `solid` printed in one of these; the report names the others, TPU amo
 500, 0.0054 from 10,000.
 
 **A machine of several boards** is an order for each kind of board, and each costs what it costs alone. Only parts and screws that a person
-buys are bought once for all boards.
+buys are bought once for all boards. A device that is nothing but bought parts, such as a camera on the cable of a computer, needs
+neither a scenario nor a package: `purchase.csv` lists it, with the date of its price or without a price, and `order.md` says "bought,
+nothing to make". That holds only while no pin of it has a net, no cable of the machine leads to it, nothing of it is on a board, drawn or
+programmed, and its source states no limits, board, safety or scenario. With any of these it is judged like all others.
 
 ## Ordering
 

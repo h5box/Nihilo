@@ -325,7 +325,7 @@ def lids(d, items, base, lid, wrong, found):
                 low, high = sorted((i.z(outside - d["case"]["wall"]), i.z(outside)))
                 way = cylinder(*c, r - 0.01, low, high) if o["kind"] != "vent" else i.box((x, y), (a, b), outside - d["case"]["wall"], outside)
                 share = 1 - way.common(half) / way.volume()
-                least = {"button": 1 - 1e-6, "light": 0.5, "vent": 0.25, "sound": 0.1}[o["kind"]]
+                least = {"button": 1 - 1e-6, "shaft": 1 - 1e-6, "light": 0.5, "vent": 0.25, "sound": 0.1}[o["kind"]]
                 found.setdefault(o["kind"], []).append(round(share, 2))
                 if share < least:
                     wrong.append(f"only {share:.0%} of the {o['kind']} of {i.name} is open")
