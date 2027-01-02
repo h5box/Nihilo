@@ -1,6 +1,6 @@
 pp-grip-fab: judge a45914509665ec2814d41c15e14868eb3ec248d4 examples/blower/grip fab --effort 4
-watching whether the device stays at work while `charges-at-1a5` moves its supplies
-watching whether the device stays at work while `charges-at-an-old-port` moves its supplies
-watching whether the device stays at work while `charges-an-empty-pack` moves its supplies
-watching whether the device stays at work while `charges-to-the-end` moves its supplies
-watching whether the device stays at work while `evens-the-cells` moves its supplies
+watching whether the device stays at work while `too-warm-to-charge` moves its supplies
+watching whether the device stays at work while `waits-until-it-is-cooler` moves its supplies
+watching whether the device stays at work while `plug-in-a-run` moves its supplies
+watching whether the device stays at work while `pulled-while-charging` moves its supplies
+watching whether the device stays at work while `plug-pulled-and-put-back` moves its supplies
