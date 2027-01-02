@@ -9,6 +9,7 @@ on it only the crates and packages that it touched itself; whom else it breaks, 
 import json
 import pathlib
 import re
+import shlex
 import subprocess
 import sys
 
@@ -16,35 +17,8 @@ EVERYTHING = ("main", "claude/trusting-ride-beymu0")
 
 # What runs side by side, each part on a machine of its own. GitHub lends twenty at a time and a board that is judged there
 # holds one for hours: so there are few parts, and all take about as long as each other.
-# "" is the program, whose tests are the longest and stand apart, like those of the simulator.
-PARTS = {
-    "attacks and production test": ["lab"],
-    # A new crate comes here by itself.
-    "language, heat, case and bodies": ["ir", "lang", "check", "geom", "decompile", "physics", "mech"],
-}
-# Minutes of a machine for each part, 29 December, when most of what is played was known from the run before. Machines are given
-# out in this order: when some are lent already, whatever comes last begins last, and the longest part used to wait 26 minutes for its turn.
-LASTS = {
-    "hard boards, examples, whole arm": 34,
-    "packages 1": 31,
-    "program 1": 35,
-    "program 2": 35,
-    "program 3": 35,
-    "program 4": 35,
-    "foreign firmware": 30,
-    "simulator 2": 26,
-    "simulator 1": 25,
-    "attacks and production test": 26,
-    "packages 2": 24,
-    "board 1": 24,
-    "board 2": 24,
-    "language, heat, case and bodies": 23,
-    "libraries by others": 21,
-    "templates 3": 19,
-    "templates 4": 16,
-    "templates 2": 14,
-    "templates 1": 7,
-}
+# "" is the program, whose tests are the longest and stand apart, like those of the simulator. A new crate comes to the last one by itself.
+ATTACKS, BOARDS, LANGUAGE = ["lab"], ["decompile", "fab"], ["ir", "lang", "check", "geom", "physics", "mech"]
 # Test programs of the program that play whole devices from source to factory; whoever changes the program runs them last.
 TEMPLATES = "templates"
 CHAIN = ["chain", "import", "operator", TEMPLATES]
@@ -60,37 +34,26 @@ DRIVERS = "drivers"
 # Libraries and a firmware by others, built and played as they are. ci.yml fetches them for this part only.
 FETCHED = ["am32", "at32m41x_library", "at32m41x_motor", "esp_idf", "odrive", "pico", "tinyusb", "vesc"]
 PACKAGES = "packages"
+# The one of its tests that each machine does for its own packages; the others are done once, for all.
+DEVICES = "devices_do_what_their_datasheets_say"
 # Whole devices from source to factory, and the device beside each package: hours if they are played from nothing. What such a test wants to
 # know is whether the device still passes; so what lies under the text of the crates that worked it out, and under all that was said to a simulation, stays from one run to the
 # next. One talk of seven is asked again and compared (S053), and every night all of it is worked out from nothing.
 AGAIN = 'NIHILO_CACHE="$NIHILO_COMPILED/results" NIHILO_CACHE_MB=1500 NIHILO_ANSWERS=check=7'
 # Looks at what is compiled again and what is not, so it cannot share NIHILO_COMPILED with anybody.
 ALONE = "firmware_build"
-# Machines for the simulator, for boards, for the program, for the packages of the registry and for the templates.
-SIMULATOR, BOARD, PROGRAM, SHARES, FACTORIES = 2, 2, 4, 2, 4
-# Minutes of the test programs that take longer than one, as they were on 29 December 2026; those of the simulator with everything compiled anew. Only whether the machines are
-# done at about the same time hangs on them.
-MINUTES = {
-    "nihilo": {
-        "project": 17, "chain": 14, "dev": 10, "page": 8, "duck": 7, "quick": 7, "brain": 6, "view": 5, "arm": 5, "replay": 4, "fetch": 3, "duck_wire": 3,
-        "own": 2, "words": 2, "arm6": 2, "line": 2, "parts": 2,
-    },
-    "nihilo-fab": {"pairs": 12, "shown": 4, "kicad": 3, "placement": 2, "power": 2, "reads": 2, "layout": 2},
-    "nihilo-native": {
-        "small": 6, "esp32c3": 6, "models": 4, "session_talk": 4, "moteus": 3, "machine_bus": 3, "krc": 3, "arm_firmware": 3, "stm32_library": 3,
-        "spi_modes": 2, "aot_cutting": 2, "joint_watched": 2, "aot_qemu": 2, "thumb_steps": 2, "stm32": 2,
-    },
-}
-# Seconds of the packages whose devices take longer than others; the test names them at its end.
-SECONDS = {
-    "battery/bq24650": 796, "gate-driver/drv8323": 539, "battery/bq25895": 520, "battery/bq25756": 488, "battery/ip5306": 354, "battery/ip2326": 270,
-    "block/buck-3a": 263, "power/tps55288": 243, "power/tps54360b": 191, "comms/can-controller": 180, "power/tps54331": 160, "power/tps54560b": 159,
-    "mcu/stm32": 150, "radio/esp-at": 147, "display/epaper-213": 140, "power/lm5146": 139, "power/lmr16030": 135, "encoder/magnetic": 130,
-    "power/lmr14050": 128, "gate-driver/drv8301": 111, "motor-driver/three-phase": 110, "motor-driver/tmc5160": 110, "amplifier/max98357a": 100,
-    "block/three-bridges": 100, "power/tps62130": 100, "motor-driver/stepper": 90, "world/heated-body": 90, "battery/bq24074": 80,
-    "analog/load-cell": 70, "mcu/esp32c3": 70, "mcu/rp2350": 70, "motor-driver/h-bridge": 70, "motor-driver/tmc2240": 70, "motor-driver/trinamic": 70,
-    "battery/bq76940": 60, "battery/bq79616": 60, "mcu/rp2040": 60, "power/tps61040": 50,
-}
+# Measure the device against the clock: nothing else is at work meanwhile.
+CLOCK = ["dev", "live"]
+# Machines for the simulator, for boards, for attacks, for the program without and with packages of the registry, and for the templates.
+SIMULATOR, BOARD, ATTACKERS, PROGRAM, SHARES, FACTORIES = 2, 2, 2, 4, 2, 4
+# Unit tests, and the examples in the documents, among the names of test programs.
+REST = "--lib"
+# What minutes.py has read from the logs of CI: minutes of the test programs that take longer than half a one, minutes until they are built, minutes of parts that
+# are always the same, minutes of the templates and seconds of the devices of the packages, both if all is played from nothing. Only whether the machines are done at
+# about the same time hangs on it.
+KNOWN = json.loads(pathlib.Path(__file__).with_name("minutes.json").read_text())
+# Of a machine until it can build, and of a test program of which nothing is known.
+SETUP, SHORT = 2.0, 0.1
 
 TEST = "cargo test --locked --no-fail-fast"
 OWN = "env -u NIHILO_COMPILED"
@@ -103,9 +66,9 @@ def crates():
     return sorted(p.parent.name.removeprefix("nihilo").removeprefix("-") for p in pathlib.Path("crates").glob("*/Cargo.toml"))
 
 
-def programs(crate="nihilo", but=()):
+def programs(crate=""):
     """Test programs of a crate, by default of the program."""
-    return sorted(p.stem for p in pathlib.Path("crates", crate, "tests").glob("*.rs") if p.stem not in but)
+    return sorted(p.stem for p in pathlib.Path("crates", package(crate), "tests").glob("*.rs"))
 
 
 def named(some):
@@ -126,11 +89,45 @@ def shared(costs, machines):
     return [names for _, names in out]
 
 
-def by_minutes(tests, machines, crate="nihilo"):
-    known = MINUTES[crate]
-    # A name that is gone would weigh on a machine and nobody would see why.
-    assert not (gone := set(known) - set(programs(crate))), f"{crate} has no tests {gone}"
-    return [sorted(names) for names in shared({t: known.get(t, 0.4) for t in tests}, machines)]
+def package(crate):
+    return f"nihilo-{crate}".removesuffix("-")
+
+
+def usual(crates, names):
+    """Minutes of test programs, several of the same name together."""
+    known = [KNOWN["tests"].get(c, {}) for c in crates]
+    return {n: max(SHORT, sum(k.get(n, 0) for k in known)) for n in names}
+
+
+def chosen(crates, names):
+    """Commands for some test programs of these crates."""
+    if PACKAGES in names and crates == [""]:
+        # Each machine does the devices of its own packages.
+        others = [n for n in names if n != PACKAGES]
+        return (chosen(crates, others) if others else []) + [f"{of_program([PACKAGES])} --skip {DEVICES}"]
+    return with_all(crates, names)
+
+
+def with_all(crates, names):
+    """Always with all of the crates, or cargo builds what they need once more in another way."""
+    which = " ".join(f"-p {package(c)}" for c in crates)
+    tests = " ".join(["--lib --bins"] * (REST in names) + [f"--test {n}" for n in names if n != REST])
+    return [f"{TEST} {which} {tests}{SAY}"] * bool(tests) + [f"{TEST} {which} --doc{SAY}"] * (REST in names)
+
+
+def beside(crates, names, costs, more=()):
+    """A program of tests begins while the longest tests of others are still at work, see beside.py. The long ones come first, and those that take less than
+    half a minute together."""
+    small = [n for n in names if costs[n] < 0.5 and n not in CLOCK]
+    large = sorted((n for n in names if n not in small), key=lambda n: (n not in CLOCK, -costs[n], n))
+    items = [("alone: " if n in CLOCK else "") + c for n in large for c in chosen(crates, [n])]
+    # Whatever more there is, packages from nothing, may be the longest of all: it begins after those that want to be alone.
+    clock = sum(n in CLOCK for n in large)
+    items[clock:clock] = more
+    items += chosen(crates, small) if small else []
+    which = " ".join(f"-p {package(c)}" for c in crates)
+    first = " ".join(["--lib --bins"] * (REST in names) + [f"--test {n}" for n in sorted(names) if n != REST] + [f"--test {PACKAGES}"] * bool(more))
+    return f"{TEST} {which} --no-run {first} && python3 .github/beside.py " + " ".join(shlex.quote(i) for i in items)
 
 
 def chips(machines):
@@ -143,10 +140,10 @@ def chips(machines):
 
 
 def templates(machines):
-    """What `nihilo init` begins with, each of which goes through the whole of `fab`, in turn."""
+    """What `nihilo init` begins with, each of which goes through the whole of `fab`. Those of one machine are played side by side."""
     names = re.findall(r"^#\[test\]\nfn (\w+)\(\) \{$", pathlib.Path(f"crates/nihilo/tests/{TEMPLATES}.rs").read_text(), re.MULTILINE)
     assert names, "templates.rs names its tests in another way now"
-    return [names[i::machines] for i in range(machines)]
+    return shared({n: KNOWN["templates"].get(n, SHORT) for n in names}, machines)
 
 
 def packages(machines):
@@ -154,47 +151,72 @@ def packages(machines):
     # What a test brings along is no package of its own.
     dirs = [p.parent for p in pathlib.Path("registry").rglob("package.nhl") if "test" not in p.parts]
     devices = {str(d.relative_to("registry")): 1 + len([*d.glob("test/nihilo.toml"), *d.glob("test/wrong/*.nhl")]) for d in dirs}
-    return shared({name: max(5 * n, SECONDS.get(name, 0)) for name, n in devices.items()}, machines)
+    return shared({name: max(5 * n, KNOWN["packages"].get(name, 0)) for name, n in devices.items()}, machines)
 
 
 def everything():
-    known = [c for c in crates() if c]
-    placed = {c for part in PARTS.values() for c in part} | {"native", "fab"}
-    parts = {k: list(v) for k, v in PARTS.items()}
-    parts["language, heat, case and bodies"] += [c for c in known if c not in placed]
-    include = [{"part": name, "run": f"{TEST} {named(members)}{SAY}"} for name, members in parts.items()]
+    rest = [c for c in crates() if c and c not in [*ATTACKS, *BOARDS, *LANGUAGE, "native"]]
+    include = []
+
+    def add(part, run, minutes, crates=(), kept=()):
+        """`crates`: whose tests they are, where that changes. `kept`: the parts whose compiled simulators it takes over, so that a test that
+        moves to another machine finds its own there."""
+        minutes += SETUP + KNOWN["build"].get(part, 0)
+        include.append({"part": part, "run": run, "crates": list(crates), "minutes": minutes, "from": [name_of_cache(k) for k in kept if k != part]})
+
+    def spread(name, crates, machines, kept=()):
+        """Test programs of these crates on some machines."""
+        costs = usual(crates, sorted({t for c in crates for t in programs(c)} | {REST}))
+        names = [f"{name} {i + 1}" for i in range(machines)] if machines > 1 else [name]
+        for part, tests in zip(names, shared(costs, machines)):
+            add(part, beside(crates, tests, costs), sum(costs[t] for t in tests), crates, [*names, *kept])
+
+    # Until 2 January 2027 they were one part.
+    spread("attacks", ATTACKS, ATTACKERS, ["attacks and production test"])
+    spread("language, heat, case and bodies", LANGUAGE + rest, 1)
+
+    costs = usual(BOARDS, sorted({t for c in BOARDS for t in programs(c)} | {REST}))
+    for i, tests in enumerate(shared(costs, BOARD), 1):
+        add(f"board {i}", both(chosen(BOARDS, sorted(tests))), sum(costs[t] for t in tests), BOARDS)
 
     native = "nihilo-native"
-    doc = f"{TEST} -p {native} --doc{SAY}"
-    for i, (tests, some) in enumerate(zip(by_minutes(programs(native, [*FETCHED, DRIVERS, ALONE]), SIMULATOR, native), chips(SIMULATOR)), 1):
+    costs = usual(["native"], [t for t in programs("native") if t not in [*FETCHED, DRIVERS, ALONE]] + [REST])
+    names = [f"simulator {i + 1}" for i in range(SIMULATOR)]
+    for part, tests, some in zip(names, shared(costs, SIMULATOR), chips(SIMULATOR)):
         played = f"NIHILO_DRIVERS={','.join(some)} {of_program([DRIVERS], crate=native)}"
-        last = [of_program(tests, " --lib --bins", native), doc, f"{OWN} {of_program([ALONE], crate=native)}"]
-        rest = last if i == SIMULATOR else [of_program(tests, crate=native)]
-        include.append({"part": f"simulator {i}", "run": both([played, *rest])})
+        last = [f"{OWN} {of_program([ALONE], crate=native)}"] if REST in tests else []
+        add(part, both([played, *chosen(["native"], sorted(tests)), *last]), sum(costs[t] for t in tests), ["native"], names)
 
-    board = "nihilo-fab"
-    for i, tests in enumerate(by_minutes(programs(board), BOARD, board), 1):
-        run = both([of_program(tests, " --lib --bins", board), f"{TEST} -p {board} --doc{SAY}"]) if i == BOARD else of_program(tests, crate=board)
-        include.append({"part": f"board {i}", "run": run})
-
-    for i, tests in enumerate(by_minutes(programs(but=[FOREIGN, EXAMPLES, PACKAGES, TEMPLATES]), PROGRAM), 1):
-        run = both([of_program(tests, " --lib --bins"), f"{TEST} -p nihilo --doc{SAY}"]) if i == PROGRAM else of_program(tests)
-        include.append({"part": f"program {i}", "run": run})
-    for i, some in enumerate(packages(SHARES), 1):
-        include.append({"part": f"packages {i}", "run": f"{AGAIN} NIHILO_PACKAGES={','.join(some)} {of_program([PACKAGES])}"})
+    # The machines for the packages have room for other tests of the program, which is built for them anyway.
+    costs = usual([""], [t for t in programs("") if t not in [FOREIGN, EXAMPLES, TEMPLATES]] + [REST])
+    names = [f"program {i + 1}" for i in range(PROGRAM)]
+    shares = [f"packages {i + 1}" for i in range(SHARES)]
+    for i, (part, tests) in enumerate(zip(shares + names, shared(costs, SHARES + PROGRAM))):
+        more = []
+        if i < SHARES:
+            devices = f"NIHILO_PACKAGES={','.join(packages(SHARES)[i])} {of_program([PACKAGES])} --exact {DEVICES}"
+            more.append(f"{AGAIN} {devices}")
+        add(part, beside([""], tests, costs, more), sum(costs[t] for t in tests), [""], names)
 
     release = f"{TEST} --release -p nihilo"
     for i, some in enumerate(templates(FACTORIES), 1):
-        include.append({"part": f"templates {i}", "run": f"{AGAIN} {release} --test {TEMPLATES}{SAY} --exact {' '.join(some)}"})
-    include.append({"part": "foreign firmware", "run": f"{release} --test {FOREIGN}{SAY} --include-ignored"})
+        longest = max(KNOWN["templates"].get(t, SHORT) for t in some)
+        add(f"templates {i}", f"{AGAIN} {release} --test {TEMPLATES}{SAY} --exact {' '.join(some)}", longest)
+    fixed = KNOWN["parts"]
+    foreign, hard_ones, libraries = "foreign firmware", "hard boards, examples, whole arm", "libraries by others"
+    add(foreign, f"{release} --test {FOREIGN}{SAY} --include-ignored", fixed.get(foreign, SHORT))
     # Boards that the router once did not finish: a quarter of an hour, ignored elsewhere too.
     hard = f"{TEST} --release -p nihilo-fab --test hard{SAY} --include-ignored"
     optimised = both([hard, f"{AGAIN} {release} --test {EXAMPLES}{SAY}", f"{AGAIN} {release} --test {ARM}{SAY} --include-ignored"])
-    include.append({"part": "hard boards, examples, whole arm", "run": optimised})
-    # The shortest one comes last: it waits if the machines do not suffice.
-    include.append({"part": "libraries by others", "run": of_program(FETCHED, crate=native)})
-    # Whoever adds a part and does not say how long it takes finds it in front.
-    return sorted(include, key=lambda p: -LASTS.get(p["part"], 60))
+    add(hard_ones, optimised, fixed.get(hard_ones, SHORT))
+    add(libraries, of_program(FETCHED, crate=native), fixed.get(libraries, SHORT))
+    # Machines are given out in this order: when some are lent already, whatever comes last begins last, and the longest part used to wait 26 minutes for its turn.
+    return sorted(include, key=lambda p: -p["minutes"])
+
+
+def name_of_cache(part):
+    # On GitHub it bears no comma.
+    return re.sub("[^a-z0-9]+", "-", part)
 
 
 def both(commands):
@@ -254,8 +276,7 @@ def main(branch, main_line):
         if commands is not None:
             include = [{"part": "what it touched", "run": both(commands)}] if commands else []
     for part in include:
-        # The name of a cache on GitHub bears no comma.
-        part["kept"] = re.sub("[^a-z0-9]+", "-", part["part"])
+        part["kept"] = name_of_cache(part["part"])
     print(json.dumps({"include": include}))
 
 

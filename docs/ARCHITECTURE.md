@@ -859,7 +859,9 @@ A test compares with something that is not our own work: a published number, a f
 - The `test/` of a package holds a device that shows what the datasheet promises, and wrong ones:
   `NIHILO_PACKAGES=sensor/ cargo test -p nihilo --test packages`.
 - Random cases have fixed seeds. What takes minutes is ignored: run it by hand after changes.
-- CI tests on a branch what that touched, on the main line everything (`.github/parts.py`).
+- CI tests on a branch what that touched, on the main line everything (`.github/parts.py`). There the test programs of a
+  machine overlap (`.github/beside.py`), so each of them keeps its files in directories that no other program uses, and one that measures itself
+  against the clock is named in `CLOCK` of parts.py. `.github/minutes.py` reads from the logs how long they take.
 
 `tools/setup.sh` installs the referees on Debian or Ubuntu. A test whose referee is missing says so and passes
 (`cargo test -- --show-output` shows it); in CI it fails where everything is tested.
