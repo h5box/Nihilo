@@ -1,6 +1,6 @@
 m-roof3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/blind/roof-window fab --effort 4
-window: 259/284 attacks, `stimulus enc.speed from end to end` is under way for 53 s, last stimulus feeds.connected at 0
-window: 260/284 attacks, `stimulus enc.speed from end to end` is under way for 60 s, last stimulus fitted.connected at 0
-window: attacks: 272 of 284 runs after 11 min, waiting for `stimulus enc.speed from end to end` (2 min so far), `stimulus motor.strength at 4` (32 s so far), `stimulus motor.strength at 6` (30 s so far) and 1 more
-window: attacks: 272 of 284 runs after 11 min, waiting for `stimulus enc.speed from end to end` (2 min so far), `stimulus motor.strength at 4` (62 s so far), `stimulus motor.strength at 6` (60 s so far) and 1 more
-window: attacks: 272 of 284 runs after 12 min, waiting for `stimulus enc.speed from end to end` (3 min so far), `stimulus motor.strength at 4` (2 min so far), `stimulus motor.strength at 6` (2 min so far) and 1 more
+window: 71/216 runs, `saucer` is under way for 65 s
+window: firmware gone mad: 35 of 36 runs after 2 min, waiting for `saucer` (2 min so far)
+window: 72/216 runs, about 8 min left
+window: 80/216 runs, about 7 min left
+window: 100/216 runs, about 5 min left
