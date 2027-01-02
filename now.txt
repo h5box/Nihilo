@@ -1,6 +1,6 @@
 pp-drive-fab-4: judge 55c25bb639a61533a4790e39174840f1588a699e examples/blower/drive fab --effort 4
-starts 0.5 of 0.8 s, turbo 0.5 of 1.2 s, full-cells 0.4 of 1.2 s, blown 0.4 of 0.8 s
-starts 0.5 of 0.8 s, turbo 0.5 of 1.2 s, full-cells 0.5 of 1.2 s, blown 0.5 of 0.8 s
-starts 0.5 of 0.8 s, turbo 0.5 of 1.2 s, full-cells 0.5 of 1.2 s, blown 0.5 of 0.8 s
-starts 0.5 of 0.8 s, turbo 0.5 of 1.2 s, full-cells 0.5 of 1.2 s, blown 0.5 of 0.8 s
-starts 0.5 of 0.8 s, turbo 0.5 of 1.2 s, full-cells 0.5 of 1.2 s, blown 0.5 of 0.8 s
+turbo 0.9 of 1.2 s, full-cells 0.9 of 1.2 s, wind-and-off 0.1 of 0.3 s, falls-silent 0.2 of 1.2 s
+turbo 0.9 of 1.2 s, full-cells 0.9 of 1.2 s, wind-and-off 0.1 of 0.3 s, falls-silent 0.3 of 1.2 s
+turbo 0.9 of 1.2 s, full-cells 0.9 of 1.2 s, wind-and-off 0.1 of 0.3 s, falls-silent 0.3 of 1.2 s
+turbo 0.9 of 1.2 s, full-cells 0.9 of 1.2 s, wind-and-off 0.1 of 0.3 s, falls-silent 0.5 of 1.2 s
+turbo 0.9 of 1.2 s, full-cells 0.9 of 1.2 s, wind-and-off 0.2 of 0.3 s, falls-silent 0.5 of 1.2 s
