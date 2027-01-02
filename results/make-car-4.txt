@@ -1,0 +1,97 @@
+judge 08d730a31d67914b09099b4872b95e7fca29a980 examples/blind/turtle-car/car fab --effort 4
+passed, code 0, 4363 s
+
+warning[S006]: mcu.PC13 left the guaranteed level 1 times in `start` without switching
+warning[P007]: imu gets 1.8 K warmer than the room while the device works hardest, and reads as much too high
+warning[P013]: VBAT is made for 2A, and 136mA is the most that any scenario brings (`start`): P001, P002 and P003 have judged no more than that
+warning[P013]: BATT is made for 2A, and 98.8mA is the most that any scenario brings (`start`): P001, P002 and P003 have judged no more than that
+warning[P013]: BATTOK is made for 2A, and 98.8mA is the most that any scenario brings (`start`): P001, P002 and P003 have judged no more than that
+warning[P013]: ML_A is made for 1.5A, and 4.54e-19A is the most that any scenario brings (`start`): P001, P002 and P003 have judged no more than that
+warning[P013]: ML_B is made for 1.5A, and 4.54e-19A is the most that any scenario brings (`start`): P001, P002 and P003 have judged no more than that
+warning[P013]: MR_A is made for 1.5A, and 4.54e-19A is the most that any scenario brings (`start`): P001, P002 and P003 have judged no more than that
+warning[P013]: MR_B is made for 1.5A, and 4.54e-19A is the most that any scenario brings (`start`): P001, P002 and P003 have judged no more than that
+warning[S006]: mcu.PC13 left the guaranteed level 1 times in `start` without switching
+warning[P007]: imu gets 1.8 K warmer than the room while the device works hardest, and reads as much too high
+warning[P013]: VBAT is made for 2A, and 136mA is the most that any scenario brings (`start`): P001, P002 and P003 have judged no more than that
+warning[P013]: BATT is made for 2A, and 98.8mA is the most that any scenario brings (`start`): P001, P002 and P003 have judged no more than that
+warning[P013]: BATTOK is made for 2A, and 98.8mA is the most that any scenario brings (`start`): P001, P002 and P003 have judged no more than that
+warning[P013]: ML_A is made for 1.5A, and 4.54e-19A is the most that any scenario brings (`start`): P001, P002 and P003 have judged no more than that
+warning[P013]: ML_B is made for 1.5A, and 4.54e-19A is the most that any scenario brings (`start`): P001, P002 and P003 have judged no more than that
+warning[P013]: MR_A is made for 1.5A, and 4.54e-19A is the most that any scenario brings (`start`): P001, P002 and P003 have judged no more than that
+warning[P013]: MR_B is made for 1.5A, and 4.54e-19A is the most that any scenario brings (`start`): P001, P002 and P003 have judged no more than that
+warning[R010]: supply pack sags to 1.19V: qover: the gate rests at -1.19 V: the threshold is anywhere from -0.50 V to -1.30 V, so one piece is on there and another off
+warning[R010]: supply pack sags to 1.19V: qrev: the gate rests at -1.19 V: the threshold is anywhere from -0.50 V to -1.30 V, so one piece is on there and another off
+warning[R006]: miswire usb.VBUS to GND for 1s: mcu.PC14 left the guaranteed level 4 times without switching: another chip of the same type may switch there (also `miswire usb.VBUS to GND for good`)
+warning[R006]: miswire usb.VBUS to GND for 1s: qno.G left the guaranteed level 4 times without switching: another chip of the same type may switch there (also `miswire usb.VBUS to GND for good`)
+warning[R003]: mad in start: bz.bz: average current of 204.9mA, the limit is 95mA
+warning[H010]: left out: `mcu fast`, `mcu slow`, which cannot be played yet; all other moments, the next start and second faults, what is excluded
+note[Q006]: no time for `diodes at ML_A`, which would find 2 more
+note[Q006]: no time for `diodes at MR_A`, which would find 2 more
+note[Q006]: no time for `V3V3 to fla.A`, which would find 1 more
+note[Q006]: no time for `GOKEY to GO`, which would find 1 more
+note[Q006]: no time for `LEFT_FWD to SAY_TX`, which would find 3 more
+note[Q006]: no time for `TONE to bz.q.G`, which would find 1 more
+note[Q006]: no time for `J1 P2 to J4 GND`, which would find 1 more
+note[Q006]: no time for `J4 SHELL to GND`, which would find 1 more
+note[Q006]: no time for `K_UP, chip still empty`, which would find 1 more
+note[Q006]: no time for `ML_A to ML_B`, which would find 3 more
+note[Q006]: no time for `diodes at chg.STDBY`, which would find 2 more
+note[Q006]: no time for `LEFT_REV to L_DOWN`, which would find 2 more
+note[Q006]: no time for `HOLD, chip still empty`, which would find 2 more
+note[Q006]: no time for `K_UP, running`, which would find 2 more
+note[Q006]: no time for `MR_A to MR_B`, which would find 3 more
+note[Q006]: no time for `chg.PROG to GND`, which would find 3 more
+note[Q006]: no time for `capacitance of CELL`, which would find 3 more
+note[Q006]: no time for `capacitance of SAY_RX`, which would find 3 more
+note[Q006]: no time for `capacitance of ML_A`, which would find 3 more
+note[Q006]: no time for `LEFT_FWD to LEFT_REV`, which would find 3 more
+note[Q006]: no time for `K_LEFT, running`, which would find 3 more
+note[Q006]: no time for `K_DOWN, running`, which would find 3 more
+note[Q006]: no time for `qrev.G to GND`, which would find 4 more
+note[Q006]: no time for `qover.G to GND`, which would find 4 more
+note[Q006]: no time for `dhigh.A to GND`, which would find 4 more
+note[Q006]: no time for `RIGHT_B to GND`, which would find 4 more
+note[Q006]: no time for `EYE_RL to GND`, which would find 4 more
+note[Q006]: no time for `LEFT_A to GND`, which would find 4 more
+note[Q006]: no time for `RIGHT_A to GND`, which would find 4 more
+note[Q006]: no time for `capacitance of FORKS`, which would find 4 more
+note[Q006]: no time for `capacitance of LAMPS`, which would find 4 more
+note[Q006]: no time for `diodes at FORKS`, which would find 4 more
+note[Q006]: no time for `diodes at LAMPS`, which would find 4 more
+note[Q006]: no time for `V3V3 to flb.A`, which would find 4 more
+note[Q006]: no time for `V3V3 to fra.A`, which would find 4 more
+note[Q006]: no time for `V3V3 to frb.A`, which would find 4 more
+note[Q006]: no time for `V3V3 to eyefl.A`, which would find 4 more
+note[Q006]: no time for `V3V3 to eyerl.A`, which would find 4 more
+note[Q006]: no time for `V3V3 to eyerr.A`, which would find 4 more
+note[Q006]: no time for `L_LEFT to L_RIGHT`, which would find 4 more
+note[Q006]: no time for `L_LEFT to rleft.B`, which would find 4 more
+note[Q006]: no time for `L_RIGHT to rright.B`, which would find 4 more
+note[Q006]: no time for `L_BAD to rbad.B`, which would find 4 more
+note[Q006]: no time for `K_RIGHT, chip still empty`, which would find 4 more
+note[Q006]: no time for `EYE_FL to GND`, which would find 5 more
+note[Q006]: no time for `RIGHT_FWD to GND`, which would find 5 more
+note[Q006]: no time for `EYELIGHT to GND`, which would find 5 more
+note[Q014]: no contact gets to mcu.PF0, where a meter would find 3 mistakes more
+  help: add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`
+note[Q014]: no contact gets to mcu.PF1, where a meter would find 7 mistakes more
+  help: add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`
+turtle-car 0.1.0: 1 scenarios passed, 6 promises kept
+attacks   346 survived, 117 not judged
+          judged by scenario `start`, 0.38 s long, unless a finding names another
+            but at work not by `expect term "ready" by 158ms`: that is kept from power-up on only, and judges the attacks that begin there
+faults    138 noticed, and safe   276 harmless   354 no story shows it   2 left out   3 excluded   1462 runs
+heat      chg at 51 C inside, with 40 C around the device
+test      finds 47 % of 866 assembly mistakes in 178 s, with 31 contacts and 4 plugs
+          64 % of the 625 that an instrument can show; only looking finds 232
+          a board passes even without bz.dfly, dbad, dbus, ddown, dgrn, dhigh and 23 more
+size      100.0 x 120.5 x 42.0 mm
+          without what is plugged into jl, jr, usb: a plug in its socket makes it larger
+weight    153 g or more, not counting 18650 cell with protection board
+cost      21.77 USD per device at 15 pieces, shipping and taxes not included
+          parts 15.59, bare boards 1.77, set-up and stencil 0.65, feeders 2.66, surface joints 0.57, joints by hand 0.40, placement check 0.03, printed solids 0.10
+no room for the names of C10, U5, C19, C20, C21, C23, C26, C27, C28, R3, R8, R23 and 3 more
+build/fab: 55 files; order.md says how to order, `nihilo deploy` prepares it
+build/view.html: the page for whoever decides
+taken over from earlier runs: 11970644 of 27768222 answers of simulations (6630 had to start)
+/opt/nihilo-worker/cache-08d730a31d67 holds 699 MB, so that the next run is short, and may be deleted: results take up to 8192 MB (NIHILO_CACHE_MB), what was compiled goes 30 days after its last use
