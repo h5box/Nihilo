@@ -1,6 +1,6 @@
-judge-boards-old-5b: test 9d41e0f4f026ca5f66c84930f45396c5cc413684 -p nihilo --lib the_boards_of_examples_5 -- --ignored --nocapture
-arm6/bench: no board of its own
-test stages::boards::the_boards_of_examples_5 has been running for over 60 seconds
-blind/honey-scale: cac7d57fd634: 0 missing, 0.0 K too warm, 0 errors, 356 mm of track, 156 vias; 0 times other places; 69 s played, 17 s laid out
-blocks/cell-light: c6f3ca7eb099: 0 missing, 0.0 K too warm, 0 errors, 365 mm of track, 141 vias; 0 times other places; 13 s played, 37 s laid out
-blower/drive: 8044ed6b91a4: 0 missing, 0.0 K too warm, 0 errors, 649 mm of track, 155 vias; 0 times other places; 1827 s played, 100 s laid out
+judge-boards-new-6: test f7e92350455e56702a9970fcf53a3928008a4de4 -p nihilo --lib the_boards_of_examples_6 -- --ignored --nocapture
+   Compiling nihilo v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo)
+    Finished `test` profile [optimized + debuginfo] target(s) in 1m 00s
+     Running unittests src/lib.rs (/opt/nihilo-worker/target/debug/build/nihilo/5f6ddb9797587834/out/nihilo-5f6ddb9797587834)
+running 1 test
+test stages::boards::the_boards_of_examples_6 has been running for over 60 seconds
