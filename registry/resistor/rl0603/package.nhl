@@ -1,0 +1,27 @@
+package "1.0.0"
+brief "Chip resistor of 0.1 ohm, 1 %, 100 mW, 0603"
+
+// YAGEO, "Low ohmic chip resistors, RL series", 1 June 2017, V.2, pages 5 to 9.
+// No document says what it stands for microseconds: the nearest is 2.5 times its rated voltage for 5 s, 2.5 A.
+part Rl0603r1 {
+    class resistor
+    brief "RL0603FR-070R1L, 0.1 ohm, 1 %, 100 mW, thick film, 0603"
+    param tolerance ratio 1%
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { resistor r A B ohms 100mohm }
+    // 100 mW hold to 70 C, and nothing is left at 155 C.
+    rating { watts 100mW; ambient -55C..155C }
+    source {
+        maker "YAGEO"; mpn "RL0603FR-070R1L"; lcsc "C326946"
+        cpl 0deg
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/9402689f281bd2d7d47024cf509cd88d.pdf"
+    }
+    // 1.6 mm x 0.8 mm, caps of 0.25 mm: the pads of `Res`.
+    footprint "0603" {
+        pad 1 rect 0.65mm x 0.8mm at -0.75mm 0mm
+        pad 2 rect 0.65mm x 0.8mm at 0.75mm 0mm
+    }
+    body 1.6mm x 0.8mm x 0.45mm color "#1c1c20"
+}

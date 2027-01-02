@@ -1,0 +1,26 @@
+// S003 "heat of"
+// 1.5 A are 0.23 W.
+use resistor/rl0603
+use world/bench-load
+use world/bench-supply
+
+device Rl0603Test {
+    net TOP
+    net SENSE
+    net GND ground
+    SENSE -- r: Rl0603r1 -- GND
+    harness {
+        bench: BenchSupply
+        bench.P -- TOP
+        bench.N -- GND
+        load: BenchLoad
+        load.P -- TOP
+        load.N -- SENSE
+    }
+}
+
+scenario drops for 2s {
+    at 0s set bench.volts 5V
+    at 2ms set load.amps 1.5A
+    expect volts SENSE 148mV..152mV from 5ms
+}
