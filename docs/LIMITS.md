@@ -326,6 +326,8 @@ How far each number can be trusted stands in [PHYSICS.md](PHYSICS.md).
 - **Tolerances.** Two of the corners and two random devices are played through the scenarios of up to a minute, each from the moment the supply comes,
   until that takes as long as all other attacks; R026 names what was left out. What one scenario leaves behind for the next is not tried on them. The other corners and devices are judged by one scenario only: the one with the word `judge`, or
   else the one whose promises are about most things.
+- **What a device says by itself now and then** is listened for at least a minute, but no longer than about five minutes of a processor beyond
+  the length of the scenario: a motor whose every pulse is computed is heard for seconds only. R031 says for how long.
 - **The device that is struck has nominal values.** Where no package says how much pieces differ, 20 % for capacitors and 5 % for supplies are
   assumed.
 - **One thing at a time**, or two out of heat, a supply away and back, a USB plug away and back, and a button. Cells are turned round all together.
