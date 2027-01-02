@@ -1,0 +1,8 @@
+- `source.csv`: Omitted `ISO7721FSDR` (p. 38) as it differs from `ISO7721FDR` only in lead finish (SN vs NIPDAU); `.A` and `G4` variants also omitted.
+- `limits.csv`: `max` for OUTA/OUTB is 2 mA from the 3.3 V line of Sec 6.3 (5 V is 4 mA, 2.5 V is 1 mA; abs max IO is ±15 mA).
+- `limits.csv`: `watts` is `PS` = 908 mW at TA = 25 °C for D-8 in Sec 6.8; Sec 6.5 lists `PD` = 110 mW (both sides, 50 MHz, TJ = 150 °C, package-independent).
+- `values.csv`: `output_high` typical 0.2 V is 5 V minus TYP VOH (4.8 V) at 5 V supply (MIN VOH is VCCO - 0.4 V).
+- `values.csv`: `working_voltage` is 450 VRMS per VDE 0884-17 (Sec 6.6); CSA/CQC/TUV in Sec 6.7 rate D-8 at 400 VRMS (300 VRMS under EN 61010-1).
+- `values.csv`: Both VIH/VIL (Sec 6.3, whole VCC range) and Schmitt VIT+/VIT- (Sec 6.9/6.11/6.13, per supply) are printed and recorded; Fig 8-3 shows a 1.5 MΩ pull-up (and 985 Ω series resistor) on INx for non-F parts.
+- `case.csv`: Used the HV/isolation D0008B land pattern (p. 35, 4.1 mm gap, 5.5 mm centres, 1.4 mm length) to preserve the 4 mm creepage/clearance per p. 11 note 1; IPC-7351 nominal has 3.85 mm gap, 5.4 mm centres, 1.55 mm length.
+- Misprints in document: Sec 6.4 (p. 9) header labels DWV as 16 pins instead of 8; Fig 6-6 (p. 19) y-axis says "Current (mA)" for a power (mW) derating curve.

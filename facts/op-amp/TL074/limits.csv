@@ -1,0 +1,16 @@
+part,what,pin,low,high,page
+all,amps,,-,-,-
+all,absolute,VCC+,0V,42V,10
+all,absolute,VCC-,-,-,-
+all,absolute,1IN- 1IN+ 2IN- 2IN+ 3IN- 3IN+ 4IN- 4IN+,-,-,-
+all,over-supply,1IN- 1IN+ 2IN- 2IN+ 3IN- 3IN+ 4IN- 4IN+,-,0.5V,10
+all,absolute,1OUT 2OUT 3OUT 4OUT,-,-,-
+all,operating,VCC+,4.5V,40V,11
+all,operating,VCC-,-,-,-
+all,operating,1IN- 1IN+ 2IN- 2IN+ 3IN- 3IN+ 4IN- 4IN+,-,-,-
+all,watts,,-,-,-
+TL074CDR,theta-ja,,-,114.2C/W,12
+TL074CPWR,theta-ja,,-,-,-
+all,junction,,-,150C,10
+all,ambient,,0C,70C,11
+all,esd-hbm,,-,2000V,10

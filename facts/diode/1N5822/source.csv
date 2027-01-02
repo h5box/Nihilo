@@ -1,0 +1,21 @@
+item,value,case,ambient,packing,differs,page
+maker,ON Semiconductor,,,,,1
+title,"1N5820, 1N5821, 1N5822 Axial Lead Rectifiers",,,,,1
+document,1N5820/D,,,,,1
+revision,10,,,,,1
+date,"December, 2007",,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/4ec2cb6ed4d883a70c478c7455218cb4.pdf?productCode=C900156,,,,,-
+sha256,899a43be4234ec86562a742cb7dc342f9dbb05534a0aa87a786c5732633bae6f,,,,,-
+pages,9,,,,,-
+number,1N5822RLG,DO-201AD,-,reel 1500,-,3
+number,1N5820,DO-201AD,-,bag 500,volts=20V,3
+number,1N5820G,DO-201AD,-,bag 500,volts=20V,3
+number,1N5820RL,DO-201AD,-,reel 1500,volts=20V,3
+number,1N5820RLG,DO-201AD,-,reel 1500,volts=20V,3
+number,1N5821,DO-201AD,-,bag 500,volts=30V,3
+number,1N5821G,DO-201AD,-,bag 500,volts=30V,3
+number,1N5821RL,DO-201AD,-,reel 1500,volts=30V,3
+number,1N5821RLG,DO-201AD,-,reel 1500,volts=30V,3
+number,1N5822,DO-201AD,-,bag 500,-,3
+number,1N5822G,DO-201AD,-,bag 500,-,3
+number,1N5822RL,DO-201AD,-,reel 1500,-,3

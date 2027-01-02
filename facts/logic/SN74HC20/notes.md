@@ -1,0 +1,6 @@
+- Table 6.2 (p. 4) misprints SN54HC00 and SN74HC00 instead of SN54HC20 and SN74HC20 in the TA rows.
+- Table 6.4 (p. 5) misprints VI = VCC or 0 twice in the ICC test conditions instead of IO = 0 (cf. Table 6.5 on p. 6).
+- Table 6.1 (p. 4) lists no absolute maximum input/output voltage limits, only clamp currents (IIK, IOK = +-20 mA for V < 0 or V > VCC), IO = +-25 mA, and VCC/GND continuous current (+-50 mA).
+- Table 6.6 (p. 6) omits the CL = 50 pF test condition shown in Table 6.7 and Figure 7-1 (p. 8).
+- SN74HC20DR1G4 (p. 15) was omitted from source.csv as a G4 lead-finish variant identical to SN74HC20DR; obsolete SN74HC20D (packing -) was included.
+- Standard CMOS inputs require fast transition times (1000/500/400 ns max at 2/4.5/6 V) and unused inputs must be tied to VCC or GND.

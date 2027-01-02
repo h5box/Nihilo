@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,SNx4HC20 Dual 4-Input NAND Gates,,,,,1
+document,SCLS086G,,,,,1
+revision,G,,,,,2
+date,APRIL 2021,,,,,1
+address,https://www.ti.com/lit/ds/symlink/sn74hc20.pdf,,,,,-
+sha256,6c72a213cbde737583063e695f158a70b8024cc4a3b930f2cee46f9dcb16740e,,,,,-
+pages,34,,,,,-
+number,SN74HC20DR,SOIC-14,-40C..85C,reel 2500,-,15
+number,SN74HC20D,SOIC-14,-40C..85C,-,-,15

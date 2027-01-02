@@ -1,0 +1,7 @@
+- `theta-ja` is taken from Section 5.2 Thermal Information (max 50 C/W on 1 in² of 2-oz Cu); page 1 footnote (1) states a typical 40 C/W on the same pad (used for ID = 43 A and PD = 3.2 W), and page 4 adds max 125 C/W on a minimum pad area.
+- `amps` (43 A) and `watts` (3.2 W) at TA = 25 C rely on a 1 in² 2-oz Cu pad; on a minimum pad area both are substantially lower, and continuous TC = 25 C current is package-limited to 100 A versus 332 A silicon-limited.
+- No hot RDS(on) (>100 C), gate plateau voltage, or continuous body-diode current is printed in tables (only curves on pages 1, 5, and 6).
+- Pins 5-8 and the exposed drain pad below (`EP`) form one continuous copper region on both the package bottom and the recommended PCB pattern (4.440 x 4.520 mm with 0.590 mm finger notches and a 1.100 mm gap to pads 1-4).
+- `below_along` uses D2 (4.12-4.32 mm outer drain-pad span); the narrowed central pad body D3 is 3.90-4.10 mm, and E2 (3.48-3.68 mm) excludes the H (0.36-0.56 mm) notch depth.
+- Orderable variants on page 11 ending in `.B` and `G4` (`CSD17573Q5B.B`, `CSD17573Q5BG4`, `CSD17573Q5BG4.B`, `CSD17573Q5BT.B`) are omitted per form rules.
+- Page 7 gives a general ESD handling caution with no gate protection diode shown in the schematic or rated in the tables.
