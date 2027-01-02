@@ -1,6 +1,6 @@
 make-hub-1: judge c20c93f93935a3467f75ca8d42f024bd3b8468a3 examples/arm6/hub fab --effort 4
-the undisturbed device: 1 of 11 runs after 3 min, waiting for `moves` (3 min so far), `shorted` (60 s so far)
-the undisturbed device: 1 of 11 runs after 3 min, waiting for `moves` (3 min so far), `shorted` (2 min so far)
-the undisturbed device: 2 of 11 runs
-the undisturbed device: 2 of 11 runs after 4 min, waiting for `moves` (4 min so far), `shorted` (2 min so far), `servos-shorted` (30 s so far)
-the undisturbed device: 2 of 11 runs after 5 min, waiting for `moves` (5 min so far), `shorted` (3 min so far), `servos-shorted` (60 s so far)
+the device at other supplies: 0 of 12 runs after 30 s, waiting for `host at 5 V` (30 s so far), `host at 5.5 V` (30 s so far), `host at 4.75 V` (30 s so far) and 1 more
+the device at other supplies: 1 of 12 runs
+the device at other supplies: 2 of 12 runs
+the device at other supplies: 3 of 12 runs
+the device at other supplies: 4 of 12 runs
