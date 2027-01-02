@@ -1,0 +1,5 @@
+- Output drive contradiction: page 1 states +/-4 mA drive at 5 V and Electrical Characteristics (p. 5) tests VOH/VOL at +/-4 mA (taken as max=4mA per forms.md since Recommended Operating Conditions omits IOH/IOL), while sections 8.3 (p. 8) and 9.2.2 (p. 9) state 8 mA at 5 V VCC; absolute max continuous IO is +/-25 mA (+/-50 mA through VCC/GND).
+- Absolute max input/output voltage (-0.5 V to VCC + 0.5 V, p. 4) may be exceeded if clamp currents IIK/IOK (+/-20 mA) are observed.
+- Package Option Addendum (p. 12) also lists SN74HCT14DRG3 (NRND, SN finish) plus .A and G4 variants; omitted as lead-finish-only variants. SN74HCT14D and SN74HCT14DT are Obsolete with no packing listed.
+- output_low and output_high list over-temperature most/least only per forms.md (25 C typicals omitted: VOL typ 0.001 V at 20 uA, 0.17 V at 4 mA; VOH typ 4.49 V at 20 uA, 4.3 V at 4 mA).
+- Unused inputs must be tied to VCC or GND (no internal pull resistors, p. 4 and p. 10); 0.1 uF bypass capacitor recommended at VCC (p. 10).

@@ -1,0 +1,31 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS732 Capacitor-Free, NMOS, 250mA, Low-Dropout Regulator With Reverse Current Protection",,,,,1
+document,SBVS037S,,,,,1
+revision,S,,,,,1
+date,APRIL 2026,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps732.pdf,,,,,-
+sha256,a3f9ad68b759abcec6e12db65a18e97cbdac33494e2f49cb21a9d643c8f2ee72,,,,,-
+pages,47,,,,,-
+number,TPS73233DBVR,SOT-23-5,-40C..125C,reel 3000,-,30
+number,TPS73201DBVR,SOT-23-5,-40C..125C,reel 3000,reference_voltage=1.204V,29
+number,TPS73201DBVRM3,SOT-23-5,-40C..125C,reel 3000,reference_voltage=1.204V,29
+number,TPS73201DBVT,SOT-23-5,-40C..125C,reel 250,reference_voltage=1.204V,29
+number,TPS73213DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.3V,29
+number,TPS73215DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.5V,29
+number,TPS73216DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=1.6V,29
+number,TPS73218DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.8V,30
+number,TPS73218DBVRM3,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.8V,30
+number,TPS73218DBVT,SOT-23-5,-40C..125C,-,output_voltage=1.8V,30
+number,TPS73219DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.9V,30
+number,TPS73219DBVRM3,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.9V,30
+number,TPS73219DBVT,SOT-23-5,-40C..125C,-,output_voltage=1.9V,30
+number,TPS73225DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.5V,30
+number,TPS73225DBVRM3,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.5V,30
+number,TPS73225DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=2.5V,30
+number,TPS73230DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.0V,30
+number,TPS73230DBVT,SOT-23-5,-40C..125C,-,output_voltage=3.0V,30
+number,TPS73233DBVRM3,SOT-23-5,-40C..125C,reel 3000,-,31
+number,TPS73233DBVT,SOT-23-5,-40C..125C,reel 250,-,31
+number,TPS73250DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=5V,31
+number,TPS73250DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=5V,31

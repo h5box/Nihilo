@@ -1,0 +1,6 @@
+- TI plating variants (`TLV3401IDBVR.A`, `TLV3401IDBVRG4`) omitted from `source.csv` per rules; obsolete C-suffix DBV numbers (`TLV3401CDBVR`, `TLV3401CDBVT`, 0..70 C, V_CC min 2.5 V) included since printed in full for SOT-23-5.
+- Section 7.1 AMR (p. 6) gives no output voltage rating (`OUT` absolute is `-`), lists input `V_I` MIN as `0 V` whereas Section 7.3 Recommended Operating Conditions lists `V_ICR` MIN as `-0.1 V`, and omits any negative `V_CC` AMR despite p. 1 mentioning reverse battery protection up to 18 V.
+- `max` for `OUT` is 50 uA from the guaranteed `V_OL` test current (p. 8; MAX 200 mV at 25 C, 300 mV full range); AMR `I_O` is +/-10 mA (p. 6).
+- `output_low` takes the first `V_OL` line printed (8 mV TYP at `I_OL = 2 uA`, p. 8); the second condition (`I_OL = 50 uA`) gives 80 mV TYP / 200 mV MAX at 25 C and 300 mV MAX over full range.
+- `supply_current` takes the first printed state (`Output state low`: 470 nA TYP at 25 C, 750 nA MAX full range, p. 8); `Output state high` draws more current (560 nA TYP / 640 nA MAX at 25 C, 950 nA MAX full range).
+- Section 8.3.1 (p. 12) erroneously states dual supply `+/-1.25 V to +/-16 V` (Section 7.3 and 8.4 correctly give `+/-1.25 V` [C] or `+/-1.35 V` [I] to `+/-8 V`).

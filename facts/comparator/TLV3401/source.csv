@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TLV340x Family of Nanopower, Open-Drain Output Comparators",,,,,1
+document,SLCS135B,,,,,1
+revision,B,,,,,1
+date,JANUARY 2017,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tlv3401.pdf,,,,,-
+sha256,a7be536dbb0dbfc71f121bac2f7714bc3b6a561a56fe50644334933e9c45d6cb,,,,,-
+pages,41,,,,,-
+number,TLV3401IDBVR,SOT-23-5,-40C..125C,reel 3000,-,18
+number,TLV3401CDBVR,SOT-23-5,0C..70C,-,-,18
+number,TLV3401CDBVT,SOT-23-5,0C..70C,-,-,18

@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,Allegro MicroSystems,,,,,1
+title,A1301 and A1302 Continuous-Time Ratiometric Linear Hall-Effect Sensor ICs,,,,,1
+document,A1301-DS,,,,,2
+revision,24,,,,,2
+date,"March 6, 2020",,,,,2
+address,https://www.allegromicro.com/~/media/files/datasheets/a1301-2-datasheet.ashx,,,,,-
+sha256,65c35521e270ff28c1f5c4de97815f567a48bbf5ba0c8c20d0a271ecd54b01bf,,,,,-
+pages,10,,,,,-
+number,A1301KLHLT-T,SOT-23W,-40C..125C,reel 3000,-,3
+number,A1301KLHLX-T,SOT-23W,-40C..125C,reel 10000,-,3
+number,A1302ELHLT-T,SOT-23W,-40C..85C,reel 3000,sensitivity=1.3mV/G,3
+number,A1302ELHLX-T,SOT-23W,-40C..85C,reel 10000,sensitivity=1.3mV/G,3
+number,A1302KLHLT-T,SOT-23W,-40C..125C,reel 3000,sensitivity=1.3mV/G,3
+number,A1302KLHLX-T,SOT-23W,-40C..125C,reel 10000,sensitivity=1.3mV/G,3

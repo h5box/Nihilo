@@ -1,0 +1,7 @@
+- PDF page 1 is a Discontinued Product cover sheet (Aug 30, 2017; recommended substitution A1308), so PDF page numbers are 1 ahead of printed page numbers.
+- No recommended operating output current is given (amps=-); Abs Max output sink current IOUT is 10 mA (p. 3), and characteristics are tested at ISINK = 1 mA, ISOURCE = -1 mA (p. 4).
+- sensitivity (1.8..3.2 mV/G) and rest (2.2..2.8 V) take typical from TA = 25 C (2.5 mV/G, 2.5 V) and least/most from full operating temperature range; 25 C bounds are 2.0..3.0 mV/G and 2.4..2.6 V.
+- swing_high is counted from VCC = 5 V using VOUT(High) = 4.65 V min, 4.7 V typ (p. 4), giving 0.3 V typ, 0.35 V max from the supply.
+- Linearity is printed as Max. +/-2.5% at 25 C (p. 4); no linear magnetic field range, thermal resistance, or numeric ESD rating is printed.
+- Package LH (p. 8) prints height in two steps without a total: body 1.00 +/- 0.13 mm plus standoff 0.05 +0.10/-0.05 mm above the seating plane, so height is left as -.
+- Package LH (SOT-23W) has VOUT on pin 2 and GND on pin 3 (reversed from the UA SIP package); p. 2 swaps the SOT23W and SIP package pictures above their captions.

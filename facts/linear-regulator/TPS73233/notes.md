@@ -1,0 +1,6 @@
+- Per Table 8-1 (p.27), TPS73233DBVR (without M3 suffix) ships with either legacy silicon (CSO: DLN) or new silicon (CSO: RFB); per forms.md rule 1.6d and theta-ja rule, first-printed applicable lines were taken: New silicon thermal data on p.4 (RθJA=185.2 C/W, RθJB=53.1 C/W; Legacy silicon on p.5 is 205.9 C/W and 35.4 C/W) and Legacy silicon IGND on p.6 (400 uA typ / 550 uA max; New silicon is 400 uA typ / 630 uA max).
+- Output accuracy on p.5 prints MIN -1%, TYP ±0.5%, MAX 1% over line/load/temperature (± dropped from TYP per rule 1.4).
+- Capacitor-free LDO: neither input nor output capacitor is required for stability (0 uF min on p.21); Section 7.2.2.1-7.2.2.2 (p.21) notes 0.1 uF to 1 uF input cap as good design practice and optional 1 uF output cap for transient undershoot; ringing can occur if COUT x total ESR < 50 nF*ohm.
+- Ambient temperature (-40C..125C) is from Package Option Addendum (p.30) since Sections 5.3/5.6 specify TJ only.
+- Adjustable TPS73201 variants in SOT-23-5 replace pin 4 NR with FB (1.204V reference) and are listed in source.csv with reference_voltage=1.204V.
+- Load regulation (p.6) also prints 0.0005 %/mA for 10mA..250mA after the first-printed 1mA..250mA line (0.002 %/mA).
