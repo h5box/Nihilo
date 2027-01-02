@@ -1,6 +1,6 @@
 make-hub-3: judge 87dba1bd4757b94bc134bf6b7c09132be9961ac6 examples/arm6/hub fab --effort 4
-319/536 attacks, about 1.7 h left, last bus SENSE_SDA low for good
-323/536 attacks, about 1.7 h left, last bus SENSE_SCL low for good
-331/536 attacks, about 1.6 h left, last bus SENSE_SDA low for 20ns at data of 0x40 write
-340/536 attacks, about 89 min left, last bus SENSE_SCL low for 100ns at address of 0x40 read
-attacks: 349 of 536 runs after 2.6 h, waiting for `bus SENSE_SDA low for 1s` (3 min so far), `bus SENSE_SDA low for 1s while accident takes 2.7W` (41 s so far), `bus SENSE_SCL low for 1s while accident takes 2.7W` (32 s so far) and 1 more
+423/536 attacks, `bus SENSE_SDA low for 1s` is under way for 11 min, last power-loss source at rest until V3V3 is at 1.56V while accident takes 2.7W
+425/536 attacks, `bus SENSE_SDA low for 1s` is under way for 11 min, last power-loss source while the bus is busy until V3V3 is at 1.56V while buck12.d takes 2.6W
+427/536 attacks, `bus SENSE_SDA low for 1s` is under way for 12 min, last power-loss source stops mcu while it reads from 0x40 while buck12.d takes 2.6W
+430/536 attacks, `bus SENSE_SDA low for 1s` is under way for 12 min, last temperature start and work at -10C
+433/536 attacks, `bus SENSE_SDA low for 1s` is under way for 13 min, last temperature jump from 40C to 0C
