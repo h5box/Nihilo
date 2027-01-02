@@ -1,0 +1,25 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS389x Single-Channel, Adjustable Voltage Monitor in Ultra-Small Package",,,,,1
+document,SBVS172B,,,,,1
+revision,B,,,,,1
+date,APRIL 2015,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps3895.pdf,,,,,-
+sha256,0e28ce781ce7d9d32e28a2617b9e825807e2271b009772ccc36e05e40654bbac,,,,,-
+pages,36,,,,,-
+number,TPS3895ADRYR,USON-6,-40C..125C,reel 5000,-,25
+number,TPS3895ADRYT,USON-6,-40C..125C,reel 250,-,25
+number,TPS3895PDRYR,USON-6,-40C..125C,reel 5000,-; 0.2us enable delay,25
+number,TPS3895PDRYT,USON-6,-40C..125C,reel 250,-; 0.2us enable delay,25
+number,TPS3896ADRYR,USON-6,-40C..125C,reel 5000,active=high; active-low ENABLE,25
+number,TPS3896ADRYT,USON-6,-40C..125C,reel 250,active=high; active-low ENABLE,25
+number,TPS3896PDRYR,USON-6,-40C..125C,reel 5000,active=high; active-low ENABLE and 0.2us enable delay,25
+number,TPS3896PDRYT,USON-6,-40C..125C,reel 250,active=high; active-low ENABLE and 0.2us enable delay,25
+number,TPS3897ADRYR,USON-6,-40C..125C,reel 5000,output=open-drain,26
+number,TPS3897ADRYT,USON-6,-40C..125C,reel 250,output=open-drain,26
+number,TPS3897PDRYR,USON-6,-40C..125C,reel 5000,output=open-drain; 0.2us enable delay,26
+number,TPS3897PDRYT,USON-6,-40C..125C,reel 250,output=open-drain; 0.2us enable delay,26
+number,TPS3898ADRYR,USON-6,-40C..125C,reel 5000,output=open-drain active=high; active-low ENABLE,26
+number,TPS3898ADRYT,USON-6,-40C..125C,reel 250,output=open-drain active=high; active-low ENABLE,26
+number,TPS3898PDRYR,USON-6,-40C..125C,reel 5000,output=open-drain active=high; active-low ENABLE and 0.2us enable delay,26
+number,TPS3898PDRYT,USON-6,-40C..125C,reel 250,output=open-drain active=high; active-low ENABLE and 0.2us enable delay,26

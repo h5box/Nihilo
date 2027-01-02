@@ -1,0 +1,8 @@
+- Downloaded edition matches the given sha256 (SLVS855K, revised March 2021, 39 pages).
+- Page 1 and Section 8.1 say operating VBB up to 36 V, whereas Table 6.3 Recommended Operating Conditions specifies 8 V to 38 V.
+- Table 6.1 lists Output current +/-2.8 A (page 1 calls it peak output current +/-2.8 A); no separate continuous/RMS rating is tabulated.
+- Table 6.1 lists VBB to OUTx (36 V max) and OUTx to SENSE (36 V max) instead of OUTx-to-GND; Table 6.3 lists VDD (0..5.5 V) with no VDD pin (Table 6.1 maps VDD to the six logic pins).
+- Current limit uses internal VTRP = 500 mV (I_trip = 500 mV / R_sense) with no VREF pin; DAGain = 5 V/V is the VPROPI output gain.
+- IBB is 6 mA typ (f_PWM < 50 kHz) and 3.2 mA typ with charge pump on and outputs disabled; Figure 7-1 notes ~200 us charge pump power-on delay while Section 8.3.6 specifies allowing 1 ms after nSLEEP high.
+- Figure 8-2 draws internal pulldowns on all five logic inputs, though Table 5-1 mentions pulldown only for nSLEEP and Table 6.5 gives negative typical I_IL on PHASE/MODE.
+- DRV8800RTYR/DRV8800RTYT (same WQFN-16 RTY case) differ from DRV8801 in having VREG/NC instead of VPROPI/MODE2; RTYT variants are Obsolete with `-` packing qty.

@@ -1,0 +1,6 @@
+- Table 5.2 (p.3) gives max RthJA = 50 C/W on 1-in^2 2-oz Cu (min pad max is 125 C/W, p.4); p.1 footnote (1) cites typical RthJA = 40 C/W on 1-in^2 2-oz Cu for ID = 11 A and PD = 3.2 W (75 W at TC = 25 C).
+- Package Q5A (VSONP-8, DQJ) fuses drain leads 5-8 (length H = 0.41..0.71 mm) directly into the exposed drain pad below (E2 = 3.38..3.78 mm, stepped E3 = 3.03..3.23 mm, D2 = 3.61..4.02 mm, p.9).
+- Recommended PCB pattern (p.10) merges pads 5-8 and the drain thermal pad into one comb copper area (F10 = 4.9..5 mm across including F6 = 0.63..0.68 mm fingers, F11 = 4.46..4.56 mm along); land pitch is omitted on p.10 (only F4 = 0.65..0.7 mm and gap F5 = 0.62..0.67 mm are given).
+- Hot RDS(on) is only shown in curves (TC = 125 C in Figs. 7-8, pp.5-6), not in Table 5.1; continuous body diode current IS and gate plateau voltage are not specified.
+- Gate charge is printed only for VGS = 10 V (Qg = 14..18 nC, p.3), and Qg(th) = 3.3 nC is also listed.
+- No gate ESD protection diode is shown in the schematic (p.1); p.7 carries only standard ESD handling caution.

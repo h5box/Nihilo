@@ -1,0 +1,7 @@
+- Document SBVS172B (April 2015, 36 pages) matches the recorded sha256; all 16 TPS3895/6/7/8 A/P R/T base orderable numbers use SON (DRY) 6-pin.
+- Table 5 (p. 3) labels TPS3895 output "Active high" (power-good high when SENSE > VIT+), so during reset/undervoltage SENSE_OUT is low (active=low, p. 12 Table 1).
+- Table 7.5 (p. 6) prints only rising threshold VIT+ (0.495..0.505 V) and hysteresis Vhys (5 mV); falling threshold is shown only as VIT+ - Vhys, so threshold is -.
+- delay=40 us is the first line (CT=open, p. 7); with CT=0.047 uF tpd(r)=190 ms typ (formula 4*CCT[uF] + 40 us). P versions have 0.2 us ENABLE delay instead of cap-adjustable.
+- ENABLE is a high-impedance logic enable (no internal pull-up or manual-reset button function), so manual_reset is no; glitch=16 us is tpd(f) on SENSE falling.
+- DRY0006A (p. 33-34) has no exposed center pad; pin 1 pad is elongated for Pin 1 ID (0.3..0.4 mm package, 0.35 mm land vs 0.25..0.35 mm / 0.3 mm on pins 2-6).
+- Table 7.4 (p. 5) explicitly lists RthJC(bot) = 65.8 C/W for DRY (USON) despite having no center thermal pad; AMR (p. 5) lists operating TJ = -40 to 125 C.

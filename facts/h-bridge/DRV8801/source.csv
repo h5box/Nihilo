@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,DRV880x DMOS Full-Bridge Motor Drivers,,,,,1
+document,SLVS855K,,,,,1
+revision,K,,,,,1
+date,MARCH 2021,,,,,1
+address,https://www.ti.com/lit/ds/symlink/drv8801.pdf,,,,,-
+sha256,1fa6e1ff06539d209b2414d4e5a523fda88b042bcdf46710288ccc41bbddf5e2,,,,,-
+pages,39,,,,,-
+number,DRV8801RTYR,WQFN-16,-40C..85C,reel 3000,-,27
+number,DRV8801RTYT,WQFN-16,-40C..85C,-,-,28
+number,DRV8800RTYR,WQFN-16,-40C..85C,reel 3000,-,27
+number,DRV8800RTYT,WQFN-16,-40C..85C,-,-,27

@@ -1,0 +1,19 @@
+part,what,pin,low,high,page
+all,amps,,-,2.8A,5
+all,peak-amps,,-,2.8A,1
+all,absolute,VBB,-0.3V,40V,5
+all,absolute,CP2 VCP,-0.3V,-,5
+all,over-supply,CP2 VCP,-,17V,5
+all,absolute,SENSE,-500mV,500mV,5
+all,absolute,OUT+ OUT-,-,-,-
+all,over-supply,OUT+ OUT-,-,36V,5
+all,absolute,PHASE ENABLE MODE1 MODE2 nSLEEP nFAULT,-0.3V,7V,5
+all,absolute,CP1 VPROPI,-,-,-
+all,operating,VBB,8V,38V,5
+all,operating,PHASE ENABLE MODE1 MODE2 nSLEEP nFAULT,0V,5.5V,5
+all,max,nFAULT,-,1mA,6
+all,watts,,-,-,-
+all,theta-ja,,-,38.1C/W,5
+all,junction,,-,150C,5
+all,ambient,,-40C,85C,5
+all,esd-hbm,,-,2000V,5

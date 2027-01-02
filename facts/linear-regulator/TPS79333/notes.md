@@ -1,0 +1,8 @@
+- `TPS79333DBVR` (without `M3`) can ship with either the legacy chip (CSO:DLN) or the new chip (CSO:RFB); where both lines appear in a table, the first printed (legacy chip) line was taken per rule 6d (`M3` numbers ship with the new chip only).
+- New chip differs in: abs max `IN`/`EN` 6.5 V and `OUT` min(`VIN`+0.3 V, 6.5 V); `CIN` min 1 uF; `IGND` 250/1000 uA; `tSTR` 500 us; `ICL` 320..460 mA; `ISC` 175 mA (foldback); `ISHDN` typ 0.01 uA; `VEN(HI)` 0.85 V, `VEN(LOW)` 0.425 V; `VUVLO` 1.32..1.6 V, hyst 130 mV; active discharge (120 ohm in Fig. 6-4).
+- Table 4-1 lists only the 6-pin DBV numbering (`OUT` at pin 6) and omits the 5-pin fixed version's `OUT` at pin 5 (Fig. 4-1). Pin 4 (`NR/NC`) is noise reduction on the legacy chip and NC on the new chip, so its kind is `analog`.
+- Table 5.4 gives 5-pin `DBV (SOT23-5)` thermal metrics for the new chip only (`RthJA` 182.3 C/W, `RthJB` 79.1 C/W).
+- Table 5.3 lists `VOUT` as `VFB` to 5 V without restricting to adjustable `TPS79301`, so `operating` for `OUT` has `low=-` and `high=5V`.
+- `IEN` (-1..1 uA, page 6) is specified only at `VEN = 0 V` (disabled), not while enabled; `enable_current` is therefore `-`.
+- `tSTR` on page 6 is labeled `(TPS79328)` on all four rows (50 us legacy / 500 us new chip, matching page 1 Features).
+- `TPS79318DBVT` is Obsolete on page 30 with `-` in the quantity/carrier column (`packing=-`). Fig. 6-3 caption misprints `Legacy Chip` on the new-chip adjustable block diagram; Fig. 7-8 text misprints `TPS730`.

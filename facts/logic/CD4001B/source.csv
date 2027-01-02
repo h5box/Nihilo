@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"CD4001B, CD4002B, CD4025B Types CMOS NOR Gates",,,,,1
+document,SCHS015C,,,,,1
+revision,C,,,,,1
+date,August 2003,,,,,1
+address,https://www.ti.com/lit/ds/symlink/cd4001b.pdf,,,,,-
+sha256,efd87c8547128c4a4f88dc363a56e60da71533f9844c66d553b10cbfa3f1b475,,,,,-
+pages,23,,,,,-
+number,CD4001BM96,SOIC-14,-55C..125C,reel 2500,-,5
+number,CD4001BM,SOIC-14,-55C..125C,tube 50,-,5
+number,CD4001BMT,SOIC-14,-55C..125C,-,-,5
+number,CD4002BM,SOIC-14,-55C..125C,-,gates=2 gate_inputs=4,6
+number,CD4002BM96,SOIC-14,-55C..125C,reel 2500,gates=2 gate_inputs=4,6
+number,CD4025BM,SOIC-14,-55C..125C,-,gates=3 gate_inputs=3,6
+number,CD4025BM96,SOIC-14,-55C..125C,reel 2500,gates=3 gate_inputs=3,6
+number,CD4025BMT,SOIC-14,-55C..125C,-,gates=3 gate_inputs=3,6

@@ -1,0 +1,38 @@
+item,least,typical,most,unit,condition,page
+output_voltage,3.234,3.3,3.366,V,-,5
+output_tolerance,-,-,-,-,-,-
+reference_voltage,-,-,-,-,-,-
+adjust_current,-,-,-,-,-,-
+adjust_range,-,-,-,-,-,-
+dropout,-,112,180,mV,iout=200mA,7
+current_limit,285,-,600,mA,; legacy chip (new chip: 320..460mA),6
+short_current,-,175,-,mA,; new chip,6
+quiescent_current,-,170,220,uA,iout=0uA..200mA; legacy chip (new chip: 250/1000uA),5
+loaded_current,-,-,-,-,-,-
+shutdown_current,-,0.07,1,uA,; legacy chip (new chip typ 0.01uA),6
+line_regulation,-,0.05,0.12,%/V,vin=vout+1V..5.5V,5
+load_regulation,-,5,-,mV,iout=0uA..200mA,5
+startup_time,-,50,-,us,; TPS79328 legacy chip (new chip 500us),6
+input_capacitor,0.1,1,-,uF,; legacy chip (new chip min 1uF),4
+output_capacitor,2.2,10,-,uF,-,4
+output_esr,-,-,-,-,-,-
+discharge_ohms,-,120,-,ohm,; new chip block diagram,15
+reverse,-,diode,-,-,-,17
+enable_high,1.7,-,-,V,; legacy chip (new chip 0.85V),6
+enable_low,-,-,0.7,V,; legacy chip (new chip 0.425V),6
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,high,-,-,-,3
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,-,-,-,-,-
+lockout_rise,2.25,-,2.65,V,; legacy chip (new chip: 1.32..1.6V),7
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,-,100,-,mV,; legacy chip (new chip 130mV),7
+theta_jb,-,79.1,-,C/W,-,5
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,165,-,C,-,17
+shutdown_release,-,140,-,C,-,17
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-

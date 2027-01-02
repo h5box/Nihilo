@@ -1,0 +1,31 @@
+item,least,typical,most,unit,condition,page
+threshold,-,-,-,-,-,-
+threshold_rise,0.495,0.5,0.505,V,-,6
+hysteresis,-,5,-,mV,-,6
+senses,-,pin,-,-,-,4
+output,-,push-pull,-,-,-,3
+active,-,low,-,-,-,12
+delay,-,40,-,us,ct=open,7
+glitch,-,16,-,us,-,7
+output_low,-,-,0.3,V,isink=90uA vcc=1.2V..,6
+output_high,0.8,-,-,xVCC,isource=0.5mA vcc=2.25V..,6
+valid_from,-,-,0.8,V,-,6
+manual_reset,-,no,-,-,-,-
+manual_ohms,-,-,-,-,-,-
+watchdog_time,-,-,-,-,-,-
+watchdog_pulse,-,-,-,-,-,-
+supply_current,-,7,12,uA,vcc=6.5V,6
+input_high,1.4,-,-,V,pin=ENABLE vcc=-,6
+input_low,-,-,0.4,V,pin=ENABLE vcc=-,6
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,-,-,-,-,pin=-,-
+input_pull,-,-,-,-,pin=-,-
+input_current,-,-,100,nA,pin=ENABLE,6
+theta_jb,-,160.8,-,C/W,-,5
+theta_jc_bottom,-,65.8,-,C/W,-,5
+junction_most,-,-,125,C,-,5
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VCC,-,-,pin=CT,5

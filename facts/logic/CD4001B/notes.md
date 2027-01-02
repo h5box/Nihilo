@@ -1,0 +1,6 @@
+- Legacy Harris Semiconductor scan (`SCHS015C`, Revised August 2003); no `RθJA`, `RθJB`, `TJ`, or ESD HBM values are printed in the datasheet (only package dissipation `500mW` up to `100°C`, derating `12mW/°C` to `200mW` at `125°C`, and `100mW` per output transistor on p. 2).
+- `max` for outputs `J K L M` (`2.4mA`, p. 1) is the guaranteed minimum `IOL` over `-55°C..+125°C` at highest specified `VDD = 15V` (since `VOL` specifies no test current and Rec Op Cond has no output current); `+25°C` min is `3.4mA` and `VDD = 5V` min is `0.36mA` at `+125°C`.
+- `supply_current` (`0.02uA` typ at `+25°C`, `150uA` max at `+85/+125°C`) is taken at `VDD = 20V` (highest supply printed in `IDD Max.`, p. 1), though recommended operating `VDD` is `3V..18V` (p. 2).
+- `VOL` (`0` typ, `0.05V` max) and `VOH` (`4.95/9.95/14.95V` min, `5/10/15V` typ) specify no load current (`isink=-`, `isource=-`); separate `IOL`/`IOH` min rows give current at `VO = 0.4/0.5/1.5V` and `4.6/2.5/9.5/13.5V`.
+- `source.csv` lists all 8 non-plating-variant `SOIC (D) | 14` orderables printed in the Addendum (p. 5-6), including `CD4002B*` (dual 4-input) and `CD4025B*` (triple 3-input); `CD4002BMT` is absent from the Addendum.
+- `MAXIMUM RATINGS` lists no output pin voltage limits (only `VDD` `-0.5V..+20V`, inputs `-0.5V..VDD+0.5V`, and `±10mA` input current).

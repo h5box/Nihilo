@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,CSD18537NQ5A 60-V N-Channel NexFET Power MOSFETs,,,,,1
+document,SLPS391B,,,,,1
+revision,B,,,,,1
+date,JULY 2014,,,,,1
+address,https://www.ti.com/lit/ds/symlink/csd18537nq5a.pdf,,,,,-
+sha256,1be9f37792a92b3ddea578baeeeaed6ceb702afd531e8ec584250412628f6a4e,,,,,-
+pages,13,,,,,-
+number,CSD18537NQ5A,VSONP-8,-55C..150C,reel 2500,-,12
+number,CSD18537NQ5AT,VSONP-8,-55C..150C,reel 250,-,12
