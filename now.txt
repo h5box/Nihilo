@@ -1,6 +1,6 @@
-pp-drive-sim: judge 64b64cfaa8325240eea3ac99275c13e42632ef4b examples/blower/drive sim
-falls-silent 0.8 of 1.2 s, hot 0.7 of 0.8 s, blocked-inlet 0.5 of 1.6 s, cooler-winding 0.3 of 0.9 s
-14/22: hot passed after 26.2 s
-falls-silent 0.8 of 1.2 s, blocked-inlet 0.5 of 1.6 s, cooler-winding 0.5 of 0.9 s, hot-motor 0.1 of 0.8 s
-falls-silent 0.8 of 1.2 s, blocked-inlet 0.5 of 1.6 s, cooler-winding 0.5 of 0.9 s, hot-motor 0.2 of 0.8 s
-falls-silent 0.8 of 1.2 s, blocked-inlet 0.5 of 1.6 s, cooler-winding 0.5 of 0.9 s, hot-motor 0.4 of 0.8 s
+arm-joint24h: judge d9c0208287261b1598303676cf50b77db9a5f7ba examples/joint24 fab --effort 4
+7/27: stall passed after 9.9 s
+stop-brakes 0.2 of 0.3 s, supply-gone-brakes 0.1 of 0.4 s, sagging-supply-brakes 0.1 of 0.8 s, falls 0.1 of 0.7 s
+8/27: stop-brakes passed after 13.1 s
+supply-gone-brakes 0.3 of 0.4 s, sagging-supply-brakes 0.2 of 0.8 s, falls 0.4 of 0.7 s, spun-by-hand 0.1 of 0.4 s
+9/27: supply-gone-brakes passed after 14.0 s
