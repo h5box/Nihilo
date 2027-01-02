@@ -278,6 +278,8 @@ team turns it to both ends of the range, a sensor for a while, any other part fr
 - START is a number or a `param` above it: `stimulus level volts 0V..100V` begins at 24 V in `Adapter(24V)`.
 - `connected` on a harness part is a plug, pulled and put back. `turned` on a cell: what comes out of it the wrong way round, the full
   voltage if omitted. Where a package says neither, the red team makes both wires change places, with all that the part has inside.
+- `turned` on a part of `class switch` whose range begins below 0 is a knob without an end, in detents from where it stood at first: after an
+  attack the red team lets a scenario begin from another place of it as well, for a device that starts again counts from there (`R004`).
 
 - `passing`: somebody in the harness does it now and then and undoes it; afterwards the device works again. So is an `off-board` battery.
 - `instrument`: set on an instrument of the harness; the red team turns it between the values that scenarios set (`R018`). A short that it

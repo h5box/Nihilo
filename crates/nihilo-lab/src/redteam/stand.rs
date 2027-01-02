@@ -2,7 +2,7 @@
 //! attack on them.
 
 use super::acts::{Act, acts, reach};
-use super::attack::{Attack, Cause, During, Move, Start, time, volts};
+use super::attack::{Attack, Cause, During, Move, Start, TURNED, time, volts};
 use super::bench::{Bench, Run};
 use super::device::{Feed, rails};
 use super::harm::{self, Harm, Hung};
@@ -34,6 +34,10 @@ const POWER_OFF: f64 = 2.0;
 const STRIKE: f64 = 10e-6;
 const AFTER_STRIKE: f64 = 1e-3;
 const STRIKE_LOOK: f64 = 5e-3;
+/// For so long the places of a knob are searched for the one from which the device counts now.
+const SEARCH: f64 = 60.0;
+/// A device has noticed that a knob stands still.
+const DULL: f64 = 0.1;
 /// The capacitor of the gun is empty after 0.1 us.
 const SPARK_SHOWN: f64 = 1e-6;
 /// How long after its end an attack still charges and discharges something.
@@ -96,6 +100,9 @@ pub struct Seen {
     /// Only cutting the supply helps.
     pub needs_power_cut: Option<bool>,
     pub symptoms: Vec<String>,
+    /// A knob that was turned while the device had other troubles, or from which it began to count again, and that the scenario turns too
+    /// far for every place of it to be tried.
+    pub counts_from: Option<String>,
     /// What stays only a little beside its promise: that, what is seen, and what was usual before.
     pub beside: Vec<(String, String, String)>,
     pub faults: Vec<LogLine>,
@@ -104,6 +111,8 @@ pub struct Seen {
     pub memory: Option<FirmwareUse>,
     /// Something came close enough to a limit to look at it with fine tolerances.
     pub close: bool,
+    /// A supply was gone or a watchdog bit since the attack began, so that firmware may have started again.
+    started_again: bool,
     /// When the attack began, and how much later that was still seen, once it was over.
     began: f64,
     pub late: f64,
@@ -352,7 +361,7 @@ impl<'a> Stand<'a> {
     pub fn watch(&self, start: Start, seconds: f64, nets: &[NetId], moves: &[(f64, Move)]) -> Result<Vec<Wave>, Diag> {
         let quiet = self.proof.quiet(seconds);
         self.from(start, Fidelity::Fast, |run| {
-            run.s.begin(&self.bench.d, &quiet, &RunOptions { waves: nets.to_vec(), frames_every: None, ..RunOptions::default() })?;
+            run.begin(&self.bench.d, &quiet, &RunOptions { waves: nets.to_vec(), frames_every: None, ..RunOptions::default() })?;
             run.play(run.s.now(), moves, seconds)?;
             Ok(run.s.finish()?.nodes.swap_remove(0).waves)
         })
@@ -543,6 +552,7 @@ impl<'a> Stand<'a> {
         // What somebody did while the device had other troubles it may not have noticed, and is
         // one step behind since.
         let unseen = |x: &Act| a.length >= BRIEF && a.during == During::Nothing && self.meanwhile(a).does(d, &x.what);
+        let was_turned = a.length >= BRIEF && a.during == During::Nothing && run.knobs.turned().is_some_and(|k| self.meanwhile(a).turns(k));
         let hands: Vec<&Act> = self.acts.iter().filter(|x| x.by_hand && (known || unseen(x))).collect();
         let mut hands = trials(&hands);
         let mut least: Option<Vec<String>> = None;
@@ -572,6 +582,13 @@ impl<'a> Stand<'a> {
                 proof.leave(run, a.stays())?;
                 run.play(run.s.now(), &act.moves, act.seconds)?;
             } else if begun >= patience {
+                if (seen.started_again || was_turned) && !a.lasts && run.knobs.turned().is_some_and(|part| proof.turns(part)) {
+                    let (found, whole) = self.begun_elsewhere(a, proof, run, seen)?;
+                    if let Some(more) = found {
+                        return Ok(Some(tries + more));
+                    }
+                    seen.counts_from = run.knobs.turned().filter(|_| !whole).map(|part| format!("{}.{TURNED}", d.parts[part].path));
+                }
                 let missed = missed.iter().map(|c| (c.text.clone(), c.measured.clone())).collect();
                 let beside = proof.beside(d, &r);
                 let mut symptoms = self.symptoms(proof, run, &r)?;
@@ -599,6 +616,39 @@ impl<'a> Stand<'a> {
     fn listen(&self, nodes: &[NodeReport], seen: &mut Seen) {
         let usual: Vec<&Said> = std::iter::once(&self.proof).chain(&self.others).map(|p| &p.says).collect();
         said::hear(nodes, &usual, &mut seen.words);
+        seen.started_again |= nodes.iter().any(|n| self.may_have_started(n));
+    }
+
+    fn may_have_started(&self, n: &NodeReport) -> bool {
+        // Behind a diode a supply has less than its name says, and always had.
+        let least = |net: NetId, nominal: f64| self.proof.rails.iter().filter(|(n, _)| *n == net).fold(nominal, |v, (_, r)| v.min(r.min));
+        n.firmware.iter().any(|f| f.bites > 0)
+            || rails(&self.bench.d).any(|(net, _, nominal)| n.nets[net].min_volts < 0.9 * least(net, nominal))
+    }
+
+    /// Looks for a place of the knobs from which a device that has started again or has missed some detents keeps its promises: whoever
+    /// sees on it what it is set to turns it from there. Returns in how many rounds, or None and whether every place was tried.
+    fn begun_elsewhere(&self, a: &Attack, proof: &Proof, run: &mut Run, seen: &mut Seen) -> Result<(Option<usize>, bool), Diag> {
+        let most = (SEARCH / proof.seconds().max(DULL)) as usize;
+        // Each place on the device as it is now: on the way from a wrong one the setting may have come to its end, and would stay behind.
+        let (now, knobs) = (run.s.snapshot()?, run.knobs.clone());
+        let (places, whole) = knobs.places(most);
+        for (i, place) in places.iter().enumerate() {
+            run.s.restore(&now)?;
+            run.knobs = knobs.clone();
+            let takes = run.knobs.begin_at(place);
+            // Turned there first: a scenario may ask before a knob has come so far.
+            proof.rest(run, a.stays())?;
+            run.wait(takes + DULL)?;
+            let r = proof.run(&self.bench.d, run, a.stays())?;
+            self.listen(&r.nodes, seen);
+            if proof.missed(&self.bench.d, &r, &proof.again, Eye::Strict).is_empty() {
+                return Ok((Some(i + 1), true));
+            }
+        }
+        run.s.restore(&now)?;
+        run.knobs = knobs;
+        Ok((None, whole))
     }
 
     /// What scenarios do that this attack does as well, only harder.
@@ -644,6 +694,9 @@ impl<'a> Stand<'a> {
         }
         for f in &self.feeds {
             run.act(&f.unplug(d, false))?;
+        }
+        if kept.is_empty() {
+            run.knobs.begin_here();
         }
         run.wait(proof.seconds())?;
         let r = proof.run(d, run, &[])?;
@@ -740,7 +793,7 @@ impl<'a> Stand<'a> {
             (fidelity, Scenario { ambient_c, duration, expects: Vec::new(), ..proof.scenario.clone() })
         };
         self.from(a.start, fidelity, |run| {
-            run.s.begin(&self.bench.d, &sc, &RunOptions { waves: nets.to_vec(), frames_every: None, ..RunOptions::default() })?;
+            run.begin(&self.bench.d, &sc, &RunOptions { waves: nets.to_vec(), frames_every: None, ..RunOptions::default() })?;
             run.play(run.s.now(), &self.moves(a, proof), sc.duration)?;
             Ok(run.s.finish()?.nodes.swap_remove(0).waves)
         })
@@ -879,7 +932,7 @@ impl States {
             proof.supplies().try_for_each(|m| run.act(&m))?;
             let cold = run.s.snapshot()?;
             let seconds = to_work(proof);
-            run.s.begin(&b.d, &proof.quiet(seconds), &RunOptions::default())?;
+            run.begin(&b.d, &proof.quiet(seconds), &RunOptions::default())?;
             let mut loads = Vec::new();
             let mut left = seconds;
             let mut pace: f64 = 0.0;

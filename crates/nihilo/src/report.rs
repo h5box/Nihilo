@@ -893,6 +893,7 @@ mod tests {
                 judged_by: Some("start".into()),
                 judged_seconds: 1.0,
                 passed_over: Vec::new(),
+                after_power_up: Vec::new(),
                 at_work: Vec::new(),
                 nothing_of: Vec::new(),
             },

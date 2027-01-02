@@ -12,6 +12,7 @@ mod cold;
 pub(crate) mod device;
 mod explain;
 mod harm;
+mod knobs;
 mod lists;
 mod loads;
 mod mad;
@@ -110,6 +111,7 @@ fn nothing() -> RedteamReport {
         judged_by: None,
         judged_seconds: 0.0,
         passed_over: Vec::new(),
+        after_power_up: Vec::new(),
         at_work: Vec::new(),
         nothing_of: Vec::new(),
     }
@@ -124,7 +126,7 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch
     let wired = with_plugs(d, surface.feeds.iter().map(|f| f.pin));
     let image = build_with(p, &wired, &firmware)?;
     let bench = |nodes, chain| Bench::new(wired.clone(), image.clone(), nodes, chain, cancel);
-    let device = format!("{} {} {} {}", image.hash, kept::device(&kept::circuit(d)), o.seed, shelf(p, d));
+    let device = format!("{} {} {} {}", image.hash, kept::beside_firmware(&kept::circuit(d)), o.seed, shelf(p, d));
     let wanted = Wanted { only: Some(&o.only), store: keep.store, device };
     let mut crew = Crew::gather(p, &wired, surface, &bench, &firmware, o.seed, w)?;
     // Whoever was interrupted goes on there, and one attack is one attack in every list.
@@ -222,6 +224,7 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch
         judged_by: crew.mute.is_none().then(|| crew.scenario.name.clone()),
         judged_seconds: if crew.mute.is_none() { crew.scenario.duration } else { 0.0 },
         passed_over: std::mem::take(&mut crew.passed_over),
+        after_power_up: if crew.mute.is_none() { crew.main.proof.after_power_up() } else { Vec::new() },
         at_work: std::mem::take(&mut crew.facts.elsewhere),
         nothing_of: nothing_of(&attacks, &o.only),
     };
