@@ -9,10 +9,10 @@ mod record;
 mod stray;
 mod suspect;
 
-use crate::Watch;
 use crate::redteam::attack::Move;
 use crate::redteam::cable::with_plugs;
 use crate::redteam::device::Surface;
+use crate::{News, Watch};
 pub use compare::{Apart, Parting};
 use compare::{Course, Rules};
 use nihilo_ir::*;
@@ -284,7 +284,7 @@ impl Blame<'_> {
         let found = w.each(
             &jobs,
             |(i, v)| self.attempt(&suspects[*i], *v),
-            |done, _| done.is_multiple_of(50).then(|| format!("{done}/{total} devices")),
+            |done, _| done.is_multiple_of(50).then(|| News::Far(format!("{done}/{total} devices"))),
         )?;
         for ((i, _), t) in jobs.iter().zip(found) {
             tried[*i].push(t);

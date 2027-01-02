@@ -1606,6 +1606,25 @@ fn undebugged(d: &Design, runs: &[SimReport], out: &mut Diags) {
     }
 }
 
+/// What makes this pin of a function work: a bus has a call that begins it, and `hal_pin_mode()` would take the pin away from it.
+fn begins(f: Option<&PinFunction>, pin: usize) -> String {
+    let output = || "make it one before: hal_pin_mode(.., HAL_OUT)".to_string();
+    let Some(f) = f else { return output() };
+    let name = format!("BOARD_{}", macro_name(&f.label));
+    let (call, more) = match f.interface {
+        // Whoever talks to the part switches its select line.
+        Interface::Spi if f.pins.iter().any(|(role, p)| *p == pin && role == "cs") => return output(),
+        Interface::I2c => (format!("hal_i2c_init({name}, 400000)"), ""),
+        Interface::Spi => (format!("hal_spi_init({name}, 1000000, 0)"), ", with the clock and the mode of the part"),
+        Interface::Uart => (format!("hal_uart_init({name}, 115200)"), ", with the rate of the other side"),
+        Interface::Half => (format!("hal_half_init({name}, 1000000, HAL_NO_PIN)"), ", with the rate of the other side"),
+        Interface::Can => (format!("hal_can_init({name}, 500000, 0)"), ", with the rate of the bus"),
+        Interface::I2s => (format!("hal_i2s_init({name}, 48000)"), ", with the rate of the sound"),
+        _ => return output(),
+    };
+    format!("nobody has begun `{}`: call {call} before anything goes over it{more}", f.label)
+}
+
 /// Pins to which firmware gives levels and that it has never made outputs.
 fn unseen(d: &Design, runs: &[SimReport], out: &mut Diags) {
     let mut first: BTreeMap<PinRef, (f64, &SimReport)> = BTreeMap::new();
@@ -1624,7 +1643,7 @@ fn unseen(d: &Design, runs: &[SimReport], out: &mut Diags) {
             Diag::warning("S047", text)
                 .at_opt(used.and_then(|f| f.origin.as_ref()).or(d.parts[pin.part].origin.as_ref()))
                 .about(path)
-                .help("make it one before: hal_pin_mode(.., HAL_OUT)")
+                .help(begins(used, pin.pin))
                 .data(serde_json::json!({ "scenario": r.scenario, "after": after, "function": used.map(|f| &f.label) })),
         );
     }
