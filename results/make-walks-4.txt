@@ -1,0 +1,85 @@
+judge 08d730a31d67914b09099b4872b95e7fca29a980 examples/blind/turtle-car/walks fab --effort 4
+stopped, code stopped, 3603 s
+
+warning[S041]: drvl, drvr and imu are supplied in `switched-off` and take no current at all, and `expect current pack ..100uA from 3.5s` counts on it: no chip takes nothing
+warning[S006]: mcu.PC13 left the guaranteed level 1 times in `start` without switching
+warning[P007]: imu gets 7.6 K warmer than the room while the device works hardest, and reads as much too high
+warning[P007]: rntc gets 13.5 K warmer than the room while the device works hardest, and reads as much too high
+warning[P013]: VBAT is made for 2A, and 216mA is the most that any scenario brings (`forgotten-at-charger`): P001, P002 and P003 have judged no more than that
+warning[P013]: BATT is made for 2A, and 539mA is the most that any scenario brings (`pinched`): P001, P002 and P003 have judged no more than that
+warning[P013]: BATTOK is made for 2A, and 539mA is the most that any scenario brings (`pinched`): P001, P002 and P003 have judged no more than that
+warning[P013]: ML_A is made for 1.5A, and 494mA is the most that any scenario brings (`pinched`): P001, P002 and P003 have judged no more than that
+warning[P013]: ML_B is made for 1.5A, and 494mA is the most that any scenario brings (`pinched`): P001, P002 and P003 have judged no more than that
+warning[P013]: MR_A is made for 1.5A, and 237mA is the most that any scenario brings (`pinched-late`): P001, P002 and P003 have judged no more than that
+warning[P013]: MR_B is made for 1.5A, and 237mA is the most that any scenario brings (`pinched-late`): P001, P002 and P003 have judged no more than that
+warning[P004]: the high level of GO is 2.546V, only 235.9mV above the 2.31V that mcu.PC13 asks for at least
+how pieces differ: 1 of 52 runs
+how pieces differ: 5 of 52 runs
+how pieces differ: 9 of 52 runs
+how pieces differ: 12 of 52 runs
+how pieces differ: 13 of 52 runs
+how pieces differ: 16 of 52 runs
+how pieces differ: 18 of 52 runs
+how pieces differ: 20 of 52 runs
+how pieces differ: 22 of 52 runs
+how pieces differ: 24 of 52 runs
+how pieces differ: 26 of 52 runs
+how pieces differ: 28 of 52 runs
+how pieces differ: 30 of 52 runs
+how pieces differ: 33 of 52 runs
+how pieces differ: 34 of 52 runs
+how pieces differ: 38 of 52 runs
+how pieces differ: 42 of 52 runs
+how pieces differ: 46 of 52 runs
+how pieces differ: 50 of 52 runs
+how pieces differ: 51 of 52 runs
+the undisturbed device: 1 of 11 runs
+the undisturbed device: 3 of 11 runs
+the undisturbed device: 6 of 11 runs
+the undisturbed device: 8 of 11 runs after 70 s, waiting for `twenty` (70 s so far)
+the undisturbed device: 9 of 11 runs after 2 min, waiting for `twenty` (2 min so far)
+the undisturbed device: 10 of 11 runs after 2 min, waiting for `twenty` (2 min so far)
+the undisturbed device: 10 of 11 runs after 3 min, waiting for `twenty` (3 min so far)
+what the device does by itself when the world changes: 1 of 42 runs
+what the device does by itself when the world changes: 37 of 42 runs
+what the device does by itself when the world changes: 41 of 42 runs
+the device at other supplies: 1 of 6 runs
+the device at other supplies: 5 of 6 runs
+bringing the device to the moments at which the attacks begin
+watching the device long after its start
+the undisturbed device: 1 of 2 runs
+488 more attacks; scenario `start`, 0.38 s long, is the judge of most
+20/488 attacks, about 8 min left, last supply charger with ripple of 100kHz
+39/488 attacks, `supply charger sags to 2.5V` is under way for 52 s, last supply charger sags to 2.5V while drvr takes 3.8W
+60/488 attacks, `supply charger sags to 2.5V` is under way for 65 s, last esd -4kV on usb.CC1 at rest
+79/488 attacks, `supply charger sags to 2.5V` is under way for 2 min, last miswire jl.P2 to GND for 1s
+100/488 attacks, `supply pack sags to 1.98V` is under way for 2 min, last miswire jr.P1 to VBAT (4.2V) for good
+120/488 attacks, about 8 min left, last miswire jr.P2 to pack (3.97V) for 1s
+140/488 attacks, about 7 min left, last miswire usb.CC1 to VBAT (4.2V) without supply
+160/488 attacks, about 7 min left, last miswire usb.CC2 to pack (3.97V) without supply
+180/488 attacks, about 6 min left, last power-loss charger 1.949ms after power-up for 500ms
+attacks: 210 of 488 runs after 4 min, waiting for `operator sclear pressed for good` (37 s so far), `operator sclear hammered` (36 s so far), `operator sdown pressed for good` (32 s so far) and 1 more
+attacks: 210 of 488 runs after 5 min, waiting for `operator sclear pressed for good` (67 s so far), `operator sclear hammered` (66 s so far), `operator sdown pressed for good` (62 s so far) and 1 more
+attacks: 210 of 488 runs after 5 min, waiting for `operator sclear pressed for good` (2 min so far), `operator sclear hammered` (2 min so far), `operator sdown pressed for good` (2 min so far) and 1 more
+217/488 attacks, `operator sdown hammered` is under way for 2 min, last operator sdown pressed for good
+attacks: 222 of 488 runs after 7 min, waiting for `operator sgo pressed for good` (60 s so far), `operator sgo hammered` (56 s so far), `operator sleft pressed for good` (30 s so far) and 1 more
+attacks: 222 of 488 runs after 7 min, waiting for `operator sgo pressed for good` (2 min so far), `operator sgo hammered` (86 s so far), `operator sleft pressed for good` (60 s so far) and 1 more
+attacks: 222 of 488 runs after 8 min, waiting for `operator sgo pressed for good` (2 min so far), `operator sgo hammered` (2 min so far), `operator sleft pressed for good` (2 min so far) and 1 more
+233/488 attacks, about 9 min left, last operator sleft hammered
+attacks: 234 of 488 runs after 9 min, waiting for `operator sright pressed for good` (54 s so far), `operator sright hammered` (51 s so far), `operator sup pressed for good` (34 s so far) and 1 more
+attacks: 234 of 488 runs after 9 min, waiting for `operator sright pressed for good` (84 s so far), `operator sright hammered` (81 s so far), `operator sup pressed for good` (64 s so far) and 1 more
+attacks: 234 of 488 runs after 10 min, waiting for `operator sright pressed for good` (2 min so far), `operator sright hammered` (2 min so far), `operator sup pressed for good` (2 min so far) and 1 more
+235/488 attacks, `operator sright hammered` is under way for 2 min, last operator sright pressed for good
+240/488 attacks, `operator sup pressed for good` is under way for 2 min, last operator sup bounces for 10ms
+255/488 attacks, about 10 min left, last operator sclear pressed for good while drvr takes 3.8W
+260/488 attacks, about 10 min left, last operator sgo hammered while drvr takes 3.8W
+280/488 attacks, about 9 min left, last second-blow sclear held, meanwhile pack away and back
+attacks: 297 of 488 runs after 12 min, waiting for `tolerance resistors low capacitors low chips low supply low` (40 s so far), `tolerance resistors high capacitors high chips high supply high` (32 s so far), `tolerance device 1` (31 s so far) and 1 more
+attacks: 297 of 488 runs after 13 min, waiting for `tolerance resistors low capacitors low chips low supply low` (70 s so far), `tolerance resistors high capacitors high chips high supply high` (62 s so far), `tolerance device 1` (61 s so far) and 1 more
+attacks: 297 of 488 runs after 13 min, waiting for `tolerance resistors low capacitors low chips low supply low` (2 min so far), `tolerance resistors high capacitors high chips high supply high` (2 min so far), `tolerance device 1` (2 min so far) and 1 more
+attacks: 297 of 488 runs after 14 min, waiting for `tolerance resistors low capacitors low chips low supply low` (2 min so far), `tolerance resistors high capacitors high chips high supply high` (2 min so far), `tolerance device 1` (2 min so far) and 1 more
+attacks: 297 of 488 runs after 14 min, waiting for `tolerance resistors low capacitors low chips low supply low` (3 min so far), `tolerance resistors high capacitors high chips high supply high` (3 min so far), `tolerance device 1` (3 min so far) and 1 more
+attacks: 297 of 488 runs after 15 min, waiting for `tolerance resistors low capacitors low chips low supply low` (3 min so far), `tolerance resistors high capacitors high chips high supply high` (3 min so far), `tolerance device 1` (3 min so far) and 1 more
+attacks: 297 of 488 runs after 15 min, waiting for `tolerance resistors low capacitors low chips low supply low` (4 min so far), `tolerance resistors high capacitors high chips high supply high` (4 min so far), `tolerance device 1` (4 min so far) and 1 more
+attacks: 297 of 488 runs after 16 min, waiting for `tolerance resistors low capacitors low chips low supply low` (4 min so far), `tolerance resistors high capacitors high chips high supply high` (4 min so far), `tolerance device 1` (4 min so far) and 1 more
+attacks: 297 of 488 runs after 16 min, waiting for `tolerance resistors low capacitors low chips low supply low` (5 min so far), `tolerance resistors high capacitors high chips high supply high` (5 min so far), `tolerance device 1` (5 min so far) and 1 more
