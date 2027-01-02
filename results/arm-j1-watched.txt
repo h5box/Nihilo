@@ -1,0 +1,21 @@
+test c829c6ce75372ba2e37b2c7ba0bbf4febb251dc9 -p nihilo-native --test joint_watched
+passed, code 0, 145 s
+
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling serde v1.0.230
+   Compiling bitflags v2.13.2
+   Compiling png v0.18.1
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.230
+   Compiling nihilo-ir v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-ir)
+   Compiling nihilo-lang v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lang)
+   Compiling nihilo-motion v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-motion)
+   Compiling nihilo-native v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-native)
+    Finished `test` profile [optimized + debuginfo] target(s) in 53.77s
+     Running tests/joint_watched.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/13fe5caf31123de0/out/joint_watched-13fe5caf31123de0)
+running 2 tests
+test the_device_of_numbers_says_the_same ... ok
+test a_joint_in_a_few_numbers has been running for over 60 seconds
+test a_joint_in_a_few_numbers ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 86.13s
