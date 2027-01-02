@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,CSD18536KTT 60V N-Channel NexFET™ Power MOSFET,,,,,1
+document,SLPS588A,,,,,1
+revision,A,,,,,7
+date,JUNE 2025,,,,,1
+address,https://www.ti.com/lit/ds/symlink/csd18536ktt.pdf,,,,,-
+sha256,8acdb6999a5f50531709611ba2d381bbbe6a3101f10d94de597481b58527551b,,,,,-
+pages,16,,,,,-
+number,CSD18536KTTT,TO-263,-55C..175C,reel 50,-,9
+number,CSD18536KTT,TO-263,-55C..175C,reel 500,-,9

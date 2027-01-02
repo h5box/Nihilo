@@ -1,0 +1,6 @@
+- Absolute Maximum Ratings header prints TA=25C, but PD=375W equals (175C-25C)/RthJC (0.4C/W) and ID=200A (package limited) is TC-limited per Fig 3-12 (RthJA=62C/W); ambient amps and watts in limits.csv are therefore -.
+- Package KTT0002A (TO-263 / D2PAK-2) has a cropped center stub (pin 2, 1.75 mm max, no PCB pad) connected internally to exposed thermal pad 4 (EP, Drain); pins.csv lists the 3 board pads 1, 3, and EP.
+- Package outline (p. 13) prints "2X [5.08]" for the single pitch between leads 1 and 3 (p. 14 confirms 5.08 mm); lead_width is the terminal foot 0.77..0.90 mm (upper shoulder 1.23..1.36 mm).
+- Bottom view EXPOSED THERMAL PAD (7.08..7.48 x 8.15..8.55 mm) is entered under below_across/below_along; metal tab protrudes 1.17..1.40 mm past plastic body.
+- Land pattern (p. 14) is in lands.csv because pads 1/3 and EP are asymmetric and offset from PKG CL (-6.9 mm and +3.4 mm) without printed land_centres/land_outer/land_inner.
+- TI .B lead-finish variants (CSD19506KTT.B, CSD19506KTTT.B) on p. 9 are omitted per forms.md.

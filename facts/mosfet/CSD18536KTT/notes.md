@@ -1,0 +1,7 @@
+- Absolute Maximum Ratings (p. 1) table header prints `TA = 25 C`, but ID (349 A silicon limited, 200 A package limited) and PD = 375 W (= (175 - 25) C / 0.4 C/W RthJC) are TC = 25 C case-cooled ratings; no 25 C ambient ID or PD rating is given, so `amps` and `watts` are `-`.
+- TO-263 (KTT0002A, p. 13-14) has 3 PCB pads: pin 1 (G), pin 3 (S), and exposed thermal pad / cooling tab 4 (`EP`, D); pin 2 is a cropped stub (1.75 mm max, no board pad) internally connected to pin 4 (Note 3).
+- On p. 13, the solderable underside of the cooling tab (labeled `EXPOSED THERMAL PAD`, 7.08..7.48 mm across by 8.15..8.55 mm along, protruding 1.17..1.40 mm past the rear body) is entered in `tab_length`/`tab_width`, and its board pad (7.48 by 8.55 mm, p. 14) in `land_tab_length`/`land_tab_width`.
+- On p. 14, lead-to-tab pad center spacing is not printed directly: lead centers are (6.9) mm left of PKG CL and tab pad center is (3.4) mm right of PKG CL (sum 10.3 mm), so `land_centres` is `-`.
+- On p. 13, `2X [5.08]` labels the single 5.08 mm spacing between leads 1 and 3 (matches `(5.08)` on p. 14). Lead upper shoulder width is 1.23..1.36 mm; foot width `lead_width` is 0.77..0.90 mm.
+- Figure 4-4 (p. 5) captions the gate-charge curve as VDS = 50 V, whereas page 1 and Table 4.1 (p. 3) specify VDS = 30 V, ID = 100 A.
+- IDM = 400 A holds for pulse duration <= 100 us, duty cycle <= 1%, max RthJC = 0.4 C/W (p. 1).

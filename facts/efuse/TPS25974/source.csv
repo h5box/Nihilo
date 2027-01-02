@@ -1,0 +1,16 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS2597xx 2.7V–23V, 7A, 9.8mΩ eFuse With Accurate Current Monitor and Transient Overcurrent Blanking",,,,,1
+document,SLVSGG5D,,,,,1
+revision,D,,,,,1
+date,MAY 2025,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps2597.pdf,,,,,-
+sha256,7775b948396dd9fa8c527ac4f133555c4db5eb7857a456b9fea1da2087b9b033,,,,,-
+pages,54,,,,,-
+number,TPS259741LRPWR,-,-,-,-,-
+number,TPS25974LRPWR,VQFN-HR-10,-40C..125C,reel 3000,-,47
+number,TPS25974ARPWR,VQFN-HR-10,-40C..125C,reel 3000,after_fault=retry,47
+number,TPS25970ARPWR,VQFN-HR-10,-40C..125C,reel 3000,overload=limit after_fault=retry; FLT instead of PG/PGTH,47
+number,TPS25970LRPWR,VQFN-HR-10,-40C..125C,reel 3000,overload=limit; FLT instead of PG/PGTH,47
+number,TPS25972ARPWR,VQFN-HR-10,-40C..125C,reel 3000,overload=limit after_fault=retry; pin-selectable OVC instead of OVLO,47
+number,TPS25972LRPWR,VQFN-HR-10,-40C..125C,reel 3000,overload=limit; pin-selectable OVC instead of OVLO,47
