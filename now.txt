@@ -1,6 +1,6 @@
 arm-joint24h: judge d9c0208287261b1598303676cf50b77db9a5f7ba examples/joint24 fab --effort 4
-16/368 attacks, about 21 min left, last supply chain with ripple of 100Hz
-20/368 attacks, about 21 min left, last supply source at 22.8V
-28/368 attacks, about 21 min left, last supply chain falls and rises slowly
-38/368 attacks, about 20 min left, last supply source with ripple of 1kHz
-40/368 attacks, about 20 min left, last supply source with ripple of 10kHz
+100/368 attacks, about 29 min left, miswire behind.P3 to BEHIND (4.3V) for good has failed: R003 mcu.PA5: current through the protection of 8.444mA, the limit is 1mA (datasheet of Stm32g431cb)
+attacks: 100 of 368 runs after 12 min, waiting for `miswire behind.P3 to V3V3 (3.3V) for good` (2 min so far), `miswire behind.P4 to GND for good` (42 s so far), `miswire behind.P4 to VIN (24V) for 1s` (38 s so far) and 1 more
+101/368 attacks, `miswire behind.P3 to V3V3 (3.3V) for good` is under way for 2 min, last miswire behind.P4 to GND for good
+102/368 attacks, about 30 min left, miswire behind.P3 to V3V3 (3.3V) for good has failed: R003 mcu.PA5: current through the protection of 5.82mA, the limit is 1mA (datasheet of Stm32g431cb)
+attacks: 102 of 368 runs after 12 min, waiting for `miswire behind.P4 to VIN (24V) for 1s` (88 s so far), `miswire behind.P4 to VIN (24V) for good` (80 s so far), `miswire behind.P4 to VIN (24V) without supply` (33 s so far) and 1 more
