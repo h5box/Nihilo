@@ -834,6 +834,12 @@ mod tests {
             }
         }
         assert!(closed > 150, "{closed}");
+        // A knob is as high as its shaft, which is 6 mm thick in the datasheet.
+        let knob = shape(&d, d.part_by_path("旋钮").unwrap(), &mut Palette::default());
+        let above: Vec<[f32; 3]> = knob.points.iter().copied().filter(|p| p[2] > 5.0).collect();
+        let far = |of: fn(&[f32; 3]) -> f32| above.iter().map(of).fold(0.0, f32::max);
+        assert!((far(|p| p[2]) - 24.5).abs() < 1e-3, "{}", far(|p| p[2]));
+        assert!((far(|p| p[0].hypot(p[1])) - 3.0).abs() < 0.05, "{}", far(|p| p[0].hypot(p[1])));
     }
 
     /// Holes that wires are soldered into are drawn as holes, though their package keeps room for the solder; a plug as wide has a body.
