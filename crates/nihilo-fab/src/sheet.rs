@@ -374,6 +374,15 @@ impl<'a> Sheet<'a> {
             rows.push(["baking of parts, among the advanced options".into(), why]);
         }
         p.table(["field", "choose"], rows);
+        if let Some((um, more)) = self.copper_in_doubt() {
+            p.say(format!(
+                "The board has copper of {} um ({} oz). The factory's table of the boards that the Economic service takes names layers, thickness, \
+                 color, finish and number, and does not say whether it takes such copper. If the page does not let you choose Economic, take \
+                 Standard, for {more}; the factory then adds edge rails and fiducials in place of tooling holes.",
+                number(um),
+                number(um / 35.0)
+            ));
+        }
         let (mut remark, stuck) = match a.service {
             Service::Economic => {
                 p.say("The factory drills two or three holes of 1.15 mm of its own, where there is room, to hold the board.");
@@ -395,6 +404,13 @@ impl<'a> Sheet<'a> {
             ));
         }
         p.say("Press *Confirm*. The page shows both sides of the board once more; go on with *Next*.");
+    }
+
+    /// Copper of which nobody knows whether the Economic service takes it, and what the other service asks.
+    fn copper_in_doubt(&self) -> Option<(f64, String)> {
+        let (um, other) = self.o.in_doubt()?;
+        let sum = |o: &Order| charges(o).iter().map(|c| c.usd).sum::<f64>();
+        Some((um, format!("{:.2} USD more for this order", sum(&other) - sum(&self.o))))
     }
 
     /// What the factory has to mind with the parts that it puts on, as the packages say it.
@@ -1183,6 +1199,12 @@ impl<'a> Sheet<'a> {
 
     fn unverified_assembly(&self, a: &Assembly<'a>, open: &mut Vec<String>) {
         let b = &self.d.board;
+        if let Some((um, more)) = self.copper_in_doubt() {
+            open.push(format!(
+                "Whether the Economic service takes boards with copper of {} um. No public page of the factory says it. The Standard one is {more}.",
+                number(um)
+            ));
+        }
         let of = |proof| a.placed.iter().filter(|p| !self.has_no_direction(p) && p.frame.proof == proof).copied().collect::<Vec<Placed>>();
         for (proof, origin) in [
             (CplProof::Guessed, "They are those of most parts in such a case: nobody has looked at the drawings of these."),

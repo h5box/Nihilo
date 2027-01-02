@@ -54,6 +54,20 @@ impl<'a> Order<'a> {
         };
         Order { d, devices, boards, assembly }
     }
+
+    /// The copper of which nobody knows whether the service that was chosen takes it, and the same order with the one that takes any.
+    pub fn in_doubt(&self) -> Option<(f64, Order<'a>)> {
+        let a = self.assembly.as_ref().filter(|a| a.service == Service::Economic)?;
+        let um = unlisted_copper(&self.d.board)?;
+        let other = Assembly {
+            service: Service::Standard,
+            why: both("the Economic one does not take this copper", "经济型不接这种铜厚"),
+            sides: a.sides.clone(),
+            boards: self.devices.max(LEAST_ASSEMBLED),
+            placed: a.placed.clone(),
+        };
+        Some((um, Order { assembly: Some(other), ..*self }))
+    }
 }
 
 const TIN: &[Finish] = &[Finish::Hasl, Finish::LeadedHasl];
@@ -78,6 +92,9 @@ const ECONOMIC_OF_FOUR: &[Taken] = &[(1.0, &["green"], TIN, 2..=30), (1.2, &["gr
 const ECONOMIC_OF_SIX: &[Taken] = &[(1.6, &["green"], &[Finish::Enig], 2..=30)];
 /// Shorter and longer side of the smallest and the largest board, in millimetres.
 const ECONOMIC_MM: [(f64, f64); 2] = [(10.0, 10.0), (470.0, 500.0)];
+/// The table has no column for copper, and neither has any other public page of the factory: whether the Economic service takes another than this
+/// nobody knows (https://jlcpcb.com/capabilities/pcb-assembly-capabilities, read on 2027-01-02).
+const USUAL_COPPER_UM: f64 = 35.0;
 /// The Standard service brings smaller boards to this size with its rails.
 pub const STANDARD_MM: [(f64, f64); 2] = [(70.0, 70.0), (460.0, 500.0)];
 /// Neither service puts parts on a single board.
@@ -137,13 +154,26 @@ impl<'a> Assembly<'a> {
             ));
         }
         if against.is_empty() {
-            let why =
-                both("parts on one side, all of them allowed there, on a board it takes", "元件都在一面，元件和电路板都在它的受理范围内");
+            let why = match unlisted_copper(b) {
+                None => both(
+                    "parts on one side, all of them allowed there, on a board it takes",
+                    "元件都在一面，元件和电路板都在它的受理范围内",
+                ),
+                Some(um) => both(
+                    format!("parts on one side, all of them allowed there, on a board it takes if it takes copper of {} um", number(um)),
+                    format!("元件都在一面，元件和电路板都在它的受理范围内；接不接 {} um 铜厚，它的表里没写", number(um)),
+                ),
+            };
             return Assembly { service: Service::Economic, why, sides, boards: economic, placed };
         }
         let (en, zh): (Vec<String>, Vec<String>) = against.into_iter().map(|why| (why.en, why.zh)).unzip();
         Assembly { service: Service::Standard, why: both(en.join("; "), zh.join("；")), sides, boards, placed }
     }
+}
+
+/// The copper of a board if the table of the Economic service leaves open whether it takes that.
+fn unlisted_copper(b: &BoardSpec) -> Option<f64> {
+    ((b.copper_um - USUAL_COPPER_UM).abs() > 1e-6).then_some(b.copper_um)
 }
 
 pub fn finish(f: Finish) -> Both {
