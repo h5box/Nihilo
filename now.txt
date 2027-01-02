@@ -1,6 +1,6 @@
 make-hub-3: judge 87dba1bd4757b94bc134bf6b7c09132be9961ac6 examples/arm6/hub fab --effort 4
-58/399 runs, about 8 min left
-80/399 runs, about 7 min left
-100/399 runs, about 6 min left
-firmware gone mad: 0 of 57 runs after 30 s, waiting for `moves` (30 s so far)
-firmware gone mad: 0 of 57 runs after 60 s, waiting for `moves` (60 s so far)
+firmware gone mad: 4 of 57 runs after 9 min, waiting for `moves` (5 min so far)
+firmware gone mad: 4 of 57 runs after 10 min, waiting for `moves` (5 min so far)
+firmware gone mad: 4 of 57 runs after 10 min, waiting for `moves` (6 min so far)
+119/399 runs, `moves` is under way for 6 min
+firmware gone mad: 6 of 57 runs after 11 min, waiting for `moves` (7 min so far)
