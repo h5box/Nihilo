@@ -1,6 +1,6 @@
 m-walks2: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/turtle-car/walks fab --effort 4
-3841/4320 runs, `forgotten` is under way for 54 s
-firmware gone mad: 4 of 120 runs after 2 min, waiting for `forgotten` (60 s so far)
-3845/4320 runs, `forgotten` is under way for 60 s
-firmware gone mad: 5 of 120 runs after 2 min, waiting for `forgotten` (2 min so far)
-3846/4320 runs, `forgotten` is under way for 2 min
+firmware gone mad: 25 of 120 runs after 11 min, waiting for `forgotten` (10 min so far)
+3866/4320 runs, `forgotten` is under way for 10 min
+3868/4320 runs, `forgotten` is under way for 11 min
+firmware gone mad: 28 of 120 runs after 12 min, waiting for `forgotten` (11 min so far)
+3869/4320 runs, `forgotten` is under way for 11 min
