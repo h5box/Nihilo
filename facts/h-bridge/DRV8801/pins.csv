@@ -1,0 +1,18 @@
+pad,name,kind
+1,PHASE,input
+2,GND,ground
+3,nSLEEP,input
+4,ENABLE,input
+5,MODE 2,input
+6,OUT+,passive
+7,SENSE,passive
+8,VBB,power-in
+9,OUT-,passive
+10,CP1,analog
+11,CP2,analog
+12,GND,ground
+13,VCP,analog
+14,VPROPI,analog
+15,nFAULT,open-drain
+16,MODE 1,input
+EP,EP,ground

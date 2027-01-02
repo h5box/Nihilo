@@ -1,0 +1,6 @@
+- `theta-ja`: Section 5.2 Thermal Information (p. 3) prints only MAX 50 C/W (1 in^2 2-oz Cu; p. 4 also gives 125 C/W on min pad), while p. 1 footnote (1) states typical RthJA = 40 C/W (used for ID = 11 A and PD = 3.2 W); took 50 C/W from the thermal table per rule 3.
+- `on_ohms_hot`: no high-temperature RDS(on) row in any table (only curves in Figs. 7-8, p. 5-6).
+- `case_amps` and `case_amps_package`: recorded in `most` from the single-column Absolute Maximum Ratings table (p. 1); package limit 50 A has no TC = 25 C condition (removed in Rev B, see Fig. 12 p. 6).
+- `case.csv`: Q5A (VSONP-8) exposed drain pad merges into leads 5-8 (finger length H = 0.41..0.71 mm, stepped edge E3 = 3.03..3.23 mm); `lead_length` uses pins 1-4 (L) and `below_across` uses E2.
+- `lands.csv`: Recommended PCB pattern (p. 10, drawn rotated 180 deg from Top View) merges pads 5-8 with EP; decomposed as fingers 5-8 (F6 x F8) plus EP ((F10 - F6) x F11) using table midpoints and 1.27 mm package pitch (midpoints give 4*F4 + 3*F5 = 4.635 mm > F3 = 4.46..4.56 mm, whereas MINs satisfy 4*0.65 + 3*0.62 = 4.46 mm and 0.65 + 0.62 = 1.27 mm).
+- Package Option Addendum (p. 12, dated 10-Nov-2025) also lists `.B` variants (`CSD18537NQ5A.B`, `CSD18537NQ5AT.B`), omitted per section 2.

@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"bq2425x 2A Single-Input I2C, Stand-Alone Switched-Mode Li-Ion Battery Charger With Power-Path Management",,,,,1
+document,SLUSBA1H,,,,,1
+revision,H,,,,,1
+date,AUGUST 2015,,,,,1
+address,https://www.ti.com/lit/ds/symlink/bq24250.pdf,,,,,-
+sha256,010636017d2a0521e77db2166cf0038cf3994e17bb122d70199625b002406544,,,,,-
+pages,59,,,,,-
+number,BQ24250RGER,VQFN-24,-40C..85C,reel 3000,-,48
+number,BQ24250RGET,VQFN-24,-40C..85C,reel 250,-,48
+number,BQ24251RGER,VQFN-24,-40C..85C,reel 3000,-; D+/D- and nPG pins (NRND),48
+number,BQ24251RGET,VQFN-24,-40C..85C,reel 250,-; D+/D- and nPG pins (NRND),48
+number,BQ24253RGER,VQFN-24,-40C..85C,reel 3000,-; standalone only with D+/D- and nCHG/nPG pins,48
+number,BQ24253RGET,VQFN-24,-40C..85C,reel 250,-; standalone only with D+/D- and nCHG/nPG pins,48

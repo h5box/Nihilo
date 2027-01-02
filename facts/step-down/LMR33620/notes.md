@@ -1,0 +1,7 @@
+- SW to PGND <100 ns transients: -3.5 V to 38 V; BOOT to SW min: -0.3 V (p. 5).
+- PG max current uses 50 uA test current of VPG (p. 7) per forms.md; Section 8.3.1 (p. 11) limits DC current into PG to <5 mA (internally limited ~35 mA enabled, ~65 mA disabled).
+- EN falling switching threshold is not printed directly (VEN-HYS = 100 mV typ below VEN-H); internal LDO standby thresholds are VEN-VCC-H <= 1 V and VEN-VCC-L >= 0.3 V (p. 6).
+- Input UVLO (3.7 V rise, 3 V fall) is on VCC LDO in dropout per Section 8.3.4 text (p. 14).
+- Input capacitor requires min 10 uF ceramic (p. 22) plus 220 nF CHF high-frequency bypass cap (p. 19, 22); Table 7.5 PG lower thresholds (94%/92% typ) differ slightly from Fig 8-1 (95%/93%).
+- Addendum bundles two DDA outlines (DDA0008J p. 46-47 and DDA0008B p. 49-50); DDA0008J is used as first printed (DDA0008B differs only in exposed thermal pad 2.11..2.71 x 2.8..3.4 mm; copper land pad is 2.95 x 4.9 mm in both).
+- TI .A and G4 lead-finish variants and RNX (VQFN-12) package options on p. 40-41 are omitted per forms.md.

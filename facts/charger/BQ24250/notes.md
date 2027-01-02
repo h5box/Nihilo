@@ -1,0 +1,8 @@
+- Table 8.1 (p. 9) omits PMID from Pin Voltage Range (`absolute` is `-`); BOOT relative to SW is -0.3 V to 7 V (`over-supply` 7V, `counts_from` SW).
+- Table 8.3 (p. 9) lists both IN voltage range (4.35..18 V, LDO active with OVP blocking charge above 10.5 V) and IN operating voltage range (4.35..10.5 V, used for `operating`); recommended TJ is 0..125 C while abs max TJ is -40..125 C and TA is -40..85 C.
+- `charge_voltage` is 4.2 V typ (standalone/I2C default, +-0.75% over 0..125 C; I2C programmable 3.5..4.44 V); `I_CHG` is programmable 500..2000 mA via `K_ISET = 250 A*ohm` (no specific resistor points in table).
+- Two low-voltage charge stages exist on p. 11: trickle below V_BATSHRT (2 V, 35 mA typ) and precharge below V_LOWV (3 V, 10% of fast charge, used for `slow_threshold`/`slow_current`); `end_current` is 10% ICHG (+-10% rel.) in SA mode (50 mA default in I2C); `timer` default is 6 hr = 21600 s (Reg #6 p. 38; 45 min and 9 hr also selectable).
+- `pass_ohms` is Q4 BATFET `R_ON(BAT-SYS)` for QFN (30/40 mohm, p. 10); buck FETs on p. 13 are `R_ON(BLK)=60/100`, `R_ON(HS)=100/150`, `R_ON(LS)=110/165` mohm.
+- `standby_current` is `I_IN` with CE Disable (5 mA max, PWM still regulating SYS as after termination; High-Z mode is 170/225 uA); `battery_drain` is `I_BAT` in High-Z at VIN=0V (16/22 uA; I2C SYSOFF mode is 1 uA max).
+- `input_capacitor` (>2 uF p. 7, 2.2 uF p. 1 & 40; plus 1 uF on PMID) and `output_capacitor` (>20 uF p. 7, 22 uF p. 1/40/41 on SYS; BAT also needs >1 uF / 1 uF).
+- BQ24251 (NRND) and BQ24253 share the VQFN-24 (RGE) case on p. 48 but differ in pins 2, 3, 5-8 (`pins.csv` is for BQ24250RGER); `.A`/`G4` lead-finish variants and DSBGA-30 (YFF) parts are omitted.

@@ -1,0 +1,45 @@
+item,least,typical,most,unit,condition,page
+bridges,-,1,-,x,-,1
+high_ohms,-,0.48,-,ohm,-,6
+low_ohms,-,0.35,-,ohm,-,6
+both_ohms,-,-,-,-,-,-
+phase_forward,-,high,-,-,-,13
+limit_constant,-,500,-,mV,-,6
+sense_gain,-,-,-,-,-,-
+mirror_ratio,-,-,-,-,-,-
+trip_current,3,-,-,A,-,6
+trip_delay,-,3,-,us,-,6
+retry_time,-,1.2,-,ms,-,6
+off_time,-,-,-,-,-,-
+blank_time,-,-,-,-,-,-
+dead_time,-,500,-,ns,-,6
+input_delay,-,600,-,ns,-,6
+sleep_delay,-,-,-,-,-,-
+wake_time,-,1,-,ms,-,12
+pwm_most,-,-,100,kHz,-,5
+supply_current,-,6,-,mA,-,6
+sleep_current,-,-,10,uA,-,6
+diode_voltage,-,-,1.4,V,if=2.8A,6
+fault_low,-,-,0.4,V,isink=1mA,6
+input_high,2,-,-,V,pin=PHASE/ENABLE/MODE1/MODE2 vcc=-,6
+input_high,2.7,-,-,V,pin=nSLEEP vcc=-,6
+input_low,-,-,0.8,V,pin=PHASE/ENABLE/MODE1/MODE2 vcc=-,6
+input_low,-,-,0.8,V,pin=nSLEEP vcc=-,6
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,-,-,-,-,pin=-,-
+input_pull,-,down,-,-,pin=PHASE/ENABLE/MODE1/MODE2/nSLEEP,11
+input_current,-,-,20,uA,pin=PHASE/MODE1/MODE2,6
+input_current,-,-,100,uA,pin=ENABLE,6
+input_current,-,-,50,uA,pin=nSLEEP,6
+lockout_rise,-,6.5,7.5,V,-,6
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,-,-,-,-,-,-
+theta_jb,-,16.1,-,C/W,-,5
+theta_jc_bottom,-,4.1,-,C/W,-,5
+junction_most,-,-,150,C,-,5
+shutdown_temperature,-,175,-,C,-,6
+shutdown_release,-,160,-,C,-,6
+shutdown_hysteresis,-,15,-,C,-,13
+counts_from,-,VBB,-,-,pin=VCP/CP2,5
+counts_from,-,SENSE,-,-,pin=OUT+/OUT-,5
