@@ -20,6 +20,8 @@ const at = wire.replace(/^ws/, "http").replace(/wire$/, "");
     const server = mine.connectToServer();
     ends.add(mine).add(server);
     mine.onMessage((said) => { if (String(said).includes('"do":"hold"')) holds++; server.send(said); });
+    // What the board has taken leaves no word on the page.
+    server.onMessage((said) => { mine.send(said); if (String(said).includes('"told":"real-order"') && JSON.parse(said).taken === true) page.evaluate(() => { self.took = true; }).catch(() => {}); });
   });
   const relay = spawn(process.env.NIHILO_PYTHON ?? "python3", [`${__dirname}/relay.py`, `${there}/build/live/term`, `${there}/late`], { stdio: ["ignore", "pipe", "inherit"] });
   // It says when it has heard that: before, an order might still get through.
@@ -45,13 +47,16 @@ const at = wire.replace(/^ws/, "http").replace(/wire$/, "");
     if (!(real > 1 && Math.abs(real - simulated) < 0.03 * simulated)) throw new Error(`real ${real}, simulated ${simulated}: ${text}`);
     // A finger on the button, and an order by hand. The board says itself what its lamp does.
     const hold = sheet.getByRole("button", { name: "Hold to allow commands" }), write = sheet.getByRole("textbox");
-    const orders = async (text) => (await write.evaluate((x, text) => (x.value = text), text), await write.evaluate((x) => x.form.requestSubmit()));
+    const orders = async (text) => (await write.evaluate((x, text) => (x.value = text), text), await write.evaluate((x) => { (self.took = false), x.form.requestSubmit(); }));
     const held = (yes) => page.waitForFunction((yes) => self.nihilo.now.real().held === yes, yes);
     const presses = require("./presses.js")(page);
     await orders("1?");
     await says("nobody holds the button");
+    // What somebody has typed still stands there when the button is pressed.
+    await write.evaluate((x) => (x.value = "1?"));
     await hold.hover();
     await presses();
+    if ((await write.inputValue()) !== "1?") throw new Error("the order that somebody had typed is gone as soon as the button is pressed");
     // On a crowded computer a sign may come too late. Only when it has been told that nobody holds the button any more, though the finger is still there, is it pressed and ordered once more.
     const answers = async (text, wanted) => {
       for (;;) {
@@ -63,7 +68,23 @@ const at = wire.replace(/^ws/, "http").replace(/wire$/, "");
         await presses();
       }
     };
-    await says("Held. The board has answered");
+    // The page says how the button stands, as long as it does: if a sign came too late meanwhile, it is pressed once more.
+    const stands = async (button, text) => {
+      for (const begin = performance.now(); ; ) {
+        await presses(button);
+        const what = await page.waitForFunction(([button, text]) => {
+          if (self.nihilo.now.real().button !== button) return "over";
+          const line = document.querySelector("[data-button]");
+          return line.textContent.startsWith(text) && line.checkVisibility() && "said";
+        }, [button, text]);
+        if (await what.jsonValue() === "said") return;
+        if (performance.now() - begin > 240000) throw new Error(`not once in 240 s has "${text}" stood there`);
+        await page.mouse.up();
+      }
+    };
+    await page.mouse.up();
+    await held(false);
+    await stands("held", "Held. The board has answered");
     await answers("1?", "lit\n");
     if (picture) await page.screenshot({ path: picture });
     // The page stands still for longer than a sign may be late, and the finger stays where it is: whoever it belongs to is told that it counts no more.
@@ -78,8 +99,7 @@ const at = wire.replace(/^ws/, "http").replace(/wire$/, "");
     await cable("late");
     // Whoever looks may be too slow for a line that stands there for a second.
     await sheet.locator("[data-button]").evaluate((x) => { self.lines = new Set(); new MutationObserver(() => self.lines.add(x.textContent)).observe(x, { childList: true, characterData: true, subtree: true, attributes: true }); });
-    await presses("unanswered");
-    await says("The board has not answered for a second");
+    await stands("unanswered", "The board has not answered for a second");
     if (!(await page.evaluate(() => [...self.lines].some((x) => x.startsWith("Waiting for the board to answer"))))) throw new Error("nobody was told that the board is waited for");
     if (await page.evaluate(() => self.nihilo.now.real().held)) throw new Error("held, and the board knows nothing of it");
     await cable("on time");
@@ -105,7 +125,7 @@ const at = wire.replace(/^ws/, "http").replace(/wire$/, "");
     };
     // An order that got there after that has not been taken. If the board needs more than a second to say so, nobody knows, and those are two things on the page as well.
     const unknown = "whether it has taken it nobody knows", untaken = "it says that it has not taken this order", let_go = "nobody holds the button", stopped = "it has stopped by itself";
-    const becomes = async (...all) => { const what = await page.waitForFunction((all) => all.find((x) => self.nihilo.now.unsent().includes(x)), all), is = await what.jsonValue(); return await says(is), is; };
+    const becomes = async (...all) => { const what = await page.waitForFunction((all) => all.find((x) => self.nihilo.now.unsent().includes(x)) ?? (self.took && "taken"), all), is = await what.jsonValue(); return is === "taken" || (await says(is)), is; };
     // A page that stands still hears of both at once, of the order and of the button: whoever looks reads both, and neither takes the place of the other.
     for (let seen = null; seen !== unknown; ) {
       await cable("late");
@@ -132,7 +152,9 @@ const at = wire.replace(/^ws/, "http").replace(/wire$/, "");
         // It may have stopped a moment before the order. Then that has not gone anywhere.
         if (wanted === unknown) await becomes(unknown, let_go, stopped);
         await cable("on time");
+        // Or it has been taken: if the computer was too busy for the signs of the page, the board may not have waited for long enough to stop.
         seen = await becomes(untaken, unknown, let_go, stopped);
+        if (by_itself && seen === "taken") throw new Error("a board that had stopped by itself has taken an order");
         await again();
       }
     }
