@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,bq2423x USB-Friendly Lithium-Ion Battery Charger And Power-Path Management IC,,,,,1
+document,SLUS821J,,,,,1
+revision,J,,,,,1
+date,MAY 2017,,,,,1
+address,https://www.ti.com/lit/ds/symlink/bq24232.pdf,,,,,-
+sha256,ba48a6c47944027ff4e8c4cae04a9ddf79e78c480a7625907a42e57d33c6a63c,,,,,-
+pages,46,,,,,-
+number,BQ24232RGTR,VQFN-16,-40C..85C,reel 3000,-,38
+number,BQ24232RGTT,VQFN-16,-40C..85C,reel 250,-,38
+number,BQ24230RGTR,VQFN-16,-40C..85C,reel 3000,operating=4.35V..6.4V; 6.6V OVP and TD pin,38
+number,BQ24230RGTT,VQFN-16,-40C..85C,reel 250,operating=4.35V..6.4V; 6.6V OVP and TD pin,38

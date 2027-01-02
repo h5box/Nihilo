@@ -1,0 +1,6 @@
+- Table 5.1 (p. 4) prints no absolute maximum voltage ratings for inputs or outputs—only clamp currents I_IK and I_OK = +/-20 mA (for V < 0 or V > VCC), continuous output current I_O = +/-25 mA, and VCC/GND current +/-50 mA.
+- All specs use the SN74HCT32 (-40 C to 85 C) columns rather than SN54HCT32; `typical` values in Table 5.4 and 5.5 come from the T_A = 25 C column and `least`/`most` from the SN74HCT32 over-temperature column (p. 5).
+- Table 5.2 (p. 4) gives no I_OH/I_OL limits; `max` = 4 mA comes from the largest V_OL test current in Table 5.4 (p. 5) and matches p. 1 Features (+/-4 mA).
+- Table 5.4 (p. 5) labels input leakage current I_I as "Input hold current" (+/-1000 nA max over temp; p. 1 says "Low input current of 1 uA max").
+- No ESD HBM rating or power dissipation wattage is printed in the datasheet.
+- `SN74HCT32DT` (p. 10) is included as a SOIC-14 orderable part (marked Obsolete, packing `-`); `.A`, `E4`, `G4`, and `G4.A` lead-finish variants are omitted.

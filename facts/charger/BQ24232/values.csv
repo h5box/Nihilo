@@ -1,0 +1,41 @@
+item,least,typical,most,unit,condition,page
+topology,-,linear,-,-,-,1
+cells,-,1,-,x,-,35
+charge_voltage,4.16,4.20,4.23,V,-,10
+current_constant,797,870,975,V,-,10
+charge_current,-,-,-,-,-,-
+slow_threshold,2.9,3,3.1,V,-,10
+slow_current,-,-,-,-,-,-
+end_current,9,10,11,%,rset=-; ITERM floating (EN1 EN2)!=(LO LO),10
+again_threshold,-140,-100,-60,mV,; below VBAT(REG),10
+pass_ohms,-,-,-,-,-,-
+dropout,-,150.0,237.5,mV,iout=500mA; VIN-VOUT,9
+regulation_temperature,-,125,-,C,-,10
+timer,14400,18000,21600,s,; TMR floating,11
+supply_current,-,-,1.5,mA,-,8
+standby_current,-,-,-,-,-,-
+battery_drain,-,-,6.5,uA,; TJ=85C,8
+cold_threshold,2000,2100,2200,mV,-,10
+hot_threshold,270,300,330,mV,-,10
+status_low,-,-,0.4,V,isink=5mA,11
+feeds_system,-,yes,-,-,-,5
+input_capacitor,1,-,10,uF,-,6
+output_capacitor,4.7,-,47,uF,-,5
+enable_high,1.4,-,-,V,-,11
+enable_low,-,-,0.4,V,-,11
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,low,-,-,-,5
+enable_open,-,-,-,-,-,-
+enable_ohms,-,285,-,kohm,-,5
+enable_current,-,-,1,uA,; IIL at VIL=0V (active low),11
+lockout_rise,3.2,3.3,3.4,V,-,8
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,200,-,300,mV,-,8
+theta_jb,-,17.2,-,C/W,-,8
+theta_jc_bottom,-,3.8,-,C/W,-,8
+junction_most,-,-,150,C,-,7
+shutdown_temperature,-,155,-,C,-,10
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,20,-,C,-,10
+counts_from,-,-,-,-,pin=-,-

@@ -1,0 +1,13 @@
+part,what,pin,low,high,page
+all,amps,,-,500mA,7
+all,absolute,IN,-0.3V,28V,7
+all,absolute,OUT,-0.3V,7V,7
+all,absolute,BAT,-0.3V,5V,7
+all,absolute,EN1 EN2 nCE TS ISET nPGOOD nCHG ILIM TMR ITERM,-0.3V,7V,7
+all,operating,IN,4.35V,10.2V,7
+all,max,nPGOOD nCHG,-,5mA,11
+all,watts,,-,-,-
+all,theta-ja,,-,44.5C/W,8
+all,junction,,-40C,125C,7
+all,ambient,,-40C,85C,38
+all,esd-hbm,,-,1000V,7

@@ -1,0 +1,6 @@
+- lands.csv is built from the midpoints of Section 7.2 (p. 9: F1=6.255, F4=F8=0.675, F6=0.655, F7=0.75, F10=4.95 mm) rotated 180 deg in-plane to match p. 1 Top View, using the 1.27 mm pad pitch (p. 8 e and p. 9 Section 7.3) so F2=F3=F11=4.485 mm lies inside 4.46..4.56 mm (Section 7.2's F4+F5 range does not match 1.27 mm at midpoints).
+- Drain fingers 5..8 have package lead length H = 0.41..0.71 mm (p. 8), shorter than pins 1..4 (L = 0.51..0.71 mm).
+- Thermal Information (p. 3) gives max RthJA = 50 C/W on 1 in2 of 2-oz Cu (minimum pad is 125 C/W max on p. 4); p. 1 footnote 1 states typical RthJA = 40 C/W for the 17 A and 3.2 W ambient ratings.
+- Continuous drain current at TC = 25 C is silicon-limited to 103 A (case_amps) and package-limited to 100 A (case_amps_package, p. 1); TC = 25 C power dissipation is 116 W.
+- RDS(on) above 100 C appears only in curves (Figs. 7 and 8, pp. 5-6), not in a table, so on_ohms_hot is -.
+- Orderable .B plating variants on p. 11 (CSD18533Q5A.B, CSD18533Q5AT.B) are omitted per Section 2.

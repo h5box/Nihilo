@@ -1,0 +1,16 @@
+part,what,pin,low,high,page
+all,absolute,VCCA VCCB,-0.5V,4.6V,4
+all,absolute,DIR,-0.5V,4.6V,4
+all,absolute,A1 A2,-0.5V,4.6V,4
+all,over-supply,A1 A2,-,0.5V,4
+all,absolute,B1 B2,-0.5V,4.6V,4
+all,over-supply,B1 B2,-,0.5V,4
+all,operating,VCCA VCCB,1.2V,3.6V,5
+all,operating,DIR,0V,3.6V,5
+all,operating,A1 A2 B1 B2,0V,3.6V,5
+all,max,A1 A2 B1 B2,-,12mA,5
+all,watts,,-,-,-
+all,theta-ja,,-,246.9C/W,6
+all,junction,,-,150C,4
+all,ambient,,-40C,85C,5
+all,esd-hbm,,-,8000V,4

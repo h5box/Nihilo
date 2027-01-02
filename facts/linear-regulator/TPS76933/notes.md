@@ -1,0 +1,6 @@
+- Per Table 8-1 (p. 34), TPS76933DBVR (without the M3 suffix) is the Legacy chip; all specs are read from the Legacy chip lines (New chip specs apply to M3 suffix parts).
+- Table 5.5 (p. 5, Legacy chip) lists both JEDEC Low K (RthetaJA 259 C/W, 386 mW at TA < 25 C; first printed) and JEDEC High K (180 C/W, 555 mW); RthetaJB is not listed for the Legacy chip.
+- Legacy chip IQ (p. 5) gives 17 uA typ for 0 < IOUT < 100 mA at 25 C and 28 uA max at IOUT = 100 mA over -40 to 125 C.
+- UVLO, 750 us soft-start, 1.5 kohm output pulldown, EN internal pullup, and thermal shutdown temperatures (173 C / 157 C) are specified only for the New chip (M3) in SLVS203F.
+- Misprint in Section 6.4.3 (p. 24): says to shut down by forcing EN below VIL, contradicting active-low nEN in Table 4-1 (p. 3), Table 5.6 (p. 6), Section 6.3.1 (p. 21), and Table 6-1 (p. 24).
+- Package Option Addendum (pp. 36-37) marks DBVT reels of 01, 12, 25, 30, 50 as Obsolete (packing -); TPS76901 is the adjustable version (pin 4 is FB instead of NC).

@@ -1,0 +1,5 @@
+- VCCA and VCCB each independently accept 1.2V..3.6V (supply_order=any, p. 1 and p. 14); Section 8.3 (p. 17) recommends powering up VCCA before or with VCCB.
+- In limits.csv, A1/A2 and B1/B2 have both absolute max 4.6V (input/Hi-Z/power-off) and over-supply 0.5V (VCCA+0.5V / VCCB+0.5V while driving, p. 4) per forms.md; operating active-state VO is 0..VCCO while input/3-state is 0..3.6V (p. 5).
+- output_low and output_high at vcc=1.2V (3mA) print only 25 C TYP (0.25V and 0.95V, p. 6); output_high at 100uA (VCCO - 0.2V) is recorded as -0.2 with ;below vcc.
+- input_current for A1/A2/B1/B2 (5uA, p. 6) is taken from IOZ / Ioff (+/-5uA max over temp; II is specified only for DIR at +/-1uA).
+- DCU (VSSOP-8, p. 29) has body_across (2.2..2.4mm) wider than body_along (1.9..2.1mm). Figure 8-1 (p. 15) has a pin-label typo swapping A1/A2 on pins 2-3 (p. 3 Pin Functions is 2=A1, 3=A2).
