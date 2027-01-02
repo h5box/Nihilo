@@ -1,6 +1,6 @@
 pp-grip-fab: judge a45914509665ec2814d41c15e14868eb3ec248d4 examples/blower/grip fab --effort 4
-watching whether the device stays at work while `tap-1-loose` moves its supplies
-watching whether the device stays at work while `tap-2-loose` moves its supplies
-watching whether the device stays at work while `plus-loose` moves its supplies
-watching whether the device stays at work while `joint-gets-bad` moves its supplies
-watching whether the device stays at work while `shunt-bridged` moves its supplies
+the undisturbed device: 1 of 5 runs after 2 min, waiting for `levels` (2 min so far)
+the undisturbed device: 1 of 5 runs after 2 min, waiting for `levels` (2 min so far)
+the undisturbed device: 2 of 5 runs
+the undisturbed device: 4 of 5 runs
+looking for the moments at which an attack hurts most
