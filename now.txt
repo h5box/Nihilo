@@ -1,6 +1,6 @@
 arm-bears-native: test e1b47893b987faaeb39aef593158066a4fba3979 -p nihilo-native
-test only_what_changed_is_compiled ... ok
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.56s
-     Running tests/runtime_bus.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/41c7366ce5a8ecc0/out/runtime_bus-41c7366ce5a8ecc0)
-running 3 tests
-test nobody_has_address_0 ... ok
+test an_arc_goes_out_as_in_full ... ok
+test both_inputs_of_a_comparator_see_the_same_supply ... ok
+test currents_that_change_are_read_as_in_full ... ok
+test an_ear_may_be_one_last_digit_off ... ok
+test readings_off_by_two_are_refused ... ok
