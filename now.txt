@@ -1,6 +1,6 @@
 make-hub-1: judge c20c93f93935a3467f75ca8d42f024bd3b8468a3 examples/arm6/hub fab --effort 4
-256/536 attacks, about 80 min left, last miswire stop.P3 to V5 (5V) without supply
-258/536 attacks, about 80 min left, last miswire stop.P3 to V3V3 (3.3V) for 1s
-260/536 attacks, about 79 min left, last miswire stop.P3 to V5 (5V) for good
-attacks: 260 of 536 runs after 76 min, waiting for `miswire stop.P3 to V3V3 (3.3V) for good` (83 s so far), `miswire stop.P4 to GND for 1s` (38 s so far), `miswire stop.P4 to GND for good` (32 s so far) and 1 more
-261/536 attacks, about 79 min left, last miswire stop.P3 to V3V3 (3.3V) for good
+attacks: 289 of 536 runs after 84 min, waiting for `miswire usb.CC2 to V3V3 (3.3V) for good` (81 s so far), `miswire usb.DP1 to GND for 1s` (51 s so far), `miswire usb.DP1 to GND for good` (38 s so far) and 1 more
+290/536 attacks, about 71 min left, last miswire usb.CC2 to V3V3 (3.3V) for good
+292/536 attacks, about 70 min left, last miswire usb.DP1 to V5 (5V) for 1s
+attacks: 294 of 536 runs after 86 min, waiting for `miswire usb.DP1 to V5 (5V) for good` (2 min so far), `miswire usb.DP1 to V3V3 (3.3V) for 1s` (60 s so far), `miswire usb.DP1 to V3V3 (3.3V) for good` (56 s so far) and 1 more
+295/536 attacks, about 69 min left, last miswire usb.DP1 to V3V3 (3.3V) without supply
