@@ -1,6 +1,6 @@
 m-reader3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/busbars/reader fab --effort 4
-24/174 attacks, about 5.8 h left, last esd +4kV on line.P1 at rest
-attacks: 26 of 174 runs after 62 min, waiting for `supply supply with ripple of 1MHz` (9 min so far), `esd -8kV on line.P1 at rest` (55 s so far), `esd +4kV on line.P3 at rest` (51 s so far) and 1 more
-27/174 attacks, about 5.2 h left, last esd -8kV on line.P1 at rest
-attacks: 29 of 174 runs after 63 min, waiting for `supply supply with ripple of 1MHz` (10 min so far), `esd -8kV on line.P3 at rest` (47 s so far), `esd +4kV on line.P4 at rest` (42 s so far) and 1 more
-30/174 attacks, about 4.7 h left, last esd -8kV on line.P3 at rest
+attacks: 35 of 174 runs after 72 min, waiting for `supply supply with ripple of 1MHz` (18 min so far), `miswire line.P1 to V24 (24V) for 1s` (8 min so far), `miswire line.P1 to V24 (24V) without supply` (2 min so far) and 1 more
+attacks: 35 of 174 runs after 72 min, waiting for `supply supply with ripple of 1MHz` (19 min so far), `miswire line.P1 to V24 (24V) for 1s` (8 min so far), `miswire line.P1 to V24 (24V) without supply` (2 min so far) and 1 more
+attacks: 35 of 174 runs after 73 min, waiting for `supply supply with ripple of 1MHz` (19 min so far), `miswire line.P1 to V24 (24V) for 1s` (9 min so far), `miswire line.P1 to V24 (24V) without supply` (3 min so far) and 1 more
+attacks: 35 of 174 runs after 73 min, waiting for `supply supply with ripple of 1MHz` (20 min so far), `miswire line.P1 to V24 (24V) for 1s` (9 min so far), `miswire line.P1 to V24 (24V) without supply` (3 min so far) and 1 more
+attacks: 35 of 174 runs after 74 min, waiting for `supply supply with ripple of 1MHz` (20 min so far), `miswire line.P1 to V24 (24V) for 1s` (10 min so far), `miswire line.P1 to V24 (24V) without supply` (4 min so far) and 1 more
