@@ -1,0 +1,97 @@
+part 74004a8f09e2459815fba3eb7c917303d575a8f9 board 2
+passed, code 0, 925 s
+
+test result: ok. 99 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 44.58s
+test result: ok. 2 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 1.50s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 44.83s
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.11s
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 32.88s
+test result: ok. 54 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.27s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.76s
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.03s
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.31s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 182.37s
+error[F001]: oled does not fit on the board: it takes 27.3 mm x 27.86 mm, and the board of 40 mm x 20 mm has no such place clear of its edge, its screws and what the source fixes
+error[F001]: sw0 does not fit where `place sw0 edge bottom` wants it: it takes 7.5 mm x 5.7 mm, and the board of 12 mm x 60 mm has no such place clear of its edge, its screws and what the source fixes
+error[F001]: no place keeps the wish of the compiler (I001) `place env0.c_vdd near env0.VDD within 3mm`: there it covers the opening in the lid
+error[F001]: sw0 (SW1) and sw1 (SW2) need the same place on the board, and the source fixes both
+error[F001]: no place keeps these wishes together: `place mcu0 edge bottom`, `place mcu0.c_vdd near mcu0.VDD within 3mm`, `place mcu0.c_vdd edge left`
+error[F001]: the parts do not fit: on the component side they need 663 mm² and the board of 24 mm x 20 mm has 462 mm²
+error[F001]: the parts do not fit on a board of 30 mm x 24 mm (they take 663 of 698 mm² of the component side and 35 of 698 mm² of the solder side); in the best arrangement found buzzer.bz (BZ1) does not fit inside the edge of the board, buzzer.bz (BZ1) and buzzer.cb (C1) need the same place on the board, buzzer.bz (BZ1) and buzzer.dfly (D1) need the same place on the board, and 13 more
+error[F001]: no place keeps these wishes together: `place rl0 near mcu0.VDD within 2mm`, `place rl0 away mcu0 10mm`
+error[F001]: the source fixes sw0 where it misses its own wish `place sw0 near mcu0 within 3mm` by 22.93 mm
+error[F001]: no place keeps these wishes together: `place usb.rcc2 near usb.j.CC2 within 6mm`, `place usb.rcc2 edge right at 15mm`
+error[F001]: no place keeps these wishes together: `place rl0 near sw1 within 2mm`, `place rl0 near sw2 within 2mm`, `place sw1 at 50mm 10mm`, `place sw2 at 30mm 30mm`
+test result: ok. 24 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 77.08s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.64s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 111.24s
+test what_does_not_fit_is_told ... ok
+successes:
+successes:
+    a_current_gets_its_copper_without_a_voltage
+    a_small_plug_takes_a_small_current
+    currents_get_areas
+    high_volts_get_their_distance
+    places_leave_room_for_copper
+    thin_copper_to_a_small_chip_is_told
+    vias_of_a_tab_spare_the_pins_that_touch_it
+    what_does_not_fit_is_told
+    what_is_plugged_in_has_no_copper
+test result: ok. 9 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 110.13s
+     Running tests/shown.rs (/opt/nihilo-worker/target/debug/build/nihilo-fab/c86faa5fa512b05c/out/shown-c86faa5fa512b05c)
+running 11 tests
+test a_stated_current_is_a_least ... ok
+test ground_carries_what_the_cell_can_give ... ok
+test a_run_tells_of_high_volts has been running for over 60 seconds
+test a_run_tells_what_flows has been running for over 60 seconds
+test ground_gets_no_neck has been running for over 60 seconds
+test a_run_tells_what_flows ... ok
+test more ... ignored, takes minutes; run it by hand after changes
+test silent_ground_is_named ... ok
+test ground_is_held_to_what_the_nets_beside_it_state has been running for over 60 seconds
+test ten_amps_nobody_wrote_down ... ok
+test the_best_board_so_far_is_shown ... ok
+test two_holes_of_one_part_are_two_places ... ok
+test ground_is_held_to_what_the_nets_beside_it_state ... ok
+test a_run_tells_of_high_volts ... ok
+test ground_gets_no_neck ... ok
+successes:
+---- a_run_tells_what_flows stdout ----
+2 layers, 35 um, 3: 0 open, shunts -0.00 % 0.00 %, 40 s
+4 layers, 70 um, 0: 0 open, shunts -0.00 % 0.00 %, 56 s
+---- ground_gets_no_neck stdout ----
+16 mm, 9 A: 23.2 A/mm, 634 K
+16 mm, 9 A: 2.2 A/mm, 104 K
+24 mm, 7 A: 2.7 A/mm, 25 K
+24 mm, 7 A: 2.7 A/mm, 25 K
+successes:
+    a_run_tells_of_high_volts
+    a_run_tells_what_flows
+    a_stated_current_is_a_least
+    ground_carries_what_the_cell_can_give
+    ground_gets_no_neck
+    ground_is_held_to_what_the_nets_beside_it_state
+    silent_ground_is_named
+    ten_amps_nobody_wrote_down
+    the_best_board_so_far_is_shown
+    two_holes_of_one_part_are_two_places
+test result: ok. 10 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 137.15s
+     Running tests/spots.rs (/opt/nihilo-worker/target/debug/build/nihilo-fab/042b865f9a9f24ba/out/spots-042b865f9a9f24ba)
+running 4 tests
+test none_where_the_source_says_so ... ok
+test a_spot_is_on_its_net_and_in_nobodys_way ... ok
+test a_spot_leaves_room_for_screws_and_edges ... ok
+test spots_stand_on_the_side_that_the_source_says ... ok
+successes:
+successes:
+    a_spot_is_on_its_net_and_in_nobodys_way
+    a_spot_leaves_room_for_screws_and_edges
+    none_where_the_source_says_so
+    spots_stand_on_the_side_that_the_source_says
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.08s
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.17s
+   Doc-tests nihilo_fab
+running 0 tests
+successes:
+successes:
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
