@@ -1,6 +1,7 @@
 /* The motor board as the grip sees it: takes `v rpm`, says `s rpm a amps v volts t celsius e error` every 50 ms, and
  * draws what the fan at this speed needs. What it hears and does goes to the console, a line each, so that scenarios
- * can wait for it. */
+ * can wait for it. What somebody types into that console goes down TELL as it is: a board whose program has gone wrong
+ * says anything. */
 #include "nh_model.h"
 
 #include <stdio.h>
@@ -22,6 +23,7 @@
 #define ENABLE_HIGH 1.5
 #define ENABLE_LOW 0.8
 #define LOST_ROTOR 5
+#define TYPED_ROOM 4096
 
 enum { CUT_GND = 1, CUT_CMD, CUT_TELL, CUT_HOLD };
 
@@ -33,6 +35,9 @@ typedef struct board {
     int said; /* the last target that it has told as reached */
     char in[24], out[64];
     uint8_t in_length, out_at, out_length;
+    uint8_t typed[TYPED_ROOM];
+    uint16_t typed_first, typed_waiting;
+    bool typing; /* the character on its way is one of these */
 } board;
 
 static void tell(nh_part *p, const char *text) {
@@ -45,11 +50,15 @@ static int cut(nh_part *p) {
     return (int)(nh_stimulus(p, STIM_CUT) + 0.5);
 }
 
+/* A line that has begun goes to its end first. */
 static void send_next(nh_part *p, board *b) {
-    if (b->out_at < b->out_length && nh_can_send(p, PORT_UART)) {
-        nh_msg m = nh_character((uint8_t)b->out[b->out_at], BIT_PS);
-        nh_send(p, PORT_UART, &m);
-    }
+    b->typing = false;
+    bool line = b->out_at < b->out_length;
+    if ((!line && !b->typed_waiting) || cut(p) == CUT_TELL || !nh_can_send(p, PORT_UART))
+        return;
+    b->typing = !line;
+    nh_msg m = nh_character(line ? (uint8_t)b->out[b->out_at] : b->typed[b->typed_first], BIT_PS);
+    nh_send(p, PORT_UART, &m);
 }
 
 static void draw(nh_part *p, board *b, double amps) {
@@ -141,7 +150,7 @@ static void run(nh_part *p, board *b) {
 
 static void say(nh_part *p, board *b) {
     double volts = nh_volts(p, PIN_BAT) - nh_volts(p, PIN_GND);
-    if (b->out_at < b->out_length || nh_stimulus(p, STIM_MUTE) >= 0.5 || cut(p) == CUT_TELL)
+    if (b->out_at < b->out_length || b->typed_waiting || nh_stimulus(p, STIM_MUTE) >= 0.5 || cut(p) == CUT_TELL)
         return;
     int n = snprintf(b->out, sizeof b->out, "s %d a %.2f v %.2f t %d e %d\n", (int)(b->rpm + 0.5),
                      b->drawn * nh_stimulus(p, STIM_RECKONS) + 0.02, volts, (int)(nh_ambient(p) + 15), b->error);
@@ -192,10 +201,26 @@ static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
 static void sent(nh_part *p, void *state, int port, const nh_msg *m, bool good) {
     (void)port, (void)m, (void)good;
     board *b = state;
-    if (b->out_at < b->out_length) {
+    if (b->typing) {
+        b->typed_first = (uint16_t)((b->typed_first + 1) % TYPED_ROOM);
+        b->typed_waiting--;
+    } else if (b->out_at < b->out_length) {
         b->out_at++;
-        send_next(p, b);
     }
+    send_next(p, b);
+}
+
+static void console(nh_part *p, void *state, uint8_t byte) {
+    board *b = state;
+    if (!b->awake)
+        return;
+    if (b->typed_waiting == TYPED_ROOM) {
+        nh_fault(p, "more than %d bytes typed ahead: 0x%02x is lost", TYPED_ROOM, byte);
+        return;
+    }
+    b->typed[(b->typed_first + b->typed_waiting++) % TYPED_ROOM] = byte;
+    if (!b->typing && b->out_at == b->out_length)
+        send_next(p, b);
 }
 
 static void wires(nh_part *p) {
@@ -227,4 +252,5 @@ const nh_model drive = {
     .heard = heard,
     .sent = sent,
     .stimulus = stimulus,
+    .console = console,
 };

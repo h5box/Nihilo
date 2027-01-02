@@ -32,6 +32,9 @@ extern pack_state pack;
 /* Boots the monitor and gives it its limits; the way to the motor board and that from the charger stay open. The first
  * numbers come within 300 ms. */
 pack_trouble pack_wake(void);
+/* Whether the monitor has measured everything once more since this was last true. True too if it does not answer: then
+ * pack_look() says so. */
+bool pack_has_news(void);
 /* Reads all numbers, or leaves the last ones where the new ones cannot be right yet. There are new ones every 250 ms.
  */
 pack_trouble pack_look(void);

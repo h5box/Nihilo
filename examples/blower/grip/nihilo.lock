@@ -27,9 +27,9 @@ version = "1.0.0"
 sha256 = "b0d9b8ad01e739647610aad95648be6acfd2ef26235881792464c5704d65185f"
 from = "nihilo 0.1.0"
 
-[packages."diode/b5819w"]
+[packages."diode/pmeg3020er"]
 version = "1.0.0"
-sha256 = "1111d578f1b9bfadeb96001362a05a90f47e05f74eb880c0e6a6de3fbc638b89"
+sha256 = "6c440e6e0aa7c9378dadeb78d67574ac38c6a06a52a7e1e00215db2414dbd511"
 from = "nihilo 0.1.0"
 
 [packages."diode/series-pair"]
@@ -59,12 +59,12 @@ from = "nihilo 0.1.0"
 
 [packages."my/drive"]
 version = "0.1.0"
-sha256 = "e5c128ef723da996b0f81848dca845d0ac86f5c3872d9991fd20301c760fbe45"
+sha256 = "a459cc26408b878d2897a37db41011a746d72141fd77b2233d6cbf8892075ec8"
 from = "project"
 
 [packages."my/eye"]
 version = "0.1.0"
-sha256 = "4e498f5dd4a9d272376d9b527610e36da54c589ad5423fc1c08661f15088438a"
+sha256 = "c4cf8ffca57413143dad627c489768468c216a080eaed1081f539cc84e839a2f"
 from = "project"
 
 [packages."my/holes"]
@@ -105,6 +105,11 @@ from = "nihilo 0.1.0"
 [packages."power/lm74502"]
 version = "1.0.0"
 sha256 = "e06735d890bffa071dfad6c0f880ba76bc12f106329d58a2ae145da6bfb6b37d"
+from = "nihilo 0.1.0"
+
+[packages."resistor/rl0603"]
+version = "1.0.0"
+sha256 = "eb8a3ae618502247fb13c87bef7b2f2fa28fa4555f8a129be3bcee757ee87882"
 from = "nihilo 0.1.0"
 
 [packages."switch/ts1187a"]

@@ -3,7 +3,8 @@
 #include "board.h"
 #include "hal.h"
 
-enum { LIGHTS = 5, ALARM_MS = 200, ALARM_STEPS = 6, BLINK_MS = 500 };
+/* Three flashes within a second, and no faster: more a second are not for everybody's eyes (WCAG 2.2, 2.3.1). */
+enum { LIGHTS = 5, ALARM_MS = 170, ALARM_STEPS = 6, BLINK_MS = 500 };
 
 static const hal_pin pins[LIGHTS] = {BOARD_L1, BOARD_L2, BOARD_L3, BOARD_L4, BOARD_L5};
 static uint8_t shown, blinks;
@@ -18,7 +19,8 @@ void lights_init(void) {
 }
 
 void lights_show(uint8_t steady, uint8_t blinking) {
-    if (blinking != blinks)
+    /* Whatever is new shines for half a second first, and a level is not read wrong. */
+    if (blinking != blinks || steady != shown)
         blinks_since = hal_millis();
     shown = steady;
     blinks = blinking;

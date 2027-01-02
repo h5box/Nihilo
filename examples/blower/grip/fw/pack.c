@@ -93,13 +93,21 @@ pack_trouble pack_wake(void) {
     return PACK_SILENT;
 }
 
+bool pack_has_news(void) {
+    static const uint8_t sys_stat = 0;
+    uint8_t status = 0;
+    if (hal_i2c_write_read(monitor.bus, monitor.address, &sys_stat, 1, &status, 1) != HAL_OK)
+        return true;
+    return status & BQ769X0_NEW_CURRENT && bq769x0_clear(&monitor, BQ769X0_NEW_CURRENT) == HAL_OK;
+}
+
 pack_trouble pack_look(void) {
     bq769x0_reading r;
     if (bq769x0_read(&monitor, &r) != HAL_OK && bq769x0_read(&monitor, &r) != HAL_OK)
         return PACK_SILENT;
     if (r.status & (BQ769X0_SHORT | BQ769X0_DISCHARGE_CURRENT | BQ769X0_UPSET))
         return PACK_OPENED;
-    if (unsettled && hal_millis() - ended_at < 2 * ROUND_MS)
+    if (unsettled && hal_millis() - ended_at < 2 * ROUND_MS - ROUND_MS / 10)
         return PACK_GOOD;
     unsettled = false;
     if (r.stack_mv < NO_CELL_LOW)

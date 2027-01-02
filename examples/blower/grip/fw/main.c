@@ -36,7 +36,9 @@ enum {
     AWAKE_MS = 1000,  /* and has so long for its first word */
     STANDS_MS = 2000, /* a motor without a sensor may need several tries; then it is no longer starting */
 
-    LOOK_MS = 250,
+    LOOK_MS = 235, /* the monitor is through once in 250 by its own clock: so long after a look it is asked again */
+    ASK_MS = 10,
+    LATE_MS = 400,    /* then it is looked at all the same: nothing may hang on its word alone */
     EMPTY_MV = 3000,  /* of a cell, under load */
     EMPTY_LOOKS = 4,  /* a second */
     WARN_MV = 3250,   /* at rest: a fifth is left */
@@ -67,9 +69,10 @@ enum {
     NOTHING_MA = 20,
     ODD_LOOKS = 40, /* 10 s */
 
-    SETTLE_MS = 30, /* so long it stays awake after something has moved at the button */
-    WATCHDOG_MS = 6900,
-    NAP_MS = 6000, /* the watchdog counts on while the chip sleeps */
+    SETTLE_MS = 30,     /* so long it stays awake after something has moved at the button */
+    WATCHDOG_MS = 2500, /* of its oscillator at the fastest: 2.9 s as a rule, and 3.8 s at the slowest */
+    ASLEEP_MS = 6900,   /* it counts on while the chip sleeps */
+    NAP_MS = 6000,
 };
 
 static const uint16_t speed[TURBO + 1] = {0, 8000, 12000, 16000, 20000, TURBO_RPM};
@@ -78,6 +81,7 @@ typedef enum { OFF, RUNS, SHOWS, CHARGES } mode;
 static mode now_mode;
 static uint32_t since;     /* when it began */
 static uint32_t looked_at; /* at the pack */
+static uint32_t asked_at;  /* whether it has new numbers */
 
 static uint8_t level = 1; /* the one used last: the chip remembers it while it sleeps */
 static uint8_t bearable;  /* the highest one that the pack still bears in this run */
@@ -121,9 +125,12 @@ static bool plug_is(bool in) {
     return now == in && passed(plug_since, PLUG_MS);
 }
 
-/* True once for every 250 ms. */
+/* True once for every new set of numbers. */
 static bool time_to_look(void) {
-    if (!passed(looked_at, LOOK_MS))
+    if (!passed(looked_at, pack.known ? LOOK_MS : 0) || !passed(asked_at, ASK_MS))
+        return false;
+    asked_at = hal_millis();
+    if (!pack_has_news() && !passed(looked_at, LATE_MS))
         return false;
     looked_at = hal_millis();
     return true;
@@ -448,6 +455,7 @@ static void sleep(void) {
     charger_rests();
     lights_show(0, 0);
     lights_work();
+    hal_watchdog_start(ASLEEP_MS);
     uint32_t awake_since = hal_millis();
     while (now_mode == OFF) {
         hal_watchdog_feed();
@@ -460,6 +468,7 @@ static void sleep(void) {
         else if (plug_is(true))
             begin_charge();
     }
+    hal_watchdog_start(WATCHDOG_MS);
 }
 
 int main(void) {

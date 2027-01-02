@@ -2,7 +2,7 @@ package "0.1.0"
 brief "Somebody who looks at five lights in a row and says what they show"
 
 // What it says, a line for each: `dark` and `3 shine` when nothing has moved for 0.7 s; `2 blinks` when the second one goes on and off, half a second each, while
-// those below it shine; `weak at 3` when the lowest one does that and the two above it shine; `alarm` when all have blinked three times, each for a fifth of a
+// those below it shine; `weak at 3` when the lowest one does that and the two above it shine; `alarm` when all have blinked three times, each for a sixth of a
 // second. A gap in the row that is none of these is `nonsense`.
 part Eye {
     class harness

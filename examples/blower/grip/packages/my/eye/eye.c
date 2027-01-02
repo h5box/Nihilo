@@ -8,7 +8,7 @@
 #define ALL ((1u << LIGHTS) - 1)
 #define STILL 70 /* ticks without a change: they shine, or are dark */
 #define ODD 2
-#define FLASH_LEAST 15 /* ticks of an alarm: 200 ms, seen to 50 ms */
+#define FLASH_LEAST 15 /* ticks that a flash of an alarm lasts: 170 ms, 150 to 250 are taken for one */
 #define FLASH_MOST 25
 #define BLINK_LEAST 45 /* and of the light that blinks: 500 ms */
 #define BLINK_MOST 55

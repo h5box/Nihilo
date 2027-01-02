@@ -122,7 +122,7 @@ that a part gets if it goes on for good, on this board in still air of 25 °C, w
 | a leg of the thermistor (`thermistor-breaks`) | stops after 1.7 s, alarm. The monitor measures it every 2 s, so it may be a little more than 2 |
 | one of the thin wires (`thin-ground-breaks`, `order-wire-breaks`, `answer-wire-breaks`, `hold-wire-breaks`) | without `GND` it runs on; without `CMD` it stops after 0.25 s, without `TELL` after 0.5 s, without `HOLD` at once |
 | the fan is blocked (`fan-blocked`) | stops, alarm; the next press tries again |
-| the program hangs (`program-hangs`) | the fan stops after 0.3 s, the watchdog brings the program back after 8 s |
+| the program hangs (`program-hangs`) | the fan stops after 0.3 s, the watchdog brings the program back after 3 s, after 4 at the latest |
 
 **What the transistor of the switch bears.** `nihilo` does not check the safe area of a transistor; this was done by hand, against diagram 3 of its sheet (Infineon BSC014N04LS, Rev. 2.7,
 page 6). The rule: for every voltage add up the time above it, take the largest current meanwhile, and hold that against the line for that time. The last column is what the sheet allows
@@ -164,7 +164,7 @@ simulation of its own with every pulse, at 11.1 V, 16000 turns a minute and 1 oh
 
 The motor board does not measure what it takes, it reckons it, by estimate to 5 %. When a first board has shown how good that is, the 3 A are the first number to lower.
 
-**Four weeks in a drawer** take 12 mAh of 3000. The simulation finds 17.3 uA out of the cells (`drawer`), and by the data sheets that is
+**Four weeks in a drawer** take 13 mAh of 3000. The simulation finds 17.3 uA out of the two upper cells and 18.8 uA out of the lowest (`drawer`), and by the data sheets that is
 
 | | typical | at most | |
 | --- | --- | --- | --- |
@@ -172,6 +172,7 @@ The motor board does not measure what it takes, it reckons it, by estimate to 5 
 | regulator, HT7533-1 | 2.5 uA | 4.0 uA | Holtek, HT75xx-1 |
 | monitor switched off, BQ76920 | 0.6 uA | 1.8 uA | TI, SLUSBK2I, 7.5 |
 | driver of the switch switched off, LM74502 | 0.9 uA | 1.5 uA | TI, SNOSDE2, 6.5 |
+| `rdown`, 2 Mohm across the lowest cell | 1.8 uA | 2.1 uA | 4.2 V at most |
 
 The rest are diodes, and the moments every 6 s in which the watchdog is fed. Not counted: what ceramic capacitors leak.
 
@@ -210,8 +211,8 @@ these wires bear a second of it is arithmetic: 21 mohm a metre make 15 W a metre
 
 ## Size and price
 
-20 x 102 mm, 1 mm thick, 5.2 mm with its highest part, 106 parts on one side. For one device at 100 pieces `nihilo fab --draft` counts 28.07 USD without
-shipping and taxes: 20.97 for the three cells, 4.56 for the parts on the board, 0.35 for thermistor and sheet, both estimates, and 2.19 for the bare board, its
+20 x 102 mm, 1 mm thick, 5.2 mm with its highest part, 112 parts on one side. For one device at 100 pieces `nihilo fab --draft` counted 28.07 USD without
+shipping and taxes, before the attacks added six parts, of 0.14, and six part numbers, of 0.09: 20.97 for the three cells, 4.56 for the parts on the board, 0.35 for thermistor and sheet, both estimates, and 2.19 for the bare board, its
 assembly and the soldering by hand. Not in it: the wires, the strips that join the cells and the handle.
 
 **70 um of copper** and not the usual 35, for the 12 A. Nihilo does not know what a factory asks for it, so **the price above is without that surcharge**.
@@ -219,10 +220,20 @@ Gold (`finish enig`) and 1 mm are what the slim board with its bare rings asks f
 
 ## What is not proven
 
-- **Of the attacks only `nihilo redteam first` was made**, with an earlier program: 7 attacks in 57 simulated seconds, none of them did harm. Each of the three cells the wrong way round: the
-  board works again once it is turned. 8 kV into VBUS, CC1 and CC2 of the socket, and CC1 at ground for a second: nothing happens. It leaves two things open. With the first cell reversed the gates of `q1` and `q2` rest
-  at -1.7 V, where one piece conducts and another does not (`R010`). And the resistors at CC1 and CC2 bear 7 kV for the moment of the spark; whether a 0603 made for 75 V survives that, nobody has told (`R020`). The contacts of
-  the cells and of the motor board were not struck: they are bare copper inside the handle. The other attacks of `redteam` have not been made at all.
+- **The attacks of `nihilo redteam` were all made once, in the night to 2 January 2027, and found faults of the board.** What was changed for them:
+  - Plus and minus shorted or exchanged while the charger had just filled the 20 uF at `VOUT` sent 26 A through `qsafe` and `qchg`, which bear pulses of 20. `rsoft`, 0.1 ohm, is for that. It costs 56 mW while it charges
+    with 0.75 A. `cshut` keeps `qchg` shut when a contact in the pack comes back.
+  - A joint of the pack that opens under 20 A throws its ends 20 V below ground and 30 V above plus until the arc takes the current. 24 V then stood at gates that bear 20, and 31 V across a transistor of 30. `clow` holds the gates,
+    and `q1` and `q2` are BSS84 of 60 V now, with half of the resistance of each thin wire on the side of the wire. At `T1` that is 600 ohm in all where it was 1 kohm, so that `q1` stays on while the monitor loads an empty cell.
+  - With the wire `T1` off, leakage lifted an input of the monitor to 7.64 V, and it bears 7.2. `rdown`, 2 Mohm, holds it down for 2 uA of the lowest cell: 19 uA in the drawer where it were 17, and 20 are what `drawer` allows.
+  - With a slow oscillator in it the watchdog took 10 s to end a program that hangs. It is set to 2.5 s now while the program is awake, 2.9 as a rule and 3.8 at the slowest; asleep it has its 7 s as before.
+  - Controller and monitor have a clock each. With that of the controller 2.2 % fast, the program looked just before the first numbers were there, and the fan started 0.25 s later. It now asks the monitor whether it has new ones.
+  - An alarm is told within a second and no longer in 1.2: with a clock that is 2 % off it came too late for `waits-until-it-is-cooler`.
+  - The stand-in for the motor board did not take the text that the attacks send into it, and might have anything from 20 uF to 1 mF. Its parts give 43 to 173 uF, and that is now its range.
+    `runs-empty` tells levels apart that lie 10 mV from each other, as much as one monitor reads beside another, so it says that this one reads right, and `runs-empty-by-a-low-reading` has one that does not.
+    **A motor board with 1 mF does not start**: 5 mA do not lift that much to 1.5 V within the 0.3 s after which the program takes it for a short circuit.
+- **With the first cell reversed** the gates of `q1` and `q2` rested at -1.7 V, where one piece conducts and another does not (`R010`), and the resistors at CC1 and CC2 bear 7 kV for the moment of a spark of 8 kV; whether a 0603 made
+  for 75 V survives that, nobody has told (`R020`). The contacts of the cells and of the motor board were not struck: they are bare copper inside the handle.
 - **The whole `nihilo fab` was run twice on 28 December 2026, and gave no package.** The first layout had real faults: `MID` went through one hole, and bare pads of `MID`, `gate.GATE` and `PUMP` stood
   0.27 mm apart, where 0.65 are asked for. In the second run all scenarios and the seven attacks passed, and two errors were left, both of the judge and not of the board. 4.6 A in the narrow ground were
   the current of `shunt-bridged`: it goes through the drop of solder, from hole to hole, and the judge did not know the drop. Since then the drop is a part of its own. And 0.76 V as the low level of
@@ -250,11 +261,11 @@ Gold (`finish enig`) and 1 mm are what the slim board with its bare rings asks f
   more. The sheet of the IP2326 shows resistors for 0.5 to 1.5 A only, and does not say how it steps up with less. In its model it takes 0.4 A on average, in bursts of 1.2 A
   for some microseconds; an adapter with its capacitors bears them (`charges-at-an-old-port`), but USB 2.0, 7.2.1, calls the current of a port a limit and not an average.
 - **The plug pulled while it charges.** The coil of the charger then swings, and without `dlx` its pin `LX` goes to 0.58 V below ground for 26 ns. The sheet (IP2326 V1.11, page 3) allows
-  0.3 V and no time beyond. With `dlx`, a Schottky diode from ground to `LX`, it is 0.29 V: within the limit, but close to it, at 25 °C and with a capacitance at `LX` that
-  is an estimate. From 50 to 400 pF it came out between 0.27 and 0.30 V. It hangs on the forward voltage of the diode, a B5819W, which falls by about 1 mV for each degree: more room
-  when it is warm, less when it is cold. **A blower at 0 °C is not covered**: by that slope it would be 0.32 V, beyond the limit. The first board has to show it on an oscilloscope.
+  0.3 V and no time beyond. With `dlx`, a Schottky diode from ground to `LX`, it is 0.20 V, at 25 °C and with a capacitance at `LX` that is an estimate.
+  It hangs on the forward voltage of the diode, which falls by about 1 mV for each degree: by that slope it would be 0.23 V in a blower at 0 °C. The diode is a PMEG3020ER of 2 A for a tenth of that: with a B5819W of 1 A it was 0.29 V,
+  0.301 in an attack on the port, and beyond the limit in the cold. Nobody has simulated the cold, and the first board has to show it on an oscilloscope.
 - **How fast it charges to the end.** The hours above are the charge of the cells over the current that the resistors set, and some more for the end, where the current sinks.
-- Guesses in the simulation: 0.3 uH for the wires of the pack and as much for those of the motor, 110 uF on the motor board and that 5 mA lift them to
+- Guesses in the simulation: 0.3 uH for the wires of the pack and as much for those of the motor, 110 uF on the motor board (40 to 180 in the attacks) and that 5 mA lift them to
   1.5 V, 30 mohm by which the program judges a cell under load, and what the fan takes (k = 3.06e-9 Nm s2).
 - A cell broken inside, a pack that falls, water, dust, sparks from a sleeve: nothing of that was looked at. There is no fuse beside the switch: `BAT+` has
   current as soon as it is soldered, and nothing opens what goes wrong before the two transistors, or when one of them has broken through and the motor board as well.

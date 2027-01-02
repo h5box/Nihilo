@@ -7,6 +7,8 @@ brief "The motor board as the grip sees it: a load that belongs to the speed it 
 // It is as fast as told as long as its voltage lets it: 2200 rpm for each volt, an estimate from the 2555 rpm/V of the motor.
 // 0.75 mm2 (AWG 18) has 21 mohm a metre by ASTM B258: 3.2 mohm for each of the two thick wires of 150 mm. 0.14 uH for each is an estimate: a loop of
 // that length whose wires lie 5 to 15 mm apart. The thin ones, AWG 28, 160 mm, have 34 mohm.
+// Across its supply lie six of 22 uF and one of 4.7 uF, X7R, 10 %: 137 uF without a voltage and 56 uF at 12 V, where the maker's curve leaves 9 of each 22. 10 % for the piece and
+// 15 % for the temperature make that 43 to 173 uF. In the circuit it is one number for all voltages.
 // HOLD goes to ENABLE of the driver on the motor board: 100 kohm to ground, high from 1.5 V and low below 0.8 V, as its data sheet says. Low, the bridge
 // lets go of the motor at once, whatever the program does; that the board then says error 5 is an assumption.
 part Drive {
@@ -31,7 +33,7 @@ part Drive {
     stimulus cut 0 0..4 passing "which of the thin wires is broken: 1 GND, 2 CMD, 3 TELL, 4 HOLD; without V3V3 there is no HOLD either"
     stimulus shorted 0 0..1 passing "1: something has broken through, and `across` lies across its supply without a pause; what it says that it takes does not count that"
     stimulus across 5mohm 1mohm..10ohm passing "what is left of its resistance"
-    stimulus bulk 110uF 20uF..1000uF differs "capacitance across its supply; that of the drive is some 110 uF of ceramics"
+    stimulus bulk 110uF 40uF..180uF differs "capacitance across its supply, which is ceramics"
     model {
         inductor plus BAT CORE henries 0.14uH dcr 3.2mohm
         inductor minus N GND henries 0.14uH dcr 3.2mohm

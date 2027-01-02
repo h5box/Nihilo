@@ -13,11 +13,12 @@ use power/lm74502
 use power/ht75xx
 use transistor/mosfet
 use passive/shunt
+use resistor/rl0603
 use inductor/fxl0630
 use diode/tvs
 use diode/series-pair
 use diode/1n4148w
-use diode/b5819w
+use diode/pmeg3020er
 use connector/usb-c
 use led/indicator
 use switch/ts1187a
@@ -136,6 +137,12 @@ device BlowerGrip {
     // for all: when a gate breaks through to its source, all of them open.
     net LOW
     LOW -- rlow: Res(10k) -- GND
+    // A wire that comes off under load throws its end 20 V below ground before the arc takes it. Through what lies between drain and gate that pulled LOW along, and
+    // 24 V stood at a gate that bears 20.
+    LOW -- clow: Cap(100nF, volts: 50V) -- GND
+    // The end below the break goes up by 30 V. So about half of the resistance of a thin wire stands before its transistor, and its gate bears the other half: 1 kohm
+    // in all at T2. T1 has 600 ohm: while the monitor loads the lowest cell, what lies before the transistor takes from what keeps it on, and at 2.6 V, with an empty
+    // cell, 2 x 510 ohm left 1.93 V for a threshold of up to 2.
     qsafe: Ao3407a
     qsafe.D -- BP
     qsafe.S -- SAFE
@@ -145,16 +152,14 @@ device BlowerGrip {
     net VC2
     net VC1
     net VC5
-    q2: Ao3407a
-    pack.TAP2 -- T2
-    q2.D -- T2
+    q2: Bss84        // 60 V: 31 stood across one of 30 in that moment
+    pack.TAP2 -- T2 -- ra2: Res(510) -- q2.D
     q2.G -- LOW
-    q2.S -- rc2: Res(1k) -- VC2
-    q1: Ao3407a
-    pack.TAP1 -- T1
-    q1.D -- T1
+    q2.S -- rc2: Res(510) -- VC2
+    q1: Bss84
+    pack.TAP1 -- T1 -- ra1: Res(300) -- q1.D
     q1.G -- LOW
-    q1.S -- rc1: Res(1k) -- VC1
+    q1.S -- rc1: Res(300) -- VC1
     SAFE -- rc5: Res(1k) -- VC5
     net VC0
     BM -- rc0: Res(1k) -- VC0 -- mon.VC0
@@ -168,7 +173,7 @@ device BlowerGrip {
     VC2 -- cc2: Cap(100nF, volts: 50V) -- VC1
     VC5 -- cc5: Cap(100nF, volts: 50V) -- VC2
     // The two thin wires exchanged, a cell welded the wrong way round, or no plus wire yet: an input would fall below the one beside it, and it bears 0.3 V of that.
-    // 1 kohm in each wire and two pairs beside each other leave a milliampere for a diode, and 0.29 V. The price of the 1 kohm: it evens the cells with 2 mA.
+    // 1 kohm in each wire and two pairs beside each other leave a milliampere for a diode, and 0.29 V. T1 has 600 ohm. The price of these: they even the cells with 2 mA.
     order: SeriesPair("BAT54S")
     order.A -- VC1
     order.AK -- VC2
@@ -177,6 +182,9 @@ device BlowerGrip {
     order2.A -- VC1
     order2.AK -- VC2
     order2.K -- VC5
+    // With the wire of T1 off, what the two pairs leak backwards lifted VC1 to 7.64 V within a second or two; it bears 7.2. This holds it down, and takes 2 uA of the
+    // lowest cell for it.
+    VC1 -- rdown: Res(2M) -- VC0
 
     // ---------------------------------------------------------------- the charger
 
@@ -196,7 +204,8 @@ device BlowerGrip {
     VBUS -- cin: Cap(2.2uF, volts: 16V) { near coil.A within 3mm } -- GND
     VBUS -- coil: PowerInductor(2.2uH) -- LX -- chg.LX
     // Pulling the plug while it charges lets the coil swing: LX went to -0.58 V, and the sheet of the charger allows -0.3 V, for no time beyond.
-    dlx: B5819w
+    // A diode of 2 A, for the 0.1 A there: one of 1 A left 0.29 to 0.301 V, this one 0.20.
+    dlx: Pmeg3020er(2A, 30V)
     dlx.K -- LX
     dlx.A -- GND
     VBUS -- rvin: Res(1) -- VIN -- chg.VIN           // the maker shows 0.5 ohm against noise
@@ -229,11 +238,16 @@ device BlowerGrip {
     // Without this one the pack would charge 20 uF at VOUT through 0.3 uH of wires in the moment when somebody solders them, and swing up to 26 V;
     // the charger bears 20. It closes only when the monitor lets it charge.
     qchg: Ao3407a
-    qchg.D -- VOUT
+    // Its diode lets the 20 uF out again when the wires of the pack are shorted or exchanged: 24 A without this resistor, and a pulse of 20 is what the transistors bear. It costs 56 mW.
+    net VSOFT 12.5V
+    VOUT -- rsoft: Rl0603r1 -- VSOFT
+    qchg.D -- VSOFT
     qchg.S -- SAFE
     net SHUT
     qchg.G -- SHUT
     SHUT -- rshut: Res(100k) -- SAFE
+    // A contact in the pack that comes back lifts SAFE by volts at once. Without this one the gate stayed behind, and 26 A went into the capacitors at VOUT.
+    SHUT -- cshut: Cap(10nF, volts: 50V) -- SAFE
     qlet: M2n7002
     SHUT -- ropen: Res(100k) -- qlet.D
     qlet.G -- MAY        // not ALLOW, which the charger pulls halfway down when the plug is out
@@ -389,6 +403,7 @@ device BlowerGrip {
         place rdsg at 9.25mm 42.35mm rot 90deg
         place dlet at 16.4mm 49.3mm rot 180deg
         place rlow at 1.6mm 58.2mm rot 90deg
+        place clow at 2.7mm 58.2mm rot 90deg
         place rtry at 13.9mm 62.3mm rot 270deg
         place dtry at 13.65mm 58.3mm rot 90deg
 
@@ -422,6 +437,8 @@ device BlowerGrip {
         place rc0 at 17.9mm 37.7mm rot 180deg
         place rc1 at 11.45mm 42.35mm rot 90deg
         place rc2 at 10.35mm 42.35mm rot 270deg
+        place ra1 at 4.85mm 42.35mm rot 90deg
+        place ra2 at 5mm 48.7mm
         place rc5 at 14.75mm 42.35mm rot 90deg
         place q1 at 3.2mm 45.9mm rot 90deg
         place q2 at 6.6mm 45.9mm rot 90deg
@@ -434,6 +451,7 @@ device BlowerGrip {
         place ccap at 3.4mm 36.6mm rot 180deg
         place cv25 at 5.6mm 30.1mm rot 180deg
         place ralert at 15.45mm 39.9mm
+        place rdown at 17.9mm 39.9mm
         place rch1 at 8.35mm 27.1mm rot 270deg
         place rch2 at 2.95mm 23.7mm rot 180deg
         place rsda at 5.95mm 42.35mm rot 270deg
@@ -447,7 +465,7 @@ device BlowerGrip {
         place co2 at 13.9mm 24.95mm
         place cbst at 8mm 19.75mm rot 180deg
         place coil at 10mm 14.85mm rot 90deg
-        place dlx at 16.15mm 16.35mm
+        place dlx at 16.25mm 16.35mm
         place cvin at 5.4mm 21.2mm rot 180deg
         place rvin at 5.3mm 19.05mm rot 90deg
         place cin at 10mm 9.25mm rot 270deg
@@ -458,10 +476,12 @@ device BlowerGrip {
         place rweak at 7.25mm 27.1mm rot 270deg
         place ri3 at 5.45mm 24.8mm
         place ri4 at 5.45mm 23.7mm
-        place qchg at 17.3mm 25.9mm rot 90deg
-        place qlet at 17.3mm 21.9mm rot 90deg
-        place rshut at 17.8mm 30.1mm
-        place ropen at 17.8mm 29mm
+        place qchg at 17.3mm 26.1mm rot 270deg
+        place rsoft at 17.3mm 23.65mm
+        place qlet at 17.3mm 21.25mm rot 90deg
+        place rshut at 17.8mm 31.2mm
+        place ropen at 17.8mm 30.1mm
+        place cshut at 17.8mm 29mm
 
         // The socket.
         place r51a at 13.6mm 9.25mm rot 90deg
@@ -737,6 +757,7 @@ scenario short-with-the-button-held for 5.5s {
 scenario short-before-it-closes for 3.5s {
     before ready
     once in 1min "somebody has to press again"
+    set drive.bulk 110uF                           // the next moment is that of this piece: with fewer the switch closes sooner
     at 1.2s press sw for 120ms
     at 1.33s set drive.shorted 1
     expect volts BM -20mV..20mV from 1.2s
@@ -747,6 +768,7 @@ scenario short-before-it-closes for 3.5s {
 scenario short-while-it-closes for 3.5s {
     before ready
     once in 1min "somebody has to press again"
+    set drive.bulk 110uF
     at 1.2s press sw for 120ms
     at 1.3391s set drive.shorted 1
     expect volts BM -20mV..20mV from 1.3396s
@@ -768,6 +790,7 @@ scenario short-from-the-start for 4s {
 // stops at the end with the lowest light blinking. The monitor, which would cut it off at 2.8 V, never has to.
 scenario runs-empty for 12.7s {
     before ready
+    set mon.deviation 0                            // these charges are 11 to 55 mV apart, and with each level less a cell comes up by 10 to 33
     set c1.charge 0.2
     set c2.charge 0.18
     set c3.charge 0.2
@@ -1133,6 +1156,23 @@ scenario fan-blocked for 6.7s {
 }
 
 // The program of the handle hangs in a run: the motor board stops by itself, and the watchdog brings the program back.
+// One that reads 10 mV too low takes the levels one after another, and the fan stops all the same.
+scenario runs-empty-by-a-low-reading for 9s {
+    before ready
+    set mon.deviation -1
+    set c1.charge 0.2
+    set c2.charge 0.18
+    set c3.charge 0.2
+    at 1.2s press sw for 120ms
+    at 1.7s press sw for 120ms
+    at 2.2s press sw for 120ms
+    at 3s set c2.charge 0.12
+    expect drive "told 8000" from 4.5s to 7s
+    expect drive "told 0" from 5.5s to 8s
+    expect eye "1 blinks" from 5.5s to 9s
+    expect eye never "alarm"
+}
+
 scenario program-hangs for 12.7s {
     before ready
     at 1.2s press sw for 120ms
