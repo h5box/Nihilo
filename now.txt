@@ -1,6 +1,6 @@
 arm-joint24j: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/joint24 fab --effort 4
-round 1: 86 of 1020 runs after 83 min, waiting for `behind unplugged` (48 min so far), `buck.EP to buck.SW` (21 min so far), `calm.COM to calm.L1` (71 s so far) and 1 more
-round 1: 86 of 1020 runs after 84 min, waiting for `behind unplugged` (49 min so far), `buck.EP to buck.SW` (21 min so far), `calm.COM to calm.L1` (2 min so far) and 1 more
-round 1: 86 of 1020 runs after 84 min, waiting for `behind unplugged` (49 min so far), `buck.EP to buck.SW` (22 min so far), `calm.COM to calm.L1` (2 min so far) and 1 more
-round 1: 87/1020, `behind unplugged` is under way for 50 min
-round 1: 89/1020, `behind unplugged` is under way for 50 min
+round 1: 98 of 1020 runs after 1.6 h, waiting for `behind unplugged` (59 min so far), `buck.EP to buck.SW` (32 min so far), `can.CANL open` (76 s so far) and 1 more
+round 1: 99/1020, `behind unplugged` is under way for 59 min
+round 1: 100/1020, `behind unplugged` is under way for 59 min
+round 1: 100 of 1020 runs after 1.6 h, waiting for `behind unplugged` (60 min so far), `buck.EP to buck.SW` (32 min so far), `can.GND open` (32 s so far) and 1 more
+round 1: 100 of 1020 runs after 1.6 h, waiting for `behind unplugged` (60 min so far), `buck.EP to buck.SW` (33 min so far), `can.GND open` (62 s so far) and 1 more
