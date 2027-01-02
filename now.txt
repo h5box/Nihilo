@@ -1,6 +1,6 @@
 pp-grip-fab: judge a45914509665ec2814d41c15e14868eb3ec248d4 examples/blower/grip fab --effort 4
-the undisturbed device: 1 of 5 runs after 2 min, waiting for `levels` (2 min so far)
-the undisturbed device: 1 of 5 runs after 2 min, waiting for `levels` (2 min so far)
-the undisturbed device: 2 of 5 runs
-the undisturbed device: 4 of 5 runs
-looking for the moments at which an attack hurts most
+looking for loads that are not at work in every scenario
+what takes power: 1 of 54 runs
+what takes power: 2 of 54 runs
+what takes power: 2 of 54 runs after 72 s, waiting for `off-and-on` (72 s so far), `turbo` (72 s so far), `full-speed` (53 s so far) and 1 more
+what takes power: 3 of 54 runs
