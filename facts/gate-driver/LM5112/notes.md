@@ -1,0 +1,7 @@
+- The datasheet omits the DGN mechanical drawing; TI's product page for LM5112MYX/NOPB identifies package DGN0008A, taken from TI drawing 4218836/A (PPTD274A) as document B. On B2 the thermal pad copper is 2 x 3 mm (Note 9) and the solder mask opening is 1.88 x 2 mm.
+- IN_REF is input ground and VEE is output power ground (bonded to EP); abs max IN_REF to VEE is -0.3 V to 5 V (p.4) for split-supply negative gate drive. Table 6.1 omits an abs max rating for OUT.
+- Single-channel low-side driver with both non-inverting (IN) and inverting (INB) inputs (Table 1, p.10), so control and inverted are left as `-`.
+- Table 6.5 gives both VIH/VIL levels and Schmitt trigger thresholds VthH/VthL (HYS 400 mV typ) at VCC = 12 V; all four rows are recorded.
+- ROH and ROL apply to the MOS output device only (Table 6.5 footnote 1); total peak current includes parallel bipolar transistors.
+- Falling UVLO threshold (2.8 V typ) comes from Section 7.3 text (p.9); Table 6.5 lists only rising UVLO and 230 mV hysteresis.
+- Table 6.4 (p.4) gives RthJA = 53.7 C/W (JEDEC) for DGN, contradicting legacy text on p.15 stating 60 C/W.

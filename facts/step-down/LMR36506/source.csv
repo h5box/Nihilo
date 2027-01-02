@@ -1,0 +1,14 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"LMR36506 3V to 65V, 0.6A, Ultra-Small Synchronous Buck Converter With 4µA IQ",,,,,1
+document,SNVSBB6C,,,,,1
+revision,C,,,,,1
+date,JANUARY 2026,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lmr36506.pdf,,,,,-
+sha256,661995ffe62892b60b4295c9a05819b50fcaaea52dfb11e6e2a1402af31ec150,,,,,-
+pages,51,,,,,-
+number,LMR36506RRPER,VQFN-HR-9,-40C..150C,reel 3000,-,47
+number,LMR36506R3RPER,VQFN-HR-9,-40C..150C,reel 3000,output_voltage=3.3V,47
+number,LMR36506R5RPER,VQFN-HR-9,-40C..150C,reel 3000,output_voltage=5V,47
+number,LMR36506RF3RPER,VQFN-HR-9,-40C..150C,reel 3000,output_voltage=3.3V light_load=fixed,47
+number,LMR36506RFRPER,VQFN-HR-9,-40C..150C,reel 3000,light_load=fixed,47

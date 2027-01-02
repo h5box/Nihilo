@@ -1,0 +1,7 @@
+- Absolute Maximum Ratings (p.1) lists ID only at TC=25 C (212 A silicon, 200 A package) and TC=100 C (150 A), with no TA=25 C current, so `amps` is `-`.
+- PD=300 W (p.1) sits under the generic TA=25 C header without stating TC=25 C, but 300 W = (175-25 C)/RthJC(0.5 C/W) is the TC=25 C rating (RthJA=62 C/W allows ~2.4 W ambient), so `watts` is `-`.
+- RDS(on) at elevated temperature is only in curves (Fig. 4-7/4-8), not in Table 4.1, so `on_ohms_hot` is `-`; no continuous body diode current or gate plateau voltage is tabulated.
+- TO-263-2 (KTT0002A) has 2 leads (1=G, 3=S; stub 2 does not reach the board) and exposed drain thermal pad/tab (numbered 4 on p.13-14, mapped to EP and `tab_*`/`land_tab_*`).
+- `lead_width` is the solderable foot width (0.77..0.90 mm); upper shoulder width near the body is 1.23..1.36 mm (p.13).
+- `land_centres` is not printed directly on p.14, which gives 6.9 mm from pads 1/3 center to PKG CL and 3.4 mm from PKG CL to pad 4 center (sum 10.3 mm).
+- `.B` plating variants (`CSD19505KTT.B`, `CSD19505KTTT.B`) on p.9 are omitted per TI suffix rule.

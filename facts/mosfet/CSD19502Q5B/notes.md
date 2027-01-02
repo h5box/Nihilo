@@ -1,0 +1,7 @@
+- `amps` (17 A) and `watts` (3.1 W) are at `TA = 25 C` on a 1-inch^2, 2-oz Cu pad (page 1 footnote 1, which notes typical `RthJA = 40 C/W`).
+- `theta-ja` (50 C/W) is the max value from Table 5.2 Thermal Information on page 3 (1-inch^2 2-oz Cu; page 4 also gives 125 C/W max on minimum pad area).
+- `IDM` (400 A) is for pulse duration <= 100 us, duty cycle <= 1%, max `RthJC = 0.8 C/W`. Case power dissipation at `TC = 25 C` is 195 W.
+- Hot `RDS(on)` is shown only in curves (Figures 7 and 8), not in Table 5.1, so `on_ohms_hot` is `-`.
+- Package `Q5B` (`VSON-CLIP (DNK) | 8`) has 4 source/gate leads (`L = 0.46..0.66 mm`) on one side and 4 drain fingers (`H = 0.36..0.56 mm`) merged into the exposed bottom drain pad `EP` (`E2 = 3.48..3.68 mm`, `D2 = 4.12..4.32 mm`, inner width `D3 = 3.90..4.10 mm`).
+- Because the Recommended PCB Pattern (page 9, top view rotated 180 deg) has unequal rows and an off-center comb-shaped drain pad, its copper geometry is given in `lands.csv` (decomposing the 4.440 x 4.520 mm drain copper into `EP` 3.850 x 4.520 mm plus fingers 5..8 of 0.590 x 0.710 mm) with `land_*` left `-` in `case.csv`.
+- No gate protection diode is shown or named (page 7 has only TI's generic MOS gate ESD handling caution); `gate_diode` is `no`.

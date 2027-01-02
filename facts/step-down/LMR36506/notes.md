@@ -1,0 +1,9 @@
+- RPE0009B (VQFN-HR 9-pin) has no exposed thermal pad (pin 9 GND reaches the top edge) and L-shaped corner pads (1, 4, 5, 8); lands.csv gives all 9 copper pads (two overlapping full-span rectangles per L-pad; pads 4/5 vertical leg width 0.35 mm follows from 0.7 mm width and 0.15 mm outline cutout).
+- BOOT absolute max (-0.3 V to 5.5 V) is specified to SW only, not to ground (p.5).
+- PGOOD max = 4 mA from section 7.3.3 (p.15); Table 6.5 (p.7) specifies RDS(ON) at 1 mA pull-up without a VOL row.
+- frequency uses RT = 39.2 kohm (0.34/0.4/0.46 MHz, p.8) as RT must not float; RT = GND gives 2.2 MHz and RT = VCC gives 1 MHz.
+- IQ and ISD use the first adjustable-output rows at VIN = 13.5 V (p.6); at VIN = 24 V, IQ = 14/18/22 uA and ISD = 1/1.6 uA.
+- EN switching threshold VEN-VOUT (1.263 V typ) specifies hysteresis VEN-HYST = 0.35 V typ rather than a falling voltage; VEN-WAKE = 0.4 V min (p.6).
+- PGOOD lower threshold gives falling PG-UV (93/94/96.5%) and hysteresis PG-HYS (1.3/1.8/2.3%, p.7); rising threshold is not printed directly.
+- lockout uses VIN_R (3.4/3.5 V) and VIN_F (2.45/3.0 V, p.6); internal VCC-UVLO is 3/3.3/3.65 V with 0.4/0.8/1.2 V hysteresis (p.7).
+- Section 8.2.2.5 (p.31) requires min 4.7 uF ceramic CIN (misprints part name as LMR38010-Q1); Table 8-1 (p.29) lists 2.2 uF + 100 nF (< 4.7 uF, so typical omitted); VCC requires 1 uF.

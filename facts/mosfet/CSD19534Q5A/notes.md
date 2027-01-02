@@ -1,0 +1,6 @@
+- Thermal Information (p.3) prints only MAX RthJA = 50 C/W on 1 in^2 2-oz Cu (p.4 also gives 115 C/W on min pad), while p.1 Abs Max note (1) mentions typical RthJA = 40 C/W for the 10 A / 3.2 W ambient ratings; took 50C/W from the Thermal Information table per Rule 3.
+- Hot RDS(on) (125 C) appears only in curves (p.1, p.5 Fig. 7, p.6 Fig. 8), not in a table, so on_ohms_hot is `-`. Continuous body diode current is not printed.
+- Package lead_length uses L (pins 1-4); drain fingers 5-8 have length H (0.41-0.71 mm) into the drain pad (E2 x D2; stepped section E3 = 3.03-3.23 mm).
+- Recommended PCB pattern (p.10) is top view (pin 1 bottom-right, counter-clockwise) and gives MIN/MAX only; lands.csv uses midpoints (F1=6.255, F4=F8=0.675, F6=0.655, F7=0.75, F10=4.95, F11=4.51) with 1.27 mm nominal pitch (p.9 e, p.11), splitting the comb drain pad into fingers 5-8 (width F6) and EP (width F10-F6 = 4.295).
+- Omitted `.B` orderable variants (CSD19534Q5A.B, CSD19534Q5AT.B, p.12) per forms.md.
+- File sha256 matches the expected edition; PDF has 13 pages including the 11-Nov-2025 Package Option Addendum.

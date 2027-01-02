@@ -1,0 +1,41 @@
+item,least,typical,most,unit,condition,page
+outputs,-,1,-,x,-,8
+arrangement,-,low-side,-,-,-,14
+control,-,-,-,-,-,-
+inverted,-,-,-,-,-,-
+interlock,-,no,-,-,-,-
+dead_time,-,-,-,-,rdt=-,-
+source_current,-,3,-,A,-,5
+sink_current,-,7,-,A,-,5
+pullup_ohms,-,30,50,ohm,-,5
+pulldown_ohms,-,1.4,2.5,ohm,-,5
+rise_time,-,14,-,ns,cl=2nF,5
+fall_time,-,12,-,ns,cl=2nF,5
+delay_on,-,25,40,ns,-,5
+delay_off,-,25,40,ns,-,5
+delay_match,-,-,-,-,-,-
+boot_lockout_rise,-,-,-,-,-,-
+boot_lockout_fall,-,-,-,-,-,-
+boot_lockout_hysteresis,-,-,-,-,-,-
+boot_operating,-,-,-,-,-,-
+supply_current,-,1,2,mA,-,5
+boot_current,-,-,-,-,-,-
+boot_diode,-,no,-,-,-,-
+boot_diode_voltage,-,-,-,-,if=-,-
+input_high,2.3,-,-,V,pin=IN/INB vcc=12V,5
+input_low,-,-,0.8,V,pin=IN/INB vcc=12V,5
+input_rise,1.3,1.75,2.3,V,pin=IN/INB vcc=12V,5
+input_fall,0.8,1.35,2,V,pin=IN/INB vcc=12V,5
+input_ohms,-,-,-,-,pin=-,-
+input_pull,-,-,-,-,pin=-,-
+input_current,-,-,1,uA,pin=IN/INB,5
+lockout_rise,2.4,3,3.5,V,-,5
+lockout_fall,-,2.8,-,V,-,9
+lockout_hysteresis,-,230,-,mV,-,5
+theta_jb,-,37.2,-,C/W,-,4
+theta_jc_bottom,-,4.7,-,C/W,-,4
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-
