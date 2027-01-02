@@ -39,6 +39,7 @@ jobs:
       - run: python3 plan/reading/test_gaps.py
       - run: python3 plan/reading/test_small.py
       - run: python3 tools/test_tests.py
+      - run: python3 tools/test_archive_readme.py
       - run: python3 .github/test_kept.py
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
 

@@ -119,7 +119,7 @@ error[C009]: these cannot share the bus bus: env.SDA needs 3.5V for a high level
 
 安装在其他位置时，用环境变量 `NIHILO_CLANG` 指定。
 
-`nihilo` 可从[发行页](../../releases)下载对应平台的压缩包（如有），解压后只需其中的 `nihilo` 一个文件，把它放进 `PATH` 中的目录，Linux 和 macOS 上例如 `sudo install nihilo /usr/local/bin/`。压缩包里没有 `docs/` 和 `examples/`，本页指向它们的链接打不开，文档用 `nihilo explain` 查看。也可克隆本仓库自行编译，需要 Rust 1.89 或更高版本，Windows 上另需 Visual Studio 生成工具的 C++ 组件：
+`nihilo` 可从[发行页](../../releases)下载对应平台的压缩包（如有），解压后只需其中的 `nihilo` 一个文件，把它放进 `PATH` 中的目录，Linux 和 macOS 上例如 `sudo install nihilo /usr/local/bin/`。文档可离线用 `nihilo explain` 查看。也可克隆本仓库自行编译，需要 Rust 1.89 或更高版本，Windows 上另需 Visual Studio 生成工具的 C++ 组件：
 
 ```bash
 cargo install --locked --path crates/nihilo

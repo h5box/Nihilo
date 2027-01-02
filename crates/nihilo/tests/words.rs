@@ -29,9 +29,9 @@ fn word(text: &str) -> &str {
 fn an_archive_has_every_first_page() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let workflow = std::fs::read_to_string(root.join(".github/workflows/platform.yml")).unwrap();
-    let packed = workflow.lines().find(|l| l.trim().starts_with("cp README.md ")).expect("a line that copies the first page");
+    let packed = workflow.lines().find(|l| l.trim().starts_with("for readme in ")).expect("a line that names the first pages");
     let there = std::fs::read_dir(&root).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap());
-    let left: Vec<String> = there.filter(|name| name.starts_with("README.") && !packed.split(' ').any(|p| p == name)).collect();
+    let left: Vec<String> = there.filter(|name| name.starts_with("README.") && !packed.split([' ', ';']).any(|p| p == name)).collect();
     assert!(left.is_empty(), "{left:?} stay behind: {packed}");
 }
 

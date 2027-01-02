@@ -119,7 +119,7 @@ Firmware and simulator are compiled with clang. Install clang and lld, version 1
 
 If it is somewhere else, name it in the environment variable `NIHILO_CLANG`.
 
-Then `nihilo` itself. If the [releases](../../releases) have an archive for your system, unpack it: the program in it is all there is. Put it into a directory of your `PATH`, on Linux and macOS for example `sudo install nihilo /usr/local/bin/`. The links of this page to `docs/` and `examples/` lead nowhere in an unpacked archive; `nihilo explain` has those documents. Otherwise clone this repository and compile it there, with Rust 1.89 or later, on Windows also with the C++ part of the build tools of Visual Studio, which the installer of Rust offers:
+Then `nihilo` itself. If the [releases](../../releases) have an archive for your system, unpack it: the program in it is all there is. Put it into a directory of your `PATH`, on Linux and macOS for example `sudo install nihilo /usr/local/bin/`. `nihilo explain` has the documents without the web. Otherwise clone this repository and compile it there, with Rust 1.89 or later, on Windows also with the C++ part of the build tools of Visual Studio, which the installer of Rust offers:
 
 ```bash
 cargo install --locked --path crates/nihilo
