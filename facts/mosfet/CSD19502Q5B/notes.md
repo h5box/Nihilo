@@ -1,0 +1,5 @@
+- RthetaJA in Section 5.2 Thermal Information (p. 3) lists only MAX 50 C/W (1-in^2 2-oz Cu; p. 4 also shows 125 C/W on min pad). Page 1 AMR footnote (1) cites typical RthetaJA = 40 C/W on the same 1-in^2 Cu pad, which yields PD = 3.1 W and ID = 17 A.
+- Q5B (VSON-CLIP DNK) has asymmetric drain copper: pads 5-8 are fingers merged with the bottom exposed drain pad (EP). In case.csv, lead_length is L (0.46..0.66 mm, pins 1-4; drain fingers are H = 0.36..0.56 mm) and below_along is D2 (4.12..4.32 mm; inner recessed width is D3 = 3.90..4.10 mm).
+- Recommended PCB pattern on p. 9 (component-side view, rotated 180 deg relative to p. 1 Top View) is recorded in lands.csv with origin at the drawing CL; the merged drain copper is split cleanly into fingers 5-8 (0.59 x 0.71 mm) and EP (3.85 x 4.52 mm).
+- Package Option Addendum (p. 11) also lists CSD19502Q5B.B and CSD19502Q5BT.B; omitted as TI .B suffix variants.
+- No continuous body-diode current (IS), gate plateau voltage, or >100 C RDS(on) table row is printed (only curves for RDS(on) at 125 C).

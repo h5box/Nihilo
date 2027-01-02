@@ -1,0 +1,8 @@
+- New edition: downloaded PDF is SBVS375D (July 2019, revised July 2026, POA dated 1-Jan-2027, 52 pages, sha256 1df38415b35fea16d256b43cd6a42a4ed6d903f7aa60afc73d9dd06af009db07), differing from the previously recorded sha256.
+- Active output discharge (R_PULLDOWN = 60 ohm, p.7) is for the P-version only (Block Diagram p.18, 6.3.2 p.19, Table 8-1 p.29); TPS7A0333DBVR has no P, so discharge_ohms is `-` and P-version DBV orderables carry `discharge_ohms=60ohm` in source.csv.
+- Dropout max for 3.3V at 200mA is 310mV over the widest TJ range (-40C to 125C, p.6); p.1 highlights 270mV which is only for -40C to 85C.
+- Quiescent current combines 200nA typ (25C) and 300nA max (-40C to 85C) at 0mA; load regulation combines 20mV typ and 50mV max (-40C to 125C). Ground current vs load is only given as a percentage ratio (I_GND/I_OUT), so loaded_current is `-`.
+- Output capacitor table lists 1uF min / 1uF nom / 22uF max nominal (p.5), with footnotes requiring 0.5uF minimum effective capacitance and 22uF max derated capacitance for stability.
+- Smart enable 500kohm pulldown resistor disconnects once EN is driven high and the device has started up (p.3, p.19).
+- Reverse current from OUT to IN can flow and cause damage; limit to <=5% of rated current for a short time (p.19).
+- Recommended Operating Conditions (p.5) lists V_OUT = 0.8V..5.0V (the family's fixed output voltage range); included under `operating` for OUT per section 4.

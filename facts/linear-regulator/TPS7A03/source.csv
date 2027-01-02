@@ -1,0 +1,30 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS7A03 Nanopower IQ, 200nA, 200mA, Low-Dropout Voltage Regulator With Fast Transient Response",,,,,1
+document,SBVS375D,,,,,1
+revision,D,,,,,1
+date,JULY 2019 – REVISED JULY 2026,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps7a03.pdf,,,,,-
+sha256,1df38415b35fea16d256b43cd6a42a4ed6d903f7aa60afc73d9dd06af009db07,,,,,-
+pages,52,,,,,-
+number,TPS7A0333DBVR,SOT-23-5,-40C..125C,reel 3000,-,34
+number,TPS7A0309PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=0.9V discharge_ohms=60ohm,31
+number,TPS7A0312PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.2V discharge_ohms=60ohm,31
+number,TPS7A0313PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.3V discharge_ohms=60ohm,31
+number,TPS7A0315DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.5V,31
+number,TPS7A0315PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.5V discharge_ohms=60ohm,31
+number,TPS7A0318DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.8V,32
+number,TPS7A0318PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.8V discharge_ohms=60ohm,32
+number,TPS7A0320PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.0V discharge_ohms=60ohm,32
+number,TPS7A0321PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.1V discharge_ohms=60ohm,32
+number,TPS7A0322PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.2V discharge_ohms=60ohm,32
+number,TPS7A0323DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.3V,32
+number,TPS7A0323PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.3V discharge_ohms=60ohm,33
+number,TPS7A0325PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.5V discharge_ohms=60ohm,33
+number,TPS7A0328DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.8V,33
+number,TPS7A0328PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.8V discharge_ohms=60ohm,33
+number,TPS7A0330PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.0V discharge_ohms=60ohm,33
+number,TPS7A0331PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.1V discharge_ohms=60ohm,34
+number,TPS7A0333PDBVR,SOT-23-5,-40C..125C,reel 3000,discharge_ohms=60ohm,34
+number,TPS7A0336PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.6V discharge_ohms=60ohm,34
+number,TPS7A0350PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=5.0V discharge_ohms=60ohm,34

@@ -1,0 +1,8 @@
+- Orderable number LMR36506RRPER is the adjustable-output, RT-programmable, default-PFM 0.6 A variant; Table 6.1 calls pin EN/UVLO "EN" and rates BOOT to SW (-0.3 V to 5.5 V) without BOOT to GND.
+- PGOOD max current 4 mA comes from Section 7.3.3 (p. 15, "Limit the current into this pin to <= 4 mA"); Table 6.5 tests PGOOD RDS(ON) at 1 mA.
+- Switching frequency uses the resistor-set line RT = 39.2 kohm (0.34/0.4/0.46 MHz, p. 8); RT = GND sets 2.2 MHz, RT = VCC sets 1 MHz, and floating RT stops switching.
+- Quiescent current (14/17/22 uA) and shutdown current (0.5/1.1 uA) take the first printed rows at VIN = 13.5 V (p. 6); at VIN = 24 V they are 14/18/22 uA and 1/1.6 uA.
+- enable_fall and good_rise are "-" because only hysteresis is printed (VEN-HYST 0.3/0.35/0.4 V, PG-HYS 1.3/1.8/2.3%); VEN-WAKE (0.4 V min) is the VCC standby threshold and PG-OV is 106/107/110%.
+- Section 8.2.2.5 (p. 31) demands a 4.7 uF minimum input capacitor (misprinting the part as LMR38010-Q1), while Table 8-1 (p. 29) lists 2.2 uF + 100 nF; per rules, 4.7 uF is least and typical is omitted.
+- Minor discrepancies: p. 1 states 3 V to 65 V input (falling threshold 3.0 V) vs Table 6.3 3.6 V to 65 V; p. 13 text cites 2.67 ms soft-start vs Table 6.6 2.58 ms.
+- RPE0009B (VQFN-HR-9) has no separate exposed thermal pad (pin 9 is the center-top GND lead); lead_length/lead_width are for the four uniform side pins (2, 3, 6, 7), and L-shaped corner pads (1, 4, 5, 8) are split into two overlapping maximal rectangles each in lands.csv (vertical arm width 0.35 mm for pads 4 and 5 from the 0.35 mm corner step and 0.7 mm total width).

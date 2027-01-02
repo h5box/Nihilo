@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TMUX1208 5-V Bidirectional 8:1, 1-Channel Multiplexer, TMUX1209 5-V Bidirectional 4:1, 2-Channel Multiplexer",,,,,1
+document,SCDS389C,,,,,1
+revision,C,,,,,1
+date,DECEMBER 2018,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tmux1208.pdf,,,,,-
+sha256,cb48bdb055671dc2f445d189cb3c605d73981f4373eb81c54da31341cfd84052,,,,,-
+pages,37,,,,,-
+number,TMUX1208PWR,TSSOP-16,-40C..125C,reel 2000,-,26
+number,TMUX1209PWR,TSSOP-16,-40C..125C,reel 2000,switches=2 ways=4,26

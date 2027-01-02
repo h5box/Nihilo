@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,ON Semiconductor,,,,,1
+title,"MBRS130LT3G, SBRS8130LT3G Schottky Power Rectifier",,,,,1
+document,MBRS130LT3/D,,,,,1
+revision,9,,,,,1
+date,"January, 2012",,,,,1
+address,https://www.rcscomponents.kiev.ua/datasheets/mbrs130lt3-d.pdf,,,,,-
+sha256,546e839a7f4711ea8d09a7469c0b09f74435e1bcb560708e744e9992a90ca7ef,,,,,-
+pages,5,,,,,-
+number,MBRS130LT3G,SMB,-,reel 2500,-,1
+number,SBRS8130LT3G,SMB,-,reel 2500,-,1

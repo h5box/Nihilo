@@ -1,0 +1,7 @@
+- Ordering information lists MBRS130LT3G and automotive-prefix SBRS8130LT3G (AEC-Q101, identical ratings and SMB package).
+- Maximum ratings list I_F(AV) = 1.0 A at T_L = 120 C (first line, matching page 1 "1.0 AMPERE") and 2.0 A at T_L = 110 C.
+- Surge current I_FSM (40 A) is specified for "Halfwave, Single Phase, 60 Hz", recorded as surge_time = 8.3 ms.
+- Thermal characteristics list two R_thetaJA values: 228.8 C/W (Min Pad, 1 oz copper, first printed) and 71.3 C/W (1" Pad, 1 oz copper); junction-to-lead is printed as "Thermal Resistance, Junction-to-Lead" with symbol Psi_JL = 12 C/W.
+- Figure 1 (Typical Forward Voltage, 25 C) starts at I_F = 0.1 A, so forward_curve at 0.01 A (1/100 of amps) is off the chart and omitted.
+- Capacitance (290 pF at 0 V) is taken from the printed note inside Figure 7 on page 3 (no capacitance table row).
+- Power dissipation is not printed as a table number (only curves in Fig. 6 and Fig. 11), so watts is `-`.
