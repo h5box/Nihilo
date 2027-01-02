@@ -1,6 +1,6 @@
 pp-g2-lang: part 74004a8f09e2459815fba3eb7c917303d575a8f9 language, heat, case and bodies
-   Compiling nihilo-check v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-check)
-   Compiling nihilo-native v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-native)
-   Compiling nihilo-solid v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-solid)
-   Compiling nihilo-fab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-fab)
-   Compiling nihilo-decompile v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-decompile)
+test reads_a_table ... ok
+test says_what_is_wrong_with_a_record ... ok
+test finds_the_joints_of_an_arm_that_mujoco_moved has been running for over 60 seconds
+test finds_the_servos_of_an_arm_with_its_firmware has been running for over 60 seconds
+test finds_what_the_motors_give_at_most has been running for over 60 seconds
