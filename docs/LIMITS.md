@@ -485,8 +485,10 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   and what a sensor feels. A form that leaves its range is not repaired, the whole scenario is played again in full.
   On 27 December the small form was equal, by the comparison at S043, in all scenarios of `examples/sentinel` (8), `room-climate` (4), `wifi-lamp` (2) and of the blind boards
   `hand-warmer` (13), `freezer-door` (11), `busbar-thermometer` (15) and `light-bar` (10). Of `honey-scale` it was not, see below.
-  On one core it plays `sentinel` 13 to 33 times as fast as the clock, and 122 times where nothing happens; `beep`, `hush` and `left-alone` stay at 18 to 22, because their buzzer
-  gives a tone all the time. `busbar-thermometer` comes to 11 to 19, `honey-scale` to 8 to 16, `light-bar` to 5, `wifi-lamp` to 28, `hand-warmer` to 64 to 75.
+  How many times as fast as the clock it plays, one scenario each, twice or more, on one core of a shared server on 2 January 2027: `sentinel` 16 to 22 (`boot`), `wifi-lamp` 21 to 26 (`switched`),
+  `hand-warmer` 19 to 23 (`touch`), `honey-scale` 7 to 8 (`first-jar`), `light-bar` 4 (`told-colours`), `busbar-thermometer` 3 to 4 (`reads`, `hot`). With other work on the same computer it was half of that.
+  Boards with a motor stay far below the clock, `joint24` at a fifth at most, `blower/drive` below a twentieth, and so does `brain` at a fifth. The numbers that stood here from 27 December were up to four times higher;
+  the program of 29 December no longer reached them either.
   Before the comparison `nihilo small` says how many times the clock the form reaches. A step-up converter with a load of some mA, and one with a diode in place of its high side at any
   load, stay below 5: their bursts are computed pulse by pulse. So does a transistor that firmware switches some thousand times a second for a lamp.
   Of `examples/joint24`, the board with a motor, the small form is not proven. It takes four to seven seconds there for one of the device. On 27 December it was equal in 16 of its 23

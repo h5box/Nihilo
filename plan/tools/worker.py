@@ -25,7 +25,7 @@ import sys
 import time
 
 BRANCHES = ["trusting-ride-beymu0", "nihilo-router", "nihilo-power-physics", "nihilo-cortex", "nihilo-parts-base", "nihilo-arm",
-            "nihilo-page", "nihilo-judge", "nihilo-make", "nihilo-read", "nihilo-world"]
+            "nihilo-page", "nihilo-judge", "nihilo-make", "nihilo-read", "nihilo-world", "nihilo-steps", "nihilo-side-by-side"]
 HERE = pathlib.Path(os.environ.get("NIHILO_WORKER_HERE", pathlib.Path(__file__).resolve().parents[2]))
 HOME = pathlib.Path(os.environ.get("NIHILO_WORKER", "/opt/nihilo-worker"))
 TREE, OUT, JOBS = HOME / "tree", HOME / "out", HOME / "jobs"
@@ -124,6 +124,22 @@ def alive(job):
         return True
     except (OSError, ValueError):
         return False
+
+
+def end_all_of(job):
+    """Everything that began with the job: `timeout` has a group of its own, so the session says who belongs to it."""
+    leader, again = (job / "group").read_text().strip(), True
+    while again:
+        again = False
+        for stat in pathlib.Path("/proc").glob("[0-9]*/stat"):
+            try:
+                state, _, _, session = stat.read_text().rpartition(")")[2].split()[:4]
+                if session == leader and state != "Z":
+                    os.kill(int(stat.parent.name), signal.SIGKILL)
+                    again = True
+            except OSError:
+                pass  # It has ended meanwhile.
+        time.sleep(0.1)
 
 
 def worth_reading(text):
@@ -225,7 +241,7 @@ def serve(me):
                 publish(me, {"now.txt": f"{name}: {' '.join(wanted[name])}\n" + "\n".join(r[:300] for r in rows[-5:]) + "\n"}, f"{name} goes on")
                 stopped = {w[1] for w in lines(me)[0].values() if w[0] == "stop"}
         if name in stopped and alive(job):
-            os.killpg(int((job / "group").read_text()), signal.SIGKILL)
+            end_all_of(job)
         if (job / "code").exists() or name in stopped:
             how = finish(me, name, wanted[name])
             told.append(f"TELL {whose[name]}: {name} {how}")
