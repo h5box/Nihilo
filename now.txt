@@ -1,6 +1,6 @@
 m-duck3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/duck/board fab --effort 4
-1612/1632 runs, about 2 min left
-firmware gone mad: 85 of 102 runs after 18 min, waiting for `empty` (58 s so far)
-1616/1632 runs, about 2 min left
-firmware gone mad: 86 of 102 runs after 19 min, waiting for `empty` (81 s so far)
-1617/1632 runs, about 2 min left
+test plan: whether good boards come up: 508 of 512 runs
+test plan: whether good boards come up: 509 of 512 runs
+test plan: whether good boards come up: 510 of 512 runs
+test plan: whether good boards come up: 511 of 512 runs
+test plan: 1 of 513 good boards
