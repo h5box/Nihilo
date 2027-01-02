@@ -1,0 +1,26 @@
+item,least,typical,most,unit,condition,page
+amplifiers,-,2,-,x,-,1
+offset,-,300,2500,uV,-,6
+offset_hot,-,-,3000,uV,-,6
+offset_drift,-,2,-,uV/C,-,6
+bias_current,-,1,60,pA,-,6
+common_low,0,-,-,V,-,6
+common_high,-,-,-1.5,V,-,6
+gain,15000,35000,-,V/V,rl=10kohm,7
+bandwidth,-,2.18,-,MHz,-,7
+slew,1.7,3.6,-,V/us,-,7
+swing_low,-,0.01,-,V,rl=-; iol=50uA,7
+swing_high,-,0.01,-,V,rl=-; ioh=-20uA,7
+short_source,-,-,-,-,-,-
+short_sink,-,-,-,-,-,-
+output_ohms,-,-,-,-,-,-
+load_capacitance,-,-,-,-,-,-
+supply_current,-,2.2,3,mA,-,7
+supply_current_of,-,all,-,-,-,7
+theta_jb,-,55.9,-,C/W,-,6
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,6
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VDD+,-,-,pin=1IN+/1IN-/2IN+/2IN-,5

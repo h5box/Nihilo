@@ -1,0 +1,9 @@
+- Datasheet also covers bq24230 (BQ24230RGTR/RGTT), which has pin 15 TD instead of ITERM and 6.6 V OVP (6.4 V max operating VIN); omitted from source.csv.
+- IN tolerates up to 26 V without damage (p.7), but OVP trips at 10.2..10.8 V on bq24232 (p.8) and suspends operation; operating max is 10.2 V.
+- OUT and BAT (discharge) are rated to 1500 mA recommended (1700 mA abs max), while charging current ICHG is 500 mA max (p.7); nCHG/nPGOOD abs max sink is 15 mA (p.7) vs 5 mA VOL test current (p.11).
+- Precharge current is specified as factor KIPRECHG = 70..106 A*ohm (typ 88 A*ohm, p.10), not in A or %; termination current is programmable 0..50% via RITERM (default 9..11% with ITERM floating, 2.7..4.0% in USB100).
+- VRCH is printed as VBAT(REG) - 140 mV / - 100 mV / - 60 mV (p.10), entered as 60..140 mV below VBAT(REG).
+- IIN(STDBY) (50 uA at 6 V, 200 uA at 10 V, p.8) is USB suspend (EN1=EN2=HI), not post-termination; after charge ends OUT stays regulated at 4.4 V (ICC <= 1.5 mA).
+- VDO(BAT-OUT) is 62.5 mV max at IOUT=500 mA (p.9); nCE has ~285 kOhm pulldown (p.5) with IIH <= 10 uA at 1.4 V (disabled, p.11), and p.5 warns not to leave it unconnected.
+- Page 6 (IN pin) says operating range 4.35..6.6 V (bq24230 only), page 10 misprints "25 mA >= ICHG >= 500 mA" and "2.5 mA >= IPRECHG >= 30 mA", and page 31 says TMR is pin 2 instead of pin 14.
+- Typical application (p.30) uses 1 uF on IN and 4.7 uF each on OUT and BAT; page 18 allows RILIM 2.75..8.4 kOhm while page 7 recommends 3.1..7.8 kOhm.

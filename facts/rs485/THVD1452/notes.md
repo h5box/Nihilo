@@ -1,0 +1,7 @@
+- Document edition SLLSEY3E (May 2019, 54 pages) matches the recorded sha256.
+- Only THVD1452DR and THVD1452D use the 14-pin SOIC (D) case (omitting .A/.B variants); THVD1410/1450/1451 are 8-pin packages only.
+- Absolute Maximum Ratings (p. 8) gives no voltage limit for receiver output R (only current +/-24 mA) and omits TJ max (only storage -65 to 150 C; recommended TJ is -40 to 150 C), so absolute for R and junction_most are -.
+- Full-duplex pins: Y and Z are driver bus outputs (max 60 mA, IO) while A and B are receiver bus inputs; R max is 8 mA (IOR).
+- Section 7.6 (p. 9) gives typical operating power dissipation at 125 C (320-360 mW) rather than a 25 C package rating, so watts is -.
+- VOC typical is printed as formula VCC/2 (left as -); D has an internal pull-up to VCC (p. 21) without a printed resistance value.
+- driver_enable is the nRE = 0 V (receiver on) line (20 ns typ, 50 ns max); waking from shutdown (nRE = VCC) takes 2.5 us typ, 10 us max.

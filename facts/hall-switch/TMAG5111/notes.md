@@ -1,0 +1,7 @@
+- `TMAG5111C2AQDBVR` is a 2D dual-channel (`ZY`) Hall-effect latch outputting Speed (`OUT1`) and Direction (`OUT2`) rather than raw latch polarity (`TMAG5110` outputs active-low latches directly, Fig. 8-2/8-3), so `active` is `-`.
+- `axis` is `-` because the `C` option senses both `Z` (through-face) and `Y` (along-face); `A` options (`XY`) are `axis=along` and `B` options (`ZX`) are also mixed `through`+`along`.
+- Section 7.1 lists no normal absolute maximum output sink current (only 100 mA reverse current during -20 V reverse supply; outputs have internal short-circuit limiting `ISC` 65..110 mA on p. 6), so `amps` is `-` and `max` is `10mA` from Section 7.3 `ISINK`.
+- Continuous 40 kHz (`fBW`) sensor without sleep duty-cycling (`fCHOP` 320 kHz, nominal sampling interval `tPD` 12.5 us on p. 6/27), so `period` and `supply_peak` are `-` and `rate` is `40 kHz`.
+- Section 7.4 thermal header prints `TMAG5110` and Section 7.6 magnetic table prints `TMAG5110x2`/`TMAG5110x4` as typos for the shared `TMAG511x` DBV package and `TMAG511xx2`/`TMAG511xx4` options (confirmed by Table 5-1, Sec. 7.5, and p. 30).
+- Package Option Addendum (p. 38-39) omits `TMAG5111B2AQDBVT` (23 non-`.A` `SOT-23 (DBV) | 5` orderables total); obsolete `DBVT` rows have `-` packing.
+- `DBV0005A-C01` is the low-profile 1.25 mm max height SOT-23-5 variant (p. 35), not 1.45 mm.

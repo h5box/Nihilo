@@ -1,0 +1,8 @@
+- Downloaded PDF sha256 (6da3046e...) differs from recorded e9e6c401...: datasheet is still SLOS190H (March 2016), with Package Option Addendum dated 1-Jan-2027 and copyright 2027 on p. 61.
+- `VDD-/GND` is `power-in` because Sections 6.1 and 6.3 give split-supply ratings (`VDD+` 8V, `VDD-` -8V; `VDD±` ±2.2V..±8V) relative to midpoint; text (Sections 7.1, 9) also allows 4.4V..16V single supply.
+- Section 6.2 ESD HBM (±2000V) is specified only for Q- and M-grade devices in D/PW packages, not C-grade (`TLC2272CDR`), so `esd-hbm` is `-`.
+- C-level ambient is 0..70C in Sections 6.1, 6.3 and Addendum, but Sections 6.5/6.6 (`IIO`/`IIB`/`AVD`) print 0..80C (and -40..85C for I-level); Addendum omits Op Temp on several C/I rows (and has contradictory temps on `.B` variants), so Rec Op Cond is used.
+- Electrical characteristics come from Section 6.5 (`VDD = 5V`, first printed) per Rule 1.6d; Section 6.6 (`VDD± = ±5V`) gives slightly different `AVD`, `GBP` (2.25 MHz) and `IDD` (2.4 mA typ).
+- `VOH`/`VOL` specify `IOH`/`IOL` rather than `RL`, so `swing_high`/`swing_low` (`rl=-`) take the first printed lines (`-20uA`/`50uA`, typ 0.01V); `-200uA`/`500uA` gives typ 0.07V/0.09V and full-range max 0.15V/0.15V.
+- `IOS` (`short_source`/`short_sink`) and capacitive-load stability appear only as curves (Fig. 20-21, 57-58), and `zo` (140 ohm, p. 7) is closed-loop at `AV = 10, 1 MHz` rather than open-loop output resistance, so all are `-`.
+- `junction` and `junction_most` (150C) come from Thermal Information Footnote (2) on p. 6, as Section 6.1 lists no `TJ` row.

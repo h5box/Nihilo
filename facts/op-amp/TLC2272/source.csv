@@ -1,0 +1,22 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TLC227x, TLC227xA: Advanced LinCMOS Rail-to-Rail Operational Amplifiers",,,,,1
+document,SLOS190H,,,,,1
+revision,H,,,,,1
+date,MARCH 2016,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tlc2272.pdf,,,,,-
+sha256,6da3046ebe51442931f9283c92b4f323d92b3e1b396bb837003b6d3ee84a926a,,,,,-
+pages,61,,,,,-
+number,TLC2272CDR,SOIC-8,0C..70C,reel 2500,-,32
+number,TLC2272ACD,SOIC-8,0C..70C,tube 75,offset=950uV,31
+number,TLC2272ACDR,SOIC-8,0C..70C,reel 2500,offset=950uV,31
+number,TLC2272AID,SOIC-8,-40C..125C,tube 75,offset=950uV,31
+number,TLC2272AIDR,SOIC-8,-40C..125C,reel 2500,offset=950uV,31
+number,TLC2272AMD,SOIC-8,-55C..125C,tube 75,offset=950uV,31
+number,TLC2272AMDR,SOIC-8,-55C..125C,reel 2500,offset=950uV,31
+number,TLC2272AQD,SOIC-8,-40C..125C,-,offset=950uV,31
+number,TLC2272AQDR,SOIC-8,-40C..125C,reel 2500,offset=950uV,32
+number,TLC2272CD,SOIC-8,0C..70C,tube 75,-,32
+number,TLC2272ID,SOIC-8,-40C..125C,tube 75,-,32
+number,TLC2272IDR,SOIC-8,-40C..125C,reel 2500,-,32
+number,TLC2272MDR,SOIC-8,-55C..125C,reel 2500,-,33

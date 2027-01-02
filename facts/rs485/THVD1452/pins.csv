@@ -1,0 +1,15 @@
+pad,name,kind
+1,NC,no-connect
+2,R,output
+3,nRE,input
+4,DE,input
+5,D,input
+6,GND,ground
+7,GND,ground
+8,NC,no-connect
+9,Y,analog
+10,Z,analog
+11,B,analog
+12,A,analog
+13,VCC,power-in
+14,VCC,power-in

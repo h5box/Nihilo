@@ -1,0 +1,6 @@
+- Downloaded edition matches the given sha256 (SLVSAC2G, revised June 2021, 27 pages).
+- Table 5-1 (Pin Functions) calls DRT pins 1 and 2 D1+ and D1-, while Figure 5-1 and electrical tables call them D+ and D-.
+- No junction temperature (T_J) or steady-state dissipation is printed; only T_A (-40 to 85 C) and 8/20 us surge peak power (45 W) are given.
+- Table 6.5 gives V_clamp (8 V max at I_IO = 1 A) without a pulse waveform, and gives leakage I_IO at V_IO = 2.5 V rather than V_RWM = 5.5 V (the I_IO row also prints I_D = 8 mA, apparently copied from V_D below).
+- TPD2EUSB30ADRTR (same DRT case) differs in standoff (3.6 V vs 5.5 V), breakdown (4.5 V vs 7 V), and abs max IO voltage (4 V vs 6 V), while sharing V_clamp and I_PP.
+- Page 26 DRT outline prints basic half-pitch 0.35 mm (pin 1 to centerline/pin 3) and bottom-view terminal length 0.10..0.20 mm (0.05..0.15 mm protrudes past the body), with no recommended land pattern.
