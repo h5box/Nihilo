@@ -1,0 +1,8 @@
+- Pinout note (p. 3): pin 3 is SEL2 and pin 7 is SEL1 (opposite sides from S1/D1 and S2/D2).
+- Abs max continuous switch current (p. 4) is printed as "IDC +/- 10%" referencing Table 6.3, where IDC is 150 mA at Tj=25 C (derating to 120 mA at 85 C, 60 mA at 125 C, 50 mA at 130 C); 150 mA is entered for amps.
+- Total power dissipation (300 mW, p. 4) derates above TA=88 C by 4.87 mW/C; logic input clamp current abs max is +/-30 mA.
+- Switching speed is given only as a single transition time tTRAN (12 ns typ, 18 ns max at 5 V +/-10%, p. 6), which Section 7.4 Fig. 7-4 defines for both turn-on (10%) and turn-off (90%); entered for both on_time and off_time.
+- Break-before-make tOPEN (BBM) applies to TMUX1123 only (p. 6), so break_time is - for TMUX1121.
+- Off capacitance differs between source (CSOFF = 6 pF, entered for off_capacitance) and drain (CDOFF = 10 pF, p. 6).
+- SEL1 and SEL2 have fail-safe 1.8 V-compatible logic up to 5.5 V independent of VDD, and must not float when unused (p. 19, 21).
+- TMUX1121 (active high), TMUX1122 (active low), and TMUX1123 (ch1 active high, ch2 active low with BBM) share the same VSSOP-8 pinout and datasheet.

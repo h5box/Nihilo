@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TMUX112x 5-V, Low-Leakage-Current, 1:1 (SPST), 2-Channel Precision Switches",,,,,1
+document,SCDS413B,,,,,1
+revision,B,,,,,1
+date,FEBRUARY 2024,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tmux1121.pdf,,,,,-
+sha256,5c13a1590ffbe5304ed1bf805fd8c0933eafcdef0e636b6be1296bc1c38e280c,,,,,-
+pages,37,,,,,-
+number,TMUX1121DGKR,VSSOP-8,-40C..125C,reel 2500,-,30
+number,TMUX1122DGKR,VSSOP-8,-40C..125C,reel 2500,"chooses=S1/-,S2/-; both channels active low",30
+number,TMUX1123DGKR,VSSOP-8,-40C..125C,reel 2500,"chooses=-/S1,S2/- break_time=8ns; ch1 active high ch2 active low with BBM",30

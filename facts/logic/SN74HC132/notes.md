@@ -1,0 +1,6 @@
+- Table 6.5 (p5) misprints `VT+` typical at `VCC = 4.5 V` as `.5` V (below MIN `1.55` V; omitted from `typical` so limits stay monotonic; `VT- (1.6) + ΔVT (0.9) = 2.5 V`).
+- Table 6.5 (p5) misprints `VOH` at `VCC = 4.5 V, IOH = -4 mA` over `-40 to 85 C` (`3.84 V`) under the `MAX` column instead of `MIN` (recorded in `least` as guaranteed minimum `VOH`); `ICC` also prints `VI = VCC or 0` twice in its test conditions.
+- Input and output absolute voltage limits (`-0.5 V` low, `VCC` high via `over-supply` `0V`) come from the `IIK` and `IOK` clamp-current rows (footnote 2, p4); voltage limits may be exceeded if clamp current stays within `±20 mA`.
+- `max` output current (`5.2 mA`) is taken from the highest-VCC (`6 V`) guaranteed `VOL` test current on p5 (continuous abs max `IO` is `±25 mA`, and `±50 mA` through `VCC`/`GND`).
+- `SN74HC132DR1G4` (SOIC-14, `-40C..125C`, p17) is kept in `source.csv` because it has an extended temperature range with no non-`G4` `DR1` counterpart; `.A` variants and non-SOIC-14 packages are omitted. `SN74HC132D` and `SN74HC132DT` are marked Obsolete on p17.
+- Downloaded PDF sha256 matches the expected edition (`SCLS034H`, January 2021).

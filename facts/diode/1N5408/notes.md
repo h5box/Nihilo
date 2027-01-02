@@ -1,0 +1,7 @@
+- Unformed axial wire lead length K >= 25.40 mm per side (p. 6); left lead_length and leads_down as - because the leads exit horizontally rather than as SMD feet or downward pins, and no overall tip-to-tip span or land pattern is printed.
+- Figure 1 (p. 4) forward-voltage curve begins at iF = 0.2 A, so the 1/100 amps point (0.03 A) is off the graph.
+- Maximum Ratings (p. 2) prints IFSM = 200 A for 8 ms Single Half-Sine-Wave (one cycle), whereas Fig. 2 (p. 4) specifies f = 60 Hz (8.33 ms half-cycle).
+- Maximum Ratings (p. 2) rates IO = 3.0 A at TL = 105 C (1/2 in. leads, single-phase resistive load; capacitive load derated 20%), whereas Fig. 3 (p. 4) shows lower IF(AV) at TL = 105 C for L = 1/2 in.
+- Page 3 gives guideline RthetaJA values from 28 to 63 C/W across mounting methods and lead lengths; 53 C/W is from the Thermal Characteristics table on p. 2.
+- Reverse current IR (p. 2) is specified at TA = 25 C and TA = 100 C (entered under tj per forms.md) at Rated DC Voltage (1000 V for 1N5408).
+- Page 8 of the downloaded PDF is an appended distributor cover sheet; the onsemi datasheet itself spans pages 1 to 7.

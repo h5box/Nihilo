@@ -1,0 +1,23 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,Axial-Lead Glass Passivated Standard Recovery Rectifiers,,,,,1
+document,1N5400/D,,,,,1
+revision,12,,,,,1
+date,"August, 2021",,,,,1
+address,https://xonstorage.z8.web.core.windows.net/pdf/onsemiconductor_1n5408g_apr22_xonlink.pdf,,,,,-
+sha256,817b021d5b4bb88bc724c003c929ef4890afb0b9c950516bd0088a5e4dc45019,,,,,-
+pages,8,,,,,-
+number,1N5408RLG,CASE-267-05,-,reel 1200,-,5
+number,1N5400G,CASE-267-05,-,box 500,volts=50V,5
+number,1N5400RLG,CASE-267-05,-,reel 1200,volts=50V,5
+number,1N5401G,CASE-267-05,-,box 500,volts=100V,5
+number,1N5401RLG,CASE-267-05,-,reel 1200,volts=100V,5
+number,1N5402G,CASE-267-05,-,box 500,volts=200V,5
+number,1N5402RLG,CASE-267-05,-,reel 1200,volts=200V,5
+number,1N5404G,CASE-267-05,-,box 500,volts=400V,5
+number,1N5404RLG,CASE-267-05,-,reel 1200,volts=400V,5
+number,1N5406G,CASE-267-05,-,box 500,volts=600V,5
+number,1N5406RLG,CASE-267-05,-,reel 1200,volts=600V,5
+number,1N5407G,CASE-267-05,-,box 500,volts=800V,5
+number,1N5407RLG,CASE-267-05,-,reel 1200,volts=800V,5
+number,1N5408G,CASE-267-05,-,box 500,-,5

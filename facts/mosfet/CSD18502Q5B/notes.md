@@ -1,0 +1,5 @@
+- `source.csv`: Package Option Addendum (p. 11) prints `-` for `CSD18502Q5B` Op temp while `CSD18502Q5B.B` and `CSD18502Q5BT` print `-55 to 150 °C`; `.B` variants omitted.
+- `limits.csv`: `theta-ja` is `50 °C/W` (max, 1 in² 2 oz Cu) from Sec 5.2; p. 1 note 1 cites typical `40 °C/W` (used for ID = 26 A, PD = 3.2 W) and p. 4 cites max `125 °C/W` on minimum pad.
+- `values.csv`: Sec 5.2 mislabels `RθJC = 0.8 °C/W` as "(top of package)", but the package is bottom-cooled (exposed drain pad), p. 1 gives `PD(TC=25°C) = 156 W = 125/0.8`, and p. 1/4/6 list `Max RθJC = 0.8 °C/W`; recorded as `theta_jc`.
+- `values.csv`: No table entry for `RDS(on)` above 100 °C (`on_ohms_hot`), gate plateau voltage, or continuous body-diode current (`IS`).
+- `lands.csv`: Used `lands.csv` because the PCB footprint (p. 9) has asymmetric pad lengths (`1.372 mm` on pins 1-4 vs `0.590 mm` fingers on pins 5-8 merged into an off-center `3.850 x 4.520 mm` drain pad `EP`).
