@@ -1,6 +1,6 @@
 m-duck3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/duck/board fab --effort 4
-what the world does: 78 of 102 runs
-what the world does: 79 of 102 runs
-what the world does: 79 of 102 runs after 28 min, waiting for `s13.temperature` (74 s so far), `s14.inertia` (62 s so far), `s14.low` (56 s so far) and 1 more
-what the world does: 80 of 102 runs
-what the world does: 81 of 102 runs
+the undisturbed device: 1 of 23 runs
+the undisturbed device: 1 of 23 runs after 3 min, waiting for `button` (3 min so far), `blocked` (30 s so far)
+the undisturbed device: 1 of 23 runs after 3 min, waiting for `button` (3 min so far), `blocked` (60 s so far)
+the undisturbed device: 2 of 23 runs
+the undisturbed device: 2 of 23 runs after 4 min, waiting for `button` (4 min so far), `blocked` (2 min so far), `everyday` (30 s so far)
