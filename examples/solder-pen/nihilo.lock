@@ -44,12 +44,12 @@ from = "nihilo 0.1.0"
 
 [packages."display/oled-091"]
 version = "1.0.0"
-sha256 = "0069d5658b1a1d2d8cb1431f246cb0d114fce7cb8b62eed97380100ee2dd0974"
+sha256 = "ee2296d2e0519fe83003473439f06525ebb73cb17bac219ecf74255eb4a73aec"
 from = "nihilo 0.1.0"
 
 [packages."display/oled-096"]
 version = "1.0.0"
-sha256 = "513174133bd1ce051c22e87dae94b34f981378258fee21cbcac145c664f269dd"
+sha256 = "04f1de6164333cf266bb495f7b9bcd64ce3d82e6d81af07ade2e7f6c2a5cbead"
 from = "nihilo 0.1.0"
 
 [packages."imu/six-axis"]
@@ -84,7 +84,7 @@ from = "nihilo 0.1.0"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "7f3d301d2550fe0a5395ad92af10a4b0920dd7e9d0b4999a39ae2e8479f5a432"
+sha256 = "c05c144fc644b1d44e78c713939c26cb4082d2f8d1ebe2cff176d2b53551b664"
 from = "nihilo 0.1.0"
 
 [packages."model/gate"]
@@ -99,7 +99,7 @@ from = "nihilo 0.1.0"
 
 [packages."model/step-down"]
 version = "1.0.0"
-sha256 = "cbd1231a6e9262699d4424b842f900638f356c0860ef5b651a3b88e17dc01f12"
+sha256 = "5ad923603335e6e064b388adc404a088eeea9373d5fa04e77e866d23e873a624"
 from = "nihilo 0.1.0"
 
 [packages."model/usbpd"]
