@@ -1,0 +1,9 @@
+- source.csv includes all SO PowerPAD (DDA) orderable parts (LM22676QMR* are AEC-Q100 Grade 1 automotive variants) and omits `.A`/`.B` plating variants and TO-263 (NDR) parts.
+- SW absolute maximum negative voltage is -5 V dc, extended to -10 V for pulses up to 50 ns (p. 4 note 3).
+- Page 4 specifies operating junction temperature (-40 to 125 C) and no ambient range, so ambient in limits.csv comes from the page 21 Package Option Addendum Op temp column.
+- Page 5 RDS(on) omits the `-40C <= TJ <= 125C` text on the second SO PowerPAD row (max 0.20 ohm vs 0.16 ohm at 25 C); 0.20 ohm is taken as full-temperature max.
+- output_range records the 1.285 V minimum (p. 8); -ADJ internal compensation is optimized for <= 5 V but p. 13 states it can be used above 5 V with no hard upper limit printed.
+- Figure 14 (p. 14, VOUT=3.3 V) puts C2 (22 uF) and C1 (6.8 uF) in parallel at VIN (28.8 uF total); p. 16 recommends typically >= 100 uF output capacitance (Figure 14 uses 120 uF).
+- enable_current (6 uA) is the internal pullup current measured at EN = 0 V (p. 5); EN has an internal ~6 V zener clamp whose current must stay < 100 uA (p. 9).
+- Page 19 Equation 18 prints a misprint (repeats Equation 17 diode-loss formula instead of inductor power loss).
+- DDA0008B board layout (p. 33) gives thermal pad copper 2.95x4.9 mm (Note 9) and solder mask opening 2.71x3.4 mm; land_below_* records the copper dimensions.

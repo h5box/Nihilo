@@ -1,0 +1,8 @@
+- Negative LDO (-35 V to -3 V input, -33 V to V_REF output); Section 6.3 (p. 6) prints misprints `V_OUT` MAX `33 V` (omitting minus sign; Table 6.5 p. 7 prints `-33 V` to `V_REF`) and `V_EN` MIN `0`, MAX `V_IN` (negative), and Section 8.1 (p. 14) misprints 150 mA instead of 200 mA.
+- Dual-polarity `EN` turns ON for `V_EN >= 2 V` (1.8 V up to 85 C) OR `V_EN <= -2 V`, and OFF for `-0.4 V <= V_EN <= 0.4 V` (p. 7); `enable_high`/`enable_low` record the positive thresholds; do not float `EN` (p. 23).
+- Table 6.1 (p. 5) also limits `OUT`, `FB`, `EN`, and `NR/SS` to `-0.3 V` to `36 V` relative to `IN`; the `36 V` high limit is in `over-supply` (`counts_from=IN`), while the `-0.3 V` low limit below `IN` cannot be expressed there.
+- `reference_voltage` uses `V_FB = -1.176 V` typ (p. 7, used in Eq. 2/5); `V_REF` measured at `NR/SS` is `-1.202 / -1.179 / -1.166 V` at 25 C.
+- `adjust_range` has `most` = `-` from Table 6.5 (`V_REF`); p. 17 text gives `-1.174 V to -33 V` and p. 1 gives `-1.18 V to -33 V`.
+- Feedback divider must draw >= 5 uA (`R2 <= 237 kohm`) for no-load stability; soft-start is `t_SS(ms) = 0.9 * C_NR/SS(nF)` (p. 15).
+- Thermal pad (`EP`, pad 9) land pattern on p. 40 is solder-mask defined: copper pad is `2 x 3 mm` (`land_below_*`) with `1.57 x 1.89 mm` solder-mask opening.
+- `.B`/`G4` variants and VSON (`DRB`) package order numbers omitted from `source.csv` per section 2.

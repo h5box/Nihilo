@@ -1,0 +1,12 @@
+pad,name,kind
+1,OUT2,passive
+2,ISENSE,passive
+3,OUT1,passive
+4,VCC,power-in
+5,GND,ground
+6,FAULTn,open-drain
+7,VSET,analog
+8,VREF,analog
+9,IN1,input
+10,IN2,input
+EP,EP,ground

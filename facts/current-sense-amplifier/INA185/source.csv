@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"INA185 26-V, 350-kHz, Bidirectional, High-Precision Current Sense Amplifier in Ultra-Small (SOT-563) Package",,,,,1
+document,SBOS378A,,,,,1
+revision,A,,,,,1
+date,MARCH 2019 – REVISED NOVEMBER 2023,,,,,1
+address,https://www.ti.com/lit/ds/symlink/ina185.pdf,,,,,-
+sha256,d1b65f23841d266c7bdbe0ae0ceea3d2de92095a40b5202b4753d503cf0e789f,,,,,-
+pages,37,,,,,-
+number,INA185A1IDRLR,SOT-563,-40C..125C,reel 4000,-,27
+number,INA185A1IDRLT,SOT-563,-40C..125C,reel 250,-,27
+number,INA185A2IDRLR,SOT-563,-40C..125C,reel 4000,gain=50V/V,27
+number,INA185A2IDRLT,SOT-563,-40C..125C,-,gain=50V/V,27
+number,INA185A3IDRLR,SOT-563,-40C..125C,reel 4000,gain=100V/V,27
+number,INA185A3IDRLT,SOT-563,-40C..125C,-,gain=100V/V,27
+number,INA185A4IDRLR,SOT-563,-40C..125C,reel 4000,gain=200V/V,27
+number,INA185A4IDRLT,SOT-563,-40C..125C,-,gain=200V/V,27

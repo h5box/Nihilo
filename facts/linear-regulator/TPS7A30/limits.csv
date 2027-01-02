@@ -1,0 +1,16 @@
+part,what,pin,low,high,page
+all,amps,,-,200mA,6
+all,absolute,IN,-36V,0.3V,5
+all,absolute,OUT,-33V,0.3V,5
+all,absolute,FB,-2V,0.3V,5
+all,absolute,EN,-36V,36V,5
+all,absolute,NR/SS,-2V,0.3V,5
+all,over-supply,OUT FB EN NR/SS,-,36V,5
+all,operating,IN,-35V,-3V,6
+all,operating,EN,0V,-,6
+all,operating,OUT,-,33V,6
+all,watts,,-,-,-
+all,theta-ja,,-,63.4C/W,6
+all,junction,,-40C,125C,6
+all,ambient,,-40C,125C,30
+all,esd-hbm,,-,1500V,5

@@ -1,0 +1,7 @@
+frequency uses the FREQ = GND (low) line (480/650/820 kHz, p. 6) per forms.md; FREQ = V_IN selects 0.9/1.2/1.5 MHz (p. 6).
+enable_high uses the full-range V_IN = 2.5 to 6.0 V line (2 V min, p. 6); a second line gives 1.6 V min for EN only at V_IN = 2.5 to 4.3 V. enable_current (0.1 uA max, p. 6) is I_INLEAK measured at EN = FREQ = GND (only EN current spec in table).
+output_range low end is printed as formula V_IN + 0.5 (p. 5, 6), so least is `-`. Overvoltage prevention stops switching at typically 3% above nominal V_FB = 1.238 V until FB returns to nominal (p. 10), not a fixed output voltage.
+input_capacitor = 22 uF (Table 6 / Sec. 8.2.2.5, p. 15: "Two 10-uF (or one 22-uF)", plus recommended 1 uF bypass on IN); output_capacitor = 40 uF total (4* 10 uF in Fig. 8 p. 11 and Sec. 8.2.2.6 p. 15, or 2* 22 uF); inductor = 3.3 uH at 1.2 MHz (Fig. 8 p. 11; 6.8 uH at 650 kHz, p. 12).
+Internal contradictions: Sec. 8.1 (p. 11) says "2.0-A minimum" switch limit and "2.3 V to 6.0 V" input range (and Sec. 9 p. 22 says 2.3 V), contradicting Table 6.3/6.5 (3.2 A min, 2.5 to 6 V, p. 5-6) — likely leftover from TPS61085.
+Package Option Addendum (p. 25) lists Op temp -40 to 125 for TPS61087DRCR/DRCT (matching T_J in Table 6.3), while Table 6.3/6.5 specify T_A = -40 to 85 C (also shown on excluded TPS61087DRCRG4).
+DRC0010J thermal pad (p. 30-31) main body is 1.65 x 2.4 mm; the board layout also has four 0.25-mm-wide tie-bar anchor extensions bringing total thermal land length to 3.4 mm.

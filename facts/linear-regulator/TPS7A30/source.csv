@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS7A30 -35-V, -200-mA, Ultralow-Noise, Negative Linear Regulator",,,,,1
+document,SBVS125D,,,,,1
+revision,D,,,,,1
+date,JUNE 2015,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps7a30.pdf,,,,,-
+sha256,b60d6fd8d7220e9f8a4dcfeaa7438a5e5e419ef589e1ea85e9d04781f2203ae5,,,,,-
+pages,42,,,,,-
+number,TPS7A3001DGNR,HVSSOP-8-EP,-40C..125C,reel 2500,-,30
+number,TPS7A3001DGNT,HVSSOP-8-EP,-40C..125C,reel 250,-,30

@@ -1,0 +1,5 @@
+Table 5.5 (p.5) lists two common-mode conditions for A1 offset and bias current; by rule 6d the first printed (V_IN+ = 0 V / V_CM = 0 V) is entered (25/135 uV, 6 uA magnitude from -6 uA), while at high-side V_IN+ = 12 V they rise to +/-100/450 uV and 75 uA.
+rejection (PSRR) is printed in uV/V (+/-8 uV/V typ, +/-30 uV/V max, p.5) rather than dB, so entered as - with the uV/V values noted behind ;.
+Table 5.1 (p.4) also specifies differential input AMR (V_IN+) - (V_IN-) of -26 V to +26 V alongside common-mode -0.3 V to 26 V. Table 5.5 prints V_SP max as (V+) - 0.026 V (26 mV), whereas text in sections 6.3.5 and 6.4.2 (p.13-14) states 25 mV.
+input_ohms (25 kohm for A1) is R_INT from Table 7-1 (p.20); external input filter resistors should be kept <= 10 ohm (p.19). There is no shutdown pin; power-off input impedance to OUT/REF is >500 kohm (p.16).
+DRL0006A (SOT-563, p.31) lead_length uses the bottom terminal length 0.2..0.4 mm (top-view lead protrusion outside body is 0.1..0.3 mm). DRL (SOT-563) pinout differs from DCK (SC70) (p.3).

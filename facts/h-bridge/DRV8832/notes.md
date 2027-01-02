@@ -1,0 +1,7 @@
+- Section 6.1 (page 4) gives absolute maximum voltages only for VCC (-0.3..7 V) and Input pin voltage (IN1, IN2, VSET: -0.5..7 V); OUT1, OUT2, ISENSE, VREF, and FAULTn have no stated voltage ratings.
+- `peak-amps` is 1 A from Recommended Operating Conditions (page 4) and Features (page 1); the Simplified Schematic on page 1 prints `1.3A peak` (the minimum OCP trip current IOCP).
+- `high_ohms` (250 mohm) and `low_ohms` (200 mohm) are at 25 C (TYP only); MAX values are specified only at TJ = 85 C (HS 290/400 mohm, LS 230/320 mohm).
+- VOL = 0.5 V at IOL = 4 mA for FAULTn is printed in the TYP column (not production tested); 4 mA is used for `max` on FAULTn.
+- Section 7.3.5 (page 9) mentions ~3 us filtering before current limit reduces PWM duty cycle and tILIM = 275 ms before asserting FAULTn; page 8 notes up to 12 ms duty-cycle ramp from sleep or brake; Equation 1 on page 10 misprints ILIMIT units as mA (it is A, as in Equation 2 on page 12).
+- On page 24 (DGQ0010E), the bottom view draws 10 leads (5 per side) but mislabels the corner pins 1, 4, 5, 8 instead of 1, 5, 6, 10.
+- In `case.csv`, `land_below_across` (2.2 mm) and `land_below_along` (3.1 mm) on page 25 are the copper thermal pad dimensions (Note 9); the solder mask opening is 1.83 x 2.1 mm.

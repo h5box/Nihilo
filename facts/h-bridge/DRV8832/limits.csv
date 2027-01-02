@@ -1,0 +1,13 @@
+part,what,pin,low,high,page
+all,amps,,-,1A,4
+all,peak-amps,,-,1A,4
+all,absolute,VCC,-0.3V,7V,4
+all,absolute,IN1 IN2 VSET,-0.5V,7V,4
+all,absolute,OUT1 OUT2 ISENSE VREF FAULTn,-,-,-
+all,operating,VCC,2.75V,6.8V,4
+all,max,FAULTn,-,4mA,5
+all,watts,,-,-,-
+all,theta-ja,,-,69.3C/W,4
+all,junction,,-40C,150C,4
+all,ambient,,-40C,85C,5
+all,esd-hbm,,-,2500V,4

@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS61087 650-kHz,1.2-MHz, 18.5-V Step-Up DC-DC Converter With 3.2-A Switch",,,,,1
+document,SLVS821E,,,,,1
+revision,E,,,,,2
+date,MAY 2019,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps61087.pdf,,,,,-
+sha256,04420ae78177db4b13fce0993e90479a8a38634834f1a8338653df261e66b4fc,,,,,-
+pages,37,,,,,-
+number,TPS61087DRCR,VSON-10,-40C..125C,reel 3000,-,25
+number,TPS61087DRCT,VSON-10,-40C..125C,reel 250,-,25
