@@ -281,11 +281,11 @@ device BlowerGrip {
     mcu.out(more) -- ri3: Res(300k) -- ISET
     mcu.out(most) -- ri4: Res(300k) -- ISET
 
-    mcu.out(l1) -- rl1: Res(220) -- led1: Led(white) -- GND
-    mcu.out(l2) -- rl2: Res(220) -- led2: Led(white) -- GND
-    mcu.out(l3) -- rl3: Res(220) -- led3: Led(white) -- GND
-    mcu.out(l4) -- rl4: Res(220) -- led4: Led(white) -- GND
-    mcu.out(l5) -- rl5: Res(220) -- led5: Led(white) -- GND
+    mcu.out(l1) -- rl1: Res(300) -- led1: Led(white) -- GND
+    mcu.out(l2) -- rl2: Res(300) -- led2: Led(white) -- GND
+    mcu.out(l3) -- rl3: Res(300) -- led3: Led(white) -- GND
+    mcu.out(l4) -- rl4: Res(300) -- led4: Led(white) -- GND
+    mcu.out(l5) -- rl5: Res(300) -- led5: Led(white) -- GND
 
     row: DriveWires
     row.GND -- GND

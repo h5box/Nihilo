@@ -229,6 +229,7 @@ Gold (`finish enig`) and 1 mm are what the slim board with its bare rings asks f
   - With a slow oscillator in it the watchdog took 10 s to end a program that hangs. It is set to 2.5 s now while the program is awake, 2.9 as a rule and 3.8 at the slowest; asleep it has its 7 s as before.
   - Controller and monitor have a clock each. With that of the controller 2.2 % fast, the program looked just before the first numbers were there, and the fan started 0.25 s later. It now asks the monitor whether it has new ones.
   - An alarm is told within a second and no longer in 1.2: with a clock that is 2 % off it came too late for `waits-until-it-is-cooler`.
+  - With every tolerance at its upper end the pack gave 15.16 mA with five lights on, and 15 are promised. The lights have 300 ohm now and not 220: by that they shine about a quarter weaker, which nobody has looked at.
   - The stand-in for the motor board did not take the text that the attacks send into it, and might have anything from 20 uF to 1 mF. Its parts give 43 to 173 uF, and that is now its range.
     `runs-empty` tells levels apart that lie 10 mV from each other, as much as one monitor reads beside another, so it says that this one reads right, and `runs-empty-by-a-low-reading` has one that does not.
     **A motor board with 1 mF does not start**: 5 mA do not lift that much to 1.5 V within the 0.3 s after which the program takes it for a short circuit.
