@@ -167,6 +167,8 @@ def run(out, group):
         tidy(at)
     for name in set(examples) - set(mine):
         shutil.rmtree(out / name)
+    # A machine that came later kept its own in the devices that stand beside it.
+    tidy(out)
     sys.exit("\n".join(failed) or 0)
 
 
