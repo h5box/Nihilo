@@ -1,0 +1,6 @@
+- Package Option Addendum (page 11) leaves Op temp blank (`-`) for CSD17578Q3A while listing -55 to 150 C for CSD17578Q3AT and the omitted `.B` variants.
+- Absolute Maximum Ratings footnote 1 (page 1) cites typical RthetaJA = 50 C/W (giving 2.5 W and 14 A on 1 in^2 2 oz Cu), whereas Thermal Information (page 3) prints only max 60 C/W; page 4 adds max 145 C/W on minimum pad area.
+- Page 8 gives lead length 0.25-0.55 mm for standalone leads 1-4 (entered in case.csv) and 0.32-0.52 mm for drain fingers 5-8 attached to the exposed pad.
+- Recommended PCB pattern (page 9) is solder-mask-defined with copper extending >= 0.05 mm under mask on all sides (merging pins 5-8 and EP into one rectangle); lands.csv gives the printed solder-mask-defined openings and omits the optional thermal vias.
+- Hot RDS(on), gate plateau voltage, and continuous body-diode current are not printed in any table (only curves appear for hot RDS(on) and gate charge).
+- Section 6.3 gives only TI's generic ESD caution and page 1 shows no gate protection diode.

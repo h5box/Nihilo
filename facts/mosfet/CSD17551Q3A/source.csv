@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,CSD17551Q3A 30-V N-Channel NexFET™ Power MOSFETs,,,,,1
+document,SLPS386B,,,,,1
+revision,B,,,,,1
+date,JANUARY 2016,,,,,1
+address,https://www.ti.com/lit/ds/symlink/csd17551q3a.pdf,,,,,-
+sha256,06268e610e46bc61dc35c767309eb8908a9ca42a182b664d2f2f680dd86fa989,,,,,-
+pages,12,,,,,-
+number,CSD17551Q3A,VSONP-8,-55C..150C,reel 2500,-,11
+number,CSD17551Q3AT,VSONP-8,-,reel 250,-,1

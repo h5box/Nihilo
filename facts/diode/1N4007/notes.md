@@ -1,0 +1,7 @@
+- Page 5 lists a separate DISCONTINUED table (14 non-G Pb-containing duplicates plus discontinued 1N4006FFG); omitted from source.csv as discontinued / plating duplicates.
+- Page 2 specifies IFSM = 30 A "(for 1 cycle)" under rated 60 Hz load conditions without printing a pulse time in ms/s; surge_time is left `-` rather than computing 8.3 ms or 16.7 ms.
+- Page 4 Note 1 gives seven typical still-air RthetaJA values across three mounting methods (Method 1: 52/65/72 C/W for L=1/8, 1/4, 1/2 in; Method 2: 67/80/87 C/W; Method 3: 50 C/W at L=3/8 in on 1.5x1.5 in copper); took the first printed (52 C/W).
+- Figure 1 (page 3) starts at IF = 0.1 A (TC = 25 C curve), so 1/100 of amps (0.01 A) is off-scale and omitted from forward_curve.
+- Page 2 also lists full-cycle average AC parameters VF(AV) <= 0.8 V and IR(AV) <= 30 uA at IO = 1.0 A, TL = 75 C, 1 in leads (excluded from 25 C VF and DC IR items).
+- Junction capacitance is shown only as a curve (Figure 3, page 3) and not in any table, so capacitance is `-`.
+- CASE 59-10 (JEDEC DO-41, page 6) has unbent axial leads K >= 25.40 mm each (uncontrolled diameter within F <= 1.27 mm of body) and no recommended land pattern; leads_down and land_* are `-`, and body diameter B (2.00..2.70 mm) is entered for both body_along and height.

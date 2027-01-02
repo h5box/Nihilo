@@ -1,0 +1,24 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,Axial-Lead Glass Passivated Standard Recovery Rectifiers,,,,,1
+document,1N4001/D,,,,,1
+revision,18,,,,,1
+date,"June, 2024",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/1n4001-d.pdf,,,,,-
+sha256,8a7f3f4421d38842efb5414d11ef230e673b24ccf62a3ccc5db68bc4b3314e11,,,,,-
+pages,7,,,,,-
+number,1N4007RLG,DO-41,-,reel 5000,-,5
+number,1N4001G,DO-41,-,bag 1000,volts=50V,5
+number,1N4001RLG,DO-41,-,reel 5000,volts=50V,5
+number,1N4002G,DO-41,-,bag 1000,volts=100V,5
+number,1N4002RLG,DO-41,-,reel 5000,volts=100V,5
+number,1N4003G,DO-41,-,bag 1000,volts=200V,5
+number,1N4003RLG,DO-41,-,reel 5000,volts=200V,5
+number,1N4004G,DO-41,-,bag 1000,volts=400V,5
+number,1N4004RLG,DO-41,-,reel 5000,volts=400V,5
+number,1N4005G,DO-41,-,bag 1000,volts=600V,5
+number,1N4005RLG,DO-41,-,reel 5000,volts=600V,5
+number,1N4006G,DO-41,-,bag 1000,volts=800V,5
+number,1N4006RLG,DO-41,-,reel 5000,volts=800V,5
+number,1N4007G,DO-41,-,bag 1000,-,5
+number,1N4007FFG,DO-41,-,box 3000,-,5

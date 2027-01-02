@@ -1,0 +1,8 @@
+- Page 1 and Section 9 (page 13) say supply up to 32 V, whereas Section 6.3 Recommended Operating Conditions (page 4) limits supply to 3–30 V (32 V is the Absolute Maximum Rating on page 3).
+- Section 6.3 lists Temperature Range -40 to 85 °C without stating TA or TJ; Section 6.5 specifies over-temperature limits for -40 °C <= TJ <= 85 °C while page 8 Table 1 states TA = -40 °C to 85 °C and page 16 lists Op temp -40 to 85 °C, so `junction` uses the 150 °C absolute max from page 3.
+- Page 8 Table 1 prints `Offset voltage drift (TA = -40°C to 85°C)` max 9 uV/C, absent from Section 6.5 and likely a misprint of over-temperature VOS (9 mV max on page 4); copied as printed.
+- Page 8 Section 7.4.1 claims common-mode range extends to 32 V for normal operation, contradicting Section 6.5 (V+ - 1.5 V at 25 °C, V+ - 2 V over temp; 32 V is only the non-destructive input max).
+- `supply_current` uses the first printed supply (V+ = 5 V: 0.430 mA typ at 25 °C, 1.2 mA max over temp); at V+ = 30 V it rises to 0.660 mA typ / 3 mA max. LM321 is a single op-amp so `one` and `all` coincide.
+- `short_source` is from `IO` (short to ground, 40 mA typ / 85 mA max at V+ = 15 V); no short-circuit sinking limit is given (short to V+ can destroy the device; page 4 gives ISINK at VO = 2 V as 10/20 mA at 25 °C, 5/8 mA over temp, and 12/100 uA at VO = 0.2 V).
+- Page 1 claims stability with high capacitive loads and SR/GBW are tested at CL = 100 pF, but Section 7.3 (page 7) states 50 pF can be accommodated directly at unity gain.
+- ESD HBM rating is only 300 V (page 3), below the 500 V standard ESD-control threshold in footnote 1; input current when VIN < -0.3 V is limited to 50 mA max (page 3) and differential input voltage to +-Supply Voltage.

@@ -1,0 +1,24 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TLV704 24-V, 150-mA, 3.2-µA Quiescent Current, Low-Dropout Linear Regulator",,,,,1
+document,SBVS148F,,,,,1
+revision,F,,,,,1
+date,MARCH 2023,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tlv704.pdf,,,,,-
+sha256,4e3d09609c7cbe65cc991e6fd37e3ab07b0a2bbd0fedfd6c913e51541dfa7158,,,,,-
+pages,33,,,,,-
+number,TLV70433DBVR,SOT-23-5,-40C..125C,reel 3000,-,23
+number,TLV70418DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.8V,23
+number,TLV70430DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.0V,23
+number,TLV70430DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=3.0V,23
+number,TLV70433DBVRM3,SOT-23-5,-40C..125C,reel 3000,; new chip,23
+number,TLV70433DBVT,SOT-23-5,-40C..125C,reel 250,-,23
+number,TLV704345DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.45V,23
+number,TLV704345DBVRM3,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.45V; new chip,23
+number,TLV704345DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=3.45V,23
+number,TLV70436DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.6V,23
+number,TLV70436DBVRM3,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.6V; new chip,23
+number,TLV70436DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=3.6V,23
+number,TLV70450DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=5.0V,24
+number,TLV70450DBVRM3,SOT-23-5,-40C..125C,reel 3000,output_voltage=5.0V; new chip,24
+number,TLV70450DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=5.0V,24
