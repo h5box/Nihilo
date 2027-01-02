@@ -50,8 +50,13 @@ const at = process.argv[2].replace(/^ws/, "http").replace(/wire$/, "");
   const [part, body] = notes(), line = (from) => { const [file, n] = from.split(":"); return fs.readFileSync(file, "utf8").split("\n")[n - 1]; };
   if (part?.about !== "tip/touch" || !part.from.startsWith("tip/hw/main.nhl:") || !line(part.from).includes("touch")) throw new Error(`a note about a part: ${JSON.stringify(part)}`);
   if (body?.about !== "link arm" || !/link arm|joint pivot|body/.test(line(body.from))) throw new Error(`a note about a body: ${JSON.stringify(body)}`);
+  // Notes come and go, also those of others, while somebody writes the next one.
+  const next = page.locator(".one form.write input");
+  await next.fill("half of a");
   await page.locator(".one .notes .close").first().click();
   await there("it is gone", () => self.nihilo.now.notes().length === 1);
+  if ((await next.inputValue()) !== "half of a") throw new Error("what somebody was writing is gone with the note of somebody else");
+  await next.fill("");
   if (notes().length !== 1 || notes()[0].number !== part.number) throw new Error(`the wrong one is gone: ${JSON.stringify(notes())}`);
   // Whoever cannot open the page has a picture of the same scene.
   if (!fs.readFileSync("build/dev/now.png").subarray(1, 4).equals(Buffer.from("PNG"))) throw new Error("no picture");

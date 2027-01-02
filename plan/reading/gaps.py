@@ -20,6 +20,8 @@ LIST = os.path.join(facts.HERE, "gaps.csv")
 HEAD = "part number table item cells meaning page then document first second".split()
 FORM = "table item cell value page words".split()
 ENDS = {"least", "typical", "most", "low", "high"}
+# Who was asked for the last numbers. The readers 8 and 9 came later.
+READERS = facts.READERS[:7]
 
 
 def rows(path):
@@ -111,8 +113,8 @@ def check(paths):
 
 def give(missing, places):
     """Two readers for each part who have not read it, so that all have about as much to do."""
-    has, load, out = {}, Counter({number: 0 for number in facts.READERS}), csv.DictWriter(sys.stdout, HEAD, extrasaction="ignore", lineterminator="\n")
-    for number, place in zip(facts.READERS, places):
+    has, load, out = {}, Counter({number: 0 for number in READERS}), csv.DictWriter(sys.stdout, HEAD, extrasaction="ignore", lineterminator="\n")
+    for number, place in zip(READERS, places):
         has[number] = {"/".join(path.parts[-2:]) for path in Path(place).glob("*/*") if path.is_dir()}
     before, new = asked(), defaultdict(list)
     for row in rows(missing):
@@ -125,7 +127,7 @@ def give(missing, places):
         out.writerows(lines)
     for part, lines in new.items():
         if part not in before:
-            free = [number for number in facts.READERS if part not in has[number]]
+            free = [number for number in READERS if part not in has[number]]
             pair = sorted(sorted(free, key=lambda number: (load[number], number))[:2])
             assert len(pair) == 2, part + ": all have read it"
             load.update({number: len(lines) for number in pair})
@@ -155,13 +157,13 @@ def settle(places, to):
 
 
 def main(words):
-    if words[:1] == ["next"] and len(words) in (2, 3) and words[1].isdigit() and int(words[1]) in facts.READERS:
+    if words[:1] == ["next"] and len(words) in (2, 3) and words[1].isdigit() and int(words[1]) in READERS:
         return next_part(int(words[1]), int((words + ["1"])[2]))
     if words[:1] == ["check"]:
         return check(words[1:])
-    if words[:1] == ["give"] and len(words) == 2 + len(facts.READERS):
+    if words[:1] == ["give"] and len(words) == 2 + len(READERS):
         return give(words[1], words[2:])
-    if words[:1] == ["settle"] and len(words) == 3 + len(facts.READERS) and words[-2] == "--to":
+    if words[:1] == ["settle"] and len(words) == 3 + len(READERS) and words[-2] == "--to":
         return settle(words[1:-2], words[-1])
     return print(__doc__.strip()) or 2
 
