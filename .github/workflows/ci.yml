@@ -41,6 +41,8 @@ jobs:
       - run: python3 tools/test_tests.py
       - run: python3 tools/test_archive_readme.py
       - run: python3 .github/test_kept.py
+      - run: python3 .github/test_parts.py
+      - run: python3 .github/test_beside.py
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
       # The oldest Rust that Cargo.toml promises.
@@ -135,12 +137,12 @@ jobs:
       # Large, and only some parts ask them. Branches go without: there it is one part that has
       # another name.
       - uses: actions/cache@v5
-        if: ${{ startsWith(matrix.part, 'simulator') || startsWith(matrix.part, 'program') || endsWith(matrix.part, 'whole arm') }}
+        if: ${{ startsWith(matrix.part, 'simulator') || startsWith(matrix.part, 'program') || startsWith(matrix.part, 'packages') || endsWith(matrix.part, 'whole arm') }}
         with:
           path: ~/lerobot
           key: lerobot-${{ hashFiles('tools/lerobot.txt') }}
       - name: LeRobot for the bus servo and the arm
-        if: ${{ startsWith(matrix.part, 'simulator') || startsWith(matrix.part, 'program') || endsWith(matrix.part, 'whole arm') }}
+        if: ${{ startsWith(matrix.part, 'simulator') || startsWith(matrix.part, 'program') || startsWith(matrix.part, 'packages') || endsWith(matrix.part, 'whole arm') }}
         run: |
           python3 -m venv .venv-lerobot
           .venv-lerobot/bin/pip install --cache-dir ~/lerobot -r tools/lerobot.txt
@@ -243,13 +245,39 @@ jobs:
           path: /home/runner/kept
           key: kept-${{ matrix.kept }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: kept-${{ matrix.kept }}-
+      # What clang has made for the parts that share their tests with this one, so that a test that has moved to another machine finds its own.
+      # It is the same under the same name, and what nobody asks for is thrown away at the end.
+      - uses: actions/cache/restore@v5
+        if: ${{ github.event_name != 'schedule' && matrix.from[0] }}
+        with:
+          path: /home/runner/kept
+          key: kept-${{ matrix.from[0] }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: kept-${{ matrix.from[0] }}-
+      - uses: actions/cache/restore@v5
+        if: ${{ github.event_name != 'schedule' && matrix.from[1] }}
+        with:
+          path: /home/runner/kept
+          key: kept-${{ matrix.from[1] }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: kept-${{ matrix.from[1] }}-
+      - uses: actions/cache/restore@v5
+        if: ${{ github.event_name != 'schedule' && matrix.from[2] }}
+        with:
+          path: /home/runner/kept
+          key: kept-${{ matrix.from[2] }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: kept-${{ matrix.from[2] }}-
+      - uses: actions/cache/restore@v5
+        if: ${{ github.event_name != 'schedule' && matrix.from[3] }}
+        with:
+          path: /home/runner/kept
+          key: kept-${{ matrix.from[3] }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: kept-${{ matrix.from[3] }}-
       - run: python3 .github/kept.py begin "$NIHILO_COMPILED"
-      # The log keeps everything, the page what is worth reading: not what passing tests say.
+      # The log keeps everything, the page what is worth reading: not what passing tests say, but for the seconds of each package, which minutes.py reads.
       - name: Tests
         shell: bash
         run: |
           (${{ matrix.run }}) 2>&1 | tee tests.log |
-            awk '/^successes:$/ { quiet = 1 } /^(failures:$|test result:)/ { quiet = 0 } !quiet { print; fflush() }'
+            awk '/^successes:$/ { quiet = 1 } /^(failures:$|test result:)/ { quiet = 0 } !quiet || /^[0-9]+ s  [a-z]/ { print; fflush() }'
       - if: ${{ !cancelled() }}
         run: python3 .github/kept.py end "$NIHILO_COMPILED"
       - uses: actions/cache/save@v5
