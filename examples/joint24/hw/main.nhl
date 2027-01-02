@@ -633,8 +633,8 @@ device Joint24 {
         rules { track 0.15mm; clearance 0.15mm; via 0.45mm drill 0.3mm }
         place calm near in.P1 within 5mm
         place calm2 near out.P1 within 5mm
-        place spark near in.P3 within 5mm
-        place spark2 near out.P3 within 5mm
+        place spark at 30.25mm 8.5mm rot 270deg
+        place spark2 at 55.5mm 13.25mm rot 90deg
         place enc bottom
         magnet 6mm x 2.5mm N35 over enc gap 0.7mm..2mm
         place enc at 38mm 38mm
@@ -656,10 +656,12 @@ device Joint24 {
         place pass at 20.4mm 63mm rot 270deg
         place cb1 at 50mm 64.3mm rot 90deg
         place cb2 at 11.5mm 51.3mm rot 90deg
-        place cb3 at 61mm 23.4mm
+        place cb3 at 61.4mm 51.8mm rot 270deg
         // The relays take the room of what goes to the side of the motor, 3 mm from its plate: nothing there is higher than 1.5 mm.
-        place ku at 14mm 36.6mm rot 270deg
-        place kw at 62mm 37.4mm rot 270deg
+        // The contacts that lead to the bridge towards it, and the wires of U and W at the other end: turned about, phase V went round half
+        // of the board to reach them and got 41 K warmer than it.
+        place ku at 14mm 36.6mm rot 90deg
+        place kw at 62mm 37.4mm rot 90deg
         place reven1 bottom
         place reven2 bottom
         place dcoil bottom
@@ -701,7 +703,7 @@ device Joint24 {
         place hu at 23mm 53.55mm rot 90deg
         place lu at 23mm 45.6mm rot 90deg
         place shunt_u at 23mm 39.1mm
-        place out_u at 30.5mm 50mm
+        place out_u at 20.5mm 26mm
         place hv at 38mm 53.55mm rot 90deg
         place lv at 38mm 45.6mm rot 90deg
         place shunt_v at 38mm 39.1mm
@@ -709,7 +711,7 @@ device Joint24 {
         place hw at 53mm 53.55mm rot 90deg
         place lw at 53mm 45.6mm rot 90deg
         place shunt_w at 53mm 39.1mm
-        place out_w at 60.5mm 50mm
+        place out_w at 61mm 23.4mm
         place drv at 38mm 31mm rot 180deg
         // Its own capacitors, out of the way of the gates' tracks, the one of phase W above all, and of the six inputs.
         place drv.c_cph at 43mm 28.2mm rot 270deg
@@ -717,7 +719,13 @@ device Joint24 {
         place drv.c_dvdd at 35.4mm 26.6mm rot 180deg
         place drv.c_vm bottom
         place mcu at 38mm 15mm rot 90deg
+        // Where little room is left. Of twelve arrangements that had to find these places ten had two parts in one.
+        place swing at 32.75mm 57.25mm rot 270deg
+        place buck at 5.5mm 39.25mm rot 180deg
+        place can at 26mm 19mm rot 180deg
+        place y at 45.1mm 3.5mm
         place mcu.c_vdd_24 near mcu.VDD_24 within 2.7mm
+        place mcu.c_vdd_48 at 32mm 12mm rot 90deg
     }
 }
 
