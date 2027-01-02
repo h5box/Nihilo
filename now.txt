@@ -1,6 +1,6 @@
 pp-drive-fab: judge 64b64cfaa8325240eea3ac99275c13e42632ef4b examples/blower/drive fab --effort 4
-looking for the scenarios that show what the world does
-what the world does: 1 of 4 runs
-what the world does: 2 of 4 runs
-what the world does: 3 of 4 runs
-looking for the scenarios that find how pieces differ
+how pieces differ: 6 of 32 runs
+how pieces differ: 7 of 32 runs
+how pieces differ: 8 of 32 runs
+how pieces differ: 9 of 32 runs
+how pieces differ: 10 of 32 runs
