@@ -304,6 +304,38 @@ fn screws_have_a_length() {
 
 /// Everything that is copied from the tables to the page, for a board that has little in
 /// common with the usual one, and more bare boards than get parts.
+/// The factory's table of boards for the Economic service has columns for layers, thickness, colour, finish and number, and none for copper
+/// (https://jlcpcb.com/capabilities/pcb-assembly-capabilities, read on 2 January 2027). Whoever orders 2 oz hears that, and what the other
+/// service costs: the same as where a part wants that service.
+#[test]
+fn thick_copper_in_the_economic_service() {
+    let (d, l) = sentinel_board();
+    let sheet = |um: f64, standard: bool| {
+        let mut d = d.clone();
+        d.board.copper_um = um;
+        d.parts.iter_mut().find(|p| p.refdes == "U1").unwrap().source.standard_only = standard;
+        Read::new(order_sheet(&d, l, 5))
+    };
+    let (title, open) = ("Switch on the assembly", "What nobody has verified");
+    let total = |s: &Read| -> f64 {
+        let row = s.text.lines().rfind(|l| l.starts_with("| **together**"));
+        row.unwrap().split('|').nth(2).unwrap().trim().parse().unwrap()
+    };
+    let thick = sheet(70.0, false);
+    assert_eq!(thick.choice(title, "type of assembly"), "**Economic**");
+    let more = format!("{:.2} USD more", total(&sheet(70.0, true)) - total(&thick));
+    let said = thick.flat(title);
+    for words in ["copper of 70 um (2 oz)", "does not say whether", "does not let you choose Economic, take Standard", &more] {
+        assert!(said.contains(words), "{words}: {said}");
+    }
+    let said = thick.flat(open);
+    assert!(said.contains("Whether the Economic service takes boards with copper of 70 um") && said.contains(&more), "{more}: {said}");
+    // Nothing to say of 1 oz, which everybody orders, nor where it is the Standard service anyway, which has no limit.
+    for s in [sheet(35.0, false), sheet(70.0, true)] {
+        assert!(!s.flat(title).contains("does not say whether") && !s.flat(open).contains("Whether the Economic"), "{}", s.text);
+    }
+}
+
 #[test]
 fn every_field() {
     let (d, l) = sentinel_board();

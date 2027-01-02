@@ -362,6 +362,9 @@ Economic takes parts on one side, none marked `standard-only`, boards from 10 x 
 - four layers, usual build, green: 2 to 30 of 1.0 mm and 2 to 50 of 1.2 mm with tin, 2 to 50 of 1.6 mm with any finish
 - six layers, usual build, green: 2 to 30 of 1.6 mm with gold. The table does not say which rows are for how many layers: we go by their order
 
+The table has no column for copper, and no other public page says whether Economic takes other than 1 oz (read on 2 January 2027). Such a board
+stays with Economic; `order.md` says that the page may refuse it, and what Standard costs more.
+
 Everything else is Standard, up to 460 x 500 mm, which adds rails of 5 mm on two sides and brings boards to at least 70 x 70 mm. Neither
 puts parts on a single board.
 
