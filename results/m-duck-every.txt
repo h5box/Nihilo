@@ -1,0 +1,164 @@
+judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/duck/board NIHILO_EVERY_BOARD=1 fab --effort 4
+passed, code 0, 47819 s
+
+warning[S006]: mcu.PA10 left the guaranteed level 1560 times in `attitude` without switching
+warning[S006]: mcu.PA12 left the guaranteed level 1 times in `everyday` without switching
+warning[S006]: mcu.PB4 left the guaranteed level 1607 times in `cables_left` without switching
+warning[P007]: imu gets 16.8 K warmer than the room while the device works hardest, and reads as much too high
+warning[P001]: if the worst second of a scenario lasted: clefts gets 104 C hot in a room of 35 C, its limit is 85 C, too hot after 9 s
+warning[P001]: if the worst second of a scenario lasted: fleft gets 138 C hot in a room of 35 C, its limit is 125 C, too hot after 26 s
+warning[P001]: if the worst second of a scenario lasted: jack gets 78 C hot in a room of 35 C, its limit is 70 C, too hot after 83 s
+warning[P001]: if the worst second of a scenario lasted: pleft gets 225 C hot in a room of 35 C, its limit is 150 C, too hot within a second
+warning[P013]: BATF is made for 14A, and 4.49A is the most that any scenario brings (`stuck`): P001, P002 and P003 have judged no more than that
+warning[P013]: BAT is made for 14A, and 4.49A is the most that any scenario brings (`stuck`): P001, P002 and P003 have judged no more than that
+warning[P013]: VBAT is made for 14A, and 4.49A is the most that any scenario brings (`stuck`): P001, P002 and P003 have judged no more than that
+warning[P013]: VR is made for 3.6A, and 1.19A is the most that any scenario brings (`button`): P001, P002 and P003 have judged no more than that
+warning[P013]: VN is made for 2.4A, and 949mA is the most that any scenario brings (`button`): P001, P002 and P003 have judged no more than that
+warning[P013]: OR is made for 3.6A, and 1.19A is the most that any scenario brings (`button`): P001, P002 and P003 have judged no more than that
+warning[P013]: ON is made for 2.4A, and 949mA is the most that any scenario brings (`button`): P001, P002 and P003 have judged no more than that
+warning[P013]: VB is made for 2A, and 528mA is the most that any scenario brings (`everyday`): P001, P002 and P003 have judged no more than that
+warning[P013]: V5 is made for 2A, and 95.6mA is the most that any scenario brings (`empty`): P001, P002 and P003 have judged no more than that
+warning[P004]: the high level of MOTION_SDA is 2.546V, only 236.4mV above the 2.31V that imu.SDA asks for at least
+warning[P005]: DL may radiate up to 43 dBuV/m at 35.75MHz, homes allow 40 dBuV/m
+warning[P005]: DR may radiate up to 43 dBuV/m at 35.75MHz, homes allow 40 dBuV/m
+warning[S006]: mcu.PA10 left the guaranteed level 1560 times in `attitude` without switching
+warning[S006]: mcu.PA12 left the guaranteed level 1 times in `everyday` without switching
+warning[S006]: mcu.PB4 left the guaranteed level 1607 times in `cables_left` without switching
+warning[P007]: imu gets 16.8 K warmer than the room while the device works hardest, and reads as much too high
+warning[P001]: if the worst second of a scenario lasted: clefts gets 104 C hot in a room of 35 C, its limit is 85 C, too hot after 9 s
+warning[P001]: if the worst second of a scenario lasted: fleft gets 138 C hot in a room of 35 C, its limit is 125 C, too hot after 26 s
+warning[P001]: if the worst second of a scenario lasted: jack gets 78 C hot in a room of 35 C, its limit is 70 C, too hot after 83 s
+warning[P001]: if the worst second of a scenario lasted: pleft gets 225 C hot in a room of 35 C, its limit is 150 C, too hot within a second
+warning[P013]: BATF is made for 14A, and 4.49A is the most that any scenario brings (`stuck`): P001, P002 and P003 have judged no more than that
+warning[P013]: BAT is made for 14A, and 4.49A is the most that any scenario brings (`stuck`): P001, P002 and P003 have judged no more than that
+warning[P013]: VBAT is made for 14A, and 4.49A is the most that any scenario brings (`stuck`): P001, P002 and P003 have judged no more than that
+warning[P013]: VR is made for 3.6A, and 1.19A is the most that any scenario brings (`button`): P001, P002 and P003 have judged no more than that
+warning[P013]: VN is made for 2.4A, and 949mA is the most that any scenario brings (`button`): P001, P002 and P003 have judged no more than that
+warning[P013]: OR is made for 3.6A, and 1.19A is the most that any scenario brings (`button`): P001, P002 and P003 have judged no more than that
+warning[P013]: ON is made for 2.4A, and 949mA is the most that any scenario brings (`button`): P001, P002 and P003 have judged no more than that
+warning[P013]: VB is made for 2A, and 528mA is the most that any scenario brings (`everyday`): P001, P002 and P003 have judged no more than that
+warning[P013]: V5 is made for 2A, and 95.6mA is the most that any scenario brings (`empty`): P001, P002 and P003 have judged no more than that
+warning[P004]: the high level of MOTION_SDA is 2.546V, only 236.4mV above the 2.31V that imu.SDA asks for at least
+warning[P005]: DL may radiate up to 43 dBuV/m at 35.75MHz, homes allow 40 dBuV/m
+warning[P005]: DR may radiate up to 43 dBuV/m at 35.75MHz, homes allow 40 dBuV/m
+warning[R010]: supply charger bounces while it is plugged in: qbn: the gate rests at 0.65 V: the threshold is anywhere from 0.50 V to 1.50 V, so one piece is on there and another off (also `supply charger plugged in under voltage`, `supply pack sags to 3.78V` and 7 more)
+warning[R006]: supply charger with ripple of 100Hz: fch.OVLO left the guaranteed level 75 times without switching: another chip of the same type may switch there (also `supply charger with ripple of 1kHz`)
+warning[R010]: supply pack sags to 6.3V: qs1: the gate rests at 1.40 V: the threshold is anywhere from 1.00 V to 2.50 V, so one piece is on there and another off (also `supply pack sags to 6.3V while pullL takes 79W`, `supply pack sags to 6.3V while s9 takes 16W` and 4 more)
+warning[R010]: supply pack sags to 6.3V: qs2: the gate rests at 1.40 V: the threshold is anywhere from 1.00 V to 2.50 V, so one piece is on there and another off (also `supply pack sags to 6.3V while pullL takes 79W`, `supply pack sags to 6.3V while s9 takes 16W` and 4 more)
+warning[R010]: supply pack sags to 6.3V: qsp: the gate rests at -0.96 V: the threshold is anywhere from -0.90 V to -2.00 V, so one piece is on there and another off (also `supply pack falls and rises slowly`, `supply pack sags to 6.3V while pullL takes 79W` and 4 more)
+warning[R010]: supply pack sags to 5.04V: qc: the gate rests at 1.30 V: the threshold is anywhere from 0.50 V to 1.50 V, so one piece is on there and another off (also `supply pack falls and rises slowly`)
+warning[R010]: supply pack falls and rises slowly: qc: 11 more like these, with other numbers or names, are not shown
+warning[R010]: supply pack falls and rises slowly: qbn: 37 more like these, with other numbers or names, are not shown
+warning[R028]: supply charger sags to 6.3V while pullL takes 79W: s1.VCC gets to -3.95V, and its package does not say how far below ground it may: whether it survives that nobody has told (also `supply pack sags to 6.3V while pullL takes 79W`, `bus MOTION_SDA low for 1s while pullL takes 79W` and 36 more)
+warning[R028]: supply charger sags to 6.3V while pullL takes 79W: s2.VCC gets to -3.95V, and its package does not say how far below ground it may: whether it survives that nobody has told (also `supply pack sags to 6.3V while pullL takes 79W`, `bus MOTION_SDA low for 1s while pullL takes 79W` and 36 more)
+warning[R028]: supply charger sags to 6.3V while pullL takes 79W: s3.VCC gets to -3.95V, and its package does not say how far below ground it may: whether it survives that nobody has told (also `supply pack sags to 6.3V while pullL takes 79W`, `bus MOTION_SDA low for 1s while pullL takes 79W` and 36 more)
+warning[R028]: supply charger sags to 6.3V while pullL takes 79W: s4.VCC gets to -3.95V, and its package does not say how far below ground it may: whether it survives that nobody has told (also `supply pack sags to 6.3V while pullL takes 79W`, `bus MOTION_SDA low for 1s while pullL takes 79W` and 36 more)
+warning[R028]: supply charger sags to 6.3V while pullL takes 79W: s5.VCC gets to -3.95V, and its package does not say how far below ground it may: whether it survives that nobody has told (also `supply pack sags to 6.3V while pullL takes 79W`, `bus MOTION_SDA low for 1s while pullL takes 79W` and 36 more)
+warning[R028]: supply charger sags to 6.3V while pullL takes 79W: s6.VCC gets to -3.95V, and its package does not say how far below ground it may: whether it survives that nobody has told (also `supply pack sags to 6.3V while pullL takes 79W`, `supply charger sags to 6.3V while pright takes 760mW` and 45 more)
+warning[R028]: supply charger sags to 6.3V while pullL takes 79W: s7.VCC gets to -3.95V, and its package does not say how far below ground it may: whether it survives that nobody has told (also `supply pack sags to 6.3V while pullL takes 79W`, `supply charger sags to 6.3V while pright takes 760mW` and 45 more)
+warning[R028]: supply charger sags to 6.3V while pullL takes 79W: s8.VCC gets to -3.95V, and its package does not say how far below ground it may: whether it survives that nobody has told (also `supply pack sags to 6.3V while pullL takes 79W`, `supply charger sags to 6.3V while pright takes 760mW` and 45 more)
+warning[R028]: supply charger sags to 6.3V while pullL takes 79W: s9.VCC gets to -3.95V, and its package does not say how far below ground it may: whether it survives that nobody has told (also `supply pack sags to 6.3V while pullL takes 79W`, `supply charger sags to 6.3V while pright takes 760mW` and 45 more)
+warning[R028]: supply charger sags to 6.3V while pullL takes 79W: s10.VCC gets to -3.95V, and its package does not say how far below ground it may: whether it survives that nobody has told (also `supply pack sags to 6.3V while pullL takes 79W`, `supply charger sags to 6.3V while pright takes 760mW` and 45 more)
+warning[R028]: supply charger sags to 6.3V while pullL takes 79W: s11.VCC gets to -4.49V, and its package does not say how far below ground it may: whether it survives that nobody has told (also `supply pack sags to 6.3V while pullL takes 79W`, `bus MOTION_SDA low for 1s while pullL takes 79W` and 36 more)
+warning[R028]: supply charger sags to 6.3V while pullL takes 79W: s12.VCC gets to -4.49V, and its package does not say how far below ground it may: whether it survives that nobody has told (also `supply pack sags to 6.3V while pullL takes 79W`, `bus MOTION_SDA low for 1s while pullL takes 79W` and 36 more)
+warning[R028]: supply charger sags to 6.3V while pullL takes 79W: s13.VCC gets to -4.49V, and its package does not say how far below ground it may: whether it survives that nobody has told (also `supply pack sags to 6.3V while pullL takes 79W`, `bus MOTION_SDA low for 1s while pullL takes 79W` and 36 more)
+warning[R028]: supply charger sags to 6.3V while pullL takes 79W: s14.VCC gets to -4.49V, and its package does not say how far below ground it may: whether it survives that nobody has told (also `supply pack sags to 6.3V while pullL takes 79W`, `bus MOTION_SDA low for 1s while pullL takes 79W` and 36 more)
+warning[R010]: miswire jl1.P1 to BATF (8.3V) without supply: qleft: the gate rests at 0.58 V: the threshold is anywhere from 0.50 V to 1.50 V, so one piece is on there and another off (also `miswire jl1.P1 to charger (12.6V) without supply`, `miswire jl1.P1 to pack (12.6V) without supply` and 6 more)
+warning[R010]: miswire jl1.P1 to BATF (8.3V) without supply: qneck: the gate rests at 0.55 V: the threshold is anywhere from 0.50 V to 1.50 V, so one piece is on there and another off (also `miswire jl1.P1 to charger (12.6V) without supply`, `miswire jl1.P1 to pack (12.6V) without supply` and 6 more)
+warning[R010]: miswire jl1.P1 to BATF (8.3V) without supply: qright: the gate rests at 0.55 V: the threshold is anywhere from 0.50 V to 1.50 V, so one piece is on there and another off (also `miswire jl1.P1 to charger (12.6V) without supply`, `miswire jl1.P1 to pack (12.6V) without supply` and 6 more)
+warning[R010]: miswire jl1.P1 to BATF (8.3V) without supply: qleft: 40 more like these, with other numbers or names, are not shown (also `miswire jl1.P1 to charger (12.6V) without supply`, `miswire jl1.P1 to pack (12.6V) without supply` and 6 more)
+warning[R006]: bus MOTION_SDA low for good: mcu.PB11 left the guaranteed level once without switching: another chip of the same type may switch there (also `bus MOTION_SCL low for good`, `bus MOTION_SDA low for 1s while s9 takes 16W` and 4 more)
+warning[R006]: bus MOTION_SCL low for good: mcu.PA10 left the guaranteed level once without switching: another chip of the same type may switch there (also `bus MOTION_SCL low for 1s while s9 takes 16W`, `bus MOTION_SCL low for 1s while pullR takes 12W` and 1 more)
+warning[R006]: bus MOTION_SCL low for good: mcu.PB4 left the guaranteed level 4 times without switching: another chip of the same type may switch there (also `bus MOTION_SCL low for 1s while s9 takes 16W`, `bus MOTION_SDA low for 1s while s13 takes 3.3W` and 1 more)
+warning[R021]: mad in all_at_once: firmware gone mad breaks `expect senses never "WRONG" from 300ms` of `all_at_once`: at 455.543ms, with all pins pulled up
+warning[R003]: mad in button: beep.bz: average current of 205mA, the limit is 95mA; the same goes for `ldo`, `fleft`, `fright` (also `mad in all_at_once`, `mad in everyday` and 13 more)
+warning[R021]: mad in everyday: firmware gone mad breaks `expect zero never "misses" to 3.4s` of `everyday`: at 680ms, with all pins pulled up
+warning[R021]: mad in everyday: firmware gone mad breaks `expect senses never "WRONG" to 3.4s` of `everyday`: at 255.495ms, with all pins open
+warning[R021]: mad in everyday: firmware gone mad breaks `expect senses never "PUT YOUR FILES"` of `everyday`: at 253.914ms, with all pins low
+warning[R021]: mad in everyday: firmware gone mad breaks `expect senses never "battery is getting low"` of `everyday`: at 253.914ms, with all pins low
+warning[R021]: mad in blocked: firmware gone mad breaks `expect zero never "neck misses"` of `blocked`: at 680ms, with all pins pulled up
+warning[R021]: mad in blocked_empty: firmware gone mad breaks `expect zero never "neck misses"` of `blocked_empty`: at 680ms, with all pins pulled up
+warning[R021]: mad in cables_left: firmware gone mad breaks `expect zero never "right misses"` of `cables_left`: at 680ms, with all pins pulled up
+warning[R021]: mad in cables_left: firmware gone mad breaks `expect zero never "neck misses"` of `cables_left`: at 680ms, with all pins pulled up
+warning[R021]: mad in attitude: firmware gone mad breaks `expect senses never "WRONG"` of `attitude`: at 255.495ms, with all pins open
+warning[R021]: mad in attitude: firmware gone mad breaks `expect zero never "left misses"` of `attitude`: at 680ms, with all pins pulled up
+warning[R021]: mad in attitude: firmware gone mad breaks `expect zero never "neck misses"` of `attitude`: at 680ms, with all pins pulled up
+warning[R021]: mad in hand: firmware gone mad breaks `expect senses never "WRONG"` of `hand`: at 255.495ms, with all pins open
+warning[R021]: mad in level: firmware gone mad breaks `expect senses never "WRONG" to 3.39s` of `level`: at 255.495ms, with all pins open
+warning[R021]: mad in button: firmware gone mad breaks `expect zero never "RESTART"` of `button`: at 3.003915s, with all pins open
+warning[R021]: mad in button: firmware gone mad breaks `expect senses never "RESTART"` of `button`: at 3.003915s, with all pins open
+warning[R021]: mad in button: firmware gone mad breaks `expect zero never "misses" to 10s` of `button`: at 3.283915s, with all pins open
+warning[R021]: mad in button: firmware gone mad breaks `expect senses never "PUT YOUR FILES" to 9.6s` of `button`: at 253.914ms, with all pins low
+warning[R021]: mad in program_lets_go: firmware gone mad breaks `expect zero never "misses"` of `program_lets_go`: at 680ms, with all pins pulled up
+warning[R021]: mad in empty: firmware gone mad breaks `expect senses never "battery is getting low" to 1.5s` of `empty`: at 253.962ms, with all pins low
+warning[R021]: mad in empty: firmware gone mad breaks `expect senses never "PUT YOUR FILES" to 4s` of `empty`: at 253.962ms, with all pins low
+note[Q006]: no time for `capacitance of OL`, which would find 7 more
+note[Q006]: no time for `capacitance of KG`, which would find 7 more
+note[Q006]: no time for `SPG, chip still empty`, which would find 7 more
+note[Q006]: no time for `ON_NECK, running`, which would find 7 more
+note[Q006]: no time for `pi.GPIO15, running`, which would find 7 more
+note[Q006]: no time for `DL to GND`, which would find 8 more
+note[Q006]: no time for `capacitance of fright.DVDT`, which would find 8 more
+note[Q006]: no time for `pi.GPIO9 to pi.GPIO11`, which would find 9 more
+note[Q006]: no time for `pi.GPIO8, running`, which would find 8 more
+note[Q006]: no time for `capacitance of ON`, which would find 9 more
+note[Q006]: no time for `capacitance of VB`, which would find 9 more
+note[Q006]: no time for `capacitance of buck.BOOT`, which would find 9 more
+note[Q006]: no time for `CHG to CHS`, which would find 9 more
+note[Q006]: no time for `KEY to KG`, which would find 9 more
+note[Q006]: no time for `RIGHT_TX to RIGHT_RX`, which would find 10 more
+note[Q006]: no time for `pi.GPIO14, running`, which would find 11 more
+note[Q006]: no time for `HELD to HOST_TX`, which would find 11 more
+note[Q006]: no time for `buck.FB to buck.VCC`, which would find 11 more
+note[Q006]: no time for `pi.GPIO4 to pi.GPIO14`, which would find 11 more
+note[Q014]: no contact gets to SPA, where a meter would find 11 mistakes more
+  help: add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`
+note[Q014]: no contact gets to SPB, where a meter would find 10 mistakes more
+  help: add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`
+note[Q014]: no contact gets to SW, where a meter would find 10 mistakes more
+  help: add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`
+note[Q014]: no contact gets to PGTR, where a meter would find 17 mistakes more
+  help: add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`
+note[Q014]: no contact gets to mcu.PF0, where a meter would find 6 mistakes more
+  help: add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`
+note[Q014]: no contact gets to mcu.PF1, where a meter would find 4 mistakes more
+  help: add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`
+note[Q014]: no contact gets to mcu.PB8, where a meter would find 6 mistakes more
+  help: add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`
+note[Q014]: no contact gets to fneck.DVDT, where a meter would find 17 mistakes more
+  help: add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`
+note[Q014]: no contact gets to fneck.ILM, where a meter would find 3 mistakes more
+  help: add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`
+note[Q014]: no contact gets to fneck.ITIMER, where a meter would find 10 mistakes more
+  help: add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`
+duck-belly 0.1.0: 18 scenarios passed, 403 promises kept
+attacks   603 survived, 71 not judged
+          judged by scenario `all_at_once`, 0.75 s long, unless a finding names another
+            and some once more in `worn_and_heavy`, while pullL takes 79W
+            and some once more in `blocked`, while s9 takes 16W
+            and some once more in `everyday`, while pullR takes 12W
+            and some once more in `blocked_empty`, while s7 takes 4.4W
+            and some once more in `program_lets_go`, while s13 takes 3.3W
+            and some once more in `attitude`, while pright takes 760mW
+            and some once more in `asleep`, while fch takes 550mW
+            but by `everyday`, which looks at what they do: `stimulus s1.inertia at 1` and 9 more
+            but by `speaker_wire`, which looks at what they do: `stimulus slipped.touches at 1` and 1 more
+            but by `table_bad`, which looks at what they do: `operator lvl bounces for 20ms` and 2 more
+            but by `worn_and_heavy`, which looks at what they do: `stimulus imu.accel_x at -50` and 29 more
+            and `tolerance device 2` and 3 more from the first moment of `all_at_once`, `worn_and_heavy`, `asleep`, `speaker_wire` and 14 more as well
+heat      pleft at 129 C inside, with 35 C around the device
+          busiest second lasting: pleft at 225 C after ten minutes, 225 C for good
+test      finds 42 % of 1339 assembly mistakes in 180 s, with 23 contacts and 9 plugs
+          55 % of the 1025 that an instrument can show; only looking finds 288
+          a board passes even without beep.dfly, buck, dbdn, ddown, dk2, dleftup and 32 more
+size      100.0 x 65.0 x 15.2 mm
+          without what is plugged into jack, jl1, jl2, jn, jr1, jr2, spk, xt: a plug in its socket makes it larger
+weight    788 to 849 g
+cost      41.23 USD per device at 5 pieces, shipping and taxes not included
+          parts 22.88, bare boards 1.40, set-up and stencil 1.94, feeders 12.89, surface joints 0.88, joints by hand 1.14, placement check 0.09
+          parts that are there already: not in the sum, worth 407.40 USD a device: M1, M2, M3, M4, M5, M6, M7, M8, M9, M10, M11, M12, M13, M14
+no room for the names of C1, C5, C6, C24, C25, C26, C31, C32, C33, C37, C38, C39 and 55 more
+build/fab: 46 files; order.md says how to order, `nihilo deploy` prepares it
+build/view.html: the page for whoever decides
+taken over from earlier runs: 27106703 of 68744362 answers of simulations (29891 had to start)
+/opt/nihilo-worker/cache-8da2df4711db holds 3256 MB, so that the next run is short, and may be deleted: results take up to 8192 MB (NIHILO_CACHE_MB), what was compiled goes 30 days after its last use
