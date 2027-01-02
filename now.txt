@@ -1,6 +1,6 @@
 arm-driver3: judge d9c0208287261b1598303676cf50b77db9a5f7ba examples/arm-driver fab --effort 4
-what the world does: 7 of 40 runs
-what the world does: 8 of 40 runs
-what the world does: 8 of 40 runs after 3 min, waiting for `arm.report` (3 min so far), `elbow.temperature` (2 min so far), `gripper.high` (39 s so far) and 1 more
-what the world does: 8 of 40 runs after 4 min, waiting for `arm.report` (4 min so far), `elbow.temperature` (3 min so far), `gripper.high` (69 s so far) and 1 more
-what the world does: 8 of 40 runs after 4 min, waiting for `arm.report` (4 min so far), `elbow.temperature` (3 min so far), `gripper.high` (2 min so far) and 1 more
+what the device does by itself when the world changes: 2 of 94 runs
+what the device does by itself when the world changes: 3 of 94 runs
+what the device does by itself when the world changes: 4 of 94 runs
+what the device does by itself when the world changes: 5 of 94 runs
+what the device does by itself when the world changes: 6 of 94 runs
