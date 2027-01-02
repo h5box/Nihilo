@@ -1,6 +1,6 @@
 arm-joint24j: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/joint24 fab --effort 4
-round 1: 704/1020, `lbuck open` is under way for 2.3 h
-round 1: 704 of 1020 runs after 7.7 h, waiting for `lbuck open` (2.3 h so far), `mcu.PB7 open` (16 min so far), `mcu.PB9 open` (2 min so far) and 1 more
-round 1: 704 of 1020 runs after 7.8 h, waiting for `lbuck open` (2.3 h so far), `mcu.PB7 open` (16 min so far), `mcu.PB9 open` (2 min so far) and 1 more
-round 1: 704 of 1020 runs after 7.8 h, waiting for `lbuck open` (2.3 h so far), `mcu.PB7 open` (17 min so far), `mcu.PB9 open` (3 min so far) and 1 more
-round 1: 704 of 1020 runs after 7.8 h, waiting for `lbuck open` (2.3 h so far), `mcu.PB7 open` (17 min so far), `mcu.PB9 open` (3 min so far) and 1 more
+round 1: 709 of 1020 runs after 7.9 h, waiting for `lbuck open` (2.5 h so far), `mcu.PC13 open` (7 min so far), `mcu.PC14 open` (6 min so far) and 1 more
+round 1: 709 of 1020 runs after 7.9 h, waiting for `lbuck open` (2.5 h so far), `mcu.PC13 open` (8 min so far), `mcu.PC14 open` (6 min so far) and 1 more
+round 1: 709 of 1020 runs after 7.9 h, waiting for `lbuck open` (2.5 h so far), `mcu.PC13 open` (8 min so far), `mcu.PC14 open` (7 min so far) and 1 more
+round 1: 709 of 1020 runs after 7.9 h, waiting for `lbuck open` (2.5 h so far), `mcu.PC13 open` (9 min so far), `mcu.PC14 open` (7 min so far) and 1 more
+round 1: 709 of 1020 runs after 7.9 h, waiting for `lbuck open` (2.5 h so far), `mcu.PC13 open` (9 min so far), `mcu.PC14 open` (8 min so far) and 1 more
