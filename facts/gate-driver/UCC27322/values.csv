@@ -1,0 +1,44 @@
+item,least,typical,most,unit,condition,page
+outputs,-,1,-,x,-,1
+arrangement,-,low-side,-,-,-,1
+control,-,-,-,-,-,-
+inverted,-,none,-,-,-,16
+interlock,-,no,-,-,-,-
+dead_time,-,-,-,-,-,-
+source_current,-,9,-,A,; VDD=14V,7
+sink_current,-,9,-,A,; VDD=14V,7
+pullup_ohms,-,0.6,1.5,ohm,; IOUT=-10mA,7
+pulldown_ohms,-,0.4,1,ohm,; IOUT=10mA,7
+rise_time,-,20,70,ns,cl=10nF,8
+fall_time,-,20,30,ns,cl=10nF,8
+delay_on,-,25,70,ns,; CLOAD=10nF,8
+delay_off,-,35,70,ns,; CLOAD=10nF,8
+delay_match,-,-,-,-,-,-
+boot_lockout_rise,-,-,-,-,-,-
+boot_lockout_fall,-,-,-,-,-,-
+boot_lockout_hysteresis,-,-,-,-,-,-
+boot_operating,-,-,-,-,-,-
+supply_current,-,150,225,uA,; IN=LOW EN=LOW VDD=15V,7
+boot_current,-,-,-,-,-,-
+boot_diode,-,no,-,-,-,-
+boot_diode_voltage,-,-,-,-,-,-
+input_high,-,-,-,-,-,-
+input_low,-,-,-,-,-,-
+input_rise,1.6,2.2,2.5,V,pin=IN vcc=-,7
+input_rise,1.7,2.2,2.7,V,pin=ENBL vcc=-,7
+input_fall,0.8,1.2,1.5,V,pin=IN vcc=-,7
+input_fall,1.1,1.6,2,V,pin=ENBL vcc=-,7
+input_ohms,75,100,135,kohm,pin=ENBL; VDD=14V ENBL=GND,7
+input_pull,-,up,-,-,pin=ENBL,5
+input_current,-,-,10,uA,pin=IN; 0V<=VIN<=VDD,7
+lockout_rise,-,-,-,-,-,-
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,-,-,-,-,-,-
+theta_jb,-,32.6,-,C/W,-,6
+theta_jc_bottom,-,5.9,-,C/W,-,6
+junction_most,-,-,150,C,-,6
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VDD,-,-,pin=IN,6
+counts_from,-,VDD,-,-,pin=ENBL,6

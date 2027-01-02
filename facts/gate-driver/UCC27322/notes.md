@@ -1,0 +1,8 @@
+- Table 7.1 rates IN and ENBL max as "6 V or VDD + 0.3 V, whichever is larger"; absolute high is left `-` with over-supply 0.3V from VDD so 6V does not cap 12-15V operation (ENBL is pulled up to VDD).
+- Table 7.1 specifies DC output current max 0.6 A (IOUT_DC) and gives no absolute max voltage rating for OUT.
+- Table 7.4 (p. 6) lists RthJA=56.6 C/W and RthJC(bot)=5.9 C/W for D (SOIC), nearly identical to DGN MSOP-PowerPAD (likely a copy-paste error since SOIC-8 has no exposed pad); Table 7.7 (p. 8) lists theta-ja 84-160 C/W for SOIC-8 and uses 125 C operating TJ for power derating.
+- Page 1 bullet states 4-15 V supply and swaps typical rising/falling delays (25 ns falling, 35 ns rising), contradicting Tables 7.3/7.5 (4.5-15 V) and Table 7.6 (tD1 rising 25 ns, tD2 falling 35 ns).
+- Static IDD for UCC27322 has four logic-state rows at VDD=15 V: 150/225 uA (IN=L EN=L, first printed per rule 6d), 450/650 uA (IN=H EN=L), 75/125 uA (IN=L EN=H), and 675/1000 uA (IN=H EN=H).
+- Single-channel low-side driver (no complementary pair), so control is `-`; UCC27321/UCC37321 variants in source.csv differ by inverted=all.
+- No UVLO or thermal shutdown is specified; ENBL is active-high with a 100-kohm internal pull-up to VDD (enabled if left open), and VDD pins 1/8 and OUT pins 6/7 must each be tied together externally.
+- IN requires fast transitions (<200 ns), and AGND/PGND must be joined by a single thick trace directly under the package.

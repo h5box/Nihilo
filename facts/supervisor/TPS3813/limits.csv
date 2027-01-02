@@ -1,0 +1,13 @@
+part,what,pin,low,high,page
+all,absolute,VDD,-,6.5V,4
+all,absolute,nRESET,-0.3V,-,4
+all,over-supply,nRESET,-,0.3V,4
+all,absolute,WDI WDT WDR,-0.3V,6.5V,4
+all,operating,VDD,2V,6V,4
+all,operating,WDI WDT WDR,0V,-,4
+all,max,nRESET,-,2mA,5
+all,watts,,-,437mW,6
+all,theta-ja,,-,208.5C/W,5
+all,junction,,-,-,-
+all,ambient,,-40C,85C,4
+all,esd-hbm,,-,2000V,4

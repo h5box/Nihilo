@@ -1,0 +1,8 @@
+- Section 6.1 prints no MIN for VDD (only 6.5 V MAX) and limits nRESET to VDD + 0.3 V, whereas Section 7.3.3 (p. 10) says nRESET can be pulled up to 6 V independent of VDD and footnote 2 / Section 8.3 (p. 14) still refer to the older 7 V absolute maximum rating from before Revision J.
+- Section 6.5 has a misprint in the third VOL row (`VDD = 6V, IOL = mA`, missing current number); `output_low` takes the first row (500 uA) and `max` takes the 3.3 V row (2 mA).
+- Table 6.5 puts the valid-output supply floor (`VDD >= 1.1V`) inside the `VPOR` test conditions while `0.2 V` MAX is the output VOL at 50 uA; `valid_from` records 1.1 V under `least`.
+- For `glitch`, Section 6.6 (p. 5) gives `tGI_VIT` = 3 us MIN (glitch immunity); Section 6.7 (p. 6) also gives `tPHL` = 30 us TYP / 50 us MAX (VDD to nRESET propagation delay).
+- `WDT` is typed `input` (sets watchdog timeout via GND, VDD, or a 155 pF..63 nF capacitor) with its own IIH/IIL rows; `watchdog_time` takes the first row (WDT = 0 V: 0.25 s typ; WDT = VDD gives 2.5 s typ).
+- No operating or maximum junction temperature is printed; Section 6.8 (p. 6) gives 437 mW at TA < 25 C (3.5 mW/C derating) while Section 6.4 (p. 5) gives RthetaJA = 208.5 C/W.
+- Page 1 quotes 9 uA typical supply current (at VDD = 2 V), while `supply_current` takes the highest printed VDD (5 V: 20 uA typ, 25 uA max); WDI and WDR must not float (use a pulldown on WDI when driven by a GPIO at power-up).
+- Page 1 dates Revision J as AUGUST 2024 while Section 10 Revision History (p. 16) says October 2023.

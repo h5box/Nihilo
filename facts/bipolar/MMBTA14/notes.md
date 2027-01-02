@@ -1,0 +1,7 @@
+- Maximum Ratings gives Collector-Emitter Voltage as VCES = 30 V (VBE = 0) and does not list VCEO; 30V is entered for volts.
+- Thermal Characteristics lists FR-5 Board (1.0 x 0.75 in, 225 mW, 556 C/W) and 99.5% Alumina Substrate (0.4 x 0.3 in, 300 mW, 417 C/W); FR-5 Board is used as the standard PCB board.
+- No peak collector current is listed in Maximum Ratings (Figure 13 SOA shows single-pulse curves to 1 A).
+- VBE(sat), Cob (Cobo), and Cib (Cibo) appear only as curves on page 4, not in tables, so they are left as -.
+- Case 318 outline prints lead-1-to-lead-2 spacing e = 1.78..2.04 mm (nom 1.90 mm), while the footprint prints 0.95 mm pitch; pitch is entered as 0.95 mm per forms.md.
+- Ordering Information on page 6 also lists automotive S-prefix variants (AEC-Q101) and -NC suffix variants, plus lower-gain MMBTA13/SMMBTA13 (hFE min 5000 at 10 mA, 10000 at 100 mA).
+- Electrical Characteristics on page 2 gives only Min/Max limits (no Typ column); RthJC and RthJL values are not given.

@@ -1,0 +1,9 @@
+- Table 6.1 (p. 4) has a VIN 6 to 75 V row above VIN to RTN -0.3 to 76 V (taken), and prints SW to RTN (steady state) -1.5 V in the MAX column (conversion artifact; recorded as low -1.5V).
+- Table 6.1 also lists BST to VCC 76 V max, VIN to SW 76 V max, and SGND to RTN ±0.3 V; over-supply on BST uses BST to SW 14 V max.
+- Table 6.4 (p. 4) sets TJ -40..125 C for LM5010A (-40..150 C for Q1/Q0), while p. 24 Op Temp prints -40 to 150 C for LM5010AMH* and -40 to 125 C for LM5010AQ1MH*.
+- VREF (p. 5) has an unlabeled third row with MIN 2.44 V; LM5010A uses the TJ <= 125 C rows for VREF (2.445..2.55 V) and RDS(ON) (0.8 ohm max).
+- RON sets the ON-time rather than a fixed frequency (no frequency row in EC/Switching tables); RON/SD doubles as shutdown input (0.7 V typ rising, 40 mV hyst) and must not float.
+- Current limit (1..1.5 A) is a valley limit sensed across the internal SGND-ISEN sense resistor during OFF-time; there is no peak limit (peak switch current should not exceed 2 A).
+- UVLO (5.25 V typ rising, 180 mV hyst, p. 5) is measured at internal VCC (tracks VIN within ~100 mV below 8.9 V); a separate gate-drive UVLO_GD (3 V typ, 400 mV hyst) is on p. 6.
+- Fig. 11 (p. 14, 5 V output) puts C5 = 0.1 uF bypass in parallel with C1 = 4.4 uF; text also notes C2 >= 3.3 uF (p. 17), C3 >= 0.47 uF at VCC, FB bias < 5 nA (p. 11), tOFF ±15% (p. 11), min load 500 uA (p. 20), and >= 25 mVp-p FB ripple.
+- .A/.B lead-finish variants and WSON-10 (DPR) variants on pp. 24-25 are omitted.

@@ -1,0 +1,33 @@
+item,least,typical,most,unit,condition,page
+threshold,2.87,2.93,3,V,-,5
+threshold_rise,-,-,-,-,-,-
+hysteresis,-,40,-,mV,-,5
+senses,-,supply,-,-,-,3
+output,-,open-drain,-,-,-,3
+active,-,low,-,-,-,10
+delay,20,25,30,ms,ct=-,6
+glitch,3,-,-,us,-,5
+output_low,-,-,0.2,V,isink=500uA vcc=2V..6V,5
+output_high,-,-,-,-,-,-
+valid_from,1.1,-,-,V,-,5
+manual_reset,-,no,-,-,-,3
+manual_ohms,-,-,-,-,-,-
+watchdog_time,0.2,0.25,0.3,s,; WDT=0V,6
+watchdog_pulse,50,-,-,ns,-,4
+supply_current,-,20,25,uA,vcc=5V,5
+input_high,0.7,-,-,xVCC,pin=WDI/WDT/WDR vcc=-,4
+input_low,-,-,0.3,xVCC,pin=WDI/WDT/WDR vcc=-,4
+input_rise,-,-,-,-,-,-
+input_fall,-,-,-,-,-,-
+input_ohms,-,-,-,-,-,-
+input_pull,-,-,-,-,-,-
+input_current,-,-,25,nA,pin=WDI/WDR,5
+input_current,-,-,100,nA,pin=WDT,5
+input_current,-,-,25,nA,pin=nRESET,5
+theta_jb,-,37.2,-,C/W,-,5
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,-,-,-,-
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VDD,-,-,pin=nRESET,4

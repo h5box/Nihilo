@@ -1,0 +1,16 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"LM5010A, LM5010A-Q1 High-Voltage 1-A Step-Down Switching Regulator",,,,,1
+document,SNVS376F,,,,,1
+revision,F,,,,,1
+date,MAY 2016,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lm5010a.pdf,,,,,-
+sha256,016c46c6d3f3d000e24cd5c9f3bb7bdb5643faf1482714465d21b3821f342e94,,,,,-
+pages,36,,,,,-
+number,LM5010AMHX/NOPB,HTSSOP-14,-40C..150C,reel 2500,-,24
+number,LM5010AMH/NOPB,HTSSOP-14,-40C..150C,tube 94,-,24
+number,LM5010AMHE/NOPB,HTSSOP-14,-40C..150C,reel 250,-,24
+number,LM5010AQ0MH/NOPB,HTSSOP-14,-40C..150C,tube 94,-,24
+number,LM5010AQ0MHX/NOPB,HTSSOP-14,-40C..150C,reel 2500,-,24
+number,LM5010AQ1MH/NOPB,HTSSOP-14,-40C..125C,tube 94,-,24
+number,LM5010AQ1MHX/NOPB,HTSSOP-14,-40C..125C,reel 2500,-,25

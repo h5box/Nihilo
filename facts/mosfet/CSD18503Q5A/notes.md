@@ -1,0 +1,6 @@
+- Page 1 footnote (1) cites typical RthJA = 40 C/W (1 in^2, 2 oz Cu) for the 19 A / 3.1 W ambient ratings, while Section 5.2 (page 3) prints only max RthJA = 50 C/W (used for theta-ja) and page 4 shows max 125 C/W on a minimum pad area.
+- Pulsed drain current IDM = 321 A applies only to pulses <= 100 us and duty cycle <= 1%.
+- No table gives hot RDS(on) (>100 C) or gate plateau voltage (curves only in Figures 4, 7, 8), and no continuous body-diode current rating is printed.
+- Package Option Addendum (page 11) lists CSD18503Q5A and CSD18503Q5AT (plus .B plating variants, omitted) in VSONP (DQJ) 8-pin at -55 to 150 C; page 1 calls the case SON 5 mm x 6 mm and page 8 Q5A.
+- Drain leads 5-8 merge directly into the exposed bottom pad EP (finger length H = 0.41..0.71 mm vs standalone leads 1-4 length L = 0.51..0.71 mm), so the asymmetric land pattern (page 9) is written in lands.csv with land_* set to '-'.
+- Page 9 Recommended PCB Pattern is drawn in top view rotated 180 deg from page 1 Top View; lands.csv uses upright top view (pin 1 top-left) with table midpoints and 1.27 mm pitch (F4 0.65..0.70 and F5 0.62..0.67 tolerances over-constrain F2/F3 4.46..4.56 unless at MIN).

@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,UCC2732x/UCC3732x Single 9-A High-Speed Low-Side Mosfet Driver With Enable,,,,,1
+document,SLUS504I,,,,,1
+revision,I,,,,,1
+date,NOVEMBER 2023,,,,,1
+address,https://www.ti.com/lit/ds/symlink/ucc27322.pdf,,,,,-
+sha256,c8cafac1b18ae2cd17d4f7557f07ad74c4bd2a72753d72ab38487e7d0c2ca079,,,,,-
+pages,40,,,,,-
+number,UCC27322DR,SOIC-8,-40C..105C,reel 2500,-,26
+number,UCC27321D,SOIC-8,-40C..105C,-,inverted=all,26
+number,UCC27321DR,SOIC-8,-40C..105C,reel 2500,inverted=all,26
+number,UCC27322D,SOIC-8,-40C..105C,-,-,26
+number,UCC37321D,SOIC-8,0C..70C,-,inverted=all,26
+number,UCC37321DR,SOIC-8,0C..70C,reel 2500,inverted=all,26
+number,UCC37322D,SOIC-8,0C..70C,-,-,27
+number,UCC37322DR,SOIC-8,0C..70C,reel 2500,-,27

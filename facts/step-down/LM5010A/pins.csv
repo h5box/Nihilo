@@ -1,0 +1,16 @@
+pad,name,kind
+1,NC,no-connect
+2,SW,power-out
+3,BST,analog
+4,ISEN,analog
+5,SGND,ground
+6,RTN,ground
+7,NC,no-connect
+8,NC,no-connect
+9,FB,analog
+10,SS,analog
+11,RON/SD,input
+12,VCC,power-out
+13,VIN,power-in
+14,NC,no-connect
+EP,EP,ground

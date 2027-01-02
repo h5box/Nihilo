@@ -1,0 +1,21 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,"MMBTA13L, SMMBTA13L, MMBTA14L, SMMBTA14L Darlington Amplifier Transistors NPN Silicon",,,,,1
+document,MMBTA13LT1/D,,,,,1
+revision,10,,,,,1
+date,"September, 2026",,,,,1
+address,https://www.onsemi.com/pdf/datasheet/mmbta13lt1-d.pdf,,,,,-
+sha256,1ebb66f2cd89fff148dbb8de5fa3f80dce153359245528d4f2973f8ed73f47d7,,,,,-
+pages,10,,,,,-
+number,MMBTA14LT1G,SOT-23,-,reel 3000,-,6
+number,MMBTA13LT1G,SOT-23,-,reel 3000,gain=5000,6
+number,MMBTA13LT1G-NC,SOT-23,-,reel 3000,gain=5000,6
+number,SMMBTA13LT1G,SOT-23,-,reel 3000,gain=5000,6
+number,SMMBTA13LT1G-NC,SOT-23,-,reel 3000,gain=5000,6
+number,MMBTA13LT3G,SOT-23,-,reel 10000,gain=5000,6
+number,MMBTA13LT3G-NC,SOT-23,-,reel 10000,gain=5000,6
+number,MMBTA14LT1G-NC,SOT-23,-,reel 3000,-,6
+number,SMMBTA14LT1G,SOT-23,-,reel 3000,-,6
+number,SMMBTA14LT1G-NC,SOT-23,-,reel 3000,-,6
+number,SMMBTA14LT3G,SOT-23,-,reel 10000,-,6
+number,SMMBTA14LT3G-NC,SOT-23,-,reel 10000,-,6
