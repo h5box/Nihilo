@@ -1,6 +1,6 @@
 m-window2: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/roof-window/window fab --effort 4
-a held bus: 4 of 6 runs
-a held bus: 5 of 6 runs
-building firmware that has gone mad
-firmware gone mad: 36 ways to hold the pins, 216 runs
-20/216 runs, about 2 min left
+firmware gone mad: 35 of 36 runs after 2 min, waiting for `towel` (2 min so far)
+firmware gone mad: 35 of 36 runs after 3 min, waiting for `towel` (2 min so far)
+144/216 runs, about 4 min left
+160/216 runs, about 3 min left
+171/216 runs, `towel_half_way` is under way for 47 s
