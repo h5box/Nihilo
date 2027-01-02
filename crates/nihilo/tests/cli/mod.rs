@@ -4,13 +4,16 @@
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// A directory that goes away with the test.
 pub struct Dir(pub PathBuf);
 
 impl Dir {
     pub fn new(name: &str) -> Dir {
-        let dir = std::env::temp_dir().join(format!("nihilo-cli-{}-{name}", std::process::id()));
+        // Two tests of one program may choose the same name, and run side by side.
+        static MADE: AtomicUsize = AtomicUsize::new(0);
+        let dir = std::env::temp_dir().join(format!("nihilo-cli-{}-{}-{name}", std::process::id(), MADE.fetch_add(1, Ordering::Relaxed)));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         Dir(dir)
