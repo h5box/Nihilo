@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,MAX3221 3-V to 5.5-V RS-232 Line Driver and Receiver With ±15-kV ESD Protection,,,,,1
+document,SLLS348P,,,,,1
+revision,P,,,,,1
+date,JULY 2021,,,,,1
+address,https://www.ti.com/lit/ds/symlink/max3221.pdf,,,,,-
+sha256,c9e5685fdead1bc1c4f9351e9f0f547a4b758b2c9c3c4c1ec75792022170e51e,,,,,-
+pages,27,,,,,-
+number,MAX3221IPWR,TSSOP-16,-40C..85C,reel 2000,-,17
+number,MAX3221CPWR,TSSOP-16,0C..70C,reel 2000,-,17

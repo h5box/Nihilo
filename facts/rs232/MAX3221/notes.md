@@ -1,0 +1,7 @@
+- Misprint on page 1 Device Information: lists SSOP (DB) (32) and TSSOP (PW) (32), though all packages are 16 pins (pp. 3, 5, 17, 21).
+- Table 6.1 (p. 4) prints V- to GND as MIN 0.3 V, MAX -7 V (swapped order; written low -7V, high 0.3V) and adds V+ + |V-| <= 13 V; it does not name nINVALID or C1+/C1-/C2+/C2-.
+- Table 6.2 (p. 4) gives HBM ESD +/-15000 V on bus pins 8 (RIN) and 13 (DOUT) and +/-3000 V on all other pins, with no IEC 61000-4-2 contact discharge rating (esd-bus is -).
+- Table 6.3 (p. 4) splits VCC into 3..3.6 V (3.3 V nom) and 4.5..5.5 V (5 V nom), while pp. 1, 3, 13, 14 give 3..5.5 V (with C1=0.1 uF, C2-C4=0.47 uF for 3..5.5 V on p. 13).
+- Misprint in Table 6.8 (p. 6): the nINVALID VOL row prints test condition IOH = -1 mA (instead of IOL); max current is entered as 1mA as printed.
+- Table 6.7 (p. 6) also gives receiver thresholds at VCC=5V: VIT+ typ 1.8 V, max 2.4 V; VIT- min 0.8 V, typ 1.4 V.
+- DIN, FORCEON, and nFORCEOFF have no internal pull resistors and must not be left unconnected (pp. 13-14).

@@ -1,0 +1,4 @@
+- `theta-ja`: took `50 C/W` (max, 1 in^2 2-oz Cu) from Section 5.2 Thermal Information (p3); p1 Abs Max footnote (1) also mentions `40 C/W` typ on 1 in^2 Cu, and p4 shows `125 C/W` max on minimum pad area.
+- `case.csv` uses updated official TI `DQJ0008A` outline (p12, 02/2025; `below_along` 3.91..4.11 mm, `lead_length` 0.51..0.71 mm for pins 1-4 vs 0.41..0.71 mm drain tabs 5-8); older Section 7.1 table (p8, 2017) gives `D2` 3.61..4.02 mm and nominal columns.
+- `lands.csv` used instead of `case.csv` `land_*` because pins 5-8 merge asymmetrically into the off-center drain thermal pad `EP` (p13 `DQJ0008A` Example Board Layout, matching p9 midpoints; optional 0.2 mm thermal vias omitted).
+- `diode_current` and `on_ohms_hot` are not given in the Electrical Characteristics table (p3; 125 C RDS(on) appears only on curves).

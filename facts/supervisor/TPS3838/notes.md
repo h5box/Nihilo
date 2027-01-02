@@ -1,0 +1,8 @@
+- TPS3838 has an active-low open-drain nRESET output requiring a pull-up resistor of at least VPullup / 50 uA (p. 5); pulling nRESET above VDD causes leakage through an effective 1.5 kohm internal ESD structure (p. 4 note 3).
+- CT is labeled "Capacitor Time Delay Pin" in Pin Functions, but takes no capacitor: it is a digital logic strap tied to GND for 10 ms delay (5..15 ms, recorded in delay) or VDD for 200 ms (100..300 ms, p. 6), so CT is classified as input.
+- Absolute Maximum Ratings prints no minimum for VDD (p. 4), while all other pins are -0.3 V to 7 V; Recommended Operating Conditions limits CT, nMR, and nRESET to 0..VDD+0.3 V.
+- max for nRESET is the 3.3 V VOL test current (2 mA, p. 5); Absolute Maximum Ratings allows IOL up to 5 mA (p. 4), and VOL at 1.8 V is tested at 1 mA.
+- supply_current (250 nA typ, 450 nA max for VDD > VIT and VDD > 3 V) rises to 10 uA typ / 15 uA max below VIT; tie unused nMR to VDD to avoid up to 340 uA through the 30 kohm pull-up.
+- glitch is tW at VDD (6 us typ, p. 6); VDD-to-nRESET propagation delay tPHL is 10 us typ (VIL = VIT - 0.2 V) or 50 us typ (VIL = 1.6 V).
+- valid_from (1.1 V, p. 5) comes from the power-up reset voltage test condition VDD >= 1.1 V (IOL = 50 uA, VOL <= 0.2 V); output is undefined below 1.1 V.
+- Figures 1, 2, and 6 on p. 7 misprint vertical axis units (mA instead of uA, ms instead of us) relative to Tables 7.6 and 7.7.

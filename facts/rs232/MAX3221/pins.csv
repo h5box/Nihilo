@@ -1,0 +1,17 @@
+pad,name,kind
+1,nEN,input
+2,C1+,analog
+3,V+,analog
+4,C1-,analog
+5,C2+,analog
+6,C2-,analog
+7,V-,analog
+8,RIN,input
+9,ROUT,output
+10,nINVALID,output
+11,DIN,input
+12,FORCEON,input
+13,DOUT,analog
+14,GND,ground
+15,VCC,power-in
+16,nFORCEOFF,input

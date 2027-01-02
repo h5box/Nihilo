@@ -1,0 +1,28 @@
+item,least,typical,most,unit,condition,page
+drivers,-,1,-,x,-,1
+receivers,-,1,-,x,-,1
+data_rate,150,250,-,kbit/s,-,6
+driver_swing,5,5.4,-,V,-,5
+driver_short,-,35,60,mA,-,5
+receiver_rise,-,1.5,2.4,V,vcc=3.3V,6
+receiver_fall,0.6,1.1,-,V,vcc=3.3V,6
+receiver_ohms,3,5,7,kohm,-,6
+pump_capacitor,-,0.1,-,uF,vcc=3V..3.6V,13
+supply_current,-,0.3,1,mA,-,5
+shutdown_current,-,1,10,uA,-,5
+input_high,2,-,-,V,pin=DIN/nFORCEOFF/FORCEON/nEN vcc=3.3V,4
+input_high,2.4,-,-,V,pin=DIN/nFORCEOFF/FORCEON/nEN vcc=5V,4
+input_low,-,-,0.8,V,pin=DIN/nFORCEOFF/FORCEON/nEN vcc=-,4
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,-,-,-,-,pin=-,-
+input_pull,-,-,-,-,pin=-,-
+input_current,-,-,1,uA,pin=nFORCEOFF/FORCEON/nEN,5
+input_current,-,-,1,uA,pin=DIN,5
+theta_jb,-,57.2,-,C/W,-,5
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VCC,-,-,pin=ROUT,4

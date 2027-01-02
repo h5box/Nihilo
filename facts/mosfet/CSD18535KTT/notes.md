@@ -1,0 +1,5 @@
+- AMR table (p.1) prints T_A=25 C in header, but I_D (279 A silicon, 200 A package) and P_D=300 W ((175-25)/0.5 C/W) are at T_C=25 C; no ambient I_D or P_D is printed (amps and watts are -).
+- TO-263-2 (KTT0002A) has 2 leads (pins 1, 3) plus exposed drain cooling tab pad 4 (EP); pin 2 is a trimmed center stub internally connected to pad 4 with no PCB pad (p.13-14).
+- On p.13, "2X 5.08" appears to be a misprint for 5.08 between pins 1 and 3 (p.14 prints 5.08); lead foot width is 0.77..0.90 mm (upper shoulder 1.23..1.36 mm).
+- The soldered underside of the TO-263 cooling tab (labeled EXPOSED THERMAL PAD on p.13, 7.08..7.48 x 8.15..8.55 mm; p.14 7.48 x 8.55 mm) is recorded under tab_* and land_tab_*.
+- On p.14 land pattern, pad center-to-center distance across is split into (6.9) and (3.4) from PKG CL (sum 10.3 mm not printed directly, so land_centres is -).

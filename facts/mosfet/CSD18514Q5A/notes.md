@@ -1,0 +1,7 @@
+- Package dimensions in case.csv are from Section 7.1 (p. 8); the appended DQJ0008A outline (4218866/C, 02/2025, p. 12) gives below_along as 3.91..4.11 mm instead of D2 = 3.61..4.02 mm, pitch as 1.27 BSC, and height as 1.10 max only.
+- Drain fingers 5..8 have package lead length H = 0.41..0.71 mm (p. 8), shorter than pins 1..4 (L = 0.51..0.71 mm).
+- lands.csv uses the CAD board layout on p. 13 (4218866/C, 02/2025), whose dimensions match the midpoints of Section 7.2 (p. 9) while keeping the 1.27 mm pitch; the 9 optional 0.2 mm thermal vias in EP are omitted.
+- Thermal Information (p. 3) gives max RthJA = 50 C/W on 1 in2 of 2-oz Cu (minimum pad is 125 C/W max on p. 4); p. 1 footnote 1 states typical RthJA = 40 C/W for the 18 A and 3.1 W ambient ratings.
+- Continuous drain current at TC = 25 C is silicon-limited to 89 A (case_amps) and package-limited to 50 A (case_amps_package, p. 1); TC = 25 C power dissipation is 74 W.
+- RDS(on) above 100 C appears only in curves (Figs. 7 and 8, pp. 5-6), not in a table, so on_ohms_hot is -.
+- Orderable .B plating variants on p. 11 (CSD18514Q5A.B, CSD18514Q5AT.B) are omitted per Section 2.
