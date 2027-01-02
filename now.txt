@@ -1,6 +1,6 @@
 m-walks2: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/turtle-car/walks fab --effort 4
-4049/4320 runs, about 33 min left
-4052/4320 runs, about 33 min left
-4056/4320 runs, about 32 min left
-4058/4320 runs, `forgotten-at-charger` is under way for 2 min
-4060/4320 runs, about 32 min left
+4199/4320 runs, `quick-taps` is under way for 5 min
+firmware gone mad: 119 of 120 runs after 6 min, waiting for `quick-taps` (6 min so far)
+firmware gone mad: 119 of 120 runs after 6 min, waiting for `quick-taps` (6 min so far)
+firmware gone mad: 119 of 120 runs after 7 min, waiting for `quick-taps` (7 min so far)
+firmware gone mad: 119 of 120 runs after 7 min, waiting for `quick-taps` (7 min so far)
