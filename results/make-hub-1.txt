@@ -1,0 +1,87 @@
+judge c20c93f93935a3467f75ca8d42f024bd3b8468a3 examples/arm6/hub fab --effort 4
+stopped, code stopped, 18630 s
+
+warning[F032]: a spark into bus.P3 runs through 12.207 mm of copper before dstop, 10.625 mm away, takes it: what is connected gets the volts that build up on the way
+warning[F032]: a spark into j4.P1 runs through 25.298 mm of copper before dbus, 20.828 mm away, takes it: what is connected gets the volts that build up on the way
+warning[F032]: a spark into j6.P2 runs through 15.627 mm of copper before tservo, 15.627 mm away, takes it: what is connected gets the volts that build up on the way
+warning[F032]: a spark into joints.PLUS runs through 18.81 mm of copper before tjoints, 18.81 mm away, takes it: what is connected gets the volts that build up on the way
+warning[F032]: a spark into joints2.PLUS runs through 61.29 mm of copper before tjoints, 61.29 mm away, takes it: what is connected gets the volts that build up on the way
+warning[F032]: a spark into joints3.PLUS runs through 59.116 mm of copper before tjoints, 59.116 mm away, takes it: what is connected gets the volts that build up on the way
+warning[P007]: monitor gets 5.5 K warmer than the room while the device works hardest, and reads as much too high
+warning[P013]: INPUT is made for 11A, and 138mA is the most that any scenario brings (`moves`): P001, P002 and P003 have judged no more than that
+warning[P013]: VIN is made for 11A, and 138mA is the most that any scenario brings (`moves`): P001, P002 and P003 have judged no more than that
+warning[P013]: SOURCES is made for 11A, and 131mA is the most that any scenario brings (`moves`): P001, P002 and P003 have judged no more than that
+warning[P013]: SWITCHED is made for 11A, and 131mA is the most that any scenario brings (`moves`): P001, P002 and P003 have judged no more than that
+warning[P013]: V24 is made for 11A, and 131mA is the most that any scenario brings (`moves`): P001, P002 and P003 have judged no more than that
+warning[P013]: VSERVO is made for 3A, and 309mA is the most that any scenario brings (`servos-shorted`): P001, P002 and P003 have judged no more than that
+warning[P004]: the low level of SENSE_SDA is 90.84mV, only 309.2mV below the 400mV that monitor.SDA asks for at most
+306/536 attacks, `miswire usb.DN1 to V3V3 (3.3V) for 1s` is under way for 9 min, last miswire bus.P1 and bus.P2 exchanged for good
+attacks: 306 of 536 runs after 2.1 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (9 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (9 min so far), `miswire bus.P2 and bus.P3 exchanged for 1s` (3 min so far) and 1 more
+attacks: 306 of 536 runs after 2.1 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (10 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (9 min so far), `miswire bus.P2 and bus.P3 exchanged for 1s` (3 min so far) and 1 more
+attacks: 306 of 536 runs after 2.1 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (10 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (10 min so far), `miswire bus.P2 and bus.P3 exchanged for 1s` (4 min so far) and 1 more
+attacks: 306 of 536 runs after 2.1 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (11 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (10 min so far), `miswire bus.P2 and bus.P3 exchanged for 1s` (4 min so far) and 1 more
+307/536 attacks, `miswire usb.DN1 to V3V3 (3.3V) for 1s` is under way for 11 min, last miswire bus.P2 and bus.P3 exchanged for 1s
+attacks: 307 of 536 runs after 2.1 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (12 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (11 min so far), `miswire bus.P2 and bus.P3 exchanged for good` (3 min so far) and 1 more
+attacks: 307 of 536 runs after 2.1 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (12 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (12 min so far), `miswire bus.P2 and bus.P3 exchanged for good` (3 min so far) and 1 more
+attacks: 307 of 536 runs after 2.1 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (13 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (12 min so far), `miswire bus.P2 and bus.P3 exchanged for good` (4 min so far) and 1 more
+attacks: 307 of 536 runs after 2.2 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (13 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (13 min so far), `miswire bus.P2 and bus.P3 exchanged for good` (4 min so far) and 1 more
+attacks: 307 of 536 runs after 2.2 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (14 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (13 min so far), `miswire bus.P2 and bus.P3 exchanged for good` (5 min so far) and 1 more
+attacks: 307 of 536 runs after 2.2 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (14 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (14 min so far), `miswire bus.P2 and bus.P3 exchanged for good` (5 min so far) and 1 more
+attacks: 307 of 536 runs after 2.2 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (15 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (14 min so far), `miswire bus.P2 and bus.P3 exchanged for good` (6 min so far) and 1 more
+308/536 attacks, `miswire usb.DN1 to V3V3 (3.3V) for 1s` is under way for 15 min, last miswire j4.P1 and j4.P2 exchanged for 1s
+attacks: 308 of 536 runs after 2.2 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (15 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (15 min so far), `miswire bus.P2 and bus.P3 exchanged for good` (7 min so far) and 1 more
+attacks: 308 of 536 runs after 2.2 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (16 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (15 min so far), `miswire bus.P2 and bus.P3 exchanged for good` (7 min so far) and 1 more
+attacks: 308 of 536 runs after 2.2 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (16 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (16 min so far), `miswire bus.P2 and bus.P3 exchanged for good` (8 min so far) and 1 more
+309/536 attacks, `miswire usb.DN1 to V3V3 (3.3V) for 1s` is under way for 16 min, last miswire bus.P2 and bus.P3 exchanged for good
+attacks: 309 of 536 runs after 2.2 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (17 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (17 min so far), `miswire j4.P1 and j4.P2 exchanged for good` (2 min so far) and 1 more
+attacks: 309 of 536 runs after 2.2 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (17 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (17 min so far), `miswire j4.P1 and j4.P2 exchanged for good` (3 min so far) and 1 more
+attacks: 309 of 536 runs after 2.2 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (18 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (18 min so far), `miswire j4.P1 and j4.P2 exchanged for good` (3 min so far) and 1 more
+attacks: 309 of 536 runs after 2.2 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (18 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (18 min so far), `miswire j4.P1 and j4.P2 exchanged for good` (4 min so far) and 1 more
+attacks: 309 of 536 runs after 2.3 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (19 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (19 min so far), `miswire j4.P1 and j4.P2 exchanged for good` (4 min so far) and 1 more
+attacks: 309 of 536 runs after 2.3 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (19 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (19 min so far), `miswire j4.P1 and j4.P2 exchanged for good` (5 min so far) and 1 more
+attacks: 309 of 536 runs after 2.3 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (20 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (20 min so far), `miswire j4.P1 and j4.P2 exchanged for good` (5 min so far) and 1 more
+attacks: 309 of 536 runs after 2.3 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (20 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (20 min so far), `miswire j4.P1 and j4.P2 exchanged for good` (6 min so far) and 1 more
+310/536 attacks, `miswire usb.DN1 to V3V3 (3.3V) for 1s` is under way for 21 min, last miswire stop.P1 and stop.P2 exchanged for 1s
+attacks: 310 of 536 runs after 2.3 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (21 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (21 min so far), `miswire j4.P1 and j4.P2 exchanged for good` (7 min so far) and 1 more
+attacks: 310 of 536 runs after 2.3 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (22 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (21 min so far), `miswire j4.P1 and j4.P2 exchanged for good` (7 min so far) and 1 more
+attacks: 310 of 536 runs after 2.3 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (22 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (22 min so far), `miswire j4.P1 and j4.P2 exchanged for good` (8 min so far) and 1 more
+attacks: 310 of 536 runs after 2.3 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (23 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (22 min so far), `miswire j4.P1 and j4.P2 exchanged for good` (8 min so far) and 1 more
+attacks: 310 of 536 runs after 2.3 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (23 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (23 min so far), `miswire j4.P1 and j4.P2 exchanged for good` (9 min so far) and 1 more
+attacks: 310 of 536 runs after 2.3 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (24 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (23 min so far), `miswire j4.P1 and j4.P2 exchanged for good` (9 min so far) and 1 more
+attacks: 310 of 536 runs after 2.3 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (24 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (24 min so far), `miswire j4.P1 and j4.P2 exchanged for good` (10 min so far) and 1 more
+attacks: 310 of 536 runs after 2.3 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (25 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (24 min so far), `miswire j4.P1 and j4.P2 exchanged for good` (10 min so far) and 1 more
+attacks: 310 of 536 runs after 2.4 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (25 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (25 min so far), `miswire j4.P1 and j4.P2 exchanged for good` (11 min so far) and 1 more
+311/536 attacks, `miswire usb.DN1 to V3V3 (3.3V) for 1s` is under way for 26 min, last miswire stop.P1 and stop.P2 exchanged for good
+attacks: 311 of 536 runs after 2.4 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (26 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (26 min so far), `miswire j4.P1 and j4.P2 exchanged for good` (11 min so far) and 1 more
+attacks: 311 of 536 runs after 2.4 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (27 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (26 min so far), `miswire j4.P1 and j4.P2 exchanged for good` (12 min so far) and 1 more
+attacks: 311 of 536 runs after 2.4 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (27 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (27 min so far), `miswire j4.P1 and j4.P2 exchanged for good` (12 min so far) and 1 more
+312/536 attacks, `miswire usb.DN1 to V3V3 (3.3V) for 1s` is under way for 27 min, last miswire j4.P1 and j4.P2 exchanged for good
+attacks: 312 of 536 runs after 2.4 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (28 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (27 min so far), `miswire stop.P2 and stop.P3 exchanged for 1s` (2 min so far) and 1 more
+attacks: 312 of 536 runs after 2.4 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (28 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (28 min so far), `miswire stop.P2 and stop.P3 exchanged for 1s` (3 min so far) and 1 more
+attacks: 312 of 536 runs after 2.4 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (29 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (28 min so far), `miswire stop.P2 and stop.P3 exchanged for 1s` (3 min so far) and 1 more
+313/536 attacks, `miswire usb.DN1 to V3V3 (3.3V) for 1s` is under way for 29 min, last miswire stop.P2 and stop.P3 exchanged for 1s
+attacks: 313 of 536 runs after 2.4 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (29 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (29 min so far), `miswire stop.P2 and stop.P3 exchanged for good` (2 min so far) and 1 more
+attacks: 313 of 536 runs after 2.4 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (30 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (30 min so far), `miswire stop.P2 and stop.P3 exchanged for good` (3 min so far) and 1 more
+attacks: 313 of 536 runs after 2.4 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (30 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (30 min so far), `miswire stop.P2 and stop.P3 exchanged for good` (3 min so far) and 1 more
+attacks: 313 of 536 runs after 2.4 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (31 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (31 min so far), `miswire stop.P2 and stop.P3 exchanged for good` (4 min so far) and 1 more
+attacks: 313 of 536 runs after 2.5 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (31 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (31 min so far), `miswire stop.P2 and stop.P3 exchanged for good` (4 min so far) and 1 more
+314/536 attacks, `miswire usb.DN1 to V3V3 (3.3V) for 1s` is under way for 32 min, last miswire stop.P2 and stop.P3 exchanged for good
+attacks: 314 of 536 runs after 2.5 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (32 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (32 min so far), `miswire stop.P3 and stop.P4 exchanged for 1s` (3 min so far) and 1 more
+attacks: 314 of 536 runs after 2.5 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (33 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (32 min so far), `miswire stop.P3 and stop.P4 exchanged for 1s` (4 min so far) and 1 more
+315/536 attacks, `miswire usb.DN1 to V3V3 (3.3V) for good` is under way for 32 min, miswire usb.DN1 to V3V3 (3.3V) for 1s has failed: R004 the device does not find back to work within 10 s: `works` misses expect pc "ok off" by 700ms (seen: not received) (played from 40.88s on); pc says: D- is pulled up and not D+: a device of low speed, or the wires are swapped, the firmware runs; it works again once the supply was gone for 2 s
+316/536 attacks, `miswire usb.DN1 to V3V3 (3.3V) for good` is under way for 33 min, last miswire stop.P3 and stop.P4 exchanged for 1s
+attacks: 318 of 536 runs after 2.5 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for good` (34 min so far), `miswire stop.P3 and stop.P4 exchanged for good` (3 min so far), `bus SENSE_SDA low for 1s` (58 s so far) and 1 more
+attacks: 318 of 536 runs after 2.5 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for good` (34 min so far), `miswire stop.P3 and stop.P4 exchanged for good` (3 min so far), `bus SENSE_SDA low for 1s` (88 s so far) and 1 more
+319/536 attacks, about 1.7 h left, miswire usb.DN1 to V3V3 (3.3V) for good has failed: R004 the device does not find back to work within 10 s: `works` misses expect pc "ok off" by 700ms (seen: not received) (played from 41.88s on); pc says: D- is pulled up and not D+: a device of low speed, or the wires are swapped, the firmware runs; it works again once the supply was gone for 2 s
+320/536 attacks, about 1.7 h left, last bus SENSE_SDA low for good
+322/536 attacks, about 1.7 h left, last bus SENSE_SCL low for 30ms
+attacks: 322 of 536 runs after 2.5 h, waiting for `miswire stop.P3 and stop.P4 exchanged for good` (4 min so far), `bus SENSE_SDA low for 1s` (3 min so far), `bus SENSE_SCL low for 1s` (42 s so far) and 1 more
+323/536 attacks, about 1.6 h left, last bus SENSE_SCL low for good
+attacks: 323 of 536 runs after 2.5 h, waiting for `miswire stop.P3 and stop.P4 exchanged for good` (5 min so far), `bus SENSE_SDA low for 1s` (4 min so far), `bus SENSE_SCL low for 1s` (2 min so far) and 1 more
+324/536 attacks, about 1.6 h left, last bus SENSE_SDA low for 100ns at start of 0x40 write
+attacks: 325 of 536 runs after 2.6 h, waiting for `miswire stop.P3 and stop.P4 exchanged for good` (6 min so far), `bus SENSE_SDA low for 1s` (5 min so far), `bus SENSE_SCL low for 1s` (3 min so far) and 1 more
+326/536 attacks, `miswire stop.P3 and stop.P4 exchanged for good` is under way for 6 min, last bus SENSE_SDA low for 1us at address of 0x40 write
+328/536 attacks, about 1.6 h left, last bus SENSE_SCL low for 20ns at address of 0x40 write
+332/536 attacks, `bus SENSE_SDA low for 1s` is under way for 6 min, last bus SENSE_SDA low for 100ns at end of 0x40 write
+335/536 attacks, `bus SENSE_SDA low for 1s` is under way for 7 min, last bus SENSE_SDA low for 1us at start of 0x40 read
+339/536 attacks, `bus SENSE_SDA low for 1s` is under way for 7 min, last bus SENSE_SCL low for 100ns at address of 0x40 read
