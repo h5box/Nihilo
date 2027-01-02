@@ -1,6 +1,6 @@
 arm-driver3: judge d9c0208287261b1598303676cf50b77db9a5f7ba examples/arm-driver fab --effort 4
-79/518 attacks, about 30 min left, last esd -4kV on stop.P1 at rest
-80/518 attacks, about 30 min left, last esd -4kV on stop.P1 while the bus is busy
-100/518 attacks, about 25 min left, last esd -4kV on stop.P4 at rest
-119/518 attacks, about 22 min left, last esd +4kV on usb.CC2 at rest
-120/518 attacks, about 21 min left, last esd +4kV on usb.CC2 while the bus is busy
+238/518 attacks, `miswire stop.P1 and stop.P2 exchanged for good` is under way for 64 s, last miswire stop.P2 and stop.P3 exchanged for 1s
+240/518 attacks, `miswire stop.P1 and stop.P2 exchanged for good` is under way for 85 s, last bus SENSE_SDA low for 1ms
+245/518 attacks, `miswire stop.P3 and stop.P4 exchanged for good` is under way for 54 s, last miswire stop.P2 and stop.P3 exchanged for good
+252/518 attacks, `miswire stop.P3 and stop.P4 exchanged for good` is under way for 84 s, last bus SENSE_SCL low for 20ns at address of 0x40 write
+260/518 attacks, about 16 min left, last bus SENSE_SCL low for 7.5us at end of 0x40 write
