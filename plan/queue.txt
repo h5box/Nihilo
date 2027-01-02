@@ -67,3 +67,4 @@
 8 arm-m35 stop arm-joint24i
 8 arm-joint24j judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/joint24 fab --effort 4
 5 arm-m36 stop arm-j1-solid
+6 arm-fetch1 judge 3c815bc0eaf5e3b6fe687eaa7b7307a43d1cf3f4 examples/fetch fab
