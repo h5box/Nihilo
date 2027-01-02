@@ -1,5 +1,7 @@
 //! What many commands begin with: a device without errors.
 
+#[cfg(test)]
+mod boards;
 mod judged;
 mod laid;
 

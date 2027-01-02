@@ -430,8 +430,20 @@ static inline double converter_ask(nh_part *p, const converter_numbers *k, conve
     return k->comp_amps * (converter_between(ahead, k->comp_low, converter_top(k)) - k->comp_none) - s->ripple / 2;
 }
 #else
-/* The current asked for by what FB lacks; its integral waits while more than `most` or less than
- * `s->least` is asked for, as neither comes. */
+/* Whether an average that is asked for nothing stays closed: the coil is brought to nothing, and the load empties the
+ * output. One that opened with FB just above what is left as it is brought some milliamperes with every new beginning,
+ * more than a small load takes, and opened and closed every few periods with SW swinging by volts. */
+static inline bool converter_stays(const converter_numbers *k, const converter_state *s, double missing) {
+#ifdef CONVERTER_DIODE
+    return !s->switches && missing > -2 * CONVERTER_CALM_VOLTS * k->volts;
+#else
+    (void)k, (void)s, (void)missing;
+    return false;
+#endif
+}
+
+/* The current asked for by what FB lacks; its integral waits while more than `most` is asked for, or less than
+ * `s->least` but for converter_stays(), as neither comes. */
 static inline double converter_ask(nh_part *p, const converter_numbers *k, converter_state *s, double missing,
                                    double most) {
     (void)p;
@@ -441,9 +453,10 @@ static inline double converter_ask(nh_part *p, const converter_numbers *k, conve
 #else
     double half = 0;
 #endif
+    bool stays = converter_stays(k, s, missing);
     missing = missing > calm ? missing - calm : missing < -calm ? missing + calm : 0;
     double asked = k->gain * missing + s->integral - half, step = k->every / k->hertz;
-    if ((asked < most || missing < 0) && (asked > s->least || missing > 0))
+    if ((asked < most || missing < 0) && (asked > s->least || missing > 0 || stays))
         s->integral = converter_between(s->integral + k->gain * missing * step / k->lag, 0, most + half);
     return asked;
 }
@@ -694,7 +707,7 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
 #ifdef CONVERTER_COMP
     if (asked == CONVERTER_NOTHING) {
 #elif defined(CONVERTER_DIODE)
-    if (asked < least && s->pulses <= 0) {
+    if (asked < least && !converter_stays(k, s, missing) && s->pulses <= 0) {
 #else
     if (((s->averaged && asked < 0 && amps > ripple / 2) ||
          asked < (k->least > 0 || s->averaged ? least : least / 2)) &&

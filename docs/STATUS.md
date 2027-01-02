@@ -206,10 +206,10 @@ do no harm, 27 no instrument shows, and 15 pass.
 
 - `examples/arm-driver`, a board for the servos of an SO-101 arm: the unmodified LeRobot moves the simulated arm through its USB port, within
   0.2 degrees of MuJoCo's bodies on the same servo. It cannot tell whether the program on the computer has crashed or is silent. The whole
-  of `fab` ended on 27 December for the first time, and its package is there: 28 scenarios pass, 572 of 576 attacks do no harm, and 4 nobody could
+  of `fab` passed on 2 January 2027, and its package is there: 28 scenarios pass, 544 of 559 attacks do no harm, and 15 nobody could
   judge, for they change what no scenario looks at. Its stop has two channels: each contact of the button opens a transistor of its own through a
-  driver of its own. With every part broken once, 596 ways, none keeps the servos on; 115 are noticed, 326 are harmless, 153 no story shows, and 2,
-  a clock of the controller that is too fast or too slow, were left out. The production test finds 56 % of 774 mistakes of an assembly line. KiCad
+  driver of its own. With every part broken once, 582 ways, none keeps the servos on; 114 are noticed, 346 are harmless, 120 no story shows, and 2,
+  a clock of the controller that is too fast or too slow, were left out. The production test finds 56 % of 795 mistakes of an assembly line. KiCad
   finds nothing against the board. Nobody who had no part in it has judged this version. When the supply comes back, also from cold, the
   board takes 6.6 A for a short circuit and stays off until somebody presses the button; it starts into 6 A.
 - `examples/joint24`, a joint with an STM32G431: its torque at stall is within 5 % of what the motor gives at 5, 10 and 20 A. Of 277 attacks 240
@@ -221,7 +221,7 @@ do no harm, 27 no instrument shows, and 15 pass.
   relays: `falls` plays 0.7 s of an arm that comes down against them, and `fab` took that for heat that goes on. Its source now says how seldom
   that happens, and what the relays bear is held against the air around them; no whole run has ended since. A supply that
   ripples at 10 kHz for good, by 2.4 V, would overload its capacitors, and the program does not say so. With 10 A in a room of 40 °C its driver ends at 79 °C. Its plugs, made for 85 °C, get to 78 °C on
-  the bare board, and beyond 85 °C behind a motor that nothing but itself cools; the board below a relay gets to 114 °C, and no document says whether that may be
+  the bare board, and beyond 85 °C behind a motor that nothing but itself cools; the board below a relay gets to 115 °C, and no document says whether that may be
   ([its README](../examples/joint24/README.md)). Its test of finished boards lets
   good ones pass and finds 56 % of 888 mistakes in the assembly. It never moves the motor and never opens the stop, for nobody at the jig can set the
   slide switch or push in a live plug: a board that lacks a part of the stop passes. Try the motor, the bus and the stop of every board by hand. At
@@ -232,9 +232,8 @@ do no harm, 27 no instrument shows, and 15 pass.
   Minutes of work and their heat were not simulated, and no whole `fab` of the hub has ended.
 - `examples/arm6/hub`, the board between a computer and the six joints of the arm: each of the two contacts of its button ends the line of the stop by itself, and the wire of a servo on the
   wrong contact damages nothing any more. Its README says what was played with the board as it is now; no whole `fab` has. Not to be ordered yet.
-- `examples/brain`, a carrier for a Raspberry Pi CM5: none of 355 attacks damages a part, after 81 it works again, and 30 nobody could judge, for no
-  scenario looks at what its inertial sensor says. With every part broken once, 644 ways, one defeats the stop: the two pins of its socket joined
-  keep the line at 3 V, whatever the button does; four came to no verdict. No whole `fab` has ended yet, so there are no files for the factory.
+- `examples/brain`, a carrier for a Raspberry Pi CM5: the whole of `fab` passed on 2 January 2027. 367 of 397 attacks do no harm, and 30 nobody could judge. With every part broken once, 674
+  ways, none is dangerous: 71 are noticed, 247 are harmless, 350 no story shows, and 6 took too long to be judged. The module is only played: no program has run on it.
 - The page of `nihilo view --page` moves `examples/arm6` along `move` many times as fast as the clock, and its hand is 0.6 mm at most from where the run in full had it. `examples/skeleton`, a
   made-up body of 32 joints on two feet, goes down on its knees, gets up and waves some 6 times as fast as the clock. Both only to be looked at.
 - `nihilo sim squat` answers for the 32 joints of `examples/skeleton` within some three minutes on four cores: the ten seconds with joints of a few numbers each, then the hardest seconds of its legs and arms with
