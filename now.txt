@@ -1,6 +1,6 @@
 make-hub-2: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/arm6/hub fab --effort 4
-attacks: 296 of 536 runs after 1.8 h, waiting for `miswire usb.DP1 to V3V3 (3.3V) for 1s` (17 min so far), `miswire usb.DP1 to V3V3 (3.3V) for good` (16 min so far), `miswire usb.DN1 to GND for 1s` (15 min so far) and 1 more
-attacks: 296 of 536 runs after 1.8 h, waiting for `miswire usb.DP1 to V3V3 (3.3V) for 1s` (17 min so far), `miswire usb.DP1 to V3V3 (3.3V) for good` (17 min so far), `miswire usb.DN1 to GND for 1s` (16 min so far) and 1 more
-attacks: 296 of 536 runs after 1.9 h, waiting for `miswire usb.DP1 to V3V3 (3.3V) for 1s` (18 min so far), `miswire usb.DP1 to V3V3 (3.3V) for good` (17 min so far), `miswire usb.DN1 to GND for 1s` (16 min so far) and 1 more
-attacks: 296 of 536 runs after 1.9 h, waiting for `miswire usb.DP1 to V3V3 (3.3V) for 1s` (18 min so far), `miswire usb.DP1 to V3V3 (3.3V) for good` (18 min so far), `miswire usb.DN1 to GND for 1s` (17 min so far) and 1 more
-attacks: 296 of 536 runs after 1.9 h, waiting for `miswire usb.DP1 to V3V3 (3.3V) for 1s` (19 min so far), `miswire usb.DP1 to V3V3 (3.3V) for good` (18 min so far), `miswire usb.DN1 to GND for 1s` (17 min so far) and 1 more
+attacks: 296 of 536 runs after 2.0 h, waiting for `miswire usb.DP1 to V3V3 (3.3V) for 1s` (27 min so far), `miswire usb.DP1 to V3V3 (3.3V) for good` (26 min so far), `miswire usb.DN1 to GND for 1s` (25 min so far) and 1 more
+attacks: 296 of 536 runs after 2.0 h, waiting for `miswire usb.DP1 to V3V3 (3.3V) for 1s` (27 min so far), `miswire usb.DP1 to V3V3 (3.3V) for good` (27 min so far), `miswire usb.DN1 to GND for 1s` (26 min so far) and 1 more
+attacks: 296 of 536 runs after 2.0 h, waiting for `miswire usb.DP1 to V3V3 (3.3V) for 1s` (28 min so far), `miswire usb.DP1 to V3V3 (3.3V) for good` (27 min so far), `miswire usb.DN1 to GND for 1s` (26 min so far) and 1 more
+attacks: 296 of 536 runs after 2.0 h, waiting for `miswire usb.DP1 to V3V3 (3.3V) for 1s` (28 min so far), `miswire usb.DP1 to V3V3 (3.3V) for good` (28 min so far), `miswire usb.DN1 to GND for 1s` (27 min so far) and 1 more
+attacks: 296 of 536 runs after 2.0 h, waiting for `miswire usb.DP1 to V3V3 (3.3V) for 1s` (29 min so far), `miswire usb.DP1 to V3V3 (3.3V) for good` (28 min so far), `miswire usb.DN1 to GND for 1s` (27 min so far) and 1 more
