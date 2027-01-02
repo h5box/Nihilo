@@ -1,6 +1,6 @@
 arm-fetch1: judge 3c815bc0eaf5e3b6fe687eaa7b7307a43d1cf3f4 examples/fetch fab
-   Compiling nihilo-lang v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lang)
-   Compiling nihilo-fab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-fab)
-   Compiling nihilo v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo)
-   Compiling nihilo-native v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-native)
-   Compiling nihilo-decompile v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-decompile)
+arm/board: 215 more attacks; scenario `on_the_bench`, 4.8 s long, is the judge of most
+arm/board: 10/215 attacks, about 9 min left, last miswire pc.P3 to GND for 1s
+arm/board: 19/215 attacks, about 11 min left, last supply brick with ripple of 100Hz
+arm/board: 20/215 attacks, about 12 min left, last supply brick with ripple of 1kHz
+arm/board: 22/215 attacks, `supply brick plugged in under voltage` is under way for 64 s, last supply brick with ripple of 10kHz
