@@ -1,6 +1,6 @@
 m-duck3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/duck/board fab --effort 4
-attitude 3.9 of 4.7 s, hand 5.8 of 8.0 s, level 3.5 of 7.0 s, table 4.5 of 9.4 s
-attitude 4.0 of 4.7 s, hand 6.0 of 8.0 s, level 3.6 of 7.0 s, table 4.9 of 9.4 s
-attitude 4.1 of 4.7 s, hand 6.2 of 8.0 s, level 3.6 of 7.0 s, table 5.2 of 9.4 s
-attitude 4.2 of 4.7 s, hand 6.5 of 8.0 s, level 3.9 of 7.0 s, table 5.5 of 9.4 s
-attitude 4.3 of 4.7 s, hand 6.7 of 8.0 s, level 4.2 of 7.0 s, table 5.8 of 9.4 s
+laying the tracks: 138 s so far; filling the areas
+laying the tracks: 148 s so far; filling the areas
+laying the tracks: 158 s so far; looking where the copper gets warm
+laying the tracks: 0 of 2 attempts done, 168 s so far
+laying the tracks: 0 of 2 attempts done, 178 s so far; 48 of 118 nets fight for room
