@@ -1,6 +1,6 @@
 make-hub-3: judge 87dba1bd4757b94bc134bf6b7c09132be9961ac6 examples/arm6/hub fab --effort 4
-attacks: 30 of 536 runs after 15 min, waiting for `supply source sags to 12V` (2 min so far), `supply source sags to 4.8V` (66 s so far), `supply source sags to 2.4V` (34 s so far) and 1 more
-attacks: 30 of 536 runs after 15 min, waiting for `supply source sags to 12V` (2 min so far), `supply source sags to 4.8V` (2 min so far), `supply source sags to 2.4V` (64 s so far) and 1 more
-attacks: 32 of 536 runs after 16 min, waiting for `supply source sags to 12V` (3 min so far), `supply source falls and rises slowly` (2 min so far), `supply source behind 250mΩ of cable` (38 s so far) and 1 more
-attacks: 32 of 536 runs after 17 min, waiting for `supply source sags to 12V` (4 min so far), `supply source falls and rises slowly` (2 min so far), `supply source behind 250mΩ of cable` (68 s so far) and 1 more
-33/536 attacks, about 4.1 h left, last supply source behind 250mΩ of cable
+43/536 attacks, about 4.7 h left, last supply source with ripple of 100kHz
+attacks: 43 of 536 runs after 26 min, waiting for `supply source with ripple of 1MHz` (4 min so far), `supply host sags to 2.5V while accident takes 2.7W` (3 min so far), `supply source sags to 12V while accident takes 2.7W` (2 min so far) and 1 more
+attacks: 43 of 536 runs after 27 min, waiting for `supply source with ripple of 1MHz` (4 min so far), `supply host sags to 2.5V while accident takes 2.7W` (4 min so far), `supply source sags to 12V while accident takes 2.7W` (3 min so far) and 1 more
+attacks: 43 of 536 runs after 27 min, waiting for `supply source with ripple of 1MHz` (5 min so far), `supply host sags to 2.5V while accident takes 2.7W` (4 min so far), `supply source sags to 12V while accident takes 2.7W` (3 min so far) and 1 more
+44/536 attacks, about 4.9 h left, last supply host sags to 2.5V while accident takes 2.7W
