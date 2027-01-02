@@ -1,2 +1,6 @@
-roof-old-fine: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/roof-window sim worst_set_stops_at_40 --whole --fine
-building the simulator
+pp-p018-small: test a45914509665ec2814d41c15e14868eb3ec248d4 -p nihilo-native --test small --test means
+test who_leaves_the_range_says_so ... ok
+test who_waits_costs_nothing ... ok
+test who_waits_at_an_input_is_called ... ok
+test the_first_reading_comes_in_time ... ok
+test without_noise_a_shaft_at_rest_stands_still ... ok
