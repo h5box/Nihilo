@@ -40,3 +40,11 @@
 8 judge-boards-old-8 test 9d41e0f4f026ca5f66c84930f45396c5cc413684 -p nihilo --lib the_boards_of_examples_8 -- --ignored --nocapture
 6 judge-joint-new test 847e8e1c06433484eff5ee164605440a5342335e -p nihilo-fab --test pairs joint
 6 judge-boards-new-1 test f7e92350455e56702a9970fcf53a3928008a4de4 -p nihilo --lib the_boards_of_examples_1 -- --ignored --nocapture
+8 judge-stop-old-5 stop judge-boards-old-5
+8 judge-stop-old-6 stop judge-boards-old-6
+8 judge-stop-old-7 stop judge-boards-old-7
+8 judge-stop-old-8 stop judge-boards-old-8
+6 judge-boards-old-7b test 9d41e0f4f026ca5f66c84930f45396c5cc413684 -p nihilo --lib the_boards_of_examples_7 -- --ignored --nocapture
+6 judge-boards-old-8b test 9d41e0f4f026ca5f66c84930f45396c5cc413684 -p nihilo --lib the_boards_of_examples_8 -- --ignored --nocapture
+6 judge-boards-old-6b test 9d41e0f4f026ca5f66c84930f45396c5cc413684 -p nihilo --lib the_boards_of_examples_6 -- --ignored --nocapture
+6 judge-boards-old-5b test 9d41e0f4f026ca5f66c84930f45396c5cc413684 -p nihilo --lib the_boards_of_examples_5 -- --ignored --nocapture
