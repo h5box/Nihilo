@@ -1,0 +1,7 @@
+- Integrated 2 mohm shunt means INA250 specifies gain (500 mV/A typ for A2, p. 6), input-referred offset current (IOS typ +-12.5 mA, max +-50 mA, p. 5), drift (dIOS/dT typ 25, max 250 uA/C, p. 5), and PSR (typ +-0.03, max +-1 mA/V, p. 5) in current units rather than V/V, V, V/C, and dB; left `-` in `values.csv` without computing and recorded printed specs behind `;`.
+- `common_low`: Section 6.5 Electrical Characteristics (p. 5) and Features (p. 1) state -0.1 V to 36 V, while Section 6.3 Recommended Operating Conditions (p. 4) states 0 V to 36 V (and CMR is specified for 0 V to 36 V); recorded -0.1 V from Section 6.5.
+- `amps`: 15 A continuous is rated from -40 C to 85 C (p. 4, 5), derating to 10 A at 125 C with 1-oz Cu and no airflow (Fig. 7-1, p. 13).
+- `gain_error`: at 25 C, typ +-0.05% and max +-0.3% (recorded -0.3..0.3%); over -40 C to 125 C max is +-0.75% (p. 6).
+- `limits.csv`: absolute differential VIN+ - VIN- rating is +-40 V (p. 4); REF operating range is 0 V to (VS) up to 18 V (p. 5, not listed in Section 6.3).
+- `pins.csv`: SH+ and SH- are Kelvin sense taps on the internal shunt resistor, marked `passive` alongside IN+ and IN-.
+- `source.csv`: Package Option Addendum (p. 27, dated 5-Mar-2026) includes Obsolete PW (tube, qty `-`) and Active PWR (reel 2000) variants for A1..A4; `.A`, `G4`, and `G4.A` lead-finish variants are omitted.

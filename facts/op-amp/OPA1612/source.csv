@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"OPA161x SoundPlus™ High-Performance, Bipolar-Input Audio Operational Amplifiers",,,,,1
+document,SBOS450C,,,,,1
+revision,C,,,,,1
+date,AUGUST 2014,,,,,1
+address,https://www.ti.com/lit/ds/symlink/opa1612.pdf,,,,,-
+sha256,a7b107d9642294fa29e688c6b5f9ea606c52c298c848a125291cc3e661e67c59,,,,,-
+pages,34,,,,,-
+number,OPA1612AIDR,SOIC-8,-40C..85C,reel 2500,-,22
+number,OPA1612AID,SOIC-8,-40C..85C,tube 75,-,22
+number,OPA1611AID,SOIC-8,-40C..85C,tube 75,amplifiers=1,22
+number,OPA1611AIDR,SOIC-8,-40C..85C,reel 2500,amplifiers=1,22

@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"INA250 36-V, Bidirectional, Precision Current Sense Amplifier With Integrated Shunt Resistor",,,,,1
+document,SBOS511C,,,,,1
+revision,C,,,,,1
+date,SEPTEMBER 2023,,,,,1
+address,https://www.ti.com/lit/ds/symlink/ina250.pdf,,,,,-
+sha256,4690d49c0e10739b6dfc1da4d56bc2eeda8276d9b8816fb7b90db539c1eb0868,,,,,-
+pages,34,,,,,-
+number,INA250A2PWR,TSSOP-16,-40C..125C,reel 2000,-,27
+number,INA250A1PW,TSSOP-16,-40C..125C,-,gain=200mV/A,27
+number,INA250A1PWR,TSSOP-16,-40C..125C,reel 2000,gain=200mV/A,27
+number,INA250A2PW,TSSOP-16,-40C..125C,-,-,27
+number,INA250A3PW,TSSOP-16,-40C..125C,-,gain=800mV/A,27
+number,INA250A3PWR,TSSOP-16,-40C..125C,reel 2000,gain=800mV/A,27
+number,INA250A4PW,TSSOP-16,-40C..125C,-,gain=2V/A,27
+number,INA250A4PWR,TSSOP-16,-40C..125C,reel 2000,gain=2V/A,27

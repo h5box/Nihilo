@@ -1,0 +1,17 @@
+pad,name,kind
+1,IN-,passive
+2,IN-,passive
+3,IN-,passive
+4,SH-,passive
+5,VIN-,analog
+6,GND,ground
+7,REF,analog
+8,GND,ground
+9,OUT,analog
+10,VS,power-in
+11,GND,ground
+12,VIN+,analog
+13,SH+,passive
+14,IN+,passive
+15,IN+,passive
+16,IN+,passive

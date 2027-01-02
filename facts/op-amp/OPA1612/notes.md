@@ -1,0 +1,9 @@
+- Output drive capability contradicts between p.1 (±30 mA) and p.12 (±40 mA); EC table (p.6) says "See Figure 27" and Abs Max gives no output current (amps=-).
+- Input abs max low is (V-) - 0.5 V (formula of V-, written - in absolute) and input current limit is ±10 mA on all non-supply pins; back-to-back input ESD diodes need current limiting on fast ramps (p.14).
+- Pin names with spaces on p.3 (OUT A, -IN A, +IN A, +IN B, -IN B, OUT B) use _ here (OUT_A, -IN_A, etc.) because facts.py splits values.csv condition on blanks and rejects pin=-IN A.
+- Recommended operating supply is 4.5 V to 36 V (V+ - V-, also shown as ±2.25 V to ±18 V for dual supply); asymmetric supplies are allowed (p.14).
+- Recommended/specified temperature is -40°C to +85°C (p.4, p.6, p.22); Abs Max and EC table also list Operating range -55°C to +125°C.
+- GBW has two lines on p.5: G=100 gives 80 MHz (taken as first printed line) and G=1 gives 40 MHz.
+- V_CM (p.5) and V_OUT (p.6) list range endpoints in MIN and MAX columns; entered in least/most as printed per Rule 1.4.
+- supply_current takes 3.6 mA typ at 25°C (4.5 mA max at 25°C) and 5.5 mA max over -40°C to +85°C per Rule 1.6c; I_B over -40°C to +85°C is 350 nA max.
+- OPA1611 (single) shares this datasheet and SOIC-8 (D) package with OPA1612 (dual); SON-8 (DRG) orderables omitted as a different package.

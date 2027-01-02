@@ -1,0 +1,6 @@
+- SOT-23-5 (DBV) pinout has VCC+ on pin 2 and VCC- on pin 5 (opposite of many SOT-23-5 op-amps/comparators).
+- Table 5.1 (p3) specifies supply as `VCC+ - VCC- <= 16 V` (recorded at `VCC+`) and `VI`/`VO` as `VCC- - 0.3 V` to `VCC+ + 0.3 V` (`-0.3 V` relative to `VCC-` in `absolute`, `+0.3 V` above `VCC+` in `over-supply`).
+- Electrical characteristics are given in three tables: 2.7 V (p4), 5 V (p5), and 15 V (p6); by rule 6(d) the first table (2.7 V, p4) is used for `output_low`, `output_high` (`2.7 V - VOH`), and `supply_current` (`VOUT = Low`; `VOUT = High-Idle` is 5..12 uA).
+- Footnote (1) on pages 5-6 warns not to short-circuit the output to V+ if V+ > 12 V.
+- Section 6.3.2 (p11) adds an internal Power-on-Reset holding OUT low for up to 200 us after V+ crosses 1.7 V (or immediately when V+ drops below 1.7 V).
+- No thermal metrics other than thetaJA (206 C/W for DBV, p3) are printed (`theta_jb` and `theta_jc_bottom` are `-`).
