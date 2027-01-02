@@ -825,7 +825,7 @@ impl Writer<'_, '_> {
         for i in linear + 1..n {
             let _ = writeln!(out, "moved = fabs(w{i} - v{i}) > moved ? fabs(w{i} - v{i}) : moved;");
         }
-        *out += "const double way = round % NH_PATIENCE ? 1 : 0.5;\n";
+        *out += "const double way = (round % NH_PATIENCE == 0) == (round > NH_ENDLESS) ? 1 : 0.5;\n";
         for i in linear..n {
             let _ = writeln!(out, "v{i} = way == 1 ? w{i} : (v{i} + w{i}) / 2;");
         }
