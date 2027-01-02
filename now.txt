@@ -1,6 +1,5 @@
-m-walks2: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/turtle-car/walks fab --effort 4
-round 1: 18 of 67 runs after 11 min, waiting for `drvl.OUT1 to GND` (5 min so far), `drvr.OUT1 to GND` (2 min so far), `qeye through` (41 s so far) and 1 more
-round 1: 19/67, about 23 min left
-round 1: 22/67, about 20 min left
-round 1: 24/67, about 19 min left
-round 1: 26/67, about 17 min left
+make-walks-3: judge 193dcc35bde3ca917144095e9b997da34a913c94 examples/blind/turtle-car/walks fab --effort 4
+   Compiling nihilo-ir v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-ir)
+   Compiling nihilo-lang v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lang)
+   Compiling nihilo-lab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lab)
+   Compiling nihilo v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo)
