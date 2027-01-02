@@ -1,0 +1,7 @@
+- Page 1 headlines (±0.2% max, 10 ppm/C max, 0.008%/mA max) are for REF02B; REF02AU/2K5 is A-grade (4.985..5.015 V, 15 ppm/C max, 0.010%/mA at 25 C and 0.012%/mA over -40..85 C).
+- No Recommended Operating Conditions table: operating VIN 8V..40V is taken from page 1 (line regulation on page 2 is tested over 8V..33V at 25 C and 8.5V..33V over -40..85 C); amps 10mA is taken from guaranteed MIN LOAD CURRENT (SOURCE) (TYP 21 mA) on page 2.
+- Absolute maximum ratings on page 3 give only +40V for VIN (no lower bound) and indefinite output short-circuit duration to GND or VIN; no explicit voltage limits are printed for VOUT, Temp, or Trim.
+- No package power dissipation rating is listed in the tables (15 mW typ / 21 mW max on page 2 is no-load quiescent power at VIN = 15 V; a 500 mW limit appears only as a label on a page 4 curve).
+- Fixed 5 V reference with Trim pin (±3% min / ±6% typ with 10 kohm pot, 5 V ± 150 mV on page 7) and Temp voltage output (630 mV typ at 25 C, 2.1 mV/C, shifts 7 mV per uA of load).
+- REF02B (REF02BU, REF02BU/2K5) also has tighter load regulation (0.008%/mA at 25 C, 0.010%/mA over -40..85 C) in addition to ±10 mV (±0.2%) accuracy and 10 ppm/C max drift.
+- Page 3 prints "-65°C to +150°" (missing C) for junction temperature, and lists θJA = 80 C/W for package U (SO-8) vs 120 C/W for package P (DIP-8).

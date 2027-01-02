@@ -1,0 +1,42 @@
+item,least,typical,most,unit,condition,page
+function,-,nand,-,-,-,1
+gates,-,2,-,x,-,1
+gate_inputs,-,4,-,x,-,1
+output,-,push-pull,-,-,-,9
+enable_level,-,none,-,-,-,3
+output_low,-,-,0.1,V,vcc=2V isink=20uA,5
+output_low,-,-,0.1,V,vcc=4.5V isink=20uA,5
+output_low,-,-,0.1,V,vcc=6V isink=20uA,5
+output_low,-,-,0.33,V,vcc=4.5V isink=4mA,5
+output_low,-,-,0.33,V,vcc=6V isink=5.2mA,5
+output_high,1.9,-,-,V,vcc=2V isource=20uA,5
+output_high,4.4,-,-,V,vcc=4.5V isource=20uA,5
+output_high,5.9,-,-,V,vcc=6V isource=20uA,5
+output_high,3.84,-,-,V,vcc=4.5V isource=4mA,5
+output_high,5.34,-,-,V,vcc=6V isource=5.2mA,5
+delay,-,45,140,ns,vcc=2V; CL=50pF,6
+delay,-,14,28,ns,vcc=4.5V; CL=50pF,6
+delay,-,11,24,ns,vcc=6V; CL=50pF,6
+supply_current,-,-,20,uA,vcc=6V,5
+supply_current_step,-,-,-,-,-,-
+input_capacitance,-,3,10,pF,; vcc=2V..6V,5
+off_current,-,-,-,-,-,-
+above_supply,-,no,-,-,-,4
+input_high,1.5,-,-,V,pin=1A/1B/1C/1D/2A/2B/2C/2D vcc=2V,4
+input_high,3.15,-,-,V,pin=1A/1B/1C/1D/2A/2B/2C/2D vcc=4.5V,4
+input_high,4.2,-,-,V,pin=1A/1B/1C/1D/2A/2B/2C/2D vcc=6V,4
+input_low,-,-,0.5,V,pin=1A/1B/1C/1D/2A/2B/2C/2D vcc=2V,4
+input_low,-,-,1.35,V,pin=1A/1B/1C/1D/2A/2B/2C/2D vcc=4.5V,4
+input_low,-,-,1.8,V,pin=1A/1B/1C/1D/2A/2B/2C/2D vcc=6V,4
+input_rise,-,-,-,-,-,-
+input_fall,-,-,-,-,-,-
+input_ohms,-,-,-,-,-,-
+input_pull,-,-,-,-,-,-
+input_current,-,-,1000,nA,pin=1A/1B/1C/1D/2A/2B/2C/2D; vcc=6V,5
+theta_jb,-,89.5,-,C/W,-,4
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-

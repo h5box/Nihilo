@@ -1,0 +1,8 @@
+- Page 5 misprints line_regulation unit as %/A (Fig. 25, p. 10 shows %/V; entered as %/V because checker rejects %/A) and load_regulation unit as V (copied as printed; Fig. 24, p. 10 shows %/A).
+- enable_high depends strongly on VIN: 1.8 V min at VIN=4 V (first printed), 3 V min at VIN=6 V, and 4 V min at VIN=10 V (p. 6); EN has no internal pull-up/pull-down and cannot float.
+- Page 4 rates all pins -0.3 V to 12 V abs max, yet Fig. 28 (p. 12) draws an ESD diode from EN to IN and p. 13 warns EN drive should not exceed VIN.
+- Foldback current limit is 1500 mA typ for VIN-VOUT < 4 V and 450 mA typ for VIN-VOUT > 5 V (p. 5); p. 13 cautions foldback works only the first time EN rises after VIN is applied.
+- Page 1 headlines 1 uA off-state quiescent current, but p. 5 gives only 0.001 uA typ with no max.
+- Page 5 specifies IL(MIN) = 100 uA max (and 12 uA output leakage), contradicting p. 17 claiming regulation with no external load.
+- Page 1 and p. 15 require 1 uF min input/output capacitors; p. 17 mentions "(0.7 uF in this case)" referring to a table absent from this document.
+- On p. 31 (NDC0005A), 0.9 MIN TYP is printed once on the symmetric gull-wing profile and applies to both the leads and tab 5.

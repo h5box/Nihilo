@@ -1,0 +1,8 @@
+- Sections 8.1 (page 11) and 9 (page 22) misprint 2.3–6.0 V input and 2.0-A minimum switch current limit (leftover from TPS61085); Sections 6.3 and 6.5 (pages 5–6) specify 2.5–6 V input and 3.2 A min (4.0 A typ, 4.8 A max) switch limit.
+- Page 5 limits TA to -40 to 85 °C (TJ -40 to 125 °C), whereas the Package Option Addendum (page 25) lists Op temp -40 to 125 °C for TPS61087DRCR (and -40 to 85 °C for TPS61087DRCRG4).
+- `frequency` uses FREQ = GND (650 kHz typ, 480–820 kHz) per form rules; FREQ = IN selects 1.2 MHz typ (0.9–1.5 MHz), which Section 7.3.2 recommends unless light-load efficiency dominates.
+- `enable_high` uses 2 V min (valid for VIN = 2.5–6.0 V; drops to 1.6 V min for EN only at VIN = 2.5–4.3 V); `enable_current` is `-` because `IINLEAK = 0.1 uA` max is only specified at EN = FREQ = GND (disabled).
+- `overvoltage_rise` is `-` because OVP trips on FB at typically 3% above 1.238 V rather than a fixed output voltage (Figure 18 shows optional external Zener OVP).
+- `inductor` (3.3 uH), `input_capacitor` (20 uF = 2x10 uF, plus 1 uF `Cby` at IN), and `output_capacitor` (40 uF = 4x10 uF) come from Figure 8 (1.2 MHz Typical Application, page 11); Table 6 lists 22 uF CIN, Section 8.2.2.6 allows 2x22 uF COUT, and 650 kHz uses 6.8 uH.
+- `disconnects` is `no` (non-synchronous boost with external Schottky diode; Figure 17 shows an external load disconnect switch).
+- On DRC0010J (pages 30–31), the exposed thermal pad (1.65 x 2.4 mm) has four 0.25 mm-wide anchor fingers reaching the package edges (3.4 mm overall on the land pattern).

@@ -1,0 +1,8 @@
+- Section 7.1 (page 4) gives no absolute maximum voltage for CT; Section 9.3.1 (page 15) notes the internal charge pump drives CT up to 15 V and recommends a >= 30 V capacitor.
+- In Recommended Operating Conditions (page 4), VIN max is VBIAS and VOUT max is VIN (both hang on another pin, so - in limits.csv); CIN is printed as 1 uF under MIN (Sections 10.1.2 and 11 recommend 1 uF).
+- on_ohms lists the six VIN values from Table 7.5 (VBIAS = 5 V, page 5) plus 2.5 V and 1.2 V from Table 7.6 (VBIAS = 2.5 V, page 6); overlapping VIN lines (1.8 V, 1.5 V, 0.6 V) and discharge_ohms (230 typ / 300 ohm max; 330 ohm max at VBIAS = 2.5 V) take Table 7.5 first printed per Rule 6d.
+- shutdown_current is ISD,VBIAS (2.3 uA max at VBIAS = 5 V, VIN not specified in table) and leakage is ISD,VIN (0.005 typ / 10 uA max at VIN = 5 V, VOUT = 0 V).
+- on_delay is tD (50% ON to 10% VOUT, 600 us; tON 50%-to-50% is 1450 us), rise_time is tR (1750 us), and off_delay is tOFF (2 us, 50%-to-50%) at VIN = VBIAS = 5 V, CT = 1000 pF, RL = 10 ohm, CL = 0.1 uF (page 7).
+- enable_high is 1.1 V (VBIAS = 2.5 V to 5 V, TA < 105 C, first widest-temperature line per Rules 6c-6d); VBIAS = 5 V to 5.7 V requires 1.2 V (1.05 V for TA < 85 C).
+- TPS22975NDSGR and TPS22975NDSGT omit the 230 ohm quick-output discharge resistor (discharge_ohms=-).
+- The NMOS pass FET has an integrated body diode from VOUT to VIN, so CIN > CL is recommended to avoid reverse current when input power is removed (page 16).

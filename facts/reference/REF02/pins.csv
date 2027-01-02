@@ -1,0 +1,9 @@
+pad,name,kind
+1,NC,no-connect
+2,VIN,power-in
+3,Temp,analog
+4,GND,ground
+5,Trim,analog
+6,VOUT,power-out
+7,NC,no-connect
+8,NC,no-connect

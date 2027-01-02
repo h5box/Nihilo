@@ -1,0 +1,6 @@
+pad,name,kind
+1,EN,input
+2,NC,no-connect
+3,OUT,power-out
+4,IN,power-in
+5,GND,ground

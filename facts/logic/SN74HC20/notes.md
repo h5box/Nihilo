@@ -1,0 +1,7 @@
+- Absolute Maximum Ratings (p. 4) omits voltage limits for inputs and outputs and instead specifies clamp currents IIK/IOK = +-20 mA for VI/VO < 0 or > VCC, continuous output current IO = +-25 mA, and +-50 mA through VCC or GND.
+- Table 6.2 (p. 4) misprints the TA rows as SN54HC00 and SN74HC00 instead of SN54HC20 and SN74HC20.
+- Table 6.4 (p. 5) misprints the ICC test condition as VI = VCC or 0 twice instead of VI = VCC or 0 and IO = 0 (cf. Table 6.5 on p. 6).
+- Table 6.6 (p. 6) omits the load capacitance column; CL = 50 pF is stated in Figure 7-1 (p. 8) and Table 6.7 (p. 6).
+- Table 6.2 has no IOL/IOH limit, so max output current (5.2 mA) comes from the 6 V VOL test current on p. 5; output_low and output_high record only most/least over -40 to 85 C per forms.md (25 C typicals are also printed).
+- Inputs are standard CMOS with positive clamping diodes to VCC (not over-voltage tolerant, no Schmitt hysteresis, no Ioff); unused inputs must be tied to VCC or GND and input edges kept faster than tt max (400 ns at 6 V).
+- SN74HC20DR1G4 (and .A variants) ends in G4 and differs from SN74HC20DR only in lead finish (NIPDAU vs NIPDAU | SN), so it is omitted from source.csv; SN74HC20D is listed as Obsolete with no carrier or quantity.
