@@ -1,6 +1,6 @@
 make-hub-2: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/arm6/hub fab --effort 4
-the undisturbed device: 5 of 11 runs
-the undisturbed device: 6 of 11 runs
-the undisturbed device: 6 of 11 runs after 11 min, waiting for `moves` (11 min so far), `servos-shorted` (4 min so far), `first-welded` (30 s so far) and 1 more
-the undisturbed device: 7 of 11 runs
-the undisturbed device: 7 of 11 runs after 12 min, waiting for `moves` (12 min so far), `servos-shorted` (5 min so far), `first-welded` (2 min so far) and 1 more
+attacks: 32 of 536 runs after 11 min, waiting for `supply source sags to 12V` (2 min so far), `supply source falls and rises slowly` (2 min so far), `supply source behind 250mΩ of cable` (63 s so far) and 1 more
+33/536 attacks, about 2.7 h left, last supply source behind 250mΩ of cable
+attacks: 34 of 536 runs after 12 min, waiting for `supply source sags to 12V` (3 min so far), `supply source falls and rises slowly` (2 min so far), `supply source behind 3Ω of cable` (31 s so far) and 1 more
+35/536 attacks, about 2.6 h left, last supply source bounces while it is plugged in
+attacks: 35 of 536 runs after 12 min, waiting for `supply source sags to 12V` (4 min so far), `supply source falls and rises slowly` (3 min so far), `supply source behind 3Ω of cable` (68 s so far) and 1 more
