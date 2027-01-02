@@ -1,6 +1,4 @@
-make-car-3: judge 193dcc35bde3ca917144095e9b997da34a913c94 examples/blind/turtle-car/car fab --effort 4
-round 1: 200/773, about 5 min left
-round 1: 250/773, about 4 min left
-round 1: 300/773, about 4 min left
-round 1: 350/773, about 4 min left
-round 1: 400/773, about 3 min left
+make-car-4: judge 08d730a31d67914b09099b4872b95e7fca29a980 examples/blind/turtle-car/car fab --effort 4
+    Finished `release` profile [optimized] target(s) in 0.26s
+building the simulator
+playing all scenarios with the finer tolerances of `sim --exact`, except those that this has played before
