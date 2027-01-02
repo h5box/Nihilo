@@ -1,0 +1,73 @@
+judge 64b64cfaa8325240eea3ac99275c13e42632ef4b examples/blower/drive sim
+passed, code 0, 891 s
+
+  ok    expect handle never "e 2" to 700ms     not received
+  ok    expect handle "e 2" by 1250ms          at 1.061791s
+  slow      36 % of the work on circuits is that around VBAT with `buck`: about 9.1 s of a processor for a second
+jams         passed   0.8 s simulated, 0.0 times real time
+  ok    expect volts RPM 7.77V..8.2V from 450ms to 480ms  7.975V..7.985V
+  ok    expect handle "s 0 " from 500ms to 680ms          at 509.796ms
+  ok    expect volts VBAT 9V..13.5V from 20ms             10.65V..11.78V
+  slow      38 % of the work on circuits is that around VBAT with `buck`: about 12.3 s of a processor for a second
+sags         passed   0.7 s simulated, 0.0 times real time
+  ok    expect volts RPM 7.77V..8.2V from 420ms to 450ms  7.967V..7.975V
+  ok    expect handle "e 4" by 650ms                      at 611.705ms
+  ok    expect handle never "e 4" to 450ms                not received
+  slow      45 % of the work on circuits is that around VBAT with `buck`: about 16.4 s of a processor for a second
+hot          passed   0.8 s simulated, 0.0 times real time
+  ok    expect volts RPM 7.77V..8.2V from 450ms to 600ms  7.975V..7.999V
+  ok    expect handle never "e 3" to 600ms                not received
+  ok    expect handle "e 3" by 780ms                      at 661.879ms
+  slow      46 % of the work on circuits is that around VBAT with `buck`: about 16.8 s of a processor for a second
+blocked-inlet passed   1.65 s simulated, 0.0 times real time
+  ok    expect volts RPM 23V..27V from 1s to 1100ms       25.09V..25.1V
+  ok    expect volts RPM ..23V from 1450ms                9.965V..14.64V
+  ok    expect current pack ..6.5A from 1400ms to 1500ms  349mA
+  ok    expect handle never "e 3" to 1500ms               not received
+  ok    expect handle "e 3" by 1610ms                     at 1.51223s
+  ok    expect pulses drive.uh 0 from 1610ms              0
+  ok    expect volts VBAT 9V..13.5V from 20ms             10V..11.41V
+  slow      83 % of the work on circuits is that around VBAT with `buck`: about 198.5 s of a processor for a second
+cooler-winding passed   0.9 s simulated, 0.0 times real time
+  ok    expect volts RPM 19.41V..20.5V from 720ms  19.89V..20V
+  ok    expect current rsa ..2.5A from 800ms       2.07A
+  ok    expect handle never "e 1"                  not received
+  slow      80 % of the work on circuits is that around VBAT with `buck`: about 154.6 s of a processor for a second
+hot-motor    passed   0.85 s simulated, 0.0 times real time
+  ok    expect volts RPM 16V..19V from 750ms  17.39V..17.42V
+  ok    expect handle "m 12" by 800ms         at 112.403ms
+  ok    expect handle never "e 1"             not received
+  slow      79 % of the work on circuits is that around VBAT with `buck`: about 145.7 s of a processor for a second
+let-go       passed   0.7 s simulated, 0.0 times real time
+  ok    expect volts RPM 7.77V..8.2V from 420ms to 450ms  7.967V..7.975V
+  ok    expect pulses drive.uh 0 from 451ms to 500ms      0
+  ok    expect volts RPM 5V..8.2V from 450ms              7.304V..7.991V
+  ok    expect volts RPM 7.77V..8.2V from 650ms           7.972V..7.991V
+  ok    expect handle never "e 1"                         not received
+  slow      43 % of the work on circuits is that around VBAT with `buck`: about 16.3 s of a processor for a second
+cut-off      passed   1.03 s simulated, 0.0 times real time
+  ok    expect volts RPM 25.62V..27V from 980ms to 1s  26.36V..26.38V
+  ok    expect volts VBAT ..13.5V from 20ms            8.315V..13.01V
+  slow      79 % of the work on circuits is that around VBAT with `buck`: about 163.4 s of a processor for a second
+upper-breaks passed   0.85 s simulated, 0.0 times real time
+  ok    expect volts RPM 15.53V..16.4V from 640ms to 700ms  15.94V..15.98V
+  ok    expect handle never "e 7" to 700ms                  not received
+  ok    expect handle "e 7" by 800ms                        at 711.791ms
+  ok    expect pulses drive.uh 0 from 710ms                 0
+  ok    expect current pack ..0.2A from 750ms               17.98mA
+  ok    expect volts VBAT 9V..13.5V from 20ms               9.843V..11.65V
+  slow      77 % of the work on circuits is that around VBAT with `buck`: about 98.4 s of a processor for a second
+lower-breaks passed   1 s simulated, 0.0 times real time
+  ok    expect current pack 1.6A..2.6A from 640ms to 700ms  2.167A
+  ok    expect current pack 6A..8.5A from 750ms             7.344A
+  ok    expect handle never "e 7"                           not received
+  ok    expect handle "e 0" from 900ms to 1s                at 912.146ms
+  ok    expect handle never " a 3" from 750ms               not received
+  ok    expect handle never " a 4" from 750ms               not received
+  ok    expect handle never " a 5" from 750ms               not received
+  ok    expect handle never " a 6" from 750ms               not received
+  ok    expect handle never " a 7" from 750ms               not received
+  ok    expect handle never " a 8" from 750ms               not received
+  ok    expect volts RPM 15.53V..16.4V from 640ms           15.94V..15.99V
+  ok    expect volts VBAT 9V..13.5V from 20ms               9.835V..11.41V
+  slow      80 % of the work on circuits is that around VBAT with `buck`: about 172.5 s of a processor for a second
