@@ -1,0 +1,18 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"LM5112, LM5112-Q1 Tiny 7-A MOSFET Gate Driver",,,,,1
+document,SNVS234C,,,,,1
+revision,C,,,,,1
+date,SEPTEMBER 2016,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lm5112.pdf,,,,,-
+sha256,7f9b547d87eb2e0f296795bd97a276793cb1f0df618fb6bd482ac57f7714d95d,,,,,-
+pages,21,,,,,-
+title_b,DGN0008A PowerPAD VSSOP - 1.1 mm max height,,,,,B1
+document_b,4218836/A,,,,,B1
+revision_b,A,,,,,B1
+date_b,11/2019,,,,,B1
+address_b,https://www.ti.com/lit/pdf/pptd274,,,,,-
+sha256_b,9b1c365bf29a9d1bec870476c222f7fc1e849883cec1ab9779cfe03f1804062d,,,,,-
+pages_b,4,,,,,-
+number,LM5112MYX/NOPB,HVSSOP-8,-40C..125C,reel 3500,-,17
+number,LM5112MY/NOPB,HVSSOP-8,-40C..125C,reel 1000,-,17

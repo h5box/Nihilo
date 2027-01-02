@@ -1,0 +1,5 @@
+- No junction temperature (TJ) rating is printed; operating free-air temperature TA is -40°C to 125°C (p.4), while storage temperature Tstg max is printed as 115°C (lower than operating max 125°C).
+- Leakage current (I_LEAK) and line capacitance (C_L) are specified at V_IO/V_BIAS = 2.5 V (not at V_RWM = 5.5 V); Figure 5-7 capacitance curve also stops at 5.0 V.
+- Dynamic resistance R_DYN has two lines on p.5: 1.0 ohm (Pin x to GND, taken as first line) and 0.6 ohm (GND to pin x), extracted from TLP 10 A to 20 A.
+- Pin 5 (NC) can be left floating, grounded, or connected to VCC (p.3).
+- Package Option Addendum (p.14) lists TPD4E1U06DCKRG4 with an apparent misprint "SC70 (DCK) | 3" (and includes a 3-pin DCK0003A drawing on p.24-26); omitted as a G4 plating/environmental variant, along with .B and SOT-23 (DBV) orderables.

@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,ON Semiconductor,,,,,1
+title,Complementary Silicon Plastic Power Transistors,,,,,1
+document,TIP31A/D,,,,,1
+revision,16,,,,,1
+date,"September, 2015",,,,,1
+address,https://agelectronica.lat/pdfs/textos/T/TIP32BG.PDF,,,,,-
+sha256,760ca6cb00fd180731bd7ba2908a9894e22bd856f5e1b718f696e197275b6df2,,,,,-
+pages,7,,,,,-
+number,TIP31CG,TO-220,-,tube 50,-,6
+number,TIP31G,TO-220,-,tube 50,volts=40V,6
+number,TIP31AG,TO-220,-,tube 50,volts=60V,6
+number,TIP31BG,TO-220,-,tube 50,volts=80V,6
+number,TIP32G,TO-220,-,tube 50,polarity=pnp volts=40V,6
+number,TIP32AG,TO-220,-,tube 50,polarity=pnp volts=60V,6
+number,TIP32BG,TO-220,-,tube 50,polarity=pnp volts=80V,6
+number,TIP32CG,TO-220,-,tube 50,polarity=pnp,6

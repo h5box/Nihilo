@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"LMR36015 4.2-V to 60-V, 1.5-A Ultra-Small Synchronous Step-Down Converter",,,,,1
+document,SNVSB49D,,,,,1
+revision,D,,,,,2
+date,SEPTEMBER 2020,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lmr36015.pdf,,,,,-
+sha256,debff5752da9f7fd226c514909578ce49a46dcea4c98b5e1617d8aa742ce0d67,,,,,-
+pages,50,,,,,-
+number,LMR36015ARNXR,VQFN-HR-12,-40C..150C,reel 3000,-,39
+number,LMR36015ARNXT,VQFN-HR-12,-40C..150C,reel 250,-,39
+number,LMR36015BRNXR,VQFN-HR-12,-40C..150C,reel 3000,frequency=1MHz,39
+number,LMR36015BRNXT,VQFN-HR-12,-40C..150C,reel 250,frequency=1MHz,39
+number,LMR36015FBRNXR,VQFN-HR-12,-40C..150C,reel 3000,frequency=1MHz light_load=fixed,39
+number,LMR36015FBRNXT,VQFN-HR-12,-40C..150C,reel 250,frequency=1MHz light_load=fixed,39

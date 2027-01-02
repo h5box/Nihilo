@@ -1,0 +1,7 @@
+- Pin 2 (Drain) is a truncated stub (1.75 mm max) connected internally to the exposed thermal pad (pin 4 / EP); the land pattern (p. 14) has 3 pads (1, 3, and EP).
+- Continuous drain current ratings on p. 1 are only at T_C (212 A silicon-limited at T_C = 25 C, 200 A package-limited, 150 A at T_C = 100 C), not T_A, so amps is `-`.
+- Absolute Maximum Ratings (p. 1) lists P_D = 300 W under a T_A = 25 C table header, but 300 W = (175 - 25) / 0.5 C/W (R_thetaJC) is at T_C = 25 C, not ambient (R_thetaJA = 62 C/W), so watts is `-`.
+- Lead width on p. 13 is 0.77..0.90 mm at the solderable foot (wider upper shoulder near the body is 1.23..1.36 mm).
+- The p. 13 outline prints "2X 5.08" between pins 1 and 3 (p. 14 prints "(5.08)"); 2.54 mm half-pitch is not printed.
+- Exposed thermal pad / drain tab dimensions (7.08..7.48 mm across x 8.15..8.55 mm along, 1.17..1.40 mm rear overhang) and pad 4 (7.48 x 8.55 mm) are recorded under tab_* and land_tab_*.
+- On p. 14, pad centers are given relative to PKG CL as 6.9 mm (pads 1, 3) and 3.4 mm (pad 4), so land_centres (10.3 mm sum) is not directly printed and left `-`.

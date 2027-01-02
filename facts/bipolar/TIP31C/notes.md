@@ -1,0 +1,6 @@
+- `watts` is 2.0 W at TA = 25 °C (free air); the datasheet also specifies PD = 40 W at TC = 25 °C (derate 0.32 W/°C above 25 °C).
+- `base_saturation` (VBE(sat), Fig. 10), `output_capacitance` (Ccb, Fig. 7), and `input_capacitance` (Ceb, Fig. 7) appear only as curves, not in tables, so they are `-`.
+- `fT` min 3.0 MHz is measured at IC = 500 mA, VCE = 10 V, ftest = 1.0 MHz; ON characteristics are pulse-tested (PW <= 300 us, duty cycle <= 2.0%).
+- Ordering table lists shipping as "50 Units / Rail", recorded as `tube 50`; all eight TO-220 Pb-free devices in the shared datasheet (TIP31G/AG/BG/CG NPN and TIP32G/AG/BG/CG PNP) are included.
+- TO-220 (Case 221A-09 Issue AH, Style 1): pin 4 is the cooling tab (connected to Collector), width B = 9.66..10.53 mm, exposed height T = 5.97..6.47 mm, thickness S = 1.15..1.39 mm, hole F = 3.61..4.09 mm; standing THT mount so `lead_length` and `tab_length` are `-`.
+- Additional lead dimensions not in `case.csv`: lead thickness J = 0.36..0.61 mm, upper shoulder width L = 1.15..1.52 mm over length H = 2.80..4.10 mm; no recommended PCB footprint is printed.

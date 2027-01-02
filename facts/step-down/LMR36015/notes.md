@@ -1,0 +1,8 @@
+- Sec 10.2.1.2.3 (p.20) refers to Sec 8.5 for the recommended output voltage range, but no VOUT range in volts is printed anywhere in Sec 8, so output_range is -.
+- Sec 8.1 (p.5) also gives SW to PGND <10-ns transients (-3.5V to 66.3V) and AGND to PGND (-0.3V to 0.3V); Sec 8.3 (p.5) footnote 2 adds that EN and PG must not exceed VIN + 0.3V.
+- EN has dual comparators (p.6, 13): VOUT precision enable VEN-VOUT-H = 1.157/1.231/1.3V with VEN-VOUT-HYS = 110mV typ (no falling VOUT voltage printed), plus standby VCC thresholds VEN-VCC-H <= 1.14V and VEN-VCC-L >= 0.3V.
+- UVLO (p.6, 15) is specified on internal LDO VCC (VCC-UVLO), which roughly equals VIN because the LDO is in dropout during transitions.
+- Power-good rising threshold VPG-LOW-UP (95% typ) is printed in Fig. 9-2/9-3 (p.12-13); Sec 8.5 (p.7) only prints VPG-LOW-DN (90/93/95%) and VPG-HYS (2% typ). PG sink current <= 4mA is from Sec 9.3.1 text (p.11).
+- input_capacitor least 4.7uF is from Sec 10.2.1.2.6 (p.23) and typical 5.14uF = 4.7uF + 2x220nF from Table 10-1 (p.19); pad 3 (NC) has no internal connection, though TI advises routing SW to it on PCB for CBOOT.
+- Package outline RNX0012A (p.44, 1mm max height, matches p.43 generic view and p.41 K0=1.05mm) was used; the PDF also appends wettable-flank RNX0012B (p.47, 0.8-0.9mm height, identical footprint).
+- In lands.csv (p.45, top view, origin at PKG CL / SYMM CL), pads 1, 2, 10-12 are solder-mask-defined with dimensioned exposed areas (0.6x0.25 and 0.25x1.825) and copper >= 0.05mm larger all around; pad 12 is 0.2-0.3mm x 1.525-1.725mm on the package (p.44).
