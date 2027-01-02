@@ -1,6 +1,6 @@
 make-walks-3: judge 193dcc35bde3ca917144095e9b997da34a913c94 examples/blind/turtle-car/walks fab --effort 4
-forgotten 77.5 of 314.0 s
-forgotten 88.5 of 314.0 s
-forgotten 99.5 of 314.0 s
-forgotten 111.5 of 314.0 s
-forgotten 122.5 of 314.0 s
+what takes power: 25 of 36 runs
+what takes power: 29 of 36 runs
+what takes power: 30 of 36 runs
+what takes power: 35 of 36 runs
+what takes power: 35 of 36 runs after 3 min, waiting for `forgotten` (85 s so far)
