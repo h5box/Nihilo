@@ -50,6 +50,9 @@ try {
   const can = (deed) => told.can.includes(deed), values = () => page.evaluate(() => [...(nihilo.now.row?.values ?? [])]), at = () => page.evaluate(() => nihilo.now.row?.at ?? 0);
   if (can("run")) {
     await until(page, "it runs", async () => (await at()) > 0.2);
+    // Whoever pulls a cable reads what it leads to, and not in which state it is.
+    const pulls = await page.evaluate(() => [...document.querySelectorAll("button")].map((b) => b.textContent.trim()).filter((text) => /^(Connect|Disconnect) (connected|plugged|disconnected)$/i.test(text)));
+    if (pulls.length) wrong("a button of a cable is called", ...pulls);
     // Stood still it stays, and goes on when somebody wants it.
     await page.focus("canvas.scene");
     await page.keyboard.press("Space");

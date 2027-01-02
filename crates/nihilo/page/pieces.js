@@ -13,7 +13,7 @@ export function Control({ of: c, name: said }) {
   if (c.kind === "button") return h(Hold, { of: on, on: (down) => set(c, down ? 1 : 0) }, name);
   if (c.kind === "plug" && c.main) {
     const several = controls().filter((o) => o.kind === "plug" && o.main).length > 1;
-    return h(Button, { on: () => set(c, on() ? 0 : 1) }, () => behind(t(on() ? "out" : "in"), said ? said() : several ? called(c.of) : lang() === "en" && !name().includes(called(c.of)) ? name().toLowerCase() : name()));
+    return h(Button, { on: () => set(c, on() ? 0 : 1) }, () => behind(t(on() ? "out" : "in"), said ? said() : several || lang() === "en" ? called(c.of) : name()));
   }
   const note = () => (!c.main && sentence(c.about) !== name() ? sentence(c.about) : "");
   if (c.kind === "choice") return h(Row, {}, h("span", {}, name), h(Select, { label: name, of: value, on: (v) => set(c, Number(v)), all: () => c.choices.map((x) => [x.value, called(x.name)]) }));
