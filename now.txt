@@ -1,6 +1,6 @@
 judge-t-nihilo2: test ce7c99156b99d28ce689cf80d41757d886894969 -p nihilo
-test the_page_is_there_before_the_comparison ... ok
-test one_face_for_everything has been running for over 60 seconds
-test shadows_are_soft ... ok
-test what_comes_to_rest_keeps_its_light has been running for over 60 seconds
-test no_light_changes_by_itself ... ok
+    the_test_of_the_boards_can_wait
+test result: FAILED. 90 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 467.83s
+error: test failed, to rerun pass `-p nihilo --test project`
+     Running tests/quick.rs (/opt/nihilo-worker/target/debug/build/nihilo/cf415f9b58d9fa41/out/quick-cf415f9b58d9fa41)
+running 4 tests
