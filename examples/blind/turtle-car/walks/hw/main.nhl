@@ -302,6 +302,12 @@ device TurtleCar {
         plug: ChargerPlug
         charger.cable -- plug.charger
         plug.cable -- usb.usb
+        net AWAKE_AT_CHARGER        // NSLEEP while a charger feeds the car, 0 V otherwise
+        watch: ChargerWatch
+        watch.VBUS -- VBUS
+        watch.SLEEP -- NSLEEP
+        watch.TOLD -- AWAKE_AT_CHARGER
+        watch.GND -- GND
         term: Terminal
         term.GND -- GND
         term.RX -- tsay.P
@@ -388,10 +394,16 @@ device TurtleCar {
 
     // Whatever the program does, even one that has gone mad: a motor held fast takes 1.5 A at most, and what the board is made for is
     // 2 A; and no motor runs while a charger is there, for a transistor sees to it (`plugged-in`).
+    //
+    // And no motor may run while the cell is charged. Two ways see to that, each with its own divider at the socket: q_no, which asks no
+    // program, and the program, every 4 ms. It is asked where it counts, with 5 V in the car, and not with a plug in the socket: a cable that
+    // brings nothing, because its other end is nowhere or the socket is broken, cannot be felt by a car and charges nothing. What
+    // it can do with such a one is to pull: its tyres slip at 2.7 N at most (270 g, rubber on rough wood), and a plug stays in its socket up to
+    // 6 N at least, as makers of USB-C sockets promise after all their cycles. So the wheels slip or stand, and then it stops by itself.
     safety {
         current ml ..2A
         current mr ..2A
-        when set plug.there 1 { volts NSLEEP ..0.8V within 200ms }
+        volts AWAKE_AT_CHARGER ..0.8V within 50ms
     }
 
     limits {

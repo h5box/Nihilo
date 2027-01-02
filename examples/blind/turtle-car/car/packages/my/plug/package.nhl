@@ -1,5 +1,5 @@
 package "1.0.0"
-brief "The plug of the phone charger, which somebody puts into the car now and then"
+brief "The plug of the phone charger, which somebody puts into the car now and then, and who looks that no motor runs then"
 
 // In a class room the charger is not in its socket: this part keeps the two apart until a scenario puts `there` to 1. The charger
 // behind it is the one of the registry and stays switched on.
@@ -22,4 +22,17 @@ part ChargerPlug {
     }
     stimulus there 0 0..1 passing "1: the plug is in the socket of the car"
     behavior "plug.c" { symbol plug_model }
+}
+
+// The wish was: no driving while it is charged. It is charged from 4 V at the socket on, where the charger chip begins (TP4056: 4 V to 8 V).
+// So TOLD is what the sleep pin of the motor drivers has while that is there, and 0 V otherwise: nothing else says both at once.
+part ChargerWatch {
+    class harness
+    brief "Somebody who looks at the sleep pin of the motor drivers while a charger feeds the car"
+    pin 1 VBUS passive
+    pin 2 SLEEP passive
+    pin 3 TOLD passive
+    pin 4 GND ground
+    model { supply told TOLD GND volts 0 ohms 1kohm }
+    behavior "watch.c" { symbol watch_model }
 }

@@ -235,21 +235,32 @@ static void forks_read(uint16_t to[FORKS]) {
     to[RIGHT_B] = hal_adc_read(BOARD_RIGHT_B);
 }
 
-/* True if an edge has just gone by. */
+/* True if an edge has just gone by. A wheel may stop at the very moment in which an edge has gone by, and turn back:
+ * then the light comes back from half way only, which is no more than half a swing. So an edge is as well where the
+ * light is back near the end that it came from. */
 static bool fork_edge(fork *f, uint16_t now) {
     const uint16_t half = (f->swing ? f->swing : SWING_FIRST) / 2;
     if (f->open ? now > f->end : now < f->end)
         f->end = now;
-    if ((f->open ? f->end - now : now - f->end) <= half)
+    const int32_t back = f->open ? f->end - now : now - f->end,
+                  gone = f->open ? f->end - f->before : f->before - f->end;
+    const bool whole = back > half, returns = !whole && f->seen >= 2 && f->sure && gone * 5 > f->swing * 2 &&
+                                              (gone - back) * 10 < f->swing * 3;
+    if (!whole && !returns)
         return false;
     /* The first half was perhaps none: the light may have come on at its very end. */
-    if (f->seen >= 2 || (f->seen && !f->sure))
+    if (whole && (f->seen >= 2 || (f->seen && !f->sure)))
         f->swing = (uint16_t)(f->open ? f->end - f->before : f->before - f->end);
     if (f->seen >= 2)
         f->sure = true;
     if (f->seen < 255)
         f->seen++;
-    f->before = f->end;
+    if (whole)
+        f->before = f->end;
+    else { /* it has not seen the end at which it turned back */
+        const int32_t end = f->open ? f->before + f->swing : f->before - f->swing;
+        f->before = (uint16_t)(end < 0 ? 0 : end > 65535 ? 65535 : end);
+    }
     f->end = now;
     f->open = !f->open;
     return true;
@@ -723,10 +734,11 @@ static void bridge(hal_pwm forward, hal_pwm back, float volts) {
 
 static bool swapped[2]; /* a motor whose wires sit in each other's holes, as test_wheels() has found out */
 
+/* While a charger is there the bridges stay asleep. q_no on the board sees to that as well, whatever happens here. */
 static void motors(float left, float right) {
     bridge(BOARD_LEFT_FWD, BOARD_LEFT_REV, swapped[0] ? -left : left);
     bridge(BOARD_RIGHT_FWD, BOARD_RIGHT_REV, swapped[1] ? -right : right);
-    hal_pin_write(BOARD_MOTORS, true);
+    hal_pin_write(BOARD_MOTORS, !charger());
     wheels[0].volts = left;
     wheels[1].volts = right;
 }
@@ -742,9 +754,10 @@ static void motors_off(void) {
 
 /* Both shorted, until the car stands. */
 static void brake(uint32_t ms) {
-    motors(0, 0);
-    for (uint32_t t = 0; t < ms; t += BEAT_MS)
+    for (uint32_t t = 0; t < ms; t += BEAT_MS) {
+        motors(0, 0);
         beat();
+    }
     motors_off();
 }
 
