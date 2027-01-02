@@ -1,6 +1,6 @@
-parts-reg982-2: part 8ff0e464f039f16c0c569d3783eda40dbf9b051c packages 2
-test what_nobody_can_order_is_refused ... ok
-test what_the_two_readers_can_differ_in ... ok
-test which_way_round_pads_run ... ok
-test what_looks_and_listens_gets_an_opening ... ok
-test tables_become_packages ... ok
+arm-heat: test 3922d3d26e3485d1855feaff45549422c7e25061 -p nihilo-fab --test joint
+   Compiling nihilo-fab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-fab)
+    Finished `test` profile [optimized + debuginfo] target(s) in 1m 21s
+     Running tests/joint.rs (/opt/nihilo-worker/target/debug/build/nihilo-fab/ae73134e2a4a9ef9/out/joint-ae73134e2a4a9ef9)
+running 1 test
+test is_routed_and_kicad_has_nothing_against_it has been running for over 60 seconds
