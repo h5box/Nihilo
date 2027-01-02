@@ -1,6 +1,6 @@
 make-hub-2: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/arm6/hub fab --effort 4
-attacks: 317 of 536 runs after 2.9 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (39 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (38 min so far), `miswire stop.P3 and stop.P4 exchanged for good` (7 min so far) and 1 more
-attacks: 317 of 536 runs after 2.9 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (39 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (39 min so far), `miswire stop.P3 and stop.P4 exchanged for good` (7 min so far) and 1 more
-attacks: 317 of 536 runs after 2.9 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (40 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (39 min so far), `miswire stop.P3 and stop.P4 exchanged for good` (8 min so far) and 1 more
-318/536 attacks, `miswire usb.DN1 to V3V3 (3.3V) for 1s` is under way for 40 min, last miswire stop.P3 and stop.P4 exchanged for good
-319/536 attacks, `miswire usb.DN1 to V3V3 (3.3V) for good` is under way for 39 min, miswire usb.DN1 to V3V3 (3.3V) for 1s has failed: R004 the device does not find back to work within 10 s: `works` misses expect pc "ok off" by 700ms (seen: not received) (played from 40.88s on); pc says: D- is pulled
+345/536 attacks, `bus SENSE_SDA low for 1s` is under way for 14 min, last bus SENSE_SCL low for 20ns at end of 0x40 read
+attacks: 347 of 536 runs after 3.0 h, waiting for `bus SENSE_SDA low for 1s` (14 min so far), `bus noise 1 on sense` (32 s so far), `bus noise 2 on sense` (31 s so far) and 1 more
+348/536 attacks, `bus SENSE_SDA low for 1s` is under way for 14 min, last bus noise 1 on sense
+attacks: 349 of 536 runs after 3.0 h, waiting for `bus SENSE_SDA low for 1s` (15 min so far), `bus SENSE_SDA low for 1s while accident takes 2.7W` (68 s so far), `bus SENSE_SCL low for 1s while accident takes 2.7W` (33 s so far) and 1 more
+attacks: 349 of 536 runs after 3.0 h, waiting for `bus SENSE_SDA low for 1s` (15 min so far), `bus SENSE_SDA low for 1s while accident takes 2.7W` (2 min so far), `bus SENSE_SCL low for 1s while accident takes 2.7W` (63 s so far) and 1 more
