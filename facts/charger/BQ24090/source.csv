@@ -1,0 +1,19 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"BQ2409x 1-A, Single-Input, Single-Cell Li-Ion and Li-Pol Battery Chargers",,,,,1
+document,SLUS968H,,,,,1
+revision,H,,,,,1
+date,APRIL 2021,,,,,1
+address,https://www.ti.com/lit/ds/symlink/bq24090.pdf,,,,,-
+sha256,535d77992f2c1337b84f15a7cb41ff498f6e120396b1e2b17d27a2b933f516d7,,,,,-
+pages,43,,,,,-
+number,BQ24090DGQR,HVSSOP-10,0C..125C,reel 2500,-,34
+number,BQ24090DGQT,HVSSOP-10,0C..125C,reel 250,-,34
+number,BQ24091DGQR,HVSSOP-10,-40C..150C,reel 2500,enable_current=5.0uA,34
+number,BQ24091DGQT,HVSSOP-10,-40C..150C,reel 250,enable_current=5.0uA,34
+number,BQ24092DGQR,HVSSOP-10,-40C..150C,reel 2500,hot_threshold=178mV,34
+number,BQ24092DGQT,HVSSOP-10,-40C..150C,reel 250,hot_threshold=178mV,34
+number,BQ24093DGQR,HVSSOP-10,-40C..150C,reel 2500,hot_threshold=178mV enable_current=5.0uA,34
+number,BQ24093DGQT,HVSSOP-10,-40C..150C,reel 250,hot_threshold=178mV enable_current=5.0uA,34
+number,BQ24095DGQR,HVSSOP-10,0C..125C,reel 2500,charge_voltage=4.35V,34
+number,BQ24095DGQT,HVSSOP-10,0C..125C,reel 250,charge_voltage=4.35V,34

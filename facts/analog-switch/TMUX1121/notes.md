@@ -1,0 +1,7 @@
+- Section 6.1 (page 4) prints continuous switch current as "IDC +/- 10%" referring to Section 6.3, which gives IDC = 150 mA at Tj = 25 C (derating to 120 mA at 85 C, 60 mA at 125 C, 50 mA at 130 C); Ptot = 300 mW derates above TA = 88 C by 4.87 mW/C.
+- Dynamic tables give a single combined transition time tTRAN (12 ns typ, 18 ns max at 5 V, defined in Section 7.4 for 10% rise and fall) rather than separate tON and tOFF; copied into both on_time and off_time.
+- Break-before-make time tOPEN(BBM) (8 ns typ, 1 ns min at 5 V) applies to TMUX1123 only (mixed active-high/active-low), not TMUX1121 (both channels active-high).
+- Off capacitance differs between source (CSOFF = 6 pF, entered as off_capacitance) and drain (CDOFF = 10 pF); on capacitance is 18 pF for both.
+- SEL1 and SEL2 have fail-safe 1.8 V-compatible logic inputs rated up to 5.5 V operating (6 V abs max) regardless of VDD, with no internal pull resistors (tie unused pins to GND or VDD).
+- Section 8.3.4 (page 19) refers to control pins as "(EN, A0, A1)", an apparent copy-paste from another TMUX datasheet; this part's pins are SEL1 and SEL2.
+- TMUX1122DGKR has both channels active-low (chooses S1 S2/- -), and TMUX1123DGKR is mixed (Ch1 active-high, Ch2 active-low, chooses - S2/S1 -) with break-before-make.

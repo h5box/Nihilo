@@ -1,0 +1,7 @@
+- Addendum (p. 17) lists SN74HC132DR1G4 (-40 to 125 C) with no non-G4 base entry, so it is kept in source.csv; .A plating variants are omitted per forms.md. SN74HC132D and SN74HC132DT are marked Obsolete with no carrier quantity.
+- Section 6.1 Absolute Maximum Ratings (p. 4) has no separate VI/VO rows; -0.5 V and VCC limits on inputs and outputs come from the IIK/IOK clamp-current conditions (note 2 allows exceeding voltage if +-20 mA clamp current is observed).
+- Section 6.3 Recommended Operating Conditions (p. 4) omits IOH/IOL; max output current (5.2 mA) therefore comes from the highest-supply VOL test condition (6 V, p. 5) per forms.md.
+- Misprint in 6.5 Electrical Characteristics (p. 5): VT+ at 4.5 V prints 25 C TYP as ".5" (below MIN 1.55 V, missing "2" of 2.5 V); typical is left "-" because the checker requires least <= typical <= most.
+- Misprint in 6.5 Electrical Characteristics (p. 5): VOH at 4.5 V, IOH = -4 mA prints -40 to 85 C 3.84 V in the MAX column instead of MIN; recorded under least as the over-temperature VOH minimum.
+- Section 6.5 (p. 5) prints "VI = VCC or 0" twice in the ICC condition cells (omitting IO = 0), and Section 6.7 (p. 6) does not list CL in the switching table (Section 9.2.1.1 p. 11 specifies up to 50 pF).
+- Electrical and switching values are taken from Commercial 74xx tables (pp. 5-6), not Military 54xx tables (pp. 6-7).

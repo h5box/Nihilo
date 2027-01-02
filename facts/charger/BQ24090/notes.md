@@ -1,0 +1,9 @@
+- Recommended operating conditions (p. 7) lists IN voltage range 3.5-12 V (OVP shuts off charging above 6.65 V typ; reduced performance <4.5 V) and IN operating voltage range 4.45-6.45 V; `operating` uses 4.45-6.45 V.
+- Section 8.4 (p. 7) gives RthetaJA = 71.2 C/W, while Section 8.5 (still labeled "5 x 3 mm MSOP") gives 52 C/W and 1.92 W on a JEDEC High-K board with a 2x3 via matrix.
+- Page 1 and Sec. 9.2 block diagram (p. 17) say 150 C thermal shutdown, whereas Section 8.6 (p. 10) specifies TJ(OFF) = 155 C typ (20 C hysteresis).
+- TS doubles as chip enable (TS/CE): pulling low (<88 mV, 12 mV hys) disables IC (IIN(STDBY) <= 125 uA); floating enters TTDM charging mode. `standby_current` is `-` because IIN(STDBY) is for TS=LO (disabled) and IOUT(DONE) <= 6 uA is on OUT.
+- BQ24090 is non-JEITA (0-45 C window, 10 kOhm NTC), so `hot_threshold` uses VTS-45C (278 mV); VTS-60C (178 mV) is for JEITA variants BQ24092/3, and BQ24091/3 use 100 kOhm NTC (5 uA bias).
+- `again_threshold` prints VO(REG) - 0.120 V (min) to VO(REG) - 0.070 V (max), recorded as positive drop 0.070-0.120 V (typ 0.095 V).
+- Typical application (p. 1, 27) uses 1 uF on IN and OUT (Table 7-1 expected range 1-10 uF).
+- On p. 41 the recommended thermal pad is solder-mask-defined: copper is 2.2 x 3.1 mm (`land_below_*`), solder mask opening is 1.83 x 1.89 mm.
+- Package option addendum (p. 34-35) also lists .A and .B variants, omitted per TI suffix rule.

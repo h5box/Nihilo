@@ -1,0 +1,7 @@
+- For capacitive loads, derate the 3.0 A average forward current by 20% (page 2); the 3.0 A rating assumes a 60 Hz single-phase resistive load with 1/2 in. leads at TL = 105 C.
+- Storage temperature Tstg (-65 to +175 C) exceeds operating junction temperature TJ (-65 to +150 C).
+- Page 2 prints `8 ms Single Half-Sine-Wave` for IFSM (200 A, one cycle), while Fig. 2 shows 60 Hz (8.33 ms half-wave).
+- Fig. 1 (`Forward Voltage`, page 4) starts at iF = 0.2 A, so `forward_curve` at 0.03 A (amps/100) is off-scale and omitted.
+- Page 2 reverse current is specified at TA = 25 C and TA = 100 C (entered under `tj`) at rated DC voltage (1000 V for 1N5408).
+- Page 3 lists typical RthetaJA from 28 C/W (large copper plane) to 63 C/W (Vector T-28 terminals, 3/4 in. leads); page 2 table gives 53 C/W for PC board mount with 1/2 in. leads.
+- Case 267-05 (page 6, controlling dimension inch) has straight axial leads of length K >= 25.40 mm per end (unformed wire length, not mapped to `lead_length` or `leads_down`) and no PCB footprint or hole recommendation.

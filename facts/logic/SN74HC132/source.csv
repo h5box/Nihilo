@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,SNx4HC132 Quadruple 2-Input NAND Gates with Schmitt-Trigger Inputs,,,,,1
+document,SCLS034H,,,,,1
+revision,H,,,,,1
+date,JANUARY 2021,,,,,1
+address,https://www.ti.com/lit/ds/symlink/sn74hc132.pdf,,,,,-
+sha256,e3dcb01697eb333417051aaa49cf7de4f186eb023482333c510a343137ab2387,,,,,-
+pages,43,,,,,-
+number,SN74HC132DR,SOIC-14,-40C..85C,reel 2500,-,17
+number,SN74HC132D,SOIC-14,-40C..85C,-,-,17
+number,SN74HC132DR1G4,SOIC-14,-40C..125C,reel 2500,-,17
+number,SN74HC132DT,SOIC-14,-40C..85C,-,-,17

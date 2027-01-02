@@ -1,0 +1,5 @@
+- theta-ja is 50 C/W max from Table 5.2 (1 in^2, 2 oz Cu; minimum pad area is 125 C/W max on p. 4); p. 1 note 1 states 40 C/W typical on the same 1 in^2 pad used for amps (26 A) and watts (3.2 W).
+- Table 5.2 labels RθJC = 0.8 C/W max as "(top of package)", an apparent misprint since PD(TC=25 C) = 156 W (125 K / 0.8 C/W) and p. 1 note 2 / Fig. 1 / Fig. 10 list it as RθJC of the bottom-cooled package.
+- Page 11 Package Option Addendum prints `-` for Op temp of CSD18502Q5B while printing `-55 to 150` for CSD18502Q5BT (and .B variants); copied as printed.
+- Page 9 Recommended PCB Pattern merges drain pads 5-8 with the bottom drain pad into a single 4.440 x 4.520 mm pad (0.590 mm finger notches, 1.100 mm gap to pads 1-4); outer and center spans are not printed directly.
+- No hot RDS(on) table row or continuous body diode current rating is printed (RDS(on) at TC = 125 C appears only on Fig. 7/8 curves).
