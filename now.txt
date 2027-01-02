@@ -1,6 +1,6 @@
 m-grip4: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blower/grip fab --effort 4
-watching whether the device stays at work while `program-hangs` moves its supplies
-watching the undisturbed device in scenario `levels`, 5.7 s long
-the undisturbed device: 0 of 5 runs after 30 s, waiting for `levels` (30 s so far)
-the undisturbed device: 1 of 5 runs
-the undisturbed device: 1 of 5 runs after 82 s, waiting for `levels` (82 s so far)
+the undisturbed device: 1 of 5 runs after 2 min, waiting for `levels` (2 min so far)
+the undisturbed device: 2 of 5 runs
+the undisturbed device: 3 of 5 runs
+the undisturbed device: 4 of 5 runs
+looking for the moments at which an attack hurts most
