@@ -1,6 +1,6 @@
 m-reader3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/busbars/reader fab --effort 4
-attacks: 47 of 174 runs after 1.7 h, waiting for `miswire line.P3 to V24 (24V) for 1s` (10 min so far), `miswire line.P3 to V24 (24V) without supply` (6 min so far), `miswire line.P3 to V5 (5V) for 1s` (5 min so far) and 1 more
-attacks: 47 of 174 runs after 1.7 h, waiting for `miswire line.P3 to V24 (24V) for 1s` (11 min so far), `miswire line.P3 to V24 (24V) without supply` (7 min so far), `miswire line.P3 to V5 (5V) for 1s` (6 min so far) and 1 more
-attacks: 47 of 174 runs after 1.7 h, waiting for `miswire line.P3 to V24 (24V) for 1s` (11 min so far), `miswire line.P3 to V24 (24V) without supply` (7 min so far), `miswire line.P3 to V5 (5V) for 1s` (6 min so far) and 1 more
-attacks: 47 of 174 runs after 1.7 h, waiting for `miswire line.P3 to V24 (24V) for 1s` (12 min so far), `miswire line.P3 to V24 (24V) without supply` (8 min so far), `miswire line.P3 to V5 (5V) for 1s` (7 min so far) and 1 more
-attacks: 47 of 174 runs after 1.7 h, waiting for `miswire line.P3 to V24 (24V) for 1s` (12 min so far), `miswire line.P3 to V24 (24V) without supply` (8 min so far), `miswire line.P3 to V5 (5V) for 1s` (7 min so far) and 1 more
+attacks: 51 of 174 runs after 1.9 h, waiting for `miswire line.P3 to V5 (5V) without supply` (11 min so far), `miswire line.P3 to V3V3 (3.3V) for 1s` (8 min so far), `miswire line.P3 to V3V3 (3.3V) without supply` (2 min so far) and 1 more
+attacks: 51 of 174 runs after 1.9 h, waiting for `miswire line.P3 to V5 (5V) without supply` (12 min so far), `miswire line.P3 to V3V3 (3.3V) for 1s` (8 min so far), `miswire line.P3 to V3V3 (3.3V) without supply` (3 min so far) and 1 more
+52/174 attacks, about 4.2 h left, last miswire line.P3 to V5 (5V) without supply
+attacks: 52 of 174 runs after 1.9 h, waiting for `miswire line.P3 to V3V3 (3.3V) for 1s` (9 min so far), `miswire line.P3 to V3V3 (3.3V) without supply` (3 min so far), `miswire line.P4 to GND for 1s` (2 min so far) and 1 more
+attacks: 52 of 174 runs after 1.9 h, waiting for `miswire line.P3 to V3V3 (3.3V) for 1s` (10 min so far), `miswire line.P3 to V3V3 (3.3V) without supply` (4 min so far), `miswire line.P4 to GND for 1s` (3 min so far) and 1 more
