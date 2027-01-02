@@ -259,7 +259,15 @@ pub fn function(facts: &Facts, a: &Attack, proof: &Proof, seen: &Seen) -> Vec<Di
         };
         let text =
             format!("the device does not find back to work within 10 s: `{scenario}` misses {}{played}{state}{helped}", list(&seen.missed));
-        out.push(Diag::error("R004", text).help(way_back(a)).data(data));
+        let help = match &seen.counts_from {
+            Some(knob) => format!(
+                "the scenario may not have begun where it did the first time: a device counts `{knob}` from where the knob stood when it \
+                 started or noticed a detent last, and it turns too far to try every place. Let `{scenario}` first turn it as far as the \
+                 setting goes, and count from there"
+            ),
+            None => way_back(a),
+        };
+        out.push(Diag::error("R004", text).help(help).data(data));
     } else if verdict == Verdict::Shifted && !a.lasts {
         let each = |(promise, now, before): &(String, String, String)| format!("{promise} (seen: {now}, before {before})");
         let all = seen.beside.iter().map(each).collect::<Vec<_>>().join(", ");

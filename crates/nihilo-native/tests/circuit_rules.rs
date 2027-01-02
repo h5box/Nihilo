@@ -389,6 +389,47 @@ fn what_switches_beside_an_edge_ends_no_level() {
     }
 }
 
+/// Somebody puts 2.6 V on a line with 100 pF behind a cable of 5 uH and 10 ohm. It is a tank and swings there, 2.6 V - 2.6 V exp(-t R / 2 L) cos(w t):
+/// down to 0.34 V, to 0.64 V and then to 0.89, which is no low for an input that asks for 0.8. So one edge is meant and four are swings, and none of the
+/// voltages at which it turned is a level. At 0 V again it goes there once, for the clamps of the input take the rest. Driven to 0.7 V and back through a
+/// resistor it makes as many edges as quickly, and each of them was meant.
+#[test]
+fn where_a_line_turns_while_it_swings_is_no_level() {
+    for (way, kind) in WAYS {
+        let mut b = Bench::new();
+        b.supply("V5", 5.0);
+        b.source("host", "V5", 5.0, 0.01);
+        b.capacitor("bulk", "V5", "GND", 1e-6);
+        b.source("line", "FAR", 0.0, 0.01);
+        b.element("cable", Inductor, &["FAR", "IN"], &[("henries", 5e-6), ("dcr", 10.0)]);
+        b.element("c", Capacitor, &["IN", "GND"], &[("farads", 100e-12), kind[0], kind[1]]);
+        b.source("other", "CALM", 0.0, 1e3);
+        b.element("d", Capacitor, &["CALM", "GND"], &[("farads", 100e-12), kind[0], kind[1]]);
+        for (name, net) in [("u", "IN"), ("calm", "CALM")] {
+            let input = PinDef { vil: fixed(0.8), vih: fixed(2.0), ..pin("P", PinKind::Input) };
+            let pins = [(pin("VDD", PinKind::PowerIn), Some("V5")), (pin("VSS", PinKind::Ground), Some("GND")), (input, Some(net))];
+            b.chip(name, Some("VDD"), 2.0, 1.8, &pins);
+        }
+        let d = Device::of(&b);
+        let (line, other) = (d.param("line.e.volts"), d.param("other.e.volts"));
+        for fidelity in BOTH {
+            let what = format!("{way} {fidelity}");
+            let mut s = Script::default();
+            s.at(1e-3, at_once(line, 2.6)).at(2e-3, at_once(line, 0.0));
+            for (i, volts) in [3.3, 0.7, 3.3, 0.7, 3.3, 0.0].into_iter().enumerate() {
+                s.at(1e-3 + 1e-6 * i as f64, at_once(other, volts));
+            }
+            let run = d.run(&measured(&s, 3e-3), &[fidelity]);
+            let (n, calm) = (run.net(d.net("IN")), run.net(d.net("CALM")));
+            assert_eq!((n.rises, n.falls, n.swings), (3.0, 3.0, 4.0), "{what}");
+            near(&what, n.lowest_high, 2.6, 5e-3);
+            near(&what, n.highest_low, 0.0, 5e-3);
+            assert_eq!((calm.rises, calm.falls, calm.swings), (3.0, 3.0, 0.0), "{what}");
+            near(&what, calm.highest_low, 0.7, 5e-3);
+        }
+    }
+}
+
 /// Two inputs at one line, of which one takes 0.7 V for a low and the other does not. That is the level of the line whichever of the two comes first in
 /// the source, and so is a high of 2 V that only one of them believes. A third input, at 6 V, never hears of the line and has no say.
 #[test]

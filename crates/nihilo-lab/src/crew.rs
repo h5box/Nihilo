@@ -7,6 +7,7 @@ use nihilo_native::{At, Image, Moves, RunOptions, Session, SessionOptions, run_w
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use std::cell::Cell;
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::thread;
@@ -218,6 +219,20 @@ impl Watch<'_> {
         let meanwhile = || Some(format!("{what}: {:.0} s so far{}", started.elapsed().as_secs_f64(), far()));
         let mut done = self.each_meanwhile(&[()], |()| f(), |_, _| None, patience, meanwhile)?;
         Ok(done.remove(0))
+    }
+
+    /// Does one thing that nobody has to be told of when it is short. When it is not, it is said now and then what is waited for.
+    pub fn waits<R: Send>(&mut self, what: &str, f: impl FnOnce() -> R + Send) -> Result<R, Diags> {
+        self.waits_within(what, f, NEWS)
+    }
+
+    fn waits_within<R: Send>(&mut self, what: &str, f: impl FnOnce() -> R + Send, patience: Duration) -> Result<R, Diags> {
+        let started = Instant::now();
+        let once = Mutex::new(Some(f));
+        let one = |()| once.lock().ok().and_then(|mut f| f.take()).map(|f| f());
+        let meanwhile = || Some(format!("{what}: {} so far", lasted(started.elapsed())));
+        let done = self.each_meanwhile(&[()], |()| one(()), |_, _| None, patience, meanwhile)?;
+        done.into_iter().flatten().next().ok_or_else(|| interrupted().into())
     }
 
     /// Applies `f` to all jobs, as many at a time as there are processors. The
@@ -684,6 +699,24 @@ mod tests {
         assert_eq!(after(60, 60, 100, 1).unwrap(), "40 s");
         // Nobody needs to know that it is over soon, or over.
         assert_eq!((after(60, 99, 100, 1), after(60, 100, 100, 1), after(0, 0, 0, 0)), (None, None, None));
+    }
+
+    /// A single long thing is as good as many.
+    #[test]
+    fn one_long_wait_is_not_silent() {
+        let (mut said, cancel) = (Vec::new(), AtomicBool::new(false));
+        let mut w = Watch { progress: &mut |s| said.push(s.to_string()), cancel: &cancel };
+        let mut count = 0;
+        let slow = || {
+            thread::sleep(Duration::from_millis(300));
+            count += 1;
+            count
+        };
+        assert_eq!(w.waits_within("baking", slow, Duration::from_millis(20)).unwrap(), 1);
+        assert_eq!(w.waits("a glance", || 2).unwrap(), 2);
+        assert!(!said.is_empty() && said.iter().all(|s| s == "baking: 0 s so far"), "{said:?}");
+        cancel.store(true, Ordering::Relaxed);
+        assert!(Watch { progress: &mut |_| {}, cancel: &cancel }.waits("nothing", || ()).is_err());
     }
 
     #[test]

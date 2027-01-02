@@ -251,6 +251,7 @@ says what to change.
 - **Buttons.** Where the actuator is more than 1 mm below the outer face of the lid there is a plunger: a shaft 0.4 mm thinner than the
   hole, from 0.2 mm above the actuator to 1 mm above the lid, with a collar 0.1 mm under the lid or in a pocket of it. In the floor it ends
   flush.
+- **Shafts** of encoders and potentiometers come out through a round hole. The knob that goes onto one is not in the list of parts: `order.md` says so.
 - Nothing is thinner than 0.8 mm, nothing overhangs by more than 45 degrees except bridges of up to 10 mm.
 
 STEP files are exact solids in millimetres, STL files the same shape within 0.01 mm, in the coordinates of the board.
@@ -361,6 +362,15 @@ Economic takes parts on one side, none marked `standard-only`, boards from 10 x 
 - four layers, usual build, green: 2 to 30 of 1.0 mm and 2 to 50 of 1.2 mm with tin, 2 to 50 of 1.6 mm with any finish
 - six layers, usual build, green: 2 to 30 of 1.6 mm with gold. The table does not say which rows are for how many layers: we go by their order
 
+The table has no column for copper, and no other public page says whether Economic takes other than 1 oz (read on 2 January 2027). Such a board
+stays with Economic; `order.md` says that the page may refuse it, and what Standard costs more.
+
+Where both services can be chosen for an order Standard costs at least 14.93 more, and what is missing to that is taken as a handling fee (the
+factory's page of prices, read on 2 January 2027). So Economic is always the cheaper one where it can be had, however many parts are Extended. The
+bill of `fab` has no such fee: it takes Standard only where the rules above leave no choice, and there the text of the page names none, though
+its table has "≥ $14.93" in the column of Standard without a condition. Who chooses Standard where Economic
+can be had pays what is missing.
+
 Everything else is Standard, up to 460 x 500 mm, which adds rails of 5 mm on two sides and brings boards to at least 70 x 70 mm. Neither
 puts parts on a single board.
 
@@ -382,7 +392,10 @@ does every `solid` printed in one of these; the report names the others, TPU amo
 500, 0.0054 from 10,000.
 
 **A machine of several boards** is an order for each kind of board, and each costs what it costs alone. Only parts and screws that a person
-buys are bought once for all boards.
+buys are bought once for all boards. A device that is nothing but bought parts, such as a camera on the cable of a computer, needs
+neither a scenario nor a package: `purchase.csv` lists it, with the date of its price or without a price, and `order.md` says "bought,
+nothing to make". That holds only while no pin of it has a net, no cable of the machine leads to it, nothing of it is on a board, drawn or
+programmed, and its source states no limits, board, safety or scenario. With any of these it is judged like all others.
 
 ## Ordering
 

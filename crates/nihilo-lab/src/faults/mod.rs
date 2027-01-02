@@ -165,7 +165,7 @@ fn whole(p: &Project, d: &Design, firmware: &[Firmware], o: &FaultsOptions) -> S
 /// Not which faults were asked for: what is found of one by itself is good for all of them, on another machine as well.
 fn base(p: &Project, d: &Design, firmware: &[Firmware]) -> String {
     let flashed: Vec<&str> = firmware.iter().map(|f| f.sha256.as_str()).collect();
-    kept::name(&[&kept::device(&kept::circuit(d)), &text_of_models(p, d), &flashed.join(" ")])
+    kept::name(&[&kept::beside_firmware(&kept::circuit(d)), &text_of_models(p, d), &flashed.join(" ")])
 }
 
 /// Plays the faults of a device. Its promises are those of its `safety` block, which it has.

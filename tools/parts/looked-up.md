@@ -13,6 +13,7 @@ document and goes into `looked-up.csv` with its page. These are the items, and t
 | switch, `case.csv` | lever_along | mm | | thickness of the lever of a slide switch along its way |
 | switch, `case.csv` | lever_across | mm | | the same across its way |
 | switch, `case.csv` | bush | mm | | outer diameter of the bush of an encoder |
+| switch | shaft | mm | | an encoder: from the face of its body to the tip of the shaft, which one may choose: `differs=shaft=15mm` |
 | switch, `case.csv` | height | mm | | a limit switch: of its lever at rest; an encoder: of its body without the bush |
 | h-bridge | limit_constant | V | | the voltage at a shunt, if nothing outside sets the limit |
 | h-bridge | inner_voltage | V | | the supply that the chip makes at a pin of its own |

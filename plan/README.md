@@ -11,6 +11,8 @@ Ten sessions work at a time, and the coordinator, with ten machines beside them 
 ground afterwards: read 20:50; world 21:30, page for the scene and arm for `examples/fetch`; cortex 22:10, power-physics; parts-base 22:50, make; router 23:40, judge.
 Repairs only, nothing new there until the preview is out.
 
+**Two more from 2 January, 16:40** (decision of the owner): they make the simulator faster for what comes after the preview, [the step](tasks/steps.md) and [side by side](tasks/side-by-side.md).
+
 ## The first preview
 
 **On 4 January, about 13:00, a first preview goes out** (decision of the owner, 1 January, 13:40). After it the large lines stay: what people write in a source, a package, a lock, a program in C or a brain in Python, and what the crates have promised
@@ -47,6 +49,8 @@ The week before made the breadth: boards, arms, a duck, a page for people, a tho
 | maker | `claude/nihilo-make` | the devices it makes, as a customer | [tasks/make.md](tasks/make.md) |
 | reader | `claude/nihilo-read` | `plan/reading`, `tools/parts/looked-up.csv` | [tasks/read.md](tasks/read.md) |
 | world | `claude/nihilo-world` | `python`, the scene, cameras and brains, the Linux half of `examples/brain` | [tasks/world.md](tasks/world.md) |
+| step | `claude/nihilo-steps` | `native/rt/circuit.c`, `native/src/circuit` | [tasks/steps.md](tasks/steps.md) |
+| side by side | `claude/nihilo-side-by-side` | `native/rt/{core,serve,host_*}.c`, `native/src/{build,session}.rs` | [tasks/side-by-side.md](tasks/side-by-side.md) |
 | coordinator | `claude/trusting-ride-beymu0` | merging, `.github`, `tools`, `docs` as a whole, `examples/blower`, exams, blind trials, the real board, the preview itself | |
 
 ## Working together

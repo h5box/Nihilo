@@ -212,6 +212,20 @@ fn weak_levels() {
     }
 }
 
+/// Edges that a line makes by itself while it comes to rest.
+#[test]
+fn a_line_that_swings() {
+    let mut s = Sample::new();
+    let sda = net(&s.d, "BUS_SDA");
+    s.run.nodes[0].nets[sda].swings = 4;
+    let found = s.diags();
+    assert_eq!(s.findings(), [("P018".into(), Severity::Warning, "BUS_SDA".into())]);
+    assert_eq!(
+        found[0].message,
+        "BUS_SDA swings through both levels of oled.SDA before it comes to rest: 4 edges in one run that nobody made"
+    );
+}
+
 /// A gate that wakes up at 1.7 V while its supply still rises gives a pulse of 47 ns as high as that supply, and its output stays low from
 /// then on: 74HC00 as a latch. 1.7 V was held against the 2.64 V that are asked for at 3.3 V. The simulator takes down no level of such a
 /// time, so the report knows of no high one. A line that goes up for good and stops at 1.9 V is a weak high all the same, and one that

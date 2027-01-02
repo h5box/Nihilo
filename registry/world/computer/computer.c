@@ -35,7 +35,11 @@
 /* From the first silence of a device in use until it is reset and asked again, which takes the rest of the 0.5 to 0.6 s
  */
 #define GONE (450 * NH_MS)
-enum { TRIES = 3, ATTEMPTS = 3, TYPED = 4096 };
+/* A device that is there and cannot be understood is tried four times, one attempt 0.54 s after the other, whether it
+ * seems to be of full or of low speed: so the logs of two computers with Linux, in bug 1565292 of Ubuntu, where that
+ * took 2.1 s, and in a gist of splatch, 2.6 s with the port switched off and on halfway, which is left out here. */
+#define ATTEMPT (540 * NH_MS)
+enum { TRIES = 3, ATTEMPTS = 4, TYPED = 4096 };
 
 typedef enum { ALONE, SETTLING, RESETTING, WAITING, ASKING, READY, ASLEEP, RESUMING, RECOVERING, GIVEN_UP } phase;
 
@@ -63,6 +67,7 @@ typedef struct host {
     nh_time frame; /* start of the next one */
     uint32_t frames;
     int attempts;
+    nh_time began; /* the last of them */
 
     /* A request at endpoint 0 */
     bool asks;
@@ -137,6 +142,7 @@ static void to_phase(nh_part *p, host *h, phase next, nh_time length) {
 
 static void reset_bus(nh_part *p, host *h) {
     to_phase(p, h, RESETTING, RESET);
+    h->began = nh_now(p);
     h->address = 0;
     h->packet = 8;
     h->lines = 0;
@@ -154,8 +160,9 @@ static void fails(nh_part *p, host *h, const char *why) {
         return;
     }
     if (++h->attempts < ATTEMPTS) {
-        nh_note(p, "the USB device %s; it is reset", why);
-        reset_bus(p, h);
+        nh_time next = h->began + ATTEMPT, now = nh_now(p);
+        nh_note(p, "the USB device %s; it is tried again", why);
+        to_phase(p, h, SETTLING, next > now ? next - now : DEBOUNCE);
         return;
     }
     nh_fault(p, "no serial port over USB: the device %s", why);
@@ -592,8 +599,8 @@ static void phase_over(nh_part *p, host *h) {
     h->until = NH_NEVER;
     if (h->phase == SETTLING) {
         if (nh_level(p, PIN_DM)) {
-            nh_fault(p, "D- is pulled up and not D+: a device of low speed, or the wires are swapped");
-            to_phase(p, h, GIVEN_UP, 0);
+            h->began = nh_now(p);
+            fails(p, h, "pulls up D- and not D+: one of low speed, or the wires are swapped");
             return;
         }
         reset_bus(p, h);

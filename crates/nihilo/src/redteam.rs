@@ -262,7 +262,8 @@ struct Cause {
 }
 
 /// Findings that would be the same whatever the attack.
-const ABOUT_THE_DEVICE: [&str; 12] = ["R008", "R009", "R012", "R013", "R018", "R022", "R023", "R024", "R025", "R026", "R027", "R029"];
+const ABOUT_THE_DEVICE: [&str; 13] =
+    ["R008", "R009", "R012", "R013", "R018", "R022", "R023", "R024", "R025", "R026", "R027", "R029", "R031"];
 
 /// Two findings with the same key are one explanation: the same place of the device
 /// has to be changed.
@@ -405,6 +406,13 @@ pub fn judged(r: &RedteamReport) -> String {
         } else {
             writeln!(out, "  not by `{}`, which promises more: a dead device keeps {} as well", p.scenario, listed(&p.kept_by_the_dead, 3))
         };
+    }
+    if !r.after_power_up.is_empty() {
+        let _ = writeln!(
+            out,
+            "  but at work not by {}: that is kept from power-up on only, and judges the attacks that begin there",
+            listed(&r.after_power_up, 3)
+        );
     }
     out
 }
@@ -554,7 +562,7 @@ fn digest(d: &Design, r: &RedteamReport) -> Value {
             "also_in": a.also_in, "words": a.words, "findings": a.findings, "at": a.at, "reproduce": a.reproduce, "waves": waves,
         })
     };
-    json!({ "attacks": r.attacks.iter().map(attack).collect::<Vec<_>>(), "seconds": r.seconds, "host_seconds": r.host_seconds, "judged_by": r.judged_by, "judged_seconds": r.judged_seconds, "passed_over": r.passed_over })
+    json!({ "attacks": r.attacks.iter().map(attack).collect::<Vec<_>>(), "seconds": r.seconds, "host_seconds": r.host_seconds, "judged_by": r.judged_by, "judged_seconds": r.judged_seconds, "passed_over": r.passed_over, "after_power_up": r.after_power_up })
 }
 
 #[cfg(test)]
@@ -585,6 +593,7 @@ mod tests {
             judged_by: Some("boot".into()),
             judged_seconds: 2.5,
             passed_over: Vec::new(),
+            after_power_up: Vec::new(),
             at_work: Vec::new(),
             nothing_of: Vec::new(),
         }
@@ -611,6 +620,8 @@ mod tests {
                 "  not by `idle`: a dead device, or one whose firmware stands still, passes it as well",
             ]
         );
+        let greets = RedteamReport { after_power_up: vec!["expect term \"hello\" by 1s".into()], ..r.clone() };
+        assert!(judged(&greets).contains("\n  but at work not by `expect term \"hello\" by 1s`: that is kept from power-up on only"));
         assert_eq!(judged(&RedteamReport { judged_by: None, ..r }), "");
     }
 

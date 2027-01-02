@@ -19,7 +19,8 @@ const ready = () => page.waitForFunction(() => self.nihilo?.stage?.()?.frames > 
 await ready();
 const stands = () => page.evaluate(() => ({ draft: nihilo.blocks.draft?.peek() ?? null, model: nihilo.scene().models[0], eye: nihilo.stage().eye, tab: nihilo.view.tab() })).then(({ model, ...is }) => ({ ...is, routed: model.routed, early: !!model.early }));
 const first = await stands();
-if (first.draft === null || first.routed) problems.push(`this is no draft: ${JSON.stringify(first)}`);
+// A fast computer has laid out a first board before the browser stands: that one is a draft as well, and says so.
+if (first.draft === null || (first.routed && !first.early)) problems.push(`this is no draft: ${JSON.stringify(first)}`);
 await page.getByRole("tab", { name: "Board" }).click();
 await page.getByText("This page updates itself").first().waitFor();
 await page.evaluate(() => { const s = nihilo.stage(); s.stands_at({ ...s.eye, turn: 1.1, tilt: 0.9, near: 0.7 }); });

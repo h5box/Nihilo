@@ -337,6 +337,7 @@ fn net_stress(r: &mut Reader, span: f64, origin: u64) -> Option<NetStress> {
     let (settled_min_volts, settled_max_volts) = (r.f64()?, r.f64()?);
     let (lowest_high, highest_low) = (some(r.f64()?), some(r.f64()?));
     let (rise_seconds, fall_seconds, rises, falls) = (r.f64()?, r.f64()?, r.f64()?, r.f64()?);
+    let swings = r.f64()? as u64;
     let avg_volts = if span > 0.0 { volt_seconds / span } else { final_volts };
     let edges = (rises + falls) as u64;
     Some(NetStress {
@@ -347,6 +348,7 @@ fn net_stress(r: &mut Reader, span: f64, origin: u64) -> Option<NetStress> {
         avg_volts,
         final_volts,
         edges,
+        swings,
         rise_seconds,
         fall_seconds,
         lowest_high,

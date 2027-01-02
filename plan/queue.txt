@@ -35,5 +35,5 @@
 10 m-roof3 judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/blind/roof-window fab --effort 4
 10 roof-sim-old judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/roof-window sim worst_set_stops_at_40
 10 roof-sim-new judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/blind/roof-window sim worst_set_stops_at_40
-6 t-page-lab2 test 599682987ef897d08e981ff62abd1f0ad969503a -p nihilo-lab
-6 t-page-native test 599682987ef897d08e981ff62abd1f0ad969503a -p nihilo-native
+10 roof-old-fine judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/roof-window sim worst_set_stops_at_40 --whole --fine
+10 roof-old-exact judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/roof-window sim worst_set_stops_at_40 --whole --exact

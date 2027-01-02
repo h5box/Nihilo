@@ -263,6 +263,7 @@ pub fn shape(d: &Design, part: PartId, stuffs: &mut Palette) -> Shape {
         _ if has(OpeningKind::Plug) => s.housing(stuffs),
         PartClass::Connector if fp.pads.iter().any(|p| p.kind == PadKind::Tht) => s.header(stuffs),
         PartClass::Switch if has(OpeningKind::Button) => s.button(stuffs),
+        _ if has(OpeningKind::Shaft) => s.knob(stuffs),
         PartClass::Display => s.display(stuffs),
         _ => s.package(stuffs),
     }
@@ -687,6 +688,21 @@ impl Subject<'_> {
         s
     }
 
+    /// A case with a shaft for a knob. How thick that is the package does not say: some four fifths of its hole, as where a bush of 7 mm goes
+    /// with a shaft of 6.
+    fn knob(&self, stuffs: &mut Palette) -> Shape {
+        let steel = stuffs.add(STEEL);
+        let case = stuffs.add(Stuff { rgb: rgb(&self.body.color).unwrap_or(STEEL.rgb), ..STEEL });
+        let mut s = Shape::default();
+        s.block(self.plan, (self.low, self.top), 0.12, case);
+        for o in self.body.openings.iter().filter(|o| o.kind == OpeningKind::Shaft) {
+            s.disc((o.at_mm.0, o.at_mm.1), 0.4 * o.clear_mm().0, (self.top - 0.05, o.at_mm.2.max(self.top + 0.1)), 0.3, steel);
+        }
+        self.legs(&mut s, stuffs);
+        self.through(&mut s, self.low + 0.3, stuffs);
+        s
+    }
+
     /// A display on a board of its own, or one that lies flat on ours.
     fn display(&self, stuffs: &mut Palette) -> Shape {
         let (own, glass, dark, gold, tin) =
@@ -818,6 +834,12 @@ mod tests {
             }
         }
         assert!(closed > 150, "{closed}");
+        // A knob is as high as its shaft, which is 6 mm thick in the datasheet.
+        let knob = shape(&d, d.part_by_path("旋钮").unwrap(), &mut Palette::default());
+        let above: Vec<[f32; 3]> = knob.points.iter().copied().filter(|p| p[2] > 5.0).collect();
+        let far = |of: fn(&[f32; 3]) -> f32| above.iter().map(of).fold(0.0, f32::max);
+        assert!((far(|p| p[2]) - 24.5).abs() < 1e-3, "{}", far(|p| p[2]));
+        assert!((far(|p| p[0].hypot(p[1])) - 3.0).abs() < 0.05, "{}", far(|p| p[0].hypot(p[1])));
     }
 
     /// Holes that wires are soldered into are drawn as holes, though their package keeps room for the solder; a plug as wide has a body.

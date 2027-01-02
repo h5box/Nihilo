@@ -278,6 +278,8 @@ team turns it to both ends of the range, a sensor for a while, any other part fr
 - START is a number or a `param` above it: `stimulus level volts 0V..100V` begins at 24 V in `Adapter(24V)`.
 - `connected` on a harness part is a plug, pulled and put back. `turned` on a cell: what comes out of it the wrong way round, the full
   voltage if omitted. Where a package says neither, the red team makes both wires change places, with all that the part has inside.
+- `turned` on a part of `class switch` whose range begins below 0 is a knob without an end, in detents from where it stood at first: after an
+  attack the red team lets a scenario begin from another place of it as well, for a device that starts again counts from there (`R004`).
 
 - `passing`: somebody in the harness does it now and then and undoes it; afterwards the device works again. So is an `off-board` battery.
 - `instrument`: set on an instrument of the harness; the red team turns it between the values that scenarios set (`R018`). A short that it
@@ -497,11 +499,15 @@ drill 0.2mm`.
 **`body W x D x H [at x y z] [leads L] [color "#rrggbb"]`**: z is the gap to the board, where lower parts may stand; `leads` is how far wires reach
 down from the surface it stands on, required for plated holes.
 
-**`opening plug|window|button|light|vent|sound W x H [at x y z]`** is what the case leaves open, z above the surface that the part stands on.
+**`opening plug|window|button|shaft|light|vent|sound W x H [at x y z]`** is what the case leaves open, z above the surface that the part stands on.
 
 - That of a `plug` is in the wall, z its middle. `plugged 9.6mm` at its end: how far the plug stands out from there, for the size that `fab` gives.
-- All others are in the lid, z the height of what lies below; no higher part may stand there. `button`, `light` and `sound` are round, as wide as
-  the smaller of W and H.
+- All others are in the lid, z the height of what lies below; no higher part may stand there. `button`, `shaft`, `light` and `sound` are round,
+  as wide as the smaller of W and H.
+- `button` is pressed: where it lies deeper than 1 mm a cap is printed that reaches down to it. `shaft` is for what is turned, an encoder or a
+  potentiometer: a hole and no cap, z the tip of the shaft, which has to end outside (`M001`) and counts in the size of the device. W is the widest of
+  shaft and bush and 0.25 mm of air all round: `opening shaft 7.5mm x 7.5mm at 0mm 0mm 24.5mm`.
+- A `footprint` with a `body` of its own may have openings of its own beside it, which then hold in place of those of the part: one for each length of a shaft.
 - A sensor, display, lamp, switch or sounder without one says why: `// No opening: ..`. The case closes over it without a word.
 
 **`lens`** is what a camera sees, in the axes of its part:

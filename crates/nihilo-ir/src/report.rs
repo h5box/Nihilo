@@ -482,6 +482,9 @@ pub struct NetStress {
     pub final_volts: f64,
     /// Logic transitions seen by the first input on the net.
     pub edges: u64,
+    /// Those of them that it made by itself, swinging until it came to rest, beside the one that was meant.
+    #[serde(default)]
+    pub swings: u64,
     /// Slowest edges, 30 % to 70 % of the swing. 0 without a complete one.
     pub rise_seconds: f64,
     pub fall_seconds: f64,
@@ -925,6 +928,9 @@ pub struct EdgeReport {
     pub high_margin_volts: Option<f64>,
     #[serde(default)]
     pub low_margin_volts: Option<f64>,
+    /// Edges of the worst run that it made by itself, swinging until it came to rest.
+    #[serde(default)]
+    pub swings: u64,
 }
 
 impl EdgeReport {
@@ -1459,6 +1465,10 @@ pub struct RedteamReport {
     /// Scenarios that would come before that one.
     #[serde(default)]
     pub passed_over: Vec<PassedOver>,
+    /// Promises of that scenario which the device keeps from power-up on and not whenever the scenario begins, as a greeting: attacks on a
+    /// device at work are not judged by them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub after_power_up: Vec<String>,
     /// Loads that are off all through that scenario, and for each the one that shows them at work:
     /// some attacks are made again there.
     #[serde(default)]

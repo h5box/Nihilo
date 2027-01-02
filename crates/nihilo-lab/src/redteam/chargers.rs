@@ -32,8 +32,8 @@ pub fn learn<'a>(
         let note = |feeds: &mut [Feed]| feeds.iter_mut().filter(|f| gone.contains(&f.part)).for_each(|f| f.goes.push(sc.name.clone()));
         note(&mut feeds);
         let proof = Proof::new(d, sc, &feeds);
-        let stand = Stand::new(bench(sc.nodes, sc.chain.filter(|_| sc.nodes > 1)), feeds, proof.clone(), Vec::new(), &[])?;
-        let r = stand.undisturbed(Start::Working(0.0), |run| proof.run(d, run, &[]))?;
+        let stand = Stand::told(bench(sc.nodes, sc.chain.filter(|_| sc.nodes > 1)), feeds, proof.clone(), w)?;
+        let r = w.waits(&format!("playing `{}`", sc.name), || stand.undisturbed(Start::Working(0.0), |run| proof.run(d, run, &[])))??;
         if stays_at_work(d, &surface.feeds, &r) {
             note(&mut surface.feeds);
         }

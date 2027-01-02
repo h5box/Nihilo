@@ -166,7 +166,7 @@ wants a condition whole and with its unit: `volts>=60V`.
 A device without a ground net, or with two that nothing connects and from the second of which
 no net counts: wire them, or say `net F24 24V over FGND` if that side stays apart. A file without a
 `device`; a model element without a parameter that has no default. In a package also: an
-input without a `supply` or thresholds in volts, plated holes without the length of the
+input without a `supply` or thresholds in volts, a footprint with an `opening` but no `body` that it belongs to, plated holes without the length of the
 `leads`, a machine-placed part without `cpl`, an `mcu` without its memory or start-up files,
 a part without `class`, a `stimulus` without its range or without words that say what it
 means, a file that does not begin with `package "1.0.0"`.
@@ -672,7 +672,7 @@ Above three quarters routing gets hard, above one the parts do not fit. Enlarge
 ### C032 - The device exceeds the limit on its size
 
 `limits { size .. }` is the outer size. Walls and gaps count; so do the tallest part and
-what stands out of the lid, such as the plunger of a button, and out of a wall, such as an antenna. Without an enclosure it is the
+what stands out of the lid, such as the plunger of a button or the shaft for a knob, and out of a wall, such as an antenna. Without an enclosure it is the
 size of the board with everything that stands on it or reaches over its edges. The device is not turned to make it fit: the
 message says when swapping width and depth would do. `check` knows what the source says, also of an `assembly` around the device; once the parts have
 their places, `fab`, `fab --draft` and `view` measure again, and if there is an `assembly` with the device in it, the last such one with all that it
@@ -2430,6 +2430,7 @@ The message names the place, the help says what to change and by how much. The r
 - A button lies so close to a tall part, a screw or a wall that the collar of its plunger has
   no room, or the hole over it is too narrow for a plunger. Or its package puts the button lower
   than the body around it.
+- The shaft of a knob ends inside the case, where nobody can turn it: a longer one, or a lower case. The help names the part that makes it high.
 - A part stands where the case needs a screw post, the ring around a screw head or a wall.
 - A `text` or a `magnet` runs into an opening, a screw or the edge, the letters are smaller than a printer can make them (4.8 mm), or the magnet
   reaches into a part or the board: `below` or `above` makes room.
@@ -2742,7 +2743,7 @@ between level and threshold, the reserve that I2C asks for against noise. Slow I
 smaller pull-ups or less capacitance. Weak levels come from a load that is too strong for the
 driver, as a small pull-up is for a line that has to get low, or from parts with different
 supplies on one net. The message names the receiver that asks for most, the help the driver
-that can do least; whether the two ever talk to each other is not looked at. A level is where a net stays. One that moves
+that can do least; whether the two ever talk to each other is not looked at. A level is where a net stays, and where it turns while it swings is none (P018). One that moves
 slowly through what no input can tell apart, as the light of a disc that turns, has its levels before and after; whether
 an input was in doubt meanwhile and came back is `S006`. While the supplies are still on their way nothing counts as a level, and a side
 that no run has shown, such as the high one of a line that stays low, is not judged.
@@ -2881,6 +2882,17 @@ counted in the chip or nowhere. A diode behind more than 1 ohm would be a third,
 
 Instead of the transistor take a Schottky diode, which also loses less. Or let `nihilo sim --exact --json NAME` compute every pulse of a scenario: under
 `parts` it says how many watts the part takes; multiply that by its `theta-ja`. Until then give it copper and room, and take one for more than it needs.
+
+### P018 - A line swings before it comes to rest
+
+What switched a line was one change, and the line went through both levels of an input three times or more: the inductance of a cable or a coil and the
+capacitance of the line pass their energy to and fro until the resistance in their way has eaten it. An input that is read now and then sees none of it. One that
+counts edges or wakes up at them takes each. Put a resistor in the way of the current, close to what switches: the root of inductance over capacitance, in ohms, ends
+it within one swing. Or, where a resistor is there, take so much more capacitance at the input that this root is below it. The voltages at which the line turned count as
+no levels for P004.
+
+It is said where the swinging stops: a line that goes on like that is a clock. Where a run was not asked for fine steps (`nihilo sim`) the
+simulator may step over swings of a net that nothing holds; `fab` plays them.
 
 ## Reading boards back
 
@@ -3109,15 +3121,24 @@ state it is: supplies that are missing, bus lines that stay low, whether the fir
 `data.power_cut_helps` tells whether it works again once its supply was gone for 2 seconds.
 In the field somebody has to go there.
 
-A promise that holds only because the scenario begins at a certain moment is not among them. `expect term never "good" to 9s` of a device that
+A promise that holds only because the scenario begins at a certain moment is not among them, nor is a greeting that comes once after power-up:
+`nihilo redteam` names those of the scenario that judges, `after_power_up` in `--json`. `expect term never "good" to 9s` of a device that
 says so every 30 s by itself holds after power-up, and is judged there only: what the device says while nothing happens to it is listened to once,
-for as long as the scenario takes, at least a minute and at most five.
+for as long as the scenario takes, at least a minute and at most five, or less if that takes too much computing (`R031`).
 
 A button, a text that the device understands or a sensor may put it into another mode on
 purpose: an alarm that sounds until somebody presses the button, a lamp that stays on. Redteam
 knows of a mode only from scenarios. Write one that presses the button, sends the text or moves
 the sensor, and that promises what comes of it and what ends it: then its presses and texts are
 used to get the device back, and this finding stays away unless it is really stuck.
+
+A knob that turns without an end, `turned` of `switch/ec11e`, has no mark: a timer that starts again counts from where the knob stands in that
+moment, and a scenario that then sets `turned 2` begins elsewhere than the first time. So after an attack that took a supply away or made a
+watchdog bite, or during which the scenario turned the knob, the promises are asked for once more with the knob begun from where it has been, and
+from every other detent as far off as the scenario turns it. A device that keeps them from one of these places works, and somebody only has
+to set it anew; one that keeps them from none is stuck. A setting that is lost without any of these reasons is this finding as well. Where
+the scenario turns the knob too far to try every place within a minute of its time, or turns more than one, the advice says so: let it begin by
+turning the knob as far as the setting goes, and count from there.
 
 ### R005 - The device stumbles over something it must not notice
 
@@ -3401,6 +3422,15 @@ attack that did harm among none would read like a board that bears them all, so 
 is an error. Whatever else was asked for has been made and stands in the report. `nihilo redteam --list` names what there is.
 Without a name `nihilo redteam` makes whatever attacks there are and says nothing about the kinds that are missing. `nihilo fab` may
 go on without them, too, and says in its text that there were none.
+
+### R031 - Nobody listened for long whether a device says something by itself
+
+`expect term never "e 6" to 450ms` is kept by chance between two times that a device says so by itself, and then an attack would be blamed for the
+next time. So the device is listened to for a minute or more while nothing happens to it (`R004`). One that takes very much computing, a motor
+whose every pulse counts, is listened to only until that has cost about five minutes of a processor, and at least for as long as the scenario takes. The
+limit is a count of work and not a time, so it is the same on every computer. The note names the scenarios, for how long, and the words that
+did not come meanwhile. Nothing is judged less strictly for it: they are taken for words that the device never says by itself. Should an attack
+be blamed for one of them, play a scenario that is long enough and in which nothing happens, and look whether it comes.
 
 ## Records of real devices
 

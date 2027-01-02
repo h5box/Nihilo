@@ -5,6 +5,7 @@ use super::acts::{What, acts_of};
 use super::attack::{CONNECTED, Move};
 use super::bench::Run;
 use super::device::{Feed, at_start, untouched};
+use super::listen::Unheard;
 use super::said::Said;
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
@@ -15,9 +16,6 @@ pub const NUMBERS: f64 = 0.05;
 /// The scenario begins so many seconds later in each reference run. A promise that
 /// only holds when it begins at the right moment proves nothing.
 pub const OFFSETS: [f64; 4] = [0.0, 0.137, 0.529, 0.863];
-
-/// Whether a device says something by itself now and then is listened to for as long as the scenario takes, but at least and at most so long, s.
-const LISTENS: [f64; 2] = [60.0, 300.0];
 
 /// A scenario that can begin again and again.
 #[derive(Clone, Debug)]
@@ -46,6 +44,8 @@ pub struct Proof {
     pub says: Said,
     /// The lowest and the highest voltage that each supply had meanwhile.
     pub rails: Vec<(NetId, Range)>,
+    /// Nobody listened for long enough whether it says these by itself.
+    pub cut_short_ear: Option<Unheard>,
     /// Promises broken right after power-up without any attack, and what was seen.
     pub broken: Vec<(String, String)>,
 }
@@ -129,7 +129,23 @@ impl Proof {
             says: Said::default(),
             rails: Vec::new(),
             broken: Vec::new(),
+            cut_short_ear: None,
         }
+    }
+
+    /// Whether the scenario turns this knob.
+    pub fn turns(&self, part: PartId) -> bool {
+        self.scenario.steps.iter().any(|s| matches!(&s.action, Action::Set { part: p, .. } | Action::Pulse { part: p, .. } if *p == part))
+    }
+
+    /// What the scenario needs to find, whatever came before.
+    pub fn found(&self) -> &[(PartId, String, f64)] {
+        &self.rest
+    }
+
+    /// Lets the world be as the scenario needs to find it.
+    pub fn rest(&self, run: &mut Run, attack: &[(f64, Move)]) -> Result<(), Diag> {
+        put(run, &self.rest, attack)
     }
 
     /// The same without what the scenario does to this part, if it does anything.
@@ -226,8 +242,8 @@ impl Proof {
     pub fn begin(&self, d: &Design, run: &mut Run, celsius: Option<f64>, attack: &[(f64, Move)]) -> Result<(), Diag> {
         put(run, &self.rest, attack)?;
         match celsius {
-            Some(ambient_c) => run.s.begin(d, &Scenario { ambient_c, ..self.scenario.clone() }, &RunOptions::default()),
-            None => run.s.begin(d, &self.scenario, &RunOptions::default()),
+            Some(ambient_c) => run.begin(d, &Scenario { ambient_c, ..self.scenario.clone() }, &RunOptions::default()),
+            None => run.begin(d, &self.scenario, &RunOptions::default()),
         }
     }
 
@@ -237,24 +253,11 @@ impl Proof {
     }
 
     /// For each promise the part and the word of such a one.
-    fn timed_silences(&self) -> impl Iterator<Item = Option<(PartId, &str)>> {
+    pub fn timed_silences(&self) -> impl Iterator<Item = Option<(PartId, &str)>> {
         self.promises().map(|e| match e {
             Expectation::NotReceived { part, text, from, to } if *from > 0.0 || *to < self.seconds() => Some((*part, text.as_str())),
             _ => None,
         })
-    }
-
-    /// Which promises an undisturbed device at work keeps wherever the scenario begins, by what it said while nothing happened to it: a
-    /// word that comes by itself now and then stays away for a while by chance only.
-    pub fn never_by_chance(&self, d: &Design, run: &mut Run) -> Result<Vec<bool>, Diag> {
-        let seconds = self.seconds().clamp(LISTENS[0], LISTENS[1]);
-        put(run, &self.rest, &[])?;
-        run.s.begin(d, &self.quiet(seconds), &RunOptions::default())?;
-        run.wait(seconds)?;
-        let r = run.s.finish()?;
-        let said =
-            |(part, text): (PartId, &str)| r.nodes.iter().any(|n| n.consoles.get(&d.parts[part].path).is_some_and(|c| c.contains(text)));
-        Ok(self.timed_silences().map(|t| !t.is_some_and(said)).collect())
     }
 
     /// The whole scenario, with nothing but what an attack that goes on has set.
@@ -278,6 +281,19 @@ impl Proof {
     /// Whether anything it promises would be missed on a device that is dead.
     pub fn tells(&self, held: &[Held]) -> bool {
         self.promises().zip(held).any(|(e, h)| *h != Held::No && !e.suits_the_dead())
+    }
+
+    /// The promises that hold from power-up on and not whenever the scenario begins, in its words.
+    pub fn after_power_up(&self) -> Vec<String> {
+        let words =
+            self.scenario.expects.iter().flat_map(|e| std::iter::repeat_n(&e.text, if e.node.is_some() { 1 } else { self.scenario.nodes }));
+        let mut out: Vec<String> = Vec::new();
+        for (text, (first, again)) in words.zip(self.first.iter().zip(&self.again)) {
+            if *first != Held::No && *again == Held::No && !out.contains(text) {
+                out.push(text.clone());
+            }
+        }
+        out
     }
 
     /// Which of the promises a device owes whatever it measures.
@@ -423,7 +439,7 @@ fn put(run: &mut Run, values: &[(PartId, String, f64)], attack: &[(f64, Move)]) 
         attack.iter().any(|(_, m)| matches!(m, Move::Set { part: p, stimulus, .. } if *p == part && stimulus == name))
     };
     let free = values.iter().filter(|(part, name, _)| !taken(*part, name));
-    free.into_iter().try_for_each(|(part, name, value)| run.s.stimulus(None, *part, name, *value, 0.0))
+    free.into_iter().try_for_each(|(part, name, value)| run.set(*part, name, *value, 0.0))
 }
 
 /// The one stimulus that the runtime ties to the air until somebody sets it.

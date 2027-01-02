@@ -209,7 +209,8 @@ were written from the same documents: where both misread one, no test shows it.
 - **Lines** are judged by their levels and one time constant. Nothing is reflected: a missing resistor at the end of an RS-485 line shows only if the
   levels suffer. Transceivers have typical values.
 - **USB** was tried with `world/computer`, which follows the standard but is ours too, and with one real computer on an ESP32-C3. The simulated one
-  knows no hubs, and notices every reset at once, which the real one did not. The firmware of the STM32G4, the STM32F405, the RP2040
+  knows no hubs, and notices every reset at once, which the real one did not. A device that it cannot understand it tries four times in 2 s, as Linux does,
+  and then leaves it alone; how long Windows and macOS go on nobody has measured. The firmware of the STM32G4, the STM32F405, the RP2040
   and the RP2354A gives the computer a number for trials unless `usb-vendor` names another. To sell a device you need your own.
 
 **Wireless network.** `radio/esp-at` is the module with the ESP32-C3 and Espressif's firmware ESP-AT. The model follows the published guide and was
@@ -325,6 +326,8 @@ How far each number can be trusted stands in [PHYSICS.md](PHYSICS.md).
 - **Tolerances.** Two of the corners and two random devices are played through the scenarios of up to a minute, each from the moment the supply comes,
   until that takes as long as all other attacks; R026 names what was left out. What one scenario leaves behind for the next is not tried on them. The other corners and devices are judged by one scenario only: the one with the word `judge`, or
   else the one whose promises are about most things.
+- **What a device says by itself now and then** is listened for at least a minute, but no longer than about five minutes of a processor beyond
+  the length of the scenario: a motor whose every pulse is computed is heard for seconds only. R031 says for how long.
 - **The device that is struck has nominal values.** Where no package says how much pieces differ, 20 % for capacitors and 5 % for supplies are
   assumed.
 - **One thing at a time**, or two out of heat, a supply away and back, a USB plug away and back, and a button. Cells are turned round all together.
@@ -482,8 +485,10 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   and what a sensor feels. A form that leaves its range is not repaired, the whole scenario is played again in full.
   On 27 December the small form was equal, by the comparison at S043, in all scenarios of `examples/sentinel` (8), `room-climate` (4), `wifi-lamp` (2) and of the blind boards
   `hand-warmer` (13), `freezer-door` (11), `busbar-thermometer` (15) and `light-bar` (10). Of `honey-scale` it was not, see below.
-  On one core it plays `sentinel` 13 to 33 times as fast as the clock, and 122 times where nothing happens; `beep`, `hush` and `left-alone` stay at 18 to 22, because their buzzer
-  gives a tone all the time. `busbar-thermometer` comes to 11 to 19, `honey-scale` to 8 to 16, `light-bar` to 5, `wifi-lamp` to 28, `hand-warmer` to 64 to 75.
+  How many times as fast as the clock it plays, one scenario each, twice or more, on one core of a shared server on 2 January 2027: `sentinel` 16 to 22 (`boot`), `wifi-lamp` 21 to 26 (`switched`),
+  `hand-warmer` 19 to 23 (`touch`), `honey-scale` 7 to 8 (`first-jar`), `light-bar` 4 (`told-colours`), `busbar-thermometer` 3 to 4 (`reads`, `hot`). With other work on the same computer it was half of that.
+  Boards with a motor stay far below the clock, `joint24` at a fifth at most, `blower/drive` below a twentieth, and so does `brain` at a fifth. The numbers that stood here from 27 December were up to four times higher;
+  the program of 29 December no longer reached them either.
   Before the comparison `nihilo small` says how many times the clock the form reaches. A step-up converter with a load of some mA, and one with a diode in place of its high side at any
   load, stay below 5: their bursts are computed pulse by pulse. So does a transistor that firmware switches some thousand times a second for a lamp.
   Of `examples/joint24`, the board with a motor, the small form is not proven. It takes four to seven seconds there for one of the device. On 27 December it was equal in 16 of its 23

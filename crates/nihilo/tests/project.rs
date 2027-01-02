@@ -702,6 +702,35 @@ fn the_lamp_of_the_guide_bears_a_spark() {
     assert!(!found["result"].is_null() && broken == 0, "{found:#}");
 }
 
+/// Tests run side by side, and what one of them clears away is not for another.
+#[test]
+fn no_two_tests_share_a_directory() {
+    let (one, other) = (Dir::new("shared"), Dir::new("shared"));
+    std::fs::write(one.0.join("file"), "").unwrap();
+    drop(other);
+    assert!(one.0.join("file").exists());
+}
+
+/// The first device of the README says its name and its version once after power-up. The attacks have to hear that as `sim` does, and
+/// blame a device that says something else.
+#[test]
+fn the_attacks_hear_the_greeting_of_the_sentinel() {
+    let dir = Dir::new("greeting");
+    nihilo(&dir.0, &["init", "--from", "sentinel", "--name", "guard"]);
+    let attacked = || nihilo(&dir.0, &["redteam", "esd +8kV on usb.j.VBUS at rest"]);
+    let good = attacked();
+    assert!(good["ok"] == true && !codes(&good).contains(&"R012"), "{good:#}");
+    // It comes once, so this spark into a device at work is not judged by it, and that is said.
+    assert_eq!(good["result"]["after_power_up"], serde_json::json!(["expect term \"guard 0.1.0\" by 1s"]), "{good:#}");
+    let main = dir.0.join("fw/main.c");
+    let program = std::fs::read_to_string(&main).unwrap();
+    assert!(program.contains("BOARD_VERSION"));
+    std::fs::write(&main, program.replace("BOARD_VERSION", "\"9\"")).unwrap();
+    let bad = attacked();
+    let blamed = bad["diagnostics"].as_array().unwrap().iter().find(|d| d["code"] == "R012").unwrap_or_else(|| panic!("{bad:#}"));
+    assert!(blamed["severity"] == "warning" && blamed["message"].as_str().unwrap().contains("guard 0.1.0"), "{blamed:#}");
+}
+
 /// What `nihilo explain example` tells people to copy, put into the project that `init` makes, as it says there. Without the two
 /// resistors, or with the pin read by hand, it fails in the way that it warns of.
 #[test]

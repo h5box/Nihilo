@@ -282,6 +282,57 @@ fn a_package_has_the_links() {
     assert_eq!(v["ok"], false, "{v:#}");
 }
 
+/// A camera from a shop needs no factory: it is bought. Whatever has anything to solder, to wire or to keep is judged as ever.
+#[test]
+fn a_bought_thing_needs_no_package() {
+    let dir = Dir::new("bought");
+    std::fs::create_dir_all(dir.0.join("eye/hw")).unwrap();
+    std::fs::write(dir.0.join("eye/nihilo.toml"), "[device]\nname = \"eye\"\nversion = \"0.1.0\"\n").unwrap();
+    let eye = |more: &str| {
+        let text = format!(
+            "use sensor/camera-module-3\nuse battery/cells\npart Hood {{ class other; off-board; brief \"hood of a shop\"; pin 1 A passive; source {{ maker \"A shop\"; mpn \"Hood\"; supplier \"A shop\" }} }}\ndevice Eye {{\n    net GND ground\n    eye: Camera3\n    hood: Hood\n{more}}}\n"
+        );
+        std::fs::write(dir.0.join("eye/hw/main.nhl"), text).unwrap();
+    };
+    let units = "machine Swing {\n    limits { quantity 3 }\n    left: Eye { on foot at -20mm 0mm 60mm }\n    right: Eye { on foot at 20mm 0mm 60mm }\n";
+    let machine = format!("use eye\n{}", MACHINE.replace("machine Swing {\n", units));
+    eye("");
+    let v = dir.run(&machine, "fab");
+    assert_eq!(v["ok"], true, "{v:#}");
+    let boards = &v["result"]["boards"];
+    assert!(boards[0]["bought"] == true && boards[0]["units"] == json!(["left", "right"]) && boards[0]["verdict"].is_null(), "{boards:#}");
+    let read = |file: &str| std::fs::read_to_string(dir.0.join("build/fab").join(file)).unwrap();
+    // Two for each of three machines. One has a price and its date, the other has none, and that is said.
+    let (list, order) = (read("purchase.csv"), read("order.md"));
+    let line = |of: &str| list.lines().find(|l| l.contains(of)).unwrap_or_else(|| panic!("{of}: {list}"));
+    let (camera, hood) = (line("Camera Module 3"), line("hood of a shop"));
+    let usd = v["result"]["cost"]["usd"].as_f64().unwrap();
+    assert!(camera.starts_with("you,") && camera.contains(&format!(",2 x eye,2,6,{usd},202")) && usd > 6.0 * 20.0, "{camera}");
+    assert_eq!(hood, "you,hood of a shop,2 x eye,2,6,,,A shop,Hood,");
+    assert!(order.contains("lacks parts without a price in their package: hood of a shop."), "{order}");
+    assert!(order.contains("- eye (left and right): bought, nothing to make\n") && !order.contains("devices/eye"), "{order}");
+    assert!(order.contains("- Nothing was simulated or attacked of what is only bought: eye.\n"), "{order}");
+    assert!(!dir.0.join("build/fab/devices").exists() && v["result"]["cost"]["orders"] == json!([]), "{v:#}");
+    assert_eq!(dir.run(&machine, "deploy")["ok"], true);
+
+    for more in [
+        "    net V 3.7V\n    cell: Lp503035\n    cell.PLUS -- V\n    cell.MINUS -- GND\n    r: Res(1k)\n    r.A -- V\n    r.B -- GND\n",
+        "    r: Res(1k)\n",
+        "    cell: Lp503035\n    cell.MINUS -- GND\n",
+        "    board { size 20mm x 20mm }\n",
+        "    limits { cost 30USD }\n",
+    ] {
+        eye(more);
+        let v = dir.run(&machine, "fab");
+        let none = v["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|d| d["code"] == "E040" && d["message"] == "eye: the device has no scenario, so nothing shows that the device works");
+        assert!(v["ok"] == false && none, "{more}: {v:#}");
+    }
+}
+
 #[test]
 fn what_does_not_fit_together_is_told() {
     let dir = Dir::new("wrong");

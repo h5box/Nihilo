@@ -304,6 +304,80 @@ fn screws_have_a_length() {
 
 /// Everything that is copied from the tables to the page, for a board that has little in
 /// common with the usual one, and more bare boards than get parts.
+/// The factory's table of boards for the Economic service has columns for layers, thickness, colour, finish and number, and none for copper
+/// (https://jlcpcb.com/capabilities/pcb-assembly-capabilities, read on 2 January 2027). Whoever orders 2 oz hears that, and what the other
+/// service costs: the same as where a part wants that service.
+#[test]
+fn thick_copper_in_the_economic_service() {
+    let (d, l) = sentinel_board();
+    let sheet = |um: f64, standard: bool| {
+        let mut d = d.clone();
+        d.board.copper_um = um;
+        d.parts.iter_mut().find(|p| p.refdes == "U1").unwrap().source.standard_only = standard;
+        Read::new(order_sheet(&d, l, 5))
+    };
+    let (title, open) = ("Switch on the assembly", "What nobody has verified");
+    let total = |s: &Read| -> f64 {
+        let row = s.text.lines().rfind(|l| l.starts_with("| **together**"));
+        row.unwrap().split('|').nth(2).unwrap().trim().parse().unwrap()
+    };
+    let thick = sheet(70.0, false);
+    assert_eq!(thick.choice(title, "type of assembly"), "**Economic**");
+    let more = format!("{:.2} USD more", total(&sheet(70.0, true)) - total(&thick));
+    let said = thick.flat(title);
+    for words in ["copper of 70 um (2 oz)", "does not say whether", "does not let you choose Economic, take Standard", &more] {
+        assert!(said.contains(words), "{words}: {said}");
+    }
+    let said = thick.flat(open);
+    assert!(said.contains("Whether the Economic service takes boards with copper of 70 um") && said.contains(&more), "{more}: {said}");
+    // Nothing to say of 1 oz, which everybody orders, nor where it is the Standard service anyway, which has no limit.
+    for s in [sheet(35.0, false), sheet(70.0, true)] {
+        assert!(!s.flat(title).contains("does not say whether") && !s.flat(open).contains("Whether the Economic"), "{}", s.text);
+    }
+}
+
+/// "When both Economic PCBA and Standard PCBA are available for the same order, the total price difference between the two options must be at least
+/// $14.93. If the difference is less than $14.93, the shortfall is charged as a handling fee." (https://jlcpcb.com/help/article/pcb-assembly-price,
+/// read on 2 January 2027.) The Standard service takes half as much for a part number that is not Basic, so with many of them it is hardly dearer.
+#[test]
+fn the_standard_service_is_never_nearly_as_cheap() {
+    let (d, l) = sentinel_board();
+    // So many part numbers that are not Basic, each of its own; all others are.
+    let sheet = |dear: usize, standard: bool| {
+        let mut d = d.clone();
+        d.board.copper_um = 70.0;
+        for (i, p) in d.parts.iter_mut().filter(|p| p.source.lcsc.is_some()).enumerate() {
+            p.source.basic = i >= dear;
+            p.source.lcsc = Some(format!("C{}", 9_000_000 + if i < dear { i } else { dear }));
+        }
+        d.parts.iter_mut().find(|p| p.refdes == "U1").unwrap().source.standard_only = standard;
+        Read::new(order_sheet(&d, l, 5))
+    };
+    let total = |s: &Read| -> f64 {
+        let row = s.text.lines().rfind(|l| l.starts_with("| **together**"));
+        row.unwrap().split('|').nth(2).unwrap().trim().parse().unwrap()
+    };
+    let mut seen = [0; 3];
+    for dear in 0..40 {
+        let (economic, standard) = (sheet(dear, false), sheet(dear, true));
+        // Where there is no choice the page names no fee, and the bill has none.
+        assert!(!standard.text.contains("14.93") && !standard.text.contains("handling"), "{dear}");
+        let apart = total(&standard) - total(&economic);
+        let least = "14.93 USD more for this order if the page offers both services, the least that the factory takes between them, and";
+        let (kind, want) = match apart {
+            14.93.. => (0, format!("{apart:.2} USD more for this order")),
+            0.0.. => (1, format!("{least} {apart:.2} USD more if it offers only that one")),
+            _ => (2, format!("{least} {:.2} USD less if it offers only that one", -apart)),
+        };
+        seen[kind] += 1;
+        for title in ["Switch on the assembly", "What nobody has verified"] {
+            let said = economic.flat(title);
+            assert!(said.contains(&want) && said.contains("14.93") == (kind > 0), "{dear}: {want}, not: {said}");
+        }
+    }
+    assert!(seen.iter().all(|n| *n > 1), "{seen:?}");
+}
+
 #[test]
 fn every_field() {
     let (d, l) = sentinel_board();
@@ -569,6 +643,27 @@ fn sockets_at_every_edge() {
     let s = sheet("place usb0 edge left at 40mm\n place usb1 edge top at 45mm", 2);
     let text = s.flat("Switch on the assembly");
     assert!(text.contains("No two opposite edges are free") && text.contains("Ask the support") && text.contains("16.42 USD"), "{text}");
+}
+
+/// A knob is no part with an order number: whoever builds the device hears that it is missing, and from where.
+#[test]
+fn a_bare_shaft_is_told() {
+    let sheet = |part: &str| {
+        let source = format!(
+            "use switch/ec11e switch/ts1187a\n device Turns {{ net GND ground\n k: {part}\n
+             board {{ size 40mm x 30mm; corner 2mm; screws \"M2.5\" inset 3.5mm\n place k at 20mm 15mm }}\n enclosure {{ wall 2mm; below 4mm }} }}"
+        );
+        let mut project = nihilo_lang::Project::detached();
+        project.overlay.insert("hw/main.nhl".into(), source);
+        let c = nihilo_lang::compile(&project);
+        let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+        let placements = d.real_parts().map(|(id, _)| nihilo_geom::place::fixed(&d, id).unwrap()).collect();
+        order_sheet(&d, &Layout { placements, ..Layout::default() }, 5)
+    };
+    let (knob, button) = (sheet("Knob"), sheet("Button"));
+    assert!(knob.contains("The shaft of SW1 comes out of the case bare"), "{knob}");
+    assert!(!knob.contains("what presses a button"), "no cap is printed for it: {knob}");
+    assert!(!button.contains("comes out of the case bare") && button.contains("what presses a button"), "{button}");
 }
 
 /// Motors and batteries are bought and connected; nobody solders or places them.

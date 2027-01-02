@@ -12,6 +12,8 @@ mod cold;
 pub(crate) mod device;
 mod explain;
 mod harm;
+mod knobs;
+mod listen;
 mod lists;
 mod loads;
 mod mad;
@@ -110,6 +112,7 @@ fn nothing() -> RedteamReport {
         judged_by: None,
         judged_seconds: 0.0,
         passed_over: Vec::new(),
+        after_power_up: Vec::new(),
         at_work: Vec::new(),
         nothing_of: Vec::new(),
     }
@@ -124,7 +127,7 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch
     let wired = with_plugs(d, surface.feeds.iter().map(|f| f.pin));
     let image = build_with(p, &wired, &firmware)?;
     let bench = |nodes, chain| Bench::new(wired.clone(), image.clone(), nodes, chain, cancel);
-    let device = format!("{} {} {} {}", image.hash, kept::device(&kept::circuit(d)), o.seed, shelf(p, d));
+    let device = format!("{} {} {} {}", image.hash, kept::beside_firmware(&kept::circuit(d)), o.seed, shelf(p, d));
     let wanted = Wanted { only: Some(&o.only), store: keep.store, device };
     let mut crew = Crew::gather(p, &wired, surface, &bench, &firmware, o.seed, w)?;
     // Whoever was interrupted goes on there, and one attack is one attack in every list.
@@ -191,8 +194,10 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch
             })
         });
         let crew = crew.ready(&bench, &attacks, w);
-        let other = other.map(|c| c.join().expect("a run does not panic")).transpose();
-        let crew = crew?;
+        let waited = w.waits("watching the device with the wires of its supply exchanged", || {
+            other.map(|c| c.join().expect("a run does not panic")).transpose()
+        });
+        let (crew, other) = (crew?, waited?);
         let late = late.as_ref().map(|c: &Wrapped| c.stand(p, &crew.main, cancel, w)).transpose()?;
         Ok::<_, Diags>(Crew { rewired: other?.unwrap_or_default(), late, ..crew })
     })?;
@@ -222,6 +227,7 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch
         judged_by: crew.mute.is_none().then(|| crew.scenario.name.clone()),
         judged_seconds: if crew.mute.is_none() { crew.scenario.duration } else { 0.0 },
         passed_over: std::mem::take(&mut crew.passed_over),
+        after_power_up: if crew.mute.is_none() { crew.main.proof.after_power_up() } else { Vec::new() },
         at_work: std::mem::take(&mut crew.facts.elsewhere),
         nothing_of: nothing_of(&attacks, &o.only),
     };
@@ -231,7 +237,11 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch
         report.seconds += seconds;
     }
     crew.blame(&attacks, &mut report.attacks, w)?;
-    report.attacks.last_mut().into_iter().for_each(|a| a.findings.extend(explain::untried(&crew.facts.untried)));
+    report.attacks.last_mut().into_iter().for_each(|a| {
+        a.findings.extend(explain::untried(&crew.facts.untried));
+        let judges = crew.stands().filter(|_| crew.mute.is_none());
+        a.findings.extend(listen::told(judges.flat_map(|s| std::iter::once(&s.proof).chain(&s.others))));
+    });
     let surface = &crew.facts.surface;
     // Without a contact there is no spark that could say what was not struck.
     let sparks = o.only.is_empty() || o.only.iter().any(|x| x == FIRST);
@@ -411,10 +421,13 @@ impl<'a> Crew<'a> {
         chargers::learn(d, &mut surface, bench, w)?;
         let ranked = ranking(d);
         let (mut main, mut mute, mut useless) = (None, None, Vec::new());
+        let notices = |stand: &Stand, w: &mut Watch| -> Result<bool, Diags> {
+            Ok(w.waits("looking whether the scenario notices that the firmware stands still", || stand.notices_firmware())??)
+        };
         for sc in &ranked {
             w.say(format!("watching the undisturbed device in scenario `{}`, {} s long", sc.name, sc.duration));
             let stand = first_look(d, &surface, bench, sc, w)?;
-            if stand.proof.tells(&stand.proof.again) && (firmware.is_empty() || stand.notices_firmware()?) {
+            if stand.proof.tells(&stand.proof.again) && (firmware.is_empty() || notices(&stand, w)?) {
                 main = Some(stand);
                 break;
             }
@@ -427,7 +440,7 @@ impl<'a> Crew<'a> {
             }
             w.say(format!("watching whether scenario `{}` undoes itself", sc.name));
             let stand = first_look(d, &surface, bench, &sc, w)?;
-            if stand.proof.tells(&stand.proof.again) && (firmware.is_empty() || stand.notices_firmware()?) {
+            if stand.proof.tells(&stand.proof.again) && (firmware.is_empty() || notices(&stand, w)?) {
                 main = Some(stand);
             }
         }
@@ -478,7 +491,7 @@ impl<'a> Crew<'a> {
         };
         crew.choose_more(&ranked);
         w.say("looking for the moments at which an attack hurts most");
-        crew.observe()?;
+        w.waits("looking for the moments at which an attack hurts most", || crew.observe())??;
         Ok(crew)
     }
 
@@ -532,6 +545,12 @@ impl<'a> Crew<'a> {
         self.shown = ranked.iter().filter(|sc| shows(sc) && new(&self.more, sc)).copied().collect();
         self.main.aside = self.shown.iter().map(|sc| sc.name.clone()).collect();
         Ok(())
+    }
+
+    /// Every one by which some attack is judged.
+    fn stands(&self) -> impl Iterator<Item = &Stand<'a>> {
+        let others = self.others.iter().chain(self.plugged.iter().map(|(_, stand)| stand)).chain(&self.rewired).chain(&self.late);
+        std::iter::once(&self.main).chain(others)
     }
 
     /// The first word about so many attacks.
@@ -638,7 +657,7 @@ impl<'a> Crew<'a> {
         }
         w.say("bringing the device to the moments at which the attacks begin");
         let starts: Vec<Start> = attacks.iter().map(|a| a.start).collect();
-        self.main.add_moments(&starts)?;
+        w.waits("bringing the device to the moments at which the attacks begin", || self.main.add_moments(&starts))??;
         // A fine run through the whole history costs too much to repeat it for one attack.
         self.main.keep(starts.into_iter().filter(|s| matches!(s, Start::Working(_))).collect());
         Ok(self)
@@ -893,7 +912,7 @@ fn first_look<'a>(
     let feeds = surface.found_by(d, sc).feeds;
     let proof = Proof::new(d, sc, &feeds);
     let bench = bench(sc.nodes, sc.chain.filter(|_| sc.nodes > 1));
-    let mut stand = Stand::new(bench, feeds, proof.clone(), Vec::new(), &[])?;
+    let mut stand = Stand::told(bench, feeds, proof.clone(), w)?;
     if let Some(learned) = stand.learn(vec![proof], &OFFSETS[1..], w)?.pop() {
         stand.proof = learned;
     }
