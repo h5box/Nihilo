@@ -1,0 +1,8 @@
+- The datasheet orders SS24 as SS24T3G (T3 = 2500/reel, G = Pb-Free) and automotive NRVBSS24NT3G (AEC-Q101); SS24 is read as SS24T3G.
+- Page 1 marking key has a misprint ("x = 2 ro 4"); SS22 (20 V) was removed in Rev. 11 but still appears in the VRRM table on page 2.
+- RthJA = 80 C/W is for a 1 in^2 FR4 pad (1 x 0.5 in per lead, note 3); RthJL = 24 C/W is on minimum recommended pad size (note 2).
+- IFSM = 75 A is for 60 Hz single-phase half-wave (8.3 ms); IO = 2.0 A holds at TL = 132 C.
+- Page 1 gives ESD HBM only as class 3B without a voltage number, so esd-hbm is -.
+- Figure 1 starts at 0.1 A, so forward_curve at 0.02 A (1/100 of 2 A) is off the graph and omitted.
+- Junction capacitance is shown only as a curve (Figure 7, page 4), not in a table, so capacitance is -.
+- No standalone power dissipation rating at 25 C ambient is printed, so watts is -.

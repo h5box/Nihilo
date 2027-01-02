@@ -1,0 +1,9 @@
+- Package Option Addendum (p. 34) gives Op temp -40 to 150 C for BQ24092 (matching abs max TJ), while Recommended Operating Conditions (p. 7) lists only TJ 0 to 125 C and no TA.
+- Recommended Operating Conditions (p. 7) lists both IN voltage range (3.5 to 12 V, covering OVP/DPM) and IN operating voltage range (4.45 to 6.45 V); used 4.45V..6.45V for operating.
+- Section 8.4 Thermal Information gives RthJA 71.2 C/W (used) while Section 8.5 Dissipation Ratings (still labeled 5x3 mm MSOP) gives 52 C/W, RthJC 48 C/W, and 1.92 W at TA<=25 C.
+- Thermal shutdown is 155 C in Electrical Characteristics (p. 10, used) but 150 C on page 1 Features and page 17 Block Diagram.
+- TS doubles as chip enable (TS/CE, active high above 88 mV with 12 mV disable hysteresis; open enters TTDM with charger on); p. 10 has a misprint labeling V_TS-EN-100k as BQ24090/2 instead of BQ24091/3.
+- BQ24092 uses JEITA 0-60 C limits (cold 1230 mV, hot 178 mV), with intermediate 10 C half-charge (790 mV) and 45 C 4.06 V regulation (278 mV); charge_current is - as the table gives K_ISET (540 V) and I_OUT(RANGE) 10..1000 mA.
+- again_threshold is printed as V_O(REG)-0.120 / -0.095 / -0.070 V (normal temp, p. 9) and entered as positive drop below V_O(REG); I_IN(STDBY) (125 uA, p. 8) is measured in disable mode (TS=LO) while I_OUT(DONE) is 6 uA.
+- Abs max sink current for nCHG is 15 mA (p. 6; nPG not listed there), while max in limits.csv uses the 5 mA VOL test current (p. 11); Table 8.1 also lists leftover ASI/ASO names absent on DGQ-10.
+- Thermal land pad copper on p. 41 is 2.2 x 3.1 mm (metal under solder mask, Note 9); 1.83 x 1.89 mm is the solder mask opening.

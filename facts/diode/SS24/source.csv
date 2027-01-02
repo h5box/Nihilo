@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,"Surface Mount Schottky Power Rectifier SS24T3G, NRVBSS24NT3G",,,,,1
+document,SS24/D,,,,,1
+revision,11,,,,,1
+date,"October, 2025",,,,,1
+address,https://www.onsemi.com/pdf/datasheet/ss24-d.pdf,,,,,-
+sha256,645803187d2c1312557fd4543c55efafe51bd1f8d8c9010217b8849209fe1e77,,,,,-
+pages,7,,,,,-
+number,SS24,SMB,-,reel 2500,-,1
+number,SS24T3G,SMB,-,reel 2500,-,1
+number,NRVBSS24NT3G,SMB,-,reel 2500,-,1

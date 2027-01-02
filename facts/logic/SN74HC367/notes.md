@@ -1,0 +1,7 @@
+- Functional Block Diagram on pages 1 and 8 swaps pins 9 and 10 (1A4 as 9, 1Y4 as 10), contradicting Pin Configuration on page 3 (9=1Y4, 10=1A4); page 3 is followed.
+- Output-enable pins are printed as 1OE and 2OE with overbars over OE, written 1nOE and 2nOE.
+- Table 5.1 prints no absolute maximum voltage rows for VI or VO (only clamp currents +/-20 mA outside 0..VCC and continuous IO = +/-35 mA).
+- Page 1 Features states +/-6-mA output drive at 5 V, whereas Table 5.4 specifies VOL/VOH at 4 mA (4.5 V) and 5.2 mA (6 V); max uses 5.2 mA at 6 V.
+- Table 5.4 prints 25 C TYP values alongside over-temperature SN74HC367 limits for VOH/VOL; output_high and output_low record over-temperature least and most.
+- Switching characteristics (delay) use the first table (CL = 50 pF, page 5); a second table on page 6 gives CL = 150 pF.
+- SN74HC367D and SN74HC367DT are marked Obsolete on page 11 with - for packing; page 19 draws D (R-PDSO-G16) with no recommended land pattern.

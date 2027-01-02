@@ -1,0 +1,41 @@
+item,least,typical,most,unit,condition,page
+topology,-,linear,-,-,-,1
+cells,-,1,-,x,-,1
+charge_voltage,4.16,4.2,4.23,V,-,8
+current_constant,510,540,565,V,; 50mA<IOUT<1000mA,8
+charge_current,-,-,-,-,-,-
+slow_threshold,2.4,2.5,2.6,V,-,8
+slow_current,18,20,22,%,rset=1080ohm; R_PRE-TERM=High Z,9
+end_current,9,10,11,%,rset=1kohm; R_PRE-TERM=High Z,9
+again_threshold,0.070,0.095,0.120,V,; below V_O(REG) at normal temp,9
+pass_ohms,-,-,-,-,-,-
+dropout,-,325,520,mV,iout=0.5A; TJ<=100C,8
+regulation_temperature,-,125,-,C,-,10
+timer,34000,38800,45000,s,-,9
+supply_current,-,0.8,1.0,mA,-,8
+standby_current,-,-,125,uA,; TS=LO VIN<=6V,8
+battery_drain,-,-,1,uA,-,8
+cold_threshold,1205,1230,1255,mV,-,10
+hot_threshold,170,178,186,mV,-,10
+status_low,-,-,0.4,V,isink=5mA,11
+feeds_system,-,no,-,-,-,1
+input_capacitor,1,-,10,uF,-,5
+output_capacitor,1,-,10,uF,-,5
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,80,88,96,mV,-,10
+enable_fall,-,-,-,-,-,-
+enable_active,-,high,-,-,-,5
+enable_open,-,on,-,-,-,5
+enable_ohms,-,-,-,-,-,-
+enable_current,48,50,52,uA,; I_NTC-10k at VTS=0.3V,9
+lockout_rise,3.15,3.3,3.45,V,-,7
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,175,227,280,mV,-,7
+theta_jb,-,45.2,-,C/W,-,7
+theta_jc_bottom,-,19.2,-,C/W,-,7
+junction_most,-,-,150,C,-,6
+shutdown_temperature,-,155,-,C,-,10
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,20,-,C,-,10
+counts_from,-,-,-,-,pin=-,-

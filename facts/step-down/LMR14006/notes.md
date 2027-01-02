@@ -1,0 +1,9 @@
+- Pin 4 is named /SHDN in the pin table (overbar in figures/ratings), written nSHDN; high or floating enables, low disables.
+- Absolute maximum for CB is given only as CB to SW (-0.3 V to 7 V, p. 4), not CB to GND; SW to GND also permits -2 V for <30 ns transients (p. 4).
+- HBM ESD (p. 4) is 1000 V on all pins except CB, which passes 500 V (footnote 1); lowest value 500 V is entered.
+- Table 6.4 (p. 4) prints symbol RthetaJB = 28.4 C/W with contradictory text "Junction-to board characterization parameter"; copied as RthetaJB.
+- Table 6.6 (p. 5) splits fSW and DMAX for LMR14006X vs LMR14006Y; TON_MIN = 95 ns has one row tested at fSW = 2.1 MHz.
+- Page 8 text says output can step down to the 0.8 V reference, contradicting VFB = 0.765 V in Table 6.5 (p. 5) and p. 9; 0.8 V copied as printed.
+- Page 3 says "Pull below 1.2V to disable" and p. 9 says "1.23V or higher", while Table 6.5 gives only rising threshold 1.05..1.38 V (typ 1.25 V) with -3 uA hysteresis current.
+- Page 11 recommended table and circuits (Figures 9-10) are all labeled LMR14006Y (2.1 MHz), none for LMR14006X (1.1 MHz), so inductor and output_capacitor are -.
+- Ambient range -40C..125C comes from Op temp in Package Option Addendum (p. 18); Table 6.3 lists TJ (-40C..125C) and omits unit (V) on the SW row.

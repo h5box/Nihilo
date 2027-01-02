@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,SNx4HC367 Hex Buffers and Line Drivers with 3-State Outputs,,,,,1
+document,SCLS309E,,,,,1
+revision,E,,,,,1
+date,MARCH 2022,,,,,1
+address,https://www.ti.com/lit/ds/symlink/sn74hc367.pdf,,,,,-
+sha256,c3cdad8068dbecf8ffac7ead2078f3f312bc512c7b6ad753d995e8df3e5396c2,,,,,-
+pages,25,,,,,-
+number,SN74HC367DR,SOIC-16,-40C..85C,reel 2500,-,11
+number,SN74HC367D,SOIC-16,-40C..85C,-,-,11
+number,SN74HC367DT,SOIC-16,-40C..85C,-,-,11

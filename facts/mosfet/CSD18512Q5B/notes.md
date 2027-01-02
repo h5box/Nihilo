@@ -1,0 +1,7 @@
+- Ambient amps (32 A) and watts (3.1 W) on p.1 assume 1 in^2 of 2 oz Cu (typical RthJA 40 C/W in footnote 1); Section 5.2 (p.3) gives max RthJA = 50 C/W on 1 in^2 2 oz Cu (125 C/W on minimum pad, p.4).
+- Section 5.2 (p.3) labels RthJC = 0.9 C/W max as "(top of package)", which appears to be a misprint: footnote 1 describes PCB pad mounting and PD(TC=25C) = 139 W and Figs 1/10/12 use 0.9 C/W as the main junction-to-case thermal resistance.
+- RDS(on) at elevated temperature is only shown in curves (Figs 7-8, pp.5-6), not in Section 5.1, so on_ohms_hot is -.
+- case.csv uses Section 7.1 (p.8): lead_length is L (0.46..0.66 mm, pins 1-4; drain fingers L1 are 0.57..0.77 mm), below_along is D3 (3.90..4.10 mm; D2 is 4.12..4.32 mm across outer drain fingers).
+- The appended DNK0008A outline (p.12, 04/2021) gives max height 1.0 mm instead of 1.05 mm on p.8, and p.13 shows an alternate solder-mask-defined example board layout.
+- lands.csv uses Section 7.2 Recommended PCB Pattern (p.9, rotated 180 deg to match p.1 Top View): pads 5-8 and EP form one merged copper drain/thermal pad split into EP (3.850 x 4.520) plus four fingers (0.590 x 0.710).
+- Package Option Addendum (p.11) lists .B variants (CSD18512Q5B.B, CSD18512Q5BT.B), omitted per rules; Op temp is -55 to 150 C (matching TJ).
