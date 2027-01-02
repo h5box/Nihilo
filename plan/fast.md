@@ -43,6 +43,10 @@ with it and with counted work on 1 January 2027, on four cores.
 | The same with nothing changed | the same minutes again | 5 s | An answer of more than a megabyte was not kept and nobody said so. Every reading of some dozen boards is longer |
 | A board with a transistor that sleeps | 100 questions a second | 27 in 1.3 s with all others | The looks at its heat are one request |
 | Whether a draft plays the faulty boards of the factory's test | by the clock of this machine | by counted work | `blower/grip` lay between 60 and 95 s with the limit at 60: two machines drew different boards |
+| The package of `lever/tip` once prices have changed | 14 s | 2.7 s, from nothing 92 s | Attacks, the test of finished boards and the heat hung on what a part costs and who sells it. `--test changed` holds the two packages against each other, byte for byte |
+| When a board that failed says so again | in the order of the list | first of all | `kept/order.rs`: what failed, what came near a limit, then the longest, so that no processor waits for the last |
+
+`cargo test --release -p nihilo --test changed NAME -- --ignored --nocapture` measures a price for `grip`, `arm_driver` and `joint24`; these take hours.
 
 | The package of `lever/tip` once prices have changed | 14 s | 2.7 s, from nothing 92 s | Attacks, the test of finished boards and the heat hung on what a part costs and who sells it. `--test changed` holds the two packages against each other, byte for byte |
 | When a board that failed says so again | in the order of the list | first of all | `kept/order.rs`: what failed, what came near a limit, then the longest, so that no processor waits for the last |
@@ -52,4 +56,14 @@ with it and with counted work on 1 January 2027, on four cores.
 Asleep, `examples/door-sign` (`hour`) still does no more than 42 times the clock, and not because of its display: half goes into two models that look at their pins every 200 us,
 `bq25185` and `pouch`, and half into the copy of the whole circuit that each look at the heat makes, a hundred a second.
 
-Still open: one attack in `grip` (`drive.reckons`) takes 28 minutes on one processor while three wait, and any change of a part, even its price, voids all attacks of a board.
+Measured and left: of the 90 s that `lever/tip` takes from nothing the test of finished boards has 60, with 1.7 of 4 processors busy. One faulty board alone takes 29 s in the
+first round and some 8 s in each of two others, begun late while three processors wait. `each_kept` does not ask `kept/order.rs` yet, for its jobs have numbers and no names.
+
+The longest of our own tests, `a_thermal_fuse` (faults) and `machines_of_another_reader` (mad), nine and seven minutes of a full run: the first waits behind each fault until
+the heat rests, up to 600 simulated seconds, which is what it promises; the second plays 74 devices. Nothing in them is done twice, as far as that was looked at.
+
+The board of `joint24` in the tests (`pairs joint`): 66 minutes before, 26 since places that lack a connection are not cooled any more, on a circuit that has been changed since. The
+examples laid out with `--effort 4` gain nothing measurable from it and change in nothing: `cargo test -p nihilo --lib the_boards_of_examples_1 -- --ignored --nocapture`, up to `_8`, has a line
+for each, and takes up to 75 minutes a piece.
+
+Still open: one attack in `grip` (`drive.reckons`) takes 28 minutes on one processor while three wait the first time; and a resistor of another value voids all that was asked of a board.
