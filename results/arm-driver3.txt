@@ -1,0 +1,101 @@
+judge d9c0208287261b1598303676cf50b77db9a5f7ba examples/arm-driver fab --effort 4
+passed, code 0, 12273 s
+
+warning[F032]: a spark into j1.P1 runs through 29.325 mm of copper before dbus, 18.738 mm away, takes it: what is connected gets the volts that build up on the way
+warning[F032]: a spark into j2.P2 runs through 23.542 mm of copper before tservo, 23.542 mm away, takes it: what is connected gets the volts that build up on the way
+warning[F032]: a spark into j3.P1 runs through 28.874 mm of copper before dbus, 18.674 mm away, takes it: what is connected gets the volts that build up on the way
+warning[F032]: a spark into j4.P1 runs through 45.364 mm of copper before dbus, 27.92 mm away, takes it: what is connected gets the volts that build up on the way
+warning[F032]: a spark into j5.P1 runs through 41.695 mm of copper before dbus, 35.556 mm away, takes it: what is connected gets the volts that build up on the way
+warning[F032]: a spark into j6.P1 runs through 27.066 mm of copper before dbus2, 14.973 mm away, takes it: what is connected gets the volts that build up on the way
+warning[F032]: a spark into j7.P2 runs through 27.145 mm of copper before tservo, 27.145 mm away, takes it: what is connected gets the volts that build up on the way
+warning[F032]: a spark into j8.P2 runs through 32.556 mm of copper before tservo, 32.556 mm away, takes it: what is connected gets the volts that build up on the way
+warning[P001]: if the worst second of a scenario lasted: 8 parts get too hot by heat that is not their own: sw 82 C of 70, cin1 92 C of 85, cguarded 92 C of 85 and 5 more; most of it comes from fuse (0.49 W), the copper itself (0.32 W), ldo5 (0.32 W); the first is too hot after 210 s
+warning[P004]: the low level of LINE is 489.7mV, only 236.3mV below the 726mV that buffer.1A asks for at most
+warning[F032]: a spark into j1.P1 runs through 29.325 mm of copper before dbus, 18.738 mm away, takes it: what is connected gets the volts that build up on the way
+warning[F032]: a spark into j2.P2 runs through 23.542 mm of copper before tservo, 23.542 mm away, takes it: what is connected gets the volts that build up on the way
+warning[F032]: a spark into j3.P1 runs through 28.874 mm of copper before dbus, 18.674 mm away, takes it: what is connected gets the volts that build up on the way
+warning[F032]: a spark into j4.P1 runs through 45.364 mm of copper before dbus, 27.92 mm away, takes it: what is connected gets the volts that build up on the way
+warning[F032]: a spark into j5.P1 runs through 41.695 mm of copper before dbus, 35.556 mm away, takes it: what is connected gets the volts that build up on the way
+warning[F032]: a spark into j6.P1 runs through 27.066 mm of copper before dbus2, 14.973 mm away, takes it: what is connected gets the volts that build up on the way
+warning[F032]: a spark into j7.P2 runs through 27.145 mm of copper before tservo, 27.145 mm away, takes it: what is connected gets the volts that build up on the way
+warning[F032]: a spark into j8.P2 runs through 32.556 mm of copper before tservo, 32.556 mm away, takes it: what is connected gets the volts that build up on the way
+warning[P001]: if the worst second of a scenario lasted: 8 parts get too hot by heat that is not their own: sw 82 C of 70, cin1 92 C of 85, cguarded 92 C of 85 and 5 more; most of it comes from fuse (0.49 W), the copper itself (0.32 W), ldo5 (0.32 W); the first is too hot after 210 s
+warning[P004]: the low level of LINE is 489.7mV, only 236.3mV below the 726mV that buffer.1A asks for at most
+warning[R010]: supply supply sags to 6V while accident takes 87W: qfull: the gate rests at 1.77 V: the threshold is anywhere from 1.00 V to 2.50 V, so one piece is on there and another off (also `supply supply sags to 6V while elbow takes 32W`, `supply supply sags to 6V while gripper takes 31W` and 2 more)
+warning[R010]: supply supply sags to 6V while accident takes 87W: qsee: the gate rests at 1.75 V: the threshold is anywhere from 1.00 V to 2.50 V, so one piece is on there and another off (also `supply supply sags to 6V while elbow takes 32W`, `supply supply sags to 6V while gripper takes 31W` and 2 more)
+warning[R010]: supply supply sags to 6V while gripper takes 31W: qfull: 2 more like these, with other numbers or names, are not shown (also `supply supply sags to 6V while lift takes 29W`)
+warning[R010]: supply supply sags to 6V while gripper takes 31W: qsee: 1 more like these, with other numbers or names, are not shown (also `supply supply sags to 6V while lift takes 29W`)
+warning[R010]: supply host sags to 2.5V while lift takes 29W: qarm: the gate rests at 2.28 V: the threshold is anywhere from 1.00 V to 2.50 V, so one piece is on there and another off (also `supply host sags to 2.5V while bulk takes 460mW`)
+warning[R021]: mad in starts: firmware gone mad breaks `expect pc never "silent"` of `starts`: at 1.02s, with all pins open
+warning[R003]: mad in monitor-stuck: rdamp: heat of 613.5mW, the limit is 100mW; the same goes for `buffer.1Y`, `bulk`, `ldo5`, `qsecond` and 1 more (also `mad in starts`, `mad in path` and 22 more)
+warning[H010]: left out: `mcu fast`, `mcu slow`, which cannot be played yet; all other moments, the next start and second faults, what is excluded
+note[Q006]: no time for `J2 P1 to J3 P1`, which would find 2 more
+note[Q006]: no time for `J4 P1 to J5 P1`, which would find 2 more
+note[Q006]: no time for `J6 P1 to J7 P1`, which would find 2 more
+note[Q006]: no time for `CLOSED to GND`, which would find 3 more
+note[Q006]: no time for `PARTED to GND`, which would find 3 more
+note[Q006]: no time for `BUTTON to GND`, which would find 3 more
+note[Q006]: no time for `BUS_TX to GND`, which would find 3 more
+note[Q006]: no time for `capacitance of VBUS`, which would find 3 more
+note[Q006]: no time for `capacitance of V3V3`, which would find 3 more
+note[Q006]: no time for `capacitance of GUARDED`, which would find 3 more
+note[Q006]: no time for `capacitance of rhigh_top.B`, which would find 4 more
+note[Q006]: no time for `capacitance of mcu.EN`, which would find 3 more
+note[Q006]: no time for `diodes at VSERVO`, which would find 3 more
+note[Q006]: no time for `SOURCES to GATE`, which would find 3 more
+note[Q006]: no time for `SOURCES to rslope.B`, which would find 3 more
+note[Q006]: no time for `STATUS to BUTTON`, which would find 5 more
+note[Q006]: no time for `DISARM to GND`, which would find 4 more
+note[Q006]: no time for `guard.DP to GND`, which would find 4 more
+note[Q006]: no time for `capacitance of V5`, which would find 4 more
+note[Q006]: no time for `capacitance of monitor.VBUS`, which would find 4 more
+note[Q006]: no time for `diodes at high.EN_UVLO`, which would find 4 more
+note[Q006]: no time for `diodes at qempty.G`, which would find 4 more
+note[Q006]: no time for `diodes at stop.P4`, which would find 5 more
+note[Q006]: no time for `guard.DM to COMPUTER_DM`, which would find 4 more
+note[Q006]: no time for `VSERVO to rempty1.B`, which would find 6 more
+note[Q006]: no time for `usb.CC1 to GND`, which would find 5 more
+note[Q006]: no time for `VIN to stop.P4`, which would find 5 more
+note[Q006]: no time for `STATUS to rled.B`, which would find 5 more
+note[Q006]: no time for `free contacts of the plugs to GND`, which would find 5 more
+note[Q006]: no time for `TOO_HIGH, chip still empty`, which would find 5 more
+note[Q006]: no time for `SENSE_SCL, running`, which would find 5 more
+note[Q006]: no time for `ldo5.OUTPUT to GND`, which would find 6 more
+note[Q014]: no contact gets to qsecond.G, where a meter would find 8 mistakes more
+  help: add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`
+note[Q014]: no contact gets to second.VCAP, where a meter would find 15 mistakes more
+  help: add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`
+note[Q014]: no contact gets to high.VCAP, where a meter would find 22 mistakes more
+  help: add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`
+arm-driver 0.1.0: 28 scenarios passed, 75 promises kept
+attacks   544 survived, 15 not judged
+          judged by scenario `released`, 3 s long, unless a finding names another
+            and some once more in `loaded-at-the-start`, while accident takes 87W
+            and some once more in `blocked`, while elbow takes 32W
+            and some once more in `grips`, while gripper takes 31W
+            and some once more in `gives-up`, while lift takes 29W
+            and some once more in `reversed`, while bulk takes 460mW
+            but by `blocked`, which looks at what they do: `stimulus elbow.low at 90`
+            but by `most`, which looks at what they do: `stimulus pc.sockets at 3`
+            but by `restarted`, which looks at what they do: `stimulus pc.restart at 1`
+            but by `shorted`, which looks at what they do: `stimulus arm.load at 2` and 16 more
+            but by `stops`, which looks at what they do: `stimulus gripper.inertia at 1` and 12 more
+            but by `wire-cut`, which looks at what they do: `stimulus wire.closed at 0`
+            and `tolerance device 2` and 3 more from the first moment of `reversed`, `leaks`, `stop-at-12V`, `lerobot` and 23 more as well
+faults    114 noticed, and safe   346 harmless   120 no story shows it   2 left out   1244 runs
+heat      fuse at 82 C inside, with 40 C around the device
+          busiest second lasting: fuse at 140 C after ten minutes, 144 C for good
+test      finds 56 % of 795 assembly mistakes in 178 s, with 24 contacts and 11 plugs
+          70 % of the 637 that an instrument can show; only looking finds 135
+          a board passes even without both, clean, dbelow, dbus, dbus2, dled and 12 more
+outside   94.8 x 66.8 x 19.9 mm, and 1.0 mm stand out of the lid, mcu stands 3.0 mm out of the left wall: 97.8 x 66.8 x 20.9 mm with all of it, no lower because of bulk; stop lies 6.3 mm deep in its window; dled lies 12.7 mm deep in a hole of 2 mm: out of sight from 5 degrees aside
+size      100.4 x 86 x 24.9 mm as Mounted is put together
+          without what is plugged into j1, j2, j3, j4, j5, j6, j7, j8, power, usb: a plug in its socket makes it larger
+weight    432 to 483 g
+cost      214.14 USD per device at 5 pieces, the work of printing, shipping and taxes not included
+          parts 191.65, bare boards 0.66, set-up and stencil 1.94, feeders 15.96, surface joints 0.65, joints by hand 1.31, placement check 0.09, printed plastic 0.93, printed solids 0.88, screws 0.07
+no room for the names of C1, C14, C15, D8, U4, C25, C26, C29, C30, C31, C32, R2 and 14 more
+build/fab: 61 files; order.md says how to order, `nihilo deploy` prepares it
+build/view.html: the page for whoever decides
+taken over from earlier runs: 7671905 of 18636651 answers of simulations (6155 had to start)
+/opt/nihilo-worker/cache-d9c020828726 holds 3931 MB, so that the next run is short, and may be deleted: results take up to 8192 MB (NIHILO_CACHE_MB), what was compiled goes 30 days after its last use
