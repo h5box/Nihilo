@@ -1,6 +1,6 @@
 m-duck3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/duck/board fab --effort 4
-what the device does by itself when the world changes: 62 of 184 runs
-what the device does by itself when the world changes: 63 of 184 runs
-what the device does by itself when the world changes: 64 of 184 runs
-what the device does by itself when the world changes: 65 of 184 runs
-what the device does by itself when the world changes: 66 of 184 runs
+80/638 attacks, `supply charger sags to 6.3V while pright takes 760mW` is under way for 3 min, last esd -4kV on spk.P2 at rest
+86/638 attacks, `supply charger sags to 6.3V while pright takes 760mW` is under way for 4 min, last miswire jl1.P1 to GND for good
+92/638 attacks, `supply charger sags to 6.3V while pright takes 760mW` is under way for 4 min, last miswire jl1.P1 to V3 (3.3V) for 1s
+97/638 attacks, `supply charger sags to 6.3V while pright takes 760mW` is under way for 5 min, last miswire jl1.P1 to CHJ (5.5V) for good
+100/638 attacks, `supply charger sags to 6.3V while pright takes 760mW` is under way for 5 min, last miswire jl1.P1 to charger (12.6V) for good
