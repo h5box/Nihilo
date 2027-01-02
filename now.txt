@@ -1,6 +1,6 @@
 make-walks-4: judge 08d730a31d67914b09099b4872b95e7fca29a980 examples/blind/turtle-car/walks fab --effort 4
-how pieces differ: 47 of 200 runs
-how pieces differ: 53 of 200 runs
-how pieces differ: 60 of 200 runs
-how pieces differ: 69 of 200 runs
-how pieces differ: 77 of 200 runs
+180/488 attacks, about 6 min left, last power-loss charger 1.949ms after power-up for 500ms
+attacks: 210 of 488 runs after 4 min, waiting for `operator sclear pressed for good` (37 s so far), `operator sclear hammered` (36 s so far), `operator sdown pressed for good` (32 s so far) and 1 more
+attacks: 210 of 488 runs after 5 min, waiting for `operator sclear pressed for good` (67 s so far), `operator sclear hammered` (66 s so far), `operator sdown pressed for good` (62 s so far) and 1 more
+attacks: 210 of 488 runs after 5 min, waiting for `operator sclear pressed for good` (2 min so far), `operator sclear hammered` (2 min so far), `operator sdown pressed for good` (2 min so far) and 1 more
+217/488 attacks, `operator sdown hammered` is under way for 2 min, last operator sdown pressed for good
