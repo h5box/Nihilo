@@ -1,6 +1,6 @@
 t-page-native: test 599682987ef897d08e981ff62abd1f0ad969503a -p nihilo-native
-test every_function_has_a_case ... ok
-test settings_stay_where_an_older_program_has_left_them has been running for over 60 seconds
-test a_clock_that_begins_anew_disturbs_no_driver ... ok
-test settings_stay_where_an_older_program_has_left_them ... ok
-test a_watchdog_that_bites_again_and_again_is_told ... ok
+test keeps_settings_when_the_supply_fails ... ok
+test makes_pulses_for_lamps ... ok
+test fetches_as_fast_as_the_flash_reads ... ok
+test nobody_acknowledges_a_controller_that_is_alone ... ok
+test programs_of_others_begin ... ok
