@@ -1,6 +1,6 @@
-judge-boards-old-4: test 9d41e0f4f026ca5f66c84930f45396c5cc413684 -p nihilo --lib the_boards_of_examples_4 -- --ignored --nocapture
-     Running unittests src/lib.rs (/opt/nihilo-worker/target/debug/build/nihilo/5f6ddb9797587834/out/nihilo-5f6ddb9797587834)
+judge-joint-new: test 847e8e1c06433484eff5ee164605440a5342335e -p nihilo-fab --test pairs joint
+   Compiling nihilo-fab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-fab)
+    Finished `test` profile [optimized + debuginfo] target(s) in 1m 08s
+     Running tests/pairs.rs (/opt/nihilo-worker/target/debug/build/nihilo-fab/c399f8923c4952fb/out/pairs-c399f8923c4952fb)
 running 1 test
-arm6: no board of its own
-test stages::boards::the_boards_of_examples_4 has been running for over 60 seconds
-blind/hand-warmer: 520acf3e242b: 0 missing, 0.0 K too warm, 0 errors, 783 mm of track, 199 vias; 0 times other places; 22 s played, 45 s laid out
+test joint::is_routed_and_kicad_has_nothing_against_it has been running for over 60 seconds
