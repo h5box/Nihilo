@@ -1,6 +1,6 @@
 pp-drive-fab-3: judge 97f949c4f8b9e991121e7e89bd34a6f9f3a3eb57 examples/blower/drive fab --effort 4
-how pieces differ: 4 of 18 runs after 7 min, waiting for `cooler-winding` (68 s so far), `starts` (67 s so far)
-how pieces differ: 4 of 18 runs after 7 min, waiting for `cooler-winding` (2 min so far), `starts` (2 min so far)
-how pieces differ: 4 of 18 runs after 8 min, waiting for `cooler-winding` (2 min so far), `starts` (2 min so far)
-how pieces differ: 4 of 18 runs after 8 min, waiting for `cooler-winding` (3 min so far), `starts` (3 min so far)
-how pieces differ: 4 of 18 runs after 9 min, waiting for `cooler-winding` (3 min so far), `starts` (3 min so far)
+how pieces differ, the usual ones: 0 of 7 runs after 2 min, waiting for `blocked-inlet` (2 min so far), `full-cells` (2 min so far), `turbo` (2 min so far) and 1 more
+how pieces differ, the usual ones: 0 of 7 runs after 2 min, waiting for `blocked-inlet` (2 min so far), `full-cells` (2 min so far), `turbo` (2 min so far) and 1 more
+how pieces differ, the usual ones: 0 of 7 runs after 3 min, waiting for `blocked-inlet` (3 min so far), `full-cells` (3 min so far), `turbo` (3 min so far) and 1 more
+how pieces differ, the usual ones: 0 of 7 runs after 3 min, waiting for `blocked-inlet` (3 min so far), `full-cells` (3 min so far), `turbo` (3 min so far) and 1 more
+how pieces differ, the usual ones: 0 of 7 runs after 4 min, waiting for `blocked-inlet` (4 min so far), `full-cells` (4 min so far), `turbo` (4 min so far) and 1 more
