@@ -1,6 +1,6 @@
 pp-grip-fab-2: judge 55c25bb639a61533a4790e39174840f1588a699e examples/blower/grip fab --effort 4
-watching the undisturbed device in scenario `levels`, 5.7 s long
-the undisturbed device: 0 of 5 runs after 30 s, waiting for `levels` (30 s so far)
-the undisturbed device: 0 of 5 runs after 60 s, waiting for `levels` (60 s so far)
-the undisturbed device: 1 of 5 runs after 2 min, waiting for `levels` (2 min so far)
-the undisturbed device: 1 of 5 runs after 2 min, waiting for `levels` (2 min so far)
+looking for the moments at which an attack hurts most: 7 min so far
+looking for the moments at which an attack hurts most: 8 min so far
+looking for the moments at which an attack hurts most: 8 min so far
+looking for the moments at which an attack hurts most: 9 min so far
+looking for the moments at which an attack hurts most: 9 min so far
