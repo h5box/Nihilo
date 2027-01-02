@@ -126,6 +126,22 @@ def alive(job):
         return False
 
 
+def end(job):
+    """Everything that began with the job: `timeout` has a group of its own, so the session says who belongs to it."""
+    leader, again = (job / "group").read_text().strip(), True
+    while again:
+        again = False
+        for stat in pathlib.Path("/proc").glob("[0-9]*/stat"):
+            try:
+                state, _, _, session = stat.read_text().rpartition(")")[2].split()[:4]
+                if session == leader and state != "Z":
+                    os.kill(int(stat.parent.name), signal.SIGKILL)
+                    again = True
+            except OSError:
+                pass  # It has ended meanwhile.
+        time.sleep(0.1)
+
+
 def worth_reading(text):
     """Of a long log what somebody wants to know: what failed with what stands below it, how each program of tests ended, and the end."""
     text = re.sub(r"\x1b\[[0-9;]*m", "", text)
@@ -225,7 +241,7 @@ def serve(me):
                 publish(me, {"now.txt": f"{name}: {' '.join(wanted[name])}\n" + "\n".join(r[:300] for r in rows[-5:]) + "\n"}, f"{name} goes on")
                 stopped = {w[1] for w in lines(me)[0].values() if w[0] == "stop"}
         if name in stopped and alive(job):
-            os.killpg(int((job / "group").read_text()), signal.SIGKILL)
+            end(job)
         if (job / "code").exists() or name in stopped:
             how = finish(me, name, wanted[name])
             told.append(f"TELL {whose[name]}: {name} {how}")

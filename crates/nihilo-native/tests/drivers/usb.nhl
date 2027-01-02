@@ -17,6 +17,10 @@ device Usb {
         other: BenchLoad
         other.P -- pc.DM
         other.N -- GND
+        // The same wire at 3.3 V
+        up: BenchLoad
+        up.P -- V3V3
+        up.N -- pc.DM
     }
 }
 // OTG_FS of the STM32F405 has to be left alone for 25 ms of its hal_usb_init(), says RM0090 34.16.2.
@@ -93,7 +97,7 @@ scenario anew for 1s {
     at 900ms send pc "again"
     expect pc "again" from 900ms to 950ms
 }
-// A computer that got no answer three times leaves the device alone, also when the wire is whole again.
+// A computer that got no answer to the end leaves the device alone, also when the wire is whole again.
 scenario shorted for 5s {
     @on
     at 130ms set fault.shorted 1
@@ -102,13 +106,31 @@ scenario shorted for 5s {
     expect term "there\n" by 4s
     expect pc "hello" by 4s
 }
-// With the other wire at ground the computer sees the device and hears nothing from it: after three attempts it leaves it alone, on a bus at rest.
+// With the other wire at ground the computer sees the device and hears nothing from it: after four attempts, which take a computer with Linux
+// 2.1 s (bug 1565292 of Ubuntu) to 2.6 s, it leaves it alone, on a bus at rest. Here the last one counts up to its first failure.
 scenario unanswered for 5s {
     @on
     at 100ms set other.shorted 1
-    at 1900ms set other.shorted 0
-    expect fault pc "does not answer" by 1s
+    at 2200ms set other.shorted 0
+    expect fault pc "does not answer" from 1.6s to 2.2s
     expect term "given up\n" by 3.5s
     expect term "there\n" by 4s
     expect pc "hello" by 4s
+}
+// What is over after a second, it gets over by itself: it is still trying. Where the wire was high it looked like a device of low speed.
+scenario unheard-for-a-second for 2.5s {
+    @on
+    at 300ms set other.shorted 1
+    at 1300ms set other.shorted 0
+    expect term never "given up"
+    at 2400ms send pc "again"
+    expect pc "again" from 2400ms
+}
+scenario high-for-a-second for 2.5s {
+    @on
+    at 300ms set up.shorted 1
+    at 1300ms set up.shorted 0
+    expect pc never "no serial port"
+    at 2400ms send pc "again"
+    expect pc "again" from 2400ms
 }

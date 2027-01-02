@@ -209,7 +209,8 @@ were written from the same documents: where both misread one, no test shows it.
 - **Lines** are judged by their levels and one time constant. Nothing is reflected: a missing resistor at the end of an RS-485 line shows only if the
   levels suffer. Transceivers have typical values.
 - **USB** was tried with `world/computer`, which follows the standard but is ours too, and with one real computer on an ESP32-C3. The simulated one
-  knows no hubs, and notices every reset at once, which the real one did not. The firmware of the STM32G4, the STM32F405, the RP2040
+  knows no hubs, and notices every reset at once, which the real one did not. A device that it cannot understand it tries four times in 2 s, as Linux does,
+  and then leaves it alone; how long Windows and macOS go on nobody has measured. The firmware of the STM32G4, the STM32F405, the RP2040
   and the RP2354A gives the computer a number for trials unless `usb-vendor` names another. To sell a device you need your own.
 
 **Wireless network.** `radio/esp-at` is the module with the ESP32-C3 and Espressif's firmware ESP-AT. The model follows the published guide and was
@@ -325,6 +326,8 @@ How far each number can be trusted stands in [PHYSICS.md](PHYSICS.md).
 - **Tolerances.** Two of the corners and two random devices are played through the scenarios of up to a minute, each from the moment the supply comes,
   until that takes as long as all other attacks; R026 names what was left out. What one scenario leaves behind for the next is not tried on them. The other corners and devices are judged by one scenario only: the one with the word `judge`, or
   else the one whose promises are about most things.
+- **What a device says by itself now and then** is listened for at least a minute, but no longer than about five minutes of a processor beyond
+  the length of the scenario: a motor whose every pulse is computed is heard for seconds only. R031 says for how long.
 - **The device that is struck has nominal values.** Where no package says how much pieces differ, 20 % for capacitors and 5 % for supplies are
   assumed.
 - **One thing at a time**, or two out of heat, a supply away and back, a USB plug away and back, and a button. Cells are turned round all together.

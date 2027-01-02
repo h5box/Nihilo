@@ -3124,7 +3124,7 @@ In the field somebody has to go there.
 A promise that holds only because the scenario begins at a certain moment is not among them, nor is a greeting that comes once after power-up:
 `nihilo redteam` names those of the scenario that judges, `after_power_up` in `--json`. `expect term never "good" to 9s` of a device that
 says so every 30 s by itself holds after power-up, and is judged there only: what the device says while nothing happens to it is listened to once,
-for as long as the scenario takes, at least a minute and at most five.
+for as long as the scenario takes, at least a minute and at most five, or less if that takes too much computing (`R031`).
 
 A button, a text that the device understands or a sensor may put it into another mode on
 purpose: an alarm that sounds until somebody presses the button, a lamp that stays on. Redteam
@@ -3422,6 +3422,15 @@ attack that did harm among none would read like a board that bears them all, so 
 is an error. Whatever else was asked for has been made and stands in the report. `nihilo redteam --list` names what there is.
 Without a name `nihilo redteam` makes whatever attacks there are and says nothing about the kinds that are missing. `nihilo fab` may
 go on without them, too, and says in its text that there were none.
+
+### R031 - Nobody listened for long whether a device says something by itself
+
+`expect term never "e 6" to 450ms` is kept by chance between two times that a device says so by itself, and then an attack would be blamed for the
+next time. So the device is listened to for a minute or more while nothing happens to it (`R004`). One that takes very much computing, a motor
+whose every pulse counts, is listened to only until that has cost about five minutes of a processor, and at least for as long as the scenario takes. The
+limit is a count of work and not a time, so it is the same on every computer. The note names the scenarios, for how long, and the words that
+did not come meanwhile. Nothing is judged less strictly for it: they are taken for words that the device never says by itself. Should an attack
+be blamed for one of them, play a scenario that is long enough and in which nothing happens, and look whether it comes.
 
 ## Records of real devices
 

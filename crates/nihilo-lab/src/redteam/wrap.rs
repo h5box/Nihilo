@@ -46,12 +46,12 @@ impl Wrapped {
     /// `usual` is the device whose clock begins at 0.
     pub fn stand<'a>(&self, p: &Project, usual: &Stand, cancel: &'a AtomicBool, w: &mut Watch) -> Result<Stand<'a>, Diags> {
         let (d, nodes, chain) = (&usual.bench.d, usual.bench.nodes, usual.bench.chain);
-        let stand = |firmware: &[Firmware], proof: Proof| -> Result<Stand<'a>, Diags> {
+        let stand = |firmware: &[Firmware], proof: Proof, w: &mut Watch| -> Result<Stand<'a>, Diags> {
             let image = build_with(p, d, firmware)?;
-            Ok(Stand::new(Bench::new(d.clone(), image, nodes, chain, cancel), usual.feeds().to_vec(), proof, Vec::new(), &[])?)
+            Stand::told(Bench::new(d.clone(), image, nodes, chain, cancel), usual.feeds().to_vec(), proof, w)
         };
         w.say("watching the device long after its start");
-        let far = stand(&self.far, usual.proof.clone())?;
+        let far = stand(&self.far, usual.proof.clone(), w)?;
         let mut proof = usual.proof.clone();
         if let Some(seen) = far.learn(vec![usual.proof.clone()], &[], w)?.pop() {
             let less = |held: &mut Vec<Held>, seen: Vec<Held>| held.iter_mut().zip(seen).for_each(|(h, s)| *h = (*h).min(s));
@@ -61,6 +61,6 @@ impl Wrapped {
             let known = |text: &String| usual.proof.broken.iter().any(|(t, _)| t == text);
             proof.broken = seen.broken.into_iter().filter(|(text, _)| !known(text)).collect();
         }
-        stand(&self.firmware, proof)
+        stand(&self.firmware, proof, w)
     }
 }
