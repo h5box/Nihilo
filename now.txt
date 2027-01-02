@@ -1,6 +1,6 @@
 m-duck3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/duck/board fab --effort 4
-360/638 attacks, `serial zero line without end while pright takes 760mW` is under way for 5 min, last power-loss pack 2.739ms after power-up for 5ms
-371/638 attacks, `serial zero break of 100ms while pright takes 760mW` is under way for 5 min, last temperature start and work at -5C
-attacks: 375 of 638 runs after 65 min, waiting for `serial zero break of 100ms while pright takes 760mW` (6 min so far), `operator lvl pressed for good` (51 s so far), `operator lvl hammered` (50 s so far) and 1 more
-attacks: 375 of 638 runs after 66 min, waiting for `serial zero break of 100ms while pright takes 760mW` (7 min so far), `operator lvl pressed for good` (81 s so far), `operator lvl hammered` (80 s so far) and 1 more
-376/638 attacks, `serial zero break of 100ms while pright takes 760mW` is under way for 7 min, last operator lvl bounces for 20ms
+384/638 attacks, `operator lvl pressed for good` is under way for 10 min, last operator lvl pressed for good while pullR takes 12W
+attacks: 384 of 638 runs after 75 min, waiting for `operator lvl pressed for good` (10 min so far), `operator lvl hammered` (10 min so far), `operator lvl hammered while pullR takes 12W` (2 min so far) and 1 more
+385/638 attacks, `operator lvl hammered` is under way for 11 min, last operator lvl pressed for good
+attacks: 385 of 638 runs after 76 min, waiting for `operator lvl hammered` (11 min so far), `operator lvl hammered while pullR takes 12W` (3 min so far), `operator lvl pressed for good while s10 takes 6.3W` (70 s so far) and 1 more
+386/638 attacks, `operator lvl hammered while pullR takes 12W` is under way for 3 min, last operator lvl hammered
