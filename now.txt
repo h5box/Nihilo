@@ -1,6 +1,6 @@
 m-duck3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/duck/board fab --effort 4
-watching whether the device stays at work while `level` moves its supplies
-watching whether the device stays at work while `table` moves its supplies
-watching whether the device stays at work while `table_bad` moves its supplies
-watching whether the device stays at work while `stuck` moves its supplies
-watching whether the device stays at work while `button` moves its supplies
+what takes power: 13 of 18 runs
+what takes power: 14 of 18 runs
+what takes power: 15 of 18 runs
+what takes power: 15 of 18 runs after 3 min, waiting for `button` (76 s so far), `program_lets_go` (52 s so far), `empty` (45 s so far)
+what takes power: 16 of 18 runs
