@@ -1,6 +1,6 @@
 make-hub-1: judge c20c93f93935a3467f75ca8d42f024bd3b8468a3 examples/arm6/hub fab --effort 4
-attacks: 296 of 536 runs after 1.6 h, waiting for `miswire usb.DP1 to V3V3 (3.3V) for 1s` (9 min so far), `miswire usb.DP1 to V3V3 (3.3V) for good` (9 min so far), `miswire usb.DN1 to GND for 1s` (8 min so far) and 1 more
-attacks: 296 of 536 runs after 1.6 h, waiting for `miswire usb.DP1 to V3V3 (3.3V) for 1s` (10 min so far), `miswire usb.DP1 to V3V3 (3.3V) for good` (9 min so far), `miswire usb.DN1 to GND for 1s` (8 min so far) and 1 more
-attacks: 296 of 536 runs after 1.6 h, waiting for `miswire usb.DP1 to V3V3 (3.3V) for 1s` (10 min so far), `miswire usb.DP1 to V3V3 (3.3V) for good` (10 min so far), `miswire usb.DN1 to GND for 1s` (9 min so far) and 1 more
-attacks: 296 of 536 runs after 1.6 h, waiting for `miswire usb.DP1 to V3V3 (3.3V) for 1s` (11 min so far), `miswire usb.DP1 to V3V3 (3.3V) for good` (10 min so far), `miswire usb.DN1 to GND for 1s` (9 min so far) and 1 more
-attacks: 296 of 536 runs after 1.6 h, waiting for `miswire usb.DP1 to V3V3 (3.3V) for 1s` (11 min so far), `miswire usb.DP1 to V3V3 (3.3V) for good` (11 min so far), `miswire usb.DN1 to GND for 1s` (10 min so far) and 1 more
+attacks: 297 of 536 runs after 1.9 h, waiting for `miswire usb.DP1 to V3V3 (3.3V) for good` (30 min so far), `miswire usb.DN1 to GND for 1s` (29 min so far), `miswire usb.DN1 to GND for good` (29 min so far) and 1 more
+298/536 attacks, `miswire usb.DP1 to V3V3 (3.3V) for good` is under way for 30 min, last miswire usb.DN1 to V5 (5V) for 1s
+299/536 attacks, `miswire usb.DN1 to GND for 1s` is under way for 30 min, miswire usb.DP1 to V3V3 (3.3V) for good has failed: R004 the device does not find back to work within 10 s: `works` misses expect pc "ok off" by 700ms (seen: not received) (played from 41.88s on); pc says: no serial port over 
+300/536 attacks, `miswire usb.DN1 to GND for good` is under way for 29 min, miswire usb.DN1 to GND for 1s has failed: R004 the device does not find back to work within 10 s: `works` misses expect pc "ok off" by 700ms (seen: not received) (played from 40.88s on); pc says: no serial port over USB: the
+301/536 attacks, `miswire usb.DN1 to GND for good` is under way for 30 min, last miswire usb.DN1 to V5 (5V) without supply
