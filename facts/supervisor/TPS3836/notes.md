@@ -1,0 +1,9 @@
+- CT is a digital delay-select input (GND = 10 ms typ, 5..15 ms; VDD = 200 ms typ, 100..300 ms), not a capacitor pin; delay uses the first line (CT = GND).
+- nMR has an internal 30 kohm pullup to VDD; if unused, tie nMR to VDD to minimize current (pulling nMR low draws up to 340 uA at VDD = 6 V).
+- Pulling nRESET above VDD activates an effective 1.5 kohm internal ESD path and causes leakage into nRESET (abs max note 3, page 4).
+- Recommended max voltage on CT, nMR, and nRESET is VDD + 0.3 V (so operating high is -); absolute max is 7 V for all pins (VDD has no min printed).
+- Output max current uses VOL test current 2 mA at VDD = 3.3 V per rule 4 (absolute max IOL/IOH is 5 mA).
+- Supply current rises sharply from 450 nA max (VDD > VIT) to 10 uA typ / 15 uA max when VDD < VIT (page 6).
+- glitch uses minimum VDD pulse duration tW = 6 us (section 7.7); VDD-to-nRESET propagation delay tPHL is 10 us typ (section 7.8).
+- Junction temperature (TJ) is not printed in Absolute Maximum Ratings or Recommended Operating Conditions, so junction and junction_most are -.
+- WSON-6 (DRV) devices and TI .A/.B/G4 lead-finish variants are excluded from source.csv per section 2.

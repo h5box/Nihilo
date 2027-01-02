@@ -1,0 +1,5 @@
+- `source.csv`/`case.csv`: Page 6 prints `TO-92-3 LF (Pb-Free)` for all five order numbers without naming `CASE 135AN` (p. 7, straight leads) or `CASE 135AR` (p. 8, leadformed); `case.csv` uses `CASE 135AN` (p. 7, first printed / bulk straight-lead TO-92, pitch 1.27 mm; `CASE 135AR` on p. 8 has formed pitch 2.40..2.80 mm and split lead lengths 2.54..3.44 + 10.50..13.00 mm).
+- `case.csv`: `lead_width` is front-view width 0.36..0.56 mm (side-view lead thickness is 0.30..0.52 mm); no recommended PCB land pattern or hole size is given.
+- `source.csv`: `2N3904TA` and `2N3904TAR` are shipped `2000 Units / Fan-Fold` (recorded as `box 2000`).
+- `peak-amps` is not specified (p. 1 note 2 states all ratings are steady-state limits).
+- `base_voltage` (`VBE(on)`) is absent from the Electrical Characteristics table on p. 2 (shown only in Fig. 4 on p. 3).

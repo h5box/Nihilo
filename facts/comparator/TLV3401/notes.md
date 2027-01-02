@@ -1,0 +1,6 @@
+- TLV3401IDBVR is the I-suffix version (-40..125 C, operating VCC 2.7..16 V vs 2.5..16 V for C-suffix); TLV3401CDBVR and TLV3401CDBVT are marked Obsolete on p.18.
+- Table 7.1 (p.6) gives no VO max voltage for open-drain OUT, and prints VI MIN 0 V despite VICR MIN -0.1 V in Table 7.3; VI MAX is 20 V or VCC + 5 V whichever is smaller (footnote 3), and p.1 notes 18 V reverse battery protection (VCC MIN is blank in Table 7.1).
+- OUT max current uses Table 7.7 guaranteed VOL test current (50 uA, p.8), while amps is Abs Max IO = 10 mA (p.6).
+- output_low takes the first printed VOL line (IOL = 2 uA, 8 mV typ, p.8); the second line (IOL = 50 uA) is 80 mV typ, 200 mV max at 25 C, and 300 mV max over full range.
+- supply_current takes the first printed condition (Output state low: 470 nA typ, 750 nA max full range); Output state high draws 560 nA typ and 950 nA max over full range.
+- No internal hysteresis or internal voltage reference is specified in the tables; Rev B deleted the Dissipation Ratings table (watts is -).

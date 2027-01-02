@@ -1,0 +1,6 @@
+- TPS73233DBVR (without M3 suffix) ships with either legacy or new silicon (Table 8-1, p. 27); by rule 6d (first printed), thermal metrics come from Sec. 5.4 new silicon (p. 4: RthJA 185.2, RthJB 53.1 C/W; legacy Sec. 5.5 p. 5 gives 205.9 and 35.4 C/W) and IQ at 10 mA from the first printed row (legacy max 550 uA; new silicon max 630 uA).
+- Source.csv lists all SOT-23-5 (DBV) orderables from pp. 29-31 omitting TI `.A`/`G4` plating variants; `M3` parts use new silicon only, and TPS73218/19/30DBVT are listed as Obsolete with blank qty (`-`).
+- VOUT accuracy over line/load/temp (p. 5) prints MIN -1%, TYP +-0.5%, MAX 1% (`+-` stripped from typical per rule 4); load regulation takes the first printed row (`1mA..250mA`, 0.002 %/mA; `10mA..250mA` is 0.0005 %/mA).
+- Capacitor-free LDO: neither CIN nor COUT is required for stability (`least=0`); Sec. 7.2.2 (p. 21) notes 0.1-1 uF CIN as good practice, 1 uF nominal optional COUT for transient undershoot, and COUT*ESR >= 50 nF*ohm to avoid ringing with parallel low-ESR caps.
+- Reverse current blocking requires EN to be driven low (Sec. 6.3.5, p. 18); the device has no active output discharge pulldown (only the 80 kOhm internal divider to GND) and no specified UVLO or open-EN behavior.
+- Ambient range (`-40C..125C`) comes from the Package Option Addendum (p. 30), as Sec. 5.3 and 5.6 specify TJ only.

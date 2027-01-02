@@ -1,0 +1,14 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,2N3904 NPN General - Purpose Amplifier,,,,,1
+document,2N3904/D,,,,,1
+revision,3,,,,,1
+date,"October, 2024",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/2n3904-d.pdf,,,,,-
+sha256,3f2d1f4e520101033c9264d6022120e222a04443f08cf42b34566a25784ed245,,,,,-
+pages,9,,,,,-
+number,2N3904BU,TO-92-3,-,bag 10000,-,6
+number,2N3904TA,TO-92-3,-,box 2000,-,6
+number,2N3904TAR,TO-92-3,-,box 2000,-,6
+number,2N3904TF,TO-92-3,-,reel 2000,-,6
+number,2N3904TFR,TO-92-3,-,reel 2000,-,6

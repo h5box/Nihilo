@@ -1,0 +1,6 @@
+- Table 5.2 (page 3) prints only MAX R_thetaJA = 50 C/W (1 in^2 2-oz Cu; page 4 gives 125 C/W min pad), while page 1 footnote (1) cites typical 40 C/W for the 22 A / 3.1 W ambient ratings.
+- No hot RDS(on) table row (on_ohms_hot), gate plateau voltage (plateau), or continuous body diode current (diode_current) is printed in the tables (only curves).
+- case.csv and lands.csv follow the newer DQJ0008A addendum drawings (pages 12-13, 02/2025, matching VSONP (DQJ) on page 11); section 7.1 (page 8, 2017) lists older Q5A dimensions (A=0.90..1.10, D2=3.61..4.02, with NOM values).
+- lead_length (0.51..0.71 mm) is for the four discrete source/gate leads (pins 1-4); the drain tabs (pins 5-8) are 0.41..0.71 mm.
+- lands.csv splits the merged notched drain copper on page 13 into EP (4.295 x 4.485 mm) plus flush tabs 5-8 (0.655 x 0.675 mm); optional 0.2 mm thermal vias are omitted.
+- Section 6.4 (page 7) states limited built-in ESD protection without naming or drawing a gate protection diode (gate_diode is no).
