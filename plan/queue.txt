@@ -32,3 +32,6 @@
 4 m-duck3 judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/duck/board fab --effort 4
 5 m-reader3 judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/busbars/reader fab --effort 4
 6 m-fetch judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/fetch fab --effort 4
+10 m-roof3 judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/blind/roof-window fab --effort 4
+10 roof-sim-old judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/roof-window sim worst_set_stops_at_40
+10 roof-sim-new judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/blind/roof-window sim worst_set_stops_at_40
