@@ -261,3 +261,36 @@ nobody has measured the whole. Before, nothing was to be seen after 1500 s (deve
 
 Where to go on: the spare attempts at placing could begin while the first routing keeps one processor busy; adding vias to joint24 still takes 29 s, and
 nobody has looked why.
+
+## What a second of a motor board is made of, 2 January 2027
+
+`claude/trusting-ride-beymu0` at `f6fa7e8f`, fidelity `fast`, one scenario each from `crates/nihilo-native/tests/boards_speed.rs`: `comes-up` of
+blower/drive, `stall` of joint24, `all_at_once` of duck/board, `reads` of busbars/reader, `starts` of arm-driver, `works` of brain. Counters in a
+copy of `circuit.c`, which compute nothing and change no byte of the answers. "Plan": a cluster is set up anew from a moment on, whatever the reason.
+A cluster in closed form or with modes needs no solver for that.
+
+| Board, seconds simulated | Plans in thousands: supplies, one net in closed form, modes, steps | Calls of the solver for the supplies, thousands | Steps of the supplies refused | Cycles of a plan of the supplies, thousands | CPU s for each second |
+|---|---|---|---|---|---|
+| blower/drive, 0.46 | 530, 1008, 448, 14822 | 1670 | 21 % | 36 | 48 to 65 |
+| joint24, 0.33 | 117, 95, 750, 670 | 408 | 22 % | 80 | 26 |
+| duck/board, 0.75 | 131, 254, 150, 1827 | 355 | 12 % | 69 | 11 |
+| busbars/reader, 3 | 2754, 68, 0, 24 | 7411 | 3 % | 19 | 10 |
+| arm-driver, 3.5 | 132, 487, 101, 65 | 715 | 44 % | 57 | 2.8 |
+| brain, 0.06 | 14, 38, 73, 18 | 32 | 6 % | 26 | 7 |
+
+*Plans that come out as they were before are not the waste*: 0.8 % on duck/board and fewer than one in 50000 on the others. What is wasted are plans that differ by
+something that nobody reads, and solvers where there is a formula. Of a second of blower/drive some 79 % go into the circuit and 21 % into parts
+and firmware, of joint24 some 77 and 23 %. The 13 minutes for a second of blower/drive in `plan/tasks/steps.md` are not seen here: it is one minute
+in `fast`. Nobody has looked which fidelity or machine gave them.
+
+Where it goes, the biggest first:
+
+- *blower/drive*: 13 of the 14.8 million steps are three nets, the outputs of the current amplifiers of the DRV8301. Each is a voltage behind a resistance, told
+  366 thousand times, and a source sent its net to the solver: eleven steps for each word. Then the coil of the buck, which sits behind the 5 mohm
+  in which its converter senses the current: seen as apart from the supplies, it joined them while it ran, and both were solved in turns until they agreed.
+- *joint24*: the same buck, more than half of all calls of the solver. And 733 of the 750 thousand plans with modes are its feedback divider: the
+  converter tells microvolts apart there, so the supply told that divider of each 50 uV, whether the converter looked or not.
+- *busbars/reader*: loads and duties that change by next to nothing. The monitor in the package of the TPS26600 says a current again every 50 us that differs by 4 nA in the
+  mean, and a regulator its own by 41 uA; each word begins the supplies anew at a picosecond, with some eleven steps until they are as long as before.
+- *duck/board*: the lines of three servos, 1.1 million steps, and the amplifiers of two motors, 0.4 million.
+- *arm-driver*: 44 % of the steps of the supplies are refused and done again. The servo line has its modes found anew with each edge, 40 thousand cycles each time.
