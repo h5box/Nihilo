@@ -1,6 +1,6 @@
 pp-drive-fab-3: judge 97f949c4f8b9e991121e7e89bd34a6f9f3a3eb57 examples/blower/drive fab --effort 4
-how pieces differ: 0 of 8 runs after 60 s, waiting for `wind` (60 s so far)
-how pieces differ: 1 of 8 runs
-how pieces differ: 2 of 8 runs
-how pieces differ: 3 of 8 runs
-how pieces differ: 4 of 8 runs
+how pieces differ: 3 of 32 runs
+how pieces differ: 4 of 32 runs
+how pieces differ: 4 of 32 runs after 2 min, waiting for `blown-when-empty` (34 s so far)
+how pieces differ: 4 of 32 runs after 3 min, waiting for `blown-when-empty` (64 s so far)
+how pieces differ: 4 of 32 runs after 3 min, waiting for `blown-when-empty` (2 min so far)
