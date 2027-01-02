@@ -25,6 +25,7 @@ STEP = 2 * np.pi / 4096  # of the encoder
 FINE = 10  # steps of MuJoCo in one of the servo
 TICK = 0.02  # s
 LOOK = 0.005  # s between two looks at where the arm is in truth
+LAST = 0.4  # s before the next goal, in which an arm that is calm only creeps
 FOLDED = np.radians([0, -100, 96.8, 50, 0, 0])  # as in hw/main.nhl
 MIDDLE = np.array([0, -0.6, 0.6, 0.3, 0, 0.6])
 SPAN = np.array([0.7, 0.5, 0.5, 0.5, 0, 0])
@@ -199,6 +200,14 @@ class Whole:
         }
 
 
+def to_and_fro(path):
+    """How far the fingers go to and fro: their distance from the straight and even way that fits best, root of the mean square."""
+    looks = np.arange(len(path)) - (len(path) - 1) / 2
+    path = path - path.mean(axis=0)
+    path = path - np.outer(looks, looks @ path / (looks @ looks))
+    return float(np.sqrt((path**2).sum(axis=1).mean()))
+
+
 def play(arm, hand, goals, style, gain):
     for i in range(1, 61):
         arm.see()
@@ -222,7 +231,7 @@ def play(arm, hand, goals, style, gain):
             told = np.clip(told, low, high)
             arm.tell(told)
     marks.append(len(arm.path))
-    reached, ends, beyond = [], [], 0.0
+    reached, ends, swings, beyond = [], [], [], 0.0
     for goal, a, b in zip(goals, marks, marks[1:]):
         at = np.array([hand.look(q)[0] for q in arm.path[a:b]])
         far = np.linalg.norm(at - goal, axis=1)
@@ -231,9 +240,16 @@ def play(arm, hand, goals, style, gain):
         if settled < (b - a) * LOOK - 0.05:
             reached.append(settled)
         ends.append(far[-20:].mean() * 1e3)
+        swings.append(to_and_fro(at[-round(LAST / LOOK) :]) * 1e3)
         ahead = (goal - at[0]) / np.linalg.norm(goal - at[0])
         beyond = max(beyond, float(((at - goal) @ ahead).max()) * 1e3)
-    return {"reached": len(reached), "seconds_to_goal": reached, "end_mm": float(np.mean(ends)), "beyond_mm": beyond}
+    return {
+        "reached": len(reached),
+        "seconds_to_goal": reached,
+        "end_mm": float(np.mean(ends)),
+        "swing_mm": float(np.mean(swings)),
+        "beyond_mm": beyond,
+    }
 
 
 def main(program, project, xml):
