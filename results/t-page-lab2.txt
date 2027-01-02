@@ -1,0 +1,81 @@
+test 599682987ef897d08e981ff62abd1f0ad969503a -p nihilo-lab
+passed, code 0, 1633 s
+
+test result: ok. 176 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.70s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.05s
+test result: ok. 16 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 32.17s
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 471.10s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.01s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 383.16s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 54.95s
+test result: ok. 45 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 420.08s
+test odd::a_supply_that_nobody_can_turn ... ok
+test odd::a_supply_that_stays_down ... ok
+test odd::a_sweep_reaches_the_end ... ok
+test odd::a_wrong_name_is_told_at_once ... ok
+test odd::a_terminal_that_only_listens ... ok
+test odd::all_that_an_attack_breaks_is_told ... ok
+test odd::an_instrument_that_shorts_the_supply ... ok
+test odd::damage_that_comes_later ... ok
+test odd::no_mode_is_an_excuse ... ok
+test odd::below_zero_the_sign_counts ... ok
+test odd::cells_the_wrong_way_round ... ok
+test odd::one_blow_does_not_show_it ... ok
+test odd::pieces_that_differ ... ok
+test odd::pads_that_nobody_strikes ... ok
+test odd::stories_that_do_not_fit ... ok
+test odd::scenarios_that_know_nothing_of_each_other ... ok
+test odd::no_wire_fits_a_usb_socket ... ok
+test odd::a_silence_that_holds_by_chance ... ok
+test odd::the_cheap_ones_that_kill ... ok
+test odd::the_judge_is_named ... ok
+test odd::the_command_names_the_seed ... ok
+test odd::turned_round_without_a_word ... ok
+test odd::unknown_names_are_refused ... ok
+test odd::the_piece_to_blame_is_named ... ok
+test odd::what_a_scenario_leaves_in_the_usual_pieces ... ok
+test odd::supplies_from_a_shop ... ok
+test odd::what_cannot_be_simulated ... ok
+test odd::what_hangs_on_a_motor ... ok
+test odd::what_every_piece_has_for_good ... ok
+test odd::what_the_world_outside_says ... ok
+test odd::what_kills_most_comes_first ... ok
+test odd::what_an_instrument_is_never_told ... ok
+test odd::with_two_supplies ... ok
+test odd::with_its_own_battery ... ok
+test odd::who_misses_something_is_named ... ok
+test odd::without_scenario ... ok
+test odd::without_connector ... ok
+test patients::the_healthy_device_survives_everything ... ignored, takes half a minute of computing
+test patients::the_healthy_device_stands_it_late ... ok
+test patients::the_healthy_devices_stand_the_same ... ok
+test patients::the_lamp_survives_everything_but_a_stronger_supply ... ok
+test odd::with_several_devices_in_a_row ... ok
+test same::nobody_waits_any_more ... ok
+test patients::every_weakness_is_found ... ok
+test same::print_the_report ... ignored, one_processor_or_all starts it in a process of its own
+test same::nobody_waits_for_an_attack_twice ... ok
+test same::seeds ... ok
+test same::one_processor_or_all ... ok
+test truth::a_fuse_the_wrong_way_round ... ok
+test truth::a_plug_on_the_next_morning ... ok
+test same::alone_or_among_others ... ok
+test truth::a_plug_under_more_voltage ... ok
+test truth::a_plug_under_voltage ... ok
+test truth::a_reversed_cell_behind_an_ohm ... ok
+test truth::a_reversed_supply ... ok
+test truth::a_resistor_that_nobody_has_tested ... ok
+test truth::a_short_circuit ... ok
+test truth::a_spark_into_a_clamp ... ok
+test same::with_the_answers_of_before ... ok
+test truth::a_supply_that_falls_to_any_level ... ok
+test truth::a_spark_into_a_gate ... ok
+test truth::a_voltage_at_an_input_without_supply ... ok
+test truth::a_spark_into_a_pin ... ok
+test truth::a_spark_into_the_output_of_a_bridge ... ok
+test truth::ripple_at_a_regulator ... ok
+test truth::advice_that_helps ... ok
+test result: ok. 110 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 130.50s
+   Doc-tests nihilo_lab
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
