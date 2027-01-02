@@ -1,6 +1,6 @@
 pp-drive-fab-3: judge 97f949c4f8b9e991121e7e89bd34a6f9f3a3eb57 examples/blower/drive fab --effort 4
-what takes power: 13 of 22 runs after 10 min, waiting for `falls-silent` (6 min so far), `blocked-inlet` (2 min so far), `cooler-winding` (2 min so far) and 1 more
-what takes power: 13 of 22 runs after 11 min, waiting for `falls-silent` (6 min so far), `blocked-inlet` (3 min so far), `cooler-winding` (2 min so far) and 1 more
-what takes power: 13 of 22 runs after 11 min, waiting for `falls-silent` (7 min so far), `blocked-inlet` (3 min so far), `cooler-winding` (3 min so far) and 1 more
-what takes power: 14 of 22 runs
-what takes power: 14 of 22 runs after 12 min, waiting for `blocked-inlet` (4 min so far), `cooler-winding` (3 min so far), `hot-motor` (3 min so far) and 1 more
+how pieces differ: 0 of 8 runs after 60 s, waiting for `wind` (60 s so far)
+how pieces differ: 1 of 8 runs
+how pieces differ: 2 of 8 runs
+how pieces differ: 3 of 8 runs
+how pieces differ: 4 of 8 runs
