@@ -19,8 +19,17 @@ EXAMPLES = pathlib.Path(__file__).resolve().parent.parent / "examples"
 # firmware gone mad.
 DRAFTS = {"arm-driver", "brain", "door-sign", "joint24"}
 # Of a machine whose `fab` takes as long, the devices that are no example of their own are drafted. The templates among them go through
-# all of `fab` in ci.yml.
-DEVICES = {"arm": ["board"], "arm6": ["hub"], "blower": ["drive", "grip"], "duck": ["board"], "gripper": ["board"], "two-legs": ["board"]}
+# all of `fab` in ci.yml. Nothing in its list: what the machine is made of are examples, or stand in the list of another.
+DEVICES = {
+    "arm": ["board"],
+    "arm6": ["hub"],
+    "blower": ["drive", "grip"],
+    "duck": ["board"],
+    "fetch": ["eye"],
+    "gripper": ["board"],
+    "so101": [],
+    "two-legs": ["board"],
+}
 # Eight attempts at the 226 parts of the duck's board took 39 of the 60 minutes that a machine has here.
 DRAFT = ["fab", "--draft", "--effort", "2"]
 # What a machine gets that has a part of its own, and `rest` is whatever is not named: the others, and the first hour with a new program.
@@ -101,9 +110,9 @@ def tell(nihilo, at, name, words, failed):
 
 
 def tidy(at):
-    """Takes away what belongs to this computer: what is kept, and where the boards of a machine lie that is judged in full."""
-    for cache in list(at.rglob("build/cache")):
-        shutil.rmtree(cache)
+    """Takes away what belongs to this computer: what is kept, how a `dev` went that ran here, and where the boards of a machine lie that is judged in full."""
+    for own in [*at.rglob("build/cache"), *at.rglob("build/dev")]:
+        shutil.rmtree(own)
     for lies in list(at.rglob("build/judge/*/nihilo.toml")):
         lies.unlink()
 
@@ -158,6 +167,8 @@ def run(out, group):
         tidy(at)
     for name in set(examples) - set(mine):
         shutil.rmtree(out / name)
+    # A machine that came later kept its own in the devices that stand beside it.
+    tidy(out)
     sys.exit("\n".join(failed) or 0)
 
 
