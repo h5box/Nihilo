@@ -1,6 +1,6 @@
 arm-driver3: judge d9c0208287261b1598303676cf50b77db9a5f7ba examples/arm-driver fab --effort 4
-test plan: where monitor.IN_N to GND ends, which climbs for seconds, on 256 good boards
-test plan: where monitor.IN_P to GND ends, which climbs for seconds, on 256 good boards
-test plan: where rempty1.B to GND ends, which climbs for seconds, on 256 good boards
-test plan: where qempty.G to GND ends, which climbs for seconds, on 256 good boards
-test plan: where rsee1.B to GND ends, which climbs for seconds, on 256 good boards
+test plan: 320 of 440 faulty boards, about 3 min left
+test plan: 330 of 440 faulty boards, about 2 min left
+test plan: 340 of 440 faulty boards, about 2 min left
+test plan: 350 of 440 faulty boards, about 2 min left
+test plan: 360 of 440 faulty boards, about 2 min left
