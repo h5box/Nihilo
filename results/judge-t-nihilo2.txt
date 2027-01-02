@@ -1,0 +1,142 @@
+test ce7c99156b99d28ce689cf80d41757d886894969 -p nihilo
+stopped, code 124, 10800 s
+
+test result: ok. 164 passed; 0 failed; 8 ignored; 0 measured; 0 filtered out; finished in 76.34s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test a_controller_from_mujoco_on_the_whole_arm ... FAILED
+thread 'a_controller_from_mujoco_on_the_whole_arm' (8400) panicked at crates/nihilo/tests/arm.rs:341:5:
+assertion failed: reached(fast_ideal) == 8 && reached(fast_servos) < 4 &&
+    reached(fast_whole) < 4
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test result: FAILED. 10 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 169.37s
+error: test failed, to rerun pass `-p nihilo --test arm`
+test result: ok. 3 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 74.85s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 37.20s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 239.41s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 715.81s
+test result: ok. 1 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 125.75s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 21.65s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.22s
+test result: ok. 41 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 546.43s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.21s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 99.83s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 354.26s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 127.52s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 899.45s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 94.42s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.97s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 83.34s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.97s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.70s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.96s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 225.22s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 64.67s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 34.80s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.01s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.15s
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 4 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 31.62s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 91.51s
+test result: ok. 32 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2485.63s
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 336.70s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.42s
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 25.12s
+test the_test_of_the_boards_can_wait ... FAILED
+thread 'the_test_of_the_boards_can_wait' (8663) panicked at crates/nihilo/tests/project.rs:2656:5:
+assertion `left == right` failed: {
+  "command": "fab",
+  "ok": false,
+  "summary": {
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "T001",
+      "severity": "error",
+      "message": "cannot read fw/main.c: No such file or directory (os error 2)"
+    }
+  ],
+  "result": null
+}
+  left: (Some(false), false)
+ right: (Some(true), true)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test result: FAILED. 90 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 467.83s
+error: test failed, to rerun pass `-p nihilo --test project`
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 500.64s
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 133.09s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 29.02s
+test a_scene_says_only_what_it_can_keep ... ok
+test a_table_holds_up_what_has_a_pad ... ok
+test a_unit_has_a_bench_of_its_own ... ok
+test a_camera_sees_the_scene_and_not_through_it ... ok
+test a_machine_that_nothing_holds_lands_on_it ... ok
+test whoever_has_no_pad_goes_through_and_is_told ... ok
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.05s
+     Running tests/second_ground.rs (/opt/nihilo-worker/target/debug/build/nihilo/cc44293bb6288fbb/out/second_ground-cc44293bb6288fbb)
+running 3 tests
+test a_chip_belongs_to_the_side_of_its_ground ... ok
+test what_knows_one_ground_says_so ... ok
+test only_what_is_made_for_it_reaches_over_the_gap ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.87s
+     Running tests/sees.rs (/opt/nihilo-worker/target/debug/build/nihilo/9ef526cbc59c8265/out/sees-9ef526cbc59c8265)
+running 2 tests
+test whoever_has_no_lens_sees_nothing ... ok
+test a_camera_sees_what_is_in_its_picture_and_has_nothing_before_it ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s
+     Running tests/shown.rs (/opt/nihilo-worker/target/debug/build/nihilo/952b2e360f58742b/out/shown-952b2e360f58742b)
+running 2 tests
+test a_display_shows_a_picture ... ok
+test so_does_one_of_a_machine ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.04s
+     Running tests/skin.rs (/opt/nihilo-worker/target/debug/build/nihilo/545aad3e0ce5d014/out/skin-545aad3e0ce5d014)
+running 9 tests
+test a_good_skin_passes_and_comes_out_as_it_went_in ... ok
+test a_case_around_a_device_has_openings_too ... ok
+test a_solid_may_stand_in_for_the_board ... ok
+test a_plug_needs_an_opening ... ok
+test a_page_shows_a_large_skin_coarsely ... ok
+test the_bones_are_handed_out ... ok
+test a_solid_of_its_own_link_stands_in_the_picture ... ok
+test spoilt_copies_are_refused_where_they_are_wrong ... ok
+test the_skin_of_the_next_link_covers_too ... ok
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 35.87s
+     Running tests/so101.rs (/opt/nihilo-worker/target/debug/build/nihilo/ad619635aee3af96/out/so101-ad619635aee3af96)
+running 1 test
+test lerobot_takes_the_block_that_it_sees ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+     Running tests/solder.rs (/opt/nihilo-worker/target/debug/build/nihilo/7a89418e2037ea3d/out/solder-7a89418e2037ea3d)
+running 2 tests
+test a_soldered_cable_carries_and_can_be_cut ... ok
+test whoever_builds_it_is_told_to_solder ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.53s
+     Running tests/stands.rs (/opt/nihilo-worker/target/debug/build/nihilo/221e0099e89a413c/out/stands-221e0099e89a413c)
+running 3 tests
+test what_would_fall_for_ever_is_told ... ok
+test a_push_high_up_tips_it ... ok
+test what_stands_stands_and_what_is_pushed_slides ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+     Running tests/step.rs (/opt/nihilo-worker/target/debug/build/nihilo/7117df2fa8a99024/out/step-7117df2fa8a99024)
+running 3 tests
+test nothing_to_step ... ok
+test the_program_in_the_guide_runs ... ok
+test a_machine_is_an_environment_of_gymnasium ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.67s
+     Running tests/templates.rs (/opt/nihilo-worker/target/debug/build/nihilo/3003fc9bc141e7b6/out/templates-3003fc9bc141e7b6)
+running 8 tests
+test blank ... ok
+test arm has been running for over 60 seconds
+test battery has been running for over 60 seconds
+test gripper has been running for over 60 seconds
+test lever has been running for over 60 seconds
+test lever ... ok
+test sentinel has been running for over 60 seconds
+test sentinel ... ok
+test walker has been running for over 60 seconds
+test gripper ... ok
+test wifi has been running for over 60 seconds
+test wifi ... ok
