@@ -1,6 +1,6 @@
-arm-bears-native: test e1b47893b987faaeb39aef593158066a4fba3979 -p nihilo-native
-test every_part_on_spi_knows_its_mode ... ok
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 232.26s
-     Running tests/spi_target.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/86117640dabd7ea8/out/spi_target-86117640dabd7ea8)
-running 3 tests
-test a_g031_answers_an_esp32c3 ... ok
+pp-drive-fab-4: judge 55c25bb639a61533a4790e39174840f1588a699e examples/blower/drive fab --effort 4
+starts 0.5 of 0.8 s, turbo 0.5 of 1.2 s, full-cells 0.4 of 1.2 s, blown 0.4 of 0.8 s
+starts 0.5 of 0.8 s, turbo 0.5 of 1.2 s, full-cells 0.5 of 1.2 s, blown 0.5 of 0.8 s
+starts 0.5 of 0.8 s, turbo 0.5 of 1.2 s, full-cells 0.5 of 1.2 s, blown 0.5 of 0.8 s
+starts 0.5 of 0.8 s, turbo 0.5 of 1.2 s, full-cells 0.5 of 1.2 s, blown 0.5 of 0.8 s
+starts 0.5 of 0.8 s, turbo 0.5 of 1.2 s, full-cells 0.5 of 1.2 s, blown 0.5 of 0.8 s
