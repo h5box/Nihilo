@@ -1,7 +1,7 @@
 # Reading datasheets
 
 This project keeps a library of electronic parts: what a part bears, how it behaves, what its case looks like. All of that stands in the
-datasheets of the makers. Here seven readers copy the numbers of some 1100 datasheets into forms. A program turns the forms into the library.
+datasheets of the makers. Here nine readers copy the numbers of some 1700 datasheets into forms. A program turns the forms into the library.
 
 A form is a directory with a few small tables: which document, which pad is what, which limits, which values, which case.
 [forms.md](forms.md) says for each family of parts which numbers it wants, from which column and at which condition. Every part is read by
@@ -9,7 +9,7 @@ A form is a directory with a few small tables: which document, which pad is what
 both look again, and then a third one reads the part. That is worth something only if none knows of the others: a mistake that was copied
 looks like agreement.
 
-You have a number from 1 to 7 (`N` below, `0N` in the name of your branch). Nothing else in this repository is your concern: nothing has to
+You have a number from 1 to 9 (`N` below, `0N` in the name of your branch). Nothing else in this repository is your concern: nothing has to
 be built or tested.
 
 ## Begin
@@ -25,7 +25,9 @@ connector. They show how much is meant and how it is written.
 
 1. `python3 plan/reading/facts.py next N facts/` names your next part and lays its empty form into `facts/<family>/<NAME>/`, at the root of
    the repository. Read the section of its family in forms.md again, each time: most differences come from memory.
-2. Find the maker's datasheet for the numbers that are listed (see below) and save it **outside** the repository.
+2. Find the maker's datasheet for the numbers that are listed (see below) and save it **outside** the repository. If `next` has named an address, take that document.
+   Look at the first page and at the foot of every page, as a picture, before anything else: if it is marked as confidential, as disclosed to some only, or as not to be
+   copied, close it and write `marked` into `missing.csv`. The ordinary line about rights and trade marks is no such mark.
 3. Fill in the form. Look at the pages as pictures: programs that take out the text lose signs, `µ` and columns. PDFium draws all of them
    (`pip install pypdfium2`); Poppler leaves out the numbers of some drawings.
 4. `python3 plan/reading/facts.py check facts/<family>/<NAME>` until it finds no fault. It knows units and missing lines, not whether a
@@ -39,6 +41,7 @@ not search longer than twenty minutes.
 |---|---|
 | `no-document` | neither the maker nor a distributor has a datasheet for it |
 | `refused` | there is one, but nobody gives it to a program |
+| `marked` | it is marked as confidential or as not to be copied; nothing of it is written down, not even where it lies |
 | `other-part` | what is found under this name is another part |
 | `no-number` | the maker does not know this number |
 
@@ -159,10 +162,34 @@ parts, who have not read it before; `gaps.py` hands them out. What stands above 
 - If the document does not say it, `-` is the right answer, and as good as a number. A number that was guessed is worse than none.
 - What you have pushed stays as it is when you see what somebody else has. Before each push open the documents of three numbers of your choice once more.
 
+Since 1 January, 13:30, one session collects, and its helpers are the two readers. They fill in **small forms**: the tables of forms.md with only the items that gaps.csv asks for,
+each item with all its lines, and one column more for the words beside the number. `small.py lay` makes them, `small.py check` finds their faults, and `small.py take` holds two of them side by
+side and puts what both have alike into `agreed/`. Each helper has a directory of its own with a copy of the document, the sections of forms.md that it needs and nothing that tells what
+others have read. What the two have differently, or against `agreed/`, the collector looks up alone: that goes into `tools/parts/looked-up.csv` with `once` behind it, and so does a height
+that a drawing gives as two numbers, body and gap below, which the collector adds. What both have alike and yet did not read, such as the first of several tolerances on offer, stands in
+[not-taken.csv](not-taken.csv) and stays open. Of a part with two documents, of which only the first could be had, a `-` is not taken either.
+
+The last lines of gaps.csv, 17 parts from `bridge/GBJ2510` on, were added on 1 January: cells that the program came to only when the first gaps were closed (`tools/parts/lacking.py`). They are read in the same way.
+
 ## Who reads which block
 
 Each block has 25 parts. The first list ends with block 25: in ten blocks everybody of the readers 1 to 5 meets everybody once; then the same ten
 pairs come again. The second list, from block 26 on, belongs to the readers 6 and 7 alone: each of them reads all of it.
+
+The third and the fourth list, blocks 46 to 79, belong to the readers 8 and 9 alone since 2 January 2027: each of them reads all of it, and the fourth, from block 62 on, comes first. It has
+450 parts that are in every second circuit and not yet in the registry, of families for which `tools/parts` writes the package by itself. Their order numbers come from memory as well: one that
+the document does not know is given up for the one it has for the same part, in the smallest case with leads, and `notes.md` says so. Of TI's parts [documents.csv](documents.csv) has the address.
+
+The third list, blocks 46 to 61, was read by pairs of helpers on 1 January, a first and a second, new ones for every part. It was written by what the devices of `examples`, a door sign of
+electronic paper, a soldering iron at USB-C, a small 3D printer's board and a humanoid need, and then thinned by who gives documents to a program: Infineon, STMicroelectronics, TE, Hirose, Amphenol and Analog Devices do
+not, so that TMC2209, TMC2226, CYPD3177, IM69D130, FX29, DF13, DF40C, DF52 and the sockets of a Raspberry Pi's camera are missing in it though one misses them. The list names them from memory, so an order number counts only when the
+readers have found it in the document; whether a shop has the part is not looked at here.
+
+On 1 January the order numbers of this list were put right after the documents, and the 146 parts whose document could not be had, is marked as confidential or is no more than a drawing went out of it: [no-document.csv](no-document.csv) names them with the
+reason, and under `instead` the similar part that took the place of one. 283 parts are left.
+
+Reading stopped on 1 January, 19:30 UTC. Of these 283 two readers have finished 81, all of them settled (`agreed/`); 202 are unread. [documents.csv](documents.csv) has the
+address of the document of 194 of them and the sha256 of the file that was seen; the other eight are the servos of Feetech, whose site gives no `robots.txt` at present.
 
 | block | first | second | block | first | second | block | first | second |
 |---|---|---|---|---|---|---|---|---|
@@ -181,11 +208,23 @@ pairs come again. The second list, from block 26 on, belongs to the readers 6 an
 | 13 | 5 | 1 | 28 | 6 | 7 | 43 | 6 | 7 |
 | 14 | 2 | 3 | 29 | 6 | 7 | 44 | 6 | 7 |
 | 15 | 4 | 5 | 30 | 6 | 7 | 45 | 6 | 7 |
+| 46 | 8 | 9 | 47 | 8 | 9 | 48 | 8 | 9 |
+| 49 | 8 | 9 | 50 | 8 | 9 | 51 | 8 | 9 |
+| 52 | 8 | 9 | 53 | 8 | 9 | 54 | 8 | 9 |
+| 55 | 8 | 9 | 56 | 8 | 9 | 57 | 8 | 9 |
+| 58 | 8 | 9 | 59 | 8 | 9 | 60 | 8 | 9 |
+| 61 | 8 | 9 | | | | | | |
+| 62 | 8 | 9 | 63 | 8 | 9 | 64 | 8 | 9 |
+| 65 | 8 | 9 | 66 | 8 | 9 | 67 | 8 | 9 |
+| 68 | 8 | 9 | 69 | 8 | 9 | 70 | 8 | 9 |
+| 71 | 8 | 9 | 72 | 8 | 9 | 73 | 8 | 9 |
+| 74 | 8 | 9 | 75 | 8 | 9 | 76 | 8 | 9 |
+| 77 | 8 | 9 | 78 | 8 | 9 | 79 | 8 | 9 |
 
 ## For those who collect
 
     git fetch origin '+refs/heads/reading/*:refs/remotes/origin/reading/*'
-    python3 plan/reading/facts.py compare origin/reading/0{1..7} --to DIR
+    python3 plan/reading/facts.py compare origin/reading/0{1..7} --to DIR        # 0{8,9} with a DIR of their own for the blocks from 46 on
 
 writes `DIR/agreed/` (a `?` where the two differ), `DIR/differ.csv` (both values; who decides writes `A`, `B` or the right value under
 `decided`, and the next run takes it; `C` is what a third reader has, `third` whom of the two that bears out, which counts unless `decided`
@@ -205,7 +244,30 @@ of the first list went to a third reader: 103 that stop at an open cell, and 121
 The last numbers: `python3 plan/reading/gaps.py give plan/reading/missing.csv F1 .. F7 > gaps.csv` says who is asked for what (F1 to F7 are the readers' `facts/`), and
 `gaps.py settle G1 .. G7 --to FILE` (their `gaps/`) collects what two have read alike and prints the rest. `missing.csv` comes from `tools/parts/lacking.py`.
 
+## For whoever goes on
+
+- Unread: 70 bus-sensor, 17 stepper-driver, 16 memory, 16 audio-amplifier, 14 adc, 13 three-phase, 10 usb-power, 8 h-bridge, 8 servo, 7 each of charger, display and gate-driver,
+  5 microphone, 3 force-sensor, 1 efuse. `tools/parts` asks for other parts first, which are in no list yet: LM321, MCP6004, TL074, TL084, AD8606, TLV2372, TSV912, OPA1612; IRFZ44N, CSD17578Q3A;
+  BC857, 2SD882, BCX56, FMMT618; 1N4007, 1N5822, SS24; SMAJ33A, SM24CANB, SP0502, TPD4S012; 74HC02, 74HC139; IR2101, EG2104, MCP1416; LTC4054; HT7350-A, HT7533; and for `theta-ja`
+  or `watts` of TIP41C, MBRS340, MURS120, B2100, STPS5L60 and two points of `transfer_over_current` with `lit` of PC817X.
+- Sites that gave a program nothing: Monolithic Power, Molex, Keystone, Microchip, Würth, Infineon, ST, TE, Hirose, Amphenol, Analog Devices, Schurter, Littelfuse, Eaton, Diodes, TDK, Honeywell,
+  Pervasive Displays, Futek, Feetech. A refusal is an answer; the reasons part by part stand in [no-document.csv](no-document.csv). Texas Instruments, Allegro, Melexis, NXP, onsemi, Bosch, Same Sky, JST, Renesas,
+  Toshiba, Murata, Newhaven, Pololu and Nanotec gave theirs.
+- What goes wrong most easily: **look at the first page and at the foot of every page for a mark before a document goes to a reader.** Some marks are only in the picture, not in the text (Harwin,
+  Nanotec), and Samtec's stands in the frame of the drawing. The order number comes next: a list made from memory names another part (3490 of Pololu has a gear of 100, not of 63), so read the
+  number in the document first. Then the two rectangles of one pad, a height printed in steps, and the plug or the terminals of a motor.
+- Asked for and not in the document: an over-supply of HB over HS for 2EDL8124G (page 8 gives HB to ground alone); RθJB and RθJC of TPS2596 (page 6 has only the characterisation
+  parameters ΨJT and ΨJB, which are no thermal resistance); any thermal resistance of SIT1044. Still to be looked up, since the document is not at hand: VB1 to VB3 over VS of EG2133, `theta-ja` of MCP2551,
+  `max` of RXD of MCP2562.
+- 436500-4 and 430450-6: whether M1 and M2 are pins or only holes for pegs is open. The drawings of Molex say that they are proprietary and "should not be used without written permission".
+  Nothing more is read of them until the coordinator has decided about those words; 532610, 533980, 436500, 430450, 502352, 1050170001 and 5051100692 rest on such drawings too, perhaps others.
+
 ## Left out for now
 
 - CSD19538Q3A: every page of its present sheet, SLPS583B, is marked "TI Information - Selective Disclosure", though anyone can fetch it. No package
   before there is an edition without that mark.
+- SY6288, SY8205, SY8303, MWSA0603S, MWSA1005S and DF45L024048-E: their document is marked as confidential, though anyone can fetch it. Of FTSH-105 and TSW-103 the
+  same holds for one of two documents, the drawing of the maker. What was read of these eight and what was asked of them was taken out on 1 January; [no-document.csv](no-document.csv) names them. Their
+  lines in list.csv stay, for the blocks count them, but nobody reads them until there is an edition without that mark.
+- A few numbers stay open because nobody gives their document to a program any more: the address refuses, or its `robots.txt` does. Where the maker's own site gives the present edition, that one is read
+  instead, and the pages are those of that edition.

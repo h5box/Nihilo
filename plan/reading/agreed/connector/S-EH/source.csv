@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,JST,-,-,-,-,1
+all,title,EH CONNECTOR,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://www.jst.com/wp-content/uploads/2025/06/eEH.pdf,-,-,-,-,-
+all,sha256,9e35874bf27505bab79d6af783118fa926ceef7a91b7cb8421f108ff69a1b7f2,-,-,-,-,-
+all,pages,6,-,-,-,-,-
+all,number,S4B-EH,EH-SIDE-4,-25C..85C,box 1000,-,3

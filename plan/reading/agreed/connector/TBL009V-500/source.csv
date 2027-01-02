@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Same Sky,-,-,-,-,1
+all,title,TBL009V-500 TERMINAL BLOCK,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,1.04,-,-,-,-,3
+all,date,09/12/2024,-,-,-,-,1
+all,address,https://www.sameskydevices.com/product/resource/tbl009v-500.pdf,-,-,-,-,-
+all,sha256,c055f5a24bc0dd19dd9c2fd92f3da76d73bae8f74b79525a5dd0bc2a6a73a16b,-,-,-,-,-
+all,pages,3,-,-,-,-,-
+all,number,TBL009V-500-02GY-2GY,TBL009V-500-02,-40C..105C,-,-,1

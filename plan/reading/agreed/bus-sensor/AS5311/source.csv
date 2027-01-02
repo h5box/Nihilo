@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,ams OSRAM,-,-,-,-,1
+all,title,AS5311 High Resolution Magnetic Linear Encoder,-,-,-,-,2
+all,document,-,-,-,-,-,-
+all,revision,1.13,-,-,-,-,2
+all,date,"23 Sep, 2013",-,-,-,-,31
+all,address,https://look.ams-osram.com/m/27ea8328172c5288/original/AS5311-DS000200.pdf,-,-,-,-,-
+all,sha256,8de11db50f68a275e2354b11b74a02c42821a6b878b17085f67a8d6153f3abb1,-,-,-,-,-
+all,pages,33,-,-,-,-,-
+all,number,AS5311-ATSU,TSSOP-20,-40C..125C,tube 74,-,32
+all,number,AS5311-ATST,TSSOP-20,-40C..125C,reel 1000,-,32

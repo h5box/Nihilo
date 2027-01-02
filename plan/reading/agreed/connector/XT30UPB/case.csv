@@ -1,6 +1,6 @@
 part,item,least,typical,most,page
 all,pads,-,2x,-,10
-XT30UPB-M,pitch,-,?,-,B1
+XT30UPB-M,pitch,-,-,-,B1
 all,span,-,-,-,-
 all,span_along,-,-,-,-
 all,lead_length,-,-,-,-

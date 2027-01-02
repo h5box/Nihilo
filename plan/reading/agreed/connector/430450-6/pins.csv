@@ -5,7 +5,7 @@ all,3,P3,passive
 all,4,P4,passive
 all,5,P5,passive
 all,6,P6,passive
-all,M1,?,?
+all,M1,TAB1,no-connect
 430451200,7,P7,passive
 430451200,8,P8,passive
 430451200,9,P9,passive
@@ -13,3 +13,4 @@ all,M1,?,?
 430451200,11,P11,passive
 430451200,12,P12,passive
 430451200,M2,?,?
+430450600,M2,-,-

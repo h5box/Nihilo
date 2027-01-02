@@ -1,0 +1,155 @@
+part,maker,numbers,why,instead
+bus-sensor/AS5600,ams OSRAM,AS5600-ASOM,no file behind an address that the site shows to a program,bus-sensor/TMP117
+bus-sensor/AS5047P,ams OSRAM,AS5047P-ATSM,no file behind an address that the site shows to a program,-
+bus-sensor/AS5048A,ams OSRAM,AS5048A-HTSP-500,no file behind an address that the site shows to a program,bus-sensor/INA228
+bus-sensor/AS5147U,ams OSRAM,AS5147U-HTSM,no file behind an address that the site shows to a program,-
+bus-sensor/MA732,Monolithic Power Systems,MA732GQ-Z,the site refuses programs,bus-sensor/AAS33001
+bus-sensor/MA330,Monolithic Power Systems,MA330GQ-Z,the site refuses programs,bus-sensor/A1339
+bus-sensor/MA600A,Monolithic Power Systems,MA600AGQ-Z,the site refuses programs,bus-sensor/MLX90395
+bus-sensor/MA782,Monolithic Power Systems,MA782GGU-Z,the site refuses programs,-
+bus-sensor/AEAT-8800-Q24,Broadcom,AEAT-8800-Q24,no file behind an address that the site shows to a program,-
+bus-sensor/ICM-42688-P,TDK InvenSense,ICM-42688-P,"the site gives no robots.txt to a program, and nothing is taken without it",-
+bus-sensor/PAA5100JE,PixArt,PAA5100JE-Q,no file behind an address that the site shows to a program,-
+bus-sensor/PMW3901,PixArt,PMW3901MB-TXQT,no file behind an address that the site shows to a program,-
+bus-sensor/ABP2,Honeywell,ABP2DANT001PG2A3XX,"the site gives no robots.txt to a program, and nothing is taken without it",bus-sensor/MPL3115A2
+bus-sensor/MPR,Honeywell,MPRLS0025PA00001A,"the site gives no robots.txt to a program, and nothing is taken without it",-
+adc/HX711,Avia Semiconductor,HX711,"the site gives no robots.txt to a program, and nothing is taken without it",adc/ADS1220
+adc/MCP3008,Microchip,MCP3008-I/SL,the site refuses programs,adc/ADS7828
+force-sensor/FSS,Honeywell,FSS015WNGT,"the site gives no robots.txt to a program, and nothing is taken without it",-
+force-sensor/FSG,Honeywell,FSG020WNPB,"the site gives no robots.txt to a program, and nothing is taken without it",-
+force-sensor/TAL220B,HT Sensor Technology,TAL220B-5KG,"the site gives no robots.txt to a program, and nothing is taken without it",-
+force-sensor/TAL221,HT Sensor Technology,TAL221-500G,"the site gives no robots.txt to a program, and nothing is taken without it",-
+force-sensor/TAS606,HT Sensor Technology,TAS606-200KG,"the site gives no robots.txt to a program, and nothing is taken without it",-
+force-sensor/LSB200,Futek,FSH03871,"the site gives no robots.txt to a program, and nothing is taken without it",-
+force-sensor/LLB130,Futek,FSH03880,"the site gives no robots.txt to a program, and nothing is taken without it",-
+display/GDEY0154D67,Good Display,GDEY0154D67,no file behind an address that the site shows to a program,-
+display/GDEY0213B74,Good Display,GDEY0213B74,no file behind an address that the site shows to a program,-
+display/GDEY0266T90,Good Display,GDEY0266T90,no file behind an address that the site shows to a program,display/NHD-0420H1Z
+display/GDEY029T94,Good Display,GDEY029T94,no file behind an address that the site shows to a program,-
+display/GDEY029T71H,Good Display,GDEY029T71H,no file behind an address that the site shows to a program,-
+display/GDEY037T03,Good Display,GDEY037T03,no file behind an address that the site shows to a program,-
+display/GDEY042T81,Good Display,GDEY042T81,no file behind an address that the site shows to a program,-
+display/GDEY042Z98,Good Display,GDEY042Z98,no file behind an address that the site shows to a program,-
+display/GDEY0579T93,Good Display,GDEY0579T93,no file behind an address that the site shows to a program,-
+display/GDEY075T7,Good Display,GDEY075T7,no file behind an address that the site shows to a program,-
+display/GDEM035F51,Good Display,GDEM035F51,no file behind an address that the site shows to a program,-
+display/WAVESHARE-2IN9,Waveshare,2.9inch_e-Paper_Module,"documents of the panel or the chip, none of the module",-
+display/E2290KS0F1,Pervasive Displays,E2290KS0F1,"the site gives no robots.txt to a program, and nothing is taken without it",-
+display/E2417PS0D1,Pervasive Displays,E2417PS0D1,"the site gives no robots.txt to a program, and nothing is taken without it",-
+display/WAVESHARE-1IN3-OLED,Waveshare,1.3inch_OLED_HAT,"documents of the panel or the chip, none of the module",-
+display/WAVESHARE-1IN5-RGB,Waveshare,1.5inch_RGB_OLED_Module,"documents of the panel or the chip, none of the module",-
+display/WAVESHARE-1IN28,Waveshare,1.28inch_LCD_Module,"documents of the panel or the chip, none of the module",-
+display/WAVESHARE-1IN3-LCD,Waveshare,1.3inch_LCD_HAT,"documents of the panel or the chip, none of the module",-
+display/WAVESHARE-2INCH,Waveshare,2inch_LCD_Module,"documents of the panel or the chip, none of the module",-
+display/WAVESHARE-0IN96,Waveshare,0.96inch_LCD_Module,"documents of the panel or the chip, none of the module",-
+display/NHD-0.96-12864KZB,Newhaven Display,NHD-0.96-12864KZBX,no file behind an address that the site shows to a program,-
+display/LS013B7DH03,Sharp,LS013B7DH03,no file behind an address that the site shows to a program,-
+display/LS027B7DH01,Sharp,LS027B7DH01,no file behind an address that the site shows to a program,-
+memory/W25Q16JV,Winbond,W25Q16JVSSIQ,no file behind an address that the site shows to a program,-
+memory/W25Q32JV,Winbond,W25Q32JVSSIQ,no file behind an address that the site shows to a program,memory/AT25SF321B
+memory/W25Q64JV,Winbond,W25Q64JVSSIQ,no file behind an address that the site shows to a program,memory/AT25SF641B
+memory/W25Q128JV,Winbond,W25Q128JVSIQ,no file behind an address that the site shows to a program,memory/AT25SF128A
+memory/W25Q256JV,Winbond,W25Q256JVEIQ,no file behind an address that the site shows to a program,-
+memory/W25Q80DV,Winbond,W25Q80DVSSIG,no file behind an address that the site shows to a program,-
+memory/W25N01GV,Winbond,W25N01GVZEIG,no file behind an address that the site shows to a program,-
+memory/GD25Q16C,GigaDevice,GD25Q16CSIG,no file behind an address that the site shows to a program,-
+memory/GD25Q64C,GigaDevice,GD25Q64CSIG,no file behind an address that the site shows to a program,-
+memory/GD25LQ128D,GigaDevice,GD25LQ128DSIG,no file behind an address that the site shows to a program,-
+memory/IS25LP064A,ISSI,IS25LP064A-JBLE,no file behind an address that the site shows to a program,-
+memory/IS66WVS4M8BLL,ISSI,IS66WVS4M8BLL-104NLI,no file behind an address that the site shows to a program,-
+memory/24LC256,Microchip,24LC256-I/SN,the site refuses programs,memory/CAT24C512
+memory/23LC1024,Microchip,23LC1024-I/SN,the site refuses programs,memory/N01S830
+memory/APS6404L-3SQR,AP Memory,APS6404L-3SQR-SN,no file behind an address that the site shows to a program,-
+audio-amplifier/PAM8403,Diodes Incorporated,PAM8403DR-H,the site refuses programs,audio-amplifier/TPA2012D2
+microphone/SPH0645LM4H-B,Knowles,SPH0645LM4H-B,no file behind an address that the site shows to a program,-
+microphone/SPH0641LU4H-1,Knowles,SPH0641LU4H-1,no file behind an address that the site shows to a program,-
+microphone/SPK0838HT4H-B,Knowles,SPK0838HT4H-B,no file behind an address that the site shows to a program,-
+microphone/SPW2430HR5H-B,Knowles,SPW2430HR5H-B,no file behind an address that the site shows to a program,microphone/CMM-2718AT-42316-TR
+microphone/SPH8878LR5H-1,Knowles,SPH8878LR5H-1,no file behind an address that the site shows to a program,-
+microphone/ICS-43432,TDK InvenSense,ICS-43432,"the site gives no robots.txt to a program, and nothing is taken without it",-
+microphone/INMP441,TDK InvenSense,INMP441ACEZ-R7,"the site gives no robots.txt to a program, and nothing is taken without it",-
+microphone/T5838,TDK InvenSense,MMICT5838-00-012,"the site gives no robots.txt to a program, and nothing is taken without it",microphone/CMM-4737DT-26186-TR
+usb-power/CH224K,WCH,CH224K,no file behind an address that the site shows to a program,-
+usb-power/CH224Q,WCH,CH224Q,no file behind an address that the site shows to a program,-
+usb-power/IP2721,Injoinic,IP2721_MAX20,no file behind an address that the site shows to a program,usb-power/FUSB302B
+usb-power/AP33772S,Diodes Incorporated,AP33772SDKZ-13-FA01,the site refuses programs,usb-power/FUSB307B
+stepper/17HS15-1504S-X1,StepperOnline,17HS15-1504S-X1,no file behind an address that the site shows to a program,-
+stepper/23HS30-2804S,StepperOnline,23HS30-2804S,no file behind an address that the site shows to a program,-
+stepper/ST2818S1006,Nanotec,ST2818S1006-A,the document is marked as confidential,-
+stepper/ST5918L3008,Nanotec,ST5918L3008-A,the document is marked as confidential,-
+stepper/LGA421S14,Nanotec,LGA421S14-A-TJBA,no file behind an address that the site shows to a program,-
+stepper-driver/MP6500,Monolithic Power Systems,MP6500GF-Z,the site refuses programs,stepper-driver/A4982
+stepper-driver/LV8729V,onsemi,LV8729V-TLM-H,the address of the datasheet gives a page and no file,-
+three-phase/MP6540,Monolithic Power Systems,MP6540GU-Z,the site refuses programs,three-phase/DRV8312
+three-phase/MP6543,Monolithic Power Systems,MP6543GL-Z,the site refuses programs,three-phase/DRV10987
+gate-driver/MP6530,Monolithic Power Systems,MP6530GR-Z,the site refuses programs,gate-driver/DRV8323R
+brushless/MAXON-305015,maxon,305015,no file behind an address that the site shows to a program,-
+brushless/AK70-10,CubeMars,AK70-10_KV100,"only a drawing, without one electrical value",-
+brushless/AK80-64,CubeMars,AK80-64_KV80,"only a drawing, without one electrical value",-
+brushless/GL40,CubeMars,GL40_KV70,"only a drawing, without one electrical value",-
+brushless/GL60,CubeMars,GL60_KV25,"only a drawing, without one electrical value",-
+brushless/RI50,CubeMars,RI50_KV100,"only a drawing, without one electrical value",-
+brushless/RI80,CubeMars,RI80_KV75,"only a drawing, without one electrical value",-
+brushless/DFA68M,Nanotec,DFA68M024037-A,no file behind an address that the site shows to a program,-
+brushless/DB43C,Nanotec,DB43C048030-A,no file behind an address that the site shows to a program,-
+motor/MAXON-118746,maxon,118746,no file behind an address that the site shows to a program,-
+motor/MAXON-444040,maxon,444040,no file behind an address that the site shows to a program,-
+servo/XL330-M077-T,ROBOTIS,XL330-M077-T,no file behind an address that the site shows to a program,-
+servo/XL330-M288-T,ROBOTIS,XL330-M288-T,no file behind an address that the site shows to a program,-
+servo/XL430-W250-T,ROBOTIS,XL430-W250-T,no file behind an address that the site shows to a program,-
+servo/XM430-W350-R,ROBOTIS,XM430-W350-R,no file behind an address that the site shows to a program,-
+servo/XM540-W270-R,ROBOTIS,XM540-W270-R,no file behind an address that the site shows to a program,-
+servo/MG996R,Tower Pro,MG996R,no file behind an address that the site shows to a program,-
+servo/MG90S,Tower Pro,MG90S,no file behind an address that the site shows to a program,-
+connector/5034802400,Molex,5034802400,the site refuses programs,-
+connector/5051104091,Molex,5051104091,the site refuses programs,-
+connector/XF2M-2415-1A,Omron,XF2M-2415-1A,no file behind an address that the site shows to a program,-
+connector/M20-9990445,Harwin,M20-9990445,the document is marked as confidential,-
+connector/M20-7820442,Harwin,M20-7820442,no file behind an address that the site shows to a program,-
+connector/M20-9980546,Harwin,M20-9980546,the document is marked as confidential,-
+connector/M50-3500542,Harwin,M50-3500542,the document is marked as confidential,-
+connector/M50-4300545,Harwin,M50-4300545,the document is marked as confidential,-
+connector/G125-MH10605L1P,Harwin,G125-MH10605L1P,no file behind an address that the site shows to a program,-
+connector/M80-5000642,Harwin,M80-5000642,the document is marked as confidential,-
+connector/S1751-46R,Harwin,S1751-46R,the document is marked as confidential,-
+connector/UJ2-AH-1-TH,Same Sky,UJ2-AH-1-TH,no file behind an address that the site shows to a program,-
+connector/WAGO-2601,WAGO,2601-3102,no file behind an address that the site shows to a program,connector/TB006-508
+connector/WAGO-2604,WAGO,2604-1102,no file behind an address that the site shows to a program,connector/TBL009V-500
+connector/WAGO-2059,WAGO,2059-302/998-403,no file behind an address that the site shows to a program,-
+connector/WAGO-233,WAGO,233-502,no file behind an address that the site shows to a program,-
+connector/WAGO-221,WAGO,221-413,no file behind an address that the site shows to a program,-
+connector/KEYSTONE-1043,Keystone,1043,the site refuses programs,-
+connector/KEYSTONE-54,Keystone,54,the site refuses programs,-
+connector/KEYSTONE-2468,Keystone,2468,the site refuses programs,-
+connector/KEYSTONE-2460,Keystone,2460,the site refuses programs,-
+connector/KEYSTONE-3568,Keystone,3568,the site refuses programs,-
+connector/KEYSTONE-3517,Keystone,3517,the site refuses programs,-
+connector/KEYSTONE-1287,Keystone,1287,the site refuses programs,-
+connector/KEYSTONE-7701,Keystone,7701,the site refuses programs,-
+connector/XT60PW-M,Amass,XT60PW-M,"a catalogue, and no datasheet of the part",-
+connector/XT30PW-M,Amass,XT30PW-M,"a catalogue, and no datasheet of the part",-
+connector/MR30PW-M,Amass,MR30PW-M,"a catalogue, and no datasheet of the part",-
+connector/MR60PW-M,Amass,MR60PW-M,"a catalogue, and no datasheet of the part",-
+connector/MT60PW-M,Amass,MT60PW-M,"a catalogue, and no datasheet of the part",-
+connector/1723100002,Molex,1723100002,the site refuses programs,-
+connector/768290002,Molex,768290002,the site refuses programs,-
+connector/5055680471,Molex,5055680471,the site refuses programs,-
+connector/2053380002,Molex,2053380002,the site refuses programs,-
+connector/47219-2001,Molex,472192001,the site refuses programs,-
+connector/HR911105A,HanRun,HR911105A,no file behind an address that the site shows to a program,-
+charger/BQ25792,Texas Instruments,BQ25792RQMR,"made for single customers now, no datasheet on the site",charger/BQ25628E
+cell/INR18650-30Q,Samsung SDI,INR18650-30Q,no file behind an address that the site shows to a program,cell/US18650VTC5D
+cell/INR21700-50E,Samsung SDI,INR21700-50E,no file behind an address that the site shows to a program,-
+cell/INR21700-40T,Samsung SDI,INR21700-40T,no file behind an address that the site shows to a program,cell/US21700VTC6A
+cell/NCR18650B,Panasonic,NCR18650B,no file behind an address that the site shows to a program,-
+cell/CR2450,Energizer,CR2450,the site refuses programs,-
+cell/E92,Energizer,E92,the site refuses programs,-
+cell/LR03,Duracell,MN2400,"the site gives no robots.txt to a program, and nothing is taken without it",-
+inductor/MWSA0603S,Sunlord,MWSA0603S-4R7MT MWSA0603S-2R2MT,its document is marked as confidential,-
+load-switch/SY6288,Silergy,SY6288C20AAC SY6288D20AAC,its document is marked as confidential,-
+step-down/SY8205,Silergy,SY8205FCC,its document is marked as confidential,-
+connector/FTSH-105,Samtec,FTSH-105-01-L-DV-K,"one of its two documents, the drawing of the maker, is marked as confidential",-
+connector/TSW-103,Samtec,TSW-103-07-G-S TSW-104-07-G-S TSW-106-07-G-S,"one of its two documents, the drawing of the maker, is marked as confidential",-
+brushless/DF45L024048-E,Nanotec,DF45L024048-E,its document is marked as confidential,-
+inductor/MWSA1005S,Sunlord,MWSA1005S-100MT,its document is marked as confidential,-
+step-down/SY8303,Silergy,SY8303AIC,its document is marked as confidential,-

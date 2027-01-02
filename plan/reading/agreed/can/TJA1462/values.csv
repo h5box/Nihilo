@@ -23,7 +23,7 @@ all,current_dominant,-,42mA,70mA,-,15
 all,current_recessive,-,7mA,10mA,-,15
 all,current_standby,-,-,2uA,-,15
 all,io_current,-,250uA,760uA,-,16
-all,lockout,?,-,?,-,15
+all,lockout,2.65V,-,2.95V,-,15
 all,input_high,0.7xVCC,-,-,pin=TXD vcc=2.95V..5.5V,16
 all,input_high,0.7xVCC,-,-,pin=STB vcc=2.95V..5.5V,16
 all,input_low,-,-,0.3xVCC,pin=TXD vcc=2.95V..5.5V,16

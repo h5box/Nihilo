@@ -38,5 +38,4 @@ all,counts_from,-,VIN,-,pin=VREG,5
 all,counts_from,-,VREG,-,pin=VOUT,5
 all,counts_from,-,VREG,-,pin=BYP,5
 all,counts_from,-,VREG,-,pin=REF,5
-all,dropout,-,?,?,iout=400mA,3
-all,dropout,-,?,?,iout=800mA,3
+all,dropout,-,-,-,-,-

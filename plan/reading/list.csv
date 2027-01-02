@@ -1127,3 +1127,736 @@ block,family,name,maker,numbers,why
 45,logic,SN74LVC04A,Texas Instruments,SN74LVC04ADR,six
 45,logic,CD4069UB,Texas Instruments,CD4069UBM96,"six, 18 V"
 45,mosfet,FDS6679AZ,onsemi,FDS6679AZ,"P, 30 V, SO-8"
+46,bus-sensor,TMAG5273,Texas Instruments,TMAG5273A1QDBVR,"magnet along three axes, angle of a joint"
+46,bus-sensor,TMAG5170,Texas Instruments,TMAG5170A1QDGKR,"the same over SPI, fast"
+46,bus-sensor,TMP117,Texas Instruments,TMP117AIDRVR,temperature: 0.1 degree
+46,bus-sensor,INA228,Texas Instruments,INA228AIDGSR,current and charge: cells
+46,bus-sensor,AS5311,ams OSRAM,AS5311-ATSU,place along a magnetic strip
+46,bus-sensor,AAS33001,Allegro MicroSystems,AAS33001LLEATR-DD,angle by magnet: motor axle
+46,bus-sensor,A1339,Allegro MicroSystems,A1339LLETR-T,angle by magnet: fast
+46,bus-sensor,MLX90395,Melexis,MLX90395KDC-BBA-101-RE,field in three directions: knob and joint
+46,bus-sensor,MT6701,MagnTek,MT6701QT-STD,"angle, cheap"
+46,bus-sensor,MT6835,MagnTek,MT6835GT-STD,"angle, 21 bit"
+46,bus-sensor,MT6816,MagnTek,MT6816CT-STD,"angle, common in drives"
+46,bus-sensor,A1335,Allegro MicroSystems,A1335LLETR-T,angle
+46,bus-sensor,A31301,Allegro MicroSystems,A31301EEJASR-XYZ-IC-06,magnet along three axes
+46,bus-sensor,MLX90393,Melexis,MLX90393ELW-ABA-011-RE,magnet along three axes
+46,bus-sensor,MLX90382,Melexis,MLX90382LGO-BAA-000-RE,angle beside the shaft
+46,bus-sensor,AMT102-V,Same Sky,AMT102-V,encoder that slips on a shaft
+46,bus-sensor,AMT212B-V,Same Sky,AMT212B-V,"absolute encoder, RS-485"
+46,bus-sensor,AMT232B-V,Same Sky,AMT232B-V,"absolute encoder, SSI"
+46,bus-sensor,BMI088,Bosch Sensortec,BMI088,motion of what shakes
+46,bus-sensor,BMI323,Bosch Sensortec,BMI323,motion
+46,bus-sensor,BMA456,Bosch Sensortec,BMA456,steps and knocks
+47,bus-sensor,BMA400,Bosch Sensortec,BMA400,"knocks, from a battery"
+47,bus-sensor,BHI260AP,Bosch Sensortec,BHI260AP,motion with its own computer
+47,bus-sensor,BMM150,Bosch Sensortec,BMM150,compass
+47,bus-sensor,BMM350,Bosch Sensortec,BMM350,compass
+47,bus-sensor,BMP390,Bosch Sensortec,BMP390,height
+47,bus-sensor,BMP585,Bosch Sensortec,BMP585,"height, in water too"
+47,bus-sensor,BME690,Bosch Sensortec,BME690,air
+47,bus-sensor,KX132-1211,ROHM,KX132-1211,acceleration
+47,bus-sensor,FXLS8974CF,NXP Semiconductors,FXLS8974CFR3,"acceleration, from a battery"
+47,bus-sensor,MMC5983MA,MEMSIC,MMC5983MA,compass
+47,bus-sensor,TMF8801,ams OSRAM,TMF8801-1BM,distance by light
+47,bus-sensor,TMF8820,ams OSRAM,TMF8820-1AM,distance in nine fields
+47,bus-sensor,TMF8828,ams OSRAM,TMF8828-1AM,distance in 64 fields
+47,bus-sensor,TF-LUNA,Benewake,TF-Luna,distance to 8 m
+47,bus-sensor,TFMINI-S,Benewake,TFmini-S,distance to 12 m
+47,bus-sensor,VCNL4040,Vishay,VCNL4040M3OE,something is near
+47,bus-sensor,VCNL4200,Vishay,VCNL4200,"something is near, to 1.5 m"
+47,bus-sensor,VCNL36826S,Vishay,VCNL36826S,"something is near, small"
+47,bus-sensor,MPL3115A2,NXP,MPL3115A2R1,pressure: height
+47,bus-sensor,SDP810-500PA,Sensirion,SDP810-500PA,"difference of pressure, flow"
+47,bus-sensor,SDP31,Sensirion,SDP31,difference of pressure on a board
+48,bus-sensor,SHT45,Sensirion,SHT45-AD1B-R2,"moisture, exact"
+48,bus-sensor,STS40,Sensirion,STS40-AD1B-R3,warmth
+48,bus-sensor,SGP41,Sensirion,SGP41-D-R4,air
+48,bus-sensor,SCD41,Sensirion,SCD41-D-R2,carbon dioxide
+48,bus-sensor,SEN55,Sensirion,SEN55-SDN-T,dust and air
+48,bus-sensor,SPS30,Sensirion,SPS30,dust
+48,bus-sensor,HDC1080,Texas Instruments,HDC1080DMBR,moisture
+48,bus-sensor,HDC2080,Texas Instruments,HDC2080DMBR,"moisture, from a battery"
+48,bus-sensor,HDC3020,Texas Instruments,HDC3020DEFR,"moisture, exact"
+48,bus-sensor,TMP102,Texas Instruments,TMP102AIDRLR,warmth
+48,bus-sensor,TMP1075,Texas Instruments,TMP1075DSGR,"warmth, cheap"
+48,bus-sensor,TMP119,Texas Instruments,TMP119AIYBGR,"warmth, exact"
+48,bus-sensor,TMP126,Texas Instruments,TMP126DCKR,warmth over SPI
+48,bus-sensor,TMP114,Texas Instruments,TMP114NAIYMTR,"warmth, very thin"
+48,bus-sensor,TMP421,Texas Instruments,TMP421AIDCNR,warmth of a transistor outside
+48,bus-sensor,LM75B,NXP Semiconductors,LM75BDP,"warmth, everywhere"
+48,bus-sensor,MLX90632,Melexis,MLX90632SLD-DCB-000-RE,warmth from afar
+48,bus-sensor,MLX90640,Melexis,MLX90640ESF-BAA-000-TU,a picture of warmth
+48,bus-sensor,OPT3001,Texas Instruments,OPT3001DNPR,light as the eye sees it
+48,bus-sensor,OPT4001,Texas Instruments,OPT4001DTSR,"light, fast"
+48,bus-sensor,OPT4048,Texas Instruments,OPT4048DTSR,colour of light
+48,bus-sensor,VEML6040,Vishay,VEML6040A3OG,colour
+48,bus-sensor,VEML6030,Vishay,VEML6030,light
+48,bus-sensor,TSL2591,ams OSRAM,TSL25911FN,"light, wide range"
+48,bus-sensor,TCS3472,ams OSRAM,TCS34725FN,colour
+49,bus-sensor,AS7341,ams OSRAM,AS7341-DLGM,spectrum
+49,bus-sensor,INA238,Texas Instruments,INA238AIDGSR,"to 85 V, more exact"
+49,bus-sensor,INA260,Texas Instruments,INA260AIPWR,with its shunt inside
+49,bus-sensor,BQ27441-G1,Texas Instruments,BQ27441DRZR-G1A,how full a cell is
+49,bus-sensor,BQ27427,Texas Instruments,BQ27427YZFR,"how full a cell is, shunt inside"
+49,bus-sensor,BQ76942,Texas Instruments,BQ76942PFBR,watches up to ten cells
+49,bus-sensor,MPR121,NXP Semiconductors,MPR121QR2,touch
+49,bus-sensor,TSC2007,Texas Instruments,TSC2007IPWR,finger on a panel
+49,bus-sensor,FDC1004,Texas Instruments,FDC1004DGSR,nearness and level of water
+49,bus-sensor,FDC2214,Texas Instruments,FDC2214RGHR,nearness by capacitance
+49,bus-sensor,LDC1612,Texas Instruments,LDC1612DNTR,nearness of metal
+49,bus-sensor,PCT2075,NXP Semiconductors,"PCT2075DP,118",warmth
+49,bus-sensor,PCF8523,NXP Semiconductors,"PCF8523T/1,118",time of day
+49,adc,ADS1015,Texas Instruments,ADS1015IDGSR,"four channels, 12 bit"
+49,adc,ADS122C04,Texas Instruments,ADS122C04IPWR,the same over I2C
+49,adc,ADS1232,Texas Instruments,ADS1232IPWR,scales
+49,adc,ADS1235,Texas Instruments,ADS1235IRHBR,"bridges, fast"
+49,adc,ADS131M08,Texas Instruments,ADS131M08IPBSR,"eight channels at once, skin"
+49,adc,ADS7138,Texas Instruments,ADS7138IRTER,"eight channels, 12 bit"
+49,adc,ADS7830,Texas Instruments,ADS7830IPWR,"eight channels, 8 bit"
+49,adc,ADS7953,Texas Instruments,ADS7953SBDBTR,sixteen channels
+49,adc,ADS8688,Texas Instruments,ADS8688IDBTR,10 V both ways
+49,adc,ADS8354,Texas Instruments,ADS8354IPWR,"two at once, currents of a motor"
+49,adc,ADS1220,Texas Instruments,ADS1220IPWR,"24 bit: bridge, thermocouple"
+49,adc,NAU7802,Nuvoton,NAU7802SGI,scales over I2C
+50,adc,ADS7828,Texas Instruments,ADS7828E/250,eight inputs by I2C
+50,adc,AMC1306M25,Texas Instruments,AMC1306M25DWVR,current across an isolation
+50,force-sensor,FSR402,Interlink Electronics,30-81794,finger tip
+50,force-sensor,FSR400,Interlink Electronics,34-00015,"finger tip, small"
+50,force-sensor,FSR406,Interlink Electronics,34-00011,palm and sole
+50,audio-amplifier,TAS5760M,Texas Instruments,TAS5760MDCAR,I2S
+50,charger,BQ25895,Texas Instruments,BQ25895RTWR,"5 A, lifts to 5 V"
+50,display,NHD-0420H1Z,Newhaven Display,NHD-0420H1Z-FSW-GBW-33V3,four lines of text
+51,display,NHD-1.5-128128ASC3,Newhaven Display,NHD-1.5-128128ASC3,OLED in colour
+51,display,NHD-2.8-25664UCB2,Newhaven Display,NHD-2.8-25664UCB2,"OLED, a strip"
+51,display,NHD-2.4-240320CF,Newhaven Display,NHD-2.4-240320CF-CTXI#-F,colour: the printer
+51,display,NHD-3.5-320240MF,Newhaven Display,NHD-3.5-320240MF-ATXL#-1,"colour, 3.5 inch: the printer"
+51,display,NHD-4.3-480272EF,Newhaven Display,NHD-4.3-480272EF-ATXL#-T,"colour, 4.3 inch"
+51,display,NHD-C12864A1Z,Newhaven Display,NHD-C12864A1Z-FSW-FBW-HTT,glass that sleeps on little
+51,memory,AT25SF321B,Renesas,AT25SF321B-SSHB-T,4 MB
+51,memory,AT25SF641B,Renesas,AT25SF641B-SHB-T,8 MB
+51,memory,AT25SF128A,Renesas,AT25SF128A-SHB-T,16 MB
+52,memory,MX25L6433F,Macronix,MX25L6433FM2I-08G,8 MB
+52,memory,MX25R6435F,Macronix,MX25R6435FM2IL0,"8 MB, from a battery"
+52,memory,AT25SF081B,Renesas,AT25SF081B-SSHB-T,1 MB
+52,memory,CAT24C02,onsemi,CAT24C02WI-GT3,"256 bytes, settings"
+52,memory,CAT24C256,onsemi,CAT24C256WI-GT3,32 kB
+52,memory,CAT25256,onsemi,CAT25256VI-GT3,"32 kB, SPI"
+52,memory,BR24G64-3A,ROHM,BR24G64F-3AGTE2,8 kB
+52,memory,BR93G46-3B,ROHM,BR93G46F-3BGTE2,"128 bytes, three wires"
+52,memory,MR25H40,Everspin,MR25H40CDF,"forgets nothing, writes at once"
+52,memory,MR25H10,Everspin,MR25H10CDF,"the same, small"
+52,memory,MB85RC256V,RAMXEED,MB85RC256VPNF-G-JNERE1,32 kB without waiting
+52,memory,CAT24C512,onsemi,CAT24C512WI-GT3,512 kbit by I2C
+52,memory,N01S830,onsemi,N01S830HAT22I,1 Mbit of SRAM by SPI
+52,audio-amplifier,TAS2505,Texas Instruments,TAS2505IRGER,"speaker over I2S, 2 W"
+52,audio-amplifier,TAS2562,Texas Instruments,TAS2562YFPR,"speaker over I2S, knows its current"
+52,audio-amplifier,TAS5805M,Texas Instruments,TAS5805MPWPR,"23 W, I2S"
+52,audio-amplifier,TAS5825M,Texas Instruments,TAS5825MRHBR,"38 W, I2S"
+52,audio-amplifier,TPA2005D1,Texas Instruments,TPA2005D1DGNR,1.4 W
+52,audio-amplifier,TPA2016D2,Texas Instruments,TPA2016D2RTJR,"two times 2.8 W, louder over I2C"
+52,audio-amplifier,TPA2028D1,Texas Instruments,TPA2028D1YZFR,3 W
+52,audio-amplifier,TPA3110D2,Texas Instruments,TPA3110D2PWPR,two times 15 W
+53,audio-amplifier,TPA3116D2,Texas Instruments,TPA3116D2DADR,two times 50 W
+53,audio-amplifier,TPA3118D2,Texas Instruments,TPA3118D2DAPR,two times 30 W
+53,audio-amplifier,TPA6132A2,Texas Instruments,TPA6132A2RTER,headphones
+53,audio-amplifier,TPA6211A1,Texas Instruments,TPA6211A1DGNR,"3 W, class AB"
+53,audio-amplifier,TPA2012D2,Texas Instruments,TPA2012D2RTJR,two times 2 W
+53,audio-amplifier,NCP2820,onsemi,NCP2820FCT1G,2.65 W
+53,audio-amplifier,BD28623MUV,ROHM,BD28623MUV-E2,two times 20 W
+53,microphone,CMM-2718AT-42316-TR,Same Sky,CMM-2718AT-42316-TR,analog
+53,microphone,CMM-4030D-261-I2S-TR,Same Sky,CMM-4030D-261-I2S-TR,I2S
+53,microphone,CMM-4030DT-26154-TR,Same Sky,CMM-4030DT-26154-TR,PDM
+53,microphone,CMM-2718AB-38308-TR,Same Sky,CMM-2718AB-38308-TR,analog
+53,microphone,CMM-4737DT-26186-TR,Same Sky,CMM-4737DT-26186-TR,PDM
+53,usb-power,FUSB303B,onsemi,FUSB303BTMX,which way the plug is in
+53,usb-power,FUSB302B,onsemi,FUSB302BMPX,asks by I2C what the firmware says
+53,usb-power,TPS25730,Texas Instruments,TPS25730SRSMR,sink chosen by resistors
+53,usb-power,TPS25750,Texas Instruments,TPS25750DRJKR,both ways
+53,usb-power,TPS25751,Texas Instruments,TPS25751DREFR,"both ways, 28 V"
+54,usb-power,TPS65987D,Texas Instruments,TPS65987DDHRSHR,"both ways, 100 W"
+54,usb-power,TPS25810,Texas Instruments,TPS25810RVCR,source of 15 W
+54,usb-power,TUSB320,Texas Instruments,TUSB320IRWBR,which way the plug is in
+54,usb-power,PTN5110,NXP Semiconductors,PTN5110NHQZ,Power Delivery by the firmware
+54,usb-power,FUSB307B,onsemi,FUSB307BMPX,a port controller
+54,stepper,17HS19-2004S1,StepperOnline,17HS19-2004S1,the printer's axes
+54,stepper,17HS08-1004S,StepperOnline,17HS08-1004S,"flat, a feeder"
+54,stepper,14HS17-0504S,StepperOnline,14HS17-0504S,small
+54,stepper,23HS22-2804S,StepperOnline,23HS22-2804S,strong
+54,stepper,ST4118M1404,Nanotec,ST4118M1404-A,NEMA 17 with its curve
+54,stepper,ST4118D3004,Nanotec,ST4118D3004-A,"NEMA 17, long, with its curve"
+54,stepper,ST3518M1004,Nanotec,ST3518M1004-A,NEMA 14 with its curve
+54,stepper-driver,DRV8825,Texas Instruments,DRV8825PWPR,on every small printer board once
+54,stepper-driver,DRV8424,Texas Instruments,DRV8424PWPR,needs no shunts
+54,stepper-driver,DRV8426,Texas Instruments,DRV8426PWPR,"needs no shunts, 1.5 A"
+54,stepper-driver,DRV8434,Texas Instruments,DRV8434PWPR,48 V
+54,stepper-driver,DRV8434S,Texas Instruments,DRV8434SPWPR,feels when it is blocked
+54,stepper-driver,DRV8452,Texas Instruments,DRV8452DDWR,5 A
+54,stepper-driver,DRV8461,Texas Instruments,DRV8461PWPR,silent
+54,stepper-driver,DRV8428,Texas Instruments,DRV8428PWPR,1 A
+55,stepper-driver,DRV8889-Q1,Texas Instruments,DRV8889QPWPRQ1,feels when it is blocked
+55,stepper-driver,DRV8711,Texas Instruments,DRV8711DCPR,transistors outside
+55,stepper-driver,A4988,Allegro MicroSystems,A4988SETTR-T,the first of them
+55,stepper-driver,A5984,Allegro MicroSystems,A5984GLPTR-T,quiet decay
+55,stepper-driver,TB67S109A,Toshiba,TB67S109AFTG,4 A
+55,stepper-driver,TB67S249,Toshiba,TB67S249FTG,sets its current itself
+55,stepper-driver,TB67S128,Toshiba,TB67S128FTG,5 A
+55,stepper-driver,TB67S581,Toshiba,TB67S581FNG,2.5 A
+55,stepper-driver,A4982,Allegro MicroSystems,A4982SLPTR-T,"2 A, step and direction"
+55,three-phase,DRV8313,Texas Instruments,DRV8313PWPR,gimbal
+55,three-phase,DRV8311,Texas Instruments,DRV8311HRRWR,finger of a hand
+55,three-phase,DRV8316,Texas Instruments,DRV8316RRGFR,"wrist, measures its currents"
+55,three-phase,DRV8317,Texas Instruments,DRV8317HREER,"5 A, measures its currents"
+55,three-phase,MCF8316D,Texas Instruments,MCF8316DVRGFR,turns a fan without firmware
+55,three-phase,MCF8315C,Texas Instruments,MCF8315C1VRRYR,"the same, 4 A"
+55,three-phase,MCT8316Z,Texas Instruments,MCT8316Z0RRGFR,by Hall sensors
+55,three-phase,MCT8315Z,Texas Instruments,MCT8315Z0HRRYR,"by Hall sensors, 4 A"
+55,three-phase,DRV10983,Texas Instruments,DRV10983PWPR,fan
+55,three-phase,DRV8312,Texas Instruments,DRV8312DDWR,"50 V, 6.5 A"
+55,three-phase,DRV10987,Texas Instruments,DRV10987SPWPR,"fan, turns by itself"
+55,three-phase,TB67B001A,Toshiba,TB67B001AFTG,fan
+55,three-phase,BD63015EFV,ROHM,BD63015EFV-E2,by Hall sensors
+55,gate-driver,DRV8350,Texas Instruments,DRV8350HRTVR,100 V
+55,gate-driver,DRV8353,Texas Instruments,DRV8353SRTAR,"100 V, measures its currents"
+56,gate-driver,DRV8300,Texas Instruments,DRV8300DPWR,"100 V, cheap"
+56,gate-driver,DRV8161,Texas Instruments,DRV8161DGSR,one phase with its current
+56,gate-driver,DRV8334,Texas Instruments,DRV8334PHPR,"60 V, over SPI"
+56,gate-driver,UCC27211A,Texas Instruments,UCC27211ADRMR,"120 V, 4 A"
+56,gate-driver,UCC27301A,Texas Instruments,UCC27301ADRCR,"120 V, switched on by a pin"
+56,gate-driver,UCC21520,Texas Instruments,UCC21520DWR,isolated
+56,gate-driver,UCC21222,Texas Instruments,UCC21222DR,"isolated, 265 V"
+56,gate-driver,UCC5350,Texas Instruments,UCC5350MCDR,"isolated, one"
+56,gate-driver,NCP5183,onsemi,NCP5183DR2G,"600 V, 4 A"
+56,gate-driver,A4919,Allegro MicroSystems,A4919GLPTR-3-T,three phases
+56,gate-driver,DRV8323R,Texas Instruments,DRV8323RSRGZR,three-phase with its own converter
+56,h-bridge,DRV8243-Q1,Texas Instruments,DRV8243HQRXYRQ1,12 A
+56,h-bridge,DRV8245-Q1,Texas Instruments,DRV8245HQRXZRQ1,32 A
+56,h-bridge,DRV8220,Texas Instruments,DRV8220DRLR,"1.7 A, small"
+56,h-bridge,DRV8833,Texas Instruments,DRV8833PWPR,"two small motors, everywhere"
+56,h-bridge,DRV8876,Texas Instruments,DRV8876PWPR,"3.5 A, tells its current"
+56,h-bridge,DRV8847,Texas Instruments,DRV8847PWPR,two small motors
+56,h-bridge,DRV8256,Texas Instruments,DRV8256EPWPR,6.4 A
+56,h-bridge,TB6612FNG,Toshiba,TB6612FNG,"two small motors, everywhere"
+56,h-bridge,TB67H451,Toshiba,TB67H451FNG,"3.5 A, cheap"
+56,h-bridge,TB67H400A,Toshiba,TB67H400AFTG,two times 4 A
+56,brushless,MAXON-339285,maxon,339285,"EC 45 flat, 50 W"
+56,brushless,MAXON-323772,maxon,323772,"EC 90 flat, 90 W"
+56,brushless,MAXON-339268,maxon,339268,"EC 32 flat, 15 W"
+57,brushless,AK60-6,CubeMars,AK60-6_KV80,a joint with its gear
+57,brushless,AK80-9,CubeMars,AK80-9_KV100,a knee
+57,brushless,AK10-9,CubeMars,AK10-9_KV60,a hip
+57,brushless,DB57L01,Nanotec,DB57L01,strong
+57,brushless,DF32M,Nanotec,DF32M024027-A,"flat, small"
+57,brushless,DB33S,Nanotec,DB33S01,slim
+57,motor,37D-70,Pololu,4754,"gear of 70, encoder"
+57,motor,37D-100,Pololu,4755,"gear of 100, encoder"
+57,motor,20D-100,Pololu,3490,"gear of 100, shaft for an encoder"
+57,motor,MICRO-HPCB-6V,Pololu,3077,"N20, 6 V"
+57,motor,99-1-25D-MP,Pololu,4867,"gear of 99, encoder"
+57,motor,MAXON-110117,maxon,110117,A-max 22
+57,motor,1524T-SR,Faulhaber,1524T012SR,finger
+57,motor,2342S-CR,Faulhaber,2342S024CR,wrist
+57,motor,1331T-SR,Faulhaber,1331T012SR,finger
+58,servo,STS3032,Feetech,STS3032,neck and fingers
+58,servo,STS3250,Feetech,STS3250,"elbow, 50 kgcm"
+58,servo,STS3235,Feetech,STS3235,"elbow, 35 kgcm"
+58,servo,SCS0009,Feetech,SCS0009,finger
+58,servo,SCS15,Feetech,SCS15,wrist
+58,servo,SM40BL,Feetech,SM40BL,"shoulder, RS-485"
+58,servo,FS90R,Feetech,FS90R,turns for ever
+58,servo,FS5103R,Feetech,FS5103R,"turns for ever, strong"
+58,connector,SM-SHLS,JST,SM02B-SHLS-TF,"1 mm, thin, lying"
+58,connector,BM-ACHSS,JST,BM02B-ACHSS-GAN-ETF,a small cell
+58,connector,S-ZR-SM4A,JST,S4B-ZR-SM4A-TF,"1.5 mm, lying"
+58,connector,B-ZR-SM4,JST,B4B-ZR-SM4-TF,"1.5 mm, on the surface"
+58,connector,B-PHDSS,JST,B10B-PHDSS,"2 mm, two rows"
+58,connector,S-PHDSS,JST,S10B-PHDSS,"2 mm, two rows, lying"
+59,connector,S-XASK,JST,S04B-XASK-1,"2.5 mm, locks, lying"
+59,connector,B-EH-A,JST,B4B-EH-A,"2.5 mm, low"
+59,connector,S-EH,JST,S4B-EH,"2.5 mm, lying"
+59,connector,B-NV,JST,B02P-NV,"5 mm, 10 A"
+59,connector,S-VH,JST,S2P-VH,"3.96 mm, lying"
+59,connector,B-VL,JST,B02P-VL,"6.2 mm, 15 A"
+59,connector,B-JWPF,JST,B04B-JWPF-SK-R,against water
+59,connector,SMP-BC,JST,SMP-02V-BC,cable to cable
+59,connector,ELP,JST,ELP-02V,"cable to cable, 10 A"
+59,connector,BM-NSHSS,JST,BM04B-NSHSS-TBT,"1 mm, locks"
+59,connector,SM-LEASS,JST,SM02B-LEASS-TF,lights
+59,connector,TMM-105,Samtec,TMM-105-01-L-D,"2 mm, two rows"
+59,connector,SSW-105,Samtec,SSW-105-01-G-D,sockets for a shield
+59,connector,ESQ-120,Samtec,ESQ-120-33-G-D,sockets for a Raspberry Pi
+59,connector,LSHM-120,Samtec,LSHM-120-02.5-L-DV-A-S-K-TR,"board to board, 0.5 mm"
+59,connector,UJ20-C-H-G-SMT-4-P16-TR,Same Sky,UJ20-C-H-G-SMT-4-P16-TR,"USB-C, 16 contacts"
+59,connector,UJC-HP-3-SMT-TR,Same Sky,UJC-HP-3-SMT-TR,USB-C for power alone
+60,connector,UJ2-BH-1-TH,Same Sky,UJ2-BH-1-TH,USB-B: the printer
+60,connector,PJ-002A,Same Sky,PJ-002A,"round plug, 2.0 mm"
+60,connector,PJ-063AH,Same Sky,PJ-063AH,"round plug, 8 A"
+60,connector,SJ1-3523N,Same Sky,SJ1-3523N,headphones
+60,connector,SJ-43514,Same Sky,SJ-43514,headphones with a microphone
+60,connector,MSD-1-A,Same Sky,MSD-1-A,memory card
+60,connector,TBP02R1-381,Same Sky,TBP02R1-381-02BE,terminal that pulls off
+60,connector,TB002-500,Same Sky,TB002-500-02BE,terminal with screws
+60,connector,TB006-508,Same Sky,TB006-508-02BE,"5.08 mm, screws"
+60,connector,TBL009V-500,Same Sky,TBL009V-500-02GY-2GY,"5 mm, spring"
+61,charger,BQ25896,Texas Instruments,BQ25896RTWR,3 A and back
+61,charger,BQ25628E,Texas Instruments,BQ25628ERYKR,"2 A, I2C"
+61,charger,BQ25798,Texas Instruments,BQ25798RQMR,the same with the sun
+61,charger,BQ25703A,Texas Instruments,BQ25703ARSNR,"one to four cells, transistors outside"
+61,charger,BQ25180,Texas Instruments,BQ25180YBGR,"tiny, over I2C"
+61,charger,BQ24195,Texas Instruments,BQ24195RGER,a power bank
+61,cell,US18650VTC5D,Murata,US18650VTC5D,18650 for much current
+61,cell,US21700VTC6A,Murata,US21700VTC6A,21700 for much current
+61,cell,US18650VTC6,Murata,US18650VTC6,"3 Ah, 30 A"
+61,cell,CR2032,Energizer,CR2032,the door sign for half a year
+61,efuse,TPS26631,Texas Instruments,TPS26631RGER,"60 V, 6 A"
+61,efuse,TPS25984,Texas Instruments,TPS259841RZJR,70 A: a humanoid's rail
+62,mosfet,CSD17578Q3A,Texas Instruments,CSD17578Q3A,"common, and not in the registry"
+62,logic,SN74HC02,Texas Instruments,SN74HC02DR,"common, and not in the registry"
+62,step-down,LM2576,Texas Instruments,LM2576SX-5.0/NOPB LM2576SX-ADJ/NOPB,"common, and not in the registry"
+62,linear-regulator,TLV70433,Texas Instruments,TLV70433DBVR,"common, and not in the registry"
+62,op-amp,LM321,Texas Instruments,LM321MFX/NOPB,"common, and not in the registry"
+62,mosfet,CSD17551Q3A,Texas Instruments,CSD17551Q3A,"common, and not in the registry"
+62,gate-driver,UCC27528,Texas Instruments,UCC27528DR,"common, and not in the registry"
+62,diode,1N4007,onsemi,1N4007RLG,"common, and not in the registry"
+62,tvs,TPD4S012,Texas Instruments,TPD4S012DRYR,"common, and not in the registry"
+62,charger,BQ24079,Texas Instruments,BQ24079RGTR,"common, and not in the registry"
+62,analog-switch,TMUX1112,Texas Instruments,TMUX1112PWR,"common, and not in the registry"
+62,bipolar,BC857B,onsemi,BC857BLT1G,"common, and not in the registry"
+62,mosfet,CSD17577Q3A,Texas Instruments,CSD17577Q3A,"common, and not in the registry"
+62,supervisor,TPS3809,Texas Instruments,TPS3809K33DBVR,"common, and not in the registry"
+62,logic,SN74HC10,Texas Instruments,SN74HC10DR,"common, and not in the registry"
+62,current-sense-amplifier,INA185,Texas Instruments,INA185A1IDRLR,"common, and not in the registry"
+62,step-down,LM22676,Texas Instruments,LM22676MRX-ADJ/NOPB,"common, and not in the registry"
+62,h-bridge,DRV8832,Texas Instruments,DRV8832DGQR,"common, and not in the registry"
+62,linear-regulator,TPS7A30,Texas Instruments,TPS7A3001DGNR,"common, and not in the registry"
+62,mosfet,CSD17579Q3A,Texas Instruments,CSD17579Q3A,"common, and not in the registry"
+62,step-up,TPS61087,Texas Instruments,TPS61087DRCR,"common, and not in the registry"
+62,comparator,LM2901,Texas Instruments,LM2901DR,"common, and not in the registry"
+62,load-switch,TPS22975,Texas Instruments,TPS22975DSGR,"common, and not in the registry"
+62,reference,REF02,Texas Instruments,REF02AU/2K5,"common, and not in the registry"
+62,linear-regulator,LP38692,Texas Instruments,LP38692MPX-3.3/NOPB,"common, and not in the registry"
+63,digital-isolator,ISO7720,Texas Instruments,ISO7720DR,"common, and not in the registry"
+63,logic,SN74HC20,Texas Instruments,SN74HC20DR,"common, and not in the registry"
+63,op-amp,TL074,Texas Instruments,TL074CDR TL074CPWR,"common, and not in the registry"
+63,mosfet,CSD17573Q5B,Texas Instruments,CSD17573Q5B,"common, and not in the registry"
+63,diode,1N5822,onsemi,1N5822RLG,"common, and not in the registry"
+63,gate-driver,UCC27531,Texas Instruments,UCC27531DBVR,"common, and not in the registry"
+63,can,TCAN1043,Texas Instruments,TCAN1043DMTRQ1,"common, and not in the registry"
+63,hall-switch,DRV5021,Texas Instruments,DRV5021A1QDBZR,"common, and not in the registry"
+63,level-shifter,SN74AVC1T45,Texas Instruments,SN74AVC1T45DCKR,"common, and not in the registry"
+63,step-down,LM5008A,Texas Instruments,LM5008AMMX/NOPB,"common, and not in the registry"
+63,mosfet,CSD17313Q2,Texas Instruments,CSD17313Q2,"common, and not in the registry"
+63,efuse,TPS25942A,Texas Instruments,TPS25942ARVCR,"common, and not in the registry"
+63,rs485,THVD1400,Texas Instruments,THVD1400DR,"common, and not in the registry"
+63,linear-regulator,TPS7A7001,Texas Instruments,TPS7A7001DDAR,"common, and not in the registry"
+63,tvs,TPD3E001,Texas Instruments,TPD3E001DRLR,"common, and not in the registry"
+63,charger,BQ24090,Texas Instruments,BQ24090DGQR,"common, and not in the registry"
+63,logic,SN74HC132,Texas Instruments,SN74HC132DR,"common, and not in the registry"
+63,mosfet,CSD18502Q5B,Texas Instruments,CSD18502Q5B,"common, and not in the registry"
+63,analog-switch,TMUX1121,Texas Instruments,TMUX1121DGKR,"common, and not in the registry"
+63,bipolar,MMBTA14,onsemi,MMBTA14LT1G,"common, and not in the registry"
+63,step-down,LM5010A,Texas Instruments,LM5010AMHX/NOPB,"common, and not in the registry"
+63,op-amp,TL084,Texas Instruments,TL084CDR,"common, and not in the registry"
+63,mosfet,CSD18503Q5A,Texas Instruments,CSD18503Q5A,"common, and not in the registry"
+63,diode,1N5408,onsemi,1N5408RLG,"common, and not in the registry"
+63,gate-driver,UCC27322,Texas Instruments,UCC27322DR,"common, and not in the registry"
+64,linear-regulator,TPS73801,Texas Instruments,TPS73801DCQR,"common, and not in the registry"
+64,supervisor,TPS3813,Texas Instruments,TPS3813K33DBVR,"common, and not in the registry"
+64,logic,SN74HC541,Texas Instruments,SN74HC541DWR,"common, and not in the registry"
+64,step-up,TPS61093,Texas Instruments,TPS61093DSKR,"common, and not in the registry"
+64,mosfet,CSD18504Q5A,Texas Instruments,CSD18504Q5A,"common, and not in the registry"
+64,step-down,LMR14020,Texas Instruments,LMR14020SDDAR,"common, and not in the registry"
+64,mosfet,CSD18509Q5B,Texas Instruments,CSD18509Q5B,"common, and not in the registry"
+64,h-bridge,DRV8835,Texas Instruments,DRV8835DSSR,"common, and not in the registry"
+64,tvs,TPD4E02B04,Texas Instruments,TPD4E02B04DQAR,"common, and not in the registry"
+64,zener,1N4728A,onsemi,1N4733A 1N4742A,"common, and not in the registry"
+64,logic,SN74HC157,Texas Instruments,SN74HC157DR,"common, and not in the registry"
+64,linear-regulator,TPS73533,Texas Instruments,TPS73533DRBR,"common, and not in the registry"
+64,charger,BQ24092,Texas Instruments,BQ24092DGQR,"common, and not in the registry"
+64,gate-driver,UCC27311A,Texas Instruments,UCC27311ADRCR,"common, and not in the registry"
+64,mosfet,CSD18511Q5A,Texas Instruments,CSD18511Q5A,"common, and not in the registry"
+64,step-up,TPS61165,Texas Instruments,TPS61165DBVR,"common, and not in the registry"
+64,diode,SS24,onsemi,SS24,"common, and not in the registry"
+64,gate-driver,LM5101A,Texas Instruments,LM5101AMX/NOPB,"common, and not in the registry"
+64,analog-switch,TMUX1134,Texas Instruments,TMUX1134PWR,"common, and not in the registry"
+64,mosfet,CSD18512Q5B,Texas Instruments,CSD18512Q5B,"common, and not in the registry"
+64,logic,SN74HC367,Texas Instruments,SN74HC367DR,"common, and not in the registry"
+64,step-down,LMR14006,Texas Instruments,LMR14006XDDCR,"common, and not in the registry"
+64,load-switch,TPS22968,Texas Instruments,TPS22968DPUR,"common, and not in the registry"
+64,reference,REF32,Texas Instruments,REF3225AIDBVR,"common, and not in the registry"
+64,supervisor,TPS3836,Texas Instruments,TPS3836K33DBVR,"common, and not in the registry"
+65,comparator,TLV3401,Texas Instruments,TLV3401IDBVR,"common, and not in the registry"
+65,bipolar,2N3904,onsemi,2N3904BU,"common, and not in the registry"
+65,linear-regulator,TPS73233,Texas Instruments,TPS73233DBVR,"common, and not in the registry"
+65,mosfet,CSD18513Q5A,Texas Instruments,CSD18513Q5A,"common, and not in the registry"
+65,mosfet,CSD18535KTT,Texas Instruments,CSD18535KTTT,"common, and not in the registry"
+65,digital-isolator,ISO7730,Texas Instruments,ISO7730DWR,"common, and not in the registry"
+65,hall-linear,A1301,Allegro MicroSystems,A1301KLHLT-T,"common, and not in the registry"
+65,rs232,MAX3221,Texas Instruments,MAX3221IPWR,"common, and not in the registry"
+65,supervisor,TPS3838,Texas Instruments,TPS3838K33DBVR,"common, and not in the registry"
+65,logic,SN74HCT14,Texas Instruments,SN74HCT14DR,"common, and not in the registry"
+65,op-amp,TLC272,Texas Instruments,TLC272CDR,"common, and not in the registry"
+65,mosfet,CSD18514Q5A,Texas Instruments,CSD18514Q5A,"common, and not in the registry"
+65,tvs,TPD1E0B04,Texas Instruments,TPD1E0B04DPYR,"common, and not in the registry"
+65,step-down,LMR16006,Texas Instruments,LMR16006XDDCR,"common, and not in the registry"
+65,current-sense-amplifier,INA225,Texas Instruments,INA225AIDGKR,"common, and not in the registry"
+65,gate-driver,LM5107,Texas Instruments,LM5107MAX/NOPB,"common, and not in the registry"
+65,diode,SS14,onsemi,SS14,"common, and not in the registry"
+65,charger,BQ24232,Texas Instruments,BQ24232RGTR,"common, and not in the registry"
+65,linear-regulator,TPS76933,Texas Instruments,TPS76933DBVR,"common, and not in the registry"
+65,mosfet,CSD18531Q5A,Texas Instruments,CSD18531Q5A,"common, and not in the registry"
+65,can,TCAN1057A-Q1,Texas Instruments,TCAN1057AVDRQ1,"common, and not in the registry"
+65,hall-switch,TMAG5111,Texas Instruments,TMAG5111C2AQDBVR,"common, and not in the registry"
+65,level-shifter,SN74AVC2T45,Texas Instruments,SN74AVC2T45DCUR,"common, and not in the registry"
+65,logic,SN74HCT32,Texas Instruments,SN74HCT32DR,"common, and not in the registry"
+65,mosfet,CSD18533Q5A,Texas Instruments,CSD18533Q5A,"common, and not in the registry"
+66,step-down,LMR23610,Texas Instruments,LMR23610ADDAR,"common, and not in the registry"
+66,analog-switch,TMUX1136,Texas Instruments,TMUX1136DGSR,"common, and not in the registry"
+66,h-bridge,DRV8801,Texas Instruments,DRV8801RTYR,"common, and not in the registry"
+66,op-amp,TLC2272,Texas Instruments,TLC2272CDR,"common, and not in the registry"
+66,mosfet,CSD18534Q5A,Texas Instruments,CSD18534Q5A,"common, and not in the registry"
+66,efuse,TPS25974,Texas Instruments,TPS259741LRPWR,"common, and not in the registry"
+66,rs485,THVD1452,Texas Instruments,THVD1452DR,"common, and not in the registry"
+66,linear-regulator,TPS78233,Texas Instruments,TPS78233DDCR,"common, and not in the registry"
+66,bipolar,2N3906,onsemi,2N3906BU,"common, and not in the registry"
+66,logic,SN74HCT541,Texas Instruments,SN74HCT541DWR,"common, and not in the registry"
+66,gate-driver,LM5111,Texas Instruments,LM5111-1MX/NOPB,"common, and not in the registry"
+66,mosfet,CSD19506KTT,Texas Instruments,CSD19506KTTT,"common, and not in the registry"
+66,tvs,TPD2EUSB30,Texas Instruments,TPD2EUSB30DRTR,"common, and not in the registry"
+66,mosfet,CSD18536KTT,Texas Instruments,CSD18536KTTT,"common, and not in the registry"
+66,step-up,TLV61048,Texas Instruments,TLV61048DBVR,"common, and not in the registry"
+66,step-down,LMR33620,Texas Instruments,LMR33620ADDAR,"common, and not in the registry"
+66,supervisor,TPS3895,Texas Instruments,TPS3895ADRYR,"common, and not in the registry"
+66,charger,BQ24250,Texas Instruments,BQ24250RGER,"common, and not in the registry"
+66,mosfet,CSD18537NQ5A,Texas Instruments,CSD18537NQ5A,"common, and not in the registry"
+66,logic,CD4001B,Texas Instruments,CD4001BM96,"common, and not in the registry"
+66,linear-regulator,TPS79333,Texas Instruments,TPS79333DBVR,"common, and not in the registry"
+66,op-amp,OPA1612,Texas Instruments,OPA1612AIDR,"common, and not in the registry"
+66,comparator,TLV7211,Texas Instruments,TLV7211IDBVR,"common, and not in the registry"
+66,current-sense-amplifier,INA250,Texas Instruments,INA250A2PWR,"common, and not in the registry"
+66,lin,TLIN2029-Q1,Texas Instruments,TLIN2029DRQ1,"common, and not in the registry"
+67,load-switch,TPS22953,Texas Instruments,TPS22953DSQR,"common, and not in the registry"
+67,reference,LM336,Texas Instruments,LM336DR-2-5,"common, and not in the registry"
+67,temperature-sensor,LMT88,Texas Instruments,LMT88DCKR,"common, and not in the registry"
+67,mosfet,CSD18563Q5A,Texas Instruments,CSD18563Q5A,"common, and not in the registry"
+67,step-down,LMR36506,Texas Instruments,LMR36506RRPER,"common, and not in the registry"
+67,diode,MBRS130L,onsemi,MBRS130LT3G,"common, and not in the registry"
+67,gate-driver,LM5112,Texas Instruments,LM5112MYX/NOPB,"common, and not in the registry"
+67,logic,CD4011B,Texas Instruments,CD4011BM96,"common, and not in the registry"
+67,mosfet,CSD19502Q5B,Texas Instruments,CSD19502Q5B,"common, and not in the registry"
+67,analog-switch,TMUX1208,Texas Instruments,TMUX1208PWR,"common, and not in the registry"
+67,linear-regulator,TPS7A03,Texas Instruments,TPS7A0333DBVR,"common, and not in the registry"
+67,tvs,TPD4E1U06,Texas Instruments,TPD4E1U06DCKR,"common, and not in the registry"
+67,bipolar,TIP31C,onsemi,TIP31CG,"common, and not in the registry"
+67,mosfet,CSD19505KTT,Texas Instruments,CSD19505KTTT,"common, and not in the registry"
+67,digital-isolator,ISO7731,Texas Instruments,ISO7731DWR,"common, and not in the registry"
+67,step-down,LMR36015,Texas Instruments,LMR36015ARNXR,"common, and not in the registry"
+67,logic,CD4081B,Texas Instruments,CD4081BM96,"common, and not in the registry"
+67,op-amp,OPA2134,Texas Instruments,OPA2134UA/2K5,"common, and not in the registry"
+67,charger,BQ24296,Texas Instruments,BQ24296RGER,"common, and not in the registry"
+67,mosfet,CSD19534Q5A,Texas Instruments,CSD19534Q5A,"common, and not in the registry"
+67,h-bridge,DRV8814,Texas Instruments,DRV8814PWPR,"common, and not in the registry"
+67,gate-driver,UCC27714,Texas Instruments,UCC27714DR,"common, and not in the registry"
+67,supervisor,TPS3801,Texas Instruments,TPS3801L30DCKR,"common, and not in the registry"
+67,diode,MBRS140,onsemi,MBRS140T3G,"common, and not in the registry"
+67,linear-regulator,LP2980,Texas Instruments,LP2980AIM5X-3.3/NOPB,"common, and not in the registry"
+68,mosfet,CSD13202Q2,Texas Instruments,CSD13202Q2,"common, and not in the registry"
+68,logic,CD4071B,Texas Instruments,CD4071BM96,"common, and not in the registry"
+68,step-down,LMR51420,Texas Instruments,LMR51420XDDCR,"common, and not in the registry"
+68,can,SN65HVD251,Texas Instruments,SN65HVD251DR,"common, and not in the registry"
+68,hall-switch,TMAG5123,Texas Instruments,TMAG5123B1CQDBZR,"common, and not in the registry"
+68,level-shifter,SN74AVC8T245,Texas Instruments,SN74AVC8T245PWR,"common, and not in the registry"
+68,mosfet,CSD15571Q2,Texas Instruments,CSD15571Q2,"common, and not in the registry"
+68,step-up,LM2733,Texas Instruments,LM2733XMFX/NOPB,"common, and not in the registry"
+68,current-sense-amplifier,INA270,Texas Instruments,INA270AIDR,"common, and not in the registry"
+68,analog-switch,TMUX1309,Texas Instruments,TMUX1309PWR,"common, and not in the registry"
+68,op-amp,OPA171,Texas Instruments,OPA171AIDBVR,"common, and not in the registry"
+68,tvs,ESD321,Texas Instruments,ESD321DYAR,"common, and not in the registry"
+68,linear-regulator,LP2992,Texas Instruments,LP2992IM5X-3.3/NOPB,"common, and not in the registry"
+68,mosfet,CSD16340Q3,Texas Instruments,CSD16340Q3,"common, and not in the registry"
+68,logic,CD4050B,Texas Instruments,CD4050BDR,"common, and not in the registry"
+68,step-down,LMR54410,Texas Instruments,LMR54410DBVR,"common, and not in the registry"
+68,bipolar,TIP32C,onsemi,TIP32CG,"common, and not in the registry"
+68,diode,MBRA340,onsemi,MBRA340T3G,"common, and not in the registry"
+68,gate-driver,UCC27710,Texas Instruments,UCC27710DR,"common, and not in the registry"
+68,mosfet,CSD16570Q5B,Texas Instruments,CSD16570Q5B,"common, and not in the registry"
+68,charger,BQ24297,Texas Instruments,BQ24297RGER,"common, and not in the registry"
+68,load-switch,TPS2065,Texas Instruments,TPS2065DBVR TPS2065DR,"common, and not in the registry"
+68,reference,LM385-2.5,Texas Instruments,LM385DR-2-5,"common, and not in the registry"
+68,temperature-sensor,LMT89,Texas Instruments,LMT89DCKR,"common, and not in the registry"
+68,comparator,TLV3701,Texas Instruments,TLV3701IDBVR,"common, and not in the registry"
+69,logic,SN74LVC1G02,Texas Instruments,SN74LVC1G02DBVR,"common, and not in the registry"
+69,mosfet,CSD25404Q3,Texas Instruments,CSD25404Q3,"common, and not in the registry"
+69,efuse,TPS25910,Texas Instruments,TPS25910RSAR,"common, and not in the registry"
+69,rs485,THVD1512,Texas Instruments,THVD1512DGSR,"common, and not in the registry"
+69,linear-regulator,LP3985,Texas Instruments,LP3985IM5X-3.3/NOPB,"common, and not in the registry"
+69,op-amp,OPA2277,Texas Instruments,OPA2277UA/2K5,"common, and not in the registry"
+69,step-down,TPS5450,Texas Instruments,TPS5450DDAR,"common, and not in the registry"
+69,supervisor,TPS386000,Texas Instruments,TPS386000RGPR,"common, and not in the registry"
+69,mosfet,CSD88537ND,Texas Instruments,CSD88537ND,"common, and not in the registry"
+69,h-bridge,DRV8829,Texas Instruments,DRV8829PWPR,"common, and not in the registry"
+69,tvs,ESD401,Texas Instruments,ESD401DPYR,"common, and not in the registry"
+69,zener,1N5333B,onsemi,1N5338BRLG 1N5349BRLG,"common, and not in the registry"
+69,logic,SN74LVC1G04,Texas Instruments,SN74LVC1G04DBVR,"common, and not in the registry"
+69,diode,MBRS360,onsemi,MBRS360T3G,"common, and not in the registry"
+69,gate-driver,UCC21540,Texas Instruments,UCC21540DWR,"common, and not in the registry"
+69,mosfet,CSD88539ND,Texas Instruments,CSD88539ND,"common, and not in the registry"
+69,analog-switch,TMUX1511,Texas Instruments,TMUX1511PWR,"common, and not in the registry"
+69,linear-regulator,LP5912,Texas Instruments,LP5912-3.3DRVR,"common, and not in the registry"
+69,digital-isolator,ISO7740,Texas Instruments,ISO7740DWR,"common, and not in the registry"
+69,step-down,TPS54231,Texas Instruments,TPS54231DR,"common, and not in the registry"
+69,current-sense-amplifier,INA282,Texas Instruments,INA282AIDR,"common, and not in the registry"
+69,mosfet,CSD87502Q2,Texas Instruments,CSD87502Q2,"common, and not in the registry"
+69,charger,BQ25101,Texas Instruments,BQ25101YFPR,"common, and not in the registry"
+69,bipolar,MJD31C,onsemi,MJD31CT4G,"common, and not in the registry"
+69,logic,SN74LVC1G14,Texas Instruments,SN74LVC1G14DBVR,"common, and not in the registry"
+70,op-amp,OPA335,Texas Instruments,OPA335AIDBVR,"common, and not in the registry"
+70,mosfet,FDC638P,onsemi,FDC638P,"common, and not in the registry"
+70,step-up,LMR62014,Texas Instruments,LMR62014XMFX/NOPB,"common, and not in the registry"
+70,linear-regulator,LM317L,Texas Instruments,LM317LDR,"common, and not in the registry"
+70,step-down,TPS54308,Texas Instruments,TPS54308DDCR,"common, and not in the registry"
+70,mosfet,FDN337N,onsemi,FDN337N,"common, and not in the registry"
+70,gate-driver,UCC21530,Texas Instruments,UCC21530DWKR,"common, and not in the registry"
+70,diode,MBRS410,onsemi,MBRS410LT3G,"common, and not in the registry"
+70,logic,SN74LVC1G17,Texas Instruments,SN74LVC1G17DBVR,"common, and not in the registry"
+70,tvs,TVS0500,Texas Instruments,TVS0500DRVR,"common, and not in the registry"
+70,mosfet,FDN335N,onsemi,FDN335N,"common, and not in the registry"
+70,supervisor,TPS3106,Texas Instruments,TPS3106K33DBVR,"common, and not in the registry"
+70,can,SN65HVD1050,Texas Instruments,SN65HVD1050DR,"common, and not in the registry"
+70,hall-switch,TMAG5124,Texas Instruments,TMAG5124A1CQDBZR,"common, and not in the registry"
+70,level-shifter,SN74AXC4T245,Texas Instruments,SN74AXC4T245PWR,"common, and not in the registry"
+70,op-amp,OPA2991,Texas Instruments,OPA2991IDR,"common, and not in the registry"
+70,analog-switch,TMUX1574,Texas Instruments,TMUX1574PWR,"common, and not in the registry"
+70,linear-regulator,LM337,Texas Instruments,LM337KCS,"common, and not in the registry"
+70,mosfet,FDN304P,onsemi,FDN304P,"common, and not in the registry"
+70,logic,SN74LVC1G126,Texas Instruments,SN74LVC1G126DBVR,"common, and not in the registry"
+70,step-down,TPS54335A,Texas Instruments,TPS54335ADDAR,"common, and not in the registry"
+70,charger,BQ25170,Texas Instruments,BQ25170DSGR,"common, and not in the registry"
+70,comparator,LMV7219,Texas Instruments,LMV7219M5X/NOPB,"common, and not in the registry"
+70,op-amp,OPA2992,Texas Instruments,OPA2992IDR,"common, and not in the registry"
+70,reference,LM4132,Texas Instruments,LM4132AMFX-2.5/NOPB,"common, and not in the registry"
+71,temperature-sensor,LMT90,Texas Instruments,LMT90DBZR,"common, and not in the registry"
+71,mosfet,FDV301N,onsemi,FDV301N,"common, and not in the registry"
+71,h-bridge,DRV8842,Texas Instruments,DRV8842PWPR,"common, and not in the registry"
+71,diode,MBR2045CT,onsemi,MBR2045CTG,"common, and not in the registry"
+71,gate-driver,UCC27200A,Texas Instruments,UCC27200ADDAR,"common, and not in the registry"
+71,bipolar,MJD32C,onsemi,MJD32CT4G,"common, and not in the registry"
+71,current-sense-amplifier,INA283,Texas Instruments,INA283AIDR,"common, and not in the registry"
+71,logic,SN74LVC1G11,Texas Instruments,SN74LVC1G11DBVR,"common, and not in the registry"
+71,mosfet,FDV303N,onsemi,FDV303N,"common, and not in the registry"
+71,linear-regulator,LM1086,Texas Instruments,LM1086CSX-3.3/NOPB,"common, and not in the registry"
+71,step-down,TPS54620,Texas Instruments,TPS54620RGYR,"common, and not in the registry"
+71,tvs,TVS1400,Texas Instruments,TVS1400DRVR,"common, and not in the registry"
+71,op-amp,TLV9052,Texas Instruments,TLV9052IDR,"common, and not in the registry"
+71,mosfet,FQP27P06,onsemi,FQP27P06,"common, and not in the registry"
+71,logic,SN74LVC2G00,Texas Instruments,SN74LVC2G00DCUR,"common, and not in the registry"
+71,mosfet,FQD17P06,onsemi,FQD17P06TM,"common, and not in the registry"
+71,analog-switch,TMUX6112,Texas Instruments,TMUX6112PWR,"common, and not in the registry"
+71,buck-boost,TPS63805,Texas Instruments,TPS63805YFFR,"common, and not in the registry"
+71,cell-protector,BQ294702,Texas Instruments,BQ294702DSGR,"common, and not in the registry"
+71,charger,BQ25172,Texas Instruments,BQ25172DSGR,"common, and not in the registry"
+71,digital-isolator,ISO7742,Texas Instruments,ISO7742DWR,"common, and not in the registry"
+71,diode,MUR160,onsemi,MUR160RLG,"common, and not in the registry"
+71,efuse,TPS25985,Texas Instruments,TPS25985RZPR,"common, and not in the registry"
+71,gate-driver,UCC27284,Texas Instruments,UCC27284DR,"common, and not in the registry"
+71,hall-linear,A1308,Allegro MicroSystems,A1308LLHLX-1-T,"common, and not in the registry"
+72,linear-regulator,LM2936,Texas Instruments,LM2936MX-3.3/NOPB,"common, and not in the registry"
+72,rs232,MAX3243,Texas Instruments,MAX3243IPWR,"common, and not in the registry"
+72,rs485,SN65HVD72,Texas Instruments,SN65HVD72DR,"common, and not in the registry"
+72,step-down,TPS54528,Texas Instruments,TPS54528DDAR,"common, and not in the registry"
+72,step-up,LMR64010,Texas Instruments,LMR64010XMFX/NOPB,"common, and not in the registry"
+72,supervisor,TPS3707,Texas Instruments,TPS3707-33DR,"common, and not in the registry"
+72,mosfet,NTR5198NL,onsemi,NTR5198NLT1G,"common, and not in the registry"
+72,logic,SN74LVC2G08,Texas Instruments,SN74LVC2G08DCUR,"common, and not in the registry"
+72,op-amp,RC4558,Texas Instruments,RC4558DR,"common, and not in the registry"
+72,mosfet,NTA4001N,onsemi,NTA4001NT1G,"common, and not in the registry"
+72,bipolar,NSS40201L,onsemi,NSS40201LT1G,"common, and not in the registry"
+72,tvs,TVS1800,Texas Instruments,TVS1800DRVR,"common, and not in the registry"
+72,step-down,TPS563208,Texas Instruments,TPS563208DDCR,"common, and not in the registry"
+72,linear-regulator,LM2937,Texas Instruments,LM2937IMPX-3.3/NOPB,"common, and not in the registry"
+72,mosfet,NTZD3154N,onsemi,NTZD3154NT1G,"common, and not in the registry"
+72,current-sense-amplifier,INA290,Texas Instruments,INA290A1IDCKR,"common, and not in the registry"
+72,logic,SN74LVC2G34,Texas Instruments,SN74LVC2G34DBVR,"common, and not in the registry"
+72,diode,MUR460,onsemi,MUR460RLG,"common, and not in the registry"
+72,gate-driver,DRV8305,Texas Instruments,DRV8305NPHPR,"common, and not in the registry"
+72,h-bridge,DRV8432,Texas Instruments,DRV8432DKDR,"common, and not in the registry"
+72,mosfet,NVMFS5C410NL,onsemi,NVMFS5C410NLT1G,"common, and not in the registry"
+72,comparator,TL331,Texas Instruments,TL331IDBVR,"common, and not in the registry"
+72,load-switch,TPS2001C,Texas Instruments,TPS2001CDGKR,"common, and not in the registry"
+72,reference,TLVH431,Texas Instruments,TLVH431AIDBZR,"common, and not in the registry"
+72,temperature-sensor,LM50,Texas Instruments,LM50CIM3X/NOPB,"common, and not in the registry"
+73,op-amp,LMV358A,Texas Instruments,LMV358AIDR,"common, and not in the registry"
+73,charger,BQ25176,Texas Instruments,BQ25176MDSGR,"common, and not in the registry"
+73,step-down,TPS564201,Texas Instruments,TPS564201DDCR,"common, and not in the registry"
+73,linear-regulator,LM3940,Texas Instruments,LM3940IMPX-3.3/NOPB,"common, and not in the registry"
+73,analog-switch,TMUX6208,Texas Instruments,TMUX6208PWR,"common, and not in the registry"
+73,logic,SN74LVC2G126,Texas Instruments,SN74LVC2G126DCUR,"common, and not in the registry"
+73,mosfet,NVMFS5C612NL,onsemi,NVMFS5C612NLT1G,"common, and not in the registry"
+73,can,NCV7342,onsemi,NCV7342D13R2G,"common, and not in the registry"
+73,hall-switch,TMAG5213,Texas Instruments,TMAG5213AGQDBZR,"common, and not in the registry"
+73,level-shifter,TXS0101,Texas Instruments,TXS0101DBVR,"common, and not in the registry"
+73,supervisor,TPS3431,Texas Instruments,TPS3431SDRBR,"common, and not in the registry"
+73,mosfet,FDMC8622,onsemi,FDMC8622,"common, and not in the registry"
+73,tvs,TVS2700,Texas Instruments,TVS2700DRVR,"common, and not in the registry"
+73,diode,MURA120,onsemi,MURA120T3G,"common, and not in the registry"
+73,gate-driver,DRV8304,Texas Instruments,DRV8304HRHAR,"common, and not in the registry"
+73,step-down,TPS565201,Texas Instruments,TPS565201DDCR,"common, and not in the registry"
+73,logic,SN74LVC00A,Texas Instruments,SN74LVC00APWR,"common, and not in the registry"
+73,bipolar,NSS60201L,onsemi,NSS60201LT1G,"common, and not in the registry"
+73,linear-regulator,TLV1117,Texas Instruments,TLV1117-33CDCYR,"common, and not in the registry"
+73,mosfet,FDS8978,onsemi,FDS8978,"common, and not in the registry"
+73,op-amp,TLV272,Texas Instruments,TLV272IDR,"common, and not in the registry"
+73,step-up,TPS61030,Texas Instruments,TPS61030PWPR,"common, and not in the registry"
+73,mosfet,FDD4141,onsemi,FDD4141,"common, and not in the registry"
+73,charger,BQ25300,Texas Instruments,BQ25300RTER,"common, and not in the registry"
+73,logic,SN74LVC32A,Texas Instruments,SN74LVC32APWR,"common, and not in the registry"
+74,current-sense-amplifier,INA296,Texas Instruments,INA296A1IDDFR,"common, and not in the registry"
+74,step-down,TPS62150,Texas Instruments,TPS62150RGTR,"common, and not in the registry"
+74,digital-isolator,ISO6720,Texas Instruments,ISO6720BDR,"common, and not in the registry"
+74,mosfet,AO4406A,AOS,AO4406A,"common, and not in the registry"
+74,linear-regulator,TPS7B81-Q1,Texas Instruments,TPS7B8133QDGNRQ1,"common, and not in the registry"
+74,analog-switch,SN74LVC2G66,Texas Instruments,SN74LVC2G66DCUR,"common, and not in the registry"
+74,gate-driver,DRV8343-Q1,Texas Instruments,DRV8343HPHPRQ1,"common, and not in the registry"
+74,diode,BAS70,onsemi,BAS70LT1G,"common, and not in the registry"
+74,h-bridge,DRV8844,Texas Instruments,DRV8844PWPR,"common, and not in the registry"
+74,tvs,TVS3300,Texas Instruments,TVS3300DRVR,"common, and not in the registry"
+74,zener,MM5Z,onsemi,MM5Z3V3T1G MM5Z5V1T1G,"common, and not in the registry"
+74,mosfet,AO4466,AOS,AO4466,"common, and not in the registry"
+74,logic,SN74LVC06A,Texas Instruments,SN74LVC06APWR,"common, and not in the registry"
+74,op-amp,OPA355,Texas Instruments,OPA355NA/3K,"common, and not in the registry"
+74,supervisor,TL7705A,Texas Instruments,TL7705ACDR,"common, and not in the registry"
+74,step-down,TPS62203,Texas Instruments,TPS62203DBVR,"common, and not in the registry"
+74,mosfet,AO4435,AOS,AO4435,"common, and not in the registry"
+74,efuse,NIS5132,onsemi,NIS5132MN1TXG,"common, and not in the registry"
+74,linear-regulator,TPS76650,Texas Instruments,TPS76650DR,"common, and not in the registry"
+74,rs485,SN65HVD485E,Texas Instruments,SN65HVD485EDR,"common, and not in the registry"
+74,bipolar,PZT2222A,onsemi,PZT2222AT1G,"common, and not in the registry"
+74,comparator,LMV7239,Texas Instruments,LMV7239M5X/NOPB,"common, and not in the registry"
+74,load-switch,TPS2557,Texas Instruments,TPS2557DRBR,"common, and not in the registry"
+74,reference,TL1431,Texas Instruments,TL1431CDR,"common, and not in the registry"
+74,temperature-sensor,LM60,Texas Instruments,LM60CIM3X/NOPB,"common, and not in the registry"
+75,logic,SN74LVC541A,Texas Instruments,SN74LVC541APWR,"common, and not in the registry"
+75,mosfet,AOD417,AOS,AOD417,"common, and not in the registry"
+75,charger,BQ25601,Texas Instruments,BQ25601RTWR,"common, and not in the registry"
+75,diode,MMBD914,onsemi,MMBD914LT1G,"common, and not in the registry"
+75,gate-driver,UCC5304,Texas Instruments,UCC5304DWVR,"common, and not in the registry"
+75,step-down,TPS62177,Texas Instruments,TPS62177DQCR,"common, and not in the registry"
+75,mosfet,AON6284,AOS,AON6284,"common, and not in the registry"
+75,op-amp,OPA2990,Texas Instruments,OPA2990IDR,"common, and not in the registry"
+75,linear-regulator,NCP114,onsemi,NCP114AMX330TCG,"common, and not in the registry"
+75,logic,SN74LVC126A,Texas Instruments,SN74LVC126APWR,"common, and not in the registry"
+75,tvs,ESD1LIN24-Q1,Texas Instruments,ESD1LIN24DYARQ1,"common, and not in the registry"
+75,analog-switch,SN74LVC2G53,Texas Instruments,SN74LVC2G53DCUR,"common, and not in the registry"
+75,mosfet,AO4828,AOS,AO4828,"common, and not in the registry"
+75,current-sense-amplifier,INA301,Texas Instruments,INA301A1IDGKR,"common, and not in the registry"
+75,step-up,TPS61288,Texas Instruments,TPS61288RQQR,"common, and not in the registry"
+75,can,NCV7344,onsemi,NCV7344D13R2G,"common, and not in the registry"
+75,hall-switch,TMAG5328,Texas Instruments,TMAG5328A1QDBVR,"common, and not in the registry"
+75,level-shifter,TXB0101,Texas Instruments,TXB0101DBVR,"common, and not in the registry"
+75,step-down,TPS62902,Texas Instruments,TPS62902RPJR,"common, and not in the registry"
+75,mosfet,AO3423,AOS,AO3423,"common, and not in the registry"
+75,logic,SN74AHCT1G04,Texas Instruments,SN74AHCT1G04DBVR,"common, and not in the registry"
+75,gate-driver,UCC5320,Texas Instruments,UCC5320SCDR,"common, and not in the registry"
+75,supervisor,LM809,Texas Instruments,LM809M3X-3.08/NOPB,"common, and not in the registry"
+75,diode,MMSD4148,onsemi,MMSD4148T1G,"common, and not in the registry"
+75,linear-regulator,NCP170,onsemi,NCP170AMX330TCG,"common, and not in the registry"
+76,mosfet,TPH1R204PL,Toshiba,TPH1R204PL,"common, and not in the registry"
+76,op-amp,MC33074,onsemi,MC33074DR2G,"common, and not in the registry"
+76,bipolar,MUN5211,onsemi,MUN5211T1G,"common, and not in the registry"
+76,h-bridge,DRV8962,Texas Instruments,DRV8962DDWR,"common, and not in the registry"
+76,charger,BQ25606,Texas Instruments,BQ25606RGER,"common, and not in the registry"
+76,mosfet,TPH2R408QM,Toshiba,TPH2R408QM,"common, and not in the registry"
+76,step-down,TPS629210,Texas Instruments,TPS629210DRLR,"common, and not in the registry"
+76,logic,SN74AHCT1G14,Texas Instruments,SN74AHCT1G14DBVR,"common, and not in the registry"
+76,digital-isolator,ISO6731,Texas Instruments,ISO6731DWR,"common, and not in the registry"
+76,tvs,SM24CANB,onsemi,SM24CANBWT1G,"common, and not in the registry"
+76,linear-regulator,NCP718,onsemi,NCP718ASN330T1G,"common, and not in the registry"
+76,mosfet,TPH4R008NH,Toshiba,TPH4R008NH,"common, and not in the registry"
+76,analog-switch,SN74LV4052A,Texas Instruments,SN74LV4052APWR,"common, and not in the registry"
+76,gate-driver,NCP81071,onsemi,NCP81071ADR2G,"common, and not in the registry"
+76,diode,NSR0320,onsemi,NSR0320MW2T1G,"common, and not in the registry"
+76,mosfet,TPN2R304PL,Toshiba,TPN2R304PL,"common, and not in the registry"
+76,logic,SN74AHCT1G32,Texas Instruments,SN74AHCT1G32DBVR,"common, and not in the registry"
+76,op-amp,MC34074,onsemi,MC34074DR2G,"common, and not in the registry"
+76,step-down,TPS82085,Texas Instruments,TPS82085SILR,"common, and not in the registry"
+76,comparator,TLV7022,Texas Instruments,TLV7022DGKR,"common, and not in the registry"
+76,current-sense-amplifier,INA381,Texas Instruments,INA381A1IDSGR,"common, and not in the registry"
+76,lin,TLIN1022-Q1,Texas Instruments,TLIN1022DRQ1,"common, and not in the registry"
+76,load-switch,TPS1HA08-Q1,Texas Instruments,TPS1HA08BQPWPRQ1,"common, and not in the registry"
+76,reference,LT1004,Texas Instruments,LT1004CDR-2-5,"common, and not in the registry"
+76,temperature-sensor,LM61,Texas Instruments,LM61CIM3X/NOPB,"common, and not in the registry"
+77,mosfet,SSM3J328R,Toshiba,SSM3J328R,"common, and not in the registry"
+77,linear-regulator,NCP161,onsemi,NCP161AMX330TBG,"common, and not in the registry"
+77,charger,BQ25616,Texas Instruments,BQ25616RTWR,"common, and not in the registry"
+77,logic,SN74AHCT125,Texas Instruments,SN74AHCT125PWR,"common, and not in the registry"
+77,supervisor,TPS3899,Texas Instruments,TPS3899DL01DSER,"common, and not in the registry"
+77,mosfet,SSM3K333R,Toshiba,SSM3K333R,"common, and not in the registry"
+77,bipolar,MJE3055T,onsemi,MJE3055TG,"common, and not in the registry"
+77,step-down,TLV62130,Texas Instruments,TLV62130RGTR,"common, and not in the registry"
+77,step-up,TPS61033,Texas Instruments,TPS61033DRLR,"common, and not in the registry"
+77,tvs,NUP4114,onsemi,NUP4114UCW1T2G,"common, and not in the registry"
+77,diode,BAV23C,onsemi,BAV23CLT1G,"common, and not in the registry"
+77,gate-driver,NCP5104,onsemi,NCP5104DR2G,"common, and not in the registry"
+77,mosfet,SSM3K7002KF,Toshiba,SSM3K7002KF,"common, and not in the registry"
+77,op-amp,NCS20071,onsemi,NCS20071SN2T1G,"common, and not in the registry"
+77,efuse,NIS5020,onsemi,NIS5020MT1TXG,"common, and not in the registry"
+77,linear-regulator,NCV4274,onsemi,NCV4274ADS50R4G,"common, and not in the registry"
+77,rs485,SN65LBC184,Texas Instruments,SN65LBC184DR,"common, and not in the registry"
+77,logic,SN74AHCT541,Texas Instruments,SN74AHCT541PWR,"common, and not in the registry"
+77,h-bridge,DRV8143-Q1,Texas Instruments,DRV8143HRXYRQ1,"common, and not in the registry"
+77,mosfet,TK100E06N1,Toshiba,TK100E06N1,"common, and not in the registry"
+77,analog-switch,SN74CBTLV3125,Texas Instruments,SN74CBTLV3125PWR,"common, and not in the registry"
+77,step-down,TLV62084,Texas Instruments,TLV62084DSGR,"common, and not in the registry"
+77,can,TJA1049,NXP,TJA1049T/3,"common, and not in the registry"
+77,hall-switch,US5881,Melexis,US5881LSE-AAA-000-RE,"common, and not in the registry"
+77,level-shifter,TXU0202,Texas Instruments,TXU0202DCUR,"common, and not in the registry"
+78,charger,BQ25792,Texas Instruments,BQ25792RQMR,"common, and not in the registry"
+78,gate-driver,NCP5181,onsemi,NCP5181DR2G,"common, and not in the registry"
+78,current-sense-amplifier,LMP8601,Texas Instruments,LMP8601MAX/NOPB,"common, and not in the registry"
+78,step-down,TLV62585,Texas Instruments,TLV62585DRLR,"common, and not in the registry"
+78,tvs,NUP2125,onsemi,NUP2125WTT1G,"common, and not in the registry"
+78,cell-protector,BQ77904,Texas Instruments,BQ7790400PWR,"common, and not in the registry"
+78,digital-isolator,ISO6742,Texas Instruments,ISO6742DWR,"common, and not in the registry"
+78,hall-linear,A1318,Allegro MicroSystems,A1318LLHLX-2-T,"common, and not in the registry"
+78,rs232,TRS3232E,Texas Instruments,TRS3232EIPWR,"common, and not in the registry"
+78,supervisor,NCP308,onsemi,NCP308SNADJT1G,"common, and not in the registry"
+78,load-switch,TPS2HB16-Q1,Texas Instruments,TPS2HB16AQPWPRQ1,"common, and not in the registry"
+78,reference,NCP431,onsemi,NCP431ACSNT1G,"common, and not in the registry"
+78,temperature-sensor,LM62,Texas Instruments,LM62CIM3X/NOPB,"common, and not in the registry"
+78,step-down,LM25011,Texas Instruments,LM25011MYX/NOPB,"common, and not in the registry"
+78,analog-switch,SN74CBTLV3257,Texas Instruments,SN74CBTLV3257PWR,"common, and not in the registry"
+78,gate-driver,NCP5111,onsemi,NCP5111DR2G,"common, and not in the registry"
+78,step-up,TPS61299,Texas Instruments,TPS61299DRLR,"common, and not in the registry"
+78,charger,BQ25890,Texas Instruments,BQ25890RTWR,"common, and not in the registry"
+78,h-bridge,SN754410,Texas Instruments,SN754410NE,"common, and not in the registry"
+78,tvs,1SMB5.0A,onsemi,1SMB5.0AT3G 1SMB24AT3G,"common, and not in the registry"
+78,zener,1SMA5913B,onsemi,1SMA5918BT3G 1SMA5929BT3G,"common, and not in the registry"
+78,step-down,LMZ21700,Texas Instruments,LMZ21700SILR,"common, and not in the registry"
+78,current-sense-amplifier,INA168,Texas Instruments,INA168NA/3K,"common, and not in the registry"
+78,gate-driver,FAN3224,onsemi,FAN3224TMX,"common, and not in the registry"
+78,supervisor,NCP301,onsemi,NCP301LSN27T1G,"common, and not in the registry"
+79,step-down,NCP3170,onsemi,NCP3170ADR2G,"common, and not in the registry"
+79,analog-switch,TS5A3166,Texas Instruments,TS5A3166DBVR,"common, and not in the registry"
+79,charger,BQ24610,Texas Instruments,BQ24610RGER,"common, and not in the registry"
+79,tvs,ESD7004,onsemi,ESD7004MUTAG,"common, and not in the registry"
+79,efuse,NIS5232,onsemi,NIS5232MN1TXG,"common, and not in the registry"
+79,rs485,SN65HVD888,Texas Instruments,SN65HVD888DR,"common, and not in the registry"
+79,step-down,AOZ1280,AOS,AOZ1280CI,"common, and not in the registry"
+79,can,TJA1441,NXP,TJA1441AT,"common, and not in the registry"
+79,hall-switch,US2882,Melexis,US2882ESE-AAA-000-RE,"common, and not in the registry"
+79,level-shifter,LSF0102,Texas Instruments,LSF0102DCUR,"common, and not in the registry"
+79,gate-driver,FAN3100,onsemi,FAN3100TSX,"common, and not in the registry"
+79,digital-isolator,ISO7041,Texas Instruments,ISO7041FDBQR,"common, and not in the registry"
+79,load-switch,TPS22945,Texas Instruments,TPS22945DCKR,"common, and not in the registry"
+79,reference,NCP51460,onsemi,NCP51460SN33T1G,"common, and not in the registry"
+79,temperature-sensor,TMP20,Texas Instruments,TMP20AIDCKR,"common, and not in the registry"
+79,step-up,LM2735,Texas Instruments,LM2735XMFX/NOPB,"common, and not in the registry"
+79,h-bridge,L293D,Texas Instruments,L293DNE,"common, and not in the registry"
+79,step-down,AOZ1282,AOS,AOZ1282CI,"common, and not in the registry"
+79,current-sense-amplifier,INA138,Texas Instruments,INA138NA/3K,"common, and not in the registry"
+79,supervisor,CAT811,onsemi,CAT811STBI-GT3,"common, and not in the registry"
+79,analog-switch,TS3USB31,Texas Instruments,TS3USB31RSER,"common, and not in the registry"
+79,charger,BQ25887,Texas Instruments,BQ25887RGER,"common, and not in the registry"
+79,tvs,ESD5B5.0S,onsemi,ESD5B5.0ST1G,"common, and not in the registry"
+79,gate-driver,FAN7842,onsemi,FAN7842MX,"common, and not in the registry"
+79,step-down,AOZ1284,AOS,AOZ1284PI,"common, and not in the registry"

@@ -1,0 +1,11 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Faulhaber,-,-,-,-,1
+all,title,DC-Micromotors,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,2026 Jul. 28,-,-,-,-,1
+all,address,https://www.faulhaber.com/fileadmin/Import/Media/EN_1524_SR_DFF.pdf,-,-,-,-,-
+all,sha256,ca85d47463309f12471a8e94bf62870cc25c6cbf0f83f3c930ae9b346499fdc7,-,-,-,-,-
+all,pages,2,-,-,-,-,-
+all,number,1524T012SR,motor-15x23.8,-30C..85C,-,-,2
+all,number,1524T012SR-277,motor-15x23.8,-30C..85C,-,-,2

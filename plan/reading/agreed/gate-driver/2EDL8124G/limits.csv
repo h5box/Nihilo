@@ -17,3 +17,4 @@ all,theta-ja,,-,42C/W,10
 all,junction,,-40C,125C,8
 all,ambient,,-,-,-
 all,esd-hbm,,-,2000V,8
+all,over-supply,HB,-,-,-

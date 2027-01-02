@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,CubeMars,-,-,-,-,1
+all,title,AK10-9 V3.0 KV60,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://img.cubemars.com/products/cubemars-product-parameter/AK10-9-V3.0-KV60.pdf,-,-,-,-,-
+all,sha256,3edb44f1faebbfc0e250063f752b6b5d9e2d00be62b56517a1342f49720bbba3,-,-,-,-,-
+all,pages,1,-,-,-,-,-
+all,number,AK10-9_KV60,AK10-9,-20C..50C,-,-,1

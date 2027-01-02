@@ -5,8 +5,8 @@ all,start_voltage,-,-,-,-,-
 all,current,-,85mA,-,-,4
 all,power,-,2W,-,-,4
 all,speed,-,3100rpm,-,-,4
-all,airflow,-,?,?,-,5
-all,pressure,-,?,?,-,5
+all,airflow,-,-,65.0m3/h,-,5
+all,pressure,-,-,43Pa,-,5
 all,noise,-,32.0dB,-,-,6
 all,tach_pulses,-,-,-,-,-
 all,pwm_frequency,-,-,-,-,-

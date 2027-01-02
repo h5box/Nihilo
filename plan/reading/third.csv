@@ -27,10 +27,8 @@ reference/LM4040,1,https://www.ti.com/lit/ds/symlink/lm4040.pdf,"SLOS456Q, Q, AP
 tvs/SZNUP2105,2,https://www.onsemi.com/download/data-sheet/pdf/nup2105l-d.pdf,"NUP2105L/D, 13, December, 2026","pins.csv pad 1, pad 2"
 zener/BZT52C,3,https://datasheet.lcsc.com/datasheet/pdf/02a7f2c734d5d8407bcaa05ee2a504ab.pdf?productCode=C19077401,2.1,source.csv revision; limits.csv amps
 buck-boost/TPS63020,5,https://www.ti.com/lit/ds/slvs916i/slvs916i.pdf,"SLVS916I, I, OCTOBER 2019",values.csv lockout_rise
-connector/FTSH-105,2,https://docs.rs-online.com/2935/A700000010489510.pdf,F-224,"source.csv document, revision; case.csv height"
 crystal/ECS-34B,4,https://www.ecsxtal.com/store/pdf/ecx-31b.pdf,Rev.2022,values.csv parabola
 diode/MBRD835L,1,https://www.onsemi.com/download/data-sheet/pdf/mbrd835l-d.pdf,"MBRD835L/D, 15, December, 2025","pins.csv pad 4, pad EP"
-inductor/MWSA0603S,4,https://www.alfatec.de/fileadmin/productfiles/datasheets/sunlord_mwsa_s_series.pdf,"MWSA50230000, 01",case.csv body_across
 led/19-217-R6C,4,https://www.tme.eu/Document/f13aa1039138fd97840d388e8f2c5cc0/19-217-R6C-AL1M2VY-3T-V5.pdf,"DSE-0001442, 5, Aug.28.2020","source.csv revision; limits.csv peak-amps, volts"
 mosfet/FQP30N06L,5,https://www.onsemi.com/download/data-sheet/pdf/fqp30n06l-d.pdf,"C1, November 2013",source.csv document; pins.csv pad EP; case.csv pads
 relay/G5LE,1,https://omronfs.omron.com/ja_JP/ecb/products/pdf/g5le.pdf,CSM_G5LE_DS_J_1_10,source.csv document; values.csv case_x; case.csv height
@@ -148,7 +146,6 @@ hall-switch/DRV5032,2,https://www.ti.com/lit/ds/symlink/drv5032.pdf,"SLVSDC7H, H
 load-switch/LM66200,1,https://www.ti.com/lit/ds/symlink/lm66200.pdf,"SLVSG04, *, NOVEMBER 2021",values.csv enable_fall
 optocoupler/6N137M,5,https://www.onsemi.com/pdf/datasheet/hcpl2631m-d.pdf,"HCPL2631M/D, 3, October, 2024","values.csv saturation, dark_current"
 charger/LT3652,4,https://datasheet.lcsc.com/datasheet/pdf/db42e0a241abdf8f8b0df758111b2eb2.pdf,"3652fe, E, 12/15","source.csv document, revision; values.csv charge_voltage; case.csv land_outer"
-connector/TSW-103,2,https://static.chipdip.ru/lib/444/DOC012444002.pdf,"F-219, 12NOV20, 12NOV20","case.csv body_along, height"
 crystal/CSTNE16M0V,3,https://cdn.sparkfun.com/assets/1/a/1/2/f/SPEC-CSTNE16M0V530000R0_resonator_COM-27917.pdf,"JGC42-8830C, April 22, 2019","case.csv lead_length, land_outer"
 crystal/CSTNE8M00G,4,https://datasheet.lcsc.com/datasheet/pdf/135b2fdb150d1cffd097fd12e949f711.pdf?productCode=C341522,"JGC42-8827A, April 23, 2019",source.csv revision; case.csv lead_length
 diode/STPS2L40,1,https://docs.rs-online.com/79ad/A700000006981687.pdf,"DS2146, 6, September 2019","source.csv document, revision; values.csv theta_jl"

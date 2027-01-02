@@ -1,0 +1,15 @@
+part,pad,name,kind
+all,1,DGND_1,ground
+all,2,BYP_1,analog
+all,3,DGND_1,ground
+all,4,NC,no-connect
+all,5,VCC_1,power-in
+all,6,NC,no-connect
+all,7,AGND_1,ground
+all,8,ISEL_1,input
+all,9,SENT_1,open-drain
+all,10,SDA_1/MISO_1,bidir
+all,11,SCL_1/SCLK_1,input
+all,12,SA1_1/MOSI_1,input
+all,13,SA0_1/nCS_1,input
+all,14,DGND_1,ground

@@ -1,7 +1,0 @@
-part,pad,name,kind
-all,1,BS,analog
-all,2,GND,ground
-all,3,FB,analog
-all,4,EN,input
-all,5,IN,power-in
-all,6,LX,power-out

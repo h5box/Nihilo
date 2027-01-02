@@ -16,6 +16,6 @@ all,withstand,-,-,-,-,-
 all,cycles,-,-,-,-,-
 all,torque,0.5Nm,-,0.6Nm,-,3
 all,strip,-,7mm,-,-,3
-all,edge,-,?,-,-,6
+all,edge,-,-,-,-,6
 all,mated_height,-,-,-,-,-
 1715734,contacts,-,3x,-,-,B2

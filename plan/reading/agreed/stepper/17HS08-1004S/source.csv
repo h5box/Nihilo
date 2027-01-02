@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,StepperOnline,-,-,-,-,1
+all,title,STEPPER MOTOR,-,-,-,-,1
+all,document,A0545,-,-,-,-,1
+all,revision,0,-,-,-,-,1
+all,date,9.24.2026,-,-,-,-,1
+all,address,https://files.omc-stepperonline.com/17HS08-1004S_Full_Datasheet.pdf,-,-,-,-,-
+all,sha256,840e5075451459077c9f246dfc00384d85a8652c42e6ea284c6aa2123add2fa8,-,-,-,-,-
+all,pages,1,-,-,-,-,-
+all,number,17HS08-1004S,NEMA17-21.5,-10C..50C,-,-,1

@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,CubeMars,-,-,-,-,1
+all,title,AK60-6 V3.0 KV80,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://img.cubemars.com/products/cubemars-product-parameter/AK60-6-V3.0-KV80.pdf,-,-,-,-,-
+all,sha256,5b36c411894a2bdb5196adb418ca86e1d2b4db97a48c875101df656ae81e5cef,-,-,-,-,-
+all,pages,1,-,-,-,-,-
+all,number,AK60-6_KV80,AK60-6,-20C..50C,-,-,1

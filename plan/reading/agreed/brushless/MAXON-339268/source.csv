@@ -1,0 +1,13 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,maxon,-,-,-,-,1
+all,title,"EC 32 flat ∅32 mm, brushless, 15 watt",-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,February 2021,-,-,-,-,1
+all,address,https://www.maxongroup.com/medias/sys_master/root/8882562662430/EN-21-292.pdf,-,-,-,-,-
+all,sha256,31e4138381f0be4842f4b4f820dfb2ad36a64764c4c79c62af410a1f39d761d8,-,-,-,-,-
+all,pages,1,-,-,-,-,-
+all,number,339268,EC32-flat-A,-40C..100C,-,-,1
+all,number,339267,EC32-flat-A,-40C..100C,-,nominal_voltage=9V,1
+all,number,267121,EC32-flat-A,-40C..100C,-,nominal_voltage=24V,1
+all,number,339269,EC32-flat-A,-40C..100C,-,nominal_voltage=48V,1

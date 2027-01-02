@@ -1,0 +1,5 @@
+part,pad,name,kind
+all,1,sleeve,passive
+all,2,tip,passive
+all,3,ring 1,passive
+all,4,ring 2,passive

@@ -1,0 +1,21 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,maxon,-,-,-,-,1
+all,title,"A-max 22 Ø22 mm, precious metal brushes CLL, 5 watt",-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,February 2025,-,-,-,-,1
+all,address,https://www.maxongroup.com/medias/sys_master/root/9399156277278/Cataloge-Page-EN-179.pdf,-,-,-,-,-
+all,sha256,891cbd9003a81ba6ed596e75bace4e7cb934897c7f6361ec7881ab114559ffd5,-,-,-,-,-
+all,pages,1,-,-,-,-,-
+all,number,110117,A-max22,-30C..65C,-,-,1
+all,number,110119,A-max22,-30C..65C,-,nominal_voltage=9V,1
+all,number,110120,A-max22,-30C..65C,-,nominal_voltage=9V resistance=4.27ohm,1
+all,number,110121,A-max22,-30C..65C,-,nominal_voltage=12V,1
+all,number,110122,A-max22,-30C..65C,-,nominal_voltage=12V resistance=6.78ohm,1
+all,number,110123,A-max22,-30C..65C,-,nominal_voltage=15V,1
+all,number,110124,A-max22,-30C..65C,-,nominal_voltage=18V,1
+all,number,110125,A-max22,-30C..65C,-,nominal_voltage=24V,1
+all,number,110126,A-max22,-30C..65C,-,nominal_voltage=30V,1
+all,number,110127,A-max22,-30C..65C,-,nominal_voltage=36V,1
+all,number,110128,A-max22,-30C..65C,-,nominal_voltage=48V,1
+all,number,110129,A-max22,-30C..65C,-,nominal_voltage=48V resistance=150ohm,1
