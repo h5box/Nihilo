@@ -1,6 +1,6 @@
 arm-driver3: judge d9c0208287261b1598303676cf50b77db9a5f7ba examples/arm-driver fab --effort 4
-479/1200 runs, `all-blocked` is under way for 63 s
-firmware gone mad: 47 of 48 runs after 2 min, waiting for `all-blocked` (2 min so far)
-firmware gone mad: 47 of 48 runs after 2 min, waiting for `all-blocked` (2 min so far)
-480/1200 runs, about 27 min left
-500/1200 runs, about 26 min left
+800/1200 runs, about 14 min left
+813/1200 runs, `monitor-stuck` is under way for 42 s
+firmware gone mad: 47 of 48 runs after 75 s, waiting for `monitor-stuck` (64 s so far)
+816/1200 runs, about 13 min left
+820/1200 runs, about 13 min left
