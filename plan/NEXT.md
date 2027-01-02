@@ -126,8 +126,8 @@ Work goes on since 1 January 2027, 12:14 UTC, and on 4 January a first preview g
    board has all connections, and VBUS gets 38 K warmer than the board at (47.5, 48.3) in layer 3, where 30 K are allowed. Laying its tracks anew (`layout/cool.rs`, four attempts, 320 s) makes it
    worse, for each attempt starts from nothing. Then come up to three times four other arrangements (`COOLER` in `layout.rs`), each with the same cure. In the first of these the best one lacked a
    connection and was still cooled, more than three rounds of 320 to 370 s, though a board that lacks one cannot win over one that lacks none. What to do, shortest first:
-   - In the loop over `COOLER`, cool an arrangement only if `score.unrouted == 0`, as the code before that loop does. One line, about 25 minutes here. Not done, for it needs a proof: it changes a board
-     only where cooling found the missing connection by luck, so lay out the examples before and after and compare them. By itself it does not bring 13 minutes back.
+   - Done on 2 January: in the loop over `COOLER` an arrangement is cooled only if `score.unrouted == 0`. With the circuit of 1 January that test takes 26 minutes with it. All 41 boards of the
+     examples were laid out as `fab --effort 4` does (`stages/boards.rs`) before it; three came into that loop, `two-supplies`, `knob` and `joint24`, and all three are the same to the last digit after it.
    - Done on 2 January in the source of joint24: the relays turned about, for phase V went round half of the board to reach them, and the crowded parts given their places. Of twelve
      arrangements ten have no two parts in one where two had, and with the currents of the scenarios no copper gets 30 K warmer than the board (with all that `amps` allows, VBUS does, by 31 K: F029). The layout of `fab` took 12 minutes here with `--effort 1`.
    - The real cure: take out only the tracks around the warm place and lay those anew, and leave the rest of the board as it is.
