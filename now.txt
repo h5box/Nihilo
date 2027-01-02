@@ -1,6 +1,6 @@
 arm-joint24j: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/joint24 fab --effort 4
-round 1: 145 of 1020 runs after 2.2 h, waiting for `buck.EP to buck.SW` (71 min so far), `co1 short` (13 min so far), `cslow short` (8 min so far) and 1 more
-round 1: 145 of 1020 runs after 2.2 h, waiting for `buck.EP to buck.SW` (71 min so far), `co1 short` (14 min so far), `cslow short` (8 min so far) and 1 more
-round 1: 146/1020, `buck.EP to buck.SW` is under way for 72 min
-round 1: 146 of 1020 runs after 2.2 h, waiting for `buck.EP to buck.SW` (72 min so far), `co1 short` (14 min so far), `cslow short` (9 min so far) and 1 more
-round 1: 146 of 1020 runs after 2.3 h, waiting for `buck.EP to buck.SW` (73 min so far), `co1 short` (15 min so far), `cslow short` (9 min so far) and 1 more
+round 1: 150 of 1020 runs after 2.4 h, waiting for `buck.EP to buck.SW` (81 min so far), `co1 short` (23 min so far), `cslow short` (18 min so far) and 1 more
+round 1: 150 of 1020 runs after 2.4 h, waiting for `buck.EP to buck.SW` (82 min so far), `co1 short` (24 min so far), `cslow short` (18 min so far) and 1 more
+round 1: 151/1020, `buck.EP to buck.SW` is under way for 82 min
+round 1: 151 of 1020 runs after 2.4 h, waiting for `buck.EP to buck.SW` (82 min so far), `co1 short` (24 min so far), `cslow short` (19 min so far) and 1 more
+round 1: 151 of 1020 runs after 2.4 h, waiting for `buck.EP to buck.SW` (83 min so far), `co1 short` (25 min so far), `cslow short` (19 min so far) and 1 more
