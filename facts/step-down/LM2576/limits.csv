@@ -1,0 +1,13 @@
+part,what,pin,low,high,page
+all,amps,,-,3A,1
+all,absolute,VIN,-,45V,4
+all,absolute,OUTPUT,-1V,-,4
+all,absolute,FEEDBACK,-,-,-
+all,absolute,nON/OFF,-0.3V,-,4
+all,over-supply,nON/OFF,-,0V,4
+all,operating,VIN,-,40V,4
+all,watts,,-,-,-
+all,theta-ja,,-,42.6C/W,4
+all,junction,,-40C,125C,4
+all,ambient,,-40C,125C,33
+all,esd-hbm,,-,2000V,4

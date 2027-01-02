@@ -1,0 +1,7 @@
+- In the Package Option Addendum (page 11), CSD17578Q3A lists Op temp as `-` while CSD17578Q3AT (and `.B` variants) lists `-55 to 150`; copied as printed.
+- `theta-ja` is 60 C/W (MAX) from the Thermal Information table on page 3 (1 in^2 2 oz Cu; minimum pad is 145 C/W on page 4), whereas footnote (1) on page 1 cites typical RthetaJA = 50 C/W for the 14 A and 2.5 W ratings.
+- `case_amps` (54 A) and `case_amps_package` (20 A) are placed in `most` as maximum ratings from the single-column Absolute Maximum Ratings table on page 1.
+- `on_ohms_hot` is not tabulated (only curves in Figures 7 and 8).
+- On page 8, leads 1-4 have length 0.25-0.55 mm (`lead_length`), while drain leads 5-8 fused with the exposed pad have 0.32-0.52 mm; optional supplier tie-bar features (Note 4) are excluded.
+- The recommended PCB pattern (section 7.2, page 9) is asymmetric (EP shifted right and fused with 0.635 mm drain fingers vs 0.6 mm leads 1-4), so it is recorded in `lands.csv` using the printed solder-mask-opening (SMD) dimensions; metal under mask extends at least 0.05 mm on all sides (merging pads 5-8 and EP) and optional thermal vias are omitted.
+- Section 6.3 has generic ESD caution text, but no gate protection diode is shown on page 1 or named in the specifications.

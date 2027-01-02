@@ -1,0 +1,6 @@
+- Table 6.1 (p. 4) gives no absolute maximum voltage limits for VI or VO, only clamp current ratings IIK = ±20 mA (VI < 0 V or VI > VCC) and IOK = ±20 mA (VO < 0 V or VO > VCC), plus continuous output current IO = ±25 mA and VCC/GND current ±50 mA; `max` in limits.csv is the guaranteed VOL test current 5.2 mA at VCC = 6 V (p. 5).
+- Datasheet misprints: Table 6.3 (p. 4) lists SN54HC00 and SN74HC00 under TA instead of SN54HC02/SN74HC02; Table 6.4 (p. 5) prints SN74H02/SN54H02 in the header (and 14 PINS under 20-pin FK); Table 6.5 (p. 5) prints "VI = VCC or 0" twice for ICC test conditions instead of "IO = 0".
+- Table 6.7 (p. 6) omits load capacitance CL for tpd (Section 9.2.1.1 on p. 11 states specs are met up to 50 pF).
+- In source.csv, SN74HC02D and SN74HC02DT appear in the SOIC (D) 14-pin package on p. 18 as Obsolete with `-` for qty/carrier; `.A`, `G4`, and `G4.A` plating variants are omitted.
+- Inputs have clamping diodes to both VCC and GND (Fig. 8-2, p. 10), cannot stand above VCC without clamp current, and unused inputs must be tied to VCC or GND (not left floating).
+- For output_low and output_high, `typical` is from the 25 °C column and `most`/`least` from the -40 °C to 85 °C column of Table 6.5 (p. 5).

@@ -1,0 +1,7 @@
+- CSD17551Q3AT (250/reel) appears in the page 1 Ordering Information table (without an operating temperature column) but is absent from the page 11 Package Option Addendum; CSD17551Q3A.B is omitted per the TI `.B` plating rule.
+- Section 5.2 Thermal Information (p. 3) gives RthetaJA max 60 C/W on 1 in^2 2 oz Cu (no typ); page 1 footnote (1) cites typical 48 C/W for the 2.6 W / 12 A ambient ratings, and page 4 gives max 144 C/W on minimum pad area.
+- Absolute Maximum Ratings (p. 1) lists both Continuous Drain Current at TC = 25 C (48 A) and Silicon Limited (48 A) without stating a separate package-limited current.
+- RDS(on) at 125 C and Qg at 10 V appear only in curves, not tables; no continuous body-diode current or gate plateau voltage is tabulated.
+- Package leads 1-4 have length 0.25-0.55 mm while drain leads 5-8 extending from the thermal pad have length 0.32-0.52 mm (lead_length records leads 1-4).
+- lands.csv is used because pads 1-4 (0.6x0.3 mm, discrete) and drain fingers 5-8 (0.635x0.3 mm, merged into the off-center 1.775x2.45 mm EP) do not stand in equal rows.
+- Section 7.2 specifies solder-mask-defined pads where the dimensioned outlines are solder mask openings and underlying metal extends >= 0.05 mm on all sides; six optional 0.2 mm thermal vias inside EP are omitted.

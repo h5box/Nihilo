@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,CSD17578Q3A 30 V N-Channel NexFET Power MOSFETs,,,,,1
+document,SLPS525A,,,,,1
+revision,A,,,,,1
+date,JANUARY 2016,,,,,1
+address,https://www.ti.com/lit/ds/symlink/csd17578q3a.pdf,,,,,-
+sha256,559231ad7557fb174406896f86200c38f3c5169ed46f925c0f7d41bb6089dc49,,,,,-
+pages,12,,,,,-
+number,CSD17578Q3A,VSONP-8,-,reel 2500,-,11
+number,CSD17578Q3AT,VSONP-8,-55C..150C,reel 250,-,11

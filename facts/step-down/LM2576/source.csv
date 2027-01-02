@@ -1,0 +1,24 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,LM2576xx Series SIMPLE SWITCHER® Power Converter 3-A Step-Down Voltage Regulator,,,,,1
+document,SNVS107G,,,,,1
+revision,G,,,,,1
+date,JUNE 1999 – REVISED MARCH 2023,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lm2576.pdf,,,,,-
+sha256,466f1d30cf36ea1ebf6a5ae25d2e2e061f840c84c65485d120354d3f91b38a8f,,,,,-
+pages,45,,,,,-
+number,LM2576SX-5.0/NOPB,TO-263-5,-40C..125C,reel 500,-,33
+number,LM2576SX-ADJ/NOPB,TO-263-5,-40C..125C,reel 500,output_range=1.23V..37V,33
+number,LM2576HVS-12/NOPB,TO-263-5,-40C..125C,tube 45,operating=60V output_voltage=12V,31
+number,LM2576HVS-3.3/NOPB,TO-263-5,-40C..125C,tube 45,operating=60V output_voltage=3.3V,31
+number,LM2576HVS-5.0/NOPB,TO-263-5,-40C..125C,tube 45,operating=60V,31
+number,LM2576HVS-ADJ/NOPB,TO-263-5,-40C..125C,tube 45,operating=60V output_range=1.23V..57V,31
+number,LM2576HVSX-12/NOPB,TO-263-5,-40C..125C,reel 500,operating=60V output_voltage=12V,31
+number,LM2576HVSX-3.3/NOPB,TO-263-5,-40C..125C,reel 500,operating=60V output_voltage=3.3V,31
+number,LM2576HVSX-5.0/NOPB,TO-263-5,-40C..125C,reel 500,operating=60V,31
+number,LM2576HVSX-ADJ/NOPB,TO-263-5,-40C..125C,reel 500,operating=60V output_range=1.23V..57V,31
+number,LM2576S-12/NOPB,TO-263-5,-40C..125C,tube 45,output_voltage=12V,32
+number,LM2576S-3.3/NOPB,TO-263-5,-40C..125C,tube 45,output_voltage=3.3V,33
+number,LM2576S-5.0/NOPB,TO-263-5,-40C..125C,tube 45,-,33
+number,LM2576S-ADJ/NOPB,TO-263-5,-40C..125C,tube 45,output_range=1.23V..37V,33
+number,LM2576SX-3.3/NOPB,TO-263-5,-40C..125C,reel 500,output_voltage=3.3V,33

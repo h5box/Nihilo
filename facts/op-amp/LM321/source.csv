@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,LM321 Low Power Single Operational Amplifier,,,,,1
+document,SNOS935C,,,,,1
+revision,C,,,,,1
+date,DECEMBER 2014,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lm321.pdf,,,,,-
+sha256,e3d705f7dd3ce13abfb77cd72d3d2e5e74b543c7cc594806984d133dd50f44ab,,,,,-
+pages,22,,,,,-
+number,LM321MFX/NOPB,SOT-23-5,-40C..85C,reel 3000,-,16
+number,LM321MF/NOPB,SOT-23-5,-40C..85C,reel 1000,-,16

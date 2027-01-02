@@ -1,0 +1,8 @@
+- ESD HBM rating is only 300 V (p. 3), below the 500 V JEDEC JEP155 threshold noted in footnote (1).
+- `offset_drift` (9 uV/C max, p. 8 Table 1) is absent from Table 6.5 and looks like a possible misprint from the 9 mV over-temperature V_OS max row on p. 4; copied as printed per rule 1.11.
+- Table 6.3 lists Temperature Range (-40 to 85 C) without specifying TA or TJ, while Table 6.5 uses -40 C <= TJ <= 85 C and Table 6.1 gives Junction Temperature max 150 C; `ambient` uses -40..85 C and `junction` uses 150 C max.
+- `supply_current` follows rule 1.6 (V+ = 5 V lines: 0.430 mA typ at 25 C, 1.2 mA max over temp); at V+ = 30 V it rises to 0.660 mA typ (25 C) and 3 mA max (-40..85 C).
+- `I_O` (40 mA typ, 85 mA max, p. 5) is for output short to ground only (`short_source`); shorts to V+ can destroy the IC, and continuous short-to-GND holds only for V+ <= 15 V at 25 C.
+- Input voltage AMR is -0.3 V to 32 V independent of V+, with 50 mA max input current if driven below -0.3 V (which can cause parasitic NPN output clamp/inversion); differential input AMR is +/-Supply Voltage.
+- `gain` least is 15000 V/V over -40..85 C (25000 V/V at 25 C) per rule 1.6c; `V_OH` and `V_OL` are given over -40..85 C only.
+- Plating variants `LM321MF/NOPB.B` and `LM321MFX/NOPB.B` omitted from `source.csv` per section 2.
