@@ -1,6 +1,6 @@
 m-walks2: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/turtle-car/walks fab --effort 4
-4280/4320 runs, about 5 min left
-4300/4320 runs, about 2 min left
-4320/4320 runs
-building the device
-watching the sound device in 36 stories
+round 1: 771/771
+round 1: 1 of 67 runs after 47 s, waiting for `drvl.GND open` (47 s so far), `drvl.IN2 to V3V3` (47 s so far), `mcu.PA5 to mcu.PA6` (47 s so far) and 1 more
+round 1: 1 of 67 runs after 77 s, waiting for `drvl.GND open` (77 s so far), `drvl.IN2 to V3V3` (77 s so far), `mcu.PA5 to mcu.PA6` (77 s so far) and 1 more
+round 1: 1 of 67 runs after 2 min, waiting for `drvl.GND open` (2 min so far), `drvl.IN2 to V3V3` (2 min so far), `mcu.PA5 to mcu.PA6` (2 min so far) and 1 more
+round 1: 1 of 67 runs after 2 min, waiting for `drvl.GND open` (2 min so far), `drvl.IN2 to V3V3` (2 min so far), `mcu.PA5 to mcu.PA6` (2 min so far) and 1 more
