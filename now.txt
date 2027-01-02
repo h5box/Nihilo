@@ -1,6 +1,6 @@
 arm-joint24h: judge d9c0208287261b1598303676cf50b77db9a5f7ba examples/joint24 fab --effort 4
-laying the tracks so that they stay cool: 0 of 4 attempts done, 1014 s so far
-laying the tracks so that they stay cool: 0 of 4 attempts done, 1024 s so far; 114 of 114 nets fight for room
-laying the tracks so that they stay cool: 0 of 4 attempts done, 1034 s so far; 74 of 114 nets fight for room
-laying the tracks so that they stay cool: 0 of 4 attempts done, 1044 s so far; 9 connections without a way
-laying the tracks so that they stay cool: 0 of 4 attempts done, 1054 s so far; 2 connections without a way
+warning[P004]: the high level of ENC_MISO is 2.638V, only 328mV above the 2.31V that mcu.PA6 asks for at least
+a good board in the jig
+to come: the attacks, then build/fab is written; then its test, 512 good boards and 717 with a mistake each, those twice, roughly 6.5 h
+building the device
+watching whether the device stays at work while `sagging-supply-brakes` moves its supplies
