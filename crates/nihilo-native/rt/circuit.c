@@ -50,6 +50,9 @@
 #define LOAD_VOLTS 1.0
 /* A net that turns twice within this share of the way between the levels of an input goes on. */
 #define SMALL_SWING 0.25
+/* A line has come to rest when it switches no input for so many times the longest of the swings before. Each is smaller
+ * than the one before, so the last that reaches both levels is among the shortest. */
+#define CALM 4
 /* Share of that way by which an input that has just switched may fall back, and is in no doubt. */
 #define HAIR 0.01
 /* The least way between the two levels of an input, V. Many datasheets give an enable one voltage for both. What its
@@ -272,30 +275,31 @@ typedef struct cluster_state {
     int guards;             /* protections that conduct */
     double lowest, highest; /* closed form: V between which none has to start */
     bool closed, rest, stale;
-    bool several;  /* closed form with several modes, see modal_state */
-    bool fenced;   /* these are those for the present voltages of the supplies */
-    bool doubtful; /* one of its inputs may be in doubt */
-    bool even;     /* the step solved ahead goes over a rest: its end shows the mean of it */
-    bool joined;   /* takes its steps together with the supply cluster */
-    int loose;     /* steps since it answered the supplies strongly */
-    int shy, wait; /* joining failed: plans of the supplies until it tries again */
-    bool jumped;   /* something in it was changed at once */
-    double swing;  /* s: shorter steps may leave out what its coils do with nets that nothing holds */
-    double glide;  /* s of the first steps when that was only a mean over periods, else 0 */
-    int glides;    /* such steps to come */
-    int arcs;      /* contacts between which one burns */
-    bool moving;   /* parameters are ramping */
-    bool busy;     /* it changes without being told: it moves, switches or turns */
-    bool turning;  /* what its motors induce changes by itself */
-    double hertz;  /* of the fastest motor in it, electrically */
-    bool driven;   /* a sine or a discharge acts on it */
-    bool fed;      /* something is injected into it, or its meters still feel that */
-    bool ideal;    /* no capacitor has series resistance or loses capacitance, */
-    bool constant; /* or at least the latter holds */
-    bool still;    /* hardly moved in the last step */
-    bool clamped;  /* protection conducts, or did at the last point */
-    int eyed;      /* so many pins whose part wants to hear when they move */
-    uint64_t work; /* its part of nh_circuit.work since the measurement began */
+    bool several;    /* closed form with several modes, see modal_state */
+    bool fenced;     /* these are those for the present voltages of the supplies */
+    bool doubtful;   /* one of its inputs may be in doubt */
+    bool even;       /* the step solved ahead goes over a rest: its end shows the mean of it */
+    bool joined;     /* takes its steps together with the supply cluster */
+    int loose;       /* steps since it answered the supplies strongly */
+    int shy, wait;   /* joining failed: plans of the supplies until it tries again */
+    bool jumped;     /* something in it was changed at once */
+    nh_time changed; /* when that was the last time */
+    double swing;    /* s: shorter steps may leave out what its coils do with nets that nothing holds */
+    double glide;    /* s of the first steps when that was only a mean over periods, else 0 */
+    int glides;      /* such steps to come */
+    int arcs;        /* contacts between which one burns */
+    bool moving;     /* parameters are ramping */
+    bool busy;       /* it changes without being told: it moves, switches or turns */
+    bool turning;    /* what its motors induce changes by itself */
+    double hertz;    /* of the fastest motor in it, electrically */
+    bool driven;     /* a sine or a discharge acts on it */
+    bool fed;        /* something is injected into it, or its meters still feel that */
+    bool ideal;      /* no capacitor has series resistance or loses capacitance, */
+    bool constant;   /* or at least the latter holds */
+    bool still;      /* hardly moved in the last step */
+    bool clamped;    /* protection conducts, or did at the last point */
+    int eyed;        /* so many pins whose part wants to hear when they move */
+    uint64_t work;   /* its part of nh_circuit.work since the measurement began */
 } cluster_state;
 
 /* The two halves of a pin's protection. Both conduct when the supply is far below
@@ -572,6 +576,11 @@ typedef struct net_state {
     double from, far;             /* V where that began, and how far it has come */
     double level_from, level_far; /* the same, NAN where it says nothing */
     double lowest_high, highest_low;
+    nh_time after, flipped;       /* the change that its last edges came after, and the last of them */
+    int flips;                    /* so many came after it */
+    nh_time pause;                /* the longest between two of them */
+    double swung_high, swung_low; /* as lowest_high and highest_low, between them: levels unless it swung */
+    double swings;
     int8_t edge; /* between 30 and 70 %: 1 from below, -1 from above */
     nh_time edge_at;
     double edge_more; /* s after edge_at */
@@ -6121,6 +6130,7 @@ static void burn(nh_circuit *c, int k) {
     if (out) {
         start_anew(s);
         s->jumped = true;
+        s->changed = s->at;
         examine(c, k);
     }
 }
@@ -6411,6 +6421,7 @@ static void leave(nh_circuit *c, int k) {
 static void jump(nh_circuit *c, int k) {
     start_anew(&cluster_of(c)[k]);
     cluster_of(c)[k].jumped = true;
+    cluster_of(c)[k].changed = cluster_of(c)[k].at;
     if (is_supply(k))
         supply_of(c)[k].eased = false;
     if (cluster_of(c)[k].joined)
@@ -7561,7 +7572,41 @@ static double level_left(const nh_circuit *c, const watch_state *q, int net) {
     return is_steady(c, nh_design.net[net].cell) && (q->high ? v <= q->down : v >= q->up) ? v : NAN;
 }
 
-static void flip_cell(nh_circuit *c, int w) {
+/* One change lets a line with a coil in its way swing: three edges or more, and then, for much longer than any of its
+ * swings took, none. Where it turned in between are no levels. What goes on like that is a clock, whoever drives it,
+ * and two edges are a pulse. */
+static bool has_swung(const net_state *n, nh_time t) {
+    return n->flips >= 3 && t - n->flipped > CALM * n->pause;
+}
+
+/* What came after one change is over: nothing of it is open any more. */
+static void end_swings(net_state *n, nh_time t) {
+    if (has_swung(n, t)) {
+        n->swings += n->flips - 1;
+    } else {
+        n->lowest_high = smaller(n->lowest_high, n->swung_high);
+        n->highest_low = larger(n->highest_low, n->swung_low);
+    }
+    n->flips = 0;
+    n->pause = 0;
+    n->swung_high = ALWAYS;
+    n->swung_low = -ALWAYS;
+}
+
+static void count_level(net_state *n, nh_time changed, nh_time t, bool high, double level) {
+    if (n->after != changed || has_swung(n, t))
+        end_swings(n, n->after != changed ? changed : t);
+    double *best = n->flips == 0 ? high ? &n->lowest_high : &n->highest_low : high ? &n->swung_high : &n->swung_low;
+    if (high ? level < *best : level > *best)
+        *best = level;
+    if (n->flips > 0 && t - n->flipped > n->pause)
+        n->pause = t - n->flipped;
+    n->after = changed;
+    n->flipped = t;
+    n->flips++;
+}
+
+static void flip_cell(nh_circuit *c, int w, nh_time t) {
     watch_state *q = &watch_of(c)[w];
     int pin = nh_design.watch[w].index, net = nh_design.pin[pin].net;
     bool high = q->high = !q->high;
@@ -7571,15 +7616,13 @@ static void flip_cell(nh_circuit *c, int w) {
     if (nh_design.net[net].cell != w)
         return;
     net_state *n = &net_of(c)[net];
-    const double level = level_left(c, q, net);
+    count_level(n, cluster_of(c)[nh_design.net[net].cluster].changed, t, !high, level_left(c, q, net));
     if (high) {
         n->rises++;
         n->rises_ever++;
-        n->highest_low = level > n->highest_low ? level : n->highest_low;
     } else {
         n->falls++;
         n->falls_ever++;
-        n->lowest_high = level < n->lowest_high ? level : n->lowest_high;
     }
 }
 
@@ -7592,7 +7635,7 @@ static nh_time flip_cells(nh_circuit *c, int k, nh_time t) {
         nh_time at = cross[i];
         if (at <= t && nh_design.watch[d->watches + i].kind == NH_CELL) {
             cross[i] = at = NH_NEVER;
-            flip_cell(c, d->watches + i);
+            flip_cell(c, d->watches + i, t);
         }
         next = earlier(next, at);
     }
@@ -9162,6 +9205,10 @@ static void start_measuring(nh_circuit *c, nh_time t) {
         n->settled_at = n->inside = NH_NEVER;
         n->lowest_high = ALWAYS;
         n->highest_low = -ALWAYS;
+        n->swung_high = ALWAYS;
+        n->swung_low = -ALWAYS;
+        n->swings = n->flips = 0;
+        n->pause = 0;
         n->edge = 0;
         const fight_state *f = &fight_of(c)[i];
         fight_of(c)[i] = (fight_state){.highs = f->highs, .lows = f->lows, .since = t};
@@ -9234,10 +9281,13 @@ static double or_never(double x) {
 }
 
 static void net_stats(const nh_circuit *c, nh_time t, int i, nh_net_stats *out) {
-    const net_state *n = &net_of(c)[i];
+    net_state last = net_of(c)[i];
+    const net_state *n = &last;
     const fight_state *f = &fight_of(c)[i];
     bool settled = n->settled_at != NH_NEVER;
     int cluster = nh_design.net[i].cluster;
+    if (last.flips > 0)
+        end_swings(&last, last.after != cluster_of(c)[cluster].changed ? cluster_of(c)[cluster].changed : t);
     *out = (nh_net_stats){.min = n->min,
                           .max = n->max,
                           .held_min = n->held_min,
@@ -9253,6 +9303,7 @@ static void net_stats(const nh_circuit *c, nh_time t, int i, nh_net_stats *out) 
                           .fall = n->fall,
                           .rises = n->rises,
                           .falls = n->falls,
+                          .swings = n->swings,
                           .work = cluster < 0 ? 0 : (double)cluster_of(c)[cluster].work,
                           .fights = f->count,
                           .fought = f->seconds,

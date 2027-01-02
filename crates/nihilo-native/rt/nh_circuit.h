@@ -143,7 +143,8 @@ typedef struct nh_net_stats {
     double lowest_high, highest_low; /* NAN: no such level seen */
     double rise, fall;               /* slowest 30-70 %, seconds; 0: none */
     double rises, falls;             /* seen by the first input on the net */
-    double work;                     /* of the circuit around it, that of all its nets, see nh_circuit_work() */
+    double swings; /* edges that it made by itself while it came to rest, beside the one that was meant */
+    double work;   /* of the circuit around it, that of all its nets, see nh_circuit_work() */
     /* While one output drove it high and another one low: how often, seconds in all, and of the longest time its
      * seconds, when it began, in ps, the two pins, the volts of the net at its end and what flowed from one to the
      * other. */

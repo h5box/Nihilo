@@ -58,6 +58,7 @@ fn edge(d: &Design, runs: &[SimReport], net: NetId) -> Option<EdgeReport> {
         limit_seconds: bus_of(d, net).filter(|b| b.interface == Interface::I2c).and_then(|b| b.hertz).map(i2c_rise_limit),
         high_margin_volts: quiet.iter().filter_map(|n| high(&n.nets[net])).reduce(f64::min).map(|v| v - vih),
         low_margin_volts: quiet.iter().filter_map(|n| low(&n.nets[net])).reduce(f64::max).map(|v| vil - v),
+        swings: quiet.iter().map(|n| n.nets[net].swings).max().unwrap_or(0),
     })
 }
 

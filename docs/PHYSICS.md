@@ -522,6 +522,7 @@ comes in from outside, and every signal of which the runs know nothing.
 | P013 current that the source states | | no scenario brings half of it: all else is judged for less |
 | P015 own heat | | above `ambient` inside, where the package names no `junction` |
 | P016 moving air | | a load that needs the `air` of its scenario, and none in which it stops |
+| P018 a line that swings | | switches an input twice or more than was meant before it comes to rest |
 | P014 supply of the `harness` | | touches no contact: P002 and P003 have not judged its net |
 
 - P003 takes a track so wide that all current of the net makes the density found, which errs to the warm side. Where
