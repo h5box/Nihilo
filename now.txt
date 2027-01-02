@@ -1,6 +1,6 @@
 m-roof3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/blind/roof-window fab --effort 4
-window: 20/284 attacks, about 9 min left, last supply feeds falls and rises slowly
-window: attacks: 23 of 284 runs after 87 s, waiting for `supply feeds with ripple of 1MHz` (42 s so far), `esd +4kV on j_data.P1 at rest` (34 s so far), `esd +4kV on j_data.P1 while the bus is busy` (32 s so far) and 1 more
-window: 24/284 attacks, about 15 min left, last supply feeds with ripple of 1MHz
-window: 40/284 attacks, about 10 min left, last esd +4kV on j_motor.P1 while the bus is busy
-window: 60/284 attacks, about 7 min left, last miswire j_data.P1 to GND for 1s
+window: 259/284 attacks, `stimulus enc.speed from end to end` is under way for 53 s, last stimulus feeds.connected at 0
+window: 260/284 attacks, `stimulus enc.speed from end to end` is under way for 60 s, last stimulus fitted.connected at 0
+window: attacks: 272 of 284 runs after 11 min, waiting for `stimulus enc.speed from end to end` (2 min so far), `stimulus motor.strength at 4` (32 s so far), `stimulus motor.strength at 6` (30 s so far) and 1 more
+window: attacks: 272 of 284 runs after 11 min, waiting for `stimulus enc.speed from end to end` (2 min so far), `stimulus motor.strength at 4` (62 s so far), `stimulus motor.strength at 6` (60 s so far) and 1 more
+window: attacks: 272 of 284 runs after 12 min, waiting for `stimulus enc.speed from end to end` (3 min so far), `stimulus motor.strength at 4` (2 min so far), `stimulus motor.strength at 6` (2 min so far) and 1 more
