@@ -1,6 +1,6 @@
 pp-p018-packages-2: test a45914509665ec2814d41c15e14868eb3ec248d4 -p nihilo --test packages
-test what_is_switched_off_takes_something ... ok
-test what_looks_and_listens_gets_an_opening ... ok
 test what_nobody_can_order_is_refused ... ok
 test what_the_two_readers_can_differ_in ... ok
 test which_way_round_pads_run ... ok
+test models_compile_for_windows ... ok
+test tables_become_packages ... ok
