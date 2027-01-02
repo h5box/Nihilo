@@ -1,6 +1,6 @@
 m-reader3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/busbars/reader fab --effort 4
-attacks: 112 of 174 runs after 4.2 h, waiting for `power-loss supply 1.302s after power-up for 100ms` (13 min so far), `power-loss supply 3.018s after power-up for 20ms` (12 min so far), `temperature jump from -10C to 60C` (38 s so far) and 1 more
-attacks: 112 of 174 runs after 4.2 h, waiting for `power-loss supply 1.302s after power-up for 100ms` (13 min so far), `power-loss supply 3.018s after power-up for 20ms` (13 min so far), `temperature jump from -10C to 60C` (68 s so far) and 1 more
-attacks: 112 of 174 runs after 4.2 h, waiting for `power-loss supply 1.302s after power-up for 100ms` (14 min so far), `power-loss supply 3.018s after power-up for 20ms` (13 min so far), `temperature jump from -10C to 60C` (2 min so far) and 1 more
-113/174 attacks, about 2.2 h left, last power-loss supply 1.302s after power-up for 100ms
-attacks: 115 of 174 runs after 4.2 h, waiting for `power-loss supply 3.018s after power-up for 20ms` (14 min so far), `second-blow at 70C, meanwhile supply away and back` (49 s so far), `second-blow supply away and back, then 70C for a while` (32 s so far) and 1 more
+125/174 attacks, about 1.6 h left, last tolerance resistors low capacitors low chips low supply high
+attacks: 128 of 174 runs after 4.4 h, waiting for `tolerance resistors low capacitors high chips low supply high` (46 s so far), `tolerance resistors high capacitors high chips low supply high` (37 s so far), `tolerance resistors low capacitors low chips high supply high` (34 s so far) and 1 more
+129/174 attacks, about 86 min left, last tolerance resistors low capacitors low chips high supply high
+attacks: 132 of 174 runs after 4.4 h, waiting for `tolerance resistors low capacitors high chips high supply high` (56 s so far), `tolerance resistors high capacitors high chips high supply high` (54 s so far), `tolerance device 1` (35 s so far) and 1 more
+133/174 attacks, about 76 min left, last tolerance resistors low capacitors high chips high supply high
