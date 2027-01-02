@@ -25,7 +25,7 @@ import sys
 import time
 
 BRANCHES = ["trusting-ride-beymu0", "nihilo-router", "nihilo-power-physics", "nihilo-cortex", "nihilo-parts-base", "nihilo-arm",
-            "nihilo-page", "nihilo-judge", "nihilo-make", "nihilo-read", "nihilo-world"]
+            "nihilo-page", "nihilo-judge", "nihilo-make", "nihilo-read", "nihilo-world", "nihilo-steps", "nihilo-side-by-side"]
 HERE = pathlib.Path(os.environ.get("NIHILO_WORKER_HERE", pathlib.Path(__file__).resolve().parents[2]))
 HOME = pathlib.Path(os.environ.get("NIHILO_WORKER", "/opt/nihilo-worker"))
 TREE, OUT, JOBS = HOME / "tree", HOME / "out", HOME / "jobs"
