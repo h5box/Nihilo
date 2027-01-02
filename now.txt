@@ -1,6 +1,6 @@
-make-hub-2: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/arm6/hub fab --effort 4
-365/536 attacks, `bus SENSE_SDA low for 1s` is under way for 23 min, last power-loss host 326.7us after power-up for 20us
-367/536 attacks, `bus SENSE_SDA low for 1s` is under way for 24 min, last power-loss host 1.426ms after power-up for 20ms
-369/536 attacks, `bus SENSE_SDA low for 1s` is under way for 24 min, last power-loss host 1.469ms after power-up for 5ms
-attacks: 371 of 536 runs after 3.2 h, waiting for `bus SENSE_SDA low for 1s` (25 min so far), `power-loss host 2.853ms after power-up for 500ms` (50 s so far), `power-loss host 5.313ms after power-up for 100ms` (48 s so far) and 1 more
-372/536 attacks, `bus SENSE_SDA low for 1s` is under way for 25 min, last power-loss host 5.313ms after power-up for 100ms
+make-hub-3: judge 87dba1bd4757b94bc134bf6b7c09132be9961ac6 examples/arm6/hub fab --effort 4
+   Compiling nihilo-native v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-native)
+   Compiling nihilo-physics v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-physics)
+   Compiling nihilo-fab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-fab)
+   Compiling nihilo-decompile v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-decompile)
+   Compiling nihilo-solid v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-solid)
