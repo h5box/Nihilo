@@ -1,6 +1,6 @@
 m-duck3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/duck/board fab --effort 4
-test plan: 137 of 281 faulty boards, about 25 min left
-test plan: 140 of 281 faulty boards, about 24 min left
-test plan: 142 of 281 faulty boards, about 24 min left
-test plan: 146 of 281 faulty boards, about 23 min left
-test plan: 150 of 281 faulty boards, about 22 min left
+test plan: 254 of 281 faulty boards, about 4 min left
+test plan: 256 of 281 faulty boards, about 4 min left
+test plan: 260 of 281 faulty boards, about 3 min left
+test plan: 263 of 281 faulty boards, about 3 min left
+test plan: 267 of 281 faulty boards, about 2 min left
