@@ -1,6 +1,6 @@
 m-reader3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/busbars/reader fab --effort 4
-changes 13.7 of 14.0 s
-changes 13.8 of 14.0 s
-changes 13.9 of 14.0 s
-3/3: changes passed after 421.5 s
-comparing the mean of the bridges with their pulses in `changes`
+the undisturbed device: 2 of 5 runs
+the undisturbed device: 3 of 5 runs
+the undisturbed device: 4 of 5 runs
+watching the undisturbed device in scenario `alone`, 7 s long
+the undisturbed device: 0 of 5 runs after 30 s, waiting for `alone` (30 s so far)
