@@ -1,6 +1,6 @@
 m-reader3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/busbars/reader fab --effort 4
-68/174 attacks, about 3.8 h left, last miswire line.P1 and line.P3 exchanged for 1s
-attacks: 68 of 174 runs after 2.5 h, waiting for `miswire line.P3 and line.P4 exchanged for 1s` (11 min so far), `bus BUS_SDA low for 1ms` (4 min so far), `bus BUS_SDA low for 30ms` (3 min so far) and 1 more
-attacks: 68 of 174 runs after 2.6 h, waiting for `miswire line.P3 and line.P4 exchanged for 1s` (12 min so far), `bus BUS_SDA low for 1ms` (4 min so far), `bus BUS_SDA low for 30ms` (4 min so far) and 1 more
-attacks: 68 of 174 runs after 2.6 h, waiting for `miswire line.P3 and line.P4 exchanged for 1s` (12 min so far), `bus BUS_SDA low for 1ms` (5 min so far), `bus BUS_SDA low for 30ms` (4 min so far) and 1 more
-attacks: 68 of 174 runs after 2.6 h, waiting for `miswire line.P3 and line.P4 exchanged for 1s` (13 min so far), `bus BUS_SDA low for 1ms` (5 min so far), `bus BUS_SDA low for 30ms` (5 min so far) and 1 more
+attacks: 71 of 174 runs after 2.7 h, waiting for `bus BUS_SDA low for 30ms` (13 min so far), `bus BUS_SDA low for 1s` (10 min so far), `bus BUS_SCL low for 1ms` (4 min so far) and 1 more
+attacks: 71 of 174 runs after 2.7 h, waiting for `bus BUS_SDA low for 30ms` (14 min so far), `bus BUS_SDA low for 1s` (11 min so far), `bus BUS_SCL low for 1ms` (5 min so far) and 1 more
+72/174 attacks, about 3.7 h left, last bus BUS_SDA low for 30ms
+attacks: 72 of 174 runs after 2.7 h, waiting for `bus BUS_SDA low for 1s` (12 min so far), `bus BUS_SCL low for 1ms` (6 min so far), `bus BUS_SCL low for 30ms` (4 min so far) and 1 more
+attacks: 72 of 174 runs after 2.7 h, waiting for `bus BUS_SDA low for 1s` (12 min so far), `bus BUS_SCL low for 1ms` (6 min so far), `bus BUS_SCL low for 30ms` (5 min so far) and 1 more
