@@ -1,6 +1,6 @@
 m-fetch: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/fetch fab --effort 4
-arm/board: 66/215 attacks, about 12 min left, last miswire pc.P3 to V3V3 (3.3V) for 1s
-arm/board: attacks: 70 of 215 runs after 6 min, waiting for `miswire bus.P1 and bus.P2 exchanged for 1s` (57 s so far), `miswire pc.P2 and pc.P3 exchanged for 1s` (52 s so far), `miswire pc.P2 and pc.P3 exchanged for good` (47 s so far) and 1 more
-arm/board: 71/215 attacks, about 13 min left, last serial term random bytes 1
-arm/board: attacks: 71 of 215 runs after 7 min, waiting for `miswire bus.P1 and bus.P2 exchanged for 1s` (87 s so far), `miswire pc.P2 and pc.P3 exchanged for 1s` (82 s so far), `miswire pc.P2 and pc.P3 exchanged for good` (77 s so far) and 1 more
-arm/board: 72/215 attacks, `miswire bus.P1 and bus.P2 exchanged for 1s` is under way for 2 min, last serial term random bytes 2
+arm/board: round 1: 139/199, about 30 s left
+arm/board: round 1: 150/199, about 30 s left
+arm/board: round 1: 199/199
+arm/board: round 1: 7/21, about 50 s left
+arm/board: round 1: 12/21, about 30 s left
