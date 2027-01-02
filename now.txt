@@ -1,6 +1,6 @@
 arm-joint24j: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/joint24 fab --effort 4
-round 1: 485/1020, `guard open` is under way for 12 min
-round 1: 485 of 1020 runs after 5.2 h, waiting for `guard open` (13 min so far), `hw always-on` (3 min so far), `in unplugged` (2 min so far) and 1 more
-round 1: 486/1020, `guard open` is under way for 13 min
-round 1: 486 of 1020 runs after 5.3 h, waiting for `guard open` (14 min so far), `in unplugged` (2 min so far), `in.P1 open` (82 s so far) and 1 more
-round 1: 487/1020, `guard open` is under way for 14 min
+round 1: 510/1020, about 5.4 h left
+round 1: 511 of 1020 runs after 5.4 h, waiting for `kw.COIL2 to GND` (50 s so far), `kw.COM open` (48 s so far), `kw.COM to GND` (40 s so far) and 1 more
+round 1: 512/1020, about 5.3 h left
+round 1: 515/1020, about 5.3 h left
+round 1: 517/1020, about 5.2 h left
