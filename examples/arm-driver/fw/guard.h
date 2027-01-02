@@ -97,7 +97,8 @@ enum {
     GRIPPER = 6,            /* of the SO-101 */
     GRIP_WARM = 55,         /* degrees C: from here on it presses with */
     GRIP_WARM_LIMIT = 200,  /* 0.1 % of its torque, 0.5 A */
-    GRIP_LIMIT = 400,       /* and with this after GRIP_MS above SERVO_MA: 1.1 A */
+    GRIP_MA = 1500,         /* less than the 1.6 A at which LeRobot lets the servo of a gripper give up after 2 s */
+    GRIP_LIMIT = 400,       /* and with this after GRIP_MS above GRIP_MA: 1.1 A */
     GRIP_NEAR = 57,         /* steps, 5 degrees: it has got where it should */
     SUPPLY_LOW_MS = 100,
     SUPPLY_HIGH_MS = 5,

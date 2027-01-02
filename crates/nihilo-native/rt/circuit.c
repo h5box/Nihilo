@@ -83,6 +83,11 @@
 #define LOG_STILL -11.512925464970229
 /* The tolerance of steps shrinks where a cluster has to stand still by less than this, V. */
 #define FINE 0.15e-3
+/* A cluster that is hardly finer than NH_STILL has a capacitor that is filled until an input turns, see LATE_STILL in
+ * plan.rs. It takes some ms, and the errors of all steps add up: with NH_FAST and what its `still` alone asks for 0.7
+ * mV, 3 us by which a reset ended sooner. */
+#define HARDLY_FINER 0.8
+#define FILLED_SHARE 0.013
 /* What a pin tells apart, in units of `still` of its cluster, see UNTOLD in plan.rs. */
 #define FINER 10
 /* Nobody is told of a supply that moves more often than whenever it is off by this, V. */
@@ -5264,7 +5269,7 @@ static tolerance allowed(const nh_circuit *c, int k) {
     double still = nh_design.cluster[k].still;
     if (still == NH_STILL)
         return usual;
-    double share = smaller(1, larger(1e-3, still / FINE));
+    double share = c->calls && still > HARDLY_FINER * NH_STILL ? FILLED_SHARE : smaller(1, larger(1e-3, still / FINE));
     return (tolerance){usual.volts * share, usual.share * share};
 }
 

@@ -62,7 +62,9 @@ export function follow() {
     if (said.is !== "here" || now.real.peek()?.is !== "here") now.said.set("");
     now.real.set(said), now.measured.set(said.values);
   }, words = new TextDecoder();
-  const unsent = ({ error }) => now.unsent.set(error?.map((e) => `${e.message}. ${e.help ?? ""}`).join(" ") ?? "");
+  const why = ({ error }) => error?.map((e) => `${e.message}. ${e.help ?? ""}`).join(" ") ?? "";
+  // What has become of an order and why the button counts no more are two things, and the one may come right after the other.
+  const unsent = (said) => now.unsent.set(why(said));
   function buttoned(hand) {
     let press = 0, signs = null, last = performance.now(), late = -Infinity;
     // Whether this page keeps time is known before somebody presses.
@@ -75,9 +77,9 @@ export function follow() {
     const sign = (begins = false) => {
       const of = press;
       // What is said of a press that is over says nothing of the next.
-      return ask({ do: "hold", hand, press, begins }).then((said) => said.error && of === press && signs !== null && (lets_go(), unsent(said)));
+      return ask({ do: "hold", hand, press, begins }).then((said) => said.error && of === press && signs !== null && (lets_go(), now.spent.set(why(said))));
     };
-    const holds = () => { if (signs === null) now.resting.set(performance.now() - late < COUNTS), (press += 1), now.unsent.set(""), (signs = setInterval(() => sign(), SIGNS)), sign(true); };
+    const holds = () => { if (signs === null) now.resting.set(performance.now() - late < COUNTS), (press += 1), now.unsent.set(""), now.spent.set(""), (signs = setInterval(() => sign(), SIGNS)), sign(true); };
     // Nobody looks at a page that is behind another one.
     document.addEventListener("visibilitychange", () => document.hidden && lets_go());
     addEventListener("pagehide", lets_go), addEventListener("blur", lets_go);
