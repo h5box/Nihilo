@@ -1,6 +1,6 @@
-pp-g2-lang: part 74004a8f09e2459815fba3eb7c917303d575a8f9 language, heat, case and bodies
-test reads_a_table ... ok
-test says_what_is_wrong_with_a_record ... ok
-test finds_the_joints_of_an_arm_that_mujoco_moved has been running for over 60 seconds
-test finds_the_servos_of_an_arm_with_its_firmware has been running for over 60 seconds
-test finds_what_the_motors_give_at_most has been running for over 60 seconds
+pp-drive-sim: judge 64b64cfaa8325240eea3ac99275c13e42632ef4b examples/blower/drive sim
+falls-silent 0.8 of 1.2 s, hot 0.7 of 0.8 s, blocked-inlet 0.5 of 1.6 s, cooler-winding 0.3 of 0.9 s
+14/22: hot passed after 26.2 s
+falls-silent 0.8 of 1.2 s, blocked-inlet 0.5 of 1.6 s, cooler-winding 0.5 of 0.9 s, hot-motor 0.1 of 0.8 s
+falls-silent 0.8 of 1.2 s, blocked-inlet 0.5 of 1.6 s, cooler-winding 0.5 of 0.9 s, hot-motor 0.2 of 0.8 s
+falls-silent 0.8 of 1.2 s, blocked-inlet 0.5 of 1.6 s, cooler-winding 0.5 of 0.9 s, hot-motor 0.4 of 0.8 s
