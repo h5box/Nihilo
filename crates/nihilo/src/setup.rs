@@ -314,7 +314,7 @@ fn knobs(d: &Design, differs: &[String]) -> Vec<Knob> {
 fn finger(d: &Design, part: PartId) -> Option<Place> {
     d.def(part).on_board().then(|| {
         let size = d.body(part).size_mm;
-        match opening(d, part, OpeningKind::Button) {
+        match opening(d, part, OpeningKind::Button).or_else(|| opening(d, part, OpeningKind::Shaft)) {
             Some(o) => Place { part, at: o.at_mm, size: o.size_mm, out: (0.0, 0.0) },
             None => Place { part, at: top(d, part), size: (size.0, size.1), out: (0.0, 0.0) },
         }

@@ -287,6 +287,9 @@ pub fn meets(s: &Solid, b: &Block) -> Option<Point> {
     })
 }
 
+/// Around the bush of a shaft in the hole that its package asks for.
+const SHAFT_AIR_MM: f64 = 0.25;
+
 impl Item<'_> {
     pub fn is_below(&self) -> bool {
         self.at.face == Face::Bottom
@@ -337,7 +340,17 @@ impl Item<'_> {
 
     /// Everything of the part that stands off the board.
     pub fn blocks(&self, air: f64) -> Vec<Block> {
-        self.room(air).into_iter().chain(self.leads(air)).collect()
+        self.room(air).into_iter().chain(self.leads(air)).chain(self.shafts()).collect()
+    }
+
+    /// What comes out of the body up to the tip of each shaft. Its hole is made for the widest of it, with [`SHAFT_AIR_MM`] around.
+    fn shafts(&self) -> impl Iterator<Item = Block> {
+        let top = self.body.top_mm();
+        let shafts = self.body.openings.iter().filter(move |o| o.kind == OpeningKind::Shaft && o.at_mm.2 > top);
+        shafts.map(move |o| {
+            let radius = (o.clear_mm().0 / 2.0 - SHAFT_AIR_MM).max(SHAFT_AIR_MM);
+            self.block(exact::circle(self.opening_centre(o), radius), top, o.at_mm.2)
+        })
     }
 
     pub fn opening_centre(&self, o: &Opening) -> Point {

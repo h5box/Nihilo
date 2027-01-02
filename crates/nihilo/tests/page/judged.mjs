@@ -20,6 +20,8 @@ for (const [lang, title, count] of [["zh-CN", "未评估项", `${all.length + 1}
   await head.waitFor();
   const board = sheet.locator("details", { hasText: "tip60" }), line = await board.locator("summary").innerText();
   if (![count, "136", "74"].every((x) => line.includes(x))) problems.push(`${lang}: ${line}`);
+  const size = await board.locator("summary small").evaluate((x) => parseFloat(getComputedStyle(x).fontSize));
+  if (size < 13) problems.push(`${lang}: letters of ${size} px`);
   if (!(await sheet.locator("p", { hasText: "hub" }).first().innerText()).includes("nihilo fab")) problems.push(`${lang}: nothing is said of a board without a package`);
   // A browser tells of a list that has been opened some time after it has opened it, and a busy one much later. What is in it is there at once, and neither another
   // list nor new numbers in that moment shut it again.

@@ -166,7 +166,7 @@ wants a condition whole and with its unit: `volts>=60V`.
 A device without a ground net, or with two that nothing connects and from the second of which
 no net counts: wire them, or say `net F24 24V over FGND` if that side stays apart. A file without a
 `device`; a model element without a parameter that has no default. In a package also: an
-input without a `supply` or thresholds in volts, plated holes without the length of the
+input without a `supply` or thresholds in volts, a footprint with an `opening` but no `body` that it belongs to, plated holes without the length of the
 `leads`, a machine-placed part without `cpl`, an `mcu` without its memory or start-up files,
 a part without `class`, a `stimulus` without its range or without words that say what it
 means, a file that does not begin with `package "1.0.0"`.
@@ -672,7 +672,7 @@ Above three quarters routing gets hard, above one the parts do not fit. Enlarge
 ### C032 - The device exceeds the limit on its size
 
 `limits { size .. }` is the outer size. Walls and gaps count; so do the tallest part and
-what stands out of the lid, such as the plunger of a button, and out of a wall, such as an antenna. Without an enclosure it is the
+what stands out of the lid, such as the plunger of a button or the shaft for a knob, and out of a wall, such as an antenna. Without an enclosure it is the
 size of the board with everything that stands on it or reaches over its edges. The device is not turned to make it fit: the
 message says when swapping width and depth would do. `check` knows what the source says, also of an `assembly` around the device; once the parts have
 their places, `fab`, `fab --draft` and `view` measure again, and if there is an `assembly` with the device in it, the last such one with all that it
@@ -2049,7 +2049,9 @@ while the program works: it belongs to the same time.
 
 The program has given a pin another level, with `hal_pin_write()` or in the register of the outputs, and the pin has never been an output nor
 belonged to a peripheral until the end of the scenario. A real chip does nothing then, and says nothing: the lamp stays dark. Make the pin an output
-first, `hal_pin_mode(.., HAL_OUT)`. The level may come before that, so that the pin begins with the right one. `sim` tells the time of the first
+first, `hal_pin_mode(.., HAL_OUT)`. The level may come before that, so that the pin begins with the right one. A pin of a bus is not made an
+output but begun with its bus: `hal_i2c_init(BOARD_BUS, 400000)`, `hal_spi_init()`, `hal_uart_init()`, and the help says which. Only the select line
+of SPI is an ordinary output. `sim` tells the time of the first
 such write.
 
 Not noticed are a level that the register holds anyway after a reset, which is low, a write that changes several pins at once, for so do
@@ -2428,6 +2430,7 @@ The message names the place, the help says what to change and by how much. The r
 - A button lies so close to a tall part, a screw or a wall that the collar of its plunger has
   no room, or the hole over it is too narrow for a plunger. Or its package puts the button lower
   than the body around it.
+- The shaft of a knob ends inside the case, where nobody can turn it: a longer one, or a lower case. The help names the part that makes it high.
 - A part stands where the case needs a screw post, the ring around a screw head or a wall.
 - A `text` or a `magnet` runs into an opening, a screw or the edge, the letters are smaller than a printer can make them (4.8 mm), or the magnet
   reaches into a part or the board: `below` or `above` makes room.

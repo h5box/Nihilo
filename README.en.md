@@ -209,7 +209,7 @@ Look at the result. This writes `build/view.html`, a page with board and enclosu
 nihilo view
 ```
 
-Other beginnings: without `--from` a light that blinks, `battery` a thermometer with a display and a lithium cell (it keeps its promises in `sim`, but `fab` writes no files for the factory yet: 9 V or 12 V in the place of its cell destroy the regulator), `wifi` a lamp on the network, `lever` a small machine of two boards, a cable and a joint.
+Other beginnings: without `--from` a light that blinks, `battery` a thermometer with a display and a lithium cell, `wifi` a lamp on the network, `lever` a small machine of two boards, a cable and a joint.
 
 </details>
 

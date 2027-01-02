@@ -6,6 +6,7 @@ use sensor/sht40
 use display/oled-096
 use led/indicator
 use led/ws2812b
+use switch/ec11e
 use switch/ts1187a
 use sounder/mlt8530
 use connector/header
@@ -47,6 +48,14 @@ device Zoo {
 
     mcu.in(key) -- 按钮: Button -- GND
     mcu.out(status) -- r1: Res(1k) -- 红灯: Led(red) -- GND
+
+    // Its shaft comes out of the lid.
+    旋钮: Knob
+    旋钮.C -- GND
+    旋钮.E -- GND
+    V3V3 -- r4: Res(3.3k) -- 旋钮.A
+    V3V3 -- r5: Res(3.3k) -- 旋钮.B
+    V3V3 -- r6: Res(3.3k) -- 旋钮.D
 
     蜂鸣器: Buzzer
     蜂鸣器.vcc -- V3V3
@@ -95,6 +104,7 @@ device Zoo {
         place usb.j edge bottom at 32mm
         place 串口 edge right at 26mm
         place 屏幕 at 32mm 36mm
+        place 旋钮 at 9mm 26mm
         place r1 bottom
         place r2 bottom
         place 升压 bottom

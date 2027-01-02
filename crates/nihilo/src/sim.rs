@@ -13,7 +13,7 @@ use crate::{Context, Done, picture};
 use nihilo_ir::machine::{CableEnd, JointKind, Machine, MachineAction, MachineExpectation, MachineScenario, MachineStep, REST_SPEED};
 use nihilo_ir::*;
 use nihilo_lab::kept::order::{self, Order};
-use nihilo_lab::side_by_side;
+use nihilo_lab::{News, side_by_side};
 use nihilo_lang::{CompiledMachine, Found, MachineProject, Project};
 use nihilo_motion::film::Film;
 use nihilo_motion::machine::Moving;
@@ -419,7 +419,7 @@ pub fn judged(r: &SimReport, more: &Moved, more_lines: &str) -> String {
 }
 
 /// What is known of a run of a machine as soon as it is over. Temperatures and what is seen of a movement are judged once all are.
-fn told_at_once(m: &Machine, moving: &Moving, p: &nihilo_native::Played) -> String {
+fn told_at_once(m: &Machine, moving: &Moving, p: &nihilo_native::Played) -> News {
     let mut why = nihilo_lab::missed(&p.report);
     let checks = p.checks.iter().flatten().filter(|c| !c.passed).map(|c| format!("`{}`, seen: {}", c.text, c.measured));
     why.extend(checks);
@@ -431,7 +431,8 @@ fn told_at_once(m: &Machine, moving: &Moving, p: &nihilo_native::Played) -> Stri
         true if p.checks.iter().any(Option::is_none) => "broke nothing so far, and the rest is judged when all are over,",
         true => "passed",
     };
-    nihilo_lab::word(word, p.report.host_seconds, &why)
+    let text = nihilo_lab::word(word, p.report.host_seconds, &why);
+    if word == "failed" { News::Heard(text) } else { News::Far(text) }
 }
 
 /// What a run of a machine has besides the report of its devices.

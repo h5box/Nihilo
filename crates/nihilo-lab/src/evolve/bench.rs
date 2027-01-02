@@ -3,7 +3,7 @@
 use super::cache::{Cache, key};
 use super::score::{Verdict, judge, lost};
 use crate::Watch;
-use crate::crew::mistrust;
+use crate::crew::{News, mistrust};
 use nihilo_ir::*;
 use nihilo_lang::Project;
 use nihilo_native::{Firmware, Image, RunOptions, Seconds, Session, SessionOptions, board, build_firmware, build_with};
@@ -64,7 +64,7 @@ impl Bench {
             })
         };
         let total = jobs.len();
-        let images = w.each(&jobs, build, |done, _| (total > 1).then(|| format!("{done} of {total} firmware images built")))?;
+        let images = w.each(&jobs, build, |done, _| (total > 1).then(|| News::Far(format!("{done} of {total} firmware images built"))))?;
         for ((key, _), image) in jobs.into_iter().zip(images) {
             self.images.insert(key, image?);
         }

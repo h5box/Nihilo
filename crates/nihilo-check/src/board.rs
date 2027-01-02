@@ -582,7 +582,12 @@ fn size(f: &Facts, out: &mut Diags) {
     let mut d = Diag::error("C032", format!("the {what} becomes {} mm, the limit is {} mm", show(outer), show(limit)));
     let mut turned = (*f.d).clone();
     turned.limits.size_mm = Some((limit.1, limit.0, limit.2));
-    if let Some(name) = f.d.highest().filter(|_| outer.2 > limit.2) {
+    if let Some((id, out_mm)) = f.d.highest_shaft_mm().filter(|_| outer.2 > limit.2) {
+        let of = if f.d.enclosure.is_some() { "outside of the case" } else { "above the board" };
+        let help =
+            format!("the shaft of {} ends {out_mm:.1} mm {of}, and nothing stands out farther: take one with a shorter shaft", f.path(id));
+        d = f.about(d.help(help), id);
+    } else if let Some(name) = f.d.highest().filter(|_| outer.2 > limit.2) {
         d = d.help(format!("nothing stands higher than {name}"));
         if let Some(id) = f.d.part_by_path(name) {
             d = f.about(d, id);

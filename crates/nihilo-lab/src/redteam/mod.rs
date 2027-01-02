@@ -31,7 +31,7 @@ mod whole;
 mod wrap;
 
 use crate::Watch;
-use crate::crew::{Clock, UnderWay};
+use crate::crew::{Clock, News, UnderWay};
 use crate::kept::{self, Keep, Kept};
 use acts::there_and_back;
 pub(crate) use attack::TURNED;
@@ -274,16 +274,16 @@ pub struct Listed {
 }
 
 /// What is told while so many attacks are made.
-fn news(total: usize) -> impl FnMut(usize, &Result<(AttackResult, f64), Diag>, &UnderWay) -> Option<String> {
+fn news(total: usize) -> impl FnMut(usize, &Result<(AttackResult, f64), Diag>, &UnderWay) -> Option<News> {
     let mut clock = Clock::new(total);
     move |done, r, under| {
         let (r, _) = r.as_ref().ok()?;
         // Whoever has to repair it need not wait for the end.
         if r.verdict > r.tolerated {
             let why = r.findings.iter().find(|f| f.is_error()).map_or(String::new(), |f| format!(": {} {}", f.code, f.message));
-            return Some(format!("{done}/{total} attacks{}, {} has failed{why}", clock.left(done, under), r.name));
+            return Some(News::Heard(format!("{done}/{total} attacks{}, {} has failed{why}", clock.left(done, under), r.name)));
         }
-        clock.strikes(done, 20).then(|| format!("{done}/{total} attacks{}, last {}", clock.left(done, under), r.name))
+        clock.strikes(done, 20).then(|| News::Far(format!("{done}/{total} attacks{}, last {}", clock.left(done, under), r.name)))
     }
 }
 

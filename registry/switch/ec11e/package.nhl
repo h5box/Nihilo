@@ -45,7 +45,8 @@ part Knob {
         pad F1 tht oval 2.1mm x 3.6mm at -5.5mm 0mm drill 1.5mm x 3mm
         pad F2 tht oval 2.1mm x 3.6mm at 5.5mm 0mm drill 1.5mm x 3mm
     }
-    // Without the bush of 7 mm above it, and the shaft, which ends 24.5 mm above the board.
+    // Without the bush, 7 mm wide and high, and the shaft of 6 mm, which ends 24.5 mm above the board (drawing 5, "vertical with push-on
+    // switch"). A quarter of a millimetre of air around the bush is an estimate.
     body 11.7mm x 12mm x 4.5mm leads 3.5mm color "#b8bcc0"
-    opening button 7.5mm x 7.5mm at 0mm 0mm 4.5mm
+    opening shaft 7.5mm x 7.5mm at 0mm 0mm 24.5mm
 }

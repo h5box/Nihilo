@@ -571,6 +571,27 @@ fn sockets_at_every_edge() {
     assert!(text.contains("No two opposite edges are free") && text.contains("Ask the support") && text.contains("16.42 USD"), "{text}");
 }
 
+/// A knob is no part with an order number: whoever builds the device hears that it is missing, and from where.
+#[test]
+fn a_bare_shaft_is_told() {
+    let sheet = |part: &str| {
+        let source = format!(
+            "use switch/ec11e switch/ts1187a\n device Turns {{ net GND ground\n k: {part}\n
+             board {{ size 40mm x 30mm; corner 2mm; screws \"M2.5\" inset 3.5mm\n place k at 20mm 15mm }}\n enclosure {{ wall 2mm; below 4mm }} }}"
+        );
+        let mut project = nihilo_lang::Project::detached();
+        project.overlay.insert("hw/main.nhl".into(), source);
+        let c = nihilo_lang::compile(&project);
+        let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+        let placements = d.real_parts().map(|(id, _)| nihilo_geom::place::fixed(&d, id).unwrap()).collect();
+        order_sheet(&d, &Layout { placements, ..Layout::default() }, 5)
+    };
+    let (knob, button) = (sheet("Knob"), sheet("Button"));
+    assert!(knob.contains("The shaft of SW1 comes out of the case bare"), "{knob}");
+    assert!(!knob.contains("what presses a button"), "no cap is printed for it: {knob}");
+    assert!(!button.contains("comes out of the case bare") && button.contains("what presses a button"), "{button}");
+}
+
 /// Motors and batteries are bought and connected; nobody solders or places them.
 #[test]
 fn what_hangs_on_the_board() {

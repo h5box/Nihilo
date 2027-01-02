@@ -231,6 +231,11 @@ def source(part, shop):
     return out + ['datasheet "%s"' % about["address"]]
 
 
+def shape_name(part):
+    """What its footprint is called: the case, and what else makes another of it, such as the length of a shaft."""
+    return getattr(part, "shape", "") or case_name(part.product)
+
+
 def block(head, lines):
     return ["%s {" % head] + ["    " + line for line in lines] + ["}"]
 
@@ -262,7 +267,7 @@ def merge(parts, name, shop):
 
     cases = {}
     for part in parts:
-        cases.setdefault(case_name(part.product), part)
+        cases.setdefault(shape_name(part), part)
     lines = ["class " + first.cls, 'brief "%s"' % (first.brief if len(parts) == 1 else "%s, %s; and %d more" % (first.product.sheet.name, first.brief.split(", ", 1)[1], len(parts) - 1))]
     rows = []
     if len(parts) > 1:
@@ -276,7 +281,7 @@ def merge(parts, name, shop):
         rows.append(["mpn"] + shown + (["footprint"] if many else []) + [key.replace("_", "-") for key in columns])
         for i in cheapest_first(parts, columns, first.params, shop) if any(key in columns for key, _ in first.params) else range(len(parts)):
             part = parts[i]
-            rows.append([part.product.number] + [found[i].get(c, "") for c in shown] + ([case_name(part.product)] if many else [])
+            rows.append([part.product.number] + [found[i].get(c, "") for c in shown] + ([shape_name(part)] if many else [])
                         + [columns[key][i] for key in columns])
     for key, kind in first.params:
         if key in first.always and key not in columns:
@@ -311,7 +316,8 @@ def merge(parts, name, shop):
             lines += wrap(note)
         # A cell lies in a holder, and has no copper of its own.
         if part.lands:
-            lines += block('footprint "%s"' % case, part.lands + ([shape] if len(cases) > 1 else []))
+            own = part.top if any(one.top != first.top for one in cases.values()) else []
+            lines += block('footprint "%s"' % case, part.lands + ([shape] + own if len(cases) > 1 else []))
     lines.append(shapes[0])
     lines += first.top
     return block("part " + name, lines), rows

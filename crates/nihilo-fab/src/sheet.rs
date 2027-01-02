@@ -969,6 +969,15 @@ impl<'a> Sheet<'a> {
             } else {
                 ""
             };
+            let turned = self.d.real_parts().filter(|(id, _)| self.d.body(*id).openings.iter().any(|o| o.kind == OpeningKind::Shaft));
+            let turned: Vec<String> = turned.map(|(_, part)| part.refdes.clone()).collect();
+            if !turned.is_empty() {
+                p.say(format!(
+                    "The shaft of {} comes out of the case bare. The knob that goes onto it is in no list here: buy or print one that fits the shaft as \
+                     the datasheet draws it, and push it on when the case is closed.",
+                    turned.join(", ")
+                ));
+            }
             p.say(format!(
                 "On the printer the base lies as in its file and the lid turned over{plungers}: with a nozzle of 0.4 mm and layers of 0.2 mm \
                  nothing needs supports. Nobody has printed this enclosure yet. Try it with one board before you print them all."

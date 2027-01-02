@@ -31,28 +31,29 @@ at 06:52 to a `fab` that passes at 07:07, 15 minutes, with two rounds of `fab` o
 
 ### To be repaired before the release
 
-- **The case of a knob cannot be closed, and everything is green.** The shaft of `switch/ec11e` ends 24.5 mm above the board; its package says so in a comment, and gives `opening button`. `fab`
+- **The case of a knob cannot be closed, and everything is green.** REPAIRED: `opening shaft`, a round hole and no cap, with the tip of the shaft as its height. What was wrong: the shaft of `switch/ec11e` ends 24.5 mm above the board; its package says so in a comment, and gives `opening button`. `fab`
   prints a solid cap for it, `button-SW1.stl`, 9.5 mm across, in the very place of the shaft, and a lid of ordinary height over it all. `nihilo init`, a `Knob` and `fab --draft` show it. The page shows a flat button. `outside .. 14.9 mm` ought to be some 31 mm, and a
   `limits size` is judged by the wrong number. `switch/pec11r` has the same line. A knob wants a round hole and its height; there is no kind of `opening` for that which does not print a cap or call it a window.
-- **The README's own example warns that it fails, and it does not.** `fab` of an untouched `sentinel`: "warning[R012]: `boot` breaks promises before anybody attacks the device: expect term "monitor 0.1.0" by 1s (seen:
+- **The README's own example warns that it fails, and it does not.** REPAIRED: the number of the device's version stays when prices and sellers are cleared before the attacks; its greeting held it. `fab` of an untouched `sentinel`: "warning[R012]: `boot` breaks promises before anybody attacks the device: expect term "monitor 0.1.0" by 1s (seen:
   not received)", "help: let the device pass `nihilo sim` first". It had passed `sim`, and `sim --exact`. Again for `late-supply`. The greeting comes once after power-up, and
   the attack finds the device at work: R004 in DIAGNOSTICS says that such promises are left out, R012 blames the device. Repeated in 15 s: `nihilo redteam 'esd +8kV on usb.j.VBUS at rest'`.
-- **Whoever turns a knob gets "the device does not find back to work", for a device that is well.** `error[R004]` at `miswire usb.j.CC1 to GND for 1s`, `power-loss host at rest for 1s` and two more. `turned` is a place, not a movement: the scenario ends at -3,
+- **Whoever turns a knob gets "the device does not find back to work", for a device that is well.** REPAIRED: after a loss of power or a restart the knob is tried from each of its positions, and only a device that finds back from none is blamed. `error[R004]` at `miswire usb.j.CC1 to GND for 1s`, `power-loss host at rest for 1s` and two more. `turned` is a place, not a movement: the scenario ends at -3,
   the next round begins there, and "one step back" is a step forward. After a cut supply the firmware begins at 3 minutes and the knob comes back from -3: 6 minutes (worked out from when the display read what, not traced).
   The help says "let a watchdog restart the firmware", which it had. What cures it is a scenario that first turns to the stop (`set knob.turned -25 over 500ms`) and ends at 0. Either redteam puts the
   stimuli back before it judges, or R004 says: the scenario did not begin with `knob.turned` where it began the first time.
-- **A forgotten `hal_i2c_init()` is answered with wrong advice.** "warning[S047]: the firmware switches mcu.PC1, `bus`, .. but the pin is no output .. help: make it one before: hal_pin_mode(.., HAL_OUT)". For a pin of an `i2c`
+- **A forgotten `hal_i2c_init()` is answered with wrong advice.** REPAIRED: the advice names the bus and its own call, `hal_i2c_init(BOARD_BUS, 400000)`; spi, uart, can and i2s alike. "warning[S047]: the firmware switches mcu.PC1, `bus`, .. but the pin is no output .. help: make it one before: hal_pin_mode(.., HAL_OUT)". For a pin of an `i2c`
   function it has to say `hal_i2c_init(BOARD_BUS, 400000)` first. `oled.h` does not say that the bus has to be begun either, and the error beside it says only "nothing that can be read stood on `oled`".
 - **The README for an archive sent the newcomer to Rust.** REPAIRED in the text of both languages. `cargo install --locked --path crates/nihilo` was the first command of Quick start, and the archive has no `crates`; where to put the
   program was not said. The page inside the archive points 59 times to `docs/` and `examples/`, pictures too, and none of that is there: it now says so and names `nihilo explain`. Better still
   would be links that lead to the repository on the web, in the copy that goes into the archive. Nobody has tried the line for macOS and Windows.
 - **Numbers and a sentence of the README were of an older program.** REPAIRED. 9 scenarios and 32 promises instead of 8 and 25, 49 files, 92 s with 9 contacts; `check` of `wifi` no longer warns of its radio module, since the template has another one.
+  And the sentence that `fab` refuses `battery` for 9 V in the place of its cell: `fab --test-later` of the template as it comes writes the board, after 15 min 43 s and 309 attacks.
 
 ### Later
 
 - `expect oled "1:00" by 64s` passed "at 830ms": the text had stood there since a minute before the press that it was meant for. The language has the cure (`at 63s { press knob; expect .. by 200ms }`), and nobody points to it. A note
   when a `by` is kept before the last event of its scenario would.
-- `--draft` and `fab` into a file or a pipe write a line for every step of progress: 111 of 184 lines of the draft are `test plan: .. of 64 runs`. An agent pays for each of them. One line in ten seconds is enough where nobody watches.
+- `--draft` and `fab` into a file or a pipe write a line for every step of progress: 111 of 184 lines of the draft are `test plan: .. of 64 runs`. An agent pays for each of them. (Since then one line in ten seconds where nobody watches.) One line in ten seconds is enough where nobody watches.
 - `place` of a board that is too small: "F001: buzzer.bz does not fit" names the part that came last, not how much is missing. 72 x 40 mm instead of 60 x 36 was a guess.
 - `Q011`: "nobody at the jig can do `set knob.turned -25`". A hand can, like a press. So no knob is ever tested, and the jig lets a board pass without its buzzer transistor.
 - The page shows a knob as a slider from -1000 to 1000: one point of the screen is five clicks. Two buttons, one click each way, would do. And the button that pulls the cable is called "Disconnect connected".

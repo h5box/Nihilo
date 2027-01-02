@@ -17,8 +17,8 @@ mod source;
 mod table;
 mod variant;
 
-use crate::Watch;
 use crate::plan::spread::{Factor, at_high_edge, pieces, runs};
+use crate::{News, Watch};
 use bench::{Bench, Job};
 use front::{Rated, front};
 use nihilo_ir::*;
@@ -183,7 +183,8 @@ impl Field for Shop<'_, '_, '_> {
             }
         };
         let total = picks.len();
-        let done = self.w.each(picks, scores, |n, _| (n % 500 == 0).then(|| format!("laws of {n} of {total} variants checked")))?;
+        let done =
+            self.w.each(picks, scores, |n, _| (n % 500 == 0).then(|| News::Far(format!("laws of {n} of {total} variants checked"))))?;
         let mut out = Vec::new();
         for r in done {
             if let Err(why) = &r

@@ -208,7 +208,7 @@ build/fab: 49 files; order.md says how to order, `nihilo deploy` prepares it
 nihilo view
 ```
 
-其他模板：不带 `--from` 为 LED 闪烁最小工程；`battery` 为锂电池供电的温湿度计（仿真全部通过，但 `fab` 目前拒绝输出：电池座误接 9 V 或 12 V 时稳压芯片会损坏）；`wifi` 为联网灯；`lever` 为两块板、一条线缆、一个关节的最小机器。
+其他模板：不带 `--from` 为 LED 闪烁最小工程；`battery` 为锂电池供电的温湿度计；`wifi` 为联网灯；`lever` 为两块板、一条线缆、一个关节的最小机器。
 
 </details>
 
