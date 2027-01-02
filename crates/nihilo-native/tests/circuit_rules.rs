@@ -967,6 +967,47 @@ fn a_regulator_that_is_fed_through_its_enable_pin_stands_still() {
     }
 }
 
+/// The far side of an isolator wakes up: a switch that lets 10 mA through feeds the upper transistor of an output, and nothing holds the volts
+/// between both. First the transistor has to stand far in its bend to take 10 mA, for the line is still low. From below that bend a round of
+/// Newton leads to the supply, from there back below it, and with every sixth round going half its way that was a circle of six, for ever.
+#[test]
+fn a_switch_at_its_limit_wakes_up_in_front_of_a_transistor() {
+    let mut b = Bench::new();
+    b.source("supply", "IN", 2.5, 0.05);
+    b.source("knob", "EN", 0.0, 1.0);
+    b.source("far", "FAR", 0.0, 0.05);
+    let pins: Vec<_> = ["IN", "EN", "OUT", "GND"].into_iter().map(|name| (pin(name, PinKind::Passive), Some(name))).collect();
+    let switch = [("volts", 10.0), ("dropout_ohms", 1.0), ("limit", 10e-3), ("en_volts", 1.0)];
+    let elements: [Inside; 3] = [
+        (Ldo, &["IN", "on", "GND", "EN"], &switch),
+        (Resistor, &["on", "GND"], &[("ohms", 100e3)]),
+        (Pmos, &["OUT", "GND", "on"], &[("vto", 1.0), ("kp", 5.0), ("rds", 49.0)]),
+    ];
+    b.assembly("u1", PartClass::Other, &pins, &elements);
+    b.resistor("load", "OUT", "FAR", 1e3);
+    let d = Device::of(&b);
+    for volts in (0..14).map(|n| 2.0 + 0.1 * f64::from(n)) {
+        for far in (0..10).map(|n| 0.1 * f64::from(n)) {
+            let mut s = Script::default();
+            s.at(0.0, at_once(d.param("supply.e.volts"), volts)).at(0.0, at_once(d.param("far.e.volts"), far));
+            s.at(1e-6, at_once(d.param("knob.e.volts"), 3.0));
+            // The channel, its resistance and the load share what the switch leaves.
+            let [mut amps, mut channel] = [0.0, 0.0];
+            for _ in 0..50 {
+                let on = volts - 1.05 * amps;
+                channel = amps / (5.0 * (on - 1.0 - channel / 2.0));
+                amps = (on - channel - far) / 1049.05;
+            }
+            for fidelity in BOTH {
+                let run = d.run(&measured(&s, 1e-4), &[fidelity]);
+                let what = format!("behind the transistor, {volts} V over {far} V, {fidelity}");
+                assert!(run.error().is_none(), "{what}: {:?}", run.error());
+                near(&what, run.net(d.net("OUT")).last, far + 1000.05 * amps, 1e-3);
+            }
+        }
+    }
+}
+
 /// A switch with a supply of its own, as the VBIAS of a TPS22860 is one, lets 0.3 V through as well as 5 V: it draws nothing from its input for itself.
 #[test]
 fn a_switch_with_a_supply_of_its_own_lets_little_through() {
