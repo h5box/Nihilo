@@ -702,6 +702,15 @@ fn the_lamp_of_the_guide_bears_a_spark() {
     assert!(!found["result"].is_null() && broken == 0, "{found:#}");
 }
 
+/// Tests run side by side, and what one of them clears away is not for another.
+#[test]
+fn no_two_tests_share_a_directory() {
+    let (one, other) = (Dir::new("shared"), Dir::new("shared"));
+    std::fs::write(one.0.join("file"), "").unwrap();
+    drop(other);
+    assert!(one.0.join("file").exists());
+}
+
 /// The first device of the README says its name and its version once after power-up. The attacks have to hear that as `sim` does, and
 /// blame a device that says something else.
 #[test]
