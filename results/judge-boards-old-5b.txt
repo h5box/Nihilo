@@ -1,0 +1,17 @@
+test 9d41e0f4f026ca5f66c84930f45396c5cc413684 -p nihilo --lib the_boards_of_examples_5 -- --ignored --nocapture
+passed, code 0, 2904 s
+
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.17s
+     Running unittests src/lib.rs (/opt/nihilo-worker/target/debug/build/nihilo/5f6ddb9797587834/out/nihilo-5f6ddb9797587834)
+running 1 test
+arm6/bench: no board of its own
+test stages::boards::the_boards_of_examples_5 has been running for over 60 seconds
+blind/honey-scale: cac7d57fd634: 0 missing, 0.0 K too warm, 0 errors, 356 mm of track, 156 vias; 0 times other places; 69 s played, 17 s laid out
+blocks/cell-light: c6f3ca7eb099: 0 missing, 0.0 K too warm, 0 errors, 365 mm of track, 141 vias; 0 times other places; 13 s played, 37 s laid out
+blower/drive: 8044ed6b91a4: 0 missing, 0.0 K too warm, 0 errors, 649 mm of track, 155 vias; 0 times other places; 1827 s played, 100 s laid out
+busbars/reader: aa9a6c8ff930: 0 missing, 0.0 K too warm, 0 errors, 304 mm of track, 182 vias; 0 times other places; 772 s played, 24 s laid out
+gripper/board: 425e16e703c3: 0 missing, 0.0 K too warm, 0 errors, 276 mm of track, 129 vias; 0 times other places; 5 s played, 27 s laid out
+lever: no board of its own
+two-legs/ankles: no board of its own
+test stages::boards::the_boards_of_examples_5 ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 2903.23s
