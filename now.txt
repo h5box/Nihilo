@@ -1,6 +1,6 @@
 make-hub-3: judge 87dba1bd4757b94bc134bf6b7c09132be9961ac6 examples/arm6/hub fab --effort 4
-126/536 attacks, `supply source with ripple of 1MHz` is under way for 32 min, last esd -4kV on usb.CC1 at rest
-129/536 attacks, `supply source with ripple of 1MHz` is under way for 32 min, last esd +8kV on usb.CC1 while the bus is busy
-132/536 attacks, `supply source with ripple of 1MHz` is under way for 33 min, last esd +4kV on usb.CC2 at rest
-attacks: 133 of 536 runs after 56 min, waiting for `supply source with ripple of 1MHz` (34 min so far), `esd -4kV on usb.CC2 at rest` (52 s so far), `esd -4kV on usb.CC2 while the bus is busy` (32 s so far) and 1 more
-attacks: 136 of 536 runs after 57 min, waiting for `supply source with ripple of 1MHz` (34 min so far), `esd -8kV on usb.CC2 at rest` (47 s so far), `esd -8kV on usb.CC2 while the bus is busy` (30 s so far) and 1 more
+attacks: 160 of 536 runs after 66 min, waiting for `miswire bus.P1 to VSERVO (12V) for good` (2 min so far), `miswire bus.P1 to V5 (5V) for 1s` (75 s so far), `miswire bus.P1 to V5 (5V) for good` (73 s so far) and 1 more
+161/536 attacks, about 2.5 h left, last miswire bus.P1 to V5 (5V) for 1s
+attacks: 163 of 536 runs after 66 min, waiting for `miswire bus.P1 to V5 (5V) for good` (2 min so far), `miswire bus.P1 to V3V3 (3.3V) for 1s` (31 s so far), `miswire bus.P1 to V3V3 (3.3V) for good` (30 s so far) and 1 more
+164/536 attacks, about 2.5 h left, last miswire bus.P1 to V3V3 (3.3V) without supply
+attacks: 165 of 536 runs after 67 min, waiting for `miswire bus.P1 to V3V3 (3.3V) for 1s` (85 s so far), `miswire bus.P1 to V3V3 (3.3V) for good` (85 s so far), `miswire bus.P2 to GND for 1s` (42 s so far) and 1 more
