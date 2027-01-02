@@ -1,6 +1,6 @@
 m-grip4: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blower/grip fab --effort 4
-394/523 attacks, `power-loss c2 at rest until BP is at 3.68V while chg takes 630mW` is under way for 5 min, last power-loss c2 while the bus is busy until BP is at 3.68V while chg takes 630mW
-attacks: 395 of 523 runs after 2.4 h, waiting for `power-loss c3 at rest until BP is at 3.68V while chg takes 630mW` (73 s so far), `power-loss c3 while the bus is busy until BP is at 3.68V while chg takes 630mW` (60 s so far), `temperature start and work at 0C` (30 s so far) and 1 more
-attacks: 395 of 523 runs after 2.4 h, waiting for `power-loss c3 at rest until BP is at 3.68V while chg takes 630mW` (2 min so far), `power-loss c3 while the bus is busy until BP is at 3.68V while chg takes 630mW` (2 min so far), `temperature start and work at 0C` (60 s so far) and 1 more
-attacks: 395 of 523 runs after 2.4 h, waiting for `power-loss c3 at rest until BP is at 3.68V while chg takes 630mW` (2 min so far), `power-loss c3 while the bus is busy until BP is at 3.68V while chg takes 630mW` (2 min so far), `temperature start and work at 0C` (2 min so far) and 1 more
-396/523 attacks, about 46 min left, last temperature start and work at 40C
+411/523 attacks, about 41 min left, last operator sw hammered while drive takes 240W
+attacks: 411 of 523 runs after 2.6 h, waiting for `operator sw pressed for good while chg takes 630mW` (81 s so far), `operator sw hammered while chg takes 630mW` (72 s so far), `second-blow at 50C, meanwhile fair away and back` (58 s so far) and 1 more
+412/523 attacks, about 41 min left, last second-blow at 50C, meanwhile fair away and back
+attacks: 413 of 523 runs after 2.6 h, waiting for `operator sw pressed for good while chg takes 630mW` (2 min so far), `operator sw hammered while chg takes 630mW` (2 min so far), `second-blow at 50C, meanwhile sw pressed` (53 s so far) and 1 more
+414/523 attacks, about 40 min left, last second-blow at 50C, meanwhile sw pressed
