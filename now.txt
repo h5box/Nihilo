@@ -1,6 +1,6 @@
 m-brain3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/brain fab --effort 4
-round 1: 36 of 37 runs after 6 min, waiting for `busy.N to busy.P` (6 min so far)
-round 1: 36 of 37 runs after 7 min, waiting for `busy.N to busy.P` (7 min so far)
-round 1: 36 of 37 runs after 7 min, waiting for `busy.N to busy.P` (7 min so far)
-round 1: 36 of 37 runs after 8 min, waiting for `busy.N to busy.P` (8 min so far)
-round 1: 36 of 37 runs after 8 min, waiting for `busy.N to busy.P` (8 min so far)
+test plan: where gate.OVP to GND ends, which climbs for seconds, on 256 good boards
+test plan: where rover1.B to GND ends, which climbs for seconds, on 256 good boards
+test plan: where FB to GND ends, which climbs for seconds, on 256 good boards
+test plan: where FBMID to GND ends, which climbs for seconds, on 256 good boards
+test plan: where CS0 to GND ends, which climbs for seconds, on 256 good boards
