@@ -5,6 +5,8 @@ mod cli;
 use cli::{Dir, codes, nihilo, nihilo_with};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 
 #[test]
 fn templates_start_clean() {
@@ -72,11 +74,25 @@ fn every_example_passes_its_check() {
     found.sort();
     assert!(found.len() > 10, "{found:?}");
     let bad = |project: &PathBuf| {
-        let made = nihilo(project, &["check"]);
-        (made["ok"] != true).then(|| format!("{}: {:#}", project.strip_prefix(&dir.0).unwrap().display(), made["diagnostics"]))
+        let name = project.strip_prefix(&dir.0).unwrap().display();
+        let Ok(made) = std::panic::catch_unwind(|| nihilo(project, &["check"])) else {
+            return Some(format!("{name}: no answer, see above"));
+        };
+        (made["ok"] != true).then(|| format!("{name}: {:#}", made["diagnostics"]))
     };
-    let bad: Vec<String> = found.iter().filter_map(bad).collect();
-    assert!(bad.is_empty(), "{}", bad.join("\n"));
+    // Two at a time, for the tests beside this one need processors as well. What is wrong is told in the order of the names.
+    let (next, told) = (AtomicUsize::new(0), Mutex::new(Vec::new()));
+    let work = || {
+        while let Some((i, project)) = Some(next.fetch_add(1, Relaxed)).and_then(|i| Some((i, found.get(i)?))) {
+            let bad = bad(project);
+            told.lock().unwrap().extend(bad.map(|what| (i, what)));
+        }
+    };
+    std::thread::scope(|s| (0..2).for_each(|_| drop(s.spawn(work))));
+    let mut told = told.into_inner().unwrap();
+    told.sort();
+    assert_eq!(next.into_inner(), found.len() + 2, "not all were looked at");
+    assert!(told.is_empty(), "{}", told.into_iter().map(|x| x.1).collect::<Vec<_>>().join("\n"));
 }
 
 /// Whoever starts from one starts from a device that keeps its promises, under whatever name.

@@ -69,6 +69,7 @@ The three longest parts of a full run, by the clock of run 53251223709 on 79c921
 | `program 3` | 44: 6 to build, 35 of tests | `dev` 14.5: `what_it_shows_is_on_the_page` begins after 9 minutes and takes 5.4. `quick` 9.7: `an_arm_that_is_too_weak_fails_by_its_full_joint` takes all of it, the last 5 minutes alone. `joint` 3.8, `replay` 3.5 |
 | `simulator 2` | 40: 25 of tests | **10.8 are no test: `apt-get` fetched the 110 MB of `gcc-arm-none-eabi` at 180 kB/s** and stood still twice for five minutes; `simulator 1` had it within 44 s in the same run. `small` 7: `spoilt_joints_are_refused` 4.5 |
 
-Cheapest first, none of it done: keep that compiler from one run to the next as the referees are kept; check the examples side by side; begin the longest test of a program first.
+Done since: that compiler is kept for a month by the parts that need it, and fetched anew when what is kept is broken. The examples are checked two at a time: 264 s instead of 448 on four cores with
+nothing beside them. What is left of it is one of them, `arm6`, whose bodies take four minutes when nothing is known. Not done: begin the longest test of a program first.
 
 Still open: one attack in `grip` (`drive.reckons`) takes 28 minutes on one processor while three wait the first time; and a resistor of another value voids all that was asked of a board.
