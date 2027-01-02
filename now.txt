@@ -1,6 +1,6 @@
 t-page-native: test 599682987ef897d08e981ff62abd1f0ad969503a -p nihilo-native
-test keeps_settings_when_the_supply_fails ... ok
-test makes_pulses_for_lamps ... ok
-test fetches_as_fast_as_the_flash_reads ... ok
-test nobody_acknowledges_a_controller_that_is_alone ... ok
-test programs_of_others_begin ... ok
+test terminal ... ok
+test ssd1306 ... ok
+test speaker ... ok
+test tmp112 ... ok
+test tmp117_driver ... ok
