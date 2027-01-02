@@ -68,3 +68,7 @@
 8 arm-joint24j judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/joint24 fab --effort 4
 5 arm-m36 stop arm-j1-solid
 6 arm-fetch1 judge 3c815bc0eaf5e3b6fe687eaa7b7307a43d1cf3f4 examples/fetch fab
+# Slow, for power-physics: one fault of examples/joint24 takes more than 83 minutes on worker 8, and is not done in 17 minutes alone.
+# Commit 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac, nothing else running:
+#   nihilo -C examples/joint24 faults --rounds 1 "buck.EP to buck.SW"
+# The sound device comes first, 27 stories in 8 minutes on four cores. Which story of the fault takes so long is not known.
