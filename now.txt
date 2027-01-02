@@ -1,6 +1,6 @@
 m-walks2: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/turtle-car/walks fab --effort 4
-attacks: 340 of 488 runs after 28 min, waiting for `operator sgo hammered` (23 min so far), `stimulus desk.creep at 0` (4 min so far), `stimulus desk.creep at 10m` (3 min so far) and 1 more
-341/488 attacks, `operator sgo hammered` is under way for 23 min, last stimulus desk.creep at 0
-attacks: 348 of 488 runs after 29 min, waiting for `operator sgo hammered` (24 min so far), `stimulus desk.back at 5deg` (2 min so far), `stimulus dl.slot at 400m` (47 s so far) and 1 more
-349/488 attacks, `operator sgo hammered` is under way for 24 min, last stimulus desk.back at 5deg
-attacks: 349 of 488 runs after 30 min, waiting for `operator sgo hammered` (25 min so far), `stimulus dl.slot at 400m` (83 s so far), `stimulus dl.slot at 600m` (66 s so far) and 1 more
+attacks: 365 of 488 runs after 38 min, waiting for `operator sgo hammered` (33 min so far), `stimulus dr.axle at -0.6mm` (2 min so far), `stimulus dr.axle at 0.6mm` (2 min so far) and 1 more
+attacks: 365 of 488 runs after 39 min, waiting for `operator sgo hammered` (34 min so far), `stimulus dr.axle at -0.6mm` (3 min so far), `stimulus dr.axle at 0.6mm` (2 min so far) and 1 more
+attacks: 365 of 488 runs after 39 min, waiting for `operator sgo hammered` (34 min so far), `stimulus dr.axle at -0.6mm` (3 min so far), `stimulus dr.axle at 0.6mm` (3 min so far) and 1 more
+attacks: 365 of 488 runs after 40 min, waiting for `operator sgo hammered` (35 min so far), `stimulus dr.axle at -0.6mm` (4 min so far), `stimulus dr.axle at 0.6mm` (3 min so far) and 1 more
+366/488 attacks, `operator sgo hammered` is under way for 35 min, last stimulus dr.axle at -0.6mm
