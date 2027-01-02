@@ -1,6 +1,6 @@
-t-page-lab2: test 599682987ef897d08e981ff62abd1f0ad969503a -p nihilo-lab
-test odd::a_charger_that_was_talked_into_twelve_volts ... ok
-test odd::a_clock_that_begins_anew_is_watched_for_the_whole_scenario ... ok
-test odd::a_device_that_counts ... ok
-test odd::a_device_that_leaves_its_charger ... ok
-test odd::a_device_that_judges_what_it_measures ... ok
+t-page-native: test 599682987ef897d08e981ff62abd1f0ad969503a -p nihilo-native
+test a_chip_that_starts_later_gets_a_later_scenario ... ok
+test a_clock_that_begins_anew_disturbs_no_driver has been running for over 60 seconds
+test a_computer_knows_a_device_by_the_numbers_of_its_source has been running for over 60 seconds
+test a_watchdog_that_bites_again_and_again_is_told has been running for over 60 seconds
+test every_chip_does_what_hal_h_promises has been running for over 60 seconds
