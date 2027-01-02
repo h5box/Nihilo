@@ -1,0 +1,16 @@
+test 9d41e0f4f026ca5f66c84930f45396c5cc413684 -p nihilo --lib the_boards_of_examples_8 -- --ignored --nocapture
+passed, code 0, 164 s
+
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.15s
+     Running unittests src/lib.rs (/opt/nihilo-worker/target/debug/build/nihilo/5f6ddb9797587834/out/nihilo-5f6ddb9797587834)
+running 1 test
+arm6/hub/alone/bench: fd1d12d093be: 0 missing, 0.0 K too warm, 0 errors, 2 mm of track, 1 vias; 0 times other places; 0 s played, 0 s laid out
+blind/roof-window/wall: eea4910bad92: 0 missing, 0.0 K too warm, 0 errors, 523 mm of track, 207 vias; 0 times other places; 18 s played, 17 s laid out
+test stages::boards::the_boards_of_examples_8 has been running for over 60 seconds
+blocks/stop-valve: 7950688aad63: 0 missing, 0.0 K too warm, 0 errors, 670 mm of track, 446 vias; 0 times other places; 40 s played, 73 s laid out
+brain/look: no board of its own
+duck: no board of its own
+joint24/alone/bench: 2391081532ca: 0 missing, 0.0 K too warm, 0 errors, 14 mm of track, 36 vias; 0 times other places; 0 s played, 1 s laid out
+room-climate: caceb9220091: 0 missing, 0.0 K too warm, 0 errors, 247 mm of track, 148 vias; 0 times other places; 5 s played, 3 s laid out
+test stages::boards::the_boards_of_examples_8 ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 160.99s
