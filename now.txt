@@ -1,6 +1,6 @@
 arm-joint24j: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/joint24 fab --effort 4
-round 1: 372 of 1020 runs after 4.4 h, waiting for `edge.VCC open` (7 min so far), `enc.CLK open` (90 s so far), `enc.CLK to GND` (85 s so far) and 1 more
-round 1: 372 of 1020 runs after 4.4 h, waiting for `edge.VCC open` (8 min so far), `enc.CLK open` (2 min so far), `enc.CLK to GND` (2 min so far) and 1 more
-round 1: 373/1020, about 7.6 h left
-round 1: 373 of 1020 runs after 4.4 h, waiting for `edge.VCC open` (8 min so far), `enc.CLK open` (3 min so far), `enc.CLK to V3V3` (2 min so far) and 1 more
-round 1: 374/1020, about 7.6 h left
+round 1: 386/1020, `edge.VCC open` is under way for 16 min
+round 1: 388/1020, `edge.VCC open` is under way for 17 min
+round 1: 388 of 1020 runs after 4.6 h, waiting for `edge.VCC open` (17 min so far), `enc.Test open` (78 s so far), `enc.VDD open` (54 s so far) and 1 more
+round 1: 389/1020, `edge.VCC open` is under way for 17 min
+round 1: 391 of 1020 runs after 4.6 h, waiting for `enc.Test open` (2 min so far), `enc.angle high` (34 s so far), `enc.angle low` (30 s so far) and 1 more
