@@ -1,6 +1,6 @@
 m-reader3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/busbars/reader fab --effort 4
-attacks: 75 of 174 runs after 2.9 h, waiting for `bus BUS_SCL low for 30ms` (13 min so far), `bus BUS_SCL low for 1s` (9 min so far), `bus noise 1 on bus` (6 min so far) and 1 more
-attacks: 75 of 174 runs after 2.9 h, waiting for `bus BUS_SCL low for 30ms` (13 min so far), `bus BUS_SCL low for 1s` (10 min so far), `bus noise 1 on bus` (7 min so far) and 1 more
-attacks: 75 of 174 runs after 2.9 h, waiting for `bus BUS_SCL low for 30ms` (14 min so far), `bus BUS_SCL low for 1s` (10 min so far), `bus noise 1 on bus` (7 min so far) and 1 more
-76/174 attacks, about 3.6 h left, last bus noise 1 on bus
-attacks: 77 of 174 runs after 2.9 h, waiting for `bus BUS_SCL low for 1s` (11 min so far), `bus noise 2 on bus` (6 min so far), `power-loss supply at rest until V3V3 is at 2.97V` (37 s so far) and 1 more
+attacks: 79 of 174 runs after 3.0 h, waiting for `power-loss supply at rest until V3V3 is at 2.97V` (9 min so far), `power-loss supply at rest until V3V3 is at 2.84V` (9 min so far), `power-loss supply at rest until V3V3 is at 2.62V` (7 min so far) and 1 more
+attacks: 79 of 174 runs after 3.0 h, waiting for `power-loss supply at rest until V3V3 is at 2.97V` (9 min so far), `power-loss supply at rest until V3V3 is at 2.84V` (9 min so far), `power-loss supply at rest until V3V3 is at 2.62V` (7 min so far) and 1 more
+attacks: 79 of 174 runs after 3.1 h, waiting for `power-loss supply at rest until V3V3 is at 2.97V` (10 min so far), `power-loss supply at rest until V3V3 is at 2.84V` (10 min so far), `power-loss supply at rest until V3V3 is at 2.62V` (8 min so far) and 1 more
+attacks: 79 of 174 runs after 3.1 h, waiting for `power-loss supply at rest until V3V3 is at 2.97V` (10 min so far), `power-loss supply at rest until V3V3 is at 2.84V` (10 min so far), `power-loss supply at rest until V3V3 is at 2.62V` (8 min so far) and 1 more
+attacks: 79 of 174 runs after 3.1 h, waiting for `power-loss supply at rest until V3V3 is at 2.97V` (11 min so far), `power-loss supply at rest until V3V3 is at 2.84V` (11 min so far), `power-loss supply at rest until V3V3 is at 2.62V` (9 min so far) and 1 more
