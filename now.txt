@@ -1,6 +1,6 @@
 make-hub-2: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/arm6/hub fab --effort 4
-placing the parts: 0 of 2 attempts done, 30 s so far
-placing the parts: 0 of 2 attempts done, 40 s so far
-laying the tracks: 50 s so far
-laying the tracks: 60 s so far
-laying the tracks: 70 s so far; 48 of 80 nets fight for room
+placing the parts: 0 of 2 attempts done, 635 s so far
+laying the tracks: 0 of 2 attempts done, 645 s so far
+laying the tracks: 0 of 2 attempts done, 655 s so far; 46 of 80 nets fight for room
+laying the tracks: 0 of 2 attempts done, 665 s so far; 24 of 80 nets fight for room
+laying the tracks: 0 of 2 attempts done, 675 s so far; 14 of 80 nets fight for room
