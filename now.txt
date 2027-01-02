@@ -1,6 +1,6 @@
 pp-grip-fab-2: judge 55c25bb639a61533a4790e39174840f1588a699e examples/blower/grip fab --effort 4
-looking for the moments at which an attack hurts most: 7 min so far
-looking for the moments at which an attack hurts most: 8 min so far
-looking for the moments at which an attack hurts most: 8 min so far
-looking for the moments at which an attack hurts most: 9 min so far
-looking for the moments at which an attack hurts most: 9 min so far
+looking for the moments at which an attack hurts most: 17 min so far
+looking for the moments at which an attack hurts most: 18 min so far
+looking for the moments at which an attack hurts most: 18 min so far
+looking for the moments at which an attack hurts most: 19 min so far
+looking for the moments at which an attack hurts most: 19 min so far
