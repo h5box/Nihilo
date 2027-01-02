@@ -1,6 +1,6 @@
 pp-drive-fab: judge 64b64cfaa8325240eea3ac99275c13e42632ef4b examples/blower/drive fab --effort 4
-blocked-inlet 0.8 of 1.6 s, cut-off 0.6 of 1.0 s, upper-breaks 0.5 of 0.8 s, lower-breaks 0.2 of 1.0 s
-blocked-inlet 0.9 of 1.6 s, cut-off 0.6 of 1.0 s, upper-breaks 0.5 of 0.8 s, lower-breaks 0.3 of 1.0 s
-blocked-inlet 0.9 of 1.6 s, cut-off 0.6 of 1.0 s, upper-breaks 0.5 of 0.8 s, lower-breaks 0.4 of 1.0 s
-blocked-inlet 0.9 of 1.6 s, cut-off 0.6 of 1.0 s, upper-breaks 0.5 of 0.8 s, lower-breaks 0.5 of 1.0 s
-blocked-inlet 0.9 of 1.6 s, cut-off 0.6 of 1.0 s, upper-breaks 0.5 of 0.8 s, lower-breaks 0.5 of 1.0 s
+laying the tracks: 0 of 2 attempts done, 30 s so far; filling the areas
+laying the tracks so that they stay cool: 0 of 4 attempts done, 40 s so far; 33 of 51 nets fight for room
+laying the tracks so that they stay cool: 0 of 4 attempts done, 50 s so far; 1 connections without a way
+laying the tracks so that they stay cool: 0 of 4 attempts done, 60 s so far; filling the areas
+laying the tracks so that they stay cool: 0 of 4 attempts done, 70 s so far; filling the areas
