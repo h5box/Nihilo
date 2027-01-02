@@ -1,6 +1,6 @@
 arm-joint24j: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/joint24 fab --effort 4
-attacks: 114 of 368 runs after 41 min, waiting for `miswire behind.P4 to VIN (24V) for good` (17 min so far), `miswire behind.P5 to VIN (24V) for 1s` (3 min so far), `miswire behind.P5 to VIN (24V) for good` (68 s so far) and 1 more
-attacks: 114 of 368 runs after 41 min, waiting for `miswire behind.P4 to VIN (24V) for good` (18 min so far), `miswire behind.P5 to VIN (24V) for 1s` (3 min so far), `miswire behind.P5 to VIN (24V) for good` (2 min so far) and 1 more
-attacks: 114 of 368 runs after 42 min, waiting for `miswire behind.P4 to VIN (24V) for good` (18 min so far), `miswire behind.P5 to VIN (24V) for 1s` (4 min so far), `miswire behind.P5 to VIN (24V) for good` (2 min so far) and 1 more
-attacks: 114 of 368 runs after 42 min, waiting for `miswire behind.P4 to VIN (24V) for good` (19 min so far), `miswire behind.P5 to VIN (24V) for 1s` (4 min so far), `miswire behind.P5 to VIN (24V) for good` (3 min so far) and 1 more
-115/368 attacks, about 1.5 h left, miswire behind.P4 to VIN (24V) for good has failed: R003 drv.VREF: voltage of 6V, the limit is 5.75V (datasheet of Drv8323h)
+attacks: 152 of 368 runs after 61 min, waiting for `miswire in.P2 to BEHIND (4.3V) for good` (66 s so far), `miswire in.P2 to V3V3 (3.3V) for 1s` (55 s so far), `miswire in.P2 to V3V3 (3.3V) for good` (43 s so far) and 1 more
+153/368 attacks, about 84 min left, last miswire in.P3 to GND for 1s
+attacks: 155 of 368 runs after 62 min, waiting for `miswire in.P2 to V3V3 (3.3V) for good` (2 min so far), `miswire in.P3 to GND for good` (50 s so far), `miswire in.P3 to VIN (24V) for 1s` (49 s so far) and 1 more
+156/368 attacks, about 83 min left, last miswire in.P3 to GND for good
+160/368 attacks, about 80 min left, last miswire in.P3 to V5 (5V) without supply
