@@ -624,7 +624,7 @@ there: money is spent by people.
 ### The verdict of a board in its machine
 
 `report/verdict.json` in the package of a board (`crates/nihilo/src/verdict.rs`) says what the board was asked alone: scenarios, attacks, broken parts, its test, and
-what the stages could not judge, which `report.md` lists as well. `fab` of a machine makes the packages of its boards first, takes one that is whole and belongs to its source
+what the stages could not judge, which `report.md` lists as well. `fab` of a machine makes the packages of its boards first (of a device that is only bought there is none, see `is_bought` in `whole.rs`), takes one that is whole and belongs to its source
 without asking anything again, and takes its verdict over for every unit that is such a board: sixty equal boards are judged once. What a verdict rests on is the seal
 of the package, which covers the sources of the board, the sums of its part packages and all files; `report/boards.json` of the machine names it. A changed board so loses its own verdict
 and no other. Names become those of the machine by `in_unit`, `q.G` of the unit `tip1` is `tip1/q.G`, and `of_unit` leads back; nothing else builds such names.
