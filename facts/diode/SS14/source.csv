@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,Schottky Rectifier SS12 - S100,,,,,1
+document,SS19/D,,,,,1
+revision,3,,,,,1
+date,"August, 2023",,,,,1
+address,https://www.onsemi.com/pdf/datasheet/ss19-d.pdf,,,,,-
+sha256,16751a70057d30e9aa116dccfd8f9368ebee272a0a49352bbb55b0fc7d4501ce,,,,,-
+pages,5,,,,,-
+number,SS14,SMA,-,reel 7500,-,1
+number,SS12,SMA,-,reel 7500,volts=20V,1
+number,SS13,SMA,-,reel 7500,volts=30V,1
+number,SS15,SMA,-,reel 7500,volts=50V,1
+number,SS16,SMA,-,reel 7500,volts=60V,1
+number,SS18,SMA,-,reel 7500,volts=80V,1
+number,SS19,SMA,-,reel 7500,volts=90V,1
+number,S100,SMA,-,reel 7500,volts=100V,1

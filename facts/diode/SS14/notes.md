@@ -1,0 +1,7 @@
+- Page 1 explicitly numbers Anode as pad 1 and Cathode (banded end) as pad 2, opposite to the default cathode-first convention.
+- Page 2 specifies IF(AV) at "0.375-inch Lead Length at TA = 75 C" (recorded as where=ambient), whereas Figure 1 (p. 3) plots derating against Lead Temperature starting near 73 C (0 A near 123 C).
+- Contradiction: Absolute Maximum Ratings (p. 2) gives IFSM = 40 A (8.3 ms), while Figure 3 (p. 3) starts at 30 A for 1 cycle at 60 Hz; table value 40 A is recorded.
+- forward_curve (Fig. 2, p. 3, SS12-SS14 curve) starts at 0.1 A, so 0.01 A is absent; Figure 5 goes down to 1 mA but is labeled S100 only.
+- No reverse-current curve is given (reverse_curve is -), and capacitance appears only as a curve (Fig. 4, p. 3, ~110 pF at 4 V) with no table entry.
+- Note 1 on p. 2 has a misprint ("FE-4 PCB 0.013 mm" for FR-4); SS15-SS16 (700 mV) and SS18-S100 (850 mV) have higher VF following their higher VRRM.
+- Case drawing (CASE 403AE, p. 4) gives overall height as 2.50 mm MAX only (body height 1.90..2.20 mm plus standoff 0.050..0.203 mm).

@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TPD1E0B04 1-Channel ESD Protection Diode for USB Type-C and Antenna Protection,,,,,1
+document,SLVSDG9C,,,,,1
+revision,C,,,,,1
+date,JUNE 2025,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tpd1e0b04.pdf,,,,,-
+sha256,f2b03ca1df4002acc0472cd97a5e39e7c9c6111212bcd274cc2caa2f3d7234dd,,,,,-
+pages,28,,,,,-
+number,TPD1E0B04DPYR,X1SON-2,-40C..125C,reel 10000,-,18
+number,TPD1E0B04DPYT,X1SON-2,-40C..125C,reel 250,-,18

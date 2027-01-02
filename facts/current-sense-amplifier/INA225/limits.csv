@@ -1,0 +1,14 @@
+part,what,pin,low,high,page
+all,amps,,-,-,-
+all,absolute,VS,-,40V,4
+all,absolute,IN+ IN-,-0.3V,40V,4
+all,absolute,REF GS0 GS1,-0.3V,-,4
+all,over-supply,REF GS0 GS1,-,0.3V,4
+all,absolute,OUT,-0.3V,-,4
+all,over-supply,OUT,-,0.3V,4
+all,operating,VS,2.7V,36V,6
+all,watts,,-,-,-
+all,theta-ja,,-,163.6C/W,4
+all,junction,,-,150C,4
+all,ambient,,-40C,125C,4
+all,esd-hbm,,-,4kV,4

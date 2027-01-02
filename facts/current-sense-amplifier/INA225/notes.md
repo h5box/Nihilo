@@ -1,0 +1,8 @@
+- Gain is pin-programmable via GS0/GS1 to 25, 50, 100, or 200 V/V; gain, gain_error, gain_drift, and bandwidth take the first printed setting (25 V/V, Rule 6d).
+- Table 6.3 lists only nominal VS = 5 V and VCM = 12 V; operating for VS (2.7V..36V) comes from Table 6.5 (page 6). REF operates from 0 V to VS (page 5).
+- Table 6.1 also specifies differential VIN+ - VIN- absolute max -40..40 V, and footnote 3 allows exceeding input voltage limits if current is limited to 5 mA.
+- supply_current combines 300 uA typ at 25 C and 375 uA max over -40..125 C per Rule 6c (350 uA max at 25 C).
+- swing_low takes the first line (VREF = VS/2, all gains, 5/10 mV); with VREF = GND it rises to 7/15/30/60 mV typ for gains 25/50/100/200 V/V.
+- PSRR is printed in uV/V (±0.1 typ, ±1 max) rather than dB; recorded behind ; in rejection.
+- Page 18 states 25-kohm input resistors (525 kohm total with 500-kohm feedback to REF), though Equation 1 on page 17 uses 50000 in its simplified filter-error formula.
+- Page 1 calls the package MSOP-8 (INA225AIDGK), while pages 27 and 31 call it VSSOP (DGK) (INA225AIDGKR). bias_when_off and startup_time appear only as curves (Figures 16 and 35).

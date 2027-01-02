@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"INA225 36-V, Programmable-Gain, Voltage-Output, Bidirectional, Zero-Drift Series, Current-Shunt Monitor",,,,,1
+document,SBOS612A,,,,,1
+revision,A,,,,,1
+date,MARCH 2014,,,,,1
+address,https://www.ti.com/lit/ds/symlink/ina225.pdf,,,,,-
+sha256,0a1c91dab7609a394a2330f87cc78d2379a91e594a6e95061c6b4f22d4f58f2b,,,,,-
+pages,34,,,,,-
+number,INA225AIDGKR,VSSOP-8,-40C..125C,reel 2500,-,27

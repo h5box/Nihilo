@@ -1,0 +1,42 @@
+item,least,typical,most,unit,condition,page
+amplifiers,-,1,-,x,-,1
+output_kind,-,voltage,-,-,-,5
+gain,-,25,-,V/V,; programmable 25/50/100/200 V/V,5
+gain_error,-0.15,-,0.15,%,; Gain=25V/V and 50V/V,5
+gain_drift,-,3,10,ppm/C,; G=25/50/100 V/V,5
+common_low,0,-,-,V,-,5
+common_high,-,-,36,V,-,5
+sense_range,-,-,-,-,-,-
+both_ways,-,yes,-,-,-,1
+offset,-,75,150,uV,-,5
+offset_drift,-,0.2,0.5,uV/C,-,5
+common_rejection,95,105,-,dB,-,5
+bias_current,55,72,85,uA,-,5
+bias_when_off,-,-,-,-,-,-
+bandwidth,-,250,-,kHz,; Gain=25V/V,5
+slew,-,0.4,-,V/us,-,5
+settling,-,-,-,-,-,-
+swing_low,-,5,10,mV,rl=10kohm; VREF=VS/2 all gains,5
+swing_high,-,0.05,0.2,V,rl=10kohm,5
+shunt_ohms,-,-,-,-,-,-
+noise,-,50,-,nV,; nV/sqrt(Hz) RTI,5
+rejection,-,-,-,-,; 0.1 uV/V typ 1 uV/V max (p.5),-
+input_ohms,-,25,-,kohm,-,18
+load_capacitance,-,1,-,nF,-,5
+supply_current,-,300,375,uA,-,6
+startup_time,-,-,-,-,-,-
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,-,-,-,-,-
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,-,-,-,-,-
+theta_jb,-,84.7,-,C/W,-,4
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VS,-,-,pin=REF/GS0/GS1/OUT,4

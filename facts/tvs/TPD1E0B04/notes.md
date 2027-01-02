@@ -1,0 +1,8 @@
+- Both pins are labeled IO on p. 3 (symmetric bidirectional: either pin may be IO and the other GND); named P and N per forms.md.
+- Snapback TVS: VBRF/VBRR (±6.7 V typ, p. 5) has no specified test current IT, and snaps back to VHOLD (5–6.5 V, typ 5.7 V at IIO = 1 mA, 25 C).
+- Table 5.1 (p. 4) prints "IEC 61000-4-5 (5/50 ns)" 80 A for EFT, a misprint for IEC 61000-4-4 (5/50 ns) stated on pp. 1 and 9.
+- Only operating free-air temperature TA (-40 to 125 C) and storage Tstg (-65 to 155 C) are specified (p. 4); no junction temperature TJ or steady-state dissipation rating is given.
+- ILEAK max 10 nA is specified at VIO = ±2.5 V, whereas VRWM = ±3.6 V is defined with IIO < 10 nA (p. 5).
+- Prose on pp. 1, 9, and 12 quotes 0.13 pF typ capacitance (DPL package); DPY line capacitance in Table 5.6 (p. 5) is 0.15 pF typ / 0.18 pF max, and RthetaJA is 442.6 C/W (p. 4).
+- DPY outline (p. 25) gives basic pad-to-pad centre distance 0.65 mm across (not a row pitch); land pattern (p. 26) shows 0.3 x 0.5 mm exposed metal at 0.7 mm centres, with SMD (preferred) extending copper 0.07 mm min under solder mask all around.
+- Plating variants (.B, G4, G4.B) and DPL package order numbers on p. 18 are omitted per forms.md.

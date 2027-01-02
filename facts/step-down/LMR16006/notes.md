@@ -1,0 +1,7 @@
+- `LMR16006X` is the 700 kHz fixed-frequency version (`D_MAX = 96%`); `LMR16006Y` is 2.1 MHz (`D_MAX = 97%`). `T_ON_MIN = 80 ns` (p. 5) is listed only at `f_SW = 2.1 MHz`.
+- Table 2 (p. 14) covers only `LMR16006Y`, so `inductor` (22 uH) and `output_capacitor` (10 uF) at `vout=5V` come from the 0.7 MHz Fig. 9 circuit (p. 11), and `input_capacitor` (1 uF min, 2.2 uF example) from Section 9.2.2.5 (p. 13).
+- `SW` to GND absolute maximum allows -2 V for < 30 ns transients (p. 4); `CB` to `SW` recommended operating range is -0.3 V to 6 V (p. 4).
+- Table 7.4 (p. 4) prints symbol `RθJB = 28.4 C/W` with the misprinted description "Junction-to board characterization parameter"; copied into `theta_jb` under `RθJB`.
+- Section 8.1 (p. 8) states output can step down to "the 0.8 V reference", while Table 7.5 (p. 5) gives `V_FB = 0.765 V` typ (0.747-0.782 V).
+- Section 8.3.4 (p. 9) mentions 1.23 V turn-on, while Table 7.5 (p. 5) specifies rising `nSHDN` threshold 1.05-1.38 V (typ 1.25 V); `I_SHDN` is -4.2 uA on (2.3 V) and -1 uA off (0.9 V), with -3 uA hysteresis current.
+- Internal soft-start has no printed duration; `boot_capacitor` is 100 nF in Fig. 9 (p. 11) and "0.1 uF or larger" in Section 9.2.2.6 (p. 14).

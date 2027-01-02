@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,LMR16006 SIMPLE SWITCHER® 60 V 0.6 A Buck Regulators With High Efficiency ECO Mode,,,,,1
+document,SNVSA24,,,,,1
+revision,*,,,,,2
+date,OCTOBER 2014,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lmr16006.pdf,,,,,-
+sha256,6a7945205357cafb3ee494b0de099cc32ce1cb1fcd270d8b5c2e44490c098a2c,,,,,-
+pages,26,,,,,-
+number,LMR16006XDDCR,SOT-23-6,-40C..125C,reel 3000,-,19
+number,LMR16006XDDCT,SOT-23-6,-40C..125C,reel 250,-,19
+number,LMR16006YDDCR,SOT-23-6,-40C..125C,reel 3000,frequency=2100kHz,19
+number,LMR16006YDDCT,SOT-23-6,-40C..125C,reel 250,frequency=2100kHz,19

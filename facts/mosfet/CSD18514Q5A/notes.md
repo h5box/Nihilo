@@ -1,0 +1,6 @@
+- Thermal Information (p.3) gives only max RθJA = 50 C/W on 1-in^2 2-oz Cu (125 C/W on min pad, p.4); p.1 Abs Max footnote (1) cites typical RθJA = 40 C/W on 1-in^2 Cu for ID = 18 A and PD = 3.1 W.
+- Continuous Drain Current (Package Limited) = 50 A (TC flat up to ~108 C in Fig. 12, p.6); Silicon Limited = 89 A at TC = 25 C; pulsed IDM = 237 A for <= 100 us, duty <= 1%.
+- case.csv and lands.csv use the newer DQJ0008A addendum drawings (4218866/C, 02/2025, pp.12-13); older sec. 7.1-7.2 (pp.8-9, Jan 2017) differ in D2 (3.61..4.02 vs 3.91..4.11), pitch (1.17..1.37 vs 1.27 basic), height (0.90..1.10 vs 1.10 max), and F5/F9 gap (0.62..0.67 vs 0.595).
+- lead_length is for discrete pins 1-4 (0.51..0.71 mm); drain tabs 5-8 extending from EP have length 0.41..0.71 mm (H on p.8, p.12).
+- On p.13, drain pads 5-8 merge into the asymmetric EP polygon (total 4.95 x 4.485 mm); lands.csv splits it cleanly into EP (4.295 x 4.485) and fingers 5-8 (0.655 x 0.675), using the printed blue metal outlines; 9 optional 0.2 mm thermal vias in EP are omitted.
+- Plating variants CSD18514Q5A.B and CSD18514Q5AT.B (p.11) are omitted per forms.md.
