@@ -1,6 +1,6 @@
 make-hub-3: judge 87dba1bd4757b94bc134bf6b7c09132be9961ac6 examples/arm6/hub fab --effort 4
-attacks: 306 of 536 runs after 2.4 h, waiting for `miswire bus.P1 and bus.P2 exchanged for 1s` (3 min so far), `miswire bus.P1 and bus.P2 exchanged for good` (3 min so far), `miswire bus.P2 and bus.P3 exchanged for 1s` (3 min so far) and 1 more
-attacks: 306 of 536 runs after 2.4 h, waiting for `miswire bus.P1 and bus.P2 exchanged for 1s` (4 min so far), `miswire bus.P1 and bus.P2 exchanged for good` (4 min so far), `miswire bus.P2 and bus.P3 exchanged for 1s` (3 min so far) and 1 more
-attacks: 306 of 536 runs after 2.4 h, waiting for `miswire bus.P1 and bus.P2 exchanged for 1s` (4 min so far), `miswire bus.P1 and bus.P2 exchanged for good` (4 min so far), `miswire bus.P2 and bus.P3 exchanged for 1s` (4 min so far) and 1 more
-attacks: 306 of 536 runs after 2.4 h, waiting for `miswire bus.P1 and bus.P2 exchanged for 1s` (5 min so far), `miswire bus.P1 and bus.P2 exchanged for good` (5 min so far), `miswire bus.P2 and bus.P3 exchanged for 1s` (4 min so far) and 1 more
-attacks: 306 of 536 runs after 2.5 h, waiting for `miswire bus.P1 and bus.P2 exchanged for 1s` (5 min so far), `miswire bus.P1 and bus.P2 exchanged for good` (5 min so far), `miswire bus.P2 and bus.P3 exchanged for 1s` (5 min so far) and 1 more
+319/536 attacks, about 1.7 h left, last bus SENSE_SDA low for good
+323/536 attacks, about 1.7 h left, last bus SENSE_SCL low for good
+331/536 attacks, about 1.6 h left, last bus SENSE_SDA low for 20ns at data of 0x40 write
+340/536 attacks, about 89 min left, last bus SENSE_SCL low for 100ns at address of 0x40 read
+attacks: 349 of 536 runs after 2.6 h, waiting for `bus SENSE_SDA low for 1s` (3 min so far), `bus SENSE_SDA low for 1s while accident takes 2.7W` (41 s so far), `bus SENSE_SCL low for 1s while accident takes 2.7W` (32 s so far) and 1 more
