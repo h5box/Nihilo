@@ -1,6 +1,6 @@
 pp-drive-fab-3: judge 97f949c4f8b9e991121e7e89bd34a6f9f3a3eb57 examples/blower/drive fab --effort 4
-blocked-inlet 0.7 of 1.6 s, cooler-winding 0.7 of 0.9 s, hot-motor 0.7 of 0.8 s, let-go 0.3 of 0.7 s
-blocked-inlet 0.7 of 1.6 s, cooler-winding 0.7 of 0.9 s, hot-motor 0.7 of 0.8 s, let-go 0.3 of 0.7 s
-blocked-inlet 0.8 of 1.6 s, cooler-winding 0.7 of 0.9 s, hot-motor 0.7 of 0.8 s, let-go 0.4 of 0.7 s
-blocked-inlet 0.8 of 1.6 s, cooler-winding 0.7 of 0.9 s, hot-motor 0.7 of 0.8 s, let-go 0.5 of 0.7 s
-blocked-inlet 0.8 of 1.6 s, cooler-winding 0.7 of 0.9 s, hot-motor 0.7 of 0.8 s, let-go 0.5 of 0.7 s
+blocked-inlet 1.4 of 1.6 s, cut-off 0.9 of 1.0 s, lower-breaks 0.8 of 1.0 s
+blocked-inlet 1.4 of 1.6 s, cut-off 0.9 of 1.0 s, lower-breaks 0.8 of 1.0 s
+blocked-inlet 1.4 of 1.6 s, cut-off 0.9 of 1.0 s, lower-breaks 0.8 of 1.0 s
+blocked-inlet 1.4 of 1.6 s, cut-off 0.9 of 1.0 s, lower-breaks 0.8 of 1.0 s
+blocked-inlet 1.4 of 1.6 s, cut-off 0.9 of 1.0 s, lower-breaks 0.8 of 1.0 s
