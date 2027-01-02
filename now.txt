@@ -1,6 +1,6 @@
 arm-joint24j: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/joint24 fab --effort 4
-round 1: 430/1020, about 6.6 h left
-round 1: 433/1020, about 6.6 h left
-round 1: 435/1020, about 6.5 h left
-round 1: 437 of 1020 runs after 4.9 h, waiting for `falls.GND open` (2 min so far), `falls.VCC open` (73 s so far), `falls.Y open` (54 s so far) and 1 more
-round 1: 438/1020, about 6.5 h left
+round 1: 462 of 1020 runs after 5.1 h, waiting for `guard open` (2 min so far), `guard.G open` (58 s so far), `guard.G to guard.S` (48 s so far) and 1 more
+round 1: 462 of 1020 runs after 5.1 h, waiting for `guard open` (2 min so far), `guard.G open` (88 s so far), `guard.G to guard.S` (78 s so far) and 1 more
+round 1: 463/1020, about 6.1 h left
+round 1: 465 of 1020 runs after 5.1 h, waiting for `guard open` (3 min so far), `halt open` (59 s so far), `halt through` (52 s so far) and 1 more
+round 1: 466/1020, about 6.0 h left
