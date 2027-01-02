@@ -1,6 +1,6 @@
-make-walks-4: judge 08d730a31d67914b09099b4872b95e7fca29a980 examples/blind/turtle-car/walks fab --effort 4
-attacks: 297 of 488 runs after 14 min, waiting for `tolerance resistors low capacitors low chips low supply low` (2 min so far), `tolerance resistors high capacitors high chips high supply high` (2 min so far), `tolerance device 1` (2 min so far) and 1 more
-attacks: 297 of 488 runs after 14 min, waiting for `tolerance resistors low capacitors low chips low supply low` (3 min so far), `tolerance resistors high capacitors high chips high supply high` (3 min so far), `tolerance device 1` (3 min so far) and 1 more
-attacks: 297 of 488 runs after 15 min, waiting for `tolerance resistors low capacitors low chips low supply low` (3 min so far), `tolerance resistors high capacitors high chips high supply high` (3 min so far), `tolerance device 1` (3 min so far) and 1 more
-attacks: 297 of 488 runs after 15 min, waiting for `tolerance resistors low capacitors low chips low supply low` (4 min so far), `tolerance resistors high capacitors high chips high supply high` (4 min so far), `tolerance device 1` (4 min so far) and 1 more
-attacks: 297 of 488 runs after 16 min, waiting for `tolerance resistors low capacitors low chips low supply low` (4 min so far), `tolerance resistors high capacitors high chips high supply high` (4 min so far), `tolerance device 1` (4 min so far) and 1 more
+make-walks-5: judge 3363df79f255291157c9c433bbbf93696db58951 examples/blind/turtle-car/walks fab --effort 4
+adding vias where much flows, and contacts for the jig: 100 s so far
+checking the board
+warning[S041]: drvl, drvr and imu are supplied in `switched-off` and take no current at all, and `expect current pack ..100uA from 3.5s` counts on it: no chip takes nothing
+warning[S006]: mcu.PC13 left the guaranteed level 1 times in `start` without switching
+computing how warm the board gets
