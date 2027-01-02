@@ -1,6 +1,6 @@
 t-page-native: test 599682987ef897d08e981ff62abd1f0ad969503a -p nihilo-native
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.84s
-     Running tests/session_talk.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/3d88cff90744f206/out/session_talk-3d88cff90744f206)
-running 8 tests
-test the_supply_that_comes_up_is_no_edge ... ok
-test a_terminal_that_hears_nothing_at_all ... ok
+test the_judge_looks_at_the_edges ... ok
+test spoilt_joints_are_refused has been running for over 60 seconds
+test what_a_supply_gives_is_as_smooth_as_its_volts ... ok
+test what_comes_too_late_is_refused ... ok
+test what_flows_between_two_supplies_is_as_in_full ... ok
