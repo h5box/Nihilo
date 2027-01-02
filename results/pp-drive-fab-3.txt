@@ -1,0 +1,81 @@
+judge 97f949c4f8b9e991121e7e89bd34a6f9f3a3eb57 examples/blower/drive fab --effort 4
+stopped, code stopped, 22858 s
+
+warning[F028]: cout is 1.72 mm from the edge of the board or a screw, 3 others less than 5 mm: ceramic of this size cracks when the board bends
+warning[Q004]: no contact reaches both programming pins, SWDIO and SWCLK: the jig cannot write the firmware, and nothing that needs it is tested
+warning[P013]: VBAT is made for 12A, and 4.62A is the most that any scenario brings (`turbo`): P001, P002 and P003 have judged no more than that
+warning[P013]: PHASE_A is made for 10.6A, and 1.53A is the most that any scenario brings (`lower-breaks`): P001, P002 and P003 have judged no more than that
+warning[P013]: SOURCE_A is made for 7.5A, and no scenario tells what flows in it: P001, P002 and P003 have not judged it
+warning[P013]: SOURCE_B is made for 7.5A, and 2.88A is the most that any scenario brings (`cut-off`): P001, P002 and P003 have judged no more than that
+warning[P013]: SOURCE_C is made for 7.5A, and 3.01A is the most that any scenario brings (`cut-off`): P001, P002 and P003 have judged no more than that
+warning[Q004]: no contact reaches both programming pins, SWDIO and SWCLK: the jig cannot write the firmware, and nothing that needs it is tested
+how pieces differ: 8 of 18 runs after 18 min, waiting for `turbo` (2 min so far)
+how pieces differ: 8 of 18 runs after 18 min, waiting for `turbo` (2 min so far)
+how pieces differ: 8 of 18 runs after 19 min, waiting for `turbo` (3 min so far)
+how pieces differ: 8 of 18 runs after 19 min, waiting for `turbo` (3 min so far)
+how pieces differ: 8 of 18 runs after 20 min, waiting for `turbo` (4 min so far)
+how pieces differ: 8 of 18 runs after 20 min, waiting for `turbo` (4 min so far)
+how pieces differ: 8 of 18 runs after 21 min, waiting for `turbo` (5 min so far)
+how pieces differ: 8 of 18 runs after 21 min, waiting for `turbo` (5 min so far)
+how pieces differ: 8 of 18 runs after 22 min, waiting for `turbo` (6 min so far)
+how pieces differ: 8 of 18 runs after 22 min, waiting for `turbo` (6 min so far)
+how pieces differ: 8 of 18 runs after 23 min, waiting for `turbo` (7 min so far)
+how pieces differ: 8 of 18 runs after 23 min, waiting for `turbo` (7 min so far)
+how pieces differ: 8 of 18 runs after 24 min, waiting for `turbo` (8 min so far)
+how pieces differ: 9 of 18 runs
+how pieces differ: 10 of 18 runs
+how pieces differ: 11 of 18 runs
+how pieces differ: 12 of 18 runs
+how pieces differ: 12 of 18 runs after 25 min, waiting for `cut-off` (48 s so far)
+how pieces differ: 12 of 18 runs after 25 min, waiting for `cut-off` (78 s so far)
+how pieces differ: 12 of 18 runs after 26 min, waiting for `cut-off` (2 min so far)
+how pieces differ: 12 of 18 runs after 26 min, waiting for `cut-off` (2 min so far)
+how pieces differ: 12 of 18 runs after 27 min, waiting for `cut-off` (3 min so far)
+how pieces differ: 12 of 18 runs after 27 min, waiting for `cut-off` (3 min so far)
+how pieces differ: 12 of 18 runs after 28 min, waiting for `cut-off` (4 min so far)
+how pieces differ: 12 of 18 runs after 28 min, waiting for `cut-off` (4 min so far)
+how pieces differ: 12 of 18 runs after 29 min, waiting for `cut-off` (5 min so far)
+how pieces differ: 12 of 18 runs after 29 min, waiting for `cut-off` (5 min so far)
+how pieces differ: 13 of 18 runs
+how pieces differ: 14 of 18 runs
+how pieces differ: 15 of 18 runs
+how pieces differ: 16 of 18 runs
+how pieces differ: 16 of 18 runs after 30 min, waiting for `cut-off` (42 s so far)
+how pieces differ: 16 of 18 runs after 31 min, waiting for `cut-off` (72 s so far)
+how pieces differ: 16 of 18 runs after 31 min, waiting for `cut-off` (2 min so far)
+how pieces differ: 16 of 18 runs after 32 min, waiting for `cut-off` (2 min so far)
+how pieces differ: 16 of 18 runs after 32 min, waiting for `cut-off` (3 min so far)
+how pieces differ: 16 of 18 runs after 33 min, waiting for `cut-off` (3 min so far)
+how pieces differ: 16 of 18 runs after 33 min, waiting for `cut-off` (4 min so far)
+how pieces differ: 16 of 18 runs after 34 min, waiting for `cut-off` (4 min so far)
+how pieces differ: 17 of 18 runs
+the undisturbed device: 0 of 9 runs after 30 s, waiting for `lower-breaks` (30 s so far), `upper-breaks` (30 s so far)
+the undisturbed device: 0 of 9 runs after 60 s, waiting for `lower-breaks` (60 s so far), `upper-breaks` (60 s so far)
+the undisturbed device: 0 of 9 runs after 2 min, waiting for `lower-breaks` (2 min so far), `upper-breaks` (2 min so far)
+the undisturbed device: 0 of 9 runs after 2 min, waiting for `lower-breaks` (2 min so far), `upper-breaks` (2 min so far)
+the undisturbed device: 0 of 9 runs after 3 min, waiting for `lower-breaks` (3 min so far), `upper-breaks` (3 min so far)
+the undisturbed device: 1 of 9 runs
+the undisturbed device: 1 of 9 runs after 3 min, waiting for `lower-breaks` (3 min so far), `upper-breaks` (30 s so far)
+the undisturbed device: 1 of 9 runs after 4 min, waiting for `lower-breaks` (4 min so far), `upper-breaks` (60 s so far)
+the undisturbed device: 1 of 9 runs after 4 min, waiting for `lower-breaks` (4 min so far), `upper-breaks` (2 min so far)
+the undisturbed device: 1 of 9 runs after 5 min, waiting for `lower-breaks` (5 min so far), `upper-breaks` (2 min so far)
+the undisturbed device: 1 of 9 runs after 5 min, waiting for `lower-breaks` (5 min so far), `upper-breaks` (3 min so far)
+the undisturbed device: 2 of 9 runs
+the undisturbed device: 3 of 9 runs
+the undisturbed device: 3 of 9 runs after 7 min, waiting for `lower-breaks` (7 min so far), `blown` (57 s so far)
+the undisturbed device: 3 of 9 runs after 7 min, waiting for `lower-breaks` (7 min so far), `blown` (87 s so far)
+the undisturbed device: 3 of 9 runs after 8 min, waiting for `lower-breaks` (8 min so far), `blown` (2 min so far)
+the undisturbed device: 4 of 9 runs
+the undisturbed device: 4 of 9 runs after 8 min, waiting for `lower-breaks` (8 min so far), `blown` (2 min so far), `jams` (30 s so far)
+the undisturbed device: 5 of 9 runs
+the undisturbed device: 5 of 9 runs after 9 min, waiting for `lower-breaks` (9 min so far), `blown` (3 min so far), `jams` (30 s so far)
+the undisturbed device: 5 of 9 runs after 10 min, waiting for `lower-breaks` (10 min so far), `blown` (3 min so far), `jams` (60 s so far)
+the undisturbed device: 6 of 9 runs
+the undisturbed device: 7 of 9 runs
+the undisturbed device: 7 of 9 runs after 11 min, waiting for `lower-breaks` (11 min so far)
+the undisturbed device: 7 of 9 runs after 11 min, waiting for `lower-breaks` (11 min so far)
+the undisturbed device: 7 of 9 runs after 12 min, waiting for `lower-breaks` (12 min so far)
+the undisturbed device: 7 of 9 runs after 12 min, waiting for `lower-breaks` (12 min so far)
+the undisturbed device: 7 of 9 runs after 13 min, waiting for `lower-breaks` (13 min so far)
+the undisturbed device: 8 of 9 runs
+the undisturbed device: 8 of 9 runs after 13 min, waiting for `lower-breaks` (13 min so far)
