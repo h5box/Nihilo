@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,"Schottky Power Rectifier, Surface Mount Power Package",,,,,1
+document,MBRS130LT3/D,,,,,1
+revision,11,,,,,1
+date,"October, 2019",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/mbrs130lt3-d.pdf,,,,,-
+sha256,0ef83cb6ae311062f8a2291ba59af317b575b245a01d395479d0c36ff43de1b5,,,,,-
+pages,6,,,,,-
+number,MBRS130LT3G,SMB,-,reel 2500,-,1
+number,SBRS8130LT3G,SMB,-,reel 2500,-,1
+number,SBRS8130LT3G-VF01,SMB,-,reel 2500,-,1
+number,SBRS8130LNT3G,SMB,-,reel 2500,-,1

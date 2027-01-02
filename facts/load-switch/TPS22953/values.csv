@@ -1,0 +1,45 @@
+item,least,typical,most,unit,condition,page
+switches,-,1,-,x,-,1
+on_ohms,-,14,24,mohm,vin=5V; VBIAS=5V IOUT=200mA,6
+on_ohms,-,14,24,mohm,vin=3.3V; VBIAS=5V IOUT=200mA,6
+on_ohms,-,14,24,mohm,vin=1.8V; VBIAS=5V IOUT=200mA,6
+on_ohms,-,14,24,mohm,vin=1.5V; VBIAS=5V IOUT=200mA,6
+on_ohms,-,14,24,mohm,vin=1.2V; VBIAS=5V IOUT=200mA,6
+on_ohms,-,14,24,mohm,vin=0.7V; VBIAS=5V IOUT=200mA,6
+on_ohms,-,16,27,mohm,vin=2.5V; VBIAS=2.5V IOUT=200mA,8
+quiescent_current,-,34,50,uA,vin=0.7V..5V; VBIAS=5V,6
+shutdown_current,-,5,8,uA,vin=0.7V..5V; VBIAS=5V VOUT=0V,6
+leakage,-,0.02,13,uA,vin=5V; VBIAS=5V VOUT=0V,6
+limit_current,-,-,-,-,-,-
+limit_constant,-,-,-,-,-,-
+limit_set,-,-,-,-,rset=-,-
+short_current,-,-,-,-,-,-
+limit_delay,-,-,-,-,-,-
+on_delay,-,519,-,us,vin=5V; VBIAS=5V CT=1000pF,9
+rise_time,-,1492,-,us,vin=5V ct=1000pF; VBIAS=5V,9
+off_delay,-,6,-,us,vin=5V; VBIAS=5V CT=1000pF,9
+slope_formula,-,yes,-,-,-,27
+discharge_ohms,-,-,-,-,-,-
+reverse,-,blocked,-,-,-,5
+reverse_threshold,-,-,-,-,-,-
+status_low,-,-,-,-,isink=-,-
+status_delay,-,5,-,us,-,5
+input_capacitor,-,1,-,uF,-,37
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,650,700,750,mV,-,5
+enable_fall,560,600,640,mV,-,5
+enable_active,-,high,-,-,-,3
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,-,0.1,uA,-,6
+lockout_rise,-,-,-,-,-,-
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,-,-,-,-,-,-
+theta_jb,-,34.1,-,C/W,-,5
+theta_jc_bottom,-,7.9,-,C/W,-,5
+junction_most,-,-,-,-,-,-
+shutdown_temperature,130,150,170,C,-,5
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,20,-,C,-,5
+counts_from,-,-,-,-,pin=-,-

@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"LM236-2.5, LM336-2.5, LM336B-2.5 2.5-V INTEGRATED REFERENCE CIRCUITS",,,,,1
+document,SLVS063E,,,,,1
+revision,E,,,,,1
+date,OCTOBER 2003,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lm336-2.5.pdf,,,,,-
+sha256,137f4e8524e60fba986c16c85b8228162ba7c0f2d6a4c28f761b7d87944a0e32,,,,,-
+pages,17,,,,,-
+number,LM336DR-2-5,SOIC-8,0C..70C,reel 2500,-,6
+number,LM236D-2-5,SOIC-8,-25C..85C,tube 75,output_voltage=2.44V..2.54V,6
+number,LM236DR-2-5,SOIC-8,-25C..85C,reel 2500,output_voltage=2.44V..2.54V,6
+number,LM336BD-2-5,SOIC-8,0C..70C,tube 75,output_voltage=2.44V..2.54V,6
+number,LM336BDR-2-5,SOIC-8,0C..70C,reel 2500,output_voltage=2.44V..2.54V,6
+number,LM336D-2-5,SOIC-8,0C..70C,tube 75,-,6

@@ -1,0 +1,9 @@
+- IF(AV) has two lines in Maximum Ratings: 1.0 A at T_L = 120 C (first line and page 1 rating, taken for amps and amps_temperature) and 2.0 A at T_L = 110 C.
+- IFSM condition is printed as Halfwave, Single Phase, 60 Hz (8.3 ms entered for surge_time).
+- R_thetaJA has two lines at T_A = 25 C (1 oz copper): 228.8 C/W on Min Pad (first printed, taken for theta-ja) and 71.3 C/W on 1" Pad; no single watts rating is printed (Figure 11 shows dissipation vs. copper area only).
+- Thermal Resistance, Junction-to-Lead is printed with symbol Psi_JL = 12 C/W (no separate R_thetaJL or R_thetaJC is printed); taken for theta_jl.
+- ESD HBM on page 1 is printed as Class 3B (> 16000 V); 16000V entered in limits.csv.
+- Figure 1 (Typical Forward Voltage) begins at I_F = 0.1 A, so one hundredth of amps (0.01 A) is not plotted.
+- Junction capacitance is absent from Electrical Characteristics; 290 pF typical at V_R = 0 V is taken from the printed note inside Figure 7 on page 3.
+- SBRS8130LT3G, SBRS8130LT3G-VF01, and SBRS8130LNT3G carry an AEC-Q101 automotive footnote (*) with identical SMB package, packing, and ratings to MBRS130LT3G; page 1 header prints SBRS8130LN as the base name for SBRS8130LNT3G.
+- Figure 3 y-axis misprints IREVERSE CURRENT (and Figure 4 misprints Curent); each log decade has sub-grid lines at 2, 4, 6, 8.

@@ -1,0 +1,7 @@
+- `LM336DR-2-5` is the standard `LM336-2.5` grade (`VZ` 2.39..2.59 V at 25 C, 0..70 C); `LM336B-2.5` and `LM236-2.5` have tighter `VZ` (2.44..2.54 V).
+- Absolute maximum reverse (cathode) current `IR` is 20 mA (`amps`), and forward current `IF` is 10 mA; no pin absolute maximum voltage ratings or ESD ratings are given.
+- Operating current is given as 400 uA to 10 mA on page 1 (and as test condition `IZ` on page 3), so `cathode_least` is 400 uA (`least`).
+- Temperature stability `dVZ(dT)` is printed only in mV (1.8 mV typ, 6 mV max over 0..70 C with `VZ` adjusted to 2.490 V), not in ppm/C; `drift` is therefore `-`.
+- Shunt current regulation `dVZ(dI)` (`IZ` = 400 uA to 10 mA) is 2.6 mV typ / 10 mV max at 25 C and 3 mV typ / 12 mV max over 0..70 C; not entered as sourcing `load_regulation`.
+- Page 3 prints `W` (Symbol font misprint for ohm) as the unit of `zz` (`0.2` typ at 25 C, `1.4` max over 0..70 C per rule 6c); page 1 bullet misprints `0.27-ohm` (text says `0.2-ohm`).
+- Page 11 drawing gives inches [mm]; millimeter values in brackets were copied without conversion.

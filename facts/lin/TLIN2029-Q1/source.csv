@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TLIN2029-Q1 Fault Protected LIN Transceiver with Dominant State Timeout,,,,,1
+document,SLLSEY6G,,,,,1
+revision,G,,,,,1
+date,FEBRUARY 2024,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tlin2029-q1.pdf,,,,,-
+sha256,7c672a996c9ed3079785575bd670a28d88dd95533764f3d09e20a0812a8176c4,,,,,-
+pages,47,,,,,-
+number,TLIN2029DRQ1,SOIC-8,-40C..125C,reel 2500,-,32
+number,TLIN2029DQ1,SOIC-8,-40C..125C,tube 75,-,32

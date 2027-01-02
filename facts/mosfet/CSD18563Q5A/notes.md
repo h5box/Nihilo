@@ -1,0 +1,5 @@
+- `theta-ja`: Section 5.2 Thermal Information (p. 3) gives only MAX 50 C/W (1 in^2, 2 oz Cu); p. 1 footnote (1) states typical 40 C/W on the same pad, and p. 4 gives MAX 125 C/W on a minimum pad area.
+- `amps` (15 A) and `watts` (3.2 W) at TA = 25 C on p. 1 rely on footnote (1) (1 in^2, 2 oz Cu pad, typical RthJA = 40 C/W); p. 1 also lists TC = 25 C power dissipation of 116 W.
+- `lead_length` in `case.csv` is L (pins 1-4, 0.51/0.61/0.71 mm); drain fingers 5-8 have H = 0.41/0.56/0.71 mm before joining the exposed drain pad E2.
+- `lands.csv` is used because pins 5-8 merge asymmetrically into the exposed drain pad (F10 x F11); coordinates use midpoints of the p. 9 MIN/MAX copper pattern at 1.27 mm pitch (p. 8 e, p. 10), viewed from above.
+- `source.csv` omits TI plating variants CSD18563Q5A.B and CSD18563Q5AT.B per forms.md; no gate protection diode is shown or named (p. 7 has only TI's standard ESD handling caution).

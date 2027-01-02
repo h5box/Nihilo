@@ -1,0 +1,8 @@
+- TPS22953 has reverse current blocking when disabled (`IRCB,IN` <= 11 uA, `tRCB` = 10 us typ) and no quick output discharge (`RPD` is TPS22954 only); sibling `TPS22954DSQR` shares the DSQ package.
+- Table 7.1 omits an absolute maximum voltage for `CT` (external capacitor must be rated >= 25 V) and prints `TJ,MAX` as internally limited.
+- Table 7.3 gives `VIN` max as `VBIAS` (hanging on another pin, so `-`); page 1 and section 11 state 0.7 V to 5.7 V (`VBIAS` max is 5.7 V).
+- Electrical tables are split by `VBIAS` (5 V, 3.3 V, 2.5 V); `VBIAS = 5 V` (first printed) is used where `VIN` overlaps, and `vin=2.5V` comes from Table 7.8 (`VBIAS = 2.5 V`).
+- `shutdown_current` is `ISD,BIAS` and `leakage` is `ISD,IN` (both measured at `VOUT = 0 V` in Table 7.6).
+- Switching times are from Table 7.9 (`CT = 1000 pF`, first printed; Table 7.10 gives `CT = 0 pF`: `tD = 165 us`, `tR = 140 us`, `tOFF = 6 us`); `on_delay` is `tD` (`tON = 1265 us`) and `off_delay` is `tOFF`.
+- `status_delay` is `tDEGLITCH` (5 us typ, SNS/EN falling to PG low; `tBLANK = 100 us` typ for PG rising); no `PG` `VOL` or sink current is given.
+- Adjustable UVLO uses `EN` thresholds (650/700/750 mV rising, 560/600/640 mV falling); neither `EN` nor `SNS` may be left floating.

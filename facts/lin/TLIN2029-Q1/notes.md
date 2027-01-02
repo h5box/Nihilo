@@ -1,0 +1,9 @@
+- Supply operating max is 48 V in Tables 5.5 and 5.6 (p.5), while p.1 states 4..36 V and p.26 states 4..45 V.
+- esd-bus (8000 V, p.4 Table 5.3 "ESD Ratings - IEC") is specified per ISO 10605 / IEC 62228-3 contact discharge (also +/-8000 V SAEJ2962-1 powered), not explicitly IEC 61000-4-2.
+- HBM ESD on p.4 is +/-4000 V on TXD/RXD/EN and +/-8000 V on LIN/VSUP (lowest value 4000 V entered; p.1 headline says +/-8 kV).
+- LIN dominant VOL is <= 0.2*VSUP for VSUP = 7..48 V and <= 1.2 V for VSUP = 4..7 V (p.6, no external load); 1.2 V entered since `dominant` takes V.
+- Standby ISUP has two rows on p.5: bus dominant (1..2.1 mA, first row, entered per rule 6d) and bus recessive (20..35 uA); sleep ISUP is 9..15 uA for 4..27 V and <= 30 uA for 27..48 V.
+- LIN transmit data rate is up to 20 kbit/s (p.1, p.23), while the LIN receiver supports up to 100 kbit/s for in-line programming (p.1, p.20).
+- Block diagram (p.19) labels the EN pull-down resistor 205 kOhm, contradicting Table 5.6 (p.7) which specifies REN = 125..800 kOhm (typ 350 kOhm).
+- EN also has input hysteresis VIT = 50..500 mV (p.6), and LIN recessive receiver leakage (driver off) is <= 20 uA for LIN > VSUP (p.6).
+- D0008A (SOIC-8) is the listed package; VSON-8 (DRB) orderable numbers (TLIN2029DRBRQ1/DRBTQ1) and thermal metrics are omitted.
