@@ -1,6 +1,5 @@
-judge-boards-old-8b: test 9d41e0f4f026ca5f66c84930f45396c5cc413684 -p nihilo --lib the_boards_of_examples_8 -- --ignored --nocapture
-    Finished `test` profile [optimized + debuginfo] target(s) in 0.15s
+judge-boards-old-6b: test 9d41e0f4f026ca5f66c84930f45396c5cc413684 -p nihilo --lib the_boards_of_examples_6 -- --ignored --nocapture
+    Finished `test` profile [optimized + debuginfo] target(s) in 0.16s
      Running unittests src/lib.rs (/opt/nihilo-worker/target/debug/build/nihilo/5f6ddb9797587834/out/nihilo-5f6ddb9797587834)
 running 1 test
-arm6/hub/alone/bench: fd1d12d093be: 0 missing, 0.0 K too warm, 0 errors, 2 mm of track, 1 vias; 0 times other places; 0 s played, 0 s laid out
-blind/roof-window/wall: eea4910bad92: 0 missing, 0.0 K too warm, 0 errors, 523 mm of track, 207 vias; 0 times other places; 18 s played, 17 s laid out
+test stages::boards::the_boards_of_examples_6 has been running for over 60 seconds
