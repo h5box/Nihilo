@@ -1,6 +1,6 @@
 arm-joint24j: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/joint24 fab --effort 4
-189/368 attacks, about 66 min left, last miswire in.P1 and in.P2 exchanged for 1s
-attacks: 190 of 368 runs after 72 min, waiting for `miswire behind.P4 and behind.P5 exchanged for good` (2 min so far), `miswire in.P1 and in.P2 exchanged for good` (62 s so far), `miswire in.P2 and in.P3 exchanged for 1s` (39 s so far) and 1 more
-191/368 attacks, about 65 min left, last miswire in.P2 and in.P3 exchanged for 1s
-194/368 attacks, about 63 min left, last miswire in.P2 and in.P3 exchanged for good
-200/368 attacks, about 60 min left, last power-loss chain 130.5us after power-up for 20ms
+270/368 attacks, about 28 min left, last tolerance every piece low
+attacks: 271 of 368 runs after 81 min, waiting for `tolerance resistors low capacitors low chips low supply low` (2 min so far), `tolerance resistors high capacitors high chips high supply high` (43 s so far), `tolerance device 1` (31 s so far) and 1 more
+attacks: 271 of 368 runs after 81 min, waiting for `tolerance resistors low capacitors low chips low supply low` (2 min so far), `tolerance resistors high capacitors high chips high supply high` (73 s so far), `tolerance device 1` (61 s so far) and 1 more
+attacks: 271 of 368 runs after 82 min, waiting for `tolerance resistors low capacitors low chips low supply low` (3 min so far), `tolerance resistors high capacitors high chips high supply high` (2 min so far), `tolerance device 1` (2 min so far) and 1 more
+attacks: 271 of 368 runs after 82 min, waiting for `tolerance resistors low capacitors low chips low supply low` (3 min so far), `tolerance resistors high capacitors high chips high supply high` (2 min so far), `tolerance device 1` (2 min so far) and 1 more
