@@ -1,6 +1,6 @@
 pp-drive-fab: judge 64b64cfaa8325240eea3ac99275c13e42632ef4b examples/blower/drive fab --effort 4
-how pieces differ: 0 of 14 runs after 5 min, waiting for `blocked-inlet` (5 min so far), `turbo` (5 min so far)
-how pieces differ: 0 of 14 runs after 6 min, waiting for `blocked-inlet` (6 min so far), `turbo` (6 min so far)
-how pieces differ: 1 of 14 runs
-how pieces differ: 2 of 14 runs
-how pieces differ: 2 of 14 runs after 6 min, waiting for `blocked-inlet` (6 min so far), `full-cells` (40 s so far)
+how pieces differ: 9 of 14 runs
+how pieces differ: 10 of 14 runs
+how pieces differ: 11 of 14 runs
+how pieces differ: 12 of 14 runs
+how pieces differ: 13 of 14 runs
