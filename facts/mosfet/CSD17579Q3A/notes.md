@@ -1,0 +1,6 @@
+- In Table 5.2 Thermal Information (p. 3), only Max RθJA = 60 °C/W is listed (1 in², 2 oz Cu; minimum pad area on p. 4 is Max 145 °C/W); footnote (1) on p. 1 cites Typical RθJA = 50 °C/W for the 11 A / 2.5 W ambient ratings.
+- In source.csv, the p. 11 addendum prints `-` for Op temp of CSD17579Q3A while printing `-55 to 150` for CSD17579Q3AT (and `.B` variants, omitted per rules).
+- Package outline (p. 8) has two different lead lengths: 4X 0.25..0.55 mm for standalone leads 1–4 (recorded in case.csv) and 4X 0.32..0.52 mm for drain leads 5–8 extending from exposed thermal pad 9 (EP).
+- Recommended PCB pattern (p. 9) has asymmetric pads: 0.6 x 0.3 mm on the left (1–4) and 0.635 x 0.3 mm fingers (5–8) merged with an off-center 1.775 x 2.45 mm EP, so lands.csv is used; optional 0.2 mm thermal vias in EP (Note 2, p. 9) are omitted.
+- No RDS(on) table entry above 100 °C (curves only, Figs. 7–8) and no continuous body diode current rating IS.
+- Section 6.3 (p. 7) notes limited built-in ESD protection; no gate protection diode is shown on the schematic (p. 1).

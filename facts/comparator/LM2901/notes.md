@@ -1,0 +1,7 @@
+- Datasheet `SLCS006Z` covers both new B-versions (`LM339B`/`LM2901B`) and non-B versions; all ratings and characteristics are taken from the non-B, non-A, non-V `LM2901` tables (Sections 6.2, 6.5, 6.11, 6.15).
+- Table 5-1 (p.4) uses `OUT1`/`OUT2`/`IN1±`/`IN2±` while Figure 5-1 prints `1OUT`/`2OUT`/`1IN±`/`2IN±` (and Table 5-1 descriptions transpose channels 1 & 2, footnote 1); pin names follow Table 5-1.
+- Open-collector output `max` current uses `4mA` from the guaranteed `VOL` test condition (p.11); `IOL` min is `6 mA` at `VOL = 1.5 V` (`25 C`), and abs max `IO` is `20 mA` (p.5).
+- `VICR` (p.11) is `0 to VCC - 1.5 V` at `25 C` and `0 to VCC - 2 V` over full temperature range (`-40 C to +125 C`); used full range (`0 V` and `-2 V`) per Rule 6(c).
+- `ICC` (four comparators, p.11) is `0.8 mA` typ / `2 mA` max at `VCC = 5 V` (first printed) and `1 mA` typ / `2.5 mA` max at `VCC = 30 V`.
+- Section 6.15 (p.12) gives one `Response time` per condition (`1.3 us` typ for `100 mV` step with `5 mV` overdrive; `0.3 us` typ for `TTL-level` step); entered for both `delay_falling` and `delay_rising`.
+- Package Option Addendum (pp.27–30): omitted obsolete `SOIC-14` parts, `.A`/`E4`/`G3`/`G4` lead-finish variants, and non-`SOIC-14` packages per Section 2.

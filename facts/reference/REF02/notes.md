@@ -1,0 +1,5 @@
+REF02AU/2K5 is grade A in SOIC-8 (U/D package); page 1 headline +/-0.2% max and 10 ppm/C max are for grade B (REF02B), whereas grade A is 4.985..5.015 V (+/-15 mV, printed in volts so accuracy is -) and 15 ppm/C max (p.2-3).
+No separate Recommended Operating Conditions table: operating VIN (8V..40V) is from page 1 (line regulation on p.2 is tested over 8V..33V at 25 C and 8.5V..33V over -40..+85 C), and amps (10 mA) is from LOAD CURRENT (SOURCE) MIN 10 mA (TYP 21 mA) and LOAD REGULATION (0..+10 mA) on p.2.
+Page 2 POWER DISSIPATION (15 mW typ, 21 mW max) is no-load quiescent power at 15 V, not package max dissipation; watts is - (p.4 curve annotates 500 mW max dissipation without naming a package).
+Pin 5 (Trim) allows trimming VOUT by +/-3% min / +/-6% typ with a 10 kohm pot (p.1-2, 5 V +/-150 mV p.7); not an adjustable reference so adjust_range is -. Pin 3 (Temp) outputs ~630 mV at 25 C with 2.1 mV/C tempco and shifts 7 mV/uA under load (p.2).
+theta-ja uses the U (SO-8) rating 80 C/W (p.3, vs 120 C/W for DIP-8 P). Package Option Addendum (p.8) lists only SOIC-8 (D) orderable numbers; DIP-8 (P) shown on p.3 is not listed there.

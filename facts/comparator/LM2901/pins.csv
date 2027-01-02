@@ -1,0 +1,15 @@
+pad,name,kind
+1,OUT1,open-drain
+2,OUT2,open-drain
+3,VCC,power-in
+4,IN2-,analog
+5,IN2+,analog
+6,IN1-,analog
+7,IN1+,analog
+8,IN3-,analog
+9,IN3+,analog
+10,IN4-,analog
+11,IN4+,analog
+12,GND,ground
+13,OUT4,open-drain
+14,OUT3,open-drain

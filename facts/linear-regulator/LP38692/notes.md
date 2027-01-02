@@ -1,0 +1,7 @@
+- Page 5 misprints the line regulation unit as %/A and load regulation unit as V (SDS conversion error); entered as %/V and %/A per the parameter symbols and Figures 24-25 (p. 10).
+- Enable VIH rises strongly with VIN: 1.8 V min at VIN=4 V, 3 V min at VIN=6 V, and 4 V min at VIN=10 V (p. 6); the first printed line (1.8 V) is recorded per rule 6d.
+- Absolute Maximum Ratings (p. 4) rate all pins -0.3 V to 12 V, but Section 7.3.1 (p. 13) warns that an active EN driver must not exceed VIN (clamp diode to IN in Fig. 28).
+- Page 1 headline lists 1 uA off-state quiescent current, whereas Table 6.5 (p. 5) gives only 0.001 uA typ at VEN <= 0.4 V.
+- Caution (p. 13): foldback current limiting works only on the first EN rising edge after VIN is applied, not on subsequent EN toggles.
+- Table 6.5 (p. 5) specifies IL(MIN) = 100 uA max, while Section 8.2.2.2.3 (p. 17) states no-load stability; p. 17 also cites 0.7 uF from a non-existent table while Fig. 31, Table 1 and Section 9 require 1 uF.
+- The NDC0005A side view (p. 31) is symmetric without pin labels, so 0.9 MIN TYP is recorded for both lead_length and tab_length.

@@ -1,0 +1,8 @@
+- TPS22975 has 230 ohm typ quick-output discharge (QOD); TPS22975N omits QOD (discharge_ohms=-).
+- VIN feeds only the pass FET while VBIAS powers internal logic/charge pump; ISD,VBIAS (max 2.3 uA at VBIAS=5V, p.5) is shutdown_current and ISD,VIN (0.005 typ / 10 uA max at VIN=VBIAS=5V, VOUT=0V, p.5) is leakage.
+- operating VIN max (VBIAS) and VOUT max (VIN) hang on other pins in Table 7.3 (p.4), so entered -; CT has no abs max voltage rating in Table 7.1 (p.4), though Section 9.3.1 (p.15) notes CT can reach 15 V and recommends a 30 V capacitor.
+- on_ohms takes Table 7.5 (VBIAS=5V, p.5) first for VIN 5, 3.3, 1.8, 1.5, 1.05, 0.6 V, and Table 7.6 (VBIAS=2.5V, p.6) for VIN 2.5 and 1.2 V; RPD is 230 typ / 300 max ohm at VBIAS=5V (330 max at 2.5 V).
+- VIH min in Table 7.3 (p.4) has three lines: 1.05 V (TA<85C), 1.1 V (VBIAS=2.5-5V, TA<105C), and 1.2 V (VBIAS=5-5.7V, TA<105C); entered 1.1 V per rule 6c/6d, though 1.2 V covers the full VBIAS range up to 5.7 V.
+- on_delay is tD (600 us at VIN=VBIAS=5V, CT=1000pF, p.7; tON is 1450 us); off_delay is tOFF (2 us).
+- CIN is listed as 1 uF MIN in Table 7.3 (p.4); Section 10.1.2 (p.16) describes it as optional with 1 uF typical.
+- No UVLO, current limit, or status pin; internal NMOS body diode conducts from VOUT to VIN if VOUT > VIN (p.16).

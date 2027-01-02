@@ -1,0 +1,16 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"LP38690, LP38692 1-A Low Dropout CMOS Linear Regulators Stable with Ceramic Output Capacitors",,,,,1
+document,SNVS322M,,,,,1
+revision,M,,,,,1
+date,DECEMBER 2015,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lp38692.pdf,,,,,-
+sha256,37d312bc1c8189f8fe4275ceaf8928d447cb6faaa2796e503d6120a891376352,,,,,-
+pages,36,,,,,-
+number,LP38692MPX-3.3/NOPB,SOT-223-5,-40C..125C,reel 2000,-,23
+number,LP38692MP-1.8/NOPB,SOT-223-5,-40C..125C,reel 1000,output_voltage=1.8V,23
+number,LP38692MP-2.5/NOPB,SOT-223-5,-40C..125C,reel 1000,output_voltage=2.5V,23
+number,LP38692MP-3.3/NOPB,SOT-223-5,-40C..125C,reel 1000,-,23
+number,LP38692MP-5.0/NOPB,SOT-223-5,-40C..125C,reel 1000,output_voltage=5.0V,23
+number,LP38692MPX-1.8/NOPB,SOT-223-5,-40C..125C,reel 2000,output_voltage=1.8V,23
+number,LP38692MPX-5.0/NOPB,SOT-223-5,-40C..125C,reel 2000,output_voltage=5.0V,23

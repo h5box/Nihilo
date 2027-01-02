@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,+5V Precision VOLTAGE REFERENCE,,,,,1
+document,SBVS003B,,,,,1
+revision,B,,,,,1
+date,JANUARY 1993 – REVISED JANUARY 2005,,,,,1
+address,https://www.ti.com/lit/ds/symlink/ref02.pdf,,,,,-
+sha256,38c5d699f22a6003a842cf813c592137e212ea0dc76f7954fabae701151ec495,,,,,-
+pages,16,,,,,-
+number,REF02AU/2K5,SOIC-8,-40C..85C,reel 2500,-,8
+number,REF02AU,SOIC-8,-40C..85C,tube 75,-,8
+number,REF02BU,SOIC-8,-40C..85C,tube 75,output_voltage=4.99V..5.01V drift=10ppm/C,8
+number,REF02BU/2K5,SOIC-8,-40C..85C,reel 2500,output_voltage=4.99V..5.01V drift=10ppm/C,8

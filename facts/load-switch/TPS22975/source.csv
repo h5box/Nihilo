@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS22975 5.7-V, 6-A, 16-mΩ On-Resistance Load Switch",,,,,1
+document,SLVSDD0B,,,,,1
+revision,B,,,,,1
+date,SEPTEMBER 2017,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps22975.pdf,,,,,-
+sha256,5405dc9d901f39b4597c8c0d5e8e52d4caf43cd4e207dbc5be3be8aa9ca4af63,,,,,-
+pages,29,,,,,-
+number,TPS22975DSGR,WSON-8,-40C..105C,reel 3000,-,21
+number,TPS22975DSGT,WSON-8,-40C..105C,reel 250,-,21
+number,TPS22975NDSGR,WSON-8,-40C..105C,reel 3000,discharge_ohms=-; no QOD,21
+number,TPS22975NDSGT,WSON-8,-40C..105C,reel 250,discharge_ohms=-; no QOD,21
