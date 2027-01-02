@@ -1,0 +1,99 @@
+judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/brain fab --effort 4
+passed, code 0, 4913 s
+
+warning[F032]: a spark into right.plug.P3 runs through 13.755 mm of copper before dstop, 11.196 mm away, takes it: what is connected gets the volts that build up on the way
+warning[F032]: a spark into usb.DP2 runs through 10.64 mm of copper before guard, 6.227 mm away, takes it: what is connected gets the volts that build up on the way
+warning[P001]: boot comes close to its limit: 64 C of 70 C in a room of 40 C
+warning[P001]: low comes close to its limit: 81 C of 85 C in a room of 40 C
+warning[P007]: imu gets 10.7 K warmer than the room while the device works hardest, and reads as much too high
+warning[P013]: V5 is made for 3A, and 848mA is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
+warning[P013]: PLUG is made for 2A, and 342mA is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
+warning[P013]: VIN24 is made for 2A, and 342mA is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
+warning[F032]: a spark into right.plug.P3 runs through 13.755 mm of copper before dstop, 11.196 mm away, takes it: what is connected gets the volts that build up on the way
+warning[F032]: a spark into usb.DP2 runs through 10.64 mm of copper before guard, 6.227 mm away, takes it: what is connected gets the volts that build up on the way
+warning[P001]: boot comes close to its limit: 64 C of 70 C in a room of 40 C
+warning[P001]: low comes close to its limit: 81 C of 85 C in a room of 40 C
+warning[P007]: imu gets 10.7 K warmer than the room while the device works hardest, and reads as much too high
+warning[P013]: V5 is made for 3A, and 848mA is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
+warning[P013]: PLUG is made for 2A, and 342mA is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
+warning[P013]: VIN24 is made for 2A, and 342mA is the most that any scenario brings (`works`): P001, P002 and P003 have judged no more than that
+warning[R006]: esd +4kV on halt.P2 at rest: pull.G left the guaranteed level once without switching: another chip of the same type may switch there (also `esd +8kV on halt.P2 at rest`, `miswire halt.P2 to PLUG (24V) for 1s` and 3 more)
+warning[R006]: esd +4kV on halt.P3 at rest: ears.A left the guaranteed level once without switching: another chip of the same type may switch there (also `esd +8kV on halt.P3 at rest`)
+warning[R010]: miswire talk.P2 to V5 (5V) for 1s: qtx: the gate rests at 1.01 V: the threshold is anywhere from 0.50 V to 1.50 V, so one piece is on there and another off (also `miswire talk.P2 to V5 (5V) for good`, `miswire talk.P2 to PLUG (24V) for 1s` and 1 more)
+warning[H008]: not decided: `buck.SW open`: this takes too long: 0.66 s of the device took about 1.2e+02 s of a processor, and the circuit has more to come
+warning[H008]: not decided: `busy.N to busy.P`, then `buck.EP to buck.SW`: this takes too long: 0.057 s of the device took about 15 s of a processor, and the circuit has more to come
+warning[H008]: not decided: `gate.RTN open`, then `cslope short`: this takes too long: 0.058 s of the device took about 15 s of a processor, and the circuit has more to come
+warning[H008]: not decided: `left.ctl.OSC1 to GND`: this takes too long: 0.0027 s of the device took about 13 s of a processor, and the circuit has more to come
+warning[H008]: not decided: `osc.GND to osc.OUT`: this takes too long: 0.0034 s of the device took about 13 s of a processor, and the circuit has more to come
+warning[H008]: not decided: `right.ctl.OSC1 to GND`: this takes too long: 0.0027 s of the device took about 13 s of a processor, and the circuit has more to come
+warning[H010]: left out: all other moments, the next start and second faults, what is excluded
+note[Q006]: no time for `diodes at low.nRPIBOOT`, which would find 1 more
+note[Q006]: no time for `CLK to left.ctl.OSC1`, which would find 1 more
+note[Q006]: no time for `CLK to right.ctl.OSC1`, which would find 1 more
+note[Q006]: no time for `LOOP to keep.K`, which would find 1 more
+note[Q006]: no time for `ALLOW to qallow.D`, which would find 1 more
+note[Q006]: no time for `FED to keep.K`, which would find 1 more
+note[Q006]: no time for `J6 SHELL to GND`, which would find 1 more
+note[Q006]: no time for `STOP`, which would find 1 more
+note[Q006]: no time for `LIMIT`, which would find 1 more
+note[Q006]: no time for `low.GPIO25 to GND`, which would find 2 more
+note[Q006]: no time for `low.LED_nACT to GND`, which would find 2 more
+note[Q006]: no time for `SCK3 to GND`, which would find 3 more
+note[Q006]: no time for `MISO0 to GND`, which would find 3 more
+note[Q006]: no time for `low.GPIO22 to GND`, which would find 2 more
+note[Q006]: no time for `right.ctl.TXCAN to GND`, which would find 2 more
+note[Q006]: no time for `ALLOW to GND`, which would find 2 more
+note[Q006]: no time for `capacitance of CS1`, which would find 2 more
+note[Q006]: no time for `diodes at low.PWR_Button`, which would find 2 more
+note[Q006]: no time for `diodes at ears.Y`, which would find 2 more
+note[Q006]: no time for `low.GPIO24 to CS1`, which would find 2 more
+note[Q006]: no time for `low.GPIO15 to qrx.S`, which would find 2 more
+note[Q006]: no time for `low.GPIO14 to qtx.S`, which would find 2 more
+note[Q006]: no time for `J2 MINUS to J3 P4`, which would find 2 more
+note[Q006]: no time for `J4 P4 to J5 P1`, which would find 2 more
+note[Q006]: no time for `J5 P4 to J6 GND`, which would find 2 more
+note[Q006]: no time for `J3 P3 to J4 P3`, which would find 2 more
+note[Q006]: no time for `SCK1 to GND`, which would find 3 more
+note[Q006]: no time for `MISO1 to GND`, which would find 3 more
+note[Q006]: no time for `USB_5V to GND`, which would find 3 more
+note[Q006]: no time for `left.ctl.TXCAN to GND`, which would find 3 more
+note[Q006]: no time for `capacitance of VCLK`, which would find 3 more
+note[Q006]: no time for `capacitance of CS0`, which would find 3 more
+note[Q006]: no time for `capacitance of USB_5V`, which would find 3 more
+note[Q006]: no time for `diodes at qallow.D`, which would find 3 more
+note[Q006]: no time for `diodes at qtx.D`, which would find 4 more
+note[Q006]: no time for `RTN to SLOPE`, which would find 3 more
+note[Q006]: no time for `free contacts of the plugs to GND`, which would find 3 more
+note[Q006]: no time for `USB_N`, which would find 3 more
+note[Q006]: no time for `left.ctl.RXCAN`, which would find 3 more
+note[Q006]: no time for `FENCE`, which would find 3 more
+note[Q006]: no time for `MOSI3 to GND`, which would find 5 more
+note[Q006]: no time for `SCK0 to GND`, which would find 4 more
+note[Q006]: no time for `capacitance of low.GPIO27`, which would find 4 more
+note[Q006]: no time for `capacitance of ract.B`, which would find 4 more
+note[Q006]: no time for `diodes at qrx.D`, which would find 4 more
+note[Q006]: no time for `low.GPIO23 to ears.Y`, which would find 4 more
+note[Q006]: no time for `talk.P2 to talk.P3`, which would find 4 more
+note[Q006]: no time for `MISO3 to GND`, which would find 5 more
+note[Q006]: no time for `usb.CC1 to GND`, which would find 5 more
+brain 0.1.0: 10 scenarios passed, 31 promises kept
+attacks   367 survived, 30 not judged
+          judged by scenario `buses`, 0.03 s long, unless a finding names another
+            and some once more in `works`, while busy takes 7.8W
+            but by `stops`, which looks at what they do: `stimulus mistake.high at 1`
+            and `tolerance device 2` and 3 more from the first moment of `hears`, `stops`, `overruled`, `first-welded` and 5 more as well
+faults    6 not decided   71 noticed, and safe   247 harmless   350 no story shows it   1178 runs
+heat      catch at 104 C inside, with 40 C around the device
+test      finds 49 % of 903 assembly mistakes in 180 s, with 25 contacts and 6 plugs
+          69 % of the 641 that an instrument can show; only looking finds 192
+          a board passes even without catch, dallow, dloop, dstop, dtalk, high and 9 more
+size      100.5 x 80.5 x 18.9 mm
+          without what is plugged into input, left.plug, right.plug, usb: a plug in its socket makes it larger
+weight    23 to 230 g
+cost      137.72 USD per device at 5 pieces, shipping and taxes not included
+          parts 117.75, bare boards 1.40, set-up and stencil 1.94, feeders 14.74, surface joints 0.82, joints by hand 0.98, placement check 0.09
+no room for the names of C9, C12, C17, C19, R3, R15, D10, C26, R22
+build/fab: 46 files; order.md says how to order, `nihilo deploy` prepares it
+build/view.html: the page for whoever decides
+taken over from earlier runs: 5622738 of 18238173 answers of simulations (13668 had to start)
+/opt/nihilo-worker/cache-79c921c8c45f holds 573 MB, so that the next run is short, and may be deleted: results take up to 8192 MB (NIHILO_CACHE_MB), what was compiled goes 30 days after its last use
