@@ -17,7 +17,7 @@ Work goes on since 1 January 2027, 12:14 UTC, and on 4 January a first preview g
    again with three scenarios; the whole board has to say so. `blind/roof-window/window`: a wire of the motor's plug that slips to 5 V or 3.3 V gives 1.8 V at ISEN, which bears 1 V, and
    2.6 W in the sense resistors. `brain`: the stop
    that one bridge of solder held open has a second way now, by a second pair of contacts, and 94 faults around it are played (its README); the whole `fab` has to say so.
-   `joint24` of 1 January: its lamp `dled` gets 87 °C of 85 beside the relays `ku` and `kw`, which make 1.0 and 1.6 W. `arm6/hub`: the two lines of its USB are of unequal length, a servo's plug on
+   `arm6/hub`: the two lines of its USB are of unequal length, a servo's plug on
    ground takes 3.3 A from a converter for 3 A, and two wires of its stop that touch hold it open.
 3. **What GitHub worked on meanwhile** (`device.yml`; what the runs leave is kept 14 and 30 days): the faults of `arm-driver` in three shares, then its whole `fab` with `from` = the three;
    `blower/grip`; `blocks/wheel`; `turtle-car/walks`. On the branch of worker 3:
@@ -92,9 +92,9 @@ Work goes on since 1 January 2027, 12:14 UTC, and on 4 January a first preview g
 7. **The world of a robot's brain**, where the work of 1 January stopped. Pictures have noise and exposure; blur, lamps that flicker, light from a side and a camera that hangs a little crooked are not begun
    (docs/LIMITS.md, "What a camera sees"). `examples/so101` is led by LeRobot as it is, in ten runs: play it some hundred times at random places, as `examples/fetch/trials.py` does, and let LeRobot record
    and learn. By the clock it needs a computer that does nothing else. Linux on `examples/brain` and a learned gait are not begun.
-8. **`arm-driver` and a gripper that squeezes.** Led by LeRobot, its guard did not lower the torque of the gripper within 1.8 s, though `GRIP_MS` is 1 s, and when the servo then reported too much current it stopped the
-   whole arm, for only the report of an overload is let pass (`about_servo` in `fw/guard.c`). Seen with the jaw sent 14 degrees too far into a block; the scenario `grips` has no such traffic on the bus. The cause of the
-   first is not known. [examples/so101/README.md, "What to know"]
+8. **`arm-driver` and a gripper that squeezes.** Found on 1 January: LeRobot lets the servo of the gripper report too much current from 1.6 A, and the guard made it weaker only from 2.0 A, which a jaw 14 degrees
+   too far in a block does not reach. It now does from 1.5 A (`GRIP_MA` in `fw/guard.h`, `a_gripper_that_lerobot_has_set` in `crates/nihilo-native/tests/servo/guard.c`). Open: let LeRobot itself squeeze in
+   `examples/so101` once more. [examples/so101/README.md, "What to know"]
 
 ## 4. The search behind an emergency stop
 
@@ -128,7 +128,8 @@ Work goes on since 1 January 2027, 12:14 UTC, and on 4 January a first preview g
    connection and was still cooled, more than three rounds of 320 to 370 s, though a board that lacks one cannot win over one that lacks none. What to do, shortest first:
    - In the loop over `COOLER`, cool an arrangement only if `score.unrouted == 0`, as the code before that loop does. One line, about 25 minutes here. Not done, for it needs a proof: it changes a board
      only where cooling found the missing connection by luck, so lay out the examples before and after and compare them. By itself it does not bring 13 minutes back.
-   - In the source of joint24: more room for VBUS in layer 3 at (47.5, 48.3) and at x 52 to 56, y 24 to 37, the two places that stayed warm. Then the first board passes and nothing is tried again.
+   - Done on 2 January in the source of joint24: the relays turned about, for phase V went round half of the board to reach them, and the crowded parts given their places. Of twelve
+     arrangements ten have no two parts in one where two had, and with the currents of the scenarios no copper gets 30 K warmer than the board (with all that `amps` allows, VBUS does, by 31 K: F029). The layout of `fab` took 12 minutes here with `--effort 1`.
    - The real cure: take out only the tracks around the warm place and lay those anew, and leave the rest of the board as it is.
 8. **A loose end at RT of `examples/brain`**, 0.2084 mm, was reported once and not found again on 1 January 2027: not in the default layout of two states of its source, nor in the package of a whole
    `nihilo fab`, where KiCad 7 finds no violation and no dangling track. Whoever sees it again keeps the `.kicad_pcb`.
