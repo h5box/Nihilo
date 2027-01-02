@@ -1,6 +1,6 @@
-judge-boards-old-6b: test 9d41e0f4f026ca5f66c84930f45396c5cc413684 -p nihilo --lib the_boards_of_examples_6 -- --ignored --nocapture
-arm6/hub: 54465f033648: 0 missing, 0.0 K too warm, 0 errors, 1712 mm of track, 510 vias; 0 times other places; 312 s played, 297 s laid out
-blind/light-bar: 19bedd7f61e6: 0 missing, 0.0 K too warm, 0 errors, 810 mm of track, 191 vias; 0 times other places; 17 s played, 115 s laid out
-blocks/knob: 2a776fbe8b52: 0 missing, 0.0 K too warm, 0 errors, 354 mm of track, 290 vias; 1 times other places; 78 s played, 177 s laid out
-blower/grip: 3f982baf72a1: 0 missing, 0.0 K too warm, 0 errors, 1608 mm of track, 343 vias; 0 times other places; 1248 s played, 84 s laid out
-busbars/row: no board of its own
+judge-boards-old-5b: test 9d41e0f4f026ca5f66c84930f45396c5cc413684 -p nihilo --lib the_boards_of_examples_5 -- --ignored --nocapture
+running 1 test
+arm6/bench: no board of its own
+test stages::boards::the_boards_of_examples_5 has been running for over 60 seconds
+blind/honey-scale: cac7d57fd634: 0 missing, 0.0 K too warm, 0 errors, 356 mm of track, 156 vias; 0 times other places; 69 s played, 17 s laid out
+blocks/cell-light: c6f3ca7eb099: 0 missing, 0.0 K too warm, 0 errors, 365 mm of track, 141 vias; 0 times other places; 13 s played, 37 s laid out
