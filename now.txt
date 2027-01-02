@@ -1,6 +1,6 @@
 pp-drive-fab-3: judge 97f949c4f8b9e991121e7e89bd34a6f9f3a3eb57 examples/blower/drive fab --effort 4
-how pieces differ: 1 of 18 runs
-how pieces differ: 2 of 18 runs
-how pieces differ: 3 of 18 runs
-how pieces differ: 4 of 18 runs
-how pieces differ: 4 of 18 runs after 9 min, waiting for `full-cells` (41 s so far), `turbo` (31 s so far)
+how pieces differ: 8 of 18 runs after 17 min, waiting for `turbo` (45 s so far)
+how pieces differ: 8 of 18 runs after 17 min, waiting for `turbo` (75 s so far)
+how pieces differ: 8 of 18 runs after 18 min, waiting for `turbo` (2 min so far)
+how pieces differ: 8 of 18 runs after 18 min, waiting for `turbo` (2 min so far)
+how pieces differ: 8 of 18 runs after 19 min, waiting for `turbo` (3 min so far)
