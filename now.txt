@@ -1,6 +1,6 @@
-m-fetch: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/fetch fab --effort 4
-gripper/board: test plan: 96 of 129 good boards
-gripper/board: test plan: 112 of 129 good boards
-gripper/board: test plan: 128 of 129 good boards
-gripper/board: test plan: 129 of 129 good boards
-gripper/board: test plan: where VLOGIC to GND ends, which climbs for seconds, on 128 good boards
+judge-t-nihilo2: test ce7c99156b99d28ce689cf80d41757d886894969 -p nihilo
+test what_the_small_form_was_not_tried_with_is_played_in_full ... ok
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 37.20s
+     Running tests/brain.rs (/opt/nihilo-worker/target/debug/build/nihilo/fca2fc5a1ef7892b/out/brain-fca2fc5a1ef7892b)
+running 3 tests
+test a_crossed_bus_is_noticed ... ok
