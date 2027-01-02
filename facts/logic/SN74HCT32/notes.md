@@ -1,0 +1,7 @@
+- All temperature-dependent limits and characteristics use the SN74HCT32 column (-40 C to 85 C), not SN54HCT32 (-55 C to 125 C, product preview).
+- Section 5.1 prints no absolute maximum voltage ratings for input or output pins, only clamp currents I_IK and I_OK = +/-20 mA (VI or VO < 0 or > VCC), I_O = +/-25 mA, and I_CC/GND = +/-50 mA.
+- Section 5.2 omits I_OH/I_OL, so output max current takes the largest V_OL test current (4 mA at VCC = 4.5 V) from section 5.4; junction takes absolute max 150 C since section 5.2 specifies T_A only.
+- No ESD HBM voltage rating is printed in SCLS064G (only generic caution text on page 9).
+- input_high (2 V) and input_low (0.8 V) on page 4 have one line covering the whole supply range (4.5 V to 5.5 V), so vcc=- per forms.md.
+- SN74HCT32DT (SOIC-14, Obsolete, packing -) is included alongside SN74HCT32DR (reel 2500); .A, E4, G4, and G4.A plating variants and other packages are omitted.
+- Unused inputs must be tied to VCC or GND (no internal pull resistors); section 5.4 labels input leakage I_I as "Input hold current" (+/-1000 nA max).

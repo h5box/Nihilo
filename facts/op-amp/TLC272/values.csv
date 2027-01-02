@@ -1,0 +1,29 @@
+item,least,typical,most,unit,condition,page
+amplifiers,-,2,-,x,-,1
+offset,-,0.12,10,mV,-,5
+offset_hot,-,-,12,mV,-,5
+offset_drift,-,0.3,-,uV/C,-,5
+bias_current,-,10,60,pA,-,5
+common_low,-,-0.3,-0.1,V,-,5
+common_high,-1.5,-0.8,-,V,-,5
+gain,5000,1000000,-,V/V,rl=10kohm,5
+bandwidth,-,4.5,-,MHz,-,9
+slew,-,0.5,-,V/us,; vipp=100mV,9
+swing_low,-,0,50,mV,rl=-; iol=0,5
+swing_high,-,0.05,1.8,V,rl=10kohm,5
+short_source,-,-,-,-,-,-
+short_sink,-,-,-,-,-,-
+output_ohms,-,-,-,-,-,-
+load_capacitance,-,-,-,-,-,-
+supply_current,-,1.12,3.2,mA,-,5
+supply_current_of,-,all,-,-,-,5
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,-,-,-,-
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VDD,-,-,pin=1IN-,4
+counts_from,-,VDD,-,-,pin=1IN+,4
+counts_from,-,VDD,-,-,pin=2IN+,4
+counts_from,-,VDD,-,-,pin=2IN-,4

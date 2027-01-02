@@ -1,0 +1,31 @@
+item,least,typical,most,unit,condition,page
+function,-,or,-,-,-,1
+gates,-,4,-,x,-,1
+gate_inputs,-,2,-,x,-,1
+output,-,push-pull,-,-,-,6
+enable_level,-,none,-,-,-,3
+output_low,-,-,0.1,V,vcc=4.5V isink=20uA,5
+output_low,-,-,0.33,V,vcc=4.5V isink=4mA,5
+output_high,4.4,-,-,V,vcc=4.5V isource=20uA,5
+output_high,3.84,-,-,V,vcc=4.5V isource=4mA,5
+delay,-,15,30,ns,vcc=4.5V; cl=50pF,5
+delay,-,13,27,ns,vcc=5.5V; cl=50pF,5
+supply_current,-,-,20,uA,vcc=5.5V,5
+supply_current_step,-,1.4,2.9,mA,vcc=5.5V,5
+input_capacitance,-,3,10,pF,-,5
+off_current,-,-,-,-,-,-
+above_supply,-,no,-,-,-,4
+input_high,2,-,-,V,pin=1A/1B/2A/2B/3A/3B/4A/4B vcc=-,4
+input_low,-,-,0.8,V,pin=1A/1B/2A/2B/3A/3B/4A/4B vcc=-,4
+input_rise,-,-,-,-,-,-
+input_fall,-,-,-,-,-,-
+input_ohms,-,-,-,-,-,-
+input_pull,-,-,-,-,-,-
+input_current,-,-,1000,nA,pin=1A/1B/2A/2B/3A/3B/4A/4B,5
+theta_jb,-,94.7,-,C/W,-,4
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-

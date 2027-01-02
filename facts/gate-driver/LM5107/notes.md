@@ -1,0 +1,8 @@
+- HBM ESD on page 4 is +/-2000 V generally, but footnote (1) rates pins 6, 7, and 8 (HS, HO, HB) at 500 V; esd-hbm takes the minimum 500 V.
+- Page 3 pin table misprints pin 7 (HO) application text as "low side N-MOS device" (should be high side); page 4 Recommended Operating Conditions misprints HS MAX as "V to 100" (meaning -1 V to 100 V).
+- Page 3 HO to VSS min is VHS - 0.3 V and HB to HS min is -0.3 V (not fixed against ground); footnote (3) also limits negative HS transients to VDD - 15 V.
+- Page 5 V_IL (0.8 V min, 1.8 V typ) and V_IH (1.8 V typ, 2.2 V max) are threshold specs (high under MAX), so entered as input_fall/input_rise at vcc=12V; Figures 14-15 show ~50 mV hysteresis.
+- Output pull-up/pull-down resistances are not printed in ohms; page 5 gives V_OH (0.45 V typ, 0.75 V max) and V_OL (0.28 V typ, 0.45 V max) at 100 mA instead.
+- Falling UVLO thresholds are not tabulated (only rising thresholds and hysteresis on page 5; page 13 Eq. 1 calculates 6.7 V from max V_HBR minus typ V_HBH).
+- Section 6.3 and 6.5 specify junction temperature (-40 C to 125 C) only; ambient (-40 C to 125 C) comes from Op Temp on page 19.
+- Unused HI/LI inputs should be tied to ground per page 3 despite the internal 180 kohm pulldown; Table 1 (p.11) allows HI=LI=H -> HO=LO=H (no interlock).

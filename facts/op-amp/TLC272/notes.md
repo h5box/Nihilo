@@ -1,0 +1,7 @@
+- Revision F (Jan 2026) updated typical electrical/operating specs (e.g. VIO 0.12 mV, IIB 10 pA, AVD 1000 V/mV, B1 4.5 MHz, SR 0.5/21 V/us) and deleted the Dissipation Ratings and ESD sections (so watts, theta-ja, theta_jb, junction, esd-hbm, short_source/sink are -).
+- Values are from the first applicable C-suffix table (Section 4.3, VDD=5V, p. 5) and Section 4.7 (VDD=5V, p. 9); Section 4.4 (VDD=10V, p. 6) gives slightly different VOH/AVD/IDD.
+- Table 4.3 (p. 5) prints VOH, AVD, and IDD at 25 C, 0 C, and 70 C separately (no Full range row); 25 C (first line) is taken. Over 0..70 C: VOH min is 3 V (swing_high 2 V), AVD min 4000 V/V, IDD max 3.6 mA (0 C).
+- Table 4.2 (p. 4) lists VIC only at VDD=5V (-0.2..3.5 V) and 10V (-0.2..8.5 V), captured as common_low/common_high from Table 4.3 VICR (-0.1..3.5 V full range, -0.3..4.2 V typ 25 C; Table 4.2 retains older -0.2 V).
+- Table 4.7 (p. 9) lists two slew rates at 25 C: 0.5 V/us at VIPP=100mV (first line, entered) and 21 V/us at VIPP=1V.
+- VOL (p. 5) is specified at IOL=0 rather than a load resistance RL, so swing_low uses rl=-; p. 14 text still mentions old <1 pA typical bias current vs 10 pA in Table 4.3.
+- In source.csv, TLC272CDR1G4/TLC272IDR1G4 and .A/G4/E4 rows are omitted as TI plating variants; obsolete SOIC-8 non-reel parts (CD/ID/ACD/AID/BCD/BID/277CD/277ID) printed in full on pp. 20-22 are included.

@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,SNx4HCT32 Quadruple 2-Input Positive-OR Gates,,,,,1
+document,SCLS064G,,,,,1
+revision,G,,,,,1
+date,OCTOBER 2022,,,,,1
+address,https://www.ti.com/lit/ds/symlink/sn74hct32.pdf,,,,,-
+sha256,bf5915fddc44380beda65c631b78ef3a2a3ad1cc6d9da1eb6498556fb8500f04,,,,,-
+pages,26,,,,,-
+number,SN74HCT32DR,SOIC-14,-40C..85C,reel 2500,-,10
+number,SN74HCT32DT,SOIC-14,-40C..85C,-,-,10

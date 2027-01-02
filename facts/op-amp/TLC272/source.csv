@@ -1,0 +1,25 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TLC27xx Precision Dual Operational Amplifiers,,,,,1
+document,SLOS091F,,,,,1
+revision,F,,,,,1
+date,JANUARY 2026,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tlc272.pdf,,,,,-
+sha256,cc5782fb5929ba95c8e1df90ed60cd5dd9f0741557c4caf60c99aa78271ce151,,,,,-
+pages,36,,,,,-
+number,TLC272CDR,SOIC-8,0C..70C,reel 2500,-,21
+number,TLC272CD,SOIC-8,0C..70C,-,-,20
+number,TLC272ID,SOIC-8,-40C..85C,-,-,21
+number,TLC272IDR,SOIC-8,-40C..85C,reel 2500,-,21
+number,TLC272ACD,SOIC-8,0C..70C,-,offset=5mV,20
+number,TLC272ACDR,SOIC-8,0C..70C,reel 2500,offset=5mV,20
+number,TLC272AID,SOIC-8,-40C..85C,-,offset=5mV,20
+number,TLC272AIDR,SOIC-8,-40C..85C,reel 2500,offset=5mV,20
+number,TLC272BCD,SOIC-8,0C..70C,-,offset=2000uV,20
+number,TLC272BCDR,SOIC-8,0C..70C,reel 2500,offset=2000uV,20
+number,TLC272BID,SOIC-8,-40C..85C,-,offset=2000uV,20
+number,TLC272BIDR,SOIC-8,-40C..85C,reel 2500,offset=2000uV,20
+number,TLC277CD,SOIC-8,0C..70C,-,offset=500uV,21
+number,TLC277CDR,SOIC-8,0C..70C,reel 2500,offset=500uV,21
+number,TLC277ID,SOIC-8,-40C..85C,-,offset=500uV,22
+number,TLC277IDR,SOIC-8,-40C..85C,reel 2500,offset=500uV,22

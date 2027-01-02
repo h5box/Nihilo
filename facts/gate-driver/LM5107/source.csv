@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,LM5107 100V / 1.4-A Peak Half Bridge Gate Driver,,,,,1
+document,SNVS333F,,,,,1
+revision,F,,,,,1
+date,SEPTEMBER 2016,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lm5107.pdf,,,,,-
+sha256,e9af42449dfe522ce08e044c9506d086ba9926fcdf23663470ec10226d0ec1a4,,,,,-
+pages,30,,,,,-
+number,LM5107MAX/NOPB,SOIC-8,-40C..125C,reel 2500,-,19
+number,LM5107MA/NOPB,SOIC-8,-40C..125C,tube 95,-,19

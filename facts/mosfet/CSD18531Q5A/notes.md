@@ -1,0 +1,6 @@
+- Thermal Information (p.4) gives only max RθJA = 50 C/W on 1-in^2 2-oz Cu (125 C/W on min pad, p.5); p.1 Abs Max footnote (1) cites typical RθJA = 40 C/W on 1-in^2 Cu for ID = 19 A and PD = 3.8 W.
+- Abs Max Ratings (p.1, Rev G) lists TJ and Tstg = -55 to 175 C (updated from 150 C), while Package Option Addendum (p.12) still lists Op temp = -55 to 150 C.
+- Continuous Drain Current (Package Limited) = 100 A, Silicon Limited = 134 A at TC = 25 C; pulsed IDM = 400 A for <= 100 us, duty <= 1%.
+- lead_length is L for discrete pins 1-4 (0.51/0.61/0.71 mm, p.9); drain tabs 5-8 extending from EP have H = 0.41/0.56/0.71 mm.
+- This PDF has no DQJ0008A addendum drawings; Sec. 7.2 PCB pattern table (p.10) gives only MIN/MAX ranges and is over-constrained vertically (4*0.675+3*0.645=4.635 > F3 max 4.56). lands.csv uses midpoints of F1/F4/F6/F7/F8/F10 with the 1.27 mm pitch (p.9 e, p.10 stencil), giving flush F2=F3=F11=4.485 (within 4.46..4.56).
+- Plating variants CSD18531Q5A.B and CSD18531Q5AT.B (p.12) are omitted per forms.md.

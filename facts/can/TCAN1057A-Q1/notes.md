@@ -1,0 +1,8 @@
+- `TCAN1057AVDRQ1` has Pin 5 `VIO` (1.7-5.5 V, `RXD` max 1.5 mA); `TCAN1057ADRQ1` omits `VIO` (Pin 5 `NC`, logic referenced to `VCC`, `RXD` max 2 mA).
+- Bus ESD in Section 5.3 (p. 5) is rated per ISO 10605 (+-8000 V contact, +-15000 V air per IEC 62228-3 / SAE J2962-2), not IEC 61000-4-2, so `esd-bus` is `-`. HBM is +-4 kV all pins and +-10 kV on CANH/CANL (p. 5).
+- `V_DIFF` between CANH and CANL is -45 V to +45 V (p. 5); +45 V is recorded in `over-supply` of `CANH` counted from `CANL`.
+- `V_O(REC)` typical is printed as `0.5 VCC` (p. 7), left `-` since `recessive` takes `V` only.
+- `loop_delay` (`t_PROP(LOOP1)`, rec-to-dom) is 125/210 ns at `VIO = 2.8-5.5 V` and 165/255 ns at `VIO = 1.7 V` (p. 9); `t_PROP(LOOP2)` (dom-to-rec) is 150/210 ns and 180/255 ns.
+- `lockout` uses `UV_CC` falling (3.5/4/4.25 V; rising 4.2/4.4 V); `UV_VIO` falling is 1.4/1.51/1.59 V (rising 1.56/1.65 V) (p. 6).
+- Section 5.7 (p. 7) lists typical operating dissipation (95 mW at 250 kHz, 120 mW at 2.5 MHz), not a 25 C package limit, so `watts` is `-`.
+- CAN FD is specified up to 5 Mbps per ISO 11898-2:2016 and characterized up to 8 Mbps (`t_BIT(TXD) = 125 ns`, p. 1, p. 10, p. 14).
