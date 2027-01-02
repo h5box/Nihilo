@@ -1,6 +1,6 @@
 make-car-4: judge 08d730a31d67914b09099b4872b95e7fca29a980 examples/blind/turtle-car/car fab --effort 4
-280/451 attacks, about 3 min left, last tolerance device 18
-320/451 attacks, about 2 min left, last stimulus dl.loose at 1
-340/451 attacks, about 2 min left, last stimulus eyefr.height at 14mm
-360/451 attacks, about 80 s left, last stimulus flb.gain at 8
-379/451 attacks, about 60 s left, last stimulus imu.accel_x at 50
+round 1: 549/770, about 2 min left
+round 1: 591/770, about 2 min left
+round 1: 648/770, about 80 s left
+round 1: 696/770, about 50 s left
+round 1: 746/770, about 10 s left
