@@ -1,6 +1,6 @@
 arm-joint24j: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/joint24 fab --effort 4
-round 1: 620/1020, `lbuck open` is under way for 67 min
-round 1: 623/1020, `lbuck open` is under way for 68 min
-round 1: 626/1020, `lbuck open` is under way for 68 min
-round 1: 629/1020, `lbuck open` is under way for 69 min
-round 1: 632/1020, `lbuck open` is under way for 70 min
+round 1: 649 of 1020 runs after 6.9 h, waiting for `lbuck open` (88 min so far), `mcu.PA4 open` (4 min so far), `mcu.PA4 to V3V3` (65 s so far) and 1 more
+round 1: 649 of 1020 runs after 6.9 h, waiting for `lbuck open` (88 min so far), `mcu.PA4 open` (4 min so far), `mcu.PA4 to V3V3` (2 min so far) and 1 more
+round 1: 649 of 1020 runs after 6.9 h, waiting for `lbuck open` (89 min so far), `mcu.PA4 open` (5 min so far), `mcu.PA4 to V3V3` (2 min so far) and 1 more
+round 1: 649 of 1020 runs after 6.9 h, waiting for `lbuck open` (89 min so far), `mcu.PA4 open` (5 min so far), `mcu.PA4 to V3V3` (3 min so far) and 1 more
+round 1: 650/1020, `lbuck open` is under way for 89 min
