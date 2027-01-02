@@ -1,6 +1,6 @@
 m-reader3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/busbars/reader fab --effort 4
-attacks: 2 of 174 runs after 12 min, waiting for `supply supply sags to 21.6V` (12 min so far), `supply supply sags to 19.2V` (12 min so far), `supply supply sags to 16.8V` (10 min so far) and 1 more
-attacks: 2 of 174 runs after 12 min, waiting for `supply supply sags to 21.6V` (12 min so far), `supply supply sags to 19.2V` (12 min so far), `supply supply sags to 16.8V` (10 min so far) and 1 more
-attacks: 2 of 174 runs after 13 min, waiting for `supply supply sags to 21.6V` (13 min so far), `supply supply sags to 19.2V` (13 min so far), `supply supply sags to 16.8V` (11 min so far) and 1 more
-attacks: 2 of 174 runs after 13 min, waiting for `supply supply sags to 21.6V` (13 min so far), `supply supply sags to 19.2V` (13 min so far), `supply supply sags to 16.8V` (11 min so far) and 1 more
-attacks: 2 of 174 runs after 14 min, waiting for `supply supply sags to 21.6V` (14 min so far), `supply supply sags to 19.2V` (14 min so far), `supply supply sags to 16.8V` (12 min so far) and 1 more
+attacks: 6 of 174 runs after 22 min, waiting for `supply supply sags to 12V` (5 min so far), `supply supply sags to 9.6V` (5 min so far), `supply supply sags to 7.2V` (5 min so far) and 1 more
+attacks: 6 of 174 runs after 22 min, waiting for `supply supply sags to 12V` (6 min so far), `supply supply sags to 9.6V` (6 min so far), `supply supply sags to 7.2V` (6 min so far) and 1 more
+attacks: 6 of 174 runs after 23 min, waiting for `supply supply sags to 12V` (6 min so far), `supply supply sags to 9.6V` (6 min so far), `supply supply sags to 7.2V` (6 min so far) and 1 more
+attacks: 6 of 174 runs after 23 min, waiting for `supply supply sags to 12V` (7 min so far), `supply supply sags to 9.6V` (7 min so far), `supply supply sags to 7.2V` (7 min so far) and 1 more
+attacks: 6 of 174 runs after 24 min, waiting for `supply supply sags to 12V` (7 min so far), `supply supply sags to 9.6V` (7 min so far), `supply supply sags to 7.2V` (7 min so far) and 1 more
