@@ -1,6 +1,6 @@
-m-brain2: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/brain fab --effort 4
-test plan: 480 of 526 faulty boards, about 60 s left
-test plan: 490 of 526 faulty boards, about 50 s left
-test plan: 500 of 526 faulty boards, about 30 s left
-test plan: 510 of 526 faulty boards, about 20 s left
-test plan: 520 of 526 faulty boards
+arm-j1-chain: test c829c6ce75372ba2e37b2c7ba0bbf4febb251dc9 -p nihilo --test chain
+   Compiling zmij v1.0.23
+   Compiling serde_json v1.0.157
+   Compiling serde v1.0.230
+   Compiling equivalent v1.0.3
+   Compiling hashbrown v0.17.2
