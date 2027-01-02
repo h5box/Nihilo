@@ -1,6 +1,6 @@
 arm-driver3: judge d9c0208287261b1598303676cf50b77db9a5f7ba examples/arm-driver fab --effort 4
-460/518 attacks, about 4 min left, last stimulus elbow.low at 90
-468/518 attacks, about 4 min left, last stimulus host.marked at 1
-475/518 attacks, about 3 min left, last stimulus mcu.slow-clock at 95kHz
-480/518 attacks, about 3 min left, last stimulus monitor.slowness at 1
-495/518 attacks, about 2 min left, last stimulus pc.tell at 1
+192/1200 runs, about 39 min left
+200/1200 runs, about 37 min left
+220/1200 runs, about 34 min left
+238/1200 runs, `stops` is under way for 43 s
+240/1200 runs, about 34 min left
