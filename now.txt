@@ -1,6 +1,6 @@
 make-hub-1: judge c20c93f93935a3467f75ca8d42f024bd3b8468a3 examples/arm6/hub fab --effort 4
-72/536 attacks, `supply source with ripple of 1MHz` is under way for 10 min, last esd -4kV on j4.P1 while the bus is busy
-75/536 attacks, `supply source with ripple of 1MHz` is under way for 11 min, last esd -8kV on j4.P1 while the bus is busy
-78/536 attacks, `supply source with ripple of 1MHz` is under way for 11 min, last esd -4kV on j4.P2 at rest
-80/536 attacks, `supply source with ripple of 1MHz` is under way for 11 min, last esd +8kV on j4.P2 while the bus is busy
-84/536 attacks, `supply source with ripple of 1MHz` is under way for 12 min, last esd +4kV on joints.PLUS while the bus is busy
+132/536 attacks, `supply source with ripple of 1MHz` is under way for 21 min, last esd +4kV on usb.CC2 at rest
+135/536 attacks, `supply source with ripple of 1MHz` is under way for 21 min, last esd -4kV on usb.CC2 while the bus is busy
+138/536 attacks, `supply source with ripple of 1MHz` is under way for 22 min, last esd -8kV on usb.CC2 while the bus is busy
+140/536 attacks, `supply source with ripple of 1MHz` is under way for 22 min, last esd +4kV on usb.DP1 while the bus is busy
+143/536 attacks, `supply source with ripple of 1MHz` is under way for 22 min, last esd +8kV on usb.DP1 while the bus is busy
