@@ -1,0 +1,6 @@
+- Table 5-1 (p. 3) names DRT pins 1 and 2 D1+ and D1-; Figure 5-1 and the rest of the datasheet call them D+ and D-.
+- No operating or maximum junction temperature TJ or continuous power dissipation is printed; only TA (-40 to 85 C) and Tstg (-65 to 125 C).
+- Table 6.5 (p. 5) gives Vclamp = 8 V max at I_IO = 1 A without specifying a pulse waveform (`pulse=-`), and lists `I_D = 8 mA` on the `I_IO` leakage row and `V_IO = 2.5 V` on the `V_D` forward voltage row (likely copy-paste misprints); leakage is specified at V_IO = 2.5 V rather than VRWM = 5.5 V.
+- `C_IO-GND` is given in Table 6.5 at V_IO = 2.5 V, f = 100 kHz (0.7 pF typ for DRT); Figure 6-1 plots capacitance only up to 5.0 V.
+- Page 26 draws the DRT (R-PDSO-N3) outline (called SOT-9X3 on p. 15) with no recommended land pattern; basic half-pitch 0.35 mm is printed from pin 1 to the centerline (pin 3), and Bottom View gives total terminal foot length 0.10..0.20 mm (protrusion outside body is 0.05..0.15 mm).
+- TPD2EUSB30ADRTR (3.6 V stand-off, 4.5 V min breakdown) shares the DRT package and is included in `source.csv`; TPD4EUSB30DQAR (DQA-10) and TI `.B`/`G4` lead-finish variants are omitted.

@@ -1,0 +1,7 @@
+pad,name,kind
+1,ENABLE,input
+2,GND,ground
+3,SENSE,analog
+4,SENSE_OUT,output
+5,CT,analog
+6,VCC,power-in

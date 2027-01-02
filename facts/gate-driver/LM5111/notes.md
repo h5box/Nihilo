@@ -1,0 +1,7 @@
+- Page 3 Pin Functions prints pin 7 with a typo `OUT_A.`; named `OUT_A`. The Exposed Pad exists only on the MSOP-PowerPAD (DGN) package, not SOIC-8 (D).
+- Page 4 Table 7.1 omits absolute maximum ratings for `OUT_A` and `OUT_B`; Table 7.3 lists only TJ max = 125 C, so VCC operating range (3.5 V..14 V) is from Table 7.5 (p5, where header says TJ = -40 C to +125 C) and ambient (-40 C..125 C) is from page 18 Op Temp.
+- Page 4 Table 7.4 gives RthetaJA = 112.2 C/W for SOIC-8 (used), while legacy Table 7.5 (p5) and Section 11.3 (p16) still print thetaJA = 170 C/W (and thetaJC = 70 C/W vs RthetaJC(top) = 54.6 C/W).
+- Page 5 Table 7.5 gives both VIH/VIL and Schmitt thresholds VthH/VthL (at VCC = 12 V). The IIL row misprints `IN_A=IN_B=VCC` instead of 0 V; IIH for LM5111-1 is 10..25 uA (vs 1 uA max for LM5111-2).
+- Page 5 ROH (30..50 ohm) and ROL (1.4..2.5 ohm) apply to the parallel MOS device only; parallel bipolar transistors deliver the 3 A source / 5 A sink peak pulses.
+- Page 5 gives VCCR = 2.9 V typ and VCCH = 230 mV typ (implying ~2.67 V falling, matching Fig 11), while page 10 text states UVLO disables below 2.8 V and resumes above ~3 V.
+- Page 18 lists LM5111-1M/NOPB and LM5111-2M/NOPB as Obsolete with `-` packing; LM5111-3 has OUT_A inverting (low in UVLO) and LM5111-4 has OUT_A inverting (high in UVLO, for PFET).

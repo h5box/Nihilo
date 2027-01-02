@@ -1,0 +1,6 @@
+- onsemi.com refuses robots.txt (403); primary doc is authentic Fairchild Semiconductor (acquired by onsemi in 2016) Rev. B0 (Oct 2011) listing 2N3906BU, hosted by distributor bc-robotics.com.
+- Primary doc omits TO-92 outline drawing; used ON Semiconductor 2N3906/D Rev. 4 (Feb 2010, hosted by distributor botnroll.com) as doc_b solely for TO-92 Case 29-11 (98ASB42022B) Straight Lead Bulk Pack dimensions (p. B7).
+- All electrical/thermal ratings in doc_b match doc verbatim (VCEO 40V, IC 200mA, PD 625mW, RthJA 200C/W, RthJC 83.3C/W, hFE, sat voltages, fT, Cobo, Cibo).
+- PNP voltages and currents are recorded unsigned per forms.md Rule 9; VBE(on) appears only as a curve (p. 3), not in the electrical table, so base_voltage is -.
+- Packing: BULK 10000 mapped to bag 10000 and AMMO 2000 mapped to box 2000; TA/TAR/TF/TFR use bent/formed leads for tape/ammo while BU uses straight leads.
+- TO-92 Case 29-11 straight lead has lead thickness J=0.39..0.50mm across (lead_width D=0.407..0.533mm along) and outer pin-to-pin H=2.42..2.66mm (pitch G=1.15..1.39mm); no PCB land pattern printed.

@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPDxEUSB30 2-, 4-Channel ESD Protection for Super-Speed USB 3.0 Interface",,,,,1
+document,SLVSAC2G,,,,,1
+revision,G,,,,,1
+date,JUNE 2021,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tpd2eusb30.pdf,,,,,-
+sha256,0598c5db22020f75981a25648f963d7065f76d9a3635c2bacb98cbfc49884d33,,,,,-
+pages,27,,,,,-
+number,TPD2EUSB30DRTR,SOT-9X3,-40C..85C,reel 3000,-,15
+number,TPD2EUSB30ADRTR,SOT-9X3,-40C..85C,reel 3000,standoff=3.6V breakdown=4.5V.. clamp=8V peak-amps=5A,15

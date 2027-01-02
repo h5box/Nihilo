@@ -1,0 +1,6 @@
+- TI calls TPS3895 output "active high" (SENSE_OUT asserts high when SENSE > VIT+); during undervoltage/reset delay SENSE_OUT is low, so `active=low` (TPS3896/8 are `active=high`).
+- Table 7.5 (p6) prints only the rising threshold VIT+ (0.495..0.505 V) and hysteresis Vhys (5 mV typ); the falling threshold is given only as `VIT+ - Vhys` (`threshold=-`).
+- ENABLE is a CMOS logic input (no internal pull resistor, not a manual-reset button input); driving ENABLE low immediately forces SENSE_OUT low, and on P variants ENABLE-to-SENSE_OUT delay is 0.2 us (vs CT-adjustable on A variants).
+- Table 7.5 (p6) also allows VCC down to 1.65 V for TJ = 0 C to 85 C (1.7 V..6.5 V over full -40 C..125 C), and lists VCC UVLO falling at 1.3..1.7 V.
+- DRY0006A (p33-34) has an extended Pin 1 pad for polarity ID: package lead_length 0.3..0.4 mm (vs 5X 0.25..0.35 mm) and land_length 0.35 mm flush on outer edge (vs 5X 0.3 mm).
+- Table 7.3 (p5) gives SENSE_OUT (push-pull) operating max as `VCC` and pin current 0.0003..1 mA (abs max +/-10 mA in Table 7.1). Ambient -40 C..125 C is from page 25 Op Temp.

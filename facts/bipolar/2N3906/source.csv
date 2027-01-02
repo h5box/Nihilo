@@ -1,0 +1,21 @@
+item,value,case,ambient,packing,differs,page
+maker,Fairchild Semiconductor,,,,,1
+title,2N3906 / MMBT3906 / PZT3906 PNP General Purpose Amplifier,,,,,1
+document,-,,,,,-
+revision,B0,,,,,1
+date,October 2011,,,,,1
+address,https://www.bc-robotics.com/datasheets/2N3906.pdf,,,,,-
+sha256,2463a839d3f6d4035c3c56ebd19ca64da4527134129d6a287ac65f3d3cfe7ec5,,,,,-
+pages,6,,,,,-
+title_b,2N3906 General Purpose Transistors PNP Silicon,,,,,B1
+document_b,2N3906/D,,,,,B1
+revision_b,4,,,,,B1
+date_b,February 2010,,,,,B1
+address_b,https://www.botnroll.com/img/cms/2N3906-D.PDF,,,,,-
+sha256_b,2f3ce257a81403874a2af04c4e1ce8f1ef5b84bfc4997471ef67cefef7af1edd,,,,,-
+pages_b,10,,,,,-
+number,2N3906BU,TO-92,-,bag 10000,-,2
+number,2N3906TA,TO-92,-,box 2000,-,2
+number,2N3906TAR,TO-92,-,box 2000,-,2
+number,2N3906TF,TO-92,-,reel 2000,-,2
+number,2N3906TFR,TO-92,-,reel 2000,-,2
