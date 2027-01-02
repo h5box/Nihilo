@@ -1,6 +1,6 @@
 t-page-lab2: test 599682987ef897d08e981ff62abd1f0ad969503a -p nihilo-lab
-test a_swing_around_zero ... ok
-test a_pin_that_shorts_the_supply has been running for over 60 seconds
-test a_pin_that_shorts_the_supply ... ok
-test machines_of_another_reader has been running for over 60 seconds
-test a_gate_that_fills_slowly ... ok
+test odd::a_charger_that_was_talked_into_twelve_volts ... ok
+test odd::a_clock_that_begins_anew_is_watched_for_the_whole_scenario ... ok
+test odd::a_device_that_counts ... ok
+test odd::a_device_that_leaves_its_charger ... ok
+test odd::a_device_that_judges_what_it_measures ... ok
