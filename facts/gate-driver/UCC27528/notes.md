@@ -1,0 +1,8 @@
+- OUTA/OUTB withstand -2.0 V for repetitive pulses < 200 ns (p. 5), while DC absolute min is -0.3 V; DC output current limit is 0.3 A (I_OUT_DC) vs 5 A pulsed (0.5 us).
+- supply_current is `-` because Table 7.5 (p. 6) only gives UVLO startup current I_DD(off) at VDD = 3.4 V (125 uA typ, 225 uA max); operating quiescent current at 12 V is only plotted in Figure 7 (~0.48 mA at 25 C, ~0.65 mA at 140 C, contradicting p. 21 which cites Figure 6 and says "< 0.6 mA").
+- Section 8.3.1 (p. 12) states 4.25 V typ UVLO with 350 mV hysteresis, contradicting Table 7.5 (p. 6: 4.20 V and 0.30 V).
+- R_OH (5 ohm typ, p. 6) is only the DC PMOS pull-up resistance; a parallel NMOS pulses on during turn-on, lowering effective pull-up resistance to ~1.5 x R_OL (p. 15).
+- Table 7.5 thresholds are specified at VDD = 12 V; Figure 21 (p. 10) shows ENA/ENB thresholds drop below Table 7.5 minimums at VDD = 4.5 V (~1.63 V high, ~0.92 V low).
+- INA/INB thresholds are printed as %VDD (55%/70% rising, 30%/38% falling) and written in xVCC; internal pull resistors (465 kohm down on INA/INB, 500 kohm up on ENA/ENB) are only given in the block diagrams (p. 11, p. 16).
+- EN-to-output propagation delay (t_D3, t_D4) is 6/13/23 ns (p. 7) vs 6/17/26 ns for INA/INB; Table 1 (p. 11) quotes 13 ns typ instead of 17 ns.
+- Device Information (p. 1) lists SOIC-8 for UCC27527, but the orderable addendum (p. 27) only has WSON-8 (DSD) for UCC27527 and both SOIC-8 (D) and WSON-8 (DSD) for UCC27528.

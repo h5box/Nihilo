@@ -1,0 +1,7 @@
+pad,name,kind
+1,D+,passive
+2,D-,passive
+3,ID,passive
+4,GND,ground
+5,NC,no-connect
+6,VBUS,passive

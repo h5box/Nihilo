@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TPD4S012 4-Channel ESD Solution for USB-HS/USB OTG/USB Charger Interface,,,,,1
+document,SLVS928B,,,,,1
+revision,B,,,,,1
+date,AUGUST 2014,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tpd4s012.pdf,,,,,-
+sha256,d0d30ab9dd382055afebbcbd650bb9f4912820578a85cae1cf6a542773a14b82,,,,,-
+pages,21,,,,,-
+number,TPD4S012DRYR,USON-6,-40C..85C,reel 5000,-,14

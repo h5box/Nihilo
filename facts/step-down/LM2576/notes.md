@@ -1,0 +1,8 @@
+- Section 6.10 (p. 6) misprints Feedback Bias Current Ib (100 nA at 25 C, 500 nA over temp) under MIN instead of MAX (50 nA is TYP); entered 500 nA under most because least cannot exceed typical (Figure 6-16 confirms |Ib| < 50 nA).
+- Sections 6.8 to 6.10 have a header saying "over operating free-air temperature range" even though their sub-rows separate TJ = 25 C from full operating temperature range (and footnote 1 on p. 7 states 25 C unless otherwise noted).
+- Section 6.3 gives only MAX 40 V for LM2576 supply voltage (no MIN; EC tables test 8-40 V at VOUT = 5 V, Figure 6-10 shows ~3.5 V min for ADJ at 1.23 V), and Section 6.1 omits FEEDBACK from Absolute Maximum Ratings.
+- Section 6.3 specifies operating junction temperature (-40 to 125 C); ambient range (-40 to 125 C) is taken from Op temp in the Addendum (p. 33).
+- High-side switch is a BJT specified by VSAT (1.4 V typ, 2 V max at 3 A, p. 7) with no RDS(on); the datasheet names no control mode and prints no thermal shutdown temperature.
+- Active-low nON/OFF must not be left floating (p. 3, 17); enable_current is IIL at 0 V (ON: 0/10 uA), while OFF current IIH at 5 V is 12/30 uA. Under output short (FB < 0.58 V), frequency folds back from 52 kHz to ~11 kHz while current-limiting.
+- KTT0005B (p. 44) land pattern merges the tab and bottom pad into one stepped pad (10.8 x 6.99 mm overall, stepping from 1.91 mm rear flange to 8.33 mm width) and gives 14.17 mm from outer tab edge to lead-pad centerline rather than land_outer/land_centres/land_inner.
+- In source.csv, differs uses output_range=1.23V..37V (57V for HV) for ADJ variants and operating=60V for LM2576HV variants in the same KTT case.

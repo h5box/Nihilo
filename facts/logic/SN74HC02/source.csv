@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,SNx4HC02 Quadruple 2-Input Positive-NOR Gates,,,,,1
+document,SCLS076G,,,,,1
+revision,G,,,,,1
+date,DECEMBER 2020,,,,,1
+address,https://www.ti.com/lit/ds/symlink/sn74hc02.pdf,,,,,-
+sha256,6afa49ded0b3f73f16a43d9a7c1979319998532c6d04281a11e10aa87e723224,,,,,-
+pages,43,,,,,-
+number,SN74HC02DR,SOIC-14,-40C..85C,reel 2500,-,18
+number,SN74HC02D,SOIC-14,-40C..85C,-,-,18
+number,SN74HC02DT,SOIC-14,-40C..85C,-,-,18

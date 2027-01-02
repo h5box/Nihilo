@@ -1,0 +1,6 @@
+- Section 6.1 (page 4) prints no voltage limits for VI or VO, only clamp currents IIK and IOK of +/-20 mA (VI or VO outside 0 to VCC), continuous IO of +/-25 mA, and VCC/GND current of +/-50 mA; clamping diodes to VCC and GND are shown on page 10.
+- Output max current (5.2 mA) is taken from the VOL test current at VCC = 6 V (page 5; 4 mA at 4.5 V) because Recommended Operating Conditions lists no IOH/IOL; absolute maximum continuous IO is +/-25 mA.
+- For output_low and output_high, 25 C typical values are included alongside -40 C to 85 C worst-case limits per Rules 4 and 6c; if only most/least were intended, typical would be -.
+- Misprints in the datasheet: Section 6.3 (page 4) labels TA rows SN54HC00/SN74HC00 instead of SN54HC02/SN74HC02; Section 6.4 (page 5) prints SN74H02/SN54H02 and calls FK 14 pins (it is 20 pins); Section 6.5 (page 5) prints VI = VCC or 0 twice for ICC instead of IO = 0; Section 6.7 (page 6) omits CL (50 pF is mentioned on page 11).
+- SN74HC02D and SN74HC02DT (page 18) are included as full SOIC-14 order numbers though marked Obsolete with - for packing.
+- Standard CMOS inputs must not float and require fast rise/fall times (tt max 1000 ns at 2 V, 500 ns at 4.5 V, 400 ns at 6 V, page 4).

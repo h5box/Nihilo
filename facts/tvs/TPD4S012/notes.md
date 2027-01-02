@@ -1,0 +1,6 @@
+- Three data pins (D+, D-, ID) and one VBUS pin have different clamps; standoff (5.5V), breakdown (6..9V), reverse (IIO at 2.5V), capacitance (CIO at 2.5V), and forward (VD) are for D+/D-/ID. VBUS has 0..15V operating (20V abs max, text on p.10 says 16V), VBR 20..24V at 1mA, CVBUS 11/15pF at 5V, IVBUS 0.1/0.5uA at 19V.
+- Page 14 lists TPD4S012DRYR.B and TPD4S012DRYRG4.B; omitted as TI plating/revision suffixes (.B, G4).
+- No junction temperature (TJ) is printed anywhere (only TA -40..85C and Tstg -65..125C), so junction is `-`.
+- No clamping voltage table is printed (only ESD/TLP plots on pp.6-7,11), so clamp is `-`; RDYN also has a second row for negative ESD pulse (1 ohm typ at IIO=1A, p.5).
+- On DRY0006A (pp.18-19), Pin 1 is longer inward as a polarity feature (lead length 0.3..0.4mm vs 0.25..0.35mm on 5X pads; land length 0.35mm vs 0.3mm on 5X pads).
+- IEC 61000-4-2 air-gap discharge is +/-10kV on D+/D-/ID and +/-9kV on VBUS (p.4); contact discharge is +/-10kV on all pins.

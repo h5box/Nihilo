@@ -1,0 +1,7 @@
+- PNP voltages and currents are written without signs per forms.md rule 9 (least is the smaller magnitude).
+- `watts` (225 mW) and `theta-ja` (556 C/W) are from the FR-5 PCB board (1.0 x 0.75 in.); the smaller 0.4 x 0.3 in. 99.5% alumina ceramic substrate gives 300 mW and 417 C/W.
+- Page 6 Figures 13-14 appear carried over from the TO-92 BC556-BC559 datasheet (Figure 13 prints RthetaJA = 200 C/W and RthetaJC = 83.3 C/W, contradicting page 1); `theta_jc` is left `-`.
+- `collector_base` (50 V) is taken from VCBO in Maximum Ratings on page 1 (page 3 also gives V(BR)CBO >= 50 V at IC = 10 uA).
+- `input_capacitance` (Cib) appears only in the Figure 5 curve (page 4), not in any table, so it is `-`.
+- Package outline (page 8) prints pin-1-to-pin-2 spacing e = 1.78-2.04 mm (nom 1.90 mm); `pitch` is 0.95 mm per forms.md and the footprint drawing.
+- Revision 18 added `-NC` OPNs marked "(Under Development)" on page 2; all printed SOT-23 OPNs are listed in `source.csv`. `S`/`NSV` prefixes are AEC-Q101 automotive variants.

@@ -1,0 +1,53 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,General Purpose Transistors PNP Silicon BC856ALT1G Series,,,,,1
+document,BC856ALT1/D,,,,,1
+revision,18,,,,,1
+date,"November, 2026",,,,,1
+address,https://www.onsemi.com/pdf/datasheet/bc856alt1-d.pdf,,,,,-
+sha256,c3f2238ef4ae5d083e064c7079a2eed36d21b089f23a7f0d2466aaf4f57cb765,,,,,-
+pages,10,,,,,-
+number,BC857BLT1G,SOT-23,-,reel 3000,-,2
+number,BC856ALT1G,SOT-23,-,reel 3000,volts=65V gain=125..250,2
+number,BC856ALT1G-NC,SOT-23,-,reel 3000,volts=65V gain=125..250,2
+number,SBC856ALT1G,SOT-23,-,reel 3000,volts=65V gain=125..250,2
+number,SBC856ALT1G-NC,SOT-23,-,reel 3000,volts=65V gain=125..250,2
+number,BC856BLT1G,SOT-23,-,reel 3000,volts=65V,2
+number,BC856BLT1G-NC,SOT-23,-,reel 3000,volts=65V,2
+number,SBC856BLT1G,SOT-23,-,reel 3000,volts=65V,2
+number,SBC856BLT1G-NC,SOT-23,-,reel 3000,volts=65V,2
+number,BC856BLT3G,SOT-23,-,reel 10000,volts=65V,2
+number,BC856BLT3G-NC,SOT-23,-,reel 10000,volts=65V,2
+number,SBC856BLT3G,SOT-23,-,reel 10000,volts=65V,2
+number,SBC856BLT3G-NC,SOT-23,-,reel 10000,volts=65V,2
+number,BC857ALT1G,SOT-23,-,reel 3000,gain=125..250,2
+number,BC857ALT1G-NC,SOT-23,-,reel 3000,gain=125..250,2
+number,SBC857ALT1G,SOT-23,-,reel 3000,gain=125..250,2
+number,SBC857ALT1G-NC,SOT-23,-,reel 3000,gain=125..250,2
+number,BC857BLT1G-NC,SOT-23,-,reel 3000,-,2
+number,SBC857BLT1G,SOT-23,-,reel 3000,-,2
+number,SBC857BLT1G-NC,SOT-23,-,reel 3000,-,2
+number,BC857BLT3G,SOT-23,-,reel 10000,-,2
+number,BC857BLT3G-NC,SOT-23,-,reel 10000,-,2
+number,NSVBC857BLT3G,SOT-23,-,reel 10000,-,2
+number,NSVBC857BLT3G-NC,SOT-23,-,reel 10000,-,2
+number,BC857CLT1G,SOT-23,-,reel 3000,gain=420..800,2
+number,BC857CLT1G-NC,SOT-23,-,reel 3000,gain=420..800,2
+number,SBC857CLT1G,SOT-23,-,reel 3000,gain=420..800,2
+number,SBC857CLT1G-NC,SOT-23,-,reel 3000,gain=420..800,2
+number,BC857CLT3G,SOT-23,-,reel 10000,gain=420..800,2
+number,BC857CLT3G-NC,SOT-23,-,reel 10000,gain=420..800,2
+number,BC858ALT1G,SOT-23,-,reel 3000,volts=30V gain=125..250,2
+number,BC858ALT1G-NC,SOT-23,-,reel 3000,volts=30V gain=125..250,2
+number,BC858BLT1G,SOT-23,-,reel 3000,volts=30V,2
+number,BC858BLT1G-NC,SOT-23,-,reel 3000,volts=30V,2
+number,NSVBC858BLT1G,SOT-23,-,reel 3000,volts=30V,2
+number,NSVBC858BLT1G-NC,SOT-23,-,reel 3000,volts=30V,2
+number,BC858BLT3G,SOT-23,-,reel 10000,volts=30V,2
+number,BC858BLT3G-NC,SOT-23,-,reel 10000,volts=30V,2
+number,BC858CLT1G,SOT-23,-,reel 3000,volts=30V gain=420..800,2
+number,BC858CLT1G-NC,SOT-23,-,reel 3000,volts=30V gain=420..800,2
+number,NSVBC858CLT1G,SOT-23,-,reel 3000,volts=30V gain=420..800,2
+number,NSVBC858CLT1G-NC,SOT-23,-,reel 3000,volts=30V gain=420..800,2
+number,BC858CLT3G,SOT-23,-,reel 10000,volts=30V gain=420..800,2
+number,BC858CLT3G-NC,SOT-23,-,reel 10000,volts=30V gain=420..800,2
