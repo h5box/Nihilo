@@ -1,6 +1,6 @@
 make-hub-1: judge c20c93f93935a3467f75ca8d42f024bd3b8468a3 examples/arm6/hub fab --effort 4
-wakes 0.3 of 0.8 s, works 0.4 of 0.7 s, moves 0.4 of 3.0 s, braked 0.4 of 0.6 s
-wakes 0.4 of 0.8 s, works 0.4 of 0.7 s, moves 0.4 of 3.0 s, braked 0.4 of 0.6 s
-wakes 0.4 of 0.8 s, works 0.4 of 0.7 s, moves 0.4 of 3.0 s, braked 0.4 of 0.6 s
-wakes 0.5 of 0.8 s, works 0.5 of 0.7 s, moves 0.5 of 3.0 s, braked 0.5 of 0.6 s
-wakes 0.5 of 0.8 s, works 0.5 of 0.7 s, moves 0.5 of 3.0 s, braked 0.5 of 0.6 s
+moves 2.8 of 3.0 s, stops 2.6 of 3.0 s, pinched 0.8 of 3.1 s
+moves 2.8 of 3.0 s, stops 2.6 of 3.0 s, pinched 0.8 of 3.1 s
+moves 2.9 of 3.0 s, stops 2.7 of 3.0 s, pinched 0.9 of 3.1 s
+moves 2.9 of 3.0 s, stops 2.8 of 3.0 s, pinched 0.9 of 3.1 s
+moves 2.9 of 3.0 s, stops 2.8 of 3.0 s, pinched 0.9 of 3.1 s
