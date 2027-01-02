@@ -1,0 +1,6 @@
+- `lockout`: VM has no UVLO and operates down to 0 V (p. 14); only the logic supply VCC has UVLO (2 V max rising, 1.9 V max falling, p. 6), so lockout items are `-`.
+- `sleep_current`: Rule 6d takes the first line printed (VM = 2 V: 5 nA typ, p. 6); the second line at VM = 5 V gives 10 nA typ and 95 nA max (also featured on p. 1).
+- `both_ohms`: Taken at the highest supply printed (VM = VCC = 5 V: 305 mΩ typ, 355 mΩ max); at VM = VCC = 3 V it is 370 mΩ typ / 420 mΩ max (p. 6).
+- `supply_current`: Static no-PWM line taken (85 µA typ, 200 µA max); 50 kHz PWM no-load is 650 µA typ / 2000 µA max, and logic supply IVCC is 450 µA typ / 2000 µA max (p. 6).
+- `absolute`: Table 6.1 (p. 5) states no voltage rating for AOUT1/AOUT2/BOUT1/BOUT2, and peak motor output current is printed as "Internally limited".
+- Datasheet misprints: Table 2 (p. 10) lists "nSLEEP" though DRV8835 has no nSLEEP pin (sleep occurs at VCC = 0 V, sec. 7.4.2); Table 6.6 (p. 7) says "xENBL high to xOUTx low" for t6 while Fig. 1 shows xENBL falling; Table 6.5 (p. 6) prints `tTSD` for thermal shutdown temperature.

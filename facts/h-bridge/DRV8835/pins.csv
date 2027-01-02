@@ -1,0 +1,14 @@
+pad,name,kind
+1,VM,power-in
+2,AOUT1,passive
+3,AOUT2,passive
+4,BOUT1,passive
+5,BOUT2,passive
+6,GND,ground
+7,BIN2/BENBL,input
+8,BIN1/BPHASE,input
+9,AIN2/AENBL,input
+10,AIN1/APHASE,input
+11,MODE,input
+12,VCC,power-in
+EP,GND,ground

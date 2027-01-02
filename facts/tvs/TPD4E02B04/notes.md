@@ -1,0 +1,5 @@
+- No junction temperature (TJ) rating is printed; operating free-air temperature TA is -40C to 125C (Tstg -65C to 155C, p4).
+- USON-10 (DQA0010A) has wider center GND pads (pins 3 and 8: package lead width 0.35..0.45mm on p23, land width 0.4mm on p24 vs 0.15..0.25mm / 0.2mm for the other 8 pads), so the land pattern is in lands.csv.
+- Snapback ESD clamp: VHOLD is 5.8V typ at 1mA (p5); VBRR (GND to IO) is symmetric at -5.5/-6.4/-7.5V (p5), and TLP VCLAMP is identical in both directions (6.6V at 1A, 8.8V at 5A).
+- ILEAK (10nA max) is specified at VIO = +-2.5V, while VRWM (+-3.6V) uses IIO < 10nA (p5).
+- Datasheet misprints: Section 6.1 (p4) labels EFT (5/50ns, 80A) as IEC 61000-4-5 instead of IEC 61000-4-4 (p1, p10); Figure 21 (p13) mislabels right-side pads 10 and 9 as 9 and 8.

@@ -1,0 +1,6 @@
+- theta-ja uses Table 4.2 p3 Max R_thetaJA=50 C/W on 1 in^2 2oz Cu (p4 also shows 125 C/W on minimum pad); p1 footnote (1) for amps=15A and watts=3.1W states Typical R_thetaJA=40 C/W on the same 1 in^2 2oz Cu pad.
+- DQJ0008A land pattern (p14) is asymmetric (pins 1-4 are 0.75x0.675 mm; pins 5-8 merge into the off-center 4.95x4.485 mm drain copper pad as 0.655x0.675 mm fingers), so described in lands.csv with origin at PKG CL x SYMM CL and land_* left - in case.csv.
+- Package outline p13 gives lead_length 0.51..0.71 mm for pins 1-4 (entered in case.csv) and 0.41..0.71 mm for drain tabs 5-8 extending from the thermal pad.
+- RDS(on) at 125 C is only shown as curves (Fig 4-7, Fig 4-8), not in a table, so on_ohms_hot is -.
+- No continuous body diode current (IS) or gate plateau voltage (VGP) is printed in the tables.
+- Optional 0.2 mm thermal vias on p14 land pattern are omitted from lands.csv (note 8: vias are optional).

@@ -1,0 +1,7 @@
+- Page 1 Features bullet 4 misprints "3.7A sink, 4.5A source"; Description (p.1), Section 5.5 (p.6), and Table 6-1 (p.11) confirm 3.7A peak pullup (source) and 4.5A peak pulldown (sink).
+- Page 23 (July 2024 PREVIEW addendum) lists Op Temp -40 to 125 C with blank quantity, whereas the current Package Option Addendum on page 29 (8-Nov-2025, Active/Production) lists -40 to 150 C and 3000 LARGE T&R (matching TA = TJ = -40 C to +150 C on p.5-6).
+- Absolute maximum repetitive pulse (<100 ns) ratings on p.4: LO min -2V, HO min VHS-2V, HS min -(28-VDD)V; DC ratings on p.4 also specify HO min VHS-0.3V and HB-HS min -0.3V.
+- Output resistances ROH/ROL are not given in ohms; Section 5.5 (p.5-6) instead specifies VLOH/VHOH (0.11V typ, 0.29V max at -100mA) and VLOL/VHOL (0.07V typ, 0.19V max at 100mA).
+- Switching Characteristics (p.6) also lists rise/fall times into CLOAD=0.1uF (3V to 9V: 0.27us typ / 0.6us max rise, 0.16us typ / 0.4us max fall) besides the first-printed 1000pF (10%-90%) lines.
+- DRC0010J exposed thermal pad (p.26-27) has two 0.25mm-wide tie-bar tabs extending past the 1.65x2.4mm main thermal pad to 3.4mm overall on the recommended land pattern.
+- Page 1 headline calls it "8V UVLO", whereas Section 5.5 (p.5) specifies VDD rising UVLO as 6.2V min / 7V typ / 7.8V max (0.5V typ hysteresis).

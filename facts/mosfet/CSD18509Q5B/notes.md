@@ -1,0 +1,5 @@
+- Thermal Information table (p. 3) gives RthetaJA max = 50 C/W (1 in^2, 2 oz Cu; TYP blank) and p. 4 also gives 125 C/W on min pad; Abs Max footnote (1) (p. 1) cites typical RthetaJA = 40 C/W for its 3.1 W and 38 A ratings.
+- In Q5B package outline (p. 8), lead_length is L (0.46..0.66 mm, pins 1-4); drain tabs 5-8 have H = 0.36..0.56 mm and L1 = 0.57..0.77 mm. Exposed pad below_along uses overall D2 (4.12..4.32 mm); recessed body D3 is 3.90..4.10 mm.
+- Recommended PCB pattern (p. 9, top view rotated 180 deg from p. 1) merges pins 5-8 (0.590 x 0.710 mm fingers) with the off-center drain pad (3.850 x 4.520 mm, 4.440 mm total across), unequal to pins 1-4 (1.372 x 0.710 mm), so recorded in lands.csv with origin at SYM CL.
+- Absolute Maximum Ratings (p. 1) uses a single VALUE column; silicon-limited (299 A) and package-limited (100 A) case currents are placed in most.
+- Section 6.4 (p. 7) notes limited built-in ESD protection without showing or naming a gate protection diode (gate_diode = no).
