@@ -1,6 +1,6 @@
 m-brain2: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/brain fab --effort 4
-test plan: where V5 to FBMID ends, which climbs for seconds, on 256 good boards
-test plan: where V5 to low.nRPIBOOT ends, which climbs for seconds, on 256 good boards
-test plan: where V5 to USB_N ends, which climbs for seconds, on 256 good boards
-test plan: where V5 to USB_P ends, which climbs for seconds, on 256 good boards
-test plan: where RTN to LIMIT ends, which climbs for seconds, on 256 good boards
+test plan: where CS0 to MISO0 ends, which climbs for seconds, on 256 good boards
+test plan: where CS0 to low.GPIO25 ends, which climbs for seconds, on 256 good boards
+test plan: where low.GPIO24 to low.GPIO23 ends, which climbs for seconds, on 256 good boards
+test plan: where low.GPIO24 to right.ctl.OSC1 ends, which climbs for seconds, on 256 good boards
+test plan: where CS1 to low.GPIO15 ends, which climbs for seconds, on 256 good boards
