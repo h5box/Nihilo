@@ -1,6 +1,6 @@
 arm-joint24j: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/joint24 fab --effort 4
-round 1: 15 of 1020 runs after 13 min, waiting for `again.VCC open` (11 min so far), `again.c_vcc short` (9 min so far), `at_u.crowd open` (32 s so far) and 1 more
-round 1: 15 of 1020 runs after 14 min, waiting for `again.VCC open` (12 min so far), `again.c_vcc short` (10 min so far), `at_u.crowd open` (62 s so far) and 1 more
-round 1: 15 of 1020 runs after 14 min, waiting for `again.VCC open` (12 min so far), `again.c_vcc short` (10 min so far), `at_u.crowd open` (2 min so far) and 1 more
-round 1: 16/1020, `again.VCC open` is under way for 13 min
-round 1: 17 of 1020 runs after 15 min, waiting for `again.VCC open` (13 min so far), `again.c_vcc short` (11 min so far), `at_u.rb double` (30 s so far) and 1 more
+round 1: 26/1020, `again.VCC open` is under way for 21 min
+round 1: 28 of 1020 runs after 24 min, waiting for `again.VCC open` (22 min so far), `again.c_vcc short` (20 min so far), `at_u.re short` (40 s so far) and 1 more
+round 1: 28 of 1020 runs after 24 min, waiting for `again.VCC open` (23 min so far), `again.c_vcc short` (21 min so far), `at_u.re short` (70 s so far) and 1 more
+round 1: 28 of 1020 runs after 25 min, waiting for `again.VCC open` (23 min so far), `again.c_vcc short` (21 min so far), `at_u.re short` (2 min so far) and 1 more
+round 1: 29/1020, `again.VCC open` is under way for 23 min
