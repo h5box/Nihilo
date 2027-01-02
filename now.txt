@@ -1,6 +1,6 @@
 arm-bears-nihilo: test e1b47893b987faaeb39aef593158066a4fba3979 -p nihilo
-   Compiling nihilo-native v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-native)
-   Compiling nihilo-physics v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-physics)
-   Compiling nihilo-fab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-fab)
-   Compiling nihilo-decompile v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-decompile)
-   Compiling nihilo-solid v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-solid)
+test the_links_are_the_solids_of_the_package ... ok
+test result: ok. 3 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 99.62s
+     Running tests/between.rs (/opt/nihilo-worker/target/debug/build/nihilo/899a534738949be2/out/between-899a534738949be2)
+running 3 tests
+test a_comparison_holds_for_the_scenarios_as_they_are ... ok
