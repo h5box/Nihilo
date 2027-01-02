@@ -1,6 +1,6 @@
 make-walks-4: judge 08d730a31d67914b09099b4872b95e7fca29a980 examples/blind/turtle-car/walks fab --effort 4
-how pieces differ: 22 of 108 runs
-how pieces differ: 34 of 108 runs
-how pieces differ: 45 of 108 runs
-how pieces differ: 59 of 108 runs
-how pieces differ: 86 of 108 runs
+how pieces differ: 47 of 200 runs
+how pieces differ: 53 of 200 runs
+how pieces differ: 60 of 200 runs
+how pieces differ: 69 of 200 runs
+how pieces differ: 77 of 200 runs
