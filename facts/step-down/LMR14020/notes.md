@@ -1,0 +1,7 @@
+- Two DDA 8-pin package drawings appear: DDA (R-PDSO-G8) on pp. 28-30 (first printed, used in case.csv) and DDA0008B (09/2025) on pp. 31-33 (exposed pad 2.11..2.71 x 2.8..3.4 mm; land pattern centres 5.4 mm, pads 1.55 x 0.6 mm, thermal copper 2.95 x 4.9 mm).
+- UVLO falling threshold in Section 6.3.6 (p. 11) is printed as 3.52 V typical, which disagrees with p. 5 Rising 3.7 V minus 285 mV hysteresis (3.415 V) and Fig. 5-12 (~3.45 V); copied 3.52 V as printed.
+- EN uses a single comparator threshold VEN_TH (1.05..1.38 V, typ 1.20 V) for both rising and falling with 3.6 uA hysteresis current (IEN_HYS) for external dividers rather than internal voltage hysteresis.
+- RT/SYNC cannot be left floating or shorted to GND; frequency_range uses RT mode (200..2500 kHz), while SYNC mode is 250..2300 kHz.
+- Short-circuit protection combines cycle-by-cycle peak current limit with frequency foldback (/2, /4, /8 as VFB drops to 75%, 50%, 25% of VREF).
+- No recommended component table is given; inductor (5.5 uH), output capacitor (47 uF), and input capacitor (2 x 2.2 uF + 0.1 uF = 4.5 uF) are from the 5 V / 2 A design in Section 7.2 (text also suggests 4.7..10 uF typical input decoupling).
+- Ambient operating range (-40C..125C) is taken from Package Option Addendum Op temp on p. 25; Section 5.3 specifies operating junction temperature TJ (-40C..125C).

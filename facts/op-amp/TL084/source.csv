@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TL08xx FET-Input Operational Amplifiers,,,,,1
+document,SLOS081O,,,,,1
+revision,O,,,,,1
+date,SEPTEMBER 2025,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tl084.pdf,,,,,-
+sha256,f01c5b77693f2dfa67518adcb7d7afda77d37199571b54db089c031511fad3f6,,,,,-
+pages,78,,,,,-
+number,TL084CDR,SOIC-14,0C..70C,reel 2500,-,33
+number,TL084ACD,SOIC-14,0C..70C,-,offset=6mV,33
+number,TL084ACDR,SOIC-14,0C..70C,reel 2500,offset=6mV,33
+number,TL084BCDR,SOIC-14,0C..70C,reel 2500,offset=3mV,33
+number,TL084HIDR,SOIC-14,-40C..125C,reel 2500,offset=4mV,33
+number,TL084IDR,SOIC-14,-40C..85C,reel 2500,offset=6mV,34
+number,TL084QD,SOIC-14,-40C..125C,-,-,35
+number,TL084QDR,SOIC-14,-40C..125C,reel 2500,-,35

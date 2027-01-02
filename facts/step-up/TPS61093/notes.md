@@ -1,0 +1,7 @@
+- Pin Functions table (p. 3) lists CP1, CP2 as 3, 4, whereas Top View (p. 3) and Layout Example (p. 17) clearly show pin 3 = CP2 and pin 4 = CP1.
+- The boost rectifier from SW to VO is an integrated power diode (VF = 0.8 V typ at 500 mA, p. 5), not a synchronous FET or external diode; rectifier is marked inside with high_ohms = -, while the separate series isolation FET between VO and OUT has RDS(ON)iso = 2.5/4 ohm at VO = 5 V (4.5 ohm typ at 3.5 V) and overload protection IOL = 200/300 mA.
+- Both VO and OUT are marked power-out because VO is the boost converter output and can drive the load directly when the isolation FET is bypassed (p. 10).
+- Only PWM-switching no-load IQ (0.9/1.5 mA, p. 5) is given (no non-switching IQ); softstart_current (5 uA typ) is taken from Section 8.2.1.2.4 text and Eq. 2 (p. 11).
+- inductor, input_capacitor, and output_capacitor come from Recommended Operating Conditions (p. 4); the 15 V typical application uses L = 10 uH, Cin = 4.7 uF, and Co = 1 uF (p. 1) or 100 uF with 10 nF feedforward cap (p. 9), plus 0.1 uF on VO.
+- EN has an internal 400..1600 kohm pull-down resistor (p. 5), pulling it off when open; shutdown requires EN low for 1 ms max (Toff, p. 5).
+- Page 4 limits TA to -40..85 C (TJ -40..125 C), while Package Option Addendum (p. 20) prints Op temp = -40 to 125 C; .A and G4 plating variants are omitted in source.csv.

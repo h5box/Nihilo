@@ -1,0 +1,7 @@
+- Section 6.1 Absolute Maximum Ratings specifies no voltage limits for inputs (`nOE1`, `nOE2`, `A*`) or outputs (`Y*`), only clamp currents IIK/IOK = +/-20 mA for VI/VO < 0 or > VCC; Section 6.3 limits VI and VO to 0..VCC.
+- Output `max` current (7.8 mA) comes from the Section 6.7 VOL test current at the highest VCC (6 V) because Section 6.3 lists no IOH/IOL (at 4.5 V IOL = 6 mA; abs max IO = +/-35 mA per pin, +/-70 mA total through VCC or GND).
+- Both `nOE1` and `nOE2` must be low to enable outputs; tie unused inputs to VCC or GND and pull `nOE*` up to VCC for high-Z during power-up/down (Section 8.1).
+- Table 6.5 (page 5, TA = 25 C) has a column-shift misprint putting typical VOL, II, and IOZ values under MIN instead of TYP.
+- `delay` (`CL = 50 pF`) combines `typical` at 25 C from Table 6.8 (page 6) with `most` over -40..85 C from Table 6.10 (page 7); `input_capacitance` combines `typical` = 3 pF (Table 6.5) with `most` = 10 pF (Tables 6.5/6.7).
+- No junction temperature limit (TJ) or power dissipation rating is given (only storage temperature Tstg = -65..150 C).
+- Page 16 also lists `SN74HC541DWR.A`, omitted per rules as a TI `.A` suffix variant; other packages (DB, N, NS, PW, J, FK) are excluded as different cases.

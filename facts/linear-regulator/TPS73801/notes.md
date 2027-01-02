@@ -1,0 +1,7 @@
+- Absolute maximum input-to-output differential is +-20 V (p.4 fn 2: with IN at 20 V, OUT cannot go below 0 V); abs max TJ is 125 C (Tstg 150 C).
+- Recommended VIN MIN is printed as VOUT + VDO (p.4); Electrical Characteristics (p.5) also lists VIN MIN 2.2 V / TYP 1.9 V at 25 C (FB tied to OUT).
+- Enable thresholds in EC (p.5) give OFF-to-ON typ 0.9 V / max 2 V and ON-to-OFF min 0.25 V / typ 0.75 V (Rec Op Cond p.4 lists VIH min 2 V, VIL max 0.25 V).
+- Pin 5 is active-high EN in Table 4-1 and Table 6-1; "EN bar pin current" on p.5 is a misprint. Section 7.2.2 (p.15) also misprints 1.5 A instead of 1.0 A.
+- Current limit I_CL is TYP 2 A at 25 C (VIN=7V, VOUT=0V) and MIN 1.6 A over full range (VIN=VOUT+1V); SOA folds back above ~8 V differential (Fig 5-14).
+- Table 4-1 (p.3) says 1-10 uF ceramic input bypass cap is sufficient if >6 in from main filter cap (Fig 7-1 uses 10 uF); GND current is tested with 2.4 V divider (300 uA).
+- Internal thermal limiting has no specified shutdown temperature or hysteresis. DCQ0006A (p.23) gives one foot length 0.91-1.14 mm for symmetric gull-wing leads and tab.

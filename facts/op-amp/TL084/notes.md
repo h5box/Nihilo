@@ -1,0 +1,7 @@
+- Per Table 9-1 (p. 28), `TL084CDR` (`C` grade, `D` SOIC-14 package) is specified in Sections 5.8-5.9 (pp. 14-16), taking the "All other devices" rows (VS 4.5..40 V, abs max 42 V, GBW 5.25 MHz) rather than the NS/PS/TL08xM legacy rows (30 V, 36 V, 3 MHz) or Section 5.7 (`TL08xH`).
+- Page 26 Section 8.3 CAUTION still warns against supply > 36 V, contradicting Section 5.1 (42 V) and Section 5.3 (40 V) on p. 9 for `D` package devices.
+- Datasheet contains several copy-paste "TL07x" misprints (p. 9 input current "TL07xM", p. 15 footnote 2 "TL07xC/AC/BC/I/M", p. 16 `ZO` "TL07xC/AC/BC/I", p. 13 `IQ` "TL071H").
+- Section 5.1 (p. 9) gives differential input max `VS + 0.2 V` and input clamp current `±10 mA`; output short-circuit is rated "Continuous" (to GND, one amplifier per package). `ISC` (±26 mA) and `CLOAD` (300 pF) appear only in Section 5.7 (`TL08xH`, p. 13), not in Sections 5.8-5.9.
+- `common_low` (3 typ / 4 max) and `common_high` (-4 min / 0 typ) are subtracted from `VS = ±15 V` (`VCM`: ±11 V min, -12 to 15 V typ, p. 14); `swing_low`/`swing_high` are subtracted from `±15 V` (`VOM`: ±12 min / ±13.5 typ at 10 kohm, ±10 min at 2 kohm, p. 14).
+- `gain` takes 15 V/mV min over 0..70 C (Rule 6c) and 200 V/mV typ at 25 C (25 V/mV min at 25 C); Section 5.8 omits `RL` on `AOL`.
+- `TL084QD`/`TL084QDR` appear in the Package Option Addendum (p. 35, -40..125 C) with no separate electrical table; `TL084ACD` and `TL084QD` are marked Obsolete.
