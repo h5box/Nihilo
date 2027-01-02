@@ -1,6 +1,6 @@
-judge-boards-new-6: test f7e92350455e56702a9970fcf53a3928008a4de4 -p nihilo --lib the_boards_of_examples_6 -- --ignored --nocapture
-arm6/hub: 54465f033648: 0 missing, 0.0 K too warm, 0 errors, 1712 mm of track, 510 vias; 0 times other places; 297 s played, 294 s laid out
-blind/light-bar: 19bedd7f61e6: 0 missing, 0.0 K too warm, 0 errors, 810 mm of track, 191 vias; 0 times other places; 13 s played, 116 s laid out
-blocks/knob: 2a776fbe8b52: 0 missing, 0.0 K too warm, 0 errors, 354 mm of track, 290 vias; 1 times other places; 77 s played, 183 s laid out
-blower/grip: 3f982baf72a1: 0 missing, 0.0 K too warm, 0 errors, 1608 mm of track, 343 vias; 0 times other places; 1365 s played, 107 s laid out
-busbars/row: no board of its own
+judge-t-lab2: test ce7c99156b99d28ce689cf80d41757d886894969 -p nihilo-lab
+test a_stop_that_is_soldered_on ... ok
+test a_stop_with_two_channels ... ok
+test a_whole_robot_arm ... ok
+test every_fault_by_its_name ... ok
+test half_of_a_mean_is_left ... ok
