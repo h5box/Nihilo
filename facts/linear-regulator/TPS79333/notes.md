@@ -1,0 +1,7 @@
+- Per Table 8-1 (p. 28), non-M3 order numbers like TPS79333DBVR can ship with either Legacy Chip or New Chip (M3 suffix is New Chip only). Per Rule 6d, where both lines are printed, the first-printed (Legacy Chip) values are recorded.
+- New Chip differs on: abs max IN/EN -0.3..6.5 V, OUT -0.3..min(VIN+0.3, 6.5) V (p. 4); CIN min 1 uF (p. 4); IGND 250 uA typ / 1000 uA max (p. 5); tSTR 500 us; ICL 320..460 mA with foldback ISC 175 mA typ; ISHDN 0.01 uA typ; VEN(HI) >= 0.85 V, VEN(LOW) <= 0.425 V (p. 6); UVLO 1.32..1.6 V, hyst 130 mV (p. 7); active discharge (120 ohm shown in Fig 6-4, p. 15); pin 4 NC instead of NR (p. 3).
+- Thermal Information (p. 5) has only one 5-pin SOT-23 column (`DBV (SOT23-5)` New Chip: RthJA 182.3 C/W, RthJB 79.1 C/W); 6-pin SOT-23-6 columns are omitted.
+- Table 5.5 tSTR (p. 6) lists all rows as `(TPS79328)` (no TPS79333 row); 50 us matches p. 1 Features.
+- Table 5.5 IEN (p. 6) prints only one line (`-1..1 uA` at `VEN = 0 V`); p. 25 warns not to float EN.
+- Package Option Addendum (p. 30) lists TPS79318DBVT as Obsolete with `-` / Call TI for packing; TPS79301* variants are 6-pin SOT-23-6 and excluded.
+- Table 5.3 (p. 4) prints `VOUT` min `VFB` to max `5 V` (for adjustable TPS79301); omitted from `operating` for fixed 3.3 V TPS79333.

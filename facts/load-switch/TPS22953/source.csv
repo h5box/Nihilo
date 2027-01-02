@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS2295x 5.7 V, 5 A, 14 mΩ On-Resistance Load Switch",,,,,1
+document,SLVSCT5D,,,,,1
+revision,D,,,,,2
+date,SEPTEMBER 2016,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps22953.pdf,,,,,-
+sha256,5c4864342310c527fd77143c22ce2269fd0eea9fb4d918bda52b723648f9f5a9,,,,,-
+pages,51,,,,,-
+number,TPS22953DSQR,WSON-10,-40C..105C,reel 3000,-,40
+number,TPS22954DSQR,WSON-10,-40C..105C,reel 3000,reverse=diode discharge_ohms=15ohm,40

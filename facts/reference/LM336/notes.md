@@ -1,0 +1,7 @@
+- Absolute maximum ratings specify reverse current (I_R = 20 mA, taken as amps) and forward current (I_F = 10 mA) rather than pin voltages.
+- Electrical characteristics print W instead of ohm for reference impedance z_z (a font misprint; page 1 and Fig. 3 print ohm). Page 1 bullet prints 0.27 ohm while description and table print 0.2 ohm at 25 C.
+- dynamic_ohms takes 0.2 ohm (typ at 25 C) and 1.4 ohm (max over 0 C to 70 C) per rule 1.6(c); 25 C max is 1 ohm and full-range typ is 0.4 ohm.
+- cathode_least (400 uA) comes from the page 1 operating current range (400 uA to 10 mA, also the test condition of dVZ(dI) on page 3); no separate I_min table row is printed.
+- Temperature stability dVZ(dT) is given in mV (1.8 mV typ, 6 mV max over 0 C to 70 C, trimmed to 2.490 V), not in ppm/C, so drift is `-`.
+- Change in reference voltage with cathode current dVZ(dI) (400 uA to 10 mA) is 2.6 mV typ / 10 mV max at 25 C and 3 mV typ / 12 mV max over 0 C to 70 C; no sourcing load regulation is given.
+- Page 1 mentions "+/-1% Tolerance Available", though the table specifies LM336-2.5 at 2.39 V..2.59 V and LM336B-2.5 / LM236-2.5 at 2.44 V..2.54 V around 2.49 V.

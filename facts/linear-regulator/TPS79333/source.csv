@@ -1,0 +1,22 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS793 Low-Noise, High PSRR, RF, 200mA Low-Dropout Linear Regulators in NanoStar™ Wafer Chip Scale and SOT-23",,,,,1
+document,SLVS348N,,,,,1
+revision,N,,,,,29
+date,JANUARY 2025,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps793.pdf,,,,,-
+sha256,ec20aa42e23e316ab1480dc2c44bedc80708708db545350079966148ab027faf,,,,,-
+pages,43,,,,,-
+number,TPS79333DBVR,SOT-23-5,-40C..125C,reel 3000,-,31
+number,TPS79318DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.8V,30
+number,TPS79318DBVRM3,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.8V,30
+number,TPS79318DBVT,SOT-23-5,-40C..125C,-,output_voltage=1.8V,30
+number,TPS79325DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.5V,30
+number,TPS79325DBVRM3,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.5V,30
+number,TPS793285DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.85V,30
+number,TPS79328DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.8V,30
+number,TPS79328DBVRM3,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.8V,30
+number,TPS79330DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=3V,30
+number,TPS79330DBVRM3,SOT-23-5,-40C..125C,reel 3000,output_voltage=3V,31
+number,TPS79333DBVRM3,SOT-23-5,-40C..125C,reel 3000,-,31
+number,TPS793475DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=4.75V,31

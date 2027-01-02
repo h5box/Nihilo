@@ -1,0 +1,7 @@
+- Page 1 Description says accuracy reaches +-2.5 C max at temperature extremes, contradicting Table 6.5 (p. 5) and Section 7.1 (p. 7) which state +-5.0 C (-5.0 to 5.0 C at -55 C and 130 C); Table 6.5 also prints TYP +-1.5 C for 25..30 C (`error_room` lists the -4.0..4.0 C limits).
+- Full -55 to 130 C range requires V+ = 2.7..5.5 V; at V+ = 2.4..2.7 V the operating temperature range narrows to -30..130 C (p. 4).
+- Output current in Electrical Characteristics (p. 5, note 5) is at most 16 uA sourcing and 1 uA sinking (`amps` = 16uA); Abs Max Output Current on p. 4 is 10 mA.
+- All 7 linear-fit ranges from Table 3 (p. 11) are listed under `slope`, with MIN/MAX (-12.6/-11.0 mV/C) for -30..100 C from Table 6.5 (p. 5).
+- Table 6.5 (p. 5) prints Load Regulation as -2.5 mV max (0..16 uA sourcing, not in V/A, C/A, or ohm -> `load_regulation` is `-`) and DC Output Impedance as 160 ohm max (`output_ohms`, no frequency printed); Line Regulation is 3.7 mV/V max for 2.4..5.0 V (11 mV max for 5.0..5.5 V).
+- Table 6.4 (p. 4) gives JEDEC RthJA = 282 C/W; Table 4 (p. 15) also gives 412 C/W (no heat sink) and 350 C/W (small heat sink) in still air.
+- Pin 2 (GND) is connected to the die attach paddle for thermal conductivity (p. 3 & 14); LMT88DCKT (p. 17) is Obsolete with no packing quantity listed (`-`), and LMT88DCKR.A is omitted.

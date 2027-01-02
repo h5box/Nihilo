@@ -1,0 +1,6 @@
+- TPS22953 has Reverse Current Blocking when disabled (blocked) and no Quick Output Discharge (discharge_ohms = -); TPS22954DSQR in the same WSON-10 (DSQ) case is listed in source.csv with differs = reverse=diode discharge_ohms=15ohm.
+- CT has no voltage rating in Absolute Maximum Ratings (p. 4); p. 3 and p. 27 note the CT capacitor must be rated >=25 V. PG has no VOL/IOL/max current rating in the datasheet.
+- Recommended VIN max is printed as VBIAS in Table 7.3 (p. 4), so operating high for IN is - (0.7..5.7 V on p. 1, 37).
+- RON for VIN = 5, 3.3, 1.8, 1.5, 1.2, 0.7 V and IQ/ISD/leakage are taken from the first-printed VBIAS = 5 V table (p. 6); VIN = 2.5 V is only in VBIAS = 2.5 V (p. 8).
+- Switching times (on_delay = tD = 519 us, rise_time = 1492 us, off_delay = tOFF = 6 us at VIN = 5 V) are from first-printed CT = 1000 pF table (p. 9); CT = 0 pF (p. 10) gives tD = 165 us, tR = 140 us, tOFF = 6 us.
+- TI .A and G4 lead-finish variants and DQC (2x3 mm WSON-10) package options on p. 40 are omitted per forms.md.
