@@ -1,6 +1,6 @@
 m-grip4: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blower/grip fab --effort 4
-attacks: 185 of 523 runs after 83 min, waiting for `bus BUS_SCL low for 1s` (7 min so far), `bus BUS_SCL low for 20ns at start of 0x08 read` (40 s so far), `bus BUS_SDA low for 30us at address of 0x08 read` (31 s so far) and 1 more
-186/523 attacks, about 2.5 h left, last bus BUS_SCL low for 1s
-190/523 attacks, about 2.4 h left, last bus BUS_SDA low for 20ns at acknowledge of 0x08 read
-193/523 attacks, about 2.4 h left, last bus BUS_SCL low for 30us at data of 0x08 read
-195/523 attacks, about 2.3 h left, last bus BUS_SCL low for 20ns at end of 0x08 read
+218/523 attacks, `bus BUS_SCL low for 1s while chg takes 630mW` is under way for 8 min, serial drive random bytes 1, 45s later has failed: R007 could not be simulated: `drive` is no terminal that takes text
+219/523 attacks, `bus BUS_SCL low for 1s while chg takes 630mW` is under way for 8 min, serial drive line without end, 45s later has failed: R007 could not be simulated: `drive` is no terminal that takes text
+220/523 attacks, `serial drive break of 100ms` is under way for 6 min, last bus BUS_SCL low for 1s while chg takes 630mW
+attacks: 220 of 523 runs after 1.6 h, waiting for `serial drive break of 100ms` (7 min so far), `serial drive break of 100ms while chg takes 630mW` (4 min so far), `serial drive break of 100ms, 45s later` (48 s so far) and 1 more
+221/523 attacks, `serial drive break of 100ms` is under way for 7 min, last power-loss brick at rest for 1s
