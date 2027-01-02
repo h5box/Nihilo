@@ -1,6 +1,6 @@
 make-hub-1: judge c20c93f93935a3467f75ca8d42f024bd3b8468a3 examples/arm6/hub fab --effort 4
-placing the parts: 3 of 8 attempts done, 298 s so far
-placing the parts: 3 of 8 attempts done, 308 s so far
-placing the parts: 4 of 8 attempts done, 318 s so far
-placing the parts: 6 of 8 attempts done, 328 s so far
-placing the parts: 6 of 8 attempts done, 338 s so far
+warning[P013]: SWITCHED is made for 11A, and 131mA is the most that any scenario brings (`moves`): P001, P002 and P003 have judged no more than that
+warning[P013]: V24 is made for 11A, and 131mA is the most that any scenario brings (`moves`): P001, P002 and P003 have judged no more than that
+warning[P013]: VSERVO is made for 3A, and 309mA is the most that any scenario brings (`servos-shorted`): P001, P002 and P003 have judged no more than that
+warning[P004]: the low level of SENSE_SDA is 90.84mV, only 309.2mV below the 400mV that monitor.SDA asks for at most
+a good board in the jig
