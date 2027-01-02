@@ -1,6 +1,6 @@
 make-car-4: judge 08d730a31d67914b09099b4872b95e7fca29a980 examples/blind/turtle-car/car fab --effort 4
-round 1: 549/770, about 2 min left
-round 1: 591/770, about 2 min left
-round 1: 648/770, about 80 s left
-round 1: 696/770, about 50 s left
-round 1: 746/770, about 10 s left
+test plan: 16 of 257 good boards, about 10 min left
+test plan: 29 of 257 good boards, about 9 min left
+test plan: 45 of 257 good boards, about 9 min left
+test plan: 64 of 257 good boards, about 7 min left
+test plan: 80 of 257 good boards, about 6 min left
