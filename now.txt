@@ -1,6 +1,6 @@
 pp-grip-fab-2: judge 55c25bb639a61533a4790e39174840f1588a699e examples/blower/grip fab --effort 4
-runs-empty-by-a-low-reading 5.8 of 9.0 s, program-hangs 8.6 of 12.7 s
-runs-empty-by-a-low-reading 6.5 of 9.0 s, program-hangs 11.2 of 12.7 s
-runs-empty-by-a-low-reading 7.8 of 9.0 s, program-hangs 12.2 of 12.7 s
-54/54: runs-empty-by-a-low-reading passed after 137.9 s
-comparing the mean of the bridges with their pulses in `waits-until-it-is-cooler`
+letting the device come to work for `off-and-on`: 60 s so far
+playing `off-and-on`: 30 s so far
+playing `off-and-on`: 60 s so far
+playing `off-and-on`: 2 min so far
+watching whether the device stays at work while `turbo` moves its supplies
