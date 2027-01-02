@@ -1,0 +1,8 @@
+- New sha256 (`1df38415...` vs prior `2ea13cd8...`): edition SBVS375D (July 2026), Package Option Addendum dated 1-Jan-2027.
+- TPS7A0333DBVR has no `P` suffix and thus no active output discharge (`discharge_ohms` is `-`); `R_PULLDOWN` (60 ohm, p. 7) applies to `P`-versions only (p. 18, 19, 29).
+- Dropout over -40C..125C is 310 mV max at 200 mA (p. 6); p. 1 quotes 270 mV max (-40C..85C).
+- `quiescent_current` (`I_GND` at 0 mA) is 200 nA typ (25C) and 300 nA max (-40C..85C); loaded ground current is given only as `I_GND/I_OUT` in % (p. 6).
+- `output_capacitor` is 1 uF min/nom to 22 uF max in Table 5.3 (p. 5); footnotes note 0.5 uF minimum effective and 22 uF maximum derated capacitance.
+- Table 5.3 (p. 5) lists `V_OUT` 0.8V..5.0V (the family's fixed output options); TPS7A0333DBVR is fixed 3.3V.
+- Recommended conditions and characteristics specify `T_J` only; `ambient` -40C..125C is from Op Temp in the Package Option Addendum (p. 34).
+- `R_EN(PULLDOWN)` (500 kohm, p. 7) is a smart pulldown disconnected once EN is driven high and the device has started up (p. 19).

@@ -1,0 +1,3 @@
+- No junction temperature (`TJ`) or steady-state dissipation (`watts`) is specified; Table 5.1 and 5.4 give operating free-air temperature `TA = -40 to 125 C` (note Table 5.1 prints storage max `Tstg = 115 C`, lower than operating max).
+- Table 5.6 measures `ILEAK` at `VIO = 2.5 V` rather than `VRWM = 5.5 V`, gives no tabular forward voltage `VF`, and prints `RDYN = 1.0 ohm` (pin x to GND) and `0.6 ohm` (GND to pin x).
+- Package Option Addendum (p. 14) lists `TPD4E1U06DCKRG4` as 3-pin SC70 (`DCK0003A`, p. 24-26), an apparent addendum misprint; `.B` and `G4` plating variants are excluded per rules.

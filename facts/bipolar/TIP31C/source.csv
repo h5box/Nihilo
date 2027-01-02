@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,Complementary Silicon Plastic Power Transistors,,,,,1
+document,TIP31A/D,,,,,1
+revision,17,,,,,1
+date,"June, 2024",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/tip31a-d.pdf,,,,,-
+sha256,8c9ddb1f78a97d76e05455f4f2c74e16c4249b0fac44ab433d68340a154edcd8,,,,,-
+pages,8,,,,,-
+number,TIP31CG,TO-220,-,tube 50,-,6
+number,TIP31AG,TO-220,-,tube 50,volts=60V,6
+number,TIP31BG,TO-220,-,tube 50,volts=80V,6
+number,TIP32G,TO-220,-,tube 50,polarity=pnp volts=40V,6
+number,TIP32AG,TO-220,-,tube 50,polarity=pnp volts=60V,6
+number,TIP32BG,TO-220,-,tube 50,polarity=pnp volts=80V,6
+number,TIP32CG,TO-220,-,tube 50,polarity=pnp,6
+number,TIP31G,TO-220,-,tube 50,volts=40V,6

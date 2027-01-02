@@ -1,0 +1,7 @@
+- TO-220 cooling tab is numbered pin 4 (Collector) on page 1 and page 7 Style 1, so pins.csv has 4 pins (1=B, 2=C, 3=E, 4=C) and case.csv has pads=4.
+- Maximum Ratings prints P_D = 40 W at T_C = 25 C and 2.0 W at T_A = 25 C; 2.0W (ambient) is entered for watts.
+- V_CB = 100 V is from the single-column MAXIMUM RATINGS table on page 1 and entered under most (no V_(BR)CBO in Electrical Characteristics).
+- V_BE(sat), C_cb, and C_eb are not in the Electrical Characteristics table (only plotted in Figures 7 and 10), so base_saturation, output_capacitance, and input_capacitance are -.
+- Page 6 prints 50 Units / Rail (entered as tube 50); TIP31G is listed under DISCONTINUED (Note 3) on page 6 and included in source.csv.
+- lead_width uses lower pin width b1 (0.64..0.96 mm; upper shoulder b = 1.15..1.52 mm, lead thickness c = 0.36..0.61 mm).
+- Vertical through-hole TO-220 (CASE 221A Issue AL): height is full E including metal tab (14.48..15.75 mm; tab height H1 = 5.97..6.47 mm, mounting hole dia 3.60..4.09 mm, rear metal D1 x E1 = 8.63 x 12.78 mm nom); no PCB footprint is printed.

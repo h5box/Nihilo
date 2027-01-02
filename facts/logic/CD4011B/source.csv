@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"CD4011B, CD4012B, CD4023B Types CMOS NAND GATES",,,,,1
+document,SCHS021D,,,,,1
+revision,D,,,,,1
+date,September 2003,,,,,1
+address,https://www.ti.com/lit/ds/symlink/cd4011b.pdf,,,,,-
+sha256,2e4e33b047893f8a5d6ded16967b6e5f80d0782a867e677eacd09f391908bf35,,,,,-
+pages,23,,,,,-
+number,CD4011BM96,SOIC-14,-55C..125C,reel 2500,-,5
+number,CD4011BM,SOIC-14,-55C..125C,tube 50,-,5
+number,CD4011BMT,SOIC-14,-55C..125C,-,-,5

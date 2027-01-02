@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPD4E1U06 Quad-Channel, High-Speed ESD Protection Device",,,,,1
+document,SLVSBQ9E,,,,,1
+revision,E,,,,,1
+date,OCTOBER 2026,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tpd4e1u06.pdf,,,,,-
+sha256,660abb5e6cedbf35e16ec865510f0e628dd2c101ff5de20bcf1500d035553909,,,,,-
+pages,27,,,,,-
+number,TPD4E1U06DCKR,SC70-6,-40C..125C,reel 3000,-,14

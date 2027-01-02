@@ -1,0 +1,5 @@
+- `source.csv` lists `TMUX1209PWR` (same TSSOP-16 case, 2-ch 4:1 differential mux with a different pinout: VDD=14, GND=15) per forms.md lines 83-85 and omits TI `.A`/`G4`/`G4.A` plating variants and RSV (UQFN-16) parts.
+- `off_leakage` takes `IS(OFF)` (75 nA typ, 175 nA max, first printed); common drain `ID(OFF)` is 200 nA typ / 750 nA max across all supply tables.
+- `on_time`/`off_time` take `tON(EN)`/`tOFF(EN)` at 5 V ±10%; channel-to-channel `tTRAN` is 14 ns typ / 33 ns max at 5 V.
+- Control pins EN, A0, A1, A2 are fail-safe up to 5.5 V regardless of VDD and have no internal pull resistor; p. 23 recommends an external pull-down on EN if disabled power-up is desired.
+- Section 7.5-7.8 headers give `VDD = 5/3.3/1.8/1.2 V ±10%` (written as ranges in `condition`), while sub-headers state nominal VDD at 25 C; `on_ohms_flat` is not specified at 1.8 V or 1.2 V.

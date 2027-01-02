@@ -1,0 +1,8 @@
+- Combined datasheet for CD4011B, CD4012B, and CD4023B; CD4012B and CD4023B are separate parts with different gate counts and pinouts, so only CD4011B SOIC-14 numbers are listed in source.csv.
+- CD4011BMT is marked Obsolete with no packing quantity on p.5; .A and E4 plating variants are omitted.
+- Maximum ratings (p.1) specify input voltage (-0.5 V to VDD+0.5 V) and input current (±10 mA) but give no absolute maximum voltage for outputs J/K/L/M.
+- Package power dissipation is 500 mW up to 100 C, derated linearly at 12 mW/C to 200 mW at 125 C, and 100 mW max per output transistor (p.1); no RthJA, TJmax, or ESD HBM rating is printed.
+- Output `max` current is IOL min at VDD=15 V, +125 C (2.4 mA; 3.4 mA at 25 C; IOH min is also -2.4 mA at 15 V, +125 C, p.2).
+- VOL/VOH rows on p.2 state no load current (separate IOL/IOH rows test at VO=0.4/0.5/1.5 V and 4.6/2.5/9.5/13.5 V).
+- `supply_current` uses the highest-supply IDD row (VDD=20 V: 0.02 uA typ at 25 C, 150 uA max at +85/+125 C; at 15 V: 0.01 uA typ, 30 uA max, p.2).
+- Dynamic propagation delay (p.3) is specified at TA=25 C, CL=50 pF, RL=200 kohm, tr/tf=20 ns.
