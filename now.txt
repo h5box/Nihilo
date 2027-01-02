@@ -1,6 +1,6 @@
 m-grip4: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blower/grip fab --effort 4
-the undisturbed device: 4 of 21 runs
-the undisturbed device: 5 of 21 runs
-the undisturbed device: 5 of 21 runs after 5 min, waiting for `charges-to-the-end` (5 min so far), `too-much` (2 min so far), `short-in-a-run` (41 s so far)
-the undisturbed device: 6 of 21 runs
-the undisturbed device: 7 of 21 runs
+what the device does by itself when the world changes: 33 of 94 runs
+what the device does by itself when the world changes: 34 of 94 runs
+what the device does by itself when the world changes: 35 of 94 runs
+what the device does by itself when the world changes: 36 of 94 runs
+what the device does by itself when the world changes: 37 of 94 runs
