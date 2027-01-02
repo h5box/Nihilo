@@ -78,6 +78,7 @@ pub fn findings(d: &Design, r: &PhysicsReport) -> Diags {
     for e in &r.edges {
         out.0.extend(slow_edge(d, e));
         out.0.extend(weak_levels(d, e));
+        out.0.extend(swinging(d, e));
     }
     out.0.extend(r.emissions.iter().filter_map(|e| radiation(d, e)));
     out
@@ -820,6 +821,17 @@ fn weak_levels(d: &Design, e: &EdgeReport) -> Option<Diag> {
         "high_margin_volts": e.high_margin_volts, "low_margin_volts": e.low_margin_volts,
     });
     Some(diag.about(net).about(&pin).help(help).data(numbers))
+}
+
+fn swinging(d: &Design, e: &EdgeReport) -> Option<Diag> {
+    let net = &d.nets[e.net].name;
+    let pin = d.pin_path(strictest(d, e.net, true)?.0);
+    let diag = graded("P018", false, e.swings > 0, |_| {
+        format!("{net} swings through both levels of {pin} before it comes to rest: {} edges in one run that nobody made", e.swings)
+    })?;
+    let help = "an input that counts edges or wakes up at one takes each of them: put a resistor in the way of the current, close to what switches, \
+                or with one that is there a capacitor at the input, larger than what the line has by itself";
+    Some(diag.about(net).about(&pin).help(help).data(json!({ "swings": e.swings })))
 }
 
 fn wrong_current(d: &Design, s: &ShuntReport) -> Option<Diag> {

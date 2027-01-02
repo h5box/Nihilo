@@ -2741,7 +2741,7 @@ between level and threshold, the reserve that I2C asks for against noise. Slow I
 smaller pull-ups or less capacitance. Weak levels come from a load that is too strong for the
 driver, as a small pull-up is for a line that has to get low, or from parts with different
 supplies on one net. The message names the receiver that asks for most, the help the driver
-that can do least; whether the two ever talk to each other is not looked at. A level is where a net stays. One that moves
+that can do least; whether the two ever talk to each other is not looked at. A level is where a net stays, and where it turns while it swings is none (P018). One that moves
 slowly through what no input can tell apart, as the light of a disc that turns, has its levels before and after; whether
 an input was in doubt meanwhile and came back is `S006`. While the supplies are still on their way nothing counts as a level, and a side
 that no run has shown, such as the high one of a line that stays low, is not judged.
@@ -2880,6 +2880,17 @@ counted in the chip or nowhere. A diode behind more than 1 ohm would be a third,
 
 Instead of the transistor take a Schottky diode, which also loses less. Or let `nihilo sim --exact --json NAME` compute every pulse of a scenario: under
 `parts` it says how many watts the part takes; multiply that by its `theta-ja`. Until then give it copper and room, and take one for more than it needs.
+
+### P018 - A line swings before it comes to rest
+
+What switched a line was one change, and the line went through both levels of an input three times or more: the inductance of a cable or a coil and the
+capacitance of the line pass their energy to and fro until the resistance in their way has eaten it. An input that is read now and then sees none of it. One that
+counts edges or wakes up at them takes each. Put a resistor in the way of the current, close to what switches: the root of inductance over capacitance, in ohms, ends
+it within one swing. Or, where a resistor is there, take so much more capacitance at the input that this root is below it. The voltages at which the line turned count as
+no levels for P004.
+
+It is said where the swinging stops: a line that goes on like that is a clock. Where a run was not asked for fine steps (`nihilo sim`) the
+simulator may step over swings of a net that nothing holds; `fab` plays them.
 
 ## Reading boards back
 

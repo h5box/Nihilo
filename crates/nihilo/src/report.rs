@@ -869,6 +869,7 @@ mod tests {
                     limit_seconds: Some(300e-9),
                     high_margin_volts: Some(0.9),
                     low_margin_volts: Some(0.7),
+                    swings: 0,
                 }],
                 emissions: vec![EmissionReport { net: sda, hertz: 30e6, dbuv_per_m: 21.0, limit_dbuv_per_m: 40.0 }],
             },
