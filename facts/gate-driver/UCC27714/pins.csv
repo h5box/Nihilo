@@ -1,0 +1,15 @@
+pad,name,kind
+1,HI,input
+2,LI,input
+3,VSS,ground
+4,EN/NC,input
+5,COM,ground
+6,LO,passive
+7,VDD,power-in
+8,NC,no-connect
+9,NC,no-connect
+10,NC,no-connect
+11,HS,passive
+12,HO,passive
+13,HB,passive
+14,NC,no-connect

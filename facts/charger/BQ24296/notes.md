@@ -1,0 +1,9 @@
+- I2C-programmable charger supporting autonomous default mode (4.208 V, 2.048 A charge, 256 mA precharge/termination setting, 12 hr = 43200 s timer, 120°C thermal reg); EC p.10 gives actual typical termination current 265 mA (±22.5%).
+- Charge current is I2C-set (512-3008 mA, no charge-current resistor); K_ILIM (395/435/475 A*ohm, p.10) sets input current limit on ILIM pin, not charge current.
+- Abs max notes (p.8): VBUS up to 16 V for 24 hr no-load; SW 8 V peak for 20 ns; PGND to GND ±0.3 V; INT/STAT/nPG abs max sink current 6 mA (5 mA VOL test current used in max). EC test TJ is -40°C..125°C (p.9).
+- pass_ohms is BATFET (SYS-BAT, 24 mΩ typ 25°C / 28 mΩ max 25°C / 35 mΩ max -40..125°C); buck/blocking FETs are RBFET 28/41 mΩ, HSFET 39/58 mΩ, LSFET 61/90 mΩ.
+- slow_threshold uses falling V_BATLOWV (2.6/2.8/2.9 V; rising V_BATLOWV_HYST 2.8/3.0/3.1 V, V_SHORT 2.0 V). hot_threshold uses falling charge cut-off V_TCO (44.2/44.7/45.2% VREGN; rising recovery V_HTF 46.6/47.2/48.8%).
+- Quiescent currents (p.9): standby_current uses charge-disable switching 3.5 mA (converter not switching 1.5/3 mA, High-Z 15/30 uA); battery_drain uses default BATFET-enabled 32/55 uA (shipping mode BATFET-disabled 16/20 uA).
+- Capacitors: VBUS 1 uF (p.6) + PMID >=8.2 uF (p.7; 22 uF total suggested for 3-4 A p.44); BAT 10 uF (p.7), SYS 20 uF (2x10 uF p.42).
+- nCE must be pulled high or low (no internal pull resistor; I_BIAS 1 uA max at 1.8 V high level). Table 7-1 (p.6) has a typo listing PSEL under BQ24297 above D+.
+- BQ24297 shares the datasheet and VQFN-24 package, replacing PSEL/nPG (pins 2, 3) with D+/D- USB detection.

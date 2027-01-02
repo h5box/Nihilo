@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"OPAx134 High-Performance, SoundPlus™ Audio Operational Amplifiers",,,,,1
+document,SBOS058B,,,,,1
+revision,B,,,,,1
+date,NOVEMBER 2024,,,,,1
+address,https://www.ti.com/lit/ds/symlink/opa2134.pdf,,,,,-
+sha256,57e092f032691086460f5122c246ff869ecd5dc19671582a22cbb2e79a3e5dd6,,,,,-
+pages,35,,,,,-
+number,OPA2134UA/2K5,SOIC-8,-40C..85C,reel 2500,-,23
+number,OPA2134UA,SOIC-8,-40C..85C,tube 75,-,23
+number,OPA134UA,SOIC-8,-40C..85C,tube 75,amplifiers=1,23
+number,OPA134UA/2K5,SOIC-8,-40C..85C,reel 2500,amplifiers=1,23

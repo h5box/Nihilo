@@ -1,0 +1,6 @@
+- Page 1 Features and Description state VDD bias supply range 10 V to 20 V, whereas Table 6.3 Recommended Operating Conditions (p. 5, updated in Rev B) limits VDD and HB-HS to 10 V to 17 V; Table 6.3 is used.
+- Separated logic ground (VSS, pin 3) and low-side return (COM, pin 5): all ratings are wrt COM except HI, LI, EN/NC (wrt VSS) and VDD-VSS (-0.3 V to 20 V abs max); VSS wrt COM is -7 V to 6 V abs max and -6 V to 5 V recommended.
+- Table 6.1 (p. 4) omits a standalone abs max row for HS (HB is -0.3 V to 640 V, HB-HS is -0.3 V to 20 V). HO DC min is HS - 0.3 V; < 100 ns transient min is HS - 2 V (HO) and -2 V (LO). DC output current abs max is 0.25 A (pulsed 100 ns ±4 A).
+- Table 6.5 (p. 6) places footnote (1) (about P-channel R_OH) on the R_LOL/R_HOL row instead of R_LOH/R_HOH; the pull-up stage uses a parallel NMOS boost only during turn-on transients (p. 18).
+- POA (p. 38) lists .B and G4 variants (omitted per TI suffix rule) with Op temp -40 to 150 C, whereas UCC27714DR and UCC27714D list -40 to 125 C.
+- Figure 62 layout example (p. 35) depicts 13 pads, but the official D0014A outline and land pattern (pp. 43-44) are standard 14-pin SOIC with all 14 leads/pads present.

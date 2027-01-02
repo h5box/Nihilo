@@ -1,0 +1,6 @@
+- `amps` (10 A) and `watts` (3.2 W) are continuous ratings at TA = 25 °C on 1 in² 2-oz Cu FR4 PCB; TC = 25 °C ratings are PD = 63 W, ID = 44 A (silicon limited) and 50 A (package limited).
+- `theta-ja` is 50 C/W max from Section 5.2 Thermal Information (1 in² 2-oz Cu); Page 1 Abs Max footnote (1) also mentions typical RθJA = 40 C/W on the same pad, and Page 4 gives max 115 C/W on minimum pad area.
+- `on_ohms_hot` (TC = 125 °C curves only in Figs. 7–8), `plateau` (Fig. 4 curve only), and `diode_current` (not listed) are `-`; `Qg(th)` is 3.3 nC typ, `Qoss` is 44 nC typ.
+- Page 12 Package Option Addendum lists `.B` plating variants (`CSD19534Q5A.B`, `CSD19534Q5AT.B`), omitted per Section 2.
+- `lead_length` is L (0.51..0.71 mm, pins 1–4); drain lead stubs H are 0.41..0.71 mm and exposed pad inner flat E3 is 3.03..3.23 mm (full exposed pad is E2 x D2).
+- `lands.csv` uses midpoints of Page 10 Recommended PCB Pattern (`F1`–`F11`, top view rotated 180° from Page 1; `EP` is the rectangular block `F10 - F6 = 4.295` x `4.51` mm flush with drain fingers 5–8; note `4*F4 + 3*F5` at midpoints slightly exceeds `F3`, so pad y-centers are evenly spaced to match `F2 = F3 = F11 = 4.51` mm).

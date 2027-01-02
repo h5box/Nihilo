@@ -1,0 +1,6 @@
+- Shared datasheet covers OPA134 (single), OPA2134 (dual), and OPA4134 (quad); source.csv includes all active SOIC-8 orderable numbers (OPA2134UA/2K5, OPA2134UA, OPA134UA, OPA134UA/2K5) and omits TI lead-finish variants (.B) and SN412008DRE4 (SOIC-8, reel 2500, marked OPA 2134UA, omitted for its E4 suffix).
+- Table 5.1 (p. 5) rates inputs (V-)-0.5 V to (V+)+0.5 V (and +/-10 mA input current) with no output voltage rating; only the upper limit above V+ fits over-supply, so input absolute low is "-", and supply voltages (V+)-(V-) (36 V max, 5..36 V operating) are written at V+.
+- Table 5.1 prints operating temperature -40 to 125 C while Table 5.3 Recommended Operating Conditions (and POA p. 23) gives ambient -40 to +85 C; Table 5.3 is used for ambient, and Table 5.1 TJ max 150 C is used for junction.
+- common_low (typ 2 V, max 2.5 V above V-) and common_high (min -3.5 V, typ -2 V from V+) take typicals from +/-13 V at VS = +/-15 V (p. 7).
+- Section 7.1.2 (p. 16) text still cites +/-2 mV offset and 10 uV/C drift from Rev A, contradicting Table 5.7 (p. 7: 1/3.5 mV offset, 2 uV/C drift); Table 5.7 is used.
+- load_capacitance is "-" because Table 5.7 (p. 8) refers to Typical Characteristics curves (Figures 5-23/5-24, p. 12) without a numeric maximum at gain 1.
