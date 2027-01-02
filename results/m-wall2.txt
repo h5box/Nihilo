@@ -1,0 +1,77 @@
+judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/roof-window/wall fab --effort 4
+passed, code 0, 943 s
+
+warning[P013]: V24 is made for 1.2A, and 177mA is the most that any scenario brings (`probe_lost`): P001, P002 and P003 have judged no more than that
+warning[P013]: VCABLE is made for 1.2A, and 154mA is the most that any scenario brings (`probe_lost`): P001, P002 and P003 have judged no more than that
+warning[P013]: V3V3 is made for 70mA, and 26.4mA is the most that any scenario brings (`cable_shorted`): P001, P002 and P003 have judged no more than that
+warning[P013]: GND is made for 1.2A, and 170mA is the most that any scenario brings (`probe_lost`): P001, P002 and P003 have judged no more than that
+  --> hw/main.nhl:96:5
+    |
+ 96 |     mcu: Ch32v003
+    |     ^^^
+  help: whatever its loop looks after has waited as long; cut the work into pieces with `hal_idle()` between them, or let an interrupt do what cannot wait
+note[F029]: with all that `amps` says, copper of V24 carries 3.467A per mm of width at (32.0, 22.2) on the solder side and gets 13 K warmer than the board; 6 more ways are too warm
+  help: leave the copper more room: a larger board, `layers 4`, `copper 70um`, or parts with this current closer together and nothing between them
+note[M012]: buzzer.bz sounds 3.0 mm away from its holes in the lid: around it 66 mm² lead into the case, the holes have 8 mm²
+  help: lead the sound to the lid: a ring of foam 3.0 mm high and 7 mm wide inside, or bring the two closer together
+warning[P013]: V24 is made for 1.2A, and 177mA is the most that any scenario brings (`probe_lost`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: VCABLE is made for 1.2A, and 154mA is the most that any scenario brings (`probe_lost`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: V3V3 is made for 70mA, and 26.4mA is the most that any scenario brings (`cable_shorted`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: GND is made for 1.2A, and 170mA is the most that any scenario brings (`probe_lost`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+note[Q003]: no scenario says what the firmware sends to a terminal: the test sees of the firmware only what a person sees
+  help: connect a `Terminal` in `harness` and `expect` a line of text from it
+note[R020]: esd +4kV on j_data.P1 at rest: r_a has 3.24kV across it while a spark strikes, and is made for 75V: whether it survives that nobody has told; the same goes for `r_up`, `r_b`, `r_down`, `r_touch1` and 1 more (also `esd -4kV on j_data.P1 at rest`, `esd +8kV on j_data.P1 at rest` and 9 more)
+  --> hw/main.nhl:49:17
+    |
+ 49 |     rs.bus.a -- r_a: Res(2.2k) -- j_data.P1
+    |                 ^^^
+  help: a clamp right at the contact takes the spark before it, or several resistors in series, or a part that its maker has tested for sparks
+note[R009]: contacts that were not struck: j_power.P2, j_probe.P2, j_supply.P2 (on ground)
+  help: a spark into ground lifts the whole device, which only a measurement on the finished one can judge
+note[R022]: turned from end to end, and no promise of any scenario that was tried finds anything else: probe.slope
+  help: that the device stood it says nothing about it: if it is there to notice this, write a scenario that promises what it does then; if not, all is well
+note[Q011]: the test follows scenario `shows_and_warns` no further than 650ms: nobody at the jig can do `set window.connected 0`
+  help: what only comes of this is not tested on finished boards: try it by hand on some of them
+note[Q011]: the test follows scenario `cable_shorted` no further than 600ms: nobody at the jig can do `set window.shorted 1`
+  help: what only comes of this is not tested on finished boards: try it by hand on some of them
+note[Q011]: the test follows scenario `ajar_is_not_closed` no further than 700ms: nobody at the jig can do `set window.says 5`
+  help: what only comes of this is not tested on finished boards: try it by hand on some of them
+note[Q011]: the test follows scenario `probe_lost` no further than 500ms: nobody at the jig can do `set probe.temperature -40C`
+  help: put the commands and touches that come after it into a scenario of its own, without this
+note[Q005]: good boards differ too much for `look at BZ1`: not all of them look like that
+note[Q005]: good boards differ too much for `VCABLE, running`: anything from -8.67V to 31.5V would have to pass, and those with `mcu.clock-error` at 2.2% read the most
+note[Q006]: no time for `VCABLE to GND`, which would find 1 more
+note[Q006]: no time for `capacitance of PROBE_IN`, which would find 1 more
+note[Q006]: no time for `diodes at PROBE`, which would find 1 more
+note[Q006]: no time for `diodes at FEED`, which would find 1 more
+note[Q006]: no time for `diodes at mcu.PD7`, which would find 1 more
+note[Q006]: no time for `diodes at DOWN`, which would find 1 more
+note[Q006]: no time for `diodes at UP`, which would find 1 more
+note[Q006]: no time for `V24 to RTN`, which would find 1 more
+note[Q006]: no time for `j_data.P1 to r_a.A`, which would find 1 more
+note[Q006]: no time for `TONE to buzzer.q.G`, which would find 1 more
+note[Q006]: no time for `J4 P2 to GND`, which would find 1 more
+note[Q006]: no time for `TALK, running`, which would find 1 more
+vent-wall 1.0.0: 4 scenarios passed, 31 promises kept
+attacks   220 survived, 2 not judged
+          judged by scenario `shows_and_warns`, 1.3 s long, unless a finding names another
+            and some once more in `cable_shorted`, while fuse takes 1.6W
+            and `stimulus probe.slope at 1.01` and 9 more from the first moment of `probe_lost`, `ajar_is_not_closed`, `cable_shorted` as well
+heat      reg5 at 78 C inside, with 55 C around the device
+test      finds 75 % of 330 assembly mistakes in 152 s, with 21 contacts and 4 plugs
+          95 % of the 262 that an instrument can show; only looking finds 61
+          a board passes even without buzzer.dfly, buzzer.q, d_cable, d_spark, d_surge
+outside   84.8 x 68.8 x 26.9 mm, and 1.0 mm stand out of the lid, no lower because of oled; oled lies 3.2 mm deep in its window
+          without what is plugged into j_data, j_power, j_probe, j_supply: a plug in its socket makes it larger
+weight    70 to 142 g
+cost      15.54 USD per device at 10 pieces, the work of printing, shipping and taxes not included
+          parts 8.69, bare boards 0.66, set-up and stencil 0.97, feeders 3.68, surface joints 0.23, placement check 0.04, printed plastic 1.23, screws 0.03
+no room for the names of C10, C11, R19
+build/fab: 51 files; order.md says how to order, `nihilo deploy` prepares it
+build/view.html: the page for whoever decides
+taken over from earlier runs: 1809590 of 4406239 answers of simulations (3097 had to start)
+/opt/nihilo-worker/cache-ad9ad6b5e3fa holds 1484 MB, so that the next run is short, and may be deleted: results take up to 8192 MB (NIHILO_CACHE_MB), what was compiled goes 30 days after its last use
