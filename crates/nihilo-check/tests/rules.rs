@@ -1277,7 +1277,10 @@ fn enclosure() {
     assert_eq!(shell("test-points none; hole \"M2.5\" at 5mm 5mm; hole \"M2.5\" at 9mm 5mm;", "enclosure { }"), ["M001"]);
     // What is too high is the shaft of a knob, which ends 24.5 mm above the board, and not the part under the lid.
     let knob = |shell: &str| {
-        let device = changed("test-points none;", screws).replacen("device", "use switch/ec11e\ndevice", 1);
+        let part = "part Knob { class switch; pin 1 A passive; pin 2 B passive; source { by-hand }
+            footprint \"K\" { dual 2 pitch 1mm span 10mm pad 1mm x 1mm }
+            body 12mm x 13mm x 4.5mm; opening shaft 7.5mm x 7.5mm at 0mm 0mm 24.5mm }\ndevice";
+        let device = changed("test-points none;", screws).replacen("device", part, 1);
         let found =
             check(&format!("{} k: Knob\n{shell}\nlimits {{ size 90mm x 90mm x 20mm }} }}", device.trim_end().strip_suffix('}').unwrap()));
         let it = found.0.iter().find(|d| d.code == "C032").unwrap_or_else(|| panic!("{found:?}")).clone();

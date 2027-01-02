@@ -929,10 +929,8 @@ fn finish(t: &mut PartTemplate, name: &Word, pins_at: &[Span], diags: &mut Diags
     }
     let openings = def.body.openings.clone();
     for fp in &mut def.footprints {
-        if let Some(b) = &mut fp.body {
-            if b.openings.is_empty() {
-                b.openings = openings.clone();
-            }
+        if let Some(b) = fp.body.as_mut().filter(|b| b.openings.is_empty()) {
+            b.openings = openings.clone();
         }
         if fp.courtyard == RectMm::default() {
             fp.courtyard = around(fp, fp.body.as_ref().unwrap_or(&def.body), DesignRules::PART_GAP_MM / 2.0);
