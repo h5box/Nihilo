@@ -1,6 +1,6 @@
 make-hub-1: judge c20c93f93935a3467f75ca8d42f024bd3b8468a3 examples/arm6/hub fab --effort 4
-moves 2.8 of 3.0 s, stops 2.6 of 3.0 s, pinched 0.8 of 3.1 s
-moves 2.8 of 3.0 s, stops 2.6 of 3.0 s, pinched 0.8 of 3.1 s
-moves 2.9 of 3.0 s, stops 2.7 of 3.0 s, pinched 0.9 of 3.1 s
-moves 2.9 of 3.0 s, stops 2.8 of 3.0 s, pinched 0.9 of 3.1 s
-moves 2.9 of 3.0 s, stops 2.8 of 3.0 s, pinched 0.9 of 3.1 s
+placing the parts: 3 of 8 attempts done, 298 s so far
+placing the parts: 3 of 8 attempts done, 308 s so far
+placing the parts: 4 of 8 attempts done, 318 s so far
+placing the parts: 6 of 8 attempts done, 328 s so far
+placing the parts: 6 of 8 attempts done, 338 s so far
