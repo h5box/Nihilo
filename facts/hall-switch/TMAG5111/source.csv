@@ -1,0 +1,32 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TMAG511x 2D, Dual-Channel, High-Sensitivity, Hall-Effect Latch",,,,,1
+document,SBAS933D,,,,,1
+revision,D,,,,,1
+date,JUNE 2022,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tmag5111.pdf,,,,,-
+sha256,fd95df6bfa23aa7afb7befe0e500a8cd07db08acf55fbe09833af24a2e7ccc67,,,,,-
+pages,44,,,,,-
+number,TMAG5111C2AQDBVR,SOT-23-5,-40C..125C,reel 3000,-,39
+number,TMAG5111C2AQDBVT,SOT-23-5,-40C..125C,-,-,39
+number,TMAG5111C4AQDBVR,SOT-23-5,-40C..125C,reel 3000,operate=3mT,39
+number,TMAG5111C4AQDBVT,SOT-23-5,-40C..125C,-,operate=3mT,39
+number,TMAG5111A2AQDBVR,SOT-23-5,-40C..125C,reel 3000,axis=XY,38
+number,TMAG5111A2AQDBVT,SOT-23-5,-40C..125C,-,axis=XY,38
+number,TMAG5111A4AQDBVR,SOT-23-5,-40C..125C,reel 3000,axis=XY operate=3mT,38
+number,TMAG5111A4AQDBVT,SOT-23-5,-40C..125C,-,axis=XY operate=3mT,38
+number,TMAG5111B2AQDBVR,SOT-23-5,-40C..125C,reel 3000,axis=ZX,38
+number,TMAG5111B4AQDBVR,SOT-23-5,-40C..125C,reel 3000,axis=ZX operate=3mT,38
+number,TMAG5111B4AQDBVT,SOT-23-5,-40C..125C,-,axis=ZX operate=3mT,38
+number,TMAG5110A2AQDBVR,SOT-23-5,-40C..125C,reel 3000,axis=XY active=low,38
+number,TMAG5110A2AQDBVT,SOT-23-5,-40C..125C,-,axis=XY active=low,38
+number,TMAG5110A4AQDBVR,SOT-23-5,-40C..125C,reel 3000,axis=XY operate=3mT active=low,38
+number,TMAG5110A4AQDBVT,SOT-23-5,-40C..125C,-,axis=XY operate=3mT active=low,38
+number,TMAG5110B2AQDBVR,SOT-23-5,-40C..125C,reel 3000,axis=ZX active=low,38
+number,TMAG5110B2AQDBVT,SOT-23-5,-40C..125C,-,axis=ZX active=low,38
+number,TMAG5110B4AQDBVR,SOT-23-5,-40C..125C,reel 3000,axis=ZX operate=3mT active=low,38
+number,TMAG5110B4AQDBVT,SOT-23-5,-40C..125C,-,axis=ZX operate=3mT active=low,38
+number,TMAG5110C2AQDBVR,SOT-23-5,-40C..125C,reel 3000,active=low,38
+number,TMAG5110C2AQDBVT,SOT-23-5,-40C..125C,-,active=low,38
+number,TMAG5110C4AQDBVR,SOT-23-5,-40C..125C,reel 3000,operate=3mT active=low,38
+number,TMAG5110C4AQDBVT,SOT-23-5,-40C..125C,-,operate=3mT active=low,38

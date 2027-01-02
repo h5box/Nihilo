@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TCAN1057A-Q1 Automotive Fault-Protected CAN FD Transceiver,,,,,1
+document,SLLSFM8C,,,,,1
+revision,C,,,,,1
+date,OCTOBER 2024,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tcan1057a-q1.pdf,,,,,-
+sha256,a3e276a7879d64c0939cafe1a65784f6f6990fdc97e38426a2e8719c4488f4b5,,,,,-
+pages,40,,,,,-
+number,TCAN1057AVDRQ1,SOIC-8,-40C..150C,reel 2500,-,26
+number,TCAN1057ADRQ1,SOIC-8,-40C..150C,reel 2500,-; no VIO (Pin 5 NC),26

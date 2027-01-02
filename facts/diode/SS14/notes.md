@@ -1,0 +1,8 @@
+- Page 1 numbers pad 1 as Anode and pad 2 as Cathode (the banded end), opposite the default band=1 convention.
+- IF(AV) on p. 2 states "0.375-inch Lead Length at TA = 75 C" (copied from an axial diode; Fig. 1 on p. 3 plots Lead Temperature with derating starting near 73 C on 5x5 mm copper pads).
+- Page 2 lists IFSM = 40 A (8.3 ms half-sine), contradicting Fig. 3 on p. 3 which starts at 30 A for 1 cycle at 60 Hz.
+- Electrical Characteristics on p. 2 states TA = 25 C and TA = 100 C for IR rather than TJ; note 1 under Thermal Characteristics has a misprint "FE-4 PCB 0.013 mm".
+- Fig. 2 (SS12-SS14) begins at IF = 0.1 A so the 0.01 A forward_curve point is not shown; Fig. 5 applies only to S100.
+- No reverse leakage curve is given, and total capacitance appears only in Fig. 4 (no table entry), so reverse_curve and capacitance are -.
+- Overall height from seating plane C on p. 4 is given as 2.50 mm max only (body thickness 1.90..2.20 mm plus 0.050..0.203 mm standoff).
+- Fetched onsemi SS19/D Rev 3 from distributor SemiKey because onsemi.com refuses robots.txt (HTTP 403).

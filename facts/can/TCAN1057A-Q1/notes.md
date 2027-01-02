@@ -1,0 +1,9 @@
+- Order number TCAN1057AVDRQ1 is the V-variant (with VIO on pin 5) in SOIC-8 (D); TCAN1057ADRQ1 (same SOIC-8 case) is the non-V variant (pin 5 NC, 5V logic, RXD max 2mA).
+- esd-bus: Section 5.3 (IEC Specifications, p. 5) specifies +-8000V unpowered and powered contact discharge per ISO 10605 / IEC 62228-3:2019 (IEC 61000-4-2 is not named explicitly).
+- V_DIFF (CANH - CANL) abs max is -45V to 45V (p. 5); recorded high=45V, low=- in over-supply per forms.md s.4.
+- Section 5.4 specifies only T_J (-40C..150C); ambient (-40C..150C) is taken from Op temp in the Package Option Addendum (p. 26) per forms.md s.4.
+- Section 5.7 P_D lists typical operating average power dissipation (95mW/120mW), not a package max dissipation rating at 25C ambient, so watts is -.
+- data_rate: 5 Mbit/s per ISO 11898-2:2016 and up to 8 Mbit/s in simpler networks (p. 1, p. 14; 125ns bit time characterized on p. 10).
+- loop_delay: first line (VIO=2.8V..5.5V) gives 125ns typ / 210ns max; at VIO=1.7V it increases to 165ns typ / 255ns max (p. 9).
+- Misprint on p. 9: t_MODE says "normal to standby or from standby to normal", whereas the device mode on pin 8 (S) is Silent mode (p. 1, 4, 6, 19).
+- V_O(REC) typical is printed as formula 0.5 V_CC (p. 7), left - per forms.md Rule 5; TXD and S have internal pull-up current sources (no ohm value, p. 15, 18).

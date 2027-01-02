@@ -1,0 +1,7 @@
+- TMAG5111C2 is a 2D dual-channel Hall latch (axes Z and Y: Z through package face, Y along it, p.3/24), so axis is left as -.
+- TMAG5111 outputs processed Speed (OUT1) and Direction (OUT2) rather than direct latch levels (unlike TMAG5110 whose outputs are active-low for B > BOP, p.22-23), so active is left as -.
+- Table 7.1 (p.5) gives no forward output current abs max (output is short-circuit protected, ISC = 65..110 mA, p.6); reverse output current during reverse supply is 100 mA max, and VCC ramp rate >5 V is 2 V/us max (p.5).
+- Table 7.4 (p.5) header says TMAG5110 (same DBV SOT-23-5 package as TMAG5111), and Table 7.6 (p.6) sub-headers say TMAG5110x2/x4 (same magnetic thresholds as TMAG5111x2/x4 per Table 5-1, p.3).
+- Pin 3 (NC) is not internally connected, but connecting it to GND is recommended (p.4); chopping frequency is 320 kHz typ (p.6).
+- Package outline DBV0005A-C01 (p.35) prints overall height only as 1.25 MAX (body thickness 1.1 REF, standoff 0.00..0.15 mm).
+- Package Option Addendum (p.38-39) lists both TMAG5111 and TMAG5110 (A=XY, B=ZX, C=ZY; 2=1.4mT, 4=3mT); ...DBVT variants are Obsolete with no carrier qty printed.

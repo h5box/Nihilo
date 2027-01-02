@@ -1,0 +1,6 @@
+- Page 1 Absolute Maximum Ratings lists TJ as -55 to 175 C (updated in Rev G from 150 C), while the Package Option Addendum on p. 12 still prints Op temp -55 to 150 C.
+- theta-ja is 50 C/W max on 1 in^2 of 2-oz Cu from Table 5.2 (p. 4); p. 5 shows 125 C/W max on a minimum pad area, while p. 1 footnote 1 cites typical 40 C/W for the 19 A / 3.8 W ambient ratings.
+- The Q5A (SON 5x6) exposed drain pad EP is off-center and merges into drain pins 5..8 on the recommended PCB pattern (p. 10), so lands.csv is used (using table midpoints and 1.27 mm pitch; EP spans F10-F6 = 4.295 mm flush against fingers 5..8).
+- In case.csv, lead_length uses L (0.51..0.71 mm, pins 1..4); drain fingers 5..8 have H = 0.41..0.71 mm (p. 9).
+- IDM = 400 A is for pulse duration <= 100 us, duty cycle <= 1%, max RthJC = 1 C/W (p. 1 note 2); Figure 12 (p. 7) derates package-limited DC drain current to 0 A at TC = 150 C despite the 175 C rating.
+- No continuous body diode current or hot RDS(on) table row is given; Figure 8 (p. 7) shows ~1.6x normalized RDS(on) at 125 C.

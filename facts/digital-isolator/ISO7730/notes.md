@@ -1,0 +1,8 @@
+- ISO7730DWR has 3 forward channels (INA/B/C on side 1 to OUTA/B/C on side 2), output enable EN2 on side 2 (active high, open=enabled), and default output high on input power loss (F suffix is default low).
+- Recommended output current max in limits.csv takes the 3.3 V line (2 mA, p. 5); 5 V allows 4 mA, 2.5 V allows 1 mA, and abs max IO is 15 mA (p. 4).
+- watts is the DW-16 safety limiting total power PS = 1536 mW at TA = 25 C (p. 10, RthJA = 81.4 C/W to TJ = 150 C); Table 5.5 (p. 6) also lists max dynamic dissipation PD = 160 mW at 5.5 V / 50 MHz.
+- output_high typ 0.2 V is derived from VOH = 4.8 V typ at VCCO = 5 V (p. 11; MIN is printed as VCCO - 0.4 V).
+- EN2 input leakage max is 30 uA at 3.3 V and 2.5 V (p. 13, 15), slightly higher than 28 uA at 5 V (p. 11); INx is 10 uA max at all supplies.
+- Internal pull-up resistors (1.5 Mohm on INx for non-F suffix, 2 Mohm on EN2) are read from Figure 7-3 I/O schematics (p. 27); inputs also have series ESD resistors (985 ohm / 1970 ohm).
+- Case land pattern (p. 44) uses the HV / ISOLATION OPTION (9.75 mm centres, 1.65 mm length, 8.1 mm clearance/creepage) to preserve the >8 mm creepage spec (p. 7-8); IPC-7351 NOMINAL is 9.3 mm centres, 2 mm length (7.3 mm gap).
+- Table 5.2 (p. 4) also specifies +/-8000 V IEC 61000-4-2 contact discharge across the isolation barrier and +/-1500 V CDM; Table 5.3 (p. 5) gives UVLO rising 2.0/2.25 V, falling 1.7/1.8 V.
