@@ -3,7 +3,7 @@
 Branch `claude/nihilo-steps`. Since 2 January 2027. You own `crates/nihilo-native/rt/circuit.c`, `circuit_tables.h`, `nh_circuit.h` and `crates/nihilo-native/src/circuit/`, lent by `power-physics`, who keeps the models,
 `small.c` and `nihilo-physics` and whom you ask when a law of a part is in question. `core.c` and `serve.c` belong to [side by side](side-by-side.md).
 
-**Why.** Every verdict is some hundred runs, and each waits for this loop. Whoever has a motor or a converter on the board waits most. One second of `examples/blower/drive` takes 13 minutes of a processor, one of `joint24` 15 s, one of `arm6` 100 s.
+**Why.** Every verdict is some hundred runs, and each waits for this loop. Whoever has a motor or a converter on the board waits most. One second of `examples/blower/drive` takes about a minute of a processor in `Fast` and some 13 minutes in `Exact` (one scenario of a second, seen in a `fab`; nobody has measured it alone), one of `joint24` 15 s, one of `arm6` 100 s.
 It is what stands in the way of bodies with dozens of boards. More machines are no answer (the owner, 28 December).
 
 **What is known.** 121 samples of `blower/drive`, `comes-up`, `Fast`, one processor, on 2 January: 57 % lie below `plan()`, 30 % in the instructions of the chip (`nh_core_run`), and no function alone has more than 13 %. So it is how often it is asked, and how
