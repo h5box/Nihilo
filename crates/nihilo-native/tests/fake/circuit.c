@@ -866,6 +866,7 @@ static void put_labels(nh_net_stats *nets, nh_pin_stats *pins, nh_part_stats *pa
                                  .fall = n + 11,
                                  .rises = n + 12,
                                  .falls = n + 13,
+                                 .swings = n + 19,
                                  .work = n + 14,
                                  .fights = i ? n + 15 : 0,
                                  .fought = n + 16,

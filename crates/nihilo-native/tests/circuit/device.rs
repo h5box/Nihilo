@@ -211,6 +211,7 @@ impl Run {
             fall: n[10],
             rises: n[11],
             falls: n[12],
+            swings: n[13],
         }
     }
     pub fn pin(&self, index: usize) -> PinStats {
@@ -275,6 +276,7 @@ pub struct NetStats {
     pub fall: f64,
     pub rises: f64,
     pub falls: f64,
+    pub swings: f64,
 }
 
 #[derive(Clone, Copy, Debug)]
