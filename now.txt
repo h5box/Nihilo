@@ -1,6 +1,6 @@
 arm-bears-native: test e1b47893b987faaeb39aef593158066a4fba3979 -p nihilo-native
-test every_function_has_a_case ... ok
-test settings_stay_where_an_older_program_has_left_them has been running for over 60 seconds
-test a_clock_that_begins_anew_disturbs_no_driver ... ok
-test settings_stay_where_an_older_program_has_left_them ... ok
-test a_watchdog_that_bites_again_and_again_is_told ... ok
+test the_rom_is_not_the_firmware has been running for over 60 seconds
+test the_rom_sets_memory_slower_beside_a_multiple_of_16 ... ok
+test the_rom_is_not_the_firmware ... ok
+test the_functions_of_the_rom_are_as_in_the_emulator ... ok
+test measures_what_a_real_chip_measured ... ok
