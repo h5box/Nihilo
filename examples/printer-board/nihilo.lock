@@ -164,7 +164,7 @@ from = "nihilo 0.1.0"
 
 [packages."world/computer"]
 version = "1.0.0"
-sha256 = "233a7e1a6c61defa0328265c212df6526abf126d3c52d2b04c1462d1f22b5d96"
+sha256 = "30fc4e630e22c2ee8aaa4909b040df694026426f581edeb019286ecc8fa3c9c5"
 from = "nihilo 0.1.0"
 
 [packages."world/heated-body"]
