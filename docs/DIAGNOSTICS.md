@@ -2049,7 +2049,9 @@ while the program works: it belongs to the same time.
 
 The program has given a pin another level, with `hal_pin_write()` or in the register of the outputs, and the pin has never been an output nor
 belonged to a peripheral until the end of the scenario. A real chip does nothing then, and says nothing: the lamp stays dark. Make the pin an output
-first, `hal_pin_mode(.., HAL_OUT)`. The level may come before that, so that the pin begins with the right one. `sim` tells the time of the first
+first, `hal_pin_mode(.., HAL_OUT)`. The level may come before that, so that the pin begins with the right one. A pin of a bus is not made an
+output but begun with its bus: `hal_i2c_init(BOARD_BUS, 400000)`, `hal_spi_init()`, `hal_uart_init()`, and the help says which. Only the select line
+of SPI is an ordinary output. `sim` tells the time of the first
 such write.
 
 Not noticed are a level that the register holds anyway after a reset, which is low, a write that changes several pins at once, for so do

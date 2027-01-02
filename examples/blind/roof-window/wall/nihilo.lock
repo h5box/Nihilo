@@ -39,7 +39,7 @@ from = "nihilo 0.1.0"
 
 [packages."display/oled-096"]
 version = "1.0.0"
-sha256 = "04f1de6164333cf266bb495f7b9bcd64ce3d82e6d81af07ade2e7f6c2a5cbead"
+sha256 = "4b188ad3d5539c75d706f8aae2bb8e65dc38ed995040301c39b277cc4c6d10f1"
 from = "nihilo 0.1.0"
 
 [packages."mcu/ch32v003"]

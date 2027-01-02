@@ -1,8 +1,12 @@
 use clap::error::{ContextKind, ContextValue, ErrorKind as Misread};
 use clap::{CommandFactory, FromArgMatches};
 use nihilo::{Cli, Context, Outcome, Top};
-use std::io::{ErrorKind, Write as _};
+use std::io::{ErrorKind, IsTerminal as _, Write as _};
 use std::process::ExitCode;
+use std::time::Duration;
+
+/// Where nobody watches, how far a piece of work is stands there once in so long: an agent pays for each line, and who waits for a sign of life has one.
+const STEPS: Duration = Duration::from_secs(10);
 
 /// Commands of earlier versions, and what does their work now.
 const GONE: [(&str, &str); 2] = [
@@ -113,6 +117,9 @@ fn main() -> ExitCode {
             return if served { ExitCode::SUCCESS } else { ExitCode::FAILURE };
         }
     };
+    if !std::io::stderr().is_terminal() {
+        nihilo_lab::steps_every(STEPS);
+    }
     let mut progress = say;
     let outcome = command.run(&mut Context { dir: cli.dir, progress: &mut progress, cancel: Default::default() });
     let text = if cli.json { format!("{:#}\n", outcome.json(command.name())) } else { outcome.render() };
