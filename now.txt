@@ -1,6 +1,6 @@
 make-hub-2: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/arm6/hub fab --effort 4
-345/536 attacks, `bus SENSE_SDA low for 1s` is under way for 14 min, last bus SENSE_SCL low for 20ns at end of 0x40 read
-attacks: 347 of 536 runs after 3.0 h, waiting for `bus SENSE_SDA low for 1s` (14 min so far), `bus noise 1 on sense` (32 s so far), `bus noise 2 on sense` (31 s so far) and 1 more
-348/536 attacks, `bus SENSE_SDA low for 1s` is under way for 14 min, last bus noise 1 on sense
-attacks: 349 of 536 runs after 3.0 h, waiting for `bus SENSE_SDA low for 1s` (15 min so far), `bus SENSE_SDA low for 1s while accident takes 2.7W` (68 s so far), `bus SENSE_SCL low for 1s while accident takes 2.7W` (33 s so far) and 1 more
-attacks: 349 of 536 runs after 3.0 h, waiting for `bus SENSE_SDA low for 1s` (15 min so far), `bus SENSE_SDA low for 1s while accident takes 2.7W` (2 min so far), `bus SENSE_SCL low for 1s while accident takes 2.7W` (63 s so far) and 1 more
+365/536 attacks, `bus SENSE_SDA low for 1s` is under way for 23 min, last power-loss host 326.7us after power-up for 20us
+367/536 attacks, `bus SENSE_SDA low for 1s` is under way for 24 min, last power-loss host 1.426ms after power-up for 20ms
+369/536 attacks, `bus SENSE_SDA low for 1s` is under way for 24 min, last power-loss host 1.469ms after power-up for 5ms
+attacks: 371 of 536 runs after 3.2 h, waiting for `bus SENSE_SDA low for 1s` (25 min so far), `power-loss host 2.853ms after power-up for 500ms` (50 s so far), `power-loss host 5.313ms after power-up for 100ms` (48 s so far) and 1 more
+372/536 attacks, `bus SENSE_SDA low for 1s` is under way for 25 min, last power-loss host 5.313ms after power-up for 100ms
