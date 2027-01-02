@@ -1,6 +1,6 @@
 arm-joint24j: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/joint24 fab --effort 4
-round 1: 282/1020, about 9.2 h left
-round 1: 283 of 1020 runs after 3.6 h, waiting for `drv.SPA open` (2 min so far), `drv.SPB open` (73 s so far), `drv.SPB to VBUS` (32 s so far) and 1 more
-round 1: 284/1020, about 9.2 h left
-round 1: 286 of 1020 runs after 3.6 h, waiting for `drv.SPC open` (2 min so far), `drv.SPC to VBUS` (46 s so far), `drv.VCP open` (42 s so far) and 1 more
-round 1: 287/1020, about 9.1 h left
+round 1: 304 of 1020 runs after 3.7 h, waiting for `drv.VREF open` (7 min so far), `drv.gain_up half` (2 min so far), `drv.gain_up open` (77 s so far) and 1 more
+round 1: 305/1020, about 8.7 h left
+round 1: 305 of 1020 runs after 3.7 h, waiting for `drv.VREF open` (8 min so far), `drv.gain_up open` (2 min so far), `drv.ha_clamp open` (2 min so far) and 1 more
+round 1: 306/1020, about 8.7 h left
+round 1: 307 of 1020 runs after 3.8 h, waiting for `drv.VREF open` (9 min so far), `drv.ha_off double` (89 s so far), `drv.ha_off half` (48 s so far) and 1 more
