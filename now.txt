@@ -1,6 +1,6 @@
 arm-joint24j: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/joint24 fab --effort 4
-how pieces differ: 12 of 32 runs
-how pieces differ: 13 of 32 runs
-how pieces differ: 14 of 32 runs
-how pieces differ: 15 of 32 runs
-how pieces differ: 16 of 32 runs
+how pieces differ: 11 of 36 runs
+how pieces differ: 12 of 36 runs
+how pieces differ: 13 of 36 runs
+how pieces differ: 14 of 36 runs
+how pieces differ: 15 of 36 runs
