@@ -1,6 +1,6 @@
 m-grip4: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blower/grip fab --effort 4
-320/523 attacks, `power-loss c3 at rest until BP is at 3.68V` is under way for 5 min, last power-loss c3 52.42us after power-up for 100ms
-323/523 attacks, `power-loss c3 while the bus is busy until BP is at 3.68V` is under way for 5 min, last power-loss c3 236.1us after power-up for 5ms
-attacks: 326 of 523 runs after 2.1 h, waiting for `power-loss c3 629.1us after power-up for 500ms` (56 s so far), `power-loss c3 1.44ms after power-up for 100ms` (40 s so far), `power-loss c3 3.298ms after power-up for 20ms` (33 s so far) and 1 more
-327/523 attacks, about 73 min left, last power-loss c3 1.44ms after power-up for 100ms
-330/523 attacks, about 72 min left, last power-loss c3 629.1us after power-up for 500ms
+366/523 attacks, about 56 min left, power-loss host 22.9us after power-up for 20us has failed: R007 could not be simulated: this takes too long: 5.9e-05 s of the device took about 13 s of a processor, and the circuit has more to come
+attacks: 368 of 523 runs after 2.2 h, waiting for `power-loss host 120us after power-up for 20ms` (36 s so far), `power-loss host 236.1us after power-up for 5ms` (34 s so far), `power-loss host 274.8us after power-up for 1ms` (31 s so far) and 1 more
+369/523 attacks, about 55 min left, last power-loss host 236.1us after power-up for 5ms
+attacks: 372 of 523 runs after 2.2 h, waiting for `power-loss host 629.1us after power-up for 500ms` (39 s so far), `power-loss host 1.44ms after power-up for 100ms` (38 s so far), `power-loss host 3.298ms after power-up for 20ms` (35 s so far) and 1 more
+373/523 attacks, about 53 min left, last power-loss host 629.1us after power-up for 500ms
