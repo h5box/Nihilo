@@ -1,6 +1,6 @@
-m-brain3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/brain fab --effort 4
-no room for the names of C9, C12, C17, C19, R3, R15, D10, C26, R22
-build/fab: 46 files; order.md says how to order, `nihilo deploy` prepares it
-build/view.html: the page for whoever decides
-taken over from earlier runs: 5622738 of 18238173 answers of simulations (13668 had to start)
-/opt/nihilo-worker/cache-79c921c8c45f holds 573 MB, so that the next run is short, and may be deleted: results take up to 8192 MB (NIHILO_CACHE_MB), what was compiled goes 30 days after its last use
+pp-p018-mad: test a45914509665ec2814d41c15e14868eb3ec248d4 -p nihilo-lab --test mad
+   Compiling digest v0.10.7
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling i_triangle v0.53.0
+   Compiling flate2 v1.1.11
+   Compiling miniz_oxide v0.8.9
