@@ -1,6 +1,6 @@
-pp-drive-fab: judge 64b64cfaa8325240eea3ac99275c13e42632ef4b examples/blower/drive fab --effort 4
-the undisturbed device: 7 of 9 runs after 10 min, waiting for `lower-breaks` (10 min so far)
-the undisturbed device: 7 of 9 runs after 11 min, waiting for `lower-breaks` (11 min so far)
-the undisturbed device: 7 of 9 runs after 11 min, waiting for `lower-breaks` (11 min so far)
-the undisturbed device: 7 of 9 runs after 12 min, waiting for `lower-breaks` (12 min so far)
-the undisturbed device: 8 of 9 runs
+pp-drive-fab-3: judge 97f949c4f8b9e991121e7e89bd34a6f9f3a3eb57 examples/blower/drive fab --effort 4
+starts 0.6 of 0.8 s, turbo 0.6 of 1.2 s, full-cells 0.6 of 1.2 s, blown 0.6 of 0.8 s
+starts 0.6 of 0.8 s, turbo 0.6 of 1.2 s, full-cells 0.6 of 1.2 s, blown 0.6 of 0.8 s
+starts 0.6 of 0.8 s, turbo 0.6 of 1.2 s, full-cells 0.6 of 1.2 s, blown 0.6 of 0.8 s
+starts 0.6 of 0.8 s, turbo 0.6 of 1.2 s, full-cells 0.6 of 1.2 s, blown 0.6 of 0.8 s
+starts 0.6 of 0.8 s, turbo 0.6 of 1.2 s, full-cells 0.6 of 1.2 s, blown 0.6 of 0.8 s
