@@ -1,6 +1,6 @@
 arm-joint24j: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/joint24 fab --effort 4
-the undisturbed device: 4 of 5 runs
-looking for the moments at which an attack hurts most
-bringing the device to the moments at which the attacks begin
-13 attacks that are cheap and often deadly; scenario `strong`, 0.29 s long, is the judge of most
-9/13 attacks, last esd +8kV on power.PLUS at rest
+how pieces differ: 12 of 32 runs
+how pieces differ: 13 of 32 runs
+how pieces differ: 14 of 32 runs
+how pieces differ: 15 of 32 runs
+how pieces differ: 16 of 32 runs
