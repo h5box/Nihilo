@@ -1,0 +1,8 @@
+part 8ff0e464f039f16c0c569d3783eda40dbf9b051c packages 4
+failed, code 1, 5 s
+
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import json, sys; print(next(p["run"] for p in json.load(open(sys.argv[1]))["include"] if p["part"] == sys.argv[2]))
+                            ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+StopIteration
