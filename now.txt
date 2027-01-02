@@ -1,6 +1,6 @@
 arm-bears-nihilo: test e1b47893b987faaeb39aef593158066a4fba3979 -p nihilo
-test it_ends_after_its_seconds ... ok
-test it_serves_a_page ... ok
-test nobody_is_there_any_more ... ok
-test pictures_that_come_late ... ok
-test programs_that_know_of_ports_only ... ok
+     Running tests/duck.rs (/opt/nihilo-worker/target/debug/build/nihilo/d63670830b8872dd/out/duck-d63670830b8872dd)
+running 2 tests
+test the_skin_passes_and_seven_spoilt_copies_do_not has been running for over 60 seconds
+test the_whole_duck_goes_together has been running for over 60 seconds
+test the_whole_duck_goes_together ... ok
