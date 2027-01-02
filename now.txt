@@ -1,6 +1,6 @@
 arm-bears-nihilo: test e1b47893b987faaeb39aef593158066a4fba3979 -p nihilo
-running 3 tests
-test room_for_what_is_kept ... ok
-test a_machine_is_packed_with_all_its_devices has been running for over 60 seconds
-test from_nothing_to_an_order_and_back has been running for over 60 seconds
-test a_machine_is_packed_with_all_its_devices ... ok
+test it_ends_after_its_seconds ... ok
+test it_serves_a_page ... ok
+test nobody_is_there_any_more ... ok
+test pictures_that_come_late ... ok
+test programs_that_know_of_ports_only ... ok
