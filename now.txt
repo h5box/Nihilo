@@ -1,6 +1,6 @@
 arm-joint24j: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/joint24 fab --effort 4
-round 1: 26/1020, `again.VCC open` is under way for 21 min
-round 1: 28 of 1020 runs after 24 min, waiting for `again.VCC open` (22 min so far), `again.c_vcc short` (20 min so far), `at_u.re short` (40 s so far) and 1 more
-round 1: 28 of 1020 runs after 24 min, waiting for `again.VCC open` (23 min so far), `again.c_vcc short` (21 min so far), `at_u.re short` (70 s so far) and 1 more
-round 1: 28 of 1020 runs after 25 min, waiting for `again.VCC open` (23 min so far), `again.c_vcc short` (21 min so far), `at_u.re short` (2 min so far) and 1 more
-round 1: 29/1020, `again.VCC open` is under way for 23 min
+round 1: 42/1020, `again.c_vcc short` is under way for 29 min
+round 1: 43 of 1020 runs after 34 min, waiting for `at_w.re double` (2 min so far), `at_w.re half` (78 s so far), `at_w.re open` (42 s so far) and 1 more
+round 1: 44/1020, about 11.9 h left
+round 1: 45 of 1020 runs after 34 min, waiting for `at_w.re open` (2 min so far), `at_w.re short` (87 s so far), `bare.A open` (44 s so far) and 1 more
+round 1: 46/1020, about 11.7 h left
