@@ -1,6 +1,6 @@
 m-duck3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/duck/board fab --effort 4
-123/1632 runs, `everyday` is under way for 38 s
-firmware gone mad: 24 of 102 runs after 5 min, waiting for `everyday` (45 s so far)
-127/1632 runs, `everyday` is under way for 37 s
-firmware gone mad: 28 of 102 runs after 6 min, waiting for `everyday` (45 s so far)
-131/1632 runs, about 78 min left
+firmware gone mad: 34 of 102 runs after 8 min, waiting for `speaker_wire` (49 s so far)
+341/1632 runs, about 1.6 h left
+359/1632 runs, about 1.5 h left
+360/1632 runs, about 1.5 h left
+376/1632 runs, about 89 min left
