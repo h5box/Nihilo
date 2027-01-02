@@ -1,0 +1,90 @@
+judge 3c815bc0eaf5e3b6fe687eaa7b7307a43d1cf3f4 examples/fetch fab
+passed, code 0, 2107 s
+
+warning[P013]: arm/board: V12 is made for 2.4A, and 120mA is the most that any scenario brings (`on_the_bench`): P001, P002 and P003 have judged no more than that
+warning[P013]: arm/board: VSERVO is made for 2.4A, and 112mA is the most that any scenario brings (`on_the_bench`): P001, P002 and P003 have judged no more than that
+warning[P013]: arm/board: SAFE is made for 2.4A, and 115mA is the most that any scenario brings (`on_the_bench`): P001, P002 and P003 have judged no more than that
+warning[P013]: arm/board: V3V3 is made for 50mA, and 4.99mA is the most that any scenario brings (`on_the_bench`): P001, P002 and P003 have judged no more than that
+warning[R028]: supply brick sags to 6V while power takes 5.5W: servo1.VCC gets to -1.91V, and its package does not say how far below ground it may: whether it survives that nobody has told (also `miswire pc.P3 to GND for 1s while power takes 5.5W`, `serial term random bytes 1 while power takes 5.5W` and 6 more)
+warning[R028]: supply brick sags to 6V while power takes 5.5W: servo2.VCC gets to -1.91V, and its package does not say how far below ground it may: whether it survives that nobody has told (also `miswire pc.P3 to GND for 1s while power takes 5.5W`, `serial term random bytes 1 while power takes 5.5W` and 6 more)
+warning[R028]: supply brick sags to 6V while power takes 5.5W: servo3.VCC gets to -1.91V, and its package does not say how far below ground it may: whether it survives that nobody has told (also `miswire pc.P3 to GND for 1s while power takes 5.5W`, `serial term random bytes 1 while power takes 5.5W` and 6 more)
+warning[R006]: miswire bus.P1 and bus.P2 exchanged for good: servo1.SIGNAL left the guaranteed level 22 times without switching: another chip of the same type may switch there (also `stimulus brick.mains at 0`)
+warning[R006]: miswire bus.P1 and bus.P2 exchanged for good: servo2.SIGNAL left the guaranteed level 22 times without switching: another chip of the same type may switch there (also `stimulus brick.mains at 0`)
+warning[R006]: miswire bus.P1 and bus.P2 exchanged for good: servo3.SIGNAL left the guaranteed level 22 times without switching: another chip of the same type may switch there (also `stimulus brick.mains at 0`)
+warning[H010]: arm/board: left out: `mcu fast`, `mcu slow`, which cannot be played yet; all other moments, the next start and second faults, what is excluded
+warning[P013]: gripper/board: V12 is made for 2.4A, and 44.1mA is the most that any scenario brings (`on_the_bench`): P001, P002 and P003 have judged no more than that
+warning[P013]: gripper/board: VSERVO is made for 2.4A, and 37.2mA is the most that any scenario brings (`on_the_bench`): P001, P002 and P003 have judged no more than that
+warning[P013]: gripper/board: SAFE is made for 2.4A, and 39.8mA is the most that any scenario brings (`on_the_bench`): P001, P002 and P003 have judged no more than that
+warning[P013]: gripper/board: V3V3 is made for 50mA, and 3.95mA is the most that any scenario brings (`pinched_cable`): P001, P002 and P003 have judged no more than that
+warning[R028]: supply brick at 11.4V: servo.VCC gets to -1.61V, and its package does not say how far below ground it may: whether it survives that nobody has told (also `supply brick at 12.6V`, `supply brick at 24V` and 149 more)
+warning[R006]: miswire bus.P1 and bus.P2 exchanged for good: servo.SIGNAL left the guaranteed level 7 times without switching: another chip of the same type may switch there (also `stimulus brick.mains at 0`)
+note[Q006]: gripper/board: no time for `diodes at LAMP`, which would find 1 more
+warning[B004]: what the load adds to the friction of arm/board/servo1, arm/board/servo2, arm/board/servo3, grip/board/servo was left out: the format knows none that follows the torque
+  --> arm/hw/main.nhl:124:5
+     |
+ 124 |     joint turn from foot to turret { hinge z; at 0mm 0mm 42.6mm; range -120deg..120deg; torque 3Nm; speed 4.9rad/s; drive board/servo1.OUT backlash 0.5deg; safe coast }
+     |     ^^^^^
+  help: add it to the dry friction of the joint, at the torque that matters most
+warning[B004]: the pads and the blocks that they touch were left out: this file only has the solids of the links
+  help: set friction and stiffness of what touches in the program that loads the file
+warning[B004]: the pads and the blocks that they touch were left out: this file only has the solids of the links
+  help: set friction and stiffness of what touches in the program that loads the file
+warning[B004]: URDF has no word for this of joint `arm/turn`, `arm/shoulder`, `arm/elbow`, `grip/jaw`: the inertia of its rotor, play and stiffness of its gear
+  help: give MJCF to programs that read it, or enter these values there by hand
+fetches      passed
+  drawn     cradle as the box or cylinder of its source, for it has no `body`
+  drawn     strip as the box or cylinder of its source, for it has no `body`
+  drawn     mast as the box or cylinder of its source, for it has no `body`
+  drawn     arm/hand as the box or cylinder of its source, for it has no `body`
+  drawn     links as their solids without the screws; boards as plates
+arm/board
+arm-board 0.1.0: 2 scenarios passed, 11 promises kept
+attacks   214 survived, 12 not judged
+          judged by scenario `on_the_bench`, 4.8 s long, unless a finding names another
+            and some once more in `pinched_cable`, while power takes 5.5W
+            and `tolerance device 2` and 3 more from the first moment of `pinched_cable` as well
+faults    54 noticed, and safe   80 harmless   63 no story shows it   2 left out   487 runs
+heat      power at 59 C inside, with 40 C around the device
+          busiest second lasting: power at 66 C after ten minutes, 66 C for good
+test      finds 77 % of 300 assembly mistakes in 118 s, with 15 contacts and 3 plugs
+          96 % of the 239 that an instrument can show; only looking finds 51
+          a board passes even without drx, drx2, dtx, dtx2, shift
+size      50.5 x 44.5 x 15.2 mm
+          without what is plugged into bus, jack: a plug in its socket makes it larger
+weight    171 to 186 g
+cost      103.56 USD per device at 5 pieces, shipping and taxes not included
+          parts 92.41, bare boards 0.66, set-up and stencil 1.94, feeders 7.37, surface joints 0.21, joints by hand 0.88, placement check 0.09
+no room for the names of C4, U3, R8, R12, R16
+build/fab: 44 files; order.md says how to order, `nihilo deploy` prepares it
+build/view.html: the page for whoever decides
+taken over from earlier runs: 1 of 1 boards laid out, 1752907 of 3630163 answers of simulations (1834 had to start)
+/opt/nihilo-worker/cache-3c815bc0eaf5 holds 183 MB, so that the next run is short, and may be deleted: results take up to 8192 MB (NIHILO_CACHE_MB), what was compiled goes 30 days after its last use
+gripper/board
+gripper-board 0.1.0: 2 scenarios passed, 10 promises kept
+attacks   196 survived, 3 not judged
+          judged by scenario `pinched_cable`, 1.5 s long, unless a finding names another
+            and `tolerance device 2` and 3 more from the first moment of `on_the_bench` as well
+faults    49 noticed, and safe   85 harmless   61 no story shows it   2 left out   484 runs
+heat      power at 58 C inside, with 40 C around the device
+          busiest second lasting: power at 65 C after ten minutes, 65 C for good
+test      finds 75 % of 300 assembly mistakes in 128 s, with 18 contacts and 3 plugs
+          96 % of the 234 that an instrument can show; only looking finds 56
+          a board passes even without drx, drx2, dtx, dtx2, lamp, shift
+size      50.5 x 44.5 x 15.2 mm
+          without what is plugged into bus, jack: a plug in its socket makes it larger
+weight    61 to 76 g
+cost      45.36 USD per device at 5 pieces, shipping and taxes not included
+          parts 34.21, bare boards 0.66, set-up and stencil 1.94, feeders 7.37, surface joints 0.21, joints by hand 0.88, placement check 0.09
+no room for the names of C4, U3, R8, R12, R16
+build/fab: 44 files; order.md says how to order, `nihilo deploy` prepares it
+build/view.html: the page for whoever decides
+taken over from earlier runs: 1 of 1 boards laid out, 3120566 of 6801621 answers of simulations (3624 had to start)
+/opt/nihilo-worker/cache-3c815bc0eaf5 holds 324 MB, so that the next run is short, and may be deleted: results take up to 8192 MB (NIHILO_CACHE_MB), what was compiled goes 30 days after its last use
+what was judged of each board alone, and counts here:
+  arm/board: judged alone, 2 scenarios passed, 214 attacks survived, broken parts: 54 noticed, and safe 80 harmless 63 no story shows it 2 left out 487 runs, its test finds 77 %, 12 things that nobody has judged
+  gripper/board (grip/board): judged alone, 2 scenarios passed, 196 attacks survived, broken parts: 49 noticed, and safe 85 harmless 61 no story shows it 2 left out 484 runs, its test finds 75 %, 13 things that nobody has judged
+  eye: bought, nothing to make
+fetch 0.1.0: 3 devices, 3 units
+The devices of one machine cost 290.48 USD, by prices of which the oldest is of 2026-12-23
+build/fab: 171 files; order.md says how to order, `nihilo deploy` checks it once more
+build/fab/report/view.html: the machine in motion
