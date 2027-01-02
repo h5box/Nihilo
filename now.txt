@@ -1,6 +1,6 @@
 arm-driver3: judge d9c0208287261b1598303676cf50b77db9a5f7ba examples/arm-driver fab --effort 4
-what the device does by itself when the world changes: 2 of 94 runs
-what the device does by itself when the world changes: 3 of 94 runs
-what the device does by itself when the world changes: 4 of 94 runs
-what the device does by itself when the world changes: 5 of 94 runs
-what the device does by itself when the world changes: 6 of 94 runs
+79/518 attacks, about 30 min left, last esd -4kV on stop.P1 at rest
+80/518 attacks, about 30 min left, last esd -4kV on stop.P1 while the bus is busy
+100/518 attacks, about 25 min left, last esd -4kV on stop.P4 at rest
+119/518 attacks, about 22 min left, last esd +4kV on usb.CC2 at rest
+120/518 attacks, about 21 min left, last esd +4kV on usb.CC2 while the bus is busy
