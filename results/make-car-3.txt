@@ -1,0 +1,86 @@
+judge 193dcc35bde3ca917144095e9b997da34a913c94 examples/blind/turtle-car/car fab --effort 4
+failed, code 1, 1636 s
+
+warning[S006]: mcu.PC13 left the guaranteed level 1 times in `start` without switching
+warning[P007]: imu gets 1.8 K warmer than the room while the device works hardest, and reads as much too high
+warning[P013]: VBAT is made for 2A, and 136mA is the most that any scenario brings (`start`): P001, P002 and P003 have judged no more than that
+warning[P013]: BATT is made for 2A, and 98.8mA is the most that any scenario brings (`start`): P001, P002 and P003 have judged no more than that
+warning[P013]: BATTOK is made for 2A, and 98.8mA is the most that any scenario brings (`start`): P001, P002 and P003 have judged no more than that
+warning[P013]: ML_A is made for 1.5A, and 4.54e-19A is the most that any scenario brings (`start`): P001, P002 and P003 have judged no more than that
+warning[P013]: ML_B is made for 1.5A, and 4.54e-19A is the most that any scenario brings (`start`): P001, P002 and P003 have judged no more than that
+warning[P013]: MR_A is made for 1.5A, and 4.54e-19A is the most that any scenario brings (`start`): P001, P002 and P003 have judged no more than that
+warning[P013]: MR_B is made for 1.5A, and 4.54e-19A is the most that any scenario brings (`start`): P001, P002 and P003 have judged no more than that
+warning[S006]: mcu.PC13 left the guaranteed level 1 times in `start` without switching
+warning[P007]: imu gets 1.8 K warmer than the room while the device works hardest, and reads as much too high
+warning[P013]: VBAT is made for 2A, and 136mA is the most that any scenario brings (`start`): P001, P002 and P003 have judged no more than that
+warning[P013]: BATT is made for 2A, and 98.8mA is the most that any scenario brings (`start`): P001, P002 and P003 have judged no more than that
+warning[P013]: BATTOK is made for 2A, and 98.8mA is the most that any scenario brings (`start`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: ML_A is made for 1.5A, and 4.54e-19A is the most that any scenario brings (`start`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: ML_B is made for 1.5A, and 4.54e-19A is the most that any scenario brings (`start`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: MR_A is made for 1.5A, and 4.54e-19A is the most that any scenario brings (`start`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: MR_B is made for 1.5A, and 4.54e-19A is the most that any scenario brings (`start`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[R010]: supply pack sags to 1.19V: qover: the gate rests at -1.19 V: the threshold is anywhere from -0.50 V to -1.30 V, so one piece is on there and another off
+  --> hw/main.nhl:88:5
+    |
+ 88 |     qover: Ao3401a
+    |     ^^^^^
+  help: the part is used in a way its datasheet does not cover, so nobody can promise what the real one does
+warning[R010]: supply pack sags to 1.19V: qrev: the gate rests at -1.19 V: the threshold is anywhere from -0.50 V to -1.30 V, so one piece is on there and another off
+  --> hw/main.nhl:83:5
+    |
+ 83 |     qrev: Ao3401a
+    |     ^^^^
+  help: the part is used in a way its datasheet does not cover, so nobody can promise what the real one does
+note[R009]: contacts that were not struck: jbat.P2, usb.GND, usb.SHELL (on ground); usb.DP1, usb.DN1, usb.DP2, usb.DN2, usb.SBU1, usb.SBU2 (not connected); tsay.P (wired to the harness, but tsay is of class `test-point`)
+  help: no spark and no wrong wire was tried there: if hands or cables reach them, say `class connector` in the package; a spark into ground lifts the whole device, which only a measurement on the finished one can judge
+note[R020]: esd +4kV on usb.CC1 at rest: rcc1 has 3.64kV across it while a spark strikes, and is made for 75V: whether it survives that nobody has told; the same goes for `rcc2` (also `esd -4kV on usb.CC1 at rest`, `esd +8kV on usb.CC1 at rest` and 5 more)
+  --> hw/main.nhl:52:16
+    |
+ 52 |     usb.CC1 -- rcc1: Res(5.1k) -- GND
+    |                ^^^^
+  help: a clamp right at the contact takes the spark before it, or several resistors in series, or a part that its maker has tested for sparks
+warning[R006]: miswire usb.VBUS to GND for 1s: mcu.PC14 left the guaranteed level 4 times without switching: another chip of the same type may switch there (also `miswire usb.VBUS to GND for good`)
+  --> hw/main.nhl:120:5
+     |
+ 120 |     mcu: Stm32g474rb(hse: 8MHz)
+     |     ^^^
+  help: filter the signal, or drive it harder
+warning[R006]: miswire usb.VBUS to GND for 1s: qno.G left the guaranteed level 4 times without switching: another chip of the same type may switch there (also `miswire usb.VBUS to GND for good`)
+  --> hw/main.nhl:148:5
+     |
+ 148 |     qno: Ao3400a
+     |     ^^^
+  help: filter the signal, or drive it harder
+note[R014]: stimulus pack.charge at 1: `start` misses expect current pack 130mA..300mA from 345ms (seen: 76.56mA): nobody has told whether that is right; the same goes for `rntc.temperature` (also `stimulus rntc.temperature at -40C`, `stimulus rntc.temperature at 60C` and 1 more)
+  help: write a scenario that sets `pack.charge` so far and promises what the device does then
+note[R022]: turned from end to end, and no promise of any scenario that was tried finds anything else: desk.ahead, desk.behind, desk.aside, dl.start, dl.loose, dr.start, dr.loose, fla.blocked, flb.blocked, fra.blocked, frb.blocked, imu.accel_x, imu.accel_y, imu.accel_z, imu.gyro_x, imu.gyro_y, imu.gyro_z, imu.temperature, imu.accel_bias, imu.noise, ml.ohms, ml.constant, ml.drag, ml.swapped, mr.ohms, mr.constant, mr.drag, mr.swapped, desk.grip, desk.bright, desk.wheel, desk.turns, desk.creep, desk.back, dl.slot, dl.axle, dr.slot, dr.axle, eyefl.gain, eyefl.height, eyefr.gain, eyefr.height, eyer
+  help: that the device stood it says nothing about it: if it is there to notice this, write a scenario that promises what it does then; if not, all is well
+note[R023]: no scenario goes there, so nobody looked at what the device measures and tells: eyefl.daylight above 0A, eyefr.daylight above 0A, eyerl.daylight above 0A, eyerr.daylight above 0A, fla.daylight above 0A, flb.daylight above 0A, fra.daylight above 0A, frb.daylight above 0A, pack.charge below 800m and above 800m, rntc.temperature below 25C and above 25C
+  help: the attacks went to the ends and judged only that nothing breaks and that all is well afterwards; for a value that it will meet, write a scenario that promises what it says and does there. If it is no event but how one piece differs from the next, say `differs` at the stimulus: then every promise has to hold at both ends
+warning[R003]: mad in start: bz.bz: average current of 204.9mA, the limit is 95mA
+  --> sounder/mlt8530/package.nhl:49:5
+    |
+ 49 |     bz: Mlt8530
+    |     ^^
+error[H003]: `watch.SLEEP to watch.VBUS`, then `qno open` is dangerous: 4.951V, promised is volts AWAKE_AT_CHARGER ..0.8V within 50ms
+  --> hw/main.nhl:306:9
+     |
+ 306 |         watch: ChargerWatch
+     |         ^^^^^
+  help: put in at 10ms of `start`, where `current ml ..2A` is nearest to its limit; qno: chip temperature on the hottest day of 164.7C, the limit is 150C; expect volts NSLEEP ..0.5V measured -8.4e-28V..4.998V after 370ms. A second way to switch off helps, `accidents` if the world outside is at fault in this story, or `exclude` with a reason
+note[H009]: no story shows what these faults do: `bz.cb open`, `chg.pass high`, `cml open`, `cml short`, `cmr open`, `cmr short`, `cx1 open`, `cx1 short` and 347 more
+  help: write a scenario that needs the part
+warning[H010]: left out: `mcu fast`, `mcu slow`, which cannot be played yet; all other moments, the next start and second faults, what is excluded
+  help: without `--rounds` everything is played
+no package: a factory gets nothing that is known to fail
+judged by scenario `start`, 0.38 s long, unless a finding names another
+  but at work not by `expect term "ready" by 158ms`: that is kept from power-up on only, and judges the attacks that begin there
+heat      chg at 51 C inside, with 40 C around the device
+build/view.html shows a draft: nothing is verified before `nihilo fab` has made a package
+missing in it: plan, coverage
+taken over from earlier runs: 271937 of 436090 answers of simulations (454 had to start)
