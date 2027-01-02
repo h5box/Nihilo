@@ -1,6 +1,6 @@
 arm-joint24j: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/joint24 fab --effort 4
-round 1: 56/1020, about 11.9 h left
-round 1: 56 of 1020 runs after 44 min, waiting for `behind unplugged` (9 min so far), `behind.P1 open` (9 min so far), `behind.P4 open` (2 min so far) and 1 more
-round 1: 56 of 1020 runs after 44 min, waiting for `behind unplugged` (9 min so far), `behind.P1 open` (9 min so far), `behind.P4 open` (3 min so far) and 1 more
-round 1: 56 of 1020 runs after 45 min, waiting for `behind unplugged` (10 min so far), `behind.P1 open` (10 min so far), `behind.P4 open` (3 min so far) and 1 more
-round 1: 57/1020, `behind unplugged` is under way for 10 min
+round 1: 68 of 1020 runs after 63 min, waiting for `behind unplugged` (28 min so far), `behind.P4 open` (21 min so far), `buck.EP to buck.FB` (2 min so far) and 1 more
+round 1: 68 of 1020 runs after 63 min, waiting for `behind unplugged` (29 min so far), `behind.P4 open` (22 min so far), `buck.EP to buck.FB` (3 min so far) and 1 more
+round 1: 68 of 1020 runs after 64 min, waiting for `behind unplugged` (29 min so far), `behind.P4 open` (22 min so far), `buck.EP to buck.FB` (3 min so far) and 1 more
+round 1: 68 of 1020 runs after 64 min, waiting for `behind unplugged` (30 min so far), `behind.P4 open` (23 min so far), `buck.EP to buck.FB` (4 min so far) and 1 more
+round 1: 69/1020, `behind unplugged` is under way for 30 min
