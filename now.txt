@@ -1,6 +1,6 @@
 m-walks2: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/turtle-car/walks fab --effort 4
-attacks: 386 of 488 runs after 58 min, waiting for `operator sgo hammered` (53 min so far), `stimulus eyerr.gain at 2.1` (2 min so far), `stimulus eyerr.height at 5mm` (2 min so far) and 1 more
-attacks: 386 of 488 runs after 59 min, waiting for `operator sgo hammered` (54 min so far), `stimulus eyerr.gain at 2.1` (2 min so far), `stimulus eyerr.height at 5mm` (2 min so far) and 1 more
-attacks: 386 of 488 runs after 59 min, waiting for `operator sgo hammered` (54 min so far), `stimulus eyerr.gain at 2.1` (3 min so far), `stimulus eyerr.height at 5mm` (3 min so far) and 1 more
-attacks: 386 of 488 runs after 60 min, waiting for `operator sgo hammered` (55 min so far), `stimulus eyerr.gain at 2.1` (3 min so far), `stimulus eyerr.height at 5mm` (3 min so far) and 1 more
-387/488 attacks, `operator sgo hammered` is under way for 55 min, last stimulus eyerr.gain at 2.1
+403/488 attacks, `operator sgo hammered` is under way for 63 min, last stimulus flb.gain at 8
+attacks: 408 of 488 runs after 69 min, waiting for `operator sgo hammered` (64 min so far), `stimulus fra.gain at 8` (4 min so far), `stimulus frb.gain at 1` (37 s so far) and 1 more
+409/488 attacks, `operator sgo hammered` is under way for 64 min, last stimulus fra.gain at 8
+417/488 attacks, `operator sgo hammered` is under way for 65 min, last stimulus imu.accel_y at -50
+420/488 attacks, `operator sgo hammered` is under way for 65 min, last stimulus imu.accel_z at -50
