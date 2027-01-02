@@ -1,0 +1,8 @@
+- BQ24297RGER/BQ24297RGET share the datasheet and VQFN-24 package but replace pins 2-3 (PSEL/nPG) with D+/D-, so they are omitted from source.csv.
+- I2C-programmable charger with autonomous default mode: defaults are 4.208 V (REG04 3.504-4.400 V, +/-0.5%), 2.048 A charge (REG02 512-3008 mA), 256 mA precharge/term (REG03; Table 8.5 typ termination is 265 mA), 12 hr (43200 s) safety timer (REG05 5/8/12/20 hr), 120 C thermal reg (REG06 60-120 C).
+- ILIM sets input current limit IIN = KILIM/RILIM (KILIM 395/435/475 A*ohm, p.10), not charge current, so current_constant is `-`.
+- Abs max transients: VBUS 16 V max 24 h no load; SW 8 V peak for 20 ns; PGND to GND -0.3 to 0.3 V (p.8). Table 8.1 gives 6 mA abs max sink for INT/STAT/nPG; max uses 5 mA VOL test current (p.12). Table 8.5 applies over TJ = -40 to 125 C.
+- slow_threshold is VBATLOWV falling (2.6/2.8/2.9 V); VBATLOWV_HYST rising precharge-to-fast-charge is 2.8/3.0/3.1 V (p.10). pass_ohms is RON_BATFET (p.10); RBFET/HSFET/LSFET are 28-41 / 39-58 / 61-90 mohm.
+- IVBUS standby_current is 3.5 mA (switching, charge disabled); converter not switching is 1.5/3 mA and HIZ is 15/30 uA (p.9). battery_drain is 32/55 uA with default BATFET enabled; shipping mode (BATFET disabled) is 16/20 uA.
+- hot_threshold is VTCO falling cut-off (44.2-45.2% VREGN); VHTF rising initiate/recovery is 46.6-48.8% (p.11, p.26).
+- Capacitors: 1 uF on VBUS plus >=8.2 uF on PMID (22 uF suggested at 3-4 A, p.44); 10 uF on BAT (p.7) plus 20 uF on SYS (p.42).

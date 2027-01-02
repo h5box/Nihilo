@@ -1,0 +1,7 @@
+- Single-channel `OPA134UA` and `OPA134UA/2K5` share the 8-pin SOIC (`D`) package (`amplifiers=1`); quad `OPA4134UA*` use 14-pin SOIC (`D`) and `OPA*PA` use 8-pin PDIP (`P`), so are excluded.
+- Page 23 also lists `SN412008DRE4` (SOIC-8, reel 2500, marked `OPA 2134UA`), excluded as a TI `E4`-suffixed variant (along with `.B` plating variants).
+- Input absolute ratings are `(V-) - 0.5 V` to `(V+) + 0.5 V` (diode-clamped, `+-10 mA` max input current); `over-supply` records `+0.5 V` above `V+`.
+- Table 5.1 allows `TA = -40 to 125 C` absolute max, while Table 5.3 recommended ambient range is `-40 to +85 C` (and `TJ` max is `150 C` in Table 5.1 only).
+- Table 5.7 gives `dVOS/dT = +-2 uV/C` typ, whereas section 7.1.2 (p. 16) states `10 uV/C` typ and `+-2 mV` offset (Table 5.7 used per rules).
+- `VCM` typ `+-13 V` at `VS = +-15 V` gives `common_low` typ `2 V` (max `2.5 V`) and `common_high` typ `-2 V` (min `-3.5 V`); `load_capacitance` has curves only (Figs. 5-23, 5-24).
+- Table 5.6 header on p. 6 has a misprint `OPA4132` for `OPA4134` (unrelated to OPA2134 in Table 5.5).

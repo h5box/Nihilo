@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,BQ2429x I2C Controlled 3-A Single Cell USB Charger With Narrow VDC Power Path Management and Adjustable Voltage USB OTG,,,,,1
+document,SLUSBP6D,,,,,1
+revision,D,,,,,1
+date,APRIL 2023,,,,,1
+address,https://www.ti.com/lit/ds/symlink/bq24296.pdf,,,,,-
+sha256,6dbdb47621f6e9d53d3c1eaf2d762394d855514f1af07a5b9f0b62a6bf02cf6e,,,,,-
+pages,60,,,,,-
+number,BQ24296RGER,VQFN-24,-40C..85C,reel 3000,-,52
+number,BQ24296RGET,VQFN-24,-40C..85C,reel 250,-,52

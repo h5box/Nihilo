@@ -1,0 +1,8 @@
+- The datasheet covers TPS3800/3801/3802 (all in SC70-5 / DCK); TPS3801L30 is in the 2 V to 6 V VDD group, whereas TPS3800G27, TPS3801-01, TPS3801E18, TPS3802K33 and TPS3802L30 are rated 1.6 V to 4 V, and TPS3801-01 replaces pin 5 nMR with SENSE.
+- Absolute maximum ratings list "All other pins: -0.3 V to 7 V" above the explicit nMR and nRESET rows (-0.3 V to VDD + 0.3 V), and give no lower bound for VDD (note 2 warns against continuous operation at 7 V for more than 1000 h).
+- Recommended operating conditions list a pull-up resistor formula (Vpull-up / 50 uA) for nRESET even though nRESET is push-pull, so an external pull-up cannot overpower the weak pull-down at VDD = 1.1 V during power-up.
+- VOH is printed only as VDD - 0.2 V (at -500 uA, 1.6..6 V) and VDD - 0.4 V (at -2 mA / 3.3 V and -4 mA / 6 V), so output_high is left as -; max output current uses VOL at 3.3 V (2 mA; 4 mA at 6 V, AMR ±5 mA).
+- Glitch uses tw at VDD (3 us min, 0.2 V overdrive, Timing Requirements) rather than tPHL VDD-to-nRESET delay (1 us typ, Switching Characteristics).
+- Power-up reset voltage condition VDD >= 1.1 V (IOL = 50 uA, VOL <= 0.2 V) gives valid_from = 1.1 V min; internal 30 kohm nMR pull-up is printed only in Figure 1 (page 5).
+- No thermal resistances (RthetaJA, RthetaJB, RthetaJC), power dissipation, or ESD HBM values are printed; AMR gives operating TJ -40 C to +85 C (assuming TJ = TA) and Tstg up to 150 C.
+- Page 1 headlines list 100 ms (TPS3800), 400 ms (TPS3802) and 9 uA (at 2 V), whereas tables give 95 ms, 380 ms, and 20 uA typ / 25 uA max at 6 V.

@@ -1,0 +1,19 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS3800-xx, TPS3801-xx, TPS3802-xx ULTRA-SMALL SUPPLY VOLTAGE SUPERVISORS",,,,,1
+document,SLVS219E,,,,,1
+revision,E,,,,,1
+date,OCTOBER 2010,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps3801.pdf,,,,,-
+sha256,3267fec55b1d67b32d01854c75d90c59e4cc4ede4269303f5e60103619adeaa5,,,,,-
+pages,16,,,,,-
+number,TPS3801L30DCKR,SC70-5,-40C..85C,reel 3000,-,9
+number,TPS3800G27DCKR,SC70-5,-40C..85C,reel 3000,threshold=2.5V delay=95ms,9
+number,TPS3801-01DCKR,SC70-5,-40C..85C,reel 3000,threshold=1.14V senses=pin manual_reset=no,9
+number,TPS3801E18DCKR,SC70-5,-40C..85C,reel 3000,threshold=1.71V,9
+number,TPS3801I50DCKR,SC70-5,-40C..85C,reel 3000,threshold=4.55V,9
+number,TPS3801J25DCKR,SC70-5,-40C..85C,reel 3000,threshold=2.25V,9
+number,TPS3801K33DCKR,SC70-5,-40C..85C,reel 3000,threshold=2.93V,9
+number,TPS3801T50DCKR,SC70-5,-40C..85C,reel 3000,threshold=4V delay=25ms,9
+number,TPS3802K33DCKR,SC70-5,-40C..85C,reel 3000,threshold=2.93V delay=380ms,9
+number,TPS3802L30DCKR,SC70-5,-40C..85C,reel 3000,delay=380ms,9

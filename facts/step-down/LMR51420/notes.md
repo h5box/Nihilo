@@ -1,0 +1,7 @@
+- Page 1 Package Information and Figure 6-1 (page 3) mislabel the package as DBV, while Thermal Information (page 5), Package Option Addendum (page 26), and drawings (pages 30-32) all specify DDC (SOT-23-THIN-6, 1.1 mm max height).
+- SW has an additional transient rating of -3.0 V to 38 V for < 20 ns (page 4); CB to SW also specifies a -0.3 V minimum (page 4).
+- Recommended Operating Conditions (page 4) prints VOUT max as 95% of VIN (not a fixed voltage), so output_range most is -.
+- Recommended Operating Conditions and Electrical Characteristics only specify junction temperature (-40 C to 150 C); ambient range -40 C to 150 C comes from Op Temp in the Package Option Addendum (page 26).
+- Figure 9-1 (page 16) shows CIN = 2.2 uF, whereas section 9.2.2.6 (page 19) requires 4.7 uF or higher (and uses two 4.7 uF capacitors in the design example), so the 2.2 uF typical is left out as below least.
+- Table 6-1 (page 3) says both "Do not float" and "If the EN pin is left floating, the device is disabled" (off), whereas section 8.3.3 (page 12) says EN cannot be left open or floating.
+- Electrical Characteristics (pages 5-6) print a typo "LM51420" in the high-side and low-side current-limit test conditions; IQ(VIN) on page 5 applies to the PFM variant (LMR51420XDDCR).
