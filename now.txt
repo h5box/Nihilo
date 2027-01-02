@@ -1,6 +1,6 @@
 arm-joint24j: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/joint24 fab --effort 4
-attacks: 152 of 368 runs after 61 min, waiting for `miswire in.P2 to BEHIND (4.3V) for good` (66 s so far), `miswire in.P2 to V3V3 (3.3V) for 1s` (55 s so far), `miswire in.P2 to V3V3 (3.3V) for good` (43 s so far) and 1 more
-153/368 attacks, about 84 min left, last miswire in.P3 to GND for 1s
-attacks: 155 of 368 runs after 62 min, waiting for `miswire in.P2 to V3V3 (3.3V) for good` (2 min so far), `miswire in.P3 to GND for good` (50 s so far), `miswire in.P3 to VIN (24V) for 1s` (49 s so far) and 1 more
-156/368 attacks, about 83 min left, last miswire in.P3 to GND for good
-160/368 attacks, about 80 min left, last miswire in.P3 to V5 (5V) without supply
+189/368 attacks, about 66 min left, last miswire in.P1 and in.P2 exchanged for 1s
+attacks: 190 of 368 runs after 72 min, waiting for `miswire behind.P4 and behind.P5 exchanged for good` (2 min so far), `miswire in.P1 and in.P2 exchanged for good` (62 s so far), `miswire in.P2 and in.P3 exchanged for 1s` (39 s so far) and 1 more
+191/368 attacks, about 65 min left, last miswire in.P2 and in.P3 exchanged for 1s
+194/368 attacks, about 63 min left, last miswire in.P2 and in.P3 exchanged for good
+200/368 attacks, about 60 min left, last power-loss chain 130.5us after power-up for 20ms
