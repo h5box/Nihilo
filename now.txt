@@ -1,6 +1,6 @@
 arm-driver3: judge d9c0208287261b1598303676cf50b77db9a5f7ba examples/arm-driver fab --effort 4
-round 1: 42/50, `mcu.IO2 to V3V3` is under way for 22 min
-round 1: 44/50, `mcu.IO2 to V3V3` is under way for 23 min
-round 1: 47/50, `mcu.IO2 to V3V3` is under way for 23 min
-round 1: 49/50, `mcu.IO2 to V3V3` is under way for 24 min
-round 1: 49 of 50 runs after 25 min, waiting for `mcu.IO2 to V3V3` (25 min so far)
+test plan: where monitor.IN_N to GND ends, which climbs for seconds, on 256 good boards
+test plan: where monitor.IN_P to GND ends, which climbs for seconds, on 256 good boards
+test plan: where rempty1.B to GND ends, which climbs for seconds, on 256 good boards
+test plan: where qempty.G to GND ends, which climbs for seconds, on 256 good boards
+test plan: where rsee1.B to GND ends, which climbs for seconds, on 256 good boards
