@@ -32,31 +32,13 @@
 4 m-duck3 judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/duck/board fab --effort 4
 5 m-reader3 judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/busbars/reader fab --effort 4
 6 m-fetch judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/fetch fab --effort 4
-7 judge-t-lab test 8ff3d43874f78d7ee9b69b8408c48dc1c10b9a93 -p nihilo-lab
-7 judge-t-nihilo test 8ff3d43874f78d7ee9b69b8408c48dc1c10b9a93 -p nihilo
-7 judge-price-grip test 8ff3d43874f78d7ee9b69b8408c48dc1c10b9a93 --release -p nihilo --test changed grip -- --ignored --nocapture
-7 judge-price-arm_driver test 8ff3d43874f78d7ee9b69b8408c48dc1c10b9a93 --release -p nihilo --test changed arm_driver -- --ignored --nocapture
-7 judge-price-joint24 test 8ff3d43874f78d7ee9b69b8408c48dc1c10b9a93 --release -p nihilo --test changed joint24 -- --ignored --nocapture
-6 judge-boards-old-1 test 9d41e0f4f026ca5f66c84930f45396c5cc413684 -p nihilo --lib the_boards_of_examples_1 -- --ignored --nocapture
-6 judge-boards-old-2 test 9d41e0f4f026ca5f66c84930f45396c5cc413684 -p nihilo --lib the_boards_of_examples_2 -- --ignored --nocapture
-6 judge-boards-old-3 test 9d41e0f4f026ca5f66c84930f45396c5cc413684 -p nihilo --lib the_boards_of_examples_3 -- --ignored --nocapture
-6 judge-boards-old-4 test 9d41e0f4f026ca5f66c84930f45396c5cc413684 -p nihilo --lib the_boards_of_examples_4 -- --ignored --nocapture
-8 judge-boards-old-5 test 9d41e0f4f026ca5f66c84930f45396c5cc413684 -p nihilo --lib the_boards_of_examples_5 -- --ignored --nocapture
-8 judge-boards-old-6 test 9d41e0f4f026ca5f66c84930f45396c5cc413684 -p nihilo --lib the_boards_of_examples_6 -- --ignored --nocapture
-8 judge-boards-old-7 test 9d41e0f4f026ca5f66c84930f45396c5cc413684 -p nihilo --lib the_boards_of_examples_7 -- --ignored --nocapture
-8 judge-boards-old-8 test 9d41e0f4f026ca5f66c84930f45396c5cc413684 -p nihilo --lib the_boards_of_examples_8 -- --ignored --nocapture
-6 judge-joint-new test 847e8e1c06433484eff5ee164605440a5342335e -p nihilo-fab --test pairs joint
-6 judge-boards-new-1 test f7e92350455e56702a9970fcf53a3928008a4de4 -p nihilo --lib the_boards_of_examples_1 -- --ignored --nocapture
+10 m-roof3 judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/blind/roof-window fab --effort 4
+10 roof-sim-old judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/roof-window sim worst_set_stops_at_40
+10 roof-sim-new judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/blind/roof-window sim worst_set_stops_at_40
 8 judge-stop-old-5 stop judge-boards-old-5
 8 judge-stop-old-6 stop judge-boards-old-6
 8 judge-stop-old-7 stop judge-boards-old-7
 8 judge-stop-old-8 stop judge-boards-old-8
-6 judge-boards-old-7b test 9d41e0f4f026ca5f66c84930f45396c5cc413684 -p nihilo --lib the_boards_of_examples_7 -- --ignored --nocapture
-6 judge-boards-old-8b test 9d41e0f4f026ca5f66c84930f45396c5cc413684 -p nihilo --lib the_boards_of_examples_8 -- --ignored --nocapture
-6 judge-boards-old-6b test 9d41e0f4f026ca5f66c84930f45396c5cc413684 -p nihilo --lib the_boards_of_examples_6 -- --ignored --nocapture
-6 judge-boards-old-5b test 9d41e0f4f026ca5f66c84930f45396c5cc413684 -p nihilo --lib the_boards_of_examples_5 -- --ignored --nocapture
-6 judge-boards-new-6 test f7e92350455e56702a9970fcf53a3928008a4de4 -p nihilo --lib the_boards_of_examples_6 -- --ignored --nocapture
-6 judge-t-lab2 test ce7c99156b99d28ce689cf80d41757d886894969 -p nihilo-lab
 6 judge-t-nihilo2 test ce7c99156b99d28ce689cf80d41757d886894969 -p nihilo
 7 judge-stop-lab stop judge-t-lab
 7 judge-stop-nihilo stop judge-t-nihilo
