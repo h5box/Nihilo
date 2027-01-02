@@ -1,6 +1,6 @@
-pp-g2-sim2: part 74004a8f09e2459815fba3eb7c917303d575a8f9 simulator 2
-test loops_that_wait ... ok
-test noise_campaign ... ignored, takes a long time
-test noise_for_a_program ... ok
-test random_programs ... ok
-test waits_campaign ... ignored, takes a long time
+pp-g2-board2: part 74004a8f09e2459815fba3eb7c917303d575a8f9 board 2
+test a_board_says_how_close_parts_may_stand ... ok
+test a_diode_far_from_its_switch_is_told ... ok
+test large_ceramics_stay_away_from_the_edge ... ok
+test a_spark_on_a_long_way_is_told ... ok
+test pads_of_a_high_voltage_stand_apart ... ok
