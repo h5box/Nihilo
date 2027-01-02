@@ -2,14 +2,19 @@
 
 #include "nh_model.h"
 
-#define CHARGES 4.0 /* V at the socket */
+/* 4 V, from which on the chip charges, behind either divider: both pass 0.68 of it. And a twentieth of the full
+ * current. */
+#define DIVIDED (4.0 * 0.68)
+#define CHARGES 0.05
 
 typedef struct {
     double told;
 } watch;
 
 static void look(nh_part *p, watch *w) {
-    const double volts = nh_volts(p, PIN_VBUS) >= CHARGES ? nh_volts(p, PIN_SLEEP) : 0;
+    const bool fed =
+        nh_volts(p, PIN_CHARGER) >= DIVIDED || nh_volts(p, PIN_GATE) >= DIVIDED || nh_volts(p, PIN_PROG) >= CHARGES;
+    const double volts = fed ? nh_volts(p, PIN_SLEEP) : 0;
     if (fabs(volts - w->told) > 0.02 || (volts == 0 && w->told != 0)) {
         w->told = volts;
         nh_tune(p, ELEM_TOLD_VOLTS, volts);

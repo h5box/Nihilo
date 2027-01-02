@@ -24,15 +24,19 @@ part ChargerPlug {
     behavior "plug.c" { symbol plug_model }
 }
 
-// The wish was: no driving while it is charged. It is charged from 4 V at the socket on, where the charger chip begins (TP4056: 4 V to 8 V).
-// So TOLD is what the sleep pin of the motor drivers has while that is there, and 0 V otherwise: nothing else says both at once.
+// The wish was: no driving while it is charged. TOLD is what the sleep pin of the motor drivers has while that is so, and 0 V otherwise:
+// nothing else says both at once. It looks behind the socket, for a contact that has come off parts 5 V of the plug from a car without any:
+// at the two dividers from which the car knows of a charger, 47 k of 69 k and 100 k of 147 k, and at PROG of the charger chip, which has 1 V
+// at full current and nothing while it does not charge (TP4056). Each of the three may be broken, so one is enough.
 part ChargerWatch {
     class harness
     brief "Somebody who looks at the sleep pin of the motor drivers while a charger feeds the car"
-    pin 1 VBUS passive
-    pin 2 SLEEP passive
-    pin 3 TOLD passive
-    pin 4 GND ground
+    pin 1 CHARGER passive
+    pin 2 GATE passive
+    pin 3 PROG passive
+    pin 4 SLEEP passive
+    pin 5 TOLD passive
+    pin 6 GND ground
     model { supply told TOLD GND volts 0 ohms 1kohm }
     behavior "watch.c" { symbol watch_model }
 }
