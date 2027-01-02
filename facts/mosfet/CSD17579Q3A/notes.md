@@ -1,0 +1,7 @@
+- Table 5.2 (p. 3) gives max RthetaJA = 60 C/W on 1 in2 2 oz Cu (p. 4 shows 145 C/W on minimum pad area), whereas footnote (1) of Absolute Maximum Ratings (p. 1) cites typical RthetaJA = 50 C/W (matching PD = 2.5 W and ID = 11 A at TA = 25 C).
+- Package-limited continuous drain current (20 A) and silicon-limited TC = 25 C drain current (39 A) are under Absolute Maximum Ratings (p. 1), recorded under `most` in `values.csv`.
+- No RDS(on) table row above 100 C, no gate plateau voltage table row, and no continuous body diode current rating are printed (only curves on pp. 5-6).
+- Page 11 Package Option Addendum leaves Op temp blank (`-`) for CSD17579Q3A while listing -55 to 150 C for CSD17579Q3AT and the `.B` variants (`.B` lead-finish variants omitted per forms.md).
+- On the package outline (p. 8), source/gate leads 1-4 have length 0.25-0.55 mm while drain leads 5-8 extending from the exposed thermal pad (labeled 9, mapped to EP) have length 0.32-0.52 mm.
+- The recommended PCB pattern (p. 9) is asymmetric: pads 1-4 are 0.6 x 0.3 mm at x = -1.55 mm while pads 5-8 (0.635 x 0.3 mm) merge into the off-center EP (1.775 x 2.45 mm, left edge at x = -0.56 mm), so the land pattern is recorded in `lands.csv`.
+- Optional 0.2 mm thermal vias shown on p. 9 (Note 2) are omitted from `lands.csv`.

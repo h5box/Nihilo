@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"LM5008A 95-V, 350-mA, Constant On-Time DC/DC Buck Switching Regulator",,,,,1
+document,SNVS583H,,,,,1
+revision,H,,,,,1
+date,OCTOBER 2018,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lm5008a.pdf,,,,,-
+sha256,e346e257622b0a918fec344f4cc9a62b9fede1959979f87a8ecc9dca8a518155,,,,,-
+pages,32,,,,,-
+number,LM5008AMMX/NOPB,VSSOP-8,-40C..125C,reel 3500,-,22
+number,LM5008AMM/NOPB,VSSOP-8,-40C..125C,reel 1000,-,22

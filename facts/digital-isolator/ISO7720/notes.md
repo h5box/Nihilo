@@ -1,0 +1,8 @@
+- ISO7720DR uses the narrow 8-pin SOIC (D) package: 3000 VRMS isolation (p. 11), 450 VRMS VDE working voltage (p. 10; CSA/CQC/TUV list 400 VRMS for 62368-1 and 300 VRMS for 61010-1, p. 12), and 4 mm creepage (p. 10), vs 5000 VRMS / 1500 VRMS / 8 mm in DW/DWV.
+- Output current `max` for OUTA/OUTB is 2 mA at 3.3 V per forms.md (4 mA at 5 V, 1 mA at 2.5 V, p. 8; abs max IO is ±15 mA, p. 7). `watts` is 908 mW (safety limiting power PS for D-8 at TA = 25 C, p. 13); Section 6.5 gives 110 mW max operating dissipation at 5.5 V / 50 MHz (p. 9).
+- Absolute max on INx/OUTx is VCCX + 0.5 V capped at 6 V by footnote 3 (p. 7), so both `absolute` high (6 V) and `over-supply` (0.5 V) are entered, counting from VCC1 (INA/INB) and VCC2 (OUTA/OUTB).
+- ESD across the isolation barrier is ±8000 V IEC 61000-4-2 contact discharge (p. 7), in addition to ±6000 V HBM on all pins.
+- Inputs are Schmitt-trigger (Figure 5-3, p. 5) with identical thresholds across all three supply tables (0.6/0.7 xVCC rising, 0.3/0.4 xVCC falling, p. 14-16); Section 6.3 also lists VIH = 0.7 xVCC and VIL = 0.3 xVCC (p. 8).
+- Output high VOH at 5 V / 4 mA (p. 14) is printed as VCCO - 0.4 V min and 4.8 V typ (0.2 V below 5 V). Internal input pull-up is 1.5 Mohm to VCCI (Figure 8-3, p. 25; F-suffix parts pull down instead).
+- D0008B land pattern (p. 35) gives both IPC-7351 Nominal (centres 5.4, length 1.55, gap 3.85 mm) and HV/Isolation Option (centres 5.5, length 1.4, gap 4.1 mm); entered HV/Isolation Option to preserve the 4 mm creepage required by Section 6.6 note 1 (p. 11).
+- Addendum p. 38 lists ISO7721FSDR in SOIC-8 (D), omitted from source.csv because it differs from ISO7721FDR only in SN vs NIPDAU lead plating.

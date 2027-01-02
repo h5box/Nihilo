@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"ISO772x High-Speed, Robust EMC, Reinforced and Basic Dual-Channel Digital Isolators",,,,,1
+document,SLLSEP3G,,,,,1
+revision,G,,,,,1
+date,MAY 2024,,,,,1
+address,https://www.ti.com/lit/ds/symlink/iso7720.pdf,,,,,-
+sha256,fb039c00ceb601b93618004839b2108d3358777a019f2526bca427b7f6c0649c,,,,,-
+pages,51,,,,,-
+number,ISO7720DR,SOIC-8,-55C..125C,reel 2500,-,37
+number,ISO7720FDR,SOIC-8,-55C..125C,reel 2500,rest_level=low,37
+number,ISO7721DR,SOIC-8,-55C..125C,reel 2500,forward=1 back=1,37
+number,ISO7721FDR,SOIC-8,-55C..125C,reel 2500,forward=1 back=1 rest_level=low,37

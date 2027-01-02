@@ -1,0 +1,8 @@
+- Section 6.1 (page 4) prints "SW to GND (steady-state)" as -1 V in the MAX column (likely a misprint for MIN from the legacy National format); copied as printed. Section 6.1 also lists BST to VCC = 100 V max and omits a junction temperature rating (only Tstg = -55..150 C).
+- Pin 6 (RT/SD) serves both as the on-time set resistor pin (to VIN) and remote shutdown input (0.7 V rising threshold, 35 mV hysteresis).
+- Switching frequency is not tabulated in Section 6.5 (COT control: fSW = VOUT / (1.385e-10 * RT)); Section 6.5 tests TON-2 down to 300 ns typ / 200 ns min at 95 V, while pages 3, 11, and 14 specify 400 ns minimum recommended on-time.
+- Undervoltage lockout (5.3 V rising, 190 mV hysteresis) is specified on internal VCC, which tracks VIN within ~100 mV below 8.5 V; separate gate-drive UVLO (VBST - VSW) is 3.8 V typ (2.8..4.8 V).
+- Overload uses a VFB-dependent forced off-timer (2.56 us at FB=2.3 V, preset to 35 us at FB=0 V) providing short-circuit foldback.
+- Output regulation requires >= 25 mVp-p ripple at FB (often via series resistor R3 with low-ESR C2); VCC requires C3 >= 0.47 uF.
+- Figure 10 (page 13) misprints L1 as "220 PH" instead of 220 uH (correct in Table 1, page 14) and places a 0.1 uF bypass cap C5 in parallel with C1 (1 uF).
+- Package Option Addendum (page 22) gives -40 to 125 C Op Temp; Section 6.3 specifies -40 to 125 C junction temperature.

@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TCAN1043xx-Q1 Automotive Low-Power Fault Protected CAN Transceiver with CAN FD and Wake,,,,,1
+document,SLLSEV0G,,,,,1
+revision,G,,,,,1
+date,DECEMBER 2024,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tcan1043hg-q1.pdf,,,,,-
+sha256,e6fdd674ec37f6f6ede01b363666aba9e47008a9d4a5bb3883bbb810416d0046,,,,,-
+pages,58,,,,,-
+number,TCAN1043DMTRQ1,VSON-14,-55C..125C,reel 3000,-,41
+number,TCAN1043DMTTQ1,VSON-14,-55C..125C,reel 250,-,41
+number,TCAN1043GDMTRQ1,VSON-14,-55C..125C,reel 3000,data_rate=5Mbit/s,41
+number,TCAN1043GDMTTQ1,VSON-14,-55C..125C,reel 250,data_rate=5Mbit/s,41
+number,TCAN1043HDMTRQ1,VSON-14,-55C..125C,reel 3000,absolute=70V,41
+number,TCAN1043HDMTTQ1,VSON-14,-55C..125C,reel 250,absolute=70V,41
+number,TCAN1043HGDMTRQ1,VSON-14,-55C..125C,reel 3000,absolute=70V data_rate=5Mbit/s,42
+number,TCAN1043HGDMTTQ1,VSON-14,-55C..125C,reel 250,absolute=70V data_rate=5Mbit/s,42

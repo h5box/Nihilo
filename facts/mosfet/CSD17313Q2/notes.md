@@ -1,0 +1,7 @@
+- VGS rating is asymmetric: +10 V / -8 V (p. 1); `gate` records the smaller magnitude 8 V.
+- Ambient continuous drain current is listed as 7.3 A (at typical RthetaJA = 53 C/W on 1 in^2 2 oz Cu), which exceeds the 5 A package-limited continuous drain current (p. 1, Fig. 12 p. 6).
+- Section 5.2 Thermal Characteristics (p. 3) specifies RthetaJA max = 67 C/W on 1 in^2 2 oz Cu (footnote 1 on p. 1 notes typical 53 C/W); on a minimum pad area max RthetaJA is 228 C/W (p. 4).
+- Package WSON-6 (DQK) has two asymmetric exposed pads underneath, numbered 7 (Source) and 8 (Drain) on p. 8, so pads 7 and 8 keep their numbers in pins.csv and the recommended footprint (p. 9) is placed in lands.csv; case.csv `below_*` records the main Drain pad 8 (E1, D1).
+- On p. 8 the drawing arrow for E2 spans the full height of pad 7, while the table prints E2 = 0.280 mm and E3 = 0.470 mm (their sum 0.750 mm matches E - 2L - K - K4).
+- On p. 9 the width of pad 7 is not explicitly dimensioned separately, but its left and right edges align collinearly with pads 3 and 4 (0.400 mm wide).
+- Package option addendum (p. 11) also lists .B and G4.B variants, omitted per TI plating/material-set suffix rule.

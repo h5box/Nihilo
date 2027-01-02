@@ -1,0 +1,9 @@
+- TCAN1043DMTRQ1 is the standard non-H, non-G variant (±58 V bus fault protection, 2 Mbit/s max CAN FD rate); G adds 5 Mbit/s, H raises VBUS/VDIFF/VSUP/INH/WAKE abs max to 70 V (VSUP operating to 60 V).
+- Page 1 headlines list ±8 kV IEC ESD and ±16 kV HBM; Table 6.3 gives ±15000 V for IEC 61000-4-2 unpowered contact discharge (±8000 V is ISO 10605 powered contact) and Table 6.2 gives ±4000 V lowest HBM (VSUP, INH).
+- EN and nSTB select normal, silent, standby, and sleep (plus Go-to-Sleep) modes; lockout uses UVVCC falling (3.5/3.9 V, rising 4.1/4.4 V), with UVSUP 3.0..4.2 V and UVVIO 1.3..2.75 V.
+- receiver_threshold is 500..900 mV at VCM <= ±20 V (first printed; 400..1000 mV at VCM <= ±30 V).
+- WAKE thresholds (VSUP - 1.9 V, VSUP - 3.5 V) and recessive typical (0.5 x VCC) are supply-relative formulas so left `-`; WAKE auto-switches pull-up/pull-down to match input state.
+- INH is a high-voltage logic output (VSUP minus diode drop when high, High-Z in sleep), not a power switch (IO(INH) = 1 mA max).
+- Section 6.6 PD (58 mW / 126 mW) is typical CAN operating average power dissipation, not a 25 C maximum package rating, so watts is `-`.
+- VSON-14 (DMT) exposed thermal pad (EP) must be soldered for thermal/mechanical performance; datasheet does not specify an electrical connection to GND.
+- PDF appends two DMT drawings: DMT0014A (p. 52, height 0.9 mm max, taken per first-printed and p. 51) and DMT0014B (p. 55, wettable flank, height 0.8..1.0 mm); all other dimensions are identical.
