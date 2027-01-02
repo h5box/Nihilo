@@ -44,4 +44,5 @@
 8 pp-g2-lang part 74004a8f09e2459815fba3eb7c917303d575a8f9 language, heat, case and bodies
 7 pp-drive-fab judge 64b64cfaa8325240eea3ac99275c13e42632ef4b examples/blower/drive fab --effort 4
 8 pp-drive-sim judge 64b64cfaa8325240eea3ac99275c13e42632ef4b examples/blower/drive sim
-7 pp-drive-fab-2 judge c28c54d37716905af33822a893f540bfc0b9cde2 examples/blower/drive fab --effort 4
+7 pp-drive-fab-stop stop pp-drive-fab
+7 pp-drive-fab-3 judge 97f949c4f8b9e991121e7e89bd34a6f9f3a3eb57 examples/blower/drive fab --effort 4
