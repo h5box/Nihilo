@@ -1,0 +1,19 @@
+test 9d41e0f4f026ca5f66c84930f45396c5cc413684 -p nihilo --lib the_boards_of_examples_7 -- --ignored --nocapture
+passed, code 0, 520 s
+
+   Compiling nihilo-fab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-fab)
+   Compiling nihilo v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo)
+    Finished `test` profile [optimized + debuginfo] target(s) in 1m 04s
+     Running unittests src/lib.rs (/opt/nihilo-worker/target/debug/build/nihilo/5f6ddb9797587834/out/nihilo-5f6ddb9797587834)
+running 1 test
+arm6/hub/alone: no board of its own
+blind/roof-window: no board of its own
+blocks/scale: f57dee0e7cd3: 0 missing, 0.0 K too warm, 0 errors, 336 mm of track, 154 vias; 0 times other places; 4 s played, 38 s laid out
+test stages::boards::the_boards_of_examples_7 has been running for over 60 seconds
+brain: b9188737de1b: 0 missing, 0.0 K too warm, 0 errors, 1953 mm of track, 480 vias; 0 times other places; 39 s played, 62 s laid out
+door-sign: 47a0c599ad54: 0 missing, 0.0 K too warm, 0 errors, 931 mm of track, 353 vias; 0 times other places; 231 s played, 69 s laid out
+joint24/alone: no board of its own
+lever/tip: fbc392dad2bf: 0 missing, 0.0 K too warm, 0 errors, 69 mm of track, 44 vias; 0 times other places; 1 s played, 1 s laid out
+wifi-lamp: fccee5b5cc4f: 0 missing, 0.0 K too warm, 0 errors, 137 mm of track, 104 vias; 0 times other places; 2 s played, 2 s laid out
+test stages::boards::the_boards_of_examples_7 ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 454.32s
