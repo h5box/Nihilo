@@ -1,0 +1,30 @@
+test 9d41e0f4f026ca5f66c84930f45396c5cc413684 -p nihilo --lib the_boards_of_examples_1 -- --ignored --nocapture
+passed, code 0, 2839 s
+
+   Compiling nihilo-ir v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-ir)
+   Compiling nihilo-lang v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lang)
+   Compiling nihilo-lab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lab)
+   Compiling nihilo v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo)
+   Compiling nihilo-geom v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-geom)
+   Compiling nihilo-motion v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-motion)
+   Compiling nihilo-mech v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-mech)
+   Compiling nihilo-check v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-check)
+   Compiling nihilo-native v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-native)
+   Compiling nihilo-physics v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-physics)
+   Compiling nihilo-fab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-fab)
+   Compiling nihilo-decompile v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-decompile)
+   Compiling nihilo-solid v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-solid)
+    Finished `test` profile [optimized + debuginfo] target(s) in 3m 18s
+     Running unittests src/lib.rs (/opt/nihilo-worker/target/debug/build/nihilo/5f6ddb9797587834/out/nihilo-5f6ddb9797587834)
+running 1 test
+arm: no board of its own
+blind/busbar-thermometer: 77e9878f97a9: 0 missing, 0.0 K too warm, 0 errors, 387 mm of track, 112 vias; 0 times other places; 46 s played, 10 s laid out
+test stages::boards::the_boards_of_examples_1 has been running for over 60 seconds
+blind/roof-window/window: 7fd235aa2b97: 0 missing, 0.0 K too warm, 0 errors, 530 mm of track, 246 vias; 0 times other places; 126 s played, 26 s laid out
+blocks/two-supplies: 6650674f73ef: 0 missing, 0.0 K too warm, 0 errors, 273 mm of track, 323 vias; 1 times other places; 104 s played, 326 s laid out
+brain/look/eye: no board of its own
+duck/board: 58f936fac6b5: 0 missing, 0.0 K too warm, 0 errors, 2776 mm of track, 838 vias; 0 times other places; 1199 s played, 761 s laid out
+joint24/behind: 664af6572ae0: 0 missing, 0.0 K too warm, 0 errors, 81 mm of track, 44 vias; 0 times other places; 0 s played, 1 s laid out
+sentinel: 02cbee2d09e7: 0 missing, 0.0 K too warm, 0 errors, 294 mm of track, 101 vias; 0 times other places; 15 s played, 13 s laid out
+test stages::boards::the_boards_of_examples_1 ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 171 filtered out; finished in 2634.37s
