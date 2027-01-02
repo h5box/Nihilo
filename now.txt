@@ -1,6 +1,6 @@
 m-reader3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/busbars/reader fab --effort 4
-5/7 attacks, about 2 min left, last supply supply reversed
-attacks: 5 of 7 runs after 14 min, waiting for `miswire line.P1 to GND for 1s` (8 min so far), `miswire line.P3 to GND for 1s` (8 min so far)
-attacks: 5 of 7 runs after 14 min, waiting for `miswire line.P1 to GND for 1s` (8 min so far), `miswire line.P3 to GND for 1s` (8 min so far)
-attacks: 5 of 7 runs after 15 min, waiting for `miswire line.P1 to GND for 1s` (9 min so far), `miswire line.P3 to GND for 1s` (9 min so far)
-attacks: 5 of 7 runs after 15 min, waiting for `miswire line.P1 to GND for 1s` (9 min so far), `miswire line.P3 to GND for 1s` (9 min so far)
+attacks: 0 of 174 runs after 2 min, waiting for `supply supply at 22.8V` (2 min so far), `supply supply at 25.2V` (2 min so far), `supply supply sags to 21.6V` (2 min so far) and 1 more
+attacks: 0 of 174 runs after 2 min, waiting for `supply supply at 22.8V` (2 min so far), `supply supply at 25.2V` (2 min so far), `supply supply sags to 21.6V` (2 min so far) and 1 more
+1/174 attacks, last supply supply at 22.8V
+attacks: 2 of 174 runs after 3 min, waiting for `supply supply sags to 21.6V` (3 min so far), `supply supply sags to 19.2V` (3 min so far), `supply supply sags to 16.8V` (51 s so far) and 1 more
+attacks: 2 of 174 runs after 3 min, waiting for `supply supply sags to 21.6V` (3 min so far), `supply supply sags to 19.2V` (3 min so far), `supply supply sags to 16.8V` (81 s so far) and 1 more
