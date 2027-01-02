@@ -1,6 +1,6 @@
 judge-t-nihilo2: test ce7c99156b99d28ce689cf80d41757d886894969 -p nihilo
-     Running tests/examples.rs (/opt/nihilo-worker/target/debug/build/nihilo/9004c888e33697f9/out/examples-9004c888e33697f9)
-running 2 tests
-test every_blind_example_still_plays has been running for over 60 seconds
-test no_example_has_errors has been running for over 60 seconds
-test no_example_has_errors ... ok
+test keeps_what_it_promises has been running for over 60 seconds
+test solder_beside_the_thermometer_of_the_motor_hides_no_heat ... ok
+test without_the_minus_of_its_plug_it_goes_off ... ok
+test keeps_what_it_promises ... ok
+test joints_on_two_buses_go_as_one ... ok
