@@ -1,6 +1,6 @@
 arm-joint24j: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/joint24 fab --effort 4
-round 1: 403 of 1020 runs after 4.7 h, waiting for `enc.Test open` (10 min so far), `enc.linearity low` (85 s so far), `enc.noise high` (68 s so far) and 1 more
-round 1: 404/1020, about 7.2 h left
-round 1: 406/1020, about 7.1 h left
-round 1: 407 of 1020 runs after 4.8 h, waiting for `enc.offset high` (72 s so far), `enc.offset low` (58 s so far), `enc.reg1 open` (42 s so far) and 1 more
-round 1: 407 of 1020 runs after 4.8 h, waiting for `enc.offset high` (2 min so far), `enc.offset low` (88 s so far), `enc.reg1 open` (72 s so far) and 1 more
+round 1: 430/1020, about 6.6 h left
+round 1: 433/1020, about 6.6 h left
+round 1: 435/1020, about 6.5 h left
+round 1: 437 of 1020 runs after 4.9 h, waiting for `falls.GND open` (2 min so far), `falls.VCC open` (73 s so far), `falls.Y open` (54 s so far) and 1 more
+round 1: 438/1020, about 6.5 h left
