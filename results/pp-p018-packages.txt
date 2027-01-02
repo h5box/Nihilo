@@ -1,0 +1,6 @@
+test a45914509665ec2814d41c15e14868eb3ec248d4 -p nihilo --test packages --test bench_packages
+failed, code 101, 6 s
+
+error: no test target named `bench_packages` in `nihilo` package
+help: available test in `nihilo-native` package:
+    bench_packages
