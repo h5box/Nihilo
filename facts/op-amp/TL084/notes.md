@@ -1,0 +1,9 @@
+- TL084CDR is a TL08xC device in the D (SOIC-14) package, so it uses the "All other devices" rows in Tables 5.1/5.3/5.8 (not NS/PS/TL08xM) and Sections 5.8/5.9 (not Section 5.7/5.10 TL08xH).
+- Section 8.3 caution still says >36 V or ±18 V can damage the device, contradicting Table 5.1 (0 to 42 V) and Table 5.3 (4.5 to 40 V) for non-NS/PS/M devices after the Rev N merge.
+- Table 5.1 input abs max is (V-) - 0.5 V to (V+) + 0.5 V with ±10 mA diode-clamp current limit and VS + 0.2 V differential max; Table 5.3 input range is (VCC-) + 4 V to (VCC+) + 0.1 V.
+- Table 5.8 VCM at ±15 V (MIN ±11 V, TYP -12 to 15 V) gives common_low 3/4 V and common_high -4/0 V, narrower on the high end than Table 5.3 VI max (VCC+ + 0.1 V).
+- Table 5.8 AOL lists no RL test condition (only VO = 0 V); gain takes 15000 V/V (full range) for least and 200000 V/V (25 C) for typical per rule 1.6c (25 C min is 25000 V/V).
+- Table 5.8 VOM combines RL = 10 kohm (25 C) and RL >= 10 kohm (full range) into rl=10kohm, with RL >= 2 kohm (full range) as rl=2kohm..; short-circuit current and capacitive load are given only for TL08xH (Sec 5.7), not TL08xC.
+- Copy-paste typos from TL07x appear in Table 5.1 ("TL07xM"), Table 5.8 footnote 2 ("TL07xC/AC/BC/I/M"), and Table 5.9 ZO ("TL07xC, TL07xAC, TL07xBC, TL07xI", taken as TL08xC 125 ohm at 1 MHz).
+- Output short-circuit is rated continuous to ground for one amplifier per package only (Table 5.1 footnote 2).
+- Addendum lists TL084QD (Obsolete) and TL084QDR at -40 to 125 C with no separate Section 5 electrical table, and TL084ACD is marked Obsolete.

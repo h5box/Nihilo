@@ -1,0 +1,7 @@
+- Table 7.4 (p. 6) prints RthetaJA = 56.6 C/W and RthetaJC(bot) = 5.9 C/W for UCC27322 D (SOIC-8), nearly identical to DGN (MSOP-PowerPAD) and contradicting Table 7.7 (p. 8: thetaja = 84 to 160 C/W, thetajc = 42 C/W) despite SOIC-8 having no exposed pad; copied as printed per rule 11.
+- Table 7.1 (p. 6) lists IN and ENBL max as "6 V or VDD + 0.3 V, whichever is larger" (not whichever is less), and lists DC output current IOUT_DC = 0.6 A max without an OUT voltage rating.
+- Page 1 Features states "4-V to 15-V Supply Voltage" and swaps typical propagation delays (25 ns falling, 35 ns rising), contradicting Table 7.3 (4.5 V to 15 V) and Table 7.6 (tD1 IN rising = 25 ns typ, tD2 IN falling = 35 ns typ); tables used.
+- For supply_current (Table 7.5, p. 7), UCC27322 has four static IDD rows at VDD = 15 V: EN=LOW/IN=LOW 150/225 uA (disabled, includes ENBL 100k pull-up current), EN=LOW/IN=HIGH 450/650 uA, EN=HIGH/IN=LOW 75/125 uA (chosen as enabled quiescent), and EN=HIGH/IN=HIGH 675/1000 uA.
+- Single-channel low-side driver: control left as "-" (neither two-input nor single-input dual-side half-bridge); no UVLO or thermal shutdown specified.
+- Table 7.7 footnote (1) (p. 8) assumes 125 C operating TJ for its 70 C power ratings; Table 7.1 gives TJ = -55 C to 150 C.
+- Both VDD pins (1, 8) and both OUT pins (6, 7) must be tied together externally, and AGND (4) and PGND (5) joined directly under the package (Table 6-1, p. 5).

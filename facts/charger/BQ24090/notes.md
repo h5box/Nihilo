@@ -1,0 +1,10 @@
+- Table 8.3 lists both IN voltage range (3.5..12 V) and IN operating voltage range restricted by V_DPM and V_OVP (4.45..6.45 V, used for operating; OVP disables charging above 6.5..6.8 V).
+- Section 8.4 gives R_thetaJA=71.2 C/W (used for theta-ja); Section 8.5 Dissipation Ratings gives 52 C/W (JEDEC High-K with 2x3 vias) and 1.92 W at TA<=25 C.
+- Output max sink current uses 5 mA V_OL test current (p11) per forms.md; AMR p6 lists 15 mA for nCHG.
+- TS doubles as chip enable (TS/CE in Table 6): enable_rise is V_TS-EN-10k (80..96 mV; disable hysteresis 12 mV), enable_current is I_NTC-10k (48..52 uA), floating TS enables TTDM charging. Table 8.6 p10 misprints "BQ24090/2" on V_TS-EN-100k (100k NTC is BQ24091/3).
+- BQ24090 is non-JEITA (0..45 C window per p5 & p24), so hot_threshold is V_TS-45C (263..293 mV); V_TS-60C (178 mV) applies only to JEITA parts BQ24092/3.
+- standby_current uses I_IN(STDBY)=125 uA (TS=LO disabled; no separate IN current is given in DONE state, where I_OUT(DONE)<=6 uA).
+- again_threshold V_RCH is printed as V_O(REG)-0.120/-0.095/-0.070 V (normal temp); entered as positive drop below V_O(REG) (0.070..0.120 V).
+- Page 1 and Fig 9-2 block diagram state 150 C thermal shutdown, while Table 8.6 p10 states T_J(OFF)=155 C (used here).
+- Table 8.6 gives K_ISET and overall I_OUT(RANGE)=10..1000 mA (R_ISET=540..10.8 kohm; Table 8.3 0.540..49.9 kohm) without discrete-resistor current rows; charge_current is -.
+- DGQ0010D land pattern thermal pad is solder-mask-defined: copper is (2.2)x(3.1) mm (used for land_below_*), solder mask opening is (1.83)x(1.89) mm.

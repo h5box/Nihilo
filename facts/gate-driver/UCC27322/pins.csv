@@ -1,0 +1,9 @@
+pad,name,kind
+1,VDD,power-in
+2,IN,input
+3,ENBL,input
+4,AGND,ground
+5,PGND,ground
+6,OUT,passive
+7,OUT,passive
+8,VDD,power-in

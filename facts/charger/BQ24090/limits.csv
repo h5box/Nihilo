@@ -1,0 +1,12 @@
+part,what,pin,low,high,page
+all,amps,,-,1.0A,7
+all,absolute,IN,-0.3V,12V,6
+all,absolute,OUT,-0.3V,7V,6
+all,absolute,ISET PRE-TERM nPG ISET2 nCHG TS,-0.3V,7V,6
+all,operating,IN,4.45V,6.45V,7
+all,max,nCHG nPG,-,5mA,11
+all,watts,,-,1.92W,7
+all,theta-ja,,-,71.2C/W,7
+all,junction,,0C,125C,7
+all,ambient,,0C,125C,34
+all,esd-hbm,,-,3000V,6

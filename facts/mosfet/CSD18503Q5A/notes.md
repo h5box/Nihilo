@@ -1,0 +1,5 @@
+`theta-ja` (50 C/W max, p. 3 Section 5.2, 1 in^2 2 oz Cu) is taken from the Thermal Information table per Rule 1.3; p. 1 footnote (1) states typical 40 C/W (giving `I_D = 19 A` and `P_D = 3.1 W`), and p. 4 gives 125 C/W max on a minimum pad.
+`I_DM = 321 A` (p. 1) is for pulse duration <= 100 us, duty cycle <= 1% (`Max R_thetaJC = 1.3 C/W`).
+No hot `R_DS(on)` (>100 C), gate plateau voltage, or continuous body-diode current `I_S` is printed in tables (only curves on pp. 1, 5, 6), so `on_ohms_hot`, `plateau`, and `diode_current` are `-`.
+VSONP-8 (`Q5A`, 5 x 6 mm SON): pins 5-8 join directly to the exposed drain thermal pad (`EP`, name `D`); `across` is the 6 mm axis (`E`, `E1`, `E2`, `F1`, `F10`) and `along` is the 5 mm axis (`D1`, `D2`, `F11`).
+On the Recommended PCB Pattern (p. 9), the drain thermal pad (`F10 x F11`) merges with pins 5-8 (notch depth `F6 = 0.63..0.68 mm`); `land_length` is `F7` (pins 1-4), and `land_pitch` is not printed directly (width `F4 = 0.65..0.7 mm`, gap `F5 = 0.62..0.67 mm`).
