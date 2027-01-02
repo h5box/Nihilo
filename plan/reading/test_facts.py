@@ -365,15 +365,31 @@ class Facts(unittest.TestCase):
         self.assertEqual(sorted(set(blocks)), list(range(1, max(blocks) + 1)))
         load = [facts.who_reads(block) for block in blocks]
         parts = [sum(reader in pair for pair in load) for reader in facts.READERS]
-        for alike in (parts[:5], parts[5:]):
+        for alike in (parts[:5], parts[5:7], parts[7:]):
             self.assertEqual(max(alike), min(alike), "every reader of a list has as many parts as the others")
             self.assertTrue(min(alike))
         self.assertTrue(all(len(set(pair)) == 2 for pair in load), "two read each part")
         for block, pair in zip(blocks, load):
-            self.assertEqual(max(pair) > 5, block > facts.FIRST_LIST, "nobody reads in both lists")
+            self.assertEqual((max(pair) > 5) + (max(pair) > 7), (block > facts.FIRST_LIST) + (block > facts.SECOND_LIST), "nobody reads in the list of others")
         with open(os.path.join(HERE, "README.md"), encoding="utf-8") as file:
             told = re.findall(r"\| *(\d+) *\| *(\d) *\| *(\d) *(?=\|)", file.read())
         self.assertEqual({int(block): (int(a), int(b)) for block, a, b in told}, {block: facts.who_reads(block) for block in set(blocks)})
+
+    def test_the_fourth_list_comes_first(self):
+        """And each part whose document is known has its address in the form, the same for both readers."""
+        for reader in facts.THIRD_PAIR:
+            told, home = io.StringIO(), os.path.join(self.home, "facts%d" % reader)
+            with contextlib.redirect_stdout(told):
+                facts.next_part(reader, home, len(facts.LIST))
+            blocks = [int(block) for block in re.findall("^Block ([0-9]+), ", told.getvalue(), re.M)]
+            self.assertEqual(blocks, sorted(blocks, key=lambda block: (block <= facts.THIRD_LIST, block)))
+            self.assertGreater(min(blocks), facts.SECOND_LIST)
+            known = [name for name in facts.DOCUMENTS if os.path.isdir(os.path.join(home, name))]
+            self.assertTrue(known)
+            for name in known:
+                laid = {row["item"]: row["value"] for row in rows(home, name, "source.csv")}
+                self.assertEqual(laid["address"], facts.DOCUMENTS[name]["document"])
+                self.assertIn(facts.DOCUMENTS[name]["sha256"], told.getvalue())
 
     def test_the_list(self):
         self.assertTrue(all(row["family"] in facts.FORMS and row["numbers"] and row["maker"] and row["why"] for row in facts.LIST.values()))
@@ -415,7 +431,8 @@ class Facts(unittest.TestCase):
     def test_what_somebody_else_reads(self):
         """Its reader is led past it, and never to a name that is not in the list."""
         self.assertEqual([name for name in facts.ELSEWHERE if name not in facts.LIST], [])
-        name = sorted(facts.ELSEWHERE)[0]
+        left = {row["block"] for name, row in facts.LIST.items() if name not in facts.ELSEWHERE}
+        name = next(name for name in sorted(facts.ELSEWHERE) if facts.LIST[name]["block"] in left)
         block = facts.LIST[name]["block"]
         reader = min(facts.who_reads(int(block)))
 
@@ -466,7 +483,7 @@ class Facts(unittest.TestCase):
         # Reader 3 has nothing in block 1, reader 7 begins with the second list, and nobody has the number 8.
         self.assertIn("Block 2, part 1 of your ", tool("next", "3", "facts/")[1])
         self.assertIn("Block 26, part 1 of your ", tool("next", "7", "facts/")[1])
-        self.assertEqual(tool("next", "8", "facts/")[0], 2)
+        self.assertEqual(tool("next", "10", "facts/")[0], 2)
         shutil.rmtree(os.path.join(self.home, "clone", "facts"))
         for reader, source in (("01", self.one), ("02", self.two)):
             if reader == "02":

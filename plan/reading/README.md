@@ -1,7 +1,7 @@
 # Reading datasheets
 
 This project keeps a library of electronic parts: what a part bears, how it behaves, what its case looks like. All of that stands in the
-datasheets of the makers. Here seven readers copy the numbers of some 1100 datasheets into forms. A program turns the forms into the library.
+datasheets of the makers. Here nine readers copy the numbers of some 1700 datasheets into forms. A program turns the forms into the library.
 
 A form is a directory with a few small tables: which document, which pad is what, which limits, which values, which case.
 [forms.md](forms.md) says for each family of parts which numbers it wants, from which column and at which condition. Every part is read by
@@ -9,7 +9,7 @@ A form is a directory with a few small tables: which document, which pad is what
 both look again, and then a third one reads the part. That is worth something only if none knows of the others: a mistake that was copied
 looks like agreement.
 
-You have a number from 1 to 7 (`N` below, `0N` in the name of your branch). Nothing else in this repository is your concern: nothing has to
+You have a number from 1 to 9 (`N` below, `0N` in the name of your branch). Nothing else in this repository is your concern: nothing has to
 be built or tested.
 
 ## Begin
@@ -25,7 +25,9 @@ connector. They show how much is meant and how it is written.
 
 1. `python3 plan/reading/facts.py next N facts/` names your next part and lays its empty form into `facts/<family>/<NAME>/`, at the root of
    the repository. Read the section of its family in forms.md again, each time: most differences come from memory.
-2. Find the maker's datasheet for the numbers that are listed (see below) and save it **outside** the repository.
+2. Find the maker's datasheet for the numbers that are listed (see below) and save it **outside** the repository. If `next` has named an address, take that document.
+   Look at the first page and at the foot of every page, as a picture, before anything else: if it is marked as confidential, as disclosed to some only, or as not to be
+   copied, close it and write `marked` into `missing.csv`. The ordinary line about rights and trade marks is no such mark.
 3. Fill in the form. Look at the pages as pictures: programs that take out the text lose signs, `µ` and columns. PDFium draws all of them
    (`pip install pypdfium2`); Poppler leaves out the numbers of some drawings.
 4. `python3 plan/reading/facts.py check facts/<family>/<NAME>` until it finds no fault. It knows units and missing lines, not whether a
@@ -39,6 +41,7 @@ not search longer than twenty minutes.
 |---|---|
 | `no-document` | neither the maker nor a distributor has a datasheet for it |
 | `refused` | there is one, but nobody gives it to a program |
+| `marked` | it is marked as confidential or as not to be copied; nothing of it is written down, not even where it lies |
 | `other-part` | what is found under this name is another part |
 | `no-number` | the maker does not know this number |
 
@@ -173,7 +176,11 @@ The last lines of gaps.csv, 17 parts from `bridge/GBJ2510` on, were added on 1 J
 Each block has 25 parts. The first list ends with block 25: in ten blocks everybody of the readers 1 to 5 meets everybody once; then the same ten
 pairs come again. The second list, from block 26 on, belongs to the readers 6 and 7 alone: each of them reads all of it.
 
-The third list, blocks 46 to 61, is not read by guests but by pairs of helpers, a first (6) and a second (7), new ones for every part. It was written by what the devices of `examples`, a door sign of
+The third and the fourth list, blocks 46 to 79, belong to the readers 8 and 9 alone since 2 January 2027: each of them reads all of it, and the fourth, from block 62 on, comes first. It has
+450 parts that are in every second circuit and not yet in the registry, of families for which `tools/parts` writes the package by itself. Their order numbers come from memory as well: one that
+the document does not know is given up for the one it has for the same part, in the smallest case with leads, and `notes.md` says so. Of TI's parts [documents.csv](documents.csv) has the address.
+
+The third list, blocks 46 to 61, was read by pairs of helpers on 1 January, a first and a second, new ones for every part. It was written by what the devices of `examples`, a door sign of
 electronic paper, a soldering iron at USB-C, a small 3D printer's board and a humanoid need, and then thinned by who gives documents to a program: Infineon, STMicroelectronics, TE, Hirose, Amphenol and Analog Devices do
 not, so that TMC2209, TMC2226, CYPD3177, IM69D130, FX29, DF13, DF40C, DF52 and the sockets of a Raspberry Pi's camera are missing in it though one misses them. The list names them from memory, so an order number counts only when the
 readers have found it in the document; whether a shop has the part is not looked at here.
@@ -201,17 +208,23 @@ address of the document of 194 of them and the sha256 of the file that was seen;
 | 13 | 5 | 1 | 28 | 6 | 7 | 43 | 6 | 7 |
 | 14 | 2 | 3 | 29 | 6 | 7 | 44 | 6 | 7 |
 | 15 | 4 | 5 | 30 | 6 | 7 | 45 | 6 | 7 |
-| 46 | 6 | 7 | 47 | 6 | 7 | 48 | 6 | 7 |
-| 49 | 6 | 7 | 50 | 6 | 7 | 51 | 6 | 7 |
-| 52 | 6 | 7 | 53 | 6 | 7 | 54 | 6 | 7 |
-| 55 | 6 | 7 | 56 | 6 | 7 | 57 | 6 | 7 |
-| 58 | 6 | 7 | 59 | 6 | 7 | 60 | 6 | 7 |
-| 61 | 6 | 7 | | | | | | |
+| 46 | 8 | 9 | 47 | 8 | 9 | 48 | 8 | 9 |
+| 49 | 8 | 9 | 50 | 8 | 9 | 51 | 8 | 9 |
+| 52 | 8 | 9 | 53 | 8 | 9 | 54 | 8 | 9 |
+| 55 | 8 | 9 | 56 | 8 | 9 | 57 | 8 | 9 |
+| 58 | 8 | 9 | 59 | 8 | 9 | 60 | 8 | 9 |
+| 61 | 8 | 9 | | | | | | |
+| 62 | 8 | 9 | 63 | 8 | 9 | 64 | 8 | 9 |
+| 65 | 8 | 9 | 66 | 8 | 9 | 67 | 8 | 9 |
+| 68 | 8 | 9 | 69 | 8 | 9 | 70 | 8 | 9 |
+| 71 | 8 | 9 | 72 | 8 | 9 | 73 | 8 | 9 |
+| 74 | 8 | 9 | 75 | 8 | 9 | 76 | 8 | 9 |
+| 77 | 8 | 9 | 78 | 8 | 9 | 79 | 8 | 9 |
 
 ## For those who collect
 
     git fetch origin '+refs/heads/reading/*:refs/remotes/origin/reading/*'
-    python3 plan/reading/facts.py compare origin/reading/0{1..7} --to DIR
+    python3 plan/reading/facts.py compare origin/reading/0{1..7} --to DIR        # 0{8,9} with a DIR of their own for the blocks from 46 on
 
 writes `DIR/agreed/` (a `?` where the two differ), `DIR/differ.csv` (both values; who decides writes `A`, `B` or the right value under
 `decided`, and the next run takes it; `C` is what a third reader has, `third` whom of the two that bears out, which counts unless `decided`
