@@ -1,6 +1,6 @@
-pp-drive-fab-3: judge 97f949c4f8b9e991121e7e89bd34a6f9f3a3eb57 examples/blower/drive fab --effort 4
-the undisturbed device: 7 of 9 runs after 12 min, waiting for `lower-breaks` (12 min so far)
-the undisturbed device: 7 of 9 runs after 12 min, waiting for `lower-breaks` (12 min so far)
-the undisturbed device: 7 of 9 runs after 13 min, waiting for `lower-breaks` (13 min so far)
-the undisturbed device: 8 of 9 runs
-the undisturbed device: 8 of 9 runs after 13 min, waiting for `lower-breaks` (13 min so far)
+arm-bears-native: test e1b47893b987faaeb39aef593158066a4fba3979 -p nihilo-native
+test arterys_program_turns_its_motor ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/bench_packages.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/66b41716f1f743fd/out/bench_packages-66b41716f1f743fd)
+running 2 tests
+test a_list_means_each_of_its_packages ... ok
