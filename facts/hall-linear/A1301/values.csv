@@ -1,0 +1,22 @@
+item,least,typical,most,unit,condition,page
+poles,-,both,-,-,-,5
+sensitivity,1.8,2.5,3.2,mV/G,vcc=5V,4
+rest,2.2,2.5,2.8,V,vcc=5V,4
+rest_drift,-,-,-,-,-,-
+range,-,-,-,-,vcc=-,-
+linearity,-,-,2.5,%,-,4
+ratiometric,-,yes,-,-,-,4
+swing_low,-,0.2,0.25,V,-,4
+swing_high,-,0.3,0.35,V,; vcc=5V VOUT(High) 4.65V min 4.7V typ,4
+bandwidth,-,20,-,kHz,-,4
+noise,-,150,-,uV,; rms,4
+temperature_coefficient,-,-,-,-,-,-
+supply_current,-,-,11,mA,-,4
+startup_time,-,3,5,us,-,4
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,165,C,-,3
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-

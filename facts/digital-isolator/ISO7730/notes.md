@@ -1,0 +1,8 @@
+- Recommended IOH/IOL (p. 5) is 4 mA at 5 V, 2 mA at 3.3 V (used for max per rules), and 1 mA at 2.5 V; abs max IO is 15 mA (p. 4).
+- Absolute max at INx/OUTx/ENx is VCCx + 0.5 V not exceeding 6 V (p. 4 Note 3), so both absolute (6 V) and over-supply (0.5 V) are filled with counts_from VCC1/VCC2.
+- watts uses DW-16 safety total power PS = 1536 mW at TA = 25 C (p. 10); Section 5.5 Power Ratings (p. 6) lists 160 mW worst-case consumption at 50 MHz.
+- Working voltage uses VIOWM = 1500 VRMS (DW-16, Section 5.6 p. 7); Section 5.7 safety certs list lower system ratings (e.g. 600 VRMS per IEC 62368-1).
+- Recommended Operating Conditions (p. 5) gives VIH >= 0.7xVCC and VIL <= 0.3xVCC over 2.25..5.5 V; filled Schmitt thresholds input_rise/input_fall from pp. 11, 13, 15.
+- Output high (p. 11, 5 V, 4 mA) is printed as VCCO - 0.4 V min (0.4 V drop in most) and 4.8 V typ (not computed into drop); EN2 input_current is 30 uA max at 3.3 V / 2.5 V (p. 13, 15) vs 28 uA at 5 V (p. 11).
+- Internal pull-up resistors (1.5 Mohm on INx, 2 Mohm on EN2) are from Figure 7-3 Device I/O Schematics (p. 27); DBQ-16 order numbers omitted as another case.
+- Land pattern on p. 44 uses the HV / ISOLATION OPTION (8.1 mm clearance/creepage, centres 9.75 mm, length 1.65 mm) per p. 8 Note 1 instead of IPC-7351 NOMINAL (7.3 mm, centres 9.3 mm, length 2 mm).

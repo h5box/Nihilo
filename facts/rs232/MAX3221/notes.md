@@ -1,0 +1,8 @@
+- Page 1 Device Information misprints (32) pins for DB and PW; Table 5-1, Table 6.4, page 17, and PW0016A all show 16 pins.
+- Table 6.1 prints V- to GND as MIN 0.3 V, MAX -7 V (entered as -7V..0.3V), caps V+ + |V-| at 13 V, and omits nINVALID and C1+/C1-/C2+/C2-.
+- Table 6.2 rates bus pins 8 (RIN) and 13 (DOUT) at ±15000 V HBM (JS-001), not IEC 61000-4-2 contact discharge, so esd-bus is - and esd-hbm is 3000V.
+- Table 6.3 splits VCC into 3..3.6 V and 4.5..5.5 V; pages 1, 3, 13, and 14 confirm continuous 3..5.5 V operation (operating = 3V..5.5V).
+- Table 6.8 misprints the nINVALID VOL test condition as IOH = -1 mA (copied as 1mA for max of nINVALID).
+- receiver_rise and receiver_fall take the first printed row (vcc=3.3V); Table 6.7 also lists VCC = 5 V (VIT+ typ 1.8 V, max 2.4 V; VIT- min 0.8 V, typ 1.4 V).
+- Logic inputs DIN, FORCEON, and nFORCEOFF have no internal pull resistors and must not be left floating (pages 13-14).
+- Charge-pump capacitors depend on VCC (Figure 9-1): 0.1 uF at 3.3 V ± 0.3 V, 0.047 uF / 0.33 uF at 5 V ± 0.5 V, and 0.1 uF / 0.47 uF across 3..5.5 V.

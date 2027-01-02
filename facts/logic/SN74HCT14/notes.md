@@ -1,0 +1,6 @@
+- Schmitt-trigger hysteresis delta-VT is 0.4 to 1.4 V (typ 0.6 V) at VCC = 4.5 V and 0.4 to 1.5 V (typ 0.65 V) at VCC = 5.5 V (p. 5).
+- Output drive contradicts itself: Features (p. 1) and VOH/VOL tests (p. 5) specify +-4 mA, while Sections 8.3 (p. 8) and 9.2.2 (p. 9) state 8 mA at 5 V; `max` uses 4 mA from VOL (p. 5).
+- Absolute maximum continuous output current is +-25 mA per pin, +-50 mA through VCC or GND, and +-20 mA clamp current (p. 4).
+- Unused inputs must be tied to VCC or GND and never left floating (p. 4, p. 10).
+- In `source.csv`, `SN74HCT14DRG3` (matte Sn finish, NRND), `SN74HCT14DRG4` (NiPdAu), and `.A` suffixes were omitted as plating-only variants of `SN74HCT14DR`; obsolete `SN74HCT14D` and `SN74HCT14DT` list no packing.
+- The datasheet covers both SN54HCT14 (-55 to 125 C) and SN74HCT14 (-40 to 85 C); all over-temperature limits are taken from the SN74HCT14 rows.

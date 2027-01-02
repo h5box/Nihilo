@@ -1,0 +1,37 @@
+item,least,typical,most,unit,condition,page
+forward,-,3,-,x,-,26
+back,-,0,-,x,-,26
+both_ways,-,0,-,x,-,26
+rest_level,-,high,-,-,-,26
+data_rate,0,-,100,Mbps,-,5
+delay,6,11,17,ns,vcc=4.5V..5.5V,17
+distortion,-,0.6,5.9,ns,; vcc=4.5V..5.5V,17
+output_low,-,0.2,0.4,V,isink=4mA; vcc=4.5V..5.5V,11
+output_high,-,-,0.4,V,isource=4mA; vcc=4.5V..5.5V VOH typ 4.8V,11
+current_1,-,2.6,4.1,mA,rate=1Mbps; vcc=4.5V..5.5V,12
+current_2,-,1.9,4,mA,rate=1Mbps; vcc=4.5V..5.5V,12
+common_mode,85,100,-,kV/us,-,11
+isolation,-,-,5000,V,-,8
+working_voltage,-,-,1500,V,-,7
+creepage,8,-,-,mm,-,7
+input_high,-,-,-,-,-,-
+input_low,-,-,-,-,-,-
+input_rise,-,0.6,0.7,xVCC,pin=INA/INB/INC/EN2 vcc=4.5V..5.5V,11
+input_rise,-,0.6,0.7,xVCC,pin=INA/INB/INC/EN2 vcc=2.97V..3.63V,13
+input_rise,-,0.6,0.7,xVCC,pin=INA/INB/INC/EN2 vcc=2.25V..2.75V,15
+input_fall,0.3,0.4,-,xVCC,pin=INA/INB/INC/EN2 vcc=4.5V..5.5V,11
+input_fall,0.3,0.4,-,xVCC,pin=INA/INB/INC/EN2 vcc=2.97V..3.63V,13
+input_fall,0.3,0.4,-,xVCC,pin=INA/INB/INC/EN2 vcc=2.25V..2.75V,15
+input_ohms,-,1.5,-,Mohm,pin=INA/INB/INC,27
+input_ohms,-,2,-,Mohm,pin=EN2,27
+input_pull,-,up,-,-,pin=INA/INB/INC/EN2,27
+input_current,-,-,10,uA,pin=INA/INB/INC,11
+input_current,-,-,30,uA,pin=EN2,13
+theta_jb,-,45.9,-,C/W,-,6
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VCC1,-,-,pin=INA/INB/INC,4
+counts_from,-,VCC2,-,-,pin=EN2/OUTA/OUTB/OUTC,4

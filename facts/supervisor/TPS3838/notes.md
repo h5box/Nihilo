@@ -1,0 +1,8 @@
+- TPS3836, TPS3837, and TPS3838 share SLVS292F; all SOT-23-5 (DBV) variants are in source.csv (TPS3837L30DBVT is Obsolete with no packing), while 6-pin WSON (DRV) parts are omitted.
+- TPS3838 has an open-drain active-low nRESET output (requires external pullup >= V_Pullup / 50 uA, p. 5) and no V_OH spec; I_OH (25 nA max, p. 6) is its off-state leakage.
+- CT is called "Capacitor Time Delay Pin" on p. 3, but on TPS383x it is a digital logic input tied to GND (5/10/15 ms, recorded) or VDD (100/200/300 ms) with no timing capacitor.
+- Absolute Maximum Ratings (p. 4) leaves VDD MIN blank, lists I_OL max 5 mA (max in limits.csv uses the 2 mA V_OL test current at 3.3 V per forms.md), and omits T_J.
+- Footnote 3 (p. 4): pulling nRESET above VDD engages an effective 1.5-kohm internal ESD path causing leakage; clamp currents I_IK and I_OK are +/-10 mA.
+- valid_from (1.1 V) comes from the VDD >= 1.1 V test condition of Power-up reset voltage (p. 5, nRESET <= 0.2 V at 50 uA).
+- glitch records t_W at VDD (6 us typ, p. 6); VDD-to-nRESET propagation delay t_PHL is 10 us typ at 0.2 V overdrive (50 us at V_IL = 1.6 V).
+- Supply current rises from 250/450 nA (VDD > VIT, VDD > 3 V) to 10/15 uA when VDD < VIT; tie unused nMR to VDD to avoid up to 340 uA through its 30-kohm pullup.

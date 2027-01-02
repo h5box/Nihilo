@@ -1,0 +1,7 @@
+- Discontinued product (cover p. 1, August 30, 2017; recommended substitution A1308). Printed page numbers are PDF page minus 1 because PDF p. 1 is the cover notice.
+- amps is - (no recommended operating output current spec; Abs Max IOUT sink current is 10 mA on p. 3; VOUT(High/Low) and ROUT are tested at +-1 mA on p. 4).
+- sensitivity (1.8/2.5/3.2 mV/G) and rest (2.2/2.5/2.8 V) combine 25 C typ with full-temperature min/max per rule 1.6c (25 C alone: 2.0..3.0 mV/G and 2.4..2.6 V, p. 4).
+- swing_high (0.3 typ / 0.35 max V) is counted from VCC=5 V minus VOUT(High) (4.7 V typ / 4.65 V min, p. 4).
+- linearity is printed as +-2.5 % under Max (p. 4); +- omitted per rule 1.4.
+- No theta-ja, theta_jb, watts, esd-hbm rating, or linear magnetic range are printed in A1301-DS Rev. 24.
+- Package LH (SOT-23W, p. 8) front view gives total height 1.00 +- 0.13 mm from seating plane to top (standoff 0.05 +0.10/-0.05 mm). Misprint on p. 2: LH and UA package pictures are swapped relative to their captions.
