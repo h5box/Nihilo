@@ -1,0 +1,73 @@
+test a45914509665ec2814d41c15e14868eb3ec248d4 -p nihilo-lab --test mad
+passed, code 0, 419 s
+
+   Compiling unicode-ident v1.0.27
+   Compiling zmij v1.0.23
+   Compiling equivalent v1.0.3
+   Compiling version_check v0.9.5
+   Compiling serde_json v1.0.157
+   Compiling syn v3.0.10
+   Compiling hashbrown v0.17.2
+   Compiling serde v1.0.230
+   Compiling indexmap v2.15.0
+   Compiling generic-array v0.14.7
+   Compiling foldhash v0.2.0
+   Compiling itoa v1.0.19
+   Compiling memchr v2.8.4
+   Compiling simd-adler32 v0.3.10
+   Compiling typenum v1.20.1
+   Compiling serde_derive v1.0.230
+   Compiling i_float v5.0.0
+   Compiling adler2 v2.0.1
+   Compiling cfg-if v1.0.5
+   Compiling crc32fast v1.5.6
+   Compiling i_shape v5.0.0
+   Compiling i_tree v0.20.0
+   Compiling i_key_sort v0.12.0
+   Compiling i_overlay v9.4.0
+   Compiling miniz_oxide v0.9.1
+   Compiling crypto-common v0.1.7
+   Compiling nihilo-ir v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-ir)
+   Compiling block-buffer v0.10.4
+   Compiling winnow v1.0.5
+   Compiling digest v0.10.7
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling i_triangle v0.53.0
+   Compiling flate2 v1.1.11
+   Compiling miniz_oxide v0.8.9
+   Compiling fdeflate v0.3.7
+   Compiling serde_spanned v1.1.3
+   Compiling toml_datetime v0.7.5+spec-1.1.0
+   Compiling winnow v0.7.15
+   Compiling bitflags v2.13.2
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling cpufeatures v0.2.17
+   Compiling nihilo-lang v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lang)
+   Compiling sha2 v0.10.9
+   Compiling png v0.18.1
+   Compiling toml v0.9.12+spec-1.1.0
+   Compiling nihilo-lab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lab)
+   Compiling nihilo-geom v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-geom)
+   Compiling nihilo-motion v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-motion)
+   Compiling nihilo-mech v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-mech)
+   Compiling nihilo-check v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-check)
+   Compiling nihilo-native v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-native)
+    Finished `test` profile [optimized + debuginfo] target(s) in 1m 28s
+     Running tests/mad.rs (/opt/nihilo-worker/target/debug/build/nihilo-lab/4e6fbc78fb7e0064/out/mad-4e6fbc78fb7e0064)
+running 13 tests
+test a_gate_in_the_air ... ok
+test a_button_that_is_let_go_of ... ok
+test a_gate_that_follows_slowly ... ok
+test a_line_that_the_button_opens ... ok
+test a_net_that_keeps_its_charge ... ok
+test a_capacitor_that_empties_slowly ... ok
+test a_pin_that_only_listens ... ok
+test a_supply_that_gives_a_tenth_more ... ok
+test a_pump_past_the_button ... ok
+test a_swing_around_zero ... ok
+test a_gate_that_fills_slowly has been running for over 60 seconds
+test a_pin_that_shorts_the_supply ... ok
+test machines_of_another_reader has been running for over 60 seconds
+test a_gate_that_fills_slowly ... ok
+test machines_of_another_reader ... ok
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 326.66s
