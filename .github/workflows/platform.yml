@@ -40,7 +40,10 @@ jobs:
           name=nihilo-${{ inputs.target }}
           mkdir "$name"
           "$python" -I tools/notices.py ${{ inputs.target }} "$name/THIRD-PARTY.txt"
-          cp README.md README.en.md LICENSE NOTICE "$name/"
+          cp LICENSE NOTICE "$name/"
+          for readme in README.md README.en.md; do
+            "$python" -I tools/archive_readme.py $readme "$GITHUB_REPOSITORY" "$GITHUB_SHA" README.md README.en.md LICENSE NOTICE > "$name/$readme"
+          done
           if [ "$RUNNER_OS" = Windows ]; then
             cp target/release/nihilo.exe "$name/"
             7z a "$name.zip" "$name"

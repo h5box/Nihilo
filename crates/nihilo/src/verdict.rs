@@ -4,7 +4,7 @@
 use crate::deploy::verified;
 use crate::fab::Results;
 use crate::package::DIR;
-use crate::whole::adopted;
+use crate::whole::{adopted, is_bought};
 use crate::{Context, Done, Outcome, report};
 use nihilo_ir::machine::{Machine, UnitId};
 use nihilo_ir::*;
@@ -39,6 +39,9 @@ pub struct Open {
     pub what: Vec<String>,
     pub why: String,
 }
+
+/// What is said of a device of which a factory gets nothing.
+pub const BOUGHT: &str = "bought, nothing to make";
 
 /// What may stand around a name in the name of an attack or in a sentence.
 const AROUND: [char; 7] = ['(', ')', ',', ';', ':', '`', '='];
@@ -210,6 +213,9 @@ pub struct Boards {
     pub verdict: Option<BoardVerdict>,
     /// Why there is none.
     pub why: Option<String>,
+    /// Nobody makes anything of it, so nothing of it is judged either.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub bought: bool,
 }
 
 /// The verdict that the package of a device holds, if that belongs to its source, and the sum of the package.
@@ -232,11 +238,13 @@ impl Boards {
     pub fn all(c: &CompiledMachine, m: &Machine) -> Vec<Boards> {
         let one = |(design, used): (usize, &Used)| {
             let units = m.units.iter().filter(|u| u.design == design).map(|u| u.name.clone()).collect();
+            let bought = is_bought(m, design, used);
             let (package, verdict, why) = match taken(&used.project) {
+                _ if bought => (None, None, None),
                 Ok((package, v)) => (Some(package), Some(v), None),
                 Err(why) => (None, None, Some(why)),
             };
-            Boards { device: used.place.clone(), units, package, verdict, why }
+            Boards { device: used.place.clone(), units, package, verdict, why, bought }
         };
         c.devices.iter().enumerate().map(one).collect()
     }
@@ -258,6 +266,7 @@ impl Boards {
             _ => format!("{} ({})", self.device, self.called().replace('`', "")),
         };
         match (&self.verdict, &self.why) {
+            _ if self.bought => format!("{who}: {BOUGHT}"),
             (Some(v), _) => {
                 let counted = |n: usize, what: &str| format!("{n} {what}{}", if n == 1 { "" } else { "s" });
                 let mut told = vec![
@@ -307,7 +316,7 @@ pub fn of_machine(m: &Machine, all: &[Boards]) -> Value {
         }
         Some(json!({ "device": b.device, "units": b.units, "verdict": verdict }))
     };
-    all.iter().filter_map(one).collect()
+    all.iter().filter(|b| !b.bought).filter_map(one).collect()
 }
 
 /// The boards of a machine as a section of its `order.md`.
@@ -572,7 +581,7 @@ mod tests {
             open: vec![Open { what: vec!["esd +8kV on plug.P1".into()], why }, Open { what: Vec::new(), why: "how it smells".into() }],
         };
         let units = |n: usize| (1..=n).map(|i| format!("tip{i}")).collect::<Vec<_>>();
-        let b = |n, verdict, why| Boards { device: "tip".into(), units: units(n), package: None, verdict, why };
+        let b = |n, verdict, why| Boards { device: "tip".into(), units: units(n), package: None, verdict, why, bought: false };
         assert_eq!(
             b(60, Some(v.clone()), None).line(),
             "tip (tip1 to tip60, 60 in all): judged alone, 1 scenario passed, 30 attacks survived, its test finds 87 %, 2 things that nobody has judged"

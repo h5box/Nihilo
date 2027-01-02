@@ -72,11 +72,7 @@ registry/   ─┘             ├─► fab                      Gerber, BOM, S
 
 ## Quick start
 
-Install clang (version and commands for each platform under “Installation” below), then:
-
-```bash
-cargo install --locked --path crates/nihilo
-```
+Install clang and lld, take the archive for your system from the [releases](../../releases), and put the program `nihilo` in it into a directory of your `PATH`. “Installation” below has the commands, and how to compile it yourself.
 
 Create a project from the `sentinel` template:
 
@@ -123,7 +119,7 @@ Firmware and simulator are compiled with clang. Install clang and lld, version 1
 
 If it is somewhere else, name it in the environment variable `NIHILO_CLANG`.
 
-Then `nihilo` itself. If the [releases](../../releases) have an archive for your system, unpack it and use it. Otherwise clone this repository and compile it there, with Rust 1.89 or later, on Windows also with the C++ part of the build tools of Visual Studio, which the installer of Rust offers:
+Then `nihilo` itself. If the [releases](../../releases) have an archive for your system, unpack it: the program in it is all there is. Put it into a directory of your `PATH`, on Linux and macOS for example `sudo install nihilo /usr/local/bin/`. `nihilo explain` has the documents without the web. Otherwise clone this repository and compile it there, with Rust 1.89 or later, on Windows also with the C++ part of the build tools of Visual Studio, which the installer of Rust offers:
 
 ```bash
 cargo install --locked --path crates/nihilo
@@ -189,12 +185,12 @@ nihilo fab
 
 ```text
 ...
-monitor 0.1.0: 8 scenarios passed, 25 promises kept
+monitor 0.1.0: 9 scenarios passed, 32 promises kept
 attacks   303 survived, 2 not judged
           judged by scenario `boot`, 2.5 s long, unless a finding names another
           ...
 heat      usb.ldo at 62 C inside, with 50 C around the device
-test      finds 81 % of 220 assembly mistakes in 91 s, with 8 contacts and 2 plugs
+test      finds 81 % of 220 assembly mistakes in 92 s, with 9 contacts and 2 plugs
           94 % of the 190 that an instrument can show; only looking finds 26
           a board passes even without buzzer.dfly, drx, dtx, usb.tvs
 outside   54.8 x 42.8 x 14.9 mm, and 1.0 mm stand out of the lid, no lower because of oled; ...
@@ -202,7 +198,7 @@ weight    21 to 50 g
 cost      5.73 USD per device at 100 pieces, the work of printing, shipping and taxes not included
           parts 3.70, bare boards 0.33, set-up and stencil 0.34, feeders 0.34, surface joints 0.48, joints by hand 0.17, printed plastic 0.35, screws 0.03
 
-build/fab: 48 files; order.md says how to order, `nihilo deploy` prepares it
+build/fab: 49 files; order.md says how to order, `nihilo deploy` prepares it
 ```
 
 For a first look take `nihilo fab --draft`. A small board has its pictures, size and price in less than a minute; then it computes how many assembly mistakes the test would find, unless it expects more than a minute for that: `nihilo fab` does it in any case.
@@ -213,7 +209,7 @@ Look at the result. This writes `build/view.html`, a page with board and enclosu
 nihilo view
 ```
 
-Other beginnings: without `--from` a light that blinks, `battery` a thermometer with a display and a lithium cell (it keeps its promises in `sim`, but `fab` writes no files for the factory yet: 9 V or 12 V in the place of its cell destroy the regulator), `wifi` a lamp on the network (`check` warns that the maker of its radio module no longer recommends it for new designs), `lever` a small machine of two boards, a cable and a joint.
+Other beginnings: without `--from` a light that blinks, `battery` a thermometer with a display and a lithium cell (it keeps its promises in `sim`, but `fab` writes no files for the factory yet: 9 V or 12 V in the place of its cell destroy the regulator), `wifi` a lamp on the network, `lever` a small machine of two boards, a cable and a joint.
 
 </details>
 

@@ -20,6 +20,54 @@ The sheet that told the buyer of a cell that nothing is soldered stood first her
 
 Until 1 January, 16:30, all this was written without reading `crates/`. From then on I have read the files behind the sheet for the order and the jig, to repair them.
 
+## The first hour of a newcomer (2 January, the archive of 79c921c8c)
+
+An empty directory, a home of its own, nothing but the archive for Linux, its `README.en.md`, `nihilo help`, `init` and `explain`. The one who tried it has made devices with
+Nihilo for two days and knew the words; what a stranger to the language stumbles over at first sight is therefore missing here. Four cores. Times by the clock.
+
+It went through, the whole way: unpacked and `init --from sentinel` at 06:48, `check` in 0.15 s, the first `sim` in 11 s, `dev` with its page in 16 s and an edit running 1.7 s after it was
+saved, `fab` in 5 min 38 s, `deploy` at once. Then a device of my own: a tea timer with a knob that turns and is pressed, a display and a buzzer, from `nihilo init tea`
+at 06:52 to a `fab` that passes at 07:07, 15 minutes, with two rounds of `fab` of 3 min 42 s and 2 min 39 s. 28 parts, 161 attacks survived, 6.43 USD at 50 pieces. But its case cannot be closed: see the first line.
+
+### To be repaired before the release
+
+- **The case of a knob cannot be closed, and everything is green.** The shaft of `switch/ec11e` ends 24.5 mm above the board; its package says so in a comment, and gives `opening button`. `fab`
+  prints a solid cap for it, `button-SW1.stl`, 9.5 mm across, in the very place of the shaft, and a lid of ordinary height over it all. `nihilo init`, a `Knob` and `fab --draft` show it. The page shows a flat button. `outside .. 14.9 mm` ought to be some 31 mm, and a
+  `limits size` is judged by the wrong number. `switch/pec11r` has the same line. A knob wants a round hole and its height; there is no kind of `opening` for that which does not print a cap or call it a window.
+- **The README's own example warns that it fails, and it does not.** `fab` of an untouched `sentinel`: "warning[R012]: `boot` breaks promises before anybody attacks the device: expect term "monitor 0.1.0" by 1s (seen:
+  not received)", "help: let the device pass `nihilo sim` first". It had passed `sim`, and `sim --exact`. Again for `late-supply`. The greeting comes once after power-up, and
+  the attack finds the device at work: R004 in DIAGNOSTICS says that such promises are left out, R012 blames the device. Repeated in 15 s: `nihilo redteam 'esd +8kV on usb.j.VBUS at rest'`.
+- **Whoever turns a knob gets "the device does not find back to work", for a device that is well.** `error[R004]` at `miswire usb.j.CC1 to GND for 1s`, `power-loss host at rest for 1s` and two more. `turned` is a place, not a movement: the scenario ends at -3,
+  the next round begins there, and "one step back" is a step forward. After a cut supply the firmware begins at 3 minutes and the knob comes back from -3: 6 minutes (worked out from when the display read what, not traced).
+  The help says "let a watchdog restart the firmware", which it had. What cures it is a scenario that first turns to the stop (`set knob.turned -25 over 500ms`) and ends at 0. Either redteam puts the
+  stimuli back before it judges, or R004 says: the scenario did not begin with `knob.turned` where it began the first time.
+- **A forgotten `hal_i2c_init()` is answered with wrong advice.** "warning[S047]: the firmware switches mcu.PC1, `bus`, .. but the pin is no output .. help: make it one before: hal_pin_mode(.., HAL_OUT)". For a pin of an `i2c`
+  function it has to say `hal_i2c_init(BOARD_BUS, 400000)` first. `oled.h` does not say that the bus has to be begun either, and the error beside it says only "nothing that can be read stood on `oled`".
+- **The README for an archive sent the newcomer to Rust.** REPAIRED in the text of both languages. `cargo install --locked --path crates/nihilo` was the first command of Quick start, and the archive has no `crates`; where to put the
+  program was not said. The page inside the archive points 59 times to `docs/` and `examples/`, pictures too, and none of that is there: it now says so and names `nihilo explain`. Better still
+  would be links that lead to the repository on the web, in the copy that goes into the archive. Nobody has tried the line for macOS and Windows.
+- **Numbers and a sentence of the README were of an older program.** REPAIRED. 9 scenarios and 32 promises instead of 8 and 25, 49 files, 92 s with 9 contacts; `check` of `wifi` no longer warns of its radio module, since the template has another one.
+
+### Later
+
+- `expect oled "1:00" by 64s` passed "at 830ms": the text had stood there since a minute before the press that it was meant for. The language has the cure (`at 63s { press knob; expect .. by 200ms }`), and nobody points to it. A note
+  when a `by` is kept before the last event of its scenario would.
+- `--draft` and `fab` into a file or a pipe write a line for every step of progress: 111 of 184 lines of the draft are `test plan: .. of 64 runs`. An agent pays for each of them. One line in ten seconds is enough where nobody watches.
+- `place` of a board that is too small: "F001: buzzer.bz does not fit" names the part that came last, not how much is missing. 72 x 40 mm instead of 60 x 36 was a guess.
+- `Q011`: "nobody at the jig can do `set knob.turned -25`". A hand can, like a press. So no knob is ever tested, and the jig lets a board pass without its buzzer transistor.
+- The page shows a knob as a slider from -1000 to 1000: one point of the screen is five clicks. Two buttons, one click each way, would do. And the button that pulls the cable is called "Disconnect connected".
+- A button that is the D and E of a knob is "knob button", and the timer's own words (`turned`, `pressed`) are nowhere explained to whoever looks at the page.
+- `supply 18.97mA on average, 5.382A at most, at 155ms`: the sentence that explains it (capacitors that charge, no inductance of the cable) is in `report.md` and not in `sim`, where one is frightened first.
+- `S046` greets everybody who draws on a display: "goes 20.17ms without a rest". The template gets it too. With nothing else waiting in the program it is no news.
+- `M012` asks for a ring of foam at the buzzer of the template; then the template should have it, or sit closer to the lid. Its lamp lies "7.7 mm deep in a hole of 2 mm: out of sight from 7 degrees aside".
+- `nihilo parts "led lumens>=1"` answers a wrong word with 170 words. The nearest five would help.
+- `.mcp.json` calls `nihilo` by its bare name: it works only once the program is in the PATH.
+
+### What was right
+
+`help` in two groups, `explain example`, and the errors E001, E010, E040, T010: each says what to type next. `redteam first`, 4 attacks in 12 s, showed the trouble with the knob before any board was made. `dev` keeps the last good version
+running after a mistake. `deploy` refuses a package whose source has changed and names the file. `order.md` can be followed without having ordered before.
+
 ## Door sign (examples/door-sign)
 
 How long, by the clock, for an agent: `init` at 13:34, glass, server and plug as packages by 13:49, the first picture on the simulated glass at the
