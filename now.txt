@@ -1,6 +1,6 @@
 make-hub-2: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/arm6/hub fab --effort 4
-moves 1.8 of 3.0 s, shorted 1.6 of 2.0 s, servos-shorted 1.4 of 1.5 s, stops 1.1 of 3.0 s
-moves 1.8 of 3.0 s, shorted 1.6 of 2.0 s, servos-shorted 1.4 of 1.5 s, stops 1.1 of 3.0 s
-moves 1.9 of 3.0 s, shorted 1.6 of 2.0 s, servos-shorted 1.4 of 1.5 s, stops 1.2 of 3.0 s
-5/11: servos-shorted passed after 252.9 s
-moves 1.9 of 3.0 s, shorted 1.7 of 2.0 s, stops 1.3 of 3.0 s, first-welded 0.1 of 0.9 s
+placing the parts: 0 of 2 attempts done, 30 s so far
+placing the parts: 0 of 2 attempts done, 40 s so far
+laying the tracks: 50 s so far
+laying the tracks: 60 s so far
+laying the tracks: 70 s so far; 48 of 80 nets fight for room
