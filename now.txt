@@ -1,6 +1,6 @@
 pp-grip-fab: judge a45914509665ec2814d41c15e14868eb3ec248d4 examples/blower/grip fab --effort 4
-too-cold-to-charge 10.5 of 14.0 s, waits-until-it-is-cooler 6.0 of 9.4 s, plug-in-a-run 2.0 of 5.2 s, pulled-while-charging 0.8 of 7.0 s
-too-cold-to-charge 11.8 of 14.0 s, waits-until-it-is-cooler 7.0 of 9.4 s, plug-in-a-run 2.7 of 5.2 s, pulled-while-charging 1.5 of 7.0 s
-too-cold-to-charge 13.0 of 14.0 s, waits-until-it-is-cooler 7.8 of 9.4 s, plug-in-a-run 3.9 of 5.2 s, pulled-while-charging 2.5 of 7.0 s
-waits-until-it-is-cooler 8.9 of 9.4 s, plug-in-a-run 5.0 of 5.2 s, pulled-while-charging 4.0 of 7.0 s, plug-pulled-and-put-back 0.2 of 11.0 s
-pulled-while-charging 5.3 of 7.0 s, plug-pulled-and-put-back 1.2 of 11.0 s, soldering-the-pack 3.3 of 5.0 s, plus-and-minus-swapped 0.8 of 4.5 s
+runs-empty-by-a-low-reading 8.1 of 9.0 s, program-hangs 11.2 of 12.7 s
+program-hangs 12.0 of 12.7 s
+program-hangs 12.6 of 12.7 s
+54/54: program-hangs passed after 124.1 s
+comparing the mean of the bridges with their pulses in `waits-until-it-is-cooler`
