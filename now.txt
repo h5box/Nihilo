@@ -1,6 +1,6 @@
-pp-g2-board1: part 74004a8f09e2459815fba3eb7c917303d575a8f9 board 1
-test through_the_board_and_back ... ok
-test both_ends_face_each_other has been running for over 60 seconds
-test joint::is_routed_and_kicad_has_nothing_against_it has been running for over 60 seconds
-test what_cannot_be_a_pair ... ok
-test both_ends_face_each_other ... ok
+pp-g2-lang: part 74004a8f09e2459815fba3eb7c917303d575a8f9 language, heat, case and bodies
+   Compiling nihilo-check v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-check)
+   Compiling nihilo-native v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-native)
+   Compiling nihilo-solid v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-solid)
+   Compiling nihilo-fab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-fab)
+   Compiling nihilo-decompile v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-decompile)
