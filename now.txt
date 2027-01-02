@@ -1,6 +1,6 @@
 m-grip4: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blower/grip fab --effort 4
-the pieces to blame: 23 of 52 runs after 26 min, waiting for `tolerance resistors high capacitors high chips high supply high` (7 min so far)
-the pieces to blame: 23 of 52 runs after 26 min, waiting for `tolerance resistors high capacitors high chips high supply high` (8 min so far)
-the pieces to blame: 24 of 52 runs
-the pieces to blame: 24 of 52 runs after 27 min, waiting for `tolerance resistors high capacitors high chips high supply high` (6 min so far)
-the pieces to blame: 24 of 52 runs after 28 min, waiting for `tolerance resistors high capacitors high chips high supply high` (6 min so far)
+the pieces to blame: 31 of 52 runs after 36 min, waiting for `tolerance device 1` (3 min so far)
+the pieces to blame: 32 of 52 runs
+the pieces to blame: 32 of 52 runs after 37 min, waiting for `tolerance device 1` (4 min so far)
+the pieces to blame: 32 of 52 runs after 37 min, waiting for `tolerance device 1` (4 min so far)
+the pieces to blame: 33 of 52 runs
