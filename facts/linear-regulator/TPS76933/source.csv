@@ -1,0 +1,27 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS769 100mA, 16V, Low-Dropout Linear Regulator",,,,,1
+document,SLVS203F,,,,,1
+revision,F,,,,,1
+date,JANUARY 2025,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps769.pdf,,,,,-
+sha256,8b45e7f7d5e0947e53b096c719115c39d83479cf7e4504d386cfb6d59053ceda,,,,,-
+pages,46,,,,,-
+number,TPS76933DBVR,SOT-23-5,-40C..125C,reel 3000,-,37
+number,TPS76933DBVT,SOT-23-5,-40C..125C,reel 250,-,37
+number,TPS76901DBVR,SOT-23-5,-40C..125C,reel 3000,adjust_range=1.25V..5.5V,36
+number,TPS76901DBVT,SOT-23-5,-40C..125C,-,adjust_range=1.25V..5.5V,36
+number,TPS76912DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.2V,36
+number,TPS76912DBVT,SOT-23-5,-40C..125C,-,output_voltage=1.2V,36
+number,TPS76915DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.5V,36
+number,TPS76918DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.8V,36
+number,TPS76925DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.5V,36
+number,TPS76925DBVT,SOT-23-5,-40C..125C,-,output_voltage=2.5V,36
+number,TPS76927DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.7V,36
+number,TPS76927DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=2.7V,36
+number,TPS76928DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.8V,36
+number,TPS76928DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=2.8V,36
+number,TPS76930DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.0V,37
+number,TPS76930DBVT,SOT-23-5,-40C..125C,-,output_voltage=3.0V,37
+number,TPS76950DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=5.0V,37
+number,TPS76950DBVT,SOT-23-5,-40C..125C,-,output_voltage=5.0V,37

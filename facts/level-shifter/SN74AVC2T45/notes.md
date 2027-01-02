@@ -1,0 +1,7 @@
+- Both VCCA and VCCB operate independently over 1.2..3.6 V (supply_order=any, page 14), but Section 8.3 (page 17) recommends powering up VCCA before or with VCCB (DIR is referenced to VCCA).
+- A1/A2 and B1/B2 bear 4.6 V when input or Hi-Z/powered-off and VCCA+0.5 V / VCCB+0.5 V while actively driving (absolute=4.6V with over-supply=0.5V, Table 5.1).
+- Table 5.5 also lists VOH = VCCO - 0.2 V min at IOH = -100 uA across 1.2..3.6 V (omitted from output_high as a formula); VOL/VOH at 1.2 V (3 mA) give TYP values only (0.25 V / 0.95 V).
+- input_current for A1/A2/B1/B2 uses IOZ (5 uA max over -40..85 C; Ioff is also 5 uA max); DIR has II max 1 uA.
+- No output-enable (OE) pin and no internal pull resistors; unused inputs must be tied to VCCI or GND (pages 5, 15-17).
+- Figures 8-1 and 8-3 (pages 15-16) swap pins 2 and 3 (A2/A1), contradicting Figure 4-1, Pin Functions (page 3), and Table 8-1 (2=A1, 3=A2); page 14 text also says SN74AVC2T45-Q1 above Table 7-1.
+- Package Option Addendum (page 21) includes SN74AVC2T45DCUT (reel 250) alongside SN74AVC2T45DCUR (reel 3000); both are -40..85 C (unlike DDF/DCTRG4 at -40..125 C).

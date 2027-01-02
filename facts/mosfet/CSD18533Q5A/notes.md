@@ -1,0 +1,8 @@
+- Package is TI VSONP-8 (DQJ / Q5A, 5 mm x 6 mm); pins 5-8 merge into the exposed drain pad below (EP, name D), giving 9 pads total.
+- Package Option Addendum (p.11) lists CSD18533Q5A (reel 2500) and CSD18533Q5AT (reel 250); .B plating variants are omitted per forms.md.
+- Recommended PCB pattern (p.9) is asymmetric (F6 0.63..0.68 vs F7 0.70..0.80, merged drain pad F10 4.9..5.0), so pads are in lands.csv and land_* in case.csv are -.
+- lands.csv uses midpoints of the p.9 MIN/MAX table with the 1.27 mm pitch (F4+F5 MIN = 1.27 mm; F4+F5 midpoints exceed F3 MAX), splitting the drain copper into fingers 5-8 (F6) and EP (F10-F6).
+- RthJA in 5.2 Thermal Information (p.3) gives only MAX 50 C/W on 1 in^2 2 oz Cu (min pad is 125 C/W on p.4); p.1 footnote 1 cites typical 40 C/W for the 3.2 W and 17 A TA ratings.
+- No RDS(on) > 100 C table row, no gate plateau voltage table row, and no continuous body diode current rating are printed (curves only on p.5-6).
+- Section 6.2 (p.7) has only TI's generic ESD caution without naming or drawing a gate protection diode (gate_diode=no).
+- PDF has 12 pages including the 10-Nov-2025 Package Option Addendum (p.11) and Important Notice (p.12); sha256 matches the expected edition.

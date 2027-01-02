@@ -1,0 +1,7 @@
+- SW to PGND allows -5 V to 42 V for < 10 ns transients (p.4); BOOT to SW absolute min is -0.3 V (p.4); AGND to PGND is -0.3 V to 0.3 V.
+- Table 6.5 (p.5) prints misprint "Rising thresholdi" for VIN_UVLO and gives VEN_HYS = 0.4 V rather than VEN_FALL (text pp.11,16 informally states < 1 V shuts down).
+- IEN max is 100 nA at VEN = 2 V (first row, used in values.csv) and 1 uA at VEN = 36 V (p.5).
+- Sec. 8.2.2.7 (p.20) recommends 4.7 uF to 10 uF for CIN (Fig. 21 p.17 uses 10 uF); Sec. 7.3.7 (p.14) gives CBOOT 0.1 to 0.47 uF (Pin Functions p.3 and Fig. 21 p.17 specify 470 nF / 0.47 uF).
+- case.csv uses the newer DDA0008B drawings (4214849/B, 09/2025, pp.34-35); legacy DDA drawings (4202561/F & 4208951-6/D, 2011-2012, pp.31-33) have smaller EP (1.65..2.40 x 2.65..3.10) and different signal lands (5.75 centres, 2.2 x 0.5) with the same 2.95 x 4.90 copper EP.
+- On p.35, EP is solder-mask defined: copper size (2.95 x 4.9 mm) is used in case.csv rather than solder mask opening (2.71 x 3.4 mm).
+- Plating variants ending in .A, .B, and G4 (p.28) are omitted per forms.md.

@@ -1,0 +1,9 @@
+- Per Table 8-1 (p. 34), TPS769xxyyy without M3 suffix is the legacy chip (TPS769xxyyyM3 is the new chip); all specs are read from legacy-chip rows (no M3 parts appear in POA pp. 36-37).
+- EN is active-low (nEN in pins.csv per forms.md); Section 6.4.3 (p. 24) mistakenly says forcing EN below VIL disables the device, contradicting Table 4-1 (p. 3), Section 6.3.1 (p. 21), and Table 6-1 (p. 24).
+- Pin 4 (FB/NC) is NC (no-connect) on fixed-output TPS76933; Table 5.3 VOUT (1.25-5.5 V) is the adjustable output range (TPS76901), not a fixed-output operating range.
+- Table 5.5 (p. 5) gives two JEDEC boards for legacy chip: Low K (1s: 259 C/W, 386 mW; taken as first printed) and High K (2s2p: 180 C/W, 555 mW); RthetaJC 65.8 C/W has no side and DBV has no bottom pad.
+- Legacy IQ (p. 5) prints 17 uA typ for 0mA < IOUT < 100mA at 25 C (quiescent_current) and 28 uA max at IOUT = 100mA over full temp (loaded_current).
+- UVLO, thermal shutdown temps (173/157 C), 1.5 kohm output pulldown, 750 us soft-start, and internal EN pullup (floating disables) apply only to the new chip (M3), so left - for legacy TPS76933DBVR.
+- Typical application schematics (pp. 1, 25) show 2.2 uF Cout (new chip); legacy chip requires >= 4.7 uF with 0.2-10 ohm ESR (Table 5.3 p. 4, Section 7.2.2.3 p. 27).
+- source.csv lists all DBV order numbers from pp. 36-37 (incl. Obsolete DBVT with - packing; TPS76901 is adjustable with VFB = 1.224 V), omitting .A/G4/G4.A plating variants; p. 1 says legacy fixed is 1.5-5 V though TPS76912DBVR is listed.
+- Legacy VEN abs max is VIN + 0.3 V (p. 3) and operating max is VIN (p. 4); IEN at nEN = 0 V is -1 to 1 uA (typ 0 uA), entered unsigned per Rule 9.

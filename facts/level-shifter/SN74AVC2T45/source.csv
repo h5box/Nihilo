@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"SN74AVC2T45 2-Bit, Dual Supply, Bus Transceiver with Configurable Level-Shifting and Translation",,,,,1
+document,SCES531N,,,,,1
+revision,N,,,,,1
+date,FEBRUARY 2025,,,,,1
+address,https://www.ti.com/lit/ds/symlink/sn74avc2t45.pdf,,,,,-
+sha256,529ba542c86b51eb16c32325b5c3abf04981f15c7fda0588a0aba045b301a256,,,,,-
+pages,38,,,,,-
+number,SN74AVC2T45DCUR,VSSOP-8,-40C..85C,reel 3000,-,21
+number,SN74AVC2T45DCUT,VSSOP-8,-40C..85C,reel 250,-,21
