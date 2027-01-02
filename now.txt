@@ -1,5 +1,6 @@
 m-roof3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/blind/roof-window fab --effort 4
-   Compiling nihilo-ir v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-ir)
-   Compiling nihilo-lang v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lang)
-   Compiling nihilo-lab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lab)
-   Compiling nihilo v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo)
+24/27: held_while_it_opens passed after 71.8 s
+magnets_turned 2.0 of 2.2 s, too_weak_says_so 2.4 of 2.8 s, clocks_apart 1.2 of 1.5 s
+25/27: clocks_apart passed after 22.2 s
+26/27: magnets_turned passed after 35.6 s
+27/27: too_weak_says_so passed after 39.0 s
