@@ -450,8 +450,9 @@ pub fn places(s: &Show, page: &Path, screens: Vec<Value>) -> Value {
                     && height(other) > height(inner)
                     && (0..2).all(|k| other[0][k] - 1.5 < centre(k) && centre(k) < other[1][k] + 1.5)
             });
+            let shaft = d.body(p.part).openings.iter().any(|o| o.kind == OpeningKind::Shaft);
             let click = [centre(0), centre(1), if top { inner[1][2] } else { inner[0][2] }];
-            json!({ "part": p.part, "path": d.parts[p.part].path, "top": top, "inner": inner, "outer": outer, "click": click, "covered": covered })
+            json!({ "part": p.part, "path": d.parts[p.part].path, "top": top, "inner": inner, "outer": outer, "click": click, "covered": covered, "shaft": shaft })
         })
         .collect();
     // Points of the copper of every pad, a little inside of its edge, from what

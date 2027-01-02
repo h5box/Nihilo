@@ -14,8 +14,7 @@ part FuseClip5 {
     source {
         maker "Xucheng Elec"; mpn "5x20"; lcsc "C3130"
         by-hand; fitting "Its legs go through the board. The small stop at one side keeps a fuse from sliding out, so it points away from the other clip."
-        price 0.0331USD from 20; price 0.0256USD from 200; price 0.0222USD from 600
-        as-of "2027-01-01"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/0c1ef92a18e8841a075d1672a74834b8.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/0c1ef92a18e8841a075d1672a74834b8.pdf"
     }
     // The document has no land pattern. A leg of 1.10 x 0.35 mm is 1.21 mm across its corners at the most: 1.4 mm, which also bears the 0.3 mm that
     // their distance of 4.8 mm may be off.
