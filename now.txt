@@ -1,6 +1,6 @@
 cortex-open-program: test 72e923ba86079058241cc8500d6b034a81d12186 -p nihilo --lib --test dev --test live --test project --test port --test firmware --test compare --test examples --test brain
-     Running tests/examples.rs (/opt/nihilo-worker/target/debug/build/nihilo/0b91437aa828e079/out/examples-0b91437aa828e079)
-running 2 tests
-test every_blind_example_still_plays has been running for over 60 seconds
-test no_example_has_errors has been running for over 60 seconds
-test no_example_has_errors ... ok
+test a_device_stands_on_its_foot has been running for over 60 seconds
+test a_diode_that_its_converter_burns_is_no_package has been running for over 60 seconds
+test a_directory_of_packages_is_explained_by_what_is_in_it has been running for over 60 seconds
+test a_draft_after_a_run_by_hand_knows_the_currents has been running for over 60 seconds
+test a_device_stands_on_its_foot ... ok
