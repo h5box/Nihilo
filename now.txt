@@ -1,6 +1,6 @@
 m-reader3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/busbars/reader fab --effort 4
-attacks: 0 of 174 runs after 2 min, waiting for `supply supply at 22.8V` (2 min so far), `supply supply at 25.2V` (2 min so far), `supply supply sags to 21.6V` (2 min so far) and 1 more
-attacks: 0 of 174 runs after 2 min, waiting for `supply supply at 22.8V` (2 min so far), `supply supply at 25.2V` (2 min so far), `supply supply sags to 21.6V` (2 min so far) and 1 more
-1/174 attacks, last supply supply at 22.8V
-attacks: 2 of 174 runs after 3 min, waiting for `supply supply sags to 21.6V` (3 min so far), `supply supply sags to 19.2V` (3 min so far), `supply supply sags to 16.8V` (51 s so far) and 1 more
-attacks: 2 of 174 runs after 3 min, waiting for `supply supply sags to 21.6V` (3 min so far), `supply supply sags to 19.2V` (3 min so far), `supply supply sags to 16.8V` (81 s so far) and 1 more
+attacks: 2 of 174 runs after 12 min, waiting for `supply supply sags to 21.6V` (12 min so far), `supply supply sags to 19.2V` (12 min so far), `supply supply sags to 16.8V` (10 min so far) and 1 more
+attacks: 2 of 174 runs after 12 min, waiting for `supply supply sags to 21.6V` (12 min so far), `supply supply sags to 19.2V` (12 min so far), `supply supply sags to 16.8V` (10 min so far) and 1 more
+attacks: 2 of 174 runs after 13 min, waiting for `supply supply sags to 21.6V` (13 min so far), `supply supply sags to 19.2V` (13 min so far), `supply supply sags to 16.8V` (11 min so far) and 1 more
+attacks: 2 of 174 runs after 13 min, waiting for `supply supply sags to 21.6V` (13 min so far), `supply supply sags to 19.2V` (13 min so far), `supply supply sags to 16.8V` (11 min so far) and 1 more
+attacks: 2 of 174 runs after 14 min, waiting for `supply supply sags to 21.6V` (14 min so far), `supply supply sags to 19.2V` (14 min so far), `supply supply sags to 16.8V` (12 min so far) and 1 more
