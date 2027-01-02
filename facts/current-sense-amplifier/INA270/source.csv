@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"INA27x Voltage Output, Unidirectional Measurement Current-Shunt Monitor",,,,,1
+document,SBOS381E,,,,,1
+revision,E,,,,,1
+date,JANUARY 2018,,,,,1
+address,https://www.ti.com/lit/ds/symlink/ina270.pdf,,,,,-
+sha256,4d71547e7ade4ead0f935a13f95549bebe87c2e0515dc424e24c50eb2ae8895a,,,,,-
+pages,28,,,,,-
+number,INA270AIDR,SOIC-8,-40C..125C,reel 2500,-,20
+number,INA270AID,SOIC-8,-40C..125C,-,-,20
+number,INA271AID,SOIC-8,-40C..125C,tube 75,gain=20V/V,20
+number,INA271AIDR,SOIC-8,-40C..125C,reel 2500,gain=20V/V,20

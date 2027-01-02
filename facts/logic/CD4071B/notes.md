@@ -1,0 +1,6 @@
+- Shared datasheet covers CD4071B (quad 2-input OR), CD4072B (dual 4-input OR), and CD4075B (triple 3-input OR); PDF embeds both a 2009 POA (pp. 5-8) and a 2026 POA (pp. 16-19). All 9 SOIC (D) 14-pin orderable numbers (omitting .A, E4, G4 lead-finish variants) are included; CD4075BMT appears only on p. 6, and obsolete M/MT entries print no carrier type (packing = -).
+- Pinout discrepancy: p. 4 Terminal Assignments (used here) assigns 1=A, 2=B, 5=C, 6=D, 8=E, 9=F, 12=G, 13=H, whereas p. 1 Functional Diagram and p. 2 Fig. 5 swap the two symmetric inputs of each gate (1=B, 2=A, 5=D, 6=C, 8=F, 9=E, 12=H, 13=G).
+- max output current (2.4 mA) takes IOL Min. at the highest printed supply (VDD = 15 V) over full temperature (+125 C) per rules (3.4 mA at +25 C; 0.36 mA at 5 V / +125 C).
+- VOL and VOH tables on p. 1 print no load current (isink=-, isource=-); loaded drive currents IOL Min. and IOH Min. are listed in separate mA rows.
+- supply_current takes the highest supply row VDD = 20 V (0.02 uA typ at 25 C, 150 uA max at +85/+125 C; 5 uA max at 25 C).
+- No thermal resistance (RthetaJA/RthetaJB), junction temperature, or ESD HBM rating is printed; package dissipation on p. 2 is 500 mW up to 100 C (derating 12 mW/C above 100 C).

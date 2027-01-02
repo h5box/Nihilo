@@ -1,0 +1,8 @@
+- Contradictions: Section 7.4 Thermal Information (p.4) gives RthJA = 78.8 C/W, whereas Section 7.5 Electrical Characteristics (p.6) still lists 150 C/W for SO-8; took 78.8 C/W from Thermal Information.
+- Contradictions: Electrical Characteristics (p.5) lists output buffer gain GBUF = 2 V/V for both parts, whereas Fig. 16 note (p.12) states INA270 buffer gain is 1.4 and INA271 is 2.
+- Pinout: PRE OUT and BUF IN written PRE_OUT and BUF_IN; pin 7 (NC) has Note 1 "no internal connection" (kind no-connect), though the Pin Functions table (p.3) and Fig. 23 layout tie it to ground.
+- Ratings: Table 7.1 (p.3) omits a voltage absolute maximum rating for BUF IN (only lists V_S, V_IN+/V_IN- with +-18 V differential, OUT/PRE OUT, and 5 mA input current into any pin).
+- Specs: CMRR at 25 C over -16 V..+80 V is 80 dB min (120 dB typ), while over -40 C..+125 C it is 100 dB min over +12 V..+80 V only; took 100 dB min by rule 6c (widest temperature range), though designers below +12 V VCM only get 80 dB.
+- Specs: I_Q at 25 C (VOUT = 2 V) is 700 uA typ / 900 uA max; over -40 C..+125 C (VSENSE = 0 mV) is 350 uA typ / 950 uA max; took 700 uA typ and 950 uA max by rule 6c.
+- Specs: sense_range MAX is formula (VS - 0.2)/Gain (left -); gain_error at 25 C is +-0.2% typ / +-1% max (+-2% max over temp); 5 kohm internal input resistors (p.11/p.1) vary up to +-30% (p.12); output accuracy degrades for VSENSE < 20 mV (p.13-14).
+- Ordering: INA270AID is marked Obsolete on p.20 with `-` packing; TI `.A` and `G4` plating/environmental variants omitted per Section 2.

@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TMUX13xx 5-V, Bidirectional 8:1, 1-Channel and 4:1, 2-Channel Multiplexers with Injection Current Control",,,,,1
+document,SCDS426E,,,,,1
+revision,E,,,,,1
+date,OCTOBER 2022,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tmux1309.pdf,,,,,-
+sha256,6f6e30632464b27a506371c19ed4de99d46f143123b80521c698f4c877320750,,,,,-
+pages,46,,,,,-
+number,TMUX1309PWR,TSSOP-16,-40C..125C,reel 2000,-,32
+number,TMUX1308PWR,TSSOP-16,-40C..125C,reel 2000,switches=1 ways=8,32

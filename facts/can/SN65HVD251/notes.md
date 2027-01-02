@@ -1,0 +1,6 @@
+- No IEC 61000-4-2 contact ESD rating is printed (`esd-bus` is `-`); Table 6.1 lists IEC 61000-4-4 EFT ±3 kV and ISO 7637 ±200 V transients on CANH/CANL, and Table 6.2 gives HBM ±14 kV on CANH/CANL/GND vs ±6 kV all pins.
+- No `R_thetaJA` is printed in C/W (`theta-ja` is `-`); Table 6.13 (p. 8) gives SOIC (D) Low-K 576 mW (4.8 mW/C derating, first printed) and High-K 924 mW (7.7 mW/C) at TA = 25 C.
+- Table 6.1 (p. 4) omits TJ max (`junction_most` is `-`) and VREF; Table 6.3 gives recommended TJ max 145 C, differential VID -6 V to 6 V, and Table 6.9 gives thermal shutdown 165 C typ.
+- Table 6.7 (p. 6) splits receiver threshold into VIT+ (750 typ, 900 max mV, first printed) and VIT- (500 min, 650 typ mV).
+- For pin D, Figure 25 (p. 20) shows a 100-kohm pull-up resistor to VCC (with 1-kohm series resistor), while the Block Diagram (p. 17) shows a pull-up current source; RS has an internal pull-up current source (open -> standby/recessive, p. 19).
+- POA (p. 31) lists only SN65HVD251DR (plus omitted .A and G4 suffixes) in SOIC (D) 8; SN55HVD251 is WSON (DRJ) only and SN65HVD251P is PDIP (P).

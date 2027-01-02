@@ -1,0 +1,18 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"CD4071B, CD4072B, CD4075B Types CMOS OR Gates",,,,,1
+document,SCHS056D,,,,,1
+revision,D,,,,,1
+date,August 2003,,,,,1
+address,https://www.ti.com/lit/ds/symlink/cd4071b.pdf,,,,,-
+sha256,e6108f3d67797b70a86cefb73ddab280a0c8fdd803982ff99d7b31b9d0d077cf,,,,,-
+pages,34,,,,,-
+number,CD4071BM96,SOIC-14,-55C..125C,reel 2500,-,16
+number,CD4071BM,SOIC-14,-55C..125C,-,-,16
+number,CD4071BMT,SOIC-14,-55C..125C,-,-,16
+number,CD4072BM96,SOIC-14,-55C..125C,reel 2500,gates=2 gate_inputs=4,16
+number,CD4072BM,SOIC-14,-55C..125C,-,gates=2 gate_inputs=4,16
+number,CD4072BMT,SOIC-14,-55C..125C,-,gates=2 gate_inputs=4,17
+number,CD4075BM96,SOIC-14,-55C..125C,reel 2500,gates=3 gate_inputs=3,17
+number,CD4075BM,SOIC-14,-55C..125C,-,gates=3 gate_inputs=3,17
+number,CD4075BMT,SOIC-14,-55C..125C,-,gates=3 gate_inputs=3,6

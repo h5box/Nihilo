@@ -1,0 +1,8 @@
+- Continuous switch current in Table 7.1 (p. 7) is split into ±50 mA (-40°C to +85°C) and ±25 mA (-40°C to +125°C); `amps` takes 25 mA for the widest temperature range per Rule 1.6c. Section 10.4 (p. 29) mentions 100 mA at 85°C, contradicting Table 7.1/7.3.
+- Power dissipation `Ptot` (500 mW, p. 7) derates linearly above TA = 80°C at 7.2 mW/°C for TSSOP; valid at 25°C ambient.
+- Tables 7.6–7.8 specify all rows at VDD ±10% (nominal VDD for typical), written as ranges (1.62V..1.98V, 2.25V..2.75V, 2.97V..3.63V, 4.5V..5.5V).
+- `on_ohms_flat` is not specified (Table 7.6 gives channel-to-channel matching ΔRON, not flatness over signal).
+- `on_time` and `off_time` at 5 V have two load lines (CL = 50 pF first, CL = 15 pF second); took the first printed (50 pF) per Rule 1.6d.
+- `break_time`, `charge`, and `bandwidth` have rows for 1.8 V, 2.5 V, 3.3 V, and 5 V with no supply rule; took the first printed (1.8 V) per Rule 1.6d (at 5 V: tBBM 33 ns typ, QINJ -6.5 pC, BW 500 MHz).
+- `TMUX1308PWR` (8:1 1-ch sibling in the same TSSOP-16 package) is listed in `source.csv`; `.A` lead-finish variants are omitted.
+- Package outline PW0016A (p. 43) has no thermal pad (unlike WQFN BQB); `theta_jc_bottom` is N/A.

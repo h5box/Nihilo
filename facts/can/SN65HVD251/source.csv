@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,SNx5HVD251 Industrial CAN Bus Transceiver,,,,,1
+document,SLLS545G,,,,,1
+revision,G,,,,,1
+date,NOVEMBER 2002–REVISED OCTOBER 2015,,,,,1
+address,https://www.ti.com/lit/ds/symlink/sn65hvd251.pdf,,,,,-
+sha256,fbeca5e73a04dfd65ba13bb9dcb5a9af46a61130bfc74b6fbb5731693df1ae29,,,,,-
+pages,43,,,,,-
+number,SN65HVD251DR,SOIC-8,-40C..125C,reel 2500,-,31

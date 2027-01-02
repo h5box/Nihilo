@@ -1,0 +1,17 @@
+pad,name,kind
+1,S0B,analog
+2,S2B,analog
+3,DB,analog
+4,S3B,analog
+5,S1B,analog
+6,nEN,input
+7,NC,no-connect
+8,GND,ground
+9,A1,input
+10,A0,input
+11,S3A,analog
+12,S0A,analog
+13,DA,analog
+14,S1A,analog
+15,S2A,analog
+16,VDD,power-in

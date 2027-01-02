@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TMAG5123 In-Plane, High-Precision, High-Voltage, Hall-Effect Switch",,,,,1
+document,SLYS030,,,,,1
+revision,*,,,,,3
+date,MAY 2021,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tmag5123.pdf,,,,,-
+sha256,4ee51195185aef65bd4a2f8d58c495766103ceea3b58a1378f3a5eb603289af9,,,,,-
+pages,32,,,,,-
+number,TMAG5123B1CQDBZR,SOT-23-3,-40C..125C,reel 3000,-,25
+number,TMAG5123B1CQDBZT,SOT-23-3,-40C..125C,-,-,25
+number,TMAG5123C1CQDBZR,SOT-23-3,-40C..125C,reel 3000,operate=7.5mT,25
+number,TMAG5123C1CQDBZT,SOT-23-3,-40C..125C,-,operate=7.5mT,25
+number,TMAG5123D1CQDBZR,SOT-23-3,-40C..125C,reel 3000,operate=10.9mT,25
+number,TMAG5123D1CQDBZT,SOT-23-3,-40C..125C,-,operate=10.9mT,25
