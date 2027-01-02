@@ -1,0 +1,8 @@
+- UCC27538DBVR/DBVT also use SOT-23-6 (DBV) but are omitted from source.csv because UCC27538 is a different device with an incompatible pinout and no EN pin.
+- control is left as - because UCC27531 is a single-channel low-side driver (split output OUTH/OUTL for one gate) without two bridge sides.
+- Pulse abs max ratings (p. 6): OUTH/OUTL -2 V to VDD+0.3 V (200 ns); IN/EN -6.5 V to 27 V (1.5 us).
+- Table 8.5 (p. 7) lists only UVLO start-up current IDDoff at VDD=7.0 V (100/200/300 uA, misprinted as "UCC25731"); operating supply_current is taken from Section 10.2.1.2.7 (p. 26, "less than 1 mA"; Fig. 22 shows ~0.3 mA typ at 18 V).
+- ROH (7/12/20 ohm) is the DC PMOS pull-up resistance only; during low-to-high switching the hybrid NMOS pull-up gives ~3x ROL effective resistance (p. 20).
+- EN is pulled up to internal VREF=5.8 V via 500 kohm (leaving EN floating enables the driver); IN is pulled down to GND via 230 kohm (p. 16).
+- Input/EN thresholds are tested at VDD=18 V (table header) and described as VDD-independent; if IN or EN swings >15 V at >2 V/ns, add a 150-ohm series resistor (p. 19).
+- Page 1 features list VDD 10-35 V, but Recommended Operating Conditions (p. 7) specify 10-32 V (35 V is Abs Max).

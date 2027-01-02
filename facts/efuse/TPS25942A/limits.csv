@@ -1,0 +1,15 @@
+part,what,pin,low,high,page
+all,amps,,-,5A,1
+all,absolute,IN OUT PGTH PGOOD EN/UVLO OVP DMODE nFLT,-0.3V,20V,6
+all,absolute,dVdT ILIM,-0.3V,3.6V,6
+all,absolute,IMON,-0.3V,7V,6
+all,operating,IN,2.7V,18V,6
+all,operating,EN/UVLO OVP DMODE OUT PGTH PGOOD nFLT,0V,18V,6
+all,operating,dVdT ILIM,0V,3V,6
+all,operating,IMON,0V,6V,6
+all,max,PGOOD nFLT,-,10mA,6
+all,watts,,-,-,-
+all,theta-ja,,-,38.1C/W,6
+all,junction,,-40C,125C,6
+all,ambient,,-40C,125C,7
+all,esd-hbm,,-,2000V,6

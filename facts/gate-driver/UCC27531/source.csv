@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"UCC2753x 2.5-A and 5-A, 35-VMAX VDD FET and IGBT Single-Gate Driver",,,,,1
+document,SLUSBA7G,,,,,1
+revision,G,,,,,1
+date,JUNE 2019,,,,,1
+address,https://www.ti.com/lit/ds/symlink/ucc27531.pdf,,,,,-
+sha256,9972c63f3bce1252ad843a6f298ad0eb32725cd6673eb28bf194d3eccae4259c,,,,,-
+pages,50,,,,,-
+number,UCC27531DBVR,SOT-23-6,-40C..140C,reel 3000,-,35
+number,UCC27531DBVT,SOT-23-6,-40C..140C,reel 250,-,35

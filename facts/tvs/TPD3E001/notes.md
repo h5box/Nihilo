@@ -1,0 +1,6 @@
+- Table 6.1 (p. 4) misprints the 5.5 A peak pulse current row label as "Peak pulse power (tp = 8/20 us)" (cf. p. 1 Features: "5.5-A Peak Pulse Current (8/20-us Pulse)").
+- Table 6.5 (p. 5) prints positive-transient VC as VCC + 25 V (10 A HBM), VCC + 60 V (24 A IEC contact), and VCC + 100 V (45 A IEC air-gap); these formulas of VCC are omitted from clamp per rule 5, while the negative-transient numbers (-25 V, -60 V, -100 V) are recorded.
+- Pin 5 (VCC) is marked power-in per Pin Functions table (p. 3: "Power-supply input", 0.9 V to 5.5 V), though Section 9 (p. 9) notes the device is passive and VCC may be left unpowered with a 0.1 uF bypass capacitor.
+- Table 6.5 (p. 5) gives Cio = 1.5 pF at VCC = 5 V, bias VCC/2 (2.5 V), so capacitance_curve is -; Figure 1 also stops at 5.0 V (below 5.5 V standoff).
+- DRL0005A (p. 19) lead_length uses the bottom-view terminal length (0.2..0.4 mm), not the top-view outer lead protrusion (0.1..0.3 mm).
+- Document sha256 matches the previously listed edition (SLLS683F, Oct 2015).

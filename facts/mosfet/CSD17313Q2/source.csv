@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,CSD17313Q2 30-V N-Channel NexFET Power MOSFET,,,,,1
+document,SLPS260E,,,,,1
+revision,E,,,,,1
+date,SEPTEMBER 2015,,,,,1
+address,https://www.ti.com/lit/ds/symlink/csd17313q2.pdf,,,,,-
+sha256,a833a4cc6cc5471d2aa2faaed97ab37414a66162131a496d4a33080ae818910f,,,,,-
+pages,12,,,,,-
+number,CSD17313Q2,WSON-6,-55C..150C,reel 3000,-,11
+number,CSD17313Q2T,WSON-6,-55C..150C,reel 250,-,11

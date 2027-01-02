@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS7A7001 Very Low Input, Very Low Dropout, 2-Amp Regulator With Enable",,,,,1
+document,SBVS134F,,,,,1
+revision,F,,,,,1
+date,APRIL 2017,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps7a7001.pdf,,,,,-
+sha256,1331cad76d8c760c2a22729b0ac5ede3c79b3f23c6ac385757c59ae65c31dea7,,,,,-
+pages,25,,,,,-
+number,TPS7A7001DDAR,SOIC-8-EP,-40C..125C,reel 2500,-,15
+number,TPS7A7001DDA,SOIC-8-EP,-40C..125C,tube 75,-,15

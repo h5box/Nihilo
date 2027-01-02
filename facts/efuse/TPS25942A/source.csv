@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS25942x/44x 2.7 V-18 V, 5-A eFuse Power MUX With Multiple Protection Modes",,,,,1
+document,SLVSCE9D,,,,,1
+revision,D,,,,,1
+date,JUNE 2014 - REVISED OCTOBER 2017,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps25942a.pdf,,,,,-
+sha256,db79f36c7f24d8f64870db73a8397d87f77cff1ffaf43ac7b31cf942e2ddf2f2,,,,,-
+pages,58,,,,,-
+number,TPS25942ARVCR,WQFN-20,-40C..125C,reel 3000,-,50
+number,TPS25942ARVCT,WQFN-20,-40C..125C,reel 250,-,50
+number,TPS25942LRVCR,WQFN-20,-40C..125C,reel 3000,after_fault=latch,50
+number,TPS25942LRVCT,WQFN-20,-40C..125C,reel 250,after_fault=latch,50
+number,TPS25944ARVCR,WQFN-20,-40C..125C,reel 3000,overload=breaker,50
+number,TPS25944ARVCT,WQFN-20,-40C..125C,reel 250,overload=breaker,50
+number,TPS25944LRVCR,WQFN-20,-40C..85C,reel 3000,overload=breaker after_fault=latch,50
+number,TPS25944LRVCT,WQFN-20,-40C..85C,reel 250,overload=breaker after_fault=latch,50

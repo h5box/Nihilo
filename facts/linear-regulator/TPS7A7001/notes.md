@@ -1,0 +1,8 @@
+- Two DDA package drawing sets appear in the PDF: DDA (R-PDSO-G8) on p.19-21 (2011-2012, used per first-printed rule) and DDA0008B on p.22-23 (09/2025), which has a larger exposed pad (2.11-2.71 x 2.8-3.4 mm) and different land pattern (centres 5.4 mm, pad 1.55 x 0.6 mm).
+- `output_tolerance` uses the full-VIN (1.425-6.5 V), full-TJ line (-3% to 3% at IOUT=10 mA, p.6); narrower lines give +-2% at VIN=VOUT+0.5 V, IOUT=10 mA or VIN=1.8 V, IOUT=0.8 A, 0..85 C.
+- `shutdown_current` is 5 uA max (no typ) in Table 6.5 (p.6), contradicting p.1 Features ("1-uA") and section 7.3.1 p.8 ("less than 1 uA").
+- `I_EN` (0.2 uA max, p.6) is specified only at VEN=0 V (disabled), not while the part is on, so `enable_current` is `-`; EN must not be left floating (p.8).
+- No maximum settable VOUT is stated (`adjust_range` has only least 0.5 V, p.1), though VDO is tested over 0.5 V <= VOUT <= 5.0 V (p.6) and Table 2 (p.10) lists up to 5.0 V.
+- C_IN is 1-10 uF in Table 6.3 (p.5), though section 8.1.1 (p.10) says it is not required for stability; C_OUT > 47 uF requires C_FB >= 220 pF (p.5, p.10), and Figs. 1-2 (p.7) show a lower ESR instability region below ~1-30 mohm.
+- PowerPAD (EP) is strongly recommended tied to GND plane (p.4, Fig. 8 p.12), though p.4/p.13 permit leaving it electrically floating on a thermal plane; TA was deleted from Table 6.3 in Rev F, so `ambient` comes from p.15.
+- Block diagram (p.8) shows a UVLO block, but no UVLO thresholds are specified; `.B` lead-finish variants on p.15 are omitted per rules.

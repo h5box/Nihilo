@@ -1,0 +1,7 @@
+- `source.csv`: Omitted `.B` and `G4.B` variants (lead finish only).
+- `pins.csv`: Package has two exposed bottom pads numbered `7` (S) and `8` (D) in Sec 7.1 Pinout; kept numbers `7` and `8` since both cannot be named `EP`.
+- `limits.csv`: `VGS` max is `+10 / -8 V` (took smaller magnitude `8 V`).
+- `limits.csv`: `ID` at `TA = 25 °C` is listed as `7.3 A` (note 1, typical RθJA = 53 °C/W on 1 in² 2 oz Cu) despite `package limited` = `5 A` (and Fig. 12 capping DC current at `5 A`).
+- `limits.csv`: `theta-ja` is `67 °C/W` (max, 1 in² 2 oz Cu) from Sec 5.2; p. 1 note 1 cites typical `53 °C/W` and p. 4 cites max `228 °C/W` on minimum pad.
+- `values.csv`: No table entry for `RDS(on)` above 100 °C (`on_ohms_hot`), gate plateau voltage, or continuous body-diode current (`IS`).
+- `case.csv` / `lands.csv`: `below_across` and `below_along` give Drain pad 8 (`E1`, `D1`); used `lands.csv` because the PCB footprint (p. 9) has two asymmetric off-center exposed pads (7 and 8), with pad 7 aligned to pins 3/4 (width 0.400 mm).
