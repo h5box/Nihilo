@@ -1,6 +1,6 @@
 pp-grip-fab: judge a45914509665ec2814d41c15e14868eb3ec248d4 examples/blower/grip fab --effort 4
-looking for loads that are not at work in every scenario
-what takes power: 1 of 54 runs
-what takes power: 2 of 54 runs
-what takes power: 2 of 54 runs after 72 s, waiting for `off-and-on` (72 s so far), `turbo` (72 s so far), `full-speed` (53 s so far) and 1 more
-what takes power: 3 of 54 runs
+what the world does: 10 of 12 runs after 7 min, waiting for `drive.air` (7 min so far), `drive.reckons` (7 min so far)
+what the world does: 10 of 12 runs after 8 min, waiting for `drive.air` (8 min so far), `drive.reckons` (8 min so far)
+what the world does: 10 of 12 runs after 8 min, waiting for `drive.air` (8 min so far), `drive.reckons` (8 min so far)
+what the world does: 10 of 12 runs after 9 min, waiting for `drive.air` (9 min so far), `drive.reckons` (9 min so far)
+what the world does: 10 of 12 runs after 9 min, waiting for `drive.air` (9 min so far), `drive.reckons` (9 min so far)
