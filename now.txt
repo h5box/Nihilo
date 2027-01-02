@@ -1,6 +1,6 @@
 arm-bears-nihilo: test e1b47893b987faaeb39aef593158066a4fba3979 -p nihilo
-test models_compile_for_windows has been running for over 60 seconds
-test two_readers_agree_about_the_pins ... ok
-test tables_become_packages has been running for over 60 seconds
-test what_is_counted_from_the_supply_has_a_floor ... FAILED
-test what_is_rated_is_the_first_element ... FAILED
+test what_nobody_can_order_is_refused ... ok
+test what_the_two_readers_can_differ_in ... ok
+test which_way_round_pads_run ... ok
+test models_compile_for_windows ... ok
+test tables_become_packages ... FAILED
