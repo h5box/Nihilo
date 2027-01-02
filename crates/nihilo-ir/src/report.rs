@@ -1459,6 +1459,10 @@ pub struct RedteamReport {
     /// Scenarios that would come before that one.
     #[serde(default)]
     pub passed_over: Vec<PassedOver>,
+    /// Promises of that scenario which the device keeps from power-up on and not whenever the scenario begins, as a greeting: attacks on a
+    /// device at work are not judged by them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub after_power_up: Vec<String>,
     /// Loads that are off all through that scenario, and for each the one that shows them at work:
     /// some attacks are made again there.
     #[serde(default)]

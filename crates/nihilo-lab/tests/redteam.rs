@@ -2,6 +2,8 @@
 
 #[path = "redteam/devices.rs"]
 mod devices;
+#[path = "redteam/knob.rs"]
+mod knob;
 #[path = "redteam/odd.rs"]
 mod odd;
 #[path = "redteam/patients.rs"]
