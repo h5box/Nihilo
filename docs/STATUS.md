@@ -221,7 +221,7 @@ do no harm, 27 no instrument shows, and 15 pass.
   relays: `falls` plays 0.7 s of an arm that comes down against them, and `fab` took that for heat that goes on. Its source now says how seldom
   that happens, and what the relays bear is held against the air around them; no whole run has ended since. A supply that
   ripples at 10 kHz for good, by 2.4 V, would overload its capacitors, and the program does not say so. With 10 A in a room of 40 °C its driver ends at 79 °C. Its plugs, made for 85 °C, get to 78 °C on
-  the bare board, and beyond 85 °C behind a motor that nothing but itself cools; the board below a relay gets to 114 °C, and no document says whether that may be
+  the bare board, and beyond 85 °C behind a motor that nothing but itself cools; the board below a relay gets to 115 °C, and no document says whether that may be
   ([its README](../examples/joint24/README.md)). Its test of finished boards lets
   good ones pass and finds 56 % of 888 mistakes in the assembly. It never moves the motor and never opens the stop, for nobody at the jig can set the
   slide switch or push in a live plug: a board that lacks a part of the stop passes. Try the motor, the bus and the stop of every board by hand. At
@@ -294,7 +294,7 @@ What helps most comes first.
    - Then `examples/arm-driver`, then one `examples/joint24`, clamped, without a gear, on a supply with a limit for its current.
 2. **An arm that holds itself.** With the relays of `examples/joint24` it sinks and does not fall when the stop is pressed or the supply is gone; what
    would hold it is a brake with a spring. And a second contact in the emergency stop, read by the hub.
-3. **What the simulation should learn.** Losses at the edges, recovery and saturation. Two grounds. The second core of the RP2350, Standby and the
+3. **What the simulation should learn.** Losses at the edges, recovery and saturation. A voltage between two grounds. The second core of the RP2350, Standby and the
    HRTIM of the STM32. Surge, burst, and 9 to 20 V at a USB socket. How exact the hand of an arm is, with the play of its gears. A machine at a
    speed at which one can work with it.
 4. **What the factory side lacks.** An order that somebody sends. A copy of the assembler's preview, so that a wrong angle is seen in time. Prices for

@@ -163,7 +163,8 @@ wants a condition whole and with its unit: `volts>=60V`.
 
 ### E022 - Something required is missing
 
-A device without a ground net, or with two that nothing connects; a file without a
+A device without a ground net, or with two that nothing connects and from the second of which
+no net counts: wire them, or say `net F24 24V over FGND` if that side stays apart. A file without a
 `device`; a model element without a parameter that has no default. In a package also: an
 input without a `supply` or thresholds in volts, plated holes without the length of the
 `leads`, a machine-placed part without `cpl`, an `mcu` without its memory or start-up files,
@@ -239,6 +240,9 @@ other get there fast: every level that uses the one below twice doubles their nu
 The wires connect two nets that were declared with different voltages, or a supply
 with ground. The place shown is the wire that brought them together. A `port` with a range, such as `port vin 4.5V..28V`, takes every supply
 that stays within it.
+
+With two grounds also: one supply has two names that count from different grounds, such as a net of the device without `over`
+and the port of a module on the other side. Write `over FGND` at the net.
 
 ### E051 - No two signals to lay side by side
 
@@ -326,6 +330,16 @@ scenarios say what that means. Write at least one.
 ### E084 - A budget of nothing
 
 `--budget` is the number of variants that may be simulated, so it is 1 or more.
+
+### E085 - Not yet with a second ground
+
+The device has a side with a ground of its own (`net FGND ground`, `net F24 24V over FGND`), and this stage knows one ground only. Rather than
+pour copper over the gap, or measure against the wrong side, it says so. `check` and `sim` know both.
+
+`sim` in turn measures every voltage against the ground of its net by letting both lie at 0 V. That is right as long as nothing holds one
+against the other. A resistor and a capacitor over the gap do not; a source of the harness between the two sides does, and so does a part that
+bridges them, such as a resistor from a supply of one side to a signal of the other. Then `expect volts` of a net on the other side is refused,
+and the message names the part. `check` finds such a part without a scenario too (C086).
 
 ## Additions
 
@@ -843,6 +857,16 @@ others have a part of it and ask for the rest, 27 ohm for instance, close to the
 copied from one to the other makes the edges too low or too steep. Counted is the way from the pin to the plug, or to the
 next chip that speaks the same: resistors, beads and coils. A guard against sparks, a choke for both wires of the pair and the switch of a chip count
 as nothing, and so does a bridge of 0 ohm. The package says what its maker wants (`need series`); where it says nothing, nothing is found.
+
+### C086 - Something reaches over the gap
+
+The device has a side with a ground of its own, and a part joins it with another one: a resistor from a supply here to a signal
+there, a chip with a pin on the wrong side, a bridge between the grounds. Then the sides are not apart, and the first long cable
+or fault of the mains finds the way. What is made for the gap may cross it: isolators, optocouplers, relays, converters with two windings. It is known by
+the package, in whose `model` nothing leads from one side to the other. A resistor of 1 Mohm and more and a capacitor may cross
+as well; whether they bear the voltage between the sides, and whether copper and creepage are wide enough, nobody checks yet.
+
+If a name is on the wrong side, say `over FGND` behind the net. If the sides may be joined, the device has one ground: declare one.
 
 ### C069 - Measured against itself
 

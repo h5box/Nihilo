@@ -66,15 +66,8 @@ fn cut(d: &Design, path: &str, leads: &[Lead], more: &[(usize, usize)], henries:
         let old = &mut design.nets[lead.net];
         old.pins.retain(|r| !lead.pins.contains(r));
         old.pins.push(end(2 * i + 1));
-        let (name, kind, volts) = (format!("{path}.{}", old.name), old.kind, old.volts);
-        design.nets.push(Net {
-            name,
-            kind,
-            volts,
-            class: NetClass::default(),
-            pins: lead.pins.iter().copied().chain([end(2 * i)]).collect(),
-            origin: None,
-        });
+        let (name, kind, volts, over) = (format!("{path}.{}", old.name), old.kind, old.volts, old.over);
+        design.nets.push(Net { name, kind, volts, over, pins: lead.pins.iter().copied().chain([end(2 * i)]).collect(), ..Net::default() });
         pins.extend([Some(cable), Some(lead.net)]);
         // Where it was plugged in, the cable is now.
         for (harness, _) in design.plugs.iter_mut().filter(|(h, _)| lead.pins.contains(h)) {

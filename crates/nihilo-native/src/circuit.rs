@@ -117,7 +117,7 @@ pub fn feeders(d: &Design) -> BTreeSet<PartId> {
     // Between nodes of the whole design: a net, or one inside a part.
     let node = |id: PartId, p: &Part, n: &Node| -> Option<Result<NetId, (PartId, String)>> {
         match n {
-            Node::Pin(i) => p.pins[*i].filter(|net| *net != d.ground).map(Ok),
+            Node::Pin(i) => p.pins[*i].filter(|net| !d.is_zero(*net)).map(Ok),
             Node::Internal(name) => Some(Err((id, name.clone()))),
         }
     };

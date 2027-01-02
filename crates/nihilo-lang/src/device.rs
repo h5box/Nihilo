@@ -4,7 +4,7 @@ use crate::elab::{Elab, PartBuild};
 use crate::parser::{Arg, Node as Syntax, Value};
 use crate::partdef::{ParamValue, SIDES, same};
 use crate::read::{Args, Words, each_node, quantity, range, unknown, wrong};
-use crate::scenario::{find_net, find_part};
+use crate::scenario::{find_part, measured_net};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use std::collections::BTreeMap;
@@ -816,8 +816,8 @@ fn metric(a: &mut Args, d: &Design) -> Result<Metric, Diag> {
         "supply-current" => Metric::SupplyCurrent,
         "current" => Metric::PartCurrent { part: find_part(d, a.next("a part")?)? },
         "peak-current" => Metric::PartPeakCurrent { part: find_part(d, a.next("a part")?)? },
-        "rise-time" => Metric::RiseTime { net: find_net(d, a.next("a net")?)? },
-        "ripple" => Metric::Ripple { net: find_net(d, a.next("a net")?)? },
+        "rise-time" => Metric::RiseTime { net: measured_net(d, a.next("a net")?)? },
+        "ripple" => Metric::Ripple { net: measured_net(d, a.next("a net")?)? },
         _ => {
             return Err(wrong(arg, "a metric")
                 .help("cost, bom-lines, supply-current, current PART, peak-current PART, rise-time NET or ripple NET"));

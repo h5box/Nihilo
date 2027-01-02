@@ -168,7 +168,9 @@ stand `part`, `module`, `footprint`, `solid`, `gear`, `assembly`, `scenario`, `b
 ```
 net V3V3 3.3V                        // a supply; joining two different ones is an error
 net VIN 8V..25V                      // a supply that varies, such as a battery
-net GND ground                       // exactly one in a device
+net GND ground                       // the first one is the ground of the device
+net FGND ground                      // the ground of a side that stays apart
+net F24 24V over FGND                // counts from that one
 net LEVEL                            // a signal
 net MOTOR 24V amps 10A               // carries 10 A for good
 net PHASE_A amps 20A volts 30V       // a signal that reaches 30 V; `amps` comes first
@@ -179,6 +181,12 @@ sense amp.INP at shunt.A             // measures at this end of the shunt
 
 - With a range, `check` looks at both ends; added capacitors and copper distances take the upper one, a scenario what the
   source in `harness` gives. `board.h` has no number for it.
+- A device may have a side that an isolator, an optocoupler or a converter with two windings keeps apart. Its ground is a second
+  `net .. ground`, and its supplies say `over FGND`, right behind their voltage or at the end. Without `over` a net counts from the first
+  ground of the device, in a module from the first of that module. A ground from which no net counts that way has been forgotten and is
+  an error (E022). What `over` a signal has follows from the parts on it; it may say so as well: `net SIGNAL over FGND`. `expect volts F24` and every
+  other voltage are against the ground that the net counts from. `check` and `sim` know both sides, and a part that
+  joins them without being made for it is an error (C086); `layout`, `fab`, `redteam` and `faults` refuse such a device (E085)
 - At a port of a module a range is what it takes: `port vin 8V..30V` refuses a net of 12 V..36 V. A net with a range
   inside it has, behind a fuse, coil, diode or switch, what stands at the port.
 - What follows from `amps` and `volts` stands in `report.md`, the formulas in docs/FAB.md. `fab` makes room for the

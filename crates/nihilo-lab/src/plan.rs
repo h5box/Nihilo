@@ -104,6 +104,9 @@ pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Wa
 
 /// The same; keeps each board that was tried. `keep` is named after all other arguments.
 pub fn test_plan_kept(p: &Project, d: &Design, l: &Layout, f: &[Firmware], keep: &Keep, w: &mut Watch) -> Result<TestPlan, Diags> {
+    if let Some(unable) = d.one_ground_only("the production test") {
+        return Err(unable.into());
+    }
     w.say("test plan: contacts and good boards");
     let mut notes = Vec::new();
     let mut wires = wires::wires(d, l, f, &mut notes);

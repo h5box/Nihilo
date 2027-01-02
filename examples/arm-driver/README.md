@@ -107,7 +107,7 @@ python computer/go_on.py /dev/ttyACM0
 ```
 
 **The gripper may press on something**, the others may not: a joint that pushes against something for 0.7 s stops the arm. The
-gripper presses with what it has for a second, then with 40 % of its torque, and with 20 % when it gets warm; when it has reached its
+gripper presses with what it has for a second of more than 1.5 A, then with 40 % of its torque, and with 20 % when it gets warm; when it has reached its
 goal it is as strong as before. It is servo 6; another number, or 0 for none, goes into register 34 of the board.
 
 **Goals pass as they are.** A jump of the goal is a jump of the arm, at up to 288 degrees/s, and so is the first goal of a program

@@ -75,6 +75,9 @@ pub enum Heard<'a> {
 
 /// The same for somebody who wants to look at the board long before it is the best that can be found.
 pub fn layout_heard(d: &Design, shown: &Shown, o: &LayoutOptions, hear: &mut dyn FnMut(Heard)) -> Result<Layout, Diags> {
+    if let Some(unable) = d.one_ground_only("the layout") {
+        return Err(unable.into());
+    }
     let say = &mut |what: &str| hear(Heard::Word(what));
     let with = shown.laid_for(d);
     if !shown.nets.is_empty() {
