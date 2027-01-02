@@ -1,6 +1,6 @@
 pp-drive-fab-3: judge 97f949c4f8b9e991121e7e89bd34a6f9f3a3eb57 examples/blower/drive fab --effort 4
-blocked-inlet 1.4 of 1.6 s, cut-off 0.9 of 1.0 s, lower-breaks 0.8 of 1.0 s
-blocked-inlet 1.4 of 1.6 s, cut-off 0.9 of 1.0 s, lower-breaks 0.8 of 1.0 s
-blocked-inlet 1.4 of 1.6 s, cut-off 0.9 of 1.0 s, lower-breaks 0.8 of 1.0 s
-blocked-inlet 1.4 of 1.6 s, cut-off 0.9 of 1.0 s, lower-breaks 0.8 of 1.0 s
-blocked-inlet 1.4 of 1.6 s, cut-off 0.9 of 1.0 s, lower-breaks 0.8 of 1.0 s
+what takes power: 0 of 22 runs after 30 s, waiting for `starts` (30 s so far), `empty-cells` (30 s so far), `turbo` (30 s so far) and 1 more
+what takes power: 1 of 22 runs
+what takes power: 1 of 22 runs after 63 s, waiting for `starts` (63 s so far), `turbo` (63 s so far), `full-cells` (63 s so far) and 1 more
+what takes power: 1 of 22 runs after 2 min, waiting for `starts` (2 min so far), `turbo` (2 min so far), `full-cells` (2 min so far) and 1 more
+what takes power: 1 of 22 runs after 2 min, waiting for `starts` (2 min so far), `turbo` (2 min so far), `full-cells` (2 min so far) and 1 more
