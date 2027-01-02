@@ -1,6 +1,6 @@
 m-roof3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/blind/roof-window fab --effort 4
-24/27: held_while_it_opens passed after 71.8 s
-magnets_turned 2.0 of 2.2 s, too_weak_says_so 2.4 of 2.8 s, clocks_apart 1.2 of 1.5 s
-25/27: clocks_apart passed after 22.2 s
-26/27: magnets_turned passed after 35.6 s
-27/27: too_weak_says_so passed after 39.0 s
+wall: test plan: whether good boards come up: 126 of 128 runs
+wall: test plan: whether good boards come up: 127 of 128 runs
+wall: test plan: 16 of 129 good boards, about 2 min left
+wall: test plan: 32 of 129 good boards, about 70 s left
+wall: test plan: 48 of 129 good boards, about 60 s left
