@@ -1,6 +1,6 @@
 arm-bears-nihilo: test e1b47893b987faaeb39aef593158066a4fba3979 -p nihilo
-test a_splash_of_solder_does_not_hold_the_brake_off ... ok
-test joints_on_two_buses_go_as_one has been running for over 60 seconds
-test solder_beside_the_thermometer_of_the_motor_hides_no_heat ... ok
-test keeps_what_it_promises has been running for over 60 seconds
-test without_the_minus_of_its_plug_it_goes_off ... ok
+test models_compile_for_windows has been running for over 60 seconds
+test two_readers_agree_about_the_pins ... ok
+test tables_become_packages has been running for over 60 seconds
+test what_is_counted_from_the_supply_has_a_floor ... FAILED
+test what_is_rated_is_the_first_element ... FAILED
