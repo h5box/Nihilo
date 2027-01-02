@@ -1,0 +1,81 @@
+judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blower/drive fab --effort 4
+stopped, code stopped, 4654 s
+
+warning[F028]: cout is 1.72 mm from the edge of the board or a screw, 3 others less than 5 mm: ceramic of this size cracks when the board bends
+warning[Q004]: no contact reaches both programming pins, SWDIO and SWCLK: the jig cannot write the firmware, and nothing that needs it is tested
+warning[P013]: VBAT is made for 12A, and 4.61A is the most that any scenario brings (`turbo`): P001, P002 and P003 have judged no more than that
+warning[P013]: PHASE_A is made for 10.6A, and 1.53A is the most that any scenario brings (`lower-breaks`): P001, P002 and P003 have judged no more than that
+warning[P013]: SOURCE_A is made for 7.5A, and no scenario tells what flows in it: P001, P002 and P003 have not judged it
+warning[P013]: SOURCE_B is made for 7.5A, and 2.89A is the most that any scenario brings (`turbo`): P001, P002 and P003 have judged no more than that
+warning[P013]: SOURCE_C is made for 7.5A, and 3.01A is the most that any scenario brings (`cut-off`): P001, P002 and P003 have judged no more than that
+warning[Q004]: no contact reaches both programming pins, SWDIO and SWCLK: the jig cannot write the firmware, and nothing that needs it is tested
+how pieces differ: 2 of 8 runs
+how pieces differ: 3 of 8 runs
+how pieces differ: 4 of 8 runs
+how pieces differ: 4 of 8 runs after 79 s, waiting for `wind` (31 s so far)
+how pieces differ: 5 of 8 runs
+how pieces differ: 6 of 8 runs
+how pieces differ: 7 of 8 runs
+how pieces differ, the usual ones: 1 of 2 runs
+how pieces differ: 1 of 16 runs
+how pieces differ: 2 of 16 runs
+how pieces differ: 3 of 16 runs
+how pieces differ: 4 of 16 runs
+how pieces differ: 5 of 16 runs
+how pieces differ: 6 of 16 runs
+how pieces differ: 7 of 16 runs
+how pieces differ: 8 of 16 runs
+how pieces differ: 9 of 16 runs
+how pieces differ: 10 of 16 runs
+how pieces differ: 11 of 16 runs
+how pieces differ: 12 of 16 runs
+how pieces differ: 13 of 16 runs
+how pieces differ: 14 of 16 runs
+how pieces differ: 15 of 16 runs
+how pieces differ, the usual ones: 0 of 4 runs after 30 s, waiting for `blown` (30 s so far), `blown-when-empty` (30 s so far), `let-go` (30 s so far) and 1 more
+how pieces differ, the usual ones: 1 of 4 runs
+how pieces differ, the usual ones: 2 of 4 runs
+how pieces differ, the usual ones: 2 of 4 runs after 62 s, waiting for `blown` (62 s so far), `blown-when-empty` (62 s so far)
+how pieces differ, the usual ones: 3 of 4 runs
+how pieces differ: 0 of 32 runs after 30 s, waiting for `blown` (30 s so far)
+how pieces differ: 0 of 32 runs after 60 s, waiting for `blown` (60 s so far)
+how pieces differ: 0 of 32 runs after 2 min, waiting for `blown` (2 min so far)
+how pieces differ: 1 of 32 runs
+how pieces differ: 2 of 32 runs
+how pieces differ: 3 of 32 runs
+how pieces differ: 4 of 32 runs
+how pieces differ: 4 of 32 runs after 2 min, waiting for `blown` (50 s so far)
+how pieces differ: 4 of 32 runs after 3 min, waiting for `blown` (80 s so far)
+how pieces differ: 5 of 32 runs
+how pieces differ: 6 of 32 runs
+how pieces differ: 7 of 32 runs
+how pieces differ: 8 of 32 runs
+how pieces differ: 8 of 32 runs after 4 min, waiting for `blown-when-empty` (59 s so far)
+how pieces differ: 9 of 32 runs
+how pieces differ: 10 of 32 runs
+how pieces differ: 11 of 32 runs
+how pieces differ: 12 of 32 runs
+how pieces differ: 12 of 32 runs after 5 min, waiting for `blown-when-empty` (59 s so far)
+how pieces differ: 13 of 32 runs
+how pieces differ: 14 of 32 runs
+how pieces differ: 15 of 32 runs
+how pieces differ: 16 of 32 runs
+how pieces differ: 17 of 32 runs
+how pieces differ: 18 of 32 runs
+how pieces differ: 19 of 32 runs
+how pieces differ: 20 of 32 runs
+how pieces differ: 21 of 32 runs
+how pieces differ: 22 of 32 runs
+how pieces differ: 23 of 32 runs
+how pieces differ: 24 of 32 runs
+how pieces differ: 25 of 32 runs
+how pieces differ: 26 of 32 runs
+how pieces differ: 27 of 32 runs
+how pieces differ: 28 of 32 runs
+how pieces differ: 29 of 32 runs
+how pieces differ: 30 of 32 runs
+how pieces differ: 31 of 32 runs
+how pieces differ, the usual ones: 0 of 8 runs after 30 s, waiting for `lower-breaks` (30 s so far), `cooler-winding` (30 s so far), `hot-motor` (30 s so far) and 1 more
+how pieces differ, the usual ones: 0 of 8 runs after 60 s, waiting for `lower-breaks` (60 s so far), `cooler-winding` (60 s so far), `hot-motor` (60 s so far) and 1 more
+how pieces differ, the usual ones: 0 of 8 runs after 2 min, waiting for `lower-breaks` (2 min so far), `cooler-winding` (2 min so far), `hot-motor` (2 min so far) and 1 more
+how pieces differ, the usual ones: 0 of 8 runs after 2 min, waiting for `lower-breaks` (2 min so far), `cooler-winding` (2 min so far), `hot-motor` (2 min so far) and 1 more
