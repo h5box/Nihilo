@@ -1,6 +1,6 @@
 make-car-5: judge 3363df79f255291157c9c433bbbf93696db58951 examples/blind/turtle-car/car fab --effort 4
-the undisturbed device: 1 of 5 runs
-the undisturbed device: 4 of 5 runs
-looking for the moments at which an attack hurts most
-bringing the device to the moments at which the attacks begin
-11 attacks that are cheap and often deadly; scenario `start`, 0.38 s long, is the judge of most
+round 1: 16/45, about 4 min left
+round 1: 19/45, about 3 min left
+round 1: 25/45, about 2 min left
+round 1: 29/45, about 2 min left
+round 1: 37/45, about 40 s left
