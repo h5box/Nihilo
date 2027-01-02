@@ -1,6 +1,6 @@
-pp-grip-fab: judge a45914509665ec2814d41c15e14868eb3ec248d4 examples/blower/grip fab --effort 4
-what the world does: 11 of 12 runs after 17 min, waiting for `drive.reckons` (17 min so far)
-what the world does: 11 of 12 runs after 18 min, waiting for `drive.reckons` (18 min so far)
-what the world does: 11 of 12 runs after 18 min, waiting for `drive.reckons` (18 min so far)
-what the world does: 11 of 12 runs after 19 min, waiting for `drive.reckons` (19 min so far)
-what the world does: 11 of 12 runs after 19 min, waiting for `drive.reckons` (19 min so far)
+pp-grip-fab-2: judge 55c25bb639a61533a4790e39174840f1588a699e examples/blower/grip fab --effort 4
+short-of-20-mohm 4.8 of 5.7 s, short-of-50-mohm 2.7 of 5.7 s, short-of-100-mohm 2.4 of 5.7 s, half-broken-transistor 1.7 of 6.7 s
+short-of-50-mohm 4.3 of 5.7 s, short-of-100-mohm 3.5 of 5.7 s, half-broken-transistor 2.3 of 6.7 s, short-of-1-ohm 0.1 of 6.7 s
+short-of-50-mohm 5.0 of 5.7 s, short-of-100-mohm 4.5 of 5.7 s, half-broken-transistor 2.8 of 6.7 s, short-of-1-ohm 0.8 of 6.7 s
+half-broken-transistor 3.5 of 6.7 s, short-of-1-ohm 1.6 of 6.7 s, short-that-comes-and-goes 0.3 of 5.0 s, short-with-the-button-held 0.2 of 5.5 s
+half-broken-transistor 4.5 of 6.7 s, short-of-1-ohm 1.9 of 6.7 s, short-that-comes-and-goes 1.2 of 5.0 s, short-with-the-button-held 1.2 of 5.5 s
