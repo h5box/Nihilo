@@ -1,6 +1,6 @@
 m-fetch: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/fetch fab --effort 4
-arm/board: round 1: 139/199, about 30 s left
-arm/board: round 1: 150/199, about 30 s left
-arm/board: round 1: 199/199
-arm/board: round 1: 7/21, about 50 s left
-arm/board: round 1: 12/21, about 30 s left
+gripper/board: test plan: 96 of 129 good boards
+gripper/board: test plan: 112 of 129 good boards
+gripper/board: test plan: 128 of 129 good boards
+gripper/board: test plan: 129 of 129 good boards
+gripper/board: test plan: where VLOGIC to GND ends, which climbs for seconds, on 128 good boards
