@@ -1,6 +1,6 @@
 make-walks-5: judge 3363df79f255291157c9c433bbbf93696db58951 examples/blind/turtle-car/walks fab --effort 4
-how pieces differ: 14 of 216 runs
-how pieces differ: 27 of 216 runs
-how pieces differ: 40 of 216 runs
-how pieces differ: 51 of 216 runs
-how pieces differ: 68 of 216 runs
+the device at other supplies: 5 of 6 runs
+bringing the device to the moments at which the attacks begin
+watching the device long after its start
+the undisturbed device: 1 of 2 runs
+488 more attacks; scenario `start`, 0.38 s long, is the judge of most
