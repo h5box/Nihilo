@@ -66,3 +66,4 @@
 2 arm-j1-watched test c829c6ce75372ba2e37b2c7ba0bbf4febb251dc9 -p nihilo-native --test joint_watched
 8 arm-m35 stop arm-joint24i
 8 arm-joint24j judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/joint24 fab --effort 4
+5 arm-m36 stop arm-j1-solid
