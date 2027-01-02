@@ -1,6 +1,6 @@
 arm-joint24j: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/joint24 fab --effort 4
-attacks: 103 of 368 runs after 31 min, waiting for `miswire behind.P4 to VIN (24V) for 1s` (8 min so far), `miswire behind.P4 to VIN (24V) for good` (7 min so far), `miswire behind.P4 to VIN (24V) without supply` (6 min so far) and 1 more
-attacks: 103 of 368 runs after 32 min, waiting for `miswire behind.P4 to VIN (24V) for 1s` (8 min so far), `miswire behind.P4 to VIN (24V) for good` (8 min so far), `miswire behind.P4 to VIN (24V) without supply` (6 min so far) and 1 more
-attacks: 103 of 368 runs after 32 min, waiting for `miswire behind.P4 to VIN (24V) for 1s` (9 min so far), `miswire behind.P4 to VIN (24V) for good` (8 min so far), `miswire behind.P4 to VIN (24V) without supply` (7 min so far) and 1 more
-104/368 attacks, `miswire behind.P4 to VIN (24V) for good` is under way for 9 min, miswire behind.P4 to VIN (24V) for 1s has failed: R003 drv.VREF: voltage of 6V, the limit is 5.75V (datasheet of Drv8323h)
-105/368 attacks, `miswire behind.P4 to VIN (24V) for good` is under way for 9 min, miswire behind.P4 to V5 (5V) for good has failed: R003 mcu.PB10: current through the protection of 10.24mA, the limit is 1mA (datasheet of Stm32g431cb)
+attacks: 114 of 368 runs after 41 min, waiting for `miswire behind.P4 to VIN (24V) for good` (17 min so far), `miswire behind.P5 to VIN (24V) for 1s` (3 min so far), `miswire behind.P5 to VIN (24V) for good` (68 s so far) and 1 more
+attacks: 114 of 368 runs after 41 min, waiting for `miswire behind.P4 to VIN (24V) for good` (18 min so far), `miswire behind.P5 to VIN (24V) for 1s` (3 min so far), `miswire behind.P5 to VIN (24V) for good` (2 min so far) and 1 more
+attacks: 114 of 368 runs after 42 min, waiting for `miswire behind.P4 to VIN (24V) for good` (18 min so far), `miswire behind.P5 to VIN (24V) for 1s` (4 min so far), `miswire behind.P5 to VIN (24V) for good` (2 min so far) and 1 more
+attacks: 114 of 368 runs after 42 min, waiting for `miswire behind.P4 to VIN (24V) for good` (19 min so far), `miswire behind.P5 to VIN (24V) for 1s` (4 min so far), `miswire behind.P5 to VIN (24V) for good` (3 min so far) and 1 more
+115/368 attacks, about 1.5 h left, miswire behind.P4 to VIN (24V) for good has failed: R003 drv.VREF: voltage of 6V, the limit is 5.75V (datasheet of Drv8323h)
