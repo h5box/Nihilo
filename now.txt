@@ -1,6 +1,6 @@
 arm-driver3: judge d9c0208287261b1598303676cf50b77db9a5f7ba examples/arm-driver fab --effort 4
-round 1: 245 of 582 runs after 15 min, waiting for `mcu.IO18 open` (6 min so far), `mcu.IO19 open` (2 min so far), `mcu.IO19 to V3V3` (2 min so far) and 1 more
-round 1: 245 of 582 runs after 15 min, waiting for `mcu.IO18 open` (7 min so far), `mcu.IO19 open` (2 min so far), `mcu.IO19 to V3V3` (2 min so far) and 1 more
-round 1: 245 of 582 runs after 16 min, waiting for `mcu.IO18 open` (7 min so far), `mcu.IO19 open` (3 min so far), `mcu.IO19 to V3V3` (3 min so far) and 1 more
-round 1: 245 of 582 runs after 16 min, waiting for `mcu.IO18 open` (8 min so far), `mcu.IO19 open` (3 min so far), `mcu.IO19 to V3V3` (3 min so far) and 1 more
-round 1: 246/582, `mcu.IO19 open` is under way for 4 min
+round 1: 325 of 582 runs after 25 min, waiting for `mcu.IO20 open` (8 min so far), `qempty open` (39 s so far), `qempty.G open` (31 s so far) and 1 more
+round 1: 326/582, `mcu.IO20 open` is under way for 8 min
+round 1: 334/582, about 19 min left
+round 1: 342/582, about 19 min left
+round 1: 350/582, about 18 min left
