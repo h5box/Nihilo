@@ -1,6 +1,6 @@
 pp-grip-fab: judge a45914509665ec2814d41c15e14868eb3ec248d4 examples/blower/grip fab --effort 4
-watching whether the device stays at work while `drawer` moves its supplies
-watching whether the device stays at work while `switches-on-softly` moves its supplies
-watching whether the device stays at work while `full-speed` moves its supplies
-watching whether the device stays at work while `twelve-amps` moves its supplies
-watching whether the device stays at work while `eighteen-amps` moves its supplies
+watching whether the device stays at work while `short-with-the-button-held` moves its supplies
+watching whether the device stays at work while `short-before-it-closes` moves its supplies
+watching whether the device stays at work while `short-while-it-closes` moves its supplies
+watching whether the device stays at work while `short-from-the-start` moves its supplies
+watching whether the device stays at work while `runs-empty` moves its supplies
