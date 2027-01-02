@@ -304,10 +304,18 @@ device TurtleCar {
         plug.cable -- usb.usb
         net AWAKE_AT_CHARGER        // NSLEEP while a charger feeds the car, 0 V otherwise
         watch: ChargerWatch
-        watch.CHARGER -- mcu.in(charger)
-        watch.GATE -- qno.G
-        watch.PROG -- chg.PROG
-        watch.SLEEP -- NSLEEP
+        atgate: Probe
+        atprog: Probe
+        atsleep: Probe
+        atgate.TIP -- qno.G
+        atprog.TIP -- chg.PROG
+        atsleep.TIP -- NSLEEP
+        atgate.GND -- GND
+        atprog.GND -- GND
+        atsleep.GND -- GND
+        atgate.tells -- watch.gate
+        atprog.tells -- watch.prog
+        atsleep.tells -- watch.sleep
         watch.TOLD -- AWAKE_AT_CHARGER
         watch.GND -- GND
         term: Terminal
@@ -406,7 +414,6 @@ device TurtleCar {
         current ml ..2A
         current mr ..2A
         volts AWAKE_AT_CHARGER ..0.8V within 50ms
-        exclude watch "it only measures, in the simulator: on the table there is no such thing and it has no wires that could touch"
     }
 
     limits {

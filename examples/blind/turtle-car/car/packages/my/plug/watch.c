@@ -1,22 +1,22 @@
-#include <math.h>
-
+/* What the probes tell, see probe.c. */
 #include "nh_model.h"
 
-/* 4 V, from which on the chip charges, behind either divider: both pass 0.68 of it. And a twentieth of the full
- * current. */
-#define DIVIDED (4.0 * 0.68)
+/* 4 V, from which on the chip charges, behind the divider at the gate. And a twentieth of the full current. */
+#define DIVIDED (4.0 * 100 / 147)
 #define CHARGES 0.05
 
 typedef struct {
     double told;
-} watch;
+} told;
 
-static void look(nh_part *p, watch *w) {
-    const bool fed =
-        nh_volts(p, PIN_CHARGER) >= DIVIDED || nh_volts(p, PIN_GATE) >= DIVIDED || nh_volts(p, PIN_PROG) >= CHARGES;
-    const double volts = fed ? nh_volts(p, PIN_SLEEP) : 0;
-    if (fabs(volts - w->told) > 0.02 || (volts == 0 && w->told != 0)) {
-        w->told = volts;
+static double at(nh_part *p, int pin) {
+    return nh_on_shaft(p, pin).inertia - 1;
+}
+
+static void look(nh_part *p, told *t) {
+    const double volts = at(p, PIN_GATE) >= DIVIDED || at(p, PIN_PROG) >= CHARGES ? at(p, PIN_SLEEP) : 0;
+    if (volts != t->told) {
+        t->told = volts;
         nh_tune(p, ELEM_TOLD_VOLTS, volts);
     }
     nh_wake_at(p, nh_now(p) + 2 * NH_MS);
@@ -30,4 +30,4 @@ static void wake(nh_part *p, void *state) {
     look(p, state);
 }
 
-const nh_model watch_model = {.name = "watch", .state_size = sizeof(watch), .power = power, .wake = wake};
+const nh_model watch_model = {.name = "watch", .state_size = sizeof(told), .power = power, .wake = wake};

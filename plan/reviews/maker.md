@@ -185,6 +185,9 @@ What misled or did not help:
 - "No motor while 5 V are at the socket" has no words in `safety`: `when` takes an act such as `set plug.there 1`, and with the plug in and no voltage there is nothing
   to promise. What helps is a part of the harness that says both at once on a net of its own (`my/plug`, `ChargerWatch`), as the blower does for its speed.
 - Such a part is then broken like a cable: `watch.SLEEP to watch.VBUS` and a transistor of the board as second fault were "dangerous", though the wires of a voltmeter in the
-  simulator touch nothing. It wants `exclude watch "..."`. A word in the package that it only looks would spare everybody that line.
+  simulator touch nothing. A word in the package that it only looks would spare that. My first answer, `exclude watch "..."`, did harm: `watch.GATE to watch.GND` is the same
+  circuit as `qno.G to qno.S`, so the real fault counted as excluded with it, and only a run with a firmware known to be bad showed that. An `exclude` of one part should never take
+  a fault of another one with it, or say so aloud. What helped is one probe for each wire (`my/plug`, `Probe`), which tells what it sees on a shaft.
+- It has to look behind the socket (with `usb.VBUS open` the 5 V of the plug are still on that net, outside), and at no pin of the controller (a program gone mad lifts it).
 - A fault that one car in fifty squares has (a wheel that stops at the very edge of a slot) was found by the red team only as "stop" in four attacks that
   looked like four different causes, and three of them were gone with the next build. Nothing says that a device hangs by a hair. A thousand cheap runs did (`turtle-car/many`).
