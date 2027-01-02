@@ -1,6 +1,6 @@
 m-grip4: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blower/grip fab --effort 4
-the pieces to blame: 51 of 52 runs after 67 min, waiting for `tolerance resistors low capacitors low chips high supply low` (7 min so far)
-the pieces to blame: 51 of 52 runs after 67 min, waiting for `tolerance resistors low capacitors low chips high supply low` (8 min so far)
-looking at what goes on while a bus is held
-a held bus: 1 of 6 runs
-a held bus: 2 of 6 runs
+220/1026 runs, about 30 min left
+240/1026 runs, about 27 min left
+255/1026 runs, `too-much` is under way for 37 s
+259/1026 runs, `too-much` is under way for 67 s
+260/1026 runs, `too-much` is under way for 75 s
