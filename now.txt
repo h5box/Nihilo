@@ -1,6 +1,6 @@
 arm-bears-nihilo: test e1b47893b987faaeb39aef593158066a4fba3979 -p nihilo
-test no_black_pieces ... ok
-test the_description_is_whole ... ok
-test one_face_for_everything has been running for over 60 seconds
-test the_page_is_there_before_the_comparison ... ok
-test a_slow_form_is_not_compared ... ok
+test a_package_uses_the_files_of_another ... ok
+test a_header_of_several_controllers_is_the_one_of_the_project ... ok
+test a_program_for_each_controller ... ok
+test a_program_that_goes_wrong_is_told_by_its_line ... ok
+test a_package_without_a_jig_says_so ... ok
