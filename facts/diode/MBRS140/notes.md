@@ -1,0 +1,6 @@
+- Contradiction: Page 1 Features states "0.55 V Max @ 1.0 A, TJ = 25°C", while Page 2 Electrical Characteristics table specifies VF = 0.6 V max at iF = 1.0 A, TJ = 25 °C; table value 0.6 V is used per Section 1.3.
+- `surge_time` is 8.3 ms from Page 2 IFSM condition "Halfwave, Single Phase, 60 Hz"; `watts` (25 °C ambient) and `theta-ja` are not printed.
+- `forward_curve`: Page 2 Fig. 1 y-axis begins at 0.02 A (VF ≈ 0.23 V at 25 °C), so 0.01 A (1/100 of 1.0 A) is off-scale and omitted; 0.1 A (0.28 V) and 1.0 A (0.42 V) are read from the TC = 25 °C curve.
+- `capacitance` (160 pF at vr = 0 V) is taken from the printed text note inside Page 3 Fig. 4 ("NOTE: TYPICAL CAPACITANCE AT 0 V = 160 pF"); no capacitance row appears in the Page 2 table.
+- `theta_jl` (12 C/W at TL = 25 °C) is printed in a single `Value` column without max/typ qualifier on Page 2 (Fig. 5 also labels RθJC = 12 °C/W).
+- `esd-hbm` is "> 8000 V" (Class 3B) on Page 1; `SBRS8140T3G` has the AEC-Q101 automotive prefix (same electrical specs and SMB package as `MBRS140T3G` and `SBRS140T3G`).

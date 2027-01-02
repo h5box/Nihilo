@@ -1,0 +1,6 @@
+pad,name,kind
+1,GND,ground
+2,GND,ground
+3,nRESET,output
+4,VDD,power-in
+5,nMR,input

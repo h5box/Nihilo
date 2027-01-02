@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"LMR51420 SIMPLE SWITCHER® Power Converter 4.5-V to 36-V, 2-A, Synchronous Buck Converter in a SOT-23 Package",,,,,1
+document,SLUSEF6C,,,,,1
+revision,C,,,,,1
+date,OCTOBER 2021 – REVISED NOVEMBER 2022,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lmr51420.pdf,,,,,-
+sha256,8cc7e8bc4ef9adbaaebf47d6059a847796b004ad3cd82ce99102a0fa590693ea,,,,,-
+pages,33,,,,,-
+number,LMR51420XDDCR,SOT-23-6,-40C..150C,reel 3000,-,26
+number,LMR51420XFDDCR,SOT-23-6,-40C..150C,reel 3000,light_load=fixed,26
+number,LMR51420YDDCR,SOT-23-6,-40C..150C,reel 3000,frequency=1.1MHz,26
+number,LMR51420YFDDCR,SOT-23-6,-40C..150C,reel 3000,frequency=1.1MHz light_load=fixed,26

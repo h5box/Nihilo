@@ -1,0 +1,13 @@
+part,what,pin,low,high,page
+all,absolute,VCC1 VCC2,-0.5V,6V,4
+all,absolute,INA INB OUTC EN1,-0.5V,6V,4
+all,over-supply,INA INB OUTC EN1,-,0.5V,4
+all,absolute,EN2 INC OUTB OUTA,-0.5V,6V,4
+all,over-supply,EN2 INC OUTB OUTA,-,0.5V,4
+all,operating,VCC1 VCC2,2.25V,5.5V,5
+all,max,OUTA OUTB OUTC,-,2mA,5
+all,watts,,-,1536mW,10
+all,theta-ja,,-,81.4C/W,6
+all,junction,,-,150C,4
+all,ambient,,-55C,125C,5
+all,esd-hbm,,-,6000V,4

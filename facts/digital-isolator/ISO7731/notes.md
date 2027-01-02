@@ -1,0 +1,8 @@
+- watts uses Section 5.8 Safety Limiting Power PS = 1536 mW for DW-16 at TA=25C, TJ=150C, RthJA=81.4 C/W (p. 10); Section 5.5 Power Ratings lists max operating dissipation PD = 160 mW at 5.5 V / 50 MHz / 15 pF (p. 6).
+- Output current max = 2 mA from 3.3 V line of Recommended Operating Conditions (p. 5; 4 mA at 5 V, 1 mA at 2.5 V; AMR +/-15 mA).
+- VOH at 5 V (p. 11) prints MIN VCCO-0.4 V and TYP 4.8 V; recorded as output_high drop 0.2 V typ / 0.4 V max below 5 V supply.
+- Recommended Operating Conditions (p. 5) prints VIH/VIL (0.7/0.3 xVCC) for all inputs, while Electrical Characteristics (pp. 11, 13, 15) prints Schmitt thresholds VIT+(IN)/VIT-(IN) (0.6..0.7 / 0.3..0.4 xVCC).
+- ENx max input leakage is 30 uA at 3.3 V and 2.5 V (pp. 13, 15) vs 28 uA at 5 V (p. 11); internal pull-ups (1.5 Mohm on INx, 2 Mohm on ENx) are from Figure 7-3 (p. 27).
+- Working voltage is VIOWM = 1500 VRMS (p. 7, VDE/TDDB; ISO7731B basic insulation is 1000 VRMS); p. 9 safety certifications list 600 VRMS (IEC 62368-1/61010-1) and 250 VRMS (IEC 60601-1).
+- DW0016B land pattern (p. 44) shows IPC-7351 Nominal (7.3 mm clearance) and HV/Isolation Option (8.1 mm clearance); HV/Isolation Option is recorded to preserve CLR/CPG > 8 mm (pp. 7-8).
+- Omitted DBQ-16 (SSOP) orderables and TI .A plating variants from source.csv.

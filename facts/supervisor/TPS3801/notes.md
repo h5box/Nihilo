@@ -1,0 +1,7 @@
+- Abs max (p.2) lists "All other pins: -0.3 V to 7 V", while Supply voltage VDD has only 7 V max and nMR/nRESET each specify -0.3 V to VDD + 0.3 V; footnote 2 warns not to operate at 7 V for >1000 h continuously.
+- Recommended Operating Conditions (p.2) has a "Pull-up resistor value, nRESET >= Vpull-up / 50uA" row added in Rev E even though nRESET is push-pull (p.1, p.5).
+- max for nRESET is 2 mA from the VDD=3.3V VOL test condition (p.3); p.3 also tests VOL at 4 mA (VDD=6V) and abs max IOL/IOH is 5 mA (p.2).
+- VOH (p.3) is printed only as a formula of VDD (MIN VDD-0.2V at 500uA, VDD=1.6..6V; VDD-0.4V at 2mA/3.3V and 4mA/6V), so output_high is -.
+- glitch is tw at VDD = 3us min (p.4 Timing Requirements); p.4 Switching Characteristics also gives tPHL (VDD to nRESET) = 1us typ.
+- No thermal resistances (RthJA/RthJB/RthJC), power dissipation, or ESD HBM rating are printed in this datasheet (p.2 footnote 3 assumes TJ = TA).
+- Other orderables in source.csv include TPS3801-01DCKR (pin 5 is SENSE instead of nMR, VDD 1.6..4V) and TPS3800/TPS3802/TPS3801E18 (VDD 1.6..4V); p.1 headline rounds TPS3800/3802 delays to 100ms/400ms while p.2 and p.4 tables print 95ms/380ms.

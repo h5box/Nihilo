@@ -1,0 +1,7 @@
+- New edition: downloaded PDF has 34 pages and sha256 bdf47fadb56764bcc2be6725456091ab10689f5793dcc4a2ee65c80151bdbf98 (SCHS057C, Revised September 2003, with both an older 15-Oct-2009 POA on pp.5-8 and current 18-Sep-2026 POA on pp.16-19; Package Materials dated 1-Jan-2027), differing from previously recorded sha256.
+- Legacy Harris Semiconductor scan: no R_thetaJA, R_thetaJB, T_J, or ESD HBM values are printed; package dissipation P_D = 500mW for TA = -55C to +100C (derated 12mW/C to 200mW at +125C), max DC input current +-10mA, device dissipation per output transistor 100mW (p.1).
+- Output current `max` = 2.4mA is I_OL Min at highest VDD (15V, VO = 1.5V) over the full -55C to +125C range (+125C limit; 3.4mA min at +25C; symmetric I_OH Min is -2.4mA at VO = 13.5V).
+- V_OL Max and V_OH Min (p.2) are unloaded specs (no test current printed, so isink=- / isource=-); loaded drive is given separately as I_OL Min and I_OH Min.
+- Quiescent current `supply_current` uses the highest supply row printed in Static Characteristics (VDD = 20V, 0.02uA typ at 25C / 150uA max at +85C/+125C), though Recommended Operating Conditions max VDD is 18V (at 15V: 0.01uA typ / 30uA max).
+- Obsolete SOIC-14 variants (CD4073BM, CD4073BMT, CD4081BMT, CD4082BM, CD4082BMT) show `-` for packing in the 2026 POA (2009 POA gave qty 50 / 250 without carrier name).
+- Two SOIC-14 drawings appear (old p.14 `4040047-4/J` and modern p.23-24 `D0014A 4220718/A`); outline dimensions agree identically and p.23-24 includes the land pattern.

@@ -1,0 +1,7 @@
+- Page 1 (Package Information) and p. 3 (Figure 6-1) mislabel the package as DBV; all orderable numbers, p. 5 Thermal Information, p. 26 Package Option Addendum, and pp. 30-32 outline/land drawings are DDC (SOT-23-THIN, 6 pins, 1.1 mm max height).
+- Absolute max (p. 4): SW allows transient < 20 ns down to -3.0 V (up to 38 V); CB to SW has -0.3 V min alongside the 5.5 V max recorded as over-supply.
+- Recommended operating VOUT max (p. 4) is given as a ratio ("95% of VIN") rather than a fixed voltage, so output_range most is `-`.
+- EN floating behavior contradicts itself: Table 6-1 (p. 3) says "Do not float... If the EN pin is left floating, the device is disabled", while Section 8.3.3 (p. 12) says "cannot be left open or floating"; enable_open is taken as `off` from Table 6-1.
+- Figure 9-1 (p. 16) shows CIN = 2.2 uF, which is below the "4.7 uF or higher" requirement in Section 9.2.2.6 (p. 19), so input_capacitor typical is omitted; the p. 19 design example uses two 4.7 uF capacitors plus a 0.1 uF high-frequency bypass.
+- Thermal Information text (p. 5) notes RthetaJA = 80 C/W can be achieved on a 2-layer PCB, while the JEDEC JESD 51-7 table value recorded is 107.8 C/W.
+- Test conditions in Tables 7.5 (pp. 5-6) have a misprint "LM51420" instead of "LMR51420" on IHS_PK(OC) and ILS_V(OC).

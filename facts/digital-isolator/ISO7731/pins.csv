@@ -1,0 +1,17 @@
+pad,name,kind
+1,VCC1,power-in
+2,GND1,ground
+3,INA,input
+4,INB,input
+5,OUTC,output
+6,NC,no-connect
+7,EN1,input
+8,GND1,ground
+9,GND2,ground
+10,EN2,input
+11,NC,no-connect
+12,INC,input
+13,OUTB,output
+14,OUTA,output
+15,GND2,ground
+16,VCC2,power-in
