@@ -16,6 +16,8 @@ const Told = ({ of: { name, unit }, at }) => h("li", {},
 
 /** In one piece, which is the same as long as the names are: a field in which somebody types is not drawn anew with new limits. */
 const names = derived(() => JSON.stringify(now.real()?.takes?.map((n) => n.name) ?? []));
+/** The same for the field for words: how the button stands changes while somebody writes. */
+const hears = derived(() => !!now.real()?.hears);
 const Wanted = ({ name }) => h("li", { "data-takes": name },
   h("span", {}, name, () => h("small", {}, t("cable_takes", now.real()?.takes?.find((n) => n.name === name) ?? {}))),
   h(Prompt, { number: true, on: (text) => button.peek()?.sets({ [name]: Number(text) }), label: name }));
@@ -27,7 +29,7 @@ const Orders = () => h(Section, { title: T("cable_orders") },
   // Always there, or what is below would jump when somebody presses.
   h("p", { class: "small", role: "status", "data-button": () => now.real().button }, () => { const { button } = now.real(); return button === "free" ? "\u00a0" : t(`cable_${button}`); }),
   () => h("ul", { class: "lines" }, JSON.parse(names()).map((name) => h(Wanted, { name }))),
-  () => now.real().hears && h(Prompt, { on: (text) => button.peek()?.order(`${text}\n`), label: T("write") }),
+  () => hears() && h(Prompt, { on: (text) => button.peek()?.order(`${text}\n`), label: T("write") }),
   () => now.real().stopped && h("p", { class: "small", role: "alert", "data-stopped": "" }, T("cable_stopped")),
   () => now.resting() && h(Note, {}, T("cable_resting")),
   () => now.spent() !== "" && h(Note, {}, now.spent()), () => now.unsent() !== "" && h(Note, {}, now.unsent()), h(Note, {}, T("cable_how")));
