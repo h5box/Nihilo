@@ -25,8 +25,6 @@
 5 m-drive2 judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blower/drive fab --effort 4
 6 m-hub2 judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/arm6/hub fab --effort 4
 10 m-window2 judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/roof-window/window fab --effort 4
-6 make-hub-firmware test 2c1f5710541fdbb48934a2d2565a52c8a1a12f08 -p nihilo-native --test hub --test group
-6 make-hub-arm test 2c1f5710541fdbb48934a2d2565a52c8a1a12f08 -p nihilo --test arm
 9 make-hub-1 judge c20c93f93935a3467f75ca8d42f024bd3b8468a3 examples/arm6/hub fab --effort 4
 5 m-drive2-stop stop m-drive2
 10 m-wall2 judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/roof-window/wall fab --effort 4
