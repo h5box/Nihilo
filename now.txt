@@ -1,6 +1,6 @@
 m-duck3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/duck/board fab --effort 4
-attacks: 292 of 638 runs after 44 min, waiting for `bus MOTION_SDA low for 1s while pright takes 760mW` (3 min so far), `bus MOTION_SCL low for 1s while pright takes 760mW` (3 min so far), `serial zero random bytes 1` (2 min so far) and 1 more
-attacks: 292 of 638 runs after 44 min, waiting for `bus MOTION_SDA low for 1s while pright takes 760mW` (4 min so far), `bus MOTION_SCL low for 1s while pright takes 760mW` (3 min so far), `serial zero random bytes 1` (2 min so far) and 1 more
-attacks: 292 of 638 runs after 45 min, waiting for `bus MOTION_SDA low for 1s while pright takes 760mW` (4 min so far), `bus MOTION_SCL low for 1s while pright takes 760mW` (4 min so far), `serial zero random bytes 1` (3 min so far) and 1 more
-attacks: 292 of 638 runs after 45 min, waiting for `bus MOTION_SDA low for 1s while pright takes 760mW` (5 min so far), `bus MOTION_SCL low for 1s while pright takes 760mW` (4 min so far), `serial zero random bytes 1` (3 min so far) and 1 more
-attacks: 292 of 638 runs after 46 min, waiting for `bus MOTION_SDA low for 1s while pright takes 760mW` (5 min so far), `bus MOTION_SCL low for 1s while pright takes 760mW` (5 min so far), `serial zero random bytes 1` (4 min so far) and 1 more
+360/638 attacks, `serial zero line without end while pright takes 760mW` is under way for 5 min, last power-loss pack 2.739ms after power-up for 5ms
+371/638 attacks, `serial zero break of 100ms while pright takes 760mW` is under way for 5 min, last temperature start and work at -5C
+attacks: 375 of 638 runs after 65 min, waiting for `serial zero break of 100ms while pright takes 760mW` (6 min so far), `operator lvl pressed for good` (51 s so far), `operator lvl hammered` (50 s so far) and 1 more
+attacks: 375 of 638 runs after 66 min, waiting for `serial zero break of 100ms while pright takes 760mW` (7 min so far), `operator lvl pressed for good` (81 s so far), `operator lvl hammered` (80 s so far) and 1 more
+376/638 attacks, `serial zero break of 100ms while pright takes 760mW` is under way for 7 min, last operator lvl bounces for 20ms
