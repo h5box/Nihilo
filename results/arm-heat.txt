@@ -1,0 +1,15 @@
+test 3922d3d26e3485d1855feaff45549422c7e25061 -p nihilo-fab --test joint
+passed, code 0, 951 s
+
+   Compiling nihilo-ir v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-ir)
+   Compiling nihilo-lang v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lang)
+   Compiling nihilo-geom v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-geom)
+   Compiling nihilo-physics v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-physics)
+   Compiling nihilo-mech v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-mech)
+   Compiling nihilo-fab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-fab)
+    Finished `test` profile [optimized + debuginfo] target(s) in 1m 21s
+     Running tests/joint.rs (/opt/nihilo-worker/target/debug/build/nihilo-fab/ae73134e2a4a9ef9/out/joint-ae73134e2a4a9ef9)
+running 1 test
+test is_routed_and_kicad_has_nothing_against_it has been running for over 60 seconds
+test is_routed_and_kicad_has_nothing_against_it ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 867.36s
