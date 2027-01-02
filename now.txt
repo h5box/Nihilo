@@ -1,6 +1,6 @@
 m-duck3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/duck/board fab --effort 4
-the undisturbed device: 1 of 23 runs
-the undisturbed device: 1 of 23 runs after 3 min, waiting for `button` (3 min so far), `blocked` (30 s so far)
-the undisturbed device: 1 of 23 runs after 3 min, waiting for `button` (3 min so far), `blocked` (60 s so far)
-the undisturbed device: 2 of 23 runs
-the undisturbed device: 2 of 23 runs after 4 min, waiting for `button` (4 min so far), `blocked` (2 min so far), `everyday` (30 s so far)
+what the device does by itself when the world changes: 62 of 184 runs
+what the device does by itself when the world changes: 63 of 184 runs
+what the device does by itself when the world changes: 64 of 184 runs
+what the device does by itself when the world changes: 65 of 184 runs
+what the device does by itself when the world changes: 66 of 184 runs
