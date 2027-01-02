@@ -1,0 +1,8 @@
+- Programmable gain (25, 50, 100, 200 V/V via digital inputs GS0/GS1, VIL <= 0.6 V, VIH >= 2 V, p. 6, 15); `gain`, `gain_error`, `gain_drift`, and `bandwidth` take the first printed line (25 V/V, GS0=GS1=GND, p. 5).
+- Section 6.3 Recommended Operating Conditions (p. 4) only prints NOM for VS (5 V) and VCM (12 V); the VS operating range (2.7 V to 36 V) is taken from Section 6.5 (p. 6).
+- Absolute maximum differential input (VIN+ - VIN-) is +/-40 V, and terminal voltages may exceed ratings if current is limited to 5 mA (p. 4); VREF operating range is 0 V to VS (p. 5).
+- `supply_current` combines 300 uA typ at 25 C (max 350 uA at 25 C) with 375 uA max over -40 C to +125 C (p. 6); p. 6 also prints an operating temperature range of -55 C to +150 C alongside the -40 C to +125 C specified range.
+- `swing_low` takes the first printed line (VREF = VS/2, all gains, 5 mV typ / 10 mV max); with VREF = GND (unidirectional), typical swing to GND is 7, 15, 30, and 60 mV for gains 25, 50, 100, and 200 V/V (p. 5).
+- PSRR on p. 5 is given as +/-0.1 uV/V typ and +/-1 uV/V max rather than dB (`rejection` is `-`).
+- Page 18 states 25-kohm internal input resistors (525 kohm to REF with 500-kohm feedback, governing shutdown bias current in Fig. 16), whereas Eq. 1 vs Eq. 2 on p. 17 implies R_INT = 50 kohm for input filtering.
+- `INA225AIDGKR.A` (p. 27) differs only in lead finish (SN vs NIPDAUAG|SN) and is omitted; the package is called MSOP-8 on p. 1-4 and VSSOP (DGK0008A) on p. 27-32.

@@ -1,0 +1,5 @@
+- No junction temperature TJ is printed; only operating free-air temperature TA (-40 to 125 C, Tables 5.1/5.4) and storage temperature Tstg (-65 to 155 C, Table 5.1).
+- Snapback bidirectional TVS: Table 5.6 (p. 5) gives VBRF/VBRR +/-6.7 V typ before snapback into VHOLD (5 to 6.5 V, typ 5.7 V at 1 mA) with no test current printed for VBR.
+- Table 5.6 gives ILEAK <= 10 nA at VIO = +/-2.5 V (while VRWM +/-3.6 V specifies IIO < 10 nA); DPY capacitance is 0.15 pF typ / 0.18 pF max (0.13/0.15 pF on pp. 1 and 9 is for DPL).
+- Misprint in Table 5.1 (p. 4): Electrical fast transient 80 A (5/50 ns) is labeled IEC 61000-4-5 instead of IEC 61000-4-4 (pp. 1, 9).
+- DPY0002A (p. 25) is a 2-pad no-lead chip with 0.65 mm basic pad-center spacing across (pitch is - since there is only one pad per end).

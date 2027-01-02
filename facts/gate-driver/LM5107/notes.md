@@ -1,0 +1,6 @@
+- ESD HBM rating (p. 4 note 1): pins 1-5 are rated +/-2000 V, while pins 6-8 (HS, HO, HB) are rated 500 V; lowest value (500V) recorded in limits.csv.
+- HI/LI input specs (p. 5) list VIL as MIN 0.8 V / TYP 1.8 V and VIH as TYP 1.8 V / MAX 2.2 V ("high" under MAX), so entered as thresholds (input_rise / input_fall) per forms.md.
+- Output pull-up/pull-down on-resistance is not given in ohms; Table 6.5 (p. 5) instead specifies voltage drops at 100 mA (VOLL/VOLH 0.28 V typ / 0.45 V max; VOHL/VOHH 0.45 V typ / 0.75 V max).
+- Absolute max HB to HS min is -0.3 V and HO to VSS min is VHS - 0.3 V (p. 3); HS negative transients must not exceed VDD - 15 V (p. 3 note 3, p. 4 note 1).
+- Table 6.3 (p. 4) prints HS as MIN -1, MAX "V to 100", UNIT V (read as -1V to 100V); Pin Functions (p. 3) has a misprint under HO saying "low side N-MOS device" instead of high side.
+- No shoot-through interlock or built-in dead time (HI=H, LI=H drives HO=H, LO=H; p. 11 Table 1). ambient (-40C..125C) taken from Package Option Addendum Op temp (p. 19).

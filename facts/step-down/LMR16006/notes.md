@@ -1,0 +1,7 @@
+- SW to GND absolute max allows -2 V to 65 V for <30 ns transients (p.4); CB to SW is rated -0.3 V to 7 V abs max and -0.3 V to 6 V operating (p.4).
+- Table 7.4 (p.4) prints symbol RθJB = 28.4 °C/W but describes it as "Junction-to board characterization parameter" (unclear if mislabeled RθJB or ψJB); RθJCtop is 36.9 °C/W (no bottom thermal pad).
+- Section 8.1 (p.8) says output can be stepped down "as low as the 0.8 V reference", contradicting VFB = 0.765 V typ (p.5); no max output voltage is printed.
+- Table 7.6 (p.5) lists T_ON_MIN = 80 ns typ with test condition f_SW = 2.1 MHz and no separate LMR16006X row (unlike f_SW and D_MAX).
+- Table 2 (p.14) lists only LMR16006 Y (2.1 MHz, 6.8 µH for 5 V), so L1 = 22 µH and Cout = 10 µF are taken from the 0.7 MHz Figure 9 application circuit (p.11), and Cin = 2.2 µF (1–10 µF recommended) from Section 9.2.2.5 (p.13).
+- Cboot is 100 nF in Figure 9 (p.11) and "0.1 µF or larger" (generally 0.1 µF to 1 µF near dropout) in Section 9.2.2.6 (p.14).
+- nSHDN has -3 µA hysteresis current (p.5) for external divider hysteresis rather than a specified falling threshold voltage; Section 8.3.4 (p.9) advises a >=100 kΩ series resistor if tying nSHDN to VIN.

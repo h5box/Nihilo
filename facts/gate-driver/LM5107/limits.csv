@@ -1,0 +1,19 @@
+part,what,pin,low,high,page
+all,absolute,VDD,-0.3V,18V,3
+all,absolute,HI LI,-0.3V,-,3
+all,over-supply,HI LI,-,0.3V,3
+all,absolute,LO,-0.3V,-,3
+all,over-supply,LO,-,0.3V,3
+all,absolute,HS,-5V,100V,3
+all,absolute,HO,-,-,-
+all,over-supply,HO,-,0.3V,3
+all,absolute,HB,-,118V,3
+all,over-supply,HB,-,18V,3
+all,operating,VDD,8V,14V,4
+all,operating,HS,-1V,100V,4
+all,operating,HB,-,-,-
+all,watts,,-,-,-
+all,theta-ja,,-,109.6C/W,4
+all,junction,,-40C,125C,4
+all,ambient,,-40C,125C,19
+all,esd-hbm,,-,500V,4
