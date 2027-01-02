@@ -1,0 +1,78 @@
+judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/busbars/reader fab --effort 4
+passed, code 0, 31487 s
+
+warning[P013]: V3V3 is made for 70mA, and 17.1mA is the most that any scenario brings (`changes`): P001, P002 and P003 have judged no more than that
+warning[P013]: input.damp is made for 300mA, and 15.6uA is the most that any scenario brings (`reads`): P001, P002 and P003 have judged no more than that
+warning[P013]: input.damp_2 is made for 300mA, and 15.6uA is the most that any scenario brings (`reads`): P001, P002 and P003 have judged no more than that
+warning[P013]: input.damp_3 is made for 300mA, and 15.6uA is the most that any scenario brings (`reads`): P001, P002 and P003 have judged no more than that
+warning[P013]: input.quiet is made for 3A, and no scenario tells what flows in it: P001, P002 and P003 have not judged it
+test plan: 10 of 145 faulty boards
+test plan: 20 of 145 faulty boards
+test plan: 30 of 145 faulty boards
+test plan: 40 of 145 faulty boards
+test plan: 50 of 145 faulty boards
+test plan: 60 of 145 faulty boards
+test plan: 70 of 145 faulty boards
+test plan: 80 of 145 faulty boards, about 10 s left
+test plan: 90 of 145 faulty boards, about 10 s left
+test plan: 100 of 145 faulty boards, about 10 s left
+test plan: 110 of 145 faulty boards
+test plan: 120 of 145 faulty boards
+test plan: 130 of 145 faulty boards
+test plan: 140 of 145 faulty boards
+test plan: 145 of 145 faulty boards
+note[S026]: bridges went by the mean of their pulses; every pulse of `changes` from 0s for 6ms gives 3.867V at V5 where the mean gives 3.857V (0.2 % of the nominal voltage, no other supply differs more), a swing of 52.17mV there, not 10.04mV, and 54.35mA from the supply, not 54.07mA; the heat of `reg5` is 20.89mW, not 16.38mW, that of no other part differs more
+note[S026]: bridges went by the mean of their pulses; every pulse of `changes` from 210ms for 6ms gives 5.012V at V5 where the mean gives 4.994V (0.4 % of the nominal voltage, no other supply differs more), a swing of 51.94mV there, not 2.239mV, and 961.4mA from the supply, not 961.4mA; the heat of `reg5` is 4.961mW, not 4.269mW, that of no other part differs more
+note[F029]: with all that `amps` says, copper of input.fused carries 3.894A per mm of width at (32.9, 13.5) on the component side and gets 21 K warmer than the board; 7 more ways are too warm
+  help: leave the copper more room: a larger board, `layers 4`, `copper 70um`, or parts with this current closer together and nothing between them
+warning[P013]: V3V3 is made for 70mA, and 17.1mA is the most that any scenario brings (`changes`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: input.damp is made for 300mA, and 15.6uA is the most that any scenario brings (`reads`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: input.damp_2 is made for 300mA, and 15.6uA is the most that any scenario brings (`reads`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: input.damp_3 is made for 300mA, and 15.6uA is the most that any scenario brings (`reads`): P001, P002 and P003 have judged no more than that
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+warning[P013]: input.quiet is made for 3A, and no scenario tells what flows in it: P001, P002 and P003 have not judged it
+  help: write a scenario with the full load, of two seconds or more, so that heat, drop and copper are judged by it
+note[Q003]: no scenario says what the firmware sends to a terminal: the test sees of the firmware only what a person sees
+  help: connect a `Terminal` in `harness` and `expect` a line of text from it
+note[R009]: contacts that were not struck: feed.P2, line.P2 (on ground)
+  help: a spark into ground lifts the whole device, which only a measurement on the finished one can judge
+note[R020]: esd +4kV on line.P3 at rest: rs.r_end has 514V across it while a spark strikes, and is made for 200V: whether it survives that nobody has told (also `esd -4kV on line.P3 at rest`, `esd +8kV on line.P3 at rest` and 5 more)
+  --> block/rs485/package.nhl:57:19
+    |
+ 57 |     node.phy.A -- r_end: PowerRes(120, bears: 1W) -- node.phy.B
+    |                   ^^^^^
+  help: a clamp right at the contact takes the spark before it, or several resistors in series, or a part that its maker has tested for sparks
+note[R024]: while nobody could speak on bus for a second in `alone`, bars went on with 21W
+  help: nothing is wrong with that if it runs without what hangs on the bus. If it is steered by it, switch it off once nobody answers, write what has to hold then into `safety`, and `nihilo faults` breaks the sensor for good
+note[Q011]: the test follows scenario `changes` no further than 3s: nobody at the jig can do `set bars.hottest 38`
+  help: what only comes of this is not tested on finished boards: try it by hand on some of them
+note[Q006]: no time for `input.quiet to GND`, which would find 1 more
+note[Q006]: no time for `mcu.PD7 to GND`, which would find 1 more
+note[Q006]: no time for `capacitance of BUS_SCL`, which would find 1 more
+note[Q006]: no time for `V24 to r_plug.B`, which would find 1 more
+note[Q006]: no time for `input.chip.ILIM, chip still empty`, which would find 1 more
+note[Q006]: no time for `mcu.PD7, chip still empty`, which would find 1 more
+note[Q006]: no time for `MODBUS_TX, running`, which would find 1 more
+note[Q014]: no contact gets to input.amps, where a meter would find 8 mistakes more
+  help: add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`
+busbar-reader 0.1.0: 3 scenarios passed, 12 promises kept
+attacks   181 survived
+          judged by scenario `alone`, 7 s long, unless a finding names another
+            and `tolerance device 2` and 3 more from the first moment of `reads`, `changes` as well
+            not by `reads`: a dead device, or one whose firmware stands still, passes it as well
+heat      input.chip at 84 C inside, with 60 C around the device
+test      finds 68 % of 248 assembly mistakes in 96 s, with 13 contacts and 2 plugs
+          89 % of the 189 that an instrument can show; only looking finds 45
+          a board passes even without d_surge, input.tvs_1, input.tvs_2
+size      70.0 x 62.4 x 14.3 mm
+          70 x 72 x 14.3 mm with the plugs in feed, line, without their cables
+weight    12 to 51 g
+cost      78.86 USD per device at 1 pieces, shipping and taxes not included
+          parts 27.39, bare boards 3.30, set-up and stencil 9.71, feeders 33.77, surface joints 0.36, joints by hand 3.88, placement check 0.45
+build/fab: 43 files; order.md says how to order, `nihilo deploy` prepares it
+build/view.html: the page for whoever decides
+taken over from earlier runs: 994420 of 2751668 answers of simulations (2675 had to start)
+/opt/nihilo-worker/cache-79c921c8c45f holds 243 MB, so that the next run is short, and may be deleted: results take up to 8192 MB (NIHILO_CACHE_MB), what was compiled goes 30 days after its last use
