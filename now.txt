@@ -1,6 +1,6 @@
-m-drive2: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blower/drive fab --effort 4
-how pieces differ: 31 of 32 runs
-how pieces differ, the usual ones: 0 of 8 runs after 30 s, waiting for `lower-breaks` (30 s so far), `cooler-winding` (30 s so far), `hot-motor` (30 s so far) and 1 more
-how pieces differ, the usual ones: 0 of 8 runs after 60 s, waiting for `lower-breaks` (60 s so far), `cooler-winding` (60 s so far), `hot-motor` (60 s so far) and 1 more
-how pieces differ, the usual ones: 0 of 8 runs after 2 min, waiting for `lower-breaks` (2 min so far), `cooler-winding` (2 min so far), `hot-motor` (2 min so far) and 1 more
-how pieces differ, the usual ones: 0 of 8 runs after 2 min, waiting for `lower-breaks` (2 min so far), `cooler-winding` (2 min so far), `hot-motor` (2 min so far) and 1 more
+cortex-open-program: test 72e923ba86079058241cc8500d6b034a81d12186 -p nihilo --lib --test dev --test live --test project --test port --test firmware --test compare --test examples --test brain
+test view::waves::tests::period_of_an_uneven_clock ... ok
+test view::waves::tests::what_was_thinned_out_is_no_signal ... ok
+test words::tests::a_table_goes_out_and_comes_back ... ok
+test words::tests::a_table_that_stands_there_is_taken ... ok
+test dressed::tests::the_arm_wears_its_solids ... ok
