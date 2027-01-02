@@ -1,5 +1,6 @@
 make-walks-3: judge 193dcc35bde3ca917144095e9b997da34a913c94 examples/blind/turtle-car/walks fab --effort 4
-   Compiling nihilo-ir v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-ir)
-   Compiling nihilo-lang v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lang)
-   Compiling nihilo-lab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lab)
-   Compiling nihilo v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo)
+forgotten 77.5 of 314.0 s
+forgotten 88.5 of 314.0 s
+forgotten 99.5 of 314.0 s
+forgotten 111.5 of 314.0 s
+forgotten 122.5 of 314.0 s
