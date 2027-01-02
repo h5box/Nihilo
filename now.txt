@@ -1,6 +1,6 @@
 pp-drive-fab: judge 64b64cfaa8325240eea3ac99275c13e42632ef4b examples/blower/drive fab --effort 4
-building the simulator
-playing all scenarios with the finer tolerances of `sim --fine`, except those that this has played before
-starts 0.1 of 0.8 s, comes-up 0.1 of 0.5 s, empty-cells 0.1 of 0.5 s, turbo 0.1 of 1.2 s
-starts 0.1 of 0.8 s, comes-up 0.1 of 0.5 s, empty-cells 0.1 of 0.5 s, turbo 0.1 of 1.2 s
-starts 0.1 of 0.8 s, comes-up 0.1 of 0.5 s, empty-cells 0.1 of 0.5 s, turbo 0.2 of 1.2 s
+turbo 1.1 of 1.2 s, full-cells 1.1 of 1.2 s, falls-silent 0.6 of 1.2 s, stuck 0.8 of 1.3 s
+turbo 1.1 of 1.2 s, full-cells 1.1 of 1.2 s, falls-silent 0.6 of 1.2 s, stuck 0.9 of 1.3 s
+turbo 1.1 of 1.2 s, full-cells 1.1 of 1.2 s, falls-silent 0.7 of 1.2 s, stuck 0.9 of 1.3 s
+turbo 1.1 of 1.2 s, full-cells 1.1 of 1.2 s, falls-silent 0.7 of 1.2 s, stuck 1.0 of 1.3 s
+turbo 1.1 of 1.2 s, full-cells 1.1 of 1.2 s, falls-silent 0.7 of 1.2 s, stuck 1.1 of 1.3 s
