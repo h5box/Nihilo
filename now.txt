@@ -1,6 +1,6 @@
-arm-driver3: judge d9c0208287261b1598303676cf50b77db9a5f7ba examples/arm-driver fab --effort 4
-test plan: 320 of 440 faulty boards, about 3 min left
-test plan: 330 of 440 faulty boards, about 2 min left
-test plan: 340 of 440 faulty boards, about 2 min left
-test plan: 350 of 440 faulty boards, about 2 min left
-test plan: 360 of 440 faulty boards, about 2 min left
+arm-joint24j: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/joint24 fab --effort 4
+laying the tracks: 0 of 2 attempts done, 210 s so far
+laying the tracks: 0 of 2 attempts done, 220 s so far; 114 of 114 nets fight for room
+laying the tracks: 0 of 2 attempts done, 230 s so far; 66 of 114 nets fight for room
+laying the tracks: 0 of 2 attempts done, 240 s so far; 49 of 114 nets fight for room
+laying the tracks: 0 of 2 attempts done, 250 s so far; 2 connections without a way
