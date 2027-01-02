@@ -1,6 +1,6 @@
 m-grip4: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blower/grip fab --effort 4
-how pieces differ, the usual ones: 11 of 16 runs
-how pieces differ, the usual ones: 12 of 16 runs
-how pieces differ, the usual ones: 13 of 16 runs
-how pieces differ, the usual ones: 14 of 16 runs
-how pieces differ, the usual ones: 15 of 16 runs
+the undisturbed device: 4 of 21 runs
+the undisturbed device: 5 of 21 runs
+the undisturbed device: 5 of 21 runs after 5 min, waiting for `charges-to-the-end` (5 min so far), `too-much` (2 min so far), `short-in-a-run` (41 s so far)
+the undisturbed device: 6 of 21 runs
+the undisturbed device: 7 of 21 runs
