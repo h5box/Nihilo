@@ -1,6 +1,6 @@
 t-page-native: test 599682987ef897d08e981ff62abd1f0ad969503a -p nihilo-native
-test terminal ... ok
-test ssd1306 ... ok
-test speaker ... ok
-test tmp112 ... ok
-test tmp117_driver ... ok
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.84s
+     Running tests/session_talk.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/3d88cff90744f206/out/session_talk-3d88cff90744f206)
+running 8 tests
+test the_supply_that_comes_up_is_no_edge ... ok
+test a_terminal_that_hears_nothing_at_all ... ok
