@@ -1,0 +1,108 @@
+judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/turtle-car/walks fab --effort 4
+failed, code 1, 52853 s
+
+warning[S041]: drvl, drvr and imu are supplied in `switched-off` and take no current at all, and `expect current pack ..100uA from 3.5s` counts on it: no chip takes nothing
+warning[S006]: mcu.PC13 left the guaranteed level 1 times in `start` without switching
+warning[P007]: imu gets 7.6 K warmer than the room while the device works hardest, and reads as much too high
+warning[P007]: rntc gets 13.5 K warmer than the room while the device works hardest, and reads as much too high
+warning[P013]: VBAT is made for 2A, and 216mA is the most that any scenario brings (`forgotten-at-charger`): P001, P002 and P003 have judged no more than that
+warning[P013]: BATT is made for 2A, and 539mA is the most that any scenario brings (`pinched`): P001, P002 and P003 have judged no more than that
+warning[P013]: BATTOK is made for 2A, and 539mA is the most that any scenario brings (`pinched`): P001, P002 and P003 have judged no more than that
+warning[P013]: ML_A is made for 1.5A, and 494mA is the most that any scenario brings (`pinched`): P001, P002 and P003 have judged no more than that
+warning[P013]: ML_B is made for 1.5A, and 494mA is the most that any scenario brings (`pinched`): P001, P002 and P003 have judged no more than that
+warning[P013]: MR_A is made for 1.5A, and 237mA is the most that any scenario brings (`pinched-late`): P001, P002 and P003 have judged no more than that
+warning[P013]: MR_B is made for 1.5A, and 237mA is the most that any scenario brings (`pinched-late`): P001, P002 and P003 have judged no more than that
+warning[P004]: the high level of GO is 2.546V, only 235.9mV above the 2.31V that mcu.PC13 asks for at least
+warning[S041]: drvl, drvr and imu are supplied in `switched-off` and take no current at all, and `expect current pack ..100uA from 3.5s` counts on it: no chip takes nothing
+warning[S006]: mcu.PC13 left the guaranteed level 1 times in `start` without switching
+warning[P007]: imu gets 7.6 K warmer than the room while the device works hardest, and reads as much too high
+warning[P007]: rntc gets 13.5 K warmer than the room while the device works hardest, and reads as much too high
+warning[P013]: VBAT is made for 2A, and 216mA is the most that any scenario brings (`forgotten-at-charger`): P001, P002 and P003 have judged no more than that
+warning[P013]: BATT is made for 2A, and 539mA is the most that any scenario brings (`pinched`): P001, P002 and P003 have judged no more than that
+warning[P013]: BATTOK is made for 2A, and 539mA is the most that any scenario brings (`pinched`): P001, P002 and P003 have judged no more than that
+warning[P013]: ML_A is made for 1.5A, and 494mA is the most that any scenario brings (`pinched`): P001, P002 and P003 have judged no more than that
+warning[P013]: ML_B is made for 1.5A, and 494mA is the most that any scenario brings (`pinched`): P001, P002 and P003 have judged no more than that
+warning[P013]: MR_A is made for 1.5A, and 237mA is the most that any scenario brings (`pinched-late`): P001, P002 and P003 have judged no more than that
+warning[P013]: MR_B is made for 1.5A, and 237mA is the most that any scenario brings (`pinched-late`): P001, P002 and P003 have judged no more than that
+warning[P004]: the high level of GO is 2.546V, only 235.9mV above the 2.31V that mcu.PC13 asks for at least
+warning[R010]: supply pack sags to 1.19V: qover: the gate rests at -1.19 V: the threshold is anywhere from -0.50 V to -1.30 V, so one piece is on there and another off
+warning[R010]: supply pack sags to 1.19V: qrev: the gate rests at -1.19 V: the threshold is anywhere from -0.50 V to -1.30 V, so one piece is on there and another off
+warning[R006]: miswire usb.VBUS to GND for 1s: mcu.PC14 left the guaranteed level 4 times without switching: another chip of the same type may switch there (also `miswire usb.VBUS to GND for good`)
+warning[R006]: miswire usb.VBUS to GND for 1s: qno.G left the guaranteed level 4 times without switching: another chip of the same type may switch there (also `miswire usb.VBUS to GND for good`)
+error[R004]: operator sgo hammered: the device does not find back to work within 10 s: `twenty` misses expect term "go 20" by 4s (seen: not received), expect desk "forward 10 cm kept" by 6s (seen: not received), expect desk "right 90 deg kept" by 9s (seen: not received), expect desk "left 90 deg kept" by 25s (seen: not received), expect desk "back 10 cm kept" by 40s (seen: not received), expect desk "home within 2 cm" by 21s (seen: not received), expect term "done 20" by 43s (seen: not received), expect term never "stop" (seen: at 3.304757s) (played from 11.01ks on); the firmware runs, without
+error[R005]: stimulus desk.wheel at 64mm: the device has to work all the time here: `slippery` missed expect term "done 8" by 18s (seen: not received), expect desk "home within 2 cm" by 17.8s (seen: not received), expect term never "stop" (seen: at 8.404527s)
+error[R005]: stimulus eyerr.gain at 500m: the device has to work all the time here: `twenty` missed expect desk "back 10 cm kept" by 40s (seen: not received), expect term "done 20" by 43s (seen: not received), expect term never "stop" (seen: at 29.604524s)
+error[R005]: stimulus mr.sticks at 1: the device has to work all the time here: `twenty` missed expect desk "back 10 cm kept" by 40s (seen: not received), expect term "done 20" by 43s (seen: not received), expect term never "stop" (seen: at 20.532525s)
+warning[R003]: mad in unplugged-asleep: bz.bz: average current of 204.9mA, the limit is 95mA; the same goes for `sdown`, `sup`, `ldo`, `sleft` and 4 more (also `mad in start`, `mad in one-step` and 33 more)
+error[H003]: `chg.CE to GND` is dangerous: 3.001V, promised is volts NSLEEP ..0.8V within 200ms after `set plug.there 1`
+error[H003]: `qno open` is dangerous: 2.994V, promised is volts NSLEEP ..0.8V within 200ms after `set plug.there 1`
+     |
+ 148 |     qno: Ao3400a
+     |     ^^^
+  help: put in at 1.99s of `plugged-in`, just before `set plug.there 1`; nobody was told. A second way to switch off helps, `accidents` if the world outside is at fault in this story, or `exclude` with a reason
+error[H003]: `qno.G open` is dangerous: 2.994V, promised is volts NSLEEP ..0.8V within 200ms after `set plug.there 1`
+  --> hw/main.nhl:148:5
+     |
+ 148 |     qno: Ao3400a
+     |     ^^^
+  help: put in at 1.99s of `plugged-in`, just before `set plug.there 1`; nobody was told. A second way to switch off helps, `accidents` if the world outside is at fault in this story, or `exclude` with a reason
+error[H003]: `qno.G to qno.S` is dangerous: 2.994V, promised is volts NSLEEP ..0.8V within 200ms after `set plug.there 1`
+  --> hw/main.nhl:148:5
+     |
+ 148 |     qno: Ao3400a
+     |     ^^^
+  help: put in at 1.99s of `plugged-in`, just before `set plug.there 1`; nobody was told. A second way to switch off helps, `accidents` if the world outside is at fault in this story, or `exclude` with a reason
+error[H003]: `rcc1 open` is dangerous: 2.994V, promised is volts NSLEEP ..0.8V within 200ms after `set plug.there 1`
+  --> hw/main.nhl:52:16
+    |
+ 52 |     usb.CC1 -- rcc1: Res(5.1k) -- GND
+    |                ^^^^
+  help: put in at 1.99s of `plugged-in`, just before `set plug.there 1`; expect term "charger" by 2.5s measured not received after 510ms. A second way to switch off helps, `accidents` if the world outside is at fault in this story, or `exclude` with a reason
+error[H003]: `rcc1 short` is dangerous: 2.994V, promised is volts NSLEEP ..0.8V within 200ms after `set plug.there 1`
+  --> hw/main.nhl:52:16
+    |
+ 52 |     usb.CC1 -- rcc1: Res(5.1k) -- GND
+    |                ^^^^
+  help: put in at 1.99s of `plugged-in`, just before `set plug.there 1`; expect term "charger" by 2.5s measured not received after 510ms. A second way to switch off helps, `accidents` if the world outside is at fault in this story, or `exclude` with a reason
+error[H003]: `rno1 open` is dangerous: 2.994V, promised is volts NSLEEP ..0.8V within 200ms after `set plug.there 1`
+  --> hw/main.nhl:151:13
+     |
+ 151 |     VBUS -- rno1: Res(47k) -- qno.G -- rno2: Res(100k) -- GND
+     |             ^^^^
+  help: put in at 1.99s of `plugged-in`, just before `set plug.there 1`; nobody was told. A second way to switch off helps, `accidents` if the world outside is at fault in this story, or `exclude` with a reason
+error[H003]: `usb unplugged` is dangerous: 2.994V, promised is volts NSLEEP ..0.8V within 200ms after `set plug.there 1`
+  --> hw/main.nhl:48:5
+    |
+ 48 |     usb: UsbC5V
+    |     ^^^
+  help: put in at 1.99s of `plugged-in`, just before `set plug.there 1`; expect term "charger" by 2.5s measured not received after 510ms. A second way to switch off helps, `accidents` if the world outside is at fault in this story, or `exclude` with a reason
+error[H003]: `usb.CC1 open` is dangerous: 2.994V, promised is volts NSLEEP ..0.8V within 200ms after `set plug.there 1`
+  --> hw/main.nhl:48:5
+    |
+ 48 |     usb: UsbC5V
+    |     ^^^
+  help: put in at 1.99s of `plugged-in`, just before `set plug.there 1`; expect term "charger" by 2.5s measured not received after 510ms. A second way to switch off helps, `accidents` if the world outside is at fault in this story, or `exclude` with a reason
+error[H003]: `usb.VBUS open` is dangerous: 2.994V, promised is volts NSLEEP ..0.8V within 200ms after `set plug.there 1`
+  --> hw/main.nhl:48:5
+    |
+ 48 |     usb: UsbC5V
+    |     ^^^
+  help: put in at 1.99s of `plugged-in`, just before `set plug.there 1`; expect term "charger" by 2.5s measured not received after 510ms. A second way to switch off helps, `accidents` if the world outside is at fault in this story, or `exclude` with a reason
+note[H009]: no story shows what these faults do: `bz.cb open`, `chg.STDBY open`, `chg.pass high`, `cx1 open`, `cx1 short`, `cx2 open`, `cx2 short`, `dbus open` and 153 more
+  help: write a scenario that needs the part
+warning[H010]: left out: `mcu fast`, `mcu slow`, which cannot be played yet; all other moments, the next start and second faults, what is excluded
+  help: without `--rounds` everything is played
+no package: a factory gets nothing that is known to fail
+judged by scenario `start`, 0.38 s long, unless a finding names another
+  and some once more in `pinched-first`, while drvl takes 3.9W
+  and some once more in `pinched-late`, while drvr takes 3.8W
+  but by `charging`, which looks at what they do: `operator sdown bounces for 20ms` and 10 more
+  but by `slippery`, which looks at what they do: `stimulus desk.wheel at 64mm`
+  but by `twenty`, which looks at what they do: `stimulus eyerr.gain at 500m` and 1 more
+  and `tolerance device 2` and 57 more from the first moment of `charging-empty`, `empty`, `turned-over`, `charging` and 27 more as well
+heat      drvl at 90 C inside, with 40 C around the device
+          busiest second lasting: drvl at 137 C after ten minutes, 137 C for good
+build/view.html shows a draft: nothing is verified before `nihilo fab` has made a package
+missing in it: plan, coverage
+taken over from earlier runs: 287156 of 1274892 answers of simulations (6718 had to start)
+/opt/nihilo-worker/cache-ad9ad6b5e3fa holds 2559 MB, so that the next run is short, and may be deleted: results take up to 8192 MB (NIHILO_CACHE_MB), what was compiled goes 30 days after its last use
