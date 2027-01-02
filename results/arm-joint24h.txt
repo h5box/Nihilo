@@ -1,0 +1,107 @@
+judge d9c0208287261b1598303676cf50b77db9a5f7ba examples/joint24 fab --effort 4
+stopped, code stopped, 4478 s
+
+warning[S006]: drv.ENABLE left the guaranteed level 2 times in `turned-while-off` without switching
+warning[S006]: let_in.EN_UVLO left the guaranteed level 3 times in `turned-while-off` without switching
+warning[S006]: mcu.PC13 left the guaranteed level 1 times in `phase-to-ground` without switching
+warning[S006]: mcu.PC15 left the guaranteed level 1 times in `phase-to-ground` without switching
+warning[S006]: mcu.PB1 left the guaranteed level 1 times in `stall` without switching
+warning[P017]: dbuck carries the pulses of buck, of which these runs have only the mean: its current was counted in buck, and how hot it gets was not judged
+warning[F032]: a spark into behind.P3 runs through 14.549 mm of copper before spark3, 4.378 mm away, takes it: what is connected gets the volts that build up on the way
+warning[F029]: with all that `amps` says, copper of PHASE_V carries 16.75A per mm of width at (46.1, 29.1) on the solder side and gets 43 K warmer than the board; 5 more ways are too warm
+warning[P001]: ldo comes close to its limit: 110 C of 125 C in a room of 40 C
+warning[P007]: warm gets 55.6 K warmer than the room while the device works hardest, and reads as much too high
+warning[P001]: if the worst second of a scenario lasted: the board gets 125.4 C hot at 60 mm 36 mm, its limit is 125.0 C, too hot after 89 s
+warning[P001]: 5 parts come close to their limits by heat that is not their own: behind 83 C of 85, out 79 C of 85, y 78 C of 85 and 2 more; most of it comes from kw (1.62 W), ku (1.00 W), the copper itself (0.56 W)
+warning[P015]: ku makes 999mW and gets 129 C inside. Its package names the air that it bears, 105 C, and what is around it gets 73 C: whether its inside bears its own heat was not judged
+warning[P015]: kw makes 1.62W and gets 171 C inside. Its package names the air that it bears, 105 C, and what is around it gets 77 C: whether its inside bears its own heat was not judged
+warning[P002]: can.VCC may get 2.994V of V3V3 and needs 3V: its source may make only 3V, copper loses 316.5uV on the way there and 6.179mV in ground
+warning[P003]: copper of GND carries 640.5mA per mm of width at (40.0, 42.0) in layer 2 from above and gets 15 K warmer than the board
+warning[P003]: copper of PHASE_U carries 2.317A per mm of width at (20.8, 31.0) on the solder side and gets 16 K warmer than the board
+warning[P003]: copper of PHASE_V carries 8.93A per mm of width at (46.1, 29.1) on the solder side and gets 21 K warmer than the board
+warning[P003]: copper of PHASE_W carries 5.417A per mm of width at (58.5, 41.4) on the component side and gets 19 K warmer than the board
+warning[P013]: VIN is made for 10A, and 476mA is the most that any scenario brings (`ten-amps`): P001, P002 and P003 have judged no more than that
+warning[P013]: VBUS is made for 10A, and 4.63A is the most that any scenario brings (`ten-amps`): P001, P002 and P003 have judged no more than that
+warning[P013]: LET is made for 10A, and 475mA is the most that any scenario brings (`ten-amps`): P001, P002 and P003 have judged no more than that
+warning[P013]: MOTOR_U is made for 10A, and no scenario tells what flows in it: P001, P002 and P003 have not judged it
+warning[P013]: MOTOR_W is made for 10A, and no scenario tells what flows in it: P001, P002 and P003 have not judged it
+warning[P013]: COIL_MIDDLE is made for 100mA, and 49.8mA is the most that any scenario brings (`ten-amps`): P001, P002 and P003 have judged no more than that
+warning[P013]: PHASE_U is made for 10A, and 3.73A is the most that any scenario brings (`sagging-supply-brakes`): P001, P002 and P003 have judged no more than that
+warning[P013]: SOURCE_U is made for 10A, and 1.87A is the most that any scenario brings (`sagging-supply-brakes`): P001, P002 and P003 have judged no more than that
+warning[P013]: SOURCE_V is made for 10A, and 4.28A is the most that any scenario brings (`ten-amps`): P001, P002 and P003 have judged no more than that
+warning[P013]: SOURCE_W is made for 10A, and 4.39A is the most that any scenario brings (`ten-amps`): P001, P002 and P003 have judged no more than that
+warning[P011]: LET and GND have up to 30 V between them and come within 0.15 mm at 24.5 mm 70.2 mm on the component side: it takes 0.3 mm
+warning[P004]: the low level of HELD is 722.3mV, only 3.701mV below the 726mV that lifted.B asks for at most
+warning[P004]: the high level of COIL is 2.329V, only 19.47mV above the 2.31V that mcu.PC14 asks for at least
+warning[P004]: the high level of AWAY_U is 2.499V, only 189.2mV above the 2.31V that mcu.PC15 asks for at least
+warning[P004]: the high level of ENC_MISO is 2.638V, only 328mV above the 2.31V that mcu.PA6 asks for at least
+what the device does by itself when the world changes: 33 of 50 runs
+what the device does by itself when the world changes: 34 of 50 runs
+what the device does by itself when the world changes: 35 of 50 runs
+what the device does by itself when the world changes: 36 of 50 runs
+what the device does by itself when the world changes: 37 of 50 runs
+what the device does by itself when the world changes: 38 of 50 runs
+what the device does by itself when the world changes: 39 of 50 runs
+what the device does by itself when the world changes: 40 of 50 runs
+what the device does by itself when the world changes: 41 of 50 runs
+what the device does by itself when the world changes: 42 of 50 runs
+what the device does by itself when the world changes: 43 of 50 runs
+what the device does by itself when the world changes: 44 of 50 runs
+what the device does by itself when the world changes: 45 of 50 runs
+what the device does by itself when the world changes: 46 of 50 runs
+what the device does by itself when the world changes: 47 of 50 runs
+what the device does by itself when the world changes: 48 of 50 runs
+what the device does by itself when the world changes: 49 of 50 runs
+the device at other supplies: 1 of 12 runs
+the device at other supplies: 2 of 12 runs
+the device at other supplies: 3 of 12 runs
+the device at other supplies: 4 of 12 runs
+the device at other supplies: 5 of 12 runs
+the device at other supplies: 6 of 12 runs
+the device at other supplies: 7 of 12 runs
+the device at other supplies: 8 of 12 runs
+the device at other supplies: 9 of 12 runs
+the device at other supplies: 10 of 12 runs
+the device at other supplies: 11 of 12 runs
+bringing the device to the moments at which the attacks begin
+watching the device long after its start
+the undisturbed device: 1 of 2 runs
+368 more attacks; scenario `strong`, 0.29 s long, is the judge of most
+6/368 attacks, about 23 min left, last supply chain sags to 990mV
+16/368 attacks, about 21 min left, last supply chain with ripple of 100Hz
+20/368 attacks, about 21 min left, last supply source at 22.8V
+28/368 attacks, about 21 min left, last supply chain falls and rises slowly
+38/368 attacks, about 20 min left, last supply source with ripple of 1kHz
+40/368 attacks, about 20 min left, last supply source with ripple of 10kHz
+50/368 attacks, about 19 min left, last supply source sags to 12V while hu takes 570mW
+60/368 attacks, about 16 min left, last esd +4kV on behind.P5 at rest
+attacks: 77 of 368 runs after 4 min, waiting for `miswire behind.P1 to GND for good` (34 s so far), `miswire behind.P1 to VIN (24V) for 1s` (34 s so far), `miswire behind.P1 to VIN (24V) for good` (32 s so far) and 1 more
+78/368 attacks, `miswire behind.P1 to VIN (24V) for 1s` is under way for 57 s, last miswire behind.P1 to GND for good
+79/368 attacks, `miswire behind.P1 to VIN (24V) for 1s` is under way for 85 s, miswire behind.P1 to VIN (24V) without supply has failed: R003 ldo.IN: voltage of 22.32V, the limit is 6V (datasheet of Tlv70233)
+80/368 attacks, `miswire behind.P1 to VIN (24V) for 1s` is under way for 87 s, last miswire behind.P1 to V5 (5V) for 1s
+81/368 attacks, `miswire behind.P1 to VIN (24V) for good` is under way for 2 min, miswire behind.P1 to VIN (24V) for 1s has failed: R003 ldo.IN: voltage of 22.35V, the limit is 6V (datasheet of Tlv70233)
+83/368 attacks, `miswire behind.P1 to VIN (24V) for good` is under way for 2 min, last miswire behind.P1 to V3V3 (3.3V) for 1s
+87/368 attacks, about 21 min left, miswire behind.P1 to VIN (24V) for good has failed: R003 ldo.IN: voltage of 22.35V, the limit is 6V (datasheet of Tlv70233)
+88/368 attacks, about 22 min left, last miswire behind.P3 to GND for good
+attacks: 88 of 368 runs after 7 min, waiting for `miswire behind.P3 to VIN (24V) for 1s` (71 s so far), `miswire behind.P3 to VIN (24V) for good` (67 s so far), `miswire behind.P3 to VIN (24V) without supply` (48 s so far) and 1 more
+attacks: 88 of 368 runs after 8 min, waiting for `miswire behind.P3 to VIN (24V) for 1s` (2 min so far), `miswire behind.P3 to VIN (24V) for good` (2 min so far), `miswire behind.P3 to VIN (24V) without supply` (78 s so far) and 1 more
+89/368 attacks, `miswire behind.P3 to VIN (24V) for 1s` is under way for 2 min, miswire behind.P3 to V5 (5V) for 1s has failed: R003 mcu.PA5: current through the protection of 10.29mA, the limit is 1mA (datasheet of Stm32g431cb)
+90/368 attacks, `miswire behind.P3 to VIN (24V) for good` is under way for 2 min, miswire behind.P3 to VIN (24V) for 1s has failed: R003 enc.VDD3V3: voltage of 5.434V, the limit is 5V (datasheet of As5047p)
+91/368 attacks, `miswire behind.P3 to VIN (24V) for good` is under way for 2 min, miswire behind.P3 to V5 (5V) without supply has failed: R003 mcu.PA5: current through the protection of 10.3mA, the limit is 1mA (datasheet of Stm32g431cb)
+attacks: 91 of 368 runs after 9 min, waiting for `miswire behind.P3 to VIN (24V) for good` (3 min so far), `miswire behind.P3 to VIN (24V) without supply` (2 min so far), `miswire behind.P3 to V5 (5V) for good` (52 s so far) and 1 more
+92/368 attacks, `miswire behind.P3 to VIN (24V) for good` is under way for 3 min, miswire behind.P3 to VIN (24V) without supply has failed: R003 can.TXD: voltage of 6.17V, the limit is 6V (datasheet of Tcan3414)
+attacks: 92 of 368 runs after 9 min, waiting for `miswire behind.P3 to VIN (24V) for good` (3 min so far), `miswire behind.P3 to V5 (5V) for good` (82 s so far), `miswire behind.P3 to BEHIND (4.3V) for 1s` (60 s so far) and 1 more
+93/368 attacks, `miswire behind.P3 to VIN (24V) for good` is under way for 3 min, miswire behind.P3 to BEHIND (4.3V) for 1s has failed: R003 mcu.PA5: current through the protection of 8.444mA, the limit is 1mA (datasheet of Stm32g431cb)
+94/368 attacks, `miswire behind.P3 to V5 (5V) for good` is under way for 2 min, miswire behind.P3 to VIN (24V) for good has failed: R003 enc.VDD3V3: voltage of 5.434V, the limit is 5V (datasheet of As5047p)
+95/368 attacks, `miswire behind.P3 to V5 (5V) for good` is under way for 2 min, miswire behind.P3 to BEHIND (4.3V) without supply has failed: R003 mcu.PA5: current through the protection of 8.456mA, the limit is 1mA (datasheet of Stm32g431cb)
+96/368 attacks, about 28 min left, miswire behind.P3 to V5 (5V) for good has failed: R003 mcu.PA5: current through the protection of 10.29mA, the limit is 1mA (datasheet of Stm32g431cb)
+97/368 attacks, `miswire behind.P3 to BEHIND (4.3V) for good` is under way for 82 s, miswire behind.P3 to V3V3 (3.3V) without supply has failed: R003 mcu.PA5: current through the protection of 5.831mA, the limit is 1mA (datasheet of Stm32g431cb)
+attacks: 97 of 368 runs after 11 min, waiting for `miswire behind.P3 to BEHIND (4.3V) for good` (2 min so far), `miswire behind.P3 to V3V3 (3.3V) for 1s` (64 s so far), `miswire behind.P3 to V3V3 (3.3V) for good` (61 s so far) and 1 more
+98/368 attacks, `miswire behind.P3 to BEHIND (4.3V) for good` is under way for 2 min, miswire behind.P3 to V3V3 (3.3V) for 1s has failed: R003 mcu.PA5: current through the protection of 5.82mA, the limit is 1mA (datasheet of Stm32g431cb)
+99/368 attacks, `miswire behind.P3 to BEHIND (4.3V) for good` is under way for 2 min, last miswire behind.P4 to GND for 1s
+100/368 attacks, about 29 min left, miswire behind.P3 to BEHIND (4.3V) for good has failed: R003 mcu.PA5: current through the protection of 8.444mA, the limit is 1mA (datasheet of Stm32g431cb)
+attacks: 100 of 368 runs after 12 min, waiting for `miswire behind.P3 to V3V3 (3.3V) for good` (2 min so far), `miswire behind.P4 to GND for good` (42 s so far), `miswire behind.P4 to VIN (24V) for 1s` (38 s so far) and 1 more
+101/368 attacks, `miswire behind.P3 to V3V3 (3.3V) for good` is under way for 2 min, last miswire behind.P4 to GND for good
+102/368 attacks, about 30 min left, miswire behind.P3 to V3V3 (3.3V) for good has failed: R003 mcu.PA5: current through the protection of 5.82mA, the limit is 1mA (datasheet of Stm32g431cb)
+attacks: 102 of 368 runs after 12 min, waiting for `miswire behind.P4 to VIN (24V) for 1s` (88 s so far), `miswire behind.P4 to VIN (24V) for good` (80 s so far), `miswire behind.P4 to VIN (24V) without supply` (33 s so far) and 1 more
+attacks: 102 of 368 runs after 13 min, waiting for `miswire behind.P4 to VIN (24V) for 1s` (2 min so far), `miswire behind.P4 to VIN (24V) for good` (2 min so far), `miswire behind.P4 to VIN (24V) without supply` (63 s so far) and 1 more
