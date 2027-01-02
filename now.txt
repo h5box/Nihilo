@@ -1,6 +1,6 @@
 m-duck3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/duck/board fab --effort 4
-1544/1632 runs, `empty` is under way for 7 min
-firmware gone mad: 16 of 102 runs after 7 min, waiting for `empty` (50 s so far)
-1547/1632 runs, about 9 min left
-1551/1632 runs, about 9 min left
-1553/1632 runs, about 9 min left
+1612/1632 runs, about 2 min left
+firmware gone mad: 85 of 102 runs after 18 min, waiting for `empty` (58 s so far)
+1616/1632 runs, about 2 min left
+firmware gone mad: 86 of 102 runs after 19 min, waiting for `empty` (81 s so far)
+1617/1632 runs, about 2 min left
