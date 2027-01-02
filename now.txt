@@ -1,6 +1,6 @@
 arm-driver3: judge d9c0208287261b1598303676cf50b77db9a5f7ba examples/arm-driver fab --effort 4
-238/518 attacks, `miswire stop.P1 and stop.P2 exchanged for good` is under way for 64 s, last miswire stop.P2 and stop.P3 exchanged for 1s
-240/518 attacks, `miswire stop.P1 and stop.P2 exchanged for good` is under way for 85 s, last bus SENSE_SDA low for 1ms
-245/518 attacks, `miswire stop.P3 and stop.P4 exchanged for good` is under way for 54 s, last miswire stop.P2 and stop.P3 exchanged for good
-252/518 attacks, `miswire stop.P3 and stop.P4 exchanged for good` is under way for 84 s, last bus SENSE_SCL low for 20ns at address of 0x40 write
-260/518 attacks, about 16 min left, last bus SENSE_SCL low for 7.5us at end of 0x40 write
+460/518 attacks, about 4 min left, last stimulus elbow.low at 90
+468/518 attacks, about 4 min left, last stimulus host.marked at 1
+475/518 attacks, about 3 min left, last stimulus mcu.slow-clock at 95kHz
+480/518 attacks, about 3 min left, last stimulus monitor.slowness at 1
+495/518 attacks, about 2 min left, last stimulus pc.tell at 1
