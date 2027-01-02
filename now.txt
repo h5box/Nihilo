@@ -1,6 +1,6 @@
 arm-joint24h: judge d9c0208287261b1598303676cf50b77db9a5f7ba examples/joint24 fab --effort 4
-how pieces differ, the usual ones: 1 of 12 runs
-how pieces differ, the usual ones: 2 of 12 runs
-how pieces differ, the usual ones: 3 of 12 runs
-how pieces differ, the usual ones: 4 of 12 runs
-how pieces differ, the usual ones: 5 of 12 runs
+16/368 attacks, about 21 min left, last supply chain with ripple of 100Hz
+20/368 attacks, about 21 min left, last supply source at 22.8V
+28/368 attacks, about 21 min left, last supply chain falls and rises slowly
+38/368 attacks, about 20 min left, last supply source with ripple of 1kHz
+40/368 attacks, about 20 min left, last supply source with ripple of 10kHz
