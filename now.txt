@@ -1,6 +1,6 @@
 make-walks-4: judge 08d730a31d67914b09099b4872b95e7fca29a980 examples/blind/turtle-car/walks fab --effort 4
-laying the tracks: 0 of 2 attempts done, 40 s so far; making the tracks shorter
-laying the tracks: 1 of 2 attempts done, 50 s so far; looking where the copper gets warm
-laying the tracks: 0 of 2 attempts done, 60 s so far
-laying the tracks: 0 of 2 attempts done, 70 s so far; 47 of 87 nets fight for room
-laying the tracks: 0 of 2 attempts done, 80 s so far; making the tracks shorter
+how pieces differ: 22 of 108 runs
+how pieces differ: 34 of 108 runs
+how pieces differ: 45 of 108 runs
+how pieces differ: 59 of 108 runs
+how pieces differ: 86 of 108 runs
