@@ -1,0 +1,37 @@
+package "1.0.0"
+brief "5.5 V, 1 A, 230 mohm, SOT-23-5"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Analog Devices, 19-100354, 3/21.
+part Max40203 {
+    class other
+    brief "MAX40203AUK+T, 5.5 V, 1 A, 230 mohm, SOT-23-5"
+    pin 1 VDD power-in operating 1.2V..5.5V absolute -0.3V..6V
+    pin 2 GND ground
+    pin 3 EN input vih 1.25V vil 400mV absolute -0.3V..6V required
+    pin 4 NC no-connect
+    pin 5 OUT power-out operating 0V..5.5V absolute -0.3V..6V
+    param open-while-low text "VDD OUT: EN"
+    assumes "The document has no slope of its output: here it comes at once."
+    assumes "Left out: that it waits 320 us before its output rises."
+    assumes "Left out: that it switches off at 163 C."
+    assumes "Its resistance is what the table has between its ends at 1 A. Left out: that it holds some voltage there at small currents too, 14 mV at 1 mA."
+    assumes "Read by one person only so far, where all else was read by two: on ohms (page 5), pitch (page 4), span (page 4), lead length (page 4), lead width (page 4), body across (page 4), body along (page 4), height (page 4)."
+    model {
+        ldo pass VDD OUT GND EN volts 6.6V dropout_ohms 230mohm limit 2A iq 170nA en_volts 825mV out_ohms 0.1mohm line 0
+        load self VDD GND amps 130nA volts_min 0.8V
+    }
+    rating { watts 312.6mW; amps 1A; theta-ja 255.90C/W; junction ..150C; ambient -40C..125C }
+    source {
+        maker "Analog Devices"; mpn "MAX40203AUK+T"; lcsc "C2653639"
+        cpl 180deg guessed
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/ab97fce6cd4e6407b7e1a87cb90f07dc.pdf?productCode=C2653639"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "SOT-23-5" {
+        sot 5 pitch 0.95mm span 2.6mm..3mm lead 0.35mm..0.6mm x 0.35mm..0.5mm
+        pin1 -2.4mm 0.95mm
+    }
+    body 1.625mm x 2.9mm x 1.45mm color "#202020"
+}

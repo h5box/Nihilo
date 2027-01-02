@@ -1,0 +1,30 @@
+// C020
+// Nothing limits the current out of the supply, which stands above its voltage.
+use diode/pesd24vs2ut
+use world/bench-supply
+
+device Wrong {
+    net V1 22.75V
+    net V2 45.5V
+    net V3 68.25V
+    net V4 91V
+    net GND ground
+    d: Pesd24vs2ut
+    d.K1 -- V4
+    d.A -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        s2: BenchSupply
+        s2.P -- V2
+        s2.N -- V1
+        s3: BenchSupply
+        s3.P -- V3
+        s3.N -- V2
+        s4: BenchSupply
+        s4.P -- V4
+        s4.N -- V3
+    }
+    board { test-points none }
+}

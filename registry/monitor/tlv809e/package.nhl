@@ -26,9 +26,7 @@ part Tlv809ea29dbzr {
     source {
         maker "Texas Instruments"; mpn "TLV809EA29DBZR"; lcsc "C1852110"
         cpl 180deg guessed
-        price 0.3008USD; price 0.2335USD from 50; price 0.2046USD from 150
-        price 0.1686USD from 500; price 0.1526USD from 3000; price 0.143USD from 6000
-        as-of "2026-11-05"; datasheet "https://www.ti.com/lit/ds/symlink/tlv809e.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tlv809e.pdf"
     }
     footprint "SOT-23" {
         sot 3 pitch 0.95mm span 2.1mm pad 1.3mm x 0.6mm rect

@@ -144,7 +144,8 @@ impl Plate {
 fn standing(d: &Design, items: &[Item], below: bool, air: f64) -> Vec<(PartId, Area, f64)> {
     let mut out = Vec::new();
     for item in items {
-        for b in item.blocks(air) {
+        // A shaft goes through the clamp, which comes as close to the board as the bodies let it.
+        for b in item.room(air).into_iter().chain(item.leads(air)) {
             let height = if below { -d.board.thickness_mm - b.low } else { b.high };
             if height > 1e-6 {
                 out.extend(b.plan.into_iter().map(|a| (item.part, a, height)));

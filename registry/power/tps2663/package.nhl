@@ -73,9 +73,7 @@ part Tps26632 {
     source {
         maker "Texas Instruments"; mpn "TPS26632RGER"; lcsc "C1850278"
         cpl 270deg guessed
-        price 3.5339USD; price 3.0062USD from 10; price 2.6931USD from 30
-        price 2.3767USD from 100; price 2.2309USD from 500; price 2.1637USD from 1000
-        as-of "2026-11-05"; datasheet "https://www.ti.com/lit/ds/symlink/tps2663.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps2663.pdf"
     }
     // No opening: it is all wires and a case.
     // The maker's land pattern and stencil, RGE0024H.
@@ -153,8 +151,7 @@ part Tps26631 {
     source {
         maker "Texas Instruments"; mpn "TPS26631RGER"; lcsc "C1850273"
         cpl 270deg guessed
-        price 10.405USD; price 8.8938USD from 10; price 7.9743USD from 30; price 7.2022USD from 100
-        as-of "2026-11-05"; datasheet "https://www.ti.com/lit/ds/symlink/tps2663.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps2663.pdf"
     }
     // No opening: it is all wires and a case.
     // The maker's land pattern and stencil, RGE0024H.

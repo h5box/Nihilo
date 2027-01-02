@@ -1,0 +1,4 @@
+# ROHM, 2026.08.05
+part,what,pin,low,high,page
+Pmr18,watts,,,1W,1
+Pmr18,ambient,,-55C,155C,2

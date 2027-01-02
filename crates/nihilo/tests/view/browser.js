@@ -244,6 +244,8 @@ const STEPS = [-1.5, -1, -0.5, 0, 0.5, 1, 1.5];
 /** So much beside it the picture must not fit any more, mm. */
 const SHIFT = 0.25;
 const bright = ([r, g, b]) => r + g + b;
+/** The parts are gone, or back. */
+const alone = (page, yes) => page.evaluate((yes) => { const s = nihilo.stage(); s.hide(s.shape.bodies.filter((b) => b.part !== undefined).map((b) => b.id), yes); }, yes);
 
 function correlation(pairs) {
   const mean = (k) => pairs.reduce((sum, p) => sum + p[k], 0) / pairs.length, [a, b] = [mean(0), mean(1)];
@@ -283,9 +285,12 @@ checks.places = async (browser) => {
   if (!near(lid.low[2], base.high[2], 0.02)) wrong("a gap between base and lid:", base.high[2], lid.low[2]);
   const { mm } = data.report[0].facts.size;
   for (const k of [0, 1]) if (!near(lid.high[k] - lid.low[k], mm[k], 0.02)) wrong("the lid is", lid.high[k] - lid.low[k], "wide, not", mm[k]);
+  const shafts = new Map(job.parts.filter((p) => p.shaft).map((p) => [p.part, p.outer]));
   for (const b of own) for (const k of [0, 1, 2]) {
     const [low, high] = [Math.min(lid.low[k], base.low[k]), Math.max(k === 2 ? top : lid.high[k], base.high[k])];
-    if (b.low[k] < low - 0.01 || b.high[k] > high + 0.01) wrong(parts[b.part].path, "sticks out of the case in", "xyz"[k]);
+    // Nothing but a shaft for a knob, and that up to its tip.
+    const [least, most] = k === 2 && shafts.has(b.part) ? shafts.get(b.part).map((c) => c[k]) : [low, high];
+    if (b.low[k] < Math.min(low, least) - 0.01 || b.high[k] > Math.max(high, most) + 0.01) wrong(parts[b.part].path, "sticks out of the case in", "xyz"[k]);
   }
 
   // The board as it is drawn is the picture of the board, seen from anywhere.
@@ -303,7 +308,7 @@ checks.places = async (browser) => {
       return all.filter(([x, y]) => bare(x, y) && bare(x + 0.5, y) && bare(x - 0.5, y) && bare(x, y + 0.5) && bare(x, y - 0.5));
     }, [job.grid, z]);
     const pads = job.pads.filter((p) => p.top === top).map((p) => [...p.at, z]);
-    const drawn = await page.evaluate(colours, [...free.map((p) => [...p, z]), ...pads]), shown = drawn.slice(0, free.length);
+    const shown = await page.evaluate(colours, free.map((p) => [...p, z]));
     // Light and shadow lie softly over the picture, so a place counts by how much brighter it is than its surroundings.
     const places = new Map(free.map((p, i) => [String(p), i]));
     const beside = free.map(([x, y]) => STEPS.flatMap((dx) => STEPS.map((dy) => places.get(String([x + dx, y + dy])))).filter((j) => j !== undefined && shown[j]));
@@ -318,16 +323,17 @@ checks.places = async (browser) => {
     if (!(right > 0.75)) wrong(side, "at", turn, tilt, "is drawn unlike its picture:", right.toFixed(3));
     if (!(off < right - 0.2)) wrong(side, "shifted it looks as good:", off, "against", right);
 
-    // Every pad that no part covers, not even the pixels beside it, is metal in both.
-    const seen = await page.evaluate(hits, [pads, 2]), now = drawn.slice(free.length), was = await page.evaluate(painted, [pads, top]);
-    let count = 0;
+    // Every pad is metal in both. The parts are taken off for that: beside a foot one sees a pad and that foot in one dot, and which, hangs on where the
+    // eye stands to a hair, and so on how high the letters of this computer are.
+    await alone(page, true);
+    await look({ turn, tilt });
+    const was = await page.evaluate(painted, [pads, top]), now = await page.evaluate(colours, pads);
     pads.forEach((p, i) => {
-      if (seen[i] !== null || !now[i]) return;
-      count++;
       if (!metallic(was[i])) wrong("the picture has no metal at the pad", p);
-      if (!metallic(now[i])) wrong(side, "no metal is drawn at the pad", p, now[i]);
+      if (!now[i] || !metallic(now[i])) wrong(side, "no metal is drawn at the pad", p, now[i]);
     });
-    numbers[`pads ${side} ${tilt}`] = count;
+    numbers[`pads ${side} ${tilt}`] = pads.length;
+    await alone(page, false);
   }
 
   // A click on a part finds that part.

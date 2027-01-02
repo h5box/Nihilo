@@ -2,12 +2,14 @@
 //! refers to (models, drivers, catalogs). The standard registry is compiled
 //! into the binary; a project may add its own under `packages/`.
 
+use crate::prices::{PRICES_FILE, Prices};
 use nihilo_ir::{Diag, Diags};
 use sha2::{Digest, Sha256};
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::fmt::Display;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 mod embedded {
     include!(concat!(env!("OUT_DIR"), "/registry.rs"));
@@ -40,6 +42,8 @@ impl Package {
 #[derive(Clone, Debug, Default)]
 pub struct Registry {
     packages: BTreeMap<String, Package>,
+    /// What the parts cost whose package does not say it.
+    pub prices: Arc<Prices>,
     /// What could not be read. A package without one of its files would fail for a reason
     /// that nobody sees.
     pub problems: Diags,
@@ -59,12 +63,22 @@ impl Registry {
             return r;
         }
         for (path, data) in embedded::FILES {
+            if *path == PRICES_FILE {
+                r.take_prices(path, data);
+            }
             r.add_file(&embedded_package_of(path), path, Cow::Borrowed(data));
         }
         r
     }
 
-    /// Adds every package below `dir`; a package with a known path replaces the
+    fn take_prices(&mut self, file: &str, data: &[u8]) {
+        match std::str::from_utf8(data) {
+            Ok(text) => Arc::make_mut(&mut self.prices).read(file, text, &mut self.problems),
+            Err(_) => self.problems.push(Diag::error("E023", format!("{file} is not UTF-8 text"))),
+        }
+    }
+
+    /// Adds every package below `dir` and the prices beside them; a package with a known path replaces the
     /// earlier one.
     pub fn add_dir(&mut self, dir: &Path) {
         let mut files = Vec::new();
@@ -75,6 +89,13 @@ impl Registry {
         // A project need not have packages of its own.
         if dir.exists() {
             walk(dir, &mut Vec::new(), &mut files, &mut |path, e| self.problems.push(unread(path, &e)));
+        }
+        let prices = dir.join(PRICES_FILE);
+        if files.contains(&prices) {
+            match read_file(&prices) {
+                Ok(data) => self.take_prices(&format!("{}/{PRICES_FILE}", dir.file_name().unwrap_or_default().to_string_lossy()), &data),
+                Err(e) => self.problems.push(unread(&prices, &e)),
+            }
         }
         let roots: Vec<PathBuf> = files
             .iter()

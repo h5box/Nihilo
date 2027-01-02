@@ -1023,6 +1023,7 @@ int main(int count, char **names) {
         {"wire", test_wire},
         {"node", test_node},
         {"flash", test_flash},
+        {"output", test_output},
         {"restore", test_restore},
         {"any-frame", test_any_frame},
     };

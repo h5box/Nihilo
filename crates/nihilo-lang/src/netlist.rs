@@ -1,7 +1,7 @@
 //! Groups wired-together terminals into nets and turns the elaborated design
 //! into the final [`Design`].
 
-use crate::elab::{DeclaredNet, Elab, Terminal};
+use crate::elab::{DeclaredNet, Elab, Over, Terminal};
 use crate::parser::StmtKind;
 use crate::partdef::Resolved;
 use crate::project::{FirmwareMemory, Manifest};
@@ -25,11 +25,16 @@ pub struct GroupNet {
     pub span: Option<Span>,
     /// Declared in a module as a range: what the module can do with, not what is there.
     pub takes_range: bool,
+    /// Of a ground, its first declaration in the device itself.
+    pub outer_ground: Option<usize>,
+    /// The ground that the source gives it, where that is not the first one.
+    pub over: Option<usize>,
 }
 
 impl Groups {
     pub fn ground(&self) -> Option<usize> {
-        self.nets.iter().position(|n| n.kind == NetKind::Ground)
+        let grounds = (0..self.nets.len()).filter(|n| self.nets[*n].kind == NetKind::Ground);
+        grounds.min_by_key(|n| (self.nets[*n].outer_ground.unwrap_or(usize::MAX), *n))
     }
     pub fn of_pin(&self, e: &Elab, part: usize, pin: usize) -> Option<usize> {
         self.of[e.pin_terminal(part, pin)]
@@ -49,8 +54,11 @@ pub fn group(e: &Elab, mut report: Option<&mut Diags>) -> Groups {
         x
     }
     // The supply each group of wires belongs to so far.
-    let mut supply: Vec<Option<&DeclaredNet>> =
-        e.terminals.iter().map(|t| if let Terminal::Net(d) = t { Some(d).filter(|d| d.kind != NetKind::Signal) } else { None }).collect();
+    let mut supply: Vec<Option<&DeclaredNet>> = e
+        .terminals
+        .iter()
+        .map(|t| if let Terminal::Net(d) = t { Some(&**d).filter(|d: &&DeclaredNet| d.kind != NetKind::Signal) } else { None })
+        .collect();
     let mut touched = vec![false; n];
     let mut shorts: BTreeSet<(&str, &str)> = BTreeSet::new();
     for (a, b, span) in &e.edges {
@@ -122,6 +130,11 @@ pub fn group(e: &Elab, mut report: Option<&mut Diags>) -> Groups {
             pins: Vec::new(),
             span: None,
             takes_range: declared.is_some_and(|d| d.depth > 0 && d.class.varies_to_volts.is_some()),
+            outer_ground: m
+                .iter()
+                .copied()
+                .find(|t| matches!(&e.terminals[*t], Terminal::Net(d) if d.depth == 0 && d.kind == NetKind::Ground)),
+            over: None,
         };
         let mut best = u32::MAX;
         for &t in m {
@@ -176,7 +189,47 @@ pub fn group(e: &Elab, mut report: Option<&mut Diags>) -> Groups {
         used.insert(free.clone());
         nets[i].name = free;
     }
-    Groups { of, nets }
+    let mut g = Groups { of, nets };
+    count_from(e, &members, &mut g, report);
+    g
+}
+
+/// Gives each net the ground that its declarations name. One that is known by two names, such as a supply at the port of a module,
+/// counts from one ground all the same.
+fn count_from(e: &Elab, members: &[Vec<usize>], g: &mut Groups, mut report: Option<&mut Diags>) {
+    let Some(first) = g.ground() else { return };
+    for (n, m) in members.iter().enumerate() {
+        if g.nets[n].kind == NetKind::Ground {
+            continue;
+        }
+        let mut found: Option<(usize, &DeclaredNet)> = None;
+        for &t in m {
+            let Terminal::Net(d) = &e.terminals[t] else { continue };
+            let (ground, span) = match &d.over {
+                Over::Said(ground, span) => (Some(*ground), span),
+                // A signal that says nothing may run to any side.
+                Over::First(ground) if d.kind != NetKind::Signal => (*ground, &d.span),
+                _ => continue,
+            };
+            let Some(ground) = ground.and_then(|t| g.of[t]) else { continue };
+            match found {
+                None => found = Some((ground, d)),
+                Some((other, _)) if other == ground => {}
+                Some((other, before)) => {
+                    if let Some(diags) = report.as_deref_mut() {
+                        let (a, b) = (&g.nets[other].name, &g.nets[ground].name);
+                        let text = format!("{} counts from {a}, and {}, which is wired to it, from {b}", before.name, d.name);
+                        let help = format!(
+                            "a net of the other side says so where it is declared: `net F24 24V over {}`",
+                            g.nets[if other == first { ground } else { other }].name
+                        );
+                        diags.push(Diag::error("E050", text).at(span).about(&before.name).about(&d.name).help(help));
+                    }
+                }
+            }
+        }
+        g.nets[n].over = found.map(|f| f.0).filter(|ground| *ground != first);
+    }
 }
 
 /// Two names for one supply: grounds, or a port of a module on a net of about
@@ -298,12 +351,22 @@ pub fn name_clashes(e: &Elab, g: &Groups, diags: &mut Diags) {
             }
         }
     }
-    let grounds: Vec<&GroupNet> = g.nets.iter().filter(|n| n.kind == NetKind::Ground).collect();
-    for n in grounds.iter().skip(1) {
+    let Some(first) = g.ground() else { return };
+    let named: BTreeSet<usize> = (e.terminals.iter())
+        .filter_map(|t| match t {
+            Terminal::Net(d) => match d.over {
+                Over::Said(ground, _) => g.of[ground],
+                _ => None,
+            },
+            _ => None,
+        })
+        .collect();
+    for (_, n) in g.nets.iter().enumerate().filter(|(i, n)| n.kind == NetKind::Ground && *i != first && !named.contains(i)) {
+        let (one, other) = (&g.nets[first].name, &n.name);
         diags.push(
-            Diag::error("E022", format!("{} and {} are both ground, but nothing connects them", grounds[0].name, n.name))
-                .at_opt(n.span.as_ref())
-                .help(format!("write `{} -- {}`", grounds[0].name, n.name)),
+            Diag::error("E022", format!("{one} and {other} are both ground, but nothing connects them")).at_opt(n.span.as_ref()).help(
+                format!("write `{one} -- {other}`, or say which supply counts from it if it is to stay apart: `net F24 24V over {other}`"),
+            ),
         );
     }
 }
@@ -437,7 +500,16 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
         .map(|n| {
             let mut pins: Vec<PinRef> = n.pins.iter().map(|&(p, pin)| PinRef { part: new_id[p], pin }).collect();
             pins.sort();
-            Net { name: n.name.clone(), kind: n.kind, volts: n.volts, class: n.class, pins, origin: n.span.clone() }
+            Net {
+                name: n.name.clone(),
+                kind: n.kind,
+                volts: n.volts,
+                class: n.class,
+                over: n.over,
+                apart: false,
+                pins,
+                origin: n.span.clone(),
+            }
         })
         .collect();
 
@@ -457,7 +529,7 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
             part: new_id[r.part],
             label: r.label.clone(),
             interface: r.interface,
-            pins: f.roles.iter().cloned().zip(pins.iter().copied()).collect(),
+            pins: f.roles.iter().zip(pins).filter_map(|(role, pin)| Some((role.clone(), (*pin)?))).collect(),
             peripheral: m.peripheral.clone(),
             channel: m.channel,
             remap: m.remap.clone(),
@@ -546,7 +618,7 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
     if board.rules.part_gap_mm != DesignRules::PART_GAP_MM {
         defs.iter_mut().for_each(|def| crate::partdef::keep_apart(def, board.rules.part_gap_mm));
     }
-    let design = Design {
+    let mut design = Design {
         name: m.name.clone(),
         version: m.version.clone(),
         brief: e.brief.clone(),
@@ -575,6 +647,7 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
         safety: None,
         notes: Vec::new(),
     };
+    crate::sides::find(&mut design);
     let mut told: BTreeSet<String> = BTreeSet::new();
     // Without a controller too: whoever adds one later should not find names that collide.
     let chips = if design.mcus().next().is_some() { design.mcus().collect() } else { vec![usize::MAX] };

@@ -1,0 +1,42 @@
+package "1.0.0"
+brief "One comparator, push-pull, 1.6 V to 5.5 V, SOT-23-5"
+
+use model/comparator
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Microchip, DS20001696L, revision L, October
+// 2022.
+part Mcp6541 {
+    class other
+    brief "MCP6541T-I/OT, one comparator, push-pull, 1.6 V to 5.5 V, SOT-23-5"
+    pin 1 OUT1 output drive 100ohm supply VCC absolute -0.3V.. over-supply 0.3V max 30mA
+    pin 2 GND ground
+    pin 3 IN1P analog supply VCC absolute -1.0V.. over-supply 1.0V leakage 1pA
+    pin 4 IN1N analog supply VCC absolute -1.0V.. over-supply 1.0V leakage 1pA
+    pin 5 VCC power-in draws 1uA operating 1.6V..5.5V absolute ..7.0V
+    param slow time 4us
+    param fast time 4us
+    param plenty voltage 50mV
+    param headroom voltage -300mV
+    param inside voltage 3.3mV
+    param quiet current 600nA
+    stimulus offset 0V -7mV..7mV "error at the inputs; above 0 it is as if the + input were higher"
+    need decoupling VCC 100nF within 5mm
+    assumes "All comparators of a case have the error that `offset` says, up to what the document allows at 25 C. The rest is typical at 25 C."
+    assumes "The delay is the longer one of both edges. A jump at an input that has been at rest may be seen up to 5 us later than that where the circuit cannot tell when a voltage moves."
+    assumes "The document has its delay with 100 mV; with less it takes longer, here it does not."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    behavior "model/comparator/comparator.c" { symbol comparator_model; supply VCC on 1.52V off 1.44V }
+    rating { watts 0.56W; theta-ja 220.7C/W; junction ..150C; ambient -40C..85C; esd-hbm 4kV }
+    source {
+        maker "Microchip"; mpn "MCP6541T-I/OT"; lcsc "C80839"
+        cpl 180deg guessed
+        datasheet "https://docs.rs-online.com/9d06/A700000014206529.pdf"
+    }
+    footprint "SOT-23-5" {
+        sot 5 pitch 0.95mm span 2.8mm pad 1.1mm x 0.6mm rect
+        pin1 -2.45mm 0.95mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

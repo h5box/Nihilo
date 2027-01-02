@@ -1,0 +1,223 @@
+package "1.0.0"
+brief "Electronic paper of 4.2 inch, 400 x 300 pixels in black and white, as bare glass, with its socket and the supply around it"
+use model/spi
+use passive
+use transistor/ao3400a
+use diode/b5819w
+use inductor/fnr
+
+// Waveshare, "4.2inch e-Paper V2 User Manual", https://files.waveshare.com/upload/9/97/4.2-inch-e-Paper-V2-user-manual.pdf: the drawing on
+// page 4, the pins on page 5, the currents on page 8, the commands on pages 13 to 27, the circuit on page 32, the order of the commands on
+// page 34. Its controller is an SSD1683. The maker wants a new picture within 24 hours and no sun.
+part Epaper42 {
+    class display
+    screen 400 x 300
+    off-board
+    mass 16.1g
+    brief "Waveshare 4.2inch e-Paper V2, 400 x 300 pixels in black and white, SPI, 3 s for a picture, bare glass with a tail of 24 contacts"
+    // 0.9 and 0.1 of the supply at 0.1 mA are 3 kohm at the most; 100 ohm are an estimate for what it really gives.
+    cell in { supply VCI; vih 0.8; vil 0.2; absolute -0.5V..; over-supply 0.5V }
+    pin 1 NC1 no-connect
+    pin 4 NC4 no-connect
+    pin 2 GDR output supply VCI drive 50ohm
+    pin 3 RESE analog
+    pin 5 VSH2 passive
+    // To a thermometer of its own; the one inside is enough.
+    pin 6 TSCL output supply VCI optional
+    pin 7 TSDA bidir supply VCI vih 0.8 vil 0.2 optional
+    // Low: four wires and words of 8 bits.
+    pin 8 BS1 input cell in
+    // High while it works, and as long as it sleeps.
+    pin 9 BUSY output supply VCI drive 100ohm
+    pin 10 RES input cell in
+    // Low with a command, high with data.
+    pin 11 DC input cell in
+    pin 12 CS input cell in
+    pin 13 SCL input cell in
+    pin 14 SDA bidir cell in
+    pin 15 VDDIO power-in operating 2.2V..3.7V absolute -0.5V..6V
+    pin 16 VCI power-in operating 2.2V..3.7V absolute -0.5V..6V
+    pin 17 VSS ground
+    pin 18 VDD passive
+    pin 19 VPP passive
+    pin 20 VSH1 passive
+    pin 21 VGH passive
+    pin 22 VSL passive
+    pin 23 VGL passive
+    pin 24 VCOM passive
+    port spi SPI { sck SCL; mosi SDA; cs CS; max 20MHz }
+    need tie BS1 VSS
+    assumes "How long its converter keeps the transistor on, 1 us, and off, 2.6 us, and that it stops at 20 V: the document has no unit for the times. Once the voltages are there the converter rests in the simulation: they are held, and what it draws at VCI is the 5.6 mA that the document has for a new picture."
+    assumes "A picture takes 3 s at any temperature; the document has that for 25 C only. How long a reset keeps it busy, 2 ms, is an estimate. The voltages VSH2, VCOM and VPP are not there in the simulation."
+    model {
+        // What holds the voltages that the converter has made, and what the chip makes of them.
+        switch on_gh VGH gh ron 10ohm closed 0
+        supply gh gh VSS volts 20V ohms 1kohm
+        switch on_gl VGL gl ron 10ohm closed 0
+        supply gl VSS gl volts 20V ohms 1kohm
+        switch on_sh VSH1 sh ron 10ohm closed 0
+        supply sh sh VSS volts 15V ohms 1kohm
+        switch on_sl VSL sl ron 10ohm closed 0
+        supply sl VSS sl volts 15V ohms 1kohm
+        supply core VDD VSS volts 0V ohms 100ohm
+    }
+    rating { ambient 0C..50C }
+    stimulus leaky 0 0..1 differs "what it draws asleep: 0 for the typical 2 uA, 1 for the 5 uA that the document allows"
+    behavior "ssd1683.c" { symbol ssd1683; supply VCI on 2.2V off 2V }
+    driver "epaper42.c" "epaper42.h"
+    source {
+        maker "Waveshare"; mpn "4.2inch e-Paper"; supplier "Waveshare"
+        price 15.19USD; price 14.79USD from 10; price 14.63USD from 50; as-of "2027-01-01"; datasheet "https://files.waveshare.com/upload/9/97/4.2-inch-e-Paper-V2-user-manual.pdf"
+        fitting "Hold the glass by its edges. Push the tail into its socket with the bare contacts towards the board, close the flap, and only then fold the glass over."
+    }
+}
+
+// Where the tail goes in, on the side of the board that looks at the back of the glass. The glass lies over the board on a distance, its
+// tail folds under it by 180 degrees: the contacts, which look forward while it is stretched, look at the board then, and contact 1 stays on the left.
+// The drawing has contact 1 16.8 mm + 0.5 mm from the left edge of the glass and 18.5 mm of tail beyond its lower edge. 5.3 mm of them go
+// into the fold for a glass 3.7 mm above the board, so this lies with its contacts 13.8 mm above the lower edge of the glass: the middle of
+// the glass is then at 22.45 mm 24.7 mm from it, and that of what can be seen at 22.45 mm 28.35 mm. Nobody has held a real one against it.
+part Epaper42Socket {
+    class connector
+    brief "FH12-24S-0.5SH(55) for the tail of Epaper42, and the window in the lid in front of the glass"
+    repeat n 1..24 { pin $n P$n passive max 0.5A inside }
+    pin M1 TAB1 no-connect
+    pin M2 TAB2 no-connect
+    // What the glass wants beside its contacts for the supply.
+    need decoupling P15 to P17 100nF within 4mm
+    rating { volts 50V; amps 0.5A; ambient -40C..85C }
+    source {
+        maker "HIROSE ELECTRIC CO., LTD."; mpn "FH12-24S-0.5SH(55)"; lcsc "C202112"
+        cpl 0deg guessed
+        price 0.5164USD; price 0.4656USD from 10; price 0.4393USD from 30
+        price 0.4147USD from 100; price 0.3951USD from 500; price 0.3869USD from 1000
+        as-of "2026-10-16"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/6e8da5fecf0f520788a618d6da1919a1.pdf"
+    }
+    footprint "sh-24" {
+        pad 1 rect 0.3mm x 1.3mm at -5.75mm 0mm
+        pad 2 rect 0.3mm x 1.3mm at -5.25mm 0mm
+        pad 3 rect 0.3mm x 1.3mm at -4.75mm 0mm
+        pad 4 rect 0.3mm x 1.3mm at -4.25mm 0mm
+        pad 5 rect 0.3mm x 1.3mm at -3.75mm 0mm
+        pad 6 rect 0.3mm x 1.3mm at -3.25mm 0mm
+        pad 7 rect 0.3mm x 1.3mm at -2.75mm 0mm
+        pad 8 rect 0.3mm x 1.3mm at -2.25mm 0mm
+        pad 9 rect 0.3mm x 1.3mm at -1.75mm 0mm
+        pad 10 rect 0.3mm x 1.3mm at -1.25mm 0mm
+        pad 11 rect 0.3mm x 1.3mm at -0.75mm 0mm
+        pad 12 rect 0.3mm x 1.3mm at -0.25mm 0mm
+        pad 13 rect 0.3mm x 1.3mm at 0.25mm 0mm
+        pad 14 rect 0.3mm x 1.3mm at 0.75mm 0mm
+        pad 15 rect 0.3mm x 1.3mm at 1.25mm 0mm
+        pad 16 rect 0.3mm x 1.3mm at 1.75mm 0mm
+        pad 17 rect 0.3mm x 1.3mm at 2.25mm 0mm
+        pad 18 rect 0.3mm x 1.3mm at 2.75mm 0mm
+        pad 19 rect 0.3mm x 1.3mm at 3.25mm 0mm
+        pad 20 rect 0.3mm x 1.3mm at 3.75mm 0mm
+        pad 21 rect 0.3mm x 1.3mm at 4.25mm 0mm
+        pad 22 rect 0.3mm x 1.3mm at 4.75mm 0mm
+        pad 23 rect 0.3mm x 1.3mm at 5.25mm 0mm
+        pad 24 rect 0.3mm x 1.3mm at 5.75mm 0mm
+        pad M1 rect 1.8mm x 2.2mm at -7.65mm -3.25mm
+        pad M2 rect 1.8mm x 2.2mm at 7.65mm -3.25mm
+        pin1 -6.6mm 0mm
+        // Where the tail goes in, its fold and the loop that it makes: nothing higher than the socket may stand there.
+        courtyard 17mm x 9.7mm at 0mm -4.2mm
+    }
+    body 15.1mm x 5.6mm x 2mm at 0mm -2.05mm 0mm color "#e8e4d4"
+    // 85.8 mm x 64.5 mm can be seen, and the glass has a black frame of 0.45 mm around the picture.
+    opening window 85.4mm x 64.1mm at 22.45mm 28.35mm 4.9mm
+}
+
+// The glass, its socket and the converter around them, after the circuit on page 32.
+module DoorPaper {
+    brief "Electronic paper of 4.2 inch with all that it needs: a supply of 3.3 V, SPI, and three wires"
+    port vcc 3.3V
+    port gnd ground
+    port spi SPI { sck SCK; mosi MOSI; cs NCS }
+    port dc
+    port reset
+    port busy
+
+    socket: Epaper42Socket
+    glass: Epaper42
+    glass.GDR -- GDR -- socket.P2
+    glass.RESE -- RESE -- socket.P3
+    glass.VSH2 -- VSH2 -- socket.P5
+    glass.BS1 -- gnd -- socket.P8
+    glass.BUSY -- busy -- socket.P9
+    glass.RES -- reset -- socket.P10
+    glass.DC -- dc -- socket.P11
+    glass.CS -- NCS -- socket.P12
+    glass.SCL -- SCK -- socket.P13
+    glass.SDA -- MOSI -- socket.P14
+    glass.VDDIO -- vcc -- socket.P15
+    glass.VCI -- vcc -- socket.P16
+    glass.VSS -- gnd -- socket.P17
+    glass.VDD -- VDD -- socket.P18
+    glass.VPP -- VPP -- socket.P19
+    glass.VSH1 -- VSH1 -- socket.P20
+    glass.VGH -- VGH -- socket.P21
+    glass.VSL -- VSL -- socket.P22
+    glass.VGL -- VGL -- socket.P23
+    glass.VCOM -- VCOM -- socket.P24
+    net GDR
+    net RESE
+    net SCK
+    net MOSI
+    net NCS
+    net VDD
+    net VPP
+    net VSH1 volts 17V
+    net VSH2 volts 9V
+    net VSL volts 17V
+    net VCOM volts 5V
+    // 20 V up and 20 V down.
+    net VGH volts 21V
+    net VGL volts 21V
+    net SWITCHED volts 22V
+    net FLYING volts 22V
+
+    // When a picture is done the chip lets go of its voltages, and the charge of c_fly goes through the coil into the supply, where a
+    // regulator takes none back. The document has 4.7 uF for both, which lifted a sleeping supply of 3.3 V to 4.2 V. So the small one is smaller.
+    vcc -- c_coil: Cap(10uF) -- gnd
+    vcc -- coil: ShieldedInductor(10uH) -- SWITCHED
+    q: Ao3400a
+    q.D -- SWITCHED
+    q.G -- GDR
+    q.S -- RESE
+    GDR -- r_off: Res(10k) -- gnd
+    // The document has 3 ohm, which the assembly line has not: less lets more current through the coil.
+    // 1.4 W for a microsecond at a time while the voltages rise (C022), 2.5 mW in the mean of the hottest 10 ms, both simulated. Later the document has 5.6 mA at VCI: if all
+    // of its 18 mW went into this resistor, it would bear them five times.
+    RESE -- r_sense: Res(2.2) -- gnd
+    SWITCHED -- d_up: B5819w -- VGH
+    SWITCHED -- c_fly: Cap(1uF, volts: 50V) -- FLYING
+    FLYING -- d_ground: B5819w -- gnd
+    VGL -- d_down: B5819w -- FLYING
+    VGH -- c_gh: Cap(1uF, volts: 50V) -- gnd
+    gnd -- c_gl: Cap(1uF, volts: 50V) -- VGL
+    VSH1 -- c_sh: Cap(1uF, volts: 50V) -- gnd
+    VSH2 -- c_sh2: Cap(1uF, volts: 50V) -- gnd
+    gnd -- c_sl: Cap(1uF, volts: 50V) -- VSL
+    gnd -- c_com: Cap(1uF, volts: 50V) -- VCOM
+    VDD -- c_dd: Cap(1uF) -- gnd
+    VPP -- c_pp: Cap(1uF, volts: 50V) -- gnd
+    layout {
+        place c_coil near coil within 5mm
+        place q near coil within 7mm
+        place r_sense near q within 5mm
+        place d_up near coil within 8mm
+        place c_fly near coil within 8mm
+        place d_ground near c_fly within 7mm
+        place d_down near c_fly within 7mm
+        place c_gh near socket within 15mm
+        place c_gl near socket within 15mm
+        place c_sh near socket within 12mm
+        place c_sh2 near socket within 12mm
+        place c_sl near socket within 12mm
+        place c_com near socket within 12mm
+        place c_dd near socket within 12mm
+        place c_pp near socket within 12mm
+    }
+}

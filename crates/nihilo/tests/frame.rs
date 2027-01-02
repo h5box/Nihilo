@@ -120,6 +120,40 @@ fn the_links_stand_where_the_joints_say() {
     assert!(std::fs::read(at.join("machine.step")).unwrap() == first, "the same source gives another file");
 }
 
+/// A rod that is round stands between its two balls, in the file of the machine and in the table of its bones. One of which nobody knows how
+/// thick it is has no solid.
+#[test]
+fn rods_reach_from_ball_to_ball() {
+    let dir = Dir::new("rods");
+    let rods = "link lever { body Lever; mass 3.62g; centre 20.5mm 0mm 2.5mm; inertia 3.8e-8kgm2 1.07e-6kgm2 1.09e-6kgm2 }
+    rod stay from foot at 40mm 0mm 25mm to lever at 30mm 0mm 5mm { round 4mm; material 304; force 100N }
+    rod tube from foot at 40mm 0mm 25mm to lever at 30mm 0mm 5mm { stiffness 1MN/m; mass 2g; force 100N }";
+    let (before, after) = MACHINE.split_once("    link lever").unwrap();
+    let v = dir.run(&format!("{before}    {rods}{}", &after[after.find('\n').unwrap()..]), "solids");
+    assert_eq!(v["ok"], true, "{v:#}");
+    let at = dir.0.join("build/solids");
+    let bones: Value = serde_json::from_slice(&std::fs::read(at.join("bones/bones.json")).unwrap()).unwrap();
+    // The lever points along y.
+    let long = (40.0f64 * 40.0 + 30.0 * 30.0 + 31.0 * 31.0).sqrt();
+    assert_eq!(
+        bones["rods"][0]["ends"],
+        json!([{ "link": "foot", "at_mm": [40.0, 0.0, 25.0] }, { "link": "lever", "at_mm": [0.0, 30.0, 56.0] }])
+    );
+    assert!((bones["rods"][0]["length_mm"].as_f64().unwrap() - long).abs() < 0.01 && bones["rods"][1]["round_mm"].is_null(), "{bones:#}");
+    if let Some(r) = read(&at.join("machine.step")) {
+        assert_eq!((&r["valid"], &r["solids"]), (&json!(true), &json!(4)));
+        let disc = |d: f64, h: f64| std::f64::consts::FRAC_PI_4 * d * d * h;
+        let volume = 20_000.0 - disc(3.3, 12.0) + 3000.0 - disc(4.5, 5.0) + disc(10.0, 1.0) - disc(5.3, 1.0) + disc(4.0, long);
+        assert!((r["volume"].as_f64().unwrap() - volume).abs() < 1e-3, "{r}");
+        // How far its round ends reach beside the balls.
+        let beside = |way: f64| 2.0 * (1.0 - (way / long) * (way / long)).sqrt();
+        let corners = [-10.0, -10.0, 0.0, 40.0 + beside(40.0), 50.0, 56.0 + beside(31.0)];
+        for (i, want) in corners.iter().enumerate() {
+            assert!((r["box"][i].as_f64().unwrap() - want).abs() < 1e-3, "{i}: {want} mm, {r}");
+        }
+    }
+}
+
 /// The page in another language, from a table: what it does not have is counted, not passed over.
 #[test]
 fn the_steps_are_told_in_another_language() {
@@ -246,6 +280,57 @@ fn a_package_has_the_links() {
     // The links of a source that has changed are not those of the package.
     let v = dir.run(&MACHINE.replace("box bar from -10mm", "box bar from -11mm"), "deploy");
     assert_eq!(v["ok"], false, "{v:#}");
+}
+
+/// A camera from a shop needs no factory: it is bought. Whatever has anything to solder, to wire or to keep is judged as ever.
+#[test]
+fn a_bought_thing_needs_no_package() {
+    let dir = Dir::new("bought");
+    std::fs::create_dir_all(dir.0.join("eye/hw")).unwrap();
+    std::fs::write(dir.0.join("eye/nihilo.toml"), "[device]\nname = \"eye\"\nversion = \"0.1.0\"\n").unwrap();
+    let eye = |more: &str| {
+        let text = format!(
+            "use sensor/camera-module-3\nuse battery/cells\npart Hood {{ class other; off-board; brief \"hood of a shop\"; pin 1 A passive; source {{ maker \"A shop\"; mpn \"Hood\"; supplier \"A shop\" }} }}\ndevice Eye {{\n    net GND ground\n    eye: Camera3\n    hood: Hood\n{more}}}\n"
+        );
+        std::fs::write(dir.0.join("eye/hw/main.nhl"), text).unwrap();
+    };
+    let units = "machine Swing {\n    limits { quantity 3 }\n    left: Eye { on foot at -20mm 0mm 60mm }\n    right: Eye { on foot at 20mm 0mm 60mm }\n";
+    let machine = format!("use eye\n{}", MACHINE.replace("machine Swing {\n", units));
+    eye("");
+    let v = dir.run(&machine, "fab");
+    assert_eq!(v["ok"], true, "{v:#}");
+    let boards = &v["result"]["boards"];
+    assert!(boards[0]["bought"] == true && boards[0]["units"] == json!(["left", "right"]) && boards[0]["verdict"].is_null(), "{boards:#}");
+    let read = |file: &str| std::fs::read_to_string(dir.0.join("build/fab").join(file)).unwrap();
+    // Two for each of three machines. One has a price and its date, the other has none, and that is said.
+    let (list, order) = (read("purchase.csv"), read("order.md"));
+    let line = |of: &str| list.lines().find(|l| l.contains(of)).unwrap_or_else(|| panic!("{of}: {list}"));
+    let (camera, hood) = (line("Camera Module 3"), line("hood of a shop"));
+    let usd = v["result"]["cost"]["usd"].as_f64().unwrap();
+    assert!(camera.starts_with("you,") && camera.contains(&format!(",2 x eye,2,6,{usd},202")) && usd > 6.0 * 20.0, "{camera}");
+    assert_eq!(hood, "you,hood of a shop,2 x eye,2,6,,,A shop,Hood,");
+    assert!(order.contains("lacks parts without a price in their package: hood of a shop."), "{order}");
+    assert!(order.contains("- eye (left and right): bought, nothing to make\n") && !order.contains("devices/eye"), "{order}");
+    assert!(order.contains("- Nothing was simulated or attacked of what is only bought: eye.\n"), "{order}");
+    assert!(!dir.0.join("build/fab/devices").exists() && v["result"]["cost"]["orders"] == json!([]), "{v:#}");
+    assert_eq!(dir.run(&machine, "deploy")["ok"], true);
+
+    for more in [
+        "    net V 3.7V\n    cell: Lp503035\n    cell.PLUS -- V\n    cell.MINUS -- GND\n    r: Res(1k)\n    r.A -- V\n    r.B -- GND\n",
+        "    r: Res(1k)\n",
+        "    cell: Lp503035\n    cell.MINUS -- GND\n",
+        "    board { size 20mm x 20mm }\n",
+        "    limits { cost 30USD }\n",
+    ] {
+        eye(more);
+        let v = dir.run(&machine, "fab");
+        let none = v["diagnostics"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|d| d["code"] == "E040" && d["message"] == "eye: the device has no scenario, so nothing shows that the device works");
+        assert!(v["ok"] == false && none, "{more}: {v:#}");
+    }
 }
 
 #[test]

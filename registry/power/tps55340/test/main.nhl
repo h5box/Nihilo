@@ -1,0 +1,156 @@
+// The example of the maker: it comes up, carries a third and nine tenths of what this example can, and is switched off.
+use passive
+use world/bench-supply
+use world/bench-load
+use world/bench-parts
+use power/tps55340
+
+device Test {
+    net GND ground
+    net V11 10.08V
+    net O11 24V
+    net X11
+    net E11
+    u11: Tps55340rter
+    u11.VIN -- V11
+    u11.EN -- E11
+    u11.AGND -- GND
+    u11.NC -- GND
+    u11.PGND -- GND
+    u11.EP -- GND
+    u11.SYNC -- GND
+    u11.SW -- X11
+    net C11
+    net CC11
+    u11.COMP -- C11
+    net R11
+    u11.FREQ -- R11
+    u11.SS -- cs11: Cap(4.7nF) -- GND
+    net F11
+    u11.FB -- F11
+    net V21 10.08V
+    net O21 24V
+    net X21
+    net E21
+    u21: Tps55340pwpr
+    u21.VIN -- V21
+    u21.EN -- E21
+    u21.PGND -- GND
+    u21.EP -- GND
+    u21.AGND -- GND
+    u21.NC -- GND
+    u21.SYNC -- GND
+    u21.SW -- X21
+    net C21
+    net CC21
+    u21.COMP -- C21
+    net R21
+    u21.FREQ -- R21
+    u21.SS -- cs21: Cap(4.7nF) -- GND
+    net F21
+    u21.FB -- F21
+    harness {
+        s11: BenchSupply
+        s11.P -- V11
+        s11.N -- GND
+        e11: BenchSupply
+        e11.P -- E11
+        e11.N -- GND
+        l11: BenchCoil(10uH, ohms: 20mohm)
+        c11: BenchFarads(14.1uF)
+        c11.A -- O11
+        c11.B -- GND
+        a11: BenchLoad
+        a11.P -- O11
+        a11.N -- GND
+        l11.A -- V11
+        l11.B -- X11
+        q_11: BenchOhms(2kohm)
+        q_11.A -- C11
+        q_11.B -- CC11
+        z_11: BenchFarads(100nF)
+        z_11.A -- CC11
+        z_11.B -- GND
+        r_11: BenchOhms(80kohm)
+        r_11.A -- R11
+        r_11.B -- GND
+        u_11: BenchOhms(1.8528Mohm)
+        u_11.A -- O11
+        u_11.B -- F11
+        d_11: BenchOhms(100kohm)
+        d_11.A -- F11
+        d_11.B -- GND
+        k11: BenchSchottky
+        k11.A -- X11
+        k11.K -- O11
+        s21: BenchSupply
+        s21.P -- V21
+        s21.N -- GND
+        e21: BenchSupply
+        e21.P -- E21
+        e21.N -- GND
+        l21: BenchCoil(10uH, ohms: 20mohm)
+        c21: BenchFarads(14.1uF)
+        c21.A -- O21
+        c21.B -- GND
+        a21: BenchLoad
+        a21.P -- O21
+        a21.N -- GND
+        l21.A -- V21
+        l21.B -- X21
+        q_21: BenchOhms(2kohm)
+        q_21.A -- C21
+        q_21.B -- CC21
+        z_21: BenchFarads(100nF)
+        z_21.A -- CC21
+        z_21.B -- GND
+        r_21: BenchOhms(80kohm)
+        r_21.A -- R21
+        r_21.B -- GND
+        u_21: BenchOhms(1.8528Mohm)
+        u_21.A -- O21
+        u_21.B -- F21
+        d_21: BenchOhms(100kohm)
+        d_21.A -- F21
+        d_21.B -- GND
+        k21: BenchSchottky
+        k21.A -- X21
+        k21.K -- O21
+    }
+    board { test-points none }
+}
+
+scenario converts for 12.04704ms {
+    set s11.volts 0V
+    at 0ms set s11.volts 10.08V over 1ms
+    set e11.volts 0V
+    at 1.3ms set e11.volts 4V
+    expect volts O11 9.129V..10.08V from 1.1ms to 1.28ms
+    expect volts O11 23.224V..25.256V from 7.177868ms to 7.697799ms
+    at 7.697799ms set a11.amps 591mA
+    expect volts O11 23.224V..24.776V from 8.73766ms to 9.257591ms
+    expect current s11 1.434A..1.668A from 8.73766ms to 9.257591ms
+    at 9.257591ms set a11.amps 1.61A
+    expect volts O11 23.224V..24.776V from 10.29745ms to 10.81738ms
+    expect current s11 3.971A..4.738A from 10.29745ms to 10.81738ms
+    at 10.81738ms set e11.volts 0V
+    at 11.54704ms set a11.amps 0A
+    expect volts O11 8.617V..11.44V from 11.64704ms to 12.04704ms
+    expect current s11 -650nA..400uA from 11.84704ms to 12.04704ms
+    set s21.volts 0V
+    at 0ms set s21.volts 10.08V over 1ms
+    set e21.volts 0V
+    at 1.3ms set e21.volts 4V
+    expect volts O21 9.129V..10.08V from 1.1ms to 1.28ms
+    expect volts O21 23.224V..25.256V from 7.177868ms to 7.697799ms
+    at 7.697799ms set a21.amps 591mA
+    expect volts O21 23.224V..24.776V from 8.73766ms to 9.257591ms
+    expect current s21 1.434A..1.668A from 8.73766ms to 9.257591ms
+    at 9.257591ms set a21.amps 1.61A
+    expect volts O21 23.224V..24.776V from 10.29745ms to 10.81738ms
+    expect current s21 3.971A..4.738A from 10.29745ms to 10.81738ms
+    at 10.81738ms set e21.volts 0V
+    at 11.54704ms set a21.amps 0A
+    expect volts O21 8.617V..11.44V from 11.64704ms to 12.04704ms
+    expect current s21 -650nA..400uA from 11.84704ms to 12.04704ms
+}

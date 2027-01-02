@@ -20,9 +20,9 @@ enum {
     EVERY_MS = 20,
 };
 
-static const live_channel SAID[] = {
+static const live_channel SAYS[] = {
     {"temperature brain.mcu", "degC", 100}, {"lit", "", 1}, {"orders", "", 1}, {"lost", "", 1}};
-enum { CHANNELS = sizeof SAID / sizeof *SAID };
+enum { CHANNELS = sizeof SAYS / sizeof *SAYS };
 
 static uint8_t room[1024];
 static live on_cable;
@@ -60,7 +60,13 @@ int main(void) {
     hal_delay_us(1000); /* the sensor settles */
     REG(ADC_CS) |= ALWAYS;
     shows(0);
-    if (!live_begin(&on_cable, SAID, CHANNELS, room, sizeof room, 0, AT_ONCE, put, 0))
+    if (!live_begin(&on_cable, &(live_setup){.says = SAYS,
+                                             .channels = CHANNELS,
+                                             .text = true,
+                                             .room = room,
+                                             .bytes = sizeof room,
+                                             .at_once = AT_ONCE,
+                                             .put = put}))
         return 1;
     char colour = 0, shown = 0;
     int32_t orders = 0;

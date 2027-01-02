@@ -19,7 +19,7 @@ part Crystal3225 {
     // 40 MHz at most, and it bears 100 uW: the sheet of the chip says how to choose its strength.
     model { capacitor c0 X1 X2 farads 3pF }
     rating { ambient -40C..85C }
-    source { maker "YXC Crystal Oscillators"; cpl 0deg; look-for "the marked corner lies on pad 1; half a turn does no harm"; as-of "2026-12-24" }
+    source { maker "YXC Crystal Oscillators"; cpl 0deg; look-for "the marked corner lies on pad 1; half a turn does no harm" }
     footprint "3225" {
         pad 1 rect 1.4mm x 1.2mm at -1.1mm -0.85mm
         pad 2 rect 1.4mm x 1.2mm at 1.1mm -0.85mm

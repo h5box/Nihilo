@@ -63,9 +63,7 @@ part Bq24074 {
     source {
         maker "Texas Instruments"; mpn "BQ24074RGTR"; lcsc "C54313"
         cpl 90deg
-        price 2.1768USD; price 1.8973USD from 10; price 1.723USD from 30
-        price 1.5422USD from 100; price 1.3285USD from 500; price 1.2923USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/bq24074.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/bq24074.pdf"
     }
     // The maker's land pattern: 0.5 mm apart, 2.1 to 3.8 mm; the metal below is 1.7 mm square.
     footprint "VQFN-16" {

@@ -284,7 +284,7 @@ fn five_of_the_example() {
     assert!(more.contains("| Foot | printed, PLA | 20 | `mechanics/solids/Foot.stl`") && more.contains("it is bought"), "{more}");
     assert!(more.contains("`mechanics/base.stl`") && more.contains("only its plastic is known: ask"), "{more}");
     assert!(sheet.text.contains("| around the board | base, Foot, Bearing, see"), "{}", sheet.text);
-    assert!(sheet.text.contains("USD, without what goes around the board, shipping"), "{}", sheet.text);
+    assert!(sheet.text.contains("USD a device, without what goes around the board, shipping"), "{}", sheet.text);
     assert!(!s.text.contains("mechanics/solids"));
 }
 
@@ -571,6 +571,27 @@ fn sockets_at_every_edge() {
     assert!(text.contains("No two opposite edges are free") && text.contains("Ask the support") && text.contains("16.42 USD"), "{text}");
 }
 
+/// A knob is no part with an order number: whoever builds the device hears that it is missing, and from where.
+#[test]
+fn a_bare_shaft_is_told() {
+    let sheet = |part: &str| {
+        let source = format!(
+            "use switch/ec11e switch/ts1187a\n device Turns {{ net GND ground\n k: {part}\n
+             board {{ size 40mm x 30mm; corner 2mm; screws \"M2.5\" inset 3.5mm\n place k at 20mm 15mm }}\n enclosure {{ wall 2mm; below 4mm }} }}"
+        );
+        let mut project = nihilo_lang::Project::detached();
+        project.overlay.insert("hw/main.nhl".into(), source);
+        let c = nihilo_lang::compile(&project);
+        let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+        let placements = d.real_parts().map(|(id, _)| nihilo_geom::place::fixed(&d, id).unwrap()).collect();
+        order_sheet(&d, &Layout { placements, ..Layout::default() }, 5)
+    };
+    let (knob, button) = (sheet("Knob"), sheet("Button"));
+    assert!(knob.contains("The shaft of SW1 comes out of the case bare"), "{knob}");
+    assert!(!knob.contains("what presses a button"), "no cap is printed for it: {knob}");
+    assert!(!button.contains("comes out of the case bare") && button.contains("what presses a button"), "{button}");
+}
+
 /// Motors and batteries are bought and connected; nobody solders or places them.
 #[test]
 fn what_hangs_on_the_board() {
@@ -593,6 +614,120 @@ fn what_hangs_on_the_board() {
     for title in ["What you buy and solder yourself", "Compare the parts"] {
         assert!(!s.has(title) || !s.flat(title).contains("M-130"), "{title}");
     }
+}
+
+/// A cell whose leads go into holes of the board is soldered, and the one who does it holds a live cell and a cutter.
+#[test]
+fn leads_of_a_cell_are_soldered() {
+    let sheet = |holes: &str, wired: &str, class: &str| {
+        let source = format!(
+            "use battery/cell-pads\n use connector/header\n part Cell {{ class {class}\n off-board\n brief \"cell of 3.7 V\"\n plug \"PHR-2\"\n \
+             source {{ maker \"Works\"; mpn \"LP5\"; supplier \"Cell shop\"; price 8USD }}\n \
+             pin 1 PLUS passive\n pin 2 MINUS passive\n body 20mm x 25mm x 5mm }}\n \
+             device Lamp {{ net V4 4V\n net GND ground\n cell: Cell\n lead: {holes}\n r: Res(1k)\n cell.PLUS -- V4\n cell.MINUS -- GND\n \
+             {wired}\n r.A -- V4\n r.B -- GND\n board {{ size 40mm x 40mm }} }}"
+        );
+        let mut project = nihilo_lang::Project::detached();
+        project.overlay.insert("hw/main.nhl".into(), source);
+        let c = nihilo_lang::compile(&project);
+        let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+        let l = nihilo_fab::layout(&d, &Default::default()).unwrap_or_else(|e| panic!("{}", e.render(&c.sources)));
+        (Read::new(order_sheet(&d, &l, 5)), d, l)
+    };
+    let (s, d, l) = sheet("CellPads", "lead.PLUS -- V4\n lead.MINUS -- GND", "battery");
+    let name = |path: &str| d.parts[d.part_by_path(path).unwrap()].refdes.clone();
+    let bought = s.flat("What you buy and connect to the board");
+    assert!(
+        !bought.contains("None of it is soldered") && bought.contains(&format!("{} is soldered to the board by its leads", name("cell"))),
+        "{bought}"
+    );
+    let how = s.flat("The leads you solder yourself");
+    for word in [
+        "Pull every cable out of the board first",
+        "Never cut both leads at once",
+        "wrap its bare end",
+        "Solder minus first",
+        "Its plug, PHR-2, comes off",
+    ] {
+        assert!(how.contains(word), "{word} is missing in {how}");
+    }
+    // Each lead has its hole, by name and by place.
+    let rows = &tables(s.section("The leads you solder yourself"))[0];
+    let lead = d.part_by_path("lead").unwrap();
+    let p = l.placement(lead).unwrap();
+    for (pin, pad) in [("PLUS", 0), ("MINUS", 1)] {
+        let (_, at, _) = p.pads(d.footprint(lead)).nth(pad).unwrap();
+        let row = rows.iter().find(|r| r[1] == pin).unwrap_or_else(|| panic!("{pin}: {rows:?}"));
+        assert_eq!(row[0], name("cell"));
+        assert_eq!(row[2], format!("{}, {pin}", name("lead")));
+        assert_eq!(row[3], format!("{:.1}, {:.1}", at.0, at.1));
+    }
+    // The jig feeds the board where the cell will be.
+    let arrival = s.flat("When the boards arrive");
+    assert!(arrival.find("test/test.py").unwrap() < arrival.find("#the-leads-you-solder-yourself").unwrap(), "{arrival}");
+
+    // Ground goes to every socket of a board, and the minus of the cell is soldered all the same.
+    let (beside, ..) = sheet("CellPads", "lead.PLUS -- V4\n lead.MINUS -- GND\n out: Header4\n out.P1 -- GND", "battery");
+    let rows = &tables(beside.section("The leads you solder yourself"))[0];
+    assert!(["PLUS", "MINUS"].iter().all(|pin| rows.iter().any(|r| r[1] == *pin)), "{rows:?}");
+    assert!(beside.flat("The leads you solder yourself").contains("Solder minus first"));
+
+    // A motor at the same holes cannot burn, and a cell with a plug is not soldered.
+    let (motor, ..) = sheet("CellPads", "lead.PLUS -- V4\n lead.MINUS -- GND", "motor");
+    let how = motor.flat("The leads you solder yourself");
+    assert!(!how.contains("Never cut both leads") && !how.contains("burn"), "{how}");
+    let (plugged, ..) = sheet("Header4", "lead.P1 -- V4\n lead.P2 -- GND", "battery");
+    assert!(
+        plugged.flat("What you buy and connect to the board").contains("None of it is soldered")
+            && !plugged.has("The leads you solder yourself")
+    );
+}
+
+/// The head of the sheet, the bill of the factory, what is bought elsewhere and the cost that the report tells are one sum.
+#[test]
+fn the_head_tells_the_whole_price() {
+    for (d, l) in [sentinel_board(), lantern_board()] {
+        for devices in [1, 5, 100] {
+            let s = Read::new(order_sheet(d, l, devices));
+            let head = &tables(&s.sections[0].1)[0];
+            let bill = &head.iter().find(|r| r[0] == "bill").unwrap()[1];
+            let c = cost(d, l, &Bodies::default(), devices);
+            if s.has("What you buy and solder yourself") {
+                let hand: f64 = tables(s.section("What you buy and solder yourself"))[0][1..].iter().map(|r| usd(&r[4])).sum();
+                let told = bill.split(" to the factory and ").nth(1).unwrap().split(" USD for what you buy yourself").next().unwrap();
+                // The rows are rounded each by itself.
+                assert!((usd(told) - hand).abs() < 0.03, "{hand}: {bill}");
+            }
+            let each = format!("{:.2} USD a device", c.total_usd);
+            assert_eq!(bill.contains(&each), devices > 1, "{each}: {bill}");
+        }
+    }
+}
+
+/// A name that is not printed has to be found some other way.
+#[test]
+fn names_that_are_not_printed_have_places() {
+    let (d, l) = sentinel_board();
+    let bare = Layout { texts: Vec::new(), ..l.clone() };
+    let all = Read::new(order_sheet(d, &bare, 5));
+    let row = |p: &Placement| format!("{} at {:.1}, {:.1}", d.parts[p.part].refdes, p.x_mm, p.y_mm);
+    let arrival = all.flat("When the boards arrive");
+    let bought = || l.placements.iter().filter(|p| !d.is_bare(p.part));
+    for p in bought() {
+        assert!(arrival.contains(&row(p)), "{}: {arrival}", row(p));
+    }
+    // With its name on the board nobody has to measure.
+    let mut named = bare.clone();
+    let printed = |name: &str| SilkText { text: name.into(), face: Face::Top, x_mm: 5.0, y_mm: 5.0, rot_deg: 0.0 };
+    let first = bought().next().unwrap();
+    let name = &d.parts[first.part].refdes;
+    named.texts.push(printed(name));
+    let arrival = Read::new(order_sheet(d, &named, 5)).flat("When the boards arrive");
+    assert!(!arrival.contains(&row(first)), "{arrival}");
+    for p in bought() {
+        named.texts.push(printed(&d.parts[p.part].refdes));
+    }
+    assert!(!Read::new(order_sheet(d, &named, 5)).text.contains("not printed"));
 }
 
 /// No parts at all, and only such that a person fits.

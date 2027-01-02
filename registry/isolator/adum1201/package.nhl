@@ -49,9 +49,7 @@ part Adum1201arzRl7 {
     source {
         maker "Analog Devices"; mpn "ADUM1201ARZ-RL7"; lcsc "C9669"
         cpl 270deg guessed
-        price 2.3669USD; price 2.0932USD from 10; price 1.8981USD from 30
-        price 1.7211USD from 100; price 1.6408USD from 500; price 1.6064USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.laskakit.cz/user/related_files/adum1200_1201.pdf"
+        datasheet "https://www.laskakit.cz/user/related_files/adum1200_1201.pdf"
     }
     // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
     footprint "SOIC-8" {
@@ -105,9 +103,7 @@ part Adum1201brzRl7 {
     source {
         maker "Analog Devices"; mpn "ADUM1201BRZ-RL7"; lcsc "C87626"
         cpl 270deg guessed
-        price 3.2586USD; price 2.8783USD from 10; price 2.6849USD from 30
-        price 2.4259USD from 100; price 2.3685USD from 500; price 2.3276USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.laskakit.cz/user/related_files/adum1200_1201.pdf"
+        datasheet "https://www.laskakit.cz/user/related_files/adum1200_1201.pdf"
     }
     // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
     footprint "SOIC-8" {

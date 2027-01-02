@@ -22,9 +22,7 @@ part Mbrd835l {
     source {
         maker "onsemi"; mpn "MBRD835LT4G"; lcsc "C28423"
         cpl 270deg guessed
-        price 0.518USD; price 0.4213USD from 10; price 0.3787USD from 30
-        price 0.3262USD from 100; price 0.2656USD from 500; price 0.2525USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/mbrd835l-d.pdf"
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/mbrd835l-d.pdf"
     }
     footprint "DPAK" {
         pad 1 rect 3mm x 1.6mm at -4.39mm 2.29mm

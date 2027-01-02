@@ -17,8 +17,8 @@ No factory has made a board from these files. The ten most important things, and
    the same chip, and keep its programming contacts within reach.
 3. **A datasheet asks for something that the package does not name**, such as the diodes at the cells of a BQ76940, or 15 mm of air around the antenna
    of an ESP32-C3. Lay your circuit beside the typical one in the datasheet of each chip.
-4. **Diode, switch and coil of a converter get more than they bear.** `sim` and `fab` see the mean of its pulses: a diode for 1 A passes with 1.6 A.
-   Run `nihilo sim --exact` once before you order a board with one.
+4. **Diode, switch and coil of a converter get more than they bear for a moment.** `sim` and `fab` see the mean of its pulses, so the mean current and the
+   heat of a diode beside it, but not its peaks. Run `nihilo sim --exact` once before you order a board with one.
 5. **What switches fast gets hotter than the report says.** Losses at the edges are left out, and coils do not saturate. Take a coil that bears the
    peak current, stay well below the limits of heat, and measure the first piece.
 6. **A transistor that opens slowly dies.** It is judged by its highest current and the heat of its worst second, not by the volts and amps that its
@@ -81,13 +81,22 @@ No factory has made a board from these files. The ten most important things, and
   run with `--exact`; the peak of the current that charges it is not known to the mean.
   Where another part than the driver measures at the shunt below a bridge, through whatever resistors, there is no mean, and such a run is as slow as with
   every pulse: a controller looks there while the lower transistor conducts, and the mean of the whole period has 0.29 A where 0.64 A flow.
-- **A step-down converter whose diode is a part of its own** gets hotter than plain `sim` and `fab` say: the mean gives the diode next to no heat, and
-  chip and diode together 21 to 47 % less than `--exact` at full load (a TPS54331 0.53 W, not 0.91 W), 37 to 69 % less in a short circuit. Whoever
-  wants their heat runs `sim --exact`.
+- **A step-down converter whose diode is a part of its own.** Without `--exact` the diode has the mean of its current and its heat. In the
+  scenarios of nine such converters its heat is within 2 % of that of `--exact` at full load, and that of the chip between 10 % less (an LMR16030
+  from 24 and 48 V, 0.54 W for 0.59 W) and 3 % more. In a short circuit the diode has up to 7 % more, and the chip between 7 % less (TPS5430) and 40 %
+  more (LMR14050, 0.15 W for 0.11 W). At some milliamperes, where the pulses come in groups, the diode has up to 10 % less, and the chip between
+  25 % less (TPS54331) and 45 % more (TPS54360B), of 0.02 W. A diode behind more than 1 ohm or behind
+  a contact, as in the runs in which its pins come off, is not seen, nor is the
+  body diode of a transistor in its place: there the chip stands for it, and its heat is missing. P017 names it where a package is made; behind
+  more than 1 ohm `check` refuses it (C074).
 - **Shorts.** A dead short is where plain `sim` is least exact: up to four times the energy that `--exact` finds in the parts. No attack shorts a
   supply inside the device for good; `nihilo faults` does.
-- **Two grounds.** A part may stand on two (`against` in its package), as `isolator/iso1540` does. What a steep edge between them does, and whether
-  copper and creepage are wide enough for the voltage, nothing checks. No ground bounces between two boards. A chip whose ground pin lies elsewhere, such as
+- **Two grounds.** A part may stand on two (`against` in its package), as `isolator/iso1540` does, and a device may have two (`over FGND`). `check` and
+  `sim` know them; `layout`, `fab`, `redteam` and `faults` refuse such a device by name (E085). In `sim` both lie at 0 V as long as only
+  resistors and capacitors lead from one to the other: what a steep edge between them does is left out then, and a short from one side to the
+  other draws a current that it would not draw on a bench where the sides float. `check` finds
+  what joins the sides and is not made for it (C086); whether the distance over the gap is enough for the voltage, and whether an isolator, a
+  resistor or a capacitor over it bears that, nothing checks. No ground bounces between two boards. A chip whose ground pin lies elsewhere, such as
   the guard of a cell, is judged by the highest and the lowest voltage of both nets over the whole run: it can have 7 V where S003 counts 3.7 V.
 - **Tracks** are ideal while the device runs: no resistance, no inductance, nothing from one to the next. Their loss and heat are computed after the
   run (P002, P003), so a device that would stumble over the drop runs on.
@@ -184,6 +193,8 @@ were written from the same documents: where both misread one, no test shows it.
 - **I2C of `hal.h`** is made in software: 271 to 289 kHz on the CH32V003 and some 345 kHz on the ESP32-C3 where 400 are asked for.
 - **A pin that a program polls** misses a pulse between two looks, on the board as here, and nothing says so. An interrupt or a timer sees them all.
 - **Displays.** `expect DISPLAY "text"` reads the letters of the package's own driver only, whole, and where nothing covers them.
+  `expect DISPLAY shows "file.png"` compares the points that the program has written, as the model of the display has them: what ink, a slow glass or an old
+  picture shining through makes of them nobody computes. A file of another size than the display is refused by the run, not by `check`.
 - **Messages.** A character, a word of SPI, a frame of CAN and one of I2S are one event each; I2C has all its edges. In plain `sim` the net stays at
   rest meanwhile: `expect volts`, `expect pulses` and an oscilloscope see nothing, and the current of its bits is missing. `--exact` makes edges for
   serial lines, SPI and I2S. CAN and the pair of RS-485 stay at rest even there.
@@ -214,15 +225,25 @@ chip, and this one has 1.1. Espressif calls the hardware the same; the functions
 ### Motors and mechanics
 
 - **Contact.** Links pass through each other, the table and the floor. `sim` of a machine tells afterwards which links would have hit each other or what stands in the `scene`
-  (J026). Only the pads of links push, against the `ground`, which is flat, and the boxes of the `scene`, and never edge against edge. A pad has one friction for all of them.
-  Nothing in a scene moves: no cup falls or is lifted. The page shows it, and in the page's own simulation links pass through it.
-  How stiff a pad is, is an estimate unless the source says it. `check` does not count what a leg has to bear when a loose machine
+  (J026). Only the pads of links push, and the corners of what is `loose` in the `scene`: against the `ground`, which is flat, and against boxes and cylinders, and never edge against edge. A cup
+  that lies across the edge of a table, or a plank across two rails, goes through, and J026 says so.
+- **A cylinder stands on eight points of each rim.** It tips over a little sooner than a round one, by 8 % of its radius in the worst direction, and rolls as an octagon.
+- **Friction of a pair** is one number, the same in all directions and at all speeds. Nothing holds against turning on the spot but the distance between points: one ball finger on each side lets a cup swing.
+  Nothing soft, no cloth, no water in a cup. Whether a real hand holds a real cup is not told by that.
+- **Of a large machine**, played with joints of a few numbers, a cup moves as in full, and what presses by newtons is judged with a tenth to spare, an estimate. The bench that plays a joint alone in full
+  knows the cup only as the load at its shaft. The page shows a cup where it begins, and in the page's own simulation links pass through it.
+- **How stiff a pad is**, is an estimate unless the source says it. `check` does not count what a leg has to bear when a loose machine
   stands on it: only a scenario shows that.
+- **Rods.** A `rod` is a spring without play between two points. It goes through everything, and its balls tilt as far as they like. Pictures and solids show it as a round bar from ball to ball
+  without its ends, 2 mm thick where nobody says how thick it is, and the solids leave such a one out. Its ends are not among the parts that `fab` orders. In `redteam` a rod counts as broken
+  only where the scenario without an attack has not broken it already. `watch` and `sim --quick` do not
+  calculate a machine with rods or with a belt `over` a joint, and say so.
 - **Blows.** The end of a joint is as good as rigid and does not bounce, and the force of a blow depends on the step of time: take none for a design.
 - **Friction** is the same at rest and in motion, and at every temperature. A gear that passes on less than half its power locks itself, which a real
   one need not do.
 - **Motors** induce sines and have the same inductance in every direction. Only `motor/brushless` knows cogging, an estimate, and a torque that grows
   more slowly at high current. Motor and circuit hear of each other every 50 us, 20 us with `--exact`: one whose L/R is shorter is not right.
+  Stepping motors, `model/stepper`, pull with the same torque for each ampere at any current and speed: a real one loses torque at high speed earlier.
 - **Loads on solids** are those that you write, at rest and at room temperature. Buckling, fatigue, creep of plastics, blows, the solid's own weight
   and prints that are hollow inside are left out: a printed bracket that holds a load for months can break though `check` is content.
 - **Printing** (`print.md`): hours and grams are estimates for one slicer at its usual speeds, fitted to it and not to a printer. How a piece
@@ -409,11 +430,11 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
 - A machine has no `safety` and no `limits { cost }`, and does not hold its devices to their `supply-current`. Links, bearings, screws and cables have
   no price: `check` and `fab` add up the boards.
 - **A machine in a machine** is checked as one whole, and scenarios of the inner one are not played. What a level takes from
-  outside is the sum of the `supply-current` of its units, as if all took it at once; losses in cables are not in it. All its boards are
-  played in full, which takes hours for dozens of them: `examples/busbars` with its 62 has been checked and never played in full. On 28 December its
-  scenario passed in the small form of the whole machine, which no command makes yet, 66 to 87 s for its 6 in five runs on one quiet core: all sixty are read after 2.6 s and
-  the hottest is named. For four of the modules that form agrees with the full circuit
-  (`boards_on_one_line_answer_as_in_full` in nihilo-native).
+  outside is the sum of the `supply-current` of its units, as if all took it at once; losses in cables are not in it. A large machine without joints is played with
+  its boards in their small form (S055): `examples/busbars` with its 62 in all four scenarios in 4 min 52 s on four cores from nothing on 1 January 2027, and nobody has waited
+  for it in full. What the small form leaves out there stands at S055: what flows in single parts, their heat, a chip kept half alive by another board, the grounds of two boards.
+  That it says the same as the boards in full was held against the full run for two pairs of boards, whole and with a wire cut
+  (`tests/between.rs`; by hand also with the other wires cut, at -40 and at 85 °C), and for four of the modules (`boards_on_one_line_answer_as_in_full` in nihilo-native).
 - **Shapes in the page of a machine** have at most 25,000 triangles each. A finer one, such as a skin from a scanner, is drawn with fewer, and `nihilo view` says which and by how
   much it is beside the full shape at most; a closed shell stays closed. Only the picture is that rough: files for the factory, weights and what touches what come from the full shape.
 - **The page of a machine, `nihilo view --page`,** shows how it moves and says nothing of whether anything passes. In it no firmware runs, no message is lost, nothing gets in the way of a joint, what falls lies on two balls within each longer
@@ -448,12 +469,15 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   with `--lan`. If the program is interrupted, `build/dev/wire` stays behind with an address at which nobody is. It looks at the files ten times a second and does not see a change that
   leaves the size and the time of a file as they were. A guest that acts on the device while the new one catches up waits until that has taken over, some 4 s by the clock and longer by steps. A board that
   is being laid out for the page when something is saved is not dropped at once; except on Linux it takes processors from the new round until it is.
-- What a camera sees over the wire of `nihilo dev` is the scene of the page through a pinhole: straight lines stay straight, everything is sharp, and there is no noise, no exposure, no shutter that goes line
-  by line and no time that the picture takes to the computer. Light and colours are those of the page, one lamp and an even room, not those of a real one; displays and lamps are dark. Its pixels are square: across
+- What a camera sees over the wire of `nihilo dev` is the scene of the page through a pinhole: straight lines stay straight, everything is sharp, and there is no shutter that goes line
+  by line. Noise and exposure are those of `light` in its package, if that has it: a camera settles at once at the exposure that libcamera would reach after some pictures, by the plain mean of the picture; a pixel scatters
+  alone, with the light it got, where a real one shares its noise with those beside it, for each of them sees one colour. What the dark itself draws, hot pixels, flickering lamps and the gain of single colours under a yellow lamp are left out. `examples/fetch/looks.py` brings its cup in 200 of 200
+  trials with such pictures, in 20 to 2000 lx; that says nothing of blur, of a lamp at one side or of a camera that hangs a little crooked. The time that it takes to the computer is what `late` says in the source, the same for each one, and 0 if it says nothing. Shadows and colours are those of the page, one lamp and an even room; `light` only says how much of it there is. Displays and lamps are dark. Its pixels are square: across
   it sees the angle that its maker says, up and down as much as its rows give, which can be a few degrees less or more than its maker says (66 x 41 degrees become 66 x 40.1). `expect eye sees ..` takes both angles of the maker. A picture of 1280 x 720 of a
   lever with four boards takes about a seventh of a second on four cores, so a camera of 50 pictures a second is far from the pace of the clock.
-- `nihilo small` has no rule for a bridge without a coil or a motor behind it (S042), and makes no small form of a machine. `--play` plays single devices
-  with it; nothing larger uses it so far. What is tried of a supply is its voltage and what is taken from it on the average of a millisecond; shorter peaks are not held against the form.
+- `nihilo small` has no rule for a bridge without a coil or a motor behind it (S042), and makes no small form of a machine; `sim`, `view` and `fab` make one of a large machine without joints (S055). `--play` plays single devices
+  with it. What is tried of a supply is its voltage and what is taken from it on the average of a millisecond; shorter peaks are not held against the form. A current that flows
+  evenly from its last change to the end of a run is missing from what is taken, and so a board that leaves its range by such a one alone is not told (S045).
   The range is that of all scenarios together: 5 V in the cold and 4 V in the heat count as 4 V in the cold, too. Not looked at at all are the speed of what turns
   and what a sensor feels. A form that leaves its range is not repaired, the whole scenario is played again in full.
   On 27 December the small form was equal, by the comparison at S043, in all scenarios of `examples/sentinel` (8), `room-climate` (4), `wifi-lamp` (2) and of the blind boards
@@ -467,8 +491,8 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   `brakes-without-supply`, `phase-to-ground`, `too-hot`) and not in `stop-brakes`, `supply-gone-brakes`, `spun-by-hand`, `stop-pin-held`, `wrong-angle`, `nobody-takes-it-back` and `remembers`. Later that
   day the converters below were changed, and since then only `wakes` and `silence` have been compared again.
   Where the comparison refuses the small form it says so (S043), and what counts there is the full run: look at that. On 28 December these were known to be refused. None of them says that it is equal.
-  - An edge that a millivolt decides: `power/lmr16030` in `into-load`, where the output creeps up to 1 % below the voltage at which the chip goes faster (in full it gets past, in the small form it stays there); `power/sy8089`
-    in `stepped`, 3 mV beside a promise; `power/tps61023` in `little` and `fed-back`; `examples/blind/honey-scale` in `fill`, where one step of 24 bits lights the lamp one reading later, in `strong-bar` and in `leaning`; `block/load-cell` in `other-supply` and `examples/blocks/scale` in `broken`, two and three steps of 24 bits.
+  - An edge that a millivolt decides: `power/lmr16030` in `into-load`, where the output creeps up to 1 % below the voltage at which the chip goes faster (in full it gets past, in the small form it stays there);
+    `power/tps61023` in `little` and `fed-back`; `examples/blind/honey-scale` in `fill`, where one step of 24 bits lights the lamp one reading later, in `strong-bar` and in `leaning`; `block/load-cell` in `other-supply` and `examples/blocks/scale` in `broken`, two and three steps of 24 bits.
   - Meters that tell 1 to 3 uV of a shunt apart, beside a converter whose bursts fall at other moments: `examples/blocks/stop-valve`; `block/current-both-ways`, which reads 9 us after 19 A have jumped. `examples/blocks/two-supplies` in `hand-over` reads the ripple of such bursts, 924 in place of 921 steps. The chips for cells of the bq series differ by up to 24 of
     several thousand edges of their bus, by two steps of a converter or by 7 ms of a timer: `bq24074`, `bq76930`, `bq76940`, `bq79616`. `bq27220` in `counts` and `learns` looks at its shunt within microseconds of a jump by 1 A,
     so the mean of that one second is 393 mA in place of 359 mA.
@@ -513,7 +537,7 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
 
 ## What a source cannot say
 
-- Two grounds, mains voltage, an FPGA, a radio of one's own.
+- A board with two grounds, mains voltage, an FPGA, a radio of one's own.
 - Different devices in one scenario, but in a machine: `nodes` are copies of one, on one serial line.
 - That a warning is accepted, and why. It comes with every run and stands in the report.
 - A promise that begins with an event: a promise looks at a fixed stretch of its scenario. It counts pulses, not bursts or pauses. Leave room at both

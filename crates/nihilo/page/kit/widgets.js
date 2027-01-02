@@ -1,6 +1,7 @@
 // What panels are made of. `of` is a cell or any function that returns the value; `on` is told of a change.
 
 import { cell, h, effect, leaving } from "./core.js";
+import { clamp } from "./numbers.js";
 import { T } from "./words.js";
 
 const get = (x) => (typeof x === "function" ? x() : x);
@@ -46,18 +47,24 @@ export function Slider({ of, on, range, text, label, note, doubt }) {
   const steps = 1000, held = cell(false), ends = () => get(range);
   const input = h("input", { type: "range", min: 0, max: steps, step: 1, "aria-label": label, "aria-valuetext": text, onInput: () => (held.set(true), on(ends()[0] + ((ends()[1] - ends()[0]) * input.value) / steps)), onChange: () => held.set(false) });
   // While a hand moves it, it stands where the hand is.
-  effect(() => { const v = get(of), [low, high] = ends(); if (!held()) input.value = ((v - low) / (high - low || 1)) * steps; });
+  effect(() => {
+    const v = get(of), [low, high] = ends(), share = (x) => clamp((x - low) / (high - low || 1), 0, 1), [from, to] = [share(0), share(v)].sort((a, b) => a - b);
+    if (!held()) input.value = share(v) * steps;
+    // Filled from 0 if that lies in between, else from the left end.
+    input.style.setProperty("--from", from || -1), input.style.setProperty("--to", to);
+  });
   if (!text) return input;
   return h("div", { class: "knob" }, h("label", {}, h("span", {}, label), h("output", { class: "num" }, text)), input, () => get(note) && h("small", {}, get(note)), () => get(doubt) && h("small", { class: "out" }, get(doubt)));
 }
 
 /** Something that opens. `open` is a cell with the set of the names of all that are open. What is inside is made when it opens first. */
 export function More({ id, open, title, children }) {
-  const node = h("details", { class: "more", open: () => open().has(id), onToggle: () => {
-    if (open.peek().has(id) === node.open) return;
-    node.open ? open.peek().add(id) : open.peek().delete(id);
-    open.touch();
-  } }, h("summary", {}, title), () => open().has(id) && children.map((c) => (c?.lazy ? c.lazy() : c)));
+  const turn = (on) => { on ? open.peek().add(id) : open.peek().delete(id); open.touch(); };
+  // The browser would open it first and tell of it later. Until then it would stand there empty, and whatever draws it in between would shut it again.
+  const click = (e) => { e.preventDefault(); turn(!open.peek().has(id)); };
+  // Who searches the page for a word opens it without a click.
+  const node = h("details", { class: "more", open: () => open().has(id), onToggle: () => open.peek().has(id) !== node.open && turn(node.open) },
+    h("summary", { onClick: click }, title), () => open().has(id) && children.map((c) => (c?.lazy ? c.lazy() : c)));
   return node;
 }
 export const lazy = (f) => ({ lazy: f });
@@ -73,6 +80,8 @@ export function Tabs({ of, on, all }) {
     queueMicrotask(() => node.querySelector('[aria-selected="true"]').focus());
   };
   const node = h("nav", { role: "tablist", onKeydown: step }, () => get(all).map((x) => h("button", { type: "button", role: "tab", tabindex: () => (get(of) === x.id ? 0 : -1), "aria-selected": () => String(get(of) === x.id), onClick: () => on(x.id) }, x.title)));
+  // Where not all of them have room, the one that is open is among those that one sees.
+  effect(() => { get(of); queueMicrotask(() => { const open = node.querySelector('[aria-selected="true"]'); if (!open || node.scrollWidth <= node.clientWidth) return; const [all, one] = [node, open].map((x) => x.getBoundingClientRect()); node.scrollLeft += one.left + one.width / 2 - all.left - all.width / 2; }); });
   return node;
 }
 
@@ -88,8 +97,8 @@ export function Log({ of, empty }) {
   return node;
 }
 /** A line to write. */
-export function Prompt({ on, label }) {
-  const input = h("input", { type: "text", "aria-label": label, placeholder: label });
+export function Prompt({ on, label, number = false }) {
+  const input = h("input", { type: number ? "number" : "text", step: number && "any", "aria-label": label, placeholder: label });
   const go = (e) => { e.preventDefault(); if (input.value) on(input.value), (input.value = ""); };
   return h("form", { class: "write", onSubmit: go }, input, h("button", { class: "act quiet" }, T("send")));
 }

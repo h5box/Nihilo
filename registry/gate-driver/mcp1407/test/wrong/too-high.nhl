@@ -1,0 +1,20 @@
+// C004
+// A tenth more than its supply bears.
+use passive
+use world/bench-supply
+use gate-driver/mcp1407
+
+device Wrong {
+    net MAIN 22V
+    net GND ground
+    u: Mcp1407
+    u.VDD -- MAIN
+    u.INP -- GND
+    u.GND -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

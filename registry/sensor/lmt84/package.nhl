@@ -47,9 +47,7 @@ part Lmt84 {
     source {
         maker "Texas Instruments"; mpn "LMT84DCKR"; lcsc "C527482"
         cpl 180deg guessed
-        price 0.5721USD; price 0.4311USD from 10; price 0.3705USD from 30
-        price 0.2951USD from 100; price 0.2623USD from 500; price 0.2426USD from 1000
-        as-of "2026-10-19"; datasheet "https://www.ti.com/lit/ds/symlink/lmt84.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/lmt84.pdf"
     }
     // No opening: it has the temperature of the board, by its legs.
     footprint "SC70-5" {

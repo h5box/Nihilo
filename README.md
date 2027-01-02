@@ -72,11 +72,7 @@ registry/   ─┘             ├─► fab                      Gerber, BOM, S
 
 ## 快速开始
 
-安装 clang（版本与各平台命令见下方“安装”），然后：
-
-```bash
-cargo install --locked --path crates/nihilo
-```
+安装 clang 和 lld，从[发行页](../../releases)下载对应平台的压缩包，把其中的 `nihilo` 放进 `PATH` 中的目录。各平台命令与自行编译的方法见下方“安装”。
 
 以 `sentinel` 为模板新建工程：
 
@@ -123,7 +119,7 @@ error[C009]: these cannot share the bus bus: env.SDA needs 3.5V for a high level
 
 安装在其他位置时，用环境变量 `NIHILO_CLANG` 指定。
 
-`nihilo` 可从[发行页](../../releases)下载对应平台的压缩包（如有）；也可克隆本仓库自行编译，需要 Rust 1.89 或更高版本，Windows 上另需 Visual Studio 生成工具的 C++ 组件：
+`nihilo` 可从[发行页](../../releases)下载对应平台的压缩包（如有），解压后只需其中的 `nihilo` 一个文件，把它放进 `PATH` 中的目录，Linux 和 macOS 上例如 `sudo install nihilo /usr/local/bin/`。文档可离线用 `nihilo explain` 查看。也可克隆本仓库自行编译，需要 Rust 1.89 或更高版本，Windows 上另需 Visual Studio 生成工具的 C++ 组件：
 
 ```bash
 cargo install --locked --path crates/nihilo
@@ -188,12 +184,12 @@ nihilo fab
 
 ```text
 ...
-monitor 0.1.0: 8 scenarios passed, 25 promises kept
+monitor 0.1.0: 9 scenarios passed, 32 promises kept
 attacks   303 survived, 2 not judged
           judged by scenario `boot`, 2.5 s long, unless a finding names another
           ...
 heat      usb.ldo at 62 C inside, with 50 C around the device
-test      finds 81 % of 220 assembly mistakes in 91 s, with 8 contacts and 2 plugs
+test      finds 81 % of 220 assembly mistakes in 92 s, with 9 contacts and 2 plugs
           94 % of the 190 that an instrument can show; only looking finds 26
           a board passes even without buzzer.dfly, drx, dtx, usb.tvs
 outside   54.8 x 42.8 x 14.9 mm, and 1.0 mm stand out of the lid, no lower because of oled; ...
@@ -201,7 +197,7 @@ weight    21 to 50 g
 cost      5.73 USD per device at 100 pieces, the work of printing, shipping and taxes not included
           parts 3.70, bare boards 0.33, set-up and stencil 0.34, feeders 0.34, surface joints 0.48, joints by hand 0.17, printed plastic 0.35, screws 0.03
 
-build/fab: 48 files; order.md says how to order, `nihilo deploy` prepares it
+build/fab: 49 files; order.md says how to order, `nihilo deploy` prepares it
 ```
 
 需要快速预估时使用 `nihilo fab --draft`：小型电路板不到一分钟即可得到版图、尺寸与成本；产线测试覆盖率预计超过一分钟时略过，由完整的 `nihilo fab` 给出。
@@ -212,29 +208,38 @@ build/fab: 48 files; order.md says how to order, `nihilo deploy` prepares it
 nihilo view
 ```
 
-其他模板：不带 `--from` 为 LED 闪烁最小工程；`battery` 为锂电池供电的温湿度计（仿真全部通过，但 `fab` 目前拒绝输出：电池座误接 9 V 或 12 V 时稳压芯片会损坏）；`wifi` 为联网灯（`check` 会提示其无线模块已不推荐用于新设计）；`lever` 为两块板、一条线缆、一个关节的最小机器。
+其他模板：不带 `--from` 为 LED 闪烁最小工程；`battery` 为锂电池供电的温湿度计；`wifi` 为联网灯；`lever` 为两块板、一条线缆、一个关节的最小机器。
 
 </details>
 
 <details>
 <summary><b>命令参考</b></summary>
 
+**日常使用**，从预览版起保持稳定（[版本承诺](docs/PROMISES.md)）：
+
 | 命令 | 说明 |
 |---|---|
 | `init` | 新建工程：可直接运行的最小设备，附智能体说明 `AGENTS.md` |
-| `parts` | 按参数检索元件：`nihilo parts "transistor volts>=60V amps>=20A"` |
 | `add` | 添加元件，并按电气类型自动连接电源与总线 |
+| `update` | 接受新版本元件包并更新 `nihilo.lock`；`--show` 仅列出差异 |
+| `dev` | 实时预览：保存即检查、编译并保留状态热重载；浏览器与外部程序共享同一台设备 |
 | `check` | 静态检查：电压、电流、总线、引脚、尺寸，以及急停后是否仍可能带电 |
 | `sim` | 在仿真电路上运行真实固件，逐条核对验收条件；`--live` 以实时速度运行并开放串口 |
-| `dev` | 实时预览：保存即检查、编译并保留状态热重载；浏览器与外部程序共享同一台设备 |
+| `view` | 生成结果报告；`view --page` 生成可交互的单文件网页，设备运行真实固件与简化电路，可离线使用，支持手机 |
+| `fab` | 完成布局至治具的全部步骤与检查，输出生产资料 |
+| `deploy` | 校验生产资料与已验证版本一致，并准备订单说明；下单由人工完成 |
+| `explain` | 查询诊断码、元件、语言关键字、固件头文件、命令与文档 |
+
+**其他**，用法仍可能调整：
+
+| 命令 | 说明 |
+|---|---|
+| `parts` | 按参数检索元件：`nihilo parts "transistor volts>=60V amps>=20A"` |
 | `small` | 自动生成电路板的快速模型：固件不变，仅简化电路；逐场景对比完整模型并列出差异 |
 | `evolve` | 在允许范围内搜索元件与参数，输出帕累托前沿 |
 | `redteam` | 攻击测试：电源、静电、温度、断电、总线干扰、误接线、49.7 天计时回绕；整机另含断线、松脱、关节卡滞与急停 |
 | `faults` | 单点失效分析：逐个元件注入故障，检查 `safety` 约束是否被破坏、是否有告警 |
 | `firmware` | 仅编译固件，输出镜像与烧录命令，用于已有的电路板 |
-| `fab` | 完成布局至治具的全部步骤与检查，输出生产资料 |
-| `deploy` | 校验生产资料与已验证版本一致，并准备订单说明；下单由人工完成 |
-| `view` | 生成结果报告；`view --page` 生成可交互的单文件网页，设备运行真实固件与简化电路，可离线使用，支持手机 |
 | `diff` | 比较工程的两个版本：验收条件、成本、尺寸、元件、连接、固件；`--measured` 另对比仿真实测值 |
 | `solids` | 将支架、连杆与外壳输出为 STEP 和 STL |
 | `motion` | 计算各关节载荷，并输出 MJCF 与 URDF |
@@ -244,7 +249,6 @@ nihilo view
 | `replay` | 在仿真中重放真实设备的运行记录，定位首个偏差的时刻与变量，以及最能解释偏差的设计参数 |
 | `decompile` | 将现有电路板的生产资料还原为工程 |
 | `import` | 由 KiCad 符号与封装、SPICE `.model` 建立元件包，并列出缺失信息 |
-| `explain` | 查询诊断码、元件、语言关键字、固件头文件、命令与文档 |
 | `mcp` | MCP 服务器，供智能体调用 |
 
 `--help` 查看用法，`--json` 输出单个 JSON 对象。
@@ -257,7 +261,7 @@ nihilo view
 - **MCU**：CH32V003、ESP32-C3、STM32G031、STM32G431、STM32G474、STM32F103、STM32F405、AT32M412、AT32M416、RP2040、RP2354A。单台设备可含多颗，各自运行固件。ESP32-C3 的片上无线未建模，联网使用自带固件的外接模块
 - **电路板**：2 / 4 / 6 层，生产资料遵循嘉立创（JLCPCB）规则；4、6 层价格为估算，尚无实际订单
 - **结构件**：3D 打印或机加工，输出 STEP / STL
-- **元件库**：1310 个可直接订购的型号，均注明数据手册出处与价格日期；另有仅用于仿真的 USB 主机、串口终端、路由器与负载，以及 RS-485、CAN、3.3 V 电源等可复用电路模块。扩展方法见 `nihilo explain packages` 与 `nihilo explain model`
+- **元件库**：1594 个可直接订购的型号，均注明数据手册出处与价格日期；另有仅用于仿真的 USB 主机、串口终端、路由器与负载，以及 RS-485、CAN、3.3 V 电源等可复用电路模块。扩展方法见 `nihilo explain packages` 与 `nihilo explain model`
 - **仿真速度**：小型设备快于实时。整机仿真 1 秒的单核耗时：六轴机械臂约 100 秒，单关节 15 秒，舵机控制板 2 秒
 - **急停分析**：搜索急停后仍可能带电的路径。未找到路径不构成安全证明，不能替代功能安全工程师。首次上电时人员应远离，并可随时切断电源
 - **网络**：离线运行。价格与库存以元件包标注日期为准，不会自动下单
@@ -275,7 +279,7 @@ nihilo view
 |---|---|
 | `crates/` | 编译器源码，结构见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | `registry/` | 元件包：电气类型、封装、价格、仿真模型、固件驱动 |
-| `examples/` | [参考设计](examples/README.md)；另有入门工程 `sentinel`、`wifi-lamp`、`room-climate`（MQTT）、`lever`、`gripper`、`arm`、`two-legs`（`--from walker`），电路模块示例 `blocks`，真实芯片测量程序 `truth`，以及由需求文字生成的 [`blind`](examples/blind) |
+| `examples/` | [参考设计](examples/README.md)；另有入门工程 `sentinel`、`wifi-lamp`、`room-climate`（MQTT）、`lever`、`gripper`、`arm`、`two-legs`（`--from walker`），夹爪臂取杯子 [`fetch`](examples/fetch)，LeRobot 驱动的 [`so101`](examples/so101)，电路模块示例 `blocks`，真实芯片测量程序 `truth`，以及由需求文字生成的 [`blind`](examples/blind) |
 | `python/` | 训练接口 |
 | `docs/` | [语言](docs/LANGUAGE.md)、[元件包](docs/PACKAGES.md)、架构、[工厂规则](docs/FAB.md)、[物理模型](docs/PHYSICS.md)、[诊断代码](docs/DIAGNOSTICS.md)、现状、模型边界、估算值、真实芯片测量（英文） |
 
@@ -297,7 +301,7 @@ cargo test --workspace
 { "mcpServers": { "nihilo": { "command": "nihilo", "args": ["mcp"] } } }
 ```
 
-`nihilo init` 会在工程中生成 `AGENTS.md`，描述从需求到生产资料的完整流程。建议智能体先读取 `nihilo explain workflow` 与 `nihilo explain language`；扩展元件库见 `nihilo explain packages`。
+`nihilo init` 会在工程中生成 `AGENTS.md`，描述从需求到生产资料的完整流程。建议智能体先读取 `nihilo explain workflow`、`nihilo explain example`（一个可照抄的完整器件）与 `nihilo explain language`；扩展元件库见 `nihilo explain packages`。
 
 ## 文档
 
@@ -307,7 +311,7 @@ cargo test --workspace
 | [语言](docs/LANGUAGE.md) · [元件包](docs/PACKAGES.md) · [诊断代码](docs/DIAGNOSTICS.md) | 语法、元件包规范、全部诊断码 |
 | [实时预览](docs/DEV.md) · [单步接口](docs/STEP.md) · [控制器](docs/CONTROLLER.md) | 浏览器界面、外部控制器、真实设备、训练环境 |
 | [工厂规则](docs/FAB.md) · [物理模型](docs/PHYSICS.md) · [架构](docs/ARCHITECTURE.md) | 设计规则、热与电的计算方法、内部结构 |
-| [现状](docs/STATUS.md) · [模型边界](docs/LIMITS.md) · [真实芯片对照](docs/TRUTH.md) | 已验证与未验证的范围。**下单或上电前请先阅读** |
+| [现状](docs/STATUS.md) · [模型边界](docs/LIMITS.md) · [真实芯片对照](docs/TRUTH.md) · [版本承诺](docs/PROMISES.md) | 已验证与未验证的范围。**下单或上电前请先阅读** |
 | [愿景](CHARTER.md) | 项目目标 |
 
 ## 许可证

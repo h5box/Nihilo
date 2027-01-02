@@ -243,6 +243,8 @@ impl Seconds {
 
     /// Runs until so many seconds after `start`, the moment when the scenario began.
     pub fn run_until(&mut self, s: &mut Session, start: f64, to: f64) -> Result<(), Diag> {
+        // Looks at the heat that lie before whatever else there is to do: one request for all of them.
+        let mut looks: Vec<f64> = Vec::new();
         loop {
             let second = (self.counted + 1) as f64;
             let burst = if !self.surges.is_empty() { (self.bursts + 1) as f64 / BURSTS as f64 } else { second };
@@ -250,6 +252,7 @@ impl Seconds {
             let air = self.airs.iter().map(InAir::next).fold(f64::INFINITY, f64::min);
             let next = burst.min(second).min(window).min(air);
             if let Some(end) = self.end.filter(|end| *end <= next.min(to) && self.before.is_empty()) {
+                self.look(s, &mut looks)?;
                 s.run_until(start + end)?;
                 self.before = s.counts()?;
                 self.batteries[0] = batteries(s, self.before.len())?;
@@ -257,15 +260,15 @@ impl Seconds {
             if next > to {
                 break;
             }
-            s.run_until(start + next)?;
-            if next >= burst {
+            if next >= burst && !self.surges.is_empty() {
                 self.bursts += 1;
-                let heat = s.heat(&self.surges)?;
-                self.burst(&heat);
+                looks.push(start + next);
             }
             if next < second.min(window).min(air) {
                 continue;
             }
+            self.look(s, &mut looks)?;
+            s.run_until(start + next)?;
             let nodes = s.counts()?;
             if next >= window {
                 self.windows.count(&nodes, next);
@@ -276,7 +279,17 @@ impl Seconds {
                 self.count(&nodes);
             }
         }
+        self.look(s, &mut looks)?;
         s.run_until(start + to)
+    }
+
+    fn look(&mut self, s: &mut Session, looks: &mut Vec<f64>) -> Result<(), Diag> {
+        if !looks.is_empty() {
+            let heat = s.glow(&self.surges, looks)?;
+            heat.iter().for_each(|heat| self.burst(heat));
+            looks.clear();
+        }
+        Ok(())
     }
 
     /// The heat of each of `surges` since the start, by device.
@@ -382,19 +395,51 @@ pub fn run_scenario(s: &mut Session, d: &Design, sc: &Scenario, o: &RunOptions) 
     run_while(s, d, sc, o, &Moves::default(), &|_| Ok(()))
 }
 
-/// Simulated seconds after which a run says where it is.
+/// Simulated seconds after which a run says where it is, while there is much to compute. A device that sleeps is over with them in no time and goes
+/// on in strides that are up to so many times as long. To whoever listens closely none is longer than this share of what is over: they are heard within
+/// a tenth of it, and an hour has some dozens of strides more for that.
 const STRIDE: f64 = 0.05;
+const LONGER: u64 = 20;
+const SHARE: u64 = 10;
+/// Work on circuits, as [`Session::worked`] counts it, after which the next stride is as long as this one or shorter: some tenths of a second,
+/// and a second. Counted and not timed, so that the same questions are asked each time and what has been answered is known.
+const MUCH: f64 = 2e7;
+const TOO_MUCH: f64 = 8e7;
 
-/// The same with bodies that move. `at` hears now and then how many seconds of the scenario are over;
-/// its error ends the run.
+/// The same with bodies that move. `at` hears now and then how many seconds of the scenario are over, at least once in about a second of a
+/// processor; its error ends the run.
 pub fn run_while(s: &mut Session, d: &Design, sc: &Scenario, o: &RunOptions, moves: &Moves, at: At) -> Result<SimReport, Diag> {
+    run_heard(s, d, sc, o, moves, at, false)
+}
+
+/// [`run_while`], `closely` or not: then `at` also hears of it within a tenth of the seconds that are over, however little there is to compute. That
+/// takes more requests, which a run that nobody looks at is spared.
+pub(crate) fn run_heard(
+    s: &mut Session,
+    d: &Design,
+    sc: &Scenario,
+    o: &RunOptions,
+    moves: &Moves,
+    at: At,
+    closely: bool,
+) -> Result<SimReport, Diag> {
     s.begin_moving(d, sc, o, moves)?;
     let mut seconds = Seconds::of_scenario(d, sc);
     let start = s.now();
     let strides = (sc.duration / STRIDE).ceil().max(1.0) as u64;
-    for n in 1..=strides {
+    let (mut done, mut longer, mut worked) = (0, 1, s.worked()?.0);
+    while done < strides {
         at(s.now() - start)?;
-        seconds.run_until(s, start, if n == strides { sc.duration } else { n as f64 * STRIDE })?;
+        done = (done + longer).min(strides);
+        seconds.run_until(s, start, if done == strides { sc.duration } else { done as f64 * STRIDE })?;
+        let before = std::mem::replace(&mut worked, s.worked()?.0);
+        longer = match worked - before {
+            ..MUCH => (longer * 2).min(LONGER),
+            ..TOO_MUCH => longer,
+            _ => longer / 2,
+        }
+        .min(if closely { done / SHARE } else { LONGER })
+        .max(1);
     }
     seconds.last_look(s)?;
     let mut r = s.finish()?;

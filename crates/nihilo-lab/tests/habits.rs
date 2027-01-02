@@ -204,6 +204,33 @@ fn a_lamp_on_a_pin_that_is_no_output() {
     });
 }
 
+/// A bus that the program has forgotten to begin moves nothing, and no `hal_pin_mode()` helps: each has a call of its own. The select line of SPI is an ordinary output.
+#[test]
+fn a_bus_that_nobody_has_begun() {
+    let story = "for 60ms {\n    at 0s set b.volts 3.3V\n}";
+    let help = |told: &Diag| told.help.clone().unwrap_or_default();
+    // Others say besides that the unit has no clock. This one is silent.
+    let parts = format!("{CH32}\n    {EEPROM}");
+    let write = "    uint8_t at = 0;\n    hal_i2c_write(BOARD_BUS, 0x50, &at, 1);";
+    let told = said("bus-dark", &parts, write, story);
+    assert!(!told.is_empty() && told.iter().all(|x| x.code == "S047" && x.message.contains("`bus`")), "{told:?}");
+    assert!(told.iter().all(|x| help(x).contains("hal_i2c_init(BOARD_BUS, 400000)") && !help(x).contains("hal_pin_mode")), "{told:?}");
+    let told = said("bus-begun", &parts, &format!("    hal_i2c_init(BOARD_BUS, 400000);\n{write}"), story);
+    assert!(told.is_empty(), "{told:?}");
+    let parts = format!(
+        "{G431}\n    net TX\n    net SCK\n    net MOSI\n    net CS\n    mcu.uart(line).tx -- TX\n    mcu.spi(chain).sck -- SCK\n    mcu.spi(chain).mosi -- MOSI\n    mcu.spi(chain).cs -- CS -- rc: Res(10k) -- V3V3"
+    );
+    for (pin, name, wanted, other) in [
+        ("BOARD_LINE.tx.pin", "line", "hal_uart_init(BOARD_LINE, 115200)", "hal_pin_mode"),
+        ("BOARD_CHAIN.mosi.pin", "chain", "hal_spi_init(BOARD_CHAIN, 1000000, 0)", "hal_pin_mode"),
+        ("BOARD_CHAIN_CS", "chain", "hal_pin_mode(.., HAL_OUT)", "hal_spi_init"),
+    ] {
+        let told = said(&format!("bus-{pin}"), &parts, &format!("    hal_pin_write({pin}, true);"), story);
+        assert!(told.len() == 1 && told[0].code == "S047" && told[0].message.contains(&format!("`{name}`")), "{pin}: {told:?}");
+        assert!(help(&told[0]).contains(wanted) && !help(&told[0]).contains(other), "{pin}: {told:?}");
+    }
+}
+
 /// ChibiOS writes the levels of whole ports when it starts, whatever the pins are.
 #[test]
 fn levels_of_a_whole_port() {

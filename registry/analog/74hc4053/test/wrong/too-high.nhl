@@ -1,0 +1,24 @@
+// C004
+// A tenth more than its supply pin bears.
+use passive
+use analog/74hc4053
+use world/bench-supply
+
+device Wrong {
+    net MAIN 12.1V
+    net GND ground
+    u: N74hc4053
+    u.VCC -- MAIN
+    u.VEE -- GND
+    u.GND -- GND
+    u.A -- GND
+    u.B -- GND
+    u.C -- GND
+    u.E -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

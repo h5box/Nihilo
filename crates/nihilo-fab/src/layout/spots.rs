@@ -2,14 +2,13 @@
 //! Nothing that is laid moves for them. A spot stands beside a via or on a track of its net or, where
 //! no room is there, at the end of a short track of its own. One that breaks any rule goes again.
 
-use super::route::Care;
 use super::route::apart::Apart;
 use super::route::scene::{CLEAR_OF_KEEPOUT, Scene};
-use crate::drc::drc;
+use crate::drc::Judge;
 use crate::drc::width::{NECK_MM, cuts};
 use nihilo_geom::place::{self, Footing};
 use nihilo_geom::surface::ink;
-use nihilo_geom::{Grid, Point, Rect, Shape, contains, copper, grow, intersect, subtract, union};
+use nihilo_geom::{Grid, Point, Rect, Shape, contains, copper, grow, intersect, share, subtract, union};
 use nihilo_ir::*;
 use nihilo_mech::Reach;
 use std::cmp::Reverse;
@@ -50,9 +49,9 @@ pub(super) struct Place {
 }
 
 /// Gives every net a spot that has no place for a contact, wants one and has room for it.
-pub fn add(d: &Design, l: &mut Layout) {
+pub fn add(d: &Design, judge: &mut Judge, l: &mut Layout) {
     let Some(side) = d.board.spots.filter(|_| l.unrouted.is_empty()) else { return };
-    let known: BTreeSet<String> = drc(d, l).0.into_iter().map(|x| x.message).collect();
+    let known: BTreeSet<String> = judge.drc(d, l).0.into_iter().map(|x| x.message).collect();
     let mut found: Vec<Place> = Vec::new();
     let mut finder = Finder::new(d, l, side);
     let mut hard = Vec::new();
@@ -72,47 +71,55 @@ pub fn add(d: &Design, l: &mut Layout) {
             found.push(place);
         }
     }
-    let all = kept(d, l, &known, &found);
-    *l = with(d, l, &all);
+    *l = kept(d, l, judge, &known, found).1;
 }
 
-/// Those of `all` that together break no rule which was kept before. The rules say where something is wrong: the places beside
-/// it are put aside, and of these as many come back as halving finds.
-pub(super) fn kept(d: &Design, l: &Layout, known: &BTreeSet<String>, all: &[Place]) -> Vec<Place> {
-    fn go(good: &mut Vec<Place>, some: &[Place], is_fine: &dyn Fn(&[Place]) -> bool) {
+/// Those of `all` that together break no rule which was kept before, and the layout with them. The rules say where something is
+/// wrong: the places beside it are put aside, and of these as many come back as halving finds.
+pub(super) fn kept(d: &Design, l: &Layout, judge: &mut Judge, known: &BTreeSet<String>, all: Vec<Place>) -> (Vec<Place>, Layout) {
+    /// A layout, and what is wrong with it.
+    type Judged = (Layout, Vec<Diag>);
+    struct Trial<'a> {
+        good: Vec<Place>,
+        /// With those that are good.
+        done: Option<Layout>,
+        new: &'a mut dyn FnMut(&[Place]) -> Judged,
+    }
+    fn go(t: &mut Trial, some: &[Place]) {
         if some.is_empty() {
             return;
         }
-        let before = good.len();
-        good.extend_from_slice(some);
-        if is_fine(good) {
+        let before = t.good.len();
+        t.good.extend_from_slice(some);
+        let (done, found) = (t.new)(&t.good);
+        if found.is_empty() {
+            t.done = Some(done);
             return;
         }
-        good.truncate(before);
+        t.good.truncate(before);
         if some.len() > 1 {
             let (one, other) = some.split_at(some.len() / 2);
-            go(good, one, is_fine);
-            go(good, other, is_fine);
+            go(t, one);
+            go(t, other);
         }
     }
-    let new = |some: &[Place]| -> Vec<Diag> {
-        let mut all = drc(d, &with(d, l, some)).0;
-        all.retain(|x| !known.contains(&x.message));
-        all
+    let mut new = |some: &[Place]| {
+        let done = with(d, l, some);
+        let mut found = judge.drc(d, &done).0;
+        found.retain(|x| !known.contains(&x.message));
+        (done, found)
     };
-    let is_fine = |some: &[Place]| new(some).is_empty();
-    let found = new(all);
+    let (done, found) = new(&all);
     if found.is_empty() {
-        return all.to_vec();
+        return (all, done);
     }
     let wrong: Vec<Point> = found.iter().flat_map(spoken_of).collect();
-    let beside = |p: &&Place| wrong.iter().any(|at| p.reaches(*at));
-    let (suspects, others): (Vec<&Place>, Vec<&Place>) = all.iter().partition(beside);
-    let [suspects, others] = [suspects, others].map(|some| some.into_iter().cloned().collect::<Vec<_>>());
-    let mut good = Vec::new();
-    go(&mut good, &others, &is_fine);
-    go(&mut good, &suspects, &is_fine);
-    good
+    let (suspects, others): (Vec<Place>, Vec<Place>) = all.into_iter().partition(|p| wrong.iter().any(|at| p.reaches(*at)));
+    let mut trial = Trial { good: Vec::new(), done: None, new: &mut new };
+    go(&mut trial, &others);
+    go(&mut trial, &suspects);
+    let Trial { good, done, .. } = trial;
+    (good, done.unwrap_or_else(|| with(d, l, &[])))
 }
 
 /// Where a finding of the rule check says that something is wrong.
@@ -130,31 +137,39 @@ pub(super) fn with(d: &Design, l: &Layout, places: &[Place]) -> Layout {
         l.spots.extend(p.spot);
         l.tracks.extend(&p.tracks);
         l.vias.extend(p.via);
+        l.filling.late += usize::from(p.via.is_some());
     }
     // What was as thin as an area may be stays, and what the rule check calls a neck goes.
     let half = (d.board.rules.track_mm - NECK_MM) / 2.0;
-    for k in 0..l.pours.len() {
-        let (net, layer) = (l.pours[k].net, l.pours[k].layer);
+    let cut = |pour: &Pour| -> Option<Vec<Polygon>> {
+        let (net, layer) = (pour.net, pour.layer);
         let mut gone: Vec<Polygon> = Vec::new();
         for p in places.iter().filter(|p| p.net != net) {
             let gap = apart.between(Some(p.net), Some(net), layer.index()) + ROUND_MM;
             gone.extend(p.on(d, layer).into_iter().map(|s| Polygon::from(s.grown(gap).polygon(nihilo_geom::TOLERANCE_MM))));
         }
-        if !gone.is_empty() {
-            let own: Vec<Shape> = {
-                let pieces = copper::pieces(d, &l, layer).into_iter().filter(|p| p.net == Some(net));
-                pieces.map(|p| p.shape).collect()
-            };
-            let mut left = opened_beside(&subtract(&l.pours[k].polygons, &gone), &gone, half);
-            for _ in 0..ROUNDS {
-                let bars = threads(&left, &own, &gone, &d.board.rules);
-                if bars.is_empty() {
-                    break;
-                }
-                left = opened_beside(&subtract(&left, &bars), &bars, half);
-                gone.extend(bars);
+        if gone.is_empty() {
+            return None;
+        }
+        let own: Vec<Shape> = {
+            let pieces = copper::pieces(d, &l, layer).into_iter().filter(|p| p.net == Some(net));
+            pieces.map(|p| p.shape).collect()
+        };
+        let mut left = opened_beside(&subtract(&pour.polygons, &gone), &gone, half);
+        for _ in 0..ROUNDS {
+            let bars = threads(&left, &own, &gone, &d.board.rules);
+            if bars.is_empty() {
+                break;
             }
-            l.pours[k].polygons = held(d, &l, net, layer, left);
+            left = opened_beside(&subtract(&left, &bars), &bars, half);
+            gone.extend(bars);
+        }
+        Some(held(d, &l, net, layer, left))
+    };
+    let cut = share::each(&l.pours, cut);
+    for (pour, left) in l.pours.iter_mut().zip(cut) {
+        if let Some(left) = left {
+            pour.polygons = left;
         }
     }
     l.pours.retain(|p| !p.polygons.is_empty());
@@ -336,7 +351,7 @@ impl<'a> Finder<'a> {
             here: d.board.copper(side),
             there: d.board.copper(if side == Face::Bottom { Face::Top } else { Face::Bottom }),
             reach,
-            scene: Scene::new(d, &l.placements, &Care::default()),
+            scene: Scene::standing(d, &l.placements),
             near,
             laid,
             holes: copper::holes(d, l).into_iter().map(|h| h.shape).collect(),
@@ -710,8 +725,8 @@ mod tests {
         assert!(place.tracks.len() <= 4, "corners only where it turns: {:?}", place.tracks);
         let (last, spot) = (place.tracks.iter().map(|t| t.from).chain(place.tracks.iter().map(|t| t.to)), (at.x_mm, at.y_mm));
         assert!(last.clone().any(|p| p == spot), "it ends in the spot");
-        let known: BTreeSet<String> = drc(&d, &l).0.into_iter().map(|x| x.message).collect();
-        assert_eq!(kept(&d, &l, &known, &[place]).len(), 1);
+        let known: BTreeSet<String> = crate::drc(&d, &l).0.into_iter().map(|x| x.message).collect();
+        assert_eq!(kept(&d, &l, &mut Judge::default(), &known, vec![place]).0.len(), 1);
         let (d, l, net) = passage(9.0, false);
         assert!(Finder::new(&d, &l, Face::Bottom).lead(net).is_none(), "9 mm are too far");
     }
@@ -727,7 +742,7 @@ mod tests {
         let ends = |layer: Copper| place.tracks.iter().filter(move |t| t.layer == layer).flat_map(|t| [t.from, t.to]);
         assert!(ends(Copper::TOP).any(|p| p == (via.x_mm, via.y_mm)), "{:?}", place.tracks);
         assert!(ends(d.board.copper(Face::Bottom)).any(|p| p == (via.x_mm, via.y_mm)), "{:?}", place.tracks);
-        let known: BTreeSet<String> = drc(&d, &l).0.into_iter().map(|x| x.message).collect();
-        assert_eq!(kept(&d, &l, &known, &[place]).len(), 1);
+        let known: BTreeSet<String> = crate::drc(&d, &l).0.into_iter().map(|x| x.message).collect();
+        assert_eq!(kept(&d, &l, &mut Judge::default(), &known, vec![place]).0.len(), 1);
     }
 }

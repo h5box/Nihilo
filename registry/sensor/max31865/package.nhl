@@ -65,9 +65,7 @@ part Max31865 {
     source {
         maker "Analog Devices"; mpn "MAX31865ATP+T"; lcsc "C118474"
         cpl 0deg; look-for "the dot at pin 1"
-        price 4.1319USD; price 3.5745USD from 10; price 3.2901USD from 30
-        price 2.9086USD from 100; price 2.7722USD from 500; price 2.713USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/4bcc96ea8ee45f73f99ad6e87880841e.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/4bcc96ea8ee45f73f99ad6e87880841e.pdf"
     }
     // The sheet names land pattern 90-0010 and does not show it. 0.65 mm between the leads are those of a
     // body of 5 mm with 20 of them in JEDEC MO-220; the pad in the middle is an estimate on the small side.

@@ -28,9 +28,7 @@ part Irf3205 {
     source {
         maker "International Rectifier"; mpn "IRF3205PBF"; lcsc "C2561"
         by-hand
-        price 0.5164USD; price 0.4049USD from 10; price 0.3459USD from 50
-        price 0.2984USD from 100; price 0.2836USD from 500; price 0.2754USD from 1000
-        as-of "2026-10-15"; datasheet "https://docs.rs-online.com/5618/0900766b807910e2.pdf"
+        datasheet "https://docs.rs-online.com/5618/0900766b807910e2.pdf"
     }
     // Holes and copper are estimates: 0.25 mm more than the widest lead, and a ring around it. Seen from its front lead 1 is on
     // the left; the tab is behind, in the air.

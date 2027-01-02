@@ -86,7 +86,7 @@ fn runs(lines: &[Line]) -> Result<Vec<Run<'_>>, Diag> {
                     None => early.push((*at, bytes)),
                 }
             }
-            What::Order { taken, send } => {
+            What::Order { taken, send, .. } => {
                 if let Some(run) = out.last_mut() {
                     run.orders += usize::from(*taken == Some(true));
                     // Without an answer it may have got there or not.
@@ -138,7 +138,8 @@ impl Run<'_> {
     }
 
     /// The rows around an answer tell when the board has done it, for it says that at once. Of those that were said the last that was there by then is the one: something on the line has spoiled those
-    /// before it, and those behind it came too late to be the first. Which of all it was for each.
+    /// before it, and those behind it came too late to be the first. Which of all it was for each. What the simulated board is told is late by as much as its rows are on their way, for they tell
+    /// its clock: without that time in front of the row behind an answer it would do the order only after that row, and never say what was over before the next one.
     fn has_done(&self, all: &mut [(f64, Vec<u8>)]) -> Vec<usize> {
         let one = |a: &Answered| {
             let before = a.rows.checked_sub(1).map_or(0.0, |i| self.rows[i].1);
@@ -148,7 +149,7 @@ impl Run<'_> {
                 let bytes = &mut all[i].1;
                 *bytes = port::told(bytes).0.map_or_else(Vec::new, port::sign);
             }
-            let at = all[done].0.clamp(before, behind);
+            let at = all[done].0.clamp(before, (behind - ON_ITS_WAY).max(before));
             all[done].0 = at;
             // A port keeps the order.
             all[..done].iter_mut().for_each(|x| x.0 = x.0.min(at));
@@ -219,18 +220,22 @@ impl Twin {
         self.rows.first().filter(|_| self.joins).map_or(0.0, |r| r.0 - APART)
     }
 
-    /// The least and the most that it has said at about that time.
-    fn about(&self, which: usize, seconds: f64) -> Option<(f64, f64)> {
+    /// The least and the most that it has said at about that time. What is `bare`, without a unit, may count or say yes and no.
+    fn about(&self, which: usize, seconds: f64, bare: bool) -> Option<(f64, f64)> {
         let (from, to) = (seconds - APART, seconds + APART);
         let first = self.rows.partition_point(|r| r.0 < from);
         let end = self.rows.partition_point(|r| r.0 <= to);
         let inside = self.rows[first..end].iter().map(|r| r.1[which]);
-        // Between two rows it goes straight on.
+        // Between two rows it goes straight on. But what counts has jumped there, and nobody knows when: it may have been either.
         let between = |at: f64, i: usize| {
             let (a, b) = (self.rows.get(i.checked_sub(1)?)?, self.rows.get(i)?);
-            Some(a.1[which] + (b.1[which] - a.1[which]) * (at - a.0) / (b.0 - a.0))
+            let (x, y) = (a.1[which], b.1[which]);
+            let jumps = bare && x.fract() == 0.0 && y.fract() == 0.0;
+            let on = x + (y - x) * (at - a.0) / (b.0 - a.0);
+            Some(if jumps { [x, y] } else { [on, on] })
         };
-        let all = inside.chain(between(from, first)).chain(between(to, end)).filter(|v| v.is_finite());
+        let ends = between(from, first).into_iter().chain(between(to, end)).flatten();
+        let all = inside.chain(ends).filter(|v| v.is_finite());
         let (low, high) = all.fold((f64::INFINITY, f64::NEG_INFINITY), |(low, high), v| (low.min(v), high.max(v)));
         (low <= high).then_some((low, high))
     }
@@ -402,7 +407,7 @@ impl Held {
         for (_, seconds, values) in run.rows.iter().filter(|r| r.1 >= twin.from()) {
             let Some(real) = values[i] else { continue };
             self.rows += 1;
-            let Some((low, high)) = which.and_then(|w| twin.about(w, *seconds)) else {
+            let Some((low, high)) = which.and_then(|w| twin.about(w, *seconds, run.names[i].unit.is_empty())) else {
                 self.unsaid += 1;
                 self.outside += 1;
                 continue;
@@ -542,8 +547,8 @@ mod tests {
             line(2.1, sent()),
             line(2.2, here(false)),
             line(2.3, row(0.1)),
-            line(2.4, What::Order { send: "31".into(), taken: Some(true) }),
-            line(2.4, What::Order { send: "31".into(), taken: Some(false) }),
+            line(2.4, What::Order { send: "31".into(), numbers: None, taken: Some(true) }),
+            line(2.4, What::Order { send: "31".into(), numbers: None, taken: Some(false) }),
             line(3.0, What::Gone),
             line(3.5, here(true)),
             line(3.6, row(0.2)),
@@ -567,7 +572,7 @@ mod tests {
             all
         };
         let said = |at: f64, bytes: &[u8]| line(at, What::Sent(hex(bytes)));
-        let answer = |at: f64, taken| line(at, What::Order { send: "31".into(), taken });
+        let answer = |at: f64, taken| line(at, What::Order { send: "31".into(), numbers: None, taken });
         let told = |seconds: f64| line(1.0 + seconds, row(seconds));
         let start = || {
             vec![line(1.0, here(true)), told(0.1), said(1.12, &order(1, false)), answer(1.13, None), told(0.29), said(1.3, &order(2, true))]
@@ -591,6 +596,30 @@ mod tests {
         reaches(start(), more, &runs_on);
     }
 
+    /// The button is let go once the board has said that it is done. The order has to be there before that row, the other behind it.
+    #[test]
+    fn what_is_answered_before_a_row_is_there_before_it() {
+        let said = |at: f64, bytes: &[u8]| line(at, What::Sent(hex(bytes)));
+        let told = |seconds: f64| line(1.0 + seconds, row(seconds));
+        let (order, lets_go) = (port::framed(&[b'O', 1, b'1']), port::framed(b"X"));
+        // By the clock of a computer that was busy the order went out 1 ms before the row, or behind it.
+        for sent in [1.36, 1.399, 1.4] {
+            let lines = [
+                line(1.0, here(true)),
+                told(0.3),
+                told(0.35),
+                said(sent, &order),
+                line(1.4, What::Order { send: "31".into(), numbers: None, taken: Some(true) }),
+                told(0.4),
+                said(1.401, &lets_go),
+                told(0.45),
+            ];
+            let runs = runs(&lines).unwrap();
+            let got: Vec<f64> = runs[0].reaches().iter().map(|x| x.0).collect();
+            assert!(got.len() == 2 && (0.35..=0.4 - ON_ITS_WAY + 1e-9).contains(&got[0]) && got[1] >= 0.4, "{sent}: {got:?}");
+        }
+    }
+
     /// A sign went out with an order that was answered 0.297 s before the stop. The last one that the board heard came 0.3 s before it, so that one was no later.
     #[test]
     fn no_sign_came_later_than_the_last_before_a_stop() {
@@ -600,7 +629,7 @@ mod tests {
         let both = [&order[..], &sign].concat();
         let mut lines = vec![line(1.0, here(true)), told(0.1), said(1.11, &sign), told(0.4), said(1.407, &both)];
         lines.extend([
-            line(1.408, What::Order { send: "31".into(), taken: Some(true) }),
+            line(1.408, What::Order { send: "31".into(), numbers: None, taken: Some(true) }),
             told(0.41),
             told(0.7),
             line(1.705, What::Stopped),
@@ -633,13 +662,29 @@ mod tests {
     fn what_was_said_at_about_that_time() {
         let twin = Twin { names: vec!["a".into()], rows: vec![(1.0, vec![0.0]), (2.0, vec![10.0]), (2.02, vec![-1.0])], ..Twin::default() };
         let near = |at: f64, low: f64, high: f64| {
-            let (l, h) = twin.about(0, at).unwrap();
+            let (l, h) = twin.about(0, at, false).unwrap();
             assert!((l - low).abs() < 1e-9 && (h - high).abs() < 1e-9, "{at}: {l} {h}");
         };
         near(1.5, 4.5, 5.5);
         near(1.96, 4.5, 10.0);
         near(2.065, -1.0, 1.75);
         near(0.96, 0.0, 0.1);
-        assert!(twin.about(0, 2.08).is_none() && twin.about(0, 0.9).is_none());
+        assert!(twin.about(0, 2.08, false).is_none() && twin.about(0, 0.9, false).is_none());
+    }
+
+    /// A row each 0.05 s, and an order that one board has done just before its row and the other just after: the count of that one is in a row which comes 1 us too late for what may lie between the two.
+    #[test]
+    fn a_count_has_no_value_between_two() {
+        let twin = |to: f64| Twin {
+            names: vec!["orders".into()],
+            rows: vec![(0.950175, vec![3.0]), (1.000174, vec![3.0]), (1.050175, vec![to]), (1.100175, vec![to])],
+            ..Twin::default()
+        };
+        assert_eq!(twin(4.0).about(0, 1.000174, true), Some((3.0, 4.0)));
+        // An order that never came is still missed, and one that came a row earlier is known to have been there.
+        assert_eq!(twin(3.0).about(0, 1.000174, true), Some((3.0, 3.0)));
+        assert_eq!(twin(4.0).about(0, 1.150174, true), Some((4.0, 4.0)));
+        // A temperature without its unit goes straight on.
+        assert_eq!(twin(4.5).about(0, 1.000174, true).map(|(_, high)| high < 4.5), Some(true));
     }
 }

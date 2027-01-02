@@ -122,6 +122,35 @@ pub struct Layout {
     pub texts: Vec<SilkText>,
     /// Connections the router could not make. Empty for a usable layout.
     pub unrouted: Vec<Unrouted>,
+    #[serde(default, skip_serializing_if = "Filling::is_empty")]
+    pub filling: Filling,
+}
+
+/// What the areas took their shape from beyond what is on the board: with it they can be filled anew. Nothing of it is made.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Filling {
+    /// Tracks that lay there first, and were taken away once the areas joined the same. One without length was the copper of a via.
+    pub under: Vec<Track>,
+    /// Nets that had the first choice of room.
+    pub first: Vec<NetId>,
+    pub cuts: Vec<Neck>,
+    /// So many of the vias, the last ones, came when the areas were there already, with the tracks that end on them.
+    pub late: usize,
+}
+
+/// A place where a narrow piece of an area was taken out.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Neck {
+    pub net: NetId,
+    pub layer: Copper,
+    pub x_mm: f64,
+    pub y_mm: f64,
+}
+
+impl Filling {
+    pub fn is_empty(&self) -> bool {
+        self.under.is_empty() && self.first.is_empty() && self.cuts.is_empty() && self.late == 0
+    }
 }
 
 impl Layout {

@@ -1,0 +1,20 @@
+// C004
+// A fifth more voltage than it breaks.
+use passive
+use fuse/1206l
+use world/bench-supply
+
+device Wrong {
+    net V1 7.2V
+    net OUT 7.2V
+    net GND ground
+    f: N1206l(mpn: "1206L050YR")
+    f.A -- V1
+    f.B -- OUT -- r: Res(1M) -- GND
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+    }
+    board { test-points none }
+}

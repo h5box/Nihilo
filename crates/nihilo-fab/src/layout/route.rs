@@ -23,13 +23,15 @@ mod zone;
 
 use super::back::Flows;
 use super::crew::{heard_by, news};
+use super::demands::Shown;
 use super::pairs;
 use super::pour::fill;
+use super::spots::{self, Place};
 pub(super) use double::drawn_once;
 use missing::{missing, short_cuts};
 use negotiate::Router;
 use nihilo_geom::{Point, share};
-use nihilo_ir::{Copper, Design, Layout, NetId, Placement, Pour};
+use nihilo_ir::{Copper, Design, Filling, Layout, Neck, NetId, Placement, Pour, Track};
 use scene::{Role, Scene};
 use search::{MOST_LAYERS, Prices};
 use std::sync::Arc;
@@ -138,27 +140,80 @@ fn once(d: &Design, placements: Vec<Placement>, care: &Care, slowness: u32, thor
     if given_up.load(Ordering::Relaxed) {
         return l;
     }
-    draw::draw(&router, &mut l);
+    let between_pins = draw::draw(&router, &mut l);
     l.tracks.extend(laid.tracks);
     // One that nothing leads to would hang loose.
     let used: Vec<_> =
         stubs.into_iter().filter(|s| l.tracks.iter().any(|t| t.net == s.net) || l.vias.iter().any(|v| v.net == s.net)).collect();
     l.tracks.extend(used);
+    let drawn = l.clone();
+    let mut l = with_areas(d, &scene, &mut router, care, l);
+    let needed: Vec<Track> = between_pins.into_iter().filter(|t| necks::is_at(d, &l, t)).collect();
+    if !needed.is_empty() {
+        l = with_areas(d, &scene, &mut router, care, Layout { tracks: [drawn.tracks, needed].concat(), ..drawn });
+    }
+    split.close(&scene, &mut l);
+    drawn_once(&mut l.tracks);
+    l
+}
+
+/// What was drawn with its areas, and without what is too much beside them.
+fn with_areas(d: &Design, scene: &Scene, router: &mut Router, care: &Care, mut l: Layout) -> Layout {
     news(|| "filling the areas".into());
-    let mut fills = fill(d, &scene, &l);
-    necks::take_out(d, &scene, &l, &mut fills, &care.cuts);
-    l.unrouted = missing(&scene, &l, &fills);
+    let mut fills = fill(d, scene, &l);
+    necks::take_out(d, scene, &l, &mut fills, &care.cuts);
+    l.unrouted = missing(scene, &l, &fills);
     router.explain(&mut l.unrouted);
-    let gone = short_cuts(&scene, &l, &fills);
+    let gone = short_cuts(scene, &l, &fills);
+    let cut = |s: &Spot| Some(Neck { net: s.net, layer: s.layer?, x_mm: s.at.0, y_mm: s.at.1 });
+    // A via leaves its round copper in every layer.
+    let dots = gone.vias.iter().map(|i| l.vias[*i]).flat_map(|v| {
+        let at = (v.x_mm, v.y_mm);
+        d.board.coppers().map(move |layer| Track { net: v.net, layer, width_mm: v.diameter_mm, from: at, to: at })
+    });
+    l.filling = Filling {
+        under: gone.tracks.iter().map(|i| l.tracks[*i]).chain(dots).collect(),
+        first: care.first.clone(),
+        cuts: care.cuts.iter().filter_map(cut).collect(),
+        late: 0,
+    };
     let mut i = 0..;
     l.tracks.retain(|_| !gone.tracks.contains(&i.next().expect("there is always another")));
     let mut i = 0..;
     l.vias.retain(|_| !gone.vias.contains(&i.next().expect("there is always another")));
     let pours = fills.into_iter().filter(|f| !f.polygons.is_empty());
     l.pours = pours.map(|f| Pour { net: f.net, layer: f.layer, polygons: f.polygons }).collect();
-    split.close(&scene, &mut l);
-    drawn_once(&mut l.tracks);
     l
+}
+
+/// The layout with its areas filled anew, as this program does it. Whether they are as good the rules tell.
+pub fn filled(d: &Design, shown: &Shown, l: Layout) -> Layout {
+    let cuts = l.filling.cuts.iter().map(|c| Spot { net: c.net, layer: Some(c.layer), at: (c.x_mm, c.y_mm) }).collect();
+    let care = Care { flows: Flows::of(d, shown), first: l.filling.first.clone(), cuts, ..Care::default() };
+    let d = &shown.laid_for(d);
+    let split = Split::new(d);
+    let places = late(&l);
+    let mut bare = Layout { texts: Vec::new(), spots: Vec::new(), pours: Vec::new(), ..l.clone() };
+    bare.vias.truncate(l.vias.len() - l.filling.late.min(l.vias.len()));
+    bare.tracks.retain(|t| places.iter().all(|p| !p.tracks.contains(t)));
+    let before = bare.clone();
+    bare.tracks.extend(&l.filling.under);
+    split.part(&mut bare);
+    let mut scene = Scene::new(&split.design, &bare.placements, &care);
+    split.open(&mut scene, &bare.placements);
+    let mut fills = fill(&split.design, &scene, &bare);
+    necks::take_out(&split.design, &scene, &bare, &mut fills, &care.cuts);
+    let fills = fills.into_iter().filter(|f| !f.polygons.is_empty());
+    let pours = fills.map(|f| Pour { net: split.old(f.net), layer: f.layer, polygons: f.polygons }).collect();
+    Layout { pours: spots::with(d, &Layout { pours, ..before }, &places).pours, ..l }
+}
+
+/// What came when the areas were there already, and made its room in them.
+fn late(l: &Layout) -> Vec<Place> {
+    let first = l.vias.len() - l.filling.late.min(l.vias.len());
+    let ending = |net: NetId, at: Point| l.tracks.iter().filter(move |t| t.net == net && (t.from == at || t.to == at)).copied().collect();
+    let vias = l.vias[first..].iter().map(|v| Place { net: v.net, spot: None, tracks: ending(v.net, (v.x_mm, v.y_mm)), via: Some(*v) });
+    vias.chain(l.spots.iter().map(|s| Place { net: s.net, spot: Some(*s), tracks: ending(s.net, (s.x_mm, s.y_mm)), via: None })).collect()
 }
 
 /// What the lower side and vias cost differs a little from attempt to attempt.

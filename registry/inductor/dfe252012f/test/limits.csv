@@ -1,0 +1,8 @@
+# Murata, Apr.28,2017
+part,what,pin,low,high,page
+DFE252012F-2R2M=P2,amps,,,2.7A,348
+DFE252012F-2R2M=P2,peak-amps,,,3.6A,348
+DFE252012F-2R2M=P2,ambient,,-40C,125C,348
+DFE252012F-1R0M=P2,amps,,,3.9A,348
+DFE252012F-1R0M=P2,peak-amps,,,5.3A,348
+DFE252012F-1R0M=P2,ambient,,-40C,125C,348

@@ -1,0 +1,9 @@
+part,pad,name,kind
+Ltc6655,1,nSHDN,input
+Ltc6655,2,VIN,power-in
+Ltc6655,3,GND,ground
+Ltc6655,4,GND,ground
+Ltc6655,5,GND,ground
+Ltc6655,8,GND,ground
+Ltc6655,6,VOUT_S,analog
+Ltc6655,7,VOUT_F,power-out

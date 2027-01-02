@@ -153,6 +153,9 @@ pub struct PartDef {
     /// Of a camera: what it sees.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lens: Option<Lens>,
+    /// Of a display: its pixels, across and up, as one reads it and as its model gives the picture.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub screen: Option<(u32, u32)>,
     #[serde(default)]
     pub span: Option<Span>,
 }
@@ -599,6 +602,13 @@ pub enum Need {
     Tie {
         pin: usize,
         to: usize,
+    },
+    /// The line from this pin to the plug has so many ohms in it, resistors and all, or `None`: nothing may stand there but a guard
+    /// against sparks and a choke for both wires of a pair.
+    Series {
+        pin: usize,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        ohms: Option<Range>,
     },
     /// While nobody sends, the first pin has to lie so many volts above the second: a receiver that
     /// knows no rest between its thresholds.
@@ -1171,6 +1181,19 @@ pub struct Lens {
     pub modes: Vec<PictureMode>,
     /// From where to where it is sharp; without an end as far as one can see.
     pub sharp_mm: Option<(f64, Option<f64>)>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub light: Option<Sensitivity>,
+}
+
+/// What light does to a camera. Without these numbers its pictures are as clean and as bright as a drawing.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Sensitivity {
+    /// So much light on something white, for so long, fills its pixels at gain 1, lx s.
+    pub white_lxs: f64,
+    /// By how much a pixel that is just full differs from picture to picture, as a share of full: the scatter of the light itself,
+    /// which grows with the root of the light and, of a pixel as bright, with the root of the gain.
+    pub noise: f64,
+    pub gain_max: f64,
 }
 
 /// One kind of picture that a camera gives.
@@ -1203,6 +1226,10 @@ impl Body {
     pub fn top_mm(&self) -> f64 {
         self.offset_mm.2 + self.size_mm.2
     }
+    /// Where its longest shaft ends above the board; 0 without one.
+    pub fn tip_mm(&self) -> f64 {
+        self.openings.iter().filter(|o| o.kind == OpeningKind::Shaft).map(|o| o.at_mm.2).fold(0.0, f64::max)
+    }
     /// A window as large as the part lets it reach through the lid, as pin
     /// headers do. Such a part does not make the enclosure taller.
     pub fn reaches_through_lid(&self) -> bool {
@@ -1221,7 +1248,7 @@ impl Body {
 pub struct Opening {
     pub kind: OpeningKind,
     /// Centre relative to the footprint origin. z is above the board surface; for
-    /// a button it is the top of the actuator at rest.
+    /// a button it is the top of the actuator at rest, for a shaft its tip.
     pub at_mm: (f64, f64, f64),
     /// Width and height of the opening. Of a round one the smaller of both is the
     /// diameter.
@@ -1235,10 +1262,7 @@ impl Opening {
     /// Width and height that are cut out: both are the diameter of a round one.
     pub fn clear_mm(&self) -> (f64, f64) {
         let (w, h) = self.size_mm;
-        match self.kind {
-            OpeningKind::Button | OpeningKind::Light | OpeningKind::Sound => (w.min(h), w.min(h)),
-            OpeningKind::Plug | OpeningKind::Window | OpeningKind::Vent => (w, h),
-        }
+        if self.kind.is_round() { (w.min(h), w.min(h)) } else { (w, h) }
     }
 }
 
@@ -1251,12 +1275,20 @@ pub enum OpeningKind {
     Window,
     /// Round hole in the lid for a finger or a plunger.
     Button,
+    /// Round hole in the lid through which a shaft comes out, for a knob.
+    Shaft,
     /// Small round hole in the lid for light.
     Light,
     /// Air slots in the lid above the part.
     Vent,
     /// Small sound hole pattern in the lid.
     Sound,
+}
+
+impl OpeningKind {
+    pub fn is_round(self) -> bool {
+        matches!(self, OpeningKind::Button | OpeningKind::Shaft | OpeningKind::Light | OpeningKind::Sound)
+    }
 }
 
 // ---------------------------------------------------------------------------

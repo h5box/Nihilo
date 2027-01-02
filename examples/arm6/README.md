@@ -20,7 +20,7 @@ The simulation runs the firmware of all four boards, each on its own chip in its
   pressed, through every part and every pin whatever the firmware does with it, and found none (J021) until the boards got their relays. Since 25 December 2026 it says of all three
   that it cannot tell (J024): it knows no limit for what motors and relays give back while small transistors look at their coils, see `plan/stop/left.md`. It never was a proof. It lists what the stop rests on: a contact that
   welds or one of these parts that breaks, and it stops nothing. The search leaves out the three servos of the wrist; the hub tells them to let go, but they may keep their supply for a
-  while: count on it that the wrist still pushes. The button has one channel and belongs to no safety category. What else goes wrong with it stands in `hub/README.md`.
+  while: count on it that the wrist still pushes. Of the button's two contacts each ends the line by itself, but behind them there is one line and one switch: it belongs to no safety category. What else goes wrong with it stands in `hub/README.md`.
 - **It does not feel you.** A joint gives up to 8 Nm, 67 N at the end of a link of 120 mm. When something held the elbow, the hub gave up after 0.2 s; until then it
   pushed with 2.9 Nm. How hard the blow is that stops the rotor nobody has computed: `sim` takes the gears as rigid and says that its number for that is none (J027).
 - **Stopped is not let go.** After `stopped: joint 3 is held by something` every joint that something stands in the way of stops pressing, but the arm stays held. It gives way to whoever pushes a
@@ -117,7 +117,7 @@ been counted. `nihilo check` in `hub` says 205 USD and in `examples/joint24` 103
 | 3 | motor mj5208, mjbots | 74 USD each, 24 December 2026 |
 | 3 | servo STS3215-C018, 12 V, with a disc on both ends | 29 USD each |
 | 1 | supply 24 V, 10 A, with a limit of its own | |
-| 1 | emergency stop with a contact that opens | 97 USD |
+| 1 | emergency stop with two contacts that open | 97 USD |
 | 3 | thermistor 10 kΩ at 25 °C, B 3988 K, with two wires, for the motor, which has none: without it a board reports fault 8 and its motor does not run | |
 | 3 | magnet 6 mm x 2.5 mm, N35 or stronger, magnetized across | |
 | 3 | cable from the hub to a servo of the wrist, 0.70, 0.80 and 0.85 m, three wires of at least 0.2 mm² (AWG 24), a Molex SPOX 5264 with three contacts at both ends. What comes with the servo is 15 cm long | |

@@ -8,8 +8,8 @@ use super::{Event, Page};
 use nihilo_ir::{Diag, base64};
 use std::io::{BufRead, BufReader, Error, Read, Write};
 use std::net::{IpAddr, Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream, UdpSocket};
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::sync::mpsc::{Receiver, Sender, SyncSender, TrySendError, sync_channel};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, SyncSender, TrySendError, sync_channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -22,27 +22,47 @@ const TOLD: u64 = 64 << 20;
 const CALLS: Duration = Duration::from_secs(2);
 /// Who has not finished asking after so long is not waited for.
 const ASKS: Duration = Duration::from_secs(5);
-/// Who takes nothing for so long has gone.
-const TAKES: Duration = Duration::from_secs(5);
+/// Who has asked for a page and takes nothing of it for so long has gone. Nobody waits longer for a guest that fetches nothing.
+pub const TAKES: Duration = Duration::from_secs(5);
+/// Who is put out finds for so long what was on the way, and why.
+const FETCHES: Duration = Duration::from_secs(60);
 /// Bytes that somebody may still send who has been told to go, and how long that may take.
 const LEAVES: u64 = 16 << 20;
 const GOES: Duration = Duration::from_secs(5);
-/// Messages that wait for somebody slow.
-const WAITING: usize = 256;
-/// And of these so many pictures of cameras.
+/// Texts that always have room to wait for somebody slow, and beside them rows and pictures of cameras.
+const TEXTS: usize = 256;
+const ROWS: usize = 256;
 const PICTURES: usize = 4;
+/// Bytes that are handed over at a time, so that one sees whether a large message moves.
+const PIECE: usize = 64 << 10;
+/// RFC 6455 has no number for it, the register of IANA has: try again later.
+const BEHIND: u16 = 1013;
+/// How often somebody who is to go is looked after.
+const LOOKS: Duration = Duration::from_millis(100);
 /// Requests at a time, of pages and wires together.
 const GUESTS: usize = 64;
 
 /// The way to somebody who has come.
 pub struct Guest {
     out: SyncSender<Message>,
-    /// Pictures of cameras on their way.
-    large: Arc<AtomicUsize>,
+    way: Arc<Way>,
+}
+
+/// How far somebody is with what is on the way.
+struct Way {
+    stream: TcpStream,
+    pictures: AtomicUsize,
+    rows: AtomicUsize,
+    /// Bytes that the system has taken.
+    taken: AtomicU64,
+    /// A text had no room, so this is the end.
+    behind: AtomicBool,
+    /// Nothing is sent any more.
+    over: AtomicBool,
 }
 
 /// What has become of a picture.
-#[derive(PartialEq)]
+#[derive(Debug, PartialEq)]
 pub enum Sent {
     Taken,
     /// The ones before it have not been fetched.
@@ -57,31 +77,70 @@ enum Message {
 }
 
 impl Guest {
-    /// `false`: gone, or so far behind that it is better to begin anew.
+    /// `false`: gone, or so far behind that it is better to begin anew. Then nothing else is sent but why.
     pub fn tell(&self, text: String) -> bool {
-        self.out.try_send(Message::Text(text)).is_ok()
+        if self.way.behind.load(Ordering::Acquire) {
+            return false;
+        }
+        let told = self.out.try_send(Message::Text(text));
+        if matches!(told, Err(TrySendError::Full(_))) {
+            self.way.behind.store(true, Ordering::Release);
+            ends(&self.way, FETCHES);
+        }
+        told.is_ok()
     }
 
     /// A row of numbers is worth nothing later: who has no room for it goes without. Whether there was room.
     pub fn show(&self, row: Vec<u8>) -> bool {
-        self.out.try_send(Message::Row(row)).is_ok()
+        self.has_room(&self.way.rows, ROWS, || Message::Row(row)) == Sent::Taken
     }
 
     /// A picture of a camera. One has megabytes, so few are on their way at a time.
     pub fn picture(&self, bytes: &[u8]) -> Sent {
-        if self.large.load(Ordering::Acquire) >= PICTURES {
-            // One who has gone never fetches them.
-            return if Arc::strong_count(&self.large) == 1 { Sent::Gone } else { Sent::Full };
+        self.has_room(&self.way.pictures, PICTURES, || Message::Picture(bytes.to_vec()))
+    }
+
+    /// Bytes that have gone so far: whether somebody slow goes on.
+    pub fn taken(&self) -> u64 {
+        self.way.taken.load(Ordering::Acquire)
+    }
+
+    fn has_room(&self, count: &AtomicUsize, most: usize, message: impl FnOnce() -> Message) -> Sent {
+        if self.way.behind.load(Ordering::Acquire) || self.way.over.load(Ordering::Acquire) {
+            return Sent::Gone;
         }
-        self.large.fetch_add(1, Ordering::AcqRel);
-        match self.out.try_send(Message::Picture(bytes.to_vec())) {
-            Ok(()) => Sent::Taken,
-            Err(e) => {
-                self.large.fetch_sub(1, Ordering::AcqRel);
-                if matches!(e, TrySendError::Full(_)) { Sent::Full } else { Sent::Gone }
+        if count.load(Ordering::Acquire) >= most {
+            return Sent::Full;
+        }
+        count.fetch_add(1, Ordering::AcqRel);
+        let sent = match self.out.try_send(message()) {
+            Ok(()) => return Sent::Taken,
+            Err(TrySendError::Full(_)) => Sent::Full,
+            Err(TrySendError::Disconnected(_)) => Sent::Gone,
+        };
+        count.fetch_sub(1, Ordering::AcqRel);
+        sent
+    }
+}
+
+/// Hangs up on somebody who takes nothing for `patience`, unless it is over before. Not by a limit for each write: where one
+/// has been reached Windows no longer says how much of it has gone.
+fn ends(way: &Arc<Way>, patience: Duration) {
+    let way = way.clone();
+    std::thread::spawn(move || {
+        let (mut taken, mut since) = (way.taken.load(Ordering::Acquire), Instant::now());
+        while since.elapsed() < patience {
+            std::thread::sleep(LOOKS);
+            if way.over.load(Ordering::Acquire) {
+                return;
+            }
+            let now = way.taken.load(Ordering::Acquire);
+            if now != taken {
+                (taken, since) = (now, Instant::now());
             }
         }
-    }
+        let _ = way.stream.shutdown(Shutdown::Both);
+    });
 }
 
 pub struct Door {
@@ -323,18 +382,25 @@ impl House {
             count.0 += 1;
             count.0
         };
-        // Whoever only looks says nothing for hours.
+        // Whoever only looks says nothing for hours, and whoever thinks for long takes nothing meanwhile: the system tells when they are gone.
         r.get_mut().until = None;
         w.set_read_timeout(None)?;
-        let (out, waiting) = sync_channel(WAITING);
+        w.set_write_timeout(None)?;
+        let (out, waiting) = sync_channel(TEXTS + ROWS + PICTURES);
+        let way = Arc::new(Way {
+            stream: w.try_clone()?,
+            pictures: AtomicUsize::new(0),
+            rows: AtomicUsize::new(0),
+            taken: AtomicU64::new(0),
+            behind: AtomicBool::new(false),
+            over: AtomicBool::new(false),
+        });
         let shared = Arc::new(Mutex::new(w));
-        let writer = shared.clone();
         // Whoever is told why they have to go still reads that.
         let leaves = Arc::new(AtomicBool::new(false));
-        let left = leaves.clone();
-        let large = Arc::new(AtomicUsize::new(0));
-        let guest = Guest { out, large: large.clone() };
-        std::thread::spawn(move || writes(&writer, &waiting, &left, &large));
+        let (writer, theirs, left) = (shared.clone(), way.clone(), leaves.clone());
+        let guest = Guest { out, way: way.clone() };
+        std::thread::spawn(move || writes(&writer, &waiting, &left, &theirs));
         if self.events.send(Event::Came(number, guest)).is_err() {
             return Ok(());
         }
@@ -346,7 +412,11 @@ impl House {
                         break Some(1001);
                     }
                 }
-                Ok(Came::Ping(bytes)) => send(&shared, 10, &bytes)?,
+                Ok(Came::Ping(bytes)) => {
+                    if send(&shared, 10, &bytes, &way.taken).is_err() {
+                        break None;
+                    }
+                }
                 Ok(Came::Nothing) => {}
                 Ok(Came::Close) => break Some(1000),
                 Err(End::Wrong(code)) => break Some(code),
@@ -356,9 +426,12 @@ impl House {
         leaves.store(true, Ordering::Release);
         let _ = self.events.send(Event::Left(number));
         if let Some(code) = end {
-            let _ = send(&shared, 8, &u16::to_be_bytes(code));
+            // It waits for what is being sent, and that may be to somebody who reads nothing any more.
+            ends(&way, TAKES);
+            let _ = send(&shared, 8, &u16::to_be_bytes(code), &way.taken);
         }
         r.into_inner().hangs_up();
+        way.over.store(true, Ordering::Release);
         Ok(())
     }
 }
@@ -382,25 +455,42 @@ fn refuse(w: &mut impl Write, status: &str, why: &str) -> std::io::Result<bool> 
     Ok(false)
 }
 
-/// Until nobody wants to say anything any more, or the other side takes nothing. `leaves`: the other half knows that this is the end.
-fn writes(to: &Mutex<TcpStream>, waiting: &Receiver<Message>, leaves: &AtomicBool, large: &AtomicUsize) {
-    while let Ok(m) = waiting.recv() {
+/// Until nobody wants to say anything any more, or the other side is gone or too far behind. `leaves`: the other half knows that this is the end.
+fn writes(to: &Mutex<TcpStream>, waiting: &Receiver<Message>, leaves: &AtomicBool, way: &Way) {
+    let gone = loop {
+        let m = match waiting.recv_timeout(LOOKS) {
+            Ok(m) => m,
+            Err(RecvTimeoutError::Timeout) if !way.behind.load(Ordering::Acquire) => continue,
+            Err(_) => break false,
+        };
         let done = match m {
-            Message::Text(text) => send(to, 1, text.as_bytes()),
-            Message::Row(row) => send(to, 2, &row),
+            Message::Text(text) => send(to, 1, text.as_bytes(), &way.taken),
+            Message::Row(row) => {
+                let done = send(to, 2, &row, &way.taken);
+                way.rows.fetch_sub(1, Ordering::AcqRel);
+                done
+            }
             Message::Picture(bytes) => {
-                let done = send(to, 2, &bytes);
-                large.fetch_sub(1, Ordering::AcqRel);
+                let done = send(to, 2, &bytes, &way.taken);
+                way.pictures.fetch_sub(1, Ordering::AcqRel);
                 done
             }
         };
         if done.is_err() {
-            break;
+            break true;
+        }
+    };
+    if !gone && way.behind.load(Ordering::Acquire) {
+        let why = format!("more than {TEXTS} messages behind: connect again, and read while you think");
+        // The other side answers to it and hangs up. If it does not, see `ends`.
+        if send(to, 8, &[&BEHIND.to_be_bytes(), why.as_bytes()].concat(), &way.taken).is_ok() {
+            return;
         }
     }
+    way.over.store(true, Ordering::Release);
     // The other half wakes up by this. If it is awake it still hears what comes, or the last word would be lost, see [`Ear::hangs_up`].
     if !leaves.load(Ordering::Acquire) {
-        let _ = to.lock().expect("nobody panics with it").shutdown(Shutdown::Both);
+        let _ = way.stream.shutdown(Shutdown::Both);
     }
 }
 
@@ -424,9 +514,15 @@ fn frame(code: u8, bytes: &[u8], mask: Option<[u8; 4]>) -> Vec<u8> {
     frame
 }
 
-fn send(to: &Mutex<TcpStream>, code: u8, bytes: &[u8]) -> std::io::Result<()> {
+/// `taken` counts what has gone, as it goes.
+fn send(to: &Mutex<TcpStream>, code: u8, bytes: &[u8], taken: &AtomicU64) -> std::io::Result<()> {
     let frame = frame(code, bytes, None);
-    to.lock().expect("nobody panics with it").write_all(&frame)
+    let mut to = to.lock().expect("nobody panics with it");
+    frame.chunks(PIECE).try_for_each(|piece| {
+        to.write_all(piece)?;
+        taken.fetch_add(piece.len() as u64, Ordering::AcqRel);
+        Ok(())
+    })
 }
 
 #[derive(Debug, PartialEq)]
@@ -638,6 +734,77 @@ mod tests {
         assert!(said.starts_with(b"HTTP/1.1 200 OK\r\n") && said.ends_with(b"\r\n\r\n\0asm and more"), "{head}");
         assert!(head.contains("Content-Type: application/wasm\r\n") && head.contains("Access-Control-Allow-Origin: null\r\n"), "{head}");
         assert!(asks(&"0".repeat(32)).starts_with(b"HTTP/1.1 404 "));
+    }
+
+    /// Somebody who has come and reads only when told to.
+    fn comes(door: &Door, heard: &Receiver<Event>) -> (Guest, TcpStream) {
+        let mut s = TcpStream::connect(door.at).unwrap();
+        let upgrade = "Upgrade: websocket\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==";
+        write!(s, "GET /{}/wire HTTP/1.1\r\nHost: {}\r\n{upgrade}\r\n\r\n", door.word, door.at).unwrap();
+        let Ok(Event::Came(_, guest)) = heard.recv_timeout(ASKS) else { panic!("nobody has come") };
+        let mut head = Vec::new();
+        while !head.ends_with(b"\r\n\r\n") {
+            let mut byte = [0];
+            s.read_exact(&mut byte).unwrap();
+            head.push(byte[0]);
+        }
+        s.set_read_timeout(Some(ASKS)).unwrap();
+        (guest, s)
+    }
+
+    fn reads(s: &mut TcpStream) -> (u8, Vec<u8>) {
+        let mut head = [0; 2];
+        s.read_exact(&mut head).unwrap();
+        let more = [0, 2, 8][(head[1].max(125) - 125) as usize];
+        let mut length = [0; 8];
+        s.read_exact(&mut length[8 - more..]).unwrap();
+        let length = if more == 0 { head[1].into() } else { u64::from_be_bytes(length) };
+        let mut bytes = vec![0; length as usize];
+        s.read_exact(&mut bytes).unwrap();
+        (head[0], bytes)
+    }
+
+    /// A program that thinks for longer than anybody waits for a page is still there, and misses pictures only.
+    #[test]
+    fn who_thinks_for_long_stays() {
+        let (events, heard) = std::sync::mpsc::channel();
+        let door = Door::open(false, 0, Page::default(), events).unwrap();
+        let (guest, mut s) = comes(&door, &heard);
+        let sees = vec![7; 20 << 20];
+        (0..PICTURES).for_each(|_| assert_eq!(guest.picture(&sees), Sent::Taken));
+        let rows = (0..ROWS + 9).filter(|_| guest.show(vec![1; 16])).count();
+        assert_eq!(rows, ROWS);
+        std::thread::sleep(TAKES + Duration::from_secs(2));
+        assert_eq!(guest.picture(&sees), Sent::Full);
+        assert!(guest.tell("still there?".into()) && heard.try_recv().is_err());
+        (0..PICTURES).for_each(|_| assert!(reads(&mut s) == (0x82, sees.clone())));
+        (0..ROWS).for_each(|_| assert_eq!(reads(&mut s), (0x82, vec![1; 16])));
+        assert_eq!(reads(&mut s), (0x81, b"still there?".to_vec()));
+        drop(s);
+        assert!(matches!(heard.recv_timeout(ASKS), Ok(Event::Left(1))));
+    }
+
+    /// Who is put out gets all that was told before, and then why.
+    #[test]
+    fn who_is_far_behind_hears_why() {
+        let (events, heard) = std::sync::mpsc::channel();
+        let door = Door::open(false, 0, Page::default(), events).unwrap();
+        let (guest, mut s) = comes(&door, &heard);
+        let sees = vec![7; 20 << 20];
+        assert_eq!(guest.picture(&sees), Sent::Taken);
+        let told = (0..).take_while(|i| guest.tell(i.to_string())).count();
+        assert!(told >= TEXTS, "{told}");
+        assert!(!guest.tell("more".into()) && !guest.show(vec![1]) && guest.picture(&sees) == Sent::Gone);
+        drop(guest);
+        std::thread::sleep(TAKES + Duration::from_secs(1));
+        assert_eq!(reads(&mut s).1.len(), sees.len());
+        (0..told).for_each(|i| assert_eq!(reads(&mut s), (0x81, i.to_string().into_bytes())));
+        let (code, why) = reads(&mut s);
+        // RFC 6455, 5.5: no more than 125 bytes
+        assert!(code == 0x88 && why[..2] == BEHIND.to_be_bytes() && why.len() <= 125, "{code} {why:?}");
+        assert!(String::from_utf8_lossy(&why[2..]).contains("connect again"));
+        drop(s);
+        assert!(matches!(heard.recv_timeout(ASKS), Ok(Event::Left(1))));
     }
 
     fn all(bytes: &[u8]) -> Vec<Result<Came, End>> {

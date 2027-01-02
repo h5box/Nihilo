@@ -1,0 +1,4 @@
+[device]
+name = "1717t-sr-test"
+version = "0.1.0"
+hardware = "main.nhl"

@@ -1,0 +1,15 @@
+part,pad,name,kind
+Txs0104e,1,VCCA,power-in
+Txs0104e,2,A1,bidir
+Txs0104e,3,A2,bidir
+Txs0104e,4,A3,bidir
+Txs0104e,5,A4,bidir
+Txs0104e,6,NC1,no-connect
+Txs0104e,7,GND,ground
+Txs0104e,8,OE,input
+Txs0104e,9,NC2,no-connect
+Txs0104e,10,B4,bidir
+Txs0104e,11,B3,bidir
+Txs0104e,12,B2,bidir
+Txs0104e,13,B1,bidir
+Txs0104e,14,VCCB,power-in

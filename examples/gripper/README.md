@@ -20,8 +20,8 @@ The button closes the fingers, and opens them again. At the socket for a compute
 3. **What it has to hold**: `pinch` in the scenario `holds_a_cube`: how thick, how far from the shaft, how stiff.
 
 At the fingers there are `GRIP_LIMIT / 1000 x 2.94 Nm / distance from the shaft`: 11.3 N at 52 mm, and the simulation finds 12.3 N. With a
-friction of 0.3 that holds 2 x 0.3 x 11.3 N / 9.81 m/s2 = 0.7 kg. Whether a thing slips is not computed: put your own friction into
-this line. For good the servo bears 0.9 A, a third of what it takes
+friction of 0.3 that holds 2 x 0.3 x 11.3 N / 9.81 m/s2 = 0.7 kg. Put your own
+friction into this line; the example `fetch` of Nihilo computes it, with a cup in a scene. For good the servo bears 0.9 A, a third of what it takes
 when it is blocked: keep `GRIP_LIMIT` below 330.
 
 What `fab` cannot judge (R028, R020): a short of the servo's cable is switched off, and for a moment the servo is 1.6 V below ground; a spark may hit its

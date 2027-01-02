@@ -9,6 +9,7 @@ pub use measure::{Beyond, Measured, Quiet, measuring, numbers, quiet};
 
 use crate::Within;
 use crate::board::gates;
+use crate::body::Driven;
 use crate::build::{Form, Image, build_small};
 use crate::circuit::{fastest_mean, has_cell, lone_bridges};
 use crate::firmware::Firmware;
@@ -44,11 +45,16 @@ const LEAST_AMPS: f64 = 1e-6;
 
 /// Firmware and simulator, the circuit in its small form.
 pub fn build(p: &Project, d: &Design, firmware: &[Firmware]) -> Result<Image, Diags> {
+    build_driven(p, d, firmware, None)
+}
+
+/// The same for the boards of a machine.
+pub(crate) fn build_driven(p: &Project, d: &Design, firmware: &[Firmware], bodies: Option<&Driven>) -> Result<Image, Diags> {
     let lacking: Diags = Diags(lacks(d));
     if lacking.has_errors() {
         return Err(lacking);
     }
-    build_small(p, d, firmware, form_of(d))
+    build_small(p, d, firmware, form_of(d), bodies)
 }
 
 /// Beside a bridge the firmware is what takes the time: its control turns some ten thousand times a second.
@@ -98,12 +104,17 @@ pub struct Span {
 impl Range {
     /// Of runs of the small form. `None` without any.
     pub fn of(d: &Design, runs: &[SimReport]) -> Option<Range> {
-        let ambients = runs.iter().filter_map(|r| d.scenarios.iter().find(|sc| sc.name == r.scenario)).flat_map(ambients);
-        let (coldest, warmest) = ambients.map(|(_, c)| (c, c)).reduce(|a, b| (a.0.min(b.0), a.1.max(b.1)))?;
+        let of = |r: &SimReport| d.scenarios.iter().find(|sc| sc.name == r.scenario).map(|sc| Range::of_run(d, sc, r));
+        runs.iter().filter_map(of).reduce(Range::and)
+    }
+
+    /// Where a run of the small form has been.
+    pub fn of_run(d: &Design, sc: &Scenario, r: &SimReport) -> Range {
+        let (coldest, warmest) = ambients(sc).fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), (_, c)| (a.min(c), b.max(c)));
         let is_outside = |n: &Net| n.pins.iter().any(|p| !d.def(p.part).on_board());
         let outside: BTreeSet<NetId> = (0..d.nets.len()).filter(|i| is_outside(&d.nets[*i])).collect();
         let mut nets: BTreeMap<String, Span> = BTreeMap::new();
-        for n in runs.iter().flat_map(|r| &r.nodes) {
+        for n in &r.nodes {
             let taken: BTreeMap<NetId, f64> = n.tried.iter().flat_map(|t| t.amps.iter().copied()).collect();
             for net in outside.iter().copied().chain(taken.keys().copied()).collect::<BTreeSet<_>>() {
                 let (seen, amps) = (&n.nets[net], taken.get(&net).copied());
@@ -113,7 +124,22 @@ impl Range {
                 span.amps = span.amps.zip(amps).map(|(a, b)| a.max(b));
             }
         }
-        Some(Range { nets, coldest, warmest })
+        Range { nets, coldest, warmest }
+    }
+
+    /// Of where something has been what lies beyond this: the nets that left it, and the ambient where that did. `None` if nothing does.
+    pub fn beyond(&self, seen: &Range) -> Option<Range> {
+        let more = |v: f64, (share, least): (f64, f64)| v.abs() * share + least;
+        let left = |name: &String, n: &Span| {
+            self.nets.get(name).is_some_and(|s| {
+                n.low < s.low - more(s.low, VOLTS_MORE)
+                    || n.high > s.high + more(s.high, VOLTS_MORE)
+                    || s.amps.zip(n.amps).is_some_and(|(s, n)| n > s + more(s, AMPS_MORE))
+            })
+        };
+        let nets: BTreeMap<String, Span> = seen.nets.iter().filter(|(name, n)| left(name, n)).map(|(name, n)| (name.clone(), *n)).collect();
+        let weather = seen.coldest < self.coldest - CELSIUS_MORE || seen.warmest > self.warmest + CELSIUS_MORE;
+        (weather || !nets.is_empty()).then_some(Range { nets, coldest: seen.coldest, warmest: seen.warmest })
     }
 
     /// What was tried with either.
@@ -133,6 +159,30 @@ impl Range {
             out += &format!(", {name} up to {} with {amps} taken from it", format_si(s.high, Unit::Volt));
         }
         out + "\n"
+    }
+
+    /// In words the first thing of `left`, which [`Range::beyond`] found; `place` stands before the name of a net.
+    pub fn told(&self, left: &Range, place: &str) -> String {
+        let (volts, amps) = (|v| format_si(v, Unit::Volt), |a| format_si(a, Unit::Ampere));
+        let Some((name, n, was)) = left.nets.iter().find_map(|(name, n)| Some((name, n, self.nets.get(name)?))) else {
+            let (here, tried) = ((left.coldest, left.warmest), (self.coldest, self.warmest));
+            return format!(
+                "it is {:.0} to {:.0} °C around {place}, which was tried from {:.0} to {:.0} °C",
+                here.0, here.1, tried.0, tried.1
+            );
+        };
+        match n.amps.zip(was.amps) {
+            Some((n, was)) if n > was + was.abs() * AMPS_MORE.0 + AMPS_MORE.1 => {
+                format!("{} are taken from {place}{name}, which was tried with {} at most", amps(n), amps(was))
+            }
+            _ => format!(
+                "{place}{name} goes from {} to {}, and was tried from {} to {}",
+                volts(n.low),
+                volts(n.high),
+                volts(was.low),
+                volts(was.high)
+            ),
+        }
     }
 
     /// For [`crate::RunOptions::within`].
@@ -186,7 +236,7 @@ fn firmware_turns(d: &Design, net: NetId) -> bool {
 /// Only what stands beside the device is on this net: an instrument says there what it measures, or it is told something.
 fn beside(d: &Design, net: NetId) -> bool {
     let pins = &d.nets[net].pins;
-    net != d.ground && !pins.is_empty() && pins.iter().all(|p| d.def(p.part).is_virtual())
+    !d.is_zero(net) && !pins.is_empty() && pins.iter().all(|p| d.def(p.part).is_virtual())
 }
 
 /// How far numbers are apart that a converter or a text has told.

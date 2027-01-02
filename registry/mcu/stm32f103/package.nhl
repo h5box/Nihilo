@@ -242,8 +242,7 @@ part Stm32f103c8 {
         maker "STMicroelectronics"; mpn "STM32F103C8T6"; lcsc "C8734"
         cpl 270deg
         // What a web search showed of LCSC's page, the dearer of two; it does not say of which day.
-        price 1.6524USD; price 1.4555USD from 10; price 1.1048USD from 1000
-        as-of "2026-12-28"; datasheet "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
+        datasheet "https://www.st.com/resource/en/datasheet/stm32f103c8.pdf"
     }
 
     // DS5319 Rev 20, figure 56

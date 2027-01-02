@@ -290,8 +290,7 @@ part Stm32f405rg {
     source {
         maker "STMicroelectronics"; mpn "STM32F405RGT6"; lcsc "C15742"
         cpl 270deg
-        price 4.50USD
-        as-of "2026-12-24"; datasheet "https://www.st.com/resource/en/datasheet/stm32f405rg.pdf"
+        datasheet "https://www.st.com/resource/en/datasheet/stm32f405rg.pdf"
     }
 
     // DS8626 Rev 12, figure 77

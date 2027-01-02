@@ -1,0 +1,4 @@
+[device]
+name = "mc-1-5-g-test"
+version = "0.1.0"
+hardware = "main.nhl"

@@ -1,0 +1,5 @@
+# Rubycon, a document without number or date
+part,what,pin,low,high,page
+Px,volts,,,35V,2
+Px,amps,,,525mA,2
+Px,ambient,,-55C,105C,1

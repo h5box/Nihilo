@@ -58,9 +58,7 @@ part Rt6150b {
     source {
         maker "Richtek"; mpn "RT6150BGQW"; lcsc "C147972"
         cpl 0deg guessed
-        price 0.9425USD; price 0.7655USD from 10; price 0.677USD from 30
-        price 0.5131USD from 100; price 0.4606USD from 500; price 0.4328USD from 1500
-        as-of "2026-10-16"; datasheet "https://www.richtek.com/content/dam/richtek/data/en/resources/product-specifications/rt61/rt6150a-rt6150b/product-data-sheets/pdf/DS6150AB-06.pdf"
+        datasheet "https://www.richtek.com/content/dam/richtek/data/en/resources/product-specifications/rt61/rt6150a-rt6150b/product-data-sheets/pdf/DS6150AB-06.pdf"
     }
     // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
     footprint "WDFN-10" {

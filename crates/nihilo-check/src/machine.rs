@@ -6,7 +6,7 @@
 use crate::facts::{Facts, Way};
 use crate::traffic::{Busy, busy};
 use nihilo_ir::machine::*;
-use nihilo_ir::solid::Form;
+use nihilo_ir::solid::{Form, Pose};
 use nihilo_ir::*;
 // The physical one, not a device of a machine.
 use nihilo_ir::Unit;
@@ -89,6 +89,7 @@ pub fn check_machine_with(m: &Machine, proof: &mut dyn FnMut(&Machine) -> Diags)
     ends(m, &mut out);
     grounds(m, &w, &mut out);
     untouched(m, &mut out);
+    over_nothing(m, &mut out);
     levels(m, &w, &mut out);
     let low = varies(m).then(|| at_one_end(m, false));
     let m = &at_one_end(m, true);
@@ -410,21 +411,56 @@ fn is_thin_ground(m: &Machine, (unit, net): Place) -> bool {
     tied
 }
 
-/// What stands in the scene and holds nothing up: the simulator lets everything but pads through, and pads touch boxes only.
+/// What in the scene no pad of the machine can touch: the simulator lets everything else through.
 fn untouched(m: &Machine, out: &mut Diags) {
-    let padded = m.links.iter().any(|l| !l.pads.is_empty());
-    for s in m.stands() {
-        let round = s.forms.iter().any(|(f, _)| !matches!(f, Form::Box { .. }));
-        let (why, help) = match (padded, round) {
-            (false, _) => (
-                "no link has a `pad`",
-                "`pad 3mm at 0mm 12mm 40mm` in the link that is to touch it; without one `sim` only tells when a link gets into it (J026)",
-            ),
-            (true, true) => ("a pad goes through a `cylinder`", "give it a `box` for what a pad is to touch"),
-            (true, false) => continue,
+    if m.links.iter().any(|l| !l.pads.is_empty()) {
+        return;
+    }
+    let stands = m.stands().iter().filter(|_| m.loose_things().is_empty()).map(|s| (&s.name, &s.origin));
+    for (name, origin) in stands.chain(m.loose_things().iter().map(|l| (&l.name, &l.origin))) {
+        let text = format!("nothing of the machine can touch `{name}`: no link has a `pad`");
+        let help =
+            "`pad 3mm at 0mm 12mm 40mm` in the link that is to touch it; without one `sim` only tells when a link gets into it (J026)";
+        out.push(Diag::warning("J045", text).at_opt(origin.as_ref()).about(name).help(help));
+    }
+}
+
+type Ends = ([f64; 3], [f64; 3]);
+
+/// The box around forms, mm, in the axes in which they stand.
+fn around<'a>(forms: impl Iterator<Item = (&'a Form, Pose)>) -> Option<Ends> {
+    let corners = forms.flat_map(|(f, at)| {
+        let (low, high) = match f {
+            Form::Box { low, high } => (*low, *high),
+            Form::Cylinder { radius: r, height } => ([-r, -r, 0.0], [*r, *r, *height]),
+            Form::Prism { .. } | Form::Turned { .. } => ([0.0; 3], [0.0; 3]),
         };
-        let text = format!("nothing of the machine can touch `{}`: {why}", s.name);
-        out.push(Diag::warning("J045", text).at_opt(s.origin.as_ref()).about(&s.name).help(help));
+        (0..8).map(move |i| at.point([0, 1, 2].map(|k| if i >> k & 1 == 1 { high[k] } else { low[k] })))
+    });
+    corners.map(|p| (p, p)).reduce(|a, b| ([0, 1, 2].map(|k| a.0[k].min(b.0[k])), [0, 1, 2].map(|k| a.1[k].max(b.1[k]))))
+}
+
+/// What is loose over nothing falls for ever.
+fn over_nothing(m: &Machine, out: &mut Diags) {
+    // mm that somebody may have rounded away.
+    const NEAR: f64 = 0.5;
+    let loose: Vec<Option<Ends>> = m.loose_things().iter().map(|l| around(l.shapes.iter().map(|s| (&s.form, s.at.then(&l.at))))).collect();
+    let stands: Vec<Option<Ends>> = m.stands().iter().map(|s| around(s.forms.iter().map(|(f, at)| (f, *at)))).collect();
+    let links = m.at_zero();
+    let pads: Vec<[f64; 3]> = m.links.iter().zip(&links).flat_map(|(l, at)| l.pads.iter().map(|p| at.point(p.at_mm))).collect();
+    for (i, l) in m.loose_things().iter().enumerate() {
+        let Some((low, high)) = loose[i] else { continue };
+        let under = |(a, b): &Ends| (0..2).all(|k| a[k] < high[k] && low[k] < b[k]) && a[2] < low[2];
+        let others = loose.iter().enumerate().filter(|(j, _)| *j != i).filter_map(|(_, e)| e.as_ref());
+        if m.ground.is_some() && low[2] > -NEAR || others.chain(stands.iter().flatten()).any(under) {
+            continue;
+        }
+        if pads.iter().any(|p| (0..2).all(|k| low[k] < p[k] && p[k] < high[k]) && p[2] < low[2]) {
+            continue;
+        }
+        let text = format!("there is nothing under `{}` at {:.0} mm: it falls for ever", l.name, low[2]);
+        let help = "put it over something of the `scene`, or say `ground friction 0.8` in the machine: then there is a floor at z = 0";
+        out.push(Diag::warning("J046", text).at_opt(l.origin.as_ref()).about(&l.name).help(help));
     }
 }
 
@@ -1461,10 +1497,51 @@ fn moved(m: &Machine, out: &mut Diags) {
     }
 }
 
+/// What rods bear while the machine stands still: against their `force`, and against the load under which a slender one bends aside (Euler, both ends free
+/// to turn). One without a `force` is a note.
+fn pulled(m: &Machine, bodies: &nihilo_motion::Bodies, out: &mut Diags) {
+    for (r, [draws, pushes]) in m.rods.iter().zip(bodies.most_borne()) {
+        let newton = |v: f64| format_si(v, Unit::Newton);
+        let d = |d: Diag| d.at_opt(r.origin.as_ref()).about(&r.name);
+        let most = draws.max(pushes);
+        match r.force {
+            Some(force) if most > force => {
+                let text =
+                    format!("`rod {}` has to bear {} while the machine stands still, and bears {}", r.name, newton(most), newton(force));
+                out.push(d(Diag::error("J049", text)).help("a stronger rod and ends, a longer lever where it ends, or less weight"));
+            }
+            Some(_) => {}
+            None => {
+                let text =
+                    format!("nobody says what `rod {}` bears: {} while the machine stands still, more when it moves", r.name, newton(most));
+                out.push(d(Diag::note("J049", text)).help("say its `force`, that of its ends as their maker gives it"));
+            }
+        }
+        let Some(euler) = r.bends() else { continue };
+        let meant = pushes.max(r.force.unwrap_or(0.0));
+        if euler < meant {
+            let whose = if pushes > euler { "which it gets while the machine stands still" } else { "less than its `force`" };
+            let text = format!("`rod {}` bends aside under {}, {whose}", r.name, newton(euler));
+            let help = "a thicker or a shorter one; a tube is stiffer than a full one of the same weight, and may say its own `stiffness`";
+            let sort = if pushes > euler { Diag::error("J049", text) } else { Diag::warning("J049", text) };
+            out.push(d(sort).help(help));
+        }
+    }
+}
+
 fn held(m: &Machine, out: &mut Diags) -> Vec<Hold> {
     let mut all = Vec::new();
     let (Moving { bodies, .. }, light) = Moving::new(m, |d| rotor(m, d));
     out.extend(light);
+    if !m.rods.is_empty() {
+        let mut start = bodies.at_start();
+        let held = vec![false; start.len()];
+        if let Err(apart) = bodies.close(&mut start, &held) {
+            out.push(bodies.stuck(&apart, "no place within the ranges of the joints").at_opt(m.rods[apart[0].rod].origin.as_ref()));
+            return all;
+        }
+        pulled(m, &bodies, out);
+    }
     for mut h in bodies.hardest() {
         // What sines and cosines leave of nothing.
         if h.torque < 1e-9 {

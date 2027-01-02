@@ -26,6 +26,7 @@ static const drive_config CONFIG = {
     .supply_long = 12,
     .supply_most = 18,
     .supply_s = 1,
+    .supply_back = 1,
     .volts_full = 9.6f,
     .volts_least = 8.8f,
     .pack_ohms = 0.07f,

@@ -24,9 +24,7 @@ part Mmbta06l {
     source {
         maker "onsemi"; mpn "MMBTA06LT1G"; lcsc "C77760"
         cpl 180deg guessed
-        price 0.0356USD; price 0.0281USD from 200; price 0.024USD from 600
-        price 0.0196USD from 3000; price 0.0174USD from 9000; price 0.0162USD from 21000
-        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/mmbta05lt1-d.pdf"
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/mmbta05lt1-d.pdf"
     }
     footprint "SOT-23" {
         sot 3 pitch 0.95mm span 1.95mm pad 0.95mm x 0.56mm rect

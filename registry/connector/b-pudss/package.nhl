@@ -1,0 +1,40 @@
+package "1.0.0"
+brief "8 contacts, 2 mm, from above, 3 A"
+
+// Written by tools/parts from the tables that were read from its datasheet: JST, a document without number or date.
+part BPudss {
+    class connector
+    brief "B08B-PUDSS-1(LF)(SN), 8 contacts, 2 mm, from above, 3 A"
+    pin 1 P1 passive max 3A
+    pin 2 P2 passive max 3A
+    pin 3 P3 passive max 3A
+    pin 4 P4 passive max 3A
+    pin 5 P5 passive max 3A
+    pin 6 P6 passive max 3A
+    pin 7 P7 passive max 3A
+    pin 8 P8 passive max 3A
+    plug "PUDP-08V-S"
+    assumes "Takes PUDP-08V-S with contacts SPUD-001T-P0.5."
+    assumes "Where its body lies over its contacts is taken for the middle, an estimate."
+    rating { volts 250V; amps 3A; ambient -25C..85C; wires 0.081mm2..0.33mm2 }
+    source {
+        maker "JST"; mpn "B08B-PUDSS-1(LF)(SN)"; lcsc "C595707"
+        by-hand
+        datasheet "https://file.huaqiu.com/web2/M00/6B/B3/pYYBAGMpn_2Aecg9AAzfrrg0YSE699.pdf"
+    }
+    // Copper around the holes is an estimate: the document draws none.
+    footprint "PUD-8P-BOSS" {
+        pad 1 tht rect 1.4mm x 1.4mm at -1mm -3mm drill 0.8mm
+        pad 2 tht oval 1.4mm x 1.4mm at 1mm -3mm drill 0.8mm
+        pad 3 tht oval 1.4mm x 1.4mm at -1mm -1mm drill 0.8mm
+        pad 4 tht oval 1.4mm x 1.4mm at 1mm -1mm drill 0.8mm
+        pad 5 tht oval 1.4mm x 1.4mm at -1mm 1mm drill 0.8mm
+        pad 6 tht oval 1.4mm x 1.4mm at 1mm 1mm drill 0.8mm
+        pad 7 tht oval 1.4mm x 1.4mm at -1mm 3mm drill 0.8mm
+        pad 8 tht oval 1.4mm x 1.4mm at 1mm 3mm drill 0.8mm
+        hole 1.3mm at -4.4mm 4.2mm
+        pin1 -2.4mm -3mm
+    }
+    body 8.3mm x 10mm x 9.6mm leads 3.1mm color "#e8e4d4"
+    opening window 9.3mm x 11.25mm at 0mm 0mm 9.6mm
+}

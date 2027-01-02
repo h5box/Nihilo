@@ -122,13 +122,6 @@ fn attack(category: &str) -> &'static str {
     }
 }
 
-/// `power-save` as `Power save`.
-fn titled(name: &str) -> String {
-    let mut out = name.replace(['-', '_'], " ");
-    out[..1].make_ascii_uppercase();
-    out
-}
-
 // ---------------------------------------------------------------------------
 
 /// Every line of the sheets that tell what the stages have found out, by the name of the sheet.
@@ -169,7 +162,7 @@ fn checks(s: &Show) -> Vec<String> {
 
     out.push("## Requirements".into());
     for r in &s.runs {
-        out.push(format!("{} {}", titled(&r.scenario), share(r.checks.iter().filter(|c| c.passed).count(), r.checks.len())));
+        out.push(format!("{} {}", r.scenario, share(r.checks.iter().filter(|c| c.passed).count(), r.checks.len())));
         for c in &r.checks {
             let at = c.at.map_or(String::new(), |at| format!(" · {} s", fixed(at, 3)));
             let mark = if c.passed { "✓ Pass" } else { "✗ Fail" };
@@ -252,7 +245,7 @@ fn signals(s: &Show, eyes: &[(String, u32, f64)]) -> Vec<String> {
     }
     out.push("## Signal edges".into());
     out.push("Noise margin against the receiver's thresholds, smallest first.".into());
-    let least = |e: &EdgeReport| e.low_margin_volts.min(e.high_margin_volts);
+    let least = |e: &EdgeReport| e.least_margin().unwrap();
     let mut edges: Vec<&EdgeReport> = physics.edges.iter().collect();
     edges.sort_by(|a, b| least(a).total_cmp(&least(b)));
     let took = |t: f64| if t == 0.0 { "–".to_string() } else { si(t, "s", 2) };
@@ -428,8 +421,13 @@ pub fn places(s: &Show, page: &Path, screens: Vec<Value>) -> Value {
         let plan = corners(p, RectMm { x0: x - w / 2.0, y0: y - h / 2.0, x1: x + w / 2.0, y1: y + h / 2.0 });
         let pads: Vec<(f64, f64)> = d.footprint(p.part).pads.iter().flat_map(|q| corners(p, pad(q))).collect();
         let all: Vec<(f64, f64)> = plan.iter().copied().chain(pads.iter().copied()).collect();
-        // The button of a switch may stand out of its body.
-        let top = b.openings.iter().filter(|o| o.kind == OpeningKind::Button).map(|o| o.at_mm.2).fold(z + high, f64::max);
+        // The button of a switch may stand out of its body, and a shaft does.
+        let top = b
+            .openings
+            .iter()
+            .filter(|o| matches!(o.kind, OpeningKind::Button | OpeningKind::Shaft))
+            .map(|o| o.at_mm.2)
+            .fold(z + high, f64::max);
         let inner = if high > 0.0 { around(d, below, &plan, (z, z + high)) } else { around(d, below, &pads, (0.0, 0.0)) };
         (inner, around(d, below, &all, (-b.leads_mm.max(0.2), top)))
     };
@@ -452,8 +450,9 @@ pub fn places(s: &Show, page: &Path, screens: Vec<Value>) -> Value {
                     && height(other) > height(inner)
                     && (0..2).all(|k| other[0][k] - 1.5 < centre(k) && centre(k) < other[1][k] + 1.5)
             });
+            let shaft = d.body(p.part).openings.iter().any(|o| o.kind == OpeningKind::Shaft);
             let click = [centre(0), centre(1), if top { inner[1][2] } else { inner[0][2] }];
-            json!({ "part": p.part, "path": d.parts[p.part].path, "top": top, "inner": inner, "outer": outer, "click": click, "covered": covered })
+            json!({ "part": p.part, "path": d.parts[p.part].path, "top": top, "inner": inner, "outer": outer, "click": click, "covered": covered, "shaft": shaft })
         })
         .collect();
     // Points of the copper of every pad, a little inside of its edge, from what

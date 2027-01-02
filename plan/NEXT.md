@@ -1,13 +1,12 @@
 # What is worth doing next
 
 In the order of what it is worth to somebody who wants to build an arm, and later a humanoid. The goals of the week and who does what stand in
-[README.md](README.md), what is written already and waits in [first-train.md](first-train.md), the smaller faults in [findings.md](findings.md). In brackets: where the proof is, or how to see it. `OLD/x` is a
+[README.md](README.md), the smaller faults in [findings.md](findings.md). In brackets: where the proof is, or how to see it. `OLD/x` is a
 page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line still holds, and take it out in the commit that settles it.
 
-## 0. The pause from 29 December, and what comes first after it
+## 0. What the pause from 29 December to 1 January left
 
-Nobody works from 29 December, about 09:00 UTC, until the person says that it goes on. `main` is b8f903047, green on GitHub. Each of the five has handed over; what is not in `main` yet lies on
-their branches. In this order:
+Work goes on since 1 January 2027, 12:14 UTC, and on 4 January a first preview goes out: [preview.md](preview.md) comes before this page. `main` was b8f903047 in between; each day every test was green on Linux, and the Mac red for a fault of ours, repaired in 476478138. What lay on the branches of the five then, and in which order it is taken up:
 
 1. **Simulation, `claude/nihilo-power-physics` at b318f02b8** (by content, never the branch whole): monitors that read to one digit (200afe8c6, 7387cb951); the report of the red team names
    what the device said (d5bd6824d, 65da9b875); a regulator that is off gives nothing, now in the small form only: b3971b3ab needs f6e33c42a, which c3d611434 took out of the main line.
@@ -16,22 +15,29 @@ their branches. In this order:
 2. **Boards that were refused, with the reason; none of them is to be ordered.** `blower/drive`: with every piece at its low end it does not see within 0.3 s that a wind drives the wheel too
    fast (`blown`), and `falls-silent` lets the pack's line reach 13.6 V of 13.5; it has no `safety` line. A crash of the simulation in `power-loss pack at rest until VBAT is at 3.32V` did not come
    again with three scenarios; the whole board has to say so. `blind/roof-window/window`: a wire of the motor's plug that slips to 5 V or 3.3 V gives 1.8 V at ISEN, which bears 1 V, and
-   2.6 W in the sense resistors. `brain`: the two contacts of its stop, `halt.P1` and `halt.P2`, joined by a bridge of solder in the scenario `stops`, leave 3 V at STOP (H003): nothing stops
-   then. A second contact, or an answer that says why not. `joint24`: `PA4` joined with `PA5` hides a hot motor, and `CAL` on ground draws 66 mA from `PB1`; repair both before the board is judged again.
+   2.6 W in the sense resistors. `brain`: the stop
+   that one bridge of solder held open has a second way now, by a second pair of contacts, and 94 faults around it are played (its README); the whole `fab` has to say so.
+   `arm6/hub`: the two lines of its USB are of unequal length, a servo's plug on
+   ground takes 3.3 A from a converter for 3 A, and two wires of its stop that touch hold it open.
 3. **What GitHub worked on meanwhile** (`device.yml`; what the runs leave is kept 14 and 30 days): the faults of `arm-driver` in three shares, then its whole `fab` with `from` = the three;
-   `blower/grip`; `busbars/reader` once more, with the sparks; `blocks/wheel`; `turtle-car/walks`. On the branch of worker 3:
+   `blower/grip`; `blocks/wheel`; `turtle-car/walks`. On the branch of worker 3:
    `duck/board`, which has passed (`results/m-duck.txt`).
-4. **Passed whole:** `blocks/two-supplies`, so `higher-of-two` can lose its "Draft"; `blind/roof-window/wall`; `blind/window-reminder`.
+4. **Passed whole:** `busbars/reader` (4dccc5d7e: 3 scenarios, 12 promises, 181 attacks, 79 dollars for one), `blocks/two-supplies`, with which `higher-of-two` is no draft any more; `blind/roof-window/wall`; `blind/window-reminder`.
 5. **Speed.** A run of CI with all answers there took 43 minutes, one after a change of the simulator's core 70. The first run after the pause that changes nothing in the core shows what the
-   kept answers of the packages save. Next: adding a via asks all rules of the board again for each place it tries (`fab/layout`).
-6. **Parts.** One round of `plan/reading` with what the readers brought since 28 December, 17:46 UTC, then the packages from it.
+   kept answers of the packages save. Next: [speed](reviews/speed.md), "Where to go on", at its end.
+6. **Parts.** The round of 1 January agreed on 1078 parts, and 73 new packages came of it. 257 more lack some three numbers each: [reading/gaps.csv](reading/gaps.csv) asks two readers for them. 153 wait for a
+   program that writes their family.
 7. A bench test of the H-bridge once "did not come to an end" on a worker (`half-the-pulses`) and never again; the cause is not known.
-   And the duck fell when it was asked for 0.15 m/s with its whole board (`walk.py --ahead 0.15 --seconds 6`, after 9.9 s; b8f903047), where it once walked 0.83 m and leaned 11.8°; at 0.1 m/s
-   it walks as ever: 0.6 m in 8 s, 11.9°. Find the commit between them.
+   The duck that fell when it was asked for 0.15 m/s is no fault of a commit: it is at its edge there, in the program of 26 December as well, and the 0.83 m had been MuJoCo's
+   ([examples/duck](../examples/duck/README.md)). Why it leaned 16° here and 11° there was the battery, which its program now reckons with: 13°. Open: the other 2°, and how seldom it falls now.
 8. **A real board** (RP2040, then a ring of eight lamps, then the servo) is only asked for when the four systems are green, and nothing is connected before the person has agreed.
 9. **The four systems.** On 29 December Windows and both kinds of Linux are green, the gripper on Windows too; GitHub had no Mac. The same files come out on all three, but for two reports:
    `sim` of the skeleton says how fast it ran (`pace`), and `fab --draft` of `blower/grip` on Windows left out how much of the firmware was played "since it takes long". So a clock decides what
    a report holds: the first belongs out of the comparison or out of the file, the second has to be decided by counting.
+10. **Chips and firmware, as they were left in the evening of 1 January.** Not begun, in this order: what `crates/nihilo-native/rt/nh_model.h` has to say of what the batch of power-physics brings, once that is in
+   the main line; the whole `fab` of `brain` with its 111 parts, where the test at the factory is counted again (its README has the list); programs for a real STM32F103 and STM32G431 beyond the two of
+   `examples/truth`, only once the person has agreed, and the F103 last. `nihilo compare`: an order and its end between the same two rows of a board leave no trace in its `lit`, and nothing says so.
+   The three rows under "chips" in [findings.md](findings.md).
 
 ## 1. What only a real part can say
 
@@ -53,10 +59,14 @@ their branches. In this order:
 2. **The wrist after the button.** The capacitors of the joints feed its 12 V on. The hub alone is below 4 V after 0.3 s; for the whole arm nobody has
    computed it, and two circuits that were tried for it do not pass `check`. After any change of the hub's circuit ask the whole arm again: `nihilo -C
    examples/arm6 check`, six minutes, no J020. [`expect volts hub/VSERVO ..4V` in the scenario `stop`; [stop/left.md](stop/left.md), at its end]
-3. **A second contact in the button, read by the hub.** Two wires of its cable that touch stop nothing, and nobody notices. [examples/arm6/hub/README.md, "What
-   still goes wrong"]
+3. **A contact of the button that has failed, told by the hub.** Each of the two ends the line by itself since 1 January 2027, and nobody notices when one no longer does. [examples/arm6/hub/README.md,
+   "The board"]
 4. **The place after power-up.** Joints forget it, and somebody has to lift the arm into a pose that is known to 12 degrees. With a humanoid nobody can. A
    second encoder behind the gear would know it. [examples/arm6/hub/README.md, "Starting and stopping", 7]
+   Done: `turns` in a joint (docs/LANGUAGE.md), and the firmware with its tests (docs/JOINT.md, fault 16; a driver for the MT6701). The plug on `joint24`, with the scenario
+   `turned-while-off`, and the encoder's own board, `examples/joint24/behind`. Left: `arm6` with it, and the sentences about 12
+   degrees. Its joints have no place for a magnet on the axis: the output face of the gear is screwed to the next link. So it takes a hollow shaft
+   through the gear, or a ring of magnets around it, and links drawn anew.
 5. **How exact the hand is.** The play of the gears, 0.5 degrees in each drive, and their give stand in no number of `sim` and `motion`.
    [examples/arm6/README.md, "What is not modelled"]
 6. **A rod to the elbow.** Of the 2.9 Nm that hold the arm stretched out 2.1 are the link with the elbow's drive. With that drive at the shoulder the same motors
@@ -79,6 +89,13 @@ their branches. In this order:
 5. **The main computer.** The lines for Linux in `examples/brain` have run on no module. [its README, "What nobody has checked"]
 6. **Two grounds**, for buses on long cables. It touches every crate. [OLD/later.md, 12]
 
+7. **The world of a robot's brain**, where the work of 1 January stopped. Pictures have noise and exposure; blur, lamps that flicker, light from a side and a camera that hangs a little crooked are not begun
+   (docs/LIMITS.md, "What a camera sees"). `examples/so101` is led by LeRobot as it is, in ten runs: play it some hundred times at random places, as `examples/fetch/trials.py` does, and let LeRobot record
+   and learn. By the clock it needs a computer that does nothing else. Linux on `examples/brain` and a learned gait are not begun.
+8. **`arm-driver` and a gripper that squeezes.** Found on 1 January: LeRobot lets the servo of the gripper report too much current from 1.6 A, and the guard made it weaker only from 2.0 A, which a jaw 14 degrees
+   too far in a block does not reach. It now does from 1.5 A (`GRIP_MA` in `fw/guard.h`, `a_gripper_that_lerobot_has_set` in `crates/nihilo-native/tests/servo/guard.c`). Open: let LeRobot itself squeeze in
+   `examples/so101` once more. [examples/so101/README.md, "What to know"]
+
 ## 4. The search behind an emergency stop
 
 1. J021 means that no way past the button was found. Readers fooled it more than forty times. `plan/stop/tools/judge.sh PROGRAM REGISTRY`, 17 minutes, asks it about 84
@@ -100,6 +117,23 @@ their branches. In this order:
 4. **What thick copper costs.** A board with 70 um is told to be unlike what was quoted, and has no price of its own. On 28 December 2026 neither JLCPCB's guide to copper weights nor
    JLC's price notices named one: "Always refer to the actual online order page". It needs a quotation with its date.
 5. **The page on real phones and graphics cards.** The pace is measured in a browser that draws by the processor. Nobody has held it against a phone or a card yet.
+6. **Creepage and isolation barriers.** The layout keeps the clearance that the voltages ask for, and nothing keeps a strip free across the whole board between mains, or a battery of many
+   cells, and what a hand touches: nothing cuts a slot for it, no rule lets a part stand astride. The first large thing for boards after the preview release.
+7. **Time for boards.** Placing takes most of it, and a small change of the source lays the whole board anew: tracks that the change does not touch could stay. `fab` lays a board out twice where
+   its texts find no room. On `examples/joint24` choosing the vias takes 29 s alone. When only faults remain and no connection is missing, no other placement is tried.
+   **The board of `examples/joint24` takes 66 minutes in the tests and took 13** (`joint::is_routed_and_kicad_has_nothing_against_it`, 1 January 2027). The program is not slower: with the
+   circuit of 01cd6d930, before the plug of the encoder behind the gear, the code of b7515d497 passes that test in 538 s. With today's circuit and the 10 A of its source the best first
+   board has all connections, and VBUS gets 38 K warmer than the board at (47.5, 48.3) in layer 3, where 30 K are allowed. Laying its tracks anew (`layout/cool.rs`, four attempts, 320 s) makes it
+   worse, for each attempt starts from nothing. Then come up to three times four other arrangements (`COOLER` in `layout.rs`), each with the same cure. In the first of these the best one lacked a
+   connection and was still cooled, more than three rounds of 320 to 370 s, though a board that lacks one cannot win over one that lacks none. What to do, shortest first:
+   - Done on 2 January: in the loop over `COOLER` an arrangement is cooled only if `score.unrouted == 0`. With the circuit of 1 January that test takes 26 minutes with it. All 41 boards of the
+     examples were laid out as `fab --effort 4` does (`stages/boards.rs`) before it; three came into that loop, `two-supplies`, `knob` and `joint24`, and all three are the same to the last digit after it.
+   - Done on 2 January in the source of joint24: the relays turned about, for phase V went round half of the board to reach them, and the crowded parts given their places. Of twelve
+     arrangements ten have no two parts in one where two had, and with the currents of the scenarios no copper gets 30 K warmer than the board (with all that `amps` allows, VBUS does, by 31 K: F029). The layout of `fab` took 12 minutes here with `--effort 1`.
+   - The real cure: take out only the tracks around the warm place and lay those anew, and leave the rest of the board as it is.
+8. **A loose end at RT of `examples/brain`**, 0.2084 mm, was reported once and not found again on 1 January 2027: not in the default layout of two states of its source, nor in the package of a whole
+   `nihilo fab`, where KiCad 7 finds no violation and no dangling track. Whoever sees it again keeps the `.kicad_pcb`.
+9. **Many boards in one piece.** `fab` writes files for a single board: it puts no panel together, and has no price for one.
 
 ## 6. From things that work to things that are sold
 

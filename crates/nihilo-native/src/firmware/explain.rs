@@ -18,11 +18,39 @@ const FUNCTIONS: &[&str] = &[
     "rand", "realloc", "round", "sin", "snprintf", "sprintf", "sqrt", "sqrtf", "fmaf", "strcat", "strchr", "strcmp", "strcpy", "strlen",
     "strncmp", "strncpy", "strtol",
 ];
-const NO_LIBRARY: &str = "there is no C library; memcpy, memmove, memset, memcmp, sqrtf and fmaf exist and need a declaration";
-/// What people want of `string.h`, ready to be copied.
-const NO_STRINGS: &str = "there is no C library. memcpy, memmove, memset and memcmp exist: include <stddef.h> and declare the one you need, \
-                          such as `void *memset(void *, int, size_t);`. strlen and its kind do not: the length of a text in quotes is \
-                          `sizeof \"text\" - 1`, and any other takes a loop";
+const NO_LIBRARY: &str = "there is no C library. Include \"hal_text.h\": it declares memcpy, memmove, memset and memcmp and has the length of a \
+                          text, comparing, and numbers to text and back; of math.h there are sqrtf and fmaf, which need a declaration";
+
+const PRINTS: &[&str] = &["printf", "putchar", "puts"];
+
+/// What the libraries that people come from call it, and what it is here.
+const ELSEWHERE: &[(&str, &str)] = &[
+    ("analogRead", "hal_adc_read()"),
+    ("analogWrite", "hal_pwm_set()"),
+    ("delay", "hal_sleep_ms()"),
+    ("delayMicroseconds", "hal_delay_us()"),
+    ("digitalRead", "hal_pin_read()"),
+    ("digitalWrite", "hal_pin_write()"),
+    ("micros", "hal_micros()"),
+    ("millis", "hal_millis()"),
+    ("pinMode", "hal_pin_mode()"),
+    ("Serial", "hal_uart_init() and hal_uart_puts()"),
+    ("gpio_get", "hal_pin_read()"),
+    ("gpio_put", "hal_pin_write()"),
+    ("sleep_ms", "hal_sleep_ms()"),
+    ("sleep_us", "hal_delay_us()"),
+    ("vTaskDelay", "hal_sleep_ms()"),
+    ("hal_delay", "hal_sleep_ms()"),
+    ("hal_delay_ms", "hal_sleep_ms()"),
+    ("HAL_Delay", "hal_sleep_ms()"),
+    ("HAL_GetTick", "hal_millis()"),
+    ("HAL_GPIO_ReadPin", "hal_pin_read()"),
+    ("HAL_GPIO_TogglePin", "hal_pin_write(), with a `bool` of your own for what it is"),
+    ("HAL_GPIO_WritePin", "hal_pin_write()"),
+    ("HAL_UART_Transmit", "hal_uart_write() and hal_uart_puts()"),
+    ("hal_print", "hal_uart_puts()"),
+    ("hal_printf", "hal_uart_puts(), and hal_text.h for numbers"),
+];
 
 /// Adds advice to what clang says about a source.
 pub fn compiling(found: Diags, job: &Job) -> Diags {
@@ -47,6 +75,9 @@ fn advice(message: &str, job: &Job) -> Option<String> {
         let near = similar(name, &all);
         return Some(format!("board.h has {}", if near.is_empty() { all } else { near }.join(", ")));
     }
+    if let Some((_, here)) = ELSEWHERE.iter().find(|x| x.0 == name) {
+        return Some(format!("here it is {here}; `nihilo explain hal` has all functions"));
+    }
     if name.starts_with("HAL_") || name.starts_with("hal_") {
         let all = job.packages.hal_names();
         if all.contains(name) {
@@ -58,12 +89,19 @@ fn advice(message: &str, job: &Job) -> Option<String> {
         let near = similar(name, &all.into_iter().collect::<Vec<_>>());
         return Some(if near.is_empty() { "hal.h has no such thing".into() } else { format!("hal.h has {}", near.join(", ")) });
     }
+    if PRINTS.contains(&name) {
+        return Some(no_print());
+    }
     FUNCTIONS.contains(&name).then(|| NO_LIBRARY.into())
 }
 
+fn no_print() -> String {
+    format!("text leaves through a serial port, hal_uart_puts(BOARD_.., text), as `nihilo explain example` shows; {NO_LIBRARY}")
+}
+
 fn missing_header(name: &str, job: &Job) -> String {
-    if name == "string.h" {
-        return NO_STRINGS.into();
+    if name == "stdio.h" {
+        return no_print();
     }
     if HEADERS.contains(&name) {
         return NO_LIBRARY.into();
@@ -258,6 +296,7 @@ fn undefined(name: &str, job: &Job, units: &[Unit], objects: &[PathBuf]) -> Diag
     let known = job.sources.texts().any(|t| place::definition(t, name).is_some());
     let help = match name {
         "main" => "one of the sources has to define `int main(void)`".to_string(),
+        _ if PRINTS.contains(&name) => no_print(),
         _ if FUNCTIONS.contains(&name) => NO_LIBRARY.into(),
         _ if name.starts_with("hal_") => {
             let header = Packages::beside_hal(name).unwrap_or("hal.h");

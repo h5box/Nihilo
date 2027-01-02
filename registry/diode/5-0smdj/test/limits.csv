@@ -1,0 +1,9 @@
+# Littelfuse, 08/26/20
+part,what,pin,low,high,page
+N50smdj,standoff,,,24.0V,2
+N50smdj,peak-amps,,,129.0A,2
+N50smdj,theta-ja,,,75C/W,1
+N50smdj,junction,,-65C,150C,1
+N50smdj,esd-contact,,,30kV,1
+N50smdj,watts,,,,-
+N50smdj,ambient,,,,-

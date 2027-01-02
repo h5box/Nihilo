@@ -16,7 +16,7 @@ part B0505s {
     // A ground of its own: 1 Gohm and 20 pF to the other one.
     pin 3 GND_OUT ground
     // The page has no rating for it: 9 V are an estimate.
-    pin 4 VOUT power-out absolute -0.3V..9V required
+    pin 4 VOUT power-out against GND_OUT absolute -0.3V..9V required
     need decoupling VIN 4.7uF within 10mm
     model {
         load take VIN GND amps 0A volts_min 1V
@@ -36,9 +36,7 @@ part B0505s {
     source {
         maker "EVISUN"; mpn "B0505S-1WR3"; lcsc "C7465178"
         cpl 0deg; look-for "the round mark on its face must lie at the square hole"
-        price 0.7574USD; price 0.6507USD from 10; price 0.4831USD from 34
-        price 0.4206USD from 102; price 0.4009USD from 493; price 0.3878USD from 1003
-        as-of "2026-12-24"; datasheet "https://www.lcsc.com/datasheet/C7465178.pdf"
+        datasheet "https://www.lcsc.com/datasheet/C7465178.pdf"
     }
     // Pins of 0.5 by 0.3 mm, 2.54 mm apart in holes of 1 mm, 0.9 mm behind the face with the letters.
     footprint "SIP-4" {

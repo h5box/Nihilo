@@ -57,9 +57,7 @@ part Tps61230a {
     source {
         maker "Texas Instruments"; mpn "TPS61230ARNSR"; lcsc "C376005"
         cpl 0deg guessed
-        price 0.6885USD; price 0.5819USD from 10; price 0.5377USD from 30
-        price 0.4803USD from 100; price 0.4262USD from 500; price 0.4098USD from 1000
-        as-of "2026-10-18"; datasheet "https://www.ti.com/lit/ds/symlink/tps61230a.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps61230a.pdf"
     }
     footprint "VQFN-HR-7" {
         pad 1 rect 0.6mm x 0.25mm at -0.72mm -0.75mm

@@ -1,0 +1,70 @@
+package "1.0.0"
+brief "Full bridge for peaks of 6 A at 40 V, with a limit of the current, SOICN-8-EP"
+
+use model/h-bridge
+use model/ignored
+use motor-driver/h-bridge
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Allegro MicroSystems, A4952-DS, revision 5,
+// March 16, 2022.
+part A4953 {
+    class other
+    brief "A4953ELJTR-T, full bridge for peaks of 6 A at 40 V, with a limit of the current, SOICN-8-EP"
+    pin 1 GND ground
+    pin 2 IN2 input vih 2V vil 800mV pull 50kohm absolute -0.3V..6V
+    pin 3 IN1 input vih 2V vil 800mV pull 50kohm absolute -0.3V..6V
+    pin 4 VREF analog absolute -0.3V..6V required
+    pin 5 VBB power-in operating 8V..40V absolute ..40V
+    pin 6 OUT1 passive absolute -2V..42V
+    pin 7 LSS passive absolute -0.5V..0.5V required
+    pin 8 OUT2 passive absolute -2V..42V
+    pin EP EP ground
+    param high_ohms resistance 500mohm
+    param low_ohms resistance 500mohm
+    param trip current 4.5A
+    param deglitch time 4us
+    param retry time 3ms
+    param dead time 400ns
+    param delay time 500ns
+    param blank time 3us
+    param off time 25us
+    param wake time 30us
+    param awake current 10mA
+    param asleep current 10uA
+    param sleeps_after time 1ms
+    param sense_gain number 10.5
+    need decoupling VBB 100nF within 5mm
+    assumes "The current stops growing when the voltage at LSS is VREF over 10.5."
+    assumes "Left out: that it switches off at 160 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "The document has the resistance of both switches of a path together: that each has half of it is an estimate."
+    assumes "At which current it takes an output for shorted is an estimate, 4.5 A: the document has the ends."
+    assumes "How long it waits after a short is an estimate, 3 ms."
+    assumes "The way from an input to an output is an estimate, 500 ns."
+    assumes "The capacitor of 100 nF beside each supply is an estimate; the motor asks for a larger one on the board."
+    assumes "How well the pad below takes the heat is an estimate, 10 K for each watt: the document has no number for it."
+    model {
+        switch h1 VBB OUT1 ron high_ohms roff 100Mohm
+        switch l1 OUT1 LSS ron low_ohms roff 100Mohm
+        diode dh1 OUT1 VBB is 1e-12A rs 517mohm
+        diode dl1 LSS OUT1 is 1e-12A rs 517mohm
+        switch h2 VBB OUT2 ron high_ohms roff 100Mohm
+        switch l2 OUT2 LSS ron low_ohms roff 100Mohm
+        diode dh2 OUT2 VBB is 1e-12A rs 517mohm
+        diode dl2 LSS OUT2 is 1e-12A rs 517mohm
+    }
+    behavior "model/h-bridge/bridge.c" { symbol h_bridge_model; supply VBB on 7.5V off 7V }
+    rating { watts 3.5W; amps 2A; peak-amps 6A; theta-ja 35C/W; theta-jb 10C/W; junction ..150C; ambient -40C..85C }
+    source {
+        maker "Allegro MicroSystems"; mpn "A4953ELJTR-T"; lcsc "C150822"
+        cpl 270deg guessed
+        datasheet "https://www.allegromicro.com/-/media/files/datasheets/a4952-3-datasheet.pdf"
+    }
+    footprint "SOICN-8-EP" {
+        dual 8 pitch 1.27mm span 5.6mm pad 1.75mm x 0.65mm rect
+        thermal EP 2.41mm x 3.3mm vias
+        pin1 -4.175mm 1.905mm
+    }
+    body 3.9mm x 4.9mm x 1.73mm color "#202020"
+}

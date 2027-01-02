@@ -170,6 +170,23 @@ fn a_supply_with_a_range() {
     assert_eq!(of("7V..8V").iter().filter(|x| x.starts_with("C004")).count(), 1);
 }
 
+/// A linear regulator whose input has sunk does not reach the upper end of what it makes: its output may go 0.3 V above the input.
+#[test]
+fn a_regulator_makes_no_more_than_it_gets() {
+    let of = |volts: &str| {
+        let base = BASE.replace("net VIN 5V", &format!("net VIN {volts}")).replace("Reg33", "Reg33Low");
+        let source = format!("use checked\ndevice T {{ {base}\n}}");
+        check(&source).0.iter().filter(|d| d.code == "C004").map(|d| d.message.clone()).collect::<Vec<_>>()
+    };
+    assert_eq!(of("3V..4.2V"), [""; 0]);
+    assert_eq!(of("2.7V..4.2V"), [""; 0]);
+    // Another supply may hold its output higher than it ever comes by itself.
+    let held = BASE.replace("net VIN 5V", "net VIN 4.3V").replace("net V3 3.3V", "net V3 5V").replace("Reg33", "Reg33Low");
+    let source = format!("use checked\nuse world/bench\ndevice T {{ {held}\nharness {{ b: Bench; b.P -- V3; b.N -- GND }} }}");
+    let told = check(&source).0;
+    assert!(told.iter().any(|d| d.code == "C004" && d.message.contains("reg.OUT")), "{told:?}");
+}
+
 /// A regulator keeps its output between two voltages, not at the one the net is named for.
 #[test]
 fn what_a_regulator_makes_of_3v3() {
@@ -391,6 +408,42 @@ fn signals() {
         ["C011"]
     );
     assert_eq!(without("g.A -- ra: Res(10k) -- V3"), ["C011"]);
+}
+
+/// Chips with all of the 45 ohm inside forbid what others ask for.
+#[test]
+fn what_stands_in_a_line() {
+    let found = |need: &str, line: &str| {
+        let chip = format!(
+            "part Babbler {{ class other; pin 1 VCC power-in operating 3V..4V; pin 2 GND ground; pin 3 DP bidir supply VCC vih 2V vil 0.8V; pin 4 DM bidir supply VCC vih 2V vil 0.8V; {need}; footprint \"F\" {{ dual 4 pitch 1mm span 4mm pad 1mm x 0.5mm rect }}; body 3mm x 3mm x 1mm }}"
+        );
+        let choke = "part LineBoth { class inductor; pin 1 A passive; pin 2 B passive; pin 3 C passive; pin 4 D passive; model { resistor one A B ohms 0.3ohm; resistor other C D ohms 0.3ohm }; footprint \"F\" { dual 4 pitch 1mm span 4mm pad 1mm x 0.5mm rect }; body 3mm x 3mm x 1mm }";
+        let bead = "part Bead { class inductor; pin 1 A passive; pin 2 B passive; model { inductor l A B henries 1uH dcr 0.1ohm }; footprint \"F\" { dual 2 pitch 1mm span 4mm pad 1mm x 0.5mm rect }; body 3mm x 3mm x 1mm }";
+        let any = "part Any { class resistor; param ohms resistance; pin 1 A passive; pin 2 B passive; model { resistor r A B ohms ohms }; footprint \"F\" { dual 2 pitch 1mm span 4mm pad 1mm x 0.5mm rect }; body 3mm x 3mm x 1mm }";
+        let out = check(&format!(
+            "use checked\n{chip}\n{choke}\n{bead}\n{any}\ndevice T {{ {BASE}\nnet DP\nnet MID\nt: Babbler\nt.VCC -- V3\nt.GND -- GND\nplug: Jack\nplug.P -- DP\nplug.N -- GND\n{line}\n}}"
+        ));
+        out.0.into_iter().filter(|d| d.code == "C085").map(|d| d.message).collect::<Vec<_>>()
+    };
+    let (none, some) = ("need series DP none", "need series DP 22ohm..33ohm");
+    let straight = "t.DP -- DP";
+    let with = |ohms: &str| format!("r: Any(ohms: {ohms})\nt.DP -- r.A\nr.B -- DP");
+    assert_eq!(found(none, straight), Vec::<String>::new());
+    assert_eq!(found(none, "both: LineBoth\nt.DP -- both.A\nboth.B -- DP"), Vec::<String>::new());
+    // A resistor that pulls is beside the line, and not in it.
+    assert_eq!(found(none, "t.DP -- DP\nr: Any(ohms: 1.5k)\nDP -- r.A\nr.B -- V3"), Vec::<String>::new());
+    assert_eq!(
+        found(none, &with("22ohm")),
+        ["between t.DP and plug.P stands r (22Ω); the maker wants nothing at all there, no resistor either"]
+    );
+    assert_eq!(found(none, "bead: Bead\nt.DP -- bead.A\nbead.B -- DP").len(), 1);
+    assert_eq!(found(none, "both: LineBoth\nt.DP -- both.A\nboth.B -- MID\nr: Any(ohms: 22ohm)\nMID -- r.A\nr.B -- DP").len(), 1);
+    assert_eq!(found(some, &with("27ohm")), Vec::<String>::new());
+    assert_eq!(found(some, straight), ["between t.DP and plug.P stands nothing; the maker wants 22Ω to 33Ω there"]);
+    assert_eq!(found(some, &with("100ohm")).len(), 1);
+    // A line that leads nowhere, and a package that says nothing.
+    assert_eq!(found(none, "r: Any(ohms: 22ohm)\nt.DP -- r.A\nr.B -- MID"), Vec::<String>::new());
+    assert_eq!(found("need access DP", &with("22ohm")), Vec::<String>::new());
 }
 
 /// Some chips have a ground of their own beside that of the device, and inputs are set by tying them to it.
@@ -1222,6 +1275,21 @@ fn enclosure() {
         assert_eq!(shell(screws, &format!("enclosure {{ {wrong} }}")), ["M001"], "{wrong}");
     }
     assert_eq!(shell("test-points none; hole \"M2.5\" at 5mm 5mm; hole \"M2.5\" at 9mm 5mm;", "enclosure { }"), ["M001"]);
+    // What is too high is the shaft of a knob, which ends 24.5 mm above the board, and not the part under the lid.
+    let knob = |shell: &str| {
+        let part = "part Knob { class switch; pin 1 A passive; pin 2 B passive; source { by-hand }
+            footprint \"K\" { dual 2 pitch 1mm span 10mm pad 1mm x 1mm }
+            body 12mm x 13mm x 4.5mm; opening shaft 7.5mm x 7.5mm at 0mm 0mm 24.5mm }\ndevice";
+        let device = changed("test-points none;", screws).replacen("device", part, 1);
+        let found =
+            check(&format!("{} k: Knob\n{shell}\nlimits {{ size 90mm x 90mm x 20mm }} }}", device.trim_end().strip_suffix('}').unwrap()));
+        let it = found.0.iter().find(|d| d.code == "C032").unwrap_or_else(|| panic!("{found:?}")).clone();
+        (it.message, it.help.unwrap())
+    };
+    let (said, help) = knob("enclosure { below 4mm; wall 2mm }");
+    assert!(said.contains(" x 32.1 mm, the limit is"), "{said}");
+    assert!(help.starts_with("the shaft of k ends ") && help.contains("outside of the case"), "{help}");
+    assert!(knob("").1.starts_with("the shaft of k ends 24.5 mm above the board"));
     // However thick, an answer comes at once.
     shell(screws, "enclosure { wall 1000000m }");
     assert_eq!(shell("test-points none;", "enclosure { }"), ["C036"]);

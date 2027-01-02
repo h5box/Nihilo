@@ -1,0 +1,9 @@
+case,item,least,typical,most,unit,page
+SMD-4,pads,-,4,-,x,3
+SMD-4,pitch,-,0.9,-,mm,3
+SMD-4,land_centres,-,1.4,-,mm,3
+SMD-4,land_length,-,0.6,-,mm,3
+SMD-4,land_width,-,0.65,-,mm,3
+SMD-4,body_across,-,1.6,-,mm,3
+SMD-4,body_along,-,1.6,-,mm,3
+SMD-4,height,-,0.35,-,mm,3

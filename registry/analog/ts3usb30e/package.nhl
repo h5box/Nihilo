@@ -47,9 +47,7 @@ part Ts3usb30e {
     source {
         maker "Texas Instruments"; mpn "TS3USB30EDGSR"; lcsc "C131998"
         cpl 270deg guessed
-        price 0.7573USD; price 0.6245USD from 10; price 0.5573USD from 30
-        price 0.4918USD from 100; price 0.4213USD from 500; price 0.4016USD from 1000
-        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/ts3usb30e.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/ts3usb30e.pdf"
     }
     footprint "VSSOP-10" {
         dual 10 pitch 0.5mm span 4.4mm pad 1.45mm x 0.3mm rect

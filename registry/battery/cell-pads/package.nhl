@@ -1,0 +1,26 @@
+package "1.0.0"
+brief "Two plated holes for the leads of a cell that is soldered in, for devices without a socket"
+
+// A socket for the plug JST PH takes a pack of 7.4 V or 11.1 V as well, and a cell whose plug has plus on the other contact: both are sold. Whoever
+// has to bear that needs two transistors, a reference and their current for good (`block/li-cell` had them until January 2027, and a pack that came
+// while it was charging still got through). A cell that the maker of the device solders in once cannot be mixed up by its user.
+// Nothing here stops the one who solders: print `+` and `-` beside the holes, solder minus first, and never let the ends of the leads touch.
+//
+// For leads of AWG 24 to 28, 0.3 to 0.5 mm of copper: holes of 1 mm, 4 mm apart. Ours; no datasheet asks for it. The leads want a drop of glue
+// or a bend beside the holes, for solder makes them stiff and they break there.
+part CellPads {
+    // Bare copper, which nobody buys.
+    class test-point
+    brief "Plus and minus of a cell, 2 holes of 1 mm, 4 mm apart, for leads up to AWG 24"
+    pin 1 PLUS passive max 3A
+    pin 2 MINUS passive max 3A
+    footprint "CELL-LEADS" {
+        pad 1 tht rect 2.2mm x 2.2mm at -2mm 0mm drill 1mm
+        pad 2 tht circle 2.2mm x 2.2mm at 2mm 0mm drill 1mm
+        // Room for the tip of the iron.
+        courtyard 7.5mm x 4mm
+        pin1 -3.5mm 0mm
+    }
+    // The joints and the first bend of the leads; their ends are cut 0.8 mm behind a board of 1.6 mm.
+    body 6.5mm x 2.2mm x 1.5mm leads 2.4mm color "#b8b8c0"
+}

@@ -9,7 +9,7 @@ use super::plain;
 use super::spread::{self, Factor, Spread};
 use super::station;
 use crate::Watch;
-use crate::crew::{Clock, UnderWay};
+use crate::crew::{Clock, News, UnderWay};
 use crate::kept::Keep;
 use nihilo_ir::*;
 use std::collections::BTreeMap;
@@ -539,7 +539,7 @@ pub fn extremes(
     };
     let mut clock = Clock::new(boards.len());
     let news = |n: usize, _: &_, under: &UnderWay| {
-        clock.strikes(n, 8).then(|| format!("test plan: {n} of {} extreme boards{}", boards.len(), clock.left(n, under)))
+        clock.strikes(n, 8).then(|| News::Far(format!("test plan: {n} of {} extreme boards{}", boards.len(), clock.left(n, under))))
     };
     let mut failed: Vec<(usize, Reading)> = Vec::new();
     for (board, readings) in

@@ -25,9 +25,7 @@ part Usblc6 {
     source {
         maker "STMicroelectronics"; mpn "USBLC6-2SC6"; lcsc "C7519"
         cpl 180deg
-        price 0.163USD from 5; price 0.1282USD from 50; price 0.1112USD from 150
-        price 0.096USD from 500; price 0.0919USD from 3000; price 0.0894USD from 6000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/0d3a2ab954b34651a0695e7ccf534db0.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/0d3a2ab954b34651a0695e7ccf534db0.pdf"
     }
     // Page 12, figure 22.
     footprint "SOT-23-6" {

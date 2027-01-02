@@ -337,11 +337,40 @@ impl Finder<'_> {
                     offers.entry(ground).or_default().push((*ty, *footprint, poses));
                 }
             }
+            self.prefer_listed(library, &mut offers);
             for (ground, types) in offers {
                 if ground.iter().any(|l| self.owner[*l].is_some()) {
                     continue;
                 }
                 self.offer(library, &ground, types);
+            }
+        }
+    }
+
+    /// Where several types have the same pads, as a pin header and a display that stands on one, it is the one that the list
+    /// still looks a place for, if it has as many of them as there are such places.
+    fn prefer_listed(&self, library: &Library, offers: &mut BTreeMap<Vec<usize>, Vec<Offer>>) {
+        let mut waiting: BTreeMap<usize, usize> = BTreeMap::new();
+        for (i, l) in self.list.iter().enumerate() {
+            if self.foreign || l.absent || l.at.is_some() || self.done(i) || self.named.contains_key(&l.designator) {
+                continue;
+            }
+            let types: BTreeSet<usize> = library.identify(l).iter().filter(|c| c.certain).map(|c| c.ty).collect();
+            for ty in types {
+                *waiting.entry(ty).or_default() += 1;
+            }
+        }
+        for (ty, count) in &waiting {
+            let free = |ground: &[usize]| ground.iter().all(|l| self.owner[*l].is_none());
+            let mut own: Vec<&mut Vec<Offer>> = offers
+                .iter_mut()
+                .filter(|(ground, types)| free(ground) && types.iter().any(|t| t.0 == *ty))
+                .map(|(_, types)| types)
+                .collect();
+            // Two parts of the list for one place: nobody knows which of them it is.
+            let shared = own.iter().any(|types| types.iter().any(|t| t.0 != *ty && waiting.contains_key(&t.0)));
+            if own.len() == *count && !shared {
+                own.iter_mut().for_each(|types| types.retain(|t| t.0 == *ty));
             }
         }
     }

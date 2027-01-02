@@ -16,9 +16,7 @@ part Screw2 {
     source {
         maker "Cixi Kefa Electronics"; mpn "KF301-5.0-2P"; lcsc "C474881"
         cpl 0deg
-        price 0.1021USD from 5; price 0.0842USD from 50; price 0.0749USD from 150
-        price 0.0631USD from 1000; price 0.0604USD from 2000; price 0.0586USD from 5000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/dbe48a1bef5e997cc12dba31bc0ac67e.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/dbe48a1bef5e997cc12dba31bc0ac67e.pdf"
     }
     footprint "KF301-5.0-2P" {
         pad 1 tht rect 2.4mm x 2.4mm at -2.5mm 0mm drill 1.3mm
@@ -40,9 +38,7 @@ part Screw2Wide {
     source {
         maker "Cixi Kefa Electronics"; mpn "KF128-5.08-2P-AA"; lcsc "C474952"
         cpl 0deg
-        price 0.1945USD from 5; price 0.1522USD from 50; price 0.1316USD from 150
-        price 0.1098USD from 600; price 0.1048USD from 2400; price 0.1018USD from 4800
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/29da5b9f86f95d4ff856cbb6af0595a9.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/29da5b9f86f95d4ff856cbb6af0595a9.pdf"
     }
     footprint "KF128-5.08-2P" {
         pad 1 tht rect 2.6mm x 2.6mm at -2.54mm 0mm drill 1.4mm
@@ -63,16 +59,12 @@ part Pluggable2 {
     source {
         maker "Cixi Kefa Electronics"; mpn "KF2EDGV-3.81-2P"; lcsc "C441332"
         cpl 0deg
-        price 0.045USD from 10; price 0.0362USD from 100; price 0.0291USD from 500
-        price 0.0254USD from 1000; price 0.0241USD from 5000; price 0.0232USD from 10000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/3cf9bb72ab8d47960c31ed15d1e1a2bf.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/3cf9bb72ab8d47960c31ed15d1e1a2bf.pdf"
     }
     plug "KF2EDGK-3.81-2P"
     accessory "plug with screws for two wires, KF2EDGK-3.81-2P" {
         maker "Cixi Kefa Electronics"; mpn "KF2EDGK-3.81-2P"; lcsc "C440858"
-        price 0.1535USD from 5; price 0.1278USD from 50; price 0.1147USD from 150
-        price 0.0918USD from 500; price 0.088USD from 2500; price 0.0854USD from 5000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/f1fa25a05fc0098d3241ce3f0212a328.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/f1fa25a05fc0098d3241ce3f0212a328.pdf"
     }
     footprint "KF2EDGV-3.81-2P" {
         pad 1 tht rect 2.2mm x 2.4mm at -1.905mm 0mm drill 1.4mm
@@ -95,16 +87,12 @@ part PluggableSide4 {
     source {
         maker "Ningbo Kangnex"; mpn "WJ15EDGRC-3.81-04P-14-00A"; lcsc "C7245"
         cpl 0deg
-        price 0.0762USD from 10; price 0.062USD from 100; price 0.0525USD from 300
-        price 0.0471USD from 900; price 0.0428USD from 5100; price 0.0407USD from 9900
-        as-of "2026-12-25"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/e76c1f40005fdcfb29a7fd927a19562f.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/e76c1f40005fdcfb29a7fd927a19562f.pdf"
     }
     plug "WJ15EDGK-3.81-04P"
     accessory "plug with screws for four wires, WJ15EDGK-3.81-04P" {
         maker "Ningbo Kangnex"; mpn "WJ15EDGK-3.81-04P-14-00A"; lcsc "C7244"
-        price 0.3143USD from 5; price 0.2451USD from 50; price 0.2044USD from 300
-        price 0.1743USD from 600; price 0.166USD from 2400; price 0.1611USD from 5100
-        as-of "2026-12-25"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/b8435c9e735f1983017bbee241b51965.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/b8435c9e735f1983017bbee241b51965.pdf"
     }
     // The pins stand 1.2 mm before the rear face and 8 mm behind the open one. That reaches 2.4 mm over the edge, since the
     // plug is higher than the header and goes 6.7 mm into it: it must not meet the wall of a case before it is in.

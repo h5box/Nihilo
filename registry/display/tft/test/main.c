@@ -8,6 +8,7 @@ int main(void) {
     small.glass = &TFT_096;
     small.turned = 1;
     hal_init();
+    hal_uart_init(BOARD_SERIAL, 115200);
     /* Neither may listen while the other is spoken to. */
     hal_pin_write(BOARD_BUS_CS, true);
     hal_pin_mode(BOARD_BUS_CS, HAL_OUT);

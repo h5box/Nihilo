@@ -1,0 +1,21 @@
+// C004
+// A tenth more than its supply pin bears.
+use passive
+use analog/mcp6541
+use world/bench-supply
+
+device Wrong {
+    net MAIN 7.7V
+    net GND ground
+    u: Mcp6541
+    u.VCC -- MAIN
+    u.GND -- GND
+    u.IN1P -- GND
+    u.IN1N -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

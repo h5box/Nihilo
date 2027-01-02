@@ -14,15 +14,25 @@ const Told = ({ of: { name, unit }, at }) => h("li", {},
   h("span", {}, name, () => reading().has(name) && h("small", {}, live(() => t("cable_simulated", { value: shown(valueOf(name), unit) })))),
   h("span", { class: "num" }, () => shown(now.measured()?.[at] ?? NaN, unit)));
 
+/** In one piece, which is the same as long as the names are: a field in which somebody types is not drawn anew with new limits. */
+const names = derived(() => JSON.stringify(now.real()?.takes?.map((n) => n.name) ?? []));
+/** The same for the field for words: how the button stands changes while somebody writes. */
+const hears = derived(() => !!now.real()?.hears);
+const Wanted = ({ name }) => h("li", { "data-takes": name },
+  h("span", {}, name, () => h("small", {}, t("cable_takes", now.real()?.takes?.find((n) => n.name === name) ?? {}))),
+  h(Prompt, { number: true, on: (text) => button.peek()?.sets({ [name]: Number(text) }), label: name }));
+
 /** What stands here while somebody presses it must not be drawn anew. */
 const may = derived(() => !!button() && now.real()?.is === "here" && now.real().right && !now.real().look_only);
 const Orders = () => h(Section, { title: T("cable_orders") },
   h(Actions, {}, h(Hold, { keys: true, of: () => now.real().held, on: (yes) => button.peek()?.hold(yes) }, T("cable_hold"))),
-  () => now.real().takes && h(Note, {}, t("cable_takes", now.real().takes)),
-  h(Prompt, { on: (text) => button.peek()?.order(`${text}\n`), label: T("write") }),
+  // Always there, or what is below would jump when somebody presses.
+  h("p", { class: "small", role: "status", "data-button": () => now.real().button }, () => { const { button } = now.real(); return button === "free" ? "\u00a0" : t(`cable_${button}`); }),
+  () => h("ul", { class: "lines" }, JSON.parse(names()).map((name) => h(Wanted, { name }))),
+  () => hears() && h(Prompt, { on: (text) => button.peek()?.order(`${text}\n`), label: T("write") }),
   () => now.real().stopped && h("p", { class: "small", role: "alert", "data-stopped": "" }, T("cable_stopped")),
   () => now.resting() && h(Note, {}, T("cable_resting")),
-  () => now.unsent() !== "" && h(Note, {}, now.unsent()), h(Note, {}, T("cable_how")));
+  () => now.spent() !== "" && h(Note, {}, now.spent()), () => now.unsent() !== "" && h(Note, {}, now.unsent()), h(Note, {}, T("cable_how")));
 
 panels.add({
   id: "cable", order: 15, title: T("cable"), when: () => now.real() !== null,

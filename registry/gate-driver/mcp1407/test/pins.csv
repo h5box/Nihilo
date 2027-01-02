@@ -1,0 +1,9 @@
+part,pad,name,kind
+Mcp1407,1,VDD,power-in
+Mcp1407,8,VDD,power-in
+Mcp1407,2,INP,input
+Mcp1407,3,NC,no-connect
+Mcp1407,4,GND,ground
+Mcp1407,5,GND,ground
+Mcp1407,6,OUT,passive
+Mcp1407,7,OUT,passive

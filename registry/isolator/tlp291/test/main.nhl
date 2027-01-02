@@ -1,0 +1,164 @@
+// The curve of its light and how much comes over, by light and by warmth; what stays at its transistor; how long it goes on in the dark.
+use passive
+use world/bench-supply
+use world/bench-load
+use isolator/tlp291
+
+device Test {
+    net V5 5V
+    net GND ground
+    net INA11
+    net OUTA11
+    oA11: Tlp291GbTpSe
+    V5 -- oA11.A
+    oA11.K -- INA11
+    V5 -- rA11: Res(100ohm) -- OUTA11
+    oA11.C -- OUTA11
+    oA11.E -- GND
+    net INB11
+    net OUTB11
+    oB11: Tlp291GbTpSe
+    V5 -- oB11.A
+    oB11.K -- INB11
+    V5 -- rB11: Res(1.8kohm) -- OUTB11
+    oB11.C -- OUTB11
+    oB11.E -- GND
+    net INC11
+    net OUTC11
+    oC11: Tlp291GbTpSe
+    V5 -- oC11.A
+    oC11.K -- INC11
+    V5 -- rC11: Res(10kohm) -- OUTC11
+    oC11.C -- OUTC11
+    oC11.E -- GND
+    net INA21
+    net OUTA21
+    oA21: Tlp291GrTpSe
+    V5 -- oA21.A
+    oA21.K -- INA21
+    V5 -- rA21: Res(100ohm) -- OUTA21
+    oA21.C -- OUTA21
+    oA21.E -- GND
+    net INB21
+    net OUTB21
+    oB21: Tlp291GrTpSe
+    V5 -- oB21.A
+    oB21.K -- INB21
+    V5 -- rB21: Res(1.8kohm) -- OUTB21
+    oB21.C -- OUTB21
+    oB21.E -- GND
+    net INC21
+    net OUTC21
+    oC21: Tlp291GrTpSe
+    V5 -- oC21.A
+    oC21.K -- INC21
+    V5 -- rC21: Res(10kohm) -- OUTC21
+    oC21.C -- OUTC21
+    oC21.E -- GND
+    net REST
+    idle: Tlp291GbTpSe
+    idle.A -- GND
+    idle.K -- GND
+    V5 -- rest: Res(10k) -- REST
+    idle.C -- REST
+    idle.E -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- V5
+        supply.N -- GND
+        lA11: BenchLoad
+        lA11.P -- INA11
+        lA11.N -- GND
+        lB11: BenchLoad
+        lB11.P -- INB11
+        lB11.N -- GND
+        lC11: BenchLoad
+        lC11.P -- INC11
+        lC11.N -- GND
+        lA21: BenchLoad
+        lA21.P -- INA21
+        lA21.N -- GND
+        lB21: BenchLoad
+        lB21.P -- INB21
+        lB21.N -- GND
+        lC21: BenchLoad
+        lC21.P -- INC21
+        lC21.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario comes-over for 17ms {
+    set supply.volts 5V
+    at 1ms set lA11.amps 1mA
+    expect volts INA11 3.88V..3.92V from 1.5ms to 2ms
+    at 2ms set lA11.amps 5mA
+    expect volts INA11 3.79V..3.83V from 2.5ms to 3ms
+    at 3ms set lA11.amps 20mA
+    expect volts INA11 3.67V..3.71V from 3.5ms to 4ms
+    at 4ms set lA11.amps 500uA
+    expect volts OUTA11 4.922V..4.929V from 4.5ms to 5ms
+    at 5ms set lA11.amps 1mA
+    expect volts OUTA11 4.7756V..4.7883V from 5.5ms to 6ms
+    at 6ms set lA11.amps 2mA
+    expect volts OUTA11 4.4186V..4.4453V from 6.5ms to 7ms
+    at 7ms set lA11.amps 5mA
+    expect volts OUTA11 3.212V..3.286V from 7.5ms to 8ms
+    at 8ms set lA11.amps 5mA
+    at 8ms set oA11.ratio 1
+    expect volts OUTA11 4.487V..4.511V from 8.5ms to 9ms
+    at 9ms set oA11.ratio 6
+    at 10ms set oA11.ratio 3.5
+    expect volts OUTA11 3.212V..3.286V from 10.5ms to 11ms
+    set lB11.amps 8mA
+    expect volts OUTB11 169mV..281mV from 1ms to 2ms
+    set lC11.amps 5mA
+    at 2ms set lC11.amps 0A
+    expect volts OUTC11 ..4.5V from 1ms to 2.0791ms
+    expect volts OUTC11 4.5V.. from 2.23972ms to 3.21972ms
+    at 1ms set lA21.amps 1mA
+    expect volts INA21 3.88V..3.92V from 1.5ms to 2ms
+    at 2ms set lA21.amps 5mA
+    expect volts INA21 3.79V..3.83V from 2.5ms to 3ms
+    at 3ms set lA21.amps 20mA
+    expect volts INA21 3.67V..3.71V from 3.5ms to 4ms
+    at 4ms set lA21.amps 500uA
+    expect volts OUTA21 4.9541V..4.9598V from 4.5ms to 5ms
+    at 5ms set lA21.amps 1mA
+    expect volts OUTA21 4.8705V..4.8795V from 5.5ms to 6ms
+    at 6ms set lA21.amps 2mA
+    expect volts OUTA21 4.6665V..4.6835V from 6.5ms to 7ms
+    at 7ms set lA21.amps 5mA
+    expect volts OUTA21 3.977V..4.021V from 7.5ms to 8ms
+    at 8ms set lA21.amps 10mA
+    expect volts OUTA21 2.855V..2.943V from 8.5ms to 9ms
+    at 9ms set lA21.amps 5mA
+    at 9ms set oA21.ratio 1
+    expect volts OUTA21 4.487V..4.511V from 9.5ms to 10ms
+    at 10ms set oA21.ratio 3
+    expect volts OUTA21 3.467V..3.531V from 10.5ms to 11ms
+    at 11ms set oA21.ratio 2
+    expect volts OUTA21 3.977V..4.021V from 11.5ms to 12ms
+    set lB21.amps 8mA
+    expect volts OUTB21 169mV..281mV from 1ms to 2ms
+    set lC21.amps 5mA
+    at 2ms set lC21.amps 0A
+    expect volts OUTC21 ..4.5V from 1ms to 2.0791ms
+    expect volts OUTC21 4.5V.. from 2.23972ms to 3.21972ms
+    expect volts REST 4.95V.. from 1ms to 2ms
+    at 12ms ambient -40C
+    expect volts OUTA11 3.3548V..3.4232V from 12.5ms to 13ms
+    expect volts OUTA21 4.0586V..4.0994V from 12.5ms to 13ms
+    at 13ms ambient 0C
+    expect volts OUTA11 3.1584V..3.2346V from 13.5ms to 14ms
+    expect volts OUTA21 3.9464V..3.9916V from 13.5ms to 14ms
+    at 14ms ambient 50C
+    expect volts OUTA11 3.3369V..3.4061V from 14.5ms to 15ms
+    expect volts OUTA21 4.0484V..4.0896V from 14.5ms to 15ms
+    at 15ms ambient 75C
+    expect volts OUTA11 3.5333V..3.5947V from 15.5ms to 16ms
+    expect volts OUTA21 4.1606V..4.1974V from 15.5ms to 16ms
+    at 16ms ambient 100C
+    expect volts OUTA11 3.7118V..3.7662V from 16.5ms to 17ms
+    expect volts OUTA21 4.2626V..4.2954V from 16.5ms to 17ms
+}

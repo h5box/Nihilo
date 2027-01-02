@@ -1,0 +1,10 @@
+# AOS, revision 2.1, March 2024
+part,what,pin,low,high,page
+Ao3422,volts,,,55V,1
+Ao3422,gate,,,12V,1
+Ao3422,theta-ja,,,115C/W,1
+Ao3422,junction,,-55C,150C,1
+Ao3422,ambient,,,,-
+Ao3422,watts,,,1.25W,1
+Ao3422,amps,,,2.1A,1
+Ao3422,peak-amps,,,10A,1

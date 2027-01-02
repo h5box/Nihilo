@@ -1,0 +1,7 @@
+# Diodes Incorporated, DS30021, revision 12 - 2, January 2018
+part,what,pin,low,high,page
+B2100,volts,,,100V,2
+B2100,amps,,,2.0A,2
+B2100,junction,,-65C,150C,2
+B2100,ambient,,,,-
+B2100,peak-amps,,,50A,2

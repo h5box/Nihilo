@@ -1,0 +1,9 @@
+# ON Semiconductor, BAV99LT1/D, December, 2015
+part,what,pin,low,high,page
+Bav99l,volts,,,100V,1
+Bav99l,amps,,,715mA,1
+Bav99l,theta-ja,,,556C/W,1
+Bav99l,junction,,-65C,150C,1
+Bav99l,ambient,,,,-
+Bav99l,peak-amps,,,1.0A,1
+Bav99l,watts,,,225mW,1

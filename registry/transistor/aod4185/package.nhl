@@ -25,9 +25,7 @@ part Aod4185 {
     source {
         maker "Alpha & Omega Semiconductor"; mpn "AOD4185"; lcsc "C400894"
         cpl 0deg guessed
-        price 0.4754USD; price 0.3902USD from 50; price 0.3541USD from 150
-        price 0.3098USD from 500; price 0.2885USD from 2500; price 0.2492USD from 5000
-        as-of "2026-10-18"; datasheet "https://www.aosmd.com/res/datasheets/AOD4185.pdf"
+        datasheet "https://www.aosmd.com/res/datasheets/AOD4185.pdf"
     }
     footprint "TO252" {
         pad 1 rect 3mm x 1.5mm at -4.25mm 2.286mm

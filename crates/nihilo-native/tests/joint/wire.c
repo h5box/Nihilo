@@ -152,8 +152,8 @@ static void parameters(void) {
             IS("read only", bad(JOINT_CAN_WRITE, i, now), JOINT_CAN_READ_ONLY);
         }
     }
-    IS("parameters", found, 41);
-    IS("to be written", writable, 33);
+    IS("parameters", found, 43);
+    IS("to be written", writable, 35);
     IS("unknown parameter", bad(JOINT_CAN_READ, 999, 0), JOINT_CAN_UNKNOWN);
     IS("unknown operation", bad(77, 2, 0), JOINT_CAN_UNKNOWN);
     IS("unknown action", bad(JOINT_CAN_DO, 99, 0), JOINT_CAN_UNKNOWN);
@@ -313,6 +313,133 @@ static void write_calibration(const joint_calibration *m) {
 }
 
 /* A new board on an old motor, by a hub that has kept what the last calibration found. */
+/* ---------------------------------------------------------- an encoder behind the gear */
+
+/* What it does wrong, rad of the joint: the chip, the play and what the gear bends. */
+static struct {
+    double off, zero;
+    bool back, gone;
+} BEHIND;
+
+static void behind_run(double seconds) {
+    for (long n = lround(seconds * 100); n > 0; n--) {
+        double turn = (BEHIND.back ? -1 : 1) * (bench_position(&B) + BEHIND.off) / (2 * M_PI) + BEHIND.zero;
+        joint_node_output(&N, !BEHIND.gone, (uint32_t)((uint64_t)((turn - floor(turn)) * 16384) % 16384 << 18));
+        node_run(0.01);
+    }
+}
+
+/* A joint that has been told once where its 0 is, and then wakes up at `place`, rad. */
+static void wakes(bool against, double place) {
+    bench_init(&B, false);
+    B.encoder_bent = 0; /* which a calibration takes out */
+    BEHIND.off = 0;
+    BEHIND.gone = false;
+    BEHIND.back = against;
+    joint_config c = node_config(&B);
+    c.output = against ? 2 : 1;
+    joint_node_init(&N, &J, &c, 5, NULL);
+    J.motor = bench_truth(&B);
+    behind_run(0.1);
+    IS("nobody has said where its 0 is", J.referenced, false);
+    good(JOINT_CAN_DO, JOINT_CAN_ZERO_HERE, 0);
+    behind_run(0.02);
+    B.angle += place * B.ratio;
+    memset(&N, 0, sizeof N);
+    memset(&J, 0, sizeof J);
+    IS("whole flash", joint_node_init(&N, &J, &c, 5, &FLASH), true);
+}
+
+void test_output(void) {
+    /* A whole turn of the gear's output, and the errors of chip and gear at their worst: 4.3 degrees. */
+    double worst = 0;
+    for (int i = 0; i < 60; i++) {
+        BEHIND.zero = i * 0.37;
+        wakes(i % 2, -3 + 0.1 * i);
+        BEHIND.off = (i % 3 - 1) * 4.3 * M_PI / 180;
+        behind_run(0.1);
+        IS("knows its place", J.referenced, true);
+        IS("without a fault", J.fault, JOINT_FINE);
+        worst = fmax(worst, fabs(J.position - bench_position(&B)));
+    }
+    /* The step of the encoder on the rotor, 2^14 in a turn, and its noise, behind 15:1. */
+    BETWEEN("worst angle, rad", worst, 0, 1e-4);
+
+    /* The bounds of a turn: +-3 rad are told from each other, and nothing is guessed for a joint that goes further. */
+    BEHIND.zero = 0.1;
+    wakes(false, 2.9);
+    N.joint->config.high = 4;
+    behind_run(0.1);
+    IS("more than a turn", J.referenced, false);
+
+    /* No plug, no magnet: a fault after 0.1 s, and no order. */
+    wakes(false, 1);
+    BEHIND.gone = true;
+    behind_run(0.05);
+    IS("patience", J.state, JOINT_OFF);
+    behind_run(0.1);
+    IS("silent", J.fault, JOINT_OUTPUT);
+    joint_can_command go = {.kind = JOINT_CAN_MOVE, .position = 1, .kp = 50, .kd = 1, .limit = 5, .counter = 1};
+    IS("does not move", say(&go).state, JOINT_FAULT);
+    IS("no zero without it", bad(JOINT_CAN_DO, JOINT_CAN_ZERO_HERE, 0), JOINT_CAN_NOT_NOW);
+    good(JOINT_CAN_DO, JOINT_CAN_CLEAR, 0);
+    behind_run(0.02);
+    IS("again", J.fault, JOINT_OUTPUT);
+    BEHIND.gone = false;
+    good(JOINT_CAN_DO, JOINT_CAN_CLEAR, 0);
+    behind_run(0.1);
+    IS("back in its place", J.state == JOINT_OFF && J.referenced, true);
+
+    /* It goes on for a while when the wire breaks on the way, then lets itself down. */
+    for (int how = 0; how < 2; how++) {
+        wakes(false, 0.5);
+        behind_run(0.1);
+        go.position = 0.5f;
+        for (int i = 0; i < 20; i++) {
+            go.counter = (uint8_t)((go.counter + 1) & 15);
+            say(&go);
+            behind_run(0.01);
+        }
+        IS("runs", J.state, JOINT_RUNNING);
+        /* The magnet slips by 7 degrees. */
+        BEHIND.gone = how == 0;
+        BEHIND.off = how == 1 ? 7 * M_PI / 180 : 0;
+        for (int i = 0; i < 12; i++) {
+            go.counter = (uint8_t)((go.counter + 1) & 15);
+            say(&go);
+            behind_run(0.01);
+        }
+        IS("stops", J.fault, JOINT_OUTPUT);
+        IS("and does not believe its place", J.referenced, false);
+    }
+
+    /* Mounted the wrong way round, or its sign set wrong: after 3 degrees the two are 6 apart. */
+    wakes(false, 0);
+    behind_run(0.1);
+    IS("nothing to see at 0", J.referenced, true);
+    BEHIND.back = true;
+    go = (joint_can_command){.kind = JOINT_CAN_MOVE, .speed = 1, .kd = 3, .limit = 5, .counter = 1};
+    for (int i = 0; i < 100 && J.state != JOINT_FAULT; i++) {
+        go.counter = (uint8_t)((go.counter + 1) & 15);
+        say(&go);
+        behind_run(0.01);
+    }
+    IS("wrong way round", J.fault, JOINT_OUTPUT);
+    BETWEEN("degrees until then", fabs(bench_position(&B)) * 180 / M_PI, 2, 6);
+
+    /* The same when it wakes up elsewhere: only where the rotor fits it is not seen at once. */
+    wakes(false, 0.15);
+    BEHIND.back = true;
+    behind_run(0.1);
+    IS("seen at rest", J.fault, JOINT_OUTPUT);
+
+    /* The magnet has come loose while nobody looked. */
+    wakes(false, 1);
+    BEHIND.off = 9 * M_PI / 180;
+    behind_run(0.1);
+    IS("loose", J.fault, JOINT_OUTPUT);
+}
+
 void test_restore(void) {
     bench_init(&B, false);
     joint_config c = node_config(&B);

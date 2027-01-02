@@ -61,7 +61,8 @@ part Tps25961 {
     behavior "model/efuse/efuse.c" { symbol efuse_model; supply IN on 2.54V off 2.42V }
     rating { watts 1.3W; amps 2A; theta-ja 74.1C/W; theta-jb 16.8C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2000V }
     source {
-        maker "Texas Instruments"; mpn "TPS25961DRVR"
+        maker "Texas Instruments"; mpn "TPS25961DRVR"; lcsc "C5571272"
+        cpl 270deg guessed
         datasheet "https://www.ti.com/lit/ds/symlink/tps25961.pdf"
     }
     footprint "WSON-6" {

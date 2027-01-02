@@ -1,0 +1,34 @@
+package "1.0.0"
+brief "3.3 V, 300 mA, SOT-23-3"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Microne, a document without number or date.
+part Me6206 {
+    class regulator
+    brief "ME6206A33M3G, 3.3 V, 300 mA, SOT-23-3"
+    pin 1 Vss ground
+    pin 2 Vout power-out operating 3.234V..3.366V absolute -0.3V.. supply Vin over-supply 0.3V
+    pin 3 Vin power-in operating 3.3V..6V absolute ..6.5V
+    need decoupling Vin 1uF within 4mm
+    need decoupling Vout 1uF within 4mm
+    assumes "From output to input when the input collapses first: the diode of the pass transistor, whose resistance is an estimate."
+    assumes "The document has no thermal resistance and no limit of the junction, only that it takes 0.3W: that this counts for air of 25 C and ends at 125 C is an estimate, and 334 C/W follow from it."
+    assumes "Read by one person only so far, where all else was read by two: dropout (page 5), short current (page 5), quiescent current (page 5), line regulation (page 5), load regulation (page 5), junction most (page 4), watts (page 2), theta-ja (page 4), junction (page 4), ambient (page 2)."
+    model {
+        ldo reg Vin Vout Vss Vin volts 3.3V dropout_ohms 1.9ohm limit 500mA short 30mA iq 9uA out_ohms 141mohm line 0.00099
+        diode back Vout Vin is 1e-12A rs 1.3ohm
+    }
+    rating { watts 0.3W; amps 300mA; theta-ja 334C/W; junction ..125C; ambient -25C..85C }
+    source {
+        maker "Microne"; mpn "ME6206A33M3G"; lcsc "C35259"
+        cpl 180deg guessed
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/3425225f1def45e4a3e1d39d464c7c5f.pdf?productCode=C35259"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "SOT-23-3" {
+        sot 3 pitch 0.95mm span 2.6mm..3.1mm lead 0.25mm..0.6mm x 0.25mm..0.5mm
+        pin1 -2.45mm 0.95mm
+    }
+    body 1.65mm x 2.95mm x 1.45mm color "#202020"
+}

@@ -1,0 +1,10 @@
+# Toshiba, revision 5.0, 2026-05-26
+part,what,pin,low,high,page
+Ssm3j332r,volts,,,30V,2
+Ssm3j332r,gate,,,12V,2
+Ssm3j332r,theta-ja,,,125C/W,2
+Ssm3j332r,junction,,-55C,150C,2
+Ssm3j332r,ambient,,,,-
+Ssm3j332r,watts,,,1W,2
+Ssm3j332r,amps,,,6A,2
+Ssm3j332r,peak-amps,,,24A,2

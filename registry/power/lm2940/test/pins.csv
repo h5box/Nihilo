@@ -1,0 +1,5 @@
+part,pad,name,kind
+Lm2940,1,IN,power-in
+Lm2940,2,GND,ground
+Lm2940,4,GND,ground
+Lm2940,3,OUT,power-out

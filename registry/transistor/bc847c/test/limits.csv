@@ -1,0 +1,10 @@
+# Nexperia, 1 July 2022
+part,what,pin,low,high,page
+Bc847c,volts,,,45V,3
+Bc847c,amps,,,100mA,3
+Bc847c,peak-amps,,,200mA,3
+Bc847c,gate,,,6V,3
+Bc847c,junction,,,150C,3
+Bc847c,ambient,,,,-
+Bc847c,theta-ja,,,500C/W,3
+Bc847c,watts,,,250mW,3

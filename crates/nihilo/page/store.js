@@ -20,6 +20,8 @@ export const { about, words, scene, what, own, found } = blocks;
 export const report = (blocks.report ??= cell(null));
 /** What the full simulation has recorded: `runs`, and the `curves` that all of them have; or null. */
 export const played = (blocks.played ??= cell(null));
+/** What the packages of the boards say and what nobody has judged, one entry for all units that are the same device; or null without a package. */
+export const judged = (blocks.judged ??= cell(null));
 /** How `view.toml` wants the page, or null. */
 export const arranged = (blocks.arranged ??= cell(null));
 
@@ -30,15 +32,17 @@ export const now = {
   /** Where whatever has been moved stands now; all else stands where the description says. */
   controls: cell(new Map()), goals: cell(new Map()), lines: cell(new Map()), faults: cell([]), shows: new Map(),
   scenario: cell(null), marks: cell(null), stopped: cell(false), pace: cell(null), /** Where the time goes when it is slow. */ most: cell(null), anew: cell(false), left: cell(null), broken: cell(null), pointer: cell(null),
+  /** The cameras that the full simulation draws pictures for, and the last one of each that somebody looks at. */
+  cameras: cell({}), sights: new Map(), /** Touched with every picture. */ seen: cell(0),
   /** What people have said about things, where `nihilo dev` writes it down. */
   notes: cell([]),
   /** The board on a cable that `nihilo dev` looks at, as it tells of it, its last numbers, and what it has said to people. */
-  real: cell(null), measured: cell(null), said: cell(""), /** Why it did not take the last order. */ unsent: cell(""),
+  real: cell(null), measured: cell(null), said: cell(""), /** Why it did not take the last order. */ unsent: cell(""), /** Why the button counts as let go, though it is pressed. */ spent: cell(""),
   /** Nothing is drawn in space as long as somebody holds the button for it on a computer that takes too long for a picture. */
   resting: cell(false),
   /** Of a page that follows the source: what runs is of an older one; that runs is new, and the rest of the page is still computed; nobody
       tells it any more. */
-  stale: cell(false), behind: cell(false), gone: cell(false),
+  stale: cell(false), behind: cell(false), gone: cell(false), /** So is that by which the numbers come. */ cut: cell(false),
   /** The last row, and a cell that is touched when it is time to read it again. */
   row: null, beat: cell(0), /** Touched with every row. */ fresh: cell(0),
 };
@@ -57,7 +61,9 @@ export const there = derived(() => (full() ? { ...what(), ...full() } : what()))
 function takes({ things, scenarios }) {
   if (about.peek().kind !== "machine") return full.set({ things, scenarios });
   const nodes = tree.peek(), here = (x) => { const at = nodes.get(x.of)?.at; return x.place && at?.part !== undefined ? { ...x, place: { ...x.place, ...at } } : x; };
-  full.set({ things: things.filter((x) => x.id !== "base").map(here), scenarios });
+  // Seven numbers that say where something is: they move the picture, and nobody draws a curve of them.
+  const places = new Set(["base", ...things.filter((x) => x.kind === "thing").map((x) => x.id.replace("thing", "place"))]);
+  full.set({ things: things.filter((x) => !places.has(x.id)).map(here), scenarios });
 }
 const things = (f) => derived(() => there().things.filter(f));
 export const joints = things((x) => x.kind === "joint");
@@ -101,12 +107,11 @@ export const can = (deed) => !!(from() === "wire" ? [...WIRE[about().kind], ...m
 // ------------------------------------------------------------------- names
 
 const table = () => (words()?.lang === lang() ? words().table : {});
-/** What people call something of the source. */
+/** What people call something of the source: as `words.zh.csv` has it, or else just as it is written there, so that one finds it. */
 export const called = (name) => table()[name] ?? name;
-export const titled = (name) => called(name).replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[_-]/g, " ").replace(/^./, (c) => c.toUpperCase());
 /** A sentence of the source, or nothing where it is in no language that the reader has chosen. */
 export const sentence = (text) => (text && (lang() === "en" || table()[text]) ? called(text) : "");
-export const nodeName = (n) => titled(n.joint ?? n.name);
+export const nodeName = (n) => called(n.joint ?? n.name);
 
 // ------------------------------------------------------------------- deeds
 
@@ -207,6 +212,8 @@ function take(m) {
       if ("hertz" in m) sound.tone(m.hertz, m.duty);
       return;
     }
+    case "cameras": return now.cameras.set(m.all);
+    case "sight": return now.sights.set(m.id, m), now.seen.touch();
     case "line": return put(now.lines, m.id, [...(now.lines.peek().get(m.id) ?? []).slice(-199), m.line]);
     // Whoever goes back in time tells all that stood there then.
     case "lines": return put(now.lines, m.id, m.lines);
@@ -221,6 +228,7 @@ function take(m) {
     // Of the wire, which others hold as well: it is another time, or another pace.
     case "back": return clear(m.scenario);
     case "rate": return view.running.set(m.rate > 0), m.rate > 0 && view.rate.set(m.rate);
+    case "cut": return now.cut.set(m.yes);
     case "broken": return now.broken.set(m.why), view.running.set(false);
     // From here on every joint is held where it is.
     case "done": if (m.scenario === now.scenario.peek()) now.goals.set(new Map()), now.scenario.set(null);
@@ -248,7 +256,7 @@ export function use(kind) {
   source.close?.();
   from.set(kind);
   full.set(null), more.set([]), (history.recording = null), view.window.set(null);
-  now.row = null, now.shows.clear(), now.pace.set(null), now.most.set(null), now.broken.set(null), now.pointer.set(null);
+  now.row = null, now.shows.clear(), now.pace.set(null), now.most.set(null), now.broken.set(null), now.cut.set(false), now.pointer.set(null);
   sound.tone(0, 0);
   clear(null);
   const mine = (source = new KINDS[kind]((m) => { if (source === mine) take(m), listeners.forEach((f) => f(m)); }, { at: wireAt, setup: () => own.peek().setup, scene: scene.peek, what: () => (kind === "recorded" ? what : there).peek(), runs: played.peek }));

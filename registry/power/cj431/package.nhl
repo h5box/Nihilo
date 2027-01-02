@@ -30,9 +30,7 @@ part Cj431 {
     source {
         maker "JSCJ"; mpn "CJ431"; lcsc "C3113"
         cpl 180deg
-        price 0.034USD from 10; price 0.027USD from 100; price 0.0234USD from 300
-        price 0.0205USD from 3000; price 0.0194USD from 6000; price 0.0187USD from 9000
-        as-of "2026-12-24"; datasheet "https://www.lcsc.com/datasheet/C3113.pdf"
+        datasheet "https://www.lcsc.com/datasheet/C3113.pdf"
     }
     // The maker's suggested pads.
     footprint "SOT-23" {

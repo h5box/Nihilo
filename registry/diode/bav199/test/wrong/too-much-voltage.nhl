@@ -1,0 +1,40 @@
+// S003
+// A tenth more than it blocks.
+use passive
+use diode/bav199
+use world/bench-supply
+
+device Wrong {
+    net V1 23.375V
+    net V2 46.75V
+    net V3 70.125V
+    net V4 93.5V
+    net LOW
+    net GND ground
+    d: Bav199
+    d.K1A2 -- V4
+    d.A1 -- LOW -- r: Res(1k) -- GND
+    d.K2 -- LOW
+    harness {
+        s1: BenchSupply
+        s1.P -- V1
+        s1.N -- GND
+        s2: BenchSupply
+        s2.P -- V2
+        s2.N -- V1
+        s3: BenchSupply
+        s3.P -- V3
+        s3.N -- V2
+        s4: BenchSupply
+        s4.P -- V4
+        s4.N -- V3
+    }
+    board { test-points none }
+}
+
+scenario blocks for 10ms {
+    set s1.volts 23.375V
+    set s2.volts 23.375V
+    set s3.volts 23.375V
+    set s4.volts 23.375V
+}

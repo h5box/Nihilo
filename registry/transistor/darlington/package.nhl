@@ -102,9 +102,7 @@ part Uln2003a {
     source {
         maker "Texas Instruments"; mpn "ULN2003ADR"; lcsc "C7512"
         cpl 0deg
-        price 0.1455USD from 5; price 0.1106USD from 50; price 0.0936USD from 150
-        price 0.0784USD from 500; price 0.0742USD from 2500; price 0.0717USD from 5000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/b58d52a184474f0e887d6a8cd4a31576.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/b58d52a184474f0e887d6a8cd4a31576.pdf"
     }
     footprint "SOIC-16" {
         dual 16 pitch 1.27mm span 4.95mm pad 1.95mm x 0.6mm
@@ -218,9 +216,7 @@ part Uln2803a {
     source {
         maker "UMW (Youtai Semiconductor)"; mpn "ULN2803A"; lcsc "C845537"
         cpl 0deg
-        price 0.1939USD from 5; price 0.1466USD from 50; price 0.1235USD from 150
-        price 0.1029USD from 500; price 0.0956USD from 2000; price 0.0922USD from 4000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/f1954abf1978fcdc7539065efed27bcc.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/f1954abf1978fcdc7539065efed27bcc.pdf"
     }
     footprint "SOP-18 300mil" {
         dual 18 pitch 1.27mm span 9.4mm pad 2mm x 0.6mm

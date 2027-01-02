@@ -1,0 +1,9 @@
+part,pad,name,kind
+Ada45281,1,NC1,no-connect
+Ada45281,2,IN1N,analog
+Ada45281,3,IN1P,analog
+Ada45281,4,VEE,power-in
+Ada45281,5,NC2,no-connect
+Ada45281,6,OUT1,analog
+Ada45281,7,VCC,power-in
+Ada45281,8,NC3,no-connect

@@ -1,0 +1,7 @@
+# SiTime, revision 2.1, 25 September 2026
+part,what,pin,low,high,page
+Sit1552,absolute,VCC,-0.5V,3.63V,3
+Sit1552,operating,VCC,1.5V,3.63V,1
+Sit1552,junction,,,150C,3
+Sit1552,ambient,,-40C,85C,2
+Sit1552,esd-hbm,,,3000V,3

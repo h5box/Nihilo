@@ -1,0 +1,7 @@
+[machine]
+name = "so101"
+version = "0.1.0"
+
+[machine.devices]
+driver = "../arm-driver"
+eye = "../fetch/eye"

@@ -1,0 +1,3 @@
+# NDK, 2018/03/26
+part,what,pin,low,high,page
+Nx2016sa,ambient,,-40C,85C,1

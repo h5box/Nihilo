@@ -1,0 +1,27 @@
+// Its working voltage stands; the current of the table makes no more than the voltage beside it, for 20 us.
+use world/bench-source
+use diode/tvs2200
+
+device Test {
+    net GND ground
+    net L11
+    d11: Tvs2200
+    d11.IN -- L11
+    d11.GND -- GND
+    d11.EP -- GND
+    harness {
+        s11: BenchSource(1.4ohm)
+        s11.P -- L11
+        s11.N -- GND
+    }
+    board { test-points none }
+}
+
+// Heat is an average: a pulse alone in a second warms nothing.
+scenario clamps for 1000ms {
+    set s11.volts 22V
+    expect volts L11 21.89V..22.02V from 1ms to 2ms
+    at 2ms pulse s11.volts 84V for 20us
+    expect volts L11 24.6V..28.84V from 2.01ms to 2.019ms
+    expect volts L11 21.78V..22.02V from 3ms
+}

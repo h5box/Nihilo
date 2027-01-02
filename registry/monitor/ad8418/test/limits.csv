@@ -1,0 +1,10 @@
+# Analog Devices, D11546-0-9/13(0), revision 0, 9/13
+part,what,pin,low,high,page
+Ad8418,absolute,NIN,-4V,85V,4
+Ad8418,operating,NIN,-2V,70V,3
+Ad8418,absolute,VS,-0.3V,6V,4
+Ad8418,operating,VS,2.7V,5.5V,3
+Ad8418,absolute,PIN,-4V,85V,4
+Ad8418,operating,PIN,-2V,70V,3
+Ad8418,ambient,,-40C,125C,3
+Ad8418,esd-hbm,,,2000V,4

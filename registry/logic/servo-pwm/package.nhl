@@ -54,10 +54,7 @@ part Pca9685 {
     driver "pca9685_drv.c" "pca9685_drv.h"
     source {
         maker "NXP"; mpn "PCA9685PW,118"; lcsc "C2678753"; cpl 270deg
-        price 3.0185USD from 1; price 2.5734USD from 10; price 2.2942USD from 30
-        price 1.7425USD from 100; price 1.6144USD from 500; price 1.5569USD from 1000
         datasheet "https://www.nxp.com/docs/en/data-sheet/PCA9685.pdf"
-        as-of "2026-12-24"
     }
     // The land pattern of the other TSSOPs of this pitch.
     footprint "TSSOP-28" {

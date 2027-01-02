@@ -1,0 +1,34 @@
+package "1.0.0"
+brief "Aluminium electrolytic, 680 uF, 35 V, 18 mohm, 10X23"
+
+// Written by tools/parts from the tables that were read from its datasheet: Rubycon, a document without number or date.
+part Zlh {
+    class capacitor
+    brief "35ZLH680MEFC10X23, aluminium electrolytic, 680 uF, 35 V, 18 mohm, 10X23"
+    param hours number 10000
+    pin 1 PLUS passive
+    pin 2 MINUS passive
+    through PLUS MINUS
+    need polarity PLUS MINUS
+    assumes "Its series resistance is that at 100 kHz at 20 C; in the cold it is several times that, 0.054 ohm at -10 C."
+    assumes "`amps` is the ripple current at 100 kHz and 105 C."
+    assumes "At 120 Hz it may be only 0.55 times that."
+    assumes "`hours` is how long it lasts at 105 C with that ripple."
+    assumes "Left out: that a piece is off by up to 20 %, its leakage, and that it dries out."
+    model {
+        capacitor c PLUS MINUS farads 680uF esr 18mohm
+    }
+    rating { volts 35V; amps 2250mA; ambient -40C..105C }
+    source {
+        maker "Rubycon"; mpn "35ZLH680MEFC10X23"; lcsc "C338198"
+        by-hand
+        datasheet "https://www1.futureelectronics.com/doc/Rubycon/35ZLH330MEFCCC10X12.5.pdf"
+    }
+    // Holes and copper are estimates: 0.25 mm more than the thickest wire, and a ring around it.
+    footprint "10X23" {
+        pad 1 tht rect 1.6mm x 1.6mm at -2.5mm 0mm drill 0.9mm
+        pad 2 tht oval 1.6mm x 1.6mm at 2.5mm 0mm drill 0.9mm
+        pin1 -4mm 0mm
+    }
+    body 10mm x 10mm x 25mm leads 3.5mm color "#c8ccd0"
+}

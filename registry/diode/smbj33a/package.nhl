@@ -17,9 +17,7 @@ part Smbj33a {
     source {
         maker "MDD"; mpn "SMBJ33A"; lcsc "C173526"
         cpl 0deg; look-for "the band, which is the cathode, at the end with the dot"
-        price 0.0581USD from 10; price 0.0482USD from 100; price 0.0433USD from 300
-        price 0.0293USD from 3000; price 0.0264USD from 6000; price 0.0249USD from 9000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/2fdb55289569ebfc0bc21eab3853afe6.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/2fdb55289569ebfc0bc21eab3853afe6.pdf"
     }
     // The maker's pads: 7 mm over all, 2.2 mm between them.
     footprint "SMB" {

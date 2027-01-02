@@ -1,0 +1,6 @@
+# Faulhaber, revision 2026 Jul. 28, 2026 Jul. 28
+part,what,pin,low,high,page
+2224U012SR,amps,,,0.485A,1
+2224U012SR,ambient,,-30C,85C,1
+2224U024SR,amps,,,0.239A,1
+2224U024SR,ambient,,-30C,85C,1

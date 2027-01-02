@@ -1,0 +1,4 @@
+# TA-I TECHNOLOGY CO., LTD, TRLM-XX0S001A, 2022/12/15
+part,what,pin,low,high,page
+Rlm12,watts,,,1W,7
+Rlm12,ambient,,-55C,170C,7

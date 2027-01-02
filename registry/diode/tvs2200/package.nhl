@@ -1,0 +1,31 @@
+package "1.0.0"
+brief "22 V stand-off, clamps 40 A at 28 V, WSON-6"
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSED5C, revision C, AUGUST
+// 2023.
+part Tvs2200 {
+    class diode
+    brief "TVS2200DRVR, 22 V stand-off, clamps 40 A at 28 V, WSON-6"
+    pin 1 2 3 GND ground
+    pin 4 5 6 IN passive
+    pin EP EP ground
+    assumes "It begins at the highest breakdown voltage of the table, and goes through 28 V at 40 A."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "How steep it is forwards is an estimate; it goes through the voltage of the table."
+    assumes "Read by one person only so far, where all else was read by two: theta jc bottom (page 5), peak-amps (page 4)."
+    model {
+        diode d GND IN is 1.03e-10A n 1.2 rs 1ohm cj 105pF bv 27.44V rbv 14mohm
+    }
+    rating { watts 1.7W; peak-amps 40A; theta-ja 70.4C/W; theta-jb 11C/W; esd-hbm 2000V; esd-contact 17kV; standoff 22V }
+    source {
+        maker "Texas Instruments"; mpn "TVS2200DRVR"; lcsc "C523793"
+        cpl 270deg guessed
+        datasheet "https://www.ti.com/lit/ds/symlink/tvs2200.pdf"
+    }
+    footprint "WSON-6" {
+        dual 6 pitch 0.65mm span 1.95mm pad 0.45mm x 0.3mm rect
+        thermal EP 1mm x 1.6mm vias 1 x 1
+        pin1 -1.7mm 0.65mm
+    }
+    body 2mm x 2mm x 0.8mm color "#202020"
+}

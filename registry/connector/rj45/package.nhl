@@ -34,9 +34,7 @@ part Rj45 {
     source {
         maker "HanRun"; mpn "HR911105A"; lcsc "C12074"
         cpl 0deg
-        price 1.7428USD; price 1.4708USD from 10; price 1.2251USD from 31
-        price 1.0322USD from 93; price 0.9547USD from 496; price 0.9151USD from 992
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/0ad5e0c00dfc47fb8e582f15f877f290.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/0ad5e0c00dfc47fb8e582f15f877f290.pdf"
     }
     // "Recommended PCB layout (Component Side View)", turned round so that the mouth points down.
     footprint "RJ45-HR911105A" {

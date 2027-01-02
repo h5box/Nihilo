@@ -30,9 +30,7 @@ part Atl431 {
     source {
         maker "Texas Instruments"; mpn "ATL431BIDBZR"; lcsc "C701718"
         cpl 180deg guessed
-        price 0.4754USD; price 0.3803USD from 10; price 0.3344USD from 30
-        price 0.2934USD from 100; price 0.282USD from 500; price 0.2754USD from 1000
-        as-of "2026-10-21"; datasheet "https://www.ti.com/lit/ds/symlink/atl431.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/atl431.pdf"
     }
     footprint "SOT-23" {
         sot 3 pitch 0.95mm span 2.1mm pad 1.3mm x 0.6mm rect

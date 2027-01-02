@@ -41,6 +41,7 @@ pub enum Request {
     Memory,
     EveryPulse,
     Heat,
+    Glow,
 }
 
 /// First byte of an answer.

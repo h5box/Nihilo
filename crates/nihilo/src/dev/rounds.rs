@@ -10,7 +10,7 @@ use crate::words::{Table, Words};
 use crate::{Context, check, page};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::{Diag, Diags, Fidelity, Severity};
-use nihilo_lang::{Found, LOCK_FILE, MANIFEST_FILE, Project};
+use nihilo_lang::{BOARD_FILE, COPPER_FILE, Found, LOCK_FILE, MANIFEST_FILE, Project};
 use nihilo_native::Stand;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -123,18 +123,22 @@ impl Files {
     }
 }
 
-/// All files that somebody may have written: not what lies in `build` or begins with a dot, no log, and not the lock file, which
-/// commands write themselves.
+/// All files that somebody may have written: not what lies in `build` or `__pycache__` or begins with a dot, no log, and not the lock file or the
+/// board, which commands write themselves.
 fn below(dir: &Path, own: &[Same], into: &mut BTreeMap<PathBuf, (u64, Option<SystemTime>)>) {
     for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
         let name = e.file_name();
         let name = name.to_string_lossy();
         let Ok(kind) = e.file_type() else { continue };
-        if name.starts_with('.') || name.ends_with('~') || name.ends_with(".log") || name == LOCK_FILE {
+        if name.starts_with('.')
+            || name.ends_with('~')
+            || name.ends_with(".log")
+            || [LOCK_FILE, BOARD_FILE, COPPER_FILE].contains(&&name[..])
+        {
             continue;
         }
         if kind.is_dir() {
-            if name != "build" {
+            if name != "build" && name != "__pycache__" {
                 below(&e.path(), own, into);
             }
         } else if let Ok(m) = std::fs::metadata(e.path())
@@ -272,7 +276,7 @@ impl Round {
             Ok(Found::Machine(p)) => match check::checked_machine(&p, false, ctx.progress) {
                 Err(diags) => self.checked(false, diags, &BTreeMap::new()),
                 Ok((c, mut diags)) => {
-                    diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
+                    diags.0.retain(|x| x.severity > Severity::Note);
                     let Some(machine) = c.machine.as_ref().filter(|_| !diags.has_errors()) else {
                         self.checked(false, diags, &c.sources);
                         return Ok(());
@@ -312,19 +316,25 @@ impl Round {
         let failed = |d: Diag| Stopped("page", d.into());
         let mut k = Known::default();
         let routed = k.glance(&s, &LayoutOptions::default(), &mut ctx.watch());
-        let draws = |k: &Known, routed: bool| -> Result<(), Stopped> {
+        let draws = |k: &Known, stand: page::Stand| -> Result<(), Stopped> {
             if k.layout.is_some() {
-                let page = page::quick(words, &s, k, routed, None).map_err(failed)?;
+                let page = page::quick(words, &s, k, stand, None).map_err(failed)?;
                 self.arranged(s.diags.clone(), &page, s.sources());
-                self.drawn(page, if routed { &[] } else { &["layout"] });
+                self.drawn(page, if stand == page::Stand::Done { &[] } else { &["layout"] });
             }
             Ok(())
         };
-        draws(&k, routed)?;
+        draws(&k, if routed { page::Stand::Done } else { page::Stand::Rows })?;
         if !routed {
             k = Known::default();
-            k.lay_out(&s, &LayoutOptions::default(), &mut ctx.watch());
-            draws(&k, true)?;
+            let mut all = Ok(());
+            k.lay_out_early(&s, &LayoutOptions::default(), &mut ctx.watch(), &mut |k, _| {
+                if all.is_ok() {
+                    all = draws(k, page::Stand::Early);
+                }
+            });
+            all?;
+            draws(&k, page::Stand::Done)?;
         }
         Ok(())
     }
@@ -346,8 +356,7 @@ impl Round {
     }
 
     fn words(&self) -> Result<Words, Stopped> {
-        let read = |table: &Table| Words::read(&self.of.dir, table).map_err(|d| Stopped("page", d.into()));
-        self.of.words.as_ref().map_or_else(|| Ok(Words::english()), read)
+        Words::beside(&self.of.dir, self.of.words.as_ref()).map_err(|d| Stopped("page", d.into()))
     }
 
     fn checked(&self, ok: bool, diags: Diags, sources: &BTreeMap<String, String>) {
@@ -397,7 +406,17 @@ mod tests {
         let mut files = Files { roots: vec![dir.clone()], seen: BTreeMap::new(), own: Vec::new() };
         assert_eq!(files.look(false), ["hw/main.nhl", "nihilo.toml"]);
         assert!(files.look(false).is_empty());
-        for unseen in ["build/view.html", "nihilo.lock", ".git/index", "hw/.main.nhl.swp", "hw/main.nhl~", "dev.log"] {
+        for unseen in [
+            "build/view.html",
+            "nihilo.lock",
+            "nihilo.board",
+            "nihilo.copper",
+            ".git/index",
+            "hw/.main.nhl.swp",
+            "hw/main.nhl~",
+            "dev.log",
+            "__pycache__/arm.cpython-313.pyc",
+        ] {
             write(unseen, "x");
         }
         assert!(files.look(false).is_empty(), "nobody has written these");

@@ -85,9 +85,7 @@ part Tmc2208 {
     source {
         maker "Trinamic"; mpn "TMC2208-LA-T"; lcsc "C115944"
         cpl 0deg
-        price 2.5306USD; price 2.2184USD from 10; price 1.9982USD from 30
-        price 1.7303USD from 100; price 1.6367USD from 500; price 1.5989USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/b652cec12354e13c77292515e6f66edf.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/b652cec12354e13c77292515e6f66edf.pdf"
     }
     // The datasheet draws the case and no land pattern: this is IPC-7351 for its leads.
     footprint "QFN-28" {
@@ -213,9 +211,7 @@ part Tmc2209 {
     source {
         maker "Trinamic"; mpn "TMC2209-LA-T"; lcsc "C2150710"
         cpl 0deg
-        price 2.6538USD; price 2.3597USD from 10; price 2.151USD from 30
-        price 1.7008USD from 100; price 1.6137USD from 500; price 1.5775USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/8a6616d50887b5979774ccef79093f9e.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/8a6616d50887b5979774ccef79093f9e.pdf"
     }
     // The datasheet draws the case and no land pattern: this is IPC-7351 for its leads.
     footprint "QFN-28" {

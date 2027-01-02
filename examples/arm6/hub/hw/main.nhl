@@ -2,9 +2,9 @@
 // wire for the three servos of the wrist, one emergency stop for all, and lines of text over USB. README.md tells how
 // they talk.
 use passive
-use passive/electrolytic
 use mcu/stm32
 use logic/gate
+use transistor/ao3401a
 use transistor/mosfet
 use power/lm74502
 use power/lmr16030
@@ -17,6 +17,7 @@ use diode/schottky
 use diode/tvs
 use diode/smbj
 use diode/smbj33a
+use capacitor/eee-ft
 use capacitor/x7r-100v
 use diode/tvs-both
 use diode/zener
@@ -222,7 +223,12 @@ device Arm6Hub {
     buck12.vout -- dout: Schottky(5A, 40V) -- VSERVO
     buck12.vout -- dout2: Schottky(5A, 40V) -- VSERVO
     buck12.gnd -- GND
-    VSERVO -- bulk: Bulk470u25 -- GND
+    // A wire of the servos that touches ground would take the converter's own limit for good, 3.3 A on average, and it is made for 3 A. Firmware
+    // looks at VSERVO and switches it off. Without firmware it works, but then the switch above is open. 47 kohm: the contact beside EN has 24 V.
+    mcu.out(wrist) -- rwrist: Res(47k) -- buck12.u.EN
+    // 50 V and no more than 220 uF: 24 V that touch a servo's plug fill it at once. Of 470 uF for 25 V that took 830 mA, averaged over a second,
+    // where its sheet allows 670 mA.
+    VSERVO -- bulk: EeeFt -- GND
     // Servos that brake.
     VSERVO -- tservo: Tvs(24V) -- GND
     // Two of each: 24 V from a loose wire are too much heat for one.
@@ -230,21 +236,48 @@ device Arm6Hub {
 
     // -------------------------------------------------------------------------- the emergency stop
 
-    // A contact that opens. It feeds the line that every joint obeys by itself, and it holds the switch above:
-    // neither goes through the controller, which only reads it. A cable that is cut or off stops, too.
-    stop: Xh2
+    // The line feeds what every joint obeys by itself, and it holds the switch above: neither goes through the controller, which only
+    // reads it. Two contacts open when the button is pressed, and each of them ends the line alone: the first one carries it, and only while the
+    // second one holds the gate of `allows` near ground does the first one get its 5 V. They share no wire, so a contact that has welded, or
+    // solder or a pinched cable that joins any two of the four, leaves the other one to stop. A cable that is cut or off stops, too.
+    stop: Xh4
+    net FED
+    net LOOP
+    net SECOND
+    net BACK
+    allows: Ao3401a
+    allows.S -- V5
+    allows.D -- FED
     // Strong, because each joint loads the line, so that a leak cannot hold it up: with 10 kohm each, as joint24 has, six
     // see 4.1 V, with 1 kohm 3 V, and 2.4 V are enough. A line that touches ground takes 0.1 A. The diode: a cable that touches 24 V must
     // not feed the board backwards.
-    V5 -- dfeed: Diode4148 -- rfeed: PowerRes(47ohm, bears: 1W) -- stop.P1
+    FED -- dfeed: Diode4148 -- rfeed: PowerRes(47ohm, bears: 1W) -- LOOP -- stop.P1
     stop.P2 -- STOP
+    stop.P3 -- SECOND
+    // Not straight to ground: 24 V that touch the wire would go through the contact with all that the supply has.
+    stop.P4 -- BACK -- rback: Res(10k) -- GND
+    // Where wires 2 and 3 touch, these two feed the line past the first contact: 122 kohm against 4.4 leave 0.2 V of 5.
+    allows.G -- rallow: Res(100k) -- V5
+    SECOND -- rsecond: Res(22k) -- allows.G
+    // The gate bears 12 V to its source, and the wire may touch 24 V.
+    second: SeriesPair("BAV99,215")
+    second.AK -- allows.G
+    second.K -- V5
+    second.A -- GND
     estop: StopButton
-    estop.A -- stop.P1
-    estop.B -- stop.P2
+    estop.A1 -- stop.P1
+    estop.A2 -- stop.P2
+    estop.B1 -- stop.P3
+    estop.B2 -- stop.P4
     STOP -- rstop1: Res(2.2k) -- rstop2: Res(2.2k) -- GND
+    // The button's cable has 5 uH, and when its contact closes the line rang with what little the clamps hold: seven times in 0.7 us through the levels of
+    // a joint's input, down to 1.3 V. With 10 nF the 47 ohm end that before it begins. Pressed, it is below 0.3 V after 0.07 ms, with a welded contact after 0.23. A short of it stops.
+    STOP -- cstop: Cap(10nF, volts: 50V) -- GND
     // Quiet at 24 V, for that lies beside it in the cable to the joints.
     dstop: BusClamp("PESD2CAN")
-    dstop.L1 -- STOP; dstop.L2 -- STOP; dstop.COM -- GND
+    dstop.L1 -- STOP; dstop.L2 -- LOOP; dstop.COM -- GND
+    dsecond: BusClamp("PESD2CAN")
+    dsecond.L1 -- SECOND; dsecond.L2 -- BACK; dsecond.COM -- GND
     // The line rests at 4.1 V to 4.3 V, and its clamp lets 24 V stand: of these 0.9 mA go through the resistor into the
     // 3.3 V.
     net HELD
@@ -419,6 +452,16 @@ device Arm6Hub {
         accident: BenchLoad
         accident.P -- V24
         accident.N -- GND
+        // 12 V of a servo's cable on ground.
+        bare: BareWire
+        bare.A -- VSERVO
+        bare.B -- GND
+        // Where the cable of the button is worn.
+        worn: PinchedCable
+        worn.W1 -- stop.P1
+        worn.W2 -- stop.P2
+        worn.W3 -- stop.P3
+        worn.W4 -- stop.P4
         source.P -- supply.PLUS
         source.N -- supply.MINUS
         host: UsbHost
@@ -451,6 +494,8 @@ device Arm6Hub {
             volts VSERVO ..4V within 500ms
             volts STOP ..0.3V within 2ms
         }
+        // Wires have lost their skin already there.
+        accidents first-welded, second-welded, pinched, servos-shorted
     }
 
     board {
@@ -468,7 +513,12 @@ device Arm6Hub {
         place bus edge top at 30mm
         place stop edge top at 48mm
         place usb edge top at 66mm
+        // Its pins for the two data lines face those of the socket in the same order: the pair runs straight through it.
+        place guard at 65.25mm 48.5mm rot 270deg
         place dstop near stop within 6mm
+        place cstop near stop within 10mm
+        place dsecond near stop within 8mm
+        place allows near stop within 20mm
         place j4 edge bottom at 30mm
         place j5 edge bottom at 45mm
         place j6 edge bottom at 60mm
@@ -573,6 +623,26 @@ scenario shorted for 2s {
     expect volts V24 22.5V..25.5V from 1400ms // of a supply that gives 5 % more or less
 }
 
+// 12 V of a servo's cable touch ground while the arm is held. The wrist gets nothing more, and the big joints hold the arm where it is.
+scenario servos-shorted for 1500ms {
+    set source.volts 24V
+    at 60ms set estop.pressed 1
+    at 80ms set estop.pressed 0
+    at 500ms send pc "here 0 0 0\n"
+    at 600ms send pc "start\n"
+    at 800ms set bare.touching 1
+    expect pc "stopped: joint 4 says nothing" by 860ms
+    expect pc "power: short circuit at the servos: clear" by 870ms
+    expect volts V24 22.5V..25.5V from 480ms
+    expect volts V12 -20mV..1V from 870ms to 1100ms
+    at 1100ms set bare.touching 0
+    at 1200ms send pc "start\n"
+    expect pc "no: " by 1210ms
+    expect volts VSERVO -20mV..1V from 870ms to 1300ms
+    at 1300ms send pc "clear\n"
+    expect volts VSERVO 11.3V..12.3V from 1400ms
+}
+
 // The stop cuts both supplies and reaches the joints by its own wire. Nothing moves again without a word.
 scenario stops for 3s {
     set source.volts 24V
@@ -592,4 +662,63 @@ scenario stops for 3s {
     at 2s set estop.pressed 0
     at 2600ms send pc "start\n"
     expect pc "no: something stopped it: clear" by 2700ms
+}
+
+// The first contact welds after it has opened once, which is the same as its two wires that touch: the second one ends the line.
+scenario first-welded for 900ms {
+    set source.volts 24V
+    at 60ms set estop.pressed 1
+    at 80ms set estop.pressed 0
+    at 250ms { set worn.first 1; set worn.second 1 }
+    at 300ms set estop.pressed 1
+    expect volts V24 22.5V..25.5V from 280ms to 300ms
+    expect volts STOP 4V..4.4V from 280ms to 300ms
+    expect volts STOP -20mV..0.3V from 302ms
+    expect volts V24 -20mV..1V from 800ms
+    expect volts VSERVO -20mV..4V from 800ms
+}
+
+// The second one does: the first one ends the line.
+scenario second-welded for 900ms {
+    set source.volts 24V
+    at 60ms set estop.pressed 1
+    at 80ms set estop.pressed 0
+    at 250ms { set worn.third 1; set worn.fourth 1 }
+    at 300ms set estop.pressed 1
+    expect volts V24 22.5V..25.5V from 280ms to 300ms
+    expect volts STOP 4V..4.4V from 280ms to 300ms
+    expect volts STOP -20mV..0.3V from 302ms
+    expect volts V24 -20mV..1V from 800ms
+    expect volts VSERVO -20mV..4V from 800ms
+}
+
+// Two wires of different contacts touch: 2 and 3, 1 and 3, 1 and 4, 2 and 4, from just before the button is pressed until it is let go. Whether the
+// arm goes on with them is not asked, only that it stops.
+scenario pinched for 3100ms {
+    set source.volts 24V
+    at 60ms set estop.pressed 1
+    at 80ms set estop.pressed 0
+    at 250ms { set worn.second 1; set worn.third 1 }
+    at 300ms set estop.pressed 1
+    expect volts V24 22.5V..25.5V from 280ms to 300ms
+    expect volts STOP -20mV..0.3V from 302ms to 800ms
+    expect volts V24 -20mV..1V from 780ms to 800ms
+    at 800ms { set worn.second 0; set worn.third 0; set estop.pressed 0 }
+    at 950ms { set worn.first 1; set worn.third 1 }
+    at 1s set estop.pressed 1
+    expect volts V24 22.5V..25.5V from 940ms to 950ms
+    expect volts STOP -20mV..0.3V from 1002ms to 1500ms
+    expect volts V24 -20mV..1V from 1480ms to 1500ms
+    at 1500ms { set worn.first 0; set worn.third 0; set estop.pressed 0 }
+    at 1650ms { set worn.first 1; set worn.fourth 1 }
+    at 1700ms set estop.pressed 1
+    expect volts V24 22.5V..25.5V from 1640ms to 1650ms
+    expect volts STOP -20mV..0.3V from 1702ms to 2200ms
+    expect volts V24 -20mV..1V from 2180ms to 2200ms
+    at 2200ms { set worn.first 0; set worn.fourth 0; set estop.pressed 0 }
+    at 2350ms { set worn.second 1; set worn.fourth 1 }
+    at 2400ms set estop.pressed 1
+    expect volts V24 22.5V..25.5V from 2340ms to 2350ms
+    expect volts STOP -20mV..0.3V from 2402ms
+    expect volts V24 -20mV..1V from 2900ms
 }

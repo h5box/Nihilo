@@ -1,7 +1,7 @@
 //! What a scenario expects of joints, held against what they did.
 
 use crate::body::Motion;
-use nihilo_ir::machine::{JointId, JointKind, LinkId, Machine, MachineExpect, MachineExpectation, Motion as Quantity, REST_SPEED, Stance};
+use nihilo_ir::machine::{JointId, JointKind, Machine, MachineExpect, MachineExpectation, Motion as Quantity, Object, REST_SPEED, Stance};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::{CheckResult, Range, Unit, format_si};
 use nihilo_motion::machine::Moving;
@@ -10,13 +10,18 @@ use nihilo_motion::space::Pose;
 /// `None` if the expectation is not about joints.
 pub fn judge(m: &Machine, moving: &Moving, motion: &Motion, e: &MachineExpect) -> Option<CheckResult> {
     let seen = |joint: JointId, what: Quantity| Seen::of(m, joint, what, motion, moving.joints[joint]);
-    let stands = |link: LinkId, what: Stance| -> Vec<f64> {
-        let of = |i: usize| {
-            let angles: Vec<f64> = motion.links.iter().map(|t| t.angle[i]).collect();
-            stance(what, moving.bodies.poses_on(&angles, motion.base.get(i).copied())[moving.links[link]])
-        };
-        (0..motion.at.len()).map(of).collect()
+    let stands = |of: Object, what: Stance| -> Vec<f64> {
+        let Some(link) = moving.link(of) else { return Vec::new() };
+        (0..motion.at.len()).map(|i| stance(what, motion.poses(moving, i)[link])).collect()
     };
+    // Before the first step nothing has pressed or pulled yet.
+    let first = motion.at.partition_point(|t| *t <= motion.at[0]);
+    let pressed = |of: [Object; 2]| -> Vec<f64> { (0..motion.touch.len()).map(|i| motion.pressed(moving, of, i.max(first))).collect() };
+    let pulled = |rod: usize| -> Vec<f64> {
+        let all = motion.rods.get(rod).map_or(&[][..], Vec::as_slice);
+        (0..all.len()).map(|i| all[i.max(first).min(all.len() - 1)]).collect()
+    };
+    let force = |range: &Option<Range>| range.unwrap_or(Range::new(f64::MIN_POSITIVE, f64::INFINITY));
     let (passed, measured, at) = match &e.check {
         MachineExpectation::Motion { joint, what, range, from, to } => seen(*joint, *what).throughout(range, *from, *to),
         MachineExpectation::MotionBy { joint, what, range, from, by } => seen(*joint, *what).once(range, (*from, *by)),
@@ -24,12 +29,20 @@ pub fn judge(m: &Machine, moving: &Moving, motion: &Motion, e: &MachineExpect) -
             let moves = |j: &JointId| m.joints[*j].kind != JointKind::Fixed && joint.is_none_or(|one| one == *j);
             rest(m, (0..m.joints.len()).filter(moves).map(|j| (j, seen(j, Quantity::Speed))), *by)
         }
-        MachineExpectation::Stands { link, what, range, from, to } => {
-            Seen::standing(&motion.at, &stands(*link, *what), *what).throughout(range, *from, *to)
+        MachineExpectation::Touch { of, range, from, to } => {
+            let range = force(range);
+            let from = if *from == 0.0 && range.max > 0.0 { SETTLES } else { *from };
+            Seen::pressing(&motion.at, &pressed(*of)).throughout(&range, from, *to)
         }
-        MachineExpectation::StandsBy { link, what, range, from, by } => {
-            Seen::standing(&motion.at, &stands(*link, *what), *what).once(range, (*from, *by))
+        MachineExpectation::TouchBy { of, range, from, by } => Seen::pressing(&motion.at, &pressed(*of)).once(&force(range), (*from, *by)),
+        MachineExpectation::Stands { of, what, range, from, to } => {
+            Seen::standing(&motion.at, &stands(*of, *what), *what).throughout(range, *from, *to)
         }
+        MachineExpectation::StandsBy { of, what, range, from, by } => {
+            Seen::standing(&motion.at, &stands(*of, *what), *what).once(range, (*from, *by))
+        }
+        MachineExpectation::Bears { rod, range, from, to } => Seen::pressing(&motion.at, &pulled(*rod)).throughout(range, *from, *to),
+        MachineExpectation::BearsBy { rod, range, from, by } => Seen::pressing(&motion.at, &pulled(*rod)).once(range, (*from, *by)),
         MachineExpectation::Unit { .. }
         | MachineExpectation::Temperature { .. }
         | MachineExpectation::Sees { .. }
@@ -37,6 +50,9 @@ pub fn judge(m: &Machine, moving: &Moving, motion: &Motion, e: &MachineExpect) -
     };
     Some(CheckResult { text: e.text.clone(), node: 0, passed, measured, at, span: e.origin.clone() })
 }
+
+/// What begins on a table presses on it once it has sunk in a little. Who promises that from the start means that from here on, s.
+const SETTLES: f64 = 0.02;
 
 /// One quantity of one joint over the scenario.
 struct Seen<'a> {
@@ -65,6 +81,11 @@ impl<'a> Seen<'a> {
     fn standing(at: &'a [f64], values: &'a [f64], what: Stance) -> Seen<'a> {
         let slides = what != Stance::Tilt;
         Seen { at, values, what: if slides { Quantity::Position } else { Quantity::Angle }, slides }
+    }
+
+    /// How hard two things press on each other, or what draws at a rod.
+    fn pressing(at: &'a [f64], values: &'a [f64]) -> Seen<'a> {
+        Seen { at, values, what: Quantity::Pinch, slides: true }
     }
 
     /// In the units in which people write it.
@@ -167,7 +188,7 @@ mod tests {
         let angle = at.iter().map(|t| t.min(1.0) * PI / 2.0).collect();
         let speed = at.iter().map(|t| if *t < 1.0 { PI / 2.0 } else { 5e-4 }).collect();
         let torque = at.iter().map(|t| if *t < 1.0 { -0.2 } else { 0.0 }).collect();
-        Motion { at, links: vec![Track { angle, speed, torque, pinch: Vec::new() }], base: Vec::new(), unsolved: 0 }
+        Motion { at, links: vec![Track { angle, speed, torque, pinch: Vec::new() }], ..Motion::default() }
     }
 
     fn seen(motion: &Motion, what: Quantity) -> Seen<'_> {

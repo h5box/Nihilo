@@ -10,6 +10,7 @@ mod assumed;
 mod bare;
 mod bed_picture;
 mod beds;
+mod between;
 mod board_picture;
 mod bones;
 mod brush;
@@ -25,6 +26,7 @@ mod diff;
 mod dressed;
 mod evolve;
 mod explain;
+mod exposed;
 mod fab;
 mod faults;
 mod film;
@@ -70,6 +72,8 @@ pub mod step;
 mod step_picture;
 mod steps;
 mod things;
+mod update;
+mod verdict;
 pub mod view;
 mod warmth;
 mod watch;
@@ -123,11 +127,13 @@ macro_rules! commands {
 
             pub fn run(&self, ctx: &mut Context) -> Outcome {
                 nihilo_lab::kept::begins();
+                nihilo_lab::times::begins();
                 nihilo_native::session::keep_answers();
                 nihilo_native::session::give_up_with(Some(ctx.cancel.clone()));
                 let done = match self {
                     $(Command::$name(c) => c.run(ctx),)*
                 };
+                nihilo_lab::times::told().iter().for_each(|text| (ctx.progress)(text.trim_end()));
                 done.unwrap_or_else(|diags| Outcome { refused: true, diags, ..Outcome::default() })
             }
         }
@@ -175,6 +181,8 @@ commands! {
     compare: Compare, Effect::Build;
     /// Tell what changed between two states of a project in the words of the device: promises, price, size, parts, connections, firmware
     diff: Diff, Effect::Build;
+    /// Take the packages that came with a new program into nihilo.lock, and say which are different
+    update: Update, Effect::Source;
     /// Look up a diagnostic code, a package, or a topic such as `language`
     explain: Explain, Effect::None;
     /// Find parts by what they are and what they stand: `nihilo parts "transistor volts>=60V amps>=20A"`
@@ -206,6 +214,22 @@ pub enum Top {
     /// Work on a device while it runs: whatever is saved is checked, built and running again at once, and pages, brains and
     /// other programs look on and join in over one address
     Dev(dev::Dev),
+}
+
+/// What everybody needs, in the order in which it is needed. These stay as they are from the first preview on.
+pub const DAILY: [&str; 10] = ["init", "add", "update", "dev", "check", "sim", "view", "fab", "deploy", "explain"];
+
+/// The command line with a help that begins with what everybody needs.
+pub fn command_line() -> clap::Command {
+    let cli = <Cli as clap::CommandFactory>::command();
+    let wide = cli.get_subcommands().map(|c| c.get_name().len()).max().unwrap_or(0);
+    let line = |c: &clap::Command| format!("  {:wide$}  {}\n", c.get_name(), c.get_about().map(ToString::to_string).unwrap_or_default());
+    let daily: String = DAILY.iter().filter_map(|name| cli.find_subcommand(name)).map(line).collect();
+    let more: String = cli.get_subcommands().filter(|c| !DAILY.contains(&c.get_name())).map(line).collect();
+    let help = format!(
+        "{{about}}\n\n{{usage-heading}} {{usage}}\n\nEvery day:\n{daily}\nMore, and these may still change:\n{more}\nOptions:\n{{options}}"
+    );
+    cli.help_template(help)
 }
 
 /// Holds arguments that came as a JSON object against the rules of the command line: smallest and largest values, what
@@ -246,7 +270,7 @@ fn allowed(name: &str, args: &Value) -> Result<(), String> {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Effect {
     None,
-    /// Generated files only: `build/` and `nihilo.lock`.
+    /// Generated files only: `build/`, `nihilo.lock`, `nihilo.board` and `nihilo.copper`.
     Build,
     /// Files people write.
     Source,

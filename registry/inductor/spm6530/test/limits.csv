@@ -1,0 +1,5 @@
+# TDK, 20180711
+part,what,pin,low,high,page
+Spm6530,amps,,,5.6A,1
+Spm6530,peak-amps,,,6.2A,1
+Spm6530,ambient,,-40C,125C,1

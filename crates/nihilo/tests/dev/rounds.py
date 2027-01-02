@@ -153,9 +153,9 @@ if len(sys.argv) > 3:
     while (told := looks.wait("page", 300))["round"] < number or told["lacks"]:
         had |= set(told["has"])
         lacked.append(told["lacks"])
-    # It moves by the wire alone, so nobody waits for another simulation.
+    # It moves by the wire alone, so nobody waits for another simulation. A board may be finished before the next change, and that page lacks nothing.
     had |= set(told["has"])
-    assert {"scene", "what"} <= had and not {"own", "module"} & had and set(map(tuple, lacked)) <= {("layout",)}, (had, lacked, told)
+    assert {"scene", "what"} <= had and not {"own", "module"} & had and set(map(tuple, lacked)) <= {("layout",), ()}, (had, lacked, told)
     own = at.replace("ws:", "http:").removesuffix("wire")
     with urllib.request.urlopen(own) as page:
         text = page.read().decode()
@@ -163,7 +163,7 @@ if len(sys.argv) > 3:
     assert set(some["page"]) == {"about"}, some
     assert looks.refused(do="page", blocks=["dance"])[0] == "T016"
     drawn = looks.ask(do="page")
-    assert set(drawn["page"]) == {"about", "words", "arranged", "scene", "what", "own", "found", "report", "played"}, drawn["page"].keys()
+    assert set(drawn["page"]) == {"about", "words", "arranged", "scene", "what", "own", "found", "report", "judged", "played"}, drawn["page"].keys()
     assert drawn["page"]["about"] == some["page"]["about"] and drawn["page"]["about"]["name"] == "lever-tip" and "connect-src ws://127.0.0.1:" in text
     assert drawn["page"]["scene"]["models"][0]["routed"] and drawn["page"]["own"] is None and drawn["page"]["played"] is None
     try:

@@ -1,0 +1,10 @@
+# Nexperia, PDTC114E_SER, revision 12, 21 December 2011
+part,what,pin,low,high,page
+Pdtc114,volts,,,50V,3
+Pdtc114,amps,,,100mA,3
+Pdtc114,peak-amps,,,100mA,3
+Pdtc114,gate,,,10V,3
+Pdtc114,junction,,,150C,3
+Pdtc114,ambient,,,,-
+Pdtc114,theta-ja,,,500C/W,4
+Pdtc114,watts,,,250mW,3

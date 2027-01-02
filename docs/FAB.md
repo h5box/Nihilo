@@ -25,7 +25,31 @@ build/fab/
 An error at any stage, a scenario that fails, an attack that is not tolerated: no package. An attack on what no scenario looks at counts as
 `not judged` and stops none (R022). The board is written as soon as it has passed. `test/` takes longest and comes last; until then the
 report, the page, `manifest.json` and `nihilo deploy` say what is lacking. With it `order.md`, "When the boards arrive", names the three
-largest groups of mistakes that the test does not find, and the parts to look at.
+largest groups of mistakes that the test does not find, and the parts to look at; and the places of the parts whose names found no room on the board.
+
+## A board that stays
+
+`nihilo fab` writes a board that passed into `nihilo.board` beside the source, and what is poured on it into `nihilo.copper`. From then on
+that is the board: no newer Nihilo and no empty cache moves anything on it, so the next ten are the ten you have. Commit both files. What
+you change in the source decides what becomes of it:
+
+| You change | The board |
+|---|---|
+| a value, a price, the firmware, a scenario | stays, and the rules judge it again |
+| a text on it | stays, and its texts are printed anew |
+| a part more or one with another name in the source, a connection more, pads that lie elsewhere | no longer fits: it is laid out anew, and `F037` says why |
+| anything else, as its size or a part less | stays if the rules find nothing wrong, and is laid out anew otherwise |
+| a current so much larger that a track gets too warm | the same |
+| nothing, and a newer Nihilo finds a fault in it | stays, and `F037` says so: you may have ordered it |
+
+What to do then:
+
+    F036  nihilo.board cannot be read   git checkout nihilo.board     or delete it, and the board is laid out anew
+    F037  it was laid out anew          nihilo fab                    keeps the new board once it passes; to keep the old one, undo the change
+    F037  its copper was poured anew    git checkout nihilo.copper    if boards are made already; otherwise nihilo fab writes it again
+
+To have another board although this one fits, delete `nihilo.board`, or try with `--effort 4` or `--seed 2`: what you ask for so is laid out
+without a look at the file, and takes its place once it passes.
 
 ## Board files
 
@@ -227,6 +251,7 @@ says what to change.
 - **Buttons.** Where the actuator is more than 1 mm below the outer face of the lid there is a plunger: a shaft 0.4 mm thinner than the
   hole, from 0.2 mm above the actuator to 1 mm above the lid, with a collar 0.1 mm under the lid or in a pocket of it. In the floor it ends
   flush.
+- **Shafts** of encoders and potentiometers come out through a round hole. The knob that goes onto one is not in the list of parts: `order.md` says so.
 - Nothing is thinner than 0.8 mm, nothing overhangs by more than 45 degrees except bridges of up to 10 mm.
 
 STEP files are exact solids in millimetres, STL files the same shape within 0.01 mm, in the coordinates of the board.
@@ -276,7 +301,7 @@ instrument shows, only a look at the solder, are counted apart.
 
 Five printed parts hold the finished board on the contacts, without screws: `jig-foot`, a frame for the wires; `jig-bed`, in which the board
 lies on pins through its screw holes; `jig-clamp`, which presses it down; `jig-key-1` and `jig-key-2`, bars that hold the clamp.
-`test/jig.md` tells how to print, assemble, wire and use it, and what to buy.
+`test/jig.md` tells how to print, assemble, wire and use it, what to buy, and what is left of the test with a multimeter and nothing else.
 
 - **Contacts** are P75 in receptacles R75, pressed in until they are flush with the rings around them: 2.6 mm below what the contact
   touches, 3 mm beside something high. Two on the same side need 2.4 mm from middle to middle.
@@ -358,7 +383,10 @@ does every `solid` printed in one of these; the report names the others, TPU amo
 500, 0.0054 from 10,000.
 
 **A machine of several boards** is an order for each kind of board, and each costs what it costs alone. Only parts and screws that a person
-buys are bought once for all boards.
+buys are bought once for all boards. A device that is nothing but bought parts, such as a camera on the cable of a computer, needs
+neither a scenario nor a package: `purchase.csv` lists it, with the date of its price or without a price, and `order.md` says "bought,
+nothing to make". That holds only while no pin of it has a net, no cable of the machine leads to it, nothing of it is on a board, drawn or
+programmed, and its source states no limits, board, safety or scenario. With any of these it is judged like all others.
 
 ## Ordering
 

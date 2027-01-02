@@ -1,0 +1,19 @@
+# Shenzhen Hansheng Industrial, HS91L02W2C01 datasheet ver 1.1; drawing #A1 2020/04/11
+part,what,pin,low,high,page
+# The table of absolute maximum ratings states a range for VCC, 3 to 3.5 V; page 6 has 3.3 V. Its lower end says nothing of what ends the module.
+Oled091,absolute,VCC,,3.5V,9
+# "SCL/SDA 1.65 to 3.3 V", which is the supply; the package goes by the limits of the controller.
+Oled091,over-supply,SCL SDA,,,-
+Oled091,absolute,SCL SDA,,,-
+Oled091,operating,VCC,3V,3.5V,9
+# No limit stated; consumption: IBAT 29 mA max plus IDD 300 uA max with all pixels on (p10).
+Oled091,amps,,,,-
+Oled091,peak-amps,,,,-
+Oled091,volts,,,,-
+Oled091,watts,,,,-
+Oled091,theta-ja,,,,-
+Oled091,junction,,,,-
+# Page 9 says -40 to 80 C: the narrower one counts.
+Oled091,ambient,,-30C,70C,6
+Oled091,esd-hbm,,,,-
+Oled091,esd-contact,,,,-

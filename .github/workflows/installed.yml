@@ -1,0 +1,39 @@
+# Installs the newest release as the readme tells people to, on each system, and makes a first device with it. Started by hand after a release.
+name: Installed
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  each:
+    strategy:
+      fail-fast: false
+      matrix:
+        on: [ubuntu-24.04, ubuntu-24.04-arm, macos-latest, windows-latest]
+    runs-on: ${{ matrix.on }}
+    timeout-minutes: 30
+    steps:
+      - name: clang
+        if: runner.os != 'Windows'
+        run: |
+          case "$RUNNER_OS" in
+            macOS) brew install llvm lld ;;
+            Linux) sudo apt-get update; sudo apt-get install -y --no-install-recommends clang lld ;;
+          esac
+      - name: Install
+        if: runner.os != 'Windows'
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/h5box/nihilo/main/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Install
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          irm https://raw.githubusercontent.com/h5box/nihilo/main/install.ps1 | iex
+          "$env:LOCALAPPDATA\Programs\nihilo" | Out-File -Encoding utf8 -Append $env:GITHUB_PATH
+      - run: nihilo --version
+      - run: nihilo init monitor --from sentinel
+      - run: nihilo -C monitor sim
+      - run: nihilo -C monitor fab --draft

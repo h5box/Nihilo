@@ -1,0 +1,30 @@
+package "1.0.0"
+brief "1000 V, 1.0 A, SMA"
+
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, S1M/D, revision 3, August, 2021.
+part S1m {
+    class diode
+    brief "S1M, 1000 V, 1.0 A, SMA"
+    pin 1 K passive
+    pin 2 A passive
+    through A K
+    assumes "Left out: that it conducts backwards for up to 1.8 us after it has carried current."
+    assumes "The rated current holds up to 100 C at its ambient."
+    assumes "It breaks down at 1.2 times the rated voltage, an estimate."
+    model {
+        diode d A K is 1.08e-08A n 1.941 rs 49.4mohm cj 6.6pF bv 1200V rbv 1ohm
+    }
+    rating { watts 1.4W; volts 1000V; amps 1.0A; peak-amps 30A; surge 8.3ms; theta-ja 85C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "onsemi"; mpn "S1M"; lcsc "C232826"
+        cpl 0deg guessed
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/s1m-d.pdf"
+    }
+    footprint "SMA" {
+        dual 2 pitch 1mm span 4.3mm pad 2.65mm x 1.75mm rect
+        pin1 -3.975mm 0mm
+    }
+    body 4.375mm x 2.725mm x 2.5mm color "#202020"
+}

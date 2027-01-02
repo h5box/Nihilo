@@ -22,9 +22,7 @@ part Pesd1can {
     source {
         maker "NXP Semiconductors"; mpn "PESD1CAN,215"; lcsc "C15771"
         cpl 180deg guessed
-        price 0.0689USD; price 0.0555USD from 100; price 0.0486USD from 300
-        price 0.04USD from 3000; price 0.0381USD from 6000; price 0.0368USD from 9000
-        as-of "2026-10-15"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/f7e17f2784b44a479860aa1ec967b207.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/f7e17f2784b44a479860aa1ec967b207.pdf"
     }
     footprint "SOT23" {
         sot 3 pitch 0.95mm span 2mm pad 0.7mm x 0.6mm rect

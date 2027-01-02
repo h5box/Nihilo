@@ -1,0 +1,4 @@
+[device]
+name = "l6387e-test"
+version = "0.1.0"
+hardware = "main.nhl"

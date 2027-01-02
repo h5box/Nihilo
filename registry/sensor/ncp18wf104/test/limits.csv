@@ -1,0 +1,4 @@
+# Murata, 2019/03/29
+part,what,pin,low,high,page
+Ncp18wf104,volts,,,5V,2
+Ncp18wf104,ambient,,-40C,125C,2

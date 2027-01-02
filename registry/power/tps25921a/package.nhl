@@ -69,9 +69,7 @@ part Tps25921adr {
     source {
         maker "Texas Instruments"; mpn "TPS25921ADR"; lcsc "C189199"
         cpl 270deg guessed
-        price 1.1294USD; price 0.9032USD from 10; price 0.7901USD from 30
-        price 0.677USD from 100; price 0.6098USD from 500; price 0.5754USD from 1000
-        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/tps25921a.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps25921a.pdf"
     }
     footprint "SOIC-8" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
@@ -143,9 +141,7 @@ part Tps25921ldr {
     source {
         maker "Texas Instruments"; mpn "TPS25921LDR"; lcsc "C2653825"
         cpl 270deg guessed
-        price 1.272USD; price 1.1441USD from 10; price 1.0228USD from 30
-        price 0.9311USD from 100; price 0.895USD from 500; price 0.877USD from 1000
-        as-of "2026-11-16"; datasheet "https://www.ti.com/lit/ds/symlink/tps25921a.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps25921a.pdf"
     }
     footprint "SOIC-8" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect

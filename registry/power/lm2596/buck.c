@@ -21,7 +21,6 @@ static const converter_numbers NUMBERS = {
     .off = 80e-6,
     .transition = 150e-9,
     .high = 0.135,
-    .low = 0.035,
 };
 #define SLOW 50e3 /* an estimate */
 

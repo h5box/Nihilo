@@ -16,7 +16,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define PROTOCOL 18
+#define PROTOCOL 23
 
 enum {
     START,
@@ -43,6 +43,7 @@ enum {
     MEMORY,
     EVERY_PULSE,
     HEAT,
+    GLOW,
     REQUESTS
 };
 enum { DONE, BUSY, REFUSED, UNSOLVED, STUCK };
@@ -449,7 +450,7 @@ static void put_curves(nh_device *d) {
 static void put_ranges(const nh_device *d) {
     const nh_circuit *c = nh_circuit_at((nh_device *)d);
     for (int net = 0; net < nh_board.nets; net++) {
-        double amps = nh_circuit_taken(c, net);
+        double amps = nh_circuit_taken(c, d->now, net);
         if (!isnan(amps)) {
             put_u32(1);
             put_u32((uint32_t)net);
@@ -457,7 +458,7 @@ static void put_ranges(const nh_device *d) {
         }
     }
     put_u32(0);
-    nh_left left = nh_circuit_left(c);
+    nh_left left = nh_circuit_left(c, d->now);
     put_u32(left.there);
     if (left.there) {
         put_u64(left.at);
@@ -730,7 +731,7 @@ static bool get_steps(reader *r, nh_time origin) {
 }
 
 static bool sensible(const nh_check *k) {
-    if (k->kind < NH_RECEIVED || k->kind > NH_BLINKS) {
+    if (k->kind < NH_RECEIVED || k->kind > NH_SHOWS_THROUGHOUT) {
         return refuse("there is no expectation %d", k->kind);
     }
     if (k->kind == NH_VOLTS || k->kind == NH_EDGES) {
@@ -754,6 +755,20 @@ static bool sensible(const nh_check *k) {
     return true;
 }
 
+/* Width and height, then 3 bytes for each point. */
+static bool is_picture(const uint8_t *bytes, uint32_t length) {
+    uint16_t size[2];
+    if (length < sizeof size) {
+        return refuse("a picture of the wrong length");
+    }
+    memcpy(size, bytes, sizeof size);
+    size_t points = (size_t)size[0] * size[1];
+    if (!points || size[0] >= 8192 || size[1] >= 8192 || points > NH_FRAME_BYTES) {
+        return refuse("no display has %d x %d points", size[0], size[1]);
+    }
+    return length == sizeof size + 3 * points || refuse("a picture of the wrong length");
+}
+
 static bool get_checks(reader *r, nh_time origin) {
     for (uint32_t count = get_u32(r); count; count--) {
         int first, last;
@@ -773,6 +788,9 @@ static bool get_checks(reader *r, nh_time origin) {
         const uint8_t *text = get(r, k.length);
         if (r->bad || !text || !sensible(&k)) {
             return *refusal ? false : refuse("an expectation of the wrong length");
+        }
+        if (nh_of_picture(&k) && !is_picture(text, k.length)) {
+            return false;
         }
         if (from > to) {
             return refuse("a window that ends before it begins");
@@ -824,7 +842,7 @@ static bool get_eyed(reader *r) {
     return true;
 }
 
-/* Where joints are put. */
+/* Where joints are put, and things. */
 static bool get_poses(reader *r) {
     uint32_t poses = get_u32(r);
     if (poses && !nh_moves) {
@@ -836,6 +854,22 @@ static bool get_poses(reader *r) {
         for (int i = 0; i < nh_nodes; i++) {
             if (r->bad || !isfinite(angle) || !nh_moves->place(nh_device_at(i), link, angle)) {
                 return refuse("there is no joint %d that could be put to %g", link, angle);
+            }
+        }
+    }
+    uint32_t things = get_u32(r);
+    if (things && !nh_moves) {
+        return refuse("there are no bodies");
+    }
+    for (; things; things--) {
+        int link = get_i32(r);
+        double pose[7];
+        for (int i = 0; i < 7; i++) {
+            pose[i] = get_f64(r);
+        }
+        for (int i = 0; i < nh_nodes; i++) {
+            if (r->bad || !nh_moves->put(nh_device_at(i), link, pose)) {
+                return refuse("there is nothing loose at %d that could stand there", link);
             }
         }
     }
@@ -1205,25 +1239,66 @@ static bool hear(reader *r) {
 
 /* The bridges leave their mean. */
 /* The heat of some parts since the start or the last RESET, J, device by device. */
-static bool heat(reader *r) {
-    int count = get_i32(r);
-    int *part = calloc(count > 0 ? (size_t)count + 1 : 1, sizeof *part);
+static int *get_parts(reader *r, int *count) {
+    *count = get_i32(r);
+    int *part = calloc(*count > 0 ? (size_t)*count + 1 : 1, sizeof *part);
     if (!part) {
         nh_die("out of memory");
     }
-    bool good = count >= 0;
-    for (int i = 0; good && i < count; i++) {
+    bool good = *count >= 0;
+    for (int i = 0; good && i < *count; i++) {
         part[i] = get_i32(r);
         good = !r->bad && in_range("part", part[i], nh_board.parts);
     }
-    good = good && complete(r);
-    for (int node = 0; good && node < nh_nodes; node++) {
+    if (good) {
+        return part;
+    }
+    free(part);
+    return NULL;
+}
+
+static void add_heat(nh_tape *to, const int *part, int count) {
+    for (int node = 0; node < nh_nodes; node++) {
         stats s = take_stats(nh_device_at(node));
         for (int i = 0; i < count; i++) {
-            put_f64(s.parts[part[i]].joules);
+            nh_add(to, &s.parts[part[i]].joules, sizeof(double));
         }
         drop_stats(&s);
     }
+}
+
+static bool heat(reader *r) {
+    int count, *part = get_parts(r, &count);
+    bool good = part && complete(r);
+    if (good) {
+        add_heat(&answer, part, count);
+    }
+    free(part);
+    return good;
+}
+
+/* Runs from one of these moments to the next and tells the heat at each: a device that sleeps is over with the way
+ * between two of them long before a message has come and gone. */
+static bool glow(reader *r) {
+    /* Not the answer: whoever takes long says meanwhile that it is busy. */
+    static nh_tape heats;
+    heats.length = 0;
+    int count, *part = get_parts(r, &count);
+    bool good = part;
+    while (good && r->at < r->end) {
+        nh_time until = get_u64(r);
+        good = !r->bad && thinkable(until);
+        if (good && until < nh_device_at(0)->now) {
+            good = refuse("that moment is over");
+        }
+        if (good) {
+            if (!nh_run(until)) {
+                break;
+            }
+            add_heat(&heats, part, count);
+        }
+    }
+    put(heats.bytes, heats.length);
     free(part);
     return good;
 }
@@ -1246,8 +1321,7 @@ static bool move(reader *r) {
     return get_poses(r) && get_acts(r, nh_device_at(0)->now, true) && complete(r);
 }
 
-/* Moments, each with angle, speed and torque of every link, and the force on what lies in its way. On demand all but
- * the last are forgotten then. */
+/* Moments as body.c records them. On demand all but the last are forgotten then. */
 static bool motion(reader *r) {
     bool forget = get_u8(r);
     if (!complete(r) || !nh_moves) {
@@ -1314,6 +1388,7 @@ static void serve(void) {
         [MEMORY] = memory,
         [EVERY_PULSE] = every_pulse,
         [HEAT] = heat,
+        [GLOW] = glow,
     };
     uint32_t length;
     receive((uint8_t *)&length, sizeof length);

@@ -54,9 +54,7 @@ part Thvd1429dr {
     source {
         maker "Texas Instruments"; mpn "THVD1429DR"; lcsc "C1850236"
         cpl 270deg guessed
-        price 4.2699USD; price 3.6438USD from 10; price 3.2717USD from 30
-        price 2.8947USD from 100; price 2.7226USD from 500; price 2.6439USD from 1000
-        as-of "2026-11-05"; datasheet "https://www.ti.com/lit/ds/symlink/thvd1429.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/thvd1429.pdf"
     }
     footprint "SOIC-8" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
@@ -113,9 +111,7 @@ part Thvd1419dr {
     source {
         maker "Texas Instruments"; mpn "THVD1419DR"; lcsc "C527507"
         cpl 270deg guessed
-        price 5.2206USD; price 4.4977USD from 10; price 4.0667USD from 30
-        price 3.6323USD from 100; price 3.4323USD from 500; price 3.3422USD from 1000
-        as-of "2026-10-19"; datasheet "https://www.ti.com/lit/ds/symlink/thvd1429.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/thvd1429.pdf"
     }
     footprint "SOIC-8" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect

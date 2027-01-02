@@ -259,7 +259,15 @@ pub fn function(facts: &Facts, a: &Attack, proof: &Proof, seen: &Seen) -> Vec<Di
         };
         let text =
             format!("the device does not find back to work within 10 s: `{scenario}` misses {}{played}{state}{helped}", list(&seen.missed));
-        out.push(Diag::error("R004", text).help(way_back(a)).data(data));
+        let help = match &seen.counts_from {
+            Some(knob) => format!(
+                "the scenario may not have begun where it did the first time: a device counts `{knob}` from where the knob stood when it \
+                 started or noticed a detent last, and it turns too far to try every place. Let `{scenario}` first turn it as far as the \
+                 setting goes, and count from there"
+            ),
+            None => way_back(a),
+        };
+        out.push(Diag::error("R004", text).help(help).data(data));
     } else if verdict == Verdict::Shifted && !a.lasts {
         let each = |(promise, now, before): &(String, String, String)| format!("{promise} (seen: {now}, before {before})");
         let all = seen.beside.iter().map(each).collect::<Vec<_>>().join(", ");
@@ -794,8 +802,10 @@ mod tests {
         let fits = |least: f64| clamps.iter().rev().find(move |c| c.volts > least && c.volts < 1.25 * least);
         let strongest = |least: f64| fits(least).map(|c| (c.package.as_str(), c.mpn.as_deref()));
         assert_eq!(strongest(5.5), Some(("diode/tvs", Some("SMAJ5.0A"))), "{clamps:?}");
-        // Its SMDJ24A bears 77.1 A, the SMBJ24CA of `smbj` 15.5 A.
-        // The package has one for 48 V as well, so its name alone would not do.
-        assert_eq!(strongest(26.4), Some(("diode/smdj", Some("SMDJ24A"))), "{clamps:?}");
+        // The 5.0SMDJ24A bears 129 A, the SMDJ24A 77.1 A, the SMBJ24CA of `smbj` 15.5 A. It is the only one of its package.
+        assert_eq!(strongest(26.4), Some(("diode/5-0smdj", None)), "{clamps:?}");
+        // That of the SMDJ24A has one for 48 V as well, so its name alone would not do.
+        let second = clamps.iter().find(|c| c.package == "diode/smdj" && c.volts < 1.25 * 26.4);
+        assert_eq!(second.and_then(|c| c.mpn.as_deref()), Some("SMDJ24A"), "{clamps:?}");
     }
 }

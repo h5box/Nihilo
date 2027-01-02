@@ -1,0 +1,10 @@
+//! hal_text_in, hal_text_add, hal_text_add_char, hal_text_add_digits, hal_text_add_hex, hal_text_add_number
+//! hal_text_length, hal_text_same, hal_text_after, hal_text_number
+device Text {
+    @chip
+}
+scenario it for 60ms {
+    @on
+    expect term "cell -12.345 V, 07 of 00ff, least -2147483648\n" by 40ms
+    expect term "heard 21.50 C, 11 same\n" by 40ms
+}

@@ -39,6 +39,7 @@ fn word(kind: OpeningKind) -> &'static str {
         OpeningKind::Plug => "plug",
         OpeningKind::Window => "window",
         OpeningKind::Button => "button",
+        OpeningKind::Shaft => "shaft",
         OpeningKind::Light => "light",
         OpeningKind::Vent => "air",
         OpeningKind::Sound => "sound",
@@ -119,7 +120,9 @@ fn wanted(d: &Design, part: &str, item: &Item, mount: &Pose) -> Vec<Wanted> {
     let below = item.at.face == Face::Bottom;
     let one = |o: &nihilo_ir::Opening| {
         let (x, y) = item.opening_centre(o);
-        let z = if below { -d.board.thickness_mm - o.at_mm.2 } else { o.at_mm.2 };
+        // A shaft wants its way from the body on, not from its tip.
+        let from = if o.kind == OpeningKind::Shaft { item.body.top_mm() } else { o.at_mm.2 };
+        let z = if below { -d.board.thickness_mm - from } else { from };
         let up = if below { -1.0 } else { 1.0 };
         let axes = match item.plug_direction(o).filter(|_| o.kind == OpeningKind::Plug) {
             // Its width lies along the board, its height across.
@@ -130,7 +133,7 @@ fn wanted(d: &Design, part: &str, item: &Item, mount: &Pose) -> Vec<Wanted> {
                 [[a, b, 0.0], [-b * up, a * up, 0.0], [0.0, 0.0, up]]
             }
         };
-        let round = matches!(o.kind, OpeningKind::Button | OpeningKind::Light | OpeningKind::Sound);
+        let round = o.kind.is_round();
         Wanted {
             part: part.into(),
             kind: o.kind,
@@ -241,7 +244,7 @@ fn judge(out: &mut Behind, names: &[String], example: &str, body: &Assembled, sk
         }
         let open = hits.iter().filter(|h| h.is_none()).count() as f64 / lines.len() as f64;
         let least = match w.kind {
-            OpeningKind::Plug | OpeningKind::Window | OpeningKind::Button => 1.0,
+            OpeningKind::Plug | OpeningKind::Window | OpeningKind::Button | OpeningKind::Shaft => 1.0,
             OpeningKind::Light => LIGHT,
             OpeningKind::Vent | OpeningKind::Sound => PATTERN,
         };

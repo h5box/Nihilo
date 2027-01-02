@@ -1,0 +1,56 @@
+package "1.0.0"
+brief "1 of 2, 2.1 ohm, 4.5 V to 16.5 V, MSOP-8"
+
+use model/analog-switch
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Analog Devices, D08485-0-6/16(A), revision A,
+// 6/2016.
+part Adg1419 {
+    class logic
+    brief "ADG1419BRMZ-REEL7, 1 of 2, 2.1 ohm, 4.5 V to 16.5 V, MSOP-8"
+    pin 1 D analog supply VCC absolute -0.3V.. over-supply 0.3V capacitance 95pF leakage 75nA max 215mA
+    pin 2 SA analog supply VCC absolute -0.3V.. over-supply 0.3V capacitance 19pF leakage 75nA max 215mA
+    pin 3 GND ground
+    pin 4 VCC power-in draws 1uA operating 4.5V..16.5V absolute -0.3V..25V
+    pin 5 NC no-connect
+    pin 6 IN input supply VCC vih 2V vil 800mV absolute -0.3V.. over-supply 0.3V leakage 100nA required
+    pin 7 VSS ground
+    pin 8 SB analog supply VCC absolute -0.3V.. over-supply 0.3V capacitance 19pF leakage 75nA max 215mA
+    param volts_1 voltage 10V
+    param ron_1 resistance 4.5ohm
+    param volts_2 voltage 12V
+    param ron_2 resistance 4ohm
+    param volts_3 voltage 30V
+    param ron_3 resistance 2.1ohm
+    param on time 220ns
+    param off time 212ns
+    param quiet current 1uA
+    need decoupling VCC 100nF within 5mm
+    assumes "What it chooses at address 0, 1 and so on, D: SA, SB."
+    assumes "Its resistance is the typical one of the document over the whole range of the signal; between the supplies of the table it goes with 1 / V. Left out: that it goes with the signal, and the charge that it injects."
+    assumes "The levels of its inputs are straight lines over the supply that lie inside what the document guarantees. Its times are the longest at the highest supply; at a lower one it is slower, here it is not."
+    assumes "Its lower supply is at ground here, where the document allows it to be below."
+    assumes "The document has one time from address to address, 220 ns: the old way opens 8 ns before the new one closes."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate."
+    assumes "The voltage from which on it works, a twentieth below the lowest supply, is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: on ohms (page 5), on ohms (page 4)."
+    model {
+        switch x0 SA D ron 4ohm roff 1Gohm
+        switch x1 SB D ron 4ohm roff 1Gohm
+    }
+    behavior "model/analog-switch/switch.c" { symbol analog_switch_model; supply VCC on 4.27V off 4.05V }
+    rating { watts 0.6W; theta-ja 206C/W; junction ..150C; ambient -40C..125C }
+    source {
+        maker "Analog Devices"; mpn "ADG1419BRMZ-REEL7"; lcsc "C22368"
+        cpl 270deg guessed
+        datasheet "https://static.chipdip.ru/lib/322/DOC030322257.pdf"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "MSOP-8" {
+        dual 8 pitch 0.65mm span 4.65mm..5.15mm lead 0.4mm..0.8mm x 0.25mm..0.4mm
+        pin1 -3.475mm 0.975mm
+    }
+    body 3mm x 3mm x 1.1mm color "#202020"
+}

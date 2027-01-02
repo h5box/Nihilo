@@ -1,0 +1,54 @@
+package "1.0.0"
+brief "Two supplies for one output, 5.5 V, 2.5 A, 37 mohm, SOT-5X3-8"
+
+use model/power-mux
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSFG1A, revision A, May
+// 2021.
+part Tps2116 {
+    class other
+    brief "TPS2116DRLR, two supplies for one output, 5.5 V, 2.5 A, 37 mohm, SOT-5X3-8"
+    pin 1 GND ground
+    pin 2 7 VOUT power-out operating 0V..5.5V absolute -0.3V..6V
+    pin 3 VIN1 power-in operating 0V..5.5V absolute -0.3V..6V
+    pin 4 PR1 input vih 1.08V vil 920mV absolute -0.3V..6V required
+    pin 5 MODE input vih 1V vil 350mV absolute -0.3V..6V required
+    pin 6 VIN2 power-in operating 0V..5.5V absolute -0.3V..6V
+    pin 8 ST open-drain drive 100ohm max 1mA absolute -0.3V..6V optional
+    param least voltage 1.6V
+    param margin voltage 50mV
+    param wait time 1ms
+    param ramp time 2.8ms
+    param change time 8us
+    param quiet current 1.32uA
+    param rest_amps current 100nA
+    need decoupling VIN1 1uF within 4mm
+    need decoupling VIN2 1uF within 4mm
+    assumes "Left out: that it has 42 mohm at 1.6 V and 41 mohm at 1.8 V and 40 mohm at 3.3 V instead of 37 mohm."
+    assumes "It has no current limit: here a short gets twenty times its rating, and S003 says so."
+    assumes "After a change the new supply is on the output at once: what its capacitors take is the most that it can be, for how quickly the gate rises stands nowhere."
+    assumes "Left out: that current flows back into the supply that it has taken until there are 42 mV across its switch; what the other supply takes, less than the one that works; and that a supply that falls faster than 1 V in 10 us may reset it."
+    assumes "Left out: that it switches off at 170 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "That the other supply has to be 50 mV higher before it is taken, where the higher one counts, is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: switch time (page 7), threshold pr1 (page 6), threshold mode (page 6)."
+    model {
+        ldo pass_1 VIN1 VOUT GND RUN_1 volts 6.6V dropout_ohms 37mohm limit 50A iq 0A en_volts 1V out_ohms 0.1mohm line 0 soft_start 1us
+        supply on_1 RUN_1 GND volts 0V ohms 1kohm
+        ldo pass_2 VIN2 VOUT GND RUN_2 volts 6.6V dropout_ohms 37mohm limit 50A iq 0A en_volts 1V out_ohms 0.1mohm line 0 soft_start 1us
+        supply on_2 RUN_2 GND volts 0V ohms 1kohm
+    }
+    behavior "model/power-mux/mux.c" { symbol power_mux }
+    rating { watts 1.1W; amps 2.5A; peak-amps 4A; theta-ja 111.5C/W; theta-jb 35.8C/W; ambient -40C..105C; esd-hbm 2000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS2116DRLR"; lcsc "C3235557"
+        cpl 180deg guessed
+        datasheet "https://www.ti.com/lit/ds/symlink/tps2116.pdf"
+    }
+    footprint "SOT-5X3-8" {
+        dual 8 pitch 0.5mm span 1.48mm pad 0.67mm x 0.3mm rect
+        pin1 -1.575mm 0.75mm
+    }
+    body 1.2mm x 2.1mm x 0.6mm color "#202020"
+}

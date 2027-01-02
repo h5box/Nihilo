@@ -5,12 +5,11 @@ use model/converter
 
 // By its revision history SNVSAH9B (March 2021) changes no number here.
 // Texas Instruments SNVSAH9A (LMR16030, the version P with PGOOD; read as ZHCSF41A), pages 3 to 8 and 11 to 25. Typical
-// values. In `fast` the current of the diode on the board flows in the part, through a Schottky diode for 100 V with
-// 0.47 V and 35 mohm, an estimate; its own ratings and heat are checked in `exact` alone, where it carries the current
-// itself. How the loop inside is made is not said: what one volt at FB asks for is such that the steps of figure 28 come
-// out, and the edges cost 14 ns times input voltage and current and 9 nC in each period, from figures 3 and 4.
-// Left out: the clock at RT/SYNC, the thermal shutdown, the pauses in which BOOT is charged again. The voltage at RT/SYNC
-// is an estimate.
+// values. In `fast` the diode on the board has the mean of its current and its heat; where there is none the part takes
+// the current through one for 100 V with 0.47 V and 35 mohm, an estimate. How the loop inside is made is not said: what
+// one volt at FB asks for is such that the steps of figure 28 come out, and the edges cost 14 ns times input voltage
+// and current and 9 nC in each period, from figures 3 and 4. Left out: the clock at RT/SYNC, the thermal shutdown, the
+// pauses in which BOOT is charged again. The voltage at RT/SYNC is an estimate.
 // Plugged in live at the end of a cable, its input needs `Hybrid(56uF)` beside the ceramic: see `model/converter`.
 part Lmr16030 {
     class regulator
@@ -23,7 +22,7 @@ part Lmr16030 {
     pin 3 EN input vih 1.2V vil 1.2V pull 1Mohm absolute -0.3V..65V
     // Neither open nor at ground: a resistor of 9.76 to 133 kohm to ground sets the frequency.
     pin 4 RT_SYNC analog absolute -0.3V..3.6V required
-    pin 5 FB analog absolute -0.3V..7V required
+    pin 5 FB analog resolution 90uV absolute -0.3V..7V required
     pin 6 PGOOD open-drain vih 1.4V vil 0.4V drive 100ohm absolute -0.3V..7V
     pin 7 GND ground
     pin 9 EP ground
@@ -34,7 +33,7 @@ part Lmr16030 {
     need decoupling BOOT to SW 100nF within 5mm
     model {
         bridge stage VIN HALF FOOT hertz 500kHz ron_high 155mohm ron_low 35mohm vf 4V on 0
-        // The diode on the board, for `fast`.
+        // For `fast`, where no diode is on the board.
         supply catch GND FOOT volts 0.47V ohms 1mohm
         // Part of the switch: what flows through it is the current of the coil.
         resistor sense HALF SW ohms 5mohm
@@ -43,7 +42,7 @@ part Lmr16030 {
         load self VIN GND amps 1uA volts_min 1V
         // 1 uA out of EN, 4.6 uA once it is on.
         supply enable_pull EN GND volts 0V ohms 2.8Mohm
-        supply timer RT_SYNC GND volts 0.5V ohms 1kohm
+        supply timer RT_SYNC GND volts 0.5V ohms 22kohm
         resistor boot BOOT SW ohms 1Mohm
     }
     behavior "buck.c" { symbol buck; supply VIN on 4V off 3.715V }
@@ -51,9 +50,7 @@ part Lmr16030 {
     source {
         maker "Texas Instruments"; mpn "LMR16030PDDAR"; lcsc "C90665"
         cpl 270deg
-        price 0.8052USD; price 0.6918USD from 10; price 0.613USD from 30
-        price 0.5472USD from 100; price 0.4914USD from 500; price 0.4799USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/lmr16030.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/lmr16030.pdf"
     }
     // The maker's land pattern: rows 5.4 mm apart. The metal below is 2.6 by 3.1 mm where solder comes.
     footprint "HSOIC-8" {

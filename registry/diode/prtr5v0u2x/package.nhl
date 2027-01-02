@@ -1,0 +1,37 @@
+package "1.0.0"
+brief "2 lines, 5.5 V stand-off, clamps 2.5 A at 17 V, SOT-143B"
+
+// Written by tools/parts from the tables that were read from its datasheet: Nexperia, PRTR5V0U2X, revision v.4, 1 April
+// 2023.
+part Prtr5v0u2x {
+    class diode
+    brief "PRTR5V0U2X,215, 2 lines, 5.5 V stand-off, clamps 2.5 A at 17 V, SOT-143B"
+    pin 1 GND ground
+    pin 2 I_O_1 passive
+    pin 3 I_O_2 passive
+    pin 4 VCC passive optional
+    assumes "It begins at the highest breakdown voltage of the table, and goes through 17 V at 2.5 A."
+    assumes "The document has no forward voltage: 0.8 V at 10 mA are an estimate."
+    assumes "How steep it is forwards is an estimate; it goes through the voltage of the table."
+    model {
+        diode clamp GND VCC is 8.7e-14A n 1.2 rs 1ohm bv 8.3V rbv 2.1ohm
+        diode low1 GND I_O_1 is 8.7e-14A n 1.2 rs 1ohm cj 0.5pF
+        diode high1 I_O_1 VCC is 8.7e-14A n 1.2 rs 1ohm cj 0.5pF
+        diode low2 GND I_O_2 is 8.7e-14A n 1.2 rs 1ohm cj 0.5pF
+        diode high2 I_O_2 VCC is 8.7e-14A n 1.2 rs 1ohm cj 0.5pF
+    }
+    rating { peak-amps 2.5A; esd-contact 8kV; standoff 5.5V }
+    source {
+        maker "Nexperia"; mpn "PRTR5V0U2X,215"; lcsc "C12333"
+        cpl 180deg guessed
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/a46d0db476ee6243f6185ddf79ff89f8.pdf"
+    }
+    footprint "SOT-143B" {
+        pad 1 rect 0.6mm x 0.9mm at -1mm 0.75mm
+        pad 2 rect 0.6mm x 0.5mm at -1mm -0.95mm
+        pad 3 rect 0.6mm x 0.5mm at 1mm -0.95mm
+        pad 4 rect 0.6mm x 0.5mm at 1mm 0.95mm
+        pin1 -2mm 0.75mm
+    }
+    body 1.3mm x 2.9mm x 1.1mm color "#202020"
+}

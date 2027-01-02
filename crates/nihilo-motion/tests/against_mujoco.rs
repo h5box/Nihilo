@@ -416,3 +416,147 @@ fn a_second_of_falling() {
     println!("a second of falling: {worst:.4} degrees");
     assert!(worst < 0.1, "{worst}");
 }
+
+/// Springs between places on any two links, and belts over joints: there as tendons, here as rods and gears.
+#[test]
+fn accelerations_with_rods_and_belts() {
+    let mut asked = Vec::new();
+    let mut ours = Vec::new();
+    let mut belts = 0;
+    for seed in 700..724 {
+        let mut r = Random(seed);
+        let mut b = read(&random_tree(&mut r));
+        let links = b.links.len();
+        for i in 0..1 + r.pick(3) {
+            let one = r.pick(links);
+            let other = Some(r.pick(links)).filter(|o| *o != one);
+            let at = [r.three(0.2), r.three(0.2)];
+            let (stiffness, damping) = (r.range(50.0, 500.0), r.range(0.0, 5.0));
+            let mut rod = Rod { name: format!("r{i}"), link: [Some(one), other], at, length: 0.0, stiffness, damping, radius: None };
+            // As a source has it: what lies between its ends at the beginning. The states below draw it far out.
+            rod.length = rod.drawn(&b, &b.poses(&b.at_start())).0;
+            b.rods.push(rod);
+        }
+        // The outermost joint that another one carries.
+        let carried =
+            |i: usize| std::iter::successors(b.links[i].parent, |p| b.links[*p].parent).find(|p| b.links[*p].joint.axis().is_some());
+        if let Some((i, over)) = (0..links).rev().filter(|i| b.links[*i].joint.axis().is_some()).find_map(|i| Some((i, carried(i)?))) {
+            let gear = Gear { stiffness: r.range(10.0, 100.0), damping: r.range(0.0, 1.0), backlash: 0.0 };
+            let by = r.range(-2.0, 2.0);
+            let motor = Motor { rotor: 0.02, gear: Some(gear), over: vec![(over, by)], ..Motor::default() };
+            b.links[i].joint.axis_mut().unwrap().motor = Some(motor);
+            belts += 1;
+        }
+        let mut xml = written(&b);
+        // Springs for what holds its length there.
+        let (before, rest) = xml.split_once("<equality>").unwrap();
+        xml = before.to_string() + rest.split_once("</equality>").unwrap().1;
+        for s in &b.rods {
+            let (head, of) = (format!("<spatial name=\"{}\"", s.name), (s.stiffness, s.damping, s.length));
+            xml = xml.replace(&head, &format!("{head} stiffness=\"{}\" damping=\"{}\" springlength=\"{}\"", of.0, of.1, of.2));
+        }
+        // The rotor stands before the link that it turns.
+        let (mut script, mut ask) = (String::new(), Vec::new());
+        for _ in 0..10 {
+            let s = random_state(&b, &mut r, 3.0);
+            let (mut qpos, mut qvel) = (Vec::new(), Vec::new());
+            let (mut q, mut v) = (s.qpos.iter(), s.qvel.iter());
+            let mut more = String::new();
+            for (i, l) in b.links.iter().enumerate() {
+                match &l.joint {
+                    Joint::Fixed => {}
+                    Joint::Free => {
+                        qpos.extend(q.by_ref().take(7));
+                        qvel.extend(v.by_ref().take(6));
+                    }
+                    Joint::Hinge(a) | Joint::Slide(a) => {
+                        if a.motor.as_ref().is_some_and(|m| m.gear.is_some()) {
+                            let (angle, speed) = (r.range(-1.0, 1.0), r.range(-1.0, 1.0));
+                            qpos.push(angle);
+                            qvel.push(speed);
+                            more = format!("rotor {i} {angle} {speed}\n");
+                        }
+                        qpos.extend(q.next());
+                        qvel.extend(v.next());
+                    }
+                }
+            }
+            script += &format!(
+                "{}{more}{}acceleration\n",
+                s.script,
+                "motor ".to_string() + &(0..links).map(|i| format!("{i} 0\n")).collect::<Vec<_>>().join("motor ")
+            );
+            ask.push(json!({"what": "acceleration", "qpos": qpos, "qvel": qvel}));
+        }
+        asked.push((bare(&xml), json!(ask)));
+        ours.push((b, script));
+    }
+    assert!(belts > 10, "{belts}");
+    let Some(theirs) = referees(&asked) else { return };
+    let mut worst = 0f64;
+    for (((b, script), theirs), (xml, _)) in ours.iter().zip(&theirs).zip(&asked) {
+        for (ours, theirs) in Engine::new(b).play(script).iter().zip(theirs) {
+            // Ours has a rotor behind its joint.
+            let mut theirs = floats(theirs);
+            if let Some(i) = b.links.iter().position(|l| l.joint.axis().and_then(|a| a.motor.as_ref()).is_some_and(|m| m.gear.is_some())) {
+                let dof = |l: &Link| match l.joint {
+                    Joint::Fixed => 0,
+                    Joint::Free => 6,
+                    _ => 1,
+                };
+                let first: usize = b.links[..i].iter().map(dof).sum();
+                theirs.swap(first, first + 1);
+            }
+            let off = apart(ours, &theirs);
+            assert!(off < 1e-7, "{off:e}\n{ours:?}\n{theirs:?}\n{xml}");
+            worst = worst.max(off);
+        }
+    }
+    println!("accelerations with rods and belts: {worst:.1e}");
+}
+
+/// The ankle of a humanoid: a foot on a cross, moved by two cranks with a rod each. Let go, it swings as with MuJoCo's tendons of one length.
+#[test]
+fn an_ankle_on_two_rods_swings_alike() {
+    let hinge = |name: &str, along: [f64; 3]| Joint::Hinge(Axis { damping: 2e-3, ..Axis::new(name, along) });
+    let link = |name: &str, parent: Option<usize>, at: [f64; 3], joint: Joint, kg: f64, centre: [f64; 3], inertia: f64| {
+        let mass = Mass { kg, centre, inertia: [inertia, inertia, inertia, 0.0, 0.0, 0.0] };
+        Link { name: name.into(), parent, pose: Pose::NONE.moved(at), joint, mass, solids: Vec::new() }
+    };
+    let (x, y) = ([1.0, 0.0, 0.0], [0.0, 1.0, 0.0]);
+    let crank = |side: f64| [0.0, 0.03 * side, 0.2];
+    let links = vec![
+        link("crank_l", None, crank(1.0), hinge("left", y), 0.03, [-0.02, 0.0, 0.0], 1e-5),
+        link("crank_r", None, crank(-1.0), hinge("right", y), 0.03, [-0.02, 0.0, 0.0], 1e-5),
+        link("cross", None, [0.0; 3], hinge("pitch", y), 0.02, [0.0; 3], 2e-6),
+        link("foot", Some(2), [0.0; 3], hinge("roll", x), 0.6, [0.04, 0.0, -0.05], 1e-3),
+    ];
+    let rod = |i: usize, side: f64| Rod {
+        name: format!("rod{i}"),
+        link: [Some(i), Some(3)],
+        at: [[-0.04, 0.0, 0.0], [-0.04, 0.03 * side, 0.01]],
+        length: 0.19,
+        stiffness: 2e7,
+        damping: 0.0,
+        radius: None,
+    };
+    let b = Bodies { name: "ankle".into(), gravity: [0.0, 0.0, -9.81], links, rods: vec![rod(0, 1.0), rod(1, -1.0)], ..Bodies::default() };
+    let mut angles = vec![0.5, 0.1, 0.0, 0.0];
+    b.close(&mut angles, &[true, true, false, false]).unwrap();
+    // The one crank more than the other: the foot rolls too.
+    assert!(angles[3].abs() > 0.1 && angles[2].abs() > 0.1, "{angles:?}");
+    let places: String = angles.iter().enumerate().map(|(i, a)| format!("place {i} {a} 0\n")).collect();
+    let script = places + &"step 400 2.5e-5\nangles\n".repeat(40);
+    let ask = json!([{"what": "path", "qpos": angles, "step": 2.5e-5, "points": 40, "every": 400}]);
+    let Some(theirs) = referee(&written(&b), ask) else { return };
+    let ours = Engine::new(&b).play(&script);
+    let (mut worst, mut far) = (0f64, 0f64);
+    for (ours, theirs) in ours.iter().zip(theirs[0].as_array().unwrap()) {
+        for ((a, t), from) in ours.iter().zip(floats(theirs)).zip(&angles) {
+            worst = worst.max((a - t).abs());
+            far = far.max((a - from).abs());
+        }
+    }
+    println!("ankle on two rods after 0.4 s: {worst:.1e} rad of {far:.2}");
+    assert!(far > 0.3 && worst < 3e-3, "{worst} of {far}");
+}

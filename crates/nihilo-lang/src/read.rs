@@ -68,6 +68,8 @@ fn example(unit: Unit) -> &'static str {
         Unit::NewtonMetrePerRadian => "500Nm/rad",
         Unit::NewtonSecondPerMetre => "5Ns/m",
         Unit::NewtonMetreSecond => "0.01Nms/rad",
+        Unit::Lux => "300lx",
+        Unit::LuxSecond => "16lxs",
         _ => "42",
     }
 }
@@ -333,11 +335,25 @@ pub fn with_beginnings(scenarios: Vec<Node>, beginnings: Vec<Node>, diags: &mut 
 }
 
 /// The name of the argument that `fill mem "file"` has once the file is read: its bytes as hexadecimal digits.
-pub const HEX: &str = "hex";
+const HEX: &str = "hex";
 
-/// Reads the files that `fill` names, wherever it stands in these scenarios.
+/// Reads the files that `fill` and `expect .. shows` name, wherever they stand in these scenarios.
 pub fn with_files(scenarios: &mut [Node], read: &dyn Fn(&str) -> Result<Vec<u8>, Diag>, diags: &mut Diags) {
+    const HELP: &str = "a file of the project, named from the directory that `nihilo.toml` is in";
+    let hex = |bytes: &[u8]| bytes.iter().map(|b| format!("{b:02x}")).collect::<String>();
     for n in scenarios {
+        // What is in the picture stands behind its name, for that is told.
+        let shows = n.args.iter().position(|a| a.word() == Some("shows")).filter(|_| n.head.text == "expect");
+        if let Some((at, arg)) = shows.and_then(|i| Some((i + 2, n.args.get(i + 1)?.clone())))
+            && let Some(file) = arg.str()
+        {
+            let bytes = read(file).unwrap_or_else(|d| {
+                diags.push(d.at(&arg.span).help(HELP));
+                Vec::new()
+            });
+            let name = Some(Word { text: HEX.into(), span: arg.span.clone() });
+            n.args.insert(at, Arg { name, value: Value::Str(hex(&bytes)), ..arg });
+        }
         // `at 0s fill mem ".."` and `node 1 fill mem ".."` have the word among their arguments.
         let from = if n.head.text == "fill" { Some(0) } else { n.args.iter().position(|a| a.word() == Some("fill")).map(|i| i + 1) };
         // A part of a unit is more than one of them: `hub/mem`.
@@ -345,10 +361,10 @@ pub fn with_files(scenarios: &mut [Node], read: &dyn Fn(&str) -> Result<Vec<u8>,
             && let Some(file) = arg.str()
         {
             let bytes = read(file).unwrap_or_else(|d| {
-                diags.push(d.at(&arg.span).help("a file of the project, named from the directory that `nihilo.toml` is in"));
+                diags.push(d.at(&arg.span).help(HELP));
                 Vec::new()
             });
-            arg.value = Value::Str(bytes.iter().map(|b| format!("{b:02x}")).collect());
+            arg.value = Value::Str(hex(&bytes));
             arg.name = Some(Word { text: HEX.into(), span: arg.span.clone() });
         }
         let inner = n.block.iter_mut().flatten();
@@ -379,6 +395,12 @@ pub fn unknown(head: &Word, place: &str, known: &[&str]) -> Diag {
         Some(k) => d.help(format!("did you mean `{k}`?")),
         None => d.help(format!("known here: {}", known.join(", "))),
     }
+}
+
+/// The bytes of a file that [`with_files`] has read.
+pub fn bytes_read(arg: &Arg) -> Option<Vec<u8>> {
+    let hex = arg.str().filter(|_| arg.name.as_ref().is_some_and(|n| n.text == HEX))?;
+    Some((0..hex.len()).step_by(2).map(|i| u8::from_str_radix(&hex[i..i + 2], 16).expect("written by `with_files`")).collect())
 }
 
 /// Words that stand for something, in the order they are listed to people.

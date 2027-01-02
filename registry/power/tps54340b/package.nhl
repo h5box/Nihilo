@@ -61,7 +61,7 @@ part Tps54340b {
     assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
     assumes "Its amplifier gives 350 uA for a volt and its switch 12 A for a volt at COMP, as the document has them. Estimates: that the first amplifies 10000 times without a network, that it gives no more from a tenth of its voltage missing on, that COMP goes down to 0.5 V, where pulses with a twentieth of its rating are left out, and what each edge costs (10 ns times input voltage and current, and 14 nC)."
     assumes "That the frequency goes with the inverse of that resistance is an estimate from the one line of the table, and so is the voltage at RT_CLK."
-    assumes "`catch` is the diode on the board as an average of pulses sees it, 0.42 V, an estimate."
+    assumes "An average of pulses has the diode of the board. Where there is none `catch` stands for it: 0.42 V, an estimate."
     assumes "What an open EN rises to is an estimate."
     model {
         bridge stage VIN HALF FOOT hertz 500kHz ron_high 87mohm ron_low 25mohm vf 4V on 0
@@ -79,9 +79,7 @@ part Tps54340b {
     source {
         maker "Texas Instruments"; mpn "TPS54340BDDAR"; lcsc "C1850353"
         cpl 270deg guessed
-        price 1.0491USD; price 0.8606USD from 10; price 0.7573USD from 30
-        price 0.6393USD from 100; price 0.5868USD from 500; price 0.5639USD from 1000
-        as-of "2026-11-05"; datasheet "https://www.ti.com/lit/ds/symlink/tps54340b.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps54340b.pdf"
     }
     footprint "SO-PowerPAD-8" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect

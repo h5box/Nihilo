@@ -72,6 +72,18 @@ against all. No test compares two operating systems.
 
 ## What is kept
 
+**The finished board** (`nihilo-fab/src/board.rs`, `nihilo/src/stages/laid.rs`) is no cache and belongs to the source: `nihilo fab` writes it
+into `nihilo.board` once it has passed, and every command takes it from there. Parts stand in it by their paths, nets by their names, every
+number in whole nanometres (`whole_nm`), which is what the factory gets. The areas lie in `nihilo.copper`, each corner as the way from the one
+before, with the sum over the board to which they belong: nine tenths of the bytes, and nobody reads them. Without that file `filled` pours
+them anew around what is on the board; `Layout::filling` keeps what they took their shape from besides, mostly tracks that they have replaced,
+and F037 says that it was done. Where the source says the same as then the file decides and nobody
+asks the rules whether the board may stay; what they find is told as ever. Where something is different (`Fit`) the copper of nets that are
+gone goes, texts are set anew, and then the rules decide: a finding, more heat than before or a case that no longer goes around it has the
+board laid out anew, with a word why (F037). `--seed` and `--effort` ask for another board and do not look at the file. So whoever changes the
+placer or the router moves no part on a board that was judged. Who changes what stands in the file counts `FORMAT` up and goes on reading
+the earlier ones.
+
 Three stores lie below `build/cache`, or where `NIHILO_CACHE` points.
 
 **What clang made** (`nihilo-native/src/cc.rs`). An object is kept under the hash of the version of clang, the flags and
@@ -92,8 +104,10 @@ before.
   Runs one after the other have one name, under which it says how far somebody has come from there.
 - A snapshot is a name as well. Its bytes are made when a process needs them for the first time.
 - Answers lie in packs below `answers/` and the name of the image, one for each program that added something. Of a pack
-  that is damaged counts what is whole before the damage. An answer of more than a megabyte, which is one with curves, is
+  that is damaged counts what is whole before the damage. An answer that takes more than a megabyte there, which is one with curves, is
   not kept: the run is played again for it.
+- Beside `PROTOCOL` in `session.rs` stands `FORMAT`, the sum of all lines on both sides that write or read a message. A test says what to write there when one has
+  changed, and two branches that both changed the format are a conflict there.
 - `NIHILO_ANSWERS=off` asks everything anew. `NIHILO_ANSWERS=check` asks again in one of twenty talks, `check=1` in all,
   and an answer that is another one than before is an error, S053. The library keeps nothing unless somebody says so
   (`session::keep_answers`), and a run without an end keeps nothing (`Session::keep_nothing`). Neither do `faults` and
@@ -199,6 +213,11 @@ Of several controllers the one that is furthest behind goes on, at equal times t
 
 The voltage of a net is the truth. Pins are never copied to each other; they are conductances into one node.
 
+A device may have further grounds (`Net::over`, `Design::ground_of`). `nihilo_native::number` gives them the node of the first one as long as
+nothing but resistors and capacitors leads from one to the other (`Design::is_zero`): two circuits that meet at one point send no current
+through it, so each keeps the voltages that it has alone, and every voltage is one against its own ground. `tests/two_grounds.rs` compares that
+with the same device whose sides float. What knows one ground only asks `Design::one_ground_only` first.
+
 - An input goes high above its `vih` and low below its `vil`, at the present voltage of its supply: the levels that the
   datasheet guarantees are those that count.
 - A model of behaviour is off and draws nothing until its supply is above `supply_on`. After it was below `supply_off`
@@ -237,6 +256,11 @@ With what a form has been tried is a `small::Range`: volts and amperes of the su
 were equal to the full ones. `RunOptions::within` hands it to the image, whose circuit notes the first moment beyond it (`nh_circuit_within`, `nh_circuit_left`); the
 ambient is known before. `nihilo small` writes it to `build/small/form.json` with the hash of the image, which is made of source, firmware, packages and program;
 `nihilo small --play` reads it, and plays in full what leaves it. That form is the one of the small image; the full circuit refuses a range.
+
+`between.rs` in `nihilo` plays a large machine without joints with every board in its small form (`Stand::small`), for `sim`, `view` and `fab` alike. Each device has its form compared in its own directory first, sixty
+equal boards once. After the runs of the machine `Between::void` compares where each board has been with where its form was tried. Whatever lies beyond is tried with that board alone, in full and in the small form, by
+something that touches its nets (`Form::stretch`). Where the two differ, or no trial comes as far, the scenario of the machine is played in full from its start.
+What the small form does not know is not asked of it: such scenarios are played in full as well (S056), and `Moved::small` marks the runs of which only the promises count.
 
 ### Messages and pulses
 
@@ -302,13 +326,16 @@ table in C. Speeds come first, then positions with those speeds. Damping, spring
 are taken at the end of the step and solved together with the masses, so stiffness does not limit the step; the motion
 does, with an error in proportion to it. Dry friction lets a speed of 1e-6 rad/s through. A gear loses a share of the
 torque, `1 - efficiency` when the motor drives and `1 - efficiency_back` when the load does; where that is all of it, no
-load moves the gear from rest. Only pads touch: balls or corners with spring, damping and friction, against boxes or the
-ground.
+load moves the gear from rest. Only pads touch: balls or corners with spring, damping and friction, against boxes, cylinders or the
+ground. What is loose in a scene is one more link that is free in space, behind all links of the machine, with the corners of its shapes as pads and
+its shapes as blocks: so one solver moves the hand and the cup, and the force between them acts on both in the same step. `friction` of
+the table is NULL or has a number for each pad with each block.
 
 In a machine `rt/body.c` joins bodies and circuit. Every 0.5 ms, and when an act begins or ends or a rotor gets another
 inertia, `nh_bodies_lend` gives the shaft of each motor to the circuit, with the inertia and torque of all that hangs on
 it. `shaft.c` moves it on for each change of torque. Then `nh_bodies_take` turns the speed that came out into the mean
-torque of the motor, and the bodies take their step with it.
+torque of the motor, and the bodies take their step with it. A record has the angles, the pose of every free link, and which pad presses on which
+block with how much; what hits what, what a camera sees and what touches are judged from that afterwards.
 
 | module of `nihilo-motion` | promise |
 |---|---|
@@ -594,6 +621,17 @@ Files that somebody added to the old one, such as the results of tested boards, 
 every file in it and of every source file it was made from. `deploy` checks both and that nothing was added, and stops
 there: money is spent by people.
 
+### The verdict of a board in its machine
+
+`report/verdict.json` in the package of a board (`crates/nihilo/src/verdict.rs`) says what the board was asked alone: scenarios, attacks, broken parts, its test, and
+what the stages could not judge, which `report.md` lists as well. `fab` of a machine makes the packages of its boards first (of a device that is only bought there is none, see `is_bought` in `whole.rs`), takes one that is whole and belongs to its source
+without asking anything again, and takes its verdict over for every unit that is such a board: sixty equal boards are judged once. What a verdict rests on is the seal
+of the package, which covers the sources of the board, the sums of its part packages and all files; `report/boards.json` of the machine names it. A changed board so loses its own verdict
+and no other. Names become those of the machine by `in_unit`, `q.G` of the unit `tip1` is `tip1/q.G`, and `of_unit` leads back; nothing else builds such names.
+
+The machine judges what only the whole can do wrong, in its own scenarios and attacks, in full or, where that takes too long, with the small forms of its
+boards, which are tried with what they meet there (see "The small form of a board").
+
 ### Adding a stage
 
 1. Its report is a type in `nihilo-ir`; its function takes the `Design` and the results of earlier stages and gives the
@@ -612,7 +650,13 @@ there: money is spent by people.
 ## Everything that needs many runs
 
 `nihilo-lab` starts as many sessions side by side as there are processors, branches them from snapshots and puts the
-results in order before anyone sees them. A `Watch` hears how far they are and can end them.
+results in order before anyone sees them. A `Watch` hears how far they are and can end them. With `NIHILO_TIMES=1` a command says at its end
+where its time went (`times.rs`): each piece of work by the words in which it was told, how many processors had a job meanwhile, and the jobs that took most. That goes to whoever
+waits and into no result: what a report says hangs on work that is counted (`Session::worked`), never on a clock.
+
+Whoever changes a device wants to hear first whether what was wrong still is. `kept/order.rs` notes of each scenario, attack and broken part by its name whether it failed, how near it
+came to a limit and how long it took, and the next time the jobs are begun in this order: what failed, what is new or came near, then the longest, so that no processor waits at the end.
+What failed is told at once. The notes outlive a change of the device and of the program, for they decide only when something is begun: results are put together in the order of the jobs, as before.
 
 ### evolve
 
@@ -825,6 +869,7 @@ A test compares with something that is not our own work: a published number, a f
 | ngspice | circuits, half bridges, motors, losses, attacks, resistances of the production test, the search behind a stop |
 | QEMU, also that of Espressif | instructions, programs and finished images for RISC-V and Arm |
 | disassembler of LLVM | the decoders |
+| OpenOCD | the command that puts a program into a RAM through a debugger |
 | libraries and firmware of others: ST, Pico SDK, TinyUSB, moteus, KRC, ODrive | the models of chips and of USB |
 | KiCad with its samples, gerbv, gerbonara | design rules, files for the factory, `decompile` |
 | OpenCASCADE, trimesh | solids and STEP files |

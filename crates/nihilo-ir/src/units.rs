@@ -44,6 +44,10 @@ pub enum Unit {
     NewtonSecondPerMetre,
     /// Viscous friction of what turns: N m s/rad.
     NewtonMetreSecond,
+    /// Light on a surface.
+    Lux,
+    /// The same over the time that a picture takes.
+    LuxSecond,
 }
 
 impl Unit {
@@ -79,6 +83,8 @@ impl Unit {
             Unit::NewtonMetrePerRadian => "Nm/rad",
             Unit::NewtonSecondPerMetre => "Ns/m",
             Unit::NewtonMetreSecond => "Nms/rad",
+            Unit::Lux => "lx",
+            Unit::LuxSecond => "lxs",
         }
     }
 
@@ -114,6 +120,8 @@ impl Unit {
             Unit::NewtonMetrePerRadian => "a stiffness in Nm/rad",
             Unit::NewtonSecondPerMetre => "a damping in Ns/m",
             Unit::NewtonMetreSecond => "a damping in Nms/rad",
+            Unit::Lux => "a brightness in lx",
+            Unit::LuxSecond => "light times time in lxs",
         }
     }
 
@@ -257,6 +265,8 @@ fn parse_suffix(s: &str) -> Option<(Scale, Unit)> {
         "Nm/deg" => (Scale::Factor(180.0 / std::f64::consts::PI), NewtonMetrePerRadian),
         "Ns/m" => (Scale::Pow10(0), NewtonSecondPerMetre),
         "Nms/rad" => (Scale::Pow10(0), NewtonMetreSecond),
+        "lx" => (Scale::Pow10(0), Lux),
+        "lxs" => (Scale::Pow10(0), LuxSecond),
         "C/W" | "K/W" => (Scale::Pow10(0), CelsiusPerWatt),
         "baud" => (Scale::Pow10(0), Baud),
         "dB" => (Scale::Pow10(0), Decibel),
@@ -325,7 +335,10 @@ pub fn format_si(value: f64, unit: Unit) -> String {
             return format!("{}{prefix}{unit_text}", trim(value / scale));
         }
     }
-    format!("{value:e}{unit_text}")
+    // Less than any pico, such as what leaks through a model: three digits of it say as much as seventeen.
+    let short = format!("{value:.2e}");
+    let (digits, power) = short.split_once('e').unwrap_or((&short, "0"));
+    format!("{}e{power}{unit_text}", digits.trim_end_matches('0').trim_end_matches('.'))
 }
 
 fn trim(v: f64) -> String {
@@ -408,6 +421,13 @@ mod tests {
         assert_eq!(format_si(-1e-9, Unit::Metre), "0mm");
         assert_eq!(format_si(-6e-4, Unit::Celsius), "-0.001C");
         assert_eq!(format_si(-1e-3, Unit::Volt), "-1mV");
+    }
+
+    #[test]
+    fn less_than_a_pico_is_short_as_well() {
+        for (value, text) in [(4.8401882700245736e-20, "4.84e-20A"), (-5e-13, "-5e-13A"), (2.5e-14, "2.5e-14A"), (3e-12, "3pA")] {
+            assert_eq!(format_si(value, Unit::Ampere), text);
+        }
     }
 
     /// Such as that of a vendor of USB devices.

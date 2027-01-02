@@ -612,6 +612,7 @@ pub fn read_by_a_proof(m: &Machine, stop: &Stop) -> Machine {
         ground: None,
         scene: None,
         joints: Vec::new(),
+        rods: Vec::new(),
         cables: m.cables.iter().map(|c| Cable { over: Vec::new(), origin: None, ..c.clone() }).collect(),
         stops: vec![Stop { origin: None, ..stop.clone() }],
         buses: Vec::new(),

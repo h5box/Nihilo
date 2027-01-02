@@ -67,10 +67,7 @@ part Aw9523b {
     driver "aw9523b_drv.c" "aw9523b_drv.h"
     source {
         maker "Awinic"; mpn "AW9523BTQR"; lcsc "C148077"; cpl 0deg
-        price 0.3253USD from 5; price 0.2451USD from 50; price 0.206USD from 150
-        price 0.1798USD from 500; price 0.1702USD from 2500; price 0.1644USD from 6000
         datasheet "https://www.awinic.com/"
-        as-of "2026-12-24"
     }
     footprint "QFN-24-4x4" {
         pad 1 roundrect 0.75mm x 0.28mm at -1.975mm 1.25mm

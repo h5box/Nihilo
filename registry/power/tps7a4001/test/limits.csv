@@ -1,0 +1,16 @@
+# Texas Instruments, SBVS162B, revision B, MARCH 2011–REVISED JULY 2015
+part,what,pin,low,high,page
+Tps7a4001,absolute,EN,-0.3V,105V,4
+Tps7a4001,over-supply,EN,,0.3V,4
+Tps7a4001,absolute,OUT,-0.3V,105V,4
+Tps7a4001,over-supply,OUT,,0.3V,4
+Tps7a4001,absolute,FB,-0.3V,2V,4
+Tps7a4001,over-supply,FB,,0.3V,4
+Tps7a4001,absolute,IN,-0.3V,105V,4
+Tps7a4001,operating,IN,7V,100V,4
+Tps7a4001,amps,,,50mA,4
+Tps7a4001,theta-ja,,,66.7C/W,4
+Tps7a4001,junction,,-40C,125C,5
+Tps7a4001,ambient,,-40C,125C,16
+Tps7a4001,esd-hbm,,,2500V,4
+Tps7a4001,watts,,,,-

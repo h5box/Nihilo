@@ -24,6 +24,7 @@ Where to touch it with a probe:
 | holes for the wires of the motor | the three phases |
 | pins of the XT30 | the supply in front of the switch |
 | tabs of the upper transistors | the supply behind it |
+| the plug with six contacts on the left | an encoder on the axis behind the gear, [`behind/`](behind/README.md), for a joint that knows after power-up where it stands |
 
 **Before you build it in: the housing of the motor needs metal that takes its heat away.** The plugs of the board bear 85 °C, and the motor behind it heats them more than the board itself.
 Worked out for air of 40 °C, the board 3 mm behind the motor on four brass posts, 10 A for good:
@@ -34,10 +35,14 @@ Worked out for air of 40 °C, the board 3 mm behind the motor on four brass post
 | 20.3 W | 78 °C | **115 °C, too hot** |
 
 So with 20 W for good the housing may have no more than some 1.7 K/W to the air, as when it is screwed to a thick part of aluminium; a frame of printed plastic is not enough. The bare board, with nothing behind
-it, comes to 78 °C there. Nobody has measured any of it: 1 K/W is an example, not a value of a joint that somebody has built, 20.3 W are the losses of the simulated motor
+it, came to 78 °C there. Nobody has measured any of it: 1 K/W is an example, not a value of a joint that somebody has built, 20.3 W are the losses of the simulated motor
 as if they never stopped, and inside of a closed joint the air is warmer than 40 °C. Measure the plugs of the first one.
 
-Under the relay of phase W the board gets to 114 °C on the bare board, for its coils are on all the time. The document of the relay allows air of 105 °C around it and says nothing of its coil or
-of the board below it, so nobody can say that this passes.
+The source of the board says so too: `fab` judges it with a housing of 1 K/W that takes 20.3 W from the motor. The table was worked out before the plug on the left was there. With that
+plug and nothing behind the board, 10 A for good bring it to 78 °C.
+
+Under the relay of phase W the board gets to 115 °C on the bare board, for its coils are on all the time. The document of the relay allows air of 105 °C around it and says nothing of its coil or
+of the board below it, so nobody can say that this passes. Inside, 166 °C are computed for the worst new contact at 10 A; Panasonic measured 47 to 57 K above the air in a relay of
+the same size at that current, which would be some 130 °C, and shows its own up to 185 °C.
 
 Nobody has built one yet, and there are no files to build this version from: `fab` refused an earlier state, and the run on this one has not ended, see [STATUS](../../docs/STATUS.md).

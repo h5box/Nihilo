@@ -64,7 +64,10 @@ pub fn read(m: &Machine, moving: &Moving, file: &str, text: &str) -> Result<Way,
     let joints = || m.joints.iter().zip(&moving.joints).filter(|(j, _)| j.kind != JointKind::Fixed);
     // What `sim` writes beside the places is read by nobody here.
     let beside = |name: &str| {
-        name.rsplit_once('.').is_some_and(|(of, what)| ["speed", "torque", "force"].contains(&what) && joints().any(|(j, _)| j.name == of))
+        let of_rod = |of: &str| of.strip_prefix("rod ").is_some_and(|of| m.rods.iter().any(|r| r.name == of));
+        name.rsplit_once('.').is_some_and(|(of, what)| {
+            ["speed", "torque", "force"].contains(&what) && joints().any(|(j, _)| j.name == of) || what == "force" && of_rod(of)
+        })
     };
     let known = |name: &str| name == "time" || BASE.contains(&name) || beside(name) || joints().any(|(j, _)| place_of(j) == name);
     if let Some(name) = names.iter().find(|n| !known(n)) {
@@ -164,6 +167,7 @@ pub fn play(m: &Machine, moving: &Moving, bodies: Option<&Bodies>, path: &Path) 
         duration: last - first,
         ambient_c: 25.0,
         pose: BTreeMap::new(),
+        places: BTreeMap::new(),
         steps: Vec::new(),
         expects: Vec::new(),
         origin: None,

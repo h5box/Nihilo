@@ -1,0 +1,11 @@
+# Texas Instruments, SNOS412Q, revision Q, JANUARY 2023
+part,what,pin,low,high,page
+Lm1117,operating,VOUT,,,-
+Lm1117,absolute,VIN,,20V,4
+Lm1117,operating,VIN,-,15V,4
+Lm1117,amps,,,800mA,1
+Lm1117,theta-ja,,,61.6C/W,4
+Lm1117,junction,,0C,125C,4
+Lm1117,ambient,,0C,125C,25
+Lm1117,esd-hbm,,,2000V,4
+Lm1117,watts,,,,-

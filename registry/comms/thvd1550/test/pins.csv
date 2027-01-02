@@ -1,0 +1,9 @@
+part,pad,name,kind
+Thvd1550,1,R,output
+Thvd1550,2,RE,input
+Thvd1550,3,DE,input
+Thvd1550,4,D,input
+Thvd1550,5,GND,ground
+Thvd1550,6,A,analog
+Thvd1550,7,B,analog
+Thvd1550,8,VCC,power-in

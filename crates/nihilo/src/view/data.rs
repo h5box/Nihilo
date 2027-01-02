@@ -749,7 +749,7 @@ pub fn missing(s: &Scene) -> Vec<&'static str> {
     let all = [
         ("runs", s.runs.is_empty()),
         ("situations", !s.runs.is_empty() && !unplayed(s).is_empty()),
-        ("layout", s.layout.is_none()),
+        ("layout", s.layout.is_none() || s.rows),
         ("enclosure", s.enclosure.is_none() && d.enclosure.is_some()),
         ("physics", no_heat),
         ("cost", s.cost.is_none()),
@@ -769,7 +769,7 @@ fn unplayed<'a>(s: &Scene<'a>) -> Vec<&'a str> {
 /// one that is too slow.
 fn reserve(e: &EdgeReport) -> f64 {
     let slow = e.limit_seconds.is_some_and(|l| e.rise_seconds.max(e.fall_seconds) > l);
-    if slow { f64::NEG_INFINITY } else { e.high_margin_volts.min(e.low_margin_volts) }
+    if slow { f64::NEG_INFINITY } else { e.least_margin().unwrap_or(f64::INFINITY) }
 }
 
 /// What has least left up to its limit comes first.

@@ -23,9 +23,7 @@ part N392 {
     source {
         maker "Littelfuse"; mpn "39212000000"; lcsc "C142678"
         by-hand
-        price 0.0874USD; price 0.0732USD from 100; price 0.0661USD from 300
-        price 0.0607USD from 1400; price 0.0564USD from 5600; price 0.0543USD from 9800
-        as-of "2026-10-16"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/907f0867526962971913087fac0ffd8e.pdf?productCode=C142697"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/907f0867526962971913087fac0ffd8e.pdf?productCode=C142697"
     }
     // Holes and copper are estimates: 0.25 mm more than the thickest wire, and a ring around it.
     footprint "TE5-5.08" {

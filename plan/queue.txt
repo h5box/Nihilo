@@ -1,1 +1,39 @@
-3 m-duck judge ecbc2d33029395f5ca4acd30c116f9ca56ffa1c3 examples/duck/board fab --effort 4
+1 m-grip3 judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blower/grip fab --effort 4
+2 m-walks judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/blind/turtle-car/walks fab --effort 4
+4 m-duck-every judge 8da2df4711db27c7cf67098076ae297e80cc672d examples/duck/board NIHILO_EVERY_BOARD=1 fab --effort 4
+3 exact-hub judge 04cc420f23180d3dbc1bd896b4b76a501359a9ce examples/arm6/hub sim --exact
+7 t-pairs-joint test 965f086536ebb26c3947ed26df35f041eb1ab5bf -p nihilo-fab --test pairs joint
+3 exact-brain-who judge 04cc420f23180d3dbc1bd896b4b76a501359a9ce examples/brain sim --exact --who SW --who V5 works
+3 t-boards test df31f2e0389ed6fac2fca06d3e8350b33540b3fa -p nihilo --test chain --test project --test wifi_lamp
+2 m-walks-stop stop m-walks
+2 t-packages-1 part 1a3c939f050297a24a1cf4d626482a441891603b packages 1
+2 t-packages-2 part 1a3c939f050297a24a1cf4d626482a441891603b packages 2
+6 t-hub-firmware test e387b5d84d619784ead64a7aba1048d534a7920f -p nihilo-native --test hub --test group
+6 t-hub-arm test e387b5d84d619784ead64a7aba1048d534a7920f -p nihilo --test arm --test project
+10 make-sign-6 judge fd0db19a2bdb928881c6ee4f18cc32697ce9ec86 examples/door-sign fab
+5 t-world-rest test ea0de47a0aaf210745977a2bb059e65e7caf2e65 -p nihilo-lang --test machine --test guide
+5 t-world-check test ea0de47a0aaf210745977a2bb059e65e7caf2e65 -p nihilo-check --test rules examples_are_sound
+5 t-world-program test ea0de47a0aaf210745977a2bb059e65e7caf2e65 -p nihilo --test dev --test so101 --test fetch --test words --test writing
+10 make-sign-6-stop stop make-sign-6
+10 make-sign-7 judge c5d22d00fe73cd6c65fd2d81b20a71e57d2a92e4 examples/door-sign fab
+10 make-cell-light-6 judge c5d22d00fe73cd6c65fd2d81b20a71e57d2a92e4 examples/blocks/cell-light fab
+3 exact-hub-stop stop exact-hub
+3 exact-brain-stop stop exact-brain-who
+1 m-grip4 judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blower/grip fab --effort 4
+2 m-brain2 judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/brain fab --effort 4
+3 m-walks2 judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/turtle-car/walks fab --effort 4
+5 m-drive2 judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blower/drive fab --effort 4
+6 m-hub2 judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/arm6/hub fab --effort 4
+10 m-window2 judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/roof-window/window fab --effort 4
+5 m-drive2-stop stop m-drive2
+10 m-wall2 judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/roof-window/wall fab --effort 4
+10 m-roof2 judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/roof-window fab --effort 4
+2 m-brain3 judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/brain fab --effort 4
+4 m-duck3 judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/duck/board fab --effort 4
+5 m-reader3 judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/busbars/reader fab --effort 4
+6 m-fetch judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/fetch fab --effort 4
+10 m-roof3 judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/blind/roof-window fab --effort 4
+10 roof-sim-old judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/roof-window sim worst_set_stops_at_40
+10 roof-sim-new judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/blind/roof-window sim worst_set_stops_at_40
+10 roof-old-fine judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/roof-window sim worst_set_stops_at_40 --whole --fine
+10 roof-old-exact judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/roof-window sim worst_set_stops_at_40 --whole --exact

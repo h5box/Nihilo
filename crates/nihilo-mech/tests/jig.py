@@ -216,7 +216,7 @@ def sight(d, i, clamp, wrong):
         (x, y, z), (a, b) = o["at"], o["size"]
         if o["kind"] == "window":
             way, least = lambda low, high: i.box((x, y), (a, b), low, high), 0.8
-        elif o["kind"] in ("light", "button"):
+        elif o["kind"] in ("light", "button", "shaft"):
             way, least = lambda low, high: cylinder(*i.at(x, y), min(a, b) / 2, low, high), 0.99
             if o["kind"] == "light" and rings:
                 whole, way = way, lambda low, high: whole(low, high).without(rings)

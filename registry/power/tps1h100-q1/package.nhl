@@ -1,0 +1,63 @@
+package "1.0.0"
+brief "To the supply, 40 V, 4 A, 80 mohm, tells its current, HTSSOP-14"
+
+use model/high-side
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Texas Instruments, SLVSCM2D, revision D,
+// DECEMBER 2019.
+part Tps1h100Q1 {
+    class other
+    brief "TPS1H100BQPWPRQ1, to the supply, 40 V, 4 A, 80 mohm, tells its current, HTSSOP-14"
+    pin 1 NC1 no-connect
+    pin 2 GND ground
+    pin 3 IN input vih 2V vil 800mV absolute -0.3V..7V
+    pin 4 NC2 no-connect
+    pin 5 6 7 OUT power-out operating 0V..40V
+    pin 8 9 10 VS power-in operating 5V..40V absolute ..48V
+    pin 11 NC3 no-connect
+    pin 12 DIAG_EN input vih 2V vil 800mV absolute -0.3V..7V
+    pin 13 CL analog absolute -0.3V..7V required
+    pin 14 CS analog absolute -2.7V..6.5V optional
+    pin EP EP ground
+    param open-while-low text "VS OUT: IN"
+    param quiet current 5mA
+    param mirror number 0.002
+    param fault current 10mA
+    param most current 10A
+    param set_volts voltage 1.233V
+    param set_ohms resistance 1kohm
+    param set_share number 2466
+    assumes "A resistor at CL lowers the limit to 2466 V divided by it; on ground it has its own."
+    assumes "A coil that it lets go draws its output below ground until 50 V stand across it."
+    assumes "Left out: that it waits 50 us before its output rises, and the slope of that, which takes some ten microseconds; and what it says while nothing is connected."
+    assumes "In a short the model holds the current at the limit, and CS tells that; left out: that it gets hot, lets go and tries again. S003 says what the part bears."
+    assumes "Left out: that it switches off at 175 C."
+    assumes "`watts` is what warms the junction from 25 C to its limit in still air: the document names no dissipation of its own."
+    assumes "Its supply pin bears 48 V only for 400 ms, and 40 V for good."
+    assumes "The body diode of its transistor, from the output to the supply, is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: sense ratio (page 7), sense fault amps (page 7), sense fault volts (page 7), limit volts (page 7), clamp (page 6), absolute (page 4)."
+    model {
+        switch pass VS OUT ron 80mohm roff 1Gohm limit 10A closed 0
+        diode back OUT VS is 1e-9A rs 40mohm bv 50V
+        load mirror VS CS amps 0A volts_min 1V
+        diode ends GND CS is 1e-12A rs 10ohm bv 4.75V
+        supply set CL GND volts 1.233V ohms 1kohm
+        resistor pull_in IN GND ohms 500kohm
+        resistor pull_diag_en DIAG_EN GND ohms 500kohm
+        load self VS GND amps 5uA volts_min 0.8V
+    }
+    behavior "model/high-side/high.c" { symbol high_side; supply VS on 3.7V off 3.2V }
+    rating { watts 3W; amps 4A; theta-ja 41C/W; theta-jb 2.7C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 4000V }
+    source {
+        maker "Texas Instruments"; mpn "TPS1H100BQPWPRQ1"; lcsc "C475505"
+        cpl 0deg guessed
+        datasheet "https://www.ti.com/lit/ds/symlink/tps1h100-q1.pdf"
+    }
+    footprint "HTSSOP-14" {
+        dual 14 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm rect
+        thermal EP 3.4mm x 5mm vias
+        pin1 -4.15mm 1.95mm
+    }
+    body 4.4mm x 5mm x 1.2mm color "#202020"
+}

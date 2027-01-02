@@ -1,0 +1,9 @@
+part,pad,name,kind
+Ncp5106b,1,VCC,power-in
+Ncp5106b,2,HIN,input
+Ncp5106b,3,LIN,input
+Ncp5106b,4,GND,ground
+Ncp5106b,5,LO,passive
+Ncp5106b,6,VS,passive
+Ncp5106b,7,HO,passive
+Ncp5106b,8,VB,passive

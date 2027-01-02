@@ -55,9 +55,7 @@ part Tcan1051gvQ1 {
     source {
         maker "Texas Instruments"; mpn "TCAN1051GVDRQ1"; lcsc "C190986"
         cpl 270deg guessed
-        price 0.7753USD; price 0.6245USD from 10; price 0.5491USD from 30
-        price 0.4737USD from 100; price 0.4279USD from 500; price 0.4049USD from 1000
-        as-of "2026-10-16"; datasheet "https://www.ti.com/lit/ds/symlink/tcan1051v-q1.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tcan1051v-q1.pdf"
     }
     footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
     body 3.9mm x 4.9mm x 1.75mm color "#202020"

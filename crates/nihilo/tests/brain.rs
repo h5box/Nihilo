@@ -31,7 +31,7 @@ fn errors(project: &Project, fidelity: Fidelity, only: &[&str]) -> Vec<(String, 
         let all: Vec<_> = chosen.map(|sc| s.spawn(|| play(sc))).collect();
         all.into_iter().map(|one| one.join().unwrap()).collect()
     });
-    assert_eq!(played.len(), if only.is_empty() { 8 } else { only.len() });
+    assert_eq!(played.len(), if only.is_empty() { 10 } else { only.len() });
     found.extend(findings(&d, &played).0);
     found.into_iter().filter(Diag::is_error).map(|d| (d.code, d.message)).collect()
 }
@@ -77,9 +77,8 @@ fn the_console_bears_a_spark_and_the_supply() {
     let wire = Injection::Source { volts: 24.0, ohms: 0.1 };
     let options = SessionOptions { fidelity: Fidelity::Exact, nodes: 1, chain: None };
     let mut s = Session::start(&image, &d, &options).unwrap();
-    let (rail, button) = (d.part_by_path("rail").unwrap(), d.part_by_path("button").unwrap());
+    let rail = d.part_by_path("rail").unwrap();
     s.stimulus(None, rail, "volts", 24.0, 0.0).unwrap();
-    s.stimulus(None, button, "shorted", 1.0, 0.0).unwrap();
     s.run_until(25e-3).unwrap();
     let working = s.snapshot().unwrap();
     for (pin, q, r) in pins {

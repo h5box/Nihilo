@@ -1,7 +1,9 @@
 #include "nh_model.h"
 
 static void press(nh_part *p) {
-    nh_tune(p, ELEM_S_CLOSED, nh_stimulus(p, STIM_PRESSED) < 0.5);
+    const bool up = nh_stimulus(p, STIM_PRESSED) < 0.5;
+    nh_tune(p, ELEM_FIRST_CLOSED, up);
+    nh_tune(p, ELEM_SECOND_CLOSED, up);
 }
 
 static void power(nh_part *p, void *state, bool on) {

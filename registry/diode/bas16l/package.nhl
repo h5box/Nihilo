@@ -22,9 +22,7 @@ part Bas16l {
     source {
         maker "onsemi"; mpn "BAS16LT1G"; lcsc "C94377"
         cpl 180deg guessed
-        price 0.0253USD; price 0.0196USD from 200; price 0.0164USD from 600
-        price 0.0131USD from 3000; price 0.0114USD from 9000; price 0.0105USD from 21000
-        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/bas16lt1-d.pdf"
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/bas16lt1-d.pdf"
     }
     footprint "SOT-23" {
         sot 3 pitch 0.95mm span 1.95mm pad 0.95mm x 0.56mm rect

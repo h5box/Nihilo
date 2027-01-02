@@ -1,3 +1,3 @@
-mpn,lcsc,cpl,as_of,usd,value,dcr,amps,peak-amps
-XAL4020-222MEC,C3151182,0deg guessed,2026-11-21,1:1.6523 10:1.6211 30:1.5982 100:1.5769 102:1.5769 104:1.5769,2.2uH,38.70mohm,5.5A,5.6A
-XAL4020-102MEC,C4555951,0deg guessed,2026-12-13,1:3.3028 10:2.8422 30:2.5554 100:2.2604 500:2.1276 1000:2.0702,1uH,14.60mohm,8.7A,8.7A
+mpn,lcsc,cpl,value,dcr,amps,peak-amps
+XAL4020-222MEC,C3151182,0deg guessed,2.2uH,38.70mohm,5.5A,5.6A
+XAL4020-102MEC,C4555951,0deg guessed,1uH,14.60mohm,8.7A,8.7A

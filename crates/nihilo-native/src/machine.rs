@@ -6,13 +6,13 @@
 //! that a unit sees is right. How far that puts one ground above another is reckoned from the current in the cable
 //! after a run, see [`Whole::shifts`].
 
-use crate::body::{Driven, Motion, Moves, Track};
+use crate::body::{Driven, Motion, Moves, Recorded, Track, Turned};
 use crate::build::{Image, build_driven};
 use crate::firmware::{Firmware, build_firmware};
 use crate::gather::Gathered;
 use crate::joints;
 use crate::number::Numbers;
-use crate::run::{At, run_while};
+use crate::run::{At, run_heard};
 use crate::session::{RunOptions, Session, SessionOptions};
 use nihilo_ir::machine::{Cable, CableEnd, CableId, Machine, MachineAction, MachineExpectation, MachineScenario, StopId, UnitId, Wire};
 use nihilo_ir::math::Exact as _;
@@ -72,6 +72,9 @@ pub struct Cutting {
     pub check: CheckResult,
 }
 
+/// Makes the image, in full or in the small form.
+type Builds = fn(&Project, &Design, &[Firmware], Option<&Driven>) -> Result<Image, Diags>;
+
 /// A [`Whole`] that is ready to run.
 pub struct Stand {
     pub whole: Whole,
@@ -104,7 +107,7 @@ fn henries_per_metre(w: &Wire) -> f64 {
 
 fn is_ground(m: &Machine, end: &CableEnd, at: PinRef) -> bool {
     let d = m.design(end.unit);
-    d.parts[at.part].pins[at.pin] == Some(d.ground)
+    d.parts[at.part].pins[at.pin].is_some_and(|net| d.is_zero(net))
 }
 
 /// Whether a wire joins the grounds of two units.
@@ -168,10 +171,13 @@ impl Builder<'_> {
                 if n == d.ground {
                     return self.d.ground;
                 }
-                self.d.nets.push(Net { name: name(&net.name), pins: Vec::new(), ..net.clone() });
+                self.d.nets.push(Net { name: name(&net.name), over: None, pins: Vec::new(), ..net.clone() });
                 self.d.nets.len() - 1
             })
             .collect();
+        for (n, net) in d.nets.iter().enumerate().filter(|(n, _)| *n != d.ground) {
+            self.d.nets[nets[n]].over = net.over.map(|ground| nets[ground]);
+        }
         let parts: Vec<Option<PartId>> = (d.parts.iter().enumerate())
             .map(|(p, part)| {
                 let pins = part.pins.iter().map(|n| n.map(|n| nets[n])).collect();
@@ -293,6 +299,7 @@ impl Builder<'_> {
             fails: Vec::new(),
             tells_temperature: false,
             lens: None,
+            screen: None,
             pins,
             ports: Vec::new(),
             functions: Vec::new(),
@@ -359,11 +366,6 @@ impl Whole {
         Ok(Whole { machine: m.clone(), design, project, parts, nets, cables })
     }
 
-    /// All its boards with their circuits in the small form, see [`crate::small`]. Only `scenario()` can be played with it.
-    #[doc(hidden)]
-    pub fn small(&self, firmware: &[Firmware]) -> Result<Image, Diags> {
-        crate::small::build(&self.project, &self.design, firmware)
-    }
     pub fn part(&self, unit: UnitId, part: PartId) -> Option<PartId> {
         self.parts[unit][part]
     }
@@ -554,25 +556,28 @@ impl Whole {
         })
     }
 
-    /// The link and the pin of each drive.
-    fn shafts(&self, moving: &Moving) -> Result<Vec<(usize, PinRef)>, Diag> {
-        let numbers = Numbers::of(&self.design);
-        let (mut out, mut used) = (Vec::new(), BTreeSet::new());
-        for (j, link) in self.machine.joints.iter().zip(&moving.joints) {
-            let Some(drive) = &j.drive else { continue };
-            let pin = PinRef { part: self.there(drive.unit, drive.part)?, pin: drive.pin };
-            if !used.insert(numbers.net(pin)) {
-                let text = format!("the shaft of {} moves two joints", self.machine.part_name(drive.unit, drive.part));
-                return Err(wrong(text).at_opt(j.origin.as_ref()).about(&j.name));
-            }
-            out.push((*link, pin));
-        }
-        Ok(out)
-    }
-
-    /// The bodies, and what on the boards moves them.
+    /// The bodies, what on the boards moves them, and what they move there.
     pub(crate) fn driven(&self, moving: &Moving) -> Result<Driven, Diag> {
-        Ok(Driven { bodies: moving.bodies.clone(), shafts: self.shafts(moving)? })
+        let numbers = Numbers::of(&self.design);
+        let (mut shafts, mut turned, mut used) = (Vec::new(), Vec::new(), BTreeSet::new());
+        for (j, link) in self.machine.joints.iter().zip(&moving.joints) {
+            let mut one = |unit, part, pin| {
+                let pin = PinRef { part: self.there(unit, part)?, pin };
+                if !used.insert(numbers.net(pin)) {
+                    let text =
+                        format!("the shaft of {} goes with two things: another joint, or the motor", self.machine.part_name(unit, part));
+                    return Err(wrong(text).at_opt(j.origin.as_ref()).about(&j.name).help("a shaft has one `drive` or one `turns`"));
+                }
+                Ok(pin)
+            };
+            if let Some(d) = &j.drive {
+                shafts.push((*link, one(d.unit, d.part, d.pin)?));
+            }
+            if let Some(t) = &j.turns {
+                turned.push(Turned { link: *link, pin: one(t.unit, t.part, t.pin)?, ratio: t.ratio, zero: t.zero });
+            }
+        }
+        Ok(Driven { bodies: moving.bodies.clone(), shafts, turned })
     }
 
     fn there(&self, unit: UnitId, part: PartId) -> Result<PartId, Diag> {
@@ -685,7 +690,9 @@ impl Whole {
             | Expectation::Lit { part, .. }
             | Expectation::LitThroughout { part, .. }
             | Expectation::Color { part, .. }
-            | Expectation::ColorThroughout { part, .. } => *part = self.there(unit, *part)?,
+            | Expectation::ColorThroughout { part, .. }
+            | Expectation::Shows { part, .. }
+            | Expectation::ShowsThroughout { part, .. } => *part = self.there(unit, *part)?,
             Expectation::Volts { net, .. } | Expectation::Frequency { net, .. } | Expectation::Pulses { net, .. } => {
                 *net = self.net(unit, *net)
             }
@@ -697,11 +704,21 @@ impl Whole {
 impl Stand {
     /// Compiles the firmware of all units and the simulator.
     pub fn build(m: &Machine, root: &Path, projects: &[&Project]) -> Result<Stand, Diags> {
+        Stand::with(m, root, projects, build_driven)
+    }
+
+    /// The same with the circuits of all boards in the small form, see [`crate::small`]: what it says is worth as much as the comparison of each
+    /// board with its own, and it says nothing of the parts, neither what flows in them nor how warm they get.
+    pub fn small(m: &Machine, root: &Path, projects: &[&Project]) -> Result<Stand, Diags> {
+        Stand::with(m, root, projects, crate::small::build_driven)
+    }
+
+    fn with(m: &Machine, root: &Path, projects: &[&Project], build: Builds) -> Result<Stand, Diags> {
         let whole = Whole::of(m, root, projects)?;
         let firmware = whole.firmware(projects)?;
         let (moving, notes) = Moving::new(m, |d| rotor(m, d));
         let driven = whole.driven(&moving)?;
-        let image = build_driven(&whole.project, &whole.design, &firmware, Some(&driven))?;
+        let image = build(&whole.project, &whole.design, &firmware, Some(&driven))?;
         Ok(Stand { whole, moving, image, notes })
     }
 
@@ -712,16 +729,20 @@ impl Stand {
 
     /// Plays a scenario to its end.
     pub fn play(&self, s: &mut Session, sc: &MachineScenario, o: &RunOptions) -> Result<Played, Diag> {
-        self.play_while(s, sc, o, &|_| Ok(()))
+        self.play_heard(s, sc, o, &|_| Ok(()), false)
     }
 
-    /// The same, with somebody who hears how far it is and may end it; see [`run_while`].
+    /// The same, with somebody who hears within a tenth of the seconds that are over how far it is, and may end it.
     pub fn play_while(&self, s: &mut Session, sc: &MachineScenario, o: &RunOptions, at: At) -> Result<Played, Diag> {
+        self.play_heard(s, sc, o, at, true)
+    }
+
+    fn play_heard(&self, s: &mut Session, sc: &MachineScenario, o: &RunOptions, at: At, closely: bool) -> Result<Played, Diag> {
         let mut whole = self.whole.scenario(sc)?;
         let own = whole.expects.len();
         let cutting = self.whole.cutting(sc);
         whole.expects.extend(cutting.iter().map(|(_, _, e)| e.clone()));
-        let mut report = run_while(s, &self.whole.design, &whole, o, &self.moves(sc), at)?;
+        let mut report = run_heard(s, &self.whole.design, &whole, o, &self.moves(sc)?, at, closely)?;
         let seen = report.checks.split_off(own.min(report.checks.len()));
         let motion = self.motion(s)?;
         let mut told = report.checks.iter().cloned();
@@ -740,12 +761,12 @@ impl Stand {
 
     /// How everything moved since the scenario began.
     pub fn motion(&self, s: &mut Session) -> Result<Motion, Diag> {
-        s.motion(self.moving.bodies.links.len(), self.moving.loose(), false)
+        s.motion(Recorded::of(&self.moving), false)
     }
 
     /// How everything moved since it was asked the last time, for runs without an end. It begins with where the last one ended.
     pub fn moved(&self, s: &mut Session) -> Result<Motion, Diag> {
-        s.motion(self.moving.bodies.links.len(), self.moving.loose(), true)
+        s.motion(Recorded::of(&self.moving), true)
     }
 
     /// The machine as it moved, to look at: 100 pictures a second, with the torque of every gear.
@@ -756,13 +777,16 @@ impl Stand {
             self.moving.joints.iter().map(joint).collect()
         };
         let base: Vec<Pose> = (0..count).map_while(|i| motion.base_at(i as f64 * PICTURE)).collect();
-        self.moving.film(&self.whole.machine, PICTURE, &of(|t| &t.angle), &of(|t| &t.torque), &base)
+        let thing = |k: usize| (0..count).filter_map(|i| motion.things_at(i as f64 * PICTURE).get(k).copied()).collect();
+        let things: Vec<Vec<Pose>> = (0..motion.things.len()).map(thing).collect();
+        self.moving.film(&self.whole.machine, PICTURE, &of(|t| &t.angle), &of(|t| &t.torque), &base, &things)
     }
 
     /// Where joints stand at the beginning of a scenario, and what it does to them, for [`Session::begin_moving`].
-    pub fn moves(&self, sc: &MachineScenario) -> Moves {
+    pub fn moves(&self, sc: &MachineScenario) -> Result<Moves, Diag> {
         let moves = |l: &usize| self.moving.bodies.links[*l].joint.axis().is_some();
-        let pose = self.moving.start(sc).into_iter().enumerate().filter(|(l, _)| moves(l)).collect();
-        Moves { pose, acts: self.moving.acts(&self.whole.machine, sc) }
+        let pose = self.moving.start(sc)?.into_iter().enumerate().filter(|(l, _)| moves(l)).collect();
+        let places = self.moving.things.iter().copied().zip(self.moving.places(sc)).collect();
+        Ok(Moves { pose, places, acts: self.moving.acts(&self.whole.machine, sc) })
     }
 }

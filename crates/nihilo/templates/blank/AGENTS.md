@@ -23,10 +23,13 @@ into the files a factory needs to build it. There is nothing to draw.
    volts>=60V amps>=20A"` finds them by what they stand, the cheapest first. `nihilo add
    sensor/sht40 --name env` brings one in and wires supply, ground and bus.
 3. **Write circuit and firmware.** `nihilo explain language` is the reference.
+   `nihilo explain example` is a whole device to copy from: a button, a light, text on a serial port.
    Firmware includes `board.h`, which is generated: a function wired as
    `mcu.pwm(tone)` is `BOARD_TONE` there. Never write a pin name into firmware.
    `nihilo explain board.h` prints it. `nihilo explain hal` has the functions firmware
-   may call; `nihilo explain button.h` shows the header a part brings, and
+   may call. There is no C library, so no `printf`, `strlen` or `malloc`: `hal_text.h` has
+   the length of a text, comparing, numbers to text and back, and `memcpy` and its kind;
+   `sqrtf` is the only mathematics. `nihilo explain button.h` shows the header a part brings, and
    `nihilo explain button_held` where a name comes from.
 4. **Let it run while you write.** Start `nihilo dev` once, in the background, and leave it
    on: whatever is saved is checked, built and running again, at the second where it was.
@@ -133,4 +136,5 @@ part or the value of a capacitor.
   the datasheet, link it, and say in a comment what you had to assume.
 - Report what was not verified. `nihilo explain limits` lists what the simulation
   does not cover.
-- Commit `nihilo.lock`; do not commit `build/`.
+- Commit `nihilo.lock`; do not commit `build/`. E012 says that the packages are others than
+  those it names, as after a new program: `nihilo update` takes them, and then judge anew.

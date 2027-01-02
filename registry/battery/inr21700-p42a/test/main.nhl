@@ -1,0 +1,43 @@
+// Its curve at rest, what a load takes from it, and the wrong way round.
+use passive
+use world/bench-supply
+use world/bench-load
+use battery/inr21700-p42a
+
+device Test {
+    net GND ground
+    net CELL 3.6V
+    net HIGH 5V
+    cell: Inr21700P42a
+    cell.PLUS -- CELL
+    cell.MINUS -- GND
+    CELL -- r: Res(100k) -- GND
+    HIGH -- idle: Res(10k) -- GND
+    harness {
+        load: BenchLoad
+        load.P -- CELL
+        load.N -- GND
+        high: BenchSupply
+        high.P -- HIGH
+        high.N -- GND
+        fill: BenchLoad
+        fill.P -- HIGH
+        fill.N -- CELL
+    }
+    board { test-points none }
+}
+
+scenario full for 0.4s {
+    set high.volts 0V
+    at 0.2s set cell.turned 1
+    expect volts CELL 4.1794V..4.1874V from 50ms to 0.2s
+    expect volts CELL -4.1874V..-4.1794V from 0.25s
+}
+
+scenario used for 0.4s {
+    set high.volts 0V
+    set cell.charge 0.6
+    at 0.2s set load.amps 10A
+    expect volts CELL 3.8094V..3.8174V from 50ms to 0.2s
+    expect volts CELL 3.6494V..3.6574V from 0.25s
+}

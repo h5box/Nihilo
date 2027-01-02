@@ -190,10 +190,17 @@ void hal_uart_init(hal_uart port, uint32_t baud) {
     pin_signal(port.rx, PUSH_PULL, PULL_UP);
 }
 
+static bool sends(int unit) {
+    uint32_t u = units[unit].base;
+    return u && (io_get(units[unit].enable) & BIT(units[unit].bit)) && (io_get(CR1(u)) & TE);
+}
+
 /* The core sleeps while more is waiting than the FIFO takes. */
 static void write(int unit, const uint8_t *from, size_t n) {
     uint32_t u = units[unit].base;
     serial *s = &ports[unit];
+    if (!sends(unit)) /* it has been stopped */
+        return;
     while (n) {
         if (io_get(ISR(u)) & TXFNF) {
             io_put(TDR(u), *from++);
@@ -213,11 +220,6 @@ static void write(int unit, const uint8_t *from, size_t n) {
 
 void hal_uart_write(hal_uart port, const void *data, size_t n) {
     write(port.unit, data, n);
-}
-
-static bool sends(int unit) {
-    uint32_t u = units[unit].base;
-    return u && (io_get(units[unit].enable) & BIT(units[unit].bit)) && (io_get(CR1(u)) & TE);
 }
 
 void uart_flush(void) {
@@ -264,6 +266,25 @@ int hal_uart_format(hal_uart port, char parity, int stop_bits) {
     pin_signal(port.tx, io_get(CR3(u)) & HDSEL ? OPEN_DRAIN : PUSH_PULL, PULL_UP);
     irqs_back(mask);
     return HAL_OK;
+}
+
+void hal_uart_stop(hal_uart port) {
+    uint32_t u = units[port.unit].base;
+    int irq = units[port.unit].irq;
+    bool was_on = sends(port.unit);
+    while (was_on && !(io_get(ISR(u)) & TC)) {
+    }
+    hal_pin_mode(port.tx.pin, HAL_IN_PULLDOWN);
+    hal_pin_mode(port.rx.pin, HAL_IN_PULLDOWN);
+    if (!was_on)
+        return;
+    uint32_t mask = irqs_off();
+    interrupt(port.unit); /* what has come in is lost when the unit goes off */
+    io_clear(CR1(u), UE);
+    io_put(CR1(u), 0);
+    io_put(NVIC_ICPR(irq), BIT(irq & 31));
+    io_clear(units[port.unit].enable, BIT(units[port.unit].bit));
+    irqs_back(mask);
 }
 
 /* -------------------------------------------------------------- hal_half.h */

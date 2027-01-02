@@ -1,0 +1,10 @@
+# Infineon, revision 2.5, 2020-09-21
+part,what,pin,low,high,page
+Bsc028n06ns,volts,,,60V,1
+Bsc028n06ns,gate,,,20V,3
+Bsc028n06ns,theta-ja,,,50K/W,3
+Bsc028n06ns,junction,,-55C,150C,3
+Bsc028n06ns,ambient,,,,-
+Bsc028n06ns,watts,,,2.5W,3
+Bsc028n06ns,amps,,,23A,3
+Bsc028n06ns,peak-amps,,,528A,3

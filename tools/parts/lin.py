@@ -91,7 +91,7 @@ def build(sheet, row):
     part.notes.append("Left out: the slopes on the wire, and that it switches off when it gets too hot.")
     part.rate_as_read("watts", "theta-ja", "junction", "ambient", "esd-hbm", "esd-bus")
     if "ambient" not in part.ratings:
-        part.ratings["ambient"] = "-40C..125C"
+        part.rate("ambient", "-40C..125C", None)
         part.limits.append(("ambient", "", "", "", "-"))
         part.estimate("The document names no ambient temperature: that of the usual grade for cars is an estimate.")
     part.to_board("theta_jb")

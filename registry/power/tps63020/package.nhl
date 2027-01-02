@@ -46,9 +46,7 @@ part Tps63020 {
     source {
         maker "Texas Instruments"; mpn "TPS63020DSJR"; lcsc "C15483"
         cpl 270deg
-        price 0.9842USD; price 0.8248USD from 10; price 0.7114USD from 30
-        price 0.6178USD from 100; price 0.6079USD from 500; price 0.5899USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tps63020.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps63020.pdf"
     }
     // The maker's land pattern, DSJ (R-PVSON-N14).
     footprint "VSON-14-4x3" {

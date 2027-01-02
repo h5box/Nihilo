@@ -2,6 +2,18 @@
 
 export const REPORT = {
   en: {
+    not_evaluated: "Not evaluated", open_count: "{n} open", nothing_open: "No open items within the scope of the verification.", no_package: "No valid package for the current source. Run `nihilo fab` for this board.", units: "{first} – {last} ({n} units)", and_more: "and {n} more",
+    scenarios_passed: "Scenarios passed: {n}", attacks_survived: "Stress tests passed: {n}", test_finds: "Production test coverage: {share}",
+    reasons: {
+      unnoticed: "No scenario covers the affected function, so the effect of the stress test is unknown.", limit: "No maximum temperature is specified for this part. Its heating was not evaluated.",
+      safety: "Single component failures were not evaluated: the source defines no `safety` requirements.", untested: "The production test has not been generated.",
+      undetected: "Not detected by the production test: {group} (possible faults: {n}). Inspect {parts}.",
+      load_part: "{net} is rated for {made}, but reaches at most {seen} in the scenarios (`{scenario}`). Higher loads were not evaluated.", load_none: "{net} is rated for {made}, but no scenario defines its current. Trace heating and voltage drop were not evaluated.",
+      entry: "{pin} feeds {net} with up to {amps}, but the source does not say where this current enters the board. Trace heating and voltage drop of {net} were not evaluated.",
+      junction: "{part} dissipates {watts}. Calculated junction temperature {inside} °C, ambient {around} °C. Only the ambient limit ({limit} °C) is specified; the junction temperature was not evaluated.",
+      mean: "{part} carries the switching current of {chip}. Only mean values were simulated; its heating was not evaluated.", torn: "Scenarios with a disconnected pin were not run: {scenarios}.", several: "Scenario `{scenario}` involves several devices. Component failures were not evaluated in it.",
+    },
+    undetected: { plugs: "open or bridged connector contacts", capacitors: "missing or open capacitors masked by parallel ones", guards: "missing, reversed or open surge protection", silent: "faults without measurable effect", bridges: "solder bridges", opens: "open joints", others: "other missing or reversed parts" },
     board: "Board", heat: "Thermal", checks: "Checks",
     top_side: "Top", bottom_side: "Bottom", layers: "Layers", components: "Components", size: "Dimensions", size_limit: "Maximum dimensions", comma: ", ", unit_cost: "Unit cost at {n} pcs",
     net: "Net", no_net: "Select a net to highlight", nominal: "Nominal voltage", trace_length: "Trace length", trace_width: "Minimum trace width", vias: "Vias", rail_current: "Load current", rail_drop: "Maximum IR drop",
@@ -38,6 +50,18 @@ export const REPORT = {
     },
   },
   zh: {
+    not_evaluated: "未评估项", open_count: "{n} 项未评估", nothing_open: "验证范围内没有未评估项。", no_package: "当前源文件没有有效的生产文件包。请对该板运行 `nihilo fab`。", units: "{first} – {last}（共 {n} 块）", and_more: "等，另有 {n} 项",
+    scenarios_passed: "通过场景：{n}", attacks_survived: "通过异常测试：{n}", test_finds: "产测覆盖率：{share}",
+    reasons: {
+      unnoticed: "没有场景覆盖受影响的功能，该异常测试的后果未知。", limit: "该元件未规定最高温度，温升未评估。",
+      safety: "单个元件失效的后果未评估：源文件未定义 `safety` 要求。", untested: "尚未生成产测方案。",
+      undetected: "产测无法检出：{group}（可能的缺陷 {n} 种）。请检查 {parts}。",
+      load_part: "{net} 的设计电流为 {made}，场景中最大只到 {seen}（`{scenario}`）。更高负载未评估。", load_none: "{net} 的设计电流为 {made}，但没有场景给出其电流。走线温升和压降未评估。",
+      entry: "{pin} 向 {net} 供电，最大 {amps}，但源文件未说明电流从何处进入电路板。{net} 的走线温升和压降未评估。",
+      junction: "{part} 功耗 {watts}，计算结温 {inside} °C，环境 {around} °C。该元件只规定了环境温度上限（{limit} °C），结温未评估。",
+      mean: "{part} 承载 {chip} 的开关电流。仿真只用了平均值，温升未评估。", torn: "引脚断开的场景未运行：{scenarios}。", several: "场景 `{scenario}` 涉及多台设备，其中的元件失效未评估。",
+    },
+    undetected: { plugs: "接插件触点虚焊或连锡", capacitors: "被并联电容掩盖的电容漏件或虚焊", guards: "浪涌防护元件漏件、反向或虚焊", silent: "没有可测影响的缺陷", bridges: "连锡", opens: "虚焊", others: "其他元件漏件或反向" },
     board: "电路板", heat: "温度", checks: "验证",
     top_side: "正面", bottom_side: "背面", layers: "层数", components: "元件数", size: "外形尺寸", size_limit: "尺寸上限", comma: "、", unit_cost: "单台成本（{n} 台）",
     net: "网络", no_net: "选择要高亮的网络", nominal: "标称电压", trace_length: "走线总长", trace_width: "最小线宽", vias: "过孔数", rail_current: "负载电流", rail_drop: "最大压降",

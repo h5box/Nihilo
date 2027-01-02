@@ -1,0 +1,79 @@
+package "1.0.0"
+brief "Steps down, 8.4 V or 4.2 V, 1500 mA, QFN-16"
+
+use model/step-down-charger
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: NanJing Top Power ASIC Corp., revision 2.4.
+part Tp5100 {
+    class other
+    brief "TP5100, steps down, 8.4 V or 4.2 V, 1500 mA, QFN-16"
+    pin 1 4 5 16 VIN power-in operating 4.5V..12V absolute ..18V
+    pin 2 3 LX power-out required
+    pin 6 PWR_ONN analog optional
+    pin 7 GND ground
+    pin 8 VS analog required
+    pin 9 BAT analog absolute 0V..9V required
+    pin 10 VREG power-out optional
+    pin 11 TS analog required
+    pin 12 RTRICK analog optional
+    pin 13 CS analog optional
+    pin 14 STDBY open-drain drive 60ohm  optional
+    pin 15 CHRG open-drain drive 60ohm  optional
+    pin EP EP ground
+    param hertz frequency 400kHz
+    param sense voltage 100mV
+    param full voltage 8.4V
+    param slow number 0.6905
+    param slow_back number 0.009524
+    param slow_share number 0.3
+    param end_share number 0.1
+    param after number 0
+    param again number 0.98214
+    param again_share number 0
+    param filter time 1.8ms
+    param asleep voltage 30mV
+    param awake voltage 100mV
+    param too_much number 1.07
+    param too_much_off number 1.02
+    param widest number 1
+    param shortest time 100ns
+    param busy current 0A
+    param idle current 120uA
+    param other number 0.5
+    param cold number 0.8
+    param hot number 0.45
+    param ts_of_input number 0
+    need decoupling VIN 10uF within 10mm
+    need diode GND to LX under VIN
+    assumes "Left out: what PWR_ON- does."
+    assumes "CS high charges to 8.4 V, open to 4.2 V, and on ground it is off. That it rests at half of VREG while it is open is an estimate."
+    assumes "Left out: that it stops when it is too hot."
+    assumes "At which voltage of the cell it opens its switch at once is an estimate, 107 % of the full one, and 102 % to go on."
+    assumes "That it makes no pulse of less than 100 ns is an estimate, and so is how fast its two loops answer."
+    assumes "The voltage of VREG is an estimate, 3.3 V behind 100 ohm."
+    assumes "Read by one person only so far, where all else was read by two: frequency (page 6), duty most (page 6), slow hysteresis (page 6), sleep enter (page 6), sleep leave (page 6), other voltage (page 6), filter time (page 7), thermistor counts (page 7), slow ohms (page 12)."
+    model {
+        switch high VIN LX ron 170mohm roff 1Gohm
+        load self VIN GND amps 120uA volts_min 1V
+        supply inner VREG GND volts 3.3V ohms 100ohm
+        resistor cs_up VREG CS ohms 1Mohm
+        resistor cs_down CS GND ohms 1Mohm
+        supply trick RTRICK GND volts 1V ohms 400kohm
+        load leak BAT GND amps 6uA volts_min 0.5V
+    }
+    behavior "model/step-down-charger/charge.c" { symbol step_down_charger_model; supply VIN on 3.6V off 3.4V }
+    rating { amps 1500mA; junction ..120C; ambient -20C..85C }
+    source {
+        maker "NanJing Top Power ASIC Corp."; mpn "TP5100"; lcsc "C379389"
+        cpl 0deg guessed
+        datasheet "https://www.toppwr.com/uploadfile/file/20260625/6a3cbb6f9d2e1.pdf"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "QFN-16" {
+        quad 16 pitch 0.65mm span 3.9mm..4.1mm x 3.9mm..4.1mm flat 0.45mm..0.65mm x 0.25mm..0.35mm
+        thermal EP 2.1mm x 2.1mm vias
+        pin1 -2.95mm 0.975mm
+    }
+    body 4mm x 4mm x 0.9mm color "#202020"
+}

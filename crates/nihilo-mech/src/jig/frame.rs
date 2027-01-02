@@ -214,7 +214,7 @@ fn view(item: &Item, o: &Opening, by: f64, finger: f64, contacts: &[Contact]) ->
         // A plug without a direction comes from above.
         OpeningKind::Plug if item.plug_direction(o).is_some() => None,
         OpeningKind::Window | OpeningKind::Plug => Some(item.rect((o.at_mm.0, o.at_mm.1), (w + 2.0 * by, h + 2.0 * by))),
-        OpeningKind::Light => Some(circle(at, w / 2.0 + by)),
+        OpeningKind::Light | OpeningKind::Shaft => Some(circle(at, w / 2.0 + by)),
         OpeningKind::Button => Some(circle(at, room().fold(finger / 2.0, f64::min).max(w / 2.0) + by)),
         OpeningKind::Vent | OpeningKind::Sound => None,
     }

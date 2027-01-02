@@ -1,0 +1,6 @@
+part,pad,name,kind
+Max4372,1,GND,ground
+Max4372,2,OUT,analog
+Max4372,3,VCC,power-in
+Max4372,4,RSP,analog
+Max4372,5,RSN,analog

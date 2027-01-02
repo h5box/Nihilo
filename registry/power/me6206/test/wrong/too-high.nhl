@@ -1,0 +1,23 @@
+// C004
+// A tenth more than its input bears.
+use passive
+use power/me6206
+use world/bench-supply
+use world/bench-load
+
+device Wrong {
+    net MAIN 7.15V
+    net OUT 3.3V
+    net GND ground
+    u: Me6206
+    u.Vin -- MAIN
+    u.Vss -- GND
+    u.Vout -- OUT
+    OUT -- r: Res(10k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+    board { test-points none }
+}

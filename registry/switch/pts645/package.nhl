@@ -28,9 +28,7 @@ part Pts645 {
     source {
         maker "C&K"; mpn "PTS645SM43SMTR92 LFS"; lcsc "C221880"
         cpl 0deg guessed
-        price 0.2867USD; price 0.214USD from 50; price 0.1826USD from 150
-        price 0.1826USD from 1000; price 0.1826USD from 2000; price 0.1826USD from 5000
-        as-of "2026-10-17"; datasheet "https://docs.rs-online.com/cb61/A700000015768483.pdf"
+        datasheet "https://docs.rs-online.com/cb61/A700000015768483.pdf"
     }
     footprint "SMT-G-4.3" {
         pad 1 rect 1.3mm x 1.55mm at -2.25mm -3.975mm

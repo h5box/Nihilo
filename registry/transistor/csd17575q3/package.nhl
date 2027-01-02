@@ -25,9 +25,7 @@ part Csd17575q3 {
     source {
         maker "Texas Instruments"; mpn "CSD17575Q3"; lcsc "C529277"
         cpl 270deg guessed
-        price 1.0261USD; price 0.8147USD from 10; price 0.7098USD from 30
-        price 0.6049USD from 100; price 0.459USD from 500; price 0.4262USD from 1000
-        as-of "2026-10-19"; datasheet "https://www.ti.com/lit/ds/symlink/csd17575q3.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/csd17575q3.pdf"
     }
     footprint "VSON-CLIP-8" {
         pad 1 rect 0.63mm x 0.5mm at -1.435mm 0.975mm

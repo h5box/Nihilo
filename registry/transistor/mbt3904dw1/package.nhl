@@ -29,9 +29,7 @@ part Mbt3904dw1 {
     source {
         maker "onsemi"; mpn "MBT3904DW1T1G"; lcsc "C110150"
         cpl 180deg guessed
-        price 0.0271USD; price 0.0225USD from 200; price 0.0199USD from 600
-        price 0.0179USD from 3000; price 0.0164USD from 9000; price 0.0158USD from 21000
-        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/mbt3904dw1t1-d.pdf"
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/mbt3904dw1t1-d.pdf"
     }
     footprint "SOT-363" {
         dual 6 pitch 0.65mm span 1.84mm pad 0.66mm x 0.3mm rect

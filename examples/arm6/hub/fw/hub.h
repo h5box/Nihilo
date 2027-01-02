@@ -53,6 +53,8 @@ typedef struct {
     rail_state rail_told;
     rail_sight seen;
     int32_t servos_mv;
+    uint8_t servos_low;        /* ticks that their supply has been too low */
+    bool servos_shorted;       /* until `clear` */
     uint8_t waits[HUB_ON_CAN]; /* ticks that a request may still wait for its answer */
     bool lively;               /* the servos may accelerate as the way asks, not as gently as the factory wants */
     joint_group_state told;
@@ -82,6 +84,8 @@ void hub_init(hub *h);
 /* HUB_HERTZ times a second. The line of the emergency stop has cut the power by itself when it opens. Returns whether
  * the switch of the power shall be closed. */
 bool hub_tick(hub *h, const rail_sight *see);
+/* Whether the converter for the servos shall work. */
+bool hub_feeds_servos(const hub *h);
 void hub_frame(hub *h, const joint_can_frame *in);
 void hub_servo_byte(hub *h, uint8_t byte);
 void hub_char(hub *h, char c);

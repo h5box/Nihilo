@@ -1,0 +1,6 @@
+part,pad,name,kind
+Lm20,1,NC,no-connect
+Lm20,2,GND,ground
+Lm20,5,GND,ground
+Lm20,3,OUT,analog
+Lm20,4,VP,power-in

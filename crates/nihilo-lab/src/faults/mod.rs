@@ -10,7 +10,7 @@ mod told;
 pub(crate) mod watch;
 
 use crate::Watch;
-use crate::crew::{Clock, UnderWay};
+use crate::crew::{Clock, News, UnderWay};
 use crate::kept::{self, Kept};
 use crate::redteam::bench::Bench;
 use crate::redteam::device::Surface;
@@ -165,11 +165,14 @@ fn whole(p: &Project, d: &Design, firmware: &[Firmware], o: &FaultsOptions) -> S
 /// Not which faults were asked for: what is found of one by itself is good for all of them, on another machine as well.
 fn base(p: &Project, d: &Design, firmware: &[Firmware]) -> String {
     let flashed: Vec<&str> = firmware.iter().map(|f| f.sha256.as_str()).collect();
-    kept::name(&[&kept::device(&kept::circuit(d)), &text_of_models(p, d), &flashed.join(" ")])
+    kept::name(&[&kept::beside_firmware(&kept::circuit(d)), &text_of_models(p, d), &flashed.join(" ")])
 }
 
 /// Plays the faults of a device. Its promises are those of its `safety` block, which it has.
 pub fn faults(p: &Project, d: &Design, o: &FaultsOptions, store: &Kept, w: &mut Watch) -> Result<FaultsReport, Diags> {
+    if let Some(unable) = d.one_ground_only("`faults`") {
+        return Err(unable.into());
+    }
     let none = Safety::default();
     let safety = d.safety.as_ref().unwrap_or(&none);
     let all = list::faults(d);
@@ -464,7 +467,9 @@ impl<'a> Crew<'a> {
                 .flat_map(|(p, rig)| p.cases.iter().map(move |c| (*c, rig)))
                 .collect();
             jobs.retain(|(_, case)| !lost.contains(case));
-            let done = self.each(w, round, &jobs, |job| job.1, |job| self.once(&name(job), || self.try_at(rigs[&job.1], job.1, job.0)))?;
+            let broken = |seen: &Vec<Seen>| seen.iter().find_map(|s| Some(s.breach.as_ref()?.line));
+            let play = |job: &(usize, usize)| self.once(&name(job), || self.try_at(rigs[&job.1], job.1, job.0));
+            let done = self.each(w, round, &jobs, |job| job.1, play, broken)?;
             found.extend(jobs.into_iter().zip(done));
             for ((m, case), seen) in found {
                 let k = known.get_mut(&case).expect("it was asked for");
@@ -479,6 +484,7 @@ impl<'a> Crew<'a> {
                 &hot,
                 |c| *c,
                 |c| self.once(&format!("chain {round} {c}"), || self.chain(*c, &known[c]).map_err(|e| e.0)).map_err(Diags),
+                |chain| chain.as_ref().ok()?.0.iter().find_map(|(.., seen)| Some(seen.breach.as_ref()?.line)),
             )?;
             for (case, chain) in hot.iter().zip(chains) {
                 let (runs, slow) = chain?;
@@ -517,6 +523,7 @@ impl<'a> Crew<'a> {
             &quiet,
             |c| *c,
             |c| self.once(&format!("second {c}"), || self.second(*c, &both, excluded).map_err(|e| e.0)).map_err(Diags),
+            |_| None,
         )?;
         for (case, found) in quiet.iter().zip(seconds) {
             let found = found?;
@@ -529,22 +536,30 @@ impl<'a> Crew<'a> {
         Ok(())
     }
 
-    /// `case` is what a job is about.
+    /// `case` is what a job is about, `broken` the line of a promise that it broke.
     fn each<J: Sync, R: Send>(
         &self,
         w: &mut Watch,
         round: usize,
         jobs: &[J],
-        case: impl Fn(&J) -> usize,
+        case: impl Fn(&J) -> usize + Sync,
         f: impl Fn(&J) -> R + Sync,
+        broken: impl Fn(&R) -> Option<usize>,
     ) -> Result<Vec<R>, Diags> {
         let mut clock = Clock::new(jobs.len());
         let total = jobs.len();
         let name = |j: &J| self.faults[self.cases[case(j)].faults[0]].name.clone();
-        let news = |done: usize, _: &R, under: &UnderWay| {
-            clock.strikes(done, 50).then(|| format!("round {round}: {done}/{total}{}", clock.left(done, under)))
+        let mut heard: BTreeSet<String> = BTreeSet::new();
+        let news = |done: usize, (who, r): &(String, R), under: &UnderWay| {
+            // Whoever has to repair it need not wait for the end.
+            if let Some(line) = broken(r).filter(|_| heard.insert(who.clone())) {
+                let promise = &self.player.lines[line].promise.text;
+                return Some(News::Heard(format!("round {round}: {done}/{total}{}, `{who}` breaks `{promise}`", clock.left(done, under))));
+            }
+            clock.strikes(done, 50).then(|| News::Far(format!("round {round}: {done}/{total}{}", clock.left(done, under))))
         };
-        w.each_named(&format!("round {round}"), jobs, name, f, news)
+        let done = w.each_named(&format!("round {round}"), jobs, name, |j| (name(j), f(j)), news)?;
+        Ok(done.into_iter().map(|(_, r)| r).collect())
     }
 
     /// Whether something may break next because of what broke.

@@ -1,56 +1,71 @@
 # Written by nihilo. Commit it; do not edit it.
 
+format = 1
+
 [packages."comms/can"]
 version = "1.0.0"
-sha256 = "83b6ca716feffcf8640e0cae9a5d14dd112f07728e84b8b929853e4c483f1081"
+sha256 = "e615bf2c2effac6a149b85efbbaf8fcba8848c0a69840fa31f9aaeee4864cd56"
+from = "nihilo 0.1.0"
 
 [packages."connector/amass"]
 version = "1.0.0"
-sha256 = "688182fc6d7927aeaefa2bc2c5fa94de77001f3189db6da416d4ef1fe3d7af7b"
+sha256 = "3abaac9ce93e3e9a574487816e9c5262d71e82b0d21ac91534713fc52f72d60d"
+from = "nihilo 0.1.0"
 
 [packages."connector/jst-gh"]
 version = "1.0.0"
-sha256 = "50a9d426e717439983051b809a852681118f5d2fa77888b83d590879f3398acf"
+sha256 = "68e01294b6b99e47cea761b153cb2ffb209baeee2ca8974365428600af192a7e"
+from = "nihilo 0.1.0"
 
 [packages."crystal/yxc-3225"]
 version = "1.0.0"
-sha256 = "d8dbc3770dcd52ebf7e674bdee1bbca99d1e13ffc1468c3a5a8c5ad6dc57acd4"
+sha256 = "50d8f6734e79414d64fe94deea6a6ac5838218ba5fe2481d154f6d437d092087"
+from = "nihilo 0.1.0"
 
 [packages."firmware/foc"]
 version = "1.0.0"
-sha256 = "f5fd4132ae9178187df862167018622051d77ea1b42cfd8e6fd441dc50be995d"
+sha256 = "f0099832c69b6d6838c63e3f27b8de0b4afa5c3c0989c6cb0598da095eb076e6"
+from = "nihilo 0.1.0"
 
 [packages."firmware/joint-buses"]
 version = "1.0.0"
 sha256 = "d30a2d6544c911c8e47050165db127634abfd1758fc4a861ad728facc46aac2f"
+from = "nihilo 0.1.0"
 
 [packages."firmware/joint-can"]
 version = "1.0.0"
-sha256 = "f187e0d03e69e1c7d9d041c865c00c171b4d5e70d13ea45c4ac5ea8f3922c316"
+sha256 = "d462b4623021d0c8b488fcbfd07f7805c678cf85d1e239d143fd2a317076c76d"
+from = "nihilo 0.1.0"
 
 [packages."firmware/joint-group"]
 version = "1.0.0"
 sha256 = "082029465808bc4162380a6cfcc1623c9e318c6cb8f1974b37a3c9b3432e1737"
+from = "nihilo 0.1.0"
 
 [packages."firmware/motion"]
 version = "1.0.0"
 sha256 = "72e1f96979224489cb9430b9aa0e8aa00aab5786fb6053a3898307209d19ef8b"
+from = "nihilo 0.1.0"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "aa23ae965504afa3fad6317743232a38a14321b5238922f57d47c2377428cc4a"
+sha256 = "507c06c074ed88c333735ca5cf5e0254fc626cdb800133027de5af5d7cf8501d"
+from = "nihilo 0.1.0"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+sha256 = "3290e2973ea2ce4498f32bc37b2c7284b2066062752f6b6a7ba94ea02715f788"
+from = "nihilo 0.1.0"
 
 [packages."world/bench-supply"]
 version = "1.0.0"
 sha256 = "e1c13011bc1f298dfd8453691fe21b5020fc49d6d354d813fdf9099e3091b702"
+from = "nihilo 0.1.0"
 
 [packages."world/terminal"]
 version = "1.0.0"
 sha256 = "4cf9ec5b5dd85d5e0fc0fc49fe6c122b98627166c13b426b82cecf1f2aecc79f"
+from = "nihilo 0.1.0"
 
 [pins]
 "mcu.computer" = ["PC1", "PC0"]

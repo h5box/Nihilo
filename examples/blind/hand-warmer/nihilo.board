@@ -1,0 +1,1299 @@
+# The finished board of handwarmer, written by nihilo. Commit it: as long as it is there and the source still fits it, nothing on the board
+# moves, whatever a later version of the program would do. Delete it to have the board laid out anew.
+
+format = 1
+
+# How much warmer than the board its copper gets at the warmest place of a large current; 0 if nowhere too warm.
+warm_kelvin = 0.0
+
+# Sums over what the source said when this board was made. One that differs tells that the board must be judged again.
+# The outline, layers, holes and rules of the board:
+shape = "1ceafd3e"
+# The texts and designators on it:
+letters = "c73131e0"
+
+# Side, x and y in millimetres, degrees, and a sum over what the source and the package say of the part.
+[parts]
+"a1.r1" = "top 9.6 7.4 90 6c68452a"
+"a1.r2" = "top 11.2 7.4 90 eaa2f1a7"
+"a1.r3" = "top 12.8 7.4 90 e88c78ec"
+"a1.r4" = "top 14.4 7.4 90 5935dbf1"
+"a1.r5" = "top 16 7.4 90 0912a120"
+"a1.r6" = "top 17.6 7.4 90 7c3d7959"
+"a1.r7" = "top 19.2 7.4 90 75016e3f"
+"a1.r8" = "top 20.8 7.4 90 f6fb75d8"
+"a1.r9" = "top 22.4 7.4 90 a909b807"
+"a1.r10" = "top 24 7.4 90 3aae6ca9"
+"a1.r11" = "top 25.6 7.4 90 2d1a05c8"
+"a1.r12" = "top 27.2 7.4 90 ae554ffb"
+"a1.r13" = "top 28.8 7.4 90 fc6a8090"
+"a1.r14" = "top 30.4 7.4 90 c49fbf28"
+"a2.r1" = "top 35.6 7.4 90 af895c21"
+"a2.r2" = "top 37.2 7.4 90 03b0330b"
+"a2.r3" = "top 38.8 7.4 90 e8091750"
+"a2.r4" = "top 40.4 7.4 90 967028d7"
+"a2.r5" = "top 42 7.4 90 c62bb975"
+"a2.r6" = "top 43.6 7.4 90 0aae43fc"
+"a2.r7" = "top 45.2 7.4 90 b2ae9086"
+"a2.r8" = "top 46.8 7.4 90 060ea2b1"
+"a2.r9" = "top 48.4 7.4 90 f688233d"
+"a2.r10" = "top 50 7.4 90 7ef91bb2"
+"a2.r11" = "top 51.6 7.4 90 d0db0d37"
+"a2.r12" = "top 53.2 7.4 90 e4865875"
+"a2.r13" = "top 54.8 7.4 90 3bb44cfe"
+"a2.r14" = "top 56.4 7.4 90 119ee52e"
+"b1.r1" = "top 30.4 10.4 270 38890232"
+"b1.r2" = "top 28.8 10.4 270 1e7b9f4a"
+"b1.r3" = "top 27.2 10.4 270 32dd5574"
+"b1.r4" = "top 25.6 10.4 270 674aa996"
+"b1.r5" = "top 24 10.4 270 e71a7b97"
+"b1.r6" = "top 22.4 10.4 270 d3c015f9"
+"b1.r7" = "top 20.8 10.4 270 10137d62"
+"b1.r8" = "top 19.2 10.4 270 45014101"
+"b1.r9" = "top 17.6 10.4 270 0d2a77bb"
+"b1.r10" = "top 16 10.4 270 7c02f955"
+"b1.r11" = "top 14.4 10.4 270 2067570f"
+"b1.r12" = "top 12.8 10.4 270 66a75e97"
+"b1.r13" = "top 11.2 10.4 270 41770919"
+"b1.r14" = "top 9.6 10.4 270 2afa9718"
+"b2.r1" = "top 56.4 10.4 270 f830e382"
+"b2.r2" = "top 54.8 10.4 270 6cd445ec"
+"b2.r3" = "top 53.2 10.4 270 ab9a31dd"
+"b2.r4" = "top 51.6 10.4 270 a33f92a9"
+"b2.r5" = "top 50 10.4 270 f2d2b690"
+"b2.r6" = "top 48.4 10.4 270 ea4eb301"
+"b2.r7" = "top 46.8 10.4 270 532949cf"
+"b2.r8" = "top 45.2 10.4 270 2bb21604"
+"b2.r9" = "top 43.6 10.4 270 41e8e566"
+"b2.r10" = "top 42 10.4 270 f63e7093"
+"b2.r11" = "top 40.4 10.4 270 f4ec40c9"
+"b2.r12" = "top 38.8 10.4 270 bbd67526"
+"b2.r13" = "top 37.2 10.4 270 6fd5906d"
+"b2.r14" = "top 35.6 10.4 270 3c51ff07"
+"c1.r1" = "top 9.6 29.2 90 b0f4d582"
+"c1.r2" = "top 11.2 29.2 90 2e892f55"
+"c1.r3" = "top 12.8 29.2 90 d285cc54"
+"c1.r4" = "top 14.4 29.2 90 539d7a0f"
+"c1.r5" = "top 16 29.2 90 47487b90"
+"c1.r6" = "top 17.6 29.2 90 226e5ab7"
+"c1.r7" = "top 19.2 29.2 90 80b9714d"
+"c1.r8" = "top 20.8 29.2 90 e0af06a8"
+"c1.r9" = "top 22.4 29.2 90 837e5d35"
+"c1.r10" = "top 24 29.2 90 8d69d147"
+"c1.r11" = "top 25.6 29.2 90 5f55af18"
+"c1.r12" = "top 27.2 29.2 90 694f05f1"
+"c1.r13" = "top 28.8 29.2 90 24a81080"
+"c1.r14" = "top 30.4 29.2 90 23ffbdf8"
+"c2.r1" = "top 35.6 29.2 90 7480f67f"
+"c2.r2" = "top 37.2 29.2 90 dc5f7181"
+"c2.r3" = "top 38.8 29.2 90 7ef585c0"
+"c2.r4" = "top 40.4 29.2 90 a4419345"
+"c2.r5" = "top 42 29.2 90 1cf9527b"
+"c2.r6" = "top 43.6 29.2 90 4bc81924"
+"c2.r7" = "top 45.2 29.2 90 f22232b6"
+"c2.r8" = "top 46.8 29.2 90 f097e14f"
+"c2.r9" = "top 48.4 29.2 90 f0a88843"
+"c2.r10" = "top 50 29.2 90 6c8010ea"
+"c2.r11" = "top 51.6 29.2 90 3758a525"
+"c2.r12" = "top 53.2 29.2 90 e5a19f7b"
+"c2.r13" = "top 54.8 29.2 90 5bf50b4e"
+"c2.r14" = "top 56.4 29.2 90 60f999fe"
+"cbat" = "top 40.5 23.75 270 371095fb"
+"cell" = "top 4.3 8 0 07cb7906"
+"cguard" = "top 33.75 25.25 0 7f4abf65"
+"chg" = "top 18 17.5 0 23a52ed4"
+"chg.c_bat" = "top 19.75 13.75 180 4d19d131"
+"chg.c_vcc" = "top 13.25 16.5 90 aca314fa"
+"cin" = "top 11.25 13.5 180 371095fb"
+"cprot" = "top 20.75 4.5 270 7f4abf65"
+"csys" = "top 28.5 26 90 7f4abf65"
+"d1.r1" = "top 30.4 32.2 270 69f985a4"
+"d1.r2" = "top 28.8 32.2 270 373dbabc"
+"d1.r3" = "top 27.2 32.2 270 3bd8a23a"
+"d1.r4" = "top 25.6 32.2 270 b3c23270"
+"d1.r5" = "top 24 32.2 270 81050409"
+"d1.r6" = "top 22.4 32.2 270 1e79bd87"
+"d1.r7" = "top 20.8 32.2 270 97b13d54"
+"d1.r8" = "top 19.2 32.2 270 bc6076cf"
+"d1.r9" = "top 17.6 32.2 270 82901b75"
+"d1.r10" = "top 16 32.2 270 b360cc9b"
+"d1.r11" = "top 14.4 32.2 270 a16ede01"
+"d1.r12" = "top 12.8 32.2 270 0091e709"
+"d1.r13" = "top 11.2 32.2 270 f87f66a7"
+"d1.r14" = "top 9.6 32.2 270 3403e206"
+"d2.r1" = "top 56.4 32.2 270 d9d64f74"
+"d2.r2" = "top 54.8 32.2 270 80bb69d2"
+"d2.r3" = "top 53.2 32.2 270 d473c6e3"
+"d2.r4" = "top 51.6 32.2 270 190574b7"
+"d2.r5" = "top 50 32.2 270 1ce9defe"
+"d2.r6" = "top 48.4 32.2 270 61ade8cf"
+"d2.r7" = "top 46.8 32.2 270 e9f3d4c1"
+"d2.r8" = "top 45.2 32.2 270 615a998a"
+"d2.r9" = "top 43.6 32.2 270 22ebd500"
+"d2.r10" = "top 42 32.2 270 1acc49cd"
+"d2.r11" = "top 40.4 32.2 270 dff7d0d7"
+"d2.r12" = "top 38.8 32.2 270 571e2ec0"
+"d2.r13" = "top 37.2 32.2 270 f5edaeb3"
+"d2.r14" = "top 35.6 32.2 270 f1985779"
+"dhold" = "top 33 15.75 180 5f70dc8b"
+"dkey" = "top 35.5 23 0 5f70dc8b"
+"dusb" = "top 27.25 13.75 180 5f70dc8b"
+"fets" = "top 11.75 3.5 270 85df0abc"
+"lgreen" = "top 2.6 35 90 d9575fc1"
+"lred" = "top 4.3 35 90 cd5bed96"
+"mcu" = "top 27 20.75 180 2d846d41"
+"mcu.c_pd7" = "top 32 20 90 96f70edf"
+"mcu.c_vdd" = "top 32 22.75 270 60357889"
+"prot" = "top 16.75 3.5 90 85df0abc"
+"prot.c_vcc" = "top 19.25 4.5 270 a1d67b57"
+"prx" = "bottom 25.5 26.75 180 6c9b9183"
+"ptx" = "bottom 30 23.75 90 6c9b9183"
+"qen" = "top 42 35.75 0 63e2dd65"
+"qheat" = "top 50 18.25 90 63e2dd65"
+"qhold" = "top 38.5 18.75 90 63e2dd65"
+"qon" = "top 34.75 19 270 63e2dd65"
+"qrev" = "top 7.75 4 180 63e2dd65"
+"qsafe" = "top 47.75 25.5 0 63e2dd65"
+"qsafe2" = "top 47.75 22 0 63e2dd65"
+"rcc1" = "top 9.75 19.75 0 fbe9397f"
+"rcc2" = "top 9.75 18 0 fbe9397f"
+"rdrive" = "top 43.25 17.5 0 fbe9397f"
+"ref" = "top 20.75 24.25 0 7d3b4504"
+"ref.c_in" = "top 21 21.75 0 96038e5c"
+"ren" = "top 37.25 37.5 180 fbe9397f"
+"rg" = "top 33 33 180 fbe9397f"
+"rgate" = "top 45.75 18.25 90 fbe9397f"
+"rgreen" = "top 2 28.5 90 fbe9397f"
+"rguard" = "top 33 27.75 90 fbe9397f"
+"rhold" = "top 35.75 13.75 0 fbe9397f"
+"rin" = "top 15.75 13.5 180 60a40d63"
+"rl1" = "top 31.5 35.75 270 fbe9397f"
+"rl2" = "top 29 34.5 180 fbe9397f"
+"rl3" = "top 37.25 35 0 fbe9397f"
+"rl4" = "top 39.25 35.75 90 fbe9397f"
+"ron" = "top 38.5 23.75 90 fbe9397f"
+"rp" = "top 33 13.75 0 fbe9397f"
+"rprog" = "top 13.25 19.5 90 fbe9397f"
+"rprot" = "top 7.5 7.5 0 fbe9397f"
+"rred" = "top 11.5 25 90 fbe9397f"
+"rrev" = "top 6.75 9.75 90 fbe9397f"
+"rrx" = "top 25.5 26 90 fbe9397f"
+"rs1" = "top 18 21.75 0 fbe9397f"
+"rs2" = "top 22.5 19.75 270 fbe9397f"
+"rsafe" = "top 44.5 25.75 270 fbe9397f"
+"rsense" = "top 24 26 90 fbe9397f"
+"rt1" = "top 8.25 12.5 270 fbe9397f"
+"rt2" = "top 6.75 12.5 90 fbe9397f"
+"rup" = "top 27 26 90 fbe9397f"
+"rusb" = "top 33 12.25 0 fbe9397f"
+"rvm" = "top 14.25 3.5 90 fbe9397f"
+"sw" = "top 4.4 29.5 90 2e250948"
+"tc" = "top 3.5 12.5 270 532c7981"
+"tg" = "top 33 30.7 90 fab720ba"
+"therm" = "top 34 36.25 90 420cd264"
+"therm.c_vcc" = "top 30 36.75 270 524a81f2"
+"tp" = "top 33 8.9 90 5c413e09"
+"tp.gnd" = "bottom 21.5 10.25 180 6c9b9183"
+"tp.hot" = "bottom 42 11.25 180 6c9b9183"
+"tp.pd1" = "bottom 24 19.25 180 6c9b9183"
+"tp.serial_rx" = "bottom 24 23.5 180 6c9b9183"
+"tp.vbat" = "bottom 18.5 13.5 0 6c9b9183"
+"tp.vbus" = "bottom 21.5 13.5 0 6c9b9183"
+"tp.vchg" = "bottom 12 13.25 90 6c9b9183"
+"tp.vprot" = "bottom 9.25 6.5 270 6c9b9183"
+"tp.vref" = "bottom 19.75 23.25 0 6c9b9183"
+"tp.vsys" = "bottom 31.5 29 270 6c9b9183"
+"tvs" = "top 9.25 23.5 90 f0bccf94"
+"usb" = "top 3.185 19.8 270 d7d342aa"
+
+# What the source says of the copper, and the pins.
+[nets]
+"VBUS" = "volts=5 dusb.A host.VBUS rin.A rs1.A tp.vbus.P tvs.K usb.VBUS"
+"VCHG" = "volts=5 chg.CE chg.VCC chg.c_vcc.A cin.A rin.B rt1.A tp.vchg.P"
+"VBAT" = "amps=2.2 volts=4.2 cbat.A cell.PLUS chg.BAT chg.c_bat.A qon.S qsafe.S qsafe2.S ron.B rprot.A rrev.B rsafe.B tp.vbat.P"
+"CELLM" = "amps=2.2 peak=4.5 cell.MINUS qrev.D"
+"CELLN" = "amps=2.2 peak=4.5 cprot.B fets.S1 prot.GND prot.c_vcc.B qrev.S"
+"GND" = "volts=0 cbat.B cguard.B chg.EP chg.GND chg.c_bat.B chg.c_vcc.B cin.B csys.B fets.S2 glove.GND host.GND lgreen.K lred.K mcu.VSS mcu.c_pd7.B mcu.c_vdd.B qen.S qheat.S qhold.S rcc1.B rcc2.B ref.GND ref.c_in.B rg.B rgate.B rhold.B rl2.B rp.B rprog.B rs2.B rvm.B sw.B tc.B term.GND therm.GND therm.c_vcc.B tp.gnd.P tvs.A usb.GND usb.SHELL"
+"VSYS" = "volts=4.2 csys.A glove.VS mcu.VDD mcu.c_vdd.A qon.D ref.IN ref.c_in.A ren.B rl1.A rup.B tg.A therm.VCC therm.c_vcc.A tp.A tp.vsys.P"
+"HOT" = "amps=2.2 volts=4.2 a1.r1.A a1.r10.A a1.r11.A a1.r12.A a1.r13.A a1.r14.A a1.r2.A a1.r3.A a1.r4.A a1.r5.A a1.r6.A a1.r7.A a1.r8.A a1.r9.A a2.r1.A a2.r10.A a2.r11.A a2.r12.A a2.r13.A a2.r14.A a2.r2.A a2.r3.A a2.r4.A a2.r5.A a2.r6.A a2.r7.A a2.r8.A a2.r9.A b1.r1.A b1.r10.A b1.r11.A b1.r12.A b1.r13.A b1.r14.A b1.r2.A b1.r3.A b1.r4.A b1.r5.A b1.r6.A b1.r7.A b1.r8.A b1.r9.A b2.r1.A b2.r10.A b2.r11.A b2.r12.A b2.r13.A b2.r14.A b2.r2.A b2.r3.A b2.r4.A b2.r5.A b2.r6.A b2.r7.A b2.r8.A b2.r9.A c1.r1.A c1.r10.A c1.r11.A c1.r12.A c1.r13.A c1.r14.A c1.r2.A c1.r3.A c1.r4.A c1.r5.A c1.r6.A c1.r7.A c1.r8.A c1.r9.A c2.r1.A c2.r10.A c2.r11.A c2.r12.A c2.r13.A c2.r14.A c2.r2.A c2.r3.A c2.r4.A c2.r5.A c2.r6.A c2.r7.A c2.r8.A c2.r9.A d1.r1.A d1.r10.A d1.r11.A d1.r12.A d1.r13.A d1.r14.A d1.r2.A d1.r3.A d1.r4.A d1.r5.A d1.r6.A d1.r7.A d1.r8.A d1.r9.A d2.r1.A d2.r10.A d2.r11.A d2.r12.A d2.r13.A d2.r14.A d2.r2.A d2.r3.A d2.r4.A d2.r5.A d2.r6.A d2.r7.A d2.r8.A d2.r9.A glove.HOT qsafe.D qsafe2.D tp.hot.P"
+"COLD" = "amps=2.2 peak=4.5 a1.r1.B a1.r10.B a1.r11.B a1.r12.B a1.r13.B a1.r14.B a1.r2.B a1.r3.B a1.r4.B a1.r5.B a1.r6.B a1.r7.B a1.r8.B a1.r9.B a2.r1.B a2.r10.B a2.r11.B a2.r12.B a2.r13.B a2.r14.B a2.r2.B a2.r3.B a2.r4.B a2.r5.B a2.r6.B a2.r7.B a2.r8.B a2.r9.B b1.r1.B b1.r10.B b1.r11.B b1.r12.B b1.r13.B b1.r14.B b1.r2.B b1.r3.B b1.r4.B b1.r5.B b1.r6.B b1.r7.B b1.r8.B b1.r9.B b2.r1.B b2.r10.B b2.r11.B b2.r12.B b2.r13.B b2.r14.B b2.r2.B b2.r3.B b2.r4.B b2.r5.B b2.r6.B b2.r7.B b2.r8.B b2.r9.B c1.r1.B c1.r10.B c1.r11.B c1.r12.B c1.r13.B c1.r14.B c1.r2.B c1.r3.B c1.r4.B c1.r5.B c1.r6.B c1.r7.B c1.r8.B c1.r9.B c2.r1.B c2.r10.B c2.r11.B c2.r12.B c2.r13.B c2.r14.B c2.r2.B c2.r3.B c2.r4.B c2.r5.B c2.r6.B c2.r7.B c2.r8.B c2.r9.B d1.r1.B d1.r10.B d1.r11.B d1.r12.B d1.r13.B d1.r14.B d1.r2.B d1.r3.B d1.r4.B d1.r5.B d1.r6.B d1.r7.B d1.r8.B d1.r9.B d2.r1.B d2.r10.B d2.r11.B d2.r12.B d2.r13.B d2.r14.B d2.r2.B d2.r3.B d2.r4.B d2.r5.B d2.r6.B d2.r7.B d2.r8.B d2.r9.B glove.COLD qheat.D rsense.B"
+"usb.CC1" = "host.CC1 rcc1.A usb.CC1"
+"usb.CC2" = "host.CC2 rcc2.A usb.CC2"
+"chg.TEMP" = "chg.TEMP rt2.B tc.A"
+"chg.PROG" = "chg.PROG rprog.A"
+"FULL" = "chg.STDBY mcu.PD0"
+"CHARGING" = "chg.CHRG mcu.PD3"
+"rt1.B" = "rt1.B rt2.A"
+"qrev.G" = "qrev.G rrev.A"
+"prot.OD" = "fets.G1 prot.OD"
+"prot.VM" = "prot.VM rvm.A"
+"prot.OC" = "fets.G2 prot.OC"
+"VPROT" = "volts=4.2 cprot.A prot.VCC prot.c_vcc.A rprot.B tp.vprot.P"
+"ON" = "dkey.A qhold.D qon.G ron.A"
+"KEY" = "dkey.K mcu.PC2 sw.A"
+"LATCH" = "dhold.K qhold.G rhold.A rusb.B"
+"GATE" = "qheat.G rdrive.B rgate.A"
+"SAFE" = "qen.D qsafe.G qsafe2.G rsafe.A"
+"ENABLE" = "qen.G ren.A rl4.B therm.OUT1"
+"LIMIT" = "rl1.B rl2.A rl3.A therm.IN1P"
+"LIMITER" = "glove.GUARD rg.A rguard.B tg.B therm.IN1N"
+"rl3.B" = "rl3.B rl4.A"
+"HOLD" = "dhold.A mcu.PD4"
+"mcu.PD7" = "mcu.PD7 mcu.c_pd7.A"
+"GUARD" = "cguard.A mcu.PA1 rguard.A"
+"PLATE" = "glove.PLATE mcu.PA2 rp.A tp.B"
+"SERIAL_TX" = "mcu.PC0 ptx.P term.RX"
+"SERIAL_RX" = "mcu.PC1 rrx.A rup.A tp.serial_rx.P"
+"GREEN" = "mcu.PC3 rgreen.A"
+"VREF" = "volts=3 mcu.PC4 ref.OUT tp.vref.P"
+"PLUGGED" = "mcu.PC5 rs1.B rs2.A"
+"SENSE" = "mcu.PC6 rsense.A"
+"RED" = "mcu.PC7 rred.A"
+"mcu.PD1" = "mcu.PD1 tp.pd1.P"
+"HEAT" = "mcu.PD2 rdrive.A"
+"dusb.K" = "dusb.K rusb.A"
+"rred.B" = "lred.A rred.B"
+"rgreen.B" = "lgreen.A rgreen.B"
+"rrx.B" = "prx.P rrx.B term.TX"
+
+[copper]
+
+# Layer, width, from x y, to x y, net.
+tracks = [
+  "top 0.4 17.21 13.5 18.11 12.6 VBUS",
+  "top 0.4 18.11 12.6 21.5 12.6 VBUS",
+  "top 0.4 21.5 12.6 22.4 13.5 VBUS",
+  "top 0.4 22.4 13.5 25.675 13.5 VBUS",
+  "bottom 0.4 22.4 13.5 21.5 13.5 VBUS",
+  "top 0.4 17.21 13.5 17.21 14.71 VBUS",
+  "top 0.4 17.21 14.71 17.8 15.3 VBUS",
+  "bottom 0.4 17.8 15.3 17.8 20.3 VBUS",
+  "top 0.4 17.8 20.3 17.4 20.7 VBUS",
+  "top 0.4 17.4 20.7 17.4 21.5 VBUS",
+  "top 0.4 6.86 17.4 6.3 17.4 VBUS",
+  "top 0.2 6.3 17.4 5.9 17.8 VBUS",
+  "top 0.4 5.9 17.8 5.8 17.9 VBUS",
+  "top 0.4 5.8 17.9 5.8 21.7 VBUS",
+  "top 0.4 5.8 21.7 5.9 21.8 VBUS",
+  "top 0.2 5.9 21.8 6.3 22.2 VBUS",
+  "top 0.4 6.3 22.2 6.86 22.2 VBUS",
+  "top 0.4 9.8 21.5 17.1 21.5 VBUS",
+  "top 0.4 6.86 22.1 9.25 22.1 VBUS",
+  "top 0.4 12.17 13.5 11.07 12.4 VCHG",
+  "top 0.4 11.07 12.4 9.1 12.4 VCHG",
+  "top 0.4 9.1 12.4 8.25 13.25 VCHG",
+  "top 0.4 12.035 13.635 13.2 14.8 VCHG",
+  "top 0.4 14.395 13.605 13.3 14.7 VCHG",
+  "top 0.4 13.3 14.7 13.2 14.8 VCHG",
+  "top 0.4 13.2 14.8 13.2 15.58 VCHG",
+  "top 0.4 13.25 15.595 15.325 15.595 VCHG",
+  "top 0.4 20 19.6 17 19.6 VCHG",
+  "top 0.4 17 19.6 16.9 19.7 VCHG",
+  "bottom 0.4 16.9 19.7 13.3 16.1 VCHG",
+  "bottom 0.4 13.3 16.1 13.3 14.7 VCHG",
+  "bottom 0.4 11.925 13.325 13.3 14.7 VCHG",
+  "top 0.4 4.3 7.5 6.75 7.5 VBAT",
+  "top 0.4 4.15 8.15 6.625 10.625 VBAT",
+  "bottom 0.4 15.3 10.4 18.45 13.55 VBAT",
+  "top 0.4 20.3 14.3 20.3 14.7 VBAT",
+  "top 0.4 20.3 14.7 19.8 14.7 VBAT",
+  "bottom 0.4 19.8 14.7 18.55 13.45 VBAT",
+  "top 0.4 20.3 14.7 20.3 15.595 VBAT",
+  "top 0.4 20.675 15.595 29.495 15.595 VBAT",
+  "top 0.4 29.495 15.595 30.8 16.9 VBAT",
+  "top 0.4 30.8 16.9 31.2 16.9 VBAT",
+  "top 0.4 31.2 16.9 33.8 19.5 VBAT",
+  "top 0.4 33.8 19.5 33.8 20.2 VBAT",
+  "top 0.4 33.8 20.2 36.2 22.6 VBAT",
+  "top 0.4 36.2 23.7 37 24.5 VBAT",
+  "top 0.4 37 24.5 38.5 24.5 VBAT",
+  "top 0.4 46.55 21.05 45.7 21.9 VBAT",
+  "top 0.4 45.7 23.7 45.8 23.8 VBAT",
+  "top 0.4 45.8 23.8 44.55 25.05 VBAT",
+  "top 0.4 45.8 23.8 46.55 24.55 VBAT",
+  "top 0.4 38.8 24.3 39.9 24.3 VBAT",
+  "top 0.4 4.3 4 6.55 4 CELLM",
+  "top 0.4 19.5 3.5 20.5 3.5 CELLN",
+  "top 0.4 19.185 3.715 18.5 4.4 CELLN",
+  "bottom 0.4 18.5 4.4 15.7 4.4 CELLN",
+  "bottom 0.4 15.7 4.4 15.1 5 CELLN",
+  "top 0.4 12.7 4.65 12.7 4 CELLN",
+  "top 0.4 10.3 3.5 8.9 4.9 CELLN",
+  "top 0.4 15.1 5 15.8 5 CELLN",
+  "top 0.4 13.6 3.6 14.25 4.25 GND",
+  "top 0.4 10.1 5.1 10.8 5.1 GND",
+  "top 0.4 2.7 11.6 3.2 11.6 GND",
+  "top 0.4 36.3 12.9 36.3 13.5 GND",
+  "top 0.4 33.7 13.75 33.7 14.6 GND",
+  "top 0.4 10 14.1 10 14.6 GND",
+  "top 0.4 18.5 14.3 18.5 14.9 GND",
+  "top 0.4 6.86 15.475 6.86 16.6 GND",
+  "top 0.4 16.9 16.2 16.235 16.865 GND",
+  "top 0.4 16.235 16.865 15.325 16.865 GND",
+  "top 0.4 50.7 16.2 50.7 16.8 GND",
+  "top 0.4 39.2 16.7 39.2 17.3 GND",
+  "top 0.4 12.1 17.1 12.7 17.1 GND",
+  "top 0.4 22.4 18.2 22.4 19 GND",
+  "top 0.4 10.3 18.3 10.3 18.9 GND",
+  "top 0.4 44.9 18.8 45.5 18.8 GND",
+  "top 0.4 10.3 18.9 10.3 19.5 GND",
+  "top 0.4 12.4 20.1 13 20.1 GND",
+  "top 0.4 32 20.6 32.9 20.6 GND",
+  "top 0.4 22 21.5 22.5 21.5 GND",
+  "top 0.4 32.8 21.5 32.27 22.03 GND",
+  "top 0.4 32.27 22.03 32 22.03 GND",
+  "top 0.4 29 21.7 30 21.7 GND",
+  "top 0.4 39.4 22.5 39.9 22.5 GND",
+  "top 0.4 6.4 23.2 6.4 24.125 GND",
+  "top 0.4 8.7 23.9 8.7 24.4 GND",
+  "top 0.4 22.3 24.1 22.9 24.1 GND",
+  "top 0.4 34.2 24.4 34.2 25 GND",
+  "top 0.4 28.2 27 28.2 27.5 GND",
+  "top 0.4 3.5 30.8 3.5 31.3 GND",
+  "top 0.4 31.5 32.8 32.25 32.8 GND",
+  "top 0.4 2.4 33.5 2.4 34.1 GND",
+  "top 0.4 4.1 33.5 4.1 34.1 GND",
+  "top 0.4 28.1 33.7 28.1 34.2 GND",
+  "top 0.4 33.8 34 33.8 34.5 GND",
+  "top 0.4 40.5 34 40.5 34.5 GND",
+  "top 0.4 29.1 35.8 29.7 35.8 GND",
+  "bottom 0.4 21.6 9 21.6 10.25 GND",
+  "top 0.4 33 8.2 33.8 9 VSYS",
+  "top 0.4 33.8 9 33.8 10.2 VSYS",
+  "top 0.4 33.8 10.2 33 11 VSYS",
+  "top 0.4 33 11 33 16.05 VSYS",
+  "top 0.4 33 16.05 34.75 17.8 VSYS",
+  "top 0.4 34.7 17.8 34.7 19.8 VSYS",
+  "bottom 0.4 34.7 19.8 33.6 20.9 VSYS",
+  "bottom 0.4 33.6 20.9 33.6 21.3 VSYS",
+  "top 0.4 33.6 21.3 33.6 21.8 VSYS",
+  "top 0.4 33.6 21.8 32.8 22.6 VSYS",
+  "top 0.2 32.8 22.6 32.6 22.8 VSYS",
+  "top 0.4 32.6 22.8 31.965 23.435 VSYS",
+  "top 0.4 20.28 21.75 19.43 22.6 VSYS",
+  "top 0.4 19.43 22.6 18.8 22.6 VSYS",
+  "top 0.4 18.8 22.6 18.6 22.8 VSYS",
+  "top 0.4 18.6 22.8 18.6 24.1 VSYS",
+  "top 0.4 18.6 24.1 19.7 25.2 VSYS",
+  "top 0.4 30 23.025 29.375 23.025 VSYS",
+  "top 0.4 29.375 23.025 28.7 23.7 VSYS",
+  "top 0.4 28.7 23.7 28.7 25.28 VSYS",
+  "top 0.4 30 23 31.53 23 VSYS",
+  "top 0.4 31.53 23 32 23.47 VSYS",
+  "top 0.4 20.2 25.4 20.8 26 VSYS",
+  "top 0.4 20.8 26 26.1 26 VSYS",
+  "top 0.4 26.1 26 26.925 26.825 VSYS",
+  "top 0.4 28.59 25.19 31.2 27.8 VSYS",
+  "bottom 0.4 31.2 27.8 31.2 28.7 VSYS",
+  "bottom 0.4 31.2 28.7 31.5 29 VSYS",
+  "top 0.4 28.485 25.265 27 26.75 VSYS",
+  "top 0.4 32.7 29.8 32.2 29.8 VSYS",
+  "top 0.4 31.5 36.5 32.2 35.8 VSYS",
+  "bottom 0.4 32.2 35.8 32.2 29.8 VSYS",
+  "top 0.4 31.45 36.45 30.43 37.47 VSYS",
+  "top 0.4 30.43 37.47 30 37.47 VSYS",
+  "top 0.4 31.8 36.7 32.2 36.7 VSYS",
+  "top 0.4 32.2 36.7 33.05 37.55 VSYS",
+  "top 0.4 33.2 37.1 33.7 36.6 VSYS",
+  "top 0.4 33.7 36.6 35.6 36.6 VSYS",
+  "top 0.4 35.6 36.6 36.5 37.5 VSYS",
+  "bottom 0.4 31.45 29.05 32.2 29.8 VSYS",
+  "top 0.4 19.5 6.5 20.5 6.5 HOT",
+  "top 0.4 21.1 6.5 22.1 6.5 HOT",
+  "top 0.4 22.7 6.5 23.7 6.5 HOT",
+  "top 0.4 24.3 6.5 25.3 6.5 HOT",
+  "top 0.4 25.9 6.5 26.9 6.5 HOT",
+  "top 0.4 27.5 6.5 28.5 6.5 HOT",
+  "top 0.4 30.7 6.5 31.2 6.5 HOT",
+  "top 0.4 31.2 6.5 35.3 6.5 HOT",
+  "top 0.4 31.2 6.5 31.2 7.1 HOT",
+  "bottom 0.4 31.2 7.1 31.2 8.8 HOT",
+  "top 0.4 37.5 6.5 38.5 6.5 HOT",
+  "top 0.4 39.1 6.5 40.1 6.5 HOT",
+  "top 0.4 40.7 6.5 41.7 6.5 HOT",
+  "top 0.4 42.3 6.5 43.3 6.5 HOT",
+  "top 0.4 43.9 6.5 44.9 6.5 HOT",
+  "top 0.4 47.1 6.5 48.1 6.5 HOT",
+  "top 0.4 48.7 6.5 49.7 6.5 HOT",
+  "top 0.4 50.3 6.5 51.3 6.5 HOT",
+  "top 0.4 51.9 6.5 52.9 6.5 HOT",
+  "top 0.4 53.5 6.5 54.5 6.5 HOT",
+  "top 0.4 12.8 6.65 14.4 6.65 HOT",
+  "top 0.4 16 6.65 17.6 6.65 HOT",
+  "top 0.4 41.2 10.8 40.85 11.15 HOT",
+  "top 0.4 40.85 11.15 40.4 11.15 HOT",
+  "top 0.4 41.2 10.8 41.55 11.15 HOT",
+  "top 0.4 41.55 11.15 42 11.15 HOT",
+  "bottom 0.4 41.2 10.8 41.825 11.425 HOT",
+  "top 0.4 9.9 11 10.9 11 HOT",
+  "top 0.4 11.5 11 12.5 11 HOT",
+  "top 0.4 13.1 11 14.1 11 HOT",
+  "top 0.4 16.3 11 17.3 11 HOT",
+  "top 0.4 19.5 11 20.5 11 HOT",
+  "top 0.4 21.1 11 22.1 11 HOT",
+  "top 0.4 22.7 11 23.7 11 HOT",
+  "top 0.4 24.3 11 25.3 11 HOT",
+  "top 0.4 25.9 11 26.9 11 HOT",
+  "top 0.4 27.5 11 28.5 11 HOT",
+  "top 0.4 35.9 11 36.9 11 HOT",
+  "top 0.4 37.5 11 38.5 11 HOT",
+  "top 0.4 39.1 11 40.1 11 HOT",
+  "top 0.4 43.9 11 44.9 11 HOT",
+  "top 0.4 45.5 11 46.5 11 HOT",
+  "top 0.4 47.1 11 48.1 11 HOT",
+  "top 0.4 48.7 11 49.7 11 HOT",
+  "top 0.4 53.2 11.15 54.8 11.15 HOT",
+  "top 0.4 54.8 11.1 56.4 11.1 HOT",
+  "top 0.4 50 11.15 51.6 11.15 HOT",
+  "top 0.4 14.7 11.3 15.7 11.3 HOT",
+  "top 0.4 48.7 22.3 48.7 25.2 HOT",
+  "top 0.4 48.7 25.8 48.7 28.3 HOT",
+  "top 0.4 9.9 28.3 10.9 28.3 HOT",
+  "top 0.4 11.5 28.3 12.5 28.3 HOT",
+  "top 0.4 13.1 28.3 14.1 28.3 HOT",
+  "top 0.4 14.7 28.3 15.7 28.3 HOT",
+  "top 0.4 16.3 28.3 17.3 28.3 HOT",
+  "top 0.4 17.9 28.3 18.9 28.3 HOT",
+  "top 0.4 19.5 28.3 20.5 28.3 HOT",
+  "top 0.4 25.9 28.3 26.9 28.3 HOT",
+  "top 0.4 35.6 28.45 34.95 27.8 HOT",
+  "top 0.4 34.95 27.8 33.6 27.8 HOT",
+  "top 0.2 33.6 27.8 32.4 27.8 HOT",
+  "top 0.4 32.4 27.8 32.3 27.8 HOT",
+  "top 0.4 37.5 28.3 38.5 28.3 HOT",
+  "top 0.4 39.1 28.3 40.1 28.3 HOT",
+  "top 0.4 40.7 28.3 41.7 28.3 HOT",
+  "top 0.4 45.5 28.3 46.5 28.3 HOT",
+  "top 0.4 20.8 28.45 22.4 28.45 HOT",
+  "top 0.4 51.6 28.45 53.2 28.45 HOT",
+  "top 0.4 53.2 28.4 54.8 28.4 HOT",
+  "top 0.4 54.8 28.45 56.4 28.45 HOT",
+  "top 0.4 42 28.5 43.6 28.5 HOT",
+  "top 0.4 48.4 28.5 50 28.5 HOT",
+  "top 0.4 56.475 28.375 57.2 29.1 HOT",
+  "top 0.4 9.9 32.8 10.9 32.8 HOT",
+  "top 0.4 11.5 32.8 12.5 32.8 HOT",
+  "top 0.4 13.1 32.8 14.1 32.8 HOT",
+  "top 0.4 14.7 32.8 15.7 32.8 HOT",
+  "top 0.4 16.3 32.8 17.3 32.8 HOT",
+  "top 0.4 19.5 32.8 20.5 32.8 HOT",
+  "top 0.4 21.1 32.8 22.1 32.8 HOT",
+  "top 0.4 22.7 32.8 23.7 32.8 HOT",
+  "top 0.4 24.3 32.8 25.3 32.8 HOT",
+  "top 0.4 25.9 32.8 26.9 32.8 HOT",
+  "top 0.4 35.9 32.8 36.9 32.8 HOT",
+  "top 0.4 37.5 32.8 38.5 32.8 HOT",
+  "top 0.4 39.1 32.8 40.1 32.8 HOT",
+  "top 0.4 40.7 32.8 41.7 32.8 HOT",
+  "top 0.4 45.5 32.8 46.5 32.8 HOT",
+  "top 0.4 47.1 32.8 48.1 32.8 HOT",
+  "top 0.4 48.7 32.8 49.7 32.8 HOT",
+  "top 0.4 50.3 32.8 51.3 32.8 HOT",
+  "top 0.4 51.9 32.8 52.9 32.8 HOT",
+  "top 0.4 53.5 32.8 54.5 32.8 HOT",
+  "top 0.4 9.9 8 10.9 8 COLD",
+  "top 0.4 11.5 8 12.5 8 COLD",
+  "top 0.4 13.1 8 14.1 8 COLD",
+  "top 0.4 14.7 8 15.7 8 COLD",
+  "top 0.4 16.3 8 17.3 8 COLD",
+  "top 0.4 17.9 8 18.9 8 COLD",
+  "top 0.4 19.5 8 20.5 8 COLD",
+  "top 0.4 21.1 8 22.1 8 COLD",
+  "top 0.4 22.7 8 23.7 8 COLD",
+  "top 0.4 24.3 8 25.3 8 COLD",
+  "top 0.4 25.9 8 26.9 8 COLD",
+  "top 0.4 27.5 8 28.5 8 COLD",
+  "top 0.4 29.1 8 30.1 8 COLD",
+  "top 0.4 30.7 8 31.3 8 COLD",
+  "top 0.4 31.3 8 31.9 7.4 COLD",
+  "top 0.4 31.9 7.4 34.85 7.4 COLD",
+  "top 0.4 34.85 7.4 35.6 8.15 COLD",
+  "top 0.4 35.9 8 36.9 8 COLD",
+  "top 0.4 37.5 8 38.5 8 COLD",
+  "top 0.4 39.1 8 40.1 8 COLD",
+  "top 0.4 40.7 8 41.7 8 COLD",
+  "top 0.4 42.3 8 43.3 8 COLD",
+  "top 0.4 43.9 8 44.9 8 COLD",
+  "top 0.4 45.5 8 46.5 8 COLD",
+  "top 0.4 47.1 8 48.1 8 COLD",
+  "top 0.4 48.7 8 49.7 8 COLD",
+  "top 0.4 50.3 8 51.3 8 COLD",
+  "top 0.4 51.9 8 52.9 8 COLD",
+  "top 0.4 53.5 8 54.5 8 COLD",
+  "top 0.4 55.1 8 56.1 8 COLD",
+  "top 0.4 30.1 8.3 30.1 9.5 COLD",
+  "top 0.4 56.1 8.3 56.1 9.5 COLD",
+  "top 0.4 9.9 9.5 10.9 9.5 COLD",
+  "top 0.4 11.5 9.5 12.5 9.5 COLD",
+  "top 0.4 13.1 9.5 14.1 9.5 COLD",
+  "top 0.4 14.7 9.5 15.7 9.5 COLD",
+  "top 0.4 16.3 9.5 17.3 9.5 COLD",
+  "top 0.4 17.9 9.5 18.9 9.5 COLD",
+  "top 0.4 19.5 9.5 20.5 9.5 COLD",
+  "top 0.4 22.7 9.5 23.7 9.5 COLD",
+  "top 0.4 24.3 9.5 25.3 9.5 COLD",
+  "top 0.4 25.9 9.5 26.9 9.5 COLD",
+  "top 0.4 27.5 9.5 28.5 9.5 COLD",
+  "top 0.4 29.1 9.5 30.1 9.5 COLD",
+  "top 0.4 35.9 9.5 36.9 9.5 COLD",
+  "top 0.4 37.5 9.5 38.5 9.5 COLD",
+  "top 0.4 39.1 9.5 40.1 9.5 COLD",
+  "top 0.4 40.7 9.5 41.7 9.5 COLD",
+  "top 0.4 42.3 9.5 43.3 9.5 COLD",
+  "top 0.4 43.9 9.5 44.9 9.5 COLD",
+  "top 0.4 45.5 9.5 46.5 9.5 COLD",
+  "top 0.4 47.1 9.5 48.1 9.5 COLD",
+  "top 0.4 48.7 9.5 49.7 9.5 COLD",
+  "top 0.4 50.3 9.5 51.3 9.5 COLD",
+  "top 0.4 53.5 9.5 54.5 9.5 COLD",
+  "top 0.4 55.1 9.5 56.1 9.5 COLD",
+  "top 0.4 20.8 9.7 22.4 9.7 COLD",
+  "top 0.4 51.675 9.575 52.4 10.3 COLD",
+  "top 0.4 53.125 9.575 52.4 10.3 COLD",
+  "top 0.4 52.4 10.3 52.4 10.4 COLD",
+  "bottom 0.4 52.4 10.4 52.4 11.8 COLD",
+  "top 0.4 52.4 11.8 52.4 17.1 COLD",
+  "top 0.4 52.4 17.1 50.025 19.475 COLD",
+  "top 0.4 50.3 19.7 50.3 27.2 COLD",
+  "top 0.4 50.3 27.2 50.8 27.7 COLD",
+  "bottom 0.4 50.8 27.7 50.8 29.1 COLD",
+  "top 0.4 50.8 29.1 50.8 29.8 COLD",
+  "top 0.4 24 26.75 24 27 COLD",
+  "top 0.4 24 27 24.8 27.8 COLD",
+  "bottom 0.4 24.8 27.8 24.8 29.2 COLD",
+  "top 0.4 24.8 29.2 24.8 29.8 COLD",
+  "top 0.4 9.9 29.8 10.9 29.8 COLD",
+  "top 0.4 11.5 29.8 12.5 29.8 COLD",
+  "top 0.4 13.1 29.8 14.1 29.8 COLD",
+  "top 0.4 14.7 29.8 15.7 29.8 COLD",
+  "top 0.4 16.3 29.8 17.3 29.8 COLD",
+  "top 0.4 17.9 29.8 18.9 29.8 COLD",
+  "top 0.4 19.5 29.8 20.5 29.8 COLD",
+  "top 0.4 21.1 29.8 22.1 29.8 COLD",
+  "top 0.4 22.7 29.8 23.7 29.8 COLD",
+  "top 0.4 24.3 29.8 24.8 29.8 COLD",
+  "top 0.4 24.8 29.8 25.3 29.8 COLD",
+  "top 0.4 25.9 29.8 26.9 29.8 COLD",
+  "top 0.4 27.5 29.8 28.5 29.8 COLD",
+  "top 0.4 29.1 29.8 29.7 29.8 COLD",
+  "top 0.4 29.7 29.8 29.7 29.2 COLD",
+  "bottom 0.4 29.7 29.2 29.7 28.3 COLD",
+  "bottom 0.4 29.7 28.3 30.9 27.1 COLD",
+  "bottom 0.4 30.9 27.1 32.5 27.1 COLD",
+  "bottom 0.4 32.5 27.1 33.9 28.5 COLD",
+  "top 0.4 33.9 28.5 35.475 30.075 COLD",
+  "top 0.4 29.7 29.8 30.1 29.8 COLD",
+  "top 0.4 35.9 29.8 36.9 29.8 COLD",
+  "top 0.4 37.5 29.8 38.5 29.8 COLD",
+  "top 0.4 39.1 29.8 40.1 29.8 COLD",
+  "top 0.4 40.7 29.8 41.7 29.8 COLD",
+  "top 0.4 42.3 29.8 43.3 29.8 COLD",
+  "top 0.4 45.5 29.8 46.5 29.8 COLD",
+  "top 0.4 47.1 29.8 48.1 29.8 COLD",
+  "top 0.4 48.7 29.8 49.7 29.8 COLD",
+  "top 0.4 50.3 29.8 50.8 29.8 COLD",
+  "top 0.4 50.8 29.8 51.3 29.8 COLD",
+  "top 0.4 51.9 29.8 52.9 29.8 COLD",
+  "top 0.4 53.5 29.8 54.5 29.8 COLD",
+  "top 0.4 55.1 29.8 56.1 29.8 COLD",
+  "top 0.4 30.1 30.1 30.1 31.3 COLD",
+  "top 0.4 41.7 30.1 41.7 31.3 COLD",
+  "top 0.4 43.9 30.1 44.9 30.1 COLD",
+  "top 0.4 9.9 31.3 10.9 31.3 COLD",
+  "top 0.4 11.5 31.3 12.5 31.3 COLD",
+  "top 0.4 13.1 31.3 14.1 31.3 COLD",
+  "top 0.4 14.7 31.3 15.7 31.3 COLD",
+  "top 0.4 16.3 31.3 17.3 31.3 COLD",
+  "top 0.4 17.9 31.3 18.9 31.3 COLD",
+  "top 0.4 19.5 31.3 20.5 31.3 COLD",
+  "top 0.4 21.1 31.3 22.1 31.3 COLD",
+  "top 0.4 22.7 31.3 23.7 31.3 COLD",
+  "top 0.4 24.3 31.3 25.3 31.3 COLD",
+  "top 0.4 25.9 31.3 26.9 31.3 COLD",
+  "top 0.4 27.5 31.3 28.5 31.3 COLD",
+  "top 0.4 29.1 31.3 30.1 31.3 COLD",
+  "top 0.4 35.9 31.3 36.9 31.3 COLD",
+  "top 0.4 37.5 31.3 38.5 31.3 COLD",
+  "top 0.4 39.1 31.3 40.1 31.3 COLD",
+  "top 0.4 40.7 31.3 41.7 31.3 COLD",
+  "top 0.4 42.3 31.3 43.3 31.3 COLD",
+  "top 0.4 43.9 31.3 44.9 31.3 COLD",
+  "top 0.4 45.5 31.3 46.5 31.3 COLD",
+  "top 0.4 47.1 31.3 48.1 31.3 COLD",
+  "top 0.4 48.7 31.3 49.7 31.3 COLD",
+  "top 0.4 50.3 31.3 51.3 31.3 COLD",
+  "top 0.4 51.9 31.3 52.9 31.3 COLD",
+  "top 0.4 53.5 31.3 54.5 31.3 COLD",
+  "top 0.4 55.1 31.3 56.1 31.3 COLD",
+  "top 0.2 9 19.75 7.7 21.05 usb.CC1",
+  "top 0.2 7.7 21.05 6.86 21.05 usb.CC1",
+  "top 0.2 6.86 18 9 18 usb.CC2",
+  "top 0.2 3.5 13.25 6.75 13.25 chg.TEMP",
+  "top 0.2 6.85 13.15 12.4 18.7 chg.TEMP",
+  "top 0.2 12.4 18.7 12.4 19.1 chg.TEMP",
+  "top 0.2 12.4 19.1 12.705 19.405 chg.TEMP",
+  "top 0.2 12.705 19.405 15.325 19.405 chg.TEMP",
+  "top 0.2 15.325 18.3 13.7 18.3 chg.PROG",
+  "top 0.2 13.7 18.3 13.25 18.75 chg.PROG",
+  "top 0.2 20.675 17 22.1 17 FULL",
+  "bottom 0.2 22.1 17 22.3 17.2 FULL",
+  "bottom 0.2 22.3 17.2 22.5 17.2 FULL",
+  "bottom 0.2 22.5 17.2 22.6 17.3 FULL",
+  "bottom 0.2 22.6 17.3 23.5 17.3 FULL",
+  "bottom 0.2 23.5 17.3 23.7 17.1 FULL",
+  "top 0.2 23.7 17.1 24.9 17.1 FULL",
+  "top 0.2 24.9 17.1 28.3 20.5 FULL",
+  "top 0.2 28.3 20.5 28.3 22 FULL",
+  "top 0.2 28.3 22 28.675 22.375 FULL",
+  "top 0.2 28.675 22.375 30 22.375 FULL",
+  "top 0.2 24 17.825 22.925 17.825 CHARGING",
+  "top 0.2 22.925 17.825 22.7 17.6 CHARGING",
+  "top 0.2 22.7 17.6 21.21 17.6 CHARGING",
+  "top 0.2 21.21 17.6 20.675 18.135 CHARGING",
+  "top 0.2 6.75 11.75 8.25 11.75 rt1.B",
+  "top 0.2 8.95 3.05 7.5 4.5 qrev.G",
+  "top 0.2 7.5 4.5 7.5 8.25 qrev.G",
+  "top 0.2 7.5 8.25 6.75 9 qrev.G",
+  "top 0.2 12.7 1.8 15.8 1.8 prot.OD",
+  "top 0.2 14.25 2.75 15 3.5 prot.VM",
+  "top 0.2 15 3.5 16.1 3.5 prot.VM",
+  "top 0.2 16.1 3.5 16.7 2.9 prot.VM",
+  "top 0.2 10.8 2.35 10.8 1.8 prot.OC",
+  "top 0.2 10.8 1.8 11.3 1.3 prot.OC",
+  "top 0.2 11.3 1.3 17.2 1.3 prot.OC",
+  "top 0.2 17.2 1.3 17.7 1.8 prot.OC",
+  "top 0.4 19.5 5 20.5 5 VPROT",
+  "top 0.4 16.8 4.65 16.8 5.5 VPROT",
+  "top 0.4 16.8 5.5 16.4 5.9 VPROT",
+  "top 0.4 16.4 5.9 9 5.9 VPROT",
+  "top 0.4 9 5.9 8.3 6.6 VPROT",
+  "top 0.4 8.3 6.6 8.3 6.7 VPROT",
+  "top 0.4 16.8 5.5 17.1 5.8 VPROT",
+  "top 0.4 17.1 5.8 18.67 5.8 VPROT",
+  "top 0.4 18.67 5.8 19.25 5.22 VPROT",
+  "top 0.4 8.3 6.7 8.3 7.5 VPROT",
+  "bottom 0.4 8.3 6.7 9.25 6.7 VPROT",
+  "top 0.2 38.475 19.925 37.8 20.6 ON",
+  "top 0.2 35.7 20.2 37.4 20.2 ON",
+  "top 0.2 37.4 20.2 37.8 20.6 ON",
+  "top 0.2 37.8 20.6 37.9 20.7 ON",
+  "bottom 0.2 37.9 20.7 37.9 22.3 ON",
+  "top 0.2 37.9 22.3 37.9 22.8 ON",
+  "top 0.2 37.075 22.8 37.9 22.8 ON",
+  "top 0.2 37.9 22.8 38.5 22.8 ON",
+  "top 0.2 23.5 23 23.3 23.2 KEY",
+  "top 0.2 23.3 23.2 21.6 23.2 KEY",
+  "top 0.2 21.6 23.2 21.2 23.6 KEY",
+  "top 0.2 21.2 23.6 21 23.6 KEY",
+  "top 0.2 21 23.6 20.3 24.3 KEY",
+  "top 0.2 20.3 24.3 19.8 24.3 KEY",
+  "bottom 0.2 19.8 24.3 19.4 24.3 KEY",
+  "bottom 0.2 19.4 24.3 18.7 25 KEY",
+  "bottom 0.2 18.7 25 18.5 25 KEY",
+  "top 0.2 18.5 25 11 25 KEY",
+  "top 0.2 11 25 9.1 26.9 KEY",
+  "top 0.2 9.1 26.9 4.4 26.9 KEY",
+  "top 0.2 24 23 25 23 KEY",
+  "bottom 0.2 25 23 25.3 23 KEY",
+  "bottom 0.2 25.3 23 26.9 24.6 KEY",
+  "bottom 0.2 26.9 24.6 29.4 24.6 KEY",
+  "top 0.2 29.4 24.6 32.2 24.6 KEY",
+  "top 0.2 32.2 24.6 33.8625 22.9375 KEY",
+  "top 0.2 33.625 12.375 35 13.75 LATCH",
+  "top 0.2 34.8 13.75 34.8 15.75 LATCH",
+  "top 0.2 34.575 15.75 36.375 17.55 LATCH",
+  "top 0.2 36.375 17.55 37.55 17.55 LATCH",
+  "top 0.2 44 17.5 45.75 17.5 GATE",
+  "top 0.2 45.75 17.3 49.05 17.3 GATE",
+  "top 0.2 46.55 22.95 47.4 23.8 SAFE",
+  "top 0.2 47.4 23.8 47.4 25.6 SAFE",
+  "top 0.2 47.4 25.6 46.55 26.45 SAFE",
+  "top 0.2 44.5 26.3 46.55 26.3 SAFE",
+  "top 0.2 44.5 26.5 44.5 26.7 SAFE",
+  "top 0.2 44.5 26.7 43.6 27.6 SAFE",
+  "bottom 0.2 43.6 27.6 43.6 33.8 SAFE",
+  "top 0.2 43.6 33.8 43.6 35.35 SAFE",
+  "top 0.2 43.6 35.35 43.2 35.75 SAFE",
+  "top 0.2 39.25 36.5 40.8 36.5 ENABLE",
+  "top 0.2 39.25 36.5 39 36.5 ENABLE",
+  "top 0.2 39 36.5 38 37.5 ENABLE",
+  "top 0.2 38 37.5 37.3 38.2 ENABLE",
+  "top 0.2 37.3 38.2 35.6 38.2 ENABLE",
+  "top 0.2 35.6 38.2 34.95 37.55 ENABLE",
+  "top 0.2 29.75 34.8 31.5 34.8 LIMIT",
+  "top 0.2 31.5 35 33.05 35 LIMIT",
+  "top 0.2 36.5 35 35.6 35.9 LIMIT",
+  "top 0.2 35.6 35.9 33.6 35.9 LIMIT",
+  "top 0.2 33.6 35.9 32.85 35.15 LIMIT",
+  "top 0.2 33 28.5 33.8 29.3 LIMITER",
+  "top 0.2 33.8 29.3 33.8 30.6 LIMITER",
+  "top 0.2 33.8 30.6 33 31.4 LIMITER",
+  "top 0.2 33.3 31.4 33.3 32.55 LIMITER",
+  "top 0.2 33.3 32.55 33.75 33 LIMITER",
+  "top 0.2 33.75 33 34.95 34.2 LIMITER",
+  "top 0.2 34.95 34.2 34.95 34.95 LIMITER",
+  "top 0.2 38 35 39.25 35 rl3.B",
+  "top 0.2 31.4375 15.7375 32.2 16.5 HOLD",
+  "bottom 0.2 32.2 16.5 31 17.7 HOLD",
+  "bottom 0.2 31 17.7 31 17.8 HOLD",
+  "top 0.2 31 17.8 30 17.8 HOLD",
+  "top 0.2 32 19.28 31.505 19.775 mcu.PD7",
+  "top 0.2 31.505 19.775 30 19.775 mcu.PD7",
+  "top 0.2 30.5 20.4 31.1 21 GUARD",
+  "top 0.2 31.1 21 31.1 21.4 GUARD",
+  "bottom 0.2 31.1 21.4 31.1 21.9 GUARD",
+  "bottom 0.2 31.1 21.9 33.3 24.1 GUARD",
+  "bottom 0.2 33.3 24.1 33.3 24.4 GUARD",
+  "top 0.2 33.3 24.4 33.3 25.25 GUARD",
+  "top 0.2 33 25.25 33 27 GUARD",
+  "top 0.2 33 9.6 33 9.9 PLATE",
+  "top 0.2 33 9.9 30.7 12.2 PLATE",
+  "top 0.2 30.7 12.2 30.7 13.6 PLATE",
+  "top 0.2 30.7 13.6 31.1 14 PLATE",
+  "top 0.2 31.1 14 32.25 14 PLATE",
+  "top 0.2 31.1 14 30.4 14.7 PLATE",
+  "top 0.2 30.4 14.7 30.4 15.5 PLATE",
+  "bottom 0.2 30.4 15.5 29 16.9 PLATE",
+  "top 0.2 29 16.9 29 20.6 PLATE",
+  "top 0.2 29 20.6 29.5 21.1 PLATE",
+  "top 0.2 30 23.7 31 23.7 SERIAL_TX",
+  "bottom 0.2 31 23.7 30 23.7 SERIAL_TX",
+  "top 0.2 24 23.675 24 24.4 SERIAL_RX",
+  "bottom 0.2 24 24.4 24 23.5 SERIAL_RX",
+  "top 0.2 25.4 25.25 25.4 24.5 SERIAL_RX",
+  "bottom 0.2 25.4 24.5 24.2 23.3 SERIAL_RX",
+  "top 0.2 25.5 25.25 27 25.25 SERIAL_RX",
+  "top 0.2 24.5 22.4 24.8 22.1 GREEN",
+  "top 0.2 24.8 22.1 25 22.1 GREEN",
+  "bottom 0.2 25 22.1 24.9 22.2 GREEN",
+  "bottom 0.2 24.9 22.2 20.9 22.2 GREEN",
+  "bottom 0.2 20.9 22.2 20.2 21.5 GREEN",
+  "bottom 0.2 20.2 21.5 19.7 21.5 GREEN",
+  "bottom 0.2 19.7 21.5 19.2 22 GREEN",
+  "bottom 0.2 19.2 22 17.6 22 GREEN",
+  "bottom 0.2 17.6 22 16.9 22.7 GREEN",
+  "bottom 0.2 16.9 22.7 16.6 22.7 GREEN",
+  "top 0.2 16.6 22.7 16.1 23.2 GREEN",
+  "top 0.2 16.1 23.2 8.4 23.2 GREEN",
+  "top 0.2 8.4 23.2 7.8 23.8 GREEN",
+  "top 0.2 7.8 23.8 7.8 24.5 GREEN",
+  "top 0.2 7.8 24.5 6.1 26.2 GREEN",
+  "top 0.2 6.1 26.2 3.5 26.2 GREEN",
+  "top 0.2 3.5 26.2 1.975 27.725 GREEN",
+  "top 0.4 24 21.725 23.275 21.725 VREF",
+  "top 0.4 23.275 21.725 22.4 22.6 VREF",
+  "top 0.4 22.4 22.6 21.2 22.6 VREF",
+  "top 0.4 21.2 22.6 20.8 23 VREF",
+  "top 0.4 20.8 23 20 23 VREF",
+  "top 0.4 20 23 19.7 23.3 VREF",
+  "bottom 0.4 20.8 23 20 23 VREF",
+  "bottom 0.4 20 23 19.75 23.25 VREF",
+  "top 0.2 22.5 20.5 22.1 20.9 PLUGGED",
+  "top 0.2 22.1 20.9 19.6 20.9 PLUGGED",
+  "top 0.2 19.6 20.9 18.75 21.75 PLUGGED",
+  "top 0.2 22.5 20.5 23.075 21.075 PLUGGED",
+  "top 0.2 23.075 21.075 24 21.075 PLUGGED",
+  "top 0.2 24.5 20.4 25.7 21.6 SENSE",
+  "top 0.2 25.7 21.6 25.7 23.2 SENSE",
+  "top 0.2 25.7 23.2 24.7 24.2 SENSE",
+  "top 0.2 24.7 24.2 24.7 24.55 SENSE",
+  "top 0.2 24.7 24.55 24 25.25 SENSE",
+  "top 0.2 24 19.775 22.025 19.775 RED",
+  "top 0.2 22.025 19.775 21.4 20.4 RED",
+  "top 0.2 21.4 20.4 18.9 20.4 RED",
+  "top 0.2 18.9 20.4 18 21.3 RED",
+  "top 0.2 18 21.3 18 22.3 RED",
+  "top 0.2 18 22.3 16.05 24.25 RED",
+  "top 0.2 16.05 24.25 11.5 24.25 RED",
+  "top 0.2 24 19.125 24.925 19.125 mcu.PD1",
+  "top 0.2 24.925 19.125 25 19.2 mcu.PD1",
+  "bottom 0.2 25 19.2 24 19.2 mcu.PD1",
+  "top 0.2 42.5 17.5 40.9 19.1 HEAT",
+  "top 0.2 40.9 19.1 35.4 19.1 HEAT",
+  "bottom 0.2 35.4 19.1 27.5 19.1 HEAT",
+  "bottom 0.2 27.5 19.1 26.9 19.7 HEAT",
+  "bottom 0.2 26.9 19.7 26.6 19.7 HEAT",
+  "top 0.2 26.6 19.7 25.375 18.475 HEAT",
+  "top 0.2 25.375 18.475 24 18.475 HEAT",
+  "top 0.2 32.25 12.5 31.3 12.5 dusb.K",
+  "bottom 0.2 31.3 12.5 30.1 12.5 dusb.K",
+  "top 0.2 30.1 12.5 28.8375 13.7625 dusb.K",
+  "top 0.2 11.5 25.75 11.05 25.75 rred.B",
+  "top 0.2 11.05 25.75 5.8 31 rred.B",
+  "top 0.2 5.8 31 5.8 34.2 rred.B",
+  "top 0.2 5.8 34.2 4.3 35.7 rred.B",
+  "top 0.2 1.7 29.25 1.7 34.8 rgreen.B",
+  "top 0.2 1.7 34.8 2.6 35.7 rgreen.B",
+  "top 0.2 25.525 26.725 26.2 27.4 rrx.B",
+  "bottom 0.2 26.2 27.4 25.525 26.725 rrx.B",
+  "bottom 0.2 52.4 10.4 53.3 10.4 COLD",
+  "bottom 0.2 37.9 20.7 38.536396 21.336396 ON",
+  "bottom 0.2 34.8 14.55 35.7 14.55 LATCH",
+  "bottom 0.2 40.025 36.5 40.925 36.5 ENABLE",
+  "bottom 0.2 30.45 34.8 31.281492 35.144415 LIMIT",
+  "bottom 0.2 33.3 32.166667 34.2 32.166667 LIMITER",
+  "bottom 0.2 4.222222 13.25 5.122222 13.25 chg.TEMP",
+  "bottom 0.2 18.5 25 18.844415 25.831492 KEY",
+  "bottom 0.2 44.7 17.5 45.6 17.5 GATE",
+  "bottom 0.2 31.1 21.4 30.268508 21.055585 GUARD",
+  "bottom 0.2 30.4 15.5 31.3 15.5 PLATE",
+  "bottom 0.2 8.22 20.53 9.12 20.53 usb.CC1",
+  "bottom 0.2 7.93 18 8.83 18 usb.CC2",
+  "bottom 0.2 22.1 17 21.463604 17.636396 FULL",
+  "bottom 0.2 7.5 11.75 8.4 11.75 rt1.B",
+  "bottom 0.2 8.225 3.775 9.125 3.775 qrev.G",
+  "bottom 0.2 15 3.5 14.363604 2.863604 prot.VM",
+  "bottom 0.2 31 17.8 31.831492 18.144415 HOLD",
+  "bottom 0.2 16.6 22.7 16.255585 23.531492 GREEN",
+  "bottom 0.2 25.22 21.12 26.42 21.12 SENSE",
+  "bottom 0.2 18.9 20.4 19.8 20.4 RED",
+  "bottom 0.2 35.4 19.1 36.036396 19.736396 HEAT",
+  "bottom 0.2 31.3 12.5 32.2 12.5 dusb.K",
+  "bottom 0.2 8.563158 28.236842 9.463158 28.236842 rred.B",
+  "bottom 0.2 1.7 30.042857 2.6 30.042857 rgreen.B",
+  "bottom 0.2 5.8 4 6.7 4 CELLM",
+  "bottom 0.2 14 18.6 14.831492 18.944415 chg.PROG",
+  "top 0.2 14.025 18.3 14 18.6 chg.PROG",
+  "bottom 0.2 24.2 16.4 25.1 16.4 CHARGING",
+  "top 0.2 23.4 16.4 24.2 16.4 CHARGING",
+  "top 0.2 22.8 17 23.4 16.4 CHARGING",
+  "top 0.2 22.8 17.2 22.8 17 CHARGING",
+  "top 0.2 22.6 17.4 22.8 17.2 CHARGING",
+  "top 0.2 22.7 17.6 22.6 17.4 CHARGING",
+  "bottom 0.2 13.4 2 11.921793 2.612293 prot.OD",
+  "top 0.2 13.475 1.8 13.4 2 prot.OD",
+  "bottom 0.2 18.4 2.4 20 2.4 prot.OC",
+  "top 0.2 17.8 1.8 18.4 2.4 prot.OC",
+  "top 0.2 17.7 1.8 17.8 1.8 prot.OC",
+  "bottom 0.2 38.6 34.4 38.255585 35.231492 rl3.B",
+  "top 0.2 38.625 35 38.6 34.4 rl3.B",
+  "bottom 0.2 33.2 22.2 33.4 22.4 mcu.PD7",
+  "bottom 0.2 32.6 22.2 33.2 22.2 mcu.PD7",
+  "bottom 0.2 31.8 21.4 32.6 22.2 mcu.PD7",
+  "bottom 0.2 31.8 21.2 31.8 21.4 mcu.PD7",
+  "bottom 0.2 31.2 20.6 31.8 21.2 mcu.PD7",
+  "bottom 0.2 31.12875 19.775 31.2 20.6 mcu.PD7",
+]
+
+# Drill, diameter, x, y, net.
+vias = [
+  "0.3 0.6 17.1 16.15 GND",
+  "0.3 0.6 18.9 16.15 GND",
+  "0.3 0.6 17.1 17.5 GND",
+  "0.3 0.6 18.9 17.5 GND",
+  "0.3 0.6 17.1 18.85 GND",
+  "0.3 0.6 18.9 18.85 GND",
+  "0.3 0.6 22.4 13.5 VBUS",
+  "0.3 0.6 17.8 15.3 VBUS",
+  "0.3 0.6 17.8 20.3 VBUS",
+  "0.3 0.6 13.3 14.7 VCHG",
+  "0.3 0.6 16.9 19.7 VCHG",
+  "0.3 0.6 15.3 10.4 VBAT",
+  "0.3 0.6 19.8 14.7 VBAT",
+  "0.3 0.6 23 15.8 VBAT",
+  "0.3 0.6 5 9.9 VBAT",
+  "0.3 0.6 18.5 4.4 CELLN",
+  "0.3 0.6 15.1 5 CELLN",
+  "0.3 0.6 10.2 3.5 CELLN",
+  "0.3 0.6 13.6 3.6 GND",
+  "0.3 0.6 10.1 5.1 GND",
+  "0.3 0.6 21.6 9 GND",
+  "0.3 0.6 2.7 11.6 GND",
+  "0.3 0.6 36.3 12.9 GND",
+  "0.3 0.6 10 14.6 GND",
+  "0.3 0.6 33.7 14.6 GND",
+  "0.3 0.6 18.5 14.9 GND",
+  "0.3 0.6 50.7 16.2 GND",
+  "0.3 0.6 39.2 16.7 GND",
+  "0.3 0.6 12.1 17.1 GND",
+  "0.3 0.6 22.4 18.2 GND",
+  "0.3 0.6 44.9 18.8 GND",
+  "0.3 0.6 10.3 18.9 GND",
+  "0.3 0.6 12.4 20.1 GND",
+  "0.3 0.6 32.9 20.6 GND",
+  "0.3 0.6 22.5 21.5 GND",
+  "0.3 0.6 32.8 21.5 GND",
+  "0.3 0.6 29 21.7 GND",
+  "0.3 0.6 39.4 22.5 GND",
+  "0.3 0.6 8.7 23.9 GND",
+  "0.3 0.6 22.9 24.1 GND",
+  "0.3 0.6 34.2 24.4 GND",
+  "0.3 0.6 28.2 27.5 GND",
+  "0.3 0.6 3.5 30.8 GND",
+  "0.3 0.6 31.5 32.8 GND",
+  "0.3 0.6 2.4 33.5 GND",
+  "0.3 0.6 4.1 33.5 GND",
+  "0.3 0.6 28.1 33.7 GND",
+  "0.3 0.6 33.8 34 GND",
+  "0.3 0.6 40.5 34 GND",
+  "0.3 0.6 29.1 35.8 GND",
+  "0.3 0.6 10 2.5 GND",
+  "0.3 0.6 10.4 7.3 GND",
+  "0.3 0.6 12 7.3 GND",
+  "0.3 0.6 51.6 16.3 GND",
+  "0.3 0.6 50.6 17.9 GND",
+  "0.3 0.6 51.1 15.5 GND",
+  "0.3 0.6 9.5 23.9 GND",
+  "0.3 0.6 10.3 24.1 GND",
+  "0.3 0.6 8.2 25.8 GND",
+  "0.3 0.6 26 17 GND",
+  "0.3 0.6 25.5 20 GND",
+  "0.3 0.6 10.5 22.5 GND",
+  "0.3 0.6 17.5 24 GND",
+  "0.3 0.6 30 25.5 GND",
+  "0.3 0.6 12.5 26 GND",
+  "0.3 0.6 34.5 30.5 GND",
+  "0.3 0.6 18.5 1.5 GND",
+  "0.3 0.6 53.5 12 GND",
+  "0.3 0.6 45.5 1.5 GND",
+  "0.3 0.6 57.5 33 GND",
+  "0.3 0.6 30 13.5 GND",
+  "0.3 0.6 32 5.5 GND",
+  "0.3 0.6 15 38 GND",
+  "0.3 0.6 51 24.5 GND",
+  "0.3 0.6 8.5 29.5 GND",
+  "0.3 0.6 45 27.5 GND",
+  "0.3 0.6 46.5 25.5 GND",
+  "0.3 0.6 49 12 GND",
+  "0.3 0.6 8.5 8.5 GND",
+  "0.3 0.6 57.5 3 GND",
+  "0.3 0.6 49.5 38 GND",
+  "0.3 0.6 23 27.5 GND",
+  "0.3 0.6 57.5 19.5 GND",
+  "0.3 0.6 22.5 12 GND",
+  "0.3 0.6 6.5 5 GND",
+  "0.3 0.6 50.5 5.5 GND",
+  "0.3 0.6 12 12 GND",
+  "0.3 0.6 44.5 34 GND",
+  "0.3 0.6 27 1.5 GND",
+  "0.3 0.6 2 2.5 GND",
+  "0.3 0.6 40.5 5.5 GND",
+  "0.3 0.6 39.5 27.5 GND",
+  "0.3 0.6 19.5 34 GND",
+  "0.3 0.6 22.5 5.5 GND",
+  "0.3 0.6 7.5 37 GND",
+  "0.3 0.6 36 1.5 GND",
+  "0.3 0.6 8 27.5 GND",
+  "0.3 0.6 23.5 38 GND",
+  "0.3 0.6 56.5 26.5 GND",
+  "0.3 0.6 39 38 GND",
+  "0.3 0.6 39.5 20.5 GND",
+  "0.3 0.6 43 13.5 GND",
+  "0.3 0.6 11.5 34 GND",
+  "0.3 0.6 47.5 23 GND",
+  "0.3 0.6 24.5 14.5 GND",
+  "0.3 0.6 29 12 GND",
+  "0.3 0.6 46.5 16.5 GND",
+  "0.3 0.6 28 24 GND",
+  "0.3 0.6 52 34 GND",
+  "0.3 0.6 55.5 37.5 GND",
+  "0.3 0.6 52.5 18 GND",
+  "0.3 0.6 1.5 35.5 GND",
+  "0.3 0.6 44 24 GND",
+  "0.3 0.6 36.4 7.3 GND",
+  "0.3 0.6 18.4 10.3 GND",
+  "0.3 0.6 42.8 10.3 GND",
+  "0.3 0.6 36.4 29.1 GND",
+  "0.3 0.6 42.8 30.6 GND",
+  "0.3 0.6 54 8.8 GND",
+  "0.3 0.6 29.6 32.1 GND",
+  "0.3 0.6 55.6 32.1 GND",
+  "0.3 0.6 28 30.6 GND",
+  "0.3 0.6 55.6 7.3 GND",
+  "0.3 0.6 29.6 7.3 GND",
+  "0.3 0.6 23.2 29.1 GND",
+  "0.3 0.6 55.6 30.6 GND",
+  "0.3 0.6 41.2 8.8 GND",
+  "0.3 0.6 44.3 32.2 GND",
+  "0.3 0.6 29.6 10.3 GND",
+  "0.3 0.6 47.6 29.1 GND",
+  "0.3 0.6 18.4 32.1 GND",
+  "0.3 0.6 46 7.3 GND",
+  "0.3 0.6 18.4 30.6 GND",
+  "0.3 0.6 34.7 19.8 VSYS",
+  "0.3 0.6 33.6 21.3 VSYS",
+  "0.3 0.6 31.2 27.8 VSYS",
+  "0.3 0.6 32.2 29.8 VSYS",
+  "0.3 0.6 32.2 35.8 VSYS",
+  "0.3 0.6 31.2 7.1 HOT",
+  "0.3 0.6 31.2 8.8 HOT",
+  "0.3 0.6 41.2 10.8 HOT",
+  "0.3 0.6 52.4 10.4 COLD",
+  "0.3 0.6 52.4 11.8 COLD",
+  "0.3 0.6 50.8 27.7 COLD",
+  "0.3 0.6 50.8 29.1 COLD",
+  "0.3 0.6 24.8 27.8 COLD",
+  "0.3 0.6 24.8 29.2 COLD",
+  "0.3 0.6 29.7 29.2 COLD",
+  "0.3 0.6 33.9 28.5 COLD",
+  "0.3 0.6 22.1 17 FULL",
+  "0.3 0.6 23.7 17.1 FULL",
+  "0.3 0.6 8.3 6.7 VPROT",
+  "0.3 0.6 37.9 20.7 ON",
+  "0.3 0.6 37.9 22.3 ON",
+  "0.3 0.6 19.8 24.3 KEY",
+  "0.3 0.6 18.5 25 KEY",
+  "0.3 0.6 25 23 KEY",
+  "0.3 0.6 29.4 24.6 KEY",
+  "0.3 0.6 43.6 27.6 SAFE",
+  "0.3 0.6 43.6 33.8 SAFE",
+  "0.3 0.6 32.2 16.5 HOLD",
+  "0.3 0.6 31 17.8 HOLD",
+  "0.3 0.6 31.1 21.4 GUARD",
+  "0.3 0.6 33.3 24.4 GUARD",
+  "0.3 0.6 30.4 15.5 PLATE",
+  "0.3 0.6 29 16.9 PLATE",
+  "0.3 0.6 31 23.7 SERIAL_TX",
+  "0.3 0.6 24 24.4 SERIAL_RX",
+  "0.3 0.6 25.4 24.5 SERIAL_RX",
+  "0.3 0.6 25 22.1 GREEN",
+  "0.3 0.6 16.6 22.7 GREEN",
+  "0.3 0.6 20.8 23 VREF",
+  "0.3 0.6 25 19.2 mcu.PD1",
+  "0.3 0.6 35.4 19.1 HEAT",
+  "0.3 0.6 26.6 19.7 HEAT",
+  "0.3 0.6 31.3 12.5 dusb.K",
+  "0.3 0.6 30.1 12.5 dusb.K",
+  "0.3 0.6 26.2 27.4 rrx.B",
+]
+
+# The same, of those that came when the copper was poured already.
+late_vias = [
+  "0.3 0.6 34.8 14.55 LATCH",
+  "0.3 0.6 40.025 36.5 ENABLE",
+  "0.3 0.6 30.45 34.8 LIMIT",
+  "0.3 0.6 33.3 32.166667 LIMITER",
+  "0.3 0.6 4.222222 13.25 chg.TEMP",
+  "0.3 0.6 44.7 17.5 GATE",
+  "0.3 0.6 8.22 20.53 usb.CC1",
+  "0.3 0.6 7.93 18 usb.CC2",
+  "0.3 0.6 7.5 11.75 rt1.B",
+  "0.3 0.6 8.225 3.775 qrev.G",
+  "0.3 0.6 15 3.5 prot.VM",
+  "0.3 0.6 25.22 21.12 SENSE",
+  "0.3 0.6 18.9 20.4 RED",
+  "0.3 0.6 8.563158 28.236842 rred.B",
+  "0.3 0.6 1.7 30.042857 rgreen.B",
+  "0.3 0.6 5.8 4 CELLM",
+  "0.3 0.6 14 18.6 chg.PROG",
+  "0.3 0.6 24.2 16.4 CHARGING",
+  "0.3 0.6 13.4 2 prot.OD",
+  "0.3 0.6 18.4 2.4 prot.OC",
+  "0.3 0.6 38.6 34.4 rl3.B",
+  "0.3 0.6 31.12875 19.775 mcu.PD7",
+]
+
+# Places for a test probe: side, diameter, x, y, net.
+spots = [
+  "bottom 1 53.3 10.4 COLD",
+  "bottom 1 17.45 4.4 CELLN",
+  "bottom 1 38.536396 21.336396 ON",
+  "bottom 1 35.7 14.55 LATCH",
+  "bottom 1 43.6 28.7625 SAFE",
+  "bottom 1 40.925 36.5 ENABLE",
+  "bottom 1 31.281492 35.144415 LIMIT",
+  "bottom 1 34.2 32.166667 LIMITER",
+  "bottom 1 5.122222 13.25 chg.TEMP",
+  "bottom 1 18.844415 25.831492 KEY",
+  "bottom 1 45.6 17.5 GATE",
+  "bottom 1 30.268508 21.055585 GUARD",
+  "bottom 1 31.3 15.5 PLATE",
+  "bottom 1 9.12 20.53 usb.CC1",
+  "bottom 1 8.83 18 usb.CC2",
+  "bottom 1 21.463604 17.636396 FULL",
+  "bottom 1 8.4 11.75 rt1.B",
+  "bottom 1 9.125 3.775 qrev.G",
+  "bottom 1 14.363604 2.863604 prot.VM",
+  "bottom 1 31.831492 18.144415 HOLD",
+  "bottom 1 16.255585 23.531492 GREEN",
+  "bottom 1 26.42 21.12 SENSE",
+  "bottom 1 19.8 20.4 RED",
+  "bottom 1 36.036396 19.736396 HEAT",
+  "bottom 1 32.2 12.5 dusb.K",
+  "bottom 1 9.463158 28.236842 rred.B",
+  "bottom 1 2.6 30.042857 rgreen.B",
+  "bottom 1 6.7 4 CELLM",
+  "bottom 1 14.831492 18.944415 chg.PROG",
+  "bottom 1 25.1 16.4 CHARGING",
+  "bottom 1 11.921793 2.612293 prot.OD",
+  "bottom 1 20 2.4 prot.OC",
+  "bottom 1 38.255585 35.231492 rl3.B",
+  "bottom 1 33.4 22.4 mcu.PD7",
+]
+
+# Side, x, y, degrees, text.
+texts = [
+  "top 2.54 8 0 +",
+  "top 2.62 4 0 -",
+  "top 22.65 5.12 90 R9",
+  "top 24 4.85 90 R10",
+  "top 25.6 4.93 90 R11",
+  "top 27.2 4.85 90 R12",
+  "top 28.8 4.85 90 R13",
+  "top 30.4 4.85 90 R14",
+  "top 35.1 4.85 90 R15",
+  "top 37.2 4.85 90 R16",
+  "top 38.8 4.85 90 R17",
+  "top 40.4 4.85 90 R18",
+  "top 42 4.85 90 R19",
+  "top 43.6 4.62 90 R20",
+  "top 45.2 4.85 90 R21",
+  "top 46.8 4.62 90 R22",
+  "top 48.4 4.62 90 R23",
+  "top 50 4.62 90 R24",
+  "top 51.6 4.62 90 R25",
+  "top 53.2 4.62 90 R26",
+  "top 54.8 4.62 90 R27",
+  "top 56.9 4.62 90 R28",
+  "top 56.9 13.18 90 R43",
+  "top 54.98 13.18 90 R44",
+  "top 53.45 13.18 90 R45",
+  "top 51.6 13.18 90 R46",
+  "top 50.18 13.18 90 R47",
+  "top 48.4 13.18 90 R48",
+  "top 46.8 13.18 90 R49",
+  "top 45.2 13.18 90 R50",
+  "top 43.6 12.95 90 R51",
+  "top 41.83 13.18 90 R52",
+  "top 40.4 13.18 90 R53",
+  "top 38.98 13.18 90 R54",
+  "top 34.47 10.15 90 R56",
+  "top 8.32 28.7 90 R57",
+  "top 14.4 26.42 90 R60",
+  "top 16 26.65 90 R61",
+  "top 30.9 27.4 0 R70",
+  "top 35.1 27.4 0 R71",
+  "top 51.6 26.65 90 R81",
+  "top 53.2 26.42 90 R82",
+  "top 54.8 26.42 90 R83",
+  "top 56.9 26.42 90 R84",
+  "top 41.93 23.75 90 C1",
+  "top 30.5 1.78 0 BT1",
+  "top 35.91 26 0 C2",
+  "top 22.45 15.75 0 U1",
+  "top 22.21 13.25 0 C3",
+  "top 11.49 16.5 0 C4",
+  "top 10.5 14.93 0 C5",
+  "top 21.5 2.34 90 C6",
+  "top 30.13 26 0 C7",
+  "top 25.6 34.98 90 R88",
+  "top 24 34.98 90 R89",
+  "top 22.4 34.98 90 R90",
+  "top 20.8 34.75 90 R91",
+  "top 19.2 34.98 90 R92",
+  "top 17.6 34.98 90 R93",
+  "top 16 34.98 90 R94",
+  "top 14.4 34.98 90 R95",
+  "top 12.8 34.98 90 R96",
+  "top 11.2 34.98 90 R97",
+  "top 9.1 34.98 90 R98",
+  "top 56.65 34.98 90 R99",
+  "top 54.62 35.25 90 R100",
+  "top 53.2 35.17 90 R101",
+  "top 51.6 35.25 90 R102",
+  "top 50 35.25 90 R103",
+  "top 48.4 35.25 90 R104",
+  "top 46.8 35.25 90 R105",
+  "top 45.38 35.25 90 R106",
+  "top 30 15.75 0 D1",
+  "top 36.62 24.53 0 D2",
+  "top 27.25 15.28 0 D3",
+  "top 11.75 0.78 0 Q1",
+  "top 2.1 37.11 90 D4",
+  "top 5.43 35 90 D5",
+  "top 27.5 16.78 0 U2",
+  "top 32 17.84 90 C8",
+  "top 16.75 0.78 0 U3",
+  "bottom 27.48 26.25 0 TP1",
+  "bottom 29.09 22.38 0 TP2",
+  "top 42 37.93 0 Q2",
+  "top 52.51 19.28 0 Q3",
+  "top 41.01 19.78 0 Q4",
+  "top 7.75 1.83 0 Q6",
+  "top 50.08 25.75 90 Q7",
+  "top 50.08 22 90 Q8",
+  "top 11.55 21.09 90 R113",
+  "top 42.75 19.94 90 R115",
+  "top 20.75 26.44 0 U4",
+  "top 38.25 38.63 0 R116",
+  "top 46.88 17.58 90 R118",
+  "top 0.73 27.83 90 R119",
+  "top 37.55 14.25 90 R121",
+  "top 27.5 36.88 90 R124",
+  "top 14 22.55 90 R129",
+  "top 12.63 25 90 R131",
+  "top 16.2 23.18 90 R134",
+  "top 44.33 22.7 90 R136",
+  "top 6.63 29.5 90 SW1",
+  "top 2.04 12.75 0 U5",
+  "top 34.13 30.7 90 U6",
+  "top 34 38.83 0 U7",
+  "top 30 38.58 0 C12",
+  "top 33 6.79 90 U8",
+  "bottom 21.5 11.48 0 TP3",
+  "bottom 41.09 12.48 0 TP4",
+  "bottom 21.94 19.25 0 TP5",
+  "bottom 26.06 23.43 0 TP6",
+  "bottom 16.44 13.5 0 TP7",
+  "bottom 21.75 14.73 0 TP8",
+  "bottom 9.94 13.25 0 TP9",
+  "bottom 11.73 6.25 0 TP10",
+  "bottom 19.75 21.88 0 TP11",
+  "bottom 31.5 30.23 0 TP12",
+  "top 9 26.33 0 D6",
+  "top 3.47 25.4 0 J1",
+]
+
+# No longer there, but what the poured copper took its shape from. Tracks that it has replaced, as above.
+under = [
+  "top 0.4 6.75 10.4 15.3 10.4 VBAT",
+  "top 0.4 36.2 22.6 36.2 23.7 VBAT",
+  "top 0.4 45.7 21.9 45.7 23.7 VBAT",
+  "top 0.4 40.5 24.8 44.2 24.8 VBAT",
+  "top 0.4 12.7 4 12.2 3.5 CELLN",
+  "top 0.4 12.2 3.5 10.3 3.5 CELLN",
+  "top 0.4 12.7 5 15.1 5 CELLN",
+  "top 0.4 9.9 6.5 10.9 6.5 HOT",
+  "top 0.4 11.5 6.5 12.5 6.5 HOT",
+  "top 0.4 17.9 6.5 18.9 6.5 HOT",
+  "top 0.4 29.1 6.5 30.1 6.5 HOT",
+  "top 0.4 31.2 8.8 31.2 10.35 HOT",
+  "top 0.4 31.2 10.35 30.4 11.15 HOT",
+  "top 0.4 35.9 6.5 36.9 6.5 HOT",
+  "top 0.4 45.5 6.5 46.5 6.5 HOT",
+  "top 0.4 55.1 6.5 56.1 6.5 HOT",
+  "top 0.4 14.4 6.6 16 6.6 HOT",
+  "top 0.4 56.4 6.65 57.2 7.45 HOT",
+  "top 0.4 57.2 7.45 57.2 10.35 HOT",
+  "top 0.4 57.2 10.35 56.4 11.15 HOT",
+  "top 0.4 17.9 11 18.9 11 HOT",
+  "top 0.4 29.1 11 30.1 11 HOT",
+  "top 0.4 42 11.1 43.6 11.1 HOT",
+  "top 0.4 51.6 11.1 53.2 11.1 HOT",
+  "top 0.4 49.9 11.15 49.9 18.1 HOT",
+  "top 0.4 49.9 18.1 48.95 19.05 HOT",
+  "top 0.4 48.95 19.05 48.95 22 HOT",
+  "top 0.4 22.7 28.3 23.7 28.3 HOT",
+  "top 0.4 27.5 28.3 28.5 28.3 HOT",
+  "top 0.4 29.1 28.3 30.1 28.3 HOT",
+  "top 0.4 32.3 27.8 31.9 28.2 HOT",
+  "top 0.4 31.9 28.2 31.9 28.3 HOT",
+  "top 0.4 31.9 28.3 31.1 29.1 HOT",
+  "top 0.4 35.9 28.3 36.9 28.3 HOT",
+  "top 0.4 47.1 28.3 48.1 28.3 HOT",
+  "top 0.4 43.6 28.4 45.2 28.4 HOT",
+  "top 0.4 50 28.4 51.6 28.4 HOT",
+  "top 0.4 24 28.5 25.6 28.5 HOT",
+  "top 0.4 30.425 28.425 31.1 29.1 HOT",
+  "top 0.4 57.2 29.1 57.2 32.15 HOT",
+  "top 0.4 57.2 32.15 56.4 32.95 HOT",
+  "top 0.4 31.1 29.1 31.2 29.2 HOT",
+  "top 0.4 31.2 29.2 31.2 32.1 HOT",
+  "top 0.4 31.2 32.1 30.375 32.925 HOT",
+  "top 0.4 17.9 32.8 18.9 32.8 HOT",
+  "top 0.4 27.5 32.8 28.5 32.8 HOT",
+  "top 0.4 29.1 32.8 30.1 32.8 HOT",
+  "top 0.4 55.1 32.8 56.1 32.8 HOT",
+  "top 0.4 43.6 32.9 45.2 32.9 HOT",
+  "top 0.4 42 33 43.6 33 HOT",
+]

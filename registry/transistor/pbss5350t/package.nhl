@@ -1,0 +1,34 @@
+package "1.0.0"
+brief "PNP, 50 V, 2 A, hFE 200, SOT23"
+
+// Written by tools/parts from the tables that were read from its datasheet: Nexperia, 10 May 2022. The case is drawn in
+// SOT23 plastic, surface-mounted package; 3 terminals; 1.9 mm pitch; 2.9 mm x 1.3 mm x 1 mm body.
+part Pbss5350t {
+    class transistor
+    brief "PBSS5350T,215, PNP, 50 V, 2 A, hFE 200, SOT23"
+    pin 1 B passive required
+    pin 2 E passive required
+    pin 3 C passive required
+    assumes "The capacitance at its base is what its transition frequency comes to."
+    assumes "The document has no typical voltage of its base: nine tenths of the highest is an estimate."
+    assumes "The typical gain is an estimate: half as much again as the lowest."
+    assumes "That its collector breaks down a twentieth above what it may have is an estimate: the document has the same voltage for both."
+    assumes "That the current grows with the voltage as if by 100 V (`vaf`), and the gain backwards, are estimates."
+    model {
+        pnp q1 c1 B E is 7.17e-19A bf 300 br 2 vaf 100V cbe 6.12nF cbc 35pF
+        resistor rc1 C c1 ohms 81.2mohm
+        diode crowd1 E B is 4.19e-49A n 0.4
+        diode breaks1 c1 B is 1e-20A bv 52.5V
+    }
+    rating { watts 300mW; volts 50V; amps 2A; peak-amps 5A; base 5V; theta-ja 417C/W; theta-jb 75K/W; junction ..150C; ambient ..150C }
+    source {
+        maker "Nexperia"; mpn "PBSS5350T,215"; lcsc "C179405"
+        cpl 180deg guessed
+        datasheet "https://www.electricallearner.in/wp-content/uploads/2022/05/PBSS5350T.pdf"
+    }
+    footprint "SOT23" {
+        sot 3 pitch 0.95mm span 2mm pad 0.7mm x 0.6mm rect
+        pin1 -1.85mm 0.95mm
+    }
+    body 1.3mm x 2.9mm x 1.1mm color "#202020"
+}

@@ -1,0 +1,34 @@
+// C004
+// A tenth more at its inputs than they bear.
+use passive
+use monitor/ad8418
+use world/bench-supply
+use world/bench-touch
+
+device Wrong {
+    net MAIN 5V
+    net HIGH 93.5V
+    net GND ground
+    u: Ad8418
+    u.VS -- MAIN
+    u.GND -- GND
+    u.VREF1 -- GND
+    u.VREF2 -- GND
+    u.PIN -- HIGH
+    u.NIN -- HIGH
+    net O0
+    u.OUT -- O0 -- r0: Res(100k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        high: Source
+        high.P -- HIGH
+        high.N -- GND
+    }
+    board {
+        test-points none
+        // The pads of the part leave no more.
+        rules { clearance 0.1495mm }
+    }
+}

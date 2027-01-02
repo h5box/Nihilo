@@ -60,9 +60,7 @@ part Tps26600 {
     source {
         maker "Texas Instruments"; mpn "TPS26600PWPR"; lcsc "C544399"
         cpl 270deg
-        price 1.5405USD; price 1.2742USD from 10; price 1.1279USD from 30
-        price 0.9618USD from 100; price 0.8895USD from 500; price 0.8566USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tps2660.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/tps2660.pdf"
     }
     // The maker's land pattern: 0.65 mm apart, rows 5.8 mm, 3.3 x 3.3 mm of the pad free of mask.
     footprint "HTSSOP-16" {

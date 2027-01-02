@@ -1,0 +1,30 @@
+package "1.0.0"
+brief "2 contacts, 2 mm, from above, 2 A"
+
+// Written by tools/parts from the tables that were read from its datasheet: JST, a document without number or date.
+part BPhSm4 {
+    class connector
+    brief "B2B-PH-SM4-TB(LF)(SN), 2 contacts, 2 mm, from above, 2 A"
+    pin 1 P1 passive max 2A
+    pin 2 P2 passive max 2A
+    pin M1 TAB1 no-connect
+    pin M2 TAB2 no-connect
+    plug "PHR-2"
+    assumes "Takes PHR-2 with contacts SPH-004T-P0.5S."
+    assumes "Where its body lies over its contacts is taken for the middle, an estimate."
+    rating { volts 100V; amps 2A; ambient -25C..85C; wires 0.032mm2..0.2mm2 }
+    source {
+        maker "JST"; mpn "B2B-PH-SM4-TB(LF)(SN)"; lcsc "C160352"
+        cpl 0deg guessed
+        datasheet "https://www.jst.com/wp-content/uploads/2025/06/ePH.pdf"
+    }
+    footprint "top-2" {
+        pad 1 rect 1mm x 5.5mm at 1mm 0mm
+        pad 2 rect 1mm x 5.5mm at -1mm 0mm
+        pad M1 rect 1.6mm x 3mm at 3.4mm -2.25mm
+        pad M2 rect 1.6mm x 3mm at -3.4mm -2.25mm
+        pin1 2.2mm 0mm
+    }
+    body 7.95mm x 5mm x 6.6mm color "#e8e4d4"
+    opening window 8.95mm x 6.25mm at 0mm 0mm 6.6mm
+}

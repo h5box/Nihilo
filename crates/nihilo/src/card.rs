@@ -49,6 +49,7 @@ fn module(s: &mut String, m: &ModuleInfo) {
 /// What the part needs of the board and of the enclosure.
 fn room(s: &mut String, d: &PartDef) {
     let mm = |v: f64| (v * 100.0).round() / 100.0;
+    let alike = d.footprints.iter().all(|fp| fp.body.as_ref().is_none_or(|b| b.openings == d.body.openings));
     for fp in &d.footprints {
         let (mut yard, body) = (fp.courtyard, fp.body.as_ref().unwrap_or(&d.body));
         let (at, (w, h, z)) = (body.offset_mm, body.size_mm);
@@ -74,12 +75,22 @@ fn room(s: &mut String, d: &PartDef) {
         if let Some(over) = over {
             let _ = writeln!(s, "  sits at an edge of the board and reaches {over} mm over it: `place x edge bottom`");
         }
+        if !alike {
+            opens(s, &body.openings);
+        }
     }
-    for o in &d.body.openings {
+    if alike {
+        opens(s, &d.body.openings);
+    }
+}
+
+fn opens(s: &mut String, openings: &[Opening]) {
+    for o in openings {
         let (what, wall) = match o.kind {
             OpeningKind::Plug => ("a plug", "wall, centre"),
             OpeningKind::Window => ("the view", "lid, over"),
             OpeningKind::Button => ("a finger", "lid, over"),
+            OpeningKind::Shaft => ("a shaft", "lid, through which it ends"),
             OpeningKind::Light => ("light", "lid, over"),
             OpeningKind::Vent => ("air", "lid, over"),
             OpeningKind::Sound => ("sound", "lid, over"),
@@ -384,6 +395,11 @@ fn need(d: &PartDef, n: &Need) -> String {
         }
         Need::Polarity { pins: (a, b), .. } => format!("{} never below {}", d.pins[a].name, d.pins[b].name),
         Need::Tie { pin, to } => format!("{} on the net of {}, straight or through a resistor", d.pins[pin].name, d.pins[to].name),
+        Need::Series { pin, ohms: None } => format!("nothing between {} and the plug, no resistor either", d.pins[pin].name),
+        Need::Series { pin, ohms: Some(r) } => {
+            let (least, most) = (format_si(r.min, Unit::Ohm), format_si(r.max, Unit::Ohm));
+            format!("{least} to {most} in the line from {} to the plug", d.pins[pin].name)
+        }
         Need::Idle { pins: (a, b), volts } => {
             format!("{} at least {} above {} while nobody sends", d.pins[a].name, format_si(volts, Unit::Volt), d.pins[b].name)
         }

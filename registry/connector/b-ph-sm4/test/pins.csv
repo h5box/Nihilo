@@ -1,0 +1,5 @@
+part,pad,name,kind
+BPhSm4,1,P1,passive
+BPhSm4,2,P2,passive
+BPhSm4,M1,TAB1,no-connect
+BPhSm4,M2,TAB2,no-connect

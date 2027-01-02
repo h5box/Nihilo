@@ -2,12 +2,13 @@
 //! which terminals are wired together. Produces the flat netlist that
 //! `infer` completes and `build` turns into a [`Design`](nihilo_ir::Design).
 
+use crate::api::package_is_later;
 use crate::infer;
 use crate::netlist::group;
 use crate::parser::{Arg, Elem, Instance, Node as Syntax, Path, Seg, Stmt, StmtKind, Value, Word, parse};
 use crate::partdef::{NEAR_MM, PackageFiles, Param, ParamValue, PartTemplate, Row, SIDES, drivers, no_arguments, part_template};
 use crate::pins::{self, Failure, Request};
-use crate::project::{LockedPackage, OWN_PACKAGES, Project};
+use crate::project::{FROM_PROJECT, LockedPackage, OWN_PACKAGES, Project};
 use crate::read::{Args, closest, interface, no_block, once, quantity, unknown, wrong};
 use nihilo_ir::*;
 use std::cmp::Ordering;
@@ -36,7 +37,7 @@ pub enum Terminal {
         part: usize,
         pin: usize,
     },
-    Net(DeclaredNet),
+    Net(Box<DeclaredNet>),
     /// One role of an unassigned MCU function.
     Role {
         request: usize,
@@ -53,7 +54,18 @@ pub struct DeclaredNet {
     pub kind: NetKind,
     pub volts: Option<f64>,
     pub class: NetClass,
+    pub over: Over,
     pub span: Span,
+}
+
+/// The ground that a net counts from.
+#[derive(Clone, Debug)]
+pub enum Over {
+    /// The first of its module or of the device, by its terminal. A module without one leaves it open.
+    First(Option<usize>),
+    /// As it is written, until all names of the block are known.
+    Named(Arg),
+    Said(usize, Span),
 }
 
 pub struct PartBuild {
@@ -83,7 +95,8 @@ pub struct FunctionRequest {
     pub span: Span,
     pub first_terminal: usize,
     /// Set once pins are assigned: index into the function's maps, and the pin of each role.
-    pub choice: Option<(usize, Vec<usize>)>,
+    /// `None`: nothing hangs on that line, so it has no pin.
+    pub choice: Option<(usize, Vec<Option<usize>>)>,
     /// Clock of an I2C bus, set by inference.
     pub hertz: Option<f64>,
 }
@@ -137,6 +150,8 @@ enum Entity {
 struct Scope {
     prefix: String,
     depth: usize,
+    /// Its nets, by their terminals.
+    nets: Vec<usize>,
     names: BTreeMap<String, Entity>,
 }
 
@@ -150,6 +165,8 @@ pub struct Elab<'p> {
     footprints: BTreeMap<String, BTreeMap<String, Footprint>>,
     files: BTreeMap<String, FileScope>,
     pub locked: BTreeMap<String, LockedPackage>,
+    /// Packages that are not those of the lock file, and in what.
+    pub strange: Vec<String>,
     /// Files for firmware that a package brings whatever the parts are.
     pub libraries: BTreeMap<String, Vec<String>>,
     /// What a machine says of parts of the `harness`, by their paths.
@@ -181,6 +198,8 @@ pub struct Elab<'p> {
     pub stated: BTreeMap<String, Span>,
     pub board: BoardSpec,
     loading: Vec<String>,
+    /// A package is for a later Nihilo and was not read: whatever lacks it then is no mistake of its own.
+    too_new: bool,
     /// Modules being expanded, outermost first.
     expanding: Vec<String>,
     /// Parts and modules so far.
@@ -212,6 +231,7 @@ impl<'p> Elab<'p> {
             footprints: BTreeMap::new(),
             files: BTreeMap::new(),
             locked: BTreeMap::new(),
+            strange: Vec::new(),
             libraries: BTreeMap::new(),
             given: BTreeMap::new(),
             parts: Vec::new(),
@@ -234,6 +254,7 @@ impl<'p> Elab<'p> {
             stated: BTreeMap::new(),
             board: BoardSpec::default(),
             loading: Vec::new(),
+            too_new: false,
             expanding: Vec::new(),
             instances: 0,
             settings: BTreeSet::new(),
@@ -296,6 +317,9 @@ impl<'p> Elab<'p> {
                     &["use", "device", "solid", "gear", "assembly", "scenario", "before", "part", "module", "footprint"],
                 )),
             }
+        }
+        if self.too_new {
+            return;
         }
         let Some(device) = device else {
             self.diags.push(Diag::error("E022", format!("{file} has no `device {{ .. }}` block")));
@@ -366,6 +390,12 @@ impl<'p> Elab<'p> {
             self.diags.push(Diag::error("E010", format!("{file} is not UTF-8 text")).at_opt(at));
             return;
         };
+        if let Some(d) = package_is_later(path, &file, &text) {
+            self.sources.insert(file, text);
+            self.diags.push(d);
+            self.too_new = true;
+            return;
+        }
         self.loading.push(path.to_string());
         let stmts = parse(&file, &text, &mut self.diags);
         self.sources.insert(file.clone(), text);
@@ -376,7 +406,7 @@ impl<'p> Elab<'p> {
             let help = "begin the file with `package \"1.0.0\"`; raise it when something changes that users of the package notice";
             self.diags.push(Diag::error("E022", format!("the package {path} has no version")).at(&start).help(help));
         }
-        once(&stmts, &["package", "brief"], &mut self.diags);
+        once(&stmts, &["package", "brief", "needs"], &mut self.diags);
         self.shared_footprints(&stmts, path);
         for s in &stmts {
             let StmtKind::Node(n) = &s.kind else {
@@ -406,28 +436,39 @@ impl<'p> Elab<'p> {
                         Err(d) => self.diags.push(d),
                     }
                 }
+                "needs" => {
+                    let mut a = Args::new(n);
+                    if let Err(d) = a.expect("nihilo").and_then(|()| a.some("a whole number, such as 1")).and_then(|_| a.done()) {
+                        self.diags.push(d);
+                    }
+                }
                 "brief" | "footprint" => {}
                 _ => self.diags.push(unknown(
                     &n.head,
                     &file,
-                    &["package", "brief", "use", "driver", "part", "module", "footprint", "solid", "gear", "assembly"],
+                    &["package", "needs", "brief", "use", "driver", "part", "module", "footprint", "solid", "gear", "assembly"],
                 )),
             }
         }
         self.loading.pop();
         let sha256 = pkg.sha256();
+        let owned = self.project.owns(path);
+        let mut from = if owned { FROM_PROJECT.into() } else { concat!("nihilo ", env!("CARGO_PKG_VERSION")).to_string() };
         // Who edits a package of the project knows that it changed.
-        if let Some(old) = self.project.lock.packages.get(path)
-            && old.sha256 != sha256
-            && !self.project.owns(path)
-        {
-            let versions = if old.version == version { String::new() } else { format!(" ({} -> {version})", old.version) };
-            self.diags.push(
-                Diag::note("E012", format!("package {path} changed since the lock file was written{versions}"))
-                    .help("rerun check, sim and redteam before trusting earlier results"),
-            );
+        if let Some(old) = self.project.lock.packages.get(path) {
+            if old.sha256 == sha256 && !old.from.is_empty() && (old.from == FROM_PROJECT) == owned {
+                from.clone_from(&old.from);
+            }
+            if old.sha256 != sha256 && !owned && !self.project.any_package {
+                let came = if old.from.is_empty() { String::new() } else { format!(" of {}", old.from) };
+                self.strange.push(if old.version == version {
+                    format!("{path} ({version}{came}, now with another content)")
+                } else {
+                    format!("{path} ({}{came}, now {version})", old.version)
+                });
+            }
         }
-        self.locked.insert(path.to_string(), LockedPackage { version, sha256 });
+        self.locked.insert(path.to_string(), LockedPackage { version, sha256, from });
     }
 
     /// Before the parts, so that they may stand in any order.
@@ -603,12 +644,38 @@ impl<'p> Elab<'p> {
                 nihilo_ir::lines(text).any(|l| l.trim_start().strip_prefix(k).and_then(|r| r.split_whitespace().next()) == Some(&name.text))
             })
         });
-        let names = seen.iter().filter_map(|p| self.types.get(*p)).flat_map(|t| t.keys().map(String::as_str));
+        let names: Vec<&str> = seen.iter().filter_map(|p| self.types.get(*p)).flat_map(|t| t.keys().map(String::as_str)).collect();
+        // `Tps7a0233` for `Tps7a0233pdbvr`: who leaves the letters of the case away means one of these.
+        let longer: Vec<&str> = names.iter().copied().filter(|n| name.text.len() > 3 && n.starts_with(&name.text)).collect();
         Err(match (elsewhere, closest(&name.text, names)) {
             (Some(p), _) => d.help(format!("it is in the package {p}: add `use {p}`")),
+            (None, _) if !longer.is_empty() => d.help(format!("did you mean `{}`?", longer.join("` or `"))),
             (None, Some(c)) => d.help(format!("did you mean `{c}`?")),
-            (None, None) => d.help("run `nihilo add` without arguments to see what there is"),
+            (None, None) => match self.akin(&name.text)[..] {
+                [] => d.help("run `nihilo add` without arguments to see what there is"),
+                ref some => d.help(format!("the nearest are {}", some.join(", "))),
+            },
         })
+    }
+
+    /// Types of all packages whose name begins the word or has it inside: `Res` for a `Resistor`, `Esp32c3` for an `ESP32`.
+    fn akin(&self, word: &str) -> Vec<String> {
+        const MOST: usize = 4;
+        let small = word.to_lowercase();
+        let mut found = Vec::new();
+        for path in self.project.registry.paths() {
+            let text = self.project.registry.get(path).and_then(|x| x.text("package.nhl")).unwrap_or("");
+            for line in nihilo_ir::lines(text) {
+                let Some(rest) = ["part ", "module "].iter().find_map(|k| line.strip_prefix(k)) else { continue };
+                let Some(name) = rest.split(|c: char| !c.is_ascii_alphanumeric()).next().filter(|n| n.len() > 2) else { continue };
+                let other = name.to_lowercase();
+                if small.starts_with(&other) || small.len() > 3 && other.contains(&small) {
+                    found.push((small.len().abs_diff(other.len()), format!("`{name}` of {path}")));
+                }
+            }
+        }
+        found.sort();
+        found.into_iter().take(MOST).map(|(_, text)| text).collect()
     }
 
     // --------------------------------------------------------------- blocks
@@ -616,6 +683,7 @@ impl<'p> Elab<'p> {
     /// Declarations first, wires second, so statements may come in any order.
     fn block(&mut self, block: &[Stmt], scope: &mut Scope, device: bool) {
         self.declare(block, scope, device, false);
+        self.count_from_grounds(scope);
         self.wire(block, scope, device);
     }
 
@@ -648,7 +716,33 @@ impl<'p> Elab<'p> {
         }
     }
 
-    /// `net V3V3 3.3V`, `net GND ground`, `net SENSE`; `port` reads the same.
+    /// Which ground each net of a block counts from, now that every name in it is known.
+    fn count_from_grounds(&mut self, scope: &Scope) {
+        let is_ground = |e: &Elab, t: usize| matches!(&e.terminals[t], Terminal::Net(d) if d.kind == NetKind::Ground);
+        let first = scope.nets.iter().copied().find(|t| is_ground(self, *t));
+        for &t in &scope.nets {
+            let Terminal::Net(d) = &self.terminals[t] else { continue };
+            let over = match &d.over {
+                Over::Named(arg) => match arg.word().and_then(|name| scope.names.get(name)) {
+                    Some(Entity::Net(g)) if is_ground(self, *g) => Over::Said(*g, arg.span.clone()),
+                    Some(Entity::Broken) => Over::First(first),
+                    found => {
+                        let what = if found.is_some() { "no ground" } else { "no net here" };
+                        let (asked, name) = (arg.word().unwrap_or("this"), &d.name);
+                        let e = Diag::error("E021", format!("{asked} is {what}, so {name} cannot count from it")).at(&arg.span);
+                        self.diags.push(e.help("declare the ground of the other side beside the first one: `net FGND ground`"));
+                        Over::First(first)
+                    }
+                },
+                _ => Over::First(first),
+            };
+            if let Terminal::Net(d) = &mut self.terminals[t] {
+                d.over = over;
+            }
+        }
+    }
+
+    /// `net V3V3 3.3V`, `net GND ground`, `net SENSE`, `net F24 24V over FGND`; `port` reads the same.
     fn declare_net(&mut self, n: &Syntax, scope: &mut Scope) -> Result<(), Diag> {
         let mut a = Args::new(n);
         let arg = a.next("a name")?;
@@ -666,7 +760,7 @@ impl<'p> Elab<'p> {
             let (near, far) = if r.min > 0.0 { (r.min, r.max) } else { (r.max, r.min) };
             class.varies_to_volts = Some(far);
             (NetKind::Power, Some(near))
-        } else if a.peek().is_some_and(|x| !matches!(x.word(), Some("amps" | "volts"))) {
+        } else if a.peek().is_some_and(|x| !matches!(x.word(), Some("amps" | "volts" | "over"))) {
             let volts = a.quantity(Unit::Volt)?;
             if volts == 0.0 {
                 let d = Diag::error("E021", format!("{name} is ground, not a supply of 0V"));
@@ -677,6 +771,10 @@ impl<'p> Elab<'p> {
             (NetKind::Signal, None)
         };
         let volts_at_most = class.varies_to_volts.or(volts);
+        let mut over = Over::First(None);
+        if kind != NetKind::Ground && a.eat("over") {
+            over = Over::Named(a.next("a ground")?.clone());
+        }
         if a.eat("amps") {
             class.amps = Some(a.positive(Unit::Ampere)?);
         }
@@ -690,9 +788,14 @@ impl<'p> Elab<'p> {
             }
             class.peak_volts = Some(peak);
         }
+        if kind != NetKind::Ground && matches!(over, Over::First(_)) && a.eat("over") {
+            over = Over::Named(a.next("a ground")?.clone());
+        }
         a.done()?;
-        let net = DeclaredNet { name: format!("{}{name}", scope.prefix), depth: scope.depth, kind, volts, class, span: arg.span.clone() };
-        let t = self.terminal(Terminal::Net(net));
+        let net =
+            DeclaredNet { name: format!("{}{name}", scope.prefix), depth: scope.depth, kind, volts, class, over, span: arg.span.clone() };
+        let t = self.terminal(Terminal::Net(Box::new(net)));
+        scope.nets.push(t);
         self.enter(scope, name, Entity::Net(t), &arg.span);
         Ok(())
     }
@@ -762,7 +865,7 @@ impl<'p> Elab<'p> {
                     return Err(Diag::error("E041", format!("module {} contains itself", m.name)).at(&i.ty.span));
                 }
                 self.expanding.push(id);
-                let mut inner = Scope { prefix: format!("{path}."), depth: scope.depth + 1, names: BTreeMap::new() };
+                let mut inner = Scope { prefix: format!("{path}."), depth: scope.depth + 1, nets: Vec::new(), names: BTreeMap::new() };
                 self.block(&substitute_block(&m.block, &params), &mut inner, false);
                 self.expanding.pop();
                 Ok(Entity::Module(Box::new(inner)))
@@ -1682,6 +1785,24 @@ impl<'p> Elab<'p> {
                     }
                 }
             }
+            // Lines of a bus that lead nowhere in the whole device. A pin that the source names is meant.
+            let open = |r: &FunctionRequest| -> Vec<usize> {
+                let roles = &pins::function(def, r.interface).unwrap().roles;
+                let may = |k: &usize| r.interface == Interface::Spi && matches!(roles[*k].as_str(), "miso" | "mosi");
+                (0..roles.len()).filter(may).filter(|k| g.of[r.first_terminal + k].is_none() && !r.fixed.contains_key(&roles[*k])).collect()
+            };
+            // What could not be wired was said already.
+            if !self.diags.has_errors() {
+                let silent = ids.iter().map(|&i| &self.requests[i]).filter(|r| open(r).len() == 2);
+                let silent: Vec<Diag> = silent
+                    .map(|r| {
+                        Diag::error("E042", format!("neither `miso` nor `mosi` of spi({}) is wired, so nothing can be said on it", r.label))
+                            .at(&r.span)
+                            .help("wire at least one of them; the other may stay open and then takes no pin")
+                    })
+                    .collect();
+                silent.into_iter().for_each(|d| self.diags.push(d));
+            }
             let path = self.parts[part].path.clone();
             let requests: Vec<Request> = ids
                 .iter()
@@ -1699,7 +1820,9 @@ impl<'p> Elab<'p> {
                         interface: r.interface,
                         label: r.label.clone(),
                         fixed: r.fixed.iter().map(|(role, (pin, _))| (role.clone(), *pin)).collect(),
-                        locked: locked.and_then(|names| names.iter().map(|n| def.pin(n)).collect()),
+                        locked: locked
+                            .and_then(|names| names.iter().map(|n| if n == NO_PIN { Some(None) } else { def.pin(n).map(Some) }).collect()),
+                        open: open(r),
                         unfit: (0..def.pins.len()).filter(weak).collect(),
                     }
                 })
@@ -1722,7 +1845,8 @@ impl<'p> Elab<'p> {
             match pins::assign(def, &requests, &taken) {
                 Ok(a) => {
                     let mut notes = Vec::new();
-                    let names = |pins: &[usize]| pins.iter().map(|p| def.pins[*p].name.as_str()).collect::<Vec<_>>().join("+");
+                    let names =
+                        |pins: &[Option<usize>]| pins.iter().flatten().map(|p| def.pins[*p].name.as_str()).collect::<Vec<_>>().join("+");
                     for &i in &a.moved {
                         let new = &a.pins[i];
                         let old = requests[i].locked.as_deref().unwrap_or(&[]);
@@ -1751,8 +1875,10 @@ impl<'p> Elab<'p> {
                         let (first, span) = (r.first_terminal, r.span.clone());
                         let (_, pins) = r.choice.insert(routed).clone();
                         for (role, pin) in pins.into_iter().enumerate() {
-                            let t = self.pin_terminal(part, pin);
-                            self.connect(first + role, t, &span);
+                            if let Some(pin) = pin {
+                                let t = self.pin_terminal(part, pin);
+                                self.connect(first + role, t, &span);
+                            }
                         }
                     }
                 }
@@ -1811,6 +1937,9 @@ impl<'p> Elab<'p> {
 
 const HINTS: &str = "at, edge, near, away, feels or bottom";
 const TEST_POINTS: &str = "auto, top or none";
+
+/// In nihilo.lock, for a line of a bus that has no pin.
+pub const NO_PIN: &str = "-";
 
 /// The side of the board that a jig touches, if there is to be one.
 fn test_points(n: &Syntax) -> Result<Option<Face>, Diag> {

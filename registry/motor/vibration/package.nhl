@@ -37,7 +37,7 @@ part Lcm0720a {
     rating { volts 3.3V; ambient -20C..60C }
     source {
         maker "Leader Micro Electronics"; mpn "LCM0720A3134F"; lcsc "C2895081"; supplier "LCSC"
-        price 0.6573USD; as-of "2026-12-25"; datasheet "https://atta.szlcsc.com/upload/public/pdf/source/20251110/ABDDC827272A0D6E8C76FEFFDB4DB141.pdf"
+        datasheet "https://atta.szlcsc.com/upload/public/pdf/source/20251110/ABDDC827272A0D6E8C76FEFFDB4DB141.pdf"
         fitting "Stick it flat to the housing, not to the board alone, and hold its wires with a drop of glue: they are thin and break where they move."
     }
 }

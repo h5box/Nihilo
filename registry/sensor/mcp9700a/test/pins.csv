@@ -1,0 +1,4 @@
+part,pad,name,kind
+Mcp9700a,1,VDD,power-in
+Mcp9700a,2,OUT,analog
+Mcp9700a,3,GND,ground

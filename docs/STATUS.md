@@ -5,9 +5,9 @@ finished, and pass on what concerns yours.
 
 ## Ten things to know
 
-1. **Nobody has built anything of this.** No board, joint or arm made by this compiler has been through a factory. Its firmware has run on one real
-   chip, an ESP32-C3 on a board from a shop ([TRUTH.md](TRUTH.md)). There it met a driver that lost data each time and had passed every test here. No
-   CH32V003, STM32 or RP2354A has run it: expect the like of them.
+1. **Nobody has built anything of this.** No board, joint or arm made by this compiler has been through a factory. Its firmware has run on two real
+   chips, both on boards from a shop ([TRUTH.md](TRUTH.md)): an ESP32-C3, where it met a driver that lost data each time and had passed every test
+   here, and an RP2040, there only out of its RAM. No CH32V003, STM32, AT32 or RP2354A has run it: expect the like of them.
 2. **Order five pieces first**, and look at the factory's preview yourself. Which way a part lies on its pads is calculated from drawings and
    confirmed for a few parts only; `order.md` names the others.
 3. **Nothing here makes a machine safe.** `check` searches for a way in which something stays alive after the emergency stop is pressed, and says that
@@ -22,7 +22,7 @@ finished, and pass on what concerns yours.
    drivers take the simulated time to 1 % in 141 of 153 values. That is one chip of each kind. For all others the cycles come from manuals, and nobody has compared them.
 6. **The attacks are a list, not everything.** Not on it are mains, surge and burst, a charger that gives 9 to 20 V unasked, vibration, damp and a
    radio nearby. Two faults at the same moment are not played.
-7. **The test of finished boards finds a part of the mistakes** that an assembly line can make: 81 % on `sentinel`, 22 % on `examples/brain`, whose
+7. **The test of finished boards finds a part of the mistakes** that an assembly line can make: 81 % on `sentinel`, 49 % on `examples/brain`, whose
    board runs no firmware of ours. `report.md` says how many on yours, and names the others.
 8. **Mechanics are rigid bodies.** Links pass through each other, gears lose and give what the source says, and their life is a formula. Heat goes
    through still air, or along a board through air whose speed a scenario states and nobody computes.
@@ -38,7 +38,7 @@ finished, and pass on what concerns yours.
 - **Other chips.** Eleven controllers can be simulated: CH32V003, ESP32-C3, STM32G031, STM32G431, STM32G474, STM32F103, STM32F405, AT32M412, AT32M416, and one
   of the two cores of the RP2040 and the RP2354A. There is no FPGA, and no radio but a module that brings its firmware along. A computer with Linux, as on `examples/brain`, is replaced by
   something that writes registers.
-- **Some kinds of parts.** The registry has more than a thousand packages. It has no laser that measures a distance, no reader for NFC, no codec,
+- **Some kinds of parts.** The registry has 1171 packages. It has no laser that measures a distance, no reader for NFC, no codec,
   no cellular module and no bare radio chip for WLAN or Bluetooth. `nihilo parts` finds what there is. A part of
   your own goes into the project, see [PACKAGES.md](PACKAGES.md).
 - **Other boards** than flat, stiff ones with two, four or six layers and holes that go all the way through.
@@ -117,9 +117,15 @@ the discs: write `differs` at a stimulus if every promise is to hold at both end
 
 24 packages, drawn by lot, were read against their datasheets once more. All had the right pins and pads. Several did not ask for a part that the
 datasheet demands, or forgave what the chip does not. Their own scenarios noticed 21 of 106 small changes made to them on purpose, so a green test of
-a package says little about its numbers. Of some 767 of the 905 packages the pins and limits were read a second time.
-402 of them were written by a program, `tools/parts`, from tables that two readers had filled in from the same datasheet without seeing each other's;
+a package says little about its numbers. Of at least 880 of the 1171 packages the pins and limits were read a second time.
+At least 647 of them were written by a program, `tools/parts`, from tables that two readers had filled in from the same datasheet without seeing each other's;
 where the two differed a third one read it, or the document was looked up (`plan/reading`); a cell that only one person has read is named in the package. Nobody has held their curves against a real part.
+Thirty of these, drawn by lot on 1 January 2027, were read once more, ten numbers of each, by readers who had seen neither the tables nor the packages.
+Of the 300 numbers 269 came out the same. One of the other 31 was wrong in its package: pad 1 of the BQ2970 is 0.8 mm long in the maker's pattern, and not
+0.7 mm like the other five; its table says so now. None of the rest is a number that was misread: 14 only write a condition or a tolerance in another way,
+in 6 the same crystal is measured after a quarter turn, 4 are points of curves, which two people read up to 5 % apart, 2 take another line of the same table,
+and 4 measure another lead or give a pin another kind. The readers of this check are programs of the same make as those before them: what all of them
+misunderstand in the same way it cannot show.
 199 parts of the registry have a symbol in the library of KiCad 7, 73 of them written from tables: no pin of ours stands at another pad there, only the
 count differs for the IPT015N10N5, all of whose source pads are number 2 in KiCad. The comparison names three pins of the CD4053B: A, B and C are
 its common pins in KiCad and its addresses here and in the datasheet, and each stands at the same pad.
@@ -200,10 +206,10 @@ do no harm, 27 no instrument shows, and 15 pass.
 
 - `examples/arm-driver`, a board for the servos of an SO-101 arm: the unmodified LeRobot moves the simulated arm through its USB port, within
   0.2 degrees of MuJoCo's bodies on the same servo. It cannot tell whether the program on the computer has crashed or is silent. The whole
-  of `fab` ended on 27 December for the first time, and its package is there: 28 scenarios pass, 572 of 576 attacks do no harm, and 4 nobody could
+  of `fab` passed on 2 January 2027, and its package is there: 28 scenarios pass, 544 of 559 attacks do no harm, and 15 nobody could
   judge, for they change what no scenario looks at. Its stop has two channels: each contact of the button opens a transistor of its own through a
-  driver of its own. With every part broken once, 596 ways, none keeps the servos on; 115 are noticed, 326 are harmless, 153 no story shows, and 2,
-  a clock of the controller that is too fast or too slow, were left out. The production test finds 56 % of 774 mistakes of an assembly line. KiCad
+  driver of its own. With every part broken once, 582 ways, none keeps the servos on; 114 are noticed, 346 are harmless, 120 no story shows, and 2,
+  a clock of the controller that is too fast or too slow, were left out. The production test finds 56 % of 795 mistakes of an assembly line. KiCad
   finds nothing against the board. Nobody who had no part in it has judged this version. When the supply comes back, also from cold, the
   board takes 6.6 A for a short circuit and stays off until somebody presses the button; it starts into 6 A.
 - `examples/joint24`, a joint with an STM32G431: its torque at stall is within 5 % of what the motor gives at 5, 10 and 20 A. Of 277 attacks 240
@@ -215,7 +221,7 @@ do no harm, 27 no instrument shows, and 15 pass.
   relays: `falls` plays 0.7 s of an arm that comes down against them, and `fab` took that for heat that goes on. Its source now says how seldom
   that happens, and what the relays bear is held against the air around them; no whole run has ended since. A supply that
   ripples at 10 kHz for good, by 2.4 V, would overload its capacitors, and the program does not say so. With 10 A in a room of 40 °C its driver ends at 79 °C. Its plugs, made for 85 °C, get to 78 °C on
-  the bare board, and beyond 85 °C behind a motor that nothing but itself cools; the board below a relay gets to 114 °C, and no document says whether that may be
+  the bare board, and beyond 85 °C behind a motor that nothing but itself cools; the board below a relay gets to 115 °C, and no document says whether that may be
   ([its README](../examples/joint24/README.md)). Its test of finished boards lets
   good ones pass and finds 56 % of 888 mistakes in the assembly. It never moves the motor and never opens the stop, for nobody at the jig can set the
   slide switch or push in a live plug: a board that lacks a part of the stop passes. Try the motor, the bus and the stop of every board by hand. At
@@ -224,11 +230,10 @@ do no harm, 27 no instrument shows, and 15 pass.
   whether the stop still works when the driver, the chip, the transceiver, the encoder or a transistor is broken.
 - `examples/arm6`, an arm of six joints with a hub: on its way each joint is within 0.31 degrees of MuJoCo. Its masses, friction and gears are estimates in part.
   Minutes of work and their heat were not simulated, and no whole `fab` of the hub has ended.
-- `examples/arm6/hub`, the board between a computer and the six joints of the arm: 14 of 477 attacks still fail, a wire of the servos' plug on the wrong contact and sparks at the USB plug. Its
-  README has the amperes and what the sheets allow. Not to be ordered yet.
-- `examples/brain`, a carrier for a Raspberry Pi CM5: none of 355 attacks damages a part, after 81 it works again, and 30 nobody could judge, for no
-  scenario looks at what its inertial sensor says. With every part broken once, 644 ways, one defeats the stop: the two pins of its socket joined
-  keep the line at 3 V, whatever the button does; four came to no verdict. No whole `fab` has ended yet, so there are no files for the factory.
+- `examples/arm6/hub`, the board between a computer and the six joints of the arm: each of the two contacts of its button ends the line of the stop by itself, and the wire of a servo on the
+  wrong contact damages nothing any more. Its README says what was played with the board as it is now; no whole `fab` has. Not to be ordered yet.
+- `examples/brain`, a carrier for a Raspberry Pi CM5: the whole of `fab` passed on 2 January 2027. 367 of 397 attacks do no harm, and 30 nobody could judge. With every part broken once, 674
+  ways, none is dangerous: 71 are noticed, 247 are harmless, 350 no story shows, and 6 took too long to be judged. The module is only played: no program has run on it.
 - The page of `nihilo view --page` moves `examples/arm6` along `move` many times as fast as the clock, and its hand is 0.6 mm at most from where the run in full had it. `examples/skeleton`, a
   made-up body of 32 joints on two feet, goes down on its knees, gets up and waves some 6 times as fast as the clock. Both only to be looked at.
 - `nihilo sim squat` answers for the 32 joints of `examples/skeleton` within some three minutes on four cores: the ten seconds with joints of a few numbers each, then the hardest seconds of its legs and arms with
@@ -288,7 +293,7 @@ What helps most comes first.
    - Then `examples/arm-driver`, then one `examples/joint24`, clamped, without a gear, on a supply with a limit for its current.
 2. **An arm that holds itself.** With the relays of `examples/joint24` it sinks and does not fall when the stop is pressed or the supply is gone; what
    would hold it is a brake with a spring. And a second contact in the emergency stop, read by the hub.
-3. **What the simulation should learn.** Losses at the edges, recovery and saturation. Two grounds. The second core of the RP2350, Standby and the
+3. **What the simulation should learn.** Losses at the edges, recovery and saturation. A voltage between two grounds. The second core of the RP2350, Standby and the
    HRTIM of the STM32. Surge, burst, and 9 to 20 V at a USB socket. How exact the hand of an arm is, with the play of its gears. A machine at a
    speed at which one can work with it.
 4. **What the factory side lacks.** An order that somebody sends. A copy of the assembler's preview, so that a wrong angle is seen in time. Prices for

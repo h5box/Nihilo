@@ -25,9 +25,7 @@ part Dmg2305ux {
     source {
         maker "Diodes Incorporated"; mpn "DMG2305UX-7"; lcsc "C150470"
         cpl 180deg guessed
-        price 0.7491USD; price 0.6164USD from 10; price 0.5508USD from 30
-        price 0.4852USD from 100; price 0.4459USD from 500; price 0.4246USD from 1000
-        as-of "2026-10-16"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/47e4eca1ed8982a4ce6cf0c3e9eb9c9f.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/47e4eca1ed8982a4ce6cf0c3e9eb9c9f.pdf"
     }
     footprint "SOT-23" {
         sot 3 pitch 0.915mm span 2mm pad 0.9mm x 0.8mm rect

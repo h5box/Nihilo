@@ -96,9 +96,7 @@ part Df40c80 {
     source {
         maker "Hirose"; mpn "DF40C-80DP-0.4V(51)"; lcsc "C294544"
         cpl 0deg guessed
-        price 0.7606USD; price 0.6065USD from 10; price 0.5295USD from 30
-        price 0.4524USD from 100; price 0.4065USD from 500; price 0.3836USD from 1000
-        as-of "2026-10-17"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/4cc3fc7a63e964d961241c921310f514.pdf?productCode=C5342614"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/4cc3fc7a63e964d961241c921310f514.pdf?productCode=C5342614"
     }
     footprint "DF40C-80DP" {
         pad 1 rect 0.66mm x 0.23mm at -1.355mm 7.8mm
@@ -187,6 +185,6 @@ part Df40c80 {
         pad M4 rect 0.66mm x 0.35mm at 1.355mm 8.275mm
         pin1 -2.385mm 7.8mm
     }
-    body 17.52mm x 1.85mm x 1.29mm color "#e8e4d4"
+    body 1.85mm x 17.52mm x 1.29mm color "#e8e4d4"
     // No opening: it joins two boards.
 }

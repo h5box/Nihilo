@@ -2,7 +2,7 @@
 
 from case import case_name
 from logic import level, line_through, points
-from package import Part, call, derived_watts, words
+from package import Part, call, derived_watts, words, assumed_theta
 from sheet import Missing, Product, number, plain, si
 
 GROUP = "comms"
@@ -52,7 +52,8 @@ class Of(Product):
 
     def lines(self, item):
         found = self.p.lines(item)
-        own = [one for one in found if self.pin in [self.p.named(name) for name in [one.condition.get("pin", "-")] + one.condition.get("pin", "-").split("/")]]
+        wanted = {self.pin, self.p.named(self.p.raw.get(self.pin, self.pin))}
+        own = [one for one in found if wanted & {self.p.named(name) for name in [one.condition.get("pin", "-")] + one.condition.get("pin", "-").split("/")}]
         return own or [one for one in found if one.condition.get("pin", "-") == "-"]
 
 
@@ -100,6 +101,7 @@ def starts(p, part, vcc, span):
 def finish(p, part, pins, told):
     derived_watts(part)
     part.rate_as_read("theta-ja", "junction", "ambient", "esd-hbm", "esd-bus")
+    assumed_theta(part)
     if "theta-ja" not in part.ratings:
         raise Missing("limits theta-ja")
     part.to_board("theta_jc_bottom", "theta_jb")
@@ -117,14 +119,14 @@ def carried(p, part, name):
 
 def build_can(sheet, row):
     p = Product(sheet, row)
-    pins = p.pins(CAN_NAMES)
+    pins, called = p.called(p.pins(CAN_NAMES), VCC=("VDD",), RS=("Rs",), STB=("STBY",))
     names = [name for name, kind, _ in pins if kind != "no-connect"]
     tx, rx = ("TXD", "RXD") if "TXD" in names else ("D", "R")
     ground = [name for name, kind, _ in pins if kind == "ground"]
     if any(name not in names for name in (tx, rx, "VCC", "CANH", "CANL")) or not ground:
         raise Missing("a model for these names of pins: it knows TXD RXD or D R, VCC, VIO, CANH, CANL, STB, S, SHDN, RS")
     modes = [name for name in names if name in CAN_MODES]
-    beside = [name for name, kind, _ in pins if kind == "analog" and name not in ("CANH", "CANL")]
+    beside = [name for name, kind, _ in pins if kind == "analog" and name not in ("CANH", "CANL") or name == "VREF"]
     # The pins decide which modes it has; where the table names one, there has to be a pin for it.
     if p.text("modes", default="none") != "none" and not modes:
         raise Missing("the pin by which it goes to its mode " + p.text("modes"))
@@ -139,6 +141,7 @@ def build_can(sheet, row):
     part = Part(p, "logic", "%s, CAN%s up to %s Mbit/s, %s to %s%s, %s" % (
         p.number, " FD" if rate > 1e6 else "", plain(rate / 1e6), words(least), words(top), ", VIO" if io == "VIO" else "", case_name(p)))
     part.uses = ["passive", "comms/can"]
+    part.notes += called
 
     def delay(ends, half):
         found = [expected(p, part, item, "delay") for item in ends if p.lines(item)]

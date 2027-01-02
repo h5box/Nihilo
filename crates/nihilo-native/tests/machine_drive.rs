@@ -293,6 +293,73 @@ fn a_push_at_the_very_beginning() {
     }
 }
 
+/// A part behind the gear tells where its shaft is, as a voltage. It sees the joint, not the motor, and the joint does not feel it:
+/// with dry friction in it that no pendulum of this size gets over, the arm swings as without.
+#[test]
+fn a_shaft_that_goes_along() {
+    const SEES: &str = r#"package "1.0.0"
+brief "A voltage that follows a shaft"
+part Seeing {
+    class harness
+    brief "0.1 V for each radian"
+    pin 1 OUT passive
+    pin 2 GND ground
+    pin 3 SHAFT analog
+    port out shaft { shaft SHAFT }
+    model { supply e OUT GND volts 0V ohms 1ohm }
+    behavior "seeing.c" { symbol seeing }
+}
+"#;
+    const LOOKS: &str = r#"#include "nh_model.h"
+static void wake(nh_part *p, void *state) {
+    (void)state;
+    nh_friction(p, PIN_SHAFT, 5, 0);
+    nh_tune(p, ELEM_E_VOLTS, 0.1 * nh_angle(p, PIN_SHAFT));
+    nh_wake_at(p, nh_now(p) + 50 * NH_US);
+}
+static void power(nh_part *p, void *state, bool on) {
+    if (on) {
+        wake(p, state);
+    }
+}
+const nh_model seeing = {.name = "seeing", .power = power, .wake = wake};
+"#;
+    let drive = DRIVE
+        .replace("test/brushed", "test/brushed, test/seeing")
+        .replace("        bench: Bench", "        s: Seeing\n        s.GND -- GND\n        bench: Bench");
+    let drive = drive.replace("    net SHAFT\n", "    net SHAFT\n    net SEEN\n").replace("s.GND", "s.OUT -- SEEN\n        s.GND");
+    let machine = MACHINE.replace("        safe coast", "        turns drive/s.SHAFT ratio -2 zero 30deg\n        safe coast");
+    let made = made(&written(
+        "along",
+        &[
+            ("nihilo.toml", "[machine]\nname = \"swing\"\n"),
+            ("hw/main.nhl", &machine),
+            ("drive/nihilo.toml", "[device]\nname = \"drive\"\n"),
+            ("drive/hw/main.nhl", &drive),
+            ("drive/packages/test/brushed/package.nhl", PACKAGE),
+            ("drive/packages/test/brushed/brushed.c", MODEL),
+            ("drive/packages/test/seeing/package.nhl", SEES),
+            ("drive/packages/test/seeing/seeing.c", LOOKS),
+        ],
+    ));
+    let p = made.play(&made.with("swings", &[]), Fidelity::Exact, &["drive/SEEN"]);
+    let free = SWING.play(&SWING.with("swings", &[]), Fidelity::Exact, &[]);
+    let link = made.stand.moving.joints[0];
+    let (with, without) = (&p.motion.links[link].angle, &free.motion.links[SWING.stand.moving.joints[0]].angle);
+    let furthest = with.iter().zip(without).fold(0.0f64, |m, (a, b)| m.max((a - b).abs()));
+    assert!(with.len() == without.len() && furthest < 1e-6, "{furthest} rad apart");
+    let wave = &p.report.nodes[0].waves[0].points;
+    let (mut off, mut swept) = (0.0f64, 0.0f64);
+    for (at, angle) in p.motion.at.iter().zip(with).filter(|(at, _)| **at > 1e-3) {
+        // The last voltage before that moment, which is 50 us old at the most.
+        let volts = wave[wave.partition_point(|w| w.0 <= *at) - 1].1;
+        off = off.max((volts / 0.1 - (-2.0 * angle + PI / 6.0)).abs());
+        swept = swept.max((angle - with[0]).abs());
+    }
+    println!("{swept} rad swept, {off} rad off");
+    assert!(swept > 1.0 && off < 0.01, "{swept} rad swept, {off} rad off");
+}
+
 #[test]
 fn a_hand_that_pushes_back() {
     let load = MachineAction::Load { joint: 0, torque: -0.5, hold: Some(0.1) };
@@ -306,7 +373,7 @@ fn a_swing_in_a_snapshot() {
     let (stand, d) = (&SWING.stand, &SWING.stand.whole.design);
     let story = stand.whole.scenario(&sc).unwrap();
     let mut one = stand.start(Fidelity::Fast).unwrap();
-    one.begin_moving(d, &story, &Default::default(), &stand.moves(&sc)).unwrap();
+    one.begin_moving(d, &story, &Default::default(), &stand.moves(&sc).unwrap()).unwrap();
     one.run_until(0.123_456_7).unwrap();
     let there = one.snapshot().unwrap();
     one.run_until(sc.duration).unwrap();
@@ -339,7 +406,7 @@ fn a_hand_from_outside() {
     let load = |hold| MachineAction::Load { joint: 0, torque: -0.5, hold };
     let run = |sc: &MachineScenario| {
         let mut s = stand.start(Fidelity::Fast).unwrap();
-        s.begin_moving(d, &stand.whole.scenario(sc).unwrap(), &Default::default(), &stand.moves(sc)).unwrap();
+        s.begin_moving(d, &stand.whole.scenario(sc).unwrap(), &Default::default(), &stand.moves(sc).unwrap()).unwrap();
         s
     };
     let told = SWING.with("swings", &[(0.2, load(Some(0.1)))]);
@@ -369,7 +436,7 @@ fn a_hand_from_outside() {
     assert!(off < 1e-9, "{off} rad");
 
     // Put somewhere it stands there; held it stays, and the next scenario is free of that.
-    let there = Moves { pose: vec![(link, 1.0)], acts: vec![Act { from: 0.0, until: None, link, deed: Deed::Hold }] };
+    let there = Moves { pose: vec![(link, 1.0)], places: Vec::new(), acts: vec![Act { from: 0.0, until: None, link, deed: Deed::Hold }] };
     other.move_bodies(&there).unwrap();
     other.run_until(0.5).unwrap();
     let m = stand.moved(&mut other).unwrap();

@@ -219,8 +219,8 @@ impl Terminal {
 }
 
 impl<'a> Scene<'a> {
-    /// `care` says for what room is planned.
-    pub fn new(d: &'a Design, placements: &[Placement], care: &Care) -> Scene<'a> {
+    /// What is there, without what only who looks for ways has to know: that takes longer than all the rest.
+    pub fn standing(d: &'a Design, placements: &[Placement]) -> Scene<'a> {
         let mut s = Scene {
             board: &d.board,
             roles: Role::of_board(&d.board),
@@ -262,6 +262,12 @@ impl<'a> Scene<'a> {
         for shape in place::gone(&d.board) {
             s.holes.push(Drill { shape, plated: false, net: None, keep: Some(d.board.rules.edge_mm) });
         }
+        s
+    }
+
+    /// `care` says for what room is planned.
+    pub fn new(d: &'a Design, placements: &[Placement], care: &Care) -> Scene<'a> {
+        let mut s = Scene::standing(d, placements);
         s.poured = s.most_pads(NetKind::Ground);
         if s.roles.contains(&Role::Supplies) {
             let count = s.pad_counts();

@@ -75,7 +75,10 @@ device Joint24 {
     // Between those two.
     // The simulation shows 30 V and a little: from there on copper keeps 0.3 mm. Written down here until the layout sees by itself that it is more than 30.
     net LET amps 10A volts 31V
+    // The pump of the controller lifts it above the supply, to 42 V in the simulation.
+    net LET_GATE volts 43V
     net V5 5V
+    net BEHIND 4.3V
     net V3V3 3.3V
     net GND ground
     net CANH
@@ -122,13 +125,13 @@ device Joint24 {
     guard: Bsc014n06ns
     pass: Bsc014n06ns
     guard.D -- VIN
-    guard.G -- let_in.GATE
+    guard.G -- LET_GATE
     guard.S -- LET
     LET -- let_in.SRC
     pass.S -- LET
-    pass.G -- let_in.GATE
+    pass.G -- LET_GATE -- let_in.GATE
     pass.D -- VBUS
-    let_in.GATE -- rslow: Res(1k) -- cslow: Cap(22nF, volts: 50V) -- GND
+    LET_GATE -- rslow: Res(1k) -- cslow: Cap(22nF, volts: 50V) -- GND
     // While the supply falls away, that capacitor would hold the gates up where they were: 20.6 V above their
     // sources, where they bear 20. The pump can feed the 60 uA that flow here for good.
     cslow.A -- hold: Zener(12V) -- LET
@@ -208,6 +211,8 @@ device Joint24 {
     // Six inputs. GAIN open is 20 V/V, IDRIVE open 120 mA up and 240 mA down.
     drv.MODE -- GND
     // High for a moment after waking up, so that the amplifiers find their zero.
+    // The program lifts it with the pull-up in the pin alone: solder to the ground beside it then costs 0.1 mA and not 66. At the worst 55 kohm (DS12589)
+    // from 3.2 V against 71 kohm in the driver (SLVSDJ3D: 70 uA at 5 V) make 1.8 V, and 1.5 V are enough.
     mcu.out(zero) -- drv.CAL
     // 18 kohm: 0.13 V across a transistor that conducts are 60 A when it is hot.
     drv.VDS -- rvds1: Res(22k) -- GND
@@ -443,7 +448,9 @@ device Joint24 {
     ntc_a: WirePad
     ntc_b: WirePad
     V3V3 -- rmotor: Res(10k) -- ntc_a.P
-    ntc_a.P -- rguard: Res(10k) -- mcu.adc(motor_ntc)
+    // Not beside the thermistor of the board: joined by solder they would be one temperature, and a hot motor on a cool board looked cool. Beside
+    // PB0 one pin is free and the other on ground but for a moment after waking up, which reads as no thermometer.
+    ntc_a.P -- rguard: Res(10k) -- mcu.adc(motor_ntc, in: PB0)
     mcu.adc(motor_ntc) -- dhigh: Diode4148 -- V3V3
     GND -- dlow: Diode4148 -- mcu.adc(motor_ntc)
     ntc_b.P -- GND
@@ -457,6 +464,27 @@ device Joint24 {
     mcu.spi(enc) -- enc.spi
     // A wire that is cut then reads as ones, and one of them is the bit with which the chip reports an error.
     V3V3 -- rmiso: Res(10k) -- enc.MISO
+
+    // A plug for an encoder behind the gear, `behind/`: with it the joint knows after power-up where it stands. Wires of its own, for a
+    // cable that is torn must not take the angle of the rotor along. 330 ohm and the clamps are for sparks; the clock is slow.
+    behind: Gh6
+    // 14 mA at most take 0.7 V of the 5, and its regulator asks for 4. A cable with a short leaves the rest of the board its 5 V.
+    V5 -- rbfeed: PowerRes(47ohm, bears: 1W) -- BEHIND -- behind.P1
+    behind.P2 -- GND
+    mcu.out(behind_sck, pin: PA5) -- rbsck: Res(330) -- behind.P3
+    mcu.in(behind_miso, pin: PB10) -- rbmiso: Res(330) -- behind.P4
+    mcu.out(behind_cs, pin: PA7) -- rbcs: Res(330) -- behind.P5
+    behind.P6 -- GND
+    // A wire that is cut then reads as ones, and a chip without its select line stays still.
+    V3V3 -- rbup: Res(10k) -- behind.P4
+    spark3: BusClamp("PESD2CAN")
+    spark3.L1 -- behind.P3
+    spark3.L2 -- behind.P4
+    spark3.COM -- GND
+    spark4: BusClamp("PESD2CAN")
+    spark4.L1 -- behind.P5
+    spark4.L2 -- behind.P1
+    spark4.COM -- GND
 
     // ------------------------------------------------------------------- bus
 
@@ -557,6 +585,16 @@ device Joint24 {
         welded: Short
         welded.A -- PHASE_U
         welded.B -- MOTOR_U
+        // The encoder behind the gear, `behind/` at the other end of its cable: a scenario turns its magnet. Its data come by a wire
+        // that can be off.
+        gear: Mt6701Board
+        gear.FEED -- behind.P1
+        gear.GND -- behind.P2
+        gear.B -- behind.P3
+        gear.A -- torn.A
+        torn: Contact
+        torn.B -- behind.P4
+        gear.Z -- behind.P5
         // Whoever commands the joint.
         hub: CanNode(fast: 5MHz)
         hub.H -- in.P1
@@ -588,12 +626,15 @@ device Joint24 {
         layers 4
         // Not 70 um: the factory then makes no pads as narrow as those of the gate driver.
         copper 35um
+        // The housing of the motor, 3 mm behind the board on its four posts, with what the motor loses at 10 A for good and metal that
+        // takes it away: 1 K/W is an example of that, see README.md. In the open, without it, the plugs beside the relays get 87 C and bear 85.
+        heatsink bottom 56mm x 56mm at 38mm 38mm 1C/W gap 3mm on brass spacers 5.5mm with 20.3W
         // Forty pins of the gate driver look for a way out between shunts and capacitors. Finer costs more.
         rules { track 0.15mm; clearance 0.15mm; via 0.45mm drill 0.3mm }
         place calm near in.P1 within 5mm
         place calm2 near out.P1 within 5mm
-        place spark near in.P3 within 5mm
-        place spark2 near out.P3 within 5mm
+        place spark at 30.25mm 8.5mm rot 270deg
+        place spark2 at 55.5mm 13.25mm rot 90deg
         place enc bottom
         magnet 6mm x 2.5mm N35 over enc gap 0.7mm..2mm
         place enc at 38mm 38mm
@@ -601,6 +642,11 @@ device Joint24 {
         place in at 24mm 8mm
         place out at 52mm 8mm
         place end at 38mm 4.2mm rot 90deg
+        // The lamp bears 85 C as well, and beside the relays it gets 87.
+        place dled at 17.6mm 9.3mm
+        place behind edge left at 22.9mm
+        place spark3 near behind.P3 within 5mm
+        place spark4 near behind.P5 within 5mm
         // On the side of the motor: the program gets in before the board is mounted, later ones too, over the wires.
         place probe bottom
 
@@ -609,11 +655,13 @@ device Joint24 {
         place guard at 27.45mm 65mm
         place pass at 20.4mm 63mm rot 270deg
         place cb1 at 50mm 64.3mm rot 90deg
-        place cb2 at 11.5mm 50mm rot 90deg
-        place cb3 at 61mm 23.4mm
+        place cb2 at 11.5mm 51.3mm rot 90deg
+        place cb3 at 61.4mm 51.8mm rot 270deg
         // The relays take the room of what goes to the side of the motor, 3 mm from its plate: nothing there is higher than 1.5 mm.
-        place ku at 14mm 35.2mm rot 270deg
-        place kw at 62mm 37.4mm rot 270deg
+        // The contacts that lead to the bridge towards it, and the wires of U and W at the other end: turned about, phase V went round half
+        // of the board to reach them and got 41 K warmer than it.
+        place ku at 14mm 36.6mm rot 90deg
+        place kw at 62mm 37.4mm rot 90deg
         place reven1 bottom
         place reven2 bottom
         place dcoil bottom
@@ -655,7 +703,7 @@ device Joint24 {
         place hu at 23mm 53.55mm rot 90deg
         place lu at 23mm 45.6mm rot 90deg
         place shunt_u at 23mm 39.1mm
-        place out_u at 30.5mm 50mm
+        place out_u at 20.5mm 26mm
         place hv at 38mm 53.55mm rot 90deg
         place lv at 38mm 45.6mm rot 90deg
         place shunt_v at 38mm 39.1mm
@@ -663,7 +711,7 @@ device Joint24 {
         place hw at 53mm 53.55mm rot 90deg
         place lw at 53mm 45.6mm rot 90deg
         place shunt_w at 53mm 39.1mm
-        place out_w at 60.5mm 50mm
+        place out_w at 61mm 23.4mm
         place drv at 38mm 31mm rot 180deg
         // Its own capacitors, out of the way of the gates' tracks, the one of phase W above all, and of the six inputs.
         place drv.c_cph at 43mm 28.2mm rot 270deg
@@ -671,7 +719,13 @@ device Joint24 {
         place drv.c_dvdd at 35.4mm 26.6mm rot 180deg
         place drv.c_vm bottom
         place mcu at 38mm 15mm rot 90deg
+        // Where little room is left. Of twelve arrangements that had to find these places ten had two parts in one.
+        place swing at 32.75mm 57.25mm rot 270deg
+        place buck at 5.5mm 39.25mm rot 180deg
+        place can at 26mm 19mm rot 180deg
+        place y at 45.1mm 3.5mm
         place mcu.c_vdd_24 near mcu.VDD_24 within 2.7mm
+        place mcu.c_vdd_48 at 32mm 12mm rot 90deg
     }
 }
 
@@ -1240,6 +1294,43 @@ scenario motor-too-hot for 420ms {
     expect hub "181##13307" from 200ms
     expect fault m "above the 80 C" by 300ms
     expect volts TORQUE -0.05V..0.05V from 400ms
+}
+
+// Somebody turns the joint by 96 degrees while it has no supply: four turns of the rotor, whose own encoder then says what it said before.
+// The one behind the gear knows better: told to be at 1.675516 rad the joint gives the 2 Nm that it is asked for, as in `remembers`, and no spring of
+// 10 Nm/rad pulls. Without it the joint would be 1.68 rad off and push with all of the 3 Nm that it may. Then its wire breaks: fault 16.
+scenario turned-while-off for 1700ms {
+    set source.volts 24V
+    set plug.closed 1
+    set minus.closed 1
+    set torn.closed 1
+    set gear.angle 30deg
+    set chain.volts 3.3V
+    set end.number 15
+    set brake.drives 1
+    at 90ms send hub "201##1020140006f12033e\n"
+    at 91ms send hub "201##10201410008eaef37\n"
+    at 92ms send hub "201##10201420007000000\n"
+    at 93ms send hub "201##102014300000080bf\n"
+    at 94ms send hub "201##10201440000000000\n"
+    at 95ms send hub "201##10201450037f8d934\n"
+    at 97ms send hub "201##10401060000000000\n"
+    at 99ms send hub "201##102061c0001000000\n" // `output_encoder`: one that counts up with the joint
+    at 150ms send hub "201##10407040000000000\n" // here is 0
+    at 152ms send hub "201##10402050000000000\n"
+    at 220ms set plug.closed 0
+    at 1000ms set gear.angle 126deg
+    at 1300ms set plug.closed 1
+    at 1370ms send hub "101##101010c9119000000c8002c0164000000\n"
+    at 1420ms send hub "101##111010c9119000000c8002c0164000000\n"
+    at 1490ms set torn.closed 0
+    at 1500ms send hub "101##121010c9119000000c8002c0164000000\n"
+    at 1580ms send hub "101##131010c9119000000c8002c0164000000\n"
+    expect volts V3V3 -0.1V..1V from 1290ms to 1300ms
+    expect hub "281##104070400" from 150ms to 151.5ms
+    expect volts TORQUE 1.137V..1.271V from 1450ms to 1500ms
+    expect hub "181##11100" from 1420ms
+    expect hub "181##13310" from 1580ms to 1620ms
 }
 
 // What a calibration found is kept in flash: the supply goes, comes back, and the joint pushes as before.

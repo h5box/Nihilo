@@ -105,6 +105,9 @@ fn eyes<'a>(d: &'a Design, unit: &str, mount: &Pose) -> Vec<Eye<'a>> {
     items.iter().filter_map(one).collect()
 }
 
+/// A lit room, if the scene does not say how bright it is there: an estimate.
+const ROOM_LX: f64 = 300.0;
+
 /// A camera of a machine, in the axes of its link, millimetres.
 pub struct Camera<'a> {
     /// That of its unit, which is what a scenario calls it; of a unit with several, `UNIT/PART`.
@@ -112,6 +115,10 @@ pub struct Camera<'a> {
     /// Which of the links of the machine.
     pub link: usize,
     pub lens: &'a Lens,
+    /// s from when a picture is taken until whoever looks has it.
+    pub late: f64,
+    /// On what stands before it, lx.
+    pub light: f64,
     pub at: V,
     pub out: V,
     pub up: V,
@@ -129,6 +136,8 @@ pub fn cameras(m: &Machine) -> Vec<Camera<'_>> {
             name: if alone { u.name.clone() } else { e.name },
             link: *link,
             lens: e.lens,
+            late: u.late.unwrap_or(0.0),
+            light: m.scene.as_ref().and_then(|s| s.light_lx).unwrap_or(ROOM_LX),
             at: e.at,
             out: e.out,
             up: e.up,

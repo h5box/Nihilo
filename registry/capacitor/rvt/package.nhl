@@ -21,7 +21,7 @@ part Electrolytic {
     rating { volts volts; amps amps; ambient -55C..105C }
     // The document allows no voltage the other way.
     need polarity PLUS MINUS
-    source { maker "Roqang"; cpl 0deg; look-for "the dark part of the top, which is minus, away from the end with the dot"; as-of "2026-12-24" }
+    source { maker "Roqang"; cpl 0deg; look-for "the dark part of the top, which is minus, away from the end with the dot" }
     footprint "CAP-6.3x7.7" {
         pad 1 rect 3.5mm x 1.6mm at -2.7mm 0mm
         pad 2 rect 3.5mm x 1.6mm at 2.7mm 0mm

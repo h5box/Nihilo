@@ -1,0 +1,68 @@
+package "1.0.0"
+brief "3.08 V, push-pull, SOT-23; and 1 more"
+
+use model/reset
+use monitor/tps3823
+use passive
+
+// Written by tools/parts from the tables that were read from its datasheet: Maxim Integrated Products, 19-0344, revision 11,
+// 12/99. The case is drawn in 3-Pin Microprocessor Reset Circuits.
+part Max809teurT {
+    class logic
+    brief "MAX809TEUR+T, 3.08 V, push-pull, SOT-23"
+    pin 1 GND ground
+    pin 2 nRESET output supply VCC drive 1.29kohm max 20mA absolute -0.3V.. over-supply 0.3V
+    pin 3 VCC power-in draws 100uA operating 1.2V..5.5V absolute -0.3V..6.0V
+    stimulus delay 240ms 100ms..840ms bench 100ms..840ms "how long the reset stays once all is well"
+    need decoupling VCC 100nF within 4mm
+    assumes "Left out: that its output is undefined below 1 V, where it is low here, and that a dip has to last 20 us to be seen."
+    assumes "The document does not say how far above the threshold it lets go: half a percent is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: output low (page 3), output high (page 3), supply current (page 2), valid from (page 3), pitch (page 8), max (page 2)."
+    model {
+        switch low nRESET GND ron 250ohm roff 1Gohm closed 1
+        load self VCC GND amps 17uA volts_min 1V
+    }
+    behavior "model/reset/reset.c" { symbol supervisor_model; supply VCC on 3.0954V off 3.08V }
+    rating { ambient -40C..105C }
+    source {
+        maker "Maxim Integrated Products"; mpn "MAX809TEUR+T"; lcsc "C16711"
+        cpl 180deg guessed
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/38c6f3a554fa49bda510153da8a4f3b6.pdf"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "SOT-23" {
+        sot 3 pitch 0.95mm span 2.083mm..2.489mm lead 0.102mm..0.305mm x 0.356mm..0.559mm
+        pin1 -2.1445mm 0.95mm
+    }
+    body 1.2955mm x 2.8575mm x 1.194mm color "#202020"
+}
+
+part Max809seurT {
+    class logic
+    brief "MAX809SEUR+T, 2.93 V, push-pull, SOT-23"
+    pin 1 GND ground
+    pin 2 nRESET output supply VCC drive 1.23kohm max 20mA absolute -0.3V.. over-supply 0.3V
+    pin 3 VCC power-in draws 100uA operating 1.2V..5.5V absolute -0.3V..6.0V
+    stimulus delay 240ms 100ms..840ms bench 100ms..840ms "how long the reset stays once all is well"
+    need decoupling VCC 100nF within 4mm
+    assumes "Left out: that its output is undefined below 1 V, where it is low here, and that a dip has to last 20 us to be seen."
+    assumes "The document does not say how far above the threshold it lets go: half a percent is an estimate."
+    assumes "Read by one person only so far, where all else was read by two: output low (page 3), output high (page 3), supply current (page 2), valid from (page 3), pitch (page 8), max (page 2)."
+    model {
+        switch low nRESET GND ron 250ohm roff 1Gohm closed 1
+        load self VCC GND amps 17uA volts_min 1V
+    }
+    behavior "model/reset/reset.c" { symbol supervisor_model; supply VCC on 2.9446V off 2.93V }
+    rating { ambient -40C..105C }
+    source {
+        maker "Maxim Integrated Products"; mpn "MAX809SEUR+T"; lcsc "C7270"
+        cpl 180deg guessed
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/38c6f3a554fa49bda510153da8a4f3b6.pdf"
+    }
+    // The document has no land pattern: the pads follow from the drawing of the case, IPC-7351, density level N.
+    footprint "SOT-23" {
+        sot 3 pitch 0.95mm span 2.083mm..2.489mm lead 0.102mm..0.305mm x 0.356mm..0.559mm
+        pin1 -2.1445mm 0.95mm
+    }
+    body 1.2955mm x 2.8575mm x 1.194mm color "#202020"
+}

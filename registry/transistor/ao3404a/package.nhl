@@ -23,9 +23,7 @@ part Ao3404a {
     source {
         maker "Alpha & Omega Semiconductor"; mpn "AO3404A"; lcsc "C30010"
         cpl 180deg guessed
-        price 0.115USD; price 0.0907USD from 50; price 0.0786USD from 150
-        price 0.0695USD from 500; price 0.0622USD from 3000; price 0.0586USD from 6000
-        as-of "2026-10-15"; datasheet "https://www.aosmd.com/sites/default/files/res/datasheets/AO3404A.pdf"
+        datasheet "https://www.aosmd.com/sites/default/files/res/datasheets/AO3404A.pdf"
     }
     footprint "SOT-23" {
         sot 3 pitch 0.95mm span 2.4mm pad 0.8mm x 0.8mm rect

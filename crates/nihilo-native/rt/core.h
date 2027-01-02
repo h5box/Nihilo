@@ -300,7 +300,9 @@ typedef enum {
     NH_WARMTH,
     NH_BUSY,
     NH_STAYS,
-    NH_BLINKS
+    NH_BLINKS,
+    NH_SHOWS,
+    NH_SHOWS_THROUGHOUT
 } nh_check_kind;
 typedef enum { NH_WAITING, NH_WATCHING, NH_DECIDED } nh_check_state;
 
@@ -318,15 +320,21 @@ typedef struct nh_check {
     double joules;    /* heat of the part, as far as counted */
     double a, b;      /* seen: volts; coulombs; rises and falls; how often it lit up, and in b whether
                          somebody looked; pixels; colours; degrees; in a the
-                         last time that a text came before its window */
+                         last time that a text came before its window; points that differ from a
+                         picture, and the box around them, see `look_at_picture` */
 } nh_check;
 
 static inline bool nh_of_colors(const nh_check *k) {
     return k->kind == NH_COLOR || k->kind == NH_COLOR_THROUGHOUT;
 }
 
+static inline bool nh_of_picture(const nh_check *k) {
+    return k->kind == NH_SHOWS || k->kind == NH_SHOWS_THROUGHOUT;
+}
+
 static inline bool nh_of_pixels(const nh_check *k) {
-    return k->kind == NH_LIT || k->kind == NH_LIT_THROUGHOUT || k->kind == NH_BLINKS || nh_of_colors(k);
+    return k->kind == NH_LIT || k->kind == NH_LIT_THROUGHOUT || k->kind == NH_BLINKS || nh_of_colors(k) ||
+           nh_of_picture(k);
 }
 
 /* ------------------------------------------------------------------ core.c */
@@ -457,6 +465,12 @@ nh_device *nh_acting(const nh_part *p, const char *service);
 /* The picture on a display, black while it is off. False: it was never on. */
 bool nh_picture(nh_device *d, int part, nh_frame *out);
 int nh_lit(const nh_frame *f);
+typedef struct nh_box {
+    int left, top, right, bottom; /* right and bottom are the first column and row behind it */
+} nh_box;
+/* Points that are not as in the picture `wanted`, which has as many and 3 bytes for each, and the box around them. How
+ * they are compared says `Picture` in nihilo-ir. */
+int nh_differ(const nh_frame *f, const uint8_t *wanted, nh_box *box);
 
 /* From the least to the most red, green and blue, each for itself, as 0xrrggbb. */
 typedef struct nh_colors {
@@ -729,6 +743,8 @@ typedef struct nh_mover {
     void (*due)(nh_device *d);
     /* Puts a joint somewhere, at rest, before begin(). False: there is no such joint. */
     bool (*place)(nh_device *d, int link, double angle);
+    /* The same of something that nothing holds: seven numbers, x y z and the turn w x y z. */
+    bool (*put)(nh_device *d, int link, const double pose[7]);
     bool (*has)(int link);
     void (*act)(nh_device *d, const nh_act *a); /* from now on, whatever the scenario says */
     void (*forget)(nh_device *d);               /* all recorded moments but the last */
@@ -880,6 +896,8 @@ typedef struct nh_shot {
 } nh_shot;
 /* Takes a picture of every display and settles when to look again. */
 void nh_look(nh_device *d);
+/* What somebody saw between two of those looks, also if nobody else looks at all. */
+void nh_keep_picture(nh_device *d, int part, const nh_frame *f);
 /* Whether `f` is what was last recorded of this display, and when that was. */
 bool nh_still_shown(nh_device *d, int part, const nh_frame *f, nh_time *since);
 

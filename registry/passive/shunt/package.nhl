@@ -13,9 +13,7 @@ part Shunt2m {
     source {
         maker "Milliohm"; mpn "HoLLR2512-3W-2mR-1%"; lcsc "C2994640"
         cpl 0deg
-        price 0.0693USD from 5; price 0.0584USD from 50; price 0.0528USD from 150
-        price 0.0482USD from 500; price 0.0374USD from 2500; price 0.0363USD from 4000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/a6c04b348627a06d1c2e9d73fb46c6ff.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/a6c04b348627a06d1c2e9d73fb46c6ff.pdf"
     }
     // The maker's land pattern: 4 mm wide, 4.1 mm between pads of 2.1 mm. The wires that measure leave at
     // the inner edges.

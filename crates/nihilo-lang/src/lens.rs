@@ -1,13 +1,13 @@
 //! What a camera sees: the statement `lens` of a part.
 
 use nihilo_ir::math::Exact as _;
-use nihilo_ir::{Diag, Diags, Lens, PictureMode, Unit};
+use nihilo_ir::{Diag, Diags, Lens, PictureMode, Sensitivity, Unit};
 
 use crate::parser::Node;
 use crate::read::{Args, Words, each_node, once, wrong};
 
-const WORDS: &[&str] = &["at", "looks", "view", "pixels", "mode", "sharp"];
-const ONCE: &[&str] = &["at", "looks", "view", "pixels", "sharp"];
+const WORDS: &[&str] = &["at", "looks", "view", "pixels", "mode", "sharp", "light"];
+const ONCE: &[&str] = &["at", "looks", "view", "pixels", "sharp", "light"];
 const AXES: &Words<(f64, f64, f64)> = &[("x", (1.0, 0.0, 0.0)), ("y", (0.0, 1.0, 0.0)), ("z", (0.0, 0.0, 1.0))];
 /// So much may the sides of the picture and the angles of the view differ: a wide lens bends what it shows, and makers round.
 const BENT: f64 = 1.15;
@@ -34,7 +34,8 @@ fn view(a: &mut Args) -> Result<(f64, f64), Diag> {
     Ok((wide, angle(a)?))
 }
 
-fn pixels(a: &mut Args) -> Result<(u32, u32), Diag> {
+/// `128 x 64`.
+pub fn pixels(a: &mut Args) -> Result<(u32, u32), Diag> {
     let wide = a.some("pixels across")?;
     a.eat("x");
     Ok((wide, a.some("pixels up")?))
@@ -46,11 +47,25 @@ fn shape(view_deg: (f64, f64)) -> f64 {
     half(view_deg.0) / half(view_deg.1)
 }
 
+/// `light 16lxs noise 0.98% gain ..16`
+fn light(a: &mut Args) -> Result<Sensitivity, Diag> {
+    let white_lxs = a.positive(Unit::LuxSecond)?;
+    a.expect("noise")?;
+    let noise = a.positive(Unit::Percent)?;
+    a.expect("gain")?;
+    let at = a.first("a range of gains")?;
+    let gain = a.range(Unit::One)?;
+    if !(gain.max >= 1.0 && gain.max.is_finite()) || gain.min > 1.0 {
+        return Err(wrong(at, "the highest gain of the sensor, `..16`"));
+    }
+    Ok(Sensitivity { white_lxs, noise, gain_max: gain.max })
+}
+
 pub fn lens(n: &Node, diags: &mut Diags) -> Option<Lens> {
     let block = n.block.as_deref().unwrap_or(&[]);
     let before = diags.0.len();
     once(block, ONCE, diags);
-    let (mut at_mm, mut looks, mut whole, mut size, mut modes, mut sharp_mm) = (None, None, None, None, Vec::new(), None);
+    let (mut at_mm, mut looks, mut whole, mut size, mut modes, mut sharp_mm, mut dark) = (None, None, None, None, Vec::new(), None, None);
     each_node(block, "`lens`", WORDS, diags, |n, _, _| {
         let mut a = Args::new(n);
         match n.head.text.as_str() {
@@ -77,6 +92,7 @@ pub fn lens(n: &Node, diags: &mut Diags) -> Option<Lens> {
                 let r = a.range(Unit::Metre)?;
                 sharp_mm = Some((r.min.max(0.0) * 1e3, r.max.is_finite().then_some(r.max * 1e3)));
             }
+            "light" => dark = Some(light(&mut a)?),
             _ => return Ok(false),
         }
         a.done()?;
@@ -121,5 +137,5 @@ pub fn lens(n: &Node, diags: &mut Diags) -> Option<Lens> {
     let whole_picture = said.is_empty();
     diags.0.extend(said);
     let ((out, up), true) = (looks?, whole_picture) else { return None };
-    Some(Lens { at_mm: at_mm?, out, up, view_deg: whole?, pixels: size?, modes, sharp_mm })
+    Some(Lens { at_mm: at_mm?, out, up, view_deg: whole?, pixels: size?, modes, sharp_mm, light: dark })
 }

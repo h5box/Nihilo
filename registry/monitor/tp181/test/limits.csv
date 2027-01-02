@@ -1,0 +1,13 @@
+# 3PEAK, AA20260409A4, revision A.4, 2026-04-20
+part,what,pin,low,high,page
+Tp181,absolute,VP,,42V,5
+Tp181,operating,VP,2.7V,30V,7
+Tp181,absolute,INP,-0.3V,42V,5
+Tp181,operating,INP,-300mV,36V,6
+Tp181,absolute,INN,-0.3V,42V,5
+Tp181,operating,INN,-300mV,36V,6
+Tp181,theta-ja,,,227C/W,5
+Tp181,junction,,,150C,5
+Tp181,ambient,,-40C,125C,7
+Tp181,esd-hbm,,,2kV,5
+Tp181,watts,,,,-

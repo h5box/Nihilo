@@ -1,5 +1,5 @@
 """A cable that can be late: relay.py PORT LINK. Behind LINK is a port that is there as long as PORT is, and hands on what either has to say. SIGUSR1: what is said to PORT stands still from now on;
-SIGUSR2: all of it comes at once, and goes on."""
+SIGUSR2: all of it comes at once, and goes on. It says so when it has heard of either."""
 
 import os
 import select
@@ -16,6 +16,7 @@ late = False
 def is_late(sign, _):
     global late
     late = sign == signal.SIGUSR1
+    os.write(1, b"late\n" if late else b"on time\n")
 
 
 signal.signal(signal.SIGUSR1, is_late)

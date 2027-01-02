@@ -25,9 +25,7 @@ part Bc81725lt1g {
     source {
         maker "onsemi"; mpn "BC817-25LT1G"; lcsc "C82635"
         cpl 180deg guessed
-        price 0.0376USD; price 0.0284USD from 200; price 0.0233USD from 600
-        price 0.0174USD from 3000; price 0.0148USD from 9000; price 0.0133USD from 21000
-        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/bc817-16lt1-d.pdf"
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/bc817-16lt1-d.pdf"
     }
     footprint "SOT-23" {
         sot 3 pitch 0.95mm span 1.95mm pad 0.95mm x 0.56mm rect
@@ -58,9 +56,7 @@ part Bc81740lt1g {
     source {
         maker "onsemi"; mpn "BC817-40LT1G"; lcsc "C94412"
         cpl 180deg guessed
-        price 0.0499USD; price 0.0379USD from 100; price 0.032USD from 300
-        price 0.0276USD from 3000; price 0.024USD from 6000; price 0.0222USD from 9000
-        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/bc817-16lt1-d.pdf"
+        datasheet "https://www.onsemi.com/download/data-sheet/pdf/bc817-16lt1-d.pdf"
     }
     footprint "SOT-23" {
         sot 3 pitch 0.95mm span 1.95mm pad 0.95mm x 0.56mm rect

@@ -41,9 +41,7 @@ part Lm386 {
     source {
         maker "HGSEMI"; mpn "LM386M-1/TR"; lcsc "C383071"
         cpl 0deg
-        price 0.1108USD from 5; price 0.087USD from 50; price 0.0752USD from 150
-        price 0.0663USD from 500; price 0.0591USD from 2500; price 0.0556USD from 5000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/1f4eca1bc7d21ec1058d6fde8c74aaec.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/1f4eca1bc7d21ec1058d6fde8c74aaec.pdf"
     }
     // The sheet has no pattern. Leads 0.35 to 0.45 mm wide, 5.8 to 6.2 mm from tip to tip, 0.4 to
     // 0.8 mm of them on the board; IPC-7351, nominal.

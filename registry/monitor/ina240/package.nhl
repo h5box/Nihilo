@@ -31,9 +31,7 @@ part Ina240a1 {
     source {
         maker "Texas Instruments"; mpn "INA240A1DR"; lcsc "C2060769"
         cpl 270deg
-        price 4.3388USD; price 3.7509USD from 10; price 3.452USD from 30
-        price 3.0497USD from 100; price 2.9068USD from 500; price 2.8444USD from 1000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/ina240.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/ina240.pdf"
     }
     // The maker's land pattern, D0008A.
     footprint "SOIC-8" {
@@ -69,8 +67,7 @@ part Ina240a2 {
     source {
         maker "Texas Instruments"; mpn "INA240A2PWR"; lcsc "C129949"
         cpl 270deg
-        price 6.7361USD; price 5.9869USD from 10; price 5.5088USD from 30; price 5.0455USD from 100
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/ina240.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/ina240.pdf"
     }
     // The maker's land pattern, PW0008A.
     footprint "TSSOP-8" {

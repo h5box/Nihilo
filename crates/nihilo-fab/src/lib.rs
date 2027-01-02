@@ -3,6 +3,7 @@
 #![deny(clippy::disallowed_methods)]
 
 mod assembly;
+mod board;
 mod bodies;
 mod cost;
 mod drc;
@@ -19,13 +20,14 @@ mod zip;
 
 pub use zip::archive;
 
+pub use board::{Board, BoardText, Fit, board_text};
 pub use bodies::{Bodies, OwnSolid};
 pub use cost::{FEEDER_USD, OWNED, cost, feeders, needs_feeder};
 pub use drc::drc;
 pub use kicad::kicad_project;
 pub use layout::{
-    LayoutOptions, Most, Shown, add_spots, arranged, layout, layout_for, lettered, named_already, pierced, reads, remarks, route,
-    route_cool, said_of_ground, silent_ground, unlettered, unpierced,
+    Heard, LayoutOptions, Most, Shown, add_spots, arranged, filled, layout, layout_for, layout_heard, lettered, named_already, pierced,
+    reads, remarks, route, route_cool, said_of_ground, silent_ground, unlettered, unnamed, unpierced, warmest_kelvin, whole_nm,
 };
 pub use several::{BoardOrder, Bought, Job, MachineCost, SharedPart, machine_cost};
 pub use sheet::{Beside, NOTES, order_sheet, order_sheet_with};

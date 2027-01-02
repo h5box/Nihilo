@@ -37,9 +37,7 @@ part Opa320aidbvr {
     source {
         maker "Texas Instruments"; mpn "OPA320AIDBVR"; lcsc "C92494"
         cpl 180deg guessed
-        price 1.3703USD; price 1.1425USD from 10; price 1.0179USD from 30
-        price 0.8245USD from 100; price 0.7622USD from 500; price 0.7344USD from 1000
-        as-of "2026-10-15"; datasheet "https://www.ti.com/lit/ds/symlink/opa320.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/opa320.pdf"
     }
     footprint "SOT-23-5" {
         sot 5 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
@@ -84,9 +82,7 @@ part Opa2320aidr {
     source {
         maker "Texas Instruments"; mpn "OPA2320AIDR"; lcsc "C2863402"
         cpl 270deg guessed
-        price 2.6488USD; price 2.2718USD from 10; price 2.0358USD from 30
-        price 1.7932USD from 100; price 1.6834USD from 500; price 1.6359USD from 1000
-        as-of "2026-11-18"; datasheet "https://www.ti.com/lit/ds/symlink/opa320.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/opa320.pdf"
     }
     footprint "SOIC-8" {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect

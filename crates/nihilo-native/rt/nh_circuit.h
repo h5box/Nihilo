@@ -118,6 +118,8 @@ double nh_circuit_charge(const nh_circuit *c, nh_time t, int param);
 double nh_circuit_param_now(const nh_circuit *c, nh_time t, int param);
 /* Current through the element that this parameter belongs to, see nh_amps(). */
 double nh_circuit_amps(nh_circuit *c, nh_time t, int param);
+/* H, of the coil behind the bridge that this parameter belongs to, see nh_henries(). */
+double nh_circuit_henries(const nh_circuit *c, nh_time t, int param);
 /* What a motor applies to its shaft, N m. */
 double nh_circuit_torque(const nh_circuit *c, nh_time t, int param);
 /* The integral of that since the last question, N m s: what switches do between two questions is in it. */
@@ -236,10 +238,11 @@ typedef struct nh_left {
 } nh_left;
 /* From t on these count, and none before. False: this is the whole circuit, which bears anything. */
 bool nh_circuit_within(nh_circuit *c, nh_time t, int count, const nh_within *range);
-nh_left nh_circuit_left(const nh_circuit *c);
-/* The most that was taken from a net on such an average since the last reset, A. NAN: it is no supply, or this is the
- * whole circuit. */
-double nh_circuit_taken(const nh_circuit *c, int net);
+/* Up to t, which is now. */
+nh_left nh_circuit_left(const nh_circuit *c, nh_time t);
+/* The most that was taken from a net on such an average from the last reset to t, which is now, A. NAN: it is no
+ * supply, or this is the whole circuit. */
+double nh_circuit_taken(const nh_circuit *c, nh_time t, int net);
 
 /* What the circuit has done since the start, in units of about a hundred instructions: as
  * good as the processor time that it took, but the same on every machine and in every run

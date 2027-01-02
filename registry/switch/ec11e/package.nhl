@@ -32,9 +32,7 @@ part Knob {
     source {
         maker "ALPSALPINE"; mpn "EC11E18244A5"; lcsc "C255515"
         cpl 0deg; look-for "the three pins below"
-        price 2.4701USD; price 2.1326USD from 10; price 1.9208USD from 30
-        price 1.5172USD from 120; price 1.4196USD from 480; price 1.3782USD from 960
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/29035d0f86a1bb052c08784da0871b4f.pdf"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/29035d0f86a1bb052c08784da0871b4f.pdf"
     }
     footprint "EC11E-SWITCH" {
         pad A tht circle 1.8mm x 1.8mm at -2.5mm -7.5mm drill 1mm
@@ -47,7 +45,8 @@ part Knob {
         pad F1 tht oval 2.1mm x 3.6mm at -5.5mm 0mm drill 1.5mm x 3mm
         pad F2 tht oval 2.1mm x 3.6mm at 5.5mm 0mm drill 1.5mm x 3mm
     }
-    // Without the bush of 7 mm above it, and the shaft, which ends 24.5 mm above the board.
+    // Without the bush, 7 mm wide and high, and the shaft of 6 mm, which ends 24.5 mm above the board (drawing 5, "vertical with push-on
+    // switch"). A quarter of a millimetre of air around the bush is an estimate.
     body 11.7mm x 12mm x 4.5mm leads 3.5mm color "#b8bcc0"
-    opening button 7.5mm x 7.5mm at 0mm 0mm 4.5mm
+    opening shaft 7.5mm x 7.5mm at 0mm 0mm 24.5mm
 }

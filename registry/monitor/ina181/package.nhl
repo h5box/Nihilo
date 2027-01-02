@@ -31,9 +31,7 @@ part Ina181a2 {
     source {
         maker "Texas Instruments"; mpn "INA181A2IDBVR"; lcsc "C2058784"
         cpl 180deg
-        price 0.3707USD from 5; price 0.2959USD from 50; price 0.2638USD from 150
-        price 0.2237USD from 500; price 0.2059USD from 3000; price 0.1952USD from 6000
-        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/ina181.pdf"
+        datasheet "https://www.ti.com/lit/ds/symlink/ina181.pdf"
     }
     // The maker's land pattern, DBV0006A.
     footprint "SOT-23-6" {

@@ -70,6 +70,29 @@ It never fell, no answer of a servo was missing, no joint came nearer than 0.9 d
 within eight seconds. The network has learned with the weight of a skin. What the program hears of how it stands is wrong mostly because it hears it late: in four seconds of walking 2.1 degrees
 at most, and 1.0 against how it stood 10 ms before.
 
+### No faster than 0.1 m/s
+
+Asked for 0.15 m/s it is at its edge: most walks go well, one in some twenty ends on the floor, and the last digits of a number decide which. Six seconds each, speeds from 0.14 to 0.17 m/s:
+
+| | walks | fell | way of the others | leaned at most, in the mean |
+|---|---|---|---|---|
+| Nihilo of 1 January 2027, with the whole board | 24 | 1, asked for 0.15 | 0.53 m | 16° |
+| Nihilo of 26 December 2026 | 21 | 1, asked for 0.159 | 0.52 m | 16° |
+| MuJoCo, `plan/duck/walk/walk.py --real --look c`, 0.14 to 0.16 m/s, eight seconds | 21 | none | 0.82 m | 11° |
+
+So no change of that week made it fall. With `--truth`, a perfect sensor, it fell at 0.15 as well. One fall in twenty is a guess from two: it may be one in a hundred or one in five.
+
+**Why it leaned 16° here and 11° there: the battery.** MuJoCo had 11.1 V, and here a full battery gives 12.1 to 12.6. A servo turns the way left to its goal into a share of its supply, so the same goals pulled a tenth
+harder than the network wants. With 12.3 V the duck of MuJoCo leans 15.1° as well, and on a harder floor 3 of 13 walks end on it. The board tells the computer how many volts there are, and
+since 1 January 2027 [the program](../../plan/duck/walk/program.py) reckons with them. Seven walks of six seconds each, asked for 0.14 to 0.17 m/s, in Nihilo:
+
+| | fell | way, in the mean | leaned at most, in the mean | the worst |
+|---|---|---|---|---|
+| it reckons with 11.1 V | none | 0.52 m | 16.2° | 18.9° |
+| it reckons with its battery | none | 0.57 m | 13.0° | 15.0° |
+
+What is left of the difference, some 2°, has not been looked for: here it has a sensor that is wrong at times, wires, and another floor. Seven walks do not say how seldom it falls now, so the 0.1 m/s above stay.
+
 ## Let it lie down before you let it go
 
     python examples/duck/computer/walk.py --off       # it walks, lies down within three seconds, and somebody presses the button
