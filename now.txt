@@ -1,6 +1,6 @@
 arm-joint24j: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/joint24 fab --effort 4
-270/368 attacks, about 28 min left, last tolerance every piece low
-attacks: 271 of 368 runs after 81 min, waiting for `tolerance resistors low capacitors low chips low supply low` (2 min so far), `tolerance resistors high capacitors high chips high supply high` (43 s so far), `tolerance device 1` (31 s so far) and 1 more
-attacks: 271 of 368 runs after 81 min, waiting for `tolerance resistors low capacitors low chips low supply low` (2 min so far), `tolerance resistors high capacitors high chips high supply high` (73 s so far), `tolerance device 1` (61 s so far) and 1 more
-attacks: 271 of 368 runs after 82 min, waiting for `tolerance resistors low capacitors low chips low supply low` (3 min so far), `tolerance resistors high capacitors high chips high supply high` (2 min so far), `tolerance device 1` (2 min so far) and 1 more
-attacks: 271 of 368 runs after 82 min, waiting for `tolerance resistors low capacitors low chips low supply low` (3 min so far), `tolerance resistors high capacitors high chips high supply high` (2 min so far), `tolerance device 1` (2 min so far) and 1 more
+attacks: 309 of 368 runs after 1.5 h, waiting for `stimulus drv.offset-a at -4mV` (75 s so far), `stimulus drv.offset-a at 4mV` (72 s so far), `stimulus drv.offset-b at -4mV` (70 s so far) and 1 more
+attacks: 309 of 368 runs after 1.5 h, waiting for `stimulus drv.offset-a at -4mV` (2 min so far), `stimulus drv.offset-a at 4mV` (2 min so far), `stimulus drv.offset-b at -4mV` (2 min so far) and 1 more
+attacks: 309 of 368 runs after 1.5 h, waiting for `stimulus drv.offset-a at -4mV` (2 min so far), `stimulus drv.offset-a at 4mV` (2 min so far), `stimulus drv.offset-b at -4mV` (2 min so far) and 1 more
+310/368 attacks, about 16 min left, last stimulus drv.offset-b at -4mV
+313/368 attacks, about 16 min left, last stimulus drv.offset-a at 4mV
