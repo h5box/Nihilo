@@ -1,6 +1,6 @@
 m-grip4: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blower/grip fab --effort 4
-411/523 attacks, about 41 min left, last operator sw hammered while drive takes 240W
-attacks: 411 of 523 runs after 2.6 h, waiting for `operator sw pressed for good while chg takes 630mW` (81 s so far), `operator sw hammered while chg takes 630mW` (72 s so far), `second-blow at 50C, meanwhile fair away and back` (58 s so far) and 1 more
-412/523 attacks, about 41 min left, last second-blow at 50C, meanwhile fair away and back
-attacks: 413 of 523 runs after 2.6 h, waiting for `operator sw pressed for good while chg takes 630mW` (2 min so far), `operator sw hammered while chg takes 630mW` (2 min so far), `second-blow at 50C, meanwhile sw pressed` (53 s so far) and 1 more
-414/523 attacks, about 40 min left, last second-blow at 50C, meanwhile sw pressed
+attacks: 442 of 523 runs after 2.9 h, waiting for `tolerance resistors low capacitors low chips low supply low` (15 min so far), `tolerance resistors high capacitors high chips high supply high` (9 min so far), `tolerance device 1` (8 min so far) and 1 more
+attacks: 442 of 523 runs after 2.9 h, waiting for `tolerance resistors low capacitors low chips low supply low` (15 min so far), `tolerance resistors high capacitors high chips high supply high` (9 min so far), `tolerance device 1` (9 min so far) and 1 more
+attacks: 442 of 523 runs after 2.9 h, waiting for `tolerance resistors low capacitors low chips low supply low` (16 min so far), `tolerance resistors high capacitors high chips high supply high` (10 min so far), `tolerance device 1` (9 min so far) and 1 more
+attacks: 442 of 523 runs after 2.9 h, waiting for `tolerance resistors low capacitors low chips low supply low` (16 min so far), `tolerance resistors high capacitors high chips high supply high` (10 min so far), `tolerance device 1` (10 min so far) and 1 more
+attacks: 442 of 523 runs after 2.9 h, waiting for `tolerance resistors low capacitors low chips low supply low` (17 min so far), `tolerance resistors high capacitors high chips high supply high` (11 min so far), `tolerance device 1` (10 min so far) and 1 more
