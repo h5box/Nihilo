@@ -1,6 +1,6 @@
 pp-drive-fab-3: judge 97f949c4f8b9e991121e7e89bd34a6f9f3a3eb57 examples/blower/drive fab --effort 4
-how pieces differ: 12 of 18 runs after 27 min, waiting for `cut-off` (3 min so far)
-how pieces differ: 12 of 18 runs after 27 min, waiting for `cut-off` (3 min so far)
-how pieces differ: 12 of 18 runs after 28 min, waiting for `cut-off` (4 min so far)
-how pieces differ: 12 of 18 runs after 28 min, waiting for `cut-off` (4 min so far)
-how pieces differ: 12 of 18 runs after 29 min, waiting for `cut-off` (5 min so far)
+the undisturbed device: 7 of 9 runs after 12 min, waiting for `lower-breaks` (12 min so far)
+the undisturbed device: 7 of 9 runs after 12 min, waiting for `lower-breaks` (12 min so far)
+the undisturbed device: 7 of 9 runs after 13 min, waiting for `lower-breaks` (13 min so far)
+the undisturbed device: 8 of 9 runs
+the undisturbed device: 8 of 9 runs after 13 min, waiting for `lower-breaks` (13 min so far)
