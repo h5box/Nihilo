@@ -1,6 +1,6 @@
 m-grip4: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blower/grip fab --effort 4
-attacks: 164 of 523 runs after 73 min, waiting for `miswire usb.CC2 to VBUS (5V) for good` (3 min so far), `miswire usb.CC2 to c1 (4.2V) for good` (58 s so far), `miswire usb.CC2 to c1 (4.2V) without supply` (49 s so far) and 1 more
-attacks: 164 of 523 runs after 74 min, waiting for `miswire usb.CC2 to VBUS (5V) for good` (3 min so far), `miswire usb.CC2 to c1 (4.2V) for good` (88 s so far), `miswire usb.CC2 to c1 (4.2V) without supply` (79 s so far) and 1 more
-165/523 attacks, about 2.6 h left, last bus BUS_SDA low for 1ms
-attacks: 166 of 523 runs after 74 min, waiting for `miswire usb.CC2 to c1 (4.2V) for good` (2 min so far), `miswire usb.CC2 to c1 (4.2V) without supply` (2 min so far), `bus BUS_SDA low for 30ms` (32 s so far) and 1 more
-167/523 attacks, about 2.6 h left, last miswire usb.CC2 to c1 (4.2V) without supply
+attacks: 185 of 523 runs after 83 min, waiting for `bus BUS_SCL low for 1s` (7 min so far), `bus BUS_SCL low for 20ns at start of 0x08 read` (40 s so far), `bus BUS_SDA low for 30us at address of 0x08 read` (31 s so far) and 1 more
+186/523 attacks, about 2.5 h left, last bus BUS_SCL low for 1s
+190/523 attacks, about 2.4 h left, last bus BUS_SDA low for 20ns at acknowledge of 0x08 read
+193/523 attacks, about 2.4 h left, last bus BUS_SCL low for 30us at data of 0x08 read
+195/523 attacks, about 2.3 h left, last bus BUS_SCL low for 20ns at end of 0x08 read
