@@ -1,6 +1,6 @@
-cortex-open-program: test 72e923ba86079058241cc8500d6b034a81d12186 -p nihilo --lib --test dev --test live --test project --test port --test firmware --test compare --test examples --test brain
-test a_device_stands_on_its_foot has been running for over 60 seconds
-test a_diode_that_its_converter_burns_is_no_package has been running for over 60 seconds
-test a_directory_of_packages_is_explained_by_what_is_in_it has been running for over 60 seconds
-test a_draft_after_a_run_by_hand_knows_the_currents has been running for over 60 seconds
-test a_device_stands_on_its_foot ... ok
+parts-reg982-1: part 8ff0e464f039f16c0c569d3783eda40dbf9b051c packages 1
+test what_nobody_can_order_is_refused ... ok
+test what_the_two_readers_can_differ_in ... ok
+test which_way_round_pads_run ... ok
+test what_looks_and_listens_gets_an_opening ... ok
+test tables_become_packages has been running for over 60 seconds
