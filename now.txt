@@ -1,6 +1,6 @@
 m-walks2: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/turtle-car/walks fab --effort 4
-1240/4320 runs, about 1.7 h left
-1260/4320 runs, about 1.7 h left
-1280/4320 runs, about 1.6 h left
-1300/4320 runs, `lost-count-turning` is under way for 38 s
-firmware gone mad: 119 of 120 runs after 88 s, waiting for `lost-count-turning` (88 s so far)
+1574/4320 runs, about 90 min left
+1580/4320 runs, `wheel-test` is under way for 41 s
+1598/4320 runs, `wheel-test` is under way for 73 s
+1600/4320 runs, `wheel-test` is under way for 74 s
+1620/4320 runs, `wheel-test` is under way for 2 min
