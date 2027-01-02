@@ -1,0 +1,17 @@
+part,what,pin,low,high,page
+all,amps,,-,2A,9
+all,absolute,IN,-0.3V,22V,9
+all,absolute,SW,-0.7V,12V,9
+all,absolute,BOOT,-0.3V,20V,9
+all,over-supply,BOOT,-,7V,9
+all,absolute,LDO STAT INT EN1 EN2 nCE ILIM ISET VDPM TS SCL SDA,-0.3V,7V,9
+all,absolute,SYS BAT,-0.3V,5V,9
+all,absolute,PMID,-,-,-
+all,operating,IN,4.35V,10.5V,9
+all,max,STAT INT,-,5mA,13
+all,max,SDA,-,-,-
+all,watts,,-,-,-
+all,theta-ja,,-,32.9C/W,10
+all,junction,,0C,125C,9
+all,ambient,,-40C,85C,48
+all,esd-hbm,,-,2000V,9

@@ -1,0 +1,7 @@
+- Datasheet also covers bq24251 (D+/D-, /PG) and bq24253 (standalone-only, D+/D-, /CHG, /PG) in VQFN-24, omitted from source.csv due to different pinouts; `.A` and `G4` plating variants of BQ24250 are omitted.
+- Table 8.1 omits PMID from absolute pin voltage ratings (`-,-`); BOOT relative to SW max 7 V is recorded as `over-supply` with `counts_from=SW`. Table 8.3 gives both IN voltage range (4.35..18 V, OVP standoff) and IN operating voltage range (4.35..10.5 V, used for `operating`).
+- Table 8.3 gives TJ=0..125 C (`junction`), whereas Table 8.1 gives TJ=-40..125 C (`junction_most=125 C`) and TA=-40..85 C; Table 8.1 Input Power (15 W) and Table 8.3 PIN (12 W) are throughput power, not package dissipation (`watts=-`).
+- `charge_voltage` (4.2 V, +/-0.75% accuracy) is the standalone/default value (I2C programmable 3.5..4.44 V); `slow_threshold` is precharge VLOWV (2.9..3.1 V; trickle VBATSHRT is 1.9..2.1 V, IBATSHRT 25..50 mA).
+- `pass_ohms` is QFN RON(BAT-SYS) (30/40 mohm; WCSP is 20/30 mohm; buck FETs are BLK 60/100, HS 100/150, LS 110/165 mohm). `timer` is default 6 hr (21600 s; 2700 s and 32400 s also selectable).
+- `standby_current` uses CE Disable PWM switching (5 mA max; High-Z mode is 170/225 uA); `battery_drain` uses default High-Z mode at VIN=0V (16/22 uA; I2C SYSOFF mode is 1 uA max).
+- `input_capacitor` (>2 uF p.7, 2.2 uF p.40) and `output_capacitor` (SYS >20 uF p.7, 22 uF p.40; BAT bypass >1 uF / 1 uF); `cold_threshold` (VCOLD 60%) and `hot_threshold` (VHOT 30%) are % of VLDO per JEITA profile.

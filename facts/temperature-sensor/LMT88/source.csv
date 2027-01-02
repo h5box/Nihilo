@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"LMT88 2.4-V, 10-µA, SC-70 Temperature Sensor",,,,,1
+document,SNIS175A,,,,,1
+revision,A,,,,,1
+date,JANUARY 2015,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lmt88.pdf,,,,,-
+sha256,b5dae5e56041c9b145cca2607cddd686cb7f84c1352dcbf5b27589b1f8d81379,,,,,-
+pages,23,,,,,-
+number,LMT88DCKR,SC-70-5,-55C..130C,reel 3000,-,17
+number,LMT88DCKT,SC-70-5,-55C..130C,-,-,17

@@ -1,0 +1,42 @@
+item,least,typical,most,unit,condition,page
+amplifiers,-,1,-,x,-,1
+output_kind,-,voltage,-,-,-,1
+gain,-,-,-,-,; 500mV/A on p6,-
+gain_error,-0.3,-,0.3,%,-,6
+gain_drift,-,-,45,ppm/C,-,6
+common_low,-0.1,-,-,V,-,5
+common_high,-,-,36,V,-,5
+sense_range,-,-,-,-,-,-
+both_ways,-,yes,-,-,-,1
+offset,-,-,-,-,; 12.5mA typ 50mA max RTI current on p5,-
+offset_drift,-,-,-,-,; 25uA/C typ 250uA/C max RTI current drift on p5,-
+common_rejection,97,110,-,dB,-,5
+bias_current,-,28,35,uA,-,5
+bias_when_off,-,-,-,-,-,-
+bandwidth,-,50,-,kHz,-,6
+slew,-,0.2,-,V/us,-,6
+settling,-,-,-,-,-,-
+swing_low,-,25,50,mV,rl=10kohm,6
+swing_high,-,0.1,0.2,V,rl=10kohm,6
+shunt_ohms,1.998,2,2.002,mohm,-,5
+noise,-,35,-,nV,; nV/sqrt(Hz),6
+rejection,-,-,-,-,; 0.03mA/V typ 1mA/V max on p5,-
+input_ohms,-,20,-,kohm,-,17
+load_capacitance,-,1,-,nF,-,6
+supply_current,-,200,300,uA,-,6
+startup_time,-,-,-,-,-,-
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,-,-,-,-,-
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,-,-,-,-,-
+theta_jb,-,48.5,-,C/W,-,4
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,VS,-,-,pin=REF/OUT,4

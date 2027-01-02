@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TLV7211, TLV7211A CMOS Comparators with Rail-to-Rail Input and Push-Pull Output",,,,,1
+document,SLCS149C,,,,,1
+revision,C,,,,,1
+date,DECEMBER 2025,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tlv7211.pdf,,,,,-
+sha256,9cbfa3860a6d480c664833d6db46a64ea4cf1d95ec78cbc42519323896e01b5d,,,,,-
+pages,27,,,,,-
+number,TLV7211IDBVR,SOT-23-5,-40C..85C,reel 3000,-,13
+number,TLV7211AIDBVR,SOT-23-5,-40C..85C,reel 3000,offset=5mV,13

@@ -1,0 +1,6 @@
+- Absolute max input voltage is (V-)-0.5 V to (V+)+0.5 V (p4); low is written as -0.5V relative to V- and high as over-supply 0.5V from V+. Input current max is +-10 mA (all non-supply pins; back-to-back diodes between +IN and -IN).
+- Specified ambient range is -40 to +85 C (Recommended Conditions p4 & Addendum p22); operating temperature range in abs max (p4) and p6 is -55 to +125 C.
+- GBW first line (G=100) is 80 MHz typ; G=1 bandwidth is 40 MHz typ (p5).
+- I_Q per channel is 3.6 mA typ / 4.5 mA max at 25 C and 5.5 mA max over -40 to +85 C (p6); supply_current combines 25 C typ (3.6 mA) and widest-temp max (5.5 mA).
+- Output swing (p6) prints (V-)+0.2 to (V+)-0.2 V (10 kohm) and (V-)+0.6 to (V+)-0.6 V (2 kohm), entered as max headroom from rail (0.2 V, 0.6 V). Z_O and C_LOAD refer only to curves (Figs 19/20/28).
+- source.csv includes all SOIC-8 orderable numbers (OPA1612AIDR/AID and single-channel OPA1611AID/AIDR), omitting SON-8 (DRG) and .B/G4 plating variants.

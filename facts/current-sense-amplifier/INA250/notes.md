@@ -1,0 +1,7 @@
+- Downloaded edition matches the given sha256 (SBOS511C, revised September 2023, 34 pages).
+- Because the 2-mohm shunt is integrated and system-calibrated, gain (500 mV/A for INA250A2, p6), RTI offset (+/-12.5 mA typ, +/-50 mA max, p5), offset drift (25/250 uA/C, p5), and PSR (+/-0.03/1 mA/V, p5) are printed in current/transresistance units rather than V/V, V, V/C, or dB; left `-` without computing.
+- Page 15 Equation 1 misprints the gain unit as mA/V instead of mV/A.
+- Continuous current is 15 A up to 85 C (p4, p5) and derates to 10 A at 125 C with 1-oz copper and no airflow (p1, p13).
+- Table 6.5 gives V_CM = -0.1 V to 36 V (used for common_low/common_high), whereas Table 6.3 gives 0 V to 36 V; Table 6.5 also gives V_REF = 0 V to VS (up to 18 V) and Table 6.1 gives differential VIN+ - VIN- = -40 V to 40 V.
+- System gain error is +/-0.3% max (+/-0.05% typ) at 25 C and +/-0.75% max over -40..125 C (p6).
+- PW variants (INA250A1PW..INA250A4PW) are listed as Obsolete with `-` packing qty on p27.

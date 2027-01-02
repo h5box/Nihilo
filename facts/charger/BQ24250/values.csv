@@ -1,0 +1,41 @@
+item,least,typical,most,unit,condition,page
+topology,-,switching,-,-,-,1
+cells,-,1,-,x,-,1
+charge_voltage,-,4.2,-,V,-,11
+current_constant,232.5,250,267.5,V,-,11
+charge_current,-,-,-,-,-,-
+slow_threshold,2.9,3,3.1,V,-,11
+slow_current,8,10,12,%,rset=-,11
+end_current,-,10,-,%,rset=-,11
+again_threshold,70,115,160,mV,; below VBATREG,11
+pass_ohms,-,30,40,mohm,; BAT-SYS QFN,10
+dropout,-,-,-,-,-,-
+regulation_temperature,-,125,-,C,-,13
+timer,-,21600,-,s,; default 6 hr,13
+supply_current,-,13,-,mA,-,10
+standby_current,-,-,5,mA,; CE Disable PWM switching,10
+battery_drain,-,16,22,uA,; High-Z mode VIN=0V,10
+cold_threshold,59.6,60,60.4,%,; % of VLDO,13
+hot_threshold,29.6,30,30.4,%,; % of VLDO,13
+status_low,-,-,0.4,V,isink=5mA,13
+feeds_system,-,yes,-,-,-,1
+input_capacitor,2,2.2,-,uF,-,40
+output_capacitor,20,22,-,uF,; SYS output cap,40
+enable_high,1,-,-,V,-,13
+enable_low,-,-,0.4,V,-,13
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,low,-,-,-,7
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,-,-,-,-,-
+lockout_rise,3.15,3.35,3.5,V,-,12
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,-,175,-,mV,-,12
+theta_jb,-,10.6,-,C/W,-,10
+theta_jc_bottom,-,2.3,-,C/W,-,10
+junction_most,-,-,125,C,-,9
+shutdown_temperature,-,150,-,C,-,13
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,10,-,C,-,13
+counts_from,-,SW,-,-,pin=BOOT,9

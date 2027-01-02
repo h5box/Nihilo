@@ -1,0 +1,8 @@
+- Page 1 Description says max accuracy at temperature extremes is ±2.5 C, contradicting Table 6.5 (p.5), Fig. 1 (p.6), and Section 7.1 (p.7) which give ±5.0 C; Table 6.5 governs.
+- Operating range -55 C..130 C requires V+ >= 2.7 V; for 2.4 V <= V+ <= 2.7 V the lower limit is -30 C (p.4).
+- Output can source 16 uA and sink 1 uA in operation (p.5 fn.5); absolute maximum output current is 10 mA (p.4).
+- `slope` uses Table 3 (p.11, 7 lines) as the table with most lines; Section 6.5 (p.5) gives one range (-30 C..100 C) as -12.6/-11.77/-11.0 mV/C.
+- Accuracy at 25..30 C prints TYP ±1.5 C alongside MIN -4.0 C and MAX 4.0 C (p.5); `typical` is left `-` because ±1.5 C is two-sided, not +1.5 C.
+- Load regulation is -2.5 mV max for 0..16 uA sourcing (p.5), not in V/A, C/A, or ohm, so `load_regulation` is `-`; line regulation for 5.0..5.5 V is 11 mV max (p.5).
+- Table 4 (p.15) gives still-air RthJA of 412 C/W (no heat sink) and 350 C/W (small heat sink) versus 282 C/W in Section 6.4 (p.4, JEDEC).
+- `LMT88DCKT` is listed as Obsolete with no packing quantity on p.17; `LMT88DCKR.A` is omitted per TI `.A` suffix rule.

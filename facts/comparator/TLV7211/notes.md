@@ -1,0 +1,6 @@
+- Absolute max for IN+, IN-, OUT is VCC- - 0.3 V to VCC+ + 0.3 V (p.3); lower bound hangs on VCC- (power-in, dual-supply capable), upper bound is over-supply 0.3 V above VCC+.
+- VCC- is power-in (no GND pin); supply ratings VCC+ - VCC- (16 V abs max, 2.7 V to 15 V operating) are placed on VCC+.
+- Electrical characteristics are printed at 2.7 V (p.4), 5 V (p.5), and 15 V (p.6); values are taken from the first table (2.7 V, p.4) for TLV7211 (not TLV7211A). At 5 V/15 V, Iload = 5 mA gives VOL and (VCC+ - VOH) = 0.2 V typ / 0.55 V max, and ICC (VOUT = Low) = 7 uA typ / 18 uA max (-40 to 85 C).
+- CMVR (p.4-6) gives the same rail-relative margins at all supplies: 0 V max (-40 to 85 C) / -0.3 V typ (25 C) relative to VCC-, and 0 V min (-40 to 85 C) / +0.3 V typ (25 C) relative to VCC+.
+- No recommended output current is printed (section 5.3); sections 5.5/5.6 list 25 C short-circuit currents IOH = 30 mA min, IOL = 45 mA min (do not short to V+ if V+ > 12 V).
+- Figure 4-1 (p.2) shows a hysteresis symbol, but no hysteresis value is stated anywhere in the datasheet.
