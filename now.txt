@@ -1,6 +1,6 @@
 arm-j1-chain: test c829c6ce75372ba2e37b2c7ba0bbf4febb251dc9 -p nihilo --test chain
-   Compiling zmij v1.0.23
-   Compiling serde_json v1.0.157
-   Compiling serde v1.0.230
-   Compiling equivalent v1.0.3
-   Compiling hashbrown v0.17.2
+running 3 tests
+test room_for_what_is_kept ... ok
+test a_machine_is_packed_with_all_its_devices has been running for over 60 seconds
+test from_nothing_to_an_order_and_back has been running for over 60 seconds
+test a_machine_is_packed_with_all_its_devices ... ok
