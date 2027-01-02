@@ -1,6 +1,6 @@
 m-grip4: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blower/grip fab --effort 4
-477/523 attacks, about 19 min left, last stimulus c2.charge at 1
-480/523 attacks, about 17 min left, last stimulus c3.charge at 1
-482/523 attacks, about 16 min left, last stimulus drive.extra at 40A
-attacks: 482 of 523 runs after 3.4 h, waiting for `stimulus drive.reckons at 800m` (2 min so far), `stimulus drive.reckons at 1.2` (69 s so far), `stimulus drive.error at 7` (53 s so far) and 1 more
-483/523 attacks, about 16 min left, last stimulus drive.reckons at 800m
+the pieces to blame: 3 of 52 runs after 6 min, waiting for `tolerance resistors low capacitors low chips low supply low` (6 min so far), `tolerance resistors high capacitors high chips high supply high` (2 min so far)
+the pieces to blame: 3 of 52 runs after 7 min, waiting for `tolerance resistors low capacitors low chips low supply low` (7 min so far), `tolerance resistors high capacitors high chips high supply high` (2 min so far)
+the pieces to blame: 4 of 52 runs
+the pieces to blame: 4 of 52 runs after 7 min, waiting for `tolerance resistors low capacitors low chips low supply low` (7 min so far), `tolerance resistors high capacitors high chips high supply high` (3 min so far)
+the pieces to blame: 5 of 52 runs
