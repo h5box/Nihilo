@@ -1,6 +1,7 @@
 //! Devices that wait for the next attack.
 
 use super::attack::Move;
+use super::knobs::Knobs;
 use crate::crew::{hurry, mistrust};
 use nihilo_ir::*;
 use nihilo_native::{Image, Injection, Moves, RunOptions, Session, SessionOptions, Snapshot, run_while};
@@ -88,7 +89,8 @@ impl<'a> Bench<'a> {
     }
 
     fn keep<R>(&self, mut s: Session, f: impl FnOnce(&mut Run) -> Result<R, Diag>) -> Result<R, Diag> {
-        let result = f(&mut Run { s: &mut s, cancel: self.cancel, simulated: 0.0, pace: None });
+        let knobs = Knobs::of(&self.d);
+        let result = f(&mut Run { s: &mut s, cancel: self.cancel, simulated: 0.0, pace: None, knobs });
         if result.as_ref().err().is_none_or(still_sound) {
             self.idle.lock().unwrap_or_else(|e| e.into_inner()).push(s);
         }
@@ -111,9 +113,23 @@ pub struct Run<'s> {
     pub simulated: f64,
     /// Of the undisturbed devices, once there is a limit.
     pace: Option<f64>,
+    pub knobs: Knobs,
 }
 
 impl Run<'_> {
+    /// Scenario time 0 is now.
+    pub fn begin(&mut self, d: &Design, sc: &Scenario, o: &RunOptions) -> Result<(), Diag> {
+        let sc = self.knobs.played_here(sc);
+        self.s.begin(d, &sc, o)
+    }
+
+    /// Lets the world be so, in the words of the scenarios.
+    pub fn set(&mut self, part: PartId, stimulus: &str, value: f64, over: f64) -> Result<(), Diag> {
+        let place = self.knobs.place(part, stimulus, value);
+        self.knobs.went(part, stimulus, place);
+        self.s.stimulus(None, part, stimulus, place, over)
+    }
+
     pub fn until(&mut self, seconds: f64) -> Result<(), Diag> {
         loop {
             if self.cancel.load(Ordering::Relaxed) {
@@ -153,7 +169,7 @@ impl Run<'_> {
                 }
                 self.s.inject(None, *net, *what)
             }
-            Move::Set { part, stimulus, value, over } => self.s.stimulus(None, *part, stimulus, *value, *over),
+            Move::Set { part, stimulus, value, over } => self.set(*part, stimulus, *value, *over),
             Move::Param { part, element, param, value } => self.s.param(None, *part, element, param, *value),
             Move::Source { part, element, volts } => self.s.source(None, *part, element, *volts),
             Move::Send(part, bytes) => self.s.send(None, *part, bytes),

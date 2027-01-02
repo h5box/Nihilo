@@ -2,7 +2,10 @@
  *
  * Nothing is buffered: a frame would take half the memory of a small
  * microcontroller. Text goes straight to the display. All functions return 0
- * or a negative HAL_E* code. */
+ * or a negative HAL_E* code.
+ *
+ * The bus has to be begun before all of them: hal_i2c_init(BOARD_BUS, 400000) for a display at
+ * `mcu.i2c(bus)`. Otherwise nothing gets to the display. */
 #ifndef OLED_H
 #define OLED_H
 

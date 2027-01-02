@@ -6,7 +6,7 @@ use crate::{Context, small};
 use nihilo_ir::machine::{JointKind, Machine, MachineExpectation, MachineScenario, UnitId};
 use nihilo_ir::{Design, Diag, Diags, ElementKind, Expectation, Fidelity, NetId, PartId, Scenario, SimReport};
 use nihilo_lab::plan::faults::{hold, load};
-use nihilo_lab::side_by_side;
+use nihilo_lab::{News, side_by_side};
 use nihilo_lang::{CompiledMachine, Project};
 use nihilo_native::small::{LOOK, Range, Runs, Span, build, judged};
 use nihilo_native::{At, Image, Moves, RunOptions, Session, SessionOptions, Stand, build_firmware, build_with, final_word, run_while};
@@ -192,7 +192,7 @@ impl Form {
                 let how = SessionOptions { fidelity, nodes: story.nodes, chain: story.chain };
                 run_while(&mut Session::start(&images[which[i]][small], d, &how)?, d, story, &options, &Moves::default(), at)
             };
-            let all = side_by_side(&long, run, |_| "played".into(), &mut ctx.watch())?;
+            let all = side_by_side(&long, run, |_| News::Far("played".into()), &mut ctx.watch())?;
             Ok(all.into_iter().collect::<Result<_, Diag>>()?)
         };
         let all: Vec<usize> = (0..trials.len()).collect();

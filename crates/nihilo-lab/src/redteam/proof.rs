@@ -132,6 +132,16 @@ impl Proof {
         }
     }
 
+    /// Whether the scenario turns this knob.
+    pub fn turns(&self, part: PartId) -> bool {
+        self.scenario.steps.iter().any(|s| matches!(&s.action, Action::Set { part: p, .. } | Action::Pulse { part: p, .. } if *p == part))
+    }
+
+    /// The world as the scenario needs to find it.
+    pub fn rest(&self, run: &mut Run, attack: &[(f64, Move)]) -> Result<(), Diag> {
+        put(run, &self.rest, attack)
+    }
+
     /// The same without what the scenario does to this part, if it does anything.
     pub fn without(&self, part: PartId) -> Option<Proof> {
         let mut out = self.clone();
@@ -226,8 +236,8 @@ impl Proof {
     pub fn begin(&self, d: &Design, run: &mut Run, celsius: Option<f64>, attack: &[(f64, Move)]) -> Result<(), Diag> {
         put(run, &self.rest, attack)?;
         match celsius {
-            Some(ambient_c) => run.s.begin(d, &Scenario { ambient_c, ..self.scenario.clone() }, &RunOptions::default()),
-            None => run.s.begin(d, &self.scenario, &RunOptions::default()),
+            Some(ambient_c) => run.begin(d, &Scenario { ambient_c, ..self.scenario.clone() }, &RunOptions::default()),
+            None => run.begin(d, &self.scenario, &RunOptions::default()),
         }
     }
 
@@ -249,7 +259,7 @@ impl Proof {
     pub fn never_by_chance(&self, d: &Design, run: &mut Run) -> Result<Vec<bool>, Diag> {
         let seconds = self.seconds().clamp(LISTENS[0], LISTENS[1]);
         put(run, &self.rest, &[])?;
-        run.s.begin(d, &self.quiet(seconds), &RunOptions::default())?;
+        run.begin(d, &self.quiet(seconds), &RunOptions::default())?;
         run.wait(seconds)?;
         let r = run.s.finish()?;
         let said =
@@ -278,6 +288,19 @@ impl Proof {
     /// Whether anything it promises would be missed on a device that is dead.
     pub fn tells(&self, held: &[Held]) -> bool {
         self.promises().zip(held).any(|(e, h)| *h != Held::No && !e.suits_the_dead())
+    }
+
+    /// The promises that hold from power-up on and not whenever the scenario begins, in its words.
+    pub fn after_power_up(&self) -> Vec<String> {
+        let words =
+            self.scenario.expects.iter().flat_map(|e| std::iter::repeat_n(&e.text, if e.node.is_some() { 1 } else { self.scenario.nodes }));
+        let mut out: Vec<String> = Vec::new();
+        for (text, (first, again)) in words.zip(self.first.iter().zip(&self.again)) {
+            if *first != Held::No && *again == Held::No && !out.contains(text) {
+                out.push(text.clone());
+            }
+        }
+        out
     }
 
     /// Which of the promises a device owes whatever it measures.
@@ -423,7 +446,7 @@ fn put(run: &mut Run, values: &[(PartId, String, f64)], attack: &[(f64, Move)]) 
         attack.iter().any(|(_, m)| matches!(m, Move::Set { part: p, stimulus, .. } if *p == part && stimulus == name))
     };
     let free = values.iter().filter(|(part, name, _)| !taken(*part, name));
-    free.into_iter().try_for_each(|(part, name, value)| run.s.stimulus(None, *part, name, *value, 0.0))
+    free.into_iter().try_for_each(|(part, name, value)| run.set(*part, name, *value, 0.0))
 }
 
 /// The one stimulus that the runtime ties to the air until somebody sets it.

@@ -2,7 +2,7 @@
 //! middle of a motion, and while all firmware has gone mad. What a single device has to bear is [`redteam`](crate::redteam())'s.
 
 use crate::Watch;
-use crate::crew::{Clock, UnderWay, interrupted};
+use crate::crew::{Clock, News, UnderWay, interrupted};
 use crate::mad;
 use crate::redteam::{Listed, RedteamOptions};
 use nihilo_ir::machine::{
@@ -112,7 +112,10 @@ pub fn assault(stand: &Stand, o: &RedteamOptions, w: &mut Watch) -> Result<Redte
     let news = |done: usize, r: &Result<(AttackResult, f64), Diag>, under: &UnderWay| {
         let (r, _) = r.as_ref().ok()?;
         let bad = r.verdict > r.tolerated;
-        (clock.strikes(done, 10) || bad).then(|| format!("{done}/{total} attacks{}, last {}", clock.left(done, under), r.name))
+        let text = |clock: &Clock| format!("{done}/{total} attacks{}, last {}", clock.left(done, under), r.name);
+        let strikes = clock.strikes(done, 10);
+        // Whoever has to repair it need not wait for the end.
+        if bad { Some(News::Heard(text(&clock))) } else { strikes.then(|| News::Far(text(&clock))) }
     };
     let one = |a: &Attack| match (a.what, &mad) {
         (What::Mad(stop), Some(mad)) => mad::press(stand, mad, stop, cancel),
@@ -130,6 +133,7 @@ pub fn assault(stand: &Stand, o: &RedteamOptions, w: &mut Watch) -> Result<Redte
         judged_by: None,
         judged_seconds: 0.0,
         passed_over: Vec::new(),
+        after_power_up: Vec::new(),
         at_work: Vec::new(),
         nothing_of: o
             .only

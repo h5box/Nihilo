@@ -101,3 +101,43 @@ fn lines_that_end_with_a_return() {
         assert_eq!(nihilo(&dir.0, &["check"])["ok"], true, "{end:?}");
     }
 }
+
+/// What goes into a file or to another program has few lines on how far it is: of each piece of work the first and the last one, and one in ten seconds
+/// in between. An agent pays for each of them. What the command has found out is all there.
+#[test]
+fn few_lines_where_nobody_watches() {
+    let dir = Dir::new("few-lines");
+    assert_eq!(nihilo(&dir.0, &["init", "thing"])["ok"], true);
+    let begin = std::time::Instant::now();
+    let run = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo"))
+        .current_dir(dir.0.join("thing"))
+        .env("NIHILO_CACHE", dir.0.join("cache"))
+        .args(["fab", "--draft"])
+        .output()
+        .unwrap();
+    let (seconds, said) = (begin.elapsed().as_secs(), String::from_utf8(run.stderr).unwrap());
+    assert!(run.status.success(), "{said}");
+    // `test plan: 20 of 73 faulty boards`: what it is about, how many are done, and of what.
+    let far = |line: &str| {
+        let (before, after) = line.split_once(" of ")?;
+        let (what, done) = before.rsplit_once(' ')?;
+        Some((what.to_string(), done.parse::<usize>().ok()?, after.split(',').next()?.to_string()))
+    };
+    let mut pieces: Vec<(String, String, Vec<usize>)> = Vec::new();
+    for (what, done, of) in said.lines().filter_map(far) {
+        match pieces.last_mut() {
+            Some((a, b, all)) if (&*a, &*b) == (&what, &of) && all.last() < Some(&done) => all.push(done),
+            _ => pieces.push((what, of, vec![done])),
+        }
+    }
+    assert!(pieces.iter().any(|(_, of, _)| of.ends_with(" faulty boards")), "{said}");
+    for (what, of, all) in &pieces {
+        assert!(all.len() as u64 <= 2 + seconds / 10, "{what} .. of {of}: {all:?} in {seconds} s");
+    }
+    // Where a piece of work ends it is told that all are done.
+    let (.., last) = pieces.iter().find(|(_, of, _)| of.ends_with(" faulty boards")).unwrap();
+    assert!(said.contains(&format!("{} of {} faulty boards", last.last().unwrap(), last.last().unwrap())), "{said}");
+    for found in ["weight ", "cost ", "a good board in the jig"] {
+        assert!(said.contains(found), "{found}: {said}");
+    }
+}

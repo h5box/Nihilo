@@ -250,7 +250,7 @@ fn played_on(
     w: &mut Watch,
 ) -> Played {
     let store = Kept::new(&s.project, "runs");
-    let name = |sc: &&Scenario| kept::name(&[&image.hash, &kept::device(&circuit(d, sc)), &format!("{fidelity:?} {o:?}")]);
+    let name = |sc: &&Scenario| kept::name(&[&image.hash, &kept::beside_firmware(&circuit(d, sc)), &format!("{fidelity:?} {o:?}")]);
     let names: Vec<String> = scenarios.iter().map(name).collect();
     let mut all: Vec<Option<SimReport>> = names.iter().map(|n| store.get_run(n)).collect();
     let mut kept = Vec::new();
@@ -313,7 +313,7 @@ pub fn means(s: &Sound, image: &Image, runs: &[SimReport], w: &mut Watch) -> Res
     let of = |r: &SimReport| s.design.scenarios.iter().find(|sc| sc.name == r.scenario);
     let Some((run, sc)) = busiest.and_then(|r| Some((r, of(r)?))) else { return Ok(Diags::default()) };
     let store = Kept::new(&s.project, "means");
-    let name = kept::name(&[&image.hash, &kept::device(&circuit(&s.design, sc))]);
+    let name = kept::name(&[&image.hash, &kept::beside_firmware(&circuit(&s.design, sc))]);
     let found: Vec<Window> = match store.get(&name) {
         Some(found) => found,
         None => {
@@ -406,7 +406,7 @@ fn circuit(d: &Design, sc: &Scenario) -> Design {
 pub fn attacked(s: &Sound, image: &Image, o: &RedteamOptions, w: &mut Watch) -> Result<RedteamReport, Diags> {
     // They see no more of the device than stands in the name of what comes of it.
     let (store, d) = (Kept::new(&s.project, "redteam"), &kept::circuit(&s.design));
-    let name = kept::name(&[&image.hash, &kept::device(d), &format!("{o:?}"), &shelf(&s.project, d)]);
+    let name = kept::name(&[&image.hash, &kept::beside_firmware(d), &format!("{o:?}"), &shelf(&s.project, d)]);
     if let Some((mut r, whose)) = store.get::<(RedteamReport, Vec<Vec<Option<PartId>>>)>(&name) {
         r.attacks.iter_mut().zip(whose).for_each(|(a, whose)| kept::put_back(d, &mut a.findings, &whose));
         s.taken.add("attacks", (r.attacks.len(), r.attacks.len()));
@@ -568,7 +568,7 @@ fn tested(s: &Sound, image: &Image, l: &Layout, f: &[Firmware], plan: &TestPlan)
     };
     kept::name(&[
         &image.hash,
-        &kept::device(&kept::unpriced(&s.design)),
+        &kept::beside_firmware(&kept::unpriced(&s.design)),
         &text(serde_json::to_string(l)),
         &firmware.join(" "),
         &plan,

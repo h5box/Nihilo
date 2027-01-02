@@ -10,7 +10,7 @@ mod told;
 pub(crate) mod watch;
 
 use crate::Watch;
-use crate::crew::{Clock, UnderWay};
+use crate::crew::{Clock, News, UnderWay};
 use crate::kept::{self, Kept};
 use crate::redteam::bench::Bench;
 use crate::redteam::device::Surface;
@@ -165,7 +165,7 @@ fn whole(p: &Project, d: &Design, firmware: &[Firmware], o: &FaultsOptions) -> S
 /// Not which faults were asked for: what is found of one by itself is good for all of them, on another machine as well.
 fn base(p: &Project, d: &Design, firmware: &[Firmware]) -> String {
     let flashed: Vec<&str> = firmware.iter().map(|f| f.sha256.as_str()).collect();
-    kept::name(&[&kept::device(&kept::circuit(d)), &text_of_models(p, d), &flashed.join(" ")])
+    kept::name(&[&kept::beside_firmware(&kept::circuit(d)), &text_of_models(p, d), &flashed.join(" ")])
 }
 
 /// Plays the faults of a device. Its promises are those of its `safety` block, which it has.
@@ -554,9 +554,9 @@ impl<'a> Crew<'a> {
             // Whoever has to repair it need not wait for the end.
             if let Some(line) = broken(r).filter(|_| heard.insert(who.clone())) {
                 let promise = &self.player.lines[line].promise.text;
-                return Some(format!("round {round}: {done}/{total}{}, `{who}` breaks `{promise}`", clock.left(done, under)));
+                return Some(News::Heard(format!("round {round}: {done}/{total}{}, `{who}` breaks `{promise}`", clock.left(done, under))));
             }
-            clock.strikes(done, 50).then(|| format!("round {round}: {done}/{total}{}", clock.left(done, under)))
+            clock.strikes(done, 50).then(|| News::Far(format!("round {round}: {done}/{total}{}", clock.left(done, under))))
         };
         let done = w.each_named(&format!("round {round}"), jobs, name, |j| (name(j), f(j)), news)?;
         Ok(done.into_iter().map(|(_, r)| r).collect())
