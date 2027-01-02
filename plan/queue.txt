@@ -59,3 +59,8 @@
 5 arm-m31 stop arm-start4-packages
 7 arm-m32 stop arm-start4-check
 7 arm-m33 stop arm-start4-nihilo
+8 arm-m34 stop arm-joint24h
+8 arm-joint24i judge c829c6ce75372ba2e37b2c7ba0bbf4febb251dc9 examples/joint24 fab --effort 4
+5 arm-j1-solid test c829c6ce75372ba2e37b2c7ba0bbf4febb251dc9 -p nihilo-solid
+2 arm-j1-chain test c829c6ce75372ba2e37b2c7ba0bbf4febb251dc9 -p nihilo --test chain
+2 arm-j1-watched test c829c6ce75372ba2e37b2c7ba0bbf4febb251dc9 -p nihilo-native --test joint_watched
