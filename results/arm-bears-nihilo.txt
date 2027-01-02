@@ -1,0 +1,164 @@
+test e1b47893b987faaeb39aef593158066a4fba3979 -p nihilo
+stopped, code 124, 10801 s
+
+test result: ok. 150 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 139.19s
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 253.14s
+test result: ok. 3 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 99.62s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 43.66s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 344.72s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 926.51s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.40s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.16s
+test a_cup_on_the_page ... FAILED
+test the_page_is_arranged ... FAILED
+thread 'a_cup_on_the_page' (21611) panicked at crates/nihilo/tests/dev.rs:93:5:
+Error: never: while one falls: 401.46661474838106 mm apart
+    at until (/opt/nihilo-worker/tree/crates/nihilo/tests/dev/cup.js:13:155)
+    at async same (/opt/nihilo-worker/tree/crates/nihilo/tests/dev/cup.js:32:52)
+    at async /opt/nihilo-worker/tree/crates/nihilo/tests/dev/cup.js:41:3
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+thread 'the_page_is_arranged' (25490) panicked at crates/nihilo/tests/dev.rs:93:5:
+TypeError: Cannot read properties of null (reading 'x')
+    at /opt/nihilo-worker/tree/crates/nihilo/tests/dev/arrange.js:48:29
+test result: FAILED. 37 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 803.18s
+error: test failed, to rerun pass `-p nihilo --test dev`
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.63s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 129.94s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 521.96s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 206.95s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1373.21s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 129.81s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 38.59s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 70.97s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.79s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.17s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 31.40s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 282.15s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.64s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 85.77s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 35.01s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.01s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.85s
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 4 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 35.70s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 101.89s
+test a_knob_for_an_error_says_which_way_it_goes ... FAILED
+test limits::two_readers_agree_about_the_limits ... FAILED
+test what_is_counted_from_the_supply_has_a_floor ... FAILED
+test what_is_rated_is_the_first_element ... FAILED
+test tables_become_packages ... FAILED
+test devices_do_what_their_datasheets_say ... FAILED
+thread 'a_knob_for_an_error_says_which_way_it_goes' (13396) panicked at crates/nihilo/tests/packages.rs:866:5:
+encoder/magnetic: Mt6701Board.linearity "as at the part itself"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+thread 'limits::two_readers_agree_about_the_limits' (22693) panicked at crates/nihilo/tests/packages/limits.rs:247:5:
+display/oled-091: limits.csv:4: absolute of Oled091.VCC is no limit to 3.5V, but the package says -300mV to 3.5V
+motor-driver/tb67h450: limits.csv does not have theta-ja of Tb67h450
+thread 'what_is_counted_from_the_supply_has_a_floor' (25836) panicked at crates/nihilo/tests/packages.rs:1030:5:
+1 parts:
+encoder/magnetic: Mt6701Board: MODE PUSH A B Z
+thread 'what_is_rated_is_the_first_element' (28041) panicked at crates/nihilo/tests/packages.rs:938:5:
+nobody judges what flows through these: {
+    "battery/tp5000: self of Tp5000",
+    "battery/tp5100: self of Tp5100",
+}
+thread 'tables_become_packages' (24460) panicked at crates/nihilo/tests/packages.rs:532:5:
+motor-driver/bridge6 None
+    main.nhl:89: S001 `drives`: expected volts u11P 11.63V..11.774V from 9.06ms to 9.56ms; seen: 11.59V..11.74V (`nihilo sim drives --exact --wave u11P` shows what it does, and when)
+thread 'devices_do_what_their_datasheets_say' (13504) panicked at crates/nihilo/tests/packages.rs:189:5:
+3 of 2107 devices:
+display/tft/test
+    main.nhl:76: S001 `colours`: expected term "text" by 1s; seen: not received (the last that `term` received is `rst:0x1 (POWERON),boot:0xc (SPI_FAST_FLASH_BOOT)`; `nihilo sim colours` shows what came before)
+    main.nhl:81: S001 `colours`: expected term "colours" by 1400ms; seen: not received (the last that `term` received is `rst:0x1 (POWERON),boot:0xc (SPI_FAST_FLASH_BOOT)`; `nihilo sim colours` shows what came before)
+    main.nhl:85: S001 `colours`: expected term "asleep" by 1900ms; seen: not received (the last that `term` received is `rst:0x1 (POWERON),boot:0xc (SPI_FAST_FLASH_BOOT)`; `nihilo sim colours` shows what came before)
+    main.nhl:94: S001 `at-work`: expected term "0123456789" by 4s; seen: not received (the last that `term` received is `rst:0x1 (POWERON),boot:0xc (SPI_FAST_FLASH_BOOT)`; `nihilo sim at-work` shows what came before)
+    main.nhl:76: S001 `colours`: expected term "text" by 1s; seen: not received (the last that `term` received is `rst:0x1 (POWERON),boot:0xc (SPI_FAST_FLASH_BOOT)`; `nihilo sim colours --exact` shows what came before)
+    main.nhl:81: S001 `colours`: expected term "colours" by 1400ms; seen: not received (the last that `term` received is `rst:0x1 (POWERON),boot:0xc (SPI_FAST_FLASH_BOOT)`; `nihilo sim colours --exact` shows what came before)
+    main.nhl:85: S001 `colours`: expected term "asleep" by 1900ms; seen: not received (the last that `term` received is `rst:0x1 (POWERON),boot:0xc (SPI_FAST_FLASH_BOOT)`; `nihilo sim colours --exact` shows what came before)
+    main.nhl:94: S001 `at-work`: expected term "0123456789" by 4s; seen: not received (the last that `term` received is `rst:0x1 (POWERON),boot:0xc (SPI_FAST_FLASH_BOOT)`; `nihilo sim at-work --exact` shows what came before)
+power/sy8303/test
+    main.nhl:14: S003 u11.BS: voltage above its supply of 6.466V, the limit is 4V (in `converts`)
+power/xl7005a/test
+    main.nhl:54: S001 `converts`: expected volts O11 14.61V..15.69V from 7.76ms to 8.76ms; seen: 9.328V..9.991V (`nihilo sim converts --exact --wave O11` shows what it does, and when)
+    main.nhl:56: S001 `converts`: expected volts O11 14.61V..15.39V from 10.76ms to 11.76ms; seen: 8.054V..8.688V (`nihilo sim converts --exact --wave O11` shows what it does, and when)
+    main.nhl:57: S001 `converts`: expected current s11 85.4mA..122.6mA from 10.76ms to 11.76ms; seen: 28.69mA (`nihilo sim converts --exact --wave NET` shows what a net does)
+    main.nhl:59: S001 `converts`: expected volts O11 14.61V..15.39V from 13.76ms to 14.76ms; seen: 3.933V..4.863V (`nihilo sim converts --exact --wave O11` shows what it does, and when)
+    main.nhl:60: S001 `converts`: expected current s11 161.8mA..214.4mA from 13.76ms to 14.76ms; seen: 33.66mA (`nihilo sim converts --exact --wave NET` shows what a net does)
+    main.nhl:62: S001 `converts`: expected volts O11 14.61V..15.84V from 15.76ms to 16.76ms; seen: 5.078V..5.904V (`nihilo sim converts --exact --wave O11` shows what it does, and when)
+test result: FAILED. 26 passed; 6 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3601.54s
+error: test failed, to rerun pass `-p nihilo --test packages`
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 376.68s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 129.14s
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.79s
+test a_lost_lock_file_is_told ... ok
+test a_machine_in_a_machine_is_played_like_the_one_alone ... ok
+test a_machine_is_attacked_as_a_whole ... ok
+test a_header_of_several_controllers_is_the_one_of_the_project has been running for over 60 seconds
+test a_machine_is_checked_as_a_whole ... ok
+test a_machine_is_played_as_a_whole ... ok
+test a_machine_of_machines_is_checked_as_one ... ok
+test a_draft_after_a_run_by_hand_knows_the_currents ... ok
+test a_diode_that_its_converter_burns_is_no_package ... ok
+test a_new_project_says_what_it_is_written_for ... ok
+test a_package_takes_a_promise ... ok
+test a_megabyte_of_stack_is_enough ... ok
+test a_package_uses_the_files_of_another ... ok
+test a_header_of_several_controllers_is_the_one_of_the_project ... ok
+test a_program_for_each_controller ... ok
+test a_program_that_goes_wrong_is_told_by_its_line ... ok
+test a_package_without_a_jig_says_so ... ok
+test a_mistyped_word_leads_to_the_right_one has been running for over 60 seconds
+test a_run_by_the_mean_of_pulses_says_so ... ok
+test a_part_is_explained_by_its_name has been running for over 60 seconds
+test a_promise_that_changes_keeps_the_board ... ok
+test a_run_that_breaks_down_hides_no_other ... ok
+test a_stop_is_seen_to_stop ... ok
+test a_supply_of_a_chip_that_feeds_too_much ... ok
+test a_solid_is_in_the_bill ... ok
+test a_wrong_call_is_answered_as_it_was_asked ... ok
+test add_inserts_lines_and_touches_nothing_else ... ok
+test add_keeps_the_name_of_a_link ... ok
+test add_leaves_open_what_only_a_person_knows ... ok
+test add_makes_missing_supplies_but_not_voltages ... ok
+test add_names_the_module_that_feeds_a_chip ... ok
+test add_reads_the_pins_of_a_part ... ok
+test add_selects_every_part_of_a_bus_once ... ok
+test add_takes_the_supply_that_fits_best ... ok
+test add_wires_by_type ... ok
+test add_writes_odd_names_of_pins ... ok
+test an_answer_that_gets_lost_is_a_failure ... ok
+test an_edge_is_drawn_as_one ... ok
+test an_update_keeps_the_pins ... ok
+test a_word_that_moves_keeps_the_board ... ok
+test each_scenario_is_told_when_it_is_over ... ok
+test currents_of_a_run_move_the_board_and_nothing_else ... ok
+test a_part_is_explained_by_its_name ... ok
+test a_mistyped_word_leads_to_the_right_one ... ok
+test help_begins_with_what_everybody_needs ... FAILED
+test how_long_a_battery_lasts ... ok
+test loads_are_judged ... ok
+test every_command_is_explained_by_its_help has been running for over 60 seconds
+test every_example_passes_its_check has been running for over 60 seconds
+test metal_keeps_away_from_contacts ... ok
+test headers_are_explained_by_name has been running for over 60 seconds
+test mistakes_have_codes has been running for over 60 seconds
+test mistakes_have_codes ... ok
+test names_of_all_scripts ... ok
+test names_without_room_are_told ... ok
+test every_example_passes_its_check ... ok
+test only_files_of_the_project ... ok
+test own_packages_change_without_a_word ... ok
+test no_package_with_an_empty_chip ... ok
+test screws_that_go_nowhere ... ok
+test solids_are_written ... ok
+test solids_are_put_together ... ok
+test headers_are_explained_by_name ... ok
+test the_first_steps_are_told_from_where_one_stands ... ok
+test the_lamp_of_the_guide_bears_a_spark ... ok
+test the_sample_takes_another_name ... ok
+test every_command_is_explained_by_its_help ... ok
+test the_size_has_what_stands_out_of_the_case ... ok
+test templates_keep_their_promises has been running for over 60 seconds
+test templates_start_clean has been running for over 60 seconds
