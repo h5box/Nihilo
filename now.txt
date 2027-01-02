@@ -1,6 +1,6 @@
 m-duck3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/duck/board fab --effort 4
-694/1632 runs, about 74 min left
-700/1632 runs, about 73 min left
-704/1632 runs, `cables_left` is under way for 59 s
-710/1632 runs, about 73 min left
-717/1632 runs, about 73 min left
+firmware gone mad: 78 of 102 runs after 9 min, waiting for `hand` (35 s so far)
+895/1632 runs, about 62 min left
+898/1632 runs, about 62 min left
+900/1632 runs, about 62 min left
+902/1632 runs, about 62 min left
