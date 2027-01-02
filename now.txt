@@ -1,6 +1,6 @@
 m-grip4: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blower/grip fab --effort 4
-attacks: 442 of 523 runs after 3.0 h, waiting for `tolerance resistors low capacitors low chips low supply low` (25 min so far), `tolerance resistors high capacitors high chips high supply high` (19 min so far), `tolerance device 1` (18 min so far) and 1 more
-attacks: 442 of 523 runs after 3.1 h, waiting for `tolerance resistors low capacitors low chips low supply low` (25 min so far), `tolerance resistors high capacitors high chips high supply high` (19 min so far), `tolerance device 1` (19 min so far) and 1 more
-attacks: 442 of 523 runs after 3.1 h, waiting for `tolerance resistors low capacitors low chips low supply low` (26 min so far), `tolerance resistors high capacitors high chips high supply high` (20 min so far), `tolerance device 1` (19 min so far) and 1 more
-attacks: 442 of 523 runs after 3.1 h, waiting for `tolerance resistors low capacitors low chips low supply low` (26 min so far), `tolerance resistors high capacitors high chips high supply high` (20 min so far), `tolerance device 1` (20 min so far) and 1 more
-attacks: 442 of 523 runs after 3.1 h, waiting for `tolerance resistors low capacitors low chips low supply low` (27 min so far), `tolerance resistors high capacitors high chips high supply high` (21 min so far), `tolerance device 1` (20 min so far) and 1 more
+452/523 attacks, about 29 min left, tolerance device 6 has failed: R005 the device has to work all the time here: `levels` missed expect drive "runs 8000" by 1.7s (seen: not received), expect drive "runs 12000" from 2.1s to 2.6s (seen: at 3.293s), expect drive "runs 16000" from 2.9s to 3.4s (seen: a
+attacks: 452 of 523 runs after 3.2 h, waiting for `tolerance device 9` (83 s so far), `tolerance device 10` (59 s so far), `tolerance device 11` (32 s so far) and 1 more
+453/523 attacks, about 29 min left, last tolerance device 11
+454/523 attacks, about 29 min left, tolerance device 9 has failed: R005 the device has to work all the time here: `levels` missed expect drive "runs 8000" by 1.7s (seen: at 1.851s)
+455/523 attacks, about 28 min left, tolerance device 10 has failed: R005 the device has to work all the time here: `levels` missed expect drive "runs 8000" by 1.7s (seen: at 1.962s)
