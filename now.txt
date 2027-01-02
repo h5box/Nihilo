@@ -1,6 +1,6 @@
 make-hub-2: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/arm6/hub fab --effort 4
-attacks: 46 of 536 runs after 21 min, waiting for `supply source with ripple of 1MHz` (6 min so far), `supply source sags to 12V while buck12.d takes 2.6W` (2 min so far), `esd +4kV on bus.P1 at rest` (2 min so far) and 1 more
-attacks: 46 of 536 runs after 21 min, waiting for `supply source with ripple of 1MHz` (6 min so far), `supply source sags to 12V while buck12.d takes 2.6W` (3 min so far), `esd +4kV on bus.P1 at rest` (2 min so far) and 1 more
-attacks: 46 of 536 runs after 22 min, waiting for `supply source with ripple of 1MHz` (7 min so far), `supply source sags to 12V while buck12.d takes 2.6W` (3 min so far), `esd +4kV on bus.P1 at rest` (3 min so far) and 1 more
-47/536 attacks, `supply source with ripple of 1MHz` is under way for 7 min, last esd +4kV on bus.P1 while the bus is busy
-49/536 attacks, `supply source with ripple of 1MHz` is under way for 8 min, last esd -4kV on bus.P1 at rest
+87/536 attacks, `supply source with ripple of 1MHz` is under way for 16 min, last esd +8kV on joints.PLUS while the bus is busy
+attacks: 89 of 536 runs after 32 min, waiting for `supply source with ripple of 1MHz` (17 min so far), `esd +4kV on stop.P1 at rest` (31 s so far), `esd +4kV on stop.P1 while the bus is busy` (31 s so far) and 1 more
+90/536 attacks, `supply source with ripple of 1MHz` is under way for 17 min, last esd -4kV on stop.P1 at rest
+attacks: 92 of 536 runs after 32 min, waiting for `supply source with ripple of 1MHz` (17 min so far), `esd -4kV on stop.P1 while the bus is busy` (32 s so far), `esd +8kV on stop.P1 while the bus is busy` (30 s so far) and 1 more
+93/536 attacks, `supply source with ripple of 1MHz` is under way for 18 min, last esd -8kV on stop.P1 at rest
