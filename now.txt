@@ -1,6 +1,6 @@
-pp-p018-packages-2: test a45914509665ec2814d41c15e14868eb3ec248d4 -p nihilo --test packages
-test what_nobody_can_order_is_refused ... ok
-test what_the_two_readers_can_differ_in ... ok
-test which_way_round_pads_run ... ok
-test models_compile_for_windows ... ok
-test tables_become_packages ... ok
+make-car-3: judge 193dcc35bde3ca917144095e9b997da34a913c94 examples/blind/turtle-car/car fab --effort 4
+watching the device long after its start
+the undisturbed device: 1 of 2 runs
+451 more attacks; scenario `start`, 0.38 s long, is the judge of most
+20/451 attacks, about 5 min left, last supply charger with ripple of 100kHz
+40/451 attacks, about 5 min left, last esd +4kV on jl.P1 at rest
