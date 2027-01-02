@@ -1,0 +1,94 @@
+judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/roof-window/window fab --effort 4
+passed, code 0, 3740 s
+
+warning[P002]: rs.phy.VCC may get 3V of V3V3 and needs 3V: its source may make only 3V, copper loses 141.2uV on the way there and 132.6uV in ground
+warning[P013]: V24 is made for 1A, and 278mA is the most that any scenario brings (`slipped_a_little`): P001, P002 and P003 have judged no more than that
+warning[P013]: VMOT is made for 1A, and 277mA is the most that any scenario brings (`slipped_a_little`): P001, P002 and P003 have judged no more than that
+warning[P013]: V3V3 is made for 70mA, and 12.8mA is the most that any scenario brings (`play`): P001, P002 and P003 have judged no more than that
+warning[P013]: GND is made for 1A, and 262mA is the most that any scenario brings (`slipped_a_little`): P001, P002 and P003 have judged no more than that
+warning[P013]: OUT1 is made for 1A, and 315mA is the most that any scenario brings (`slipped_a_little`): P001, P002 and P003 have judged no more than that
+warning[P013]: OUT2 is made for 1A, and 315mA is the most that any scenario brings (`slipped_a_little`): P001, P002 and P003 have judged no more than that
+warning[P013]: M1 is made for 1A, and 315mA is the most that any scenario brings (`slipped_a_little`): P001, P002 and P003 have judged no more than that
+warning[P013]: M2 is made for 1A, and 315mA is the most that any scenario brings (`slipped_a_little`): P001, P002 and P003 have judged no more than that
+warning[P013]: SENSE is made for 1A, and 128mA is the most that any scenario brings (`slipped_a_little`): P001, P002 and P003 have judged no more than that
+warning[P002]: rs.phy.VCC may get 3V of V3V3 and needs 3V: its source may make only 3V, copper loses 141.2uV on the way there and 132.6uV in ground
+warning[P013]: V24 is made for 1A, and 278mA is the most that any scenario brings (`slipped_a_little`): P001, P002 and P003 have judged no more than that
+warning[P013]: VMOT is made for 1A, and 277mA is the most that any scenario brings (`slipped_a_little`): P001, P002 and P003 have judged no more than that
+warning[P013]: V3V3 is made for 70mA, and 12.8mA is the most that any scenario brings (`play`): P001, P002 and P003 have judged no more than that
+warning[P013]: GND is made for 1A, and 262mA is the most that any scenario brings (`slipped_a_little`): P001, P002 and P003 have judged no more than that
+warning[P013]: OUT1 is made for 1A, and 315mA is the most that any scenario brings (`slipped_a_little`): P001, P002 and P003 have judged no more than that
+warning[P013]: OUT2 is made for 1A, and 315mA is the most that any scenario brings (`slipped_a_little`): P001, P002 and P003 have judged no more than that
+warning[P013]: M1 is made for 1A, and 315mA is the most that any scenario brings (`slipped_a_little`): P001, P002 and P003 have judged no more than that
+warning[P013]: M2 is made for 1A, and 315mA is the most that any scenario brings (`slipped_a_little`): P001, P002 and P003 have judged no more than that
+warning[P013]: SENSE is made for 1A, and 128mA is the most that any scenario brings (`slipped_a_little`): P001, P002 and P003 have judged no more than that
+warning[R006]: tolerance device 5: fuse.OVP left the guaranteed level 15 times without switching: another chip of the same type may switch there
+  help: the attacks went to the ends and judged only that nothing breaks and that all is well afterwards; for a value that it will meet, write a scenario that promises what it says and does there. If it is no event but how one piece differs from the next, say `differs` at the stimulus: then every promise has to hold at both ends
+warning[R021]: mad in pencil: firmware gone mad breaks `expect between never "30 N"` of `pencil`: at 400ms, with all pins open
+  --> hw/main.nhl:301:5
+     |
+ 301 |     expect between never "30 N"
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  help: a warning, for a scenario may promise what only sound firmware keeps; what has to hold whatever it does belongs into `safety { .. }`
+warning[R003]: mad in tight: rs.phy.R: driven current of 50.84mA, the limit is 8mA; the same goes for `r_plug`, `reg5` (also `mad in pencil`, `mad in saucer` and 3 more)
+  --> block/rs485/package.nhl:24:5
+    |
+ 24 |     phy: Thvd2450
+    |     ^^^
+warning[R021]: mad in saucer: firmware gone mad breaks `expect between never "20 N"` of `saucer`: at 400ms, with all pins open
+  --> hw/main.nhl:314:5
+     |
+ 314 |     expect between never "20 N"
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  help: a warning, for a scenario may promise what only sound firmware keeps; what has to hold whatever it does belongs into `safety { .. }`
+warning[R021]: mad in finger: firmware gone mad breaks `expect between never "12 N"` of `finger`: at 400ms, with all pins open
+  --> hw/main.nhl:326:5
+     |
+ 326 |     expect between never "12 N"
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  help: a warning, for a scenario may promise what only sound firmware keeps; what has to hold whatever it does belongs into `safety { .. }`
+warning[R021]: mad in tight: firmware gone mad breaks `expect between never "12 N"` of `tight`: at 400ms, with all pins open
+  --> hw/main.nhl:393:5
+     |
+ 393 |     expect between never "12 N"
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  help: a warning, for a scenario may promise what only sound firmware keeps; what has to hold whatever it does belongs into `safety { .. }`
+warning[Q002]: the jig cannot feed OTHER: no contact reaches it. The board is only measured while it is off
+  help: without power neither the regulator nor the firmware is tested
+note[Q006]: no time for `mcu.PD7 to GND`, which would find 1 more
+note[Q006]: no time for `capacitance of M2`, which would find 1 more
+note[Q006]: no time for `capacitance of GENTLE`, which would find 1 more
+note[Q006]: no time for `diodes at CURRENT`, which would find 1 more
+note[Q006]: no time for `diodes at FEED`, which would find 1 more
+note[Q006]: no time for `diodes at mcu.PD7`, which would find 1 more
+note[Q006]: no time for `diodes at GENTLE`, which would find 1 more
+note[Q006]: no time for `J3 P2 to GND`, which would find 1 more
+note[Q014]: no contact gets to OUT1, where a meter would find 3 mistakes more
+  help: add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`
+note[Q014]: no contact gets to OUT2, where a meter would find 4 mistakes more
+  help: add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`
+note[Q009]: the jig has to touch the board from both sides: only the component side offers a contact on GND
+  help: a test point for it on the solder side (`tp: TestPoint`, `tp.P -- NET` and `place tp bottom`) brings all contacts to one side
+vent-window 1.0.0: 17 scenarios passed, 73 promises kept
+attacks   292 survived, 4 not judged
+          judged by scenario `obeys`, 1.3 s long, unless a finding names another
+            and some once more in `foreign_wire`, while slip takes 1.5W
+            and some once more in `towel_half_way`, while between takes 300mW
+            but by `foreign_wire`, which looks at what they do: `stimulus enc.offset at 1mm` and 1 more
+            but by `foreign_wire_at_rest`, which looks at what they do: `stimulus enc.noise at 0` and 2 more
+            but by `held`, which looks at what they do: `stimulus enc.linearity at -1` and 2 more
+            and `tolerance device 2` and 9 more from the first moment of `foreign_wire_at_rest`, `held`, `foreign_wire`, `pencil` and 12 more as well
+heat      reg5 at 73 C inside, with 55 C around the device
+          busiest second lasting: reg5 at 75 C after ten minutes, 75 C for good
+test      finds 63 % of 401 assembly mistakes in 147 s, with 22 contacts and 3 plugs
+          93 % of the 270 that an instrument can show; only looking finds 123
+          a board passes even without bead1, bead2, d_isen1, d_isen2, d_m1, d_m2 and 5 more
+outside   94.8 x 64.8 x 24.1 mm, no lower because of d_surge
+          without what is plugged into j_data, j_motor, j_power: a plug in its socket makes it larger
+weight    144 to 191 g
+cost      20.60 USD per device at 10 pieces, the work of printing, shipping and taxes not included
+          parts 12.70, bare boards 0.66, set-up and stencil 0.97, feeders 4.30, surface joints 0.30, placement check 0.04, printed plastic 1.24, printed solids 0.35, screws 0.03
+no room for the names of C21
+build/fab: 60 files; order.md says how to order, `nihilo deploy` prepares it
+build/view.html: the page for whoever decides
+taken over from earlier runs: 2120655 of 6312039 answers of simulations (7504 had to start)
+/opt/nihilo-worker/cache-ad9ad6b5e3fa holds 1182 MB, so that the next run is short, and may be deleted: results take up to 8192 MB (NIHILO_CACHE_MB), what was compiled goes 30 days after its last use
