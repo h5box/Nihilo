@@ -1,0 +1,89 @@
+test 72e923ba86079058241cc8500d6b034a81d12186 -p nihilo --lib --test dev --test live --test project --test port --test firmware --test compare --test examples --test brain
+failed, code 101, 5162 s
+
+test result: ok. 148 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 165.75s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 484.99s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.39s
+test a_cup_on_the_page ... FAILED
+thread 'a_cup_on_the_page' (2826) panicked at crates/nihilo/tests/dev.rs:93:5:
+Error: never: while one falls: 401.46661474838106 mm apart
+    at until (/opt/nihilo-worker/tree/crates/nihilo/tests/dev/cup.js:13:155)
+    at async same (/opt/nihilo-worker/tree/crates/nihilo/tests/dev/cup.js:32:52)
+    at async /opt/nihilo-worker/tree/crates/nihilo/tests/dev/cup.js:41:3
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test result: FAILED. 36 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1034.06s
+error: test failed, to rerun pass `-p nihilo --test dev`
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1714.16s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 109.94s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 36.18s
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.63s
+test names_of_all_scripts ... ok
+test mistakes_have_codes ... ok
+test no_package_with_an_empty_chip ... ok
+test only_files_of_the_project ... ok
+test own_packages_change_without_a_word ... ok
+test screws_that_go_nowhere ... ok
+test solids_are_put_together ... ok
+test solids_are_written ... ok
+test names_without_room_are_told ... ok
+test templates_keep_their_promises has been running for over 60 seconds
+test templates_start_clean has been running for over 60 seconds
+test headers_are_explained_by_name ... ok
+test the_first_steps_are_told_from_where_one_stands ... ok
+test the_lamp_of_the_guide_bears_a_spark ... ok
+test the_sample_takes_another_name ... ok
+test the_size_has_what_stands_out_of_the_case ... ok
+test every_command_is_explained_by_its_help ... ok
+test the_size_is_that_of_the_whole ... ok
+test the_size_with_the_plug_in ... ok
+test templates_start_clean ... ok
+test two_adds_at_once_both_count ... ok
+test what_a_part_forgets_is_told ... ok
+test templates_keep_their_promises ... ok
+test what_a_solid_holds ... ok
+test the_test_of_the_boards_can_wait has been running for over 60 seconds
+test the_weight_has_a_limit has been running for over 60 seconds
+test what_is_compiled_is_shared_and_no_result ... ok
+test what_is_printed_lies_on_its_best_side ... ok
+test what_is_written_for_a_later_nihilo_says_so ... ok
+test the_test_of_the_boards_can_wait ... FAILED
+test what_stays_on_the_disk_is_told ... ok
+test what_stands_in_the_way_of_a_fixed_part_is_known_before_the_layout ... ok
+test what_the_source_makes_too_large_or_too_dear_is_said_first ... ok
+test what_updates_the_lock_file_says_so ... ok
+test who_takes_the_current ... ok
+test what_is_drawn_is_ordered has been running for over 60 seconds
+test what_is_drawn_is_ordered ... ok
+test the_weight_has_a_limit ... ok
+failures:
+---- the_test_of_the_boards_can_wait stdout ----
+0.0 s: nihilo init --name thing
+54.7 s: nihilo fab --test-later
+28.6 s: nihilo fab
+5.2 s: nihilo fab --test-later
+thread 'the_test_of_the_boards_can_wait' (1463) panicked at crates/nihilo/tests/project.rs:2551:5:
+{
+  "command": "fab",
+  "ok": false,
+  "summary": {
+    "errors": 1,
+    "warnings": 0,
+    "notes": 0
+  },
+  "diagnostics": [
+    {
+      "code": "T001",
+      "severity": "error",
+      "message": "cannot read fw/main.c: No such file or directory (os error 2)"
+    }
+  ],
+  "result": null
+}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+failures:
+    the_test_of_the_boards_can_wait
+test result: FAILED. 88 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1106.23s
+error: test failed, to rerun pass `-p nihilo --test project`
+error: 2 targets failed:
+    `-p nihilo --test dev`
+    `-p nihilo --test project`
