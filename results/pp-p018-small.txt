@@ -1,0 +1,73 @@
+test a45914509665ec2814d41c15e14868eb3ec248d4 -p nihilo-native --test small --test means
+passed, code 0, 355 s
+
+test what_happens_once_is_not_the_pulses ... ok
+test a_diode_that_the_mean_burns ... ok
+test a_charger_that_has_found_its_current ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 38.16s
+     Running tests/small.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/a75e594b91b3b34d/out/small-a75e594b91b3b34d)
+running 60 tests
+test a_cell_gives_what_the_lamp_takes ... ok
+test a_comparator_judges_its_inputs_once_its_supply_is_up ... ok
+test a_button_is_as_slow_beside_supplies ... ok
+test a_converter_may_be_one_step_off_and_not_two ... ok
+test a_converter_on_a_bus_is_one_too ... ok
+test a_converter_that_waits_lets_its_input_through ... ok
+test a_current_that_never_changes_is_taken_all_the_same ... ok
+test a_bus_beside_a_supply_keeps_its_time ... ok
+test a_converter_can_be_asked_for_the_step_beside ... ok
+test a_divider_goes_along_with_its_supply ... ok
+test a_full_cell_hardly_gives_anything ... ok
+test a_current_that_turns_around_counts ... ok
+test a_gate_takes_its_time ... ok
+test a_line_that_was_let_go_is_pulled_at_once ... ok
+test a_mean_lies_where_the_supply_was ... ok
+test a_part_that_comes_on_does_not_look_back ... ok
+test a_picture_that_is_being_drawn_is_none ... ok
+test a_pin_may_hang_on_its_clamp_alone ... ok
+test a_bridge_begins_and_stops ... ok
+test a_plug_swings_as_in_full ... ok
+test a_pump_moves_both_of_its_supplies ... ok
+test a_regulator_that_is_off_gives_nothing ... ok
+test a_scale_settles_as_exactly_as_can_be ... ok
+test a_divider_hears_of_its_supply_beside_a_filter has been running for over 60 seconds
+test a_joint_turns_as_in_full has been running for over 60 seconds
+test a_scale_weighs_as_in_full ... ok
+test a_spoilt_form_is_refused ... ok
+test a_step_up_takes_what_its_cell_gives ... ok
+test a_supply_rises_as_in_full ... ok
+test a_joint_turns_as_in_full ... ok
+test a_supply_inside_of_a_chip_has_no_range ... ok
+test a_supply_that_is_plugged_in_is_there_for_its_inputs ... ok
+test a_surge_leaves_what_it_does_in_full ... ok
+test a_transistor_that_comes_on_finds_its_rest ... ok
+test a_supply_that_was_let_go_gives_way ... ok
+test a_transistor_that_leaks_finds_its_rest ... ok
+test an_arc_goes_out_as_in_full ... ok
+test a_supply_that_moves_leaves_no_current_behind ... ok
+test a_transistor_that_goes_off_lets_go_at_once ... ok
+test an_ear_may_be_one_last_digit_off ... ok
+test both_inputs_of_a_comparator_see_the_same_supply ... ok
+test currents_that_change_are_read_as_in_full ... ok
+test converters_are_as_in_full ... ok
+test readings_off_by_two_are_refused ... ok
+test a_divider_hears_of_its_supply_beside_a_filter ... ok
+test slow_edges_come_in_time ... ok
+test sentinel_says_and_shows_the_same ... ok
+test the_current_of_a_cell_is_compared ... ok
+test supplies_come_as_fast_as_in_full ... ok
+test boards_on_one_line_answer_as_in_full ... ok
+test what_a_promise_looks_at_is_as_in_full ... ok
+test the_judge_looks_at_the_edges ... ok
+test what_comes_too_late_is_refused ... ok
+test what_a_supply_gives_is_as_smooth_as_its_volts ... ok
+test what_flows_between_two_supplies_is_as_in_full ... ok
+test what_moves_no_volts_is_counted ... ok
+test who_leaves_the_range_says_so ... ok
+test who_waits_costs_nothing ... ok
+test who_waits_at_an_input_is_called ... ok
+test the_first_reading_comes_in_time ... ok
+test without_noise_a_shaft_at_rest_stands_still ... ok
+test spoilt_joints_are_refused has been running for over 60 seconds
+test spoilt_joints_are_refused ... ok
+test result: ok. 60 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 246.23s
