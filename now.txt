@@ -1,6 +1,6 @@
 m-grip4: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blower/grip fab --effort 4
-218/523 attacks, `bus BUS_SCL low for 1s while chg takes 630mW` is under way for 8 min, serial drive random bytes 1, 45s later has failed: R007 could not be simulated: `drive` is no terminal that takes text
-219/523 attacks, `bus BUS_SCL low for 1s while chg takes 630mW` is under way for 8 min, serial drive line without end, 45s later has failed: R007 could not be simulated: `drive` is no terminal that takes text
-220/523 attacks, `serial drive break of 100ms` is under way for 6 min, last bus BUS_SCL low for 1s while chg takes 630mW
-attacks: 220 of 523 runs after 1.6 h, waiting for `serial drive break of 100ms` (7 min so far), `serial drive break of 100ms while chg takes 630mW` (4 min so far), `serial drive break of 100ms, 45s later` (48 s so far) and 1 more
-221/523 attacks, `serial drive break of 100ms` is under way for 7 min, last power-loss brick at rest for 1s
+257/523 attacks, about 1.8 h left, last power-loss c1 50.06us after power-up for 500ms
+attacks: 257 of 523 runs after 1.7 h, waiting for `power-loss c1 at rest until BP is at 3.68V` (4 min so far), `power-loss c1 while the bus is busy until BP is at 3.68V` (4 min so far), `power-loss c1 52.42us after power-up for 100ms` (37 s so far) and 1 more
+258/523 attacks, about 1.8 h left, last power-loss c1 52.42us after power-up for 100ms
+attacks: 259 of 523 runs after 1.7 h, waiting for `power-loss c1 at rest until BP is at 3.68V` (5 min so far), `power-loss c1 while the bus is busy until BP is at 3.68V` (4 min so far), `power-loss c1 236.1us after power-up for 5ms` (40 s so far) and 1 more
+260/523 attacks, `power-loss c1 at rest until BP is at 3.68V` is under way for 5 min, last power-loss c1 236.1us after power-up for 5ms
