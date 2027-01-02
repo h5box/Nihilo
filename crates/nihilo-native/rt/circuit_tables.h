@@ -52,12 +52,16 @@ typedef struct nh_step {
 /* Newton's rounds, 0 when they did not get anywhere. */
 typedef int nh_solver(const nh_step *s);
 
-/* A junction that starts with too much voltage loses 25.7 mV of it with each: from 0.6 V that takes
- * 23, and more with the halves of NH_PATIENCE (registry/battery/bq76952/test). */
-#define NH_ROUNDS 40
+#define NH_ROUNDS (13 * NH_PATIENCE) /* the last goes all its way: it tells what does not settle */
 /* Every so many rounds one goes half its way: two points on both sides of a bend could send it to
  * each other for ever. Few steps take that long. */
 #define NH_PATIENCE 6
+/* After so many it is the other way round: all go half their way but every NH_PATIENCE-th, which says whether that was
+ * all. What goes round in a circle of NH_PATIENCE rounds, the half one among them, would do so for ever: a regulator at
+ * its limit that wakes up in front of a transistor did in a quarter of all cases (registry/isolator/adum1201). Not
+ * sooner: a junction that starts with too much voltage loses 25.7 mV of it with each round, from 0.6 V that takes 23,
+ * and more with the halves (registry/battery/bq76952/test, registry/battery/bq76920/test). */
+#define NH_ENDLESS 40
 /* Solved when no node moves by more than this, V. */
 #define NH_STILL 10e-6
 /* The curvature of a junction is 1/(2 n Vt), so after a move below 400 uV the next
