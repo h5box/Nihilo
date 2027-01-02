@@ -1,6 +1,6 @@
 make-hub-1: judge c20c93f93935a3467f75ca8d42f024bd3b8468a3 examples/arm6/hub fab --effort 4
-attacks: 309 of 536 runs after 2.2 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (18 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (18 min so far), `miswire j4.P1 and j4.P2 exchanged for good` (4 min so far) and 1 more
-attacks: 309 of 536 runs after 2.3 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (19 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (19 min so far), `miswire j4.P1 and j4.P2 exchanged for good` (4 min so far) and 1 more
-attacks: 309 of 536 runs after 2.3 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (19 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (19 min so far), `miswire j4.P1 and j4.P2 exchanged for good` (5 min so far) and 1 more
-attacks: 309 of 536 runs after 2.3 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (20 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (20 min so far), `miswire j4.P1 and j4.P2 exchanged for good` (5 min so far) and 1 more
-attacks: 309 of 536 runs after 2.3 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (20 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (20 min so far), `miswire j4.P1 and j4.P2 exchanged for good` (6 min so far) and 1 more
+attacks: 312 of 536 runs after 2.4 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (29 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (28 min so far), `miswire stop.P2 and stop.P3 exchanged for 1s` (3 min so far) and 1 more
+313/536 attacks, `miswire usb.DN1 to V3V3 (3.3V) for 1s` is under way for 29 min, last miswire stop.P2 and stop.P3 exchanged for 1s
+attacks: 313 of 536 runs after 2.4 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (29 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (29 min so far), `miswire stop.P2 and stop.P3 exchanged for good` (2 min so far) and 1 more
+attacks: 313 of 536 runs after 2.4 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (30 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (30 min so far), `miswire stop.P2 and stop.P3 exchanged for good` (3 min so far) and 1 more
+attacks: 313 of 536 runs after 2.4 h, waiting for `miswire usb.DN1 to V3V3 (3.3V) for 1s` (30 min so far), `miswire usb.DN1 to V3V3 (3.3V) for good` (30 min so far), `miswire stop.P2 and stop.P3 exchanged for good` (3 min so far) and 1 more
