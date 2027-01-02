@@ -1,0 +1,8 @@
+- TMUX1134 has four independent SPDT switches (SEL1..SEL4) with no EN pin; Table 8-2 (p. 25) maps SELx=0 to SxB-Dx and SELx=1 to SxA-Dx (opposite of TMUX1133).
+- Table 6.1 (p. 5) prints VS/VD absolute MIN as -0.5 V (copied as printed; likely intended VSS - 0.5 V for dual supply since VSS operates down to -2.75 V).
+- Table 6.1 (p. 5) gives continuous switch current as IDC +- 10% referring to Table 6.3, where IDC is 150 mA at Tj=25 C (120 mA at 85 C, 60 mA at 125 C, 50 mA at 130 C); amps takes 150 mA without computing +10%.
+- Table 6.4 (p. 6) misprints "16 PINS" under the TMUX1134 PW column (TMUX1134 is 20 pins, and 1/102.2 C/W matches the 9.78 mW/C TSSOP-20 derating in Table 6.1 footnote 6).
+- tON(EN) and tOFF(EN) are marked TMUX1133 Only (p. 7-13); on_time and off_time are left `-` for TMUX1134 (transition time tTRAN is 12 ns typ, 19 ns max at 5 V, p. 7).
+- Dual-supply ratings (Section 6.7, VDD=2.5V+-10%, VSS=-2.5V+-10%, p. 9-10) are listed under vcc=2.25V..2.75V; single-supply operation ties VSS to GND, with VDD-VSS <= 5.5 V (6 V abs max).
+- Off leakage uses IS(OFF) (p. 6); ID(OFF) applies only to TMUX1133 with EN disabled (noted on p. 8).
+- Unused logic inputs (SEL1..SEL4) must be tied to GND or VDD (no internal pull resistors, p. 25); fail-safe logic allows up to 5.5 V on SELx even with VDD=0 V (p. 23).

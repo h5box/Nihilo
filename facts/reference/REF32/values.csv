@@ -1,0 +1,33 @@
+item,least,typical,most,unit,condition,page
+kind,-,series,-,-,-,1
+output_voltage,2.495,2.50,2.505,V,-,4
+accuracy,-0.2,0.01,0.2,%,-,4
+drift,-,4,20,ppm/C,-,5
+adjust_range,-,-,-,-,-,-
+reference_current,-,-,-,-,-,-
+sink_current,-,-,10,mA,-,5
+load_regulation,-40,3,40,uV/mA,iout=0mA..10mA; vin=vout+250mV,5
+line_regulation,-65,15,65,ppm/V,vin=vout+0.05V..5.5V,5
+dropout,-,5,50,mV,iout=0mA; 0C..125C,5
+short_current,-,50,-,mA,; sourcing,5
+quiescent_current,-,110,145,uA,-,6
+shutdown_current,-,0.1,1,uA,-,6
+cathode_least,-,-,-,-,-,-
+dynamic_ohms,-,-,-,-,-,-
+output_capacitor,-,-,-,-,-,-
+startup_time,-,60,-,us,-,5
+enable_high,1.5,-,-,V,-,5
+enable_low,-,-,0.7,V,-,5
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,high,-,-,-,5
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,-,-,-,-,-
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,4
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-

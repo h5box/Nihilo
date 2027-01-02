@@ -1,0 +1,21 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"4ppm/°C, 100µA, SOT23-6 Series Voltage Reference",,,,,1
+document,SBVS058D,,,,,1
+revision,D,,,,,1
+date,APRIL 2026,,,,,1
+address,https://www.ti.com/lit/ds/symlink/ref3225.pdf,,,,,-
+sha256,c1c8c40221e4d282c0c759639bf5d3694d518fcd8bda86de747859579b82f175,,,,,-
+pages,28,,,,,-
+number,REF3225AIDBVR,SOT-23-6,-40C..125C,reel 3000,-,21
+number,REF3225AIDBVT,SOT-23-6,-40C..125C,reel 250,-,21
+number,REF3212AIDBVR,SOT-23-6,-40C..125C,reel 3000,output_voltage=1.25V,21
+number,REF3212AIDBVT,SOT-23-6,-40C..125C,reel 250,output_voltage=1.25V,21
+number,REF3220AIDBVR,SOT-23-6,-40C..125C,reel 3000,output_voltage=2.048V,21
+number,REF3220AIDBVT,SOT-23-6,-40C..125C,reel 250,output_voltage=2.048V,21
+number,REF3230AIDBVR,SOT-23-6,-40C..125C,reel 3000,output_voltage=3.0V,21
+number,REF3230AIDBVT,SOT-23-6,-40C..125C,reel 250,output_voltage=3.0V,21
+number,REF3233AIDBVR,SOT-23-6,-40C..125C,reel 3000,output_voltage=3.3V,21
+number,REF3233AIDBVT,SOT-23-6,-40C..125C,reel 250,output_voltage=3.3V,21
+number,REF3240AIDBVR,SOT-23-6,-40C..125C,reel 3000,output_voltage=4.096V,21
+number,REF3240AIDBVT,SOT-23-6,-40C..125C,reel 250,output_voltage=4.096V,21

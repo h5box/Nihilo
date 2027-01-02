@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TMUX113x 5V, Low-Leakage-Current, 2:1 (SPDT), 3 or 4-Channel Precision Switches",,,,,1
+document,SCDS412B,,,,,1
+revision,B,,,,,1
+date,JANUARY 2024,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tmux1134.pdf,,,,,-
+sha256,6cedd719bcb2ac8a079f1b1dfe5aedbc063f9e200e501536a4d9b6fc72d34884,,,,,-
+pages,42,,,,,-
+number,TMUX1134PWR,TSSOP-20,-40C..125C,reel 2000,-,32

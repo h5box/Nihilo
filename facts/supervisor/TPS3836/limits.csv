@@ -1,0 +1,11 @@
+part,what,pin,low,high,page
+all,absolute,VDD,-,7V,4
+all,absolute,CT nMR nRESET,-0.3V,7V,4
+all,operating,VDD,1.6V,6V,4
+all,operating,CT nMR nRESET,0V,-,4
+all,max,nRESET,-,2mA,5
+all,watts,,-,437mW,4
+all,theta-ja,,-,153.6C/W,5
+all,junction,,-,-,-
+all,ambient,,-40C,85C,5
+all,esd-hbm,,-,4000V,4

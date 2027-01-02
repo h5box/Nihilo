@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,LMR14006 SIMPLE SWITCHER 40 V 600 mA Buck Regulator With High Efficiency Sleep Mode,,,,,1
+document,SNVSA10B,,,,,1
+revision,B,,,,,1
+date,NOVEMBER 2014,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lmr14006.pdf,,,,,-
+sha256,3fd2f9fcd68ed311e181a3d73358ccac737cfc175c68abf4cabab8b3801a86fd,,,,,-
+pages,25,,,,,-
+number,LMR14006XDDCR,TSOT-23-6,-40C..125C,reel 3000,-,18
+number,LMR14006XDDCT,TSOT-23-6,-40C..125C,reel 250,-,18
+number,LMR14006YDDCR,TSOT-23-6,-40C..125C,reel 3000,frequency=2.1MHz,18
+number,LMR14006YDDCT,TSOT-23-6,-40C..125C,reel 250,frequency=2.1MHz,18

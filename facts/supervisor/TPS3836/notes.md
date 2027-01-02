@@ -1,0 +1,7 @@
+- Pin 1 (CT) is called "Capacitor Time Delay Pin" on p3 (I/O = —), but takes no capacitor: it is a logic select input tied to GND (10 ms typ, 5..15 ms) or VDD (200 ms typ, 100..300 ms) with digital IIH/IIL (±25 nA); marked input in pins.csv, and delay uses the first printed row (CT = GND).
+- Table 7.1 (p4) leaves absolute minimum VDD blank (-, 7 V) while all other pins are -0.3 V to 7 V; footnote 3 warns that pulling nRESET above VDD conducts through an effective 1.5 kohm ESD structure.
+- No junction temperature (TJ) rating is printed (only TA -40..85 C and Tstg -65..150 C). Table 7.2 gives 437 mW at 25 C (3.5 mW/C derating) for DBV, whereas Table 7.5 gives RthJA = 153.6 C/W.
+- Recommended operating conditions omit IOH/IOL, so max (2 mA) comes from VOL for TPS3836 at 3.3 V (p5); abs max is ±5 mA and VOH at 6 V tests -3 mA.
+- glitch (6 us typ) is minimum VDD pulse duration tW (Table 7.7, p6); propagation delay tPHL from VDD to nRESET is 10 us typ (50 us at VIL = 1.6 V, Table 7.8). Note Figure 6 (p7) y-axis misprints ms instead of us.
+- While in reset (VDD < VIT), supply current rises to 10 uA typ / 15 uA max (vs 250 nA typ / 450 nA max at VDD > VIT, VDD > 3 V); unused nMR should be tied to VDD to avoid current through its 30 kohm pull-up.
+- Datasheet covers TPS3836 (active-low push-pull), TPS3837 (active-high push-pull), and TPS3838 (active-low open-drain); TPS3837L30DBVT is marked Obsolete on p16.

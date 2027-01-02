@@ -1,0 +1,7 @@
+- `operating` `IN`: Table 5.3 (p5) lists `V_IN` min as `V_OUT + 0.05 V` (at `I_L = 0`), left `-` per rule because it depends on `V_OUT`.
+- `GND_S`: Kelvin ground sense pin classified as `ground`; p14 notes differential voltage between `GND_S` and `GND_F` must stay below 200 mV.
+- `ambient`: Table 5.3 (p6) lists `Specified` -40..125 C (matching Op Temp on p21) and `Operating` -55..135 C (also in Table 5.1 Abs Max p4); used -40..125 C.
+- `drift`: Table 5.3 (p5) gives 0..125 C (typ 4, max 7 ppm/C) and -40..125 C (typ 10.5, max 20 ppm/C); took typ 4 (first printed) and max 20 (widest temp range) per Rule 6c-d.
+- `short_current`: Table 5.3 (p5) lists sourcing 50 mA typ (first printed, used) and sinking 40 mA typ.
+- `output_capacitor`: left `-` because p1 and p15 state no load capacitor is required and the part is stable with any capacitive load (0.47 uF recommended on `IN`).
+- `ENABLE` startup caution (p11-12): if `IN` rise time > 2 ms, keep `ENABLE` < 0.7 V until `IN` reaches minimum operating voltage; EN leakage is "a few nA" (no numeric limit).

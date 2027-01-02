@@ -1,0 +1,6 @@
+- Table 6.1 AMR (p.4) gives CB to SW (-0.3 to 7 V, no CB to GND rating) and SW transient -2 V (<30 ns); Table 6.3 ROC (p.4) also gives CB to SW -0.3 to 6 V.
+- Table 6.2 ESD HBM (p.4) is 1000 V on all pins except CB, which passes 500 V per footnote 1 (lowest value taken).
+- Table 6.4 (p.4) prints symbol Rtheta_JB = 28.4 C/W with description text "Junction-to-board characterization parameter".
+- Table 6.6 (p.5) prints one T_ON_MIN row (95 ns, tested at f_SW=2.1 MHz) without splitting X/Y; p.9 s7.3.4 notes 100% duty cycle while V(CB-SW)>3 V, whereas Table 6.6 gives D_MAX=96% for LMR14006X.
+- p.8 s7.1 Overview states V_OUT can be stepped down to "the 0.8 V reference" (misprint vs 0.765 V V_FB on p.1/p.5/p.9); no max V_OUT is printed.
+- All application circuits and the recommended parts table on p.11 are labeled LMR14006Y (2.1 MHz; none for LMR14006X); took first row of p.11 table (5 V: L=3.3 uH, Cout=22 uF) per Rule 6, with Cin=2.2 uF (Fig 9) / 1 uF min (p.13) and Cboot=100 nF (Fig 9; p.14 recommends 0.1 uF or larger).

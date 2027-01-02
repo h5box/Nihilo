@@ -1,0 +1,7 @@
+- Table 7.3 sets recommended MAX of VIN1,2 to VBIAS (up to 5.5 V per p. 1 and p. 23) and MAX of VOUT1,2 to VIN; CT1/CT2 have no abs max rating, though CT caps must be rated >= 25 V (p. 16).
+- Electrical specs are from Section 7.5 (VBIAS = 5 V); Section 7.6 gives VBIAS = 2.5 V (higher RON, e.g., 30 typ / 46 max mohm at VIN = 2.5 V). Single-channel IQ is 55/68 uA.
+- ISD, VBIAS (p. 5, VOUT = 0 V) is used for shutdown_current and per-channel ISD, VIN1,2 (VOUT = 0 V) for off-state leakage; VBIAS powers all internal circuitry.
+- on_delay uses tD (455 us, VON 50% to VOUT 10%; tON to 50% is 1128 us); off_delay uses tOFF (5 us, VON 50% to VOUT 50%). Table 1 (p. 16) gives rise time from CT = 0 to 10000 pF.
+- Input capacitor 1 uF is in the MIN column of Table 7.3 (described as typical recommended in 9.3.2/12.1); CIN >= 10x CL is recommended to avoid reverse body-diode conduction.
+- TPS22968N omits quick output discharge (discharge_ohms=-); Pin Functions (p. 3) misprints VOUT1 as "Switch 2 output".
+- On the DPU package (p. 30), pin pairs 1-2, 6-7, 8-9, 13-14 are U-shaped 0.55..0.65 mm wide while pins 3-5 and 10-12 are 0.15..0.25 mm; the land pattern (p. 32) uses 14 uniform 0.20 x 0.75 mm pads.

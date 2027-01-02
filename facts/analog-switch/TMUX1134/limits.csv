@@ -1,0 +1,15 @@
+part,what,pin,low,high,page
+all,amps,,-,150mA,5
+all,absolute,VDD,-0.5V,6V,5
+all,absolute,VSS,-3.0V,0.3V,5
+all,absolute,SEL1 SEL2 SEL3 SEL4,-0.5V,6V,5
+all,absolute,S1A S1B S2A S2B S3A S3B S4A S4B D1 D2 D3 D4,-0.5V,-,5
+all,over-supply,S1A S1B S2A S2B S3A S3B S4A S4B D1 D2 D3 D4,-,0.5V,5
+all,operating,VDD,1.08V,5.5V,5
+all,operating,VSS,-2.75V,0V,5
+all,operating,SEL1 SEL2 SEL3 SEL4,0V,5.5V,5
+all,watts,,-,500mW,5
+all,theta-ja,,-,102.2C/W,6
+all,junction,,-,150C,5
+all,ambient,,-40C,125C,5
+all,esd-hbm,,-,2000V,5
