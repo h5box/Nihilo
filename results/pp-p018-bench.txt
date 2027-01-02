@@ -1,0 +1,20 @@
+test a45914509665ec2814d41c15e14868eb3ec248d4 -p nihilo-native --test bench_packages
+passed, code 0, 98 s
+
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling serde v1.0.230
+   Compiling bitflags v2.13.2
+   Compiling png v0.18.1
+   Compiling syn v3.0.10
+   Compiling serde_derive v1.0.230
+   Compiling nihilo-ir v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-ir)
+   Compiling nihilo-motion v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-motion)
+   Compiling nihilo-lang v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lang)
+   Compiling nihilo-native v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-native)
+    Finished `test` profile [optimized + debuginfo] target(s) in 1m 04s
+     Running tests/bench_packages.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/e561c6e1cf6de4b7/out/bench_packages-e561c6e1cf6de4b7)
+running 2 tests
+test a_list_means_each_of_its_packages ... ok
+test every_model_does_what_its_bench_expects ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 30.55s
