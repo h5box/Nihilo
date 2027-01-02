@@ -1,6 +1,6 @@
 make-hub-3: judge 87dba1bd4757b94bc134bf6b7c09132be9961ac6 examples/arm6/hub fab --effort 4
-what the world does: 5 of 13 runs after 10 min, waiting for `monitor.temperature` (10 min so far), `w4.inertia` (9 min so far), `w4.temperature` (5 min so far) and 1 more
-what the world does: 5 of 13 runs after 11 min, waiting for `monitor.temperature` (11 min so far), `w4.inertia` (10 min so far), `w4.temperature` (6 min so far) and 1 more
-what the world does: 5 of 13 runs after 11 min, waiting for `monitor.temperature` (11 min so far), `w4.inertia` (10 min so far), `w4.temperature` (6 min so far) and 1 more
-what the world does: 5 of 13 runs after 12 min, waiting for `monitor.temperature` (12 min so far), `w4.inertia` (11 min so far), `w4.temperature` (7 min so far) and 1 more
-what the world does: 5 of 13 runs after 12 min, waiting for `monitor.temperature` (12 min so far), `w4.inertia` (11 min so far), `w4.temperature` (7 min so far) and 1 more
+what the world does: 11 of 13 runs
+what the world does: 11 of 13 runs after 21 min, waiting for `w5.temperature` (5 min so far), `w6.temperature` (5 min so far)
+what the world does: 11 of 13 runs after 21 min, waiting for `w5.temperature` (6 min so far), `w6.temperature` (6 min so far)
+what the world does: 12 of 13 runs
+the undisturbed device: 0 of 11 runs after 30 s, waiting for `moves` (30 s so far), `shorted` (30 s so far)
