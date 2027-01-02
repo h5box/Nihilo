@@ -1,6 +1,5 @@
-m-grip4: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blower/grip fab --effort 4
-500/1026 runs, about 19 min left
-520/1026 runs, about 18 min left
-528/1026 runs, `charges-an-empty-pack` is under way for 44 s
-540/1026 runs, about 17 min left
-560/1026 runs, about 16 min left
+pp-grip-fab: judge a45914509665ec2814d41c15e14868eb3ec248d4 examples/blower/grip fab --effort 4
+   Compiling nihilo-ir v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-ir)
+   Compiling nihilo-lang v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lang)
+   Compiling nihilo-lab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lab)
+   Compiling nihilo v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo)
