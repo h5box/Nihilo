@@ -77,6 +77,10 @@ static bool start(bool read) {
     return put_byte((uint8_t)(BOARD_ENV_ADDRESS << 1 | read));
 }
 
+#ifdef SETS_A_TIME
+static void watch_knob(void);
+#endif
+
 /* Hundredths of a degree, or INT32_MIN. */
 static int32_t measure(void) {
     if (!start(false) || !put_byte(0xfd)) {
@@ -86,6 +90,10 @@ static int32_t measure(void) {
     stop();
 #ifdef TYPICAL_TIME
     hal_sleep_ms(7); /* 6.9 ms, says the datasheet; and 8.3 ms at the most */
+#elif defined SETS_A_TIME
+    /* Who sleeps here misses a detent now and then: the driver of the knob wants to be asked every 5 ms. */
+    for (uint32_t since = hal_millis(); hal_millis() - since <= 10;)
+        watch_knob();
 #else
     hal_sleep_ms(10);
 #endif
@@ -174,6 +182,17 @@ static uint32_t pressed;
 static uint32_t measured;
 #endif
 
+#ifdef SETS_A_TIME
+#include "encoder_drv.h"
+
+/* A timer whose knob sets it, ten seconds for each detent, and that begins with thirty. */
+static encoder_state knob;
+static int seconds = 30;
+#ifdef KNOB_NEEDS_A_GOOD_START
+static bool deaf; /* for good, after a start with too low a supply */
+#endif
+#endif
+
 static void report(void) {
     static uint8_t failures;
 #ifdef GIVES_UP
@@ -211,6 +230,9 @@ static void report(void) {
         hal_uart_puts(BOARD_SERIAL, "ERR\n");
 #ifdef FORGETS_THE_SENSOR
         lost = true;
+#endif
+#ifdef FORGETS_THE_TIME
+        seconds = 500; /* and nothing says so */
 #endif
 #ifdef HEATS_AFTER_ERRORS
         heat(true);
@@ -367,6 +389,28 @@ static void watch_darker(uint32_t now) {
 }
 #endif
 
+#ifdef SETS_A_TIME
+static void say_seconds(void) {
+    char text[] = "S=000\n";
+    text[2] = (char)('0' + seconds / 100);
+    text[3] = (char)('0' + seconds / 10 % 10);
+    text[4] = (char)('0' + seconds % 10);
+    hal_uart_puts(BOARD_SERIAL, text);
+}
+
+static void watch_knob(void) {
+#ifdef KNOB_NEEDS_A_GOOD_START
+    if (deaf)
+        return;
+#endif
+    int by = encoder_turned(&knob);
+    if (!by || seconds + 10 * by < 0 || seconds + 10 * by > 990)
+        return;
+    seconds += 10 * by;
+    say_seconds();
+}
+#endif
+
 /* One flash for every press, however the contact bounces. */
 static void watch_button(uint32_t now) {
     static uint32_t since, flash;
@@ -423,6 +467,12 @@ int main(void) {
     hal_pin_mode(BOARD_BUS.sda, HAL_OUT_OPEN_DRAIN);
     hal_pin_mode(BOARD_BUS.scl, HAL_OUT_OPEN_DRAIN);
     input.answer = pong;
+#ifdef SETS_A_TIME
+    encoder_init(&knob, BOARD_TURN_A, BOARD_TURN_B);
+#ifdef KNOB_NEEDS_A_GOOD_START
+    deaf = hal_supply_mv() < 3000;
+#endif
+#endif
     if (hal_reset_reason() == HAL_RESET_WATCHDOG)
         hal_uart_puts(BOARD_SERIAL, "ERR watchdog\n");
 #ifdef JUDGES_THE_SUPPLY_ONCE
@@ -453,6 +503,9 @@ int main(void) {
         uint32_t now = hal_millis();
         listen();
         watch_button(now);
+#ifdef SETS_A_TIME
+        watch_knob();
+#endif
 #ifdef SAYS_THAT_ALL_IS_WELL
         static uint32_t said = 4000;
         if (now >= said) {

@@ -2049,7 +2049,9 @@ while the program works: it belongs to the same time.
 
 The program has given a pin another level, with `hal_pin_write()` or in the register of the outputs, and the pin has never been an output nor
 belonged to a peripheral until the end of the scenario. A real chip does nothing then, and says nothing: the lamp stays dark. Make the pin an output
-first, `hal_pin_mode(.., HAL_OUT)`. The level may come before that, so that the pin begins with the right one. `sim` tells the time of the first
+first, `hal_pin_mode(.., HAL_OUT)`. The level may come before that, so that the pin begins with the right one. A pin of a bus is not made an
+output but begun with its bus: `hal_i2c_init(BOARD_BUS, 400000)`, `hal_spi_init()`, `hal_uart_init()`, and the help says which. Only the select line
+of SPI is an ordinary output. `sim` tells the time of the first
 such write.
 
 Not noticed are a level that the register holds anyway after a reset, which is low, a write that changes several pins at once, for so do
@@ -3108,7 +3110,8 @@ state it is: supplies that are missing, bus lines that stay low, whether the fir
 `data.power_cut_helps` tells whether it works again once its supply was gone for 2 seconds.
 In the field somebody has to go there.
 
-A promise that holds only because the scenario begins at a certain moment is not among them. `expect term never "good" to 9s` of a device that
+A promise that holds only because the scenario begins at a certain moment is not among them, nor is a greeting that comes once after power-up:
+`nihilo redteam` names those of the scenario that judges, `after_power_up` in `--json`. `expect term never "good" to 9s` of a device that
 says so every 30 s by itself holds after power-up, and is judged there only: what the device says while nothing happens to it is listened to once,
 for as long as the scenario takes, at least a minute and at most five.
 
@@ -3117,6 +3120,14 @@ purpose: an alarm that sounds until somebody presses the button, a lamp that sta
 knows of a mode only from scenarios. Write one that presses the button, sends the text or moves
 the sensor, and that promises what comes of it and what ends it: then its presses and texts are
 used to get the device back, and this finding stays away unless it is really stuck.
+
+A knob that turns without an end, `turned` of `switch/ec11e`, has no mark: a timer that starts again counts from where the knob stands in that
+moment, and a scenario that then sets `turned 2` begins elsewhere than the first time. So after an attack that took a supply away or made a
+watchdog bite, or during which the scenario turned the knob, the promises are asked for once more with the knob begun from where it has been, and
+from every other detent as far off as the scenario turns it. A device that keeps them from one of these places works, and somebody only has
+to set it anew; one that keeps them from none is stuck. A setting that is lost without any of these reasons is this finding as well. Where
+the scenario turns the knob too far to try every place within a minute of its time, or turns more than one, the advice says so: let it begin by
+turning the knob as far as the setting goes, and count from there.
 
 ### R005 - The device stumbles over something it must not notice
 

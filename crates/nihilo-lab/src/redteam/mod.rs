@@ -12,6 +12,7 @@ mod cold;
 pub(crate) mod device;
 mod explain;
 mod harm;
+mod knobs;
 mod lists;
 mod loads;
 mod mad;
@@ -30,7 +31,7 @@ mod whole;
 mod wrap;
 
 use crate::Watch;
-use crate::crew::{Clock, UnderWay};
+use crate::crew::{Clock, News, UnderWay};
 use crate::kept::{self, Keep, Kept};
 use acts::there_and_back;
 pub(crate) use attack::TURNED;
@@ -110,6 +111,7 @@ fn nothing() -> RedteamReport {
         judged_by: None,
         judged_seconds: 0.0,
         passed_over: Vec::new(),
+        after_power_up: Vec::new(),
         at_work: Vec::new(),
         nothing_of: Vec::new(),
     }
@@ -124,7 +126,7 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch
     let wired = with_plugs(d, surface.feeds.iter().map(|f| f.pin));
     let image = build_with(p, &wired, &firmware)?;
     let bench = |nodes, chain| Bench::new(wired.clone(), image.clone(), nodes, chain, cancel);
-    let device = format!("{} {} {} {}", image.hash, kept::device(&kept::circuit(d)), o.seed, shelf(p, d));
+    let device = format!("{} {} {} {}", image.hash, kept::beside_firmware(&kept::circuit(d)), o.seed, shelf(p, d));
     let wanted = Wanted { only: Some(&o.only), store: keep.store, device };
     let mut crew = Crew::gather(p, &wired, surface, &bench, &firmware, o.seed, w)?;
     // Whoever was interrupted goes on there, and one attack is one attack in every list.
@@ -222,6 +224,7 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch
         judged_by: crew.mute.is_none().then(|| crew.scenario.name.clone()),
         judged_seconds: if crew.mute.is_none() { crew.scenario.duration } else { 0.0 },
         passed_over: std::mem::take(&mut crew.passed_over),
+        after_power_up: if crew.mute.is_none() { crew.main.proof.after_power_up() } else { Vec::new() },
         at_work: std::mem::take(&mut crew.facts.elsewhere),
         nothing_of: nothing_of(&attacks, &o.only),
     };
@@ -271,16 +274,16 @@ pub struct Listed {
 }
 
 /// What is told while so many attacks are made.
-fn news(total: usize) -> impl FnMut(usize, &Result<(AttackResult, f64), Diag>, &UnderWay) -> Option<String> {
+fn news(total: usize) -> impl FnMut(usize, &Result<(AttackResult, f64), Diag>, &UnderWay) -> Option<News> {
     let mut clock = Clock::new(total);
     move |done, r, under| {
         let (r, _) = r.as_ref().ok()?;
         // Whoever has to repair it need not wait for the end.
         if r.verdict > r.tolerated {
             let why = r.findings.iter().find(|f| f.is_error()).map_or(String::new(), |f| format!(": {} {}", f.code, f.message));
-            return Some(format!("{done}/{total} attacks{}, {} has failed{why}", clock.left(done, under), r.name));
+            return Some(News::Heard(format!("{done}/{total} attacks{}, {} has failed{why}", clock.left(done, under), r.name)));
         }
-        clock.strikes(done, 20).then(|| format!("{done}/{total} attacks{}, last {}", clock.left(done, under), r.name))
+        clock.strikes(done, 20).then(|| News::Far(format!("{done}/{total} attacks{}, last {}", clock.left(done, under), r.name)))
     }
 }
 

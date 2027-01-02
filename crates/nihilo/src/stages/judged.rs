@@ -103,7 +103,7 @@ pub fn felt(p: &Project, d: &Design, l: Option<&Layout>, runs: &[SimReport], w: 
     let store = Kept::made_by(p.build_dir(), "physics", JUDGED);
     let (d, runs) = (of_the_board(&kept::unpriced(d)), runs.iter().map(of_the_run).collect::<Vec<_>>());
     let text = |what: serde_json::Result<String>| what.expect("plain data");
-    let name = kept::name(&[&kept::device(&d), &text(serde_json::to_string(&l)), &text(serde_json::to_string(&runs))]);
+    let name = kept::name(&[&kept::beside_firmware(&d), &text(serde_json::to_string(&l)), &text(serde_json::to_string(&runs))]);
     once(&store, &name, "what the scenarios do to the board", || {
         w.say("computing how warm the board gets");
         crate::known::physics(&d, l, &runs)

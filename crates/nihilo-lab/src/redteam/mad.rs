@@ -2,7 +2,7 @@
 //! `safety` promises has to hold.
 
 use super::harm::{HEAT_SECONDS, worst};
-use crate::crew::{Clock, UnderWay, interrupted};
+use crate::crew::{Clock, News, UnderWay, interrupted};
 use crate::faults::watch;
 use crate::kept::{self, Keep};
 use crate::mad::{AT_ONCE, PER_SECOND, word};
@@ -428,7 +428,7 @@ pub fn gone(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Wa
     for (before, i) in missing.into_iter().enumerate() {
         let news = |done: usize, _: &Result<Seen, Diag>, under: &UnderWay| {
             let done = before * patterns.len() + done;
-            clock.strikes(done, 20).then(|| format!("{done}/{total} runs{}", clock.left(done, under)))
+            clock.strikes(done, 20).then(|| News::Far(format!("{done}/{total} runs{}", clock.left(done, under))))
         };
         let runs = w.each_named(
             "firmware gone mad",
