@@ -1,6 +1,6 @@
 make-hub-2: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/arm6/hub fab --effort 4
-   Compiling nihilo-lang v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lang)
-   Compiling nihilo-lab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-lab)
-   Compiling nihilo-native v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-native)
-   Compiling nihilo-decompile v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-decompile)
-   Compiling nihilo v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo)
+moves 1.8 of 3.0 s, shorted 1.6 of 2.0 s, servos-shorted 1.4 of 1.5 s, stops 1.1 of 3.0 s
+moves 1.8 of 3.0 s, shorted 1.6 of 2.0 s, servos-shorted 1.4 of 1.5 s, stops 1.1 of 3.0 s
+moves 1.9 of 3.0 s, shorted 1.6 of 2.0 s, servos-shorted 1.4 of 1.5 s, stops 1.2 of 3.0 s
+5/11: servos-shorted passed after 252.9 s
+moves 1.9 of 3.0 s, shorted 1.7 of 2.0 s, stops 1.3 of 3.0 s, first-welded 0.1 of 0.9 s
