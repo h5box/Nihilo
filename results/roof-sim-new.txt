@@ -1,0 +1,67 @@
+judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/blind/roof-window sim worst_set_stops_at_40
+passed, code 0, 15 s
+
+building the simulator
+worst_set_stops_at_40 0.7 of 1.9 s
+worst_set_stops_at_40 1.4 of 1.9 s
+1/1: worst_set_stops_at_40 passed after 11.9 s
+warning[C025]: reg5 would reach 202 °C with 70mA; its limit is 125 °C
+  --> wall/hw/main.nhl:84:5
+    |
+ 84 |     reg5: L78m05
+    |     ^^^^
+  help: counted with the most that each takes: V3V3 70mA, reg3 1.667uA; simulate the worst case and read its real temperature; if it is too high, lower the input voltage or the load
+warning[C024]: fuse may stop at 1.14A already, and what is behind it takes up to 1.2A
+  --> wall/hw/main.nhl:61:5
+    |
+ 61 |     fuse: Tps26600
+    |     ^^^^
+  help: 9.5kΩ at most at fuse.ILIM
+warning[C025]: reg5 would reach 202 °C with 70mA; its limit is 125 °C
+  --> window/hw/main.nhl:89:5
+    |
+ 89 |     reg5: L78m05
+    |     ^^^^
+  help: counted with the most that each takes: V3V3 70mA; simulate the worst case and read its real temperature; if it is too high, lower the input voltage or the load
+warning[J007]: win/between is still on win/gear.HINGE, which moves joint hinge now
+  --> hw/main.nhl:37:5
+    |
+ 37 |     win: Win {
+    |     ^^^
+  help: it stands for the world in the tests of this device alone: `win: .. { without between }`; if it belongs to the machine, `with` in place of `without`
+warning[B009]: nobody says how heavy what turns with the shaft of win/gear is: until a model does so in a simulation, it counts nothing
+  --> hw/main.nhl:22:5
+    |
+ 22 |     joint hinge from roof to sash {
+    |     ^^^^^
+  help: give its moment of inertia in the package of the motor
+worst_set_stops_at_40 passed   1.9 s simulated, 0.2 times real time
+  ok    expect angle hinge 38.5deg..40deg by 1.7s  38.5deg at 1.44s
+  ok    expect angle hinge 27deg..40deg            27.69deg..39.8deg
+  ok    expect rest from 1.8s                      hinge moved until 1.74s
+  ok    expect wall/oled never "MAGNET"            not received
+  slow      86 % of the work on circuits is that around win/V3V3: about 8.9 s of a processor for a second
+  hinge  27.69..39.8 deg, at most 12.55 deg/s, its drive gave up to 3.678Nm
+  supply    229.3mA on average, 2.191A at most, at 48.94ns, before wall/V24 has come up
+  firmware  wall/mcu: 10260 of 16384 bytes flash, 848 of 2048 bytes RAM (492 of them stack), core busy 16.7 % of the time, at most 50.48ms without a rest, from 164.4ms on, else 16.98ms
+  firmware  win/mcu: 11588 of 16384 bytes flash, 672 of 2048 bytes RAM (268 of them stack), core busy 21.2 % of the time, at most 605.2us without a rest, from 888.1ms on, 75 times about so long, else 238.5us
+  wall/oled received
+    | 27
+    | 27.0°C
+    | 27.0°C | OPEN
+    | 27.0°C | OPEN 27°
+    | 27.0°C | OPEN 27° | AUTO
+    | 27.0°C | OPEN 28° | AUTO
+    | 27.0°C | OPEN 29° | AUTO
+    | 27.0°C | OPEN 2 | ° | AUTO
+    | 27.0°C | OPEN 28° | AUTO
+    | 27.0°C | OPEN 29° | AUTO
+    | 27.0°C | OPEN 30° | AUTO
+    | 27.0°C | OPEN 31° | AUTO
+    | 27.0°C | OPEN 32° | AUTO
+    | 27.0°C | OPEN 33° | AUTO
+    | 27.0°C | OPEN 34° | AUTO
+    | 27.0°C | OPEN 35° | AUTO
+    | 27.0°C | OPEN 37° | AUTO
+  win/between received
+  wall/oled at 1.9 s  1560 of 8192 pixels lit  build/sim/worst_set_stops_at_40/wall/oled-1.9s.png
