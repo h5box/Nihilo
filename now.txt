@@ -1,6 +1,6 @@
 judge-t-nihilo2: test ce7c99156b99d28ce689cf80d41757d886894969 -p nihilo
-test what_nobody_can_order_is_refused ... ok
-test what_the_two_readers_can_differ_in ... ok
-test which_way_round_pads_run ... ok
-test models_compile_for_windows ... ok
-test tables_become_packages ... ok
+test the_page_is_there_before_the_comparison ... ok
+test one_face_for_everything has been running for over 60 seconds
+test shadows_are_soft ... ok
+test what_comes_to_rest_keeps_its_light has been running for over 60 seconds
+test no_light_changes_by_itself ... ok
