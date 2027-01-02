@@ -1,6 +1,6 @@
 m-grip4: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blower/grip fab --effort 4
-220/1026 runs, about 30 min left
-240/1026 runs, about 27 min left
-255/1026 runs, `too-much` is under way for 37 s
-259/1026 runs, `too-much` is under way for 67 s
-260/1026 runs, `too-much` is under way for 75 s
+500/1026 runs, about 19 min left
+520/1026 runs, about 18 min left
+528/1026 runs, `charges-an-empty-pack` is under way for 44 s
+540/1026 runs, about 17 min left
+560/1026 runs, about 16 min left
