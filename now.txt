@@ -1,6 +1,6 @@
 judge-boards-new-6: test f7e92350455e56702a9970fcf53a3928008a4de4 -p nihilo --lib the_boards_of_examples_6 -- --ignored --nocapture
-   Compiling nihilo v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo)
-    Finished `test` profile [optimized + debuginfo] target(s) in 1m 00s
-     Running unittests src/lib.rs (/opt/nihilo-worker/target/debug/build/nihilo/5f6ddb9797587834/out/nihilo-5f6ddb9797587834)
 running 1 test
 test stages::boards::the_boards_of_examples_6 has been running for over 60 seconds
+arm6/hub: 54465f033648: 0 missing, 0.0 K too warm, 0 errors, 1712 mm of track, 510 vias; 0 times other places; 297 s played, 294 s laid out
+blind/light-bar: 19bedd7f61e6: 0 missing, 0.0 K too warm, 0 errors, 810 mm of track, 191 vias; 0 times other places; 13 s played, 116 s laid out
+blocks/knob: 2a776fbe8b52: 0 missing, 0.0 K too warm, 0 errors, 354 mm of track, 290 vias; 1 times other places; 77 s played, 183 s laid out
