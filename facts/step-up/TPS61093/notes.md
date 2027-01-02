@@ -1,0 +1,7 @@
+- Integrated power diode (VF = 0.8 V typ at 500 mA, p. 5) acts as the boost rectifier from SW to VO, so rectifier=inside and high_ohms=-; the separate output isolation FET between VO and OUT has RDS(ON)iso = 2.5 ohm typ / 4 ohm max at VO = 5 V (4.5 ohm typ at VO = 3.5 V) and overload trip IOL = 200 mA min / 300 mA typ (latch-off after 3 us, enabled 52 ms after startup).
+- Both VO (boost diode output, usable directly to bypass isolation) and OUT (isolated output) are power-out pins; using VO directly disables input/output disconnect and overload protection.
+- Table 6.5 only lists IQ under "Device PWM switching no load" (0.9 mA typ, 1.5 mA max); no non-switching IQ is specified.
+- EN must be held low for up to 1 ms (Toff) to shut down; enable_open=off follows from the internal EN pull-down resistor (400-1600 kohm, p. 5) and active-high EN.
+- Package Option Addendum (p. 20) lists Op temp -40 to 125 C (matching TJ), whereas Recommended Operating Conditions (p. 4) specifies TA = -40 to 85 C and TJ = -40 to 125 C.
+- Recommended L, Cin, and Co in values.csv are from Table 6.3 (p. 4); note Cfly >= 10 nF (100 nF in typical schematics) is required between CP1 and CP2, and 0.1 uF on VO when using OUT (or >1 uF on VO when bypassing OUT).
+- Typical schematics use L1 = 10 uH, C1 = 4.7 uF, C4 = 1 uF (p. 1) or 100 uF with 10 nF feedforward C6 (p. 9).

@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TPS3813xxx Family Processor Supervisory Circuits With Window-Watchdog,,,,,1
+document,SLVS331J,,,,,1
+revision,J,,,,,1
+date,AUGUST 2024,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps3813.pdf,,,,,-
+sha256,297a9dc6fb2569284bb1c04f2d48abc6ab0f07f5227dbbf48bdf075153c4a953,,,,,-
+pages,25,,,,,-
+number,TPS3813K33DBVR,SOT-23-6,-40C..85C,reel 3000,-,18
+number,TPS3813I50DBVR,SOT-23-6,-40C..85C,reel 3000,threshold=4.55V,18
+number,TPS3813I50DBVT,SOT-23-6,-40C..85C,reel 250,threshold=4.55V,18
+number,TPS3813J25DBVR,SOT-23-6,-40C..85C,reel 3000,threshold=2.25V,18
+number,TPS3813J25DBVT,SOT-23-6,-40C..85C,reel 250,threshold=2.25V,18
+number,TPS3813K33DBVT,SOT-23-6,-40C..85C,reel 250,-,18
+number,TPS3813L30DBVR,SOT-23-6,-40C..85C,reel 3000,threshold=2.64V,18
+number,TPS3813L30DBVT,SOT-23-6,-40C..85C,reel 250,threshold=2.64V,18

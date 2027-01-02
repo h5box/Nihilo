@@ -1,0 +1,9 @@
+- Absolute maximum input-to-output differential is ±20 V (with IN at 20 V, OUT cannot go below 0 V); omitted from over-supply since it is a symmetric differential limit.
+- Section 5.3 gives VIN min as VOUT + VDO (so operating low is `-`) and EN as VIH 2..20 V / VIL ..0.25 V (operating EN high taken from VIH max); Section 5.5 p.5 prints VIN 2.2 V min (1.9 V typ) at 25 C with FB=OUT.
+- Filled enable_rise/enable_fall from Section 5.5 (VEN shutdown threshold, which gives 0.9 V and 0.75 V typical thresholds as well as 2 V max / 0.25 V min) rather than enable_high/enable_low from Section 5.3.
+- Table 5.5 p.5 prints an overbar on EN in the description of IEN ("EN pin current"), contradicting the active-high EN pin in Table 4-1 and Table 6-1.
+- Absolute maximum TJ is 125 C (same as recommended operating TJ; 150 C is Tstg); thermal limiting is described qualitatively with no numeric shutdown temperature.
+- Current limit prints 2 A typ (25 C, VIN=7 V, VOUT=0 V) and 1.6 A min (full range, VIN=VOUT+1 V); combined into current_limit per rule 6c, with SOA foldback shown only in Figure 5-14.
+- Section 7.2.2 p.15 cites 1 mA to 1.5 A and negative signs (-2 mV / -8 mV) for load regulation, whereas Table 5.5 specifies 1 mA to 1.0 A and positive 2 mV / 8 mV (18 mV full range).
+- Table 4-1 p.3 states 1 uF to 10 uF ceramic bypass on IN is sufficient (required if >6 in from main filter cap) and minimum 10 uF on OUT; Figure 7-1 uses 10 uF for both.
+- Package outline p.23 dimensions lead foot length 0.91–1.14 mm only on the 5-lead side without TYP/2X, so tab_length is `-` though the tab is drawn symmetrically; p.24 shows optional 0.2 mm vias on tab pad 6.

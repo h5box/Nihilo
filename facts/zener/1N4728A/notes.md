@@ -1,0 +1,7 @@
+- Sourced authentic onsemi 1N4736AT/D Rev. 10 (August 2021) via LCSC because onsemi.com returns HTTP 403 on robots.txt.
+- watts is - because p. 1 specifies PD = 1.0W at TL <= 50C (3/8" lead length, derate 6.67mW/C above 50C), not 25C ambient; no theta-ja is printed.
+- amps is - because p. 2 prints only non-repetitive peak surge IZSM (890mA for 1N4733A, 380mA for 1N4742A at 8.3ms), not continuous IZM.
+- Page 2 prints Leakage Current IR without a Max. heading (unlike Max. Zener Impedance), so reverse is placed in typical per Rule 4 (though JEDEC 1N47xxA IR is a max limit).
+- No forward voltage (VF), temperature coefficient (drift), capacitance, or ESD rating appears in this datasheet.
+- DO-41 (CASE 017AH, p. 6) is a cylindrical axial-lead package (body_along and height are both the diameter 2.03..2.72mm); leads_down records the 25.40mm MIN straight axial lead length on each side; no land pattern is given.
+- Fan-Fold shipping (-T50A options) is written as box 3000. Note 3 on p. 2 has a misprint ("2 Square wave Reverse Surge").

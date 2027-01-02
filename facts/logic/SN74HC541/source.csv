@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,SNx4HC541 Octal Buffers and Line Drivers With 3-State Outputs,,,,,1
+document,SCLS305E,,,,,1
+revision,E,,,,,1
+date,MAY 2022,,,,,1
+address,https://www.ti.com/lit/ds/symlink/sn74hc541.pdf,,,,,-
+sha256,aa3d917b3426b9c1cc38108a7609b939560def54b5efc578ed1fadb6098b7229,,,,,-
+pages,34,,,,,-
+number,SN74HC541DWR,SOIC-20,-40C..85C,reel 2000,-,16

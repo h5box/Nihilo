@@ -1,0 +1,8 @@
+- Table 6.1 (p. 4) limits nRESET to -0.3V..VDD+0.3V (with +/-20mA IOK clamp above VDD), contradicting Section 7.3.3 (p. 10) which says nRESET can be pulled up to 6V independent of VDD.
+- Table 6.1 footnote 2 (p. 4) and Section 8.3 (p. 14) still reference 7V (<=1000h), though Rev J reduced absolute max VDD and other pins to 6.5V and prints no MIN for VDD.
+- Table 6.5 (p. 5) VOL third line has a misprint: "VDD = 6V, IOL = mA" omits the current digit.
+- valid_from (1.1V) comes from the VPOR test condition VDD >= 1.1V (p. 5), where VPOR MAX 0.2V is the output low voltage at IOL = 50uA.
+- glitch uses tGI_VIT (3us MIN, p. 5); VDD-to-nRESET propagation delay tPHL is 30us typ / 50us max (p. 6).
+- watchdog_time uses the first printed row (WDT=0V: 0.2/0.25/0.3s); WDT=VDD gives 2/2.5/3s, or an external capacitor (155pF..63nF) on WDT programs the timeout.
+- WDT and WDR are classified as input (watchdog setting pins); WDI and WDR must not float (add pulldown on WDI if driven by a tri-state GPIO at power-up).
+- Figure 8-3 (p. 15) mislabels pin 5 as 4; Revision History (p. 16) dates Rev J as October 2023 while headers state Revised August 2024.

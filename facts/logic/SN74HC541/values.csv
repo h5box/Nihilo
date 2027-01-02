@@ -1,0 +1,42 @@
+item,least,typical,most,unit,condition,page
+function,-,buffer,-,-,-,1
+gates,-,8,-,x,-,1
+gate_inputs,-,1,-,x,-,1
+output,-,three-state,-,-,-,1
+enable_level,-,low,-,-,-,3
+output_low,-,-,0.1,V,vcc=2V isink=20uA,6
+output_low,-,-,0.1,V,vcc=4.5V isink=20uA,6
+output_low,-,-,0.1,V,vcc=6V isink=20uA,6
+output_low,-,-,0.33,V,vcc=4.5V isink=6mA,6
+output_low,-,-,0.33,V,vcc=6V isink=7.8mA,6
+output_high,1.9,-,-,V,vcc=2V isource=20uA,6
+output_high,4.4,-,-,V,vcc=4.5V isource=20uA,6
+output_high,5.9,-,-,V,vcc=6V isource=20uA,6
+output_high,3.84,-,-,V,vcc=4.5V isource=6mA,6
+output_high,5.34,-,-,V,vcc=6V isource=7.8mA,6
+delay,-,40,144,ns,vcc=2V,7
+delay,-,12,29,ns,vcc=4.5V,7
+delay,-,10,25,ns,vcc=6V,7
+supply_current,-,-,80,uA,vcc=6V,6
+supply_current_step,-,-,-,-,vcc=-,-
+input_capacitance,-,3,10,pF,-,5
+off_current,-,-,-,-,-,-
+above_supply,-,no,-,-,-,4
+input_high,1.5,-,-,V,pin=nOE1/nOE2/A1/A2/A3/A4/A5/A6/A7/A8 vcc=2V,4
+input_high,3.15,-,-,V,pin=nOE1/nOE2/A1/A2/A3/A4/A5/A6/A7/A8 vcc=4.5V,4
+input_high,4.2,-,-,V,pin=nOE1/nOE2/A1/A2/A3/A4/A5/A6/A7/A8 vcc=6V,4
+input_low,-,-,0.5,V,pin=nOE1/nOE2/A1/A2/A3/A4/A5/A6/A7/A8 vcc=2V,4
+input_low,-,-,1.35,V,pin=nOE1/nOE2/A1/A2/A3/A4/A5/A6/A7/A8 vcc=4.5V,4
+input_low,-,-,1.8,V,pin=nOE1/nOE2/A1/A2/A3/A4/A5/A6/A7/A8 vcc=6V,4
+input_rise,-,-,-,-,pin=- vcc=-,-
+input_fall,-,-,-,-,pin=- vcc=-,-
+input_ohms,-,-,-,-,pin=-,-
+input_pull,-,-,-,-,pin=-,-
+input_current,-,-,1000,nA,pin=nOE1/nOE2/A1/A2/A3/A4/A5/A6/A7/A8,6
+theta_jb,-,77.6,-,C/W,-,5
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,-,-,-,-
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-

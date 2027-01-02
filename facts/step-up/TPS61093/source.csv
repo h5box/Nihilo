@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TPS61093 Low-Input Boost Converter With Integrated Power Diode and Input/Output Isolation,,,,,1
+document,SLVS992D,,,,,1
+revision,D,,,,,1
+date,APRIL 2019,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps61093.pdf,,,,,-
+sha256,1f2e8010255bfb6a942b5556fc4730a5194e9c1c6502fd0ab18da97dea58a7fc,,,,,-
+pages,28,,,,,-
+number,TPS61093DSKR,WSON-10,-40C..125C,reel 3000,-,20
+number,TPS61093DSKT,WSON-10,-40C..125C,reel 250,-,20

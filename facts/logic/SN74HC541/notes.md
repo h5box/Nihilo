@@ -1,0 +1,6 @@
+- Table 6.1 (p. 4) omits absolute maximum VI and VO voltage rows, stating only clamp currents IIK/IOK = +-20 mA (VI/VO < 0 or > VCC) and IO = +-35 mA (VO = 0 to VCC), and omits TJ (only Tstg = -65 to 150 C is given).
+- Table 6.3 (p. 4) omits IOH and IOL; max output current (7.8 mA) is taken from guaranteed VOL at highest VCC = 6 V in Table 6.7 (p. 6). Note that p. 1 and p. 12 cite +-6 mA at 5 V and Table 6.1 lists continuous IO = +-35 mA.
+- Section 6.5 (p. 5, TA = 25 C) prints VOL typical values (0.002, 0.001, 0.17, 0.15 V) and II/IOZ typicals in the MIN column (apparent layout misprint); output_low and output_high use Table 6.7 (p. 6, SN74HC541 over temperature).
+- Propagation delay (delay, CL = 50 pF) combines TYP at TA = 25 C from Table 6.8 (p. 6) with MAX over operating temperature for SN74HC541 from Table 6.10 (p. 7).
+- Page 16 lists SN74HC541DWR.A in the same DW package, omitted per forms.md (.A TI lead-plating suffix).
+- Input_capacitance combines TYP 3 pF (Table 6.5, p. 5) with MAX 10 pF (Tables 6.5 and 6.7, pp. 5-6).

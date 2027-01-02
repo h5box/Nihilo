@@ -1,0 +1,13 @@
+part,what,pin,low,high,page
+all,amps,,-,1.0A,1
+all,absolute,IN,-20V,20V,4
+all,absolute,OUT,-20V,20V,4
+all,absolute,FB,-7V,7V,4
+all,absolute,EN,-20V,20V,4
+all,operating,IN,-,20V,4
+all,operating,EN,-,20V,4
+all,watts,,-,-,-
+all,theta-ja,,-,50.5C/W,4
+all,junction,,-40C,125C,4
+all,ambient,,-40C,125C,20
+all,esd-hbm,,-,2000V,4

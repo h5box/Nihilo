@@ -1,0 +1,7 @@
+pad,name,kind
+1,WDI,input
+2,GND,ground
+3,WDT,input
+4,VDD,power-in
+5,WDR,input
+6,nRESET,open-drain

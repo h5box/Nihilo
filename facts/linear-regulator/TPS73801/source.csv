@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS73801 1.0A, Low-Noise, Fast-Transient-Response, Low-Dropout Regulator",,,,,1
+document,SLVS915D,,,,,1
+revision,D,,,,,1
+date,JUNE 2025,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps73801.pdf,,,,,-
+sha256,a1122557d4c55523ea21752778b51ac3e7b88e31483ac0645aec3208e36238e9,,,,,-
+pages,26,,,,,-
+number,TPS73801DCQR,SOT-223-6,-40C..125C,reel 2500,-,20

@@ -1,0 +1,6 @@
+part,what,pin,low,high,page
+all,watts,,-,-,-
+all,amps,,-,-,-
+all,theta-ja,,-,-,-
+all,junction,,-65C,200C,1
+all,esd-hbm,,-,-,-
