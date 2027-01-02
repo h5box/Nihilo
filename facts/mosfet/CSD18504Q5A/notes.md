@@ -1,0 +1,6 @@
+- Table 4.2 (p. 3) gives RθJA max 50 C/W on 1 in^2 2 oz Cu (p. 4 also shows 125 C/W max on minimum pad area), while p. 1 footnote (1) states typical RθJA = 40 C/W for the 15 A / 3.1 W ambient ratings.
+- RDS(on) is only tabulated at 25 C (p. 3); 125 C values appear only in curves (pp. 1, 5, 6), so on_ohms_hot is `-`.
+- IDM = 275 A (p. 1) is rated for pulse duration <= 100 us, duty cycle <= 1%, max RθJC = 2.0 C/W.
+- Package outline (p. 13) gives 4X 0.51..0.71 mm for leads 1-4 (lead_length) and 0.41..0.71 mm for drain tabs 5-8 extending from the exposed thermal pad.
+- The DQJ0008A land pattern (p. 14) is asymmetric (leads 5-8 merge as 0.655 x 0.675 mm fingers onto the 4.295 x 4.485 mm off-center exposed drain pad), so it is recorded in lands.csv with all land_* in case.csv set to `-`; the 9 optional 0.2 mm thermal vias are omitted.
+- CSD18504Q5A.B and CSD18504Q5AT.B (p. 10) are omitted as TI plating variants; p. 10 lists RoHS Exempt while p. 1 lists RoHS compliant.

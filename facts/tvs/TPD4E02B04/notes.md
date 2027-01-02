@@ -1,0 +1,6 @@
+- Section 6.1 (p.4) misprints "IEC 61000-4-5 (5/50 ns)" for 80 A EFT; p.1 and p.10 correctly state IEC 61000-4-4.
+- No junction temperature (TJ) is specified; only operating free-air temperature TA = -40 C to 125 C (p.4).
+- I_LEAK max 10 nA is specified at V_IO = +-2.5 V (p.5); V_RWM (+-3.6 V) also lists test condition I_IO < 10 nA.
+- Clamping voltage (p.5) is specified only for TLP (1 A and 5 A, symmetric IO-to-GND and GND-to-IO), not 8/20 us; snapback holding voltage V_HOLD is 5.8 V typ.
+- USON-10 (DQA0010A) has wider GND pads 3 and 8 (0.35-0.45 mm package p.23, 0.4 mm PCB land p.24 vs 0.2 mm for other 8 pads), so the land pattern is in lands.csv.
+- Pins 6, 7, 9, and 10 are internal no-connect (NC) pads used for optional straight-through routing.

@@ -1,0 +1,6 @@
+- VSON-CLIP (DNK) / Q5B (SON 5x6 mm) has an asymmetric merged drain pad (EP fused to drain fingers 5-8) and unequal pad lengths on the two sides, so Section 7.2 Recommended PCB Pattern (p. 9, top view rotated 180 deg from p. 1) is recorded in lands.csv as EP (3.850 x 4.520 mm) plus four non-overlapping 0.590 x 0.710 mm fingers (5-8) matching the notched outline.
+- On the package outline (p. 8), lead_length uses L=0.46..0.66 mm (leads 1-4; drain fingers have H=0.36..0.56 mm, L1=0.57..0.77 mm), and below_along uses D3=3.90..4.10 mm (main exposed pad; D2=4.12..4.32 mm spans outer edges of pins 5-8).
+- limits.csv uses max RthJA=50 C/W from Section 5.2 Thermal Information (p. 3, 1-in2 2-oz Cu); p. 1 footnote 1 gives typical RthJA=40 C/W (corresponding to 3.1 W and 38 A ambient ratings on p. 1), and p. 4 gives max 125 C/W on minimum pad area.
+- Page 1 also lists PD=195 W (TC=25 C), single-pulse avalanche EAS=345 mJ (ID=83 A, L=0.1 mH, RG=25 ohm), and IDM=400 A (pulse <=100 us, duty <=1%).
+- No hot RDS(on) (>100 C), gate plateau voltage, or continuous body-diode current IS is printed in any table (curves on pp. 5-6 show normalized RDS(on) and VSD at TC=125 C).
+- Page 11 Package Option Addendum lists Op temp -55 to 150 C for CSD18509Q5B (reel 2500) and CSD18509Q5BT (reel 250); .B and G4 plating variants are omitted.

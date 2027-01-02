@@ -1,0 +1,7 @@
+- Page 1 Features misprints "3.7A sink, 4.5A source"; Description (p. 1), Table 5.5 (p. 6), Table 6-1 (p. 11) and Sec. 7.2.2.3 (p. 16) all give 3.7 A source (pullup) and 4.5 A sink (pulldown).
+- Sec. 12.1 (p. 23, PREVIEW) lists Op Temp -40 to 125 C with blank qty, while the 8-Nov-2025 Addendum (p. 29, Active) gives -40 to 150 C and 3000 reel (matching Table 5.5 TA = -40 to 150 C); UCC27311ADRCR.B omitted as plating variant.
+- Title says "8V UVLO", while Table 5.5 (p. 5) gives VDDR = 6.2/7/7.8 V and VHBR = 5.6/6.7/7.9 V; falling UVLO thresholds are not printed, only hysteresis.
+- Repetitive pulse (<100 ns) abs max ratings (p. 4): LO min -2 V, HO min VHS - 2 V, HS min -(28 - VDD) V; DC HO min is VHS - 0.3 V and HB-HS min is -0.3 V.
+- Pullup/pulldown resistances are not printed (Table 5.5 gives VOL/VOH at 100 mA); rise/fall times take the first rows (1000 pF, 10%-90%; 0.1 uF 3V-9V rows also appear on p. 6).
+- No built-in dead time or interlock between HI and LI (Table 6-2 allows HO=H and LO=H together); EN has an 80 kOhm pulldown and is listed under inputs.
+- Exposed thermal pad 11 (EP) is internally tied to VSS; DRC0010J land pattern (p. 27) main thermal pad is 1.65 x 2.4 mm with four 0.25 mm end tabs extending to 3.4 mm overall.

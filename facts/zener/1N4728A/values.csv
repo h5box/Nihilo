@@ -1,0 +1,12 @@
+part,item,least,typical,most,unit,condition,page
+1N4733A,zener,4.845,5.1,5.355,V,iz=49mA,2
+1N4742A,zener,11.4,12,12.6,V,iz=21mA,2
+1N4733A,slope,-,-,7,ohm,iz=49mA,2
+1N4742A,slope,-,-,9,ohm,iz=21mA,2
+1N4733A,knee,-,-,550,ohm,iz=1mA,2
+1N4742A,knee,-,-,700,ohm,iz=0.25mA,2
+1N4733A,reverse,-,10,-,uA,vr=1V,2
+1N4742A,reverse,-,5,-,uA,vr=9.1V,2
+all,forward,-,-,-,-,-,-
+all,drift,-,-,-,-,-,-
+all,capacitance,-,-,-,-,-,-

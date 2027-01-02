@@ -1,0 +1,8 @@
+- PD = 1.0 W (derate 6.67 mW/C above 50 C) is specified at TL <= 50 C with 3/8 in lead length, not at TA = 25 C ambient, so watts is -.
+- No continuous maximum Zener current IZM is printed; page 2 gives only non-repetitive surge current IZSM (890 mA for 1N4733A, 380 mA for 1N4742A, 8.3 ms square wave).
+- The Leakage Current (IR) column on page 2 omits "Max." from its header (unlike "Max. Zener Impedance"), so IR is placed in typical per rule 1.4.
+- Forward voltage VF, temperature coefficient, capacitance, thermal resistance RthJA, and ESD ratings are not printed in 1N4736AT/D.
+- VZ is measured in thermal equilibrium at TL = 30 C +/- 1 C with 3/8 in lead length (note 2, page 2).
+- DO-41 (CASE 017AH) is a cylindrical axial package; body diameter (2.03 to 2.72 mm) is used for both body_along and height.
+- Unbent axial leads are 25.40 mm min (2x) on page 6; lead_length and leads_down are left as -.
+- Fan-Fold shipping for -T50A variants (3000 / Fan-Fold) is recorded as box 3000 in source.csv.

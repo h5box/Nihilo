@@ -1,0 +1,92 @@
+item,value,case,ambient,packing,differs,page
+maker,onsemi,,,,,1
+title,Zener Diodes 1N4728A - 1N4758A,,,,,1
+document,1N4736AT/D,,,,,1
+revision,10,,,,,1
+date,"August, 2021",,,,,1
+address,https://www.onsemi.com/download/data-sheet/pdf/1n4736at-d.pdf,,,,,-
+sha256,dd6d25837b6b52da138eafef1dd03b759630b62355b97340735958318614da30,,,,,-
+pages,7,,,,,-
+number,1N4733A,DO-41,-,bag 3000,-,3
+number,1N4742A,DO-41,-,bag 3000,zener=12V,3
+number,1N4728A,DO-41,-,bag 3000,zener=3.3V,3
+number,1N4728A-T50A,DO-41,-,box 3000,zener=3.3V,3
+number,1N4728ATR,DO-41,-,reel 3000,zener=3.3V,3
+number,1N4732A,DO-41,-,bag 3000,zener=4.7V,3
+number,1N4732A-T50A,DO-41,-,box 3000,zener=4.7V,3
+number,1N4732ATR,DO-41,-,reel 3000,zener=4.7V,3
+number,1N4733A-T50A,DO-41,-,box 3000,-,3
+number,1N4733A-T50R,DO-41,-,reel 3000,-,3
+number,1N4733ATR,DO-41,-,reel 3000,-,3
+number,1N4734A,DO-41,-,bag 3000,zener=5.6V,3
+number,1N4734A-T50A,DO-41,-,box 3000,zener=5.6V,3
+number,1N4734A-T50R,DO-41,-,reel 3000,zener=5.6V,3
+number,1N4734ATR,DO-41,-,reel 3000,zener=5.6V,3
+number,1N4735A,DO-41,-,bag 3000,zener=6.2V,3
+number,1N4735A-T50A,DO-41,-,box 3000,zener=6.2V,3
+number,1N4735A-T50R,DO-41,-,reel 3000,zener=6.2V,3
+number,1N4735ATR,DO-41,-,reel 3000,zener=6.2V,3
+number,1N4736A,DO-41,-,bag 3000,zener=6.8V,3
+number,1N4736A-T50A,DO-41,-,box 3000,zener=6.8V,3
+number,1N4736A-T50R,DO-41,-,reel 3000,zener=6.8V,3
+number,1N4736ATR,DO-41,-,reel 3000,zener=6.8V,3
+number,1N4737A,DO-41,-,bag 3000,zener=7.5V,3
+number,1N4737A-T50A,DO-41,-,box 3000,zener=7.5V,3
+number,1N4737ATR,DO-41,-,reel 3000,zener=7.5V,3
+number,1N4738A,DO-41,-,bag 3000,zener=8.2V,3
+number,1N4738A-T50A,DO-41,-,box 3000,zener=8.2V,3
+number,1N4738A-T50R,DO-41,-,reel 3000,zener=8.2V,3
+number,1N4738ATR,DO-41,-,reel 3000,zener=8.2V,3
+number,1N4739A,DO-41,-,bag 3000,zener=9.1V,3
+number,1N4739A-T50A,DO-41,-,box 3000,zener=9.1V,3
+number,1N4739ATR,DO-41,-,reel 3000,zener=9.1V,3
+number,1N4740A,DO-41,-,bag 3000,zener=10V,3
+number,1N4740A-T50A,DO-41,-,box 3000,zener=10V,3
+number,1N4740ATR,DO-41,-,reel 3000,zener=10V,3
+number,1N4741A,DO-41,-,bag 3000,zener=11V,3
+number,1N4741A-T50A,DO-41,-,box 3000,zener=11V,3
+number,1N4741ATR,DO-41,-,reel 3000,zener=11V,3
+number,1N4742A-T50A,DO-41,-,box 3000,zener=12V,3
+number,1N4742ATR,DO-41,-,reel 3000,zener=12V,3
+number,1N4743A,DO-41,-,bag 3000,zener=13V,4
+number,1N4743A-T50A,DO-41,-,box 3000,zener=13V,4
+number,1N4743ATR,DO-41,-,reel 3000,zener=13V,4
+number,1N4744A,DO-41,-,bag 3000,zener=15V,4
+number,1N4744A-T50A,DO-41,-,box 3000,zener=15V,4
+number,1N4744A-T50R,DO-41,-,reel 3000,zener=15V,4
+number,1N4744ATR,DO-41,-,reel 3000,zener=15V,4
+number,1N4745A,DO-41,-,bag 3000,zener=16V,4
+number,1N4745A-T50A,DO-41,-,box 3000,zener=16V,4
+number,1N4745ATR,DO-41,-,reel 3000,zener=16V,4
+number,1N4746A,DO-41,-,bag 3000,zener=18V,4
+number,1N4746A-T50A,DO-41,-,box 3000,zener=18V,4
+number,1N4746ATR,DO-41,-,reel 3000,zener=18V,4
+number,1N4747A,DO-41,-,bag 3000,zener=20V,4
+number,1N4747A-T50A,DO-41,-,box 3000,zener=20V,4
+number,1N4747ATR,DO-41,-,reel 3000,zener=20V,4
+number,1N4748A,DO-41,-,bag 3000,zener=22V,4
+number,1N4748A-T50A,DO-41,-,box 3000,zener=22V,4
+number,1N4748ATR,DO-41,-,reel 3000,zener=22V,4
+number,1N4749A,DO-41,-,bag 3000,zener=24V,4
+number,1N4749A-T50A,DO-41,-,box 3000,zener=24V,4
+number,1N4749A-T50R,DO-41,-,reel 3000,zener=24V,4
+number,1N4749ATR,DO-41,-,reel 3000,zener=24V,4
+number,1N4750A,DO-41,-,bag 3000,zener=27V,4
+number,1N4750A-T50A,DO-41,-,box 3000,zener=27V,4
+number,1N4750ATR,DO-41,-,reel 3000,zener=27V,4
+number,1N4751A,DO-41,-,bag 3000,zener=30V,4
+number,1N4751A-T50A,DO-41,-,box 3000,zener=30V,4
+number,1N4751ATR,DO-41,-,reel 3000,zener=30V,4
+number,1N4752A,DO-41,-,bag 3000,zener=33V,4
+number,1N4752A-T50A,DO-41,-,box 3000,zener=33V,4
+number,1N4752ATR,DO-41,-,reel 3000,zener=33V,4
+number,1N4753A,DO-41,-,bag 3000,zener=36V,4
+number,1N4753A-T50A,DO-41,-,box 3000,zener=36V,4
+number,1N4754A,DO-41,-,bag 3000,zener=39V,4
+number,1N4754A-T50A,DO-41,-,box 3000,zener=39V,4
+number,1N4755A,DO-41,-,bag 3000,zener=43V,4
+number,1N4755A-T50A,DO-41,-,box 3000,zener=43V,4
+number,1N4756A,DO-41,-,bag 3000,zener=47V,4
+number,1N4757A,DO-41,-,bag 3000,zener=51V,4
+number,1N4758A,DO-41,-,bag 3000,zener=56V,5
+number,1N4758A-T50A,DO-41,-,box 3000,zener=56V,5
