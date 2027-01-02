@@ -1,6 +1,6 @@
 arm-bears-native: test e1b47893b987faaeb39aef593158066a4fba3979 -p nihilo-native
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 42.63s
-     Running tests/means.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/671450e6f462142d/out/means-671450e6f462142d)
-running 4 tests
-test a_step_down_converter ... ok
-test what_happens_once_is_not_the_pulses ... ok
+test only_what_changed_is_compiled ... ok
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.56s
+     Running tests/runtime_bus.rs (/opt/nihilo-worker/target/debug/build/nihilo-native/41c7366ce5a8ecc0/out/runtime_bus-41c7366ce5a8ecc0)
+running 3 tests
+test nobody_has_address_0 ... ok
