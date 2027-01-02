@@ -1,0 +1,7 @@
+- Document SNVS300H (Sept 2016, 30 pages) matches recorded sha256; pin 7 has stray period "OUT_A." in Pin Functions (p. 3).
+- LM5111-1M/2M/NOPB are Obsolete with "-" packing in addendum (p. 18); -3M/-4M invert only OUT_A (not in none/low/all), and -4M holds OUT_A high in UVLO.
+- Absolute Maximum Ratings (p. 4) omits OUT_A/OUT_B voltages; Recommended Operating Conditions (p. 4) gives only MAX TJ = 125 C (p. 5 header states TJ = -40 to +125 C).
+- Thermal contradiction: Thermal Information (p. 4, JEDEC) gives RthJA = 112.2 C/W for SOIC-8, while legacy Table 7.5 (p. 5) and p. 16 give 170 C/W; took p. 4.
+- Table 7.5 (p. 5) prints both VIH/VIL and Schmitt VthH/VthL at VCC = 12 V; IIL test condition misprints "IN_A=IN_B=VCC" instead of 0 V.
+- ROH/ROL apply to the parallel MOS device only; peak 3 A/5 A source/sink are 200-ns pulsed currents (continuous current is thermally limited, p. 16).
+- UVLO falling threshold 2.8 V is taken from Section 8.3.1 text (p. 10), though Table 7.5 gives 2.9 V rising and 230 mV hysteresis (2.67 V in Fig. 11).

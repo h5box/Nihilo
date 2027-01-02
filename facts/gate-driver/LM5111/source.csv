@@ -1,0 +1,16 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,LM5111 Dual 5-A Compound Gate Driver,,,,,1
+document,SNVS300H,,,,,1
+revision,H,,,,,1
+date,SEPTEMBER 2016,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lm5111.pdf,,,,,-
+sha256,ee72108428a91ff1344847f8084cea15e29679b12e24d513689e4bcf0971aa64,,,,,-
+pages,30,,,,,-
+number,LM5111-1MX/NOPB,SOIC-8,-40C..125C,reel 2500,-,18
+number,LM5111-1M/NOPB,SOIC-8,-40C..125C,-,-,18
+number,LM5111-2M/NOPB,SOIC-8,-40C..125C,-,inverted=all,18
+number,LM5111-2MX/NOPB,SOIC-8,-40C..125C,reel 2500,inverted=all,18
+number,LM5111-3MX/NOPB,SOIC-8,-40C..125C,reel 2500,inverted=OUT_A,18
+number,LM5111-4M/NOPB,SOIC-8,-40C..125C,tube 95,inverted=OUT_A; OUT_A high in UVLO,19
+number,LM5111-4MX/NOPB,SOIC-8,-40C..125C,reel 2500,inverted=OUT_A; OUT_A high in UVLO,19

@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TLV61048 14-V Output Voltage Non-synchronous Boost Converter in SOT-23 package,,,,,1
+document,SLVSEX0A,,,,,1
+revision,A,,,,,1
+date,JULY 2019,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tlv61048.pdf,,,,,-
+sha256,4e6a08eb2e64e4aafd26d2e6ea34d8e656dc1a30c6e9bd9f58201bc5dc2bcd54,,,,,-
+pages,24,,,,,-
+number,TLV61048DBVR,SOT-23-6,-40C..125C,reel 3000,-,17
+number,TLV61048DBVT,SOT-23-6,-40C..125C,reel 250,-,17

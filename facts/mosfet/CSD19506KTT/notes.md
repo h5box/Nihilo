@@ -1,0 +1,6 @@
+- Page 1 Absolute Maximum Ratings header says TA=25C, but ID=291A (silicon limited, TC=25C), ID=200A (package limited, Fig 3-12 TC curve), and PD=375W (=150K/0.4C/W RthJC) are all at TC=25C; no TA=25C steady-state amps or watts are given, so both are -.
+- No continuous body diode current rating (IS) and no hot RDS(on) (>100C) table row are printed (only curves in Figs 3-7/3-8); diode_current and on_ohms_hot are -.
+- TO-263-2 (KTT0002A) has cut stub pin 2 internally tied to tab pin 4 (Drain); PCB has 3 pads (1=G, 3=S, EP=D).
+- Cooling tab (pad 4, labeled Exposed Thermal Pad on p13) is entered in tab_width/tab_length and land_tab_width/land_tab_length; upper lead shoulder width is 1.23..1.36mm (terminal foot width 0.77..0.90mm used for lead_width).
+- Page 13 prints "2X [5.08]" between leads 1 and 3 (actual pin 1 to pin 3 spacing is 5.08mm, matching (5.08) on p14); p14 splits pad-to-tab center distance via PKG CL (6.9mm + 3.4mm), so land_centres is -.
+- Page 9 lists CSD19506KTTT (50/small reel) and CSD19506KTT (500/large reel); .B variants omitted.

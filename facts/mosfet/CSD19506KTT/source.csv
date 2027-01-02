@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,CSD19506KTT 80V N-Channel NexFET Power MOSFET,,,,,1
+document,SLPS586A,,,,,1
+revision,A,,,,,1
+date,JUNE 2025,,,,,1
+address,https://www.ti.com/lit/ds/symlink/csd19506ktt.pdf,,,,,-
+sha256,0971f53aaacab82ffe32d6e252355a64b3de57a7c683899bc559aecdcbe5891f,,,,,-
+pages,16,,,,,-
+number,CSD19506KTTT,TO-263-2,-55C..175C,reel 50,-,9
+number,CSD19506KTT,TO-263-2,-55C..175C,reel 500,-,9

@@ -1,0 +1,7 @@
+- Datasheet attaches two DDA package drawings without mapping to orderable numbers: DDA0008J (p.46-47, taken) and DDA0008B (p.49-50, exposed pad 2.11-2.71 x 2.8-3.4 mm; all other package and copper land dimensions identical).
+- BOOT absolute maximum (-0.3 V to 5.5 V) is given to SW only, not to ground; SW allows -3.5 V to 38 V for <100 ns transients; AGND to PGND is -0.3 V to 0.3 V (p.5).
+- PG max uses the 50 uA test current of VPG (0.2 V max at EN=0 V, VIN=2 V, p.7); section 8.3.1 text (p.11) states to limit DC current into PG to <5 mA.
+- EN switching threshold VEN-H (1.231 V typ) specifies hysteresis VEN-HYS = 100 mV typ rather than a falling threshold; internal LDO standby thresholds are VEN-VCC-H <= 1 V and VEN-VCC-L >= 0.3 V (p.6).
+- Input UVLO (~3.7 V rising, ~3 V falling, p.14) monitors the internal VCC LDO (approx. VIN in dropout); Table 7.5 (p.6) also lists minimum operating VIN <= 3.8 V.
+- CIN: Table 9-2 (p.19) lists 10 uF + 220 nF (CHF); p.22 requires min 10 uF ceramic plus 220 nF HF bypass; COUT is 4 x 22 uF = 88 uF rated (p.19); VCC needs a 1 uF cap.
+- Figure 8-1 (p.11) shows VPG-LOW-UP/VPG-LOW-DN as 95%/93%, whereas Table 7.5 (p.7) specifies 94%/92% typ.

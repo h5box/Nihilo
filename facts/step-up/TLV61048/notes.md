@@ -1,0 +1,6 @@
+- f_SW table on p5 omits the FREQ pin condition on both lines; per p3 and p8, FREQ=GND (low) selects 1 MHz (850/1000/1250 kHz) and FREQ=high/floating selects 600 kHz (430/550/630 kHz); FREQ has a 950 kohm internal pull-up.
+- V_EN_H (1.2 V) is printed under MAX and V_EN_L (0.4 V) under MIN on p5, so they are entered as enable_rise/enable_fall per forms.md.
+- Electrical characteristics header (p5) specifies T_A = -40 to 85 C, whereas Package Option Addendum (p17) lists Op temp -40 to 125 C.
+- output_capacitor least 3 uF is the effective capacitance min from Recommended Operating Conditions (p4); typical 10 uF is the recommended nominal capacitor (p10 Fig 7, p12 Table 3, p14 Fig 14).
+- With an external 3.3 V bias supply on VIN, the power stage input can operate down to 1.5 V (p10); non-synchronous boost does not disconnect VOUT from VIN in shutdown.
+- .A and G4 plating variants (DBVR.A, DBVRG4, DBVRG4.A, DBVT.A) are omitted from source.csv; DBV0006A (4214840/G) lists lead width 0.25..0.50 mm.

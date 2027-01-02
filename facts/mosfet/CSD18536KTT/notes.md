@@ -1,0 +1,6 @@
+- TO-263-2 (KTT0002A) has PCB pads 1 (G), 3 (S), and bottom exposed thermal pad 4 (EP, D, internally connected to cut stub pin 2); pin 2 is a 1.75 mm max stub with no PCB pad, so pads=3.
+- Page 1 Absolute Maximum Ratings is headed TA=25C, but PD=375 W equals (175-25)/RthJC (0.4 C/W) and ID=200 A (package) / 349 A (silicon) are TC=25C ratings (Fig. 4-12); no TA=25C ambient amps or watts is printed, so both are `-`.
+- lead_width (0.77..0.90 mm) is the terminal foot width (upper shoulder is 1.23..1.36 mm); rear tab protrusion behind the plastic body is 1.17..1.40 mm, part of the 7.08..7.48 x 8.15..8.55 mm exposed thermal pad (below_*).
+- Land pattern (p.14) prints (6.9) mm from pad 1/3 center to PKG CL and (3.4) mm from PKG CL to pad 4 center rather than land_centres directly (10.3 mm), so land_centres is `-`.
+- No table line exists for on_ohms_hot (curves only), plateau, or continuous diode_current; Table 4.1 lists Qgd (14 nC) above Qgs (18 nC) at VDS=30V (Fig. 4-4 on p.5 misprints VDS=50V for the same curve D004).
+- Both CSD18536KTTT (reel 50) and CSD18536KTT (reel 500) are included in source.csv; `.B` variants are omitted.
