@@ -1,6 +1,6 @@
-pp-g2-board2: part 74004a8f09e2459815fba3eb7c917303d575a8f9 board 2
-test a_board_says_how_close_parts_may_stand ... ok
-test a_diode_far_from_its_switch_is_told ... ok
-test large_ceramics_stay_away_from_the_edge ... ok
-test a_spark_on_a_long_way_is_told ... ok
-test pads_of_a_high_voltage_stand_apart ... ok
+pp-drive-fab: judge 64b64cfaa8325240eea3ac99275c13e42632ef4b examples/blower/drive fab --effort 4
+building the simulator
+playing all scenarios with the finer tolerances of `sim --fine`, except those that this has played before
+starts 0.1 of 0.8 s, comes-up 0.1 of 0.5 s, empty-cells 0.1 of 0.5 s, turbo 0.1 of 1.2 s
+starts 0.1 of 0.8 s, comes-up 0.1 of 0.5 s, empty-cells 0.1 of 0.5 s, turbo 0.1 of 1.2 s
+starts 0.1 of 0.8 s, comes-up 0.1 of 0.5 s, empty-cells 0.1 of 0.5 s, turbo 0.2 of 1.2 s
