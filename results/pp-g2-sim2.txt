@@ -1,0 +1,150 @@
+part 74004a8f09e2459815fba3eb7c917303d575a8f9 simulator 2
+failed, code 1, 1484 s
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 409.51s
+test result: ok. 69 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.00s
+test result: ok. 9 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 154.88s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.61s
+test result: ok. 6 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 101.83s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.76s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 26.34s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.63s
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.72s
+test result: ok. 48 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.52s
+test result: ok. 0 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.29s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.77s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.92s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.19s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.82s
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 39.87s
+skipped: the firmware of the KRC actuator is not installed, see tools/krc-firmware.sh
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.97s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.91s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.86s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 42.66s
+skipped: the firmware of the moteus controller is not installed, see tools/moteus-firmware.sh
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.96s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.56s
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 68.74s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.67s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.99s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.43s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.41s
+test result: ok. 26 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.03s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.85s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.88s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.89s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.02s
+test result: ok. 35 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 61.02s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.58s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 34.15s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.58s
+test a_joint_turns_as_in_full ... FAILED
+test currents_that_change_are_read_as_in_full ... FAILED
+test the_first_reading_comes_in_time ... FAILED
+test spoilt_joints_are_refused ... FAILED
+successes:
+thread '<unnamed>' (5777) panicked at crates/nihilo-native/tests/small.rs:952:17:
+assertion `left == right` failed: silence
+  left: ["without noise, 2 of 81330 readings behind the first pulse lie beyond those of the full runs, and of other full runs 0 of 81294"]
+ right: []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+thread 'a_joint_turns_as_in_full' (5174) panicked at crates/nihilo-native/tests/small.rs:919:5:
+a scoped thread panicked
+thread 'currents_that_change_are_read_as_in_full' (6899) panicked at crates/nihilo-native/tests/small.rs:1586:9:
+amps_v: [2258, 2258, 2258, 2208, 2122, 2059, 2039, 2037, 2038, 2039] in full, [2258, 2258, 2258, 2208, 2122, 2061, 2038, 2036, 2038, 2039]
+thread 'the_first_reading_comes_in_time' (7445) panicked at crates/nihilo-native/tests/small.rs:999:5:
+0.022856981633 0.022841861678
+thread 'spoilt_joints_are_refused' (7218) panicked at crates/nihilo-native/tests/small.rs:1562:13:
+assertion `left == right` failed: silence, nothing: [
+    "without noise, 2 of 81330 readings behind the first pulse lie beyond those of the full runs, and of other full runs 0 of 81294",
+]
+  left: true
+ right: false
+test result: FAILED. 56 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 163.67s
+error: test failed, to rerun pass `-p nihilo-native --test small`
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.84s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.13s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.50s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.05s
+test result: ok. 7 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 77.68s
+error: 1 target failed:
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test nothing_runs_twice ... ok
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 31 filtered out; finished in 0.80s
+test nothing_runs_twice ... ok
+test nothing_to_build ... ok
+test mistakes_in_sources ... ok
+test only_what_is_used_takes_room ... ok
+test only_what_changes_is_compiled ... ok
+test room_for_the_stack ... ok
+test others_flash_the_same ... ok
+test unusual_ways_to_include ... ok
+test values_in_use ... ok
+test warnings_reach_the_user ... ok
+test the_same_image_elsewhere ... ok
+test a_line_more_in_a_program_leaves_the_drivers_as_they_are ... ok
+test a_line_more_in_main_leaves_a_large_program_as_it_is ... ok
+successes:
+---- a_line_more_in_main_leaves_a_large_program_as_it_is stdout ----
+mcu/stm32: 3 of 20 files: ["code-1.c", "code-18.c", "image.c"]
+mcu/stm32: 5 of 20 files: ["code-1.c", "code-5.c", "code-17.c", "code-18.c", "image.c"]
+mcu/stm32: 5 of 20 files: ["code-1.c", "code-5.c", "code-17.c", "code-18.c", "image.c"]
+mcu/stm32f4: 3 of 20 files: ["code-1.c", "code-17.c", "image.c"]
+mcu/stm32f4: 4 of 20 files: ["code-1.c", "code-5.c", "code-17.c", "image.c"]
+mcu/stm32f4: 16 of 20 files: ["code-1.c", "code-5.c", "code-6.c", "code-7.c", "code-8.c", "code-9.c", "code-10.c", "code-11.c", "code-12.c", "code-13.c", "code-14.c", "code-15.c", "code-16.c", "code-17.c", "code-18.c", "image.c"]
+mcu/at32m41x: 3 of 19 files: ["code-1.c", "code-17.c", "image.c"]
+mcu/at32m41x: 5 of 19 files: ["code-1.c", "code-4.c", "code-16.c", "code-17.c", "image.c"]
+mcu/at32m41x: 5 of 19 files: ["code-1.c", "code-4.c", "code-16.c", "code-17.c", "image.c"]
+mcu/stm32f103: 3 of 18 files: ["code-1.c", "code-16.c", "image.c"]
+mcu/stm32f103: 4 of 18 files: ["code-1.c", "code-4.c", "code-16.c", "image.c"]
+mcu/stm32f103: 4 of 18 files: ["code-1.c", "code-4.c", "code-16.c", "image.c"]
+mcu/ch32v003: 3 of 7 files: ["code-1.c", "code-5.c", "image.c"]
+mcu/esp32c3: 2 of 19 files: ["code-15.c", "image.c"]
+mcu/esp32c3: 3 of 19 files: ["code-14.c", "code-15.c", "image.c"]
+mcu/esp32c3: 3 of 19 files: ["code-14.c", "code-15.c", "image.c"]
+mcu/rp2040: 3 of 21 files: ["code-1.c", "code-19.c", "image.c"]
+mcu/rp2040: 3 of 21 files: ["code-1.c", "code-19.c", "image.c"]
+mcu/rp2040: 3 of 21 files: ["code-1.c", "code-19.c", "image.c"]
+successes:
+    a_change_before_it_is_made
+    a_chip_starts_with_code_of_another
+    a_chip_that_takes_no_program_into_its_ram_is_named
+    a_driver_may_lie_in_another_package
+    a_driver_takes_no_names_from_firmware
+    a_driver_without_its_part
+    a_finished_image
+    a_library_comes_with_its_package
+    a_line_more_in_a_program_leaves_the_drivers_as_they_are
+    a_line_more_in_main_leaves_a_large_program_as_it_is
+    a_part_of_the_memory
+    a_program_for_each_controller
+    a_stack_of_fixed_size
+    all_that_firmware_sees
+    an_equals_sign_in_the_path
+    files_from_elsewhere
+    full_memories
+    memories_with_other_names
+    mistakes_in_packages
+    mistakes_in_sources
+    mistakes_in_the_manifest
+    names_that_end_a_comment
+    nothing_runs_twice
+    nothing_to_build
+    only_what_changes_is_compiled
+    only_what_is_used_takes_room
+    others_flash_the_same
+    room_for_the_stack
+    the_same_image_elsewhere
+    unusual_ways_to_include
+    values_in_use
+    warnings_reach_the_user
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 45.32s
