@@ -1,6 +1,6 @@
 arm-joint24j: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/joint24 fab --effort 4
-watching the sound device in 27 stories
-the sound device: 1 of 27 runs after 42 s, waiting for `wakes` (42 s so far), `pushed-in` (42 s so far), `stall` (42 s so far) and 1 more
-the sound device: 9 of 27 runs after 3 min, waiting for `sagging-supply-brakes` (71 s so far), `falls` (62 s so far), `spun-by-hand` (43 s so far) and 1 more
-the sound device: 9 of 27 runs after 3 min, waiting for `sagging-supply-brakes` (2 min so far), `falls` (2 min so far), `spun-by-hand` (73 s so far) and 1 more
-the sound device: 13 of 27 runs after 5 min, waiting for `contact-welded` (65 s so far), `stop-pin-held` (55 s so far), `asked-by-a-jig` (54 s so far) and 1 more
+the sound device: 22 of 27 runs after 8 min, waiting for `ten-amps` (85 s so far), `too-hot` (65 s so far), `motor-too-hot` (44 s so far) and 1 more
+the sound device: 22 of 27 runs after 8 min, waiting for `ten-amps` (2 min so far), `too-hot` (2 min so far), `motor-too-hot` (74 s so far) and 1 more
+the sound device: 24 of 27 runs after 9 min, waiting for `ten-amps` (3 min so far), `turned-while-off` (2 min so far), `remembers` (56 s so far)
+the sound device: 24 of 27 runs after 10 min, waiting for `ten-amps` (3 min so far), `turned-while-off` (3 min so far), `remembers` (86 s so far)
+1020 circuits in 29 images
