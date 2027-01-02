@@ -1,0 +1,21 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS735 500-mA, Low Quiescent Current, Low Noise, High PSRR, Low-Dropout Linear Regulator",,,,,1
+document,SBVS087M,,,,,1
+revision,M,,,,,1
+date,JUNE 2018,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps735.pdf,,,,,-
+sha256,7caf38b123caae68f462a5be70cb297a39bbc2c493d9bd417eac2bcb2b9d9278,,,,,-
+pages,39,,,,,-
+number,TPS73533DRBR,SON-8,-40C..125C,reel 3000,-,22
+number,TPS73501DRBR,SON-8,-40C..125C,reel 3000,output_voltage=adjustable,21
+number,TPS73501DRBT,SON-8,-40C..125C,reel 250,output_voltage=adjustable,21
+number,TPS73512DRBR,SON-8,-40C..125C,reel 3000,output_voltage=1.2V,21
+number,TPS73512DRBT,SON-8,-40C..125C,reel 250,output_voltage=1.2V,21
+number,TPS73515DRBR,SON-8,-40C..125C,reel 3000,output_voltage=1.5V,21
+number,TPS73515DRBT,SON-8,-40C..125C,reel 250,output_voltage=1.5V,21
+number,TPS73525DRBR,SON-8,-40C..125C,reel 3000,output_voltage=2.5V,21
+number,TPS73525DRBT,SON-8,-40C..125C,reel 250,output_voltage=2.5V,21
+number,TPS73533DRBT,SON-8,-40C..125C,reel 250,-,22
+number,TPS73534DRBR,SON-8,-40C..125C,reel 3000,output_voltage=3.4V,22
+number,TPS73534DRBT,SON-8,-40C..125C,reel 250,output_voltage=3.4V,22

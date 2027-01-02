@@ -1,0 +1,14 @@
+part,what,pin,low,high,page
+all,amps,,-,-,-
+all,absolute,VIN,-0.3V,20V,4
+all,absolute,CTRL,-0.3V,20V,4
+all,absolute,SW,-0.3V,40V,4
+all,absolute,COMP,-0.3V,3V,4
+all,absolute,FB,-0.3V,3V,4
+all,operating,VIN,3V,18V,4
+all,max,CTRL,-,-,-
+all,watts,,-,-,-
+all,theta-ja,,-,210.1C/W,4
+all,junction,,-40C,125C,4
+all,ambient,,-40C,85C,4
+all,esd-hbm,,-,-,-

@@ -1,0 +1,7 @@
+- Two DDA drawings appear without distinguishing order numbers: DDA (R-PDSO-G8) on pp. 28-30 (used as first printed) and DDA0008B on pp. 31-32 (exposed pad 2.11..2.71 x 2.8..3.4 mm; land centres 5.4 mm, pads 1.55 x 0.6 mm, same 2.95 x 4.9 mm thermal copper).
+- Page 11 says VIN UVLO falling threshold is 3.52 V typical, contradicting Table 5.5 (3.7 V rising minus 285 mV hysteresis = 3.415 V) and Fig. 5-12 (~3.44 V); copied 3.52 V as printed.
+- EN hysteresis is current-based (3.6 uA extra sourced above VEN_TH = 1.20 V), so VEN_TH applies to both enable_rise and enable_fall; p. 16 also states shutdown below 1.0 V.
+- RT/SYNC sets frequency by resistor (cannot float or short to GND) and also accepts 250-2300 kHz external clock; classified analog per step-down rules, and frequency_range uses RT mode (200-2500 kHz).
+- Short-circuit protection keeps peak current limit constant while folding switching frequency back by 2, 4, and 8 as VFB drops to 75%, 50%, and 25% of VREF (overload=foldback).
+- Section 7.2.2.6 recommends 4.7 to 10 uF input decoupling; the 5 V example uses two 2.2 uF plus 0.1 uF (4.5 uF, below 4.7 uF). Section 7.2.2.4 also notes at least 47 uF COUT for stability.
+- Ambient operating range (-40 to 125 C) is taken from the Package Option Addendum (p. 25); Section 5.3 specifies junction temperature only.

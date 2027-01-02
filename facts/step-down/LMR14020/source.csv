@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"LMR14020 SIMPLE SWITCHER® Power Converter 40V 2A, 2.2MHz Step-Down Converter With 40µA IQ",,,,,1
+document,SNVSAA5B,,,,,1
+revision,B,,,,,1
+date,DECEMBER 2024,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lmr14020.pdf,,,,,-
+sha256,84ab0066c637d1f9ebb9cfcd6125493621d2d5bf41be71630931563757fd828a,,,,,-
+pages,34,,,,,-
+number,LMR14020SDDAR,HSOIC-8,-40C..125C,reel 2500,-,25
+number,LMR14020SDDA,HSOIC-8,-40C..125C,tube 75,-,25

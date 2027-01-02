@@ -1,0 +1,7 @@
+- Thermal pad: p.4 Pin Functions says "The pad must be tied to GND" (EP kind=ground), whereas p.17 s10.3 says it can be connected to ground or left floating.
+- Table 6.1 AMR (p.5) lists V_FB (-0.3 to 1.6 V, adjustable version only) and omits NR; operating T_J is -40 to 125 C (p.7, p.12) while AMR T_J max is 150 C (p.5).
+- Table 6.3 V_OUT (V_FB to 6 V, p.5) is the adjustable output range per Table 6.5 (p.7) and p.1 (fixed 1.2 to 4.3 V), so omitted from operating limits for fixed TPS73533; TPS73501 uses pin 3 as FB instead of NR.
+- Capacitors: Table 6.3 (p.5) lists NOM 1 uF (C_IN) and NOM 2 uF (C_OUT) with MIN blank; p.4/p.14 require min 2 uF C_OUT and p.1/p.4/p.7/p.13 use 2.2 uF, while p.1/p.14 say C_IN is optional (p.4 says 0.1-1 uF must be placed).
+- Misprint on p.13 s8.1 ("5 uA, typical" ground current vs 45 uA on p.1/p.7); DC output accuracy prints TYP +-1% between -2% and 2% (p.7).
+- t_STR has 4 rows on p.7 (45 us for C_NR=none/1 nF, 50 us for 10 nF/47 nF; first row taken per Rule 6d); the 400-ohm pulldown (p.10/p.11) engages only on >=5% overshoot while enabled, not in shutdown.
+- DRB0008A exposed thermal pad (1.5 x 1.75 mm main body) also has four 0.23 mm anchor fingers extending 0.825 mm on the land pattern (p.36/p.37).

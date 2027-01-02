@@ -1,0 +1,14 @@
+part,what,pin,low,high,page
+all,amps,,-,500mA,5
+all,absolute,IN,-0.3V,7V,5
+all,absolute,EN,-0.3V,-,5
+all,over-supply,EN,-,0.3V,5
+all,absolute,OUT,-0.3V,-,5
+all,over-supply,OUT,-,0.3V,5
+all,absolute,NR,-,-,-
+all,operating,IN,2.7V,6.5V,5
+all,watts,,-,-,-
+all,theta-ja,,-,52.2C/W,6
+all,junction,,-40C,125C,7
+all,ambient,,-40C,125C,5
+all,esd-hbm,,-,2000V,5

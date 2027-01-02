@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,CSD18511Q5A 40 V N-Channel NexFET™ Power MOSFET,,,,,1
+document,SLPS631,,,,,1
+revision,*,,,,,2
+date,DECEMBER 2016,,,,,1
+address,https://www.ti.com/lit/ds/symlink/csd18511q5a.pdf,,,,,-
+sha256,590f4191943e34b9391b3dac400789dc26f0ee8de3cfa9b3bccd2f14730edcb7,,,,,-
+pages,15,,,,,-
+number,CSD18511Q5A,VSONP-8,-55C..150C,reel 2500,-,11
+number,CSD18511Q5AT,VSONP-8,-55C..150C,reel 250,-,11

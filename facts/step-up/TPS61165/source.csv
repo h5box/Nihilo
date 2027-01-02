@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS61165 High-Brightness, White LED Driver in WSON and SOT-23 Packages",,,,,1
+document,SLVS790E,,,,,1
+revision,E,,,,,1
+date,APRIL 2019,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps61165.pdf,,,,,-
+sha256,6352aa1669528440415c6979670136a01d515c7e4d605c6cfa424b032650d2c9,,,,,-
+pages,38,,,,,-
+number,TPS61165DBVR,SOT-23-6,-40C..85C,reel 3000,-,24
+number,TPS61165DBVT,SOT-23-6,-40C..85C,reel 250,-,24

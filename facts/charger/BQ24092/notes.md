@@ -1,0 +1,9 @@
+- `operating` `IN`: Table 8.3 (p7) lists `IN voltage range` 3.5..12 V (includes OVP up to 12 V abs max) and `IN operating voltage range, Restricted by V_DPM and V_OVP` 4.45..6.45 V; took 4.45..6.45 V.
+- `ambient` vs `junction`: Table 8.3 (p7) specifies `T_J` 0..125 C only; `ambient` -40..150 C is from Op Temp of BQ24092DGQR in Package Option Addendum (p34) per rule.
+- `theta-ja`: p7 prints two tables — Section 8.4 Thermal Information (`71.2 C/W`, first printed, used) and Section 8.5 Dissipation Ratings (`52 C/W`, `1.92 W` at 25 C).
+- `max` for `nCHG`/`nPG`: took `V_OL` test current `5 mA` (p11) per rule; Table 8.1 (p6) also lists abs max `15 mA` sink for `nCHG`.
+- `standby_current`: `-`, as Table 8.6 (p8) gives `I_IN(STDBY)` 125 uA max only when disabled (`TS = LO`) and `I_OUT(DONE)` 6 uA max into `OUT`, not `IN` supply current after termination.
+- `again_threshold`: Table 8.6 (p9) prints `VO(REG)-0.120` (min), `VO(REG)-0.095` (typ), `VO(REG)-0.070` (max) V at normal temp; entered as positive drop below `VO(REG)` (`0.070..0.120 V`).
+- `TS` / enable & JEITA: BQ24092 uses 10k NTC (`V_TS-EN-10k` 88 mV typ, 12 mV hys; floating `TS` enables in TTDM) and JEITA (`V_TS-60C` 178 mV hot disable, `V_TS-45C` 278 mV reduces `V_REG` to 4.06 V, `V_TS-10C` 790 mV half charge).
+- Misprints: p10 `V_TS-EN-100k` says `BQ24090/2` instead of `BQ24091/3`; p1/p17 state `150 C` thermal shutdown vs `155 C` in Table 8.6 (p10); Table 8.1 (p6) lists non-existent `ASI, ASO`.
+- `input_capacitor`/`output_capacitor`: Table 7-1 (p5) gives `1..10 uF` range; typical application (p1, p27) uses `1 uF`. `land_below` (p41): copper pad is `2.2 x 3.1 mm` (solder-mask opening `1.83 x 1.89 mm`).

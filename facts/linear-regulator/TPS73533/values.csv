@@ -1,0 +1,39 @@
+item,least,typical,most,unit,condition,page
+output_voltage,-,3.3,-,V,-,20
+output_tolerance,-2,-,2,%,; 1mA..500mA VOUT+0.5V..6.5V typ +-1%,7
+reference_voltage,-,-,-,-,-,-
+adjust_current,-,-,-,-,-,-
+adjust_range,-,-,-,-,-,-
+dropout,-,280,500,mV,iout=500mA,7
+current_limit,800,1170,1900,mA,-,7
+short_current,-,-,-,-,-,-
+quiescent_current,-,45,65,uA,iout=10mA..500mA,7
+loaded_current,-,-,-,-,-,-
+shutdown_current,-,0.15,1,uA,-,7
+line_regulation,-,0.02,-,%/V,vin=vout+0.5V..6.5V,7
+load_regulation,-,0.005,-,%/mA,iout=500uA..500mA,7
+startup_time,-,45,-,us,; CNR=none,7
+input_capacitor,-,1,-,uF,-,5
+output_capacitor,2,2,-,uF,; Table 6.3 NOM 2uF (p.5) min 2uF (p.4/p.14) typ 2.2uF (p.4/p.13),5
+output_esr,-,-,1,ohm,-,14
+discharge_ohms,-,-,-,-,-,-
+reverse,-,diode,-,-,-,11
+enable_high,1.2,-,-,V,-,7
+enable_low,-,-,0.4,V,-,7
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,high,-,-,-,7
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,0.03,1,uA,; VEN=VIN=6.5V,7
+lockout_rise,1.9,2.2,2.65,V,-,7
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,-,70,-,mV,-,7
+theta_jb,-,19.3,-,C/W,-,6
+theta_jc_bottom,-,11.8,-,C/W,-,6
+junction_most,-,-,150,C,-,5
+shutdown_temperature,-,165,-,C,-,7
+shutdown_release,-,145,-,C,-,7
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,IN,-,-,pin=EN,5
+counts_from,-,IN,-,-,pin=OUT,5

@@ -1,0 +1,9 @@
+- Constant-current boost LED driver: FB regulates to 200 mV (dimmable by PWM or EasyScale 1-wire on CTRL); VO min on p. 4 is printed as VIN.
+- CTRL is marked open-drain because EasyScale acknowledge pulls it low via an internal open-drain MOSFET (p. 6, 16-17); VACKNL is specified with 15 kohm pull-up to VIN (no sink current rating; p. 17 advises limiting push-pull contention to 500 uA).
+- enable_open is off due to the internal 800 kohm (400..1600 kohm) CTRL pull-down resistor on p. 5, though the text does not explicitly state open-pin behavior.
+- Only PWM-switching no-load IQ (2.3 mA max, p. 5) is given; no non-switching IQ is printed.
+- Soft-start ramps FB in 32 steps of 213 us (tstep, p. 5, 9) with a 5 ms half-current-limit period (tHalf_LIM, 0.7 A typ); no total soft-start time is printed.
+- Open-LED OVP latches off only when both SW > Vovp (38 V typ) and FB < 50% Vref persist for 8 clock cycles (p. 5, 9); CTRL must be toggled to restart.
+- Recommended Operating Conditions (p. 4) give L 10..22 uH, CIN 1 uF min, CO 1..10 uF; typical application (p. 1, 12) uses 10 uH, 4.7 uF, 1 uF, and 220 nF on COMP.
+- Table 7.2 (p. 4) states PWM dimming fdim 5..100 kHz, while section 9.2.1.2.2 (p. 14) recommends 6.5..100 kHz to avoid entering EasyScale mode.
+- Section 9.3 (p. 20) warns that stepping VFB from 0 mV via EasyScale can bypass soft-start and damage SW.

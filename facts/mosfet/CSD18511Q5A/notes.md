@@ -1,0 +1,6 @@
+- Revision is `*` (initial release, Dec 2016); TI `.B` plating variants (`CSD18511Q5A.B`, `CSD18511Q5AT.B`) omitted per rules.
+- `theta-ja`: Section 5.2 Thermal Information (p. 3) gives only MAX 50 C/W on 1-in^2 2-oz Cu (p. 4 also shows MAX 125 C/W on minimum pad); p. 1 AMR footnote (1) cites typical 40 C/W for the 3.1 W and 27 A ambient ratings.
+- `transconductance`: p. 3 prints `g_fs = 5.2 S` (TYP at V_DS = 20 V, I_D = 24 A), copied as printed, though Figure 3 (p. 5) shows a much steeper transfer slope (~150 S).
+- `on_ohms_hot`, `plateau`, `diode_current`, and `theta_jl` are not printed in any table (only curves for Figures 4, 7, 8).
+- `case.csv` body dimensions taken from Section 7.1 (p. 8, first printed, full MIN/NOM/MAX). Appended DQJ0008A outline (p. 12, 02/2025) omits NOM values and A MIN, gives basic pitch 1.27 mm, and lists `below_along` as 3.91..4.11 mm (vs D2 = 3.61..4.02 mm on p. 8). Drain-side lead stub `H` is 0.41..0.71 mm (`L` = 0.51..0.71 mm on pins 1-4).
+- `lands.csv` used because the drain EP merges asymmetrically with pins 5-8 and pins 1-4 (0.75 mm) differ in length from pins 5-8 (0.655 mm). Taken from DQJ0008A Example Board Layout (p. 13) with self-consistent nominal coordinates (p. 9 gives equivalent min/max ranges without pitch and with inconsistent F4/F5 vs F3 stackup); optional 0.2 mm thermal vias omitted.
