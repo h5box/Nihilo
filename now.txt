@@ -1,6 +1,6 @@
 m-grip4: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blower/grip fab --effort 4
-the undisturbed device: 1 of 5 runs after 2 min, waiting for `levels` (2 min so far)
-the undisturbed device: 2 of 5 runs
-the undisturbed device: 3 of 5 runs
-the undisturbed device: 4 of 5 runs
 looking for the moments at which an attack hurts most
+bringing the device to the moments at which the attacks begin
+7 attacks that are cheap and often deadly; scenario `levels`, 5.7 s long, is the judge of most
+attacks: 0 of 7 runs after 30 s, waiting for `supply c1 reversed` (30 s so far), `supply c2 reversed` (30 s so far), `supply c3 reversed` (30 s so far) and 1 more
+attacks: 0 of 7 runs after 60 s, waiting for `supply c1 reversed` (60 s so far), `supply c2 reversed` (60 s so far), `supply c3 reversed` (60 s so far) and 1 more
