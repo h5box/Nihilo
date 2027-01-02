@@ -1,6 +1,6 @@
-parts-reg982-1: part 8ff0e464f039f16c0c569d3783eda40dbf9b051c packages 1
+parts-reg982-2: part 8ff0e464f039f16c0c569d3783eda40dbf9b051c packages 2
+test what_nobody_can_order_is_refused ... ok
 test what_the_two_readers_can_differ_in ... ok
 test which_way_round_pads_run ... ok
 test what_looks_and_listens_gets_an_opening ... ok
-test tables_become_packages has been running for over 60 seconds
 test tables_become_packages ... ok
