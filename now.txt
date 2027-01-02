@@ -1,6 +1,6 @@
 make-hub-3: judge 87dba1bd4757b94bc134bf6b7c09132be9961ac6 examples/arm6/hub fab --effort 4
-what the device does by itself when the world changes: 11 of 16 runs
-what the device does by itself when the world changes: 12 of 16 runs after 3 min, waiting for `works` (49 s so far)
-what the device does by itself when the world changes: 15 of 16 runs
-the device at other supplies: 0 of 12 runs after 30 s, waiting for `host at 5 V` (30 s so far), `host at 5.5 V` (30 s so far), `host at 4.75 V` (30 s so far) and 1 more
-the device at other supplies: 1 of 12 runs
+attacks: 12 of 536 runs after 5 min, waiting for `supply host sags to 2.5V` (4 min so far), `supply host falls and rises slowly` (3 min so far), `supply host behind 3Ω of cable` (71 s so far) and 1 more
+13/536 attacks, about 3.3 h left, last supply host behind 3Ω of cable
+attacks: 14 of 536 runs after 6 min, waiting for `supply host sags to 2.5V` (5 min so far), `supply host falls and rises slowly` (4 min so far), `supply host plugged in under voltage` (34 s so far) and 1 more
+attacks: 14 of 536 runs after 7 min, waiting for `supply host sags to 2.5V` (5 min so far), `supply host falls and rises slowly` (4 min so far), `supply host plugged in under voltage` (64 s so far) and 1 more
+attacks: 14 of 536 runs after 7 min, waiting for `supply host sags to 2.5V` (6 min so far), `supply host falls and rises slowly` (5 min so far), `supply host plugged in under voltage` (2 min so far) and 1 more
