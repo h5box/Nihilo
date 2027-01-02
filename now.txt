@@ -1,6 +1,6 @@
 judge-t-nihilo2: test ce7c99156b99d28ce689cf80d41757d886894969 -p nihilo
-test a_board_on_the_page ... ok
-test a_brain_hears_that_nothing_runs ... ok
-test a_brain_in_python ... ok
-test a_brain_that_looks ... ok
-test a_browser_comes ... ok
+test it_does_what_its_source_says has been running for over 60 seconds
+test it_does_what_its_source_says ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 99.83s
+     Running tests/duck.rs (/opt/nihilo-worker/target/debug/build/nihilo/fbd0f86c310d5912/out/duck-fbd0f86c310d5912)
+running 2 tests
