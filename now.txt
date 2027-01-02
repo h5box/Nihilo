@@ -1,6 +1,6 @@
 pp-grip-fab-2: judge 55c25bb639a61533a4790e39174840f1588a699e examples/blower/grip fab --effort 4
-letting the device come to work for `off-and-on`: 60 s so far
-playing `off-and-on`: 30 s so far
-playing `off-and-on`: 60 s so far
-playing `off-and-on`: 2 min so far
-watching whether the device stays at work while `turbo` moves its supplies
+playing `short-of-50-mohm`: 60 s so far
+watching whether the device stays at work while `short-of-100-mohm` moves its supplies
+playing `short-of-100-mohm`: 30 s so far
+playing `short-of-100-mohm`: 60 s so far
+watching whether the device stays at work while `half-broken-transistor` moves its supplies
