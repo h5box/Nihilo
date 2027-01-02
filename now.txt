@@ -1,6 +1,6 @@
 pp-grip-fab: judge a45914509665ec2814d41c15e14868eb3ec248d4 examples/blower/grip fab --effort 4
-a good board in the jig
-to come: the attacks, then build/fab is written; then its test, 256 good boards and 441 with a mistake each, those twice, roughly 16 min
-building the device
-watching whether the device stays at work while `levels` moves its supplies
-watching whether the device stays at work while `off-and-on` moves its supplies
+watching whether the device stays at work while `drawer` moves its supplies
+watching whether the device stays at work while `switches-on-softly` moves its supplies
+watching whether the device stays at work while `full-speed` moves its supplies
+watching whether the device stays at work while `twelve-amps` moves its supplies
+watching whether the device stays at work while `eighteen-amps` moves its supplies
