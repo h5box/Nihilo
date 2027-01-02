@@ -64,7 +64,7 @@ from = "nihilo 0.1.0"
 
 [packages."my/bench"]
 version = "0.1.0"
-sha256 = "5c165242006dd62a2c455cfdccc783932895b20d69665cfd646efa5f2eae1d6c"
+sha256 = "17e09662d1bef20951714cda14076910b9554f98462f7863613394728ec22274"
 from = "project"
 
 [packages."my/buck"]

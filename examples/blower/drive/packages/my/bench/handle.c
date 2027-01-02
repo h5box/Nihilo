@@ -8,7 +8,7 @@
 #define EVERY (50 * NH_MS)
 #define BIT_PS 8680556u
 
-enum { ROOM = 256 };
+enum { ROOM = 4096 };
 
 typedef struct handle_state {
     uint16_t first, waiting;
