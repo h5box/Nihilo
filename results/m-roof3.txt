@@ -1,0 +1,104 @@
+judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/blind/roof-window fab --effort 4
+passed, code 0, 4848 s
+
+warning[C025]: reg5 would reach 202 °C with 70mA; its limit is 125 °C
+warning[C024]: fuse may stop at 1.14A already, and what is behind it takes up to 1.2A
+warning[C025]: reg5 would reach 202 °C with 70mA; its limit is 125 °C
+warning[J007]: win/between is still on win/gear.HINGE, which moves joint hinge now
+warning[B009]: nobody says how heavy what turns with the shaft of win/gear is: until a model does so in a simulation, it counts nothing
+warning[S006]: win/fuse.OVP left the guaranteed level 16 times in `set_up_first` without switching
+warning[P001]: wall, as the machine loads it: the board comes close to its limit at 14 mm 46 mm: 79 C of 85 C
+warning[P001]: win, as the machine loads it: if the worst second of a scenario lasted: the board gets 87 C hot at 72 mm 26 mm, its limit is 85 C, too hot after 165 s
+warning[P002]: win, as the machine loads it: rs.phy.VCC may get 3V of V3V3 and needs 3V: its source may make only 3V, copper loses 157.2uV on the way there and 309.2uV in ground
+warning[P013]: wall: V24 is made for 1.2A, and 177mA is the most that any scenario brings (`probe_lost`): P001, P002 and P003 have judged no more than that
+warning[P013]: wall: VCABLE is made for 1.2A, and 154mA is the most that any scenario brings (`probe_lost`): P001, P002 and P003 have judged no more than that
+warning[P013]: wall: V3V3 is made for 70mA, and 26.4mA is the most that any scenario brings (`cable_shorted`): P001, P002 and P003 have judged no more than that
+warning[P013]: wall: GND is made for 1.2A, and 170mA is the most that any scenario brings (`probe_lost`): P001, P002 and P003 have judged no more than that
+warning[P002]: window: rs.phy.VCC may get 3V of V3V3 and needs 3V: its source may make only 3V, copper loses 141.2uV on the way there and 132.6uV in ground
+warning[P013]: window: V24 is made for 1A, and 278mA is the most that any scenario brings (`slipped_a_little`): P001, P002 and P003 have judged no more than that
+warning[P013]: window: VMOT is made for 1A, and 277mA is the most that any scenario brings (`slipped_a_little`): P001, P002 and P003 have judged no more than that
+warning[P013]: window: V3V3 is made for 70mA, and 12.8mA is the most that any scenario brings (`play`): P001, P002 and P003 have judged no more than that
+warning[P013]: window: GND is made for 1A, and 262mA is the most that any scenario brings (`slipped_a_little`): P001, P002 and P003 have judged no more than that
+warning[P013]: window: OUT1 is made for 1A, and 315mA is the most that any scenario brings (`slipped_a_little`): P001, P002 and P003 have judged no more than that
+warning[P013]: window: OUT2 is made for 1A, and 315mA is the most that any scenario brings (`slipped_a_little`): P001, P002 and P003 have judged no more than that
+warning[P013]: window: M1 is made for 1A, and 315mA is the most that any scenario brings (`slipped_a_little`): P001, P002 and P003 have judged no more than that
+warning[P013]: window: M2 is made for 1A, and 315mA is the most that any scenario brings (`slipped_a_little`): P001, P002 and P003 have judged no more than that
+warning[P013]: window: SENSE is made for 1A, and 128mA is the most that any scenario brings (`slipped_a_little`): P001, P002 and P003 have judged no more than that
+warning[R006]: tolerance device 5: fuse.OVP left the guaranteed level 15 times without switching: another chip of the same type may switch there
+warning[R021]: mad in pencil: firmware gone mad breaks `expect between never "30 N"` of `pencil`: at 400ms, with all pins open
+warning[R003]: window: mad in tight: rs.phy.R: driven current of 50.84mA, the limit is 8mA; the same goes for `r_plug`, `reg5` (also `mad in pencil`, `mad in saucer` and 3 more)
+warning[R021]: mad in saucer: firmware gone mad breaks `expect between never "20 N"` of `saucer`: at 400ms, with all pins open
+warning[R021]: mad in finger: firmware gone mad breaks `expect between never "12 N"` of `finger`: at 400ms, with all pins open
+warning[R021]: mad in tight: firmware gone mad breaks `expect between never "12 N"` of `tight`: at 400ms, with all pins open
+warning[Q002]: window: the jig cannot feed OTHER: no contact reaches it. The board is only measured while it is off
+warning[B004]: no package says what brakes the shaft of win/gear: the written file has no friction of it
+closes_when_cool passed
+saucer_in_the_gap passed
+finger_in_the_gap passed
+finger_and_play passed
+towel_in_the_gap passed
+play_in_the_gear passed
+held_while_it_opens passed
+stays_and_obeys passed
+cable_torn   passed
+one_wire_torn passed
+box_at_the_door_hangs passed
+power_cut    passed
+magnet_lost  passed
+magnets_turned passed
+too_weak_says_so passed
+clocks_apart passed
+  drawn     roof as the box or cylinder of its source, for it has no `body`
+  drawn     sash as the box or cylinder of its source, for it has no `body`
+wall
+vent-wall 1.0.0: 4 scenarios passed, 31 promises kept
+attacks   220 survived, 2 not judged
+          judged by scenario `shows_and_warns`, 1.3 s long, unless a finding names another
+            and some once more in `cable_shorted`, while fuse takes 1.6W
+            and `stimulus probe.slope at 1.01` and 9 more from the first moment of `probe_lost`, `ajar_is_not_closed`, `cable_shorted` as well
+heat      reg5 at 78 C inside, with 55 C around the device
+test      finds 75 % of 330 assembly mistakes in 152 s, with 21 contacts and 4 plugs
+          95 % of the 262 that an instrument can show; only looking finds 61
+          a board passes even without buzzer.dfly, buzzer.q, d_cable, d_spark, d_surge
+outside   84.8 x 68.8 x 26.9 mm, and 1.0 mm stand out of the lid, no lower because of oled; oled lies 3.2 mm deep in its window
+          without what is plugged into j_data, j_power, j_probe, j_supply: a plug in its socket makes it larger
+weight    70 to 142 g
+cost      15.54 USD per device at 10 pieces, the work of printing, shipping and taxes not included
+          parts 8.69, bare boards 0.66, set-up and stencil 0.97, feeders 3.68, surface joints 0.23, placement check 0.04, printed plastic 1.23, screws 0.03
+no room for the names of C10, C11, R19
+build/fab: 51 files; order.md says how to order, `nihilo deploy` prepares it
+build/view.html: the page for whoever decides
+taken over from earlier runs: 1835281 of 4426193 answers of simulations (3002 had to start)
+/opt/nihilo-worker/cache-79c921c8c45f holds 306 MB, so that the next run is short, and may be deleted: results take up to 8192 MB (NIHILO_CACHE_MB), what was compiled goes 30 days after its last use
+window
+vent-window 1.0.0: 17 scenarios passed, 73 promises kept
+attacks   292 survived, 4 not judged
+          judged by scenario `obeys`, 1.3 s long, unless a finding names another
+            and some once more in `foreign_wire`, while slip takes 1.5W
+            and some once more in `towel_half_way`, while between takes 290mW
+            but by `foreign_wire`, which looks at what they do: `stimulus enc.offset at 1mm` and 1 more
+            but by `foreign_wire_at_rest`, which looks at what they do: `stimulus enc.noise at 0` and 2 more
+            but by `held`, which looks at what they do: `stimulus enc.linearity at -1` and 2 more
+            and `tolerance device 2` and 9 more from the first moment of `foreign_wire_at_rest`, `held`, `foreign_wire`, `pencil` and 12 more as well
+heat      reg5 at 73 C inside, with 55 C around the device
+          busiest second lasting: reg5 at 75 C after ten minutes, 75 C for good
+test      finds 62 % of 401 assembly mistakes in 155 s, with 22 contacts and 3 plugs
+          93 % of the 267 that an instrument can show; only looking finds 126
+          a board passes even without bead1, bead2, d_isen1, d_isen2, d_m1, d_m2 and 5 more
+outside   94.8 x 64.8 x 24.1 mm, no lower because of d_surge
+          without what is plugged into j_data, j_motor, j_power: a plug in its socket makes it larger
+weight    144 to 191 g
+cost      20.60 USD per device at 10 pieces, the work of printing, shipping and taxes not included
+          parts 12.70, bare boards 0.66, set-up and stencil 0.97, feeders 4.30, surface joints 0.30, placement check 0.04, printed plastic 1.24, printed solids 0.35, screws 0.03
+no room for the names of C21
+build/fab: 60 files; order.md says how to order, `nihilo deploy` prepares it
+build/view.html: the page for whoever decides
+taken over from earlier runs: 3978293 of 10809879 answers of simulations (11029 had to start)
+/opt/nihilo-worker/cache-79c921c8c45f holds 1491 MB, so that the next run is short, and may be deleted: results take up to 8192 MB (NIHILO_CACHE_MB), what was compiled goes 30 days after its last use
+what was judged of each board alone, and counts here:
+  wall: judged alone, 4 scenarios passed, 220 attacks survived, its test finds 75 %, 11 things that nobody has judged
+  window (win): judged alone, 17 scenarios passed, 292 attacks survived, its test finds 62 %, 17 things that nobody has judged
+greenhouse-vent 1.0.0: 2 devices, 2 units
+The devices of 10 machines cost 358.28 USD with what the cables take, by prices of which the oldest is of 2026-12-23
+build/fab: 129 files; order.md says how to order, `nihilo deploy` checks it once more
+build/fab/report/view.html: the machine in motion
