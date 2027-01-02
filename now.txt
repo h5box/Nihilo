@@ -1,6 +1,6 @@
 m-duck3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/duck/board fab --effort 4
-what takes power: 13 of 18 runs
-what takes power: 14 of 18 runs
-what takes power: 15 of 18 runs
-what takes power: 15 of 18 runs after 3 min, waiting for `button` (76 s so far), `program_lets_go` (52 s so far), `empty` (45 s so far)
-what takes power: 16 of 18 runs
+what the world does: 49 of 102 runs
+what the world does: 50 of 102 runs
+what the world does: 51 of 102 runs
+what the world does: 52 of 102 runs
+what the world does: 52 of 102 runs after 19 min, waiting for `s8.inertia` (2 min so far), `s8.high` (59 s so far), `s8.temperature` (59 s so far) and 1 more
