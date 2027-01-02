@@ -1,6 +1,6 @@
 judge-t-nihilo2: test ce7c99156b99d28ce689cf80d41757d886894969 -p nihilo
-test battery has been running for over 60 seconds
-test gripper has been running for over 60 seconds
 test lever has been running for over 60 seconds
 test lever ... ok
 test sentinel has been running for over 60 seconds
+test sentinel ... ok
+test walker has been running for over 60 seconds
