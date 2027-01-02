@@ -70,6 +70,7 @@ The three longest parts of a full run, by the clock of run 53251223709 on 79c921
 | `simulator 2` | 40: 25 of tests | **10.8 are no test: `apt-get` fetched the 110 MB of `gcc-arm-none-eabi` at 180 kB/s** and stood still twice for five minutes; `simulator 1` had it within 44 s in the same run. `small` 7: `spoilt_joints_are_refused` 4.5 |
 
 Done since: that compiler is kept for a month by the parts that need it, and fetched anew when what is kept is broken. The examples are checked two at a time: 264 s instead of 448 on four cores with
-nothing beside them. What is left of it is one of them, `arm6`, whose bodies take four minutes when nothing is known. Not done: begin the longest test of a program first.
+nothing beside them. What is left of it is one of them, `arm6`, which takes 245 s when nothing is known: 165 s for what may fail while `estop` is
+pressed, 72 s for its solids and what they bear, 8 s for the ends of its joints. Not done: begin the longest test of a program first.
 
 Still open: one attack in `grip` (`drive.reckons`) takes 28 minutes on one processor while three wait the first time; and a resistor of another value voids all that was asked of a board.
