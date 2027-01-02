@@ -141,7 +141,7 @@ fn standing(d: &Design, part: PartId, layer: Face) -> Vec<Claim> {
             OpeningKind::Plug | OpeningKind::Window => {
                 Some(Claim { area: around((x, y), (w + 2.0 * VIEW_MM, h + 2.0 * VIEW_MM)), corner_mm: 0.0 })
             }
-            OpeningKind::Light | OpeningKind::Button => Some(disc((x, y), w.max(h) / 2.0 + VIEW_MM)),
+            OpeningKind::Light | OpeningKind::Button | OpeningKind::Shaft => Some(disc((x, y), w.max(h) / 2.0 + VIEW_MM)),
         }
     };
     let views = d.body(part).openings.iter().filter(|_| layer == Face::Top).filter_map(view);

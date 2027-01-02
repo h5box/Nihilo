@@ -225,7 +225,7 @@ pub fn case(d: &Design, l: &Layout) -> Enclosure {
                     s.add(inside - 1.2, inside - 0.2, &[circle(c, w / 2.0 + 0.8)]);
                     plungers.push(s);
                 }
-                OpeningKind::Light => lid.cut(0.0, top, &[circle(c, w / 2.0)]),
+                OpeningKind::Light | OpeningKind::Shaft => lid.cut(0.0, top, &[circle(c, w / 2.0)]),
                 OpeningKind::Vent => (-1..=1).for_each(|i| {
                     let y = c.1 + 2.0 * f64::from(i);
                     lid.cut(0.0, top, &[rounded_rect((c.0 - w / 2.0, y - 0.4), (c.0 + w / 2.0, y + 0.4), 0.4)]);

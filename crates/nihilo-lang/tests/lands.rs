@@ -181,6 +181,36 @@ fn sharing(packages: &[(&str, &str)], main: &str) -> Result<Design, String> {
     }
 }
 
+/// One part in two lengths: what the case opens for the one is not what it opens for the other.
+#[test]
+fn a_footprint_has_openings_of_its_own() {
+    let pads = "dual 2 pitch 1mm span 4mm pad 1mm x 1mm";
+    let part = |long: &str| {
+        format!(
+            "part Turn {{ class switch; pin 1 A passive; pin 2 B passive; param long number 0; source {{ by-hand }}
+             footprint \"SHORT\" {{ {pads} }}
+             footprint \"LONG\" {{ {pads}; {long} }}
+             body 3mm x 3mm x 2mm; opening shaft 7mm x 7mm at 0mm 0mm 15mm }}
+             device D {{ net GND ground; u: Turn; board {{ size 30mm x 30mm }} }}"
+        )
+    };
+    let tips = |long: &str| {
+        sharing(&[], &part(long)).map(|d| {
+            let of = |i: usize| d.def(0).footprints[i].body.as_ref().unwrap_or(&d.def(0).body).clone();
+            [of(0).tip_mm(), of(1).tip_mm(), of(1).top_mm()]
+        })
+    };
+    assert_eq!(tips("body 3mm x 3mm x 4mm"), Ok([15.0, 15.0, 4.0]));
+    // In whatever order they stand.
+    for long in
+        ["body 3mm x 3mm x 4mm; opening shaft 7mm x 7mm at 0mm 0mm 20mm", "opening shaft 7mm x 7mm at 0mm 0mm 20mm; body 3mm x 3mm x 4mm"]
+    {
+        assert_eq!(tips(long), Ok([15.0, 20.0, 4.0]), "{long}");
+    }
+    let bare = tips("opening shaft 7mm x 7mm at 0mm 0mm 20mm").unwrap_err();
+    assert!(bare.starts_with("E022 footprint LONG has an `opening`, and no `body`"), "{bare}");
+}
+
 #[test]
 fn a_footprint_is_shared() {
     let two = |d: &str| format!("footprint \"TWO\" {{ dual 2 pitch 1mm span {d} pad 1mm x 1mm }}");

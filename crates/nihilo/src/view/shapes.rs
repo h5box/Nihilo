@@ -263,6 +263,7 @@ pub fn shape(d: &Design, part: PartId, stuffs: &mut Palette) -> Shape {
         _ if has(OpeningKind::Plug) => s.housing(stuffs),
         PartClass::Connector if fp.pads.iter().any(|p| p.kind == PadKind::Tht) => s.header(stuffs),
         PartClass::Switch if has(OpeningKind::Button) => s.button(stuffs),
+        _ if has(OpeningKind::Shaft) => s.knob(stuffs),
         PartClass::Display => s.display(stuffs),
         _ => s.package(stuffs),
     }
@@ -682,6 +683,21 @@ impl Subject<'_> {
         let radius = 0.32 * self.body.size_mm.0.min(self.body.size_mm.1);
         s.disc(self.centre, radius + 0.25, (plate - 0.05, plate + 0.01), 0.0, dark);
         s.disc(self.centre, radius, (plate - 0.05, rest.max(plate + 0.1)), 0.1, dark);
+        self.legs(&mut s, stuffs);
+        self.through(&mut s, self.low + 0.3, stuffs);
+        s
+    }
+
+    /// A case with a shaft for a knob. How thick that is the package does not say: some four fifths of its hole, as where a bush of 7 mm goes
+    /// with a shaft of 6.
+    fn knob(&self, stuffs: &mut Palette) -> Shape {
+        let steel = stuffs.add(STEEL);
+        let case = stuffs.add(Stuff { rgb: rgb(&self.body.color).unwrap_or(STEEL.rgb), ..STEEL });
+        let mut s = Shape::default();
+        s.block(self.plan, (self.low, self.top), 0.12, case);
+        for o in self.body.openings.iter().filter(|o| o.kind == OpeningKind::Shaft) {
+            s.disc((o.at_mm.0, o.at_mm.1), 0.4 * o.clear_mm().0, (self.top - 0.05, o.at_mm.2.max(self.top + 0.1)), 0.3, steel);
+        }
         self.legs(&mut s, stuffs);
         self.through(&mut s, self.low + 0.3, stuffs);
         s

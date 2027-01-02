@@ -724,7 +724,7 @@ fn opens(d: &mut Design, part: PartId, (w, h): (f64, f64)) -> Result<(), Diag> {
     };
     let new = Opening { size_mm: (w, h), ..old };
     let (has, needs) = (new.clear_mm(), old.clear_mm());
-    let is_round = matches!(old.kind, OpeningKind::Button | OpeningKind::Light | OpeningKind::Sound);
+    let is_round = old.kind.is_round();
     if is_round && w != h {
         return wrong(format!("the opening for {name} is round"), format!("one number is its diameter: `opens {name} {w}mm`"));
     }

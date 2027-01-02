@@ -31,7 +31,7 @@ at 06:52 to a `fab` that passes at 07:07, 15 minutes, with two rounds of `fab` o
 
 ### To be repaired before the release
 
-- **The case of a knob cannot be closed, and everything is green.** The shaft of `switch/ec11e` ends 24.5 mm above the board; its package says so in a comment, and gives `opening button`. `fab`
+- **The case of a knob cannot be closed, and everything is green.** REPAIRED: `opening shaft`, a round hole and no cap, with the tip of the shaft as its height. What was wrong: the shaft of `switch/ec11e` ends 24.5 mm above the board; its package says so in a comment, and gives `opening button`. `fab`
   prints a solid cap for it, `button-SW1.stl`, 9.5 mm across, in the very place of the shaft, and a lid of ordinary height over it all. `nihilo init`, a `Knob` and `fab --draft` show it. The page shows a flat button. `outside .. 14.9 mm` ought to be some 31 mm, and a
   `limits size` is judged by the wrong number. `switch/pec11r` has the same line. A knob wants a round hole and its height; there is no kind of `opening` for that which does not print a cap or call it a window.
 - **The README's own example warns that it fails, and it does not.** `fab` of an untouched `sentinel`: "warning[R012]: `boot` breaks promises before anybody attacks the device: expect term "monitor 0.1.0" by 1s (seen:
@@ -47,6 +47,7 @@ at 06:52 to a `fab` that passes at 07:07, 15 minutes, with two rounds of `fab` o
   program was not said. The page inside the archive points 59 times to `docs/` and `examples/`, pictures too, and none of that is there: it now says so and names `nihilo explain`. Better still
   would be links that lead to the repository on the web, in the copy that goes into the archive. Nobody has tried the line for macOS and Windows.
 - **Numbers and a sentence of the README were of an older program.** REPAIRED. 9 scenarios and 32 promises instead of 8 and 25, 49 files, 92 s with 9 contacts; `check` of `wifi` no longer warns of its radio module, since the template has another one.
+  And the sentence that `fab` refuses `battery` for 9 V in the place of its cell: `fab --test-later` of the template as it comes writes the board, after 15 min 43 s and 309 attacks.
 
 ### Later
 

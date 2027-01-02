@@ -421,8 +421,13 @@ pub fn places(s: &Show, page: &Path, screens: Vec<Value>) -> Value {
         let plan = corners(p, RectMm { x0: x - w / 2.0, y0: y - h / 2.0, x1: x + w / 2.0, y1: y + h / 2.0 });
         let pads: Vec<(f64, f64)> = d.footprint(p.part).pads.iter().flat_map(|q| corners(p, pad(q))).collect();
         let all: Vec<(f64, f64)> = plan.iter().copied().chain(pads.iter().copied()).collect();
-        // The button of a switch may stand out of its body.
-        let top = b.openings.iter().filter(|o| o.kind == OpeningKind::Button).map(|o| o.at_mm.2).fold(z + high, f64::max);
+        // The button of a switch may stand out of its body, and a shaft does.
+        let top = b
+            .openings
+            .iter()
+            .filter(|o| matches!(o.kind, OpeningKind::Button | OpeningKind::Shaft))
+            .map(|o| o.at_mm.2)
+            .fold(z + high, f64::max);
         let inner = if high > 0.0 { around(d, below, &plan, (z, z + high)) } else { around(d, below, &pads, (0.0, 0.0)) };
         (inner, around(d, below, &all, (-b.leads_mm.max(0.2), top)))
     };
