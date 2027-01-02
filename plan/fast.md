@@ -62,4 +62,8 @@ first round and some 8 s in each of two others, begun late while three processor
 The longest of our own tests, `a_thermal_fuse` (faults) and `machines_of_another_reader` (mad), nine and seven minutes of a full run: the first waits behind each fault until
 the heat rests, up to 600 simulated seconds, which is what it promises; the second plays 74 devices. Nothing in them is done twice, as far as that was looked at.
 
+The board of `joint24` in the tests (`pairs joint`): 66 minutes before, 26 since places that lack a connection are not cooled any more, on a circuit that has been changed since. The
+examples laid out with `--effort 4` gain nothing measurable from it and change in nothing: `cargo test -p nihilo --lib the_boards_of_examples_1 -- --ignored --nocapture`, up to `_8`, has a line
+for each, and takes up to 75 minutes a piece.
+
 Still open: one attack in `grip` (`drive.reckons`) takes 28 minutes on one processor while three wait the first time; and a resistor of another value voids all that was asked of a board.
