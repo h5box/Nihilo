@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"LMR23610 SIMPLE SWITCHER® 36-V, 1-A Synchronous Step-Down Converter",,,,,1
+document,SNVSAH4C,,,,,1
+revision,C,,,,,1
+date,FEBRUARY 2018,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lmr23610.pdf,,,,,-
+sha256,24c692b94ec8fc0623ce76fa441526fa37a355fe60652de590fb9f4c14836dc8,,,,,-
+pages,37,,,,,-
+number,LMR23610ADDAR,HSOIC-8,-40C..125C,reel 2500,-,28
+number,LMR23610ADDA,HSOIC-8,-40C..125C,tube 75,-,28

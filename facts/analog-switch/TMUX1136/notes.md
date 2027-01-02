@@ -1,0 +1,7 @@
+- Two independent 2:1 SPDT switches: SEL1 selects S1B (0) or S1A (1) to D1; SEL2 selects S2B (0) or S2A (1) to D2 (Table 7-1, p. 21).
+- amps: Abs Max gives I_DC +-10% referring to Section 5.3 I_DC; took first line 150mA at Tj=25C (derates to 120/60/50mA at Tj=85/125/130C, p. 4).
+- watts: P_tot = 500mW holds up to TA=53C for DGS(VSSOP), derating linearly above 53C by 5.16mW/C (p. 4 footnote 4).
+- No t_ON/t_OFF specified (no EN pin); only channel transition time t_TRAN is given (12ns typ, 19ns max at VDD=5V+-10%, 10% output change, p. 6, 15).
+- Logic inputs SEL1/SEL2 have fail-safe logic up to 5.5V operating (6V abs max) regardless of VDD (p. 4, 19).
+- Signal pins SxA/SxB/Dx support rail-to-rail 0V to VDD (signal_low=0V, signal_high=0V from VDD, p. 4).
+- Section 5.1 has T_J max 150C only (no operating T_J range in Section 5.3), so junction is -..150C per forms.md s.4.

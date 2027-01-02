@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,CSD18534Q5A 60 V N-Channel NexFET Power MOSFET,,,,,1
+document,SLPS389D,,,,,1
+revision,D,,,,,1
+date,JUNE 2015,,,,,1
+address,https://www.ti.com/lit/ds/symlink/csd18534q5a.pdf,,,,,-
+sha256,27386cba7c8d22585a15fc5a21ac5b9ee97187c3e4e89f3510f901569755a111,,,,,-
+pages,12,,,,,-
+number,CSD18534Q5A,VSONP-8,-55C..150C,reel 2500,-,11
+number,CSD18534Q5AT,VSONP-8,-55C..150C,reel 250,-,11

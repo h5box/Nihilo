@@ -1,0 +1,7 @@
+- SW to PGND is rated -1 V to VIN+0.3 V DC, and -5 V to 42 V for <10 ns transients; AGND to PGND is +-0.3 V (p. 4).
+- EN/SYNC cannot be left floating (p. 3, 11); Table 6.5 gives VEN_H = 1.4..1.7 V and VEN_HYS = 0.4 V typ (no falling threshold row, though prose on p. 11/16 says <1 V typ shuts down) plus VWAKE = 0.4 V min, and IEN is 10/100 nA at VEN=2 V (1 uA max at VEN=36 V).
+- External VCC pin requires at least a 2.2 uF, 16 V ceramic bypass capacitor and must not be externally loaded or shorted (p. 3, 12, 20).
+- Table 6.4 (p. 5) prints RthJB = 23.4, RthJC(bot) = 23.4, RthJC(top) = 5.9, and psiJT = 45.8 C/W (> RthJA = 42.0 C/W, likely a misprint); copied as printed.
+- Sections 6.3 and 6.5 give only TJ (-40..125 C); ambient (-40..125 C) comes from Op temp in the Package Option Addendum (p. 28).
+- Table 1 (p. 17) COUT values (82 uF at 3.3 V) are after derating; CIN = 10 uF is from Figure 21 (Section 8.2.2.7 recommends 4.7..10 uF), and CBOOT = 470 nF is from p. 3 (Section 7.3.7 allows 0.1..0.47 uF).
+- Two DDA drawings are appended: case.csv uses the first printed (DDA R-PDSO-G8, pp. 31-33, copper EP land 2.95x4.90 mm); DDA0008B (pp. 34-35) has exposed pad 2.11..2.71 x 2.8..3.4 mm and land centres 5.4 mm with 1.55x0.6 mm pads.

@@ -1,0 +1,5 @@
+- `theta-ja` = 50 C/W comes from Table 5.2 (p. 3, max on 1 sq in 2 oz Cu; p. 4 also shows 125 C/W max on minimum pad); footnote (1) on p. 1 quotes typical R_thetaJA = 40 C/W for the 13 A / 3.1 W T_A = 25 C ratings.
+- Continuous body diode current, gate plateau voltage, and hot R_DS(on) (>100 C) are not tabulated (only curves in Figs. 4, 7, 8 on p. 5-6).
+- `case.csv` uses L (0.51..0.71 mm) for `lead_length` (drain tabs H are 0.41..0.71 mm) and E2 (3.38..3.78 mm) for `below_across` (stepped inner width E3 is 3.03..3.23 mm) from p. 8.
+- VSONP-8 (SON 5 x 6 mm / Q5A) has asymmetric pad lengths (F6 vs F7) and pins 5-8 merged into the exposed drain pad (p. 9), so `lands.csv` is used (midpoints of MIN/MAX at 1.27 mm pitch; split into teeth 5-8 and main body EP, in Fig. 7.2 top/component-side orientation with pin 1 bottom-right and pin 5 top-left).
+- `.B` variants (`CSD18534Q5A.B`, `CSD18534Q5AT.B`, p. 11) are omitted per TI lead-finish rule.

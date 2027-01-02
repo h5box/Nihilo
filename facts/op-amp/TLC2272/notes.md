@@ -1,0 +1,8 @@
+Ratings on p.5 (Abs Max and Rec Op Cond) are referenced to the midpoint between VDD+ and VDD- (dual +-2.2 V to +-8 V, Abs Max +8 V / -8 V; single-supply 4.4 V to 16 V is in text on p.24/28), so pin 4 (VDD-/GND, "Negative (lowest) supply") is marked power-in.
+Abs Max VI is VDD- - 0.3 V to VDD+, VID = +-16 V, II = +-5 mA; Rec Op Cond VI and VIC are VDD- to VDD+ - 1.5 V (p.5).
+Contradiction: Rec Op Cond (p.6) gives C-level 0..70 C and I-level -40..125 C, while Elec Char (p.6-8) gives C-level 0..80 C, I-level -40..85 C, and Full Range footnote (1) says -55..125 C; Package Option Addendum (p.31-32) prints "-" Op Temp for ACD/ACDR/AID/AIDR/ID/IDR (filled from Rec Op Cond) and misprints Op Temp on omitted .B variants.
+esd-hbm is "-" because Section 6.2 (p.5) restricts +-2000 V HBM and +-1000 V CDM to Q-grade and M-grade devices, not C-grade TLC2272CDR. TJ(max) = 150 C is from Thermal Information footnote (2) on p.6.
+Electrical characteristics are from Section 6.5 (VDD = 5 V, p.6-7, first printed); Section 6.6 (VDD+- = +-5 V, p.8-9) gives AVD 25/50 V/mV, GBW 2.25 MHz, and IDD 2.4/3 mA.
+VICR (p.6) prints mid-supply 2.5 V in TYP; common_low/common_high use Full Range 0 V and 3.5 V (0 V and -1.5 V from rails; 25 C is -0.3 V and -1 V).
+VOL/VOH (p.7) specify output current rather than RL: first rows IOL=50 uA (0.01 V typ) and IOH=-20 uA (0.01 V below VDD typ) are recorded; heavier-load specs are VOL 0.09/0.15 V (500 uA) and 0.9/1.5 V (5 mA), and VDD-VOH 0.07/0.15 V (-200 uA) and 0.35/0.75 V (-1 mA).
+short_source/short_sink (Figs. 20-21) and capacitive load phase/gain margin (Figs. 57-58) are curves only; zo (140 ohm at 1 MHz, AV=10) is closed-loop impedance, not open-loop output resistance.

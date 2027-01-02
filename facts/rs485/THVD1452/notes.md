@@ -1,0 +1,7 @@
+- Absolute Maximum Ratings (p. 8) omits a voltage rating for receiver output R (only lists receiver output current IO = -24 mA to 24 mA) and omits a maximum junction temperature (only Storage temperature range -65 C to 150 C; operating TJ is -40 C to 150 C in Table 7.4, p. 9).
+- Table 7.4 (p. 9) gives D, DE, nRE operating bounds via VIL min 0 V and VIH max VCC (so operating high is `-`), and driver output current IO = ±60 mA on Y/Z (full-duplex bus outputs).
+- Table 7.6 Power Dissipation (p. 9) lists typical operating dissipation at TA = 125 C (320-360 mW at 50 Mbps), not a maximum package power rating at 25 C ambient, so `watts` is `-`.
+- HBM ESD (p. 8) is ±30 kV on bus pins and GND and ±8 kV on all other pins (`esd-hbm` records the lowest, 8 kV); IEC 61000-4-2 air-gap is ±25 kV and IEC 61000-4-4 EFT is ±4 kV on bus pins.
+- Driver VOC typical is printed as `VCC/2` (formula, so `-`). Driver enable time from shutdown (nRE = VCC) is 2.5 us typ / 10 us max vs 20 ns typ / 50 ns max with receiver on (nRE = 0 V).
+- Pin D has an internal pull-up resistor to VCC (p. 21) whose resistance is not printed (only DE and nRE list 2 Mohm on p. 7).
+- Pins 6-7 (GND) and 13-14 (VCC) are internally connected (p. 7).

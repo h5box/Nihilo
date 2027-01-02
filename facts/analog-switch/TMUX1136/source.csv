@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TMUX1136 5V Low-Leakage-Current, 2:1, 2-Channel Precision Analog Switch",,,,,1
+document,SCDS402B,,,,,1
+revision,B,,,,,1
+date,FEBRUARY 2024,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tmux1136.pdf,,,,,-
+sha256,29340510e09476c863d875e2bf016de206069675125c3682170ec5db08ad593e,,,,,-
+pages,38,,,,,-
+number,TMUX1136DGSR,VSSOP-10,-40C..125C,reel 2500,-,28
