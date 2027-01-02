@@ -1,6 +1,6 @@
 arm-joint24j: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/joint24 fab --effort 4
-round 1: 547 of 1020 runs after 6.1 h, waiting for `lbuck open` (37 min so far), `let_in.VCAP to GND` (15 min so far), `let_in.c_vs short` (8 min so far) and 1 more
-round 1: 547 of 1020 runs after 6.1 h, waiting for `lbuck open` (38 min so far), `let_in.VCAP to GND` (15 min so far), `let_in.c_vs short` (9 min so far) and 1 more
-round 1: 547 of 1020 runs after 6.1 h, waiting for `lbuck open` (38 min so far), `let_in.VCAP to GND` (16 min so far), `let_in.c_vs short` (9 min so far) and 1 more
-round 1: 547 of 1020 runs after 6.1 h, waiting for `lbuck open` (39 min so far), `let_in.VCAP to GND` (16 min so far), `let_in.c_vs short` (10 min so far) and 1 more
-round 1: 547 of 1020 runs after 6.1 h, waiting for `lbuck open` (39 min so far), `let_in.VCAP to GND` (17 min so far), `let_in.c_vs short` (10 min so far) and 1 more
+round 1: 561/1020, `lbuck open` is under way for 48 min
+round 1: 562 of 1020 runs after 6.2 h, waiting for `lbuck open` (48 min so far), `lift.VCC open` (4 min so far), `lifted.A to GND` (42 s so far) and 1 more
+round 1: 563/1020, `lbuck open` is under way for 48 min
+round 1: 565 of 1020 runs after 6.3 h, waiting for `lbuck open` (49 min so far), `lift.VCC open` (5 min so far), `lifted.B open` (33 s so far) and 1 more
+round 1: 566/1020, `lbuck open` is under way for 49 min
