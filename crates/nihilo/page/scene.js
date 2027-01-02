@@ -657,11 +657,13 @@ export class Scene {
     this.home = undefined, this.grid = true;
     /** The room in which a board is looked at alone, as three axes, without the lines on the ground; and how much of the picture other things cover, pixels from above and from below. */
     this.bare = null, this.covered = [0, 0];
+    /** The board and its side that the eye was sent to, as long as nobody has looked elsewhere. */
+    this.faced = null;
     this.frame_ = this.framing();
     this.start();
     canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); this.gl = null; });
     canvas.addEventListener("webglcontextrestored", () => (this.programme(), this.start()));
-    new ResizeObserver(() => { this.frame_ = this.framing(); this.redraw(); }).observe(canvas);
+    new ResizeObserver(() => this.refit()).observe(canvas);
     this.inSight = true;
     new IntersectionObserver((seen) => { this.inSight = seen.at(-1).isIntersecting; this.unhurried = 0; this.tick(); }, { rootMargin: "120px" }).observe(canvas);
     this.controls();
@@ -695,6 +697,7 @@ export class Scene {
     // They belong to the boards that are gone.
     this.heat = this.traced = null;
     this.frame_ = this.framing();
+    if (this.faced) this.face(this.faced.board, this.faced.side, true);
     if (this.gl) this.start();
   }
 
@@ -979,8 +982,18 @@ export class Scene {
   cover(above, below) {
     if (Math.abs(above - this.covered[0]) < 1 && Math.abs(below - this.covered[1]) < 1) return;
     this.covered = [above, below];
-    this.frame_ = this.framing();
-    this.redraw();
+    this.refit();
+  }
+  /** The picture has another size, or another part of it is free. A board that is looked at alone fills it again, unless somebody has turned it since; the things around it are out of sight then, and do not say how far away one is. */
+  refit() {
+    if (this.bare === null) this.frame_ = this.framing();
+    this.faced ? this.face(this.faced.board, this.faced.side, true) : this.redraw();
+  }
+  /** Measures from elsewhere, and the eye stays where it is. */
+  measures(frame, before = this.frame_) {
+    const { centre, far } = before, { near, aim } = this.eye;
+    this.frame_ = frame;
+    this.eye = { ...this.eye, near: (near * far) / frame.far, aim: aim.map((v, k) => v + centre[k] - frame.centre[k]) };
   }
 
   /** Where the eye has to be to see all of it from where one starts. */
@@ -1073,6 +1086,7 @@ export class Scene {
     this.apartTo = share;
     const [from, before] = [this.apart, this.frame_];
     if (now) {
+      this.motions.delete("apart");
       this.apart = share;
       this.lots_ = this.extent_ = null;
       this.frame_ = this.framing();
@@ -1164,6 +1178,7 @@ export class Scene {
 
   /** Swings the eye to another place. */
   look(to) {
+    this.faced = null;
     const from = this.eye;
     this.animate("eye", (s) => {
       this.eye = { turn: mix(from.turn, to.turn ?? from.turn, s), tilt: mix(from.tilt, to.tilt ?? from.tilt, s), roll: mix(from.roll ?? 0, to.roll ?? 0, s), near: mix(from.near, to.near ?? from.near, s), shift: from.shift.map((v, k) => mix(v, (to.shift ?? from.shift)[k], s)), aim: from.aim.map((v, k) => mix(v, (to.aim ?? from.aim)[k], s)) };
@@ -1172,7 +1187,7 @@ export class Scene {
   reset() { this.look(this.home ?? { ...HOME, near: 1, shift: [0, 0], aim: [0, 0, 0] }); }
   /** Looks from there at once. */
   stands_at(eye) {
-    this.motions.delete("eye");
+    this.motions.delete("eye"), (this.faced = null);
     this.eye = { ...eye };
     this.frame_ = this.framing();
     this.redraw();
@@ -1198,7 +1213,7 @@ export class Scene {
     return { own, lies, z, back, turn, tilt, roll, right, up };
   }
   /** Looks straight at a side of a board, 1 at that of its components and -1 at the other, however it stands, and as near as all of it allows. */
-  face(board, side) {
+  face(board, side, now = false) {
     const plate = this.plate(board, side);
     if (!plate) return;
     const { own, back, turn, tilt, roll, right, up } = plate, points = [];
@@ -1209,7 +1224,9 @@ export class Scene {
     const near = Math.max(...points.map((p) => p[2] - middle[2] + Math.max(Math.abs(p[0] - middle[0]) / wide, Math.abs(p[1] - middle[1]) / high))) * 1.15, { centre, far } = this.frame_;
     // The short way round.
     const round = turn + 2 * Math.PI * Math.round((this.eye.turn - turn) / (2 * Math.PI));
-    this.look({ turn: round, tilt, roll, aim: right.map((v, k) => v * middle[0] + up[k] * middle[1] + back[k] * middle[2] - centre[k] - this.walked[k]), shift: [0, 0], near: near / far });
+    const to = { turn: round, tilt, roll, aim: right.map((v, k) => v * middle[0] + up[k] * middle[1] + back[k] * middle[2] - centre[k] - this.walked[k]), shift: [0, 0], near: near / far };
+    now ? (this.motions.delete("eye"), (this.eye = to), this.redraw()) : this.look(to);
+    this.faced = { board, side };
   }
   /** Where the middle of these bodies is on the canvas, and whether that is before the eye. Null if there are none, or all of them are hidden. */
   middleOf(ids) {
@@ -1219,7 +1236,7 @@ export class Scene {
     const p = low.map((v, k) => (v + high[k]) / 2), w = this.lens().rows[3];
     return w[0] * p[0] + w[1] * p[1] + w[2] * p[2] + w[3] > 0 ? this.project(p) : null;
   }
-  zoom(by) { this.motions.delete("eye"); this.eye = { ...this.eye, near: clamp(this.eye.near * by, Math.min(this.eye.near, 0.02), 2.6) }; this.redraw(); }
+  zoom(by) { this.motions.delete("eye"), (this.faced = null); this.eye = { ...this.eye, near: clamp(this.eye.near * by, Math.min(this.eye.near, 0.02), 2.6) }; this.redraw(); }
 
   /** Calls `step` with 0 to 1 until it has arrived. */
   animate(what, step) {
@@ -1335,6 +1352,7 @@ export class Scene {
   /** One board is looked at alone, or null: then the room stands as the board does, or one that hangs upright would turn its back to the lamp. */
   alone_(board) {
     const plate = board === null ? null : this.plate(board);
+    if (board === null && this.bare) this.bare = null, this.measures(this.framing());
     this.bare = board === null ? null : !plate || plate.lies ? ROOM_AXES : [plate.right, plate.up, plate.z];
     this.unlit();
   }
@@ -1765,7 +1783,7 @@ export class Scene {
     const { canvas } = this, down = new Map();
     let [moved, wait, takes, began] = [0, 0, null, 0];
     const spot = (e) => { const box = canvas.getBoundingClientRect(); return [e.clientX - box.left, e.clientY - box.top]; };
-    const change = (eye) => { this.motions.delete("eye"); this.eye = { ...this.eye, ...eye }; this.redraw(); };
+    const change = (eye) => { this.motions.delete("eye"), (this.faced = null); this.eye = { ...this.eye, ...eye }; this.redraw(); };
     // A hand that turns brings the head back up.
     const turn = (dx, dy) => { const by = 3.4 / canvas.clientHeight; change({ roll: (this.eye.roll ?? 0) * Math.exp(-Math.hypot(dx, dy) * by * 4), turn: this.eye.turn - dx * by, tilt: clamp(this.eye.tilt + dy * by, -1.55, 1.55) }); };
     const slide = (dx, dy) => {

@@ -125,6 +125,31 @@ try {
       }
     }
     await page.evaluate(() => nihilo.view.board.set(0));
+    // It lies clear of the title and the bar, however one came to it, and on a telephone that somebody turns round as well.
+    const clear = async (how) => {
+      await until(page, "the eye at the board", () => page.evaluate(() => !nihilo.stage().motions.size));
+      await painted(page);
+      const [high, low, over, under, share] = await page.evaluate(() => {
+        const s = nihilo.stage(), lot = s.lots().find((l) => l.board === 0 && l.bodies.some((b) => b.kind === "board")), b = lot.bodies.find((b) => b.kind === "board"), ys = [], xs = [];
+        for (let i = 0; i < 8; i++) { const p = b.low.map((v, k) => ((i >> k) & 1 ? b.high[k] : v)), [x, y] = s.project(lot.rows.map((r, k) => lot.at[k] + r[0] * p[0] + r[1] * p[1] + r[2] * p[2])); xs.push(x), ys.push(y); }
+        const room = s.canvas.parentElement.getBoundingClientRect(), bar = document.querySelector(".bar").getBoundingClientRect(), title = document.querySelector(".top header").getBoundingClientRect();
+        const free = (bar.height ? bar.top : room.bottom) - room.top - (s.covered[0] ? title.bottom - room.top : 0);
+        return [Math.min(...ys), Math.max(...ys), s.covered[0] ? title.bottom - room.top : 0, bar.height ? bar.top - room.top : room.height, Math.max((Math.max(...ys) - Math.min(...ys)) / free, (Math.max(...xs) - Math.min(...xs)) / room.width)];
+      });
+      if (high < over - 1 || low > under + 1 || share < 0.6) wrong(`${how}: the board reaches from ${high} to ${low}, free is ${over} to ${under}, and it takes ${share} of that`);
+    };
+    const size = page.viewportSize(), press = (n) => page.locator(".sheet .do button").nth(n).click();
+    await clear("at once");
+    await go("explode"), await press(1);
+    await until(page, "it is apart", () => page.evaluate(() => nihilo.stage().apart === 1 && !nihilo.stage().motions.size));
+    await press(0), await go("board"), await clear("while it is put together");
+    await page.setViewportSize({ width: 390, height: 844 }), await clear("on a telephone");
+    await page.setViewportSize(size), await clear("and back");
+    await go("parts");
+    await until(page, "the eye goes back", () => page.evaluate(() => !nihilo.stage().motions.size));
+    const home = await page.evaluate(() => { const s = nihilo.stage(); return [s.eye.near * s.frame_.far, s.framing().far]; });
+    if (Math.abs(home[0] - home[1]) > 0.01 * home[1]) wrong("the eye comes back to another place than it had at first:", home);
+    await go("board"), await clear("once more");
     const whole = await shot_(), covered = await hidden(), nets = page.locator(".sheet select").last();
     if (await page.evaluate(() => nihilo.scene().models[0]?.routed)) {
       await nets.selectOption({ index: 1 });

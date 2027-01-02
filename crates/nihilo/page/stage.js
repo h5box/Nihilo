@@ -97,7 +97,9 @@ function follow() {
     if (board === on) return;
     on = board;
     // Together, so that it is where one looks.
-    if (view.apart.peek()) s.take(board === null ? view.apart.peek() : 0, true);
+    const share = board === null ? view.apart.peek() : 0, was = s.frame_;
+    // It may still be on its way there.
+    if (s.apart !== share || s.motions.has("apart")) s.take(share, true), s.measures(s.frame_, was);
     s.alone_(board);
     if (board === null) return void s.reset();
     s.face(board, 1);
