@@ -1,6 +1,6 @@
 cortex-open-program: test 72e923ba86079058241cc8500d6b034a81d12186 -p nihilo --lib --test dev --test live --test project --test port --test firmware --test compare --test examples --test brain
-test view::waves::tests::period_of_an_uneven_clock ... ok
-test view::waves::tests::what_was_thinned_out_is_no_signal ... ok
-test words::tests::a_table_goes_out_and_comes_back ... ok
-test words::tests::a_table_that_stands_there_is_taken ... ok
-test dressed::tests::the_arm_wears_its_solids ... ok
+test a_board_on_a_cable ... ok
+test a_board_with_a_debugger ... ok
+compiling the firmware
+test a_board_that_gets_its_program_first ... ok
+test a_board_behind_a_radio ... ok
