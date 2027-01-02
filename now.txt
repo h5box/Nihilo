@@ -1,6 +1,6 @@
 pp-grip-fab: judge a45914509665ec2814d41c15e14868eb3ec248d4 examples/blower/grip fab --effort 4
-runs-empty-by-a-low-reading 8.1 of 9.0 s, program-hangs 11.2 of 12.7 s
-program-hangs 12.0 of 12.7 s
-program-hangs 12.6 of 12.7 s
-54/54: program-hangs passed after 124.1 s
-comparing the mean of the bridges with their pulses in `waits-until-it-is-cooler`
+a good board in the jig
+to come: the attacks, then build/fab is written; then its test, 256 good boards and 441 with a mistake each, those twice, roughly 16 min
+building the device
+watching whether the device stays at work while `levels` moves its supplies
+watching whether the device stays at work while `off-and-on` moves its supplies
