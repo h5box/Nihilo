@@ -1,0 +1,8 @@
+- Siblings in source.csv (BQ24072/73/74/75) all have VBAT(REG)=4.2V (vs 4.1V on BQ24079), and also differ in VOUT(REG), pin 15 function (TD/ITERM/SYSOFF), and VOVP (10.5V on BQ24074); .A/.B/G4 plating variants omitted.
+- IN operating voltage range is 4.35-6.4V (OVP suspends operation above 6.6V typ; withstands up to 26V per ROC, 28V abs max). nPGOOD/nCHG max sink current uses 5mA VOL test current (15mA abs max).
+- Temperature ranges conflict across tables: Abs Max header says 0-125C free-air, EC header says 0<=TJ<=125C, ROC says TJ=-40..125C, and Addendum Op Temp says -40..85C (used for ambient).
+- Precharge current is only given as KPRECHG/RISET (KPRECHG=70/88/106 Aohm). Termination ITERM is 9/10/11% of ICHG in normal mode (2.7/3.3/4.0% in USB100 mode). Recharge VRCH is printed as VBAT(REG)-140mV (min) to VBAT(REG)-60mV (max), entered as 60/100/140 mV below VBAT(REG).
+- Dropout is Q1 VDO(IN-OUT)=300/475mV at 1A (Q2 VDO(BAT-OUT)=50/100mV at 1A). standby_current uses IIN Standby/USB-suspend current (EN1=EN2=HI, VIN=6V, TJ=85C; 99.8/200uA at 10V); after termination with OUT active the IC stays at ICC (1.1/1.5mA).
+- nCE is active-low (enable_current is IIL=1uA max at 0V; IIH=10uA max at 1.4V when disabled) and has ~285kohm pulldown, yet Table 7-1 says not to leave nCE unconnected (so enable_open is -).
+- Timer 18000s is default with TMR floating (programmable via RTMR=18-72kohm, 10*RTMR*KTMR). Both OUT and BAT call for 4.7-47uF ceramic capacitors (typical app uses 1uF on IN and 4.7uF on OUT and BAT).
+- Figure 7-3 still labels BQ24079 as RGT0016B, while Section 6 (updated in Rev N) and the package drawings (pp. 52-54) are RGT0016C.

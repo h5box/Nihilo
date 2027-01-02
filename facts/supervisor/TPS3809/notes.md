@@ -1,0 +1,8 @@
+- Page banners state REVISED DECEMBER 2020, while Revision History (p. 2) states Revision D (January 2021).
+- Table 7.1 (p. 5) gives VDD absolute max as 6.5 V with no lower limit (footnote 2 limits operation at 6.5 V to 1000 h) and no T_J or ESD rating; Table 7.3 gives a 3.5 mW/C derating factor (heading misprints "ABOVE TA < 25C") rather than R_thetaJA.
+- max for nRESET is 2 mA from the V_OL test current at VDD = 3.3 V (p. 5); Table 7.2 limits startup sink current to 50 uA (at VDD >= 1.1 V), while normal V_OL is also tested at 4 mA (6 V) and absolute max I_OL/I_OH is +-5 mA.
+- output_high is `-` because V_OH (p. 5) is printed only as formulas (VDD - 0.2 V at 2.5 V..6 V, -500 uA; VDD - 0.4 V at 3.3 V, -2 mA and 6 V, -4 mA).
+- valid_from (1.1 V) is taken from VDD >= 1.1 V in the Power-up reset voltage row (p. 5, footnote 1), placed in least per the >= rule; below 1.1 V the reset output is undefined (p. 6).
+- glitch (10 us min) is t_w pulse width at VDD (Table 7.5, p. 6); high-to-low propagation delay t_PHL is also 10 us typ (Table 7.6, p. 6).
+- supply_current is 20 uA typ / 25 uA max at VDD = 6 V (p. 6), vs the 9 uA typ headline on p. 1 (which is at VDD = 2 V).
+- Orderable variants ending in .A, G4, and 1G4 (p. 10) are omitted as TI plating/green suffixes.

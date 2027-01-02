@@ -1,0 +1,8 @@
+- Absolute Maximum Ratings (page 4) lists `IS or ID (CONT)` as `IDC +- 10 %` referring to Section 6.3 `IDC` (150 mA at TJ = 25 °C, derating to 120 mA at 85 °C, 60 mA at 125 °C, 50 mA at 130 °C); `amps` uses the first printed value (150 mA at 25 °C).
+- `Ptot = 500 mW` (page 4) for PW package derates linearly above TA = 88 °C by 8.08 mW/°C; logic input current `ISEL` abs max is +-30 mA.
+- `break_time` is `-` for TMUX1112PWR because `tOPEN(BBM)` (1 ns min, 8 ns typ at 5 V) is explicitly marked `TMUX1113 Only` (pages 1, 7, 19).
+- No separate `tON`/`tOFF` are printed; both `on_time` and `off_time` use `tTRAN` (12 ns typ, 19 ns max at 5 V), which Section 7.4 (page 18) defines for both 10% rise and 10% fall of the switch output.
+- Each of the 4 SPST switches has its own select input (`SEL1`..`SEL4`, active-high on TMUX1112, active-low on TMUX1111, mixed on TMUX1113) and no global enable pin; Section 8.3.4 (page 22) misprints `(EN, A0, A1)` for the control pins.
+- `off_capacitance` is `CSOFF` (7 pF, source/channel); `CDOFF` (drain) is 10 pF (11 pF at 1.2 V; `CSOFF` 8 pF and `CON` 18 pF at 1.2 V).
+- `R_ON FLAT` at VDD = 3.3 V (page 8) prints 1.9, 2, 2.2 ohm all in the TYP column rather than MAX.
+- Section 8.4 (page 24) notes unused logic inputs should be tied to GND or VDD and unused signal pins to GND; Section 8.3.4 notes fail-safe logic allows SELx up to 5.5 V even when VDD = 0 V.

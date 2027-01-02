@@ -1,0 +1,6 @@
+- Page 1 Product Summary disagrees with Section 5.1 (p. 3): Product Summary lists Qg(4.5V) = 12 nC and Qgd = 2.5 nC typ, while Table 5.1 lists 13 nC and 2.8 nC typ (Table 5.1 used per rule 1.3).
+- Table 5.2 (p. 3) gives max RthetaJA = 55 C/W on 1 in2 2 oz Cu (minimum pad is 190 C/W max on p. 4); page 1 footnote (1) cites typical RthetaJA = 50 C/W (used for the 2.5 W ambient PD rating).
+- Continuous drain current ID has three ratings on p. 1: 19 A at TA = 25 C (1 in2 2 oz Cu), 83 A silicon-limited at TC = 25 C, and 35 A package-limited.
+- No continuous body-diode current rating IS is given (ISD = 16 A on p. 3 is only a test condition), and no high-temperature RDS(on) table entry (only curves in Figs. 7-8).
+- Lead length on page 8 differs between pins 1-4 (0.25..0.55 mm, used in case.csv) and drain fingers 5-8 (0.32..0.52 mm).
+- Recommended PCB pattern (p. 9) has asymmetric land lengths (0.6 mm for pins 1-4, 0.635 mm for pins 5-8) and an off-center thermal pad EP merged with pins 5-8, so lands.csv is used; 6 optional 0.2 mm thermal vias in EP are omitted.

@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TPS3809x 3-Pin Supply Voltage Supervisors,,,,,1
+document,SLVS228D,,,,,1
+revision,D,,,,,1
+date,DECEMBER 2020,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps3809.pdf,,,,,-
+sha256,7577b9fc62a8de67c76cc1b67a7112f174be1c167cea6a293cf0fa71d4e07574,,,,,-
+pages,17,,,,,-
+number,TPS3809K33DBVR,SOT-23-3,-40C..85C,reel 3000,-,10
+number,TPS3809K33DBVT,SOT-23-3,-40C..85C,reel 250,-,10
+number,TPS3809J25DBVR,SOT-23-3,-40C..85C,reel 3000,threshold=2.25V,10
+number,TPS3809J25DBVT,SOT-23-3,-40C..85C,reel 250,threshold=2.25V,10
+number,TPS3809L30DBVR,SOT-23-3,-40C..85C,reel 3000,threshold=2.64V,10
+number,TPS3809L30DBVT,SOT-23-3,-40C..85C,reel 250,threshold=2.64V,10
+number,TPS3809I50DBVR,SOT-23-3,-40C..85C,reel 3000,threshold=4.55V,10
+number,TPS3809I50DBVT,SOT-23-3,-40C..85C,reel 250,threshold=4.55V,10

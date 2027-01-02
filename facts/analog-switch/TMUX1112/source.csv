@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TMUX111x 5V, Low-Leakage-Current, 1:1 (SPST), 4-Channel Precision Switches",,,,,1
+document,SCDS408C,,,,,1
+revision,C,,,,,1
+date,DECEMBER 2023,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tmux1112.pdf,,,,,-
+sha256,80db3db405d530e01a47f6d036efef9baac48dbbc8aa959317b3fdfc6dc7ccb0,,,,,-
+pages,44,,,,,-
+number,TMUX1112PWR,TSSOP-16,-40C..125C,reel 2000,-,33
+number,TMUX1111PWR,TSSOP-16,-40C..125C,reel 2000,chooses=S1_S2_S3_S4/-_-_-_-,33
+number,TMUX1113PWR,TSSOP-16,-40C..125C,reel 2000,chooses=-_S2_S3_-/S1_-_-_S4 break_time=8ns,33

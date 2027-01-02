@@ -1,0 +1,6 @@
+- Section 6.1 (page 4) prints no voltage limits for VI or VO, only clamp currents IIK and IOK of +/-20 mA (VI or VO outside 0 to VCC), continuous IO of +/-25 mA, and VCC/GND current of +/-50 mA; clamping diodes to VCC and GND are shown on page 10.
+- No ESD ratings table or HBM voltage is given in this datasheet (Section 12.5 on page 14 has only a generic ESD caution), so esd-hbm is -.
+- Output max current (5.2 mA) is taken from the VOL test current at VCC = 6 V (page 5; 4 mA at 4.5 V) because Recommended Operating Conditions lists no IOH/IOL; absolute maximum continuous IO is +/-25 mA.
+- For output_low and output_high, 25 C typical values are included alongside -40 C to 85 C worst-case limits per Rules 4 and 6c; if only most/least were intended, typical would be -.
+- Datasheet quirks: Section 6.2 (page 4) labels input transition time delta-t/delta-v with unit ns; Section 6.4 (page 5) repeats VI = VCC or 0 twice for ICC instead of IO = 0 (Section 6.5 on page 6 prints IO = 0); Section 6.6 (page 6) omits CL, while Figure 7-1 (page 8) specifies CL = 50 pF.
+- SN74HC10D and SN74HC10DT (page 15) are included as full SOIC-14 order numbers though marked Obsolete with - for packing.
