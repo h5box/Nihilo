@@ -1,6 +1,6 @@
-arm-j1-chain: test c829c6ce75372ba2e37b2c7ba0bbf4febb251dc9 -p nihilo --test chain
-running 3 tests
-test room_for_what_is_kept ... ok
-test a_machine_is_packed_with_all_its_devices has been running for over 60 seconds
-test from_nothing_to_an_order_and_back has been running for over 60 seconds
-test a_machine_is_packed_with_all_its_devices ... ok
+m-brain3: judge 79c921c8c45f91813e0f2e11d0ebb8c64ef515ac examples/brain fab --effort 4
+   Compiling nihilo-check v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-check)
+   Compiling nihilo-native v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-native)
+   Compiling nihilo-physics v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-physics)
+   Compiling nihilo-fab v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-fab)
+   Compiling nihilo-decompile v0.1.0 (/opt/nihilo-worker/tree/crates/nihilo-decompile)
