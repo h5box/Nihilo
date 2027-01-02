@@ -1,6 +1,6 @@
 m-walks2: judge ad9ad6b5e3fa6295e66a72c733774d0f4fdec867 examples/blind/turtle-car/walks fab --effort 4
-403/488 attacks, `operator sgo hammered` is under way for 63 min, last stimulus flb.gain at 8
-attacks: 408 of 488 runs after 69 min, waiting for `operator sgo hammered` (64 min so far), `stimulus fra.gain at 8` (4 min so far), `stimulus frb.gain at 1` (37 s so far) and 1 more
-409/488 attacks, `operator sgo hammered` is under way for 64 min, last stimulus fra.gain at 8
-417/488 attacks, `operator sgo hammered` is under way for 65 min, last stimulus imu.accel_y at -50
-420/488 attacks, `operator sgo hammered` is under way for 65 min, last stimulus imu.accel_z at -50
+480/488 attacks, `operator sgo hammered` is under way for 73 min, last stimulus qhigh.droop at 4.4
+483/488 attacks, `operator sgo hammered` is under way for 73 min, stimulus mr.sticks at 1 has failed: R005 the device has to work all the time here: `twenty` missed expect desk "back 10 cm kept" by 40s (seen: not received), expect term "done 20" by 43s (seen: not received), expect term never "stop" 
+attacks: 486 of 488 runs after 79 min, waiting for `operator sgo hammered` (74 min so far), `stimulus mr.sticks at 2` (56 s so far)
+attacks: 486 of 488 runs after 79 min, waiting for `operator sgo hammered` (74 min so far), `stimulus mr.sticks at 2` (86 s so far)
+attacks: 486 of 488 runs after 80 min, waiting for `operator sgo hammered` (75 min so far), `stimulus mr.sticks at 2` (2 min so far)
